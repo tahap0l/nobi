@@ -12,6 +12,9 @@ export interface Shown {
   map: number[] | null;
 }
 
+/** A few numbers that belong together, a place on the screen or a part of it: they stay on one line. */
+const NUMBERS = /^\[\s*-?\d[\d.eE+-]*(?:\s*,\s*-?\d[\d.eE+-]*){1,7}\s*\]/;
+
 /**
  * JSON arguments laid out one value per line, for reading. Only whitespace is
  * added: every token stays exactly as sent (a long number is never rounded
@@ -46,6 +49,15 @@ export function prettyJson(src: string): Shown | null {
     }
     if (c === " " || c === "\t" || c === "\n" || c === "\r") {
       map[i] = out.length;
+      continue;
+    }
+    const row = c === "[" ? NUMBERS.exec(src.slice(i, i + 120)) : null;
+    if (row) {
+      for (const end = i + row[0].length; i < end; i++) {
+        map[i] = out.length;
+        if (!/\s/.test(src[i])) out += src[i] === "," ? ", " : src[i];
+      }
+      i--;
       continue;
     }
     if (c === "}" || c === "]") {

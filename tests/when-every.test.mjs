@@ -81,3 +81,10 @@ test("每周一 is Monday, 每周一次 is once a week", () => {
 test("the second Friday of a month is another thing, and not taken for every second one", () => {
   for (const [line, lang] of [["every second Friday of the month pay", "en"], ["jeden zweiten Freitag im Monat zahlen", "de"], ["каждую вторую пятницу месяца платить", "ru"]]) assert.doesNotMatch(read(line, lang), /^week 2/, line);
 });
+
+test("every word that says how often is known as one, wherever the time stands", () => {
+  const marks = (line) => readWhen(line, NOW, "en").said.sort((a, b) => a.from - b.from).map(({ kind, from, to }) => `${kind}: ${line.slice(from, to)}`);
+  assert.deepEqual(marks("Monday 9:00 weekly review"), ["repeat: Monday", "time: 9:00", "repeat: weekly"]);
+  assert.deepEqual(marks("call Ada weekly 9:00 Monday about the rent"), ["repeat: weekly", "time: 9:00", "repeat: Monday"]);
+  assert.deepEqual(marks("every other Friday 9am bins"), ["repeat: every other Friday", "time: 9am"]);
+});

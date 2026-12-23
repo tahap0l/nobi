@@ -10,7 +10,9 @@ import { Focus, focusClock } from "../core/focus";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
 import { State } from "../core/state";
+import { Timers } from "../core/timers";
 import { degrees } from "../core/weather-words";
+import { capital, momentName } from "../core/when-said";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { awakeSays, awakeUntil, CONTROL_ICONS } from "./cards/controls";
@@ -19,6 +21,7 @@ import { buildFocus } from "./cards/focus";
 import { buildMedia } from "./cards/media";
 import { LINE_ICONS, put, toggle, type Card } from "./cards/shared";
 import { buildSystem } from "./cards/system";
+import { timerLine, timerTicks } from "./cards/timers";
 import { buildWeather, units, weatherSentence } from "./cards/weather";
 import { h, icon } from "./dom";
 import { limitSummary } from "./limit-text";
@@ -54,6 +57,7 @@ const TIGHTEST = 4;
 export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: HTMLElement[] = []): Dock {
   Agenda.load();
   Computer.load();
+  Timers.load();
   Focus.connect(hooks);
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
@@ -93,6 +97,9 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   let large = false;
   /** Closed by hand where a card would otherwise always show. */
   let closed = false;
+  /** The island was opened while a reminder waited: that is what whoever opened it finds, till it is folded or another card is pressed. */
+  let called = false;
+  let wasShown = false;
   let fitKey = "";
   let sky = "";
   let cup = false;
@@ -101,6 +108,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const hidden = (name: CardName) => State.settings.islandHidden.includes(name);
   /** Which card is open: the one the user left open, and without sessions the most useful one. */
   function openCard(): CardName | "" {
+    if (called) return "day";
     const chosen = State.settings.islandPage as CardName | "";
     if (chosen && !hidden(chosen)) return chosen;
     if (view === "overview" || closed) return "";
@@ -113,7 +121,10 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     void Bridge.setIslandCard({ open: name });
     State.notify();
   }
-  const press = (name: CardName) => open(current === name ? "" : name);
+  const press = (name: CardName) => {
+    called = false;
+    open(current === name ? "" : name);
+  };
   function putAway(name: CardName) {
     if (!hidden(name)) State.settings.islandHidden = [...State.settings.islandHidden, name].sort();
     if (State.settings.islandPage === name) State.settings.islandPage = "";
@@ -160,6 +171,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
 
     const day = dayInShort();
     say("day", day.text, day.tip);
+    items.day.button.classList.toggle("waits", day.warn);
 
     const weather = Weather.now();
     const unit = units();
@@ -172,8 +184,10 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     }
 
     const { running, paused, ended } = Focus;
-    say("focus", ended ? t("w.focus.done") : focusClock(Focus.left()), running || paused ? Focus.name : "");
-    items.focus.button.classList.toggle("on", running);
+    // A timer that counts has more to say than a run nobody has started.
+    const [timer] = running || paused || ended ? [] : Timers.all();
+    say("focus", timer ? timerLine(timer) : ended ? t("w.focus.done") : focusClock(Focus.left()), timer ? capital(timer.text) : running || paused ? Focus.name : "");
+    items.focus.button.classList.toggle("on", running || !!timer);
     items.focus.button.classList.toggle("done", !!ended);
     run.el.hidden = !!ended || hidden("focus");
     run.set(running, `${t("w.focus.title")}: ${t(running ? "w.focus.pause" : paused ? "w.focus.resume" : "w.focus.start")}`);
@@ -209,6 +223,11 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     const shown = State.mode === "expanded" && State.view === view && el.isConnected;
     // Folded, everything is as small as it was.
     if (State.cardLarge && State.mode !== "expanded") State.cardLarge = false;
+    if (shown !== wasShown) {
+      wasShown = shown;
+      // Also where the card was put away: nowhere else on the island can it be answered.
+      called = shown && Agenda.waiting().length > 0;
+    }
     const next = openCard();
     const card = next ? (cards[next] ??= make[next]()) : null;
     const wide = State.cardLarge && !!card?.large;
@@ -241,7 +260,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     inBox()?.draw(shown);
     if (!shown || wake !== undefined) return;
     // By the second only while something on it moves by the second.
-    const ticks = Focus.running || current === "system" || (current === "media" && Music.track()?.playing);
+    const ticks = Focus.running || current === "system" || (current === "media" && Music.track()?.playing) || timerTicks();
     wake = window.setTimeout(() => {
       wake = undefined;
       refresh();
@@ -256,7 +275,7 @@ const dateLine = (now: number) => dateFormat({ weekday: "short", day: "numeric",
 
 /** How long the pill's line stands before it is looked at again, in ms. */
 function standsFor(now: number): number {
-  if (Focus.running) return 1_000;
+  if (Focus.running || timerTicks()) return 1_000;
   const { islandIdle } = State.settings;
   // The next minute begins, give or take a frame.
   if (islandIdle === "time") return 60_050 - (now % 60_000);
@@ -273,6 +292,13 @@ const TURN_MS = 5_000;
 export function calmLine(redraw: () => void): () => string {
   let timer: number | undefined;
   Agenda.load();
+  Timers.load();
+  // One that has just been set counts at once, however long the line was to stand.
+  Timers.subscribe(() => {
+    window.clearTimeout(timer);
+    timer = undefined;
+    if (State.mode === "compact") redraw();
+  });
   return () => {
     if (State.mode !== "compact") return "";
     if (timer === undefined) {
@@ -283,6 +309,8 @@ export function calmLine(redraw: () => void): () => string {
     }
     Focus.tick(false);
     if (Focus.running) return `⏱ ${[focusClock(Focus.left()), Focus.name].filter(Boolean).join(" · ")}`;
+    const [counts] = Timers.all();
+    if (counts) return `⏱ ${[timerLine(counts), capital(counts.text)].filter(Boolean).join(" · ")}`;
     const { islandHidden: away, islandIdle: chosen } = State.settings;
     const now = Date.now();
     const turns = chosen === "turns" || chosen === "edge";
@@ -295,8 +323,11 @@ export function calmLine(redraw: () => void): () => string {
       return w ? [`${degrees(w.temperature, units())}°`, weatherSentence(w, true)].filter(Boolean).join(" · ") : "";
     };
     const next = () => {
-      const note = wants("next", "day") ? Agenda.next() : undefined;
-      return note ? `${note.time} · ${note.text}` : "";
+      if (!wants("next", "day")) return "";
+      const today = Agenda.next();
+      // With nothing more today, what tomorrow begins with.
+      const note = today ?? (chosen === "next" ? Agenda.ahead(new Date(now), 1) : undefined);
+      return note ? `${today ? note.time : capital(momentName(note.date, note.time))} · ${note.text}` : "";
     };
     const music = () => {
       if (!turns || away.includes("media")) return "";

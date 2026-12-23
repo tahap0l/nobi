@@ -27,6 +27,15 @@ export interface When {
   repeat: Repeat | null;
   /** What the line says besides. */
   text: string;
+  /** Which words say it. Where none names a day, the day only follows from the time. */
+  said: Said[];
+}
+
+/** From sign `from` up to `to` the line names a day, a time, or how often. */
+export interface Said {
+  kind: "day" | "time" | "repeat";
+  from: number;
+  to: number;
 }
 
 const SECOND = 1_000;
@@ -457,6 +466,9 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     repeat.on = more([dayOf(day[1])]);
   };
   weekday();
+  /** So many of `taken` say how often, and those from `again` on; between them they name a day, and later a time (`said`). */
+  const often = taken.length;
+  let again = Infinity;
 
   // ── A span counted from now ──
   let from: number | null = null;
@@ -539,6 +551,9 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
   }
 
   // ── A time ──
+  const daily = taken.length;
+  /** The one short name of a day that is only read beside a time. */
+  let late = -1;
   let time: [number, number] | null = null;
   /** It was said which half of the day is meant, or it can only be one. */
   let sure = false;
@@ -591,6 +606,7 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     if (time && !date && !repeat && !span && (m = find(r.re.shortDay, atEdge))) {
       date = noonOf(now, (dayOf(m[1]) - now.getDay() + 7) % 7);
       take(m);
+      late = taken.length - 1;
     }
     // "tomorrow evening", "akşam 8'de"; an evening dress and a 朝会 at nine are none.
     const daypart = (x: RegExpExecArray) => beside(x) && (r.spaced || !time || !/^\s*\p{L}/u.test(folded.slice(x.index + x[0].length)) || taken.some(([a]) => a === x.index + x[0].length));
@@ -599,7 +615,9 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       take(m);
     }
     // "Monday 9:00 weekly review": the time stood between them.
+    const before = taken.length;
     weekday();
+    if (taken.length > before) again = before;
   }
 
   // "30 min" and nothing else about when: that long from now, where it stands at either end.
@@ -617,11 +635,13 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     ? [new RegExp(`(?:^|[^\\p{L}\\p{N}])(${signs})$`, "u"), /^(tr|ko|vi|id)$/.test(lang) ? new RegExp(`^\\s*(?:${signs})(?![\\p{L}\\p{N}])(?=\\s|$)`, "u") : /(?!)/u]
     : [/(?!)/u, new RegExp(`^(?:${signs})`, "u")];
   const about = besides(text, folded, taken, loose);
+  const kind = (i: number): Said["kind"] => (i < often || i >= again ? "repeat" : i === late || (i < daily && from == null) ? "day" : "time");
+  const said = taken.map(([a, b], i): Said => ({ kind: kind(i), from: a, to: b }));
 
   // ── Put together ──
   if (from != null && from > 0 && from <= LONGEST && !days && !monthsAhead) {
     const at = new Date(now.getTime() + from);
-    return { date: key(at), time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, from, repeat: null, text: about };
+    return { date: key(at), time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, from, repeat: null, text: about, said };
   }
   let at: [number, number] | null = time;
   if (at) {
@@ -646,7 +666,7 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     const named = taken.some(([a, b]) => [...r.days.keys()].some((name) => folded.slice(a, b).startsWith(name.slice(0, 3))));
     if (named) date = noonOf(now, 7);
   }
-  return { date: key(date), time: at ? `${pad(at[0])}:${pad(at[1])}` : null, from: null, repeat, text: about };
+  return { date: key(date), time: at ? `${pad(at[0])}:${pad(at[1])}` : null, from: null, repeat, text: about, said };
 }
 
 /** The same day of the next month that has it. */
