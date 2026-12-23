@@ -24,7 +24,7 @@ use serde_json::{json, Value};
 
 use super::heard::{self, unless_stopped, Ear, Ended, Heard, Said, Source, AT_HOME, SILENCE};
 use super::models::{self, Model};
-use super::{keys, responses, Question, Sorry, Who, MOST_SAID};
+use super::{keys, places, responses, Question, Sorry, Who, MOST_SAID};
 use crate::i18n::{pick, say};
 use crate::log;
 use crate::settings::Settings;
@@ -560,6 +560,8 @@ impl Maker {
         if can == Some(false) {
             return Err(Trouble::Blind(model.name));
         }
+        let text = places::asked(question.text, self.who, &model.id);
+        let question = Question { text: &text, ..question };
         let all = self.extras(&model, thought, &question);
         let mut extras = all.clone();
         let ear = self.ear();
@@ -595,14 +597,15 @@ impl Maker {
         if all.search && !extras.search {
             turned_down().push((self.this(&model), "search"));
         }
-        heard::read(answer, ear, stopped, MOST_SAID, told).await.map_err(|ended| match ended {
+        let said = heard::read(answer, ear, stopped, MOST_SAID, told).await.map_err(|ended| match ended {
             Ended::Stopped => Trouble::Stopped,
             Ended::Slow => Trouble::Slow,
             Ended::Cut => Trouble::Cut,
             Ended::Empty => Trouble::Nothing,
             Ended::Refused(words) => Trouble::Refused(words),
             Ended::Failed(event) => self.trouble(0, &event, &model.id),
-        })
+        });
+        Ok(Said { by: model.id, ..said? })
     }
 }
 
@@ -836,7 +839,12 @@ mod tests {
         let mut told = Vec::new();
         let hears = |text: &str, state| told.push((text.to_string(), state));
         let answer = of.answer(model, "balanced", "You are…", question, &AtomicBool::new(false), hears).await;
-        (answer, told)
+        // Whoever asks hears which model it was; what follows is about its words.
+        let words = answer.map(|said| {
+            assert!(!said.by.is_empty());
+            Said { by: String::new(), ..said }
+        });
+        (words, told)
     }
 
     fn said(text: &str, sources: &[(&str, &str)]) -> Result<Said, Trouble> {

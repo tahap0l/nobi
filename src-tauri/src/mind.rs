@@ -16,6 +16,7 @@ pub mod heard;
 pub mod keys;
 pub mod makers;
 pub mod models;
+pub mod places;
 pub mod responses;
 #[cfg(test)]
 mod server;
@@ -476,7 +477,7 @@ pub(crate) fn end(child: &mut Child) {
 }
 
 /// Runs it to its end and tells what it says as it comes. The answer, or why there is none.
-fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<String, String> {
+fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<Said, String> {
     let Call { mut command, input, means, lent: _lent } = call;
     command.current_dir(nowhere().map_err(|e| e.to_string())?);
     // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
@@ -505,10 +506,14 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
     let heard = Arc::new(Mutex::new(Instant::now()));
     watch(asked, &heard);
 
-    let (mut answer, mut all, mut failed) = (String::new(), None, None);
+    let (mut answer, mut all, mut failed, mut by) = (String::new(), None, None, String::new());
     for line in stdout.map(BufReader::new).into_iter().flat_map(|out| out.lines()).map_while(Result::ok) {
         *heard.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
         let event = serde_json::from_str(&line).unwrap_or(Value::Null);
+        // Claude Code says first of all which of its models it has taken.
+        if event["subtype"] == "init" {
+            by = event["model"].as_str().unwrap_or_default().into();
+        }
         for heard in means(&event) {
             match heard {
                 Heard::Part(part) if answer.len() < MOST_SAID => {
@@ -531,7 +536,9 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
     }
     let complaints = complaints.join().unwrap_or_default();
     match all.or((!answer.trim().is_empty()).then_some(answer)).filter(|_| failed.is_none()) {
-        Some(text) if !text.is_empty() => Ok(text.chars().take(MOST_SAID).collect()),
+        Some(text) if !text.is_empty() => {
+            Ok(Said { text: text.chars().take(MOST_SAID).collect(), by, ..Said::default() })
+        }
         _ => Err(failed.filter(|why| !why.is_empty()).unwrap_or_else(|| {
             let said = complaints.trim();
             if said.is_empty() {
@@ -633,7 +640,7 @@ fn answer(
         return Err(Sorry::new(&say!("{name} can't look at that.", "{name} buna bakamıyor.", name = name), "key"));
     }
     let thought = thought.filter(|thought| THOUGHTS.contains(thought)).unwrap_or(&s.mind_thought);
-    match who {
+    let said: Result<Said, Sorry> = match who {
         Who::ChatGpt => {
             let asked = crate::chatgpt::answer(app, what_you_are, question, thought, &mine.stopped, told);
             tauri::async_runtime::block_on(asked).map_err(|trouble| Sorry::new(&trouble.words(), trouble.help()))
@@ -644,6 +651,8 @@ fn answer(
                 let gone = say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name);
                 return Err(Sorry::new(&gone, "key"));
             };
+            let text = places::asked(question.text, who, "");
+            let question = Question { text: &text, ..question };
             let mut run = |old| {
                 let call = match who {
                     Who::Claude => claude(&program, thought, what_you_are, question, old),
@@ -656,7 +665,7 @@ fn answer(
                 run(call, mine, &mut told)
             };
             let said = run(false).or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) });
-            said.map(Said::from).map_err(|why| {
+            said.map_err(|why| {
                 log::line(format!("mind: no answer: {why}"));
                 Sorry::new(&if why.is_empty() { why } else { sorry(who, &why) }, "")
             })
@@ -668,7 +677,8 @@ fn answer(
             };
             tauri::async_runtime::block_on(asked).map_err(|trouble| trouble.sorry(&s, who))
         }
-    }
+    };
+    said.map(|said| Said { text: places::read(&said.text, question.text, who, &said.by), ..said })
 }
 
 /// Asks whoever the user has chosen, for a whole answer: Prompt Studio and the island's "Here", which have no
@@ -1092,8 +1102,9 @@ mod tests {
         };
         let mine = Asked::default;
         let mut told = Vec::new();
-        let line = r#"read q; printf '%s\n' '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}}' '{"type":"result","subtype":"success","is_error":false,"result":"Hello"}'"#;
-        assert_eq!(run(program(line), &mine(), |t, s| told.push((t.to_string(), s))), Ok("Hello".into()));
+        let line = r#"read q; printf '%s\n' '{"type":"system","subtype":"init","model":"claude-sonnet-5-6"}' '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}}' '{"type":"result","subtype":"success","is_error":false,"result":"Hello"}'"#;
+        let heard = run(program(line), &mine(), |t, s| told.push((t.to_string(), s)));
+        assert_eq!(heard, Ok(Said { by: "claude-sonnet-5-6".into(), ..Said::from("Hello".to_string()) }));
         assert_eq!(told, [("Hel".to_string(), "thinks")]);
         assert_eq!(run(program("echo 'no such flag' >&2; exit 3"), &mine(), |_, _| ()), Err("no such flag".into()));
 
