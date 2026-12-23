@@ -12,15 +12,23 @@ export function capital(text: string): string {
 
 const relative = new Map<string, Intl.RelativeTimeFormat>();
 
+/** How many days it is to a day; less than none, if it has been. */
+export const daysOff = (date: string, now = new Date()): number =>
+  Math.round((parseDay(date).getTime() - parseDay(dayKey(now)).getTime()) / 86_400_000);
+
+/** "in 12 days", "tomorrow", "3 days ago". */
+export function daysName(days: number): string {
+  const lang = getLang();
+  let format = relative.get(lang);
+  if (!format) relative.set(lang, (format = new Intl.RelativeTimeFormat(lang, { numeric: "auto" })));
+  return format.format(days, "day");
+}
+
 /** "today", "tomorrow", "yesterday", or the day by its name and date. */
 export function dayName(date: string, now = new Date()): string {
   const lang = getLang();
-  const days = Math.round((parseDay(date).getTime() - parseDay(dayKey(now)).getTime()) / 86_400_000);
-  if (Math.abs(days) <= 1) {
-    let format = relative.get(lang);
-    if (!format) relative.set(lang, (format = new Intl.RelativeTimeFormat(lang, { numeric: "auto" })));
-    return format.format(days, "day");
-  }
+  const days = daysOff(date, now);
+  if (Math.abs(days) <= 1) return daysName(days);
   const far = Math.abs(days) > 300;
   return dateFormat({ weekday: days > 0 && days < 7 ? "long" : "short", day: "numeric", month: days > 0 && days < 7 ? undefined : "long", year: far ? "numeric" : undefined }, lang).format(parseDay(date));
 }

@@ -69,7 +69,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const larges: Partial<Record<CardName, Card>> = {};
   const make: Record<CardName, () => Card> = {
     media: () => buildMedia(() => hooks.openSettings("kartlar/card:media"), () => putAway("media")),
-    day: buildDay,
+    day: () => buildDay(() => hooks.openSettings("kartlar/cal:add")),
     weather: () => buildWeather(() => hooks.openSettings("kartlar/islandWeatherCity"), () => putAway("weather")),
     focus: buildFocus,
     system: () => buildSystem(hooks.showSession),

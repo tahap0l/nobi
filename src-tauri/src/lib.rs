@@ -2197,6 +2197,7 @@ pub fn run() {
             agenda::agenda_undo,
             // The calendars the user keeps elsewhere.
             agenda::calendars::calendars,
+            agenda::calendars::calendars_offered,
             agenda::calendars::calendar_add,
             agenda::calendars::calendar_change,
             agenda::calendars::calendar_remove,
@@ -2641,6 +2642,7 @@ mod tests {
             | "phone_disconnect"
             | "phone_test"
             | "calendars"
+            | "calendars_offered"
             | "calendar_add"
             | "calendar_change"
             | "calendar_remove"

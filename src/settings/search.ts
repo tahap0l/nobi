@@ -69,7 +69,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
   "cards.media": "music; video; spotify; youtube; müzik",
   "cards.day": "calendar; agenda; notes; takvim; ajanda; not",
-  "cal.add": "google calendar; outlook; icloud; ics; ical; meeting; event; toplantı; etkinlik",
+  "cal.add": "google calendar; outlook; icloud; ics; ical; meeting; event; toplantı; etkinlik; holidays; tatil; bayram",
   "cards.weather": "forecast; hava durumu",
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",

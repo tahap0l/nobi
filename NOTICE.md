@@ -49,6 +49,13 @@ What Windows calls a time zone, and the name the rest of the world has for it
 Unicode CLDR (<https://cldr.unicode.org>), Copyright (c) Unicode, Inc., released
 under the Unicode License v3. Its text is in `THIRD-PARTY-NOTICES.txt`.
 
+## Public holidays
+
+The table of public holidays (`src-tauri/src/agenda/calendars/holidays.txt`) is
+made with the package `holidays` (<https://github.com/vacanza/holidays>),
+released under the MIT License by the Vacanza Team, dr-prodigy, ryanss and
+contributors. Its text is in `THIRD-PARTY-NOTICES.txt`.
+
 ## Third-party packages
 
 Nobi's programs are built from open-source Rust crates and npm packages, each

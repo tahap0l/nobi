@@ -783,6 +783,9 @@ const tr = {
   "w.cal.label": "Haftalık takvim",
   "w.cal.prevWeek": "Önceki hafta",
   "w.cal.nextWeek": "Sonraki hafta",
+  "w.cal.prevMonth": "Önceki ay",
+  "w.cal.nextMonth": "Sonraki ay",
+  "w.cal.add": "Takvim ekle…",
   "w.cal.open": " · {open} açık iş",
   // Weather
   "w.wx.which": "Hangi şehrin havası?",
@@ -1700,6 +1703,9 @@ const en: { [K in keyof typeof tr]: string } = {
   "w.cal.label": "Weekly calendar",
   "w.cal.prevWeek": "Previous week",
   "w.cal.nextWeek": "Next week",
+  "w.cal.prevMonth": "Previous month",
+  "w.cal.nextMonth": "Next month",
+  "w.cal.add": "Add a calendar…",
   "w.cal.open": " · {open} open",
   // Weather
   "w.wx.which": "Weather for which city?",
