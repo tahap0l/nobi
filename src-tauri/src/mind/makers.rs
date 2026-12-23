@@ -1081,6 +1081,45 @@ mod tests {
         });
     }
 
+    /// One question with a file, in the shape in which each of them wants it.
+    #[test]
+    fn a_picture_and_a_pdf_go_along_as_each_of_them_takes_them() {
+        let (png, pdf) = ("image/png", "application/pdf");
+        let body = |who: Who, mime: &str| {
+            let it = Attached { mime: mime.into(), base64: "aGk=".into() };
+            let (model, nothing) = (Model::new("m", "m"), Extras { effort: None, search: false });
+            let question = Question { text: "What is it?", attached: Some(&it), web: false };
+            Maker::new(who, String::new(), None).put(&model, &nothing, "", &question).1
+        };
+        for who in [Who::OpenAi, Who::OpenRouter] {
+            let beside = |mime| body(who, mime)["input"][0]["content"][0].clone();
+            assert_eq!(beside(png), json!({"type": "input_image", "image_url": "data:image/png;base64,aGk="}));
+            assert_eq!(beside(pdf)["file_data"], "data:application/pdf;base64,aGk=");
+        }
+        for (mime, kind) in [(png, "image"), (pdf, "document")] {
+            let source = json!({"type": "base64", "media_type": mime, "data": "aGk="});
+            let anthropic = &body(Who::Anthropic, mime)["messages"][0]["content"][0];
+            assert_eq!(*anthropic, json!({"type": kind, "source": source}));
+            let google = &body(Who::Gemini, mime)["input"][0];
+            assert_eq!(*google, json!({"type": kind, "mime_type": mime, "data": "aGk="}));
+        }
+        let own = &body(Who::Own, png)["messages"][1]["content"][0];
+        assert_eq!(*own, json!({"type": "image_url", "image_url": {"url": "data:image/png;base64,aGk="}}));
+        let ollama = &body(Who::Ollama, png)["messages"][1];
+        assert_eq!(*ollama, json!({"role": "user", "content": "What is it?", "images": ["aGk="]}));
+    }
+
+    #[test]
+    fn a_long_text_comes_to_ollama_with_a_window_it_fits_in() {
+        let window = |bytes: usize| {
+            let body = to_ollama(&Model::new("m", "m"), None, "", &question(&"a".repeat(bytes)));
+            body["options"]["num_ctx"].as_u64()
+        };
+        assert_eq!(window(100), None, "a short one leaves the model as it is loaded");
+        assert_eq!((window(9_000), window(40_000), window(90_000)), (Some(8_192), Some(16_384), Some(32_768)));
+        assert_eq!(window(500_000), Some(32_768), "never more than a computer at home can hold");
+    }
+
     #[test]
     fn what_a_model_turns_down_it_is_asked_without_and_not_bothered_with_again() {
         wait(async {
