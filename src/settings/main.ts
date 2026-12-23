@@ -3,6 +3,8 @@
 // first-run wizard and event sync with Rust.
 
 import "../tones.css";
+import "../ui/who.css";
+import "../ui/drill.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
@@ -14,10 +16,11 @@ import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
 import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
-import { loadChatgpt } from "./chatgpt";
+import { drillWaits } from "./drill";
 import { loadCalendars } from "./calendars";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
+import { mindChanged } from "./mind";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
@@ -510,9 +513,18 @@ const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .mascot-kind"
 /** What a name or a control belongs to: its row, or the button it is on where that stands by itself. */
 const around = (el: HTMLElement) => el.closest<HTMLElement>(ROWS) ?? el.closest<HTMLElement>("button");
 
+/** The control a result names; while that isn't drawn, the one that leads to it (`Tab.instead`). */
+function controlOf(hit: Spot): HTMLElement | null {
+  for (let fk = hit.fk; fk; fk = TABS[hit.tab].instead?.[fk]) {
+    const el = inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`);
+    if (el) return el;
+  }
+  return null;
+}
+
 /** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
 function findTarget(hit: Spot): HTMLElement | null {
-  const named = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
+  const named = controlOf(hit);
   if (named) return around(named) ?? named;
   const titled = (c: HTMLElement) => (c.dataset.title ?? c.querySelector(".card-title")?.textContent)?.trim() === hit.card;
   const card = hit.card ? [...inner.querySelectorAll<HTMLElement>("section.card")].find(titled) : hit.row ? inner : null;
@@ -563,12 +575,12 @@ function relight() {
 
 /** The keyboard goes to what a result names: a row's own control (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title. */
 function keyboardTo(hit: Spot, target: HTMLElement) {
-  const own = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
+  const own = controlOf(hit);
   const control =
     own && own.tabIndex >= 0 ? own
     : target.tagName === "SECTION" ? null
     : hit.kind === "row"
-      ? target.matches("button") ? target : (focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
+      ? target.matches("button") ? target : (target.querySelector<HTMLElement>('[aria-pressed="true"]') ?? focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
       : null;
   const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
   if (!control) focus.tabIndex = -1;
@@ -582,7 +594,9 @@ const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
 function unwrap(target: HTMLElement) {
   const fold = target.closest<HTMLDetailsElement>("details:not([open])");
   if (fold) fold.open = true;
-  else if (!target.getClientRects().length) target.closest<HTMLElement>(".cat-group, .agent-card")?.querySelector<HTMLElement>('[aria-expanded="false"]')?.click();
+  // To be led to "Others" is to see them.
+  else if (target.matches('.who-one[aria-expanded="false"]')) target.click();
+  else if (!target.getClientRects().length) target.closest<HTMLElement>(".cat-group, .agent-card, .who")?.querySelector<HTMLElement>('[aria-expanded="false"]')?.click();
 }
 
 /** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
@@ -1000,8 +1014,10 @@ async function start() {
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
 
   void api.onEvent<Settings>("settings-changed", (s) => {
-    const before = settings().dnd;
+    const { dnd: before, mind } = settings();
     applyIncoming(s);
+    // Somebody else was chosen in the mascot's bubble.
+    if (settings().mind !== mind) mindChanged();
     // DND from the island, the tray or a hotkey: the footer follows at once.
     if (settings().dnd !== before) {
       dnd = settings().dnd;
@@ -1013,11 +1029,13 @@ async function start() {
   void api.onEvent<null>("history-changed", () => historyChanged());
   void api.onEvent<null>("undo-changed", () => void loadDeletes());
   void api.onEvent<null>("grants-changed", () => void loadGrants());
+  // A real request waits on the island: the drill steps aside for it.
+  void api.onEvent<boolean>("request-waits", drillWaits);
   void api.onEvent<boolean>("paused", watchChanged);
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void api.onEvent<null>("calendars-changed", () => void loadCalendars());
-  void api.onEvent<null>("chatgpt-changed", () => void loadChatgpt());
+  void api.onEvent<null>("chatgpt-changed", () => mindChanged());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.

@@ -11,7 +11,8 @@ import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
-import type { Way } from "./live";
+import type { LiveSigning, LiveStanding, Way } from "./live";
+import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
 import type { Video } from "./video";
@@ -411,9 +412,10 @@ export interface MediaFace {
   playing: boolean;
 }
 
-/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card. */
+/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card;
+ *  "out" is for Nobi's own window to watch in: the browser opens the page instead. */
 export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
-  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick";
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick" | "out";
 
 /** What came of a command, and how things stand after it. */
 export interface MediaTold {
@@ -431,13 +433,12 @@ export interface Answerer {
   name: string;
   /** The user has said yes to it. */
   agreed: boolean;
-  /** Whom the user can choose from the first time; empty once one is chosen. */
-  choice: Mind[];
 }
 
 /** The models one of them has for the user (mind/models.rs `Choice`). */
 export interface ModelChoice {
-  models: { id: string; name: string }[];
+  /** `thinks` false: it can't be told how hard. */
+  models: { id: string; name: string; thinks?: boolean }[];
   /** The one that answers as long as the user has chosen none; "": the user has to. */
   first: string;
 }
@@ -451,8 +452,8 @@ export interface Source {
 /** Why there is no answer, in the user's words (mind.rs `Sorry`). */
 export interface Sorry {
   text: string;
-  /** A button that helps: to sign in to ChatGPT, to see to its limits, or to choose who answers, with a key or a model. */
-  help: "" | "signin" | "usage" | "key";
+  /** A button that helps: to sign in to ChatGPT, to see to its limits, to choose who answers, with a key or a model, or to ask somebody else. */
+  help: "" | "signin" | "usage" | "key" | "other";
 }
 
 /** What a rejected call says, whichever way it says it; `text` is "" when it has no words for the user. */
@@ -492,6 +493,8 @@ export interface AskHow {
   given?: string;
   /** Instead of how much thought the user wants spent. */
   thought?: "quick";
+  /** Asked of this one, this once: the user has pressed its name. */
+  who?: Mind;
 }
 
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
@@ -795,10 +798,14 @@ export const Bridge = {
   talkType: () => call<void>("talk_type"),
   /** Who answers when an AI is asked, and whether the user has said yes to that; null: nobody. */
   mindWho: () => call<Answerer>("mind_who"),
+  /** Those who could answer at once: signed in, on this computer, with a key. Whoever has a yes stands first. */
+  mindReady: () => call<Pick<Answerer, "who" | "name">[]>("mind_ready"),
   /** The user has pressed one of them: it answers from now on. */
   mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
   /** The models it has for the user. Rejects with a `Sorry`. */
   mindModels: (who: Mind) => callOrThrow<ModelChoice>("mind_models", { who }),
+  /** Starts Ollama, which is on this computer and doesn't run. */
+  ollamaStart: () => call<boolean>("ollama_start"),
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
   mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
@@ -818,6 +825,16 @@ export const Bridge = {
   /** How loud the two are, for the mascot that talks along. */
   liveLoud: (id: number, user: number, voice: number) => call<void>("live_loud", { id, user, voice }),
   liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
+  /** "Continue with ChatGPT", for talking. `anew`: OpenAI no longer takes the sign-in there is. How far it is comes as `live-signing`. */
+  liveSignIn: (anew: boolean) => call<void>("live_sign_in", { anew }),
+  liveSignInStop: () => call<void>("live_sign_in_stop"),
+  liveSigning: () => call<LiveSigning>("live_signing"),
+  /** Who takes a call as things stand. Takes a moment: a Codex is started for it. */
+  liveStanding: () => call<LiveStanding>("live_standing"),
+  /** Signs out of what is Nobi's own. `program`: and the Codex that Nobi has fetched goes. */
+  liveForget: (program: boolean) => call<void>("live_forget", { program }),
+  /** The bubble opens, and the talk begins. */
+  liveBegin: () => call<void>("live_begin"),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   /** Whether there is such a program: its own name, or null. Starts nothing. */
@@ -1176,6 +1193,15 @@ export const IslandBridge = {
   /** The question on the card that is up: what it may be answered with, and whether the answer can go out. */
   listenOptions: (options: string[], ready: boolean) => call<void>("listen_options", { options, ready }),
   listenPhrases: () => call<Sayable[]>("listen_phrases"),
+  // The shelf (src-tauri/src/shelf.rs), whose things have a number each.
+  shelfTiles: () => call<Tile[]>("shelf_tiles"),
+  /** Those that aren't there any more. */
+  shelfGone: () => call<string[]>("shelf_gone"),
+  shelfPutAway: (ids: string[]) => call<void>("shelf_put_away", { ids }),
+  /** The mascot's bubble opens with it. */
+  shelfAsk: (id: string) => call<void>("shelf_ask", { id }),
+  /** The mouse takes these out of the island. True once another program has taken them. */
+  shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**

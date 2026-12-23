@@ -113,7 +113,7 @@ export class Devtools {
 }
 
 /** Ends the browser and everything it started, if it is still there. */
-function kill(child) {
+export function kill(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });

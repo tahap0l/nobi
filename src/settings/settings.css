@@ -441,8 +441,11 @@ textarea.input { height: auto; padding: 11px 14px; line-height: 1.5; resize: ver
 .cal-stands { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .cal-stands.bad { color: var(--red-ink); white-space: normal; }
 .cal-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 12.5px; }
-.cal-provider { padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-.cal-provider:hover { text-decoration: underline; }
+.cal-provider,
+.link { padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.cal-provider:hover,
+.link:hover { text-decoration: underline; }
+.link .ico { margin-inline-start: 4px; vertical-align: -1.5px; }
 
 .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .field-label { font-size: 13.5px; font-weight: 600; }
@@ -632,6 +635,8 @@ code.path,
   animation: rise 0.18s cubic-bezier(0.2, 0.85, 0.25, 1);
 }
 .modal-wide { width: min(800px, 100%); }
+.modal-drill { width: min(680px, 100%); }
+.modal-drill .modal-body { padding: 4px 18px 18px; }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 18px 12px 26px; }
 .modal-title { margin: 0; color: var(--strong); font: 500 21px/1.25 var(--display); letter-spacing: -0.2px; }
 .modal-sub { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
@@ -1381,6 +1386,18 @@ code.path,
   .listen-card.thinking .listen-wave { animation: none; }
 }
 
+/* ── Who answers ──────────────────────────────────────────────────────────── */
+
+/* What the one on show needs begins right under it. */
+.mind-card { min-height: 170px; }
+.who + .row { margin-top: 9px; border-top: 0; }
+.mind-card > .row:has(+ .key-feedback:empty:last-child) { padding-bottom: 2px; }
+.mind-into { margin-top: 18px; }
+.mind-into .btn { height: 46px; padding: 0 24px; border-radius: 16px; font-size: 15.5px; }
+.mind-card .row-ctl .input { width: 280px; }
+.mind-card .row-ctl .btn { height: 40px; }
+.mind-card .row > .row-ctl > .input { width: 320px; }
+
 /* ── Prompt Studio, and answers from the phone ────────────────────────────── */
 
 .prompt-studio { display: flex; flex-direction: column; gap: 16px; }
@@ -1576,6 +1593,8 @@ code.path,
   .stat-grid,
   .sound-list { grid-template-columns: minmax(0, 1fr); }
   .prompt-key-controls { flex-direction: column; }
+  .mind-card .row-text { flex: 1 0 auto; max-width: 100%; }
+  .mind-card .row-ctl { flex-shrink: 1; max-width: 100%; }
   .head-sub { display: none; }
 }
 

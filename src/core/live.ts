@@ -26,6 +26,31 @@ export interface LiveNews {
   why: string;
 }
 
+/** How signing in with ChatGPT goes, to talk (live/signin.rs `Signing`). */
+export interface LiveSigning {
+  /** A Codex is fetched, it starts, the user is in the browser, it is done; "": nothing goes on. */
+  state: "fetches" | "starts" | "browser" | "in" | "";
+  /** How much of what is fetched is here. */
+  percent: number;
+  /** Why it came to nothing, in a word (`endOf`), else "". */
+  why: string;
+  /** While nothing goes on: how much there is to fetch before anybody can sign in, in megabytes. 0: nothing. */
+  size: number;
+}
+
+/** Who takes a call as things stand (live/signin.rs `Standing`). */
+export interface LiveStanding {
+  way: Way | "";
+  /** The plan it counts towards, as OpenAI names it. */
+  plan: string;
+  /** The sign-in is Nobi's own: one can sign out here. */
+  ours: boolean;
+  /** The room that the Codex takes which Nobi has fetched, in megabytes. 0: none was. */
+  takes: number;
+  /** Why nobody does, in a word (`endOf`), else "". */
+  why: string;
+}
+
 export type Speaker = "user" | "mascot";
 
 /** How loud each of the two is, 0 to 1. */
@@ -256,19 +281,20 @@ export function farewell(line: string, first: boolean): "sure" | "maybe" | "" {
   return maybe ? "maybe" : "";
 }
 
-/** Nobody has said anything for so long: the talk is over. */
-export const SILENCE_MS = 60_000;
-/** After a goodbye so much of it is enough. */
+/** After a goodbye so much of a silence is enough. */
 const AFTER_BYE_MS = 1_800;
 
 /** Listens for the end of a talk: a goodbye that was answered, or a silence. All times are in milliseconds. */
 export class Ending {
   private last: number;
+  private readonly silence: number;
   private bye: "sure" | "maybe" | "" = "";
   private spoken = false;
 
-  constructor(now: number) {
+  /** `silence`: nobody has said anything for so long, and it is over. */
+  constructor(now: number, silence: number) {
     this.last = now;
+    this.silence = silence;
   }
 
   /** Something is heard, or being done: it isn't silent. */
@@ -293,16 +319,20 @@ export class Ending {
   over(now: number): "bye" | "silence" | null {
     const still = now - this.last;
     if (this.bye === "sure" && still >= AFTER_BYE_MS) return "bye";
-    return still >= SILENCE_MS ? "silence" : null;
+    return still >= this.silence ? "silence" : null;
   }
 }
 
 /** What there is to say about the end of a talk (`k.live.why.*` in src/i18n/talk.ts); "" when nothing is. */
 export const ENDS = [
-  "silence", "hour", "locked", "slept", "nobody", "signedOut", "old", "codex", "offline", "late", "signIn", "key",
+  "silence", "hour", "locked", "slept", "nobody", "old", "codex", "offline", "late", "signIn", "key",
   "plan", "model", "limit", "credit", "openai", "micDenied", "micNone", "micBusy", "path", "cut", "broken",
+  // Of the Codex that is fetched to sign in with.
+  "unreached", "damaged", "disk", "room",
 ] as const;
 export type End = (typeof ENDS)[number];
+/** Those that signing in with ChatGPT helps against. */
+export const signsIn = (end: End) => end === "nobody" || end === "signIn";
 /** Those that went as they should: no code to report, nothing to try again. */
 const FINE: readonly End[] = ["silence", "hour", "locked", "slept"];
 export const isFault = (end: End) => !FINE.includes(end);
@@ -313,14 +343,18 @@ export function endOf(why: string, way: Way | null): End | "" {
   const key = way === "key";
   switch (what) {
     case "user": case "bye": case "closed": case "again": case "over": case "gone": return "";
+    // The user has turned away from signing in.
+    case "stopped": case "not-allowed": return "";
+    case "browser": return "broken";
     case "silence": case "hour": case "locked": case "slept": case "nobody": case "offline": case "late": case "cut": return what;
-    case "signed-out": return "signedOut";
+    case "signed-out": return "nobody";
     case "codex-old": return "old";
     case "codex-gone": case "codex-failed": return "codex";
     case "mic-denied": return "micDenied";
     case "mic-none": return "micNone";
     case "mic-busy": return "micBusy";
     case "no-path": return "path";
+    case "fetch": return status === "offline" ? "unreached" : status === "room" || status === "disk" ? status : "damaged";
     case "ended": case "fault": return /quota|billing|credit/.test(status) ? "credit" : "openai";
     case "refused":
       if (/quota|billing|credit/.test(word)) return "credit";

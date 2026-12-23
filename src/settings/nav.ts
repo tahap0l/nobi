@@ -61,6 +61,8 @@ export interface Tab {
   title: () => string;
   subtitle: () => string;
   icon: IconName;
+  /** What isn't drawn all the time, and the control that leads to it then, both by their `data-fk`. */
+  instead?: Readonly<Record<string, string>>;
   render: () => HTMLElement;
   /** The tab became visible (or the window was shown again). */
   onShow?: () => void;

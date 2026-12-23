@@ -76,6 +76,7 @@ mod risk;
 mod rules;
 mod selfstart;
 mod settings;
+mod shelf;
 mod sounds;
 mod speech;
 mod stand;
@@ -963,7 +964,8 @@ fn open_location(what: String) -> bool {
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
     }
-    if let Some(page) = agenda::calendars::help_page(&what) {
+    let who = what.strip_prefix("mind-").and_then(mind::Who::named);
+    if let Some(page) = agenda::calendars::help_page(&what).or_else(|| who.and_then(mind::makers::page)) {
         return sys::open_url(page);
     }
     let (path, select) = match what.as_str() {
@@ -1887,6 +1889,7 @@ fn settings_page_is_up(app: &AppHandle) {
 #[tauri::command(async)]
 fn settings_ready(app: AppHandle) {
     settings_page_is_up(&app);
+    pipe::tell_waits(&app);
 }
 
 /// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
@@ -2254,8 +2257,10 @@ pub fn run() {
             chatgpt::chatgpt_sign_out,
             chatgpt::chatgpt_usage,
             mind::mind_who,
+            mind::mind_ready,
             mind::mind_choose,
             mind::mind_models,
+            mind::ollama_start,
             mind::mind_ask,
             mind::mind_stop,
             mind::keys::key_save,
@@ -2266,6 +2271,12 @@ pub fn run() {
             live::live_stands,
             live::live_loud,
             live::live_end,
+            live::live_begin,
+            live::signin::live_sign_in,
+            live::signin::live_sign_in_stop,
+            live::signin::live_signing,
+            live::signin::live_standing,
+            live::signin::live_forget,
             open::open_app,
             open::app_there,
             open::open_site,
@@ -2281,6 +2292,11 @@ pub fn run() {
             given::given_picture,
             given::given_masked,
             given::given_forget,
+            shelf::shelf_tiles,
+            shelf::shelf_gone,
+            shelf::shelf_put_away,
+            shelf::shelf_ask,
+            shelf::shelf_drag,
             look::look_now,
             look::look_picture,
             look::look_allow,
@@ -2351,6 +2367,7 @@ pub fn run() {
             std::thread::spawn(move || {
                 hooks::ensure_hook_exe(&relay);
                 listen::tidy();
+                live::fetch::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
@@ -2589,6 +2606,11 @@ mod tests {
             | "assistant_dictate"
             | "set_assistant_target"
             | "island_media_stop"
+            | "shelf_tiles"
+            | "shelf_gone"
+            | "shelf_put_away"
+            | "shelf_ask"
+            | "shelf_drag"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"
@@ -2624,13 +2646,15 @@ mod tests {
             "look_now" | "look_picture" | "look_allow" => TALK,
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" => SETTINGS_AND_TALK,
-            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "key_save" | "key_forget" | "key_there" => {
-                SETTINGS
-            }
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" => SETTINGS_AND_TALK,
+            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
+            | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
+            // "Continue with ChatGPT", to talk: where it is needed, and on its page.
+            "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
+            "live_standing" | "live_forget" | "live_begin" => SETTINGS,
             "open_location" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"

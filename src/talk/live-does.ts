@@ -163,7 +163,9 @@ export class Doer {
     const mind = this.place.mind();
     if (!mind) return NOBODY;
     if (!mind.agreed) {
-      const choose = chooser(mind, () => { choose.remove(); this.place.settled(); }, () => void Bridge.openSettingsWindow("yapayzeka"));
+      const choose = chooser({
+        mind, chosen: () => choose.remove(), settled: () => this.place.settled(), others: () => void Bridge.openSettingsWindow("yapayzeka/mind-others"),
+      });
       this.place.show(choose);
       return "The user has to choose who answers such questions: there are buttons for it in the bubble. Ask for a press, and to say it again after that.";
     }

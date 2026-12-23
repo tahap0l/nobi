@@ -56,6 +56,31 @@ pub fn address(s: &Settings, who: Who) -> String {
     }
 }
 
+/// Where people get what one of them needs: a key, or the program. None: there is nothing to get.
+pub fn page(who: Who) -> Option<&'static str> {
+    Some(match who {
+        Who::Claude => "https://code.claude.com/docs/en/setup",
+        Who::Codex => "https://developers.openai.com/codex/cli/",
+        Who::OpenAi => "https://platform.openai.com/api-keys",
+        Who::Anthropic => "https://platform.claude.com/keys/api-keys",
+        Who::Gemini => "https://aistudio.google.com/apikey",
+        Who::OpenRouter => "https://openrouter.ai/keys",
+        Who::Ollama => "https://ollama.com/download",
+        Who::ChatGpt | Who::Own => return None,
+    })
+}
+
+/// Whether a program on this computer answers calls at `address`. Nothing is asked of it.
+pub fn listens(address: &str) -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    // A port of this computer is open or it isn't. Windows takes two seconds to say the latter.
+    const SOON: Duration = Duration::from_millis(250);
+    let url = reqwest::Url::parse(address).ok();
+    let at = url.as_ref().and_then(|url| Some((url.host_str()?, url.port_or_known_default()?)));
+    let places = at.and_then(|at| at.to_socket_addrs().ok()).into_iter().flatten();
+    places.into_iter().any(|place| place.ip().is_loopback() && TcpStream::connect_timeout(&place, SOON).is_ok())
+}
+
 /// How long somebody may say nothing.
 fn patience(here: bool) -> Duration {
     if here {
@@ -221,6 +246,7 @@ impl Trouble {
             | Trouble::NotAllowed(_)
             | Trouble::NoModel(_)
             | Trouble::Blind(_) => "key",
+            Trouble::NoCredit | Trouble::Busy => "other",
             _ => "",
         };
         Sorry::new(&self.words(&name(s, who), is_here(&address(s, who))), help)
@@ -1331,7 +1357,11 @@ mod tests {
         ] {
             assert_eq!(sorry(&s, helps, Who::Gemini).help, "key");
         }
-        for not in [Trouble::Away, Trouble::Busy, Trouble::Cut, Trouble::NoCredit, Trouble::Refused("No.".into())] {
+        // It can't for a while: somebody else could.
+        for tired in [Trouble::Busy, Trouble::NoCredit] {
+            assert_eq!(sorry(&s, tired, Who::Gemini).help, "other");
+        }
+        for not in [Trouble::Away, Trouble::Cut, Trouble::Refused("No.".into())] {
             assert_eq!(sorry(&s, not, Who::Gemini).help, "");
         }
         s.mind_address = "https://api.groq.com/openai/v1".into();

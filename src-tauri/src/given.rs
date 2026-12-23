@@ -1,5 +1,6 @@
-//! What the user gives the mascot: a file dropped on it, on the island or on its bubble, picked in a dialog
-//! or pasted. The bubble opens and says what came (`src/talk/given.ts`).
+//! What the user gives the mascot: a file dropped on it or on its bubble, picked in a dialog or pasted, or one
+//! from the shelf. The bubble opens and says what came (`src/talk/given.ts`). What is dropped on the island goes
+//! on the shelf (`shelf`).
 //!
 //! It goes to whoever answers (`mind`) when something is asked about it, and to nobody else, and is neither
 //! copied nor kept: Nobi remembers where the last one lies, until the next one comes or the bubble has been
@@ -27,7 +28,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::i18n::pick;
 use crate::mind::Attached;
 use crate::redact::{redact, MASK};
-use crate::{buddy, island, talk};
+use crate::{buddy, island, shelf, talk};
 
 /// The most of a text that goes along with a question, in bytes (`MOST_TEXT` in src/core/given.ts).
 pub const MOST_TEXT: usize = 90_000;
@@ -142,36 +143,49 @@ pub fn watch(win: &WebviewWindow) {
             DragDropEvent::Leave => near(&app, &label, false),
             DragDropEvent::Drop { paths, .. } => {
                 near(&app, &label, false);
-                // On the bubble itself it stays where it is.
-                take(&app, paths.clone(), (label != talk::LABEL).then_some(label == island::WINDOW_LABEL));
+                shelf::stays();
+                match label.as_str() {
+                    island::WINDOW_LABEL => shelf::put(&app, paths.clone()),
+                    // On the bubble itself it stays where it is.
+                    talk::LABEL => take(&app, paths.clone(), None),
+                    _ => take(&app, paths.clone(), Some(false)),
+                }
             }
             _ => {}
         }
     });
 }
 
-/// The mascot opens its mouth, the island says "here", the bubble lights up; or no longer.
+/// The mascot opens its mouth and the bubble lights up, wherever over Nobi it is; the island says "here" for what
+/// is over the island. Or no longer.
 fn near(app: &AppHandle, window: &str, now: bool) {
-    let bit = WINDOWS.iter().position(|label| *label == window).map_or(0, |i| 1u8 << i);
-    let was = if now { OVER.fetch_or(bit, Ordering::SeqCst) } else { OVER.fetch_and(!bit, Ordering::SeqCst) };
-    let is = if now { was | bit } else { was & !bit };
-    if (was == 0) != (is == 0) {
-        for window in WINDOWS {
+    let bit = |window: &str| WINDOWS.iter().position(|label| *label == window).map_or(0, |i| 1u8 << i);
+    let this = bit(window);
+    let was = if now { OVER.fetch_or(this, Ordering::SeqCst) } else { OVER.fetch_and(!this, Ordering::SeqCst) };
+    let is = if now { was | this } else { was & !this };
+    for window in WINDOWS {
+        let meant = if window == island::WINDOW_LABEL { bit(window) } else { u8::MAX };
+        if (was & meant == 0) != (is & meant == 0) {
             let _ = app.emit_to(window, "file-near", now);
         }
     }
 }
 
+/// A name for something that comes from outside, by which a page can ask for it.
+pub fn number() -> String {
+    let mut bytes = [0u8; 8];
+    let _ = getrandom::fill(&mut bytes);
+    format!("{:016x}", u64::from_le_bytes(bytes))
+}
+
 /// Takes the first of these files, and opens the bubble for it (`by_island`: `talk::Wish`).
-fn take(app: &AppHandle, paths: Vec<PathBuf>, by_island: Option<bool>) {
+pub fn take(app: &AppHandle, paths: Vec<PathBuf>, by_island: Option<bool>) {
     let app = app.clone();
     // Beside the main thread: a file may lie on a slow drive.
     std::thread::spawn(move || {
         let mut files = paths.into_iter().filter(|path| path.is_absolute());
         let Some(path) = files.next() else { return };
-        let mut bytes = [0u8; 8];
-        let _ = getrandom::fill(&mut bytes);
-        let number = format!("{:016x}", u64::from_le_bytes(bytes));
+        let number = number();
         let kind = kind_of(&path);
         let told = Told {
             id: &number,

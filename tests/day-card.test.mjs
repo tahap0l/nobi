@@ -158,7 +158,7 @@ test("the mascot's note is answered in its bubble, or leaves when it is answered
   const hands = { close() {}, ask() {}, over: (el) => over.push(el), onShut: (_, then) => shut.push(then) };
   const el = allDue([bank, laundry], hands);
   const [first, second] = el.byClass("due");
-  for (const one of [first, second]) one.isConnected = true;
+  document.documentElement.append(el);
   assert.deepEqual([...first.descendants()].filter((b) => b.tagName === "BUTTON").map(words), ["Done", "+10 min", "+1h", "Tomorrow"]);
   await press(act(first, "Tomorrow"));
   assert.deepEqual([Agenda.all().find((i) => i.id === "bank").date, over.length, over[0] === first], ["2026-12-24", 1, true]);
@@ -206,7 +206,7 @@ test("one that is about to begin is at the top, can be read, and says so in the 
   const over = [];
   const el = allDue([near], { close() {}, ask() {}, over: (one) => over.push(one), onShut() {} });
   const [due] = el.byClass("due");
-  due.isConnected = true;
+  document.documentElement.append(el);
   assert.match(words(due), /^\d\d:\d\d · in 4 min · Zoom ?Weekly plan ?Join$/);
   await press(act(rows()[0], "Got it"));
   assert.deepEqual([over.length, rows()[0].getAttribute("class").includes("waits"), dayInShort().warn], [1, false, false], "read on the card, it leaves the bubble");
