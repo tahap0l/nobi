@@ -115,6 +115,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .answers .plan { user-select: text; -webkit-user-select: text; }
 .note + .answer { margin-top: -5px; }
 
+.dues { display: flex; flex-direction: column; gap: 16px; }
+
 .rows { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .row { display: flex; align-items: baseline; gap: 9px; }
 .row time { flex: none; min-width: 38px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
