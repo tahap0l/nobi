@@ -45,13 +45,31 @@ pub fn type_now(mouse: (f64, f64)) -> bool {
     HANDS.lock().unwrap_or_else(PoisonError::into_inner).look(mouse, touched, Instant::now())
 }
 
-/// How long nobody has touched anything. None where the system doesn't say, and in a Wayland session: there
-/// it tells only of what Nobi's own kind of windows got.
+/// How long nobody has touched anything, in any window. In a Wayland session `touched` hears only of what Nobi's
+/// own kind of windows got: GNOME says it for all of them, and elsewhere nobody does (KDE answers 0). Not for the
+/// main thread.
 pub fn idle() -> Option<Duration> {
-    if cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some() {
-        return None;
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        return idle_on_gnome();
     }
     touched()
+}
+
+#[cfg(target_os = "linux")]
+fn idle_on_gnome() -> Option<Duration> {
+    use dbus::blocking::Connection;
+    const MONITOR: &str = "org.gnome.Mutter.IdleMonitor";
+    thread_local! {
+        static BUS: Option<Connection> = Connection::new_session().ok();
+    }
+    BUS.with(|bus| {
+        let monitor =
+            bus.as_ref()?.with_proxy(MONITOR, "/org/gnome/Mutter/IdleMonitor/Core", Duration::from_millis(500));
+        let (ms,): (u64,) = monitor.method_call(MONITOR, "GetIdletime", ()).ok()?;
+        // It says -1 where it can't tell.
+        (ms <= u64::from(u32::MAX)).then(|| Duration::from_millis(ms))
+    })
 }
 
 /// How long ago the keyboard or the mouse was touched last, in any program.
