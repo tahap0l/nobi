@@ -225,6 +225,7 @@ pub fn build(app: &AppHandle, url: WebviewUrl, browser_args: &str, size: u32) ->
 /// What makes the new window the mascot's: on the main thread.
 pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
     crate::revive::guard(win);
+    crate::given::watch(win);
     crate::island::make_non_activating(win, Floating::Mascot);
     if let Some(at) = home(app, s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);

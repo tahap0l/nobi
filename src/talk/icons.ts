@@ -16,4 +16,7 @@ export const ICONS = {
   enter: "M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4",
   stop: "M7 7h10v10H7z",
   close: "M18 6 6 18M6 6l12 12",
+  plus: "M12 5v14M5 12h14",
+  file: "M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8-8a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.3-7.3",
+  paste: "M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6M9 16h4",
 } as const;

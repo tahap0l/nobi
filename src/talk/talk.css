@@ -282,6 +282,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .act.main:hover { background: var(--key-hover); }
 .act:disabled { opacity: 0.6; cursor: default; }
 .offered { max-width: 100%; }
+/* What came of it is more than a button: the others don't stand beside it. */
+.offered.done { flex: 0 0 100%; }
 .offered .act { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .acts:empty { display: none; }
 

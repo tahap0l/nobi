@@ -66,7 +66,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const make: Record<CardName, () => Card> = {
     media: () => buildMedia(settingsPage, () => putAway("media")),
     day: buildDay,
-    weather: () => buildWeather(settingsPage, () => putAway("weather")),
+    weather: () => buildWeather(() => hooks.openSettings("kartlar/islandWeatherCity"), () => putAway("weather")),
     focus: buildFocus,
     system: () => buildSystem(hooks.showSession),
   };

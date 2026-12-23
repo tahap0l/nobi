@@ -26,7 +26,7 @@ function whichCity(date: string | null): HTMLElement {
     chosen: () => void weatherView(date).then((view) => el.replaceWith(view)),
     failed: () => { asks.textContent = t("w.wx.failed"); },
   });
-  el.append(asks, acts(first, button(t("w.wx.elsewhere"), () => void Bridge.openSettingsWindow("kartlar"))));
+  el.append(asks, acts(first, button(t("w.wx.elsewhere"), () => void Bridge.openSettingsWindow("kartlar/islandWeatherCity"))));
   return el;
 }
 
