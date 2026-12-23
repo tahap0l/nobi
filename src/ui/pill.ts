@@ -4,6 +4,8 @@
 // mascots steps back to the one session it speaks of. With nothing to say it is
 // short, because it stands where other programs have their tabs and titles.
 
+import { Agenda } from "../core/agenda";
+import { sinceName } from "../core/agenda-said";
 import { askingElsewhere, byNeed } from "../core/attention";
 import { tickLine } from "../core/edit-ticker";
 import { queueSummary } from "../core/queue-summary";
@@ -35,6 +37,8 @@ export interface Said {
   /** It speaks of something that waits or has just happened, not of the ordinary state of things. */
   news: boolean;
   edit?: ReturnType<typeof tickLine>;
+  /** It says how long ago something was: to be looked at again by the minute. */
+  ages?: boolean;
 }
 
 /** What the pill says. `calm`: the line of the cards (date, weather, agenda, music), asked for only when it is shown. */
@@ -69,6 +73,13 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
+  // A reminder stands here until it is answered, or its day is over. While it is quiet, in the ordinary colour.
+  const [note, ...others] = Agenda.waiting(new Date(now));
+  if (note) {
+    const what = `${note.text} · ${sinceName(note, new Date(now))}`;
+    const text = others.length ? t("cp.notes", { n: others.length + 1, what }) : what;
+    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true };
+  }
   if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
   const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
   if (edit) return { ...say(edit.label, "info"), edit };
@@ -112,12 +123,14 @@ export function buildPill(open: () => void, refit: () => void): Pill {
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
   });
-  const calm = calmLine(() => {
+  const again = () => {
     if (!el.isConnected) return;
     pill.sync();
     refit();
-  });
+  };
+  const calm = calmLine(again);
   let shown = "";
+  let ages: number | undefined;
   let wide = PILL_MIN;
   const put = (node: HTMLElement, said: string) => {
     if (node.textContent !== said) node.textContent = said;
@@ -127,6 +140,8 @@ export function buildPill(open: () => void, refit: () => void): Pill {
     sync() {
       const now = Date.now();
       const said = pillSays(now, calm);
+      // The next minute begins, give or take a frame.
+      if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
       put(text, said.text);
       box.dataset.tone = said.tone;
       const { edit } = said;

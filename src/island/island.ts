@@ -7,6 +7,7 @@ import { OwlGreeting } from "../baykus/greeting";
 import { cone } from "../baykus/lantern";
 import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
+import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { watchScale } from "../core/page-scale";
@@ -261,12 +262,15 @@ export class Island {
       this.ensureRunning();
     });
     // An agenda item's time has come: a nudge from the owl (Rust shows the
-    // notification). Quiet hours may have begun since the last hook event, so ask
-    // Rust before making a sound.
+    // notification and has the mascot say it). Quiet hours may have begun since
+    // the last hook event, so ask Rust before making a sound.
     void onEvent<unknown>("agenda-due", () => {
       this.react("surprised");
+      State.notify();
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
+    // It stands on the pill until it is answered, wherever that is done.
+    Agenda.subscribe(() => State.notify());
     // The user's own sound files: read now, and again when the settings window
     // says the folder was read again.
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
@@ -765,6 +769,7 @@ export class Island {
   private get worthShowing(): boolean {
     const now = Date.now();
     if (State.approvals.length || State.hearing || State.tick || (State.flash && State.flash.until > now) || State.music) return true;
+    if (!State.isQuiet && Agenda.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
 
