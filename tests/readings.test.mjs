@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { Bridge } from "../src/core/bridge.ts";
+import { CINEMA } from "../src/core/player.ts";
 import { Music, Reading, Weather } from "../src/core/readings.ts";
 import { State } from "../src/core/state.ts";
 
@@ -38,9 +39,12 @@ test("it asks when the answer is old, never twice at once, and sooner after none
   assert.equal(asked.length, 4);
 });
 
+/** A forecast that knows nothing but how warm it is, and when it came. */
+const warm = (temperature, asOf = Date.now()) => ({ asOf, offset: 0, now: { temperature, feelsLike: temperature, code: 0, isDay: true, wind: 0, gust: null, humidity: null }, hours: [], days: [] });
+
 test("the weather is the chosen city's", async () => {
   const cities = [];
-  Bridge.islandWeather = async (city) => (cities.push(city), { temperature: city.length, code: 0 });
+  Bridge.islandWeather = async (city) => (cities.push(city), warm(city.length));
   State.settings.islandWeatherCity = "";
   Weather.want();
   assert.deepEqual([cities, Weather.now()], [[], null], "none chosen, nobody asked");
@@ -53,6 +57,54 @@ test("the weather is the chosen city's", async () => {
   Weather.want();
   await settle();
   assert.deepEqual([cities, Weather.now().temperature], [["ankara", "izmir"], 5]);
+});
+
+test("the forecast goes on with the clock, and old numbers are asked for again every minute", async () => {
+  const minute = 60_000;
+  let asked = 0;
+  let came = Date.now();
+  const hours = Array.from({ length: 48 }, (_, i) => ({ at: new Date(came - (came % 3_600_000) + i * 3_600_000).toISOString().slice(0, 16), temperature: i, feelsLike: i, code: 0, isDay: true, rain: 0, chance: 0, gust: 0, uv: 0 }));
+  Bridge.islandWeather = async () => (asked++, { ...warm(5, came), hours });
+  State.settings.islandWeatherCity = "bursa";
+  Weather.want();
+  await settle();
+  const first = Weather.now();
+  assert.equal(first.ahead[0].temperature, 0);
+  assert.equal(Weather.now(), first, "cut once a minute");
+  // A good answer is good for ten minutes; the hours go on without a new one.
+  mock.timers.tick(9 * minute);
+  Weather.want();
+  assert.equal(asked, 1);
+  mock.timers.tick(minute);
+  came = Date.now();
+  Weather.want();
+  await settle();
+  assert.equal(asked, 2);
+  // No network from here on: Rust hands over what it had.
+  mock.timers.tick(3 * 60 * minute);
+  Weather.want();
+  await settle();
+  assert.deepEqual([asked, Weather.now().temperature, Weather.now().ahead[0].temperature, Weather.now().since !== null], [3, 3, 3, true]);
+  mock.timers.tick(minute - 1);
+  Weather.want();
+  assert.equal(asked, 3);
+  mock.timers.tick(1);
+  Weather.want();
+  await settle();
+  assert.equal(asked, 4, "a minute later, not ten");
+  // Nobody has looked for days: it is over, and that is told as such.
+  mock.timers.tick(3 * 24 * 60 * minute);
+  assert.deepEqual([Weather.now(), Weather.failed], [null, true]);
+});
+
+test("another place on the card, by where it is", async () => {
+  const asked = [];
+  Bridge.islandWeather = async (id) => (asked.push(id), warm(id.length));
+  const bern = { name: "Bern", latitude: 46.95, longitude: 7.45 };
+  assert.equal(Weather.beside(bern).now(), null);
+  Weather.beside(bern).want();
+  await settle();
+  assert.deepEqual([asked, Weather.beside({ ...bern }).now().temperature], [["46.95,7.45"], 10]);
 });
 
 test("what is known to be old already is asked for again as soon as it comes", async () => {
@@ -111,6 +163,24 @@ test("music: off asks nobody, and a cover outlives the readings without one", as
   mock.timers.tick(5_000);
   await look();
   assert.deepEqual([Music.track(), Music.now().denied], [null, true]);
+});
+
+test("what plays in Nobi's own window is shown also where the card is off", async () => {
+  State.settings.islandMedia = false;
+  there = null;
+  assert.equal(Music.track(), null);
+  there = plays({ source: CINEMA, title: "A video", watched: true });
+  // The page has been loaded anew: it asks once, and hears that something is being watched.
+  Music.load();
+  await settle();
+  await settle();
+  assert.ok(Music.watching);
+  assert.deepEqual([Music.track()?.title, Music.polls, State.music], ["A video", false, true]);
+  // The card is turned on meanwhile: from then on it is about everybody.
+  State.settings.islandMedia = true;
+  there = plays({ title: "Three" });
+  await look();
+  assert.equal(Music.track().title, "Three");
 });
 
 test("a player that tells of changes is asked only for the place of a song on the open card", async () => {

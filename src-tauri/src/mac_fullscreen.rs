@@ -58,7 +58,7 @@ extern "C" {
     fn CFArrayGetCount(array: CFArrayRef) -> CFIndex;
     fn CFArrayGetValueAtIndex(array: CFArrayRef, index: CFIndex) -> CFTypeRef;
     fn CFDictionaryGetValue(dict: CFDictionaryRef, key: CFTypeRef) -> CFTypeRef;
-    fn CFNumberGetValue(number: CFTypeRef, kind: CFIndex, out: *mut c_void) -> bool;
+    fn CFNumberGetValue(number: CFTypeRef, kind: CFIndex, out: *mut c_void) -> u8;
     fn CFRelease(value: CFTypeRef);
 }
 
@@ -78,7 +78,8 @@ fn int(dict: CFDictionaryRef, key: CFStringRef) -> Option<i32> {
         return None;
     }
     let mut out = 0i32;
-    unsafe { CFNumberGetValue(value, NUMBER_SINT32, &mut out as *mut i32 as *mut c_void) }.then_some(out)
+    let said = unsafe { CFNumberGetValue(value, NUMBER_SINT32, &mut out as *mut i32 as *mut c_void) };
+    (said != 0).then_some(out)
 }
 
 /// The two rectangles cover the same pixels, give or take rounding.

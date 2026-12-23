@@ -3,8 +3,9 @@
 
 import { getPlatform } from "../i18n/core";
 import { Bridge, onEvent, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
-import { OWN_PLACE } from "./island-widgets";
-import { landed, placeNow, songOf, told, type Jump } from "./player";
+import { weatherAt, type IslandForecast } from "./forecast";
+import { OWN_PLACE, type WeatherPlace } from "./island-widgets";
+import { CINEMA, landed, placeNow, songOf, told, type Jump } from "./player";
 import { State } from "./state";
 
 type Wait = number | (() => number);
@@ -80,11 +81,43 @@ export class Reading<T> {
 
 // ── Weather ──────────────────────────────────────────────────────────────────
 
+/** Numbers as old as this came for want of a network: it is tried again every minute. */
+const OLD_MS = 45 * 60_000;
+
+/** The forecast of one place, cut to the minute it is. */
+class PlaceWeather extends Reading<IslandForecast> {
+  private again = 0;
+  private cut: { of: IslandForecast; minute: number; says: IslandWeather | null } | null = null;
+
+  constructor(id: () => string) {
+    super(() => Bridge.islandWeather(id()), 600_000, 60_000, () => State.notify());
+  }
+
+  now(now = Date.now()): IslandWeather | null {
+    const of = this.value;
+    if (!of) return null;
+    const minute = Math.floor(now / 60_000);
+    if (this.cut?.of !== of || this.cut.minute !== minute) this.cut = { of, minute, says: weatherAt(of, now) };
+    return this.cut.says;
+  }
+
+  override want(now = Date.now()): void {
+    if (this.value && now - this.value.asOf > OLD_MS && now >= this.again) {
+      this.again = now + 60_000;
+      this.soon();
+    }
+    super.want(now);
+  }
+}
+
 let city = "";
 /** `city`, and where that is when it is the user's own place. */
 let place = "|";
-const forecast = new Reading<IslandWeather>(() => Bridge.islandWeather(city), 600_000, 60_000, () => State.notify());
+const forecast = new PlaceWeather(() => city);
 
+/** Another place on the card, by where it is: the name Rust knows it by. */
+export const placeId = (p: WeatherPlace) => `${p.latitude},${p.longitude}`;
+const beside = new Map<string, PlaceWeather>();
 export const Weather = {
   /** The city that is chosen, "" for none. */
   get city() {
@@ -98,13 +131,20 @@ export const Weather = {
     return city;
   },
   now(): IslandWeather | null {
-    return Weather.city ? forecast.value : null;
+    return Weather.city ? forecast.now() : null;
   },
   get failed() {
-    return forecast.failed;
+    return forecast.failed || (!!forecast.value && !forecast.now());
   },
   want() {
     if (Weather.city) forecast.want();
+  },
+  /** Another place's, for as long as the large card shows it. */
+  beside(p: WeatherPlace): PlaceWeather {
+    const id = placeId(p);
+    let there = beside.get(id);
+    if (!there) beside.set(id, (there = new PlaceWeather(() => id)));
+    return there;
   },
 };
 
@@ -129,7 +169,10 @@ let readAt = 0;
 /** What is playing, and since when we have heard it. */
 let song = { of: "", since: 0 };
 let jump: Jump | null = null;
-let on: boolean | undefined;
+/** Something is being watched in Nobi's own window: that is shown also where the card is off. */
+let watching = false;
+/** Who may be asked: everybody, only that window, or nobody. */
+let asks: "all" | "own" | "" | undefined;
 /** Counts what the player was told: only what came of the last is shown. */
 let sent = 0;
 let listens = false;
@@ -178,22 +221,33 @@ export const Music = {
   load() {
     if (listens) return;
     listens = true;
-    void onEvent("media-changed", () => {
-      coverOf = null;
-      player.soon();
-      Music.want(open && State.mode === "expanded");
-    });
+    void onEvent<boolean>("media-changed", Music.changed);
     Music.want(false);
+    // A page that was loaded anew doesn't know what is being watched.
+    void Bridge.islandMedia().then((m) => { if (m?.source === CINEMA) Music.changed(true); });
+  },
+  /** Something about the players is new; `is`: something is being watched in Nobi's own window. */
+  changed(is: boolean) {
+    watching = is;
+    coverOf = null;
+    player.soon();
+    Music.want(open && State.mode === "expanded");
+    State.notify();
+  },
+  /** Something is being watched in Nobi's own window. */
+  get watching() {
+    return watching;
   },
   /** What a player says, as it came: refused by macOS, it is `denied`. */
   now(): IslandMedia | null {
-    if (on !== State.settings.islandMedia) {
-      on = State.settings.islandMedia;
+    const may = State.settings.islandMedia ? "all" : watching ? "own" : "";
+    if (asks !== may) {
+      asks = may;
       player.forget();
       song = { of: "", since: 0 };
       State.media = { playing: false, since: 0, until: 0 };
     }
-    return on ? player.value : null;
+    return may ? player.value : null;
   },
   track(): IslandMedia | null {
     const m = Music.now();
@@ -203,14 +257,15 @@ export const Music = {
   position: (m: IslandMedia, now = Date.now()) => placeNow(m, readAt, now),
   /** Nobody tells of changes: whoever shows it has to look again by himself. */
   get polls() {
-    return State.settings.islandMedia && !watched();
+    return asks === "all" && !watched();
   },
   /** What is known may be old: the next look asks. */
   again() {
     player.soon();
   },
   want(card: boolean) {
-    if (Music.now() === null && !State.settings.islandMedia) return;
+    Music.now();
+    if (!asks) return;
     if (card && !open) player.soon();
     open = card;
     player.want();

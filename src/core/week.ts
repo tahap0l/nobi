@@ -37,6 +37,13 @@ export function weekDays(today: Date, firstDay: number, offset = 0): Date[] {
   return Array.from({ length: 7 }, (_, i) => new Date(y, m, d + i, 12));
 }
 
+/** The six weeks a month is shown in, each day at noon: some of the month before and of the one after stand there. */
+export function monthDays(month: Date, firstDay: number): Date[] {
+  const [year, at] = [month.getFullYear(), month.getMonth()];
+  const [start] = weekDays(new Date(year, at, 1, 12), firstDay);
+  return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12));
+}
+
 /** How many weeks the one that holds `to` is from the one that holds `today`: the `offset` that shows it. */
 export function weeksTo(today: Date, to: Date, firstDay: number): number {
   const [a, b] = [weekDays(today, firstDay)[0], weekDays(to, firstDay)[0]];

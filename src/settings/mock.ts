@@ -40,6 +40,8 @@
 // ?ioError=1: exporting or clearing the history and exporting or importing the
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
+// ?calendars=1: three calendars, one of them no longer shared; an address that is added here answers by its words
+// ("page", "gone", "away", "known"), anything else is a calendar. Two of the desktop's own can be added as well.
 // ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
 // fetched); ?heard=<a command>|unsure|unknown|nothing|refused|noMicrophone…: what comes
 // of trying one.
@@ -53,6 +55,7 @@ import type {
   AuditStats,
   AgentHookStatus,
   AgentProvider,
+  CalendarStanding,
   CategoryInfo,
   ChatGptAccount,
   DeletedFiles,
@@ -93,6 +96,7 @@ import type {
   SessionGrant,
 } from "./api";
 import { validDayStarts } from "./days";
+import { mockMind } from "./mock-mind";
 
 type Group = CategoryInfo["group"];
 type Tag = "" | "secret" | "exfil";
@@ -1645,11 +1649,7 @@ function sanitize(x: Settings): Settings {
   s.soundVolume = Math.min(1, Math.max(0, s.soundVolume));
   s.auditMaxMb = Math.min(200, Math.max(1, s.auditMaxMb));
   s.focusMinutes = Math.min(180, Math.max(5, Math.round(s.focusMinutes)));
-  if (s.promptProvider !== "ollama" && s.promptProvider !== "openai") s.promptProvider = DEFAULT_SETTINGS.promptProvider;
-  for (const key of ["ollamaModel", "openaiModel"] as const) {
-    const model = s[key].trim();
-    s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
-  }
+  s.mindModels = Object.fromEntries(Object.entries(s.mindModels).filter(([, model]) => model?.trim()));
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
   // As Rust: no locked category, each id once.
   s.disabledCategories = [...new Set(s.disabledCategories.filter((id) => !LOCKED.includes(id)))];
@@ -1783,7 +1783,14 @@ export async function createMockApi(): Promise<Api> {
       .filter(Boolean)
       .join(" ");
   };
-  let mockOpenAiKeyStored = false;
+  const mockOffered = q.has("calendars") ? [{ address: "gnome:system-calendar", name: L(["Kişisel", "Personal"]) }, { address: "gnome:birthdays", name: L(["Doğum günleri", "Birthdays"]) }, ...[["TR", "Türkiye"], ["DE", "Deutschland"], ["JP", "日本"], ["US", "United States"]].map(([code, name]) => ({ address: `holidays:${code}`, name }))] : [];
+  let mockCalendars: CalendarStanding[] = q.has("calendars")
+    ? [
+        { id: "a", name: L(["İş", "Work"]), color: 0, host: "calendar.google.com", early: 5, read: Date.now() - 4 * 60_000, trouble: null, ahead: 14 },
+        { id: "b", name: L(["Aile", "Family"]), color: 3, host: "p42-caldav.icloud.com", early: null, read: Date.now() - 26 * 3_600_000, trouble: "gone", ahead: 2 },
+        { id: "c", name: "deniz@example.com", color: 1, host: "outlook.live.com", early: 15, read: Date.now() - 9 * 60_000, trouble: null, ahead: 1 },
+      ]
+    : [];
   /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
   const phoneParam = q.get("phone");
   const mockPhone: PhoneStatus = {
@@ -2033,7 +2040,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2064,6 +2071,10 @@ export async function createMockApi(): Promise<Api> {
   const emit = (name: string, payload: unknown) => {
     window.setTimeout(() => listeners.get(name)?.forEach((fn) => fn(clone(payload))), 0);
   };
+  const mind = mockMind(q, () => settings, (what) => {
+    settings = sanitize({ ...settings, ...what });
+    emit("settings-changed", settings);
+  }, () => mockGpt.on, L);
   const hotkeys = (): HotkeyStatus[] =>
     (["toggle", "deny", "allow", "dnd", "assistant"] as const).map((action) => {
       const accel = settings.hotkeys[action];
@@ -2316,6 +2327,7 @@ export async function createMockApi(): Promise<Api> {
       hookPath: hookStatus.hookPath,
       platform,
       fullscreenSupported: true,
+      callSupported: true,
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
@@ -2336,7 +2348,8 @@ export async function createMockApi(): Promise<Api> {
       throwSaveError();
       return clone(settings);
     },
-    quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?call: somebody is in one.
+    quietState: async () => (settings.dnd ? "dnd" : settings.quietCall && q.has("call") ? "call" : null),
     // ?sounds=own: two files of the user's (neither is real audio, so the
     // built-in cue plays, as for a file the browser can't decode); =large: one
     // over the limit as well.
@@ -2369,8 +2382,8 @@ export async function createMockApi(): Promise<Api> {
       await delay(300);
       if (/^x/i.test(name)) return [];
       return [
-        { name: "Kraków", admin1: "Małopolskie", country: "Polska", latitude: 50.06, longitude: 19.94 },
-        { name: "Kraków", admin1: "Lubelskie", country: "Polska", latitude: 51.02, longitude: 23.1 },
+        { name: "Kraków", admin1: "Małopolskie", country: "Polska", timezone: "Europe/Warsaw", latitude: 50.06, longitude: 19.94 },
+        { name: "Kraków", admin1: "Lubelskie", country: "Polska", timezone: "Europe/Warsaw", latitude: 51.02, longitude: 23.1 },
       ];
     },
     updateCheck: async () => {
@@ -2439,20 +2452,12 @@ export async function createMockApi(): Promise<Api> {
       status.events = install ? [...AGENT_EVENTS[provider]] : [];
       return backup;
     },
-    rewritePrompt: async (text: string, _agent: string, provider: "ollama" | "openai") => {
+    rewritePrompt: async (text: string) => {
       await delay(500);
-      if (provider === "openai" && !mockOpenAiKeyStored)
-        throw new Error(L(["Önce OpenAI API anahtarını güvenli şekilde kaydet.", "Save your OpenAI API key securely first."]));
+      if (!mind.who().agreed) throw { text: L(["Henüz yanıt verecek kimse yok.", "There is nobody to answer yet."]), help: "key" };
       return text.trim().replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
     },
-    openAiKeyStatus: async () => mockOpenAiKeyStored,
-    saveOpenAiKey: async (apiKey: string) => {
-      if (apiKey.trim().length < 20) throw new Error(L(["Geçerli bir OpenAI API anahtarı gir.", "Enter a valid OpenAI API key."]));
-      mockOpenAiKeyStored = true;
-    },
-    deleteOpenAiKey: async () => {
-      mockOpenAiKeyStored = false;
-    },
+    ...mind.api,
     phoneStatus: async () => ({ ...mockPhone }),
     phoneConnect: async (token: string) => {
       await delay(400);
@@ -2469,6 +2474,21 @@ export async function createMockApi(): Promise<Api> {
       return { ...mockPhone };
     },
     phoneTest: async () => void (await delay(300)),
+    calendars: async () => [...mockCalendars],
+    calendarsOffered: async () => mockOffered.filter((one) => mockCalendars.every((c) => c.name !== one.name)),
+    calendarAdd: async (address: string) => {
+      await delay(500);
+      const own = mockOffered.find((one) => one.address === address);
+      const holidays = address.startsWith("holidays:");
+      if (own) return (mockCalendars = [...mockCalendars, { id: own.address, name: own.name, color: mockCalendars.length, host: holidays ? "holidays" : "GNOME", early: holidays ? null : 5, read: Date.now(), trouble: null, ahead: holidays ? 1 : 3 }]);
+      const wrong = ["page", "gone", "away", "known"].find((word) => address.includes(word));
+      if (wrong || !/^\w+:\/\/.+\..+\//.test(address)) throw new Error(wrong ?? "address");
+      const color = mockCalendars.length;
+      mockCalendars = [...mockCalendars, { id: `n${color}`, name: L(["Yeni takvim", "New calendar"]), color, host: new URL(address.replace(/^webcal/, "https")).host, early: 5, read: Date.now(), trouble: null, ahead: 5 }];
+      return mockCalendars;
+    },
+    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name, color, early } : c))),
+    calendarRemove: async (id: string) => (mockCalendars = mockCalendars.filter((c) => c.id !== id)),
     chatgptAccount: async () => ({ ...mockGpt }),
     chatgptSignIn: async () => {
       mockGpt.signing = true;
@@ -2482,7 +2502,6 @@ export async function createMockApi(): Promise<Api> {
       mockGpt.on = false;
       return { ...mockGpt };
     },
-    chatgptModels: async () => [{ slug: "gpt-6.2-sol", name: "GPT-6.2 Sol" }, { slug: "gpt-6-luna", name: "GPT-6 Luna" }],
     chatgptUsage: async () => true,
     hooksPreview: async (install: boolean): Promise<HookPreview> => {
       await delay(120);

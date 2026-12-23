@@ -93,25 +93,24 @@ be undone, again as far as that agent lets a hook go. It runs as you, on your ma
 own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
 risk.
 
-Network access is limited to what you ask for or switch on: a question to the mascot, which goes to the one
-you chose to answer and to nobody before you chose (your ChatGPT account at `auth.openai.com` and
-`api.openai.com`, the Claude Code or Codex on this computer, or Prompt Studio's provider), a talk with the
-mascot, which goes to OpenAI once you press the wave (`api.openai.com` with your key, or through your own
-Codex; the sound then travels to the servers OpenAI names), the exchange rates, asked of
-`api.frankfurter.dev` when you ask the mascot what money is worth, Prompt Studio's model request (Ollama on
-loopback, whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
-**Improve message**), the island assistant's **Ask here** (the same provider), the weather card, which asks
-Open-Meteo for the forecast of the place you pick, and for towns of the name you typed when you press
-**Find**, the package check, which asks the npm, PyPI and crates.io registries and OSV about packages by
-name, approvals on your phone, which go through `api.telegram.org`, and GitHub, for a newer version of Nobi
-(its API, or this repository's releases page when that refuses) and for the file that voice commands need.
-The [privacy policy](PRIVACY.md) lists them all. Nobi only ever calls out and opens no port to the network.
-While you sign in to ChatGPT, ten minutes at most, it listens at `127.0.0.1`, which only this computer can
-reach, for your browser to come back, and takes nothing but the answer to the sign-in it began
-(`src-tauri/src/chatgpt.rs`, `visit`). Sending a message to an AI app from the assistant opens that app
-through a fixed link, or your browser at a fixed `https://` address; for most targets the message travels in
-that link or address, and the service may answer it as soon as it opens (the [privacy policy](PRIVACY.md)
-says which).
+Network access is limited to what you ask for or switch on: what you ask an AI, in the mascot's bubble, with
+**Ask here** or in Prompt Studio, which goes to the one you chose to answer and to nobody before you chose
+(your ChatGPT account at `auth.openai.com` and `api.openai.com`; with your own API key OpenAI,
+`api.anthropic.com`, `generativelanguage.googleapis.com` or `openrouter.ai`; a server at an address you gave;
+the Claude Code or Codex on this computer; or Ollama on loopback, whose cloud-tagged models may forward it), a
+talk with the mascot, which goes to OpenAI once you press the wave (`api.openai.com` with your key, or through
+your own Codex; the sound then travels to the servers OpenAI names), the exchange rates, asked of
+`api.frankfurter.dev` when you ask the mascot what money is worth, the weather card, which asks Open-Meteo for
+the forecast of the place you pick, and for towns of the name you typed when you press **Find**, the package
+check, which asks the npm, PyPI and crates.io registries and OSV about packages by name, approvals on your
+phone, which go through `api.telegram.org`, and GitHub, for a newer version of Nobi (its API, or this
+repository's releases page when that refuses) and for the file that voice commands need. The [privacy
+policy](PRIVACY.md) lists them all. Nobi only ever calls out and opens no port to the network. While you sign
+in to ChatGPT, ten minutes at most, it listens at `127.0.0.1`, which only this computer can reach, for your
+browser to come back, and takes nothing but the answer to the sign-in it began (`src-tauri/src/chatgpt.rs`,
+`visit`). Sending a message to an AI app from the assistant opens that app through a fixed link, or your
+browser at a fixed `https://` address; for most targets the message travels in that link or address, and the
+service may answer it as soon as it opens (the [privacy policy](PRIVACY.md) says which).
 
 Nobi runs on Windows, on macOS (since 0.2.0) and on Linux (since 2.3.0). Where they differ, this
 page says so.
@@ -589,16 +588,19 @@ Windows device and object-manager paths (`\\?\C:\…`, `\\.\C:\…`, `\??\C:\…
 administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA~1`, and Git Bash's
 `/c/…` — so a write into a system folder is HIGH in any of them, as it is in the plain spelling.
 
-**No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting, and
-looks for a new version by itself only if you switch that on. The weather card, the package check and the
-phone are off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot and what it
-says. Nobody is asked before you have chosen who answers, by signing in to ChatGPT or by a press on a name
+**No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting, and looks
+for a new version by itself only if you switch that on. The weather card, the package check and the phone are
+off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot and what it says. Nobody
+is asked before you have chosen who answers, by signing in to ChatGPT, saving a key or pressing a name
 (`src-tauri/src/mind.rs`, `agreed`). What renews the ChatGPT access is in the operating system's credential
-store and the access itself in memory only; neither is written to a file or the log, nor told to a window.
-Ollama receives a draft at the local Ollama service; Ollama models marked cloud may forward it. The OpenAI
-API receives it only after the user selects OpenAI and clicks **Improve message**. The optional API key is
-stored in the operating system's credential store, never in settings, logs or history. Review OpenAI's data
-policies for how API requests are handled by the provider.
+store and the access itself in memory only; neither is written to a file or the log, nor told to a window. An
+API key is stored in the operating system's credential store, one entry for each maker, never in settings,
+logs, history or an error message; the settings window can hand one in and take one away, but not read one. It
+travels in the head of a request to its own maker, over HTTPS, and is never sent on after a redirect. The key
+for a server of your own is stored together with that server's address and goes to no other, even if the
+settings file names one. Such an address may be plain `http://` on this computer; anywhere else only if you
+typed it so, and then key and question cross your network unencrypted. Review the data policies of the one you
+choose.
 
 **An update is Nobi's own or it is not installed.** Nothing is downloaded until you click **Update
 now**. The file then comes from this repository's release on GitHub, over HTTPS, and has to carry a
@@ -773,6 +775,12 @@ address, and Nobi doesn't check which program or account listens there. On a com
 sign in to, a program of theirs can take that port while Ollama isn't running, and would receive what you
 send. (Asking for a listener of your own account would refuse Linux's standard install, which runs Ollama as
 its own `ollama` account.) On such a computer, start Ollama before you ask, or choose somebody else.
+
+**An answer is somebody else's text.** What an AI writes, and what a page it looked up made it write, is shown
+as text and can do nothing by itself: what it offers to do, a note, a timer, a page to open, happens when you
+press it.
+
+
 
 **Redaction is best effort.** It recognises common formats; an unusual secret can slip through.
 The approval card always shows the full request, so a screenshot or a screen share can expose a

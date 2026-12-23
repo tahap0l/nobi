@@ -10,9 +10,12 @@ import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFind
 import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
+import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { Music } from "./core/readings";
+import { pretendWeather } from "./demo-weather";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
 import { getLang, type Lang } from "./i18n/core";
@@ -299,6 +302,15 @@ function sessions(island: Island) {
   State.flash = null;
 }
 
+/** What the agent in the second session has read from outside its project, the last of it last. */
+function reads(island: Island) {
+  const read = (tool_name: string, tool_input: Record<string, unknown>) =>
+    injectHook(island, { hook_event_name: "PostToolUse", session_id: "b", cwd: P.web, tool_name, tool_input });
+  read("WebFetch", { url: "https://example.com/setup" });
+  read("Read", { file_path: `${HOME}\\Downloads\\notes.txt` });
+  read("Bash", { command: "gh issue view 812 --comments" });
+}
+
 /**
  * What rules.rs says when an allow rule meets a request above the auto-allow
  * cap (LOW by default): only a MEDIUM request carries it.
@@ -574,6 +586,7 @@ interface Pose {
   theme: MascotTheme;
   mood?: OwlMood;
   activity?: Activity;
+  pastime?: Pastime;
   music?: boolean;
   emote?: OwlEmote;
   /** Seconds in the mood before the reaction, and into the reaction. */
@@ -634,6 +647,7 @@ function lineup(columns: number, poses: readonly Pose[]) {
     engine.setOutfit(outfitOnShow(i));
     engine.setMood(pose.mood ?? "idle");
     engine.setActivity(pose.activity ?? null);
+    engine.setPastime(pose.pastime ?? null);
     engine.setMusic(pose.music ?? false);
     const steps = (seconds: number) => {
       for (let i = 0; i < Math.round(seconds * 60); i++) engine.update(1 / 60);
@@ -693,6 +707,15 @@ function activityLineup() {
     work("penguin", "web", L("İnternette", "On the web")),
     work("octopus", "agents", L("Alt ajanlarla", "With subagents")),
   ]);
+}
+
+/** What they do with their own hands: every mascot at a hat, a quarter further each; `&rain`: under its umbrella; `&asleep`: and asleep. */
+function pastimeLineup(rain: boolean, asleep: boolean) {
+  const hour = 3_600_000;
+  const at = (share: number, yarn: number): Pastime => ({ from: Date.now() - share * hour, until: Date.now() + (1 - share) * hour, yarn });
+  lineup(8, (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme, i) => ({
+    theme, mood: asleep ? "sleeping" : "idle", pastime: rain ? "umbrella" : at((i % 5) / 4, i), caption: mascotName(theme),
+  })));
 }
 
 /**
@@ -777,9 +800,9 @@ export async function runDemo(island: Island, name: string) {
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
   dress(State.settings);
-  // &talk=on|muted: somebody talks with the mascot out loud meanwhile.
+  // &talk=on|works|muted: somebody talks with the mascot out loud meanwhile.
   const talk = params.get("talk");
-  if (talk) island.talks({ id: 1, state: talk === "muted" ? "muted" : "on", why: "" });
+  if (talk) island.talks({ id: 1, state: talk === "muted" ? "muted" : "on", works: talk === "works", why: "" });
   // Where the island sits: `&edge=bottom`, `&position=left|right`.
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
@@ -787,27 +810,11 @@ export async function runDemo(island: Island, name: string) {
   island.applySettings();
   const media = params.get("media");
   if (media) {
-    State.settings.islandMedia = true;
+    State.settings.islandMedia = media !== "watch";
     fakePlayers(Bridge, media);
+    if (media === "watch") Music.changed(true);
   }
-  // &weather=<WMO code>[&night=1]: a forecast for the weather card.
-  if (params.has("weather")) {
-    State.settings.islandWeatherCity = "istanbul";
-    const code = Number(params.get("weather")) || 0;
-    const night = params.has("night");
-    // The next twelve hours, wet from the fourth on, and tomorrow.
-    const ahead = [2, 2, 3, 61, 61, 63, 61, 3, 3, 2, 1, 1].map((c, i) => {
-      const hour = (12 + i) % 24;
-      return { time: `${String(hour).padStart(2, "0")}:00`, temperature: 18 - Math.abs(i - 1) * 0.7, code: c, isDay: hour > 6 && hour < 19 };
-    });
-    const tomorrow = new Date(Date.now() + 86_400_000);
-    Bridge.islandWeather = async () => ({
-      temperature: 17.6, code, feelsLike: 15.9, isDay: !night, wind: 18, high: 19.2, low: 11.4,
-      hours: [2, 5, 8, 11].map((i) => ahead[i]),
-      ahead,
-      tomorrow: { date: `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`, code: 1, high: 21.3, low: 12.2 },
-    });
-  }
+  pretendWeather(params);
   pretendControls(params);
   // The system card wanders a little so its history line has a shape.
   let load = 38;
@@ -819,10 +826,11 @@ export async function runDemo(island: Island, name: string) {
       agents: agents.map(({ id }, i) => ({ id, cpu: (load * 0.7) / (i + 1), memory: (2.1 * 1024 ** 3) / (i * 2 + 1), busiest: ["vitest", "", "python"][i] ?? "" })),
     };
   };
-  // &page=<media|day|weather|focus|system>: open that card.
+  // &page=<media|day|weather|focus|system>[&large]: open that card, or with all the room there is.
   const page = params.get("page");
   if (page) {
     window.setTimeout(() => {
+      State.cardLarge = params.has("large");
       showCard(page);
     }, 400);
   }
@@ -844,6 +852,9 @@ export async function runDemo(island: Island, name: string) {
       break;
     case "activities":
       activityLineup();
+      break;
+    case "pastimes":
+      pastimeLineup(params.has("rain"), params.has("asleep"));
       break;
     case "app-icon":
       (await import("./baykus/app-icon")).renderAppIcons();
@@ -1069,8 +1080,9 @@ export async function runDemo(island: Island, name: string) {
       approval(island, "r1", "a", "Bash", medium(), pushRuleNote());
       break;
     case "critical":
-      // The next request in the queue is the MEDIUM one a rule could not allow.
+      // The next request in the queue is the MEDIUM one a rule could not allow. `&heard`: its agent has read things.
       sessions(island);
+      if (params.has("heard")) reads(island);
       approval(island, "r1", "b", "Bash", critical());
       approval(island, "r2", "a", "Bash", medium(), pushRuleNote());
       break;

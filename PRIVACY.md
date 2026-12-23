@@ -94,9 +94,10 @@ have it delete the application's data; empty it first, or delete it yourself
 
 What you type into the mascot's bubble is read on your computer first: a note, a timer, a sum, the volume, a
 program to open go to nobody. The rest is a question, and it goes to the one you chose to answer. You choose
-by signing in, or by pressing a name when you first ask; before that nothing is sent. With the question go a
-few lines that tell the model how to answer, the date, the time and your time zone, and what was said before
-in the same talk. Your notes of the days to come go along only with a question about them.
+by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before that
+nothing is sent. With the question go a few lines that tell the model how to answer, the date, the time and
+your time zone, and what was said before in the same talk. Your notes of the days to come go along only with a
+question about them.
 
 - **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
   Nobi sees neither your password nor your chats. It learns your account's number and your email address,
@@ -106,7 +107,18 @@ in the same talk. Your notes of the days to come go along only with a question a
   plan allows. **Sign out** deletes the access on your computer and ends it at OpenAI.
 - **Claude Code or Codex on your computer:** The question goes to that program, which sends it to its own
   maker on the plan you have there.
-- **Ollama, or OpenAI with a key of your own:** As described in the next part.
+- **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your computer
+  to the one you chose. Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on
+  to whoever runs the model. With the key Nobi also asks there which models you may use.
+- **A server of your own choosing** that speaks the same way as OpenAI (LM Studio, Groq, Mistral, your
+  company's): To the address you typed, and to no other.
+- **Ollama:** To Ollama on your computer. If you choose a model marked **cloud**, Ollama sends it on. Nobi
+  writes to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a computer
+  other people also sign in to, start Ollama before you ask (see [SECURITY.md](SECURITY.md)).
+
+An API key goes into your operating system's credential store and from there only to the one it belongs to. It
+stands in no file of Nobi's, in no log and in no error message, and no window of Nobi gets it back. **Remove**
+in **Settings → AI** deletes it.
 
 Whoever answers may look something up on the web with a search of its own. Once something of yours went
 along, your notes, a file or a text, nothing is looked up in that talk any more. Each service handles what
@@ -120,7 +132,8 @@ chose.
 question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
 you give it another one, put it away, or the bubble has been closed for five minutes, and makes no copy.
 
-- **A PDF** goes as it is, up to 7 MB. Codex and Ollama can't read PDFs; with them it stays where it is.
+- **A PDF** goes as it is, up to 7 MB. Codex, Ollama and a server of your own get no PDFs; with them it stays
+  where it is.
 - **A picture** is drawn anew on your computer, at most 2,000 pixels long, and only that goes. What a camera
   writes into a photo, such as where and when it was taken, is not in it any more. Codex takes a picture
   only as a file: it lies in a folder only your account can open for as long as Codex answers, and is
@@ -136,21 +149,12 @@ the day from api.frankfurter.dev, which gathers what central banks publish. It a
 and does the sum itself, so nobody learns which currency you wanted or how much of it; the service sees your
 connection's IP address. The rates stay in memory and are not written down.
 
-## Optional AI message review
+## Ask here and Prompt Studio
 
-Prompt Studio sends a draft only after you choose a provider and select **Improve message**:
-
-- **Ollama:** The draft is sent to the Ollama service on your computer. If you choose an Ollama
-  model marked as cloud, that provider may forward the draft outside your computer. Nobi sends it
-  to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a
-  computer other people also sign in to, start Ollama before you ask (see
-  [SECURITY.md](SECURITY.md)).
-- **OpenAI:** If you select OpenAI and choose **Improve message**, the current draft is sent to the
-  OpenAI API. The optional API key is kept in your operating system's credential store. Nobi does
-  not save the draft to its history or forward the result to an AI agent. OpenAI handles API
-  requests under its own terms and data policies.
-
-The rewritten message is shown for your review. You decide whether to copy it to another app.
+**Ask here** on the island and **Improve message** in Prompt Studio go to the same one as a question to the
+mascot, when you press them and not before, and nothing is looked up on the web for them. With a draft go the
+agent it is meant for and a few lines that say how to improve it. You see the result and decide whether to
+copy it; nothing is sent to that agent. Neither question, draft nor result is saved.
 
 ## Optional package check
 
@@ -252,8 +256,8 @@ goes from there depends on what you picked:
 - **Gemini, DeepSeek, Mistral and the Copilot app:** The page or app opens without the message; you paste it
   from the clipboard and send it yourself. The same goes for a message too long for an address.
 
-**Ask here** sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Dictation
-into a text box (Windows and macOS) is your operating system's own; Nobi hears nothing of it.
+**Ask here** is answered by the one you chose in **Settings → AI**. Dictation into a text box (Windows and
+macOS) is your operating system's own; Nobi hears nothing of it.
 
 ## Updates
 
@@ -276,11 +280,11 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 
 ## Your choices
 
-You can use Nobi without Prompt Studio and with nobody to answer the mascot, choose local Ollama, or choose
-one of the others. You can sign out of ChatGPT in **Settings → Assistant**, remove the saved OpenAI key in
-Prompt Studio, switch the package check off and disconnect your phone in **Settings → Safety**, and switch
-voice commands off on their own page. You control the local history, what is kept of deleted files and the
-settings from the app.
+You can use Nobi with nobody to answer you, have a model on your own computer answer, or choose somebody else
+with your account or your own key. In **Settings → AI** you can sign out of ChatGPT and remove a saved key.
+You can switch the package check off and disconnect your phone in **Settings → Safety**, and switch voice
+commands off on their own page. You control the local history, what is kept of deleted files and the settings
+from the app.
 
 ## This website
 
@@ -390,11 +394,12 @@ boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 
 ## Maskota sordukların
 
-Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak
-bir program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak ya
-da ilk sorunda bir ada basarak olur; ondan önce hiçbir şey gönderilmez. Soruyla birlikte modele nasıl yanıt
-vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşmada daha önce söylenenler gider.
-Önündeki günlerin notları yalnızca onlarla ilgili bir soruyla gider.
+Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak bir
+program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak, bir
+anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce hiçbir
+şey gönderilmez. Soruyla birlikte modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat
+dilimin ve aynı konuşmada daha önce söylenenler gider. Önündeki günlerin notları yalnızca onlarla ilgili bir
+soruyla gider.
 
 - **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
   verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta
@@ -404,7 +409,19 @@ vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşm
   izin verdiğini de oraya sorar. **Çıkış yap** erişimi bilgisayarından siler ve OpenAI'de bitirir.
 - **Bilgisayarındaki Claude Code ya da Codex:** Soru o programa gider; program onu, oradaki planınla, kendi
   üreticisine gönderir.
-- **Ollama ya da kendi anahtarınla OpenAI:** Sonraki bölümde anlatıldığı gibi.
+- **Kendi API anahtarınla OpenAI, Anthropic, Google Gemini ya da OpenRouter:** Bilgisayarından doğrudan
+  seçtiğine gider. Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
+  modeli çalıştırana iletir. Bu anahtarla hangi modelleri kullanabildiğin de oraya sorulur.
+- **Senin seçtiğin bir sunucu,** OpenAI ile aynı dili konuşan (LM Studio, Groq, Mistral, şirketininki):
+  Yazdığın adrese gider, başka hiçbir yere gitmez.
+- **Ollama:** Bilgisayarındaki Ollama'ya gider. **Cloud** etiketli bir model seçersen Ollama onu dışarı
+  gönderir. Nobi, Ollama'nın adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan yazar;
+  başka kişilerin de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz.
+  [SECURITY.md](SECURITY.md)).
+
+API anahtarı işletim sisteminin parola kasasına, oradan da yalnızca ait olduğu yere gider. Nobi'nin hiçbir
+dosyasında, kaydında ya da hata metninde durmaz; Nobi'nin hiçbir penceresi onu geri alamaz. **Ayarlar → Yapay
+zekâ**'daki **Kaldır** onu siler.
 
 Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya ya da bir
 metin bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi koşullarına göre
@@ -417,8 +434,8 @@ Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle taray
 birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,
 onu kaldırana ya da balon kapanalı beş dakika olana kadar aklında tutar; kopyasını çıkarmaz.
 
-- **PDF** olduğu gibi gider, en çok 7 MB. Codex ve Ollama PDF okuyamaz; yanıtı onlar veriyorsa dosya
-  yerinden ayrılmaz.
+- **PDF** olduğu gibi gider, en çok 7 MB. Codex'e, Ollama'ya ve kendi sunucuna PDF gitmez; yanıtı onlar
+  veriyorsa dosya yerinden ayrılmaz.
 - **Resim** bilgisayarında, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilir ve yalnızca bu
   gider. Fotoğraf makinesinin içine yazdıkları, örneğin nerede ve ne zaman çekildiği, artık içinde değildir.
   Codex resmi ancak dosya olarak alır: yanıt verdiği sürece yalnız senin hesabının açabildiği bir klasörde
@@ -434,21 +451,12 @@ bankalarının yayımladıklarını toplayan api.frankfurter.dev'den alır. Heps
 yapar; hangi parayı ve ne kadarını sorduğunu kimse öğrenmez. Servis bağlantının IP adresini görür. Kurlar
 bellekte durur, bir yere yazılmaz.
 
-## İsteğe bağlı yapay zekâ ile mesaj inceleme
+## Burada sor ve Mesaj Atölyesi
 
-Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip **Mesajı iyileştir** dediğinde gönderir:
-
-- **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş
-  bir Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir. Nobi taslağı
-  Ollama'nın adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan gönderir; başka
-  kişilerin de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz.
-  [SECURITY.md](SECURITY.md)).
-- **OpenAI:** OpenAI'yi seçip **Mesajı iyileştir** dediğinde o anki taslak OpenAI API'sine gönderilir.
-  İsteğe bağlı API anahtarı işletim sisteminin parola kasasında tutulur. Nobi taslağı geçmişine
-  kaydetmez ve sonucu bir yapay zekâ ajanına iletmez. API isteklerinin işlenmesi OpenAI'nin kendi
-  koşullarına ve veri politikalarına tabidir.
-
-Düzenlenmiş mesajı önce sen incelersin. Başka bir uygulamaya kopyalamaya sen karar verirsin.
+Adadaki **Burada sor** ve Mesaj Atölyesi'ndeki **Mesajı iyileştir**, maskota sorduklarınla aynı yapay zekâya
+gider; sen basınca, öncesinde değil. Bunlar için web'de bir şey aranmaz. Taslakla birlikte hangi ajan için
+olduğu ve nasıl düzeltileceğini söyleyen birkaç satır gider. Sonucu görür, kopyalayıp kopyalamamaya sen karar
+verirsin; o ajana hiçbir şey gönderilmez. Soru da taslak da sonuç da kaydedilmez.
 
 ## İsteğe bağlı paket denetimi
 
@@ -547,9 +555,8 @@ yere bağlıdır:
 - **Gemini, DeepSeek, Mistral ve Copilot uygulaması:** Sayfa ya da uygulama mesajsız açılır; mesajı
   panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de böyledir.
 
-**Burada sor** seçeneği mesajı Mesaj Atölyesi'nde seçtiğin sağlayıcıya (Ollama ya da OpenAI)
-gönderir. Bir yazı kutusuna sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte
-özelliğidir; Nobi ondan hiçbir şey duymaz.
+**Burada sor**'u, **Ayarlar → Yapay zekâ**'da seçtiğin yapay zekâ yanıtlar. Bir yazı kutusuna sesle yazma
+(Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ondan hiçbir şey duymaz.
 
 ## Güncellemeler
 
@@ -571,11 +578,11 @@ Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod im
 
 ## Seçimlerin
 
-Nobi'yi Mesaj Atölyesi olmadan ve maskotu kimseye yanıtlatmadan kullanabilir, yerel Ollama'yı ya da
-ötekilerden birini seçebilirsin. ChatGPT'den **Ayarlar → Asistan**'da çıkış yapabilir, kayıtlı OpenAI
-anahtarını Mesaj Atölyesi'nden silebilir, paket denetimini kapatabilir, telefonunun bağlantısını **Ayarlar →
-Güvenlik**'ten kaldırabilir, sesli komutu kendi sayfasından kapatabilirsin. Yerel geçmişini, silinen
-dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
+Nobi'yi yapay zekâya hiç sormadan kullanabilir, soruları kendi bilgisayarındaki bir modele yanıtlatabilir ya
+da hesabınla veya kendi anahtarınla başkasını seçebilirsin. **Ayarlar → Yapay zekâ**'da ChatGPT'den çıkış
+yapabilir, kayıtlı bir anahtarı kaldırabilirsin. Paket denetimini kapatabilir, telefonunun bağlantısını
+**Ayarlar → Güvenlik**'ten kaldırabilir, sesli komutu kendi sayfasından kapatabilirsin. Yerel geçmişini,
+silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
 
 ## Bu web sitesi
 

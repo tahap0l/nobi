@@ -81,6 +81,16 @@
   /* The microphone is open: a colour nothing else has. */
   --hear-ink: #8fe9e1;
 
+  /* The calendars kept elsewhere: a bar beside an event, a dot under its day. */
+  --cal-0: var(--blue);
+  --cal-1: var(--low);
+  --cal-2: var(--violet);
+  --cal-3: #ff8fb8;
+  --cal-4: #ff9f5a;
+  --cal-5: #e8cf5c;
+  --cal-6: #cf9a78;
+  --cal-7: #a9b4c4;
+
   /* What the levels' own tints are mixed from: rgba(var(--…-rgb), a). */
   --low-rgb: 62, 213, 152;
   --medium-rgb: 255, 176, 61;
@@ -147,6 +157,15 @@
   --blue-ink: #1656b8;
   --violet-ink: #5836c0;
   --hear-ink: #06625d;
+
+  --cal-0: var(--blue);
+  --cal-1: var(--low);
+  --cal-2: var(--violet);
+  --cal-3: #d6407f;
+  --cal-4: #d9660d;
+  --cal-5: #a98500;
+  --cal-6: #96603c;
+  --cal-7: #64748b;
 
   --low-rgb: 15, 157, 99;
   --medium-rgb: 226, 140, 10;

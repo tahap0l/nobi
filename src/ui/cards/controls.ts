@@ -204,6 +204,7 @@ export function buildControls(redraw: () => void): ControlRow {
         mic.el.hidden = micOff == null;
         mic.set(CONTROL_ICONS[micOff ? "micOff" : "mic"], t(micOff ? "w.ctl.micOn" : "w.ctl.micOff"), micOff === true);
         const awake = Computer.awake();
+        cup.el.hidden = !now.cup;
         cup.set(CONTROL_ICONS.cup, awake ? `${awakeSays(awake)} · ${t("w.ctl.maySleep")}` : t("w.ctl.awake"), !!awake, awakeUntil(awake));
         cup.el.setAttribute("aria-expanded", String(asks === "awake"));
         look.el.hidden = dark == null;

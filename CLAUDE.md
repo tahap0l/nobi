@@ -33,12 +33,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - Relay ↔ app speak a small JSON line (`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`); only the relay knows the agents' output formats (`hook/src/main.rs` for permission requests, `hook/src/words.rs` for the rest).
 - **No innerHTML.** The approval card shows attacker-controllable text in a window that can approve commands. Build DOM with `h()` / text nodes only. `npm run check:dom` (CI) fails on the usual sinks.
 - What the card shows must be what runs: never truncate approval payloads silently (`nobi_truncated` flag → high risk). The assessment's `target` is the whole command, path, URL or argument object — rules and session grants match on it.
-- No telemetry. Network access is limited to things the user asks for or switches on: a question to the
-  mascot, which goes to the one the user chose and to nobody before (`mind.rs`), the exchange rates of the day (`rates.rs`: Frankfurter, all of
-  them at once, only when the user presses Enter on a question about money), an explicit Prompt
-  Studio provider call — Ollama on loopback (cloud-tagged models may forward the draft) or OpenAI
-  after the user selects it and asks for a rewrite, or asks the island's assistant with **Here** —
-  the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
+- No telemetry. Network access is limited to things the user asks for or switches on: what the user asks an AI, whoever asks (the mascot's bubble, the island's **Here**, Prompt Studio): it goes through `mind.rs` to the one the user chose and to nobody before (`chatgpt.rs`; `mind/makers.rs`: OpenAI, Anthropic, Google, OpenRouter, a server at the user's own address, Ollama on loopback, whose cloud-tagged models may forward it), the exchange rates of the day (`rates.rs`: Frankfurter, all of
+  them at once, only when the user presses Enter on a question about money), the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
   city is picked), the package check (`packages.rs`, off until switched on), which asks npm, PyPI or
   crates.io and OSV about the packages a request installs, by name and version and nothing else, the
   model for voice commands (`listen.rs`), downloaded once on a click, a talk with the mascot (`live/key.rs`: one request to `api.openai.com`, only after the wave was pressed; the sound goes to the servers its
@@ -103,7 +99,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   running) and never download artwork: only local files or data the player hands over. `widgets/media.rs` decides which player is
   meant, once for the island and the bubble, and believes a switch only when it reads it back; "pause" is never a toggle. `lull.rs`
   stops the music later, `hush.rs` turns it down while Nobi listens and writes down what it was until it is back.
-- Optional API keys stay in the OS credential store, never settings JSON, logs or audit. Drafts and rewrites are not persisted.
+- **A key goes one way.** From the page to Rust once (`key_save`), into the OS credential store, and from there into the head of a request to its own maker (`mind/keys.rs`, `Maker::request`): never back to a page, into settings, a log line, the audit or an error text, or after a redirect. What a maker says about an error is a word to look up, never a sentence (`makers::codes`): that may repeat the question. Drafts and rewrites are not persisted.
+- `NOBI_MAKERS=http://127.0.0.1:PORT` points a debug build at a stand-in for all who answer with a key (`…/openai/responses`, `…/anthropic/messages`, …); keys then lie in memory, and the real ones are let alone.
 - **The mascot's manners ask for as little as they need**: `desk.rs` where the windows are and whose, never their titles or a picture;
   `hands.rs` how long ago something was touched, never what. Nothing of it is written down, and no system asks the user a permission for it. A
   window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
@@ -124,4 +121,4 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - Text that outlives the card (history, notifications) goes through `redact::redact`; the card itself always shows the request in full.
 - No literal invisible or bidi characters in source files — write them as escapes (`\u200B`). The repo is scanned for them.
 - New risk rules come with tests in `risk.rs`, including a "stays low" case for everyday commands.
-- **An install from before 3.0 still has to work.** The app had another name then. `migrate.rs` copies the old install's data once, before the first settings read, never over Nobi's own; `hooks.rs` (`LEGACY_RELAY`, `short_alias`) counts the old relay's entries as ours so they show as out of date; `risk.rs` guards both names (word-bounded where a bare name could match a longer word); `prompts.rs` moves the old keyring entry; `nsis/hooks.nsh` removes the old install. Don't remove these until old installs are long gone, and write the old name nowhere else: `tests/old-name.test.mjs` knows the files that need it.
+- **An install from before 3.0 still has to work.** The app had another name then. `migrate.rs` copies the old install's data once, before the first settings read, never over Nobi's own; `hooks.rs` (`LEGACY_RELAY`, `short_alias`) counts the old relay's entries as ours so they show as out of date; `risk.rs` guards both names (word-bounded where a bare name could match a longer word); `mind/keys.rs` moves the old keyring entry; `nsis/hooks.nsh` removes the old install. Don't remove these until old installs are long gone, and write the old name nowhere else: `tests/old-name.test.mjs` knows the files that need it.

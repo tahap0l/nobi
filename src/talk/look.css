@@ -1,0 +1,88 @@
+/* The user's screen in the bubble (look.ts). While it is open the bubble is wider, or nobody could tell one button
+ * on it from the next, and what can be done with it stands in one row below it. */
+
+/* With little room it is the picture that gives way, and not what can be done with it. */
+.look-place { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.look-place + .offers { flex: none; }
+.look {
+  position: relative;
+  flex: 0 1 auto;
+  /* As wide as there is room, also where the screen is so tall that it can't fill that. */
+  width: calc(100% - 16px);
+  min-height: 120px;
+  max-height: 372px;
+  margin: 8px 8px 0;
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--sunk);
+  cursor: crosshair;
+  touch-action: none;
+}
+.look::after {
+  /* Its edge, over the picture. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+.look-picture {
+  position: absolute;
+  max-width: none;
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.look.there .look-picture { opacity: 1; transition: opacity 0.16s ease, transform 0.28s cubic-bezier(0.25, 0.9, 0.3, 1), clip-path 0.28s cubic-bezier(0.25, 0.9, 0.3, 1); }
+.look-mouse { position: absolute; left: -1.5px; top: -1.5px; width: 16px; height: 23px; overflow: visible; pointer-events: none; }
+.look-mouse path { fill: #111; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
+.look:not(.there) .look-mouse { visibility: hidden; }
+
+/* Around it the picture is dimmed. */
+.look-mark {
+  position: absolute;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb)), 0 0 0 4000px rgba(10, 11, 13, 0.42);
+  pointer-events: none;
+}
+
+.look-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.look-whole { position: absolute; top: 8px; left: 8px; }
+/* They stand on whatever the screen shows: the same in both tones. */
+.look-tool, .look-hint { background: rgba(18, 19, 22, 0.72); color: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.look-tool { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; transition: background 0.12s ease, transform 0.12s ease; }
+.look-tool:hover { background: rgba(18, 19, 22, 0.92); }
+.look-tool:active { transform: scale(0.92); }
+.look-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  padding: 5px 13px 6px;
+  border-radius: 15px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* What was said stands back, and the thing on the line would be the same picture once more. */
+#root.wide :is(.log, .given) { display: none; }
+#root.wide .offers { flex-flow: row wrap; gap: 6px 5px; padding: 8px 8px 9px; }
+#root.wide .offer { flex: 0 1 auto; min-width: 0; min-height: 36px; gap: 3px; padding: 4px 10px 4px 3px; background: var(--sunk); font-size: 13px; }
+#root.wide .offer.on { background: var(--raised); }
+#root.wide .offer .art { width: 28px; height: 28px; border-radius: 10px; background: none; }
+#root.wide .offer.on .art { margin-right: 3px; background: rgba(var(--accent-rgb), 0.2); }
+#root.wide .offer .enter { margin-left: 3px; }
+#root.wide .offer:not(.on) .enter { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .look.there .look-picture, .look-tool { transition: none; }
+}
+@media (forced-colors: active) {
+  .look-mark { outline: 2px solid Highlight; }
+}

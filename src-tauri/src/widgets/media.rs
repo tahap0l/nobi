@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+use crate::cinema;
+
 pub mod hush;
 pub mod lull;
 mod volume;
@@ -272,6 +274,15 @@ impl Room {
         }
     }
 
+    /// The card is this one's from now on, for as long as it runs. It may be that nobody has seen it yet.
+    fn pick(&mut self, source: &str) {
+        if !self.past.contains_key(source) {
+            self.clock += 1;
+            self.past.insert(source.into(), Past { came: self.clock, ..Past::default() });
+        }
+        self.picked = Some(source.into());
+    }
+
     /// The player that is meant when nobody names one: its place in `players`.
     fn meant(&self, players: &[Media]) -> Option<usize> {
         // Backwards, because of several that are alike `max_by_key` takes the last.
@@ -344,19 +355,23 @@ const STALE: Duration = Duration::from_secs(30);
 static LOOKING: Mutex<()> = Mutex::new(());
 static LAST: Mutex<Option<(Instant, Vec<Media>)>> = Mutex::new(None);
 
-/// How long one waits for somebody else's look to be over: two players that hang take this long.
+/// How long one waits for somebody else's look to be over after a command, when only what is true now is of
+/// use: two players that hang take this long.
 const TURN: Duration = Duration::from_secs(6);
+/// How long a page waits. The island and the bubble hear of a change in the same moment: whoever comes second
+/// would be told how things stood before it, and nobody would tell it again.
+const MOMENT: Duration = Duration::from_millis(1_500);
 
 /// Who is there now, asked one question at a time: a player that hangs (AppleScript waits for it) must
-/// not pile up threads and programs. While somebody else looks, what was seen last has to do, unless
-/// `wait`: after a command only what is true now is of use.
-fn look(wait: bool, ask: impl FnOnce() -> Vec<Media>) -> Vec<Media> {
+/// not pile up threads and programs. For somebody else's look one waits for so long (`patience`); then what
+/// was seen last has to do.
+fn look(patience: Duration, ask: impl FnOnce() -> Vec<Media>) -> Vec<Media> {
     let asked = Instant::now();
     let turn = loop {
         match LOOKING.try_lock() {
             Ok(turn) => break turn,
             Err(TryLockError::Poisoned(turn)) => break turn.into_inner(),
-            Err(TryLockError::WouldBlock) if wait && asked.elapsed() < TURN => {
+            Err(TryLockError::WouldBlock) if asked.elapsed() < patience => {
                 std::thread::sleep(Duration::from_millis(10));
             }
             Err(TryLockError::WouldBlock) => {
@@ -375,17 +390,20 @@ fn look(wait: bool, ask: impl FnOnce() -> Vec<Media>) -> Vec<Media> {
 }
 
 /// What the pages show of `all`: the player called `who`, or the one that is meant. None when there is none.
-fn shown(all: &[Media], who: Option<&str>, with_cover: bool) -> Option<Playing> {
+/// `others`: the system's players were asked as well (`everybody`).
+fn shown(all: &[Media], who: Option<&str>, with_cover: bool, others: bool) -> Option<Playing> {
     let room = room();
     let named = who.and_then(|who| all.iter().position(|p| p.source == who));
     let at = named.or_else(|| room.meant(all))?;
     let players = room.faces(all, at);
     let mut media = room.without_the_deaf(all[at].clone());
     drop(room);
-    if with_cover && !media.denied {
+    if with_cover && !media.denied && media.source != cinema::SOURCE {
         media.artwork = system::cover(&media);
     }
-    Some(Playing { media, players, watched: WATCHED.load(Ordering::Acquire), stops: lull::stops() })
+    // Of what goes on in its own window Nobi tells by itself.
+    let watched = WATCHED.load(Ordering::Acquire) || !others;
+    Some(Playing { media, players, watched, stops: lull::stops() })
 }
 
 /// Whether the players may be asked anything: when the music card is on, or when the user asks in
@@ -394,11 +412,33 @@ fn allowed(card_on: bool, explicit: Option<bool>) -> bool {
     card_on || explicit == Some(true)
 }
 
+/// Who there is to look at: the system's players where they may be asked (`allowed`), and Nobi's own window
+/// to watch in, which needs nobody's leave.
+fn everybody(others: bool) -> Vec<Media> {
+    let mut all = if others { system::players() } else { Vec::new() };
+    all.extend(cinema::player());
+    all
+}
+
+/// Whether anybody may be looked at. Where the card is off that is whoever plays in Nobi's own window.
+fn anybody(others: bool) -> bool {
+    others || cinema::is_open()
+}
+
+fn order(player: &Media, act: Act) -> bool {
+    if player.source == cinema::SOURCE {
+        cinema::tell(act)
+    } else {
+        system::tell(player, act)
+    }
+}
+
 /// The player that is meant, with its cover for the open card.
 #[tauri::command]
 pub async fn island_media(app: AppHandle, include_artwork: Option<bool>, explicit: Option<bool>) -> Option<Playing> {
     let card_on = crate::current(&app).island_media;
-    if !allowed(card_on, explicit) {
+    let others = allowed(card_on, explicit);
+    if !anybody(others) {
         return None;
     }
     let with_cover = include_artwork.unwrap_or(false);
@@ -406,7 +446,7 @@ pub async fn island_media(app: AppHandle, include_artwork: Option<bool>, explici
         if card_on {
             watch(&app);
         }
-        shown(&look(false, system::players), None, with_cover)
+        shown(&look(MOMENT, || everybody(others)), None, with_cover, others)
     };
     tauri::async_runtime::spawn_blocking(work).await.ok().flatten()
 }
@@ -418,6 +458,11 @@ const SETTLES: Duration = Duration::from_millis(250);
 /// …and some a while, before one can say that it didn't.
 const PATIENCE: Duration = Duration::from_millis(1_250);
 
+/// The user has just asked for this one by name, and it is about to begin.
+pub fn pick(source: &str) {
+    room().pick(source);
+}
+
 /// Tells a player something: the one named by `source`, or whoever is meant. Answers how things stand
 /// then. "Pause" never starts anything, and says no when nothing plays.
 #[tauri::command]
@@ -428,15 +473,18 @@ pub async fn island_media_control(
     value: Option<f64>,
     explicit: Option<bool>,
 ) -> Option<Told> {
-    if !allowed(crate::current(&app).island_media, explicit) {
+    let others = allowed(crate::current(&app).island_media, explicit);
+    if !anybody(others) {
         return None;
     }
     let act = act(&action, value)?;
-    tauri::async_runtime::spawn_blocking(move || tell(source.as_deref(), act)).await.ok()
+    tauri::async_runtime::spawn_blocking(move || tell(source.as_deref(), act, others)).await.ok()
 }
 
-fn tell(source: Option<&str>, act: Act) -> Told {
-    let all = look(true, system::players);
+fn tell(source: Option<&str>, act: Act, others: bool) -> Told {
+    let look = || look(TURN, || everybody(others));
+    let shown = |all: &[Media], who: Option<&str>, with_cover: bool| shown(all, who, with_cover, others);
+    let all = look();
     let at = match source {
         Some(source) => all.iter().position(|p| p.source == source),
         None => room().meant_for(act, &all),
@@ -446,7 +494,7 @@ fn tell(source: Option<&str>, act: Act) -> Told {
     let who = source.is_none().then_some(player.source.as_str());
     match act {
         Act::Pick => {
-            room().picked = Some(player.source.clone());
+            room().pick(&player.source);
             return Told { ok: true, now: shown(&all, None, true) };
         }
         // It does that already. (A page may think otherwise: what it shows can be old.)
@@ -454,17 +502,17 @@ fn tell(source: Option<&str>, act: Act) -> Told {
         Act::Pause if !player.playing => return Told { ok: source.is_some(), now: shown(&all, who, false) },
         _ => {}
     }
-    let mut ok = system::tell(player, act);
+    let mut ok = order(player, act);
     if !ok || act == Act::Show {
         return Told { ok, now: shown(&all, who, false) };
     }
     std::thread::sleep(SETTLES);
-    let mut now = look(true, system::players);
+    let mut now = look();
     if let Some(switch) = act.switch() {
         let obeyed = |all: &[Media]| all.iter().any(|p| p.source == player.source && took(act, p));
         if !obeyed(&now) {
             std::thread::sleep(PATIENCE);
-            now = look(true, system::players);
+            now = look();
         }
         ok = obeyed(&now);
         // One song over and over is more than some can do: the switch itself may be fine.
@@ -505,12 +553,13 @@ fn watch(app: &AppHandle) {
     }
 }
 
-/// A song, a pause, a player that came or went: whoever shows them asks again.
-fn changed(app: &AppHandle) {
+/// A song, a pause, a player that came or went: whoever shows them asks again. Whether something is watched
+/// goes along, because that is shown also where the card is off.
+pub fn changed(app: &AppHandle) {
     lull::nudge();
     hush::mend();
     for page in [crate::island::WINDOW_LABEL, crate::talk::LABEL] {
-        let _ = app.emit_to(page, CHANGED, ());
+        let _ = app.emit_to(page, CHANGED, cinema::is_open());
     }
 }
 
@@ -541,13 +590,23 @@ fn artist_and_album(id: &str, artist: &str, album: &str) -> (String, String) {
     }
 }
 
+/// Whether a player Windows tells of is Nobi's own window to watch in, which says it better itself
+/// (`cinema`): it goes by Nobi's name, or by that of the web view, which other programs have as well.
+#[cfg(any(windows, test))]
+fn is_own(id: &str, title: &str, watched: Option<&str>) -> bool {
+    let id = id.to_lowercase();
+    let file = id.rsplit('\\').next().unwrap_or(&id);
+    file == "nobi.exe" || id == "io.github.tahap0l.nobi" || id.contains("msedgewebview2") && watched == Some(title)
+}
+
 // ── Pictures ─────────────────────────────────────────────────────────────────
 
 /// A cover larger than this isn't shown: the card is as wide as a hand.
+#[cfg(any(target_os = "linux", windows, test))]
 const COVER_MOST: u64 = 2 * 1024 * 1024;
 
 /// A picture as a data URL; None for what isn't one, or is too large.
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", windows, test))]
 fn data_url(bytes: &[u8]) -> Option<String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     if bytes.is_empty() || bytes.len() as u64 > COVER_MOST {
@@ -573,8 +632,8 @@ fn data_url(bytes: &[u8]) -> Option<String> {
 #[cfg(any(windows, test))]
 fn bmp_file(wide: i32, high: i32, mut pixels: Vec<u8>) -> Vec<u8> {
     // An old picture says of no pixel how solid it is: all of them are.
-    let old = pixels.chunks_exact(4).all(|p| p[3] == 0);
-    for p in pixels.chunks_exact_mut(4) {
+    let old = pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
+    for p in pixels.as_chunks_mut::<4>().0 {
         match u32::from(p[3]) {
             0 if old => p[3] = 255,
             0 => {}
@@ -679,6 +738,19 @@ mod tests {
     }
 
     #[test]
+    fn one_that_was_asked_for_has_the_card_before_it_begins() {
+        let mut d = Days::new();
+        d.see(&["+spotify", "+chrome"]);
+        d.room.pick("cinema");
+        assert_eq!(d.see(&["+spotify", "+chrome", "-cinema"]), "cinema");
+        assert_eq!(d.see(&["+spotify", "+chrome", "+cinema"]), "cinema");
+        d.see(&["+spotify", "+chrome"]);
+        d.now += Duration::from_secs(60);
+        assert_ne!(d.see(&["+spotify", "+chrome"]), "cinema");
+        assert!(d.room.picked.is_none(), "its window was closed");
+    }
+
+    #[test]
     fn a_player_that_is_gone_between_two_songs_does_not_take_the_card() {
         let mut d = Days::new();
         d.see(&["+radio"]);
@@ -754,6 +826,16 @@ mod tests {
     }
 
     #[test]
+    fn what_plays_in_nobis_own_window_is_no_other_player() {
+        let own = |id: &str, title: &str| is_own(id, title, Some("A video"));
+        assert!(own("io.github.tahap0l.nobi", "anything") && own(r"C:\Users\me\AppData\Local\Nobi\nobi.exe", ""));
+        assert!(own("msedgewebview2.exe", "A video"));
+        // Another program that shows its pages the same way, and the same video in a browser.
+        assert!(!own("msedgewebview2.exe", "A song") && !own("Chrome", "A video") && !own("Nobicorder.exe", "A video"));
+        assert!(!is_own("msedgewebview2.exe", "A video", None));
+    }
+
+    #[test]
     fn a_switch_is_believed_by_what_the_player_says_afterwards() {
         let now = Media { shuffle: Some(false), repeat: Some(Repeat::All), rate: Some(1.25), ..Media::default() };
         assert!(took(Act::Shuffle(false), &now) && !took(Act::Shuffle(true), &now));
@@ -807,27 +889,28 @@ mod tests {
         // The only test that looks through `look`: what it remembers is shared.
         let titles = |all: Vec<Media>| all.into_iter().map(|m| m.title).collect::<Vec<_>>();
         let one = |title: &str| vec![Media { title: title.into(), ..Media::default() }];
-        assert_eq!(titles(look(false, || one("First"))), ["First"]);
+        const AT_ONCE: Duration = Duration::ZERO;
+        assert_eq!(titles(look(AT_ONCE, || one("First"))), ["First"]);
         let (started, wait_started) = std::sync::mpsc::channel();
         let (release, wait_release) = std::sync::mpsc::channel::<()>();
         let slow = std::thread::spawn(move || {
-            look(false, move || {
+            look(AT_ONCE, move || {
                 started.send(()).unwrap();
                 wait_release.recv().unwrap();
                 vec![Media { title: "Second".into(), ..Media::default() }]
             })
         });
         wait_started.recv().unwrap();
-        // Meanwhile everybody else hears what was known last, and the player isn't asked again.
+        // Whoever can't wait hears what was known last, and the player isn't asked again.
         for _ in 0..20 {
-            assert_eq!(titles(look(false, || panic!("asked while busy"))), ["First"]);
+            assert_eq!(titles(look(AT_ONCE, || panic!("asked while busy"))), ["First"]);
         }
-        // After a command that would be of no use: it waits for its turn.
-        let patient = std::thread::spawn(|| look(true, Vec::new));
+        // Whoever has just heard of a change waits for its turn, and sees what is true then.
+        let patient = std::thread::spawn(|| look(TURN, Vec::new));
         release.send(()).unwrap();
         assert_eq!(titles(slow.join().unwrap()), ["Second"]);
         assert!(patient.join().unwrap().is_empty());
-        assert_eq!(titles(look(false, || one("Third"))), ["Third"]);
+        assert_eq!(titles(look(AT_ONCE, || one("Third"))), ["Third"]);
     }
 
     #[test]
@@ -909,7 +992,7 @@ mod live {
     use super::*;
 
     fn now(source: &str) -> Media {
-        look(true, system::players).into_iter().find(|p| p.source == source).expect(source)
+        look(TURN, system::players).into_iter().find(|p| p.source == source).expect(source)
     }
 
     /// Each command, and how the player stood a moment later. What it says yes to and doesn't do is not
@@ -917,13 +1000,13 @@ mod live {
     #[test]
     #[ignore = "needs a session bus with players"]
     fn mpris_every_player_does_what_it_is_told() {
-        let all = look(true, system::players);
+        let all = look(TURN, system::players);
         assert!(!all.is_empty(), "no player");
         for p in &all {
             let source = p.source.as_str();
             println!("{} ({source}): {:?}", p.player, p.title);
             let told = |act: Act| {
-                let ok = tell(Some(source), act).ok;
+                let ok = tell(Some(source), act, true).ok;
                 let now = now(source);
                 println!(
                     "  {act:?}: {ok}, plays {}, at {:?}, {:?} {:?} {:?}",
@@ -953,10 +1036,10 @@ mod live {
         }
         // "Pause" without a name: one after the other falls silent, and then it says no.
         for _ in &all {
-            assert!(tell(None, Act::Pause).ok);
+            assert!(tell(None, Act::Pause, true).ok);
         }
-        assert!(look(true, system::players).iter().all(|p| !p.playing));
-        assert!(!tell(None, Act::Pause).ok, "nothing plays, and nothing begins to");
-        assert!(look(true, system::players).iter().all(|p| !p.playing));
+        assert!(look(TURN, system::players).iter().all(|p| !p.playing));
+        assert!(!tell(None, Act::Pause, true).ok, "nothing plays, and nothing begins to");
+        assert!(look(TURN, system::players).iter().all(|p| !p.playing));
     }
 }

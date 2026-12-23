@@ -177,6 +177,9 @@ class SoundEngine {
   /** Its calls, each worked out the first time it is heard. */
   private calls = new Map<VoiceMood, AudioBuffer>();
 
+  /** News sounds for so many seconds: what else plays gives way (core/murmur.ts). */
+  onNews: (seconds: number) => void = () => {};
+
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private idleTimer: number | null = null;
@@ -271,6 +274,7 @@ class SoundEngine {
       if (SAID[name] && (this.waiting?.[0] !== "danger" || name === "danger")) this.waiting = [name, mood];
       return;
     }
+    if (SAID[name] || name === "reminder") this.onNews(this.length(name, mood) + 0.6);
     this.preview(name, mood);
   }
 

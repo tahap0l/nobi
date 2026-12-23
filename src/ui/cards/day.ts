@@ -1,20 +1,27 @@
 // The day card: the week, the chosen day's notes, and one line to type in, in the
-// user's own words (day-line.ts). A time makes a note a reminder. Two notes are seen
+// user's own words (day-line.ts). A time makes a note a reminder. Two rows are seen
 // without scrolling, and they are the next two: what waits for an answer comes first.
+// Among the notes stand the events of the user's other calendars (day-event.ts).
+// Opened large it has a month in the week's place (day-month.ts), and after the day
+// what comes on the days that follow.
 
 import { Agenda, dayAfterRollover, dayKey, parseDay } from "../../core/agenda";
-import { comes, inOrder, momentOf } from "../../core/agenda-rules";
-import { ruleName, sinceName } from "../../core/agenda-said";
+import { comes, minutesOf, momentOf } from "../../core/agenda-rules";
+import { ruleName, sinceName, spanTo } from "../../core/agenda-said";
 import type { AgendaItem } from "../../core/bridge";
+import { comingAhead, comingNext, following, inOrder, isEvent, type Entry } from "../../core/coming";
+import { Events } from "../../core/events";
 import { similar } from "../../core/note-line";
 import { Focus } from "../../core/focus";
 import { isSong } from "../../core/player";
-import { capital, dayName, momentName } from "../../core/when-said";
+import { capital, dayName, daysName, daysOff, momentName } from "../../core/when-said";
 import { firstWeekday, weekCaption, weekDays, weeksTo } from "../../core/week";
 import { dateFormat, getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
+import { eventRow } from "./day-event";
 import { AGAIN, BELL, buildDayLine } from "./day-line";
+import { buildMonth, dayCell, marksOf, weekdayNames } from "./day-month";
 import { LINE_ICONS, put, step, type Card } from "./shared";
 
 const STAR = "M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z";
@@ -32,15 +39,8 @@ function refusal(err: unknown): string {
 /** When a note is, on the day the list is about: a moment of today needs no day. */
 const whenOf = (moment: string, now: Date) => (moment.startsWith(dayKey(now)) ? moment.slice(11) : momentName(moment.slice(0, 10), moment.slice(11) || null, now));
 
-/** "in 25 min", for the note that comes next. */
-function ahead(time: string, now: Date): string {
-  const [hours, minutes] = time.split(":").map(Number);
-  const m = hours * 60 + minutes - now.getHours() * 60 - now.getMinutes();
-  const span = m < 60 ? t("time.min", { n: m }) : m % 60 ? t("time.hmin", { h: Math.floor(m / 60), m: m % 60 }) : t("time.h", { n: m / 60 });
-  return t("w.day.in", { time: span });
-}
-
-export function buildDay(): Card {
+/** `addCalendar`: opens the settings where one is added. */
+export function buildDay(addCalendar: () => void): Card {
   let day = dayKey(new Date());
   // The day last taken for today: Nobi runs for days, and the card goes on with the date.
   let seenToday = day;
@@ -67,34 +67,23 @@ export function buildDay(): Card {
     const today = new Date();
     const firstDay = firstWeekday(getLang(), navigator.language);
     const days = weekDays(today, firstDay, offset);
-    const notes = days.map((date) => [...Agenda.on(dayKey(date)), ...Agenda.comingOn(dayKey(date))]);
-    const key = `${getLang()}/${today.toDateString()}/${offset}/${day}/${notes.map((n) => n.map((i) => (i.done ? "x" : "o")).join("")).join()}`;
+    const marks = days.map(marksOf);
+    const key = `${getLang()}/${today.toDateString()}/${offset}/${day}/${JSON.stringify(marks)}`;
     if (key === weekKey && !focusAfter) return;
     weekKey = key;
-    const weekday = dateFormat({ weekday: "short" }, getLang());
-    const full = dateFormat({ dateStyle: "full" }, getLang());
+    // Chosen with a key: the keyboard stays on that day.
+    const held = focusAfter || week.contains(document.activeElement);
+    const names = weekdayNames(days);
     strip.title = weekCaption(days, getLang());
     const todayIndex = days.findIndex((date) => date.toDateString() === today.toDateString());
     const chosen = days.findIndex((date) => dayKey(date) === day);
     const tabStop = cursor >= 0 ? cursor : Math.max(chosen, todayIndex, 0);
-    const buttons = days.map((date, i) => {
-      const k = dayKey(date);
-      const open = notes[i].filter((x) => !x.done).length;
-      const label = `${full.format(date)}${notes[i].length ? t("w.cal.open", { open }) : ""}`;
-      const cls = [i === todayIndex && "today", i === chosen && "chosen", date.getDay() % 6 === 0 && "weekend"].filter(Boolean).join(" ");
-      // One day in the Tab order; the arrow keys move between them.
-      return h("button", {
-        type: "button", role: "gridcell", class: `cal-day ${cls}`.trim(), style: `--i:${i}`, title: label, "aria-label": label,
-        "aria-current": i === todayIndex ? "date" : undefined, "aria-selected": String(i === chosen), tabindex: i === tabStop ? 0 : -1,
-        onclick: () => go(k),
-      }, h("span", { class: "cal-weekday", text: weekday.format(date) }), h("strong", { text: String(date.getDate()) }),
-      h("span", { class: "cal-dots", "aria-hidden": "true" }, ...notes[i].slice(0, 3).map((x) => h("i", { class: x.done ? "done" : "" }))));
-    });
+    const buttons = days.map((date, i) => dayCell(date, marks[i], {
+      today: i === todayIndex, chosen: i === chosen, stop: i === tabStop, weekday: names[i], style: `--i:${i}`, go: () => go(dayKey(date)),
+    }));
     week.replaceChildren(...buttons);
-    if (focusAfter) {
-      focusAfter = false;
-      buttons[tabStop]?.focus();
-    }
+    focusAfter = false;
+    if (held) buttons[tabStop]?.focus();
     delete week.dataset.slide;
     if (direction) {
       // Restart the slide.
@@ -190,22 +179,45 @@ export function buildDay(): Card {
   const back = h("button", { type: "button", class: "day-act", text: t("w.today"), onclick: () => go(dayKey(new Date())) });
   const head = h("div", { class: "day-head" }, line.pieces, says, undo, move, back);
   const list = h("ul", { class: "agenda-list" });
-  const el = h("div", { class: "day" }, h("div", { class: "day-top" }, strip, line.form), head, list);
+  const top = h("div", { class: "day-top" }, strip, line.form);
+  const el = h("div", { class: "day" }, top, head, list);
+
+  // ── Opened large ──
+  const month = buildMonth({ chosen: () => day, go });
+  const legend = h("ul", { class: "month-legend" });
+  const beside = h("div", { class: "day-beside" });
+  const wideEl = h("div", { class: "day day-wide" }, h("div", { class: "day-side" }, month.el, legend,
+    h("button", { type: "button", class: "day-act", text: t("w.cal.add"), onclick: addCalendar })), beside);
+  let wide = false;
+  /** There is one line, one head and one list: they stand in whichever of the two is open, with all that was typed. */
+  function open(large: boolean) {
+    if (wide === large) return;
+    wide = large;
+    if (wide) {
+      month.show(day);
+      beside.append(line.form, head, list);
+    } else {
+      top.append(line.form);
+      el.append(head, list);
+    }
+    listKey = "";
+  }
 
   function go(to: string) {
     day = to;
     offset = weeksTo(new Date(), parseDay(to), firstWeekday(getLang(), navigator.language));
+    month.show(to);
     if (line.editing) line.clear();
     else draw();
   }
 
   /**
-   * `next`: when it is due, if it is the next thing today. `found`: it stands among notes of other days. Whatever
-   * is not of the day on the card says which is its own.
+   * `on`: the day whose page it stands on. `next`: when it is due, if it is the next thing today. `found`: it stands
+   * among notes of other days. Whatever is not of its page's day says which is its own.
    */
-  function row(item: AgendaItem, now: Date, { next = "", found = false } = {}) {
+  function row(item: AgendaItem, now: Date, { on = day, next = "", found = false } = {}) {
     // One of the times a series will come: what can be ticked is the next.
-    const later = !found && comes(item, day);
+    const later = !found && comes(item, on);
     const waits = !found && !later && Agenda.waiting(now).includes(item);
     const check = later ? h("span", { class: "agenda-comes" }, icon(AGAIN, 13)) : h("button", {
       type: "button", class: "agenda-check", role: "checkbox", "aria-checked": String(item.done),
@@ -215,7 +227,7 @@ export function buildDay(): Card {
         return on ? t("w.day.again", { when: momentName(on.date, on.time) }) : "";
       } : undefined),
     });
-    const elsewhere = found || (item.date !== day && !later);
+    const elsewhere = found || (item.date !== on && !later);
     const at = elsewhere ? [capital(dayName(item.date, now)), item.time].filter(Boolean).join(" ") : item.time;
     const tip = [item.text, item.repeat ? ruleName(item.repeat) : "", t("w.agenda.clickToEdit")].filter(Boolean).join("\n");
     const text = h("button", { type: "button", class: "agenda-text", "data-typing": "", title: tip, onclick: () => {
@@ -225,7 +237,7 @@ export function buildDay(): Card {
     } }, at ? h("time", { class: "agenda-at", text: at }) : null, h("span", { class: "agenda-label", text: item.text }),
     item.repeat && !later ? icon(AGAIN, 11) : null,
     waits ? h("span", { class: "agenda-in", text: sinceName(item, now) })
-      : next ? h("span", { class: "agenda-in", text: ahead(next, now) })
+      : next ? h("span", { class: "agenda-in", text: spanTo(`${dayKey(now)} ${next}`, now) })
       // Put off: its place among the others is that of its reminder.
       : !later && item.later && item.later > momentOf(now) ? h("span", { class: "agenda-in agenda-off" }, icon(BELL, 10), whenOf(item.later, now)) : null);
     const cls = ["agenda-item", item.done && "done", isSong(item.text) && "song", waits && "waits", line.editing?.id === item.id && "editing"].filter(Boolean).join(" ");
@@ -277,13 +289,16 @@ export function buildDay(): Card {
     }
     // The note was deleted elsewhere while it was being changed here.
     if (line.editing && !standing(line.editing.id)) return line.clear();
-    drawWeek();
+    if (wide) drawSide();
+    else drawWeek();
 
     const typed = line.read();
     line.draw(typed);
     // What reminds a day ahead, or was put off over midnight, waits on today's page.
     const elsewhere = day === today ? Agenda.waiting(now).filter((i) => i.date !== day) : [];
-    const items = inOrder([...Agenda.on(day), ...Agenda.comingOn(day), ...elsewhere], day, momentOf(now));
+    const items = [...Agenda.on(day), ...Agenda.comingOn(day), ...elsewhere];
+    const events = Events.on(day);
+    const rows = inOrder([...events, ...items], day, momentOf(now));
     // While somebody writes a note, those that say the same are shown: it may be there already.
     const alike = typed && !line.editing ? similar(Agenda.all(), typed.text, getLang()) : [];
 
@@ -294,7 +309,8 @@ export function buildDay(): Card {
       || (typed ? (alike.length ? t("w.day.similar") : "")
         : told ? told.text
         : left ? t("w.day.left", { n: left })
-        : day === today ? ""
+        // Opened large, each day has its name above it.
+        : day === today || wide ? ""
         : [dateFormat({ weekday: "long", day: "numeric", month: "long" }, getLang()).format(parseDay(day)), items.length ? t("w.agenda.count", { open, done: items.length - open }) : ""].filter(Boolean).join(" · "));
     put(says, said);
     says.title = said;
@@ -302,48 +318,86 @@ export function buildDay(): Card {
     says.classList.toggle("warn", !trouble && !typed && !told && left > 0);
     undo.hidden = !told || !!typed || !!trouble;
     move.hidden = !left || !!typed || !!told || !!trouble;
-    back.hidden = (day === today && !offset) || !!typed;
+    back.hidden = (day === today && (wide ? month.isNow() : !offset)) || !!typed;
     // It stays while somebody types: the notes below would jump with every word that is understood.
     head.hidden = !said && !typed && back.hidden;
     head.classList.toggle("typing", !!typed);
 
     // agenda.json is there but cannot be read: not an empty day.
     const unreadable = Agenda.unreadable();
-    const next = day === today ? Agenda.next(now) : undefined;
-    const waiting = day === today && Agenda.waiting(now).length > 0;
-    const first = !items.length && day === today ? Agenda.ahead(now) : undefined;
-    const key = JSON.stringify([getLang(), day, items, alike, (next || waiting) && momentOf(now), next, line.editing?.id, unreadable, first, Agenda.notice(), Focus.minutes()]);
+    const next = day === today ? comingNext(now) : undefined;
+    // What is said of a row, and its place, go with the minute.
+    const moves = day === today && (!!next || !!events.length || Agenda.waiting(now).length > 0);
+    const first = !rows.length && day === today && !wide ? comingAhead(now) : undefined;
+    const after = wide && !alike.length ? following(day, rows, now) : [];
+    const key = JSON.stringify([getLang(), day, rows, after, alike, moves && momentOf(now), next, line.editing?.id, unreadable, first, Agenda.notice(), Focus.minutes(), Events.calendars()]);
     if (key === listKey) return;
     listKey = key;
     const notice = damaged();
-    list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true }))
-      : items.length ? items.map((item) => row(item, now, { next: item.id === next?.id ? next.time : "" }))
-      : [h("li", { class: `agenda-empty${unreadable ? " agenda-unreadable" : ""}`, role: unreadable ? "alert" : undefined },
+    // Where the whole day is before one's eyes, only what is near says how near.
+    const far = wide && next && minutesOf(`${today} ${next.time}`) - minutesOf(momentOf(now)) > 60;
+    const coming = (id: string) => (id === next?.id && !far ? next.time : "");
+    const draws = (on: string) => (one: Entry) => (isEvent(one)
+      // In the narrower list a meeting's button needs the room.
+      ? eventRow(one, on, now, coming(one.id) && !(wide && one.meet) ? spanTo(one.start, now) : "", () => complain(t("w.event.failed")))
+      : row(one, now, { on, next: coming(one.id) }));
+    list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true })) : [
+      ...(wide ? [heading(day, now)] : []),
+      ...(rows.length ? rows.map(draws(day)) : [h("li", { class: `agenda-empty${unreadable ? " agenda-unreadable" : ""}`, role: unreadable ? "alert" : undefined },
         h("span", { text: t(unreadable ? "w.agenda.unreadable" : "w.day.empty") }),
-        first ? h("span", { class: "agenda-first", text: t("w.day.first", { what: `${momentName(first.date, first.time, now)} · ${first.text}` }) }) : null)]));
+        first ? h("span", { class: "agenda-first", text: t("w.day.first", { what: `${momentName(first.date, first.time, now)} · ${first.text}` }) }) : null)]),
+      ...after.flatMap((later) => [heading(later.day, now), ...later.entries.map(draws(later.day))]),
+    ]));
+  }
+
+  /** A day's name above its rows, and how far off it is; today's and tomorrow's have the date there. */
+  function heading(on: string, now: Date): HTMLElement {
+    const off = daysOff(on, now);
+    const far = Math.abs(off) > 1 ? daysName(off) : dateFormat({ weekday: "long", day: "numeric", month: "long" }, getLang()).format(parseDay(on));
+    return h("li", { class: "agenda-day" }, h("h3", { text: capital(dayName(on, now)) }), h("span", { text: far }));
+  }
+
+  let sideKey = "";
+  /** The month, and whose colours the bars and dots are. */
+  function drawSide() {
+    month.draw();
+    const calendars = Events.calendars();
+    const key = JSON.stringify(calendars);
+    if (key === sideKey) return;
+    sideKey = key;
+    legend.replaceChildren(...calendars.map((c) => h("li", { title: c.name, style: `--cal: var(--cal-${c.color})` }, h("i", { class: "event" }), h("span", { text: c.name }))));
   }
 
   Agenda.load();
+  Events.load();
   Agenda.subscribe(draw);
+  Events.subscribe(draw);
   draw();
-  return {
-    el,
+  const card = (large: boolean): Card => ({
+    el: large ? wideEl : el,
     draw(shown) {
+      open(large);
       if (!shown) line.rest();
       draw();
     },
-    // A file that could not be read is asked for again while the card shows.
-    want: () => Agenda.recheck(),
-  };
+    want() {
+      // A file that could not be read is asked for again while the card shows.
+      Agenda.recheck();
+      Events.want();
+    },
+  });
+  return { ...card(false), large: () => card(true) };
 }
 
-/** What the row under the sessions says of the day: the reminder that waits, the next note's time, else how many are open. */
+/** What the row under the sessions says of the day: what is about to begin or waits, the time of what comes next, else how many notes are open. */
 export function dayInShort(): { text: string; tip: string; warn: boolean } {
   const now = new Date();
   const today = dayKey(now);
+  const [begins] = Events.waiting(now);
+  if (begins) return { text: begins.start.slice(11), tip: `${Events.title(begins)} · ${spanTo(begins.start, now)}`, warn: true };
   const [waits] = Agenda.waiting(now);
   if (waits) return { text: waits.time ?? "", tip: `${waits.text} · ${sinceName(waits, now)}`, warn: true };
-  const next = Agenda.next(now);
+  const next = comingNext(now);
   const open = Agenda.on(today).filter((i) => !i.done).length + Agenda.leftOver(today).length;
   if (next) return { text: next.time, tip: `${next.time} · ${next.text}`, warn: false };
   return { text: open ? t("w.day.open", { n: open }) : "", tip: "", warn: false };

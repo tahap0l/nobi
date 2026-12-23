@@ -392,9 +392,9 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   quiet hours, and automatic quiet while a full-screen app is in front; a terminal with an agent in it
   doesn't count as one. Requests still queue; nothing pops up or makes a sound. A phone you connected keeps
   to the first two.
-- **Prompt Studio for any agent.** Choose Claude Code, Codex, Cursor, ChatGPT, Gemini or another
-  target; fix spelling and clarify the request with local Ollama by default, or explicitly choose
-  the OpenAI API. Review and copy the result yourself — it is never sent to an agent automatically.
+- **Prompt Studio for any agent.** Choose Claude Code, Codex, Cursor, ChatGPT, Gemini or another target; the
+  AI you chose fixes the spelling and clears up the request. Review and copy the result yourself — it is never
+  sent to an agent automatically.
 - **And the rest.** Global hotkeys, a hook health check through the real relay, a choice of which
   hook events to listen to, per-category risk switches, and settings import and export. An import
   takes only Nobi's own settings files, changes only what the file speaks of, and names every protection
@@ -464,8 +464,8 @@ is or by the clock (**Settings → General → Day and night**).
 
 - **An assistant on the island.** Press the ✦ button, write what you want and send it to ChatGPT, Claude,
   Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on
-  the clipboard too. **Ask here** answers on the island itself with your Prompt Studio model, and slash
-  commands (`/pause`, `/dnd`, `/focus 25`, `/play` …) control Nobi from the same box.
+  the clipboard too. With **Ask here** the AI you chose answers on the island itself, and slash commands
+  (`/pause`, `/dnd`, `/focus 25`, `/play` …) control Nobi from the same box.
 - **A new session from the island.** Pick **Claude Code** in the assistant (or **+** on a
   session's detail, **Start a session** while none runs), choose the project folder and press
   **Start**: your terminal opens there with `claude`, your text as its first message when you
@@ -521,9 +521,11 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   understands these by itself, on your computer, in all seventeen languages. While you type, the bubble shows
   what Enter will do, and what else it might be.
 - **It has your questions answered** by the one you choose: your own ChatGPT account (Plus or Pro; you sign in
-  in the browser and need no API key), Claude Code or Codex on the plan you have there, Ollama, or OpenAI with
-  a key. It may look things up on the web. You are asked once who it should be, and nothing is sent before
-  that; **Settings → Assistant** changes it.
+  in the browser and need no API key), Claude Code or Codex on the plan you have there, a model on your own
+  computer with Ollama, or an API key of your own: OpenAI, Anthropic, Google Gemini, OpenRouter, or any server
+  that speaks the OpenAI way (LM Studio, Groq, Mistral, your company's). It may look things up on the web. You
+  are asked once who it should be, and nothing is sent before that; **Settings → AI** changes it, for the
+  island and Prompt Studio, too.
 - **Give it a file.** A letter in a language you don't read, a contract, a bill, a table, or a photo of one:
   drop it on the mascot, on its bubble or on the island, or press **+**. It says what it is, what it wants
   from you and until when, what to watch out for, or puts it into your language. If there is a day in it, it
@@ -594,14 +596,14 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   voice commands when you ask for it, and the package check and your phone once you switch them on. The
   [privacy policy](PRIVACY.md) lists them all.
 - **What you ask goes to the one you chose,** and nobody is asked before you have chosen: OpenAI on your
-  ChatGPT account or with your key, Claude Code or Codex on your computer, which ask their own makers, or
-  Ollama, which passes on only what a model marked **cloud** gets. A file or a text you give the mascot goes
-  along to the same one, and Nobi keeps no copy. The package check sends a package's name and version, nothing
-  about the command or the project. What goes to your phone passes through Telegram, which can read it;
-  secrets are taken out first. Sending a message to an AI app opens that app or your browser; Nobi itself
-  sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page
-  address, so the service gets it as the page opens and your browser history keeps it. What keeps you signed
-  in, API keys and your bot's token are in the operating system's credential store.
+  ChatGPT account, the maker whose API key you saved, Claude Code or Codex on your computer, which ask their
+  own makers, or Ollama, which passes on only what a model marked **cloud** gets. A file or a text you give
+  the mascot goes along to the same one, and Nobi keeps no copy. The package check sends a package's name and
+  version, nothing about the command or the project. What goes to your phone passes through Telegram, which
+  can read it; secrets are taken out first. Sending a message to an AI app opens that app or your browser;
+  Nobi itself sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is
+  in the page address, so the service gets it as the page opens and your browser history keeps it. What keeps
+  you signed in, API keys and your bot's token are in the operating system's credential store.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are not saved
   to history, and neither are the messages you write to an agent. What an agent's command deleted stays in a
   folder only your account can open, for as long as you chose; **Settings → History** empties it or switches
@@ -1270,16 +1272,14 @@ be wrong. What protects you in the end is the same as ever: what can't be undone
 
 Nobi has no telemetry, no crash reports and no accounts of its own. A question to the mascot, with the file or
 the text you gave it, goes to the one you chose to answer, and nowhere before you chose; what money is worth
-it asks of frankfurter.dev. While you talk with the mascot, the sound of your microphone goes to OpenAI. In
-**Settings → Prompt Studio** a draft goes to Ollama on your computer, which passes it on for a model marked
-**cloud**, or to the OpenAI API if you select that, when you click **Improve message**; it is neither saved
-nor sent to the agent it is meant for. The island's **Ask here** uses the same provider. The weather card asks
-Open-Meteo for the place you pick, and **Check for updates** in **Settings → About** asks GitHub for the
-latest release when you click it, or once a day if you switch that on; a new version is downloaded only when
-you click **Update now**. The file for voice commands comes from Nobi's releases on GitHub when you ask for
-it. The package check, once you switch it on, asks the package registries and OSV about packages by name. A
-phone, once you connect one, gets unanswered requests through Telegram, with secrets taken out. The [privacy
-policy](PRIVACY.md) lists everything.
+it asks of frankfurter.dev. While you talk with the mascot, the sound of your microphone goes to OpenAI. The
+island's **Ask here** and a draft in Prompt Studio go to the same one, when you press the button; a draft is
+neither saved nor sent to the agent it is meant for. The weather card asks Open-Meteo for the place you pick,
+and **Check for updates** in **Settings → About** asks GitHub for the latest release when you click it, or
+once a day if you switch that on; a new version is downloaded only when you click **Update now**. The file for
+voice commands comes from Nobi's releases on GitHub when you ask for it. The package check, once you switch it
+on, asks the package registries and OSV about packages by name. A phone, once you connect one, gets unanswered
+requests through Telegram, with secrets taken out. The [privacy policy](PRIVACY.md) lists everything.
 
 </details>
 

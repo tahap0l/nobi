@@ -3,6 +3,7 @@
 
 import { Bridge, onEvent, type IslandMedia, type MediaTold } from "../core/bridge";
 import { songOf, told } from "../core/player";
+import type { Video } from "../core/video";
 import type { PlayerDeed, Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
@@ -105,7 +106,7 @@ function playerView(first: IslandMedia): HTMLElement {
     cover.hidden = !track.artwork;
     if (track.artwork && cover.getAttribute("src") !== track.artwork) cover.src = track.artwork;
     put(title, track.title || t("w.media.untitled"));
-    put(by, [track.artist, track.album].filter(Boolean).join(" · ") || track.player);
+    put(by, [track.artist, track.album].filter(Boolean).join(" · ") || (track.player === track.title ? "" : track.player));
     play.set(track.playing, t(track.playing ? "w.media.pause" : "w.media.play"));
     play.el.disabled = !track.canToggle;
     previous.disabled = !track.canPrevious;
@@ -138,6 +139,15 @@ export async function songView(): Promise<HTMLElement> {
   await ask();
   if (now?.denied) return refused(now);
   return now ? playerView(now) : h("div", { class: "answer", text: k("k.song.none") });
+}
+
+/** A video plays in Nobi's own window, and here is what it can be told. */
+export async function watchView(video: Video): Promise<HTMLElement> {
+  anew();
+  sent++;
+  const opened = await Bridge.watchVideo(video);
+  if (opened) await ask();
+  return opened && now ? playerView(now) : say(t("as.mediaFailed"));
 }
 
 /** "Pause", "next": Rust picks the player, and "pause" never starts one. What came of it is seen on the player. */

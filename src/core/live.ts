@@ -3,7 +3,11 @@
 // microphone and the sound are src/talk/live.ts's; who is called, and with what, is Rust's (src-tauri/src/live.rs).
 
 import { LANGS, type Lang } from "../i18n/core";
+import { LINES } from "./aloud";
+import { characterOf } from "./character";
 import { FAREWELLS } from "./live-words";
+import type { MascotTheme } from "./mascot-theme";
+import { saidBefore, type Turn } from "./mind";
 import { dense } from "./when";
 
 /**
@@ -16,11 +20,28 @@ export type Way = "codex" | "key";
 export interface LiveNews {
   id: number;
   state: "opens" | "on" | "muted" | "over";
+  /** Something the user asked for is being seen to. */
+  works: boolean;
   /** Why it is over, in a word ("silence", "refused:429:insufficient_quota"), else "". */
   why: string;
 }
 
 export type Speaker = "user" | "mascot";
+
+/** How loud each of the two is, 0 to 1. */
+export type Levels = Record<Speaker, number>;
+
+/** Tells what the mascot has to know of that: only what can be seen on it, and nothing while it is quiet. */
+export class Loudness {
+  private told: [number, number] = [0, 0];
+
+  /** The two as they are now, the user first; null when that looks like what was told last. */
+  news({ user, mascot }: Levels): [number, number] | null {
+    const now: [number, number] = [Math.round(user * 12) / 12, Math.round(mascot * 12) / 12];
+    if (now[0] === this.told[0] && now[1] === this.told[1]) return null;
+    return (this.told = now);
+  }
+}
 
 // ── What comes over the line ─────────────────────────────────────────────────
 
@@ -171,6 +192,20 @@ export function lastWish(lines: Line[], taken: Map<Line, number>, since: number)
   return asked.join(" ");
 }
 
+/** The talk as questions and answers, as far as `lines` go: what the user said, and what came back. */
+export function turnsOf(lines: readonly Line[]): Turn[] {
+  const turns: Turn[] = [];
+  for (const { by, text } of lines) {
+    const last = turns[turns.length - 1];
+    const said = text.replace(/\s+/g, " ").trim();
+    if (by === "mascot") {
+      if (last) last.answer = `${last.answer} ${said}`.trim();
+    } else if (last && !last.answer) last.asked = `${last.asked} ${said}`;
+    else turns.push({ asked: said, answer: "" });
+  }
+  return turns;
+}
+
 // ── When it is over ──────────────────────────────────────────────────────────
 
 /** What stands between words. An apostrophe and a hyphen are in them. */
@@ -298,11 +333,16 @@ export function endOf(why: string, way: Way | null): End | "" {
 
 // ── Who it is ────────────────────────────────────────────────────────────────
 
-/** What the voice is told before the first word. */
-export function prompt(name: string, lang: Lang, now: Date): string {
+/** So much of what the two wrote before goes along. */
+const MOST_BEFORE = 4_000;
+
+/** What the voice is told before the first word. `before`: what the two wrote in the bubble just now. */
+export function prompt(theme: MascotTheme, lang: Lang, now: Date, before: readonly Turn[] = []): string {
   const tongue = new Intl.DisplayNames("en", { type: "language" }).of(lang) ?? lang;
   const when = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(now);
-  return `You are ${name}, a small mascot that lives on the user's desktop, and you are talking with the user out loud.
+  // What was about something of the user's own stays where he gave it.
+  const wrote = saidBefore(before.filter((turn) => !turn.own && !turn.strange), MOST_BEFORE);
+  return `You are Nobi, a small mascot that lives on the user's desktop, and you are talking with the user out loud. You are ${characterOf(theme)} Let that be heard in how you say things. Don't talk about it, and don't act it out unless the user wants to play.
 
 # How you talk
 - Speak ${tongue} (${LANGS[lang]}). When the user speaks another language, speak that.
@@ -319,10 +359,13 @@ When the user begins to speak, stop at once and answer what is said now; don't f
 
 # Delegation policy
 - Answer by yourself, at once: small talk, what you know for certain, thinking something through together.
-- Delegate to the client whatever has to be done on this computer or looked up: timers, notes, what is on today, the weather, music and volume, opening a program, news, anything that may have changed since you learned it. Say a word or two while it is being done. Never say that something is done, or what the result is, before the client has told you.
-- What the client answers is for you to say in your own words, not to read out.
+- Delegate to the client whatever has to be done on this computer or looked up.
+- What the computer does by itself, delegate with nothing but a line like one of these, always in English, with the user's own numbers, days, names and words in it: ${LINES.map((line) => `“${line}”`).join(", ")}. Two things are two delegations.
+- For everything else, such as news, facts you aren't sure of and whatever may have changed since you learned it, delegate the question in one whole sentence that can be understood by itself.
+- Say a word or two while it is being done. Never say that something is done, or what the result is, before the client has told you.
+- What the client answers is for you to say in your own words, not to read out. What has to be seen, such as a button, stands in the bubble beside you.
 - You can't allow or refuse what a coding agent asks for, stop or pause agents, send them messages, or change settings. Don't delegate that: say that it takes a click.
 
 # The end
-When the user says goodbye, say goodbye in a word or two, and nothing after it.`;
+When the user says goodbye, say goodbye in a word or two, and nothing after it.${wrote ? `\n\n# What you two wrote just before\n${wrote}` : ""}`;
 }

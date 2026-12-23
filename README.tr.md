@@ -387,9 +387,9 @@ olmadığında adanın durduğu kenara çekilir.
   ve tam ekran bir uygulama öndeyken kendiliğinden sessizlik; içinde bir ajan çalışan terminal bundan
   sayılmaz. İstekler yine sıraya girer; hiçbir şey açılmaz, ses çıkmaz. Bağladığın telefon bunların ilk
   ikisine uyar.
-- **Her ajan için Mesaj Atölyesi.** Claude Code, Codex, Cursor, ChatGPT, Gemini ya da başka bir hedef
-  seç; varsayılan yerel Ollama ile yazımı ve açıklığı düzelt veya OpenAI API'sini açıkça seç. Sonucu
-  inceleyip kendin kopyala — hiçbir ajana otomatik gönderilmez.
+- **Her ajan için Mesaj Atölyesi.** Claude Code, Codex, Cursor, ChatGPT, Gemini ya da başka bir hedef seç;
+  seçtiğin yapay zekâ yazımı düzeltir, isteği netleştirir. Sonucu inceleyip kendin kopyala — hiçbir ajana
+  otomatik gönderilmez.
 - **Ve dahası.** Genel kısayollar, gerçek relay üzerinden hook sağlık testi, hangi hook
   olaylarının dinleneceğini seçme, risk kategorilerini tek tek kapatma, ayarları içe ve dışa aktarma. İçe
   aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder, yalnızca dosyada geçenleri değiştirir ve
@@ -458,8 +458,8 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
 
 - **Adada bir asistan.** ✦ düğmesine bas, ne istediğini yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot,
   Grok, DeepSeek ya da Mistral'e gönder — uygulama ya da web sitesi açılır, mesajın panoya da kopyalanır.
-  **Burada sor** seçeneği Mesaj Atölyesi modelinle yanıtı adanın üstünde verir; eğik çizgi komutlarıyla
-  (`/duraklat`, `/sessiz`, `/odak 25`, `/müzik` …) aynı kutudan Nobi'yi yönetirsin.
+  **Burada sor** dersen seçtiğin yapay zekâ adanın üstünde yanıtlar; eğik çizgi komutlarıyla (`/duraklat`,
+  `/sessiz`, `/odak 25`, `/müzik` …) aynı kutudan Nobi'yi yönetirsin.
 - **Adadan yeni oturum.** Asistanda **Claude Code**'u seç (ya da bir oturumun ayrıntısında
   **+**'ya, hiç oturum yokken **Oturum başlat**'a bas), proje klasörünü seç ve **Başlat**'a bas:
   terminalin orada `claude` ile açılır, bir şey yazdıysan o da ilk mesajı olur. Oturum sonra her
@@ -514,9 +514,11 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   `ses 40`, `mikrofonu kapat`, `10 mil kaç km`, `100 $ kaç ₺`. Bunları kendisi, bilgisayarında ve on yedi
   dilin hepsinde anlar. Sen yazarken balon, Enter'ın ne yapacağını ve başka ne olabileceğini gösterir.
 - **Sorularını, seçtiğin yapay zekâ yanıtlar:** kendi ChatGPT hesabın (Plus ya da Pro; tarayıcıda giriş
-  yaparsın, API anahtarı gerekmez), oradaki planınla Claude Code ya da Codex, Ollama veya anahtarınla OpenAI.
-  Gerekirse web'de arar. Kim olacağı sana bir kez sorulur, öncesinde hiçbir şey gönderilmez; sonra **Ayarlar →
-  Asistan**'dan değiştirirsin.
+  yaparsın, API anahtarı gerekmez), oradaki planınla Claude Code ya da Codex, Ollama ile bilgisayarındaki bir
+  model veya kendi API anahtarın: OpenAI, Anthropic, Google Gemini, OpenRouter ya da OpenAI ile aynı dili
+  konuşan herhangi bir sunucu (LM Studio, Groq, Mistral, şirketininki). Gerekirse web'de arar. Kim olacağı
+  sana bir kez sorulur, öncesinde hiçbir şey gönderilmez; sonra ada ve Mesaj Atölyesi için de **Ayarlar →
+  Yapay zekâ**'dan değiştirirsin.
 - **Dosyanı ona ver.** Dilini bilmediğin bir mektup, bir sözleşme, bir fatura, bir tablo ya da bunlardan
   birinin fotoğrafı: maskotun, balonunun ya da adanın üstüne bırak, istersen **+**'ya bas. Ne olduğunu, senden
   ne istediğini ve son gününü, neye dikkat etmen gerektiğini söyler ya da kendi diline çevirir; içinde bir gün
@@ -584,15 +586,15 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   mesaj incelemesi, bir yer seçtiğinde hava durumu kartı (ve **Ara**'ya bastığında o yerin aranması),
   bastığında (ya da açarsan günde bir kez) **Güncellemeleri denetle**, istediğinde inen sesli komut dosyası ve
   sen açınca paket denetimi ile telefonun. [Gizlilik politikası](PRIVACY.md) hepsini sıralar.
-- **Sorduğun, seçtiğine gider;** sen seçmeden kimseye sorulmaz: ChatGPT hesabınla ya da anahtarınla OpenAI'ye,
-  bilgisayarındaki Claude Code'a ya da Codex'e (onlar da kendi üreticilerine sorar) veya yalnızca **cloud**
-  etiketli bir modele sorulanı dışarı ileten Ollama'ya. Maskota verdiğin dosya ya da metin de ona gider; Nobi
-  kopyasını tutmaz. Paket denetimi yalnızca paketin adını ve sürümünü gönderir; komut ya da proje hakkında
-  hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan geçer ve Telegram onu okuyabilir; gizli değerler önce
-  çıkarılır. Bir yapay zekâ uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir
-  şey göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin
-  içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Oturumunu açık tutan bilgi, API
-  anahtarları ve botunun anahtarı işletim sisteminin parola kasasında durur.
+- **Sorduğun, seçtiğine gider;** sen seçmeden kimseye sorulmaz: ChatGPT hesabınla OpenAI'ye, API anahtarını
+  kaydettiğin üreticiye, bilgisayarındaki Claude Code'a ya da Codex'e (onlar da kendi üreticilerine sorar)
+  veya yalnızca **cloud** etiketli bir modele sorulanı dışarı ileten Ollama'ya. Maskota verdiğin dosya ya da
+  metin de ona gider; Nobi kopyasını tutmaz. Paket denetimi yalnızca paketin adını ve sürümünü gönderir; komut
+  ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan geçer ve Telegram onu
+  okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ uygulamasına mesaj göndermek o uygulamayı ya da
+  tarayıcını açar; Nobi kendisi bir şey göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok
+  için mesaj sayfa adresinin içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar.
+  Oturumunu açık tutan bilgi, API anahtarları ve botunun anahtarı işletim sisteminin parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
   düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri, seçtiğin
   süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten boşaltır ya da
@@ -1278,15 +1280,14 @@ koruyan yine aynı şey: geri alınamayacak olan seni bekler.
 
 Nobi'nin telemetrisi, hata raporu ya da kendi hesabı yok. Maskota sorduğun, verdiğin dosya ya da metinle
 birlikte, yanıtlasın diye seçtiğine gider; sen seçmeden hiçbir yere gitmez. Bir paranın kaç ettiğini
-frankfurter.dev'e sorar. Maskotla konuşurken mikrofonunun sesi OpenAI'ye gider. **Ayarlar → Mesaj
-Atölyesi**'nde bir taslak, **Mesajı iyileştir** dediğinde bilgisayarındaki Ollama'ya (**cloud** etiketli bir
-modelde Ollama onu dışarı iletir) ya da onu seçtiysen OpenAI API'sine gider; kaydedilmez, hedefindeki ajana da
-gönderilmez. Adadaki **Burada sor** aynı sağlayıcıyı kullanır. Hava durumu kartı seçtiğin yeri Open-Meteo'ya
-sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri denetle** de bastığında, ya da açarsan günde bir kez,
-GitHub'a son sürümü sorar; yeni sürüm yalnızca **Şimdi güncelle** dediğinde iner. Sesli komutun dosyası, sen
-isteyince Nobi'nin GitHub'daki sürümlerinden gelir. Paket denetimini açarsan paketler adlarıyla paket
-kayıtlarına ve OSV'ye sorulur. Bir telefon bağlarsan cevaplanmayan istekler, gizli değerler çıkarılarak,
-Telegram üzerinden ona gider. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
+frankfurter.dev'e sorar. Maskotla konuşurken mikrofonunun sesi OpenAI'ye gider. Adadaki **Burada sor** ve
+Mesaj Atölyesi'ndeki bir taslak da, sen basınca, aynı yapay zekâya gider; taslak kaydedilmez, hedefindeki
+ajana da gönderilmez. Hava durumu kartı seçtiğin yeri Open-Meteo'ya sorar; **Ayarlar → Hakkında**'daki
+**Güncellemeleri denetle** de bastığında, ya da açarsan günde bir kez, GitHub'a son sürümü sorar; yeni sürüm
+yalnızca **Şimdi güncelle** dediğinde iner. Sesli komutun dosyası, sen isteyince Nobi'nin GitHub'daki
+sürümlerinden gelir. Paket denetimini açarsan paketler adlarıyla paket kayıtlarına ve OSV'ye sorulur. Bir
+telefon bağlarsan cevaplanmayan istekler, gizli değerler çıkarılarak, Telegram üzerinden ona gider. Hepsini
+[gizlilik politikası](PRIVACY.md) sayar.
 
 </details>
 

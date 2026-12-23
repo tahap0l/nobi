@@ -15,6 +15,7 @@ import { api, initApi, type SettingsWarning } from "./api";
 import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
 import { loadChatgpt } from "./chatgpt";
+import { loadCalendars } from "./calendars";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
@@ -35,7 +36,6 @@ import {
 } from "./store";
 import { adaTab } from "./tabs/ada";
 import { ajanlarTab } from "./tabs/ajanlar";
-import { asistanTab } from "./tabs/asistan";
 import { bildirimlerTab } from "./tabs/bildirimler";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab, watchChanged } from "./tabs/genel";
@@ -46,6 +46,7 @@ import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
+import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
@@ -54,7 +55,7 @@ import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
   maskot: maskotTab,
-  asistan: asistanTab,
+  yapayzeka: yapayzekaTab,
   ada: adaTab,
   kartlar: kartlarTab,
   ajanlar: ajanlarTab,
@@ -295,7 +296,7 @@ let quietAsked = "";
 
 function quietKey(): string {
   const s = settings();
-  return JSON.stringify([s.dnd, s.quietEnabled, s.quietFrom, s.quietTo, s.quietFullscreen]);
+  return JSON.stringify([s.dnd, s.quietEnabled, s.quietFrom, s.quietTo, s.quietFullscreen, s.quietCall]);
 }
 
 async function refreshQuiet() {
@@ -936,6 +937,7 @@ async function start() {
   app.hooksLost = boot?.hooksLost ?? false;
   app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
+  app.callSupported = boot?.callSupported ?? true;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
   // Rust says whether the island may approve a hold; a build that doesn't say
@@ -1014,6 +1016,7 @@ async function start() {
   void api.onEvent<boolean>("paused", watchChanged);
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
+  void api.onEvent<null>("calendars-changed", () => void loadCalendars());
   void api.onEvent<null>("chatgpt-changed", () => void loadChatgpt());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened

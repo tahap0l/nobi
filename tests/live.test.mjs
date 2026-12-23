@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { Ending, ENDS, SILENCE_MS, endOf, farewell, hear, isFault, lastWish, outcome, pieces, prompt, put } = await import("../src/core/live.ts");
+const { Ending, ENDS, Loudness, SILENCE_MS, endOf, farewell, hear, isFault, lastWish, outcome, pieces, prompt, put, turnsOf } = await import("../src/core/live.ts");
 const { FAREWELLS } = await import("../src/core/live-words.ts");
 const { LANGS } = await import("../src/i18n/core.ts");
 const { k } = await import("../src/i18n/talk.ts");
@@ -198,10 +198,34 @@ test("there is a sentence for every end", () => {
 });
 
 test("the voice is told who it is, which language to speak and what it can't do", () => {
-  const told = prompt("Nobi", "tr", new Date(2026, 11, 23, 21, 5));
-  for (const part of ["You are Nobi", "Turkish (Türkçe)", "Wednesday", "23 December 2026", "21:05", "# Backchannel policy", "# Interruption policy", "# Delegation policy", "coding agent"]) {
+  const told = prompt("wolf", "tr", new Date(2026, 11, 23, 21, 5));
+  for (const part of ["You are Nobi", "a wolf: loyal", "Turkish (Türkçe)", "Wednesday", "23 December 2026", "21:05", "# Backchannel policy", "# Interruption policy", "# Delegation policy", "“volume 40”", "coding agent"]) {
     assert.ok(told.includes(part), part);
   }
+  assert.doesNotMatch(told, /wrote just before/);
   // Far below what the model takes.
-  for (const lang of Object.keys(LANGS)) assert.ok(prompt("Nobi", lang, new Date()).length < 6_000, lang);
+  for (const lang of Object.keys(LANGS)) assert.ok(prompt("owl", lang, new Date()).length < 7_000, lang);
+});
+
+test("what the two wrote before goes along, but nothing that was about the user's own things", () => {
+  const before = [{ asked: "Capital of Peru?", answer: "Lima." }, { asked: "What does this letter want?", answer: "Money.", own: true, strange: true }];
+  const told = prompt("owl", "en", new Date(), before);
+  assert.match(told, /# What you two wrote just before\nUser: Capital of Peru\?\nYou: Lima\.$/);
+  assert.ok(prompt("owl", "en", new Date(), Array(99).fill({ asked: "x".repeat(200), answer: "y".repeat(200) })).length < 12_000);
+});
+
+test("a talk becomes questions and answers", () => {
+  const line = (by, text) => ({ by, text, from: 0, to: 0 });
+  assert.deepEqual(turnsOf([line("mascot", "Hello."), line("user", "What's on"), line("user", "tomorrow?"), line("mascot", "Let me  see."), line("mascot", "The dentist."), line("user", "Thanks.")]), [
+    { asked: "What's on tomorrow?", answer: "Let me see. The dentist." }, { asked: "Thanks.", answer: "" },
+  ]);
+});
+
+test("the mascot is told how loud it is only when one could see the difference", () => {
+  const loud = new Loudness();
+  assert.equal(loud.news({ user: 0, mascot: 0.02 }), null, "quiet");
+  assert.deepEqual(loud.news({ user: 0, mascot: 0.5 }), [0, 0.5]);
+  assert.equal(loud.news({ user: 0.01, mascot: 0.51 }), null);
+  assert.deepEqual(loud.news({ user: 0.99, mascot: 0 }), [1, 0]);
+  assert.deepEqual(loud.news({ user: 0, mascot: 0 }), [0, 0], "and that it is quiet again");
 });

@@ -236,11 +236,10 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
 You can also type a command into **Settings → Safety → Try the risk engine** to see how it's scored,
 without running anything.
 
-For a message to any AI agent, open **Settings → Prompt Studio**, choose the target and review a
-draft. Local Ollama is the default; Ollama models marked **cloud** may forward the draft. To use
-OpenAI, select it and add your key; Nobi stores the key in the operating system credential vault.
-The rewritten message is shown for review and copied only when you ask. Paste it into the target app
-yourself; Nobi does not read or send messages in other apps automatically.
+For a message to any AI agent, open **Settings → Prompt Studio**, choose the target and review a draft. [The
+AI you chose](#asking-the-mascot) improves it. The rewritten message is shown for review and copied only when
+you ask. Paste it into the target app yourself; Nobi does not read or send messages in other apps
+automatically.
 
 ## 7. Suggested first settings
 
@@ -254,7 +253,7 @@ yourself; Nobi does not read or send messages in other apps automatically.
 | Package check | Settings → Safety | Off until you switch it on, as it asks npm, PyPI, crates.io and OSV about a package by name. Worth it if your agents install things: the card then says how new a package is, whether it runs a script and whether it is known malware. |
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](#approvals-on-your-phone). |
 | Deleted files | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](#getting-back-what-an-agent-deleted). |
-| Who answers the mascot | Settings → Assistant | Your own ChatGPT, Claude Code, Codex, Ollama or OpenAI; the bubble asks you with your first question, too. [How to](#asking-the-mascot). |
+| Who answers you | Settings → AI | Your own ChatGPT, Claude Code, Codex, a model with Ollama, or an API key of your own; the bubble asks you with your first question, too. [How to](#asking-the-mascot). |
 | Voice commands | Settings → Voice | Off until you switch them on. Say “stop” or “what's it doing?” instead of reaching for the mouse; [how to](#voice-commands). |
 | Shortcuts | Settings → Shortcuts | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Your plan's limits and context use | Settings → Agents | Off until you switch it on. Shows how full a session's context is and how much of your plan is left, by way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |
@@ -453,12 +452,17 @@ Anything else is a question, and with the first one it asks you who should answe
 - **ChatGPT:** **Continue with ChatGPT** opens OpenAI's page in your browser. Sign in there and allow Nobi to
   use your plan (Plus or Pro), and the bubble goes on by itself. Nobi needs no API key for that, and sees
   neither your password nor your chats. How much of the plan it may use in a week you set at ChatGPT: **Manage
-  usage** on **Settings → Assistant** opens that page. **Sign out** beside it ends the access; it also ends by
-  itself when it isn't used for a month.
+  usage** on **Settings → AI** opens that page. **Sign out** beside it ends the access; it also ends by itself
+  when it isn't used for a month.
 - **Claude Code** or **Codex,** if you have it on this computer and are signed in there: on the plan you have
   there. Nobi starts it for that one question in an empty folder, without your settings, hooks, MCP servers or
   a shell. All it can do is look something up on the web.
-- **Ollama,** or **OpenAI** with a key of your own, as you set them up in **Settings → Prompt Studio**.
+- **An API key of your own** for OpenAI, Anthropic, Google Gemini or OpenRouter: choose the maker in
+  **Settings → AI** and save the key. Nobi lists the models you may use and takes a sensible one until you
+  choose another. For any other server that speaks the OpenAI way choose **OpenAI-compatible server** and type
+  its address (`localhost:1234/v1` for LM Studio) and its key, if it wants one.
+- **Ollama:** choose it in **Settings → AI**. It answers with a model that is on this computer, and with one
+  marked **cloud** only if you choose that.
 
 *Search the web*, the last of the offers, opens your browser instead; **Settings → Mascot** says with which
 search engine.
@@ -471,15 +475,15 @@ Enter then copies the result and closes the bubble. What looks like a password o
 your computer and is back in its place in the result.
 
 - **What it reads:** PDFs up to 7 MB; pictures (HEIC only on a Mac); Word, Excel, PowerPoint and OpenDocument,
-  web pages and any text, up to 50 MB, of which the first 90 KB of words go along. Codex and Ollama can't read
-  PDFs.
+  web pages and any text, up to 50 MB, of which the first 90 KB of words go along. Codex, Ollama and a server
+  of your own get no PDFs.
 - **An answer about it** offers a reminder, a timer or a text to copy, and never an address to open, as
   somebody else wrote what it is about. Look a sum or a day up in the letter itself before you act on it.
 
-**Settings → Assistant** changes who answers, says how much thought goes into an answer, and with **Nobody**
-switches the answers off. When something of yours goes along, a file, a text or, with a question about your
-day, your notes of the days to come, nothing is looked up on the web. Neither question nor answer is kept: the
-talk is forgotten five minutes after the bubble was closed.
+**Settings → AI** changes who answers, for **Ask here** and Prompt Studio, too, says how much thought goes
+into an answer, and with **Nobody** switches the answers off. When something of yours goes along, a file, a
+text or, with a question about your day, your notes of the days to come, nothing is looked up on the web.
+Neither question nor answer is kept: the talk is forgotten five minutes after the bubble was closed.
 
 ### Talking with the mascot
 
@@ -491,7 +495,7 @@ It needs one of two things. If there are both, it is Codex:
 
 - **Codex** 0.160 or newer on this computer, signed in with ChatGPT (`codex login`), on Plus or a larger plan.
   The talk counts towards that plan.
-- **An OpenAI API key,** as you save it in **Settings → Prompt Studio**. The talk is billed to it.
+- **An OpenAI API key,** as you save it in **Settings → AI**. The talk is billed to it.
 
 The first time, the system asks whether Nobi may use the microphone. It is open until the talk is over, and
 the bubble and the island say so all the while; the microphone button in the bubble closes it and opens it
@@ -630,9 +634,9 @@ reinstall picks up where you left off. So do the deleted files Nobi still keeps 
 up to 1 GB), and nothing clears them once Nobi is gone: take back what you need and click **Empty…** in
 **Settings → History** first. Tick **Delete the application data** in the uninstaller to remove
 `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders too, with the data a version before 3.0
-left. An OpenAI key saved for Prompt Studio, the sign-in to ChatGPT and the token of your phone's bot stay in
-Windows Credential Manager (`Nobi`) either way: before you uninstall, remove them with **Remove key** in
-Prompt Studio, **Sign out** in **Settings → Assistant** and **Disconnect** in **Settings → Safety**.
+left. The API keys you saved, the sign-in to ChatGPT and the token of your phone's bot stay in Windows
+Credential Manager (`Nobi`) either way: before you uninstall, remove them with **Remove** and **Sign out** in
+**Settings → AI** and **Disconnect** in **Settings → Safety**.
 
 To review each change instead, remove the connections first: **Settings → Agents**, and **Details → Remove
 connection…** on each agent's card.
@@ -1037,10 +1041,10 @@ fail-closed — blocks every shell and MCP command.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
 4. To remove your data too, also delete `~/Library/Application Support/Nobi`; its `undo` folder holds the
-   deleted files Nobi still keeps, up to 1 GB, and nothing clears it once Nobi is gone. An OpenAI key saved
-   for Prompt Studio, the sign-in to ChatGPT and the token of your phone's bot stay in the keychain (`Nobi`)
-   unless you remove them first, with **Remove key** in Prompt Studio, **Sign out** in **Settings →
-   Assistant** and **Disconnect** in **Settings → Safety**.
+   deleted files Nobi still keeps, up to 1 GB, and nothing clears it once Nobi is gone. The API keys you
+   saved, the sign-in to ChatGPT and the token of your phone's bot stay in the keychain (`Nobi`) unless you
+   remove them first, with **Remove** and **Sign out** in **Settings → AI** and **Disconnect** in **Settings →
+   Safety**.
 
 ### Where things live
 
@@ -1168,9 +1172,9 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   [Voice commands](#voice-commands) work all the same: those Nobi hears and understands itself.
 - **Notifications** show a command as plain text, even where the notification server reads
   markup: nothing in it can turn into a link.
-- **Secrets** (an optional OpenAI key, the sign-in to ChatGPT, the token of your phone's bot) go to the Secret
-  Service. GNOME Keyring or KWallet has to be installed and unlocked for that. Without one Nobi can't save a
-  key or a token, and says so; signed in to ChatGPT you stay until Nobi closes.
+- **Secrets** (API keys, the sign-in to ChatGPT, the token of your phone's bot) go to the Secret Service.
+  GNOME Keyring or KWallet has to be installed and unlocked for that. Without one Nobi can't save a key or a
+  token, and says so; signed in to ChatGPT you stay until Nobi closes.
 
 ### Wayland
 
@@ -1234,10 +1238,10 @@ command.
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
 4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi` and
    `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data and cache). The deleted files Nobi still
-   keeps are in `~/.local/share/nobi/undo`, up to 1 GB, and nothing clears them once Nobi is gone. An OpenAI
-   key saved for Prompt Studio, the sign-in to ChatGPT and the token of your phone's bot stay in the Secret
-   Service (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio, **Sign out** in
-   **Settings → Assistant** and **Disconnect** in **Settings → Safety**.
+   keeps are in `~/.local/share/nobi/undo`, up to 1 GB, and nothing clears them once Nobi is gone. The API
+   keys you saved, the sign-in to ChatGPT and the token of your phone's bot stay in the Secret Service
+   (`Nobi`) unless you remove them first, with **Remove** and **Sign out** in **Settings → AI** and
+   **Disconnect** in **Settings → Safety**.
 
 ### Where things live
 

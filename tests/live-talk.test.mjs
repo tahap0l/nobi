@@ -27,14 +27,19 @@ let asked;
 let line;
 let log;
 let talk;
+/** What comes of a wish, and what the bubble has for whoever does it. */
 let does;
+let place;
+/** What the bubble keeps of the talk. */
+let kept;
 
 beforeEach(async () => {
   setLang("en");
-  [asked, line, does] = [[], null, async () => "Done."];
+  [asked, line, does, kept] = [[], null, async () => "Done.", null];
   Bridge.liveOpen = async () => (asked.push("open"), { id: 7, way: "key" });
-  Bridge.liveCall = async (id, offer) => (asked.push(`call ${id} ${offer}`), "the answer");
-  Bridge.liveStands = async (_, state) => void asked.push(state);
+  Bridge.liveCall = async (id, offer, prompt, voice) => (asked.push(`call ${id} ${offer} ${voice}`), "the answer");
+  Bridge.liveStands = async (_, state, works) => void asked.push(works ? `${state}, works` : state);
+  Bridge.liveLoud = async (_, user, voice) => void asked.push(`loud ${user} ${voice}`);
   Bridge.liveEnd = async (id, why) => void asked.push(`end ${id} ${why}`);
   log = document.createElement("div");
   const open = async (tells) => {
@@ -53,7 +58,13 @@ beforeEach(async () => {
     turn: () => (log.append(document.createElement("div")), log.lastChild),
     draw: (what) => what(),
     talks: (on) => void asked.push(on ? "talks" : "quiet"),
-    does: (what) => (asked.push(`does: ${what}`), does(what)),
+    before: () => [],
+    over: (turns) => (kept = turns),
+    doer: (has) => ((place = has), {
+      does: ({ text, said, before }) => (asked.push(`does: ${text || said}`), does({ text, said, before })),
+      kept: (turns) => turns,
+      stop: () => void asked.push("stops"),
+    }),
   }, open);
 });
 
@@ -73,7 +84,7 @@ test("nothing is opened and nobody is called before the wave is pressed", async 
   await pass(5_000);
   assert.deepEqual([asked, line, talk.on(), talk.bar.hidden], [[], null, false, true]);
   await begun();
-  assert.deepEqual(asked, ["talks", "open", "opens", "call 7 the offer", "on"], "the island hears of it before the microphone is open");
+  assert.deepEqual(asked, ["talks", "open", "opens", "call 7 the offer vesper", "on"], "the island hears of it before the microphone is open");
   assert.deepEqual(line.sent, ["answer: the answer"]);
   assert.deepEqual([talk.on(), talk.bar.hidden, status(), talk.button.title], [true, false, "Listening", "End the talk (Esc)"]);
 });
@@ -94,6 +105,7 @@ test("what is said stands in the bubble, and the same button ends it", async () 
   await pass(8_000);
   fire(talk.button, "click");
   assert.deepEqual([asked.at(-1), asked.at(-2), line.closed, talk.on(), talk.bar.hidden], ["quiet", "end 7 user", 1, false, true]);
+  assert.deepEqual(kept, [{ asked: "What time is it?", answer: "Eight o'clock." }], "one can go on in writing");
   assert.match(lines().at(-1), /^We talked for 8/);
   await pass(120_000);
   assert.equal(asked.filter((a) => a.startsWith("end")).length, 1, "it is told once, and nothing goes on");
@@ -103,14 +115,55 @@ test("a wish is done here, once all of it has been heard, and the voice told wha
   await begun();
   says("user", "Set a timer", 100);
   tells({ type: "session.delegation.created", delegation: { id: "d1" } });
-  assert.equal(status(), "Looking into it…");
+  assert.deepEqual([status(), asked.at(-1)], ["Looking into it…", "on, works"]);
   await pass(300);
   says("user", " for tea, four minutes.", 300);
   await pass(400);
   assert.ok(!asked.some((a) => a.startsWith("does")), "the rest of the sentence is waited for");
   await pass(500);
-  assert.equal(asked.at(-1), "does: Set a timer for tea, four minutes.");
+  assert.deepEqual(asked.slice(-2), ["does: Set a timer for tea, four minutes.", "on"]);
   assert.deepEqual([line.sent.at(-1).delegation_id, line.sent.at(-1).content, status()], ["d1", "Done.", "Listening"]);
+});
+
+test("the voice's own words for a wish are taken at once, and what came of it stands among what is said", async () => {
+  await begun();
+  says("user", "Tea, ten minutes.", 100);
+  does = async ({ text, said, before }) => {
+    assert.deepEqual([text, said, before.at(-1).asked], ["timer 10 minutes tea", "Tea, ten minutes.", "Tea, ten minutes."]);
+    place.show(Object.assign(document.createElement("div"), { textContent: "Tea 10:00" }), "M0 0");
+    return "Done.";
+  };
+  tells({ type: "delegation.created", item: { id: "d1", content: [{ text: "timer 10 minutes tea" }] } });
+  await pass(50);
+  says("mascot", "Ten minutes, starting now.", 900);
+  assert.deepEqual(lines(), ["Tea, ten minutes.", "Tea 10:00", "Ten minutes, starting now."]);
+  assert.equal(log.byClass("live-did").length, 1);
+});
+
+test("the mascot hears how loud it is, some sixteen times a second and only while it is", async () => {
+  await begun();
+  asked.length = 0;
+  await pass(1_000);
+  assert.deepEqual(asked.filter((a) => a.startsWith("loud")), []);
+  for (let i = 0; i < 10; i++) {
+    line.loud = i % 2 ? 0.25 : 0.75;
+    await pass(100);
+  }
+  line.loud = 0;
+  await pass(3_000);
+  const told = asked.filter((a) => a.startsWith("loud"));
+  assert.ok(told.length >= 8 && told.length <= 18, String(told.length));
+  assert.equal(told.at(-1), "loud 0 0");
+});
+
+test("asked to, it closes the microphone of the talk itself", async () => {
+  await begun();
+  place.mute();
+  await pass(50);
+  assert.deepEqual([line.muted, asked.at(-1)], [[true], "muted"]);
+  place.mute();
+  await pass(50);
+  assert.deepEqual(line.muted, [true], "said twice it isn't opened again");
 });
 
 test("a wish that fails, or that nobody understood, is answered all the same", async () => {
@@ -174,7 +227,7 @@ test("hung up while it is still connecting, everything is let go of", async () =
   assert.equal(talk.on(), false);
   let_go();
   await pass(50);
-  assert.deepEqual([asked, line], [["talks", "quiet", "end 7 user"], null], "the microphone is never opened");
+  assert.deepEqual([asked, line], [["talks", "stops", "quiet", "end 7 user"], null], "the microphone is never opened");
 });
 
 test("why there is no talk is said with a word to report and something to do about it", async () => {

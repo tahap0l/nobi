@@ -13,6 +13,7 @@ import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
 import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import type { Hands } from "./hands";
+import type { Source } from "./heard-from";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
@@ -134,6 +135,10 @@ export interface Session {
   failing: { at: number; why: string | null } | null;
   /** What the user last asked of it, as they typed it. */
   prompt: string;
+  /** What it has read lately from outside its project (heard-from.ts). */
+  sources: Source[];
+  /** The folder it was first seen in: `cwd` goes along with every `cd`. */
+  root: string;
   /** The running turn's id, where the agent gives one: a prompt with the same id was queued, it begins nothing. */
   promptId: string;
   /** The turn is over: whatever the agent does next is another. */
@@ -471,7 +476,7 @@ class AppState {
   /** The microphone is open for a trial in Settings, which shows what comes of it: the island says that it is open. */
   trying = false;
   /** A talk with the mascot out loud (live.rs), and how it stands; null while there is none. */
-  talk: { id: number; state: "opens" | "on" | "muted" } | null = null;
+  talk: { id: number; state: "opens" | "on" | "muted"; works: boolean } | null = null;
   /** A voice command being said, or what has just come of one (listening.ts). */
   hearing: Hearing | null = null;
   flash: Flash | null = null;
@@ -577,6 +582,8 @@ class AppState {
         failure: null,
         failing: null,
         prompt: "",
+        sources: [],
+        root: cwd,
         promptId: "",
         over: true,
         fresh: false,

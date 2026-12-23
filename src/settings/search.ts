@@ -13,6 +13,7 @@
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
 import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
+import { getPlatform, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
@@ -24,6 +25,8 @@ interface IndexRow {
   hint?: MsgKey;
   /** The control that takes the keyboard (`data-fk`), where that isn't the row's first. */
   fk?: string;
+  /** The systems that have it, where not all do. */
+  on?: readonly Platform[];
 }
 
 /** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
@@ -69,14 +72,17 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
   "cards.media": "music; video; spotify; youtube; müzik",
   "cards.day": "calendar; agenda; notes; takvim; ajanda; not",
+  "cal.add": "google calendar; outlook; icloud; ics; ical; meeting; event; toplantı; etkinlik; holidays; tatil; bayram",
   "cards.weather": "forecast; hava durumu",
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",
   "cards.system": "cpu; memory; processor; işlemci; bellek",
   "asst.mascot": "assistant; ask; asistan",
-  "asst.mind": "claude; codex; ollama; chatgpt; ai; yapay zekâ; model",
+  "asst.mind": "claude; codex; ollama; chatgpt; openai; anthropic; gemini; openrouter; ai; yapay zekâ; model",
+  "mind.address": "server; sunucu; lm studio; groq; mistral",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
+  "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
   "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
   "claude.title": "claude; connect; hooks; bağla; hook",
   "claude.limits": "limit; usage; status line; durum satırı; kullanım",
@@ -88,8 +94,6 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.antigravity": "antigravity",
   "agents.amp": "amp",
   "agents.opencode": "opencode",
-  "prompts.key": "api key; api anahtarı",
-  "prompts.provider": "openai; ollama; model",
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
@@ -109,9 +113,11 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "quiet.dnd": "dnd; silent; quiet; sessiz",
   "quiet.focus": "stay quiet while a focus timer runs; odakta sessiz",
   "quiet.fullscreen": "full screen; tam ekran",
+  "quiet.call": "meeting; microphone; zoom; teams; meet; toplantı; mikrofon",
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
+  "hk.look": "screenshot; show me; ekran görüntüsü; göster",
   "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
   "about.reopenWizard": "wizard; setup; sihirbaz; kurulum",
@@ -127,7 +133,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -166,19 +172,21 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Who answers
   {
-    tab: "asistan",
+    tab: "yapayzeka",
     title: "gpt.title",
     desc: "gpt.desc",
-    rows: [{ label: "gpt.model", hint: "gpt.modelHint" }, { label: "gpt.usage", hint: "gpt.usageHint" }],
+    rows: [{ label: "gpt.usage", hint: "gpt.usageHint" }],
   },
   {
-    tab: "asistan",
+    tab: "yapayzeka",
     title: "asst.mascot",
     desc: "asst.mascotDesc",
     rows: [
-      { label: "asst.mind", hint: "asst.mindHint" },
+      { label: "asst.mind" },
+      { label: "mind.address" },
+      { label: "mind.key" },
+      { label: "mind.model" },
       { label: "asst.thought", hint: "asst.thoughtHint" },
-      { label: "asst.models", hint: "asst.modelsHint" },
     ],
   },
 
@@ -203,12 +211,13 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.expandOnFinish" },
       { label: "genel.editTicker" },
       { label: "genel.stale" },
+      { label: "ada.notShared", hint: "ada.notSharedHint", on: ["windows", "macos"] },
     ],
   },
 
   // The cards, by the names they have on the island
   { tab: "kartlar", title: "cards.media", desc: "cards.media.has" },
-  { tab: "kartlar", title: "cards.day", desc: "cards.day.has" },
+  { tab: "kartlar", title: "cards.day", desc: "cards.day.has", rows: [{ label: "cal.add", fk: "cal:add" }] },
   { tab: "kartlar", title: "cards.weather", desc: "cards.weather.has", rows: [{ label: "cards.city", fk: "islandWeatherCity" }, { label: "ada.units" }] },
   { tab: "kartlar", title: "cards.focus", desc: "cards.focus.has" },
   { tab: "kartlar", title: "cards.system", desc: "cards.system.has" },
@@ -222,6 +231,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "quiet.dnd", fk: "dnd" },
       { label: "quiet.hours" },
       { label: "quiet.fullscreen" },
+      { label: "quiet.call", hint: "quiet.callHint" },
       { label: "quiet.focus", hint: "quiet.focusHint" },
       { label: "quiet.seen", hint: "quiet.seenHint" },
     ],
@@ -264,11 +274,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
 
   // Prompt Studio
-  {
-    tab: "prompts",
-    title: "prompts.setupTitle",
-    rows: [{ label: "prompts.agent" }, { label: "prompts.provider" }, { label: "prompts.model" }, { label: "prompts.key" }],
-  },
+  { tab: "prompts", rows: [{ label: "prompts.agent" }] },
   { tab: "prompts", title: "prompts.draft", desc: "prompts.draftHint" },
   { tab: "prompts", title: "prompts.result" },
 
@@ -471,6 +477,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
       }
     };
     for (const r of c.rows ?? []) {
+      if (r.on && !r.on.includes(getPlatform())) continue;
       addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], r.fk, KIND_ORDER.row);
     }
     for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);

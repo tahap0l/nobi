@@ -41,13 +41,18 @@ function everywhere(check) {
 /** Settings without a row, and who changes them instead. */
 const KEPT = {
   onboarded: "the wizard, once",
+  agendaStays: "Rust, once: the first start whose reminders stay",
   buddyPos: "the mouse that carries the mascot",
   buddyEdge: "the mouse, or the mascot's menu",
   islandPage: "the island: the card that was open last",
   assistantTarget: "the island: whoever was asked last",
   focusMinutes: "the − and + on the card",
   awakeAgents: "the cup on the System card, or a word to the mascot",
-  mindTold: "Rust: who has been asked before",
+  weatherTimes: "the large weather card, where a time says what it means",
+  weatherPlaces: "the + on the large weather card",
+  weatherAir: "a press on the large weather card",
+  mindTold: "Rust: who the user has said yes to",
+  mindAddress: "Rust: the user's own server, kept with its key",
   hooksInstalled: "Rust: what stands in Claude Code's file",
 };
 
@@ -170,7 +175,8 @@ test("a thing's own name finds it first", () => {
   const lost = [];
   everywhere((lang, system) => {
     for (const c of SEARCH_INDEX) {
-      for (const label of [c.title, ...(c.rows ?? []).map((r) => r.label)].filter(Boolean)) {
+      const here = (c.rows ?? []).filter((r) => !r.on || r.on.includes(system));
+      for (const label of [c.title, ...here.map((r) => r.label)].filter(Boolean)) {
         const hits = searchSettings(t(label), tabs()).slice(0, 3);
         if (!hits.some((h) => h.tab === c.tab && (h.row ?? h.card) === t(label))) lost.push(`${lang}, ${system}: “${t(label)}” finds ${hits.map((h) => h.row ?? h.card ?? h.tabTitle).join(" | ")}`);
       }
@@ -204,7 +210,7 @@ test("a line under a card or a row is one line", () => {
   everywhere((lang) => {
     for (const c of SEARCH_INDEX) {
       // Prompt Studio and who answers are being made anew.
-      if (c.tab === "asistan" || c.tab === "prompts") continue;
+      if (c.tab === "yapayzeka" || c.tab === "prompts") continue;
       for (const key of [c.desc, ...(c.rows ?? []).map((r) => r.hint)].filter(Boolean)) {
         // What a Wayland desktop has to be told, and the names a sound file can have, are looked up, not read.
         if (key !== "hk.wayland" && key !== "sounds.ownHint" && t(key).length > 90) long.push(`${lang} ${key}: ${t(key).length} letters`);

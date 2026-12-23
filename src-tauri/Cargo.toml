@@ -44,6 +44,9 @@ toml = { version = "1", default-features = false, features = ["std", "parse", "s
 reqwest = { version = "0.13", default-features = false, features = ["form", "gzip", "json", "query", "rustls", "system-proxy"] }
 # In the tree through rustls: whether it was OpenAI that says who signed in (chatgpt.rs).
 aws-lc-rs = { version = "1", default-features = false }
+# Other calendars (agenda/calendars.rs): time zones, theirs and this computer's. The system's own tables, but on
+# Windows, which has none of this kind.
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 # The island's system card: CPU and memory load.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
@@ -96,7 +99,7 @@ sysinfo = { version = "0.40", default-features = false, features = ["gpu"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "block2",
@@ -121,11 +124,14 @@ webkit2gtk = { version = "2.0", features = ["v2_40"] }
 # is an X11 window it can see, or a native Wayland one it can't.
 raw-window-handle = "0.6"
 x11-dl = "2"
-# Global shortcuts (hotkeys/x11.rs): already in the tree through the shortcut
-# plugin's X11 backend, which Nobi doesn't start on Linux.
-x11rb = { version = "0.13", features = ["screensaver", "xkb"] }
+# Global shortcuts (hotkeys/x11.rs) and the picture of the screen (look/linux.rs): already
+# in the tree through the shortcut plugin's X11 backend, which Nobi doesn't start on Linux.
+x11rb = { version = "0.13", features = ["screensaver", "shape", "xkb"] }
 
 [features]
 # Only for .github/workflows/update-test.yml: a release server and a key of the
 # test's own, given at build time. Never in a build people get.
 update-test = []
+# Only for .github/workflows/cinema-test.yml: opens a few videos by itself, says what became of them, and
+# quits (cinema/trial.rs). Never in a build people get.
+cinema-test = []

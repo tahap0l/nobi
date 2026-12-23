@@ -44,11 +44,15 @@ be set; what a real graphics card makes of the island on Linux, which now paints
   `100 $ in ₺`. It understands these by itself, on your computer and in all seventeen languages, and shows what Enter
   will do before you press it. For money it fetches the rates of the day. What you say to Nobi by voice can be typed
   here too, “be quiet” or “who's waiting”, but nothing that answers a request or stops an agent.
-- **Your own ChatGPT, Claude Code or Codex answers the rest.** **Continue with ChatGPT** signs you in at OpenAI, in your
-  browser, and uses your plan (Plus or Pro), without an API key. Claude Code and Codex answer on the plan you have
-  there, Ollama and OpenAI as you set them up in Prompt Studio. You are asked once who it should be, and nothing is sent
-  before that. What an answer offers to do, a reminder or a page to open, is a button. [The
-  guide](docs/install.md#asking-the-mascot) has it all.
+- **Your own ChatGPT, Claude Code or Codex answers the rest.** **Continue with ChatGPT** signs you in at OpenAI, in
+  your browser, and uses your plan (Plus or Pro), without an API key. Claude Code and Codex answer on the plan you
+  have there. You are asked once who it should be, and nothing is sent before that; the same one then answers with
+  **Ask here** and improves your drafts in Prompt Studio, which had a choice of its own. What an answer offers to do,
+  a reminder or a page to open, is a button. [The guide](docs/install.md#asking-the-mascot) has it all.
+- **Your own API key.** Whoever has a key for OpenAI, Anthropic, Google Gemini or OpenRouter, or a server that
+  speaks the OpenAI way (LM Studio, Groq, Mistral, your company's), can have questions answered with it. Nobi
+  lists the models and takes a sensible one; the key lies in the system's credential store and goes to its own
+  maker only. Whoever used Prompt Studio with OpenAI or an Ollama model of their own keeps it, key and all.
 - **Give it a file.** Drop a PDF, a photo, a Word letter, a table or a text on the mascot, on its bubble or on the
   island (or press **+**), and press what you want to know: what it is, what it wants from you, what to watch out for,
   or the same in your language. If there is a day in it, the answer comes with a button for the reminder. Whatever

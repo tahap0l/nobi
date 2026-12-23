@@ -28,6 +28,12 @@ class FakeNode {
   append(...nodes) {
     for (const n of nodes) this.appendChild(typeof n === "string" ? new FakeText(n) : n);
   }
+  prepend(...nodes) {
+    const rest = this.childNodes;
+    this.childNodes = [];
+    this.append(...nodes);
+    this.childNodes.push(...rest);
+  }
   insertBefore(node, next) {
     this.appendChild(node);
     if (next) {
@@ -43,14 +49,15 @@ class FakeNode {
     this.textContent = "";
     this.append(...nodes);
   }
+  contains(node) {
+    for (let at = node; at; at = at.parentNode) if (at === this) return true;
+    return false;
+  }
   removeChild(node) {
     const at = this.childNodes.indexOf(node);
     if (at >= 0) this.childNodes.splice(at, 1);
     node.parentNode = null;
     return node;
-  }
-  remove() {
-    this.parentNode?.removeChild(this);
   }
   replaceWith(...nodes) {
     const parent = this.parentNode;

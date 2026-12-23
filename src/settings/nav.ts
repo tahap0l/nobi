@@ -8,7 +8,7 @@ import type { IconName } from "./icons";
 export type TabId =
   | "genel"
   | "maskot"
-  | "asistan"
+  | "yapayzeka"
   | "sesli"
   | "ada"
   | "kartlar"
@@ -23,7 +23,7 @@ export type TabId =
 
 /** The side menu, top to bottom: Nobi itself, what it shows, the agents; a space between one group and the next. */
 export const TAB_GROUPS: readonly (readonly TabId[])[] = [
-  ["genel", "maskot", "asistan", "sesli"],
+  ["genel", "maskot", "yapayzeka", "sesli"],
   ["ada", "kartlar", "bildirimler", "kisayollar"],
   ["ajanlar", "guvenlik", "kurallar", "gecmis", "prompts"],
   ["hakkinda"],
@@ -80,6 +80,7 @@ export const app = {
   /** Codex and Cursor connections the move from 2.x took out (agent-state.ts `lostInMove`). */
   agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
+  callSupported: true,
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
    * program's fake click can't be told from a real one: there those requests

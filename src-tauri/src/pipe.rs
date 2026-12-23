@@ -462,7 +462,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
     }
     crate::quiet::works_in(parents_of(&payload).into_iter().map(|(pid, _)| pid).collect());
-    payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
+    // Who listens to the microphone the system may take a moment to say: not on this thread.
+    let quiet = settings.clone();
+    let quiet = tauri::async_runtime::spawn_blocking(move || crate::quiet::reason(&quiet)).await;
+    payload["nobi_quiet"] = json!(quiet.ok().flatten());
 
     // Whose screen the call works, for the island to say (src/core/hands.ts).
     if let Some(on) = crate::risk::hands_on(str_of(&payload, "tool_name"), &payload["tool_input"]) {
@@ -740,6 +743,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             },
         );
     }
+    crate::cinema::make_way(&app);
     let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
     // The connected phone hears of it too, when nobody answers it here first.
     let phone = crate::phone::offer(

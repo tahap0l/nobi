@@ -222,6 +222,11 @@ fn pointer(app: &AppHandle, _main_scale: f64) -> Option<(f64, f64)> {
     Some((p.x, p.y))
 }
 
+/// Where the pointer is now, in those units.
+pub fn pointer_now(app: &AppHandle) -> Option<(f64, f64)> {
+    pointer(app, main_scale(app))
+}
+
 /// Pointer units are physical pixels everywhere but on macOS.
 const PIXEL_POINTER: bool = cfg!(not(target_os = "macos"));
 
@@ -528,6 +533,12 @@ fn is_a_dock() -> bool {
 #[cfg(not(target_os = "linux"))]
 fn is_a_dock() -> bool {
     false
+}
+
+/// Others don't see it where the screen is shared, nor does a picture of the screen have it, the user's own
+/// neither: the systems know no difference. Linux has no such thing.
+pub fn keep_from_view(win: &WebviewWindow, s: &crate::settings::Settings) {
+    let _ = win.set_content_protected(s.not_shared);
 }
 
 /// Linux: never focused, on every workspace, kept out of the taskbar and pager.
