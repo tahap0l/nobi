@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
+import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
 import type { Sayable } from "./listen";
 import type { SpeechVoice } from "./speech";
@@ -513,6 +514,20 @@ export interface AgendaItem {
   /** HH:MM, or null for the whole day. */
   time: string | null;
   done: boolean;
+  // Only where there is something to say (agenda.rs `Item`). What stands beside these is another
+  // version's and stays: a note goes back to Rust with everything it came with.
+  /** It comes again: `date` is the next time. */
+  repeat?: Rule;
+  /** So many minutes before its time it reminds. */
+  early?: number;
+  /** Put off: it reminds then instead, "YYYY-MM-DD HH:MM". */
+  later?: string;
+  /** The reminder of that moment was read. */
+  seen?: string;
+  /** Important: first in its day. */
+  star?: boolean;
+  /** The tick of a series: whose. */
+  of?: string;
 }
 
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
@@ -750,6 +765,12 @@ export const Bridge = {
   agendaDelete: (id: string) => callOrThrow<AgendaItem[]>("agenda_delete", { id }),
   agendaNotice: () => call<AgendaNotice | null>("agenda_notice"),
   agendaNoticeDismiss: () => call<void>("agenda_notice_dismiss"),
+  /** An answer to a note as it is now, whatever the page holds: "done", "open", "seen", "tomorrow", or so many minutes. */
+  agendaAnswer: (id: string, answer: string) => callOrThrow<AgendaItem[]>("agenda_answer", { id, answer }),
+  /** Everything earlier days left undone, moved to today. */
+  agendaCarry: () => callOrThrow<AgendaItem[]>("agenda_carry"),
+  /** Takes the last change back, if it was about that note. */
+  agendaUndo: (id: string) => callOrThrow<AgendaItem[]>("agenda_undo", { id }),
   boot: () => call<BootInfo>("boot"),
 
   /** `long`: for so many minutes, or until the "morning"; without it, until it is switched off. */

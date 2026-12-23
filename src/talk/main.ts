@@ -26,7 +26,7 @@ import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, copy, dayForMind, fulfil, offerOf, say } from "./does";
 import { ICONS } from "./icons";
-import { sayingOf } from "./says";
+import { notesDue, sayingOf, type Hands } from "./says";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
 
@@ -36,6 +36,8 @@ const MARGIN = 16;
 const FORGET_MS = 5 * 60_000;
 /** Something the mascot said by itself goes again after this, unless the pointer is on it. */
 const SAID_FOR_MS = 25_000;
+/** A note whose time has come wants an answer: it stays for so long. Then the island's pill holds it. */
+const NOTE_FOR_MS = 10 * 60_000;
 /** Offers shown while typing. */
 const OFFERS = 4;
 
@@ -69,6 +71,10 @@ let wishes: Wish[] = [];
 let at = 0;
 let closedAt = 0;
 let goes: number | undefined;
+/** What it says by itself stays until then. */
+let stays = 0;
+/** What it means when the user closes by hand what the mascot said by itself. */
+const shutting = new Map<HTMLElement, () => void>();
 /** The question that is being answered. */
 let asking: { id: string; turn: HTMLElement; asked: string; own: boolean } | null = null;
 let turns: Turn[] = [];
@@ -281,7 +287,7 @@ send.addEventListener("click", () => {
   else go(wishes[at]);
   box.focus();
 });
-shut.addEventListener("click", () => close());
+shut.addEventListener("click", () => shutIt());
 document.addEventListener("keydown", (e) => {
   // Whatever was pressed last, what is typed goes into the line.
   if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
@@ -290,7 +296,7 @@ document.addEventListener("keydown", (e) => {
   if (box.value) {
     box.value = "";
     typed();
-  } else close();
+  } else shutIt();
 });
 
 // ── Coming and going ─────────────────────────────────────────────────────────
@@ -301,6 +307,22 @@ function hint(): string {
   const tries = ["k.try.sum", "k.try.timer", "k.try.note", "k.try.day", "k.try.measure"] as const;
   return openings++ % 2 ? k("k.try.line", { line: k(tries[(openings >> 1) % tries.length]) }) : k("k.line");
 }
+
+const hands: Hands = {
+  close: () => close(),
+  ask: (wish) => { type(); void Bridge.talkType(); void does(wish, ""); },
+  over(el) {
+    shutting.delete(el);
+    const around = el.closest(".turn");
+    el.remove();
+    if (around && !around.querySelector(".turn-body")) around.remove();
+    if (log.childElementCount) return;
+    if (quiet) return close();
+    log.hidden = true;
+    arrange();
+  },
+  onShut: (el, then) => shutting.set(el, then),
+};
 
 function show(how: string, text: string): void {
   window.clearTimeout(goes);
@@ -320,14 +342,15 @@ function show(how: string, text: string): void {
       quiet = true;
       log.replaceChildren();
     }
-    const said = sayingOf(how, text, { close, ask: (wish) => { type(); void Bridge.talkType(); void does(wish, ""); } });
+    const said = sayingOf(how, text, hands);
     if (!said) return close();
     turn("").append(said);
+    stays = Math.max(stays, Date.now() + (how === "note" ? NOTE_FOR_MS : SAID_FOR_MS));
   }
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
   box.placeholder = hint();
-  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked));
+  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (notes) => turn("").append(notesDue(notes, hands)));
   arrange();
   line.hidden = quiet;
   shut.hidden = !quiet;
@@ -335,7 +358,7 @@ function show(how: string, text: string): void {
   root.classList.add("up");
   told = 0;
   fit();
-  if (quiet) goes = window.setTimeout(leave, SAID_FOR_MS);
+  if (quiet) goes = window.setTimeout(leave, stays - Date.now());
 }
 
 /** The user has something to say to it, too. */
@@ -353,6 +376,12 @@ function leave(): void {
   else close();
 }
 
+/** By hand. What it said by itself has been seen then; the end of a talk says nothing about what stood in it. */
+function shutIt(): void {
+  if (quiet) for (const then of shutting.values()) then();
+  close();
+}
+
 function close(): void {
   if (!open) return;
   void Bridge.talkClose();
@@ -363,6 +392,8 @@ function closed(): void {
   open = false;
   closedAt = Date.now();
   told = 0;
+  stays = 0;
+  shutting.clear();
   window.clearTimeout(goes);
   root.classList.remove("up");
 }

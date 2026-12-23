@@ -27,8 +27,13 @@ function heard(next: Timer[] | null): Timer[] {
 
 export const Timers = {
   load() {
-    if (loaded || !IS_TAURI) return;
+    if (loaded) return;
     loaded = true;
+    if (!IS_TAURI) {
+      // `?timers=4:Tea,75` in the browser preview: these run, by their minutes and names.
+      const demo = new URLSearchParams(location.search).get("timers")?.split(",") ?? [];
+      return void demo.forEach((one) => void Timers.set(one.split(":")[1] ?? "", Number.parseFloat(one) * 60_000));
+    }
     void Bridge.timers().then(heard);
     void onEvent<Timer[]>("timers-changed", heard);
   },

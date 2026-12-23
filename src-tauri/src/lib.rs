@@ -2169,6 +2169,9 @@ pub fn run() {
             agenda::agenda_delete,
             agenda::agenda_notice,
             agenda::agenda_notice_dismiss,
+            agenda::agenda_answer,
+            agenda::agenda_carry,
+            agenda::agenda_undo,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
@@ -2486,11 +2489,19 @@ mod tests {
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
-            | "agenda_notice_dismiss" => ISLAND_AND_TALK,
-            "controls" | "control" | "awake" => ISLAND_AND_TALK,
+            | "agenda_notice_dismiss"
+            | "agenda_answer"
+            | "agenda_carry"
+            | "agenda_undo"
+            | "timers"
+            | "timer_set"
+            | "timer_stop"
+            | "controls"
+            | "control"
+            | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            | "open_app" | "open_site" | "open_search" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             "talk_toggle" | "talk_soon" => BUDDY,
