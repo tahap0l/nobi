@@ -1384,15 +1384,15 @@ const M = {
   "notif.title": ["Bildirimler", "Notifications"],
   "notif.subtitle": [
     "Sessizlik, sesler ve Windows bildirimleri",
-    "Quiet mode, sounds and Windows notifications",
+    "Quiet, sounds and Windows notifications",
   ],
   "notif.subtitle@mac": [
     "Sessizlik, sesler ve macOS bildirimleri",
-    "Quiet mode, sounds and macOS notifications",
+    "Quiet, sounds and macOS notifications",
   ],
   "notif.subtitle@linux": [
     "Sessizlik, sesler ve masaüstü bildirimleri",
-    "Quiet mode, sounds and desktop notifications",
+    "Quiet, sounds and desktop notifications",
   ],
   "snd.approval": ["İzin isteği", "Approval request"],
   "snd.approvalDesc": ["DÜŞÜK ya da ORTA riskli bir istek geldiğinde", "A LOW or MEDIUM risk request arrives"],
