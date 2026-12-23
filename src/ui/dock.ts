@@ -64,11 +64,10 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
   const larges: Partial<Record<CardName, Card>> = {};
-  const settingsPage = () => hooks.openSettings("kartlar");
   const make: Record<CardName, () => Card> = {
-    media: () => buildMedia(settingsPage, () => putAway("media")),
+    media: () => buildMedia(() => hooks.openSettings("kartlar/card:media"), () => putAway("media")),
     day: buildDay,
-    weather: () => buildWeather(settingsPage, () => putAway("weather")),
+    weather: () => buildWeather(() => hooks.openSettings("kartlar/islandWeatherCity"), () => putAway("weather")),
     focus: buildFocus,
     system: () => buildSystem(hooks.showSession),
   };
