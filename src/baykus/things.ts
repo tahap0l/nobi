@@ -97,6 +97,7 @@ export const lantern: Character = {
   eye: { x: 14.4, y: -3.6, r: 9.8 },
   shoulder: { x: 27.6, y: 23 },
   bust: [41.5, -68, 20.5],
+  signs: { bang: [49.6, -46], z: [33, -45], drop: [48, -30], voice: [41.6, -22], badge: -66 },
   limbsInFront: true,
   hasTail: true,
   fluff: 0,
@@ -133,11 +134,10 @@ export const lantern: Character = {
       s.wash();
     });
     for (const side of [-1, 1]) {
-      s.ctx.save();
-      s.ctx.translate(side * 12.6, 0);
-      s.fill(BOOT, C.feet);
-      s.solid("boot", 0, 46, 9, C.shadow, 0.55, 0.6);
-      s.ctx.restore();
+      s.foot(side * 12.6, () => {
+        s.fill(BOOT, C.feet);
+        s.solid("boot", 0, 46, 9, C.shadow, 0.55, 0.6);
+      });
     }
   },
   limb(s, C) {
@@ -312,7 +312,8 @@ export const nazar: Character = {
   body: MELON,
   eye: { x: 0, y: -18.6, r: 21 },
   shoulder: { x: 27, y: 10 },
-  bust: [39, -63, 24],
+  bust: [39, -66, 24],
+  signs: { z: [31, -43], drop: [43, -31], badge: -66 },
   limbsInFront: true,
   single: true,
   nape: () => {},
@@ -338,7 +339,7 @@ export const nazar: Character = {
     s.fade(s.d1 * 0.5, () => {
       for (const k of [0.34, 0.72]) s.strokes(C.belly, 1.5, (c) => c.ellipse(0, 33, 20 * k, 13.2, 0, 0, TAU));
     });
-    for (const side of [-1, 1]) ball(s, "foot", side * 10, 45.8, 6.2, C.wing, C.shadow);
+    for (const side of [-1, 1]) s.foot(side * 10, () => ball(s, "foot", 0, 45.8, 6.2, C.wing, C.shadow));
   },
   limb(s, C) {
     // Beads on a string: they trail what the body does.
@@ -667,6 +668,7 @@ export const cactus: Character = {
   eye: { x: 14, y: -12, r: 9.4 },
   shoulder: { x: 32, y: 3 },
   bust: [41, -58, 14],
+  signs: { bang: [47, -46], drop: [43, -35], voice: [37, -46], badge: -66 },
   limbsInFront: "holding",
   nape: () => {},
   fluff: 0,
@@ -688,11 +690,10 @@ export const cactus: Character = {
       seam(s, SEAM_BELOW);
     });
     for (const side of [-1, 1]) {
-      s.ctx.save();
-      s.ctx.translate(side * 11, 0);
-      s.fill(POT_FOOT, C.feet);
-      s.solid("potfoot", 0, 46, 8, "#4A1810", 0.6, 0.5);
-      s.ctx.restore();
+      s.foot(side * 11, () => {
+        s.fill(POT_FOOT, C.feet);
+        s.solid("potfoot", 0, 46, 8, "#4A1810", 0.6, 0.5);
+      });
     }
   },
   limb(s, C, raise) {
