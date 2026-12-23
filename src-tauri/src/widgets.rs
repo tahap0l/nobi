@@ -485,10 +485,15 @@ pub(crate) fn output_of(
         out
     });
     let deadline = Instant::now() + limit;
+    // Most are done in a few milliseconds, and some are asked several in a row.
+    let mut nap = Duration::from_millis(2);
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(nap);
+                nap = (nap * 2).min(Duration::from_millis(20));
+            }
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
