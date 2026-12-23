@@ -177,10 +177,7 @@ fn place(a: &Anchor, side: Side, height: f64) -> (Rect, Place) {
         Side::Left | Side::Right => (top, tall, y + h * 0.42),
     };
     let tail = within((middle - from) / a.k, CORNER, length / a.k - CORNER).round();
-    (
-        (left.round(), top.round(), wide.round(), tall.round()),
-        Place { side, tail, most: most.floor(), square: is_cut() },
-    )
+    ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor(), square: false })
 }
 
 /// The mascot on the screen, without the room its window has round it; or else the island.
@@ -267,18 +264,18 @@ fn set_bounds(win: &WebviewWindow, (x, y, w, h): Rect, k: f64) {
 }
 
 /// Linux without a compositing manager: only the bubble itself is there, no black frame round it.
+/// Asked about as it opens, and not at every step of a mascot that is carried.
+static CUT: AtomicBool = AtomicBool::new(false);
+
 #[cfg(target_os = "linux")]
-fn is_cut() -> bool {
-    std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true)
-}
-#[cfg(not(target_os = "linux"))]
-fn is_cut() -> bool {
-    false
+fn look_for_a_compositor() {
+    let none = std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true);
+    CUT.store(none, Ordering::Relaxed);
 }
 
 #[cfg(target_os = "linux")]
 fn cut(app: &AppHandle, rect: Rect, k: f64) {
-    if !is_cut() {
+    if !CUT.load(Ordering::Relaxed) {
         return;
     }
     let Some(xid) = window(app).and_then(|w| w.title().ok()).and_then(|title| crate::x11::own_window(&title)) else {
@@ -416,6 +413,8 @@ fn show(app: &AppHandle, wish: &Wish) {
     if !was_open {
         // Whatever the window manager made of it while it was away.
         TOLD.lock().unwrap_or_else(PoisonError::into_inner).take();
+        #[cfg(target_os = "linux")]
+        look_for_a_compositor();
     }
     put(app, &win, &anchor, side, height);
     let _ = app.emit_to(LABEL, "talk-open", wish);
@@ -458,6 +457,7 @@ pub fn follow(app: &AppHandle) {
 /// Puts the window there, and tells the page what is new to it.
 fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, height: f64) {
     let (rect, place) = place(anchor, side, height);
+    let place = Place { square: CUT.load(Ordering::Relaxed), ..place };
     let told = TOLD.lock().unwrap_or_else(PoisonError::into_inner).replace((place, rect));
     match told {
         Some((_, was)) if (was.2, was.3) == (rect.2, rect.3) => {
