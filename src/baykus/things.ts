@@ -1,7 +1,7 @@
-// Those that are not animals: lantern and nazar (see cast.ts).
+// Those that are not animals: lantern, nazar and cactus (see cast.ts).
 
 import type { Character } from "./cast";
-import { COMMON } from "./parts";
+import { COMMON, onCrown } from "./parts";
 import { Outline, shape, sym, type Shape, type Stage } from "./stage";
 
 const TAU = Math.PI * 2;
@@ -552,5 +552,271 @@ export const nazar: Character = {
       s.dot(-6.6, -46.2, 1.8, 1.5, "#FFFFFF99");
     });
     goldBead(s, 0, -51.4, 4);
+  },
+};
+
+// ── The cactus ──────────────────────────────────────────────────────────────
+// Round and ribbed, in a clay pot with feet. Its flower says how it feels: shut
+// tight when it worries, open when it is glad; and when it is startled every
+// spine stands out.
+
+const BARREL = new Outline(sym([0, -45], [13, -44.4], [26, -39.6], [34.6, -27], [36.8, -9], [33.4, 8], [24, 20], [0, 23]));
+const POT = new Outline(sym([0, 13], [30, 13], [31.6, 18], [30, 28], [26.6, 40], [23, 46], [14, 47.4], [0, 47.4]));
+const RIM = sym([0, 12.6], [22, 12.2], [34, 9.4], [36.6, 12], [36, 20], [32, 22.8], [16, 25.4], [0, 26]);
+const POT_FOOT = sym([0, 43], [6, 43], [8.6, 46.6], [8, 50.6], [3, 51.6], [0, 51.6]);
+/** Somebody dropped the pot once, and mended it with gold: the crack over the rim, and further down. */
+const SEAM = [[-21.4, 11.6], [-18.4, 15.2], [-21, 19], [-18.2, 24.6]] as const;
+const SEAM_BRANCH = [[-18.4, 15.2], [-13.8, 16.6], [-11.6, 19.8]] as const;
+const SEAM_BELOW = [[-18.6, 24], [-20.6, 28], [-17.4, 31.4]] as const;
+
+function seam(s: Stage, points: readonly (readonly [number, number])[]): void {
+  s.strokes("#FFD773", 1.3, (c) => points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))));
+}
+
+const PETAL = sym([0, 1], [3.4, -1.8], [5.4, -8], [3.4, -13.2], [0, -14.8, 1]);
+/** The ribs, how far round each is: they go all the way about. */
+const RIBS = Array.from({ length: 12 }, (_, i) => 0.262 + (i * TAU) / 12);
+/** Where spines grow on them, face and back: how far round, how high. */
+const AREOLES = [
+  [-1.02, -30], [-0.52, -37], [0, -38.6], [0.52, -37], [1.02, -30], [-1.2, -14], [1.2, -14], [-1.14, 2], [1.14, 2], [-0.8, 12], [0.8, 12],
+  [-2.1, -30], [-2.62, -36], [3.14, -38], [2.62, -36], [2.1, -30], [-2.4, -20], [2.4, -20], [3.14, -21], [-2.7, -6], [2.7, -6], [-2.1, 2], [2.1, 2],
+  [3.14, 8],
+] as const;
+/** The same along the edge of the silhouette, on the right: the point, and which way they stand. */
+const EDGE_SPINES = [[8, -44.2, -1.4], [19, -40.4, -1.1], [28, -33, -0.75], [33.6, -22.6, -0.36], [35.6, -11, -0.05], [34.2, 1, 0.3]] as const;
+
+const SIDES = new Float32Array(4 * 17);
+
+/** The path of a plump arm: from the origin it heads `angle` on a narrow stalk, bends by `bend` in all and ends round. */
+function plump(s: Stage, length: number, angle: number, bend: number, stalk: number, thick: number): void {
+  const { ctx, spine } = s;
+  const n = 16;
+  let a = angle;
+  let [x, y] = [0, 0];
+  for (let i = 0; i <= n; i++) {
+    const k = Math.min(1, i / n / 0.45);
+    const half = (stalk + (thick - stalk) * k * k * (3 - 2 * k)) / 2;
+    const [nx, ny] = [-Math.sin(a) * half, Math.cos(a) * half];
+    SIDES[4 * i] = x + nx;
+    SIDES[4 * i + 1] = y + ny;
+    SIDES[4 * i + 2] = x - nx;
+    SIDES[4 * i + 3] = y - ny;
+    spine[2 * i] = x;
+    spine[2 * i + 1] = y;
+    if (i === n) break;
+    a += bend / n;
+    x += (Math.cos(a) * length) / n;
+    y += (Math.sin(a) * length) / n;
+  }
+  const mid = (i: number, j: number, k: number) => (SIDES[4 * i + k] + SIDES[4 * j + k]) / 2;
+  ctx.beginPath();
+  ctx.moveTo(SIDES[0], SIDES[1]);
+  for (let i = 1; i < n; i++) ctx.quadraticCurveTo(SIDES[4 * i], SIDES[4 * i + 1], mid(i, i + 1, 0), mid(i, i + 1, 1));
+  ctx.arc(x, y, thick / 2, a + DOWN, a - DOWN, true);
+  for (let i = n - 1; i > 0; i--) ctx.quadraticCurveTo(SIDES[4 * i + 2], SIDES[4 * i + 3], mid(i, i - 1, 2), mid(i, i - 1, 3));
+  ctx.lineTo(SIDES[2], SIDES[3]);
+  ctx.closePath();
+}
+
+/** How far its flower is open. */
+const bloom = (s: Stage) =>
+  clamp(0.5 + 0.5 * s.happy + 0.16 * s.up - 0.9 * s.down - 0.75 * s.danger - 0.4 * s.asleep - 0.35 * s.puff + s.own, 0, 1);
+
+function blossom(s: Stage): void {
+  const { ctx } = s;
+  const open = bloom(s);
+  const N = 7;
+  // From the back to the front, as they lie when it is open.
+  for (const front of [false, true]) {
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * TAU + 0.25;
+      const depth = Math.sin(a);
+      if (depth > 0.05 !== front) continue;
+      // Shut, every petal points up; open, it lies in its own direction.
+      const [x, y] = [Math.cos(a) * (0.24 + 0.76 * open), depth * 0.5 * open - (1 - open) * 0.95 - 0.16 * open];
+      const far = Math.hypot(x, y);
+      ctx.save();
+      ctx.rotate(Math.atan2(x, -y));
+      ctx.scale(1 - 0.12 * (1 - open), 0.42 + 0.62 * far);
+      s.fill(PETAL, s.down2(front ? "petal/front" : "petal/back", -15, 1, front ? "#FFA3C0" : "#F26A97", front ? "#EE4F86" : "#C93570"));
+      ctx.restore();
+    }
+    if (!front && open > 0.25) {
+      s.fade((open - 0.25) * 3, () => {
+        s.dot(0, -2.2 - 5 * (1 - open), 5, 3.6, "#FFD35C");
+        s.fade(s.d1 * s.d2, () => {
+          for (const [x, y] of [[-2.2, -3], [0.4, -4.2], [2.4, -2.6], [0, -1.4]] as const) s.dot(x, y, 0.9, 0.9, "#E89A1E");
+        });
+      });
+    }
+  }
+}
+
+export const cactus: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#4F9F56", headBottom: "#8CCF78", bodyTop: "#D9774A", bodyBottom: "#A34A2A",
+    belly: "#F6D9B0", bellyMark: "#8A3C22", wing: "#58A85C", wingTip: "#90D27C", wingEdge: "#C9F0B2",
+    shadow: "#0C3A34", line: "#1C3320", lid: "#74BE6A", irisRim: "#1A2412", iris: "#8A4B2A", pupil: "#120A06",
+    beak: "#1C3320", beakDark: "#1C3320", nose: "#1C3320", mouth: "#5A1E2A", feet: "#C0623A", crease: "#8A3C22",
+    blush: "#FF8FA6", mark: "#3D8848", light: "#FFF6DC", inner: "#6B3A22",
+  },
+  head: BARREL,
+  body: POT,
+  eye: { x: 14, y: -12, r: 9.4 },
+  shoulder: { x: 32, y: 3 },
+  bust: [41, -58, 14],
+  limbsInFront: "holding",
+  plainBack: true,
+  fluff: 0,
+  blush: 0.7,
+  neck: 0.3,
+  torso(s, C) {
+    // The soil, and a band painted on the clay.
+    s.dot(0, 15, 29, 6, C.inner);
+    s.fade(s.d1, () => {
+      s.strokes(C.belly, 1.8, (c) => {
+        const n = 9;
+        for (let i = 0; i <= n; i++) {
+          const x = (i / n - 0.5) * 50;
+          const y = 33.4 + 3.4 * Math.sqrt(Math.max(0, 1 - (x / 32) ** 2)) + (i % 2 ? 3 : -2);
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+      });
+      seam(s, SEAM_BELOW);
+    });
+    for (const side of [-1, 1]) {
+      s.ctx.save();
+      s.ctx.translate(side * 11, 0);
+      s.fill(POT_FOOT, C.feet);
+      s.solid("potfoot", 0, 46, 8, "#4A1810", 0.6, 0.5);
+      s.ctx.restore();
+    }
+  },
+  limb(s, C, raise) {
+    // An arm bends the way a cactus grows: out and up. Raised, it stretches; with
+    // something to hold, it reaches down in front. The engine's own turn is taken
+    // back, all but the waving.
+    const { ctx } = s;
+    const r = Math.min(raise, 1);
+    ctx.scale(1, 1 / (1 - 0.24 * r));
+    ctx.rotate(-(0.12 + raise * 2.05));
+    // A book is held as firmly as a keyboard.
+    const h = Math.min(1, s.hold * 1.25);
+    const from = (Math.PI - 0.1) * (1 - h) + (DOWN + 0.62) * h + raise * 0.68 * (1 - h);
+    const turn = 1.75 * (1 - h) * (1 - 0.62 * r) - 1.1 * h - s.lag * 0.6;
+    plump(s, 27 + 7 * h + 3 * r, from, turn, 8, 12.4);
+    ctx.fillStyle = s.down2("limb", -26, 14, C.wingTip, C.wing);
+    ctx.fill();
+    s.solid("limb", -8, -2, 22, C.shadow, 0.55, 0.6);
+    s.fade(s.d1, () => {
+      s.strokes(C.light, 0.9, (c) => {
+        for (const i of [6, 11, 16]) {
+          const [x, y] = [s.spine[2 * i], s.spine[2 * i + 1]];
+          const [dx, dy] = [s.spine[2 * i] - s.spine[2 * i - 2], s.spine[2 * i + 1] - s.spine[2 * i - 1]];
+          const a = Math.atan2(dy, dx) - DOWN;
+          for (const k of [-0.5, 0, 0.5]) {
+            c.moveTo(x, y);
+            c.lineTo(x + Math.cos(a + k) * 3.4, y + Math.sin(a + k) * 3.4);
+          }
+        }
+      });
+    });
+  },
+  behind(s) {
+    // Spines stand out all round, and further when it is startled.
+    s.fade(s.d1, () =>
+      s.strokes("#C9A566", 1.2, (c) => {
+        const long = 3.6 + 4.6 * Math.min(1.2, s.puff) + 1.4 * s.up;
+        for (const side of [-1, 1]) {
+          for (const [x, y, a] of EDGE_SPINES) {
+            for (const k of [-0.3, 0.3]) {
+              const way = a + k + s.quiver;
+              c.moveTo(side * x, y);
+              c.lineTo(side * (x + Math.cos(way) * long), y + Math.sin(way) * long);
+            }
+          }
+        }
+      }),
+    );
+  },
+  face(s, C) {
+    const { ctx } = s;
+    // Ribs from pole to pole: they go round with the head.
+    s.fade(s.d1 * 0.8, () => {
+      for (const phi of RIBS) {
+        const p = phi + s.yaw;
+        if (Math.cos(p) < 0) continue;
+        const w = 37 * Math.sin(p);
+        s.strokes(C.mark, 1.2 + 2.2 * Math.cos(p), (c) => {
+          c.moveTo(w * 0.1, -46);
+          c.bezierCurveTo(w * 1.02, -38, w * 1.18, 0, w * 0.6, 24);
+        });
+      }
+    });
+    // The face itself is smooth.
+    if (s.facing(0) > 0.05) {
+      ctx.save();
+      ctx.translate(s.at(0), s.py);
+      ctx.scale(s.facing(0), 1);
+      ctx.fillStyle = s.grad("cactus/face", (c) => {
+        const g = c.createRadialGradient(0, -8, 8, 0, -8, 31);
+        g.addColorStop(0, "#A9DE92ff");
+        g.addColorStop(0.62, "#9AD685e0");
+        g.addColorStop(1, "#8CCF7800");
+        return g;
+      });
+      ctx.fillRect(-32, -40, 64, 64);
+      ctx.restore();
+    }
+    s.fade(s.d1, () =>
+      s.strokes(C.light, 1, (c) => {
+        const long = 2.6 + 1.6 * Math.min(1.2, s.puff);
+        for (const [phi, y] of AREOLES) {
+          const p = phi + s.yaw;
+          if (Math.cos(p) < 0.1) continue;
+          const x = 36 * Math.sin(p) * Math.sqrt(Math.max(0, 1 - ((y + 11) / 46) ** 2));
+          for (const k of [-2.2, -1.57, -0.94]) {
+            c.moveTo(x, y);
+            c.lineTo(x + Math.cos(k) * long * Math.cos(p), y + Math.sin(k) * long);
+          }
+        }
+      }),
+    );
+  },
+  muzzle(s, C) {
+    const o = s.mouth;
+    if (o > 0.02) {
+      s.dot(0, 3.4, 3 + 1.4 * o, 1 + 3.4 * o, C.mouth);
+      s.dot(0, 3.8 + 1.8 * o, 1.9 + 0.8 * o, 1.6 * o, C.tongue);
+      return;
+    }
+    const curl = 3.6 + 2 * s.happy - 6.6 * Math.min(1, Math.max(0, -s.slant)) - 4 * Math.max(0, s.slant);
+    s.strokes(C.line, 1.9, (c) => {
+      c.moveTo(-4.8, 1.6);
+      c.quadraticCurveTo(0, 1.6 + curl, 4.8, 1.6);
+    });
+  },
+  cap(s, _C, head) {
+    const { ctx } = s;
+    onCrown(s, head, 1, 0.2, 2.6, () => {
+      ctx.rotate(0.14 + s.lag * 0.4 + s.flick * 0.5 + s.quiver);
+      const big = (1 + 0.22 * s.small) * (0.9 + 0.12 * bloom(s));
+      ctx.scale(big, big);
+      blossom(s);
+    });
+  },
+  rim(s, _C, accent) {
+    s.fill(RIM, accent ?? s.down2("rim", 9, 26, "#F2A072", "#C4633A"));
+    s.solid("rim", 0, 12, 34, "#4A1810", 0.6, 0.5);
+    s.fade(s.d1 * 0.5, () => s.strokes("#FFE6CC", 1.3, (c) => {
+      c.moveTo(-34, 12.4);
+      c.quadraticCurveTo(0, 17.4, 34, 12.4);
+    }));
+    s.fade(s.d1, () => {
+      seam(s, SEAM);
+      seam(s, SEAM_BRANCH);
+    });
   },
 };

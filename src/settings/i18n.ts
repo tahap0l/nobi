@@ -53,6 +53,7 @@ const M = {
   "genel.trait.chameleon": ["Riskin rengine bürünür.", "Turns the colour of the risk."],
   "genel.trait.lantern": ["Işığı yanıyorsa nöbet sürüyor.", "While it burns, somebody is on watch."],
   "genel.trait.nazar": ["Kem göze gözünü dikip bakar.", "Stares the evil eye down."],
+  "genel.trait.cactus": ["Sabırlıdır ama elletmez.", "Patient, but hands off."],
   "genel.buddy.title": ["Masaüstü maskotu", "Desktop mascot"],
   "genel.buddy.desc": [
     "Maskotun ekranda serbest dolaşan bir kopyası: fareyle istediğin yere sürükle; ekranın kenarından dışarı bırakırsan arkasına saklanır, yalnızca yüzü görünür. Adanın ruh hâlini taşır, onay ve retlere tepki verir; kararlar yine adadaki kartta verilir.",

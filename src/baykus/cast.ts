@@ -11,7 +11,7 @@ import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
-import { lantern, nazar } from "./things";
+import { cactus, lantern, nazar } from "./things";
 
 export interface Palette {
   headTop: string;
@@ -69,8 +69,8 @@ export interface Character {
   shoulder: { x: number; y: number };
   /** How far the head reaches with its ears, horns or mane: half its width, its top, and below its chin. */
   bust: readonly [half: number, top: number, bottom?: number];
-  /** Limbs in front of the head: arms, which a mane or a ruff would hide. */
-  limbsInFront?: boolean;
+  /** Limbs in front of the head: arms, which a mane or a ruff would hide. "holding": only while there is something in them. */
+  limbsInFront?: boolean | "holding";
   /** Nothing at the back of its head that would crease: glass, clay, a plain skin. */
   plainBack?: boolean;
   /** How much its outline bristles when it is startled: 1 for feathers and fur, 0 for skin. */
@@ -121,5 +121,5 @@ export interface Character {
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
-  lantern, nazar,
+  lantern, nazar, cactus,
 };

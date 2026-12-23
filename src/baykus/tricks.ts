@@ -97,6 +97,19 @@ function puffs(s: Stage, x: number, y: number, age: number, life: number, color:
   });
 }
 
+/** A star of four points. */
+function glint(s: Stage, x: number, y: number, r: number, color: string): void {
+  const { ctx } = s;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y);
+  ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
 /** A quaver, its head at x, y. */
 function note(s: Stage, x: number, y: number, size: number, color: string): void {
   s.dot(x, y, 2.6 * size, 2 * size, color, -0.35);
@@ -900,6 +913,72 @@ const swing: Trick = {
   },
 };
 
+// ── The cactus's: rain, twice ───────────────────────────────────────────────
+
+/** When the first drop lands on its head, and when the second is swallowed. */
+const PLOP = 0.72;
+const GULP = 2.72;
+
+/** A drop of water, its middle at x, y, `r` wide. */
+function drop(s: Stage, x: number, y: number, r: number): void {
+  const { ctx } = s;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.9);
+  ctx.bezierCurveTo(x + r * 0.3, y - r * 0.9, x + r, y - r * 0.4, x + r, y + r * 0.25);
+  ctx.arc(x, y + r * 0.25, r, 0, Math.PI);
+  ctx.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.3, y - r * 0.9, x, y - r * 1.9);
+  ctx.fillStyle = "#58B4F4";
+  ctx.fill();
+  s.dot(x - r * 0.36, y + r * 0.1, r * 0.24, r * 0.4, "#FFFFFFcc", 0.3);
+}
+
+/** It has waited a long time for this: a drop on the head, one down the throat, and it blooms. */
+const drink: Trick = {
+  dur: 5.4,
+  look(to, sec) {
+    const waits = hump(sec, 1.15, 1.6, GULP - 0.12, GULP);
+    to("eye", 1 + 0.16 * hump(sec, PLOP, PLOP + 0.08, 1.1, 1.4) + 0.08 * waits);
+    to("gazeY", 0.95 * hump(sec, PLOP + 0.25, PLOP + 0.55, GULP - 0.1, GULP + 0.1));
+    to("nod", 3 * hump(sec, PLOP - 0.02, PLOP + 0.06, PLOP + 0.14, PLOP + 0.4) - 5 * waits);
+    to("open", lerp(1, 0.05, hump(sec, GULP - 0.02, GULP + 0.06, GULP + 0.3, GULP + 0.5)));
+    to("happy", hump(sec, 3.25, 3.5, 4.8, 5.3));
+    to("blush", hump(sec, 3.2, 3.6, 4.8, 5.3));
+    to("wingL", 0.75 * hump(sec, 3.3, 3.55, 4.5, 5));
+    to("wingR", 0.75 * hump(sec, 3.3, 3.55, 4.5, 5));
+    to("puff", 0.6 * hump(sec, PLOP, PLOP + 0.05, PLOP + 0.2, PLOP + 0.6));
+  },
+  move(m, sec) {
+    m.mouth = 0.85 * hump(sec, 1.5, 1.9, GULP - 0.02, GULP + 0.06);
+    // It drinks itself round, and the flower opens as far as it goes.
+    m.tall = -0.05 * hump(sec, GULP + 0.05, GULP + 0.4, 3.6, 4.6) + 0.02 * hump(sec, 1.5, 1.9, GULP - 0.1, GULP);
+    m.own = 0.5 * hump(sec, GULP + 0.45, 3.5, 4.9, 5.4);
+    m.lean = 0.05 * hump(sec, 3.3, 3.6, 4.6, 5) * Math.sin(sec * 7);
+  },
+  beats: [[PLOP, (k) => (k.squash(4), k.blink())], [GULP + 0.12, (k) => k.squash(5)], [3.35, (k) => k.hop(5, 0.32)]],
+  front(s, sec, w) {
+    const falls = (from: number, at: number, x: number, y: number) => {
+      const u = (sec - from) / (at - from);
+      if (u > 0 && u < 1) s.fade(w * Math.min(1, u * 5), () => drop(s, x, lerp(-92, y, u * u), 3.2));
+    };
+    falls(PLOP - 0.55, PLOP, -9, -46);
+    falls(GULP - 0.6, GULP, 0, 0);
+    puffs(s, -9, -46, sec - PLOP, 0.5, "#58B4F4", -Math.PI / 2, 2.6);
+    // What the flower thinks of it.
+    const joy = sec - 3.3;
+    if (joy > 0 && joy < 1.4) {
+      s.fade(w * Math.sin((joy / 1.4) * Math.PI), () => {
+        for (let i = 0; i < 5; i++) {
+          const a = -2.7 + i * 0.56;
+          const far = 17 + 9 * joy;
+          const [x, y] = [9 + Math.cos(a) * far, -48 + Math.sin(a) * far * 0.8];
+          const r = 2.2 + 0.7 * Math.sin(sec * 9 + i * 2);
+          glint(s, x, y, r * 1.5, "#F2B62E");
+        }
+      });
+    }
+  },
+};
+
 /** What every mascot does now and then. */
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
@@ -921,4 +1000,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   chameleon: tongue,
   lantern: moth,
   nazar: swing,
+  cactus: drink,
 };

@@ -106,6 +106,15 @@ function clink(at: number, hz: number, amp = 1, ring = 0.05): Syllable[] {
   ];
 }
 
+/** A thorn that is plucked: a dry click, and a short twang that slides from one pitch to the other. */
+function pluck(at: number, hz: number, to = hz * 0.97, amp = 1, ring = 0.06): Syllable[] {
+  const len = ring * 3.6;
+  return [
+    { at, len, hz: [hz * 1.06, hz, (hz + to) / 2, to], amp, round: 1.25, rise: 0.0018, fall: len * 0.55, ring },
+    { at, len: 0.009, amp: amp * 0.8, breath: 1, hiss: [2600, 1500], rise: 0.0015, fall: 0.007 },
+  ];
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -495,6 +504,20 @@ const VOICES: Record<MascotTheme, Voice> = {
       { at: 0.1, len: 0.62, hz: [1319, 1245, 1047, 831], amp: 0.8, round: 3.6, waver: [5.5, 0.4], rise: 0.07, fall: 0.34 },
     ],
     poke: [...clink(0, 2637, 1, 0.03), ...clink(0.06, 3136, 0.8, 0.035)],
+  },
+  // Its own thorns, plucked like the tongues of a thumb piano; for danger all of them rattle.
+  cactus: {
+    ask: [...pluck(0, 392, 392, 0.8), ...pluck(0.13, 494, 494, 0.85), ...pluck(0.29, 587, 740, 1, 0.09)],
+    done: [
+      ...pluck(0, 392, 392, 0.75, 0.05), ...pluck(0.09, 494, 494, 0.8, 0.05), ...pluck(0.18, 587, 587, 0.85, 0.05),
+      ...pluck(0.29, 784, 784, 1, 0.12), ...pluck(0.43, 392, 392, 0.5, 0.1),
+    ],
+    alarm: [
+      { at: 0, len: 0.68, amp: 0.62, breath: 1, hiss: [2400, 6200], growl: [31, 0.95], rise: 0.12, fall: 0.09 },
+      ...[0, 1, 2, 3, 4, 5].flatMap((i) => pluck(0.02 + i * 0.1, 294 * 1.12 ** i, 294 * 1.2 ** i, 0.7 + 0.06 * i, 0.045)),
+    ],
+    sad: [...pluck(0, 330, 311, 0.85, 0.09), ...pluck(0.2, 294, 262, 0.9, 0.1), ...pluck(0.44, 247, 185, 1, 0.15)],
+    poke: [...pluck(0, 659, 523, 1, 0.045), ...pluck(0.055, 880, 831, 0.5, 0.03)],
   },
 };
 

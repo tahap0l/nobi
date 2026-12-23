@@ -1388,7 +1388,8 @@ export class OwlEngine {
       this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - hold + tap * Math.sin(t * 21 + 2.4));
       if (typing) laptop(g, pw, prop === "run");
     };
-    if (!who.limbsInFront) limbs();
+    const inFront = who.limbsInFront === "holding" ? g.hold > 0.02 : who.limbsInFront;
+    if (!inFront) limbs();
 
     // The head's shadow on the chest, and on what is folded beside it.
     if (d1 > 0.01) {
@@ -1402,7 +1403,7 @@ export class OwlEngine {
     this.drawHead(g);
     ctx.restore();
     who.rim?.(g, C, this._accent);
-    if (who.limbsInFront) limbs();
+    if (inFront) limbs();
     if (prop === "agents") helpers(g, pw);
 
     if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
