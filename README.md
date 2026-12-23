@@ -903,13 +903,13 @@ in Turkish.
   service on another machine (`curl -X DELETE`, a GraphQL mutation that deletes) or through the GitHub
   API; a terminal opened to whoever has the link (`tmate`, `sshx`, `ttyd bash`); invisible or
   direction-changing characters; content pushed out of view by long runs of blank lines or spaces.
-- **MEDIUM** — a delete of nothing but what the next install or build makes again: `node_modules`, a
-  cache, or a `dist`, `build` or `target` that git ignores; sending data out (`curl -d`, `nc`, `scp`,
-  `rsync` to a remote, FTP, `Send-MailMessage`); dumping environment variables; an agent's settings where
-  its MCP servers' keys may stand (`~/.claude.json`); a script that resets the database by its name
-  (`npm run db:reset`); syncs that delete at the destination (`aws s3 sync --delete`, `rsync --delete`);
-  changes to who may do what in the cloud (`aws iam create-user`); registry changes and `setx`;
-  force-killing processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`,
+- **MEDIUM** — a delete, on this computer, of nothing but what the next install or build makes again:
+  `node_modules`, a cache, or a `dist`, `build` or `target` that git ignores; sending data out (`curl -d`,
+  `nc`, `scp`, `rsync` to a remote, FTP, `Send-MailMessage`); dumping environment variables; an agent's
+  settings where its MCP servers' keys may stand (`~/.claude.json`); a script that resets the database by
+  its name (`npm run db:reset`); syncs that delete at the destination (`aws s3 sync --delete`,
+  `rsync --delete`); changes to who may do what in the cloud (`aws iam create-user`); registry changes and
+  `setx`; force-killing processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`,
   `Stop-Process`); installing packages or running them straight from a registry (`npm i`, `npx -y`,
   `pip install`, `cargo add`, `winget install`, `brew install` …); opening this computer to the internet
   (`ngrok`, `cloudflared tunnel run`, `code tunnel`, `tailscale funnel`, `ssh -R`); sending installs, a

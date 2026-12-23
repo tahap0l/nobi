@@ -906,22 +906,22 @@ CRITICAL.
   GitHub API'sinden silme istemek; bir terminali bağlantıyı bilen herkese açmak (`tmate`, `sshx`,
   `ttyd bash`); görünmez ya da yön değiştiren karakterler; uzun boş satır ya da boşluk dizileriyle gözden
   kaçırılan içerik.
-- **ORTA** — yalnızca sonraki kurulumun ya da derlemenin yeniden yapacağını silmek: `node_modules`, bir
-  önbellek ya da git'in yok saydığı `dist`, `build`, `target`; dışarı veri göndermek (`curl -d`, `nc`,
-  `scp`, uzak bir hedefe `rsync`, FTP, `Send-MailMessage`); ortam değişkenlerini dökmek; bir ajanın MCP
-  sunucularının anahtarlarını taşıyabilen ayar dosyası (`~/.claude.json`); adına göre veritabanını
-  sıfırlayan bir betik (`npm run db:reset`); hedefte dosya silen eşitlemeler (`aws s3 sync --delete`,
-  `rsync --delete`); bulutta kimin neye erişebileceğini değiştirmek (`aws iam create-user`); kayıt defteri
-  değişiklikleri ve `setx`; süreçleri zorla ya da adıyla sonlandırmak (`kill -9`, `pkill`, `killall`,
-  `taskkill /f`, `Stop-Process`); paket kurmak ya da paket deposundan indirip doğrudan çalıştırmak
-  (`npm i`, `npx -y`, `pip install`, `cargo add`, `winget install`, `brew install` …); bilgisayarı
-  internete açmak (`ngrok`, `cloudflared tunnel run`, `code tunnel`, `tailscale funnel`, `ssh -R`);
-  kurulumları, bir modelin isteklerini ya da bütün trafiği başka bir sunucudan geçirmek
-  (`npm config set registry …`, `pip install --index-url …`, `ANTHROPIC_BASE_URL=…`, bir proxy); sunucunun
-  sertifikasını denetlememek (`curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`,
-  `git config http.sslVerify false`); dinamik kod (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`);
-  `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak gibi GitHub'da herkesin göreceği
-  işlemler; Claude Code ayarlarına dokunmak; çok uzun komutlar.
+- **ORTA** — bu bilgisayarda yalnızca sonraki kurulumun ya da derlemenin yeniden yapacağını silmek:
+  `node_modules`, bir önbellek ya da git'in yok saydığı `dist`, `build`, `target`; dışarı veri göndermek
+  (`curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, FTP, `Send-MailMessage`); ortam değişkenlerini dökmek;
+  bir ajanın MCP sunucularının anahtarlarını taşıyabilen ayar dosyası (`~/.claude.json`); adına göre
+  veritabanını sıfırlayan bir betik (`npm run db:reset`); hedefte dosya silen eşitlemeler
+  (`aws s3 sync --delete`, `rsync --delete`); bulutta kimin neye erişebileceğini değiştirmek
+  (`aws iam create-user`); kayıt defteri değişiklikleri ve `setx`; süreçleri zorla ya da adıyla
+  sonlandırmak (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); paket kurmak ya da paket
+  deposundan indirip doğrudan çalıştırmak (`npm i`, `npx -y`, `pip install`, `cargo add`,
+  `winget install`, `brew install` …); bilgisayarı internete açmak (`ngrok`, `cloudflared tunnel run`,
+  `code tunnel`, `tailscale funnel`, `ssh -R`); kurulumları, bir modelin isteklerini ya da bütün trafiği
+  başka bir sunucudan geçirmek (`npm config set registry …`, `pip install --index-url …`,
+  `ANTHROPIC_BASE_URL=…`, bir proxy); sunucunun sertifikasını denetlememek (`curl -k`,
+  `NODE_TLS_REJECT_UNAUTHORIZED=0`, `git config http.sslVerify false`); dinamik kod (`iex`, `eval`,
+  `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak
+  gibi GitHub'da herkesin göreceği işlemler; Claude Code ayarlarına dokunmak; çok uzun komutlar.
 - **DÜŞÜK**, bağlam için — ağ erişimi, tek tek dosya silmek ya da taşımak, git geçmişini yeniden
   yazmak.
 

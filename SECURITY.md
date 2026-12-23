@@ -361,7 +361,8 @@ own checks. "Ask" raises Claude Code's ordinary prompt, so the answer goes the w
 request, with the hold it takes. By default HIGH and CRITICAL are asked about when Claude Code
 decides by itself, and CRITICAL when you told it never to ask; your deny and always-ask rules count
 in every mode. Deletes of what is made again (`node_modules`, caches, temporary folders, a build folder
-that git ignores) are let go. What ran with nobody asked is recorded from HIGH up.
+that git ignores) are let go on this computer, not on another one (`ssh`). What ran with nobody asked is
+recorded from HIGH up.
 
 **The other agents get the same brake, as far as each lets a hook go.** Gemini CLI and Qwen Code can be
 made to ask in their own window. Qwen Code, Copilot CLI, OpenCode and, where it was told never to ask,
