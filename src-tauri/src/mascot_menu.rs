@@ -485,7 +485,7 @@ mod tests {
             let all = entries(&Settings::default(), out, astray);
             all.iter().filter(|entry| !matches!(entry, Entry::Line)).count()
         };
-        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (9, 10, 8));
+        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (10, 11, 9));
     }
 
     #[test]
