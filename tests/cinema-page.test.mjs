@@ -1,0 +1,219 @@
+// What the page of the window to watch in does with each site's player (src-tauri/src/cinema/page.js). The
+// players here only write down what they are told; Rust's side of it is tested in cinema.rs.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createContext, runInContext } from "node:vm";
+import { fire } from "./fake-dom.mjs";
+
+const read = (name) => readFileSync(new URL(`../src-tauri/src/cinema/${name}`, import.meta.url), "utf8");
+const [markup, code] = [read("page.html"), read("page.js")];
+const HOME = "https://io.github.tahap0l.nobi";
+const WORDS = { lang: "tr", site: "YouTube", out: "Open in the browser", end: "Close", again: "Try again", not: "Not here", net: "No player", codec: "One package more:", package: "" };
+
+/** The page with its script run for `what`; `hears`: whether Linux could play the site's sound. */
+function open(what, { words = {}, hears = true } = {}) {
+  const parts = Object.fromEntries([...markup.matchAll(/<(\w+)[^>]* id="(\w+)"/g)].map(([, tag, id]) => [id, Object.assign(document.createElement(tag), { id })]));
+  parts.box.append(parts.player);
+  parts.sorry.hidden = true;
+  const page = { title: "", hidden: false, head: document.createElement("head"), createElement: document.createElement, getElementById: (id) => parts[id], hears: {}, addEventListener(type, f) { this.hears[type] = f; } };
+  const timers = [];
+  const world = {
+    document: page, location: { origin: HOME, hostname: new URL(HOME).hostname }, navigator: { onLine: true }, URL, URLSearchParams,
+    MediaSource: { isTypeSupported: () => hears }, hears: {}, addEventListener(type, f) { this.hears[type] = f; },
+    setTimeout: (f, ms) => timers.push({ f, ms }), setInterval: (f, ms) => timers.push({ f, ms }),
+  };
+  world.window = world;
+  createContext(world);
+  runInContext(`${code}\ncinema(${JSON.stringify(what)}, ${JSON.stringify({ ...WORDS, ...words })});`, world);
+  return { world, parts, page, timers, says: () => JSON.parse(page.title), script: page.head.children[0], after: (ms) => timers.filter((t) => t.ms === ms).forEach((t) => t.f()) };
+}
+
+const YOUTUBE = { site: "youtube", script: "https://www.youtube.com/iframe_api", host: "https://www.youtube-nocookie.com", id: "jNQXAC9IVRw", list: "", key: "", channel: false, at: 0 };
+
+/** YouTube's player, as its page describes it. */
+function youtube(what = {}, more) {
+  const it = open({ ...YOUTUBE, ...what }, more);
+  const said = [];
+  const now = { state: -1, at: 0, rate: 1, volume: 80, list: null, index: -1, name: "Me at the zoo", live: false };
+  const tell = (name) => (...args) => said.push([name, ...args].join(" "));
+  let options;
+  it.world.YT = {
+    Player: class {
+      constructor(id, o) { options = o; assert.equal(id, "player"); }
+      getPlayerState() { return now.state; } getCurrentTime() { return now.at; } getDuration() { return 19.04; } getPlaybackRate() { return now.rate; }
+      getVolume() { return now.volume; } getVideoData() { return { title: now.name, author: "jawed", isLive: now.live }; } getPlaylist() { return now.list; } getPlaylistIndex() { return now.index; }
+      playVideo = tell("play"); pauseVideo = tell("pause"); seekTo = tell("seek"); setPlaybackRate = tell("rate"); nextVideo = tell("next"); previousVideo = tell("previous");
+      setVolume(v) { now.volume = v; said.push(`volume ${Math.round(v)}`); }
+    },
+  };
+  it.world.onYouTubeIframeAPIReady?.();
+  return { ...it, now, said, options, state(n) { now.state = n; options.events.onStateChange({ data: n }); } };
+}
+
+test("YouTube's player is told who frames it, and speaks the user's language", () => {
+  const { options, script } = youtube();
+  assert.equal(script.src, YOUTUBE.script);
+  assert.equal(options.host, YOUTUBE.host);
+  assert.equal(options.videoId, "jNQXAC9IVRw");
+  assert.deepEqual({ ...options.playerVars }, { autoplay: 1, playsinline: 1, rel: 0, fs: 0, hl: "tr", origin: HOME });
+  const list = youtube({ id: "", list: "PLa", at: 0 }).options;
+  assert.equal(list.videoId, undefined);
+  assert.deepEqual([list.playerVars.listType, list.playerVars.list, list.playerVars.start], ["playlist", "PLa", undefined]);
+  assert.equal(youtube({ at: 90 }).options.playerVars.start, 90);
+});
+
+test("the title says how it stands, and only when that changes", () => {
+  const it = youtube();
+  assert.deepEqual(it.says(), { state: -1 });
+  it.options.events.onReady();
+  it.state(1);
+  assert.deepEqual(it.says(), { state: 1, at: 0, long: 19, rate: 1, rates: true, next: false, previous: false, name: "Me at the zoo", by: "jawed" });
+  assert.equal(it.parts.name.textContent, "Me at the zoo · jawed");
+  it.now.at = 5.04;
+  it.after(5_000);
+  assert.equal(it.says().at, 5);
+  Object.assign(it.now, { list: ["a", "b", "c"], index: 1 });
+  it.state(1);
+  assert.deepEqual([it.says().next, it.says().previous], [true, true]);
+  it.now.live = true;
+  it.state(1);
+  assert.deepEqual([it.says().long, it.says().rates], [0, false], "one that is filmed right now has no end");
+});
+
+test("Rust's calls reach the player", () => {
+  const it = youtube();
+  // Before there is one they are lost, and nothing breaks.
+  it.world.nobi.pause();
+  it.options.events.onReady();
+  const { nobi } = it.world;
+  nobi.play(); nobi.pause(); nobi.to(12.5); nobi.rate(1.5); nobi.next(); nobi.previous();
+  assert.deepEqual(it.said, ["play", "pause", "seek 12.5 true", "rate 1.5", "next", "previous"]);
+});
+
+test("it gets quieter while Nobi listens, and as loud as before", () => {
+  const it = youtube();
+  it.options.events.onReady();
+  const { nobi } = it.world;
+  nobi.hush(1);
+  nobi.hush(0.5);
+  nobi.hush(0.5);
+  nobi.hush(1);
+  assert.deepEqual(it.said, ["volume 40", "volume 80"], "once each");
+  nobi.hush(0.5);
+  it.now.volume = 65;
+  nobi.hush(1);
+  assert.equal(it.now.volume, 65, "somebody turned it meanwhile: that stays");
+});
+
+test("what doesn't play here says so, and offers the browser", () => {
+  const it = youtube();
+  it.options.events.onError({ data: 153 });
+  assert.deepEqual(it.says(), { state: -1, error: "153" });
+  assert.equal(it.parts.why.textContent, "Not here");
+  assert.ok(it.parts.box.hidden && !it.parts.sorry.hidden && it.parts.lacks.hidden && !it.parts.again.hidden);
+  assert.equal(it.parts.box.children.length, 0, "its player is gone, and can't be heard");
+  fire(it.parts.site, "click");
+  assert.deepEqual(it.says(), { state: -1, error: "153", press: "out", n: 1 });
+  fire(it.parts.again, "click");
+  assert.equal(it.says().press, "again");
+  it.world.nobi.play();
+
+  const offline = open(YOUTUBE);
+  offline.script.onerror();
+  assert.deepEqual([offline.says().error, offline.parts.why.textContent], ["net", "No player"]);
+  const slow = open(YOUTUBE);
+  slow.after(25_000);
+  assert.deepEqual([slow.says().error, slow.parts.why.textContent], ["late", "Not here"]);
+});
+
+test("Linux without the sites' sound names the package, and asks nobody", () => {
+  const it = open(YOUTUBE, { words: { package: "gstreamer1.0-libav" }, hears: false });
+  assert.equal(it.script, undefined);
+  assert.equal(it.says().error, "codec");
+  assert.deepEqual([it.parts.why.textContent, it.parts.lacks.textContent, it.parts.again.hidden], ["One package more:", "gstreamer1.0-libav", true]);
+  assert.ok(open(YOUTUBE, { words: { package: "gstreamer1.0-libav" } }).script, "with it all is well");
+});
+
+test("the strip: a press moves the window, its two buttons open the browser and close it", () => {
+  const it = youtube();
+  const press = (over, button = 0) => fire(it.parts.strip, "mousedown", { button, target: { closest: () => over } });
+  press(null);
+  assert.deepEqual([it.says().press, it.says().n], ["drag", 1]);
+  press(null);
+  assert.equal(it.says().n, 2, "a second one is told as well");
+  press("a button");
+  press(null, 2);
+  assert.equal(it.says().n, 2);
+  fire(it.parts.out, "click");
+  assert.deepEqual([it.says().press, it.says().n], ["out", 3]);
+  fire(it.parts.end, "click");
+  assert.equal(it.says().press, "end");
+  assert.deepEqual([it.parts.out.title, it.parts.end.title, it.parts.site.textContent], ["Open in the browser", "Close", "Open in the browser"]);
+});
+
+test("a window that can't be seen doesn't play", () => {
+  const it = youtube();
+  it.options.events.onReady();
+  it.page.hidden = true;
+  it.page.hears.visibilitychange();
+  assert.deepEqual(it.said, ["pause"]);
+});
+
+test("Vimeo's player talks by messages, and nobody else is heard", () => {
+  const it = open({ site: "vimeo", script: "", host: "https://player.vimeo.com", id: "76979871", list: "", key: "8272103f6e", channel: false, at: 62 });
+  const [frame] = it.parts.box.children;
+  assert.equal(frame.src, "https://player.vimeo.com/video/76979871?autoplay=1&playsinline=1&dnt=1&h=8272103f6e#t=62s");
+  const told = [];
+  frame.contentWindow = { postMessage: (what, to) => { assert.equal(to, "https://player.vimeo.com"); told.push(what); } };
+  const hear = (data, more = {}) => it.world.hears.message({ source: frame.contentWindow, origin: "https://player.vimeo.com", data, ...more });
+  hear({ event: "ready" }, { origin: "https://elsewhere.example" });
+  hear({ event: "ready" }, { source: {} });
+  hear("no json");
+  hear({ event: "constructor" });
+  assert.equal(told.length, 0);
+  hear(JSON.stringify({ event: "ready" }));
+  assert.ok(told.some((m) => m.method === "addEventListener" && m.value === "ended") && told.some((m) => m.method === "getVideoTitle"));
+  hear({ method: "getVideoTitle", value: "The New Vimeo Player" });
+  hear({ method: "getPlaybackRate", value: 1 });
+  hear({ event: "play", data: {} });
+  hear({ event: "timeupdate", data: { seconds: 63.21, duration: 100, percent: 0.6 } });
+  assert.equal(it.says().at, 0, "four times a second is too often to pass on");
+  hear({ event: "seeked", data: { seconds: 70 } });
+  assert.deepEqual(it.says(), { state: 1, at: 70, long: 100, rate: 1, rates: true, name: "The New Vimeo Player", by: "" });
+  told.length = 0;
+  const { nobi } = it.world;
+  nobi.pause(); nobi.to(5); nobi.rate(2); nobi.next(); nobi.hush(0.5);
+  assert.deepEqual(told.map((m) => `${m.method} ${m.value ?? ""}`.trim()), ["pause", "setCurrentTime 5", "setPlaybackRate 2", "setVolume 0.5"]);
+  hear({ event: "error", data: { name: "NotAllowedError", method: "play" } });
+  assert.equal(it.says().error, undefined, "a press on it is all it wants");
+  hear({ event: "error", data: { name: "PasswordError", method: "ready" } });
+  assert.equal(it.says().error, "PasswordError");
+});
+
+test("Twitch is told the page's host, and where to begin", () => {
+  const twitch = (what) => {
+    const it = open({ site: "twitch", script: "https://player.twitch.tv/js/embed/v1.js", host: "https://player.twitch.tv", list: "", key: "", channel: false, at: 0, ...what });
+    const hears = {};
+    let options;
+    const p = { getCurrentTime: () => 8, getDuration: () => 60, getVolume: () => 1 };
+    it.world.Twitch = { Player: Object.assign(function (_, o) { options = o; Object.assign(this, p, { addEventListener: (event, f) => { hears[event] = f; } }); }, Object.fromEntries(["READY", "PLAY", "PLAYING", "PAUSE", "ENDED", "OFFLINE", "PLAYBACK_BLOCKED"].map((n) => [n, n.toLowerCase()]))) };
+    it.script.onload();
+    return { ...it, hears, options };
+  };
+  const video = twitch({ id: "1234567890", at: 3723 });
+  assert.deepEqual(JSON.parse(JSON.stringify(video.options)), { width: "100%", height: "100%", autoplay: true, parent: ["io.github.tahap0l.nobi"], video: "1234567890", time: "1h2m3s" });
+  video.hears.ready();
+  video.hears.playing();
+  assert.deepEqual([video.says().state, video.says().at, video.says().long], [1, 8, 60]);
+  video.hears.pause();
+  assert.equal(video.says().state, 2);
+  const live = twitch({ id: "somebody", channel: true });
+  assert.equal(live.options.channel, "somebody");
+  live.hears.ready();
+  live.hears.playing();
+  assert.deepEqual([live.says().name, live.says().long, live.says().rates], ["somebody", 0, false]);
+  live.hears.offline();
+  assert.equal(live.says().state, 0);
+});

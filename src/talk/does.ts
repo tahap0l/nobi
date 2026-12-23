@@ -12,6 +12,7 @@ import { ruleOf } from "../core/repeat";
 import { Timers, countdown, type Timer } from "../core/timers";
 import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
+import { videoIn } from "../core/video";
 import { forPlayer, type Own, type PlainWish, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
@@ -20,7 +21,7 @@ import { h } from "../ui/dom";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { tradeText, tradeView } from "./money";
-import { deed, songView } from "./song";
+import { deed, songView, watchView } from "./song";
 import { weatherView } from "./weather";
 
 /** A row above the line. Enter takes the one that is marked. */
@@ -50,7 +51,8 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "own": return { icon: ICONS.go, text: wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
-    case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
+    case "watch": return { icon: ICONS.watch, text: k("k.do.watch") };
+    case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
@@ -198,6 +200,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     case "song": return songView();
     case "level": return control(wish);
     case "deed": return forPlayer(wish.deed) ? deed(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
+    case "watch": return watchView(wish.video);
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {
@@ -241,20 +244,24 @@ export function actButton(act: Act): HTMLElement {
     : act.do === "timer" ? (act.text ? k("k.do.timerFor", { time: spanName(act.ms), text: act.text }) : k("k.do.timer", { time: spanName(act.ms) }))
     : act.do === "open" ? k("k.do.open", { name: act.name })
     : k("k.do.site", { url: new URL(act.url).host });
+  const done = (said: HTMLElement) => {
+    box.replaceChildren(said);
+    box.classList.add("done");
+  };
   const press = button(label, async () => {
     if (act.do === "copy") {
       press.textContent = (await copy(act.text)) ? k("k.copied") : k("k.failed");
       return;
     }
     press.disabled = true;
-    const said = act.do === "note" ? await keepNote(act.text, act.date, act.time)
+    done(act.do === "note" ? await keepNote(act.text, act.date, act.time)
       : act.do === "timer" ? await setTimer(act.text, act.ms)
       : act.do === "open" ? await openApp(act.name)
-      : await openSite(act.url);
-    box.replaceChildren(said);
-    box.classList.add("done");
+      : await openSite(act.url));
   });
   if (act.do === "site") press.title = act.url;
+  const video = act.do === "site" ? videoIn(act.url) : null;
+  if (video) box.append(button(k("k.do.watch"), async () => done(await watchView(video))));
   box.append(press);
   return box;
 }

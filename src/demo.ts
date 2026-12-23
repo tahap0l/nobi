@@ -14,6 +14,7 @@ import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { Music } from "./core/readings";
 import { pretendWeather } from "./demo-weather";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
@@ -809,8 +810,9 @@ export async function runDemo(island: Island, name: string) {
   island.applySettings();
   const media = params.get("media");
   if (media) {
-    State.settings.islandMedia = true;
+    State.settings.islandMedia = media !== "watch";
     fakePlayers(Bridge, media);
+    if (media === "watch") Music.changed(true);
   }
   pretendWeather(params);
   pretendControls(params);
