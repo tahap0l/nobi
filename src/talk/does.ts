@@ -14,7 +14,7 @@ import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
 import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
-import { forPlayer, type Wish } from "../core/wish";
+import { forPlayer, type Own, type PlainWish, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
@@ -219,7 +219,7 @@ async function openApp(name: string): Promise<HTMLElement> {
 // ── All of them ──────────────────────────────────────────────────────────────
 
 /** Does it, and gives what the bubble shows. "ask", "look" and "own" are the page's own (main.ts). */
-export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>): Promise<HTMLElement> {
+export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<HTMLElement> {
   switch (wish.do) {
     case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
@@ -235,6 +235,32 @@ export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>
       await Bridge.openSearch(wish.text);
       return say(k("k.site.opened", { url: `“${wish.text}”` }), "answer dim");
     }
+  }
+}
+
+/**
+ * What the mascot is told to do itself. `says`: what there is to say about it. `leaves`: it goes somewhere, or
+ * something else opens. That is done once the bubble is out of the way.
+ */
+export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } {
+  switch (what) {
+    case "come":
+      void Bridge.buddyDo("come");
+      return { says: say(t("vo.here"), "answer dim") };
+    case "trick":
+      void Bridge.buddyDo("trick");
+      return {};
+    case "quiet":
+      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
+      void Bridge.setDnd(true, "60");
+      return { says: say(t("vo.quietHour"), "answer dim") };
+    case "sound":
+      void Bridge.setDnd(false);
+      return { says: say(t("fl.dndOff"), "answer dim") };
+    case "hide": return { leaves: () => void Bridge.buddyDo("hide") };
+    case "settings": return { leaves: () => void Bridge.openSettingsWindow() };
+    case "open": case "waiting": return { leaves: () => void Bridge.buddyOpenIsland() };
+    case "close": return { leaves: () => {} };
   }
 }
 

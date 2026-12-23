@@ -728,9 +728,11 @@ export const Bridge = {
   /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
   liveOpen: () => callOrThrow<{ id: number; way: Way }>("live_open"),
   /** Has the web view's offer answered. */
-  liveCall: (id: number, offer: string, prompt: string) => callOrThrow<string>("live_call", { id, offer, prompt }),
+  liveCall: (id: number, offer: string, prompt: string, voice: string) => callOrThrow<string>("live_call", { id, offer, prompt, voice }),
   /** The page is there, and so stands the talk. */
-  liveStands: (id: number, state: string) => call<void>("live_stands", { id, state }),
+  liveStands: (id: number, state: string, works: boolean) => call<void>("live_stands", { id, state, works }),
+  /** How loud the two are, for the mascot that talks along. */
+  liveLoud: (id: number, user: number, voice: number) => call<void>("live_loud", { id, user, voice }),
   liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),

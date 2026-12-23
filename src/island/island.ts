@@ -1084,11 +1084,26 @@ export class Island {
     State.notify();
   }
 
+  /** How loud the user is in a talk. The mascot's own voice is the engine's to know. */
+  private talkHears = 0;
+
+  /** So loud are the two in a talk: told to the island only while there is no mascot on the desktop to talk with. */
+  talkLoud([user, own]: [number, number]) {
+    if (!State.talk) return;
+    this.talkHears = user;
+    this.owl.voice = own;
+    // Only the mascot has changed.
+    this.ensureRunning();
+  }
+
   /** Somebody talks with the mascot (src/talk/live.ts): seen here for as long as it lasts. Its voice isn't talked into. */
-  talks({ id, state }: LiveNews) {
+  talks({ id, state, works }: LiveNews) {
+    const { talk } = State;
     // The end of the one before may arrive after the beginning of the next.
-    if (state === "over" ? State.talk?.id !== id : State.talk?.id === id && State.talk?.state === state) return;
-    State.talk = state === "over" ? null : { id, state };
+    if (state === "over" ? talk?.id !== id : talk?.id === id && talk.state === state && talk.works === works) return;
+    State.talk = state === "over" ? null : { id, state, works };
+    this.talkHears = 0;
+    this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
     Speech.hold(!!State.talk);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
@@ -2225,6 +2240,7 @@ export class Island {
     const page = this.pageSession;
     const mood = page ? sessionMood(page, Date.now()) : State.mood;
     const calm = mood === "idle" || mood === "sleeping" || mood === "finished" || mood === "thinking" || mood === "working";
+    if (calm && State.talk?.works) return "thinking";
     if (calm && State.talk && State.talk.state !== "muted") return "listening";
     return this.along != null && calm ? "working" : mood;
   }
@@ -2274,7 +2290,7 @@ export class Island {
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     const levels = State.hearing?.levels ?? [];
-    this.owl.loud = levels[levels.length - 1] ?? 0;
+    this.owl.loud = levels[levels.length - 1] ?? this.talkHears;
     // The engine takes no more than a twentieth of a second at once.
     for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
     this.owl.setSkin(State.settings.mascotTheme);

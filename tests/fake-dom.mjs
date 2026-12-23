@@ -28,6 +28,12 @@ class FakeNode {
   append(...nodes) {
     for (const n of nodes) this.appendChild(typeof n === "string" ? new FakeText(n) : n);
   }
+  prepend(...nodes) {
+    const rest = this.childNodes;
+    this.childNodes = [];
+    this.append(...nodes);
+    this.childNodes.push(...rest);
+  }
   insertBefore(node, next) {
     this.appendChild(node);
     if (next) {

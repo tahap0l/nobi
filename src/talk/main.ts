@@ -25,15 +25,15 @@ import { capital, dayName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
-import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
+import { actButton, button, copy, dayForMind, fulfil, offerOf, ownDeed, say, type Row } from "./does";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
 import { talking } from "./live";
+import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
 import { plusButton } from "./plus";
 import { notesDue, sayingOf, type Hands } from "./says";
@@ -102,7 +102,9 @@ const live = canTalk() ? talking({
     typed();
     if (!on && open) box.focus();
   },
-  does: async () => "You can't do that yet. Say so.",
+  before: () => turns,
+  over: (said) => void turns.push(...said),
+  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
 }, (tells) => opens(tells)) : null;
 if (live) box.after(live.bar, live.button);
 
@@ -376,40 +378,16 @@ async function does(wish: Wish, asked: string): Promise<void> {
 
 /** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
 function own(what: Own, asked: string): void {
-  switch (what) {
-    case "come":
-      void Bridge.buddyDo("come");
-      turn(asked).append(say(t("vo.here"), "answer dim"));
-      return;
-    case "trick":
-      void Bridge.buddyDo("trick");
-      turn(asked);
-      return;
-    case "quiet":
-      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
-      void Bridge.setDnd(true, "60");
-      turn(asked).append(say(t("vo.quietHour"), "answer dim"));
-      return;
-    case "sound":
-      void Bridge.setDnd(false);
-      turn(asked).append(say(t("fl.dndOff"), "answer dim"));
-      return;
-    case "hide":
-      close();
-      void Bridge.buddyDo("hide");
-      return;
-    case "settings":
-      close();
-      void Bridge.openSettingsWindow();
-      return;
-    case "open":
-    case "waiting":
-      close();
-      void Bridge.buddyOpenIsland();
-      return;
-    case "close":
-      close();
-  }
+  const { says, leaves } = ownDeed(what);
+  if (leaves) return aside(leaves);
+  const el = turn(asked);
+  if (says) el.append(says);
+}
+
+/** The bubble goes, and then that happens. */
+function aside(then: () => void): void {
+  close();
+  then();
 }
 
 box.addEventListener("input", () => { plus.close(); typed(); });
@@ -606,6 +584,7 @@ async function main(): Promise<void> {
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
   await onEvent<LiveNews>("live", (news) => live?.news(news));
+  await hearAnswers();
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
@@ -643,7 +622,7 @@ function demo(asks: URLSearchParams): void {
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
-  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks); live?.begin(); });
+  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
   const given = asks.get("give");
   if (given) void import("./given-demo").then(({ give }) => give(gift, given));
 }

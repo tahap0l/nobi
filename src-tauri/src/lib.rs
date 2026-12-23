@@ -2222,6 +2222,7 @@ pub fn run() {
             live::live_open,
             live::live_call,
             live::live_stands,
+            live::live_loud,
             live::live_end,
             open::open_app,
             open::app_there,
@@ -2557,7 +2558,7 @@ mod tests {
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
-            "live_open" | "live_call" | "live_stands" => TALK,
+            "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
             "open_location" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,

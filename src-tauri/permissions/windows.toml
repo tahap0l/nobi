@@ -244,6 +244,7 @@ commands.allow = [
   "live_open",
   "live_call",
   "live_stands",
+  "live_loud",
   "live_end",
   "open_location",
   "open_app",
