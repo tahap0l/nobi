@@ -46,7 +46,11 @@ fn session_in(says: &Value, file: &Path) -> Option<Value> {
         return None;
     }
     let id = text("sessionId").filter(|id| id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))?;
-    let status = text("status").filter(|s| matches!(*s, "busy" | "waiting" | "idle"))?;
+    let status = match text("status")? {
+        "waiting" if pulse::own_dialog(says) => "idle",
+        status @ ("busy" | "waiting" | "idle") => status,
+        _ => return None,
+    };
     // A name made of the folder's says no more than the folder.
     let title = text("name").filter(|_| text("nameSource") != Some("derived")).unwrap_or_default();
     Some(json!({
@@ -132,6 +136,12 @@ mod tests {
         // One nobody sits at, one that says nothing Nobi knows, and one that is no session.
         assert!(with("kind", json!("background")).is_none());
         assert!(with("status", json!("shutting-down")).is_none());
+        // It asks; or the user has a dialog of their own open.
+        let mut waits = says.clone();
+        (waits["status"], waits["waitingFor"]) = (json!("waiting"), json!("permission prompt"));
+        assert_eq!(session_in(&waits, file).unwrap()["status"], "waiting");
+        waits["waitingFor"] = json!("dialog open");
+        assert_eq!(session_in(&waits, file).unwrap()["status"], "idle");
         assert!(with("sessionId", json!("../../x y")).is_none());
         assert!(with("sessionId", Value::Null).is_none());
     }

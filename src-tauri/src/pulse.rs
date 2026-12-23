@@ -245,6 +245,12 @@ pub(crate) fn file(file: &Path) -> Option<Value> {
     serde_json::from_slice(&text).ok()
 }
 
+/// Claude Code says "waiting" of a dialog the user opened as well (`/config`, `/model`), while
+/// nobody asks anything.
+pub(crate) fn own_dialog(says: &Value) -> bool {
+    says.get("waitingFor").and_then(Value::as_str) == Some("dialog open")
+}
+
 /// What the file says about `session`: nothing when it can't be read or is about another.
 fn read(file: &Path, pid: u32, session: &str) -> Option<Says> {
     if !alive(pid) {
@@ -256,7 +262,7 @@ fn read(file: &Path, pid: u32, session: &str) -> Option<Says> {
     }
     match says.get("status").and_then(Value::as_str)? {
         "busy" => Some(Says::Busy),
-        "waiting" => Some(Says::Waiting),
+        "waiting" if !own_dialog(&says) => Some(Says::Waiting),
         "idle" => Some(Says::Idle),
         _ => None,
     }
@@ -377,18 +383,18 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let me = std::process::id();
         let file = dir.join(format!("{me}.json"));
-        for (status, says) in [
-            ("busy", Some(Says::Busy)),
-            ("waiting", Some(Says::Waiting)),
-            ("idle", Some(Says::Idle)),
-            ("dreaming", None),
+        for (status, what, says) in [
+            ("busy", None, Some(Says::Busy)),
+            ("waiting", Some("permission prompt"), Some(Says::Waiting)),
+            ("waiting", None, Some(Says::Waiting)),
+            // `/config` and the like: the user's own, nobody is asked.
+            ("waiting", Some("dialog open"), None),
+            ("idle", None, Some(Says::Idle)),
+            ("dreaming", None, None),
         ] {
-            std::fs::write(
-                &file,
-                json!({ "pid": me, "sessionId": "s", "status": status, "waitingFor": "x" }).to_string(),
-            )
-            .unwrap();
-            assert_eq!(read(&file, me, "s"), says, "{status}");
+            let text = json!({ "pid": me, "sessionId": "s", "status": status, "waitingFor": what }).to_string();
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(read(&file, me, "s"), says, "{status} {what:?}");
             assert_eq!(read(&file, me, "another"), None);
         }
         std::fs::write(&file, "{ \"sessionId\": \"s\", \"sta").unwrap();
