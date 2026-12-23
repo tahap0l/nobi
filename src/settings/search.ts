@@ -112,7 +112,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
-  "about.help.privacy": "telemetry; network; internet; telemetri; internet bağlantısı",
+  "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
   "about.reopenWizard": "wizard; setup; sihirbaz; kurulum",
   "about.help.issue": "bug; report; contact; feedback; hata bildir; sorun; iletişim",
@@ -261,6 +261,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   ...AGENT_PROVIDERS.map((provider): IndexCard => ({ tab: "ajanlar", title: `agents.${provider}`, fk: provider })),
   { tab: "ajanlar", title: "agents.web.title", fk: "chatgpt-web" },
+  { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
   { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
 
   // Prompt Studio
@@ -293,7 +294,11 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "gecmis", title: "del.title", desc: "del.desc", rows: [{ label: "del.days" }] },
   { tab: "gecmis", rows: [{ label: "hist.range" }] },
   { tab: "gecmis", title: "hist.daily" },
-  { tab: "gecmis", title: "hist.riskMix", rows: [{ label: "hist.projects" }, { label: "hist.topFindings" }, { label: "hist.tools" }] },
+  {
+    tab: "gecmis",
+    title: "hist.riskMix",
+    rows: [{ label: "hist.ranks", fk: "fold:ranks" }, { label: "hist.projects" }, { label: "hist.topFindings" }, { label: "hist.tools" }],
+  },
   { tab: "gecmis", title: "hist.entries", rows: [{ label: "hist.exportCsv", hint: "hist.exportCsvTitle", fk: "hist-export:csv" }] },
   {
     tab: "gecmis",
@@ -396,12 +401,16 @@ function beginsOne(text: string, word: string): boolean {
   return false;
 }
 
+/** The query is one of the `WORDS`, whole: "kapat" means Nobi, though "Adayı aç/kapat" has the word too. */
+const MEANT = 0.5;
+
 /** Results that match only in the middle of a word are shown where there are no others: "dil" is no "şimdilik". */
 const MIDDLE = 5;
 
 /**
- * How well `words` match a place, best first: its name begins with the query (0) or has
- * every word (1); another word for it does (2); its extra text, a hint or a description,
+ * How well `words` match a place, best first: its name begins with the query (0), or the
+ * query is another word for it (`MEANT`); its name has every word (1); another word for it
+ * does (2); its extra text, a hint or a description,
  * helps (3); so does what surrounds it (4: `context`, the card and the tab), but even then
  * one word must stand in the name or its extra text, so a card's rows are not all listed
  * because the card's title matched. The same three once more for pieces of words
@@ -409,6 +418,7 @@ const MIDDLE = 5;
  */
 function rank(name: string, extra: string, others: string, context: string, words: readonly string[], phrase: string): number | null {
   if (name.startsWith(phrase)) return 0;
+  if (others && others.split(";").includes(phrase)) return MEANT;
   if (begins(name, words)) return 1;
   if (others && others.split(";").some((other) => begins(other, words))) return 2;
   const own = `${name} ${extra}`;

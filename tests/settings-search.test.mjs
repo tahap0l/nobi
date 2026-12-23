@@ -34,7 +34,7 @@ test("every key the index names is one its tab shows", () => {
     const text = source(c.tab);
     for (const k of indexKeys(c)) {
       // `t(\`snd.${name}\`)`: a key built from a list the tab draws one row per item of.
-      const built = k.match(/^(snd|toastEv|hk|agents)\./) && text.includes(`${k.split(".")[0]}.\${`);
+      const built = k.match(/^(snd|toastEv|hk|agents|cards)\./) && text.includes(`${k.split(".")[0]}.\${`);
       if (!text.includes(`"${k}"`) && !built) problems.push(`${c.tab}: ${k}`);
     }
   }
@@ -179,9 +179,20 @@ test("the words people type lead to the place they mean, among the first few", (
 
 test("a piece in the middle of a word counts only where nothing else does", () => {
   setPlatform("windows");
-  setLang("tr");
-  const rows = searchSettings("dil", tabs()).map((h) => h.row);
-  assert.ok(rows.includes(t("genel.langTitle")) && !rows.includes(t("genel.buddy.hide")), JSON.stringify(rows));
-  setLang("en");
+  // "gün" is a card, and no "Konuştuğun dil"; "day" is a card, and no "Mondays".
+  for (const [lang, typed, found, not] of [["tr", "gün", "cards.day", "listen.lang"], ["en", "day", "cards.day", "hist.recap"]]) {
+    setLang(lang);
+    assert.ok(fold(t(not)).includes(fold(typed)), `“${t(not)}” has “${typed}” in it`);
+    const names = searchSettings(typed, tabs()).map((h) => h.row ?? h.card);
+    assert.ok(names.includes(t(found)) && !names.includes(t(not)), JSON.stringify(names));
+  }
   assert.ok(searchSettings("otkey", tabs()).length || searchSettings("ortcut", tabs()).length, "still found when it is all there is");
+});
+
+test("a word that is written down for a place finds it before those that only have it in their name", () => {
+  setPlatform("windows");
+  for (const [lang, typed, place] of [["tr", "kapat", "now.pause"], ["en", "theme", "genel.tone"]]) {
+    setLang(lang);
+    assert.equal(searchSettings(typed, tabs())[0]?.row, t(place), `${lang}: ${typed}`);
+  }
 });
