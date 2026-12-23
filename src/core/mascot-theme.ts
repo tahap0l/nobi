@@ -16,7 +16,7 @@ export const MASCOT_THEMES = {
   chameleon: { tr: "Bukalemun", en: "Chameleon", bg: "#16200f", accent: "#c3ea6c" },
   robot: { tr: "Robot", en: "Robot", bg: "#0b2830", accent: "#6fd3e6" },
   ghost: { tr: "Hayalet", en: "Ghost", bg: "#1b2a27", accent: "#c4f5e2" },
-  astronaut: { tr: "Astronot", en: "Astronaut", bg: "#331519", accent: "#ff9b8a" },
+  astronaut: { tr: "Astronot", en: "Astronaut", bg: "#2a1719", accent: "#ff9b8a" },
   cloud: { tr: "Bulut", en: "Cloud", bg: "#0d2647", accent: "#7fb6ff" },
 } as const;
 

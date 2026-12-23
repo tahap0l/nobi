@@ -197,9 +197,9 @@ export const robot: Character = {
     ctx.translate(-2.4, 10.8 + more);
     ctx.rotate(-0.16 + 0.26 * Math.min(1, raise));
     const grip = 0.1 * Math.min(1, raise);
-    if (side > 0 && s.touch > 0.05) {
+    if (side > 0 && s.touch > 0.12) {
       // The cloth it polishes its lenses with.
-      s.fade(Math.min(1, s.touch * 3), () => {
+      s.fade(Math.min(1, (s.touch - 0.12) * 4), () => {
         s.fill(RAG, "#F7C95C");
         s.solid("cloth", 0, 20, 12, "#8A4A12", 0.6, 0.6);
         s.fade(s.d1, () =>
@@ -251,7 +251,8 @@ export const robot: Character = {
     }
     // The antenna: a spring at its foot, a rod that bends after every move, a lamp.
     onCrown(s, head, -1, 0.5, 2.6, () => {
-      const bend = 0.12 - s.lag * 0.9 - s.quiver * 1.6 - s.flick * 0.9 + 0.95 * s.down - 0.1 * s.up;
+      // Glad, it stands out to its side, and leaves the badge of a decision its place.
+      const bend = 0.12 - s.lag * 0.9 - s.quiver * 1.6 - s.flick * 0.9 + 0.95 * s.down - 0.1 * s.up + (s.alone ? 0 : 0.5 * s.happy);
       const long = 9 * (1 + 0.4 * s.up - 0.12 * s.down);
       s.dot(0, -0.6, 5, 3.2, C.mark);
       s.solid("socket", 0, -1, 6, C.inner, 0.8, 0.5);
@@ -269,10 +270,13 @@ export const robot: Character = {
         }),
       );
       const [tx, ty] = [Math.sin(bend) * long, -7.6 - Math.cos(bend) * long];
-      s.strokes(C.feet, 2.2 + 0.8 * s.small, (c) => {
-        c.moveTo(0, -7.6);
-        c.quadraticCurveTo(0, -7.6 - long * 0.6, tx, ty);
-      });
+      // A dark edge, or its lamp would seem to float over a wallpaper as grey as the rod.
+      for (const [color, w] of [[C.crease, 3.4], [C.feet, 1.9]] as const) {
+        s.strokes(color, w + 0.8 * s.small, (c) => {
+          c.moveTo(0, -7.6);
+          c.quadraticCurveTo(0, -7.6 - long * 0.6, tx, ty);
+        });
+      }
       // Its lamp always burns, low while it sleeps; what beats is the light it throws.
       const at = (rate: number) => Math.sin(s.t * rate);
       const beat = alive(s, 0.85, 0.62 + 0.38 * lerp(lerp(at(2), at(5), s.approval), at(11), s.danger));
@@ -985,8 +989,9 @@ export const astronaut: Character = {
     if (s.d1 <= 0.01 || !s.wrap(GLASS)) return;
     ctx.save();
     ctx.clip();
-    // The sun shade: a rim of gold under the crown, drawn down over the brow when it is low, and over the eyes for a nap.
-    const shade = -39 + 3 * (1 - s.up) + 11 * s.down * (1 - s.asleep) + 25 * s.asleep;
+    // The sun shade: a rim of gold under the crown, drawn down over the brow when it is low, and over the eyes for a nap
+    // (on a head alone, which has no z's to tell that, only as far as leaves the shut eyes to be seen).
+    const shade = -39 + 3 * (1 - s.up) + 11 * s.down * (1 - s.asleep) + (s.alone ? 11 : 25) * s.asleep;
     if (shade > -38.6) {
       ctx.beginPath();
       ctx.moveTo(-44, -46);
@@ -1175,9 +1180,12 @@ const MOON = (() => {
 })();
 const RAINBOW = ["#FF7C8E", "#FFB057", "#FFE066", "#7FE0A4", "#79B8FF"];
 
+/** Its edge tells it from what is behind it, be that a white card, the night or a grey wallpaper. */
+const rim = (dark: number): string => (dark > 0.7 ? "#232B42" : dark > 0.3 ? "#5B6E9E" : "#8FBAEB");
+
 /** The edge round the path on the canvas, which is filled after it. */
 function edge(s: Stage, dark: number): void {
-  s.ctx.strokeStyle = dark > 0.5 ? "#232B42" : "#8FBAEB";
+  s.ctx.strokeStyle = rim(dark);
   s.ctx.lineWidth = Math.max(2, 1.6 * s.px);
   s.ctx.stroke();
 }
@@ -1337,7 +1345,7 @@ export const cloud: Character = {
     // Its edge: a little more of itself behind itself, in blue, and in the light of what goes on.
     const { ctx } = s;
     HEAP.round(ctx, Math.max(1, 0.8 * s.px));
-    ctx.fillStyle = storm(s) > 0.5 ? "#232B42" : "#8FBAEB";
+    ctx.fillStyle = rim(storm(s));
     ctx.fill();
     if (s.glow.a > 0.4) {
       s.fade(Math.min(1, s.glow.a * 1.1), () => {
@@ -1351,9 +1359,9 @@ export const cloud: Character = {
     const { ctx } = s;
     const { at } = HEAP;
     const dark = storm(s);
-    // The middle first, where no puff but the last one reaches.
+    // All of it first: that is the middle, where no puff but the last one reaches, and as small as in the pill it is enough.
     mist(s, "heap", -44, 40, dark);
-    for (let i = 0; i < FACE_PUFF; i++) {
+    for (let i = 0; i < FACE_PUFF && s.d1 > 0.01; i++) {
       ctx.beginPath();
       ctx.arc(at[3 * i], at[3 * i + 1], at[3 * i + 2], 0, TAU);
       mist(s, "heap", -44, 40, dark);
@@ -1391,7 +1399,7 @@ export const cloud: Character = {
     s.ctx.rotate(0.06 - s.lag * 0.3 + 0.05 * s.live * Math.sin(s.t * 1.5) - 0.12 * raise);
     s.path(PUFF_ARM);
     // It grows out of the heap: no edge up at the shoulder.
-    const color = dark > 0.5 ? "#232B42" : "#8FBAEB";
+    const color = rim(dark);
     s.ctx.strokeStyle = s.grad(`arm/edge/${color}`, (c) => {
       const g = c.createLinearGradient(0, -5, 0, 9);
       g.addColorStop(0, `${color}00`);

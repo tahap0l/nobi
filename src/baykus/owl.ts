@@ -2251,7 +2251,8 @@ export class OwlEngine {
       for (let j = 0; j < 3; j++) {
         const q = seg(u, 0.25 + j * 0.12, 0.95 + j * 0.12);
         if (q <= 0 || q >= 1) continue;
-        const px = side * (Math.max(40, this.beside - 2) + 16 * Ease.out(q) + j * 2);
+        // As far as the narrowest window goes.
+        const px = side * Math.min(61, Math.max(40, this.beside - 2) + 16 * Ease.out(q) + j * 2);
         const py = -12 - 10 * q - j * 3;
         ctx.globalAlpha = fade * d1 * 0.7 * (1 - q);
         ctx.beginPath();
