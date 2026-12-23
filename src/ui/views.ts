@@ -378,7 +378,8 @@ function nameTip(s: Session): string {
 function sessionLabel(session: Session, now: number): string {
   // Paused, nothing is being watched: what a row last said may no longer hold.
   if (State.paused) return t("ov.notWatched");
-  return isStale(session, now) ? t("ov.noRecentEvents") : stateLabel(session);
+  if (isStale(session, now)) return t("ov.noRecentEvents");
+  return session.stopping && canStopNow(session) ? t("stop.going") : stateLabel(session);
 }
 
 /**
@@ -525,12 +526,19 @@ function buildOverview(actions: ViewActions): ViewHost {
   search.addEventListener("blur", () => State.notify());
 
   const rowButtons = () => [...list.querySelectorAll<HTMLButtonElement>(".session")];
+  /**
+   * The user walks the list with the keys. The island's shortcut puts the focus on the first
+   * row: whoever only wanted a look goes on typing, and none of those letters may do anything.
+   */
+  let walking = false;
   list.addEventListener("keydown", (event) => {
     const buttons = rowButtons();
     const at = buttons.findIndex((b) => b.parentElement!.contains(document.activeElement));
     if (at < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
     const s = State.session(buttons[at].dataset.sessionId ?? "");
     let next: HTMLElement | undefined;
+    if (["ArrowDown", "ArrowUp", "Home", "End", "Tab"].includes(event.key)) walking = true;
+    else if (!walking) return;
     switch (event.key) {
       case "ArrowDown": next = buttons[Math.min(buttons.length - 1, at + 1)]; break;
       case "ArrowUp": next = buttons[Math.max(0, at - 1)]; break;
@@ -546,7 +554,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     next?.focus();
   });
   list.addEventListener("focusout", (event) => {
-    if (!list.contains(event.relatedTarget as Node | null)) list.removeAttribute("data-typing");
+    if (list.contains(event.relatedTarget as Node | null)) return;
+    list.removeAttribute("data-typing");
+    walking = false;
   });
 
   el.addEventListener("keydown", (event) => {

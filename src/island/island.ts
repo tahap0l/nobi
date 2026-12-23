@@ -426,7 +426,7 @@ export class Island {
     );
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
-    this.compact = buildPill(this.unfold);
+    this.compact = buildPill(this.unfold, () => this.fitPill());
 
     this.viewsEl = h("div", { id: "views" });
     for (const v of this.views.values()) this.viewsEl.append(v.el);
@@ -2419,7 +2419,7 @@ export class Island {
     for (const [name, view] of this.views) views.get(name) && view.el.replaceWith(views.get(name)!.el);
     this.header = header;
     this.views = views;
-    const compact = buildPill(this.unfold);
+    const compact = buildPill(this.unfold, () => this.fitPill());
     this.compact.el.replaceWith(compact.el);
     this.compact = compact;
     this.dirty = true;

@@ -92,8 +92,8 @@ export interface Pill {
   width(): number;
 }
 
-/** `open`: a press on it that isn't a mouse's (a screen reader's, a key's). */
-export function buildPill(open: () => void): Pill {
+/** `open`: a press on it that isn't a mouse's (a screen reader's, a key's). `refit`: it says something else by itself, while the island may sleep. */
+export function buildPill(open: () => void, refit: () => void): Pill {
   const text = h("span", { class: "compact-said" });
   const box = h("span", { class: "compact-text" }, text);
   // A HIGH or CRITICAL request waits: a sign next to the words, not colour alone.
@@ -113,7 +113,9 @@ export function buildPill(open: () => void): Pill {
     if ((e as MouseEvent).detail === 0) open();
   });
   const calm = calmLine(() => {
-    if (el.isConnected) pill.sync();
+    if (!el.isConnected) return;
+    pill.sync();
+    refit();
   });
   let shown = "";
   let wide = PILL_MIN;

@@ -382,6 +382,10 @@ const INSIDE: readonly (readonly [where: MsgKey, rows: readonly (readonly [what:
     [
       ["keys.island.wake", "keys.hover"],
       ["keys.island.close", "Esc"],
+      ["keys.island.option", "1–9"],
+      ["keys.island.choose", "↑ ↓"],
+      ["keys.island.go", "G"],
+      ["keys.island.stop", "S"],
       ["keys.island.find", "Ctrl+F"],
       ["keys.island.send", "Enter"],
       ["keys.island.line", "Shift+Enter"],
