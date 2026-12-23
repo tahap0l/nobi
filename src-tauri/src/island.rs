@@ -45,17 +45,25 @@ pub const WINDOW_LABEL: &str = "island";
 #[cfg(any(not(target_os = "linux"), test))]
 const HIT_MARGIN: f64 = 14.0;
 
-/// The cursor poll's two rates. Near the island, or while it is open, the
-/// click-through flag has to follow the cursor within a frame; far from the
-/// compact pill nothing depends on the cursor but the owl's gaze.
-const FAST: Duration = Duration::from_millis(16);
+/// The cursor poll's rates. Near the island the click-through flag has to follow
+/// the cursor within a frame; far from it nothing depends on the cursor but the
+/// owl's gaze. On Linux that is all there is to it anywhere (`fit_input`).
+const FAST: Duration = Duration::from_millis(if cfg!(target_os = "linux") { 32 } else { 16 });
 const SLOW: Duration = Duration::from_millis(100);
+/// Near the island, but the cursor has not moved for `RESTED`: from the first
+/// movement of a hand to its click on something is far longer than this.
+const RESTING: Duration = Duration::from_millis(48);
+const RESTED: Duration = Duration::from_millis(400);
 /// How far around the island the poll keeps its fast rate, in logical px. At
 /// the slow rate a cursor needs well over 100 ms to come this far, and a click
 /// follows the hand slowing down on its target, so the flag is ready in time.
 const NEAR: f64 = 200.0;
-/// The compact pill is 34 px tall; anything taller is the island open.
-const COMPACT_MAX_H: f64 = 60.0;
+/// The page hears of a moving cursor this often, and at once when it comes onto
+/// the island or leaves it: its mascot is not drawn any oftener for that.
+const TELL: Duration = Duration::from_millis(32);
+/// After the window was put somewhere, its place is asked for with every tick
+/// for this long (a window manager may take a moment), then with `DISPLAY_CHECK`.
+const PLACED: Duration = Duration::from_millis(1500);
 /// How often displays are checked for changes while the poll runs.
 const DISPLAY_CHECK: Duration = Duration::from_millis(500);
 
@@ -97,6 +105,13 @@ pub struct PollGate {
     rect_version: AtomicU64,
     /// Mirrors the window flag so we only call into the OS when it changes.
     ignoring: AtomicBool,
+}
+
+/// When the island's window was last given a place (`apply_geometry`).
+static PUT: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn put_lately() -> bool {
+    PUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some_and(|at| at.elapsed() < PLACED)
 }
 
 impl PollGate {
@@ -216,14 +231,26 @@ fn monitor_contains(m: &Monitor, x: f64, y: f64) -> bool {
     x >= left && x < left + w && y >= top && y < top + h
 }
 
-/// The pointer relative to the island window, in the page's (CSS) pixels.
-fn pointer_in(win: &WebviewWindow, (cx, cy): (f64, f64)) -> Option<(f64, f64)> {
-    let origin = win.outer_position().ok()?;
+/// Where the island's window is, in pointer units, and how many of them make one of the
+/// page's (CSS) pixels. Both are asked of the main thread, which wakes up for each.
+#[derive(Clone, Copy)]
+struct Origin {
+    x: f64,
+    y: f64,
+    per_css: f64,
+}
+
+fn origin(win: &WebviewWindow) -> Option<Origin> {
+    let at = win.outer_position().ok()?;
     let scale = win.scale_factor().unwrap_or(1.0);
-    let (ox, oy) = (units(origin.x as f64, scale), units(origin.y as f64, scale));
     // Pointer units are already logical on macOS; on Windows they are pixels.
     let per_css = crate::zoom::island() * if PIXEL_POINTER { scale } else { 1.0 };
-    Some(((cx - ox) / per_css, (cy - oy) / per_css))
+    Some(Origin { x: units(at.x as f64, scale), y: units(at.y as f64, scale), per_css })
+}
+
+/// The pointer relative to the island window, in the page's (CSS) pixels.
+fn pointer_in(o: Origin, (cx, cy): (f64, f64)) -> (f64, f64) {
+    ((cx - o.x) / o.per_css, (cy - o.y) / o.per_css)
 }
 
 /// The display the island lives on: the primary one, or the one under the cursor.
@@ -327,6 +354,7 @@ pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed:
     change_flags(&win, |w| {
         let _ = w.set_always_on_top(true);
     });
+    *PUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
 }
 
 // ── Never taking focus ───────────────────────────────────────────────────────
@@ -558,13 +586,16 @@ fn on_island(r: IslandRect, x: f64, y: f64) -> bool {
         && y <= r.y + r.h + HIT_MARGIN
 }
 
-/// Whether the next tick should come at the fast rate: the island is open,
-/// the cursor is near it, or the front end has not said where it is yet.
-fn poll_fast(r: IslandRect, x: f64, y: f64) -> bool {
-    if r.w <= 0.0 || r.h > COMPACT_MAX_H {
-        return true;
+/// How long until the next tick: soon while the cursor is near the island (or the
+/// front end has not said where that is yet), less so once it has `rested`.
+fn next_tick(r: IslandRect, x: f64, y: f64, rested: Duration) -> Duration {
+    let near = r.w <= 0.0
+        || (x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR);
+    match near {
+        true if rested < RESTED => FAST,
+        true => RESTING,
+        false => SLOW,
     }
-    x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR
 }
 
 /// What `current_screen_key` compares between two checks.
@@ -643,11 +674,22 @@ fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     });
 }
 
-/// Emits `cursor` (window-logical coordinates) while the island is visible:
-/// every 16 ms near the island or while it is open, every 100 ms when the
-/// cursor is far from the compact pill. Parked on a condvar the rest of the time.
+/// Emits `cursor` (window-logical coordinates) while the island is visible and the
+/// cursor moves. The cursor is looked at every 16 ms near the island, every 48 ms
+/// once it rests there, every 100 ms far from it. Parked on a condvar while the
+/// island is hidden.
 pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
     let _ = std::thread::Builder::new().name("cursor-poll".into()).spawn(move || {
+        // Asked on a connection of its own, the pointer costs the main thread nothing.
+        #[cfg(target_os = "linux")]
+        let x11 = crate::x11::Conn::open();
+        let ask = |main_scale: f64| {
+            #[cfg(target_os = "linux")]
+            if let Some(x11) = &x11 {
+                return x11.pointer();
+            }
+            pointer(&app, main_scale)
+        };
         // Remembered across wakes so a display change while hidden is noticed the
         // moment the island comes back.
         let mut last_screen: Option<ScreenKey> = None;
@@ -658,6 +700,10 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
             let mut seen = u64::MAX;
             let mut checked = Instant::now();
             let mut wait = FAST;
+            let mut place: Option<Origin> = None;
+            let mut moved_at = Instant::now();
+            // What the page was last told, and when.
+            let mut told = (last, Instant::now());
             // Refreshed with the display check below rather than on every tick.
             let mut scale_of_main = if PIXEL_POINTER { 1.0 } else { main_scale(&app) };
             while gate.nap(wait, seen) {
@@ -666,6 +712,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 // nobody can reach. Checked twice a second while the poll runs.
                 if checked.elapsed() >= DISPLAY_CHECK {
                     checked = Instant::now();
+                    place = None;
                     if !PIXEL_POINTER {
                         scale_of_main = main_scale(&app);
                     }
@@ -691,35 +738,48 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 let reshaped = version != seen;
                 seen = version;
                 let Some(win) = window(&app) else { continue };
-                let Some(at) = pointer(&app, scale_of_main) else {
+                let Some(at) = ask(scale_of_main) else {
                     wait = SLOW;
                     continue;
                 };
-                let Some((x, y)) = pointer_in(&win, at) else {
+                if place.is_none() || put_lately() {
+                    place = origin(&win);
+                }
+                let Some(here) = place else {
                     wait = SLOW;
                     continue;
                 };
+                let (x, y) = pointer_in(here, at);
                 let moved = (x - last.0).abs() >= 1.0 || (y - last.1).abs() >= 1.0;
-                if !moved && !reshaped {
+                if moved {
+                    last = (x, y);
+                    moved_at = Instant::now();
+                }
+                wait = next_tick(r, x, y, moved_at.elapsed());
+                if !moved && !reshaped && told.0 == last {
                     continue;
                 }
-                last = (x, y);
-                wait = if poll_fast(r, x, y) { FAST } else { SLOW };
 
                 // Click-through: the window only takes the mouse over the island
                 // shape. A small entry margin means the flag is already off by the
                 // time a moving cursor reaches a button. (Linux: `fit_input`.)
+                #[cfg(target_os = "linux")]
+                let crossed = false;
                 #[cfg(not(target_os = "linux"))]
-                {
+                let crossed = {
                     let accept = on_island(r, x, y);
-                    if gate.ignoring.load(Ordering::Relaxed) == accept {
+                    let crossed = gate.ignoring.load(Ordering::Relaxed) == accept;
+                    if crossed {
                         gate.ignoring.store(!accept, Ordering::Relaxed);
                         set_click_through(&app, &gate, !accept);
                     }
-                }
+                    crossed
+                };
 
-                if moved {
-                    let _ = win.emit("cursor", CursorPayload { x, y });
+                // Where it came to rest is told with one of the next ticks.
+                if told.0 != last && (crossed || told.1.elapsed() >= TELL) {
+                    told = (last, Instant::now());
+                    let _ = win.emit("cursor", CursorPayload { x: last.0, y: last.1 });
                 }
             }
         }
@@ -864,19 +924,26 @@ mod tests {
     }
 
     #[test]
-    fn the_poll_slows_down_only_far_from_the_compact_pill() {
-        // Far from the pill: the slow rate.
-        assert!(!poll_fast(PILL, 30.0, 400.0));
-        assert!(!poll_fast(PILL, 210.0 - NEAR - 1.0, 10.0));
-        // Near it, on it, or anywhere while the island is open: the fast rate.
-        assert!(poll_fast(PILL, 210.0 - NEAR + 1.0, 10.0));
-        assert!(poll_fast(PILL, 400.0, 34.0 + NEAR - 1.0));
-        assert!(poll_fast(PILL, 300.0, 10.0));
-        assert!(poll_fast(OPEN, 700.0, 450.0));
+    fn the_poll_slows_down_far_from_the_island_and_while_the_cursor_rests() {
+        let moving = |r, x, y| next_tick(r, x, y, Duration::from_millis(20));
+        // Far from the pill, or from the open island: the slow rate.
+        assert_eq!(moving(PILL, 30.0, 400.0), SLOW);
+        assert_eq!(moving(PILL, 210.0 - NEAR - 1.0, 10.0), SLOW);
+        assert_eq!(moving(OPEN, 300.0, 300.0 + NEAR + 1.0), SLOW);
+        // Near it or on it: the fast rate.
+        assert_eq!(moving(PILL, 210.0 - NEAR + 1.0, 10.0), FAST);
+        assert_eq!(moving(PILL, 400.0, 34.0 + NEAR - 1.0), FAST);
+        assert_eq!(moving(PILL, 300.0, 10.0), FAST);
+        assert_eq!(moving(OPEN, 700.0, 450.0), FAST);
         // Before the page has pushed its shape, stay quick.
-        assert!(poll_fast(IslandRect::default(), 5000.0, 5000.0));
+        assert_eq!(moving(IslandRect::default(), 5000.0, 5000.0), FAST);
         // The hidden island (zero height) is compact too.
-        assert!(!poll_fast(IslandRect { x: 268.0, y: 0.0, w: 184.0, h: 0.0 }, 30.0, 400.0));
+        assert_eq!(moving(IslandRect { x: 268.0, y: 0.0, w: 184.0, h: 0.0 }, 30.0, 400.0), SLOW);
+        // A cursor that lies still on the island is looked at less often, and never less than far away.
+        assert_eq!(next_tick(OPEN, 300.0, 100.0, RESTED), RESTING);
+        assert_eq!(next_tick(OPEN, 300.0, 100.0, RESTED - Duration::from_millis(1)), FAST);
+        assert_eq!(next_tick(PILL, 30.0, 400.0, RESTED), SLOW);
+        assert!(FAST <= TELL && TELL < RESTING && RESTING < SLOW);
     }
 
     #[test]
