@@ -27,6 +27,7 @@ pub const LABEL: &str = "talk";
 const W: f64 = 392.0;
 const LEAST: f64 = 72.0;
 const MOST: f64 = 460.0;
+#[cfg(target_os = "linux")]
 pub const MARGIN: f64 = 16.0;
 /// It stands where there is room for so much, before it asks for it.
 const HOPES: f64 = 320.0;
