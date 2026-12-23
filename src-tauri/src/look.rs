@@ -17,7 +17,7 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 use crate::buddy::{self, Pair};
 use crate::later::Later;
 use crate::presence::Display;
-use crate::{island, log, talk};
+use crate::{island, log, stand, talk};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -84,6 +84,15 @@ impl Pixels {
         (wide > 0 && tall > 0 && bytes.len() == wide * tall * 4).then_some(Pixels { wide, tall, bytes })
     }
 
+    /// Halved for as long as a side is longer than `most`, and there is something to halve.
+    fn at_most(self, most: usize) -> Pixels {
+        if self.wide.max(self.tall) > most && self.wide.min(self.tall) > 1 {
+            self.halved().at_most(most)
+        } else {
+            self
+        }
+    }
+
     /// Half as wide and half as tall: each pixel is the middle of four.
     fn halved(&self) -> Pixels {
         let (wide, tall) = (self.wide / 2, self.tall / 2);
@@ -104,20 +113,20 @@ impl Pixels {
     fn file(&self) -> Vec<u8> {
         const HEAD: usize = 54;
         let row = (self.wide * 3).next_multiple_of(4);
-        let mut out = Vec::with_capacity(HEAD + row * self.tall);
-        out.extend_from_slice(b"BM");
+        let (wide, tall, pixels) = (self.wide as u32, self.tall as u32, (row * self.tall) as u32);
+        let mut out = vec![0; HEAD + row * self.tall];
+        let (head, rows) = out.split_at_mut(HEAD);
+        head[..2].copy_from_slice(b"BM");
         // Its size, nothing, where the pixels begin; then the size of what follows, the picture's, its one plane and
         // the bits of a pixel, not pressed together, the pixels' size, and nothing else to say.
-        let (wide, tall, pixels) = (self.wide as u32, self.tall as u32, (row * self.tall) as u32);
-        for n in [HEAD as u32 + pixels, 0, HEAD as u32, 40, wide, tall, 1 | 24 << 16, 0, pixels, 0, 0, 0, 0] {
-            out.extend_from_slice(&n.to_le_bytes());
+        let says = [HEAD as u32 + pixels, 0, HEAD as u32, 40, wide, tall, 1 | 24 << 16, 0, pixels, 0, 0, 0, 0];
+        for (to, n) in head[2..].chunks_exact_mut(4).zip(says) {
+            to.copy_from_slice(&n.to_le_bytes());
         }
-        for line in self.bytes.chunks_exact(self.wide * 4).rev() {
-            let begins = out.len();
-            for pixel in line.chunks_exact(4) {
-                out.extend_from_slice(&pixel[..3]);
+        for (line, to) in self.bytes.chunks_exact(self.wide * 4).rev().zip(rows.chunks_exact_mut(row)) {
+            for (pixel, to) in line.chunks_exact(4).zip(to.chunks_exact_mut(3)) {
+                to.copy_from_slice(&pixel[..3]);
             }
-            out.resize(begins + row, 0);
         }
         out
     }
@@ -171,6 +180,19 @@ fn within(display: &Display, (x, y): Pair) -> Option<Pair> {
     ((0.0..1.0).contains(&at.0) && (0.0..1.0).contains(&at.1)).then_some(at)
 }
 
+/// Where the mascot, its bubble and the island are, as far as they are there.
+fn ours(app: &AppHandle) -> [Option<(f64, f64, f64, f64)>; 3] {
+    let mascot = stand::mascot().filter(|_| crate::presence::is_out());
+    [mascot.map(|(at, size)| (at.0, at.1, size.0, size.1)), talk::shown(), crate::stroll::island(app)]
+}
+
+/// The mouse says what is meant only with the shortcut, and only beside Nobi's own windows: on them it points
+/// at nothing that is in the picture, and with the other ways in it is on Nobi, or on its way from there.
+fn points(at: Pair, door: Door, ours: &[Option<(f64, f64, f64, f64)>]) -> bool {
+    let on = |&(x, y, w, h): &(f64, f64, f64, f64)| at.0 >= x && at.0 < x + w && at.1 >= y && at.1 < y + h;
+    door == Door::Key && !ours.iter().flatten().any(on)
+}
+
 /// Takes the picture and opens the bubble with it. Returns at once.
 pub fn now(app: &AppHandle, door: Door) {
     if BUSY.swap(true, Ordering::SeqCst) {
@@ -188,11 +210,12 @@ pub fn now(app: &AppHandle, door: Door) {
 
 fn look(app: &AppHandle, door: Door) -> News {
     let begun = Instant::now();
-    let (pointer, displays) = (island::pointer_now(app), buddy::displays(app));
+    let (mouse, displays) = (island::pointer_now(app), buddy::displays(app));
     let display = match door {
         Door::Page(Some(n)) if n < displays.len() => n,
-        _ => display_at(&displays, pointer),
+        _ => display_at(&displays, mouse),
     };
+    let mouse = mouse.filter(|&at| points(at, door, &ours(app)));
     let mut news = News {
         id: 0,
         trouble: Some(Trouble::Failed),
@@ -215,12 +238,9 @@ fn look(app: &AppHandle, door: Door) -> News {
         .filter(|win| win.is_visible().unwrap_or(false))
         .collect();
     let file = match here::take(&ours, &on.whole) {
-        Ok(Image::Pixels(mut pixels)) => {
-            while pixels.wide.max(pixels.tall) > MOST {
-                pixels = pixels.halved();
-            }
-            // Anywhere else it is on Nobi itself, or on its menu.
-            news.pointer = pointer.filter(|_| door == Door::Key).and_then(|at| within(on, at));
+        Ok(Image::Pixels(pixels)) => {
+            let pixels = pixels.at_most(MOST);
+            news.pointer = mouse.and_then(|at| within(on, at));
             news.size = (pixels.wide, pixels.tall);
             pixels.file()
         }
@@ -297,6 +317,11 @@ mod tests {
         let half = picture(&[&[10, 20, 0, 0, 9], &[30, 40, 0, 8, 9], &[1, 1, 1, 1, 1]]).halved();
         assert_eq!((half.wide, half.tall), (2, 1), "an odd column and row are left out");
         assert_eq!(half.bytes, [25, 26, 27, 255, 2, 3, 4, 255]);
+        let small = |wide: usize, tall: usize| {
+            let p = Pixels::new(wide, tall, vec![7; wide * tall * 4]).unwrap().at_most(10);
+            (p.wide, p.tall)
+        };
+        assert_eq!((small(10, 4), small(11, 4), small(48, 20), small(1, 50)), ((10, 4), (5, 2), (6, 2), (1, 50)));
     }
 
     #[test]
@@ -318,6 +343,17 @@ mod tests {
         assert_eq!(display_at(&two, None), 0);
         assert_eq!(within(&two[1], (-750.0, 500.0)), Some((0.25, 0.5)));
         assert_eq!(within(&two[0], (-750.0, 500.0)), None);
+    }
+
+    #[test]
+    fn the_mouse_counts_with_the_shortcut_and_beside_nobi_only() {
+        let bubble = [None, Some((100.0, 100.0, 392.0, 300.0)), None];
+        assert!(points((50.0, 50.0), Door::Key, &bubble));
+        assert!(!points((150.0, 150.0), Door::Key, &bubble), "what lies behind the bubble isn't meant");
+        assert!(points((150.0, 150.0), Door::Key, &[None; 3]), "nor is it there any more");
+        for door in [Door::Menu, Door::Page(None), Door::Page(Some(0))] {
+            assert!(!points((50.0, 50.0), door, &bubble), "{door:?}");
+        }
     }
 
     #[test]

@@ -132,6 +132,12 @@ pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
 }
 
+/// Where it is while it is open, with the margin round it.
+pub fn shown() -> Option<Rect> {
+    let told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+    told.as_ref().filter(|_| is_open()).map(|(_, rect)| *rect)
+}
+
 // ── Where it stands ──────────────────────────────────────────────────────────
 
 /// What it stands beside, the room there is, and what a logical pixel is long there.
