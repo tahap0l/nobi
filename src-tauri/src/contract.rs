@@ -961,6 +961,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hook_path: String::new(),
         platform: crate::sys::PLATFORM,
         fullscreen_supported: false,
+        call_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
         accident: None,

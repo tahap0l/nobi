@@ -133,7 +133,7 @@ function stateLabel(s: Session): string {
 }
 
 function quietLabel(why: string): string {
-  return why === "dnd" || why === "hours" || why === "fullscreen" ? t(`quiet.${why}`) : why;
+  return why === "dnd" || why === "hours" || why === "fullscreen" || why === "call" ? t(`quiet.${why}`) : why;
 }
 
 function ago(ms: number): string {

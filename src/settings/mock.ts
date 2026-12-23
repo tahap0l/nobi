@@ -2326,6 +2326,7 @@ export async function createMockApi(): Promise<Api> {
       hookPath: hookStatus.hookPath,
       platform,
       fullscreenSupported: true,
+      callSupported: true,
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
@@ -2346,7 +2347,8 @@ export async function createMockApi(): Promise<Api> {
       throwSaveError();
       return clone(settings);
     },
-    quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?call: somebody is in one.
+    quietState: async () => (settings.dnd ? "dnd" : settings.quietCall && q.has("call") ? "call" : null),
     // ?sounds=own: two files of the user's (neither is real audio, so the
     // built-in cue plays, as for a file the browser can't decode); =large: one
     // over the limit as well.

@@ -215,6 +215,8 @@ export interface Settings {
   quietFrom: string;
   quietTo: string;
   quietFullscreen: boolean;
+  /** Quiet while a program listens to the microphone. */
+  quietCall: boolean;
   hotkeys: Hotkeys;
   // History
   auditEnabled: boolean;
@@ -356,6 +358,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
+  quietCall: true,
   hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
   auditEnabled: true,
   auditMaxMb: 10,

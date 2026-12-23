@@ -626,6 +626,20 @@ fn with_session(then: impl FnOnce(&Session)) -> bool {
     NOW.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(then).is_some()
 }
 
+/// When Nobi last let go of the microphone.
+static CLOSED: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// It has just let go of it: here, or after a talk with the mascot (`live.rs`).
+pub fn let_go() {
+    *CLOSED.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+}
+
+/// Whether Nobi has the microphone itself, or had until just now: PulseAudio lets go of it five seconds later.
+pub fn is_open() -> bool {
+    let closed = *CLOSED.lock().unwrap_or_else(PoisonError::into_inner);
+    with_session(|_| ()) || closed.is_some_and(|at| at.elapsed() < Duration::from_secs(6))
+}
+
 /// While it listens already, being asked again says that that was all; once the phrase is
 /// over, that there is something else to say, which counts instead.
 /// `meant`: what is said is to be done, by the island. Otherwise it is only shown.
@@ -729,6 +743,7 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
             let mut now = NOW.lock().unwrap_or_else(PoisonError::into_inner);
             now.take_if(|s| Arc::ptr_eq(&s.past, &past));
         }
+        let_go();
         tell(if dropped.load(Ordering::Acquire) { News::Dropped } else { came });
     });
     if let Err(err) = thread {

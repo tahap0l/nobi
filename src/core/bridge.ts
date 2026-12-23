@@ -70,6 +70,8 @@ export interface BootInfo {
   platform: "windows" | "macos" | "linux";
   /** Whether "quiet in full screen" can work here (not on macOS yet). */
   fullscreenSupported: boolean;
+  /** Whether this computer can tell that somebody is in a call. */
+  callSupported: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
@@ -359,7 +361,7 @@ export type Anchor = { x: number; y: number; w: number; h: number };
 
 /** `focus`: a focus timer run ended (gated by Rust like the others: toasts on, not quiet). */
 export type NotifyKind = "approval" | "finished" | "error" | "waiting" | "focus";
-export type QuietReason = "dnd" | "hours" | "fullscreen" | null;
+export type QuietReason = "dnd" | "hours" | "fullscreen" | "call" | null;
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 

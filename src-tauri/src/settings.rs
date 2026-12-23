@@ -386,6 +386,8 @@ pub struct Settings {
     pub quiet_to: String,
     /// Quiet while a full-screen app, game or presentation is in front.
     pub quiet_fullscreen: bool,
+    /// Quiet while a program listens to the microphone (`call.rs`).
+    pub quiet_call: bool,
     pub hotkeys: Hotkeys,
 
     // ── History ───────────────────────────────────────────────────────────────
@@ -498,6 +500,7 @@ impl Default for Settings {
             quiet_from: "23:00".into(),
             quiet_to: "08:00".into(),
             quiet_fullscreen: true,
+            quiet_call: true,
             hotkeys: Hotkeys::default(),
 
             audit_enabled: true,

@@ -80,6 +80,7 @@ export const app = {
   /** Codex and Cursor connections the move from 2.x took out (agent-state.ts `lostInMove`). */
   agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
+  callSupported: true,
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
    * program's fake click can't be told from a real one: there those requests

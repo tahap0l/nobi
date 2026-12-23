@@ -11,8 +11,9 @@ use windows::Win32::Devices::Display::{
 use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE, LPARAM, PROPERTYKEY, WPARAM};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
-    eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice, IMMDeviceEnumerator,
-    MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    eCapture, eCommunications, eConsole, eMultimedia, eRender, AudioSessionStateActive, EDataFlow, ERole,
+    IAudioSessionControl2, IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
+    DEVICE_STATE_ACTIVE,
 };
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_READ, FILE_SHARE_WRITE,
@@ -145,6 +146,31 @@ pub fn set_mic(id: &str, off: bool) -> bool {
         unsafe { volume(&devices()?.GetDevice(PCWSTR(id.as_ptr()))?)?.SetMute(off, std::ptr::null()) }
     };
     set().is_ok()
+}
+
+/// The programs whose sound from `device` runs at this moment.
+fn sessions(device: &IMMDevice) -> Result<Vec<u32>> {
+    // SAFETY: a device of `there`, and what it hands out.
+    unsafe {
+        let all = device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)?.GetSessionEnumerator()?;
+        let program = |i: i32| -> Result<Option<u32>> {
+            let session: IAudioSessionControl2 = all.GetSession(i)?.cast()?;
+            let runs = session.GetState()? == AudioSessionStateActive;
+            Ok(if runs { Some(session.GetProcessId()?) } else { None })
+        };
+        Ok((0..all.GetCount()?).filter_map(|i| program(i).ok().flatten()).collect())
+    }
+}
+
+/// From the sound itself, not from the list Windows keeps of who used the microphone when: a program that
+/// crashed is still using it there.
+pub fn listeners() -> Option<Vec<String>> {
+    let mics = there(eCapture).ok()?;
+    Some(super::programs(mics.iter().filter_map(|mic| sessions(mic).ok()).flatten()))
+}
+
+pub fn tells_listeners() -> bool {
+    true
 }
 
 /// Which loudspeaker is the one is said in Windows' settings, and by an interface that is in no

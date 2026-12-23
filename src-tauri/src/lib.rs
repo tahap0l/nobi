@@ -18,6 +18,7 @@ mod beside;
 mod brake;
 mod buddy;
 mod busy;
+mod call;
 mod chatgpt;
 mod codex;
 #[cfg(test)]
@@ -192,6 +193,8 @@ pub struct BootInfo {
     platform: &'static str,
     /// Whether "quiet in full screen" can work on this OS.
     fullscreen_supported: bool,
+    /// Whether this computer can tell that somebody is in a call.
+    call_supported: bool,
     /// settings.json was there but could not be used at start: what happened and
     /// what to do. Defaults (or every value that could be read) are in use, and
     /// nothing is saved over the file until Nobi restarts. Null otherwise.
@@ -308,6 +311,7 @@ fn boot(
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         platform: sys::PLATFORM,
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+        call_supported: call::can_tell(),
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
         // The island tells the user; the settings window asks for the same facts later.
@@ -649,7 +653,7 @@ fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
     s
 }
 
-/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
+/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen", "call" or null.
 #[tauri::command(async)]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
     quiet::reason(&current(&app))
@@ -2331,6 +2335,7 @@ pub fn run() {
             timers::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2723,6 +2728,7 @@ mod tests {
             hook_path: String::new(),
             platform: sys::PLATFORM,
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+            call_supported: true,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
             accident: None,

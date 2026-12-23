@@ -40,6 +40,7 @@ const tr = {
   "quiet.dnd": "rahatsız etme",
   "quiet.hours": "sessiz saatler",
   "quiet.fullscreen": "tam ekran",
+  "quiet.call": "görüşme",
 
   // Time
   "time.s": "{n} sn",
@@ -978,6 +979,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "quiet.dnd": "do not disturb",
   "quiet.hours": "quiet hours",
   "quiet.fullscreen": "full screen",
+  "quiet.call": "in a call",
 
   "time.s": "{n}s",
   "time.min": "{n} min",

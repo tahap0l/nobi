@@ -1,4 +1,4 @@
-// "Leave me alone" states: do-not-disturb, quiet hours, and full-screen apps.
+// "Leave me alone" states: do-not-disturb, quiet hours, full-screen apps, and calls (`call.rs`).
 //
 // Quiet does not drop anything: requests still queue and wait. It only stops the
 // island from popping open, sounds from playing and notifications from showing.
@@ -8,6 +8,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use crate::call;
 use crate::settings::Settings;
 use crate::sys::fullscreen;
 
@@ -47,10 +48,21 @@ fn now_minutes() -> u32 {
     t.hour * 60 + t.minute
 }
 
-/// Why it is quiet right now, if it is: "dnd", "hours" or "fullscreen".
+/// Why it is quiet right now, if it is: "dnd", "hours", "fullscreen" or "call". Whether somebody is in a call
+/// may take a moment to find out: not for the main thread, which has `reason_at_once`.
 pub fn reason(s: &Settings) -> Option<&'static str> {
+    reason_with(s, call::is_on)
+}
+
+/// The same, with the call as it was found last.
+pub fn reason_at_once(s: &Settings) -> Option<&'static str> {
+    reason_with(s, call::was_on)
+}
+
+fn reason_with(s: &Settings, in_a_call: fn() -> bool) -> Option<&'static str> {
     let film = || s.quiet_fullscreen && fullscreen() && !WORK.is_in_front(crate::focus::in_front);
-    asked_for(s).or_else(|| film().then_some("fullscreen"))
+    let call = || s.quiet_call && in_a_call();
+    asked_for(s).or_else(|| film().then_some("fullscreen")).or_else(|| call().then_some("call"))
 }
 
 /// Where the sessions heard from lately run: for each terminal or editor the processes from
@@ -165,6 +177,16 @@ mod tests {
         assert!(!in_window(8 * 60, from, to), "the end is exclusive");
         assert!(in_window(13 * 60, 12 * 60, 14 * 60));
         assert!(!in_window(10, 600, 600), "an empty window is never quiet");
+    }
+
+    #[test]
+    fn a_call_is_quiet_until_that_is_switched_off() {
+        let s = Settings { quiet_fullscreen: false, ..Settings::default() };
+        assert_eq!(reason_with(&s, || true), Some("call"));
+        assert_eq!(reason_with(&s, || false), None);
+        assert_eq!(reason_with(&Settings { quiet_call: false, ..s.clone() }, || true), None);
+        assert_eq!(reason_with(&Settings { dnd: true, ..s.clone() }, || true), Some("dnd"));
+        assert_eq!(asked_for(&s), None, "the phone rings all the same");
     }
 
     #[test]
