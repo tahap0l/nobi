@@ -14,7 +14,7 @@ export function wetOf(code: number): Wet | null {
 
 export interface Outlook {
   /** The text's key, after "w.wx.". */
-  key: `${"from" | "until" | "on"}.${Wet}` | "frost" | "dry";
+  key: `${"soon" | "from" | "until" | "on"}.${Wet}` | "frost" | "dry";
   time?: string;
   /** Worth a line where there is little room; that it stays dry is not. */
   news: boolean;
@@ -22,14 +22,17 @@ export interface Outlook {
 
 /** What is to come, or null when the forecast doesn't say. */
 export function outlook(w: Pick<IslandWeather, "code" | "temperature" | "ahead">): Outlook | null {
-  const ahead = w.ahead ?? [];
-  if (!ahead.length) return null;
+  const [running, ...ahead] = w.ahead ?? [];
+  if (!running) return null;
   const now = wetOf(w.code);
   if (now) {
     // One dry hour in the rain is no end of it.
     const end = ahead.findIndex((hour, i) => !wetOf(hour.code) && !(ahead[i + 1] && wetOf(ahead[i + 1].code)));
     return end < 0 ? { key: `on.${now}`, news: true } : { key: `until.${now}`, time: ahead[end].time, news: true };
   }
+  // Dry still, and wet before the hour is out.
+  const soon = wetOf(running.code);
+  if (soon) return { key: `soon.${soon}`, news: true };
   const start = ahead.find((hour) => wetOf(hour.code));
   if (start) return { key: `from.${wetOf(start.code)!}`, time: start.time, news: true };
   const cold = w.temperature > 0 ? ahead.find((hour) => hour.temperature <= 0) : undefined;

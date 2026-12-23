@@ -1332,8 +1332,9 @@ svg.filled { fill: currentColor; }
 .wx-hour strong { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .wx-tomorrow { width: 58px; margin-left: 5px; padding-left: 5px; border-left: 1px solid rgba(var(--ink), 0.12); }
 .wx-tomorrow i { color: var(--muted); font-style: normal; font-weight: 400; }
-/* The credit Open-Meteo's licence (CC BY 4.0) asks for: readable, under the hours. */
-.wx-source { position: absolute; right: 16px; bottom: 6px; color: var(--muted); font-size: 10.5px; line-height: 12px; }
+/* The credit Open-Meteo's licence (CC BY 4.0) asks for: a link, readable, under the hours. */
+.wx-source { position: absolute; right: 16px; bottom: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 10.5px; line-height: 12px; }
+.wx-source:hover { color: var(--text); text-decoration: underline; }
 
 /* Animated weather icons. Their loops, like the equaliser's, run only on the open
    card: in the row they stand still. */
@@ -1363,7 +1364,7 @@ svg.filled { fill: currentColor; }
 .sys-gpu { --bar: var(--low-rgb); }
 .sys-name { color: var(--text-2); }
 .sys-bar { height: 5px; overflow: hidden; border-radius: 5px; background: rgba(var(--ink), 0.14); }
-.sys-fill { display: block; height: 100%; border-radius: inherit; background: rgb(var(--bar)); transition: width 0.6s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.sys-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: rgb(var(--bar)); transition: width 0.6s cubic-bezier(0.3, 0.8, 0.3, 1); }
 .sys-value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 /* 85 % and up. */
 .sys-meter.hot { --bar: var(--critical-rgb); }

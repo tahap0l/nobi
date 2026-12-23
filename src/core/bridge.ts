@@ -432,12 +432,12 @@ export interface IslandWeather {
   low?: number | null;
   /** Every third hour from now. */
   hours?: WeatherHour[];
-  /** Every hour of the next half day (weather-words.ts). */
+  /** The hours of the next half day, the running one first (weather-words.ts). */
   ahead?: WeatherHour[];
   tomorrow?: { date: string; code: number; high: number; low: number } | null;
 }
 
-/** `isDay`: the sun is up then, at that city (missing from an older answer). */
+/** An hour from its `time` on. `isDay`: the sun is up then, at that city (missing from an older answer). */
 export interface WeatherHour {
   time: string;
   temperature: number;
@@ -455,6 +455,46 @@ export interface IslandStats {
   /** What each session's agent and everything it started use (widgets/stats.rs `Share`): `cpu` of the whole machine. */
   agents?: { id: string; cpu: number; memory: number; busiest: string }[];
 }
+
+/** How loud the loudspeakers are, in percent, and whether they are silent all the same. */
+export interface Sound {
+  level: number;
+  silent: boolean;
+}
+
+/** What keeps the computer awake (awake.rs): until then (ms), or without such an end; `agents`: for as long as one works. */
+export interface Awake {
+  until: number | null;
+  agents: boolean;
+}
+
+/** The computer's own controls (controls.rs): what it hasn't got is null, false or empty, and has no button. */
+export interface Controls {
+  sound: Sound | null;
+  /** Where the sound can come out. */
+  outputs: { id: string; name: string; chosen: boolean }[];
+  /** Every microphone is off. */
+  micOff: boolean | null;
+  /** The built-in screen's, in percent. */
+  brightness: number | null;
+  dark: boolean | null;
+  lock: boolean;
+  shot: boolean;
+  awake: Awake | null;
+}
+
+/** What can be done about them (controls.rs `Deed`). */
+export type ControlDeed =
+  | { do: "sound"; to: number }
+  | { do: "silent"; on: boolean }
+  | { do: "output"; id: string }
+  | { do: "mic"; off: boolean }
+  | { do: "brightness"; to: number }
+  | { do: "dark"; on: boolean }
+  | { do: "lock" }
+  | { do: "shot" }
+  /** `for`: so many minutes; `agents`: while one works, now and from now on; `off`: none of it. */
+  | { do: "awake"; wish: "off" | "agents" | "always" | { for: number } };
 
 /**
  * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
@@ -636,6 +676,12 @@ export const Bridge = {
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  // ── The computer's own controls (src-tauri/src/controls.rs, awake.rs) ─────
+  controls: () => call<Controls>("controls"),
+  /** Does one thing; false when this computer didn't. */
+  control: (deed: ControlDeed) => call<boolean>("control", { deed }),
+  /** What keeps the computer awake now; `awake-changed` brings it again. */
+  awake: () => call<Awake | null>("awake"),
   // ── The user's ChatGPT account (src-tauri/src/chatgpt.rs) ─────────────────
   chatgptAccount: () => call<ChatGptAccount>("chatgpt_account"),
   /**
@@ -701,6 +747,8 @@ export const Bridge = {
       explicit,
     }),
   islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
+  /** Open-Meteo's page, in the browser: the credit its licence asks for is a link. */
+  weatherSource: () => call<boolean>("weather_source"),
   /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
   weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
   /** `agents`: the sessions to tell apart, with the process each one's agent is. */

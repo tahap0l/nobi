@@ -467,6 +467,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     // The relay waits for a word on this one (`words.rs` there).
     let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
+    crate::awake::heard(&event, &payload, &parents_of(&payload));
     if !unread.is_empty() {
         payload["nobi_unread"] = json!(unread);
     }

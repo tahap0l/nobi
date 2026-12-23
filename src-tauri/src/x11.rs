@@ -51,7 +51,8 @@ impl Conn {
     pub fn open() -> Option<Conn> {
         let x = xlib()?;
         let dpy = unsafe { (x.XOpenDisplay)(std::ptr::null()) };
-        (!dpy.is_null()).then_some(Conn { x, dpy })
+        // Not `then_some`: a connection that is made and thrown away closes a display that was never there.
+        (!dpy.is_null()).then(|| Conn { x, dpy })
     }
 
     pub fn root(&self) -> c_ulong {
