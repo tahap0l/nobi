@@ -394,8 +394,35 @@ function mulberry32(seed: number): () => number {
 
 // ── Engine ──────────────────────────────────────────────────────────────────
 
-/** A loop that shows a mascot which is not `brisk` may let frames this soon after the last one go by. */
+/** The shortest pause between two drawings that is not every frame: every other one of a usual display. */
 export const HALF_RATE_MS = 25;
+/** The longest, for a mascot that only breathes: a big one, and one as small as the pill's. */
+const LONG_PAUSE_MS = [50, 110] as const;
+/** So far (px) may the quickest part of it go between two drawings: nobody sees that much, and in the pill less. */
+const UNSEEN = [0.25, 0.66] as const;
+/** What goes on by itself, in hundredths of its width a second: breathing and a swaying tail, eyes that wander, hands at work. */
+const DRIFT = { breath: 5, eyes: 12, hands: 60 } as const;
+
+/**
+ * Asks for the next frame of a loop that is to draw again in `pause` ms
+ * (`OwlEngine.pause`): the display's next one, or the first after a sleep, so that
+ * nothing wakes the page 60 times a second only to see that nothing is due.
+ * What it returns ends the sleep.
+ */
+export function nextFrame(frame: (now: number) => void, pause: number): () => void {
+  if (pause < HALF_RATE_MS) {
+    requestAnimationFrame(frame);
+    return () => {};
+  }
+  const wake = () => {
+    window.clearTimeout(sleep);
+    sleep = 0;
+    requestAnimationFrame(frame);
+  };
+  // A little early, so that it finds the frame it is meant for.
+  let sleep = window.setTimeout(wake, pause - 8);
+  return () => void (sleep && wake());
+}
 
 export class OwlEngine {
   /** Where the cursor is horizontally, −1..1 (right = +). */
@@ -827,6 +854,45 @@ export class OwlEngine {
     if (this.moodW[this.moodI] < 0.98 || Math.abs(this.yaw.velocity) > 0.5) return true;
     if (this.fStill) return false;
     return this.mood === "dizzy" || (this.mood === "danger" && (this.t - this.dangerT) % 1.5 < 0.4);
+  }
+
+  /**
+   * How long its next drawing may wait (ms) when it is `w` px wide: no time while it
+   * is `brisk`, else until its quickest part has gone so little a way that nobody
+   * could tell. Breathing, nothing on a mascot of 108 px moves by more than some 5 px
+   * a second, and in the pill by 1; hands at work, a blink or a look want more.
+   */
+  pause(w: number): number {
+    const small = w < TRICK_SIZE ? 1 : 0;
+    if (this.brisk) return small ? HALF_RATE_MS : 0;
+    const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
+    const of = (part: Param, reach: number) => v(this.springs[P[part]], reach);
+    let fast = Math.max(
+      DRIFT.breath, (this.who.flows ?? 0) * this.live, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40),
+      v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
+      of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
+    );
+    if (this.yawnT >= 0 || this.heard > 0.02) fast = DRIFT.hands;
+    if (this.musicW.value > 0.02 || this.mood === "approval") fast = Math.max(fast, DRIFT.eyes);
+    // A tail wags for joy.
+    if (this.springs[P.happy].value > 0.1 || this.springs[P.blush].value > 0.1) fast = DRIFT.hands;
+    if (this.mood === "working") {
+      const { prop } = this;
+      // The page and the globe of the pill's are too small to see them turn.
+      const hands = prop === "write" || prop === "run" || prop === "agents" || (!small && (prop === "read" || prop === "web"));
+      fast = Math.max(small ? DRIFT.eyes : fast, hands ? DRIFT.hands : DRIFT.eyes);
+    }
+    if (this.blinkT >= 0) return HALF_RATE_MS;
+    return clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, LONG_PAUSE_MS[small]);
+  }
+
+  /** Seconds until it does something quick by itself (a blink, a twitch, a shake), so that no drawing comes late for that. */
+  private get before(): number {
+    let s = this.ambient && this.mood !== "sleeping" ? this.nextBlink : Infinity;
+    if (this.mood === "danger") s = Math.min(s, 1.5 - ((this.t - this.dangerT) % 1.5));
+    if (this.mood !== "idle") return s;
+    return Math.min(s, this.nextIdle - this.idleWait, this.nextTrick > 0 ? this.nextTrick : Infinity);
   }
 
   // ── Simulation ──────────────────────────────────────────────────────────

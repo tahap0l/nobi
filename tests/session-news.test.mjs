@@ -137,6 +137,53 @@ test("a text that gives orders is told once and stays until it is called fine", 
   assert.equal(alertLine(s1()), null);
 });
 
+test("what a session read before Nobi was started still counts, and can be called fine", () => {
+  send("UserPromptSubmit", { nobi_wary: { at: 1_766_400_000, texts: [{ id: "a", kind: "orders" }, { id: "b", kind: "hidden" }] } });
+  assert.deepEqual([flashed, notified], [[], []], "it is no news");
+  assert.deepEqual(s1().traps.map((trap) => [trap.id, trap.kind]), [["a", "orders"], ["b", "hidden"]]);
+  const fine = [];
+  const page = buildAlerts({ fine: (id) => fine.push(id), seen() {} });
+  page.sync(s1());
+  assert.match(page.el.textContent, /Read on \w+day/);
+  fire(page.el.byTag("button")[0], "click");
+  assert.deepEqual(fine, ["a"]);
+  // Said again, it is still the same two.
+  send("UserPromptSubmit", { nobi_wary: { at: 1, texts: [{ id: "a", kind: "orders" }] } });
+  assert.equal(s1().traps.length, 2);
+});
+
+test("a turn that ends before the user's eyes calls nobody", () => {
+  send("UserPromptSubmit");
+  send("Stop", { nobi_seen: true });
+  assert.deepEqual([s1().state, s1().fresh, notified], ["finished", true, []]);
+  assert.equal(flashed.length, 1, "the island says it, without a sound");
+  send("UserPromptSubmit");
+  send("StopFailure", { error: "server_error", nobi_seen: true });
+  assert.deepEqual([s1().state, notified], ["error", []]);
+  // The window is somewhere behind again.
+  send("UserPromptSubmit");
+  send("Stop");
+  assert.equal(notified.length, 1);
+});
+
+test("a focus timer holds back what is finished, not what has stopped", async () => {
+  const { Focus } = await import("../src/core/focus.ts");
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000_000 });
+  Focus.start(25);
+  send("UserPromptSubmit");
+  send("Stop");
+  assert.deepEqual([s1().state, s1().fresh, notified, flashed], ["finished", true, [], []], "its row has the mark");
+  send("UserPromptSubmit");
+  send("StopFailure", { error: "server_error" });
+  assert.equal(notified.length, 1);
+  State.settings.focusHush = false;
+  send("UserPromptSubmit");
+  send("Stop");
+  assert.equal(notified.length, 2);
+  State.settings.focusHush = true;
+  Focus.stop();
+});
+
 test("while quiet, trouble is on the page and makes no noise", () => {
   State.quiet = "dnd";
   send("SessionStart", { nobi_quiet: "dnd" });

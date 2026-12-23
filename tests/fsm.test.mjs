@@ -107,3 +107,44 @@ test("a transition to the same state reports nothing", () => {
   fsm.forceHidden();
   assert.deepEqual(seen, []);
 });
+
+test("the mouse resting on the folded island opens it, if the user wants that", () => {
+  fsm.mouseEntered();
+  wait(10);
+  assert.equal(fsm.state, "petit", "off, it takes a click");
+  fsm.mouseLeft();
+  fsm.hoverOpens = 250;
+  fsm.mouseEntered();
+  wait(0.2);
+  fsm.mouseLeft();
+  wait(1);
+  assert.equal(fsm.state, "petit", "only passing over it");
+  fsm.mouseEntered();
+  wait(0.3);
+  assert.equal(fsm.state, "home");
+  // Out of the screen's edge, and open, in one go.
+  fsm.forceHidden();
+  fsm.mouseEntered();
+  assert.equal(fsm.state, "petit");
+  wait(0.3);
+  assert.equal(fsm.state, "home");
+});
+
+test("the open island says that it is about to fold, and that it isn't any more", () => {
+  const said = [];
+  fsm.onFolding = (seconds) => said.push(seconds);
+  fsm.forceHome();
+  fsm.mouseLeft();
+  assert.deepEqual(said, [fsm.homeToPetitDelay]);
+  fsm.mouseEntered();
+  assert.deepEqual(said.at(-1), null, "the mouse is back");
+  fsm.mouseLeft();
+  wait(fsm.homeToPetitDelay + 1);
+  assert.equal(fsm.state, "petit");
+  assert.deepEqual(said, [15, null, 15, null]);
+  // A card waits: it stays, and says nothing.
+  fsm.forceHome();
+  fsm.pinned = true;
+  fsm.mouseLeft();
+  assert.equal(said.length, 4);
+});

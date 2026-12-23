@@ -215,6 +215,7 @@ const settingsCommands = {
 type BridgeUsed = Pick<
   typeof Bridge,
   | "openLocation"
+  | "weatherFind"
   | "updateCheck"
   | "updateInstall"
   | "updateOpen"

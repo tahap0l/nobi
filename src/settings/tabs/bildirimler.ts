@@ -352,6 +352,11 @@ function render(): HTMLElement {
           disabled: !app.fullscreenSupported,
         }),
       ),
+      row(
+        t("quiet.seen"),
+        t("quiet.seenHint"),
+        toggle(s.quietWhenSeen, (v) => update((x) => (x.quietWhenSeen = v)), { label: t("quiet.seen"), fk: "quietWhenSeen" }),
+      ),
     ),
     card(
       { title: t("sounds.title"), icon: "speaker", desc: t("sounds.desc") },

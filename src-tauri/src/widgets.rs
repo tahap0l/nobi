@@ -5,9 +5,9 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-/// The pages of the island's dashboard, in its order (`src/ui/widgets.ts`): any of
-/// them can be hidden.
-pub const PAGES: [&str; 5] = ["media", "agenda", "calendar", "weather", "system"];
+/// The island's cards, in the order of the row they are opened from
+/// (`src/ui/dock.ts`): any of them can be hidden.
+pub const PAGES: [&str; 5] = ["media", "day", "weather", "focus", "system"];
 
 /// Cities the weather card offers: (id, latitude, longitude). The front end has
 /// their names, in Turkish and English, in `island-widgets.ts`.
@@ -40,6 +40,25 @@ pub fn city(id: &str) -> Option<(f64, f64)> {
     CITIES.iter().find(|(c, _, _)| *c == id).map(|&(_, lat, lon)| (lat, lon))
 }
 
+/// Instead of a city's id: the place the user looked for (`Place`).
+pub const OWN_PLACE: &str = "place";
+
+/// A place on the map that isn't among `CITIES`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Place {
+    pub name: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+impl Place {
+    /// Whether it is one: a name and a point on the earth.
+    pub fn real(&self) -> bool {
+        let named = !self.name.trim().is_empty() && self.name.chars().count() <= 80;
+        named && (-90.0..=90.0).contains(&self.latitude) && (-180.0..=180.0).contains(&self.longitude)
+    }
+}
+
 /// One hour of the forecast strip.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -65,6 +84,20 @@ pub struct Weather {
     high: Option<f64>,
     low: Option<f64>,
     hours: Vec<Hour>,
+    /// The hours to come, one by one: what is said of them in a sentence is the page's
+    /// (`src/core/weather-words.ts`).
+    ahead: Vec<Hour>,
+    tomorrow: Option<Day>,
+}
+
+/// A day of the forecast.
+#[derive(Serialize, Clone, Debug)]
+pub struct Day {
+    /// "2026-12-24"
+    date: String,
+    code: u8,
+    high: f64,
+    low: f64,
 }
 
 #[derive(Deserialize)]
@@ -87,8 +120,23 @@ struct Hourly {
 
 #[derive(Deserialize, Default)]
 struct Daily {
+    #[serde(default)]
+    time: Vec<String>,
     temperature_2m_max: Vec<f64>,
     temperature_2m_min: Vec<f64>,
+    #[serde(default)]
+    weather_code: Vec<u8>,
+}
+
+impl Daily {
+    fn tomorrow(&self) -> Option<Day> {
+        Some(Day {
+            date: self.time.get(1)?.clone(),
+            code: *self.weather_code.get(1)?,
+            high: *self.temperature_2m_max.get(1)?,
+            low: *self.temperature_2m_min.get(1)?,
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -103,19 +151,18 @@ struct Forecast {
 impl Forecast {
     fn into_weather(self) -> Weather {
         let c = self.current;
-        // Every third hour from now: what the next half day looks like.
-        let hours = (1..=4)
-            .filter_map(|i| {
-                let at = i * 3;
-                let time = self.hourly.time.get(at)?;
-                Some(Hour {
-                    time: time.get(11..16).unwrap_or(time).to_string(),
-                    temperature: *self.hourly.temperature_2m.get(at)?,
-                    code: *self.hourly.weather_code.get(at)?,
-                    is_day: self.hourly.is_day.get(at).map(|d| *d == 1),
-                })
+        let hour = |at: usize| {
+            let time = self.hourly.time.get(at)?;
+            Some(Hour {
+                time: time.get(11..16).unwrap_or(time).to_string(),
+                temperature: *self.hourly.temperature_2m.get(at)?,
+                code: *self.hourly.weather_code.get(at)?,
+                is_day: self.hourly.is_day.get(at).map(|d| *d == 1),
             })
-            .collect();
+        };
+        // Every third hour from now: what the next half day looks like.
+        let hours = (1..=4).filter_map(|i| hour(i * 3)).collect();
+        let ahead = (1..HOURS).filter_map(hour).collect();
         Weather {
             temperature: c.temperature_2m,
             code: c.weather_code,
@@ -125,9 +172,14 @@ impl Forecast {
             high: self.daily.temperature_2m_max.first().copied(),
             low: self.daily.temperature_2m_min.first().copied(),
             hours,
+            ahead,
+            tomorrow: self.daily.tomorrow(),
         }
     }
 }
+
+/// Hours asked for, the running one first.
+const HOURS: usize = 13;
 
 /// How long a forecast is reused. The compact island and the weather card both
 /// ask; one request serves both.
@@ -152,32 +204,32 @@ fn weather_cache() -> &'static WeatherCache {
 /// Where a forecast may be asked for: only the city saved in the settings, so
 /// the network is used for the one place the user chose and nothing else
 /// (none while no city is picked).
-fn weather_target(saved: &str, asked: &str) -> Option<(f64, f64)> {
+fn weather_target(saved: &str, own: Option<&Place>, asked: &str) -> Option<(f64, f64)> {
     if saved != asked {
         return None;
+    }
+    if asked == OWN_PLACE {
+        return own.filter(|place| place.real()).map(|place| (place.latitude, place.longitude));
     }
     city(asked)
 }
 
 #[tauri::command]
 pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> {
-    let (latitude, longitude) = weather_target(&super::current(&app).island_weather_city, &city_id)?;
+    let s = super::current(&app);
+    let (latitude, longitude) = weather_target(&s.island_weather_city, s.island_weather_place.as_ref(), &city_id)?;
+    let place = format!("{latitude},{longitude}");
     if let Some((cached, at, w)) = weather_cache().lock().ok()?.as_ref() {
-        if *cached == city_id && still_fresh(*at, std::time::SystemTime::now()) {
+        if *cached == place && still_fresh(*at, std::time::SystemTime::now()) {
             return Some(w.clone());
         }
     }
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(8))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .ok()?;
-    let response = client
+    let response = asking()?
         .get(format!(
             "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}\
              &current=temperature_2m,weather_code,apparent_temperature,is_day,wind_speed_10m\
-             &hourly=temperature_2m,weather_code,is_day&forecast_hours=13\
-             &daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
+             &hourly=temperature_2m,weather_code,is_day&forecast_hours={HOURS}\
+             &daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=2&timezone=auto"
         ))
         .send()
         .await
@@ -186,9 +238,55 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
         .ok()?;
     let weather = response.json::<Forecast>().await.ok()?.into_weather();
     if let Ok(mut cache) = weather_cache().lock() {
-        *cache = Some((city_id, std::time::SystemTime::now(), weather.clone()));
+        *cache = Some((place, std::time::SystemTime::now(), weather.clone()));
     }
     Some(weather)
+}
+
+fn asking() -> Option<reqwest::Client> {
+    let patience = std::time::Duration::from_secs(8);
+    reqwest::Client::builder().timeout(patience).redirect(reqwest::redirect::Policy::none()).build().ok()
+}
+
+/// A place Open-Meteo knows by a name, with what tells it from another of the same name.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Found {
+    name: String,
+    /// The state or province, and the country, in the asked language where there is one.
+    #[serde(default)]
+    admin1: String,
+    #[serde(default)]
+    country: String,
+    latitude: f64,
+    longitude: f64,
+}
+
+/// Looks a place up by its name, for the weather card: the one word the user typed goes to
+/// Open-Meteo, when they press the button and not before. Null: no answer.
+#[tauri::command]
+pub async fn weather_find(name: String) -> Option<Vec<Found>> {
+    #[derive(Deserialize)]
+    struct Answer {
+        #[serde(default)]
+        results: Vec<Found>,
+    }
+    let name: String = name.trim().chars().take(80).collect();
+    if name.chars().count() < 2 {
+        return Some(Vec::new());
+    }
+    // `zh-Hans` is `zh` there; a language it hasn't got falls back to English.
+    let language = crate::i18n::current().split('-').next().unwrap_or("en");
+    let asked = asking()?
+        .get("https://geocoding-api.open-meteo.com/v1/search")
+        .query(&[("name", name.as_str()), ("count", "6"), ("language", language), ("format", "json")])
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    let found = asked.json::<Answer>().await.ok()?.results;
+    let real = |f: &Found| Place { name: f.name.clone(), latitude: f.latitude, longitude: f.longitude }.real();
+    Some(found.into_iter().filter(real).collect())
 }
 
 /// What is playing, as the island's media card shows it. Every OS has its own
@@ -524,7 +622,7 @@ mod weather_tests {
                      "temperature_2m": [12,11,11,10,10,10,11,12,13,14,15,15,16],
                      "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0],
                      "is_day": [0,0,0,0,0,0,0,0,1,1,1,1,1]},
-          "daily": {"temperature_2m_max": [16.2], "temperature_2m_min": [9.8]}
+          "daily": {"time": ["2026-11-15","2026-11-16"], "temperature_2m_max": [16.2,18.0], "temperature_2m_min": [9.8,8.1], "weather_code": [61,2]}
         }"#;
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert!(!w.is_day);
@@ -538,6 +636,11 @@ mod weather_tests {
         assert_eq!(days, [Some(false), Some(false), Some(true), Some(true)]);
         let sent = serde_json::to_value(&w.hours[2]).unwrap();
         assert_eq!(sent["isDay"], true);
+        // Every hour to come, for the sentence, and the day after.
+        assert_eq!(w.ahead.len(), HOURS - 1);
+        assert_eq!((w.ahead[0].time.as_str(), w.ahead[2].code), ("03:00", 61));
+        let sent = serde_json::to_value(&w.tomorrow).unwrap();
+        assert_eq!(sent, serde_json::json!({ "date": "2026-11-16", "code": 2, "high": 18.0, "low": 8.1 }));
     }
 
     #[test]
@@ -545,7 +648,7 @@ mod weather_tests {
         let json = r#"{"current": {"temperature_2m": 20.0, "weather_code": 0}}"#;
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert_eq!(w.feels_like, 20.0);
-        assert!(w.hours.is_empty());
+        assert!(w.hours.is_empty() && w.ahead.is_empty() && w.tomorrow.is_none());
         // Hours without a word on daylight leave it to the island's guess.
         let json = r#"{"current": {"temperature_2m": 20.0, "weather_code": 0},
           "hourly": {"time": ["a","b","c","2026-11-15T12:00"], "temperature_2m": [1,2,3,4], "weather_code": [0,0,0,0]}}"#;
@@ -557,11 +660,18 @@ mod weather_tests {
     #[test]
     fn only_the_saved_city_is_ever_asked_for() {
         let (id, lat, lon) = CITIES[0];
-        assert_eq!(weather_target(id, id), Some((lat, lon)));
-        assert_eq!(weather_target("", id), None, "weather is off until a city is picked");
-        assert_eq!(weather_target("", ""), None);
-        assert_eq!(weather_target(id, CITIES[1].0), None, "not a city other than the saved one");
-        assert_eq!(weather_target("atlantis", "atlantis"), None, "nor one Nobi doesn't know");
+        assert_eq!(weather_target(id, None, id), Some((lat, lon)));
+        assert_eq!(weather_target("", None, id), None, "weather is off until a city is picked");
+        assert_eq!(weather_target("", None, ""), None);
+        assert_eq!(weather_target(id, None, CITIES[1].0), None, "not a city other than the saved one");
+        assert_eq!(weather_target("atlantis", None, "atlantis"), None, "nor one Nobi doesn't know");
+        // A place of the user's own, once one is chosen and as long as it is on the map.
+        let own = Place { name: "Kraków".into(), latitude: 50.06, longitude: 19.94 };
+        assert_eq!(weather_target(OWN_PLACE, Some(&own), OWN_PLACE), Some((50.06, 19.94)));
+        assert_eq!(weather_target(OWN_PLACE, None, OWN_PLACE), None);
+        assert_eq!(weather_target(id, Some(&own), OWN_PLACE), None, "it isn't the one in use");
+        let nowhere = Place { latitude: 500.0, ..own };
+        assert_eq!(weather_target(OWN_PLACE, Some(&nowhere), OWN_PLACE), None);
     }
 
     /// The cache is aged by the wall clock: a night's sleep (which `Instant`

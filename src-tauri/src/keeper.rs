@@ -10,7 +10,7 @@
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::{log, settings};
 
@@ -64,9 +64,13 @@ fn tell(app: &AppHandle, change: Change) {
     }
 }
 
+/// Told to the island when a change could not be saved: it stands until Nobi ends, and is gone then.
+const NOT_KEPT: &str = "settings-not-kept";
+
 fn write(app: &AppHandle) -> Written {
     settings::save(&crate::current(app)).map_err(|err| {
         log::line(format!("could not save settings: {err}"));
+        let _ = app.emit_to(crate::island::WINDOW_LABEL, NOT_KEPT, ());
         err.code()
     })
 }

@@ -141,3 +141,22 @@ test("a week across two months names both, and two years both years", () => {
   assert.equal(caption(new Date(2026, 11, 9), "tr"), "Aralık 2026");
   assert.equal(caption(new Date(2026, 11, 9), "en"), "December 2026");
 });
+
+// ── What an earlier day left undone ─────────────────────────────────────────
+
+test("what is left over is said, and moves to today with a time that is still to come", async () => {
+  const now = new Date(2026, 11, 23, 12, 30);
+  const today = dayKey(now);
+  for (const { id } of [...Agenda.all()]) await Agenda.remove(id);
+  const put = (id, date, time, done = false) => Agenda.put({ id, text: id, date, time, done });
+  await put("late", addDays(today, -1), "09:00");
+  await put("tonight", addDays(today, -3), "19:00");
+  await put("done", addDays(today, -1), null, true);
+  await put("own", today, "14:00");
+  await put("later", addDays(today, 1), null);
+  assert.deepEqual(Agenda.leftOver(today).map((i) => i.id).sort(), ["late", "tonight"]);
+  await Agenda.carryOver(now);
+  assert.deepEqual(Agenda.leftOver(today), []);
+  assert.deepEqual(Object.fromEntries(Agenda.on(today).map((i) => [i.id, i.time])), { late: null, tonight: "19:00", own: "14:00" });
+  assert.equal(Agenda.next(now)?.id, "own");
+});

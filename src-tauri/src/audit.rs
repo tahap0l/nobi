@@ -74,7 +74,8 @@ pub struct Entry {
     /// allow, deny or none (nobody decided here); `RAN` for what ran unasked.
     pub decision: String,
     /// user, hotkey, batch, phone, rule, trusted, session, timeout, terminal,
-    /// paused, busy, undelivered, unattended (a script, with nobody to ask);
+    /// paused, busy, undelivered, unattended (a script, with nobody to ask), quit
+    /// (Nobi ended while it waited);
     /// for what ran unasked how that came: auto,
     /// bypass or listed (`brake::Mode::word`).
     pub by: String,

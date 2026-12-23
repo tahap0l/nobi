@@ -55,6 +55,11 @@ export function mini(session: Session, size: number): HTMLElement {
   const el = h("span", { class: "mini" }, canvas);
   const m: Mini = { el, canvas, session, size, key: "", placed: false };
   minis.add(m);
+  // A graphics driver that starts anew leaves canvases empty, and nothing here draws by itself.
+  canvas.addEventListener("contextrestored", () => {
+    m.key = "";
+    paint(m, Date.now());
+  });
   paint(m, Date.now());
   return el;
 }

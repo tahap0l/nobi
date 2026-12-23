@@ -934,6 +934,9 @@ fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment, home: &str) -> b
     let pattern = rule.pattern.trim();
     commands_of(a, req.input).iter().all(|command| match rule.mode.as_str() {
         "exact" if !pattern.is_empty() => true,
+        // Its output over a file that is there is one more thing it does, as a second
+        // command is: `npm test > src/index.ts` is not what "npm test" allows.
+        _ if !pattern.contains('>') && risk::writes_over(command, req.tool, req.cwd, home) => false,
         "regex" if !pattern.is_empty() => !runs_past_its_match(command, pattern),
         _ => !runs_more_than(command, pattern),
     })
@@ -1022,7 +1025,7 @@ fn judge(
     folders: (&str, Option<&str>),
 ) -> Evaluation {
     let off: risk::Disabled = settings.disabled_categories.iter().cloned().collect();
-    let mut a = risk::assess_at(req.tool, req.input, req.cwd, req.truncated, &off, folders);
+    let mut a = risk::assess_here(req.tool, req.input, req.cwd, req.truncated, &off, folders);
     a.learn(learned);
     let policy = if !off.contains(crate::trap::TRAP) && crate::trap::wary(req.session) {
         "wary".to_string()
@@ -1355,6 +1358,42 @@ mod tests {
         assert_eq!(e.outcome, Outcome::Ask);
         let note = e.note.unwrap();
         assert!(note.contains("HIGH") || note.contains("YÜKSEK"), "{note}");
+    }
+
+    #[test]
+    fn an_allow_rule_says_nothing_of_the_file_the_output_goes_over() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join(format!("rules-over-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("src")).unwrap();
+        std::fs::write(folder.join("src/index.ts"), "code").unwrap();
+        let cwd = folder.to_string_lossy().into_owned();
+        let of = |rule: UserRule, c: &str| {
+            let input = bash(c);
+            let req = Request { tool: "Bash", input: &input, cwd: &cwd, session: "s", truncated: false };
+            evaluate(&req, &with_rule(rule), &SessionGrants::default()).outcome
+        };
+        let rule = |pattern: &str, mode: &str| UserRule {
+            pattern: pattern.into(),
+            mode: mode.into(),
+            action: "allow".into(),
+            ..UserRule::default()
+        };
+        for mode in ["prefix", "contains"] {
+            for passes in
+                ["npm test", "npm test 2>&1", "npm test > /dev/null", "npm test > test.log", "npm test >> a.log"]
+            {
+                assert_eq!(of(rule("npm test", mode), passes), Outcome::Allow, "{mode} {passes}");
+            }
+            for asks in ["npm test > src/index.ts", "npm test >> src/index.ts", "npm test &> src/index.ts"] {
+                assert_eq!(of(rule("npm test", mode), asks), Outcome::Ask, "{mode} {asks}");
+            }
+        }
+        assert_eq!(of(rule("^npm test\\b", "regex"), "npm test > src/index.ts"), Outcome::Ask);
+        // What the rule itself writes out is what it allows.
+        assert_eq!(of(rule("npm test > src/index.ts", "prefix"), "npm test > src/index.ts"), Outcome::Allow);
+        assert_eq!(of(rule("npm test > src/index.ts", "exact"), "npm test > src/index.ts"), Outcome::Allow);
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

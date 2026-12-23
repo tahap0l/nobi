@@ -92,31 +92,35 @@ fn same(a: &CGRect, b: &CGRect) -> bool {
 
 pub fn fullscreen() -> bool {
     let screens = displays();
-    if screens.is_empty() {
-        return false;
-    }
+    front().is_some_and(|(_, rect)| rect.is_some_and(|rect| screens.iter().any(|s| same(s, &rect))))
+}
+
+/// The process whose ordinary window is in front.
+pub fn front_pid() -> Option<i32> {
+    front().map(|(pid, _)| pid)
+}
+
+/// The frontmost ordinary window: whose it is, and where. Our own (the island, the
+/// settings) do not count.
+fn front() -> Option<(i32, Option<CGRect>)> {
     let me = std::process::id() as i32;
     // SAFETY: Core Foundation calls on the array this function owns and releases.
     unsafe {
         let list = CGWindowListCopyWindowInfo(ON_SCREEN_ONLY | EXCLUDE_DESKTOP_ELEMENTS, 0);
         if list.is_null() {
-            return false;
+            return None;
         }
-        let mut answer = false;
+        let mut answer = None;
         for i in 0..CFArrayGetCount(list) {
             let window = CFArrayGetValueAtIndex(list, i);
             if window.is_null() || int(window, kCGWindowLayer) != Some(0) {
                 continue;
             }
-            // Our own windows (the island, the settings) do not count.
-            if int(window, kCGWindowOwnerPID) == Some(me) {
-                continue;
-            }
+            let Some(owner) = int(window, kCGWindowOwnerPID).filter(|pid| *pid != me) else { continue };
             let bounds = CFDictionaryGetValue(window, kCGWindowBounds);
             let mut rect = CGRect::default();
-            if !bounds.is_null() && CGRectMakeWithDictionaryRepresentation(bounds, &mut rect) {
-                answer = screens.iter().any(|s| same(s, &rect));
-            }
+            let known = !bounds.is_null() && CGRectMakeWithDictionaryRepresentation(bounds, &mut rect);
+            answer = Some((owner, known.then_some(rect)));
             // Only the frontmost ordinary window decides.
             break;
         }

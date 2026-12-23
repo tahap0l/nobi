@@ -20,6 +20,7 @@ const NEEDS_IT = [
   "src-tauri/src/prompts.rs",
   "src-tauri/src/risk.rs",
   "src-tauri/src/risk/regression.rs",
+  "src-tauri/src/risk/shell.rs",
   "src-tauri/src/rules.rs",
   "src-tauri/src/settings.rs",
   "src-tauri/tauri.linux.conf.json",

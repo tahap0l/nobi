@@ -78,6 +78,8 @@ export interface Session {
   stateSince: number;
   /** Parent-process chain from the relay, nearest first — for "go to window". */
   parents: number[];
+  /** The process its agent is, from that chain; null while it isn't known. */
+  agentPid: number | null;
   /** Terminal program the session runs in, when the relay could tell. */
   terminal: string;
   /**
@@ -147,10 +149,22 @@ export interface Session {
   stopped: boolean;
   /** Texts that gave its agent orders, newest first, until the user calls them fine. */
   traps: Trap[];
+  /** Its window was in front when its last turn ended (focus.rs `in_front`). */
+  inView: boolean;
   /** It goes around in circles, until it finds a way out or the user has seen it. */
   circle: Circle | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
   rounds: Map<string, Rounds>;
+}
+
+/** How much of a request's target a line of the timeline holds. */
+const STEP_TARGET = 90;
+
+/** What became of a request, for the timeline: with what it wanted, not only with which tool. */
+export function outcomeStep(note: string, a: Approval): [text: string, level: undefined, whole: string] {
+  const target = a.kind === "permission" ? a.risk.target.replace(/\s+/g, " ").trim() : "";
+  const short = target.length > STEP_TARGET ? `${target.slice(0, STEP_TARGET)}…` : target;
+  return [`${note} · ${short || a.tool}`, undefined, `${note} · ${target || a.tool}`];
 }
 
 /** A session's name without the number that tells it from its namesakes. */
@@ -299,6 +313,8 @@ const MOOD_FLASH_MS = 6_000;
 export const SESSION_QUIET_MS = 3 * 60_000;
 /** Calm for this long and the mascot falls asleep (the frame loop then stops). */
 const IDLE_SLEEP_MS = 180_000;
+/** …and nothing heard from any session for this long: nobody dozes off over a turn that has just ended. */
+const NEWS_AWAKE_MS = 60_000;
 
 const ACCENTS = ["#60A5FA", "#34D399", "#F472B6", "#FBBF24", "#A78BFA", "#22D3EE", "#FB923C", "#A3E635"];
 
@@ -490,6 +506,7 @@ class AppState {
         lastEventAt: now,
         stateSince: now,
         parents: [],
+        agentPid: null,
         terminal: "",
         agent: "",
         tools: 0,
@@ -526,6 +543,7 @@ class AppState {
         stopping: false,
         stopped: false,
         traps: [],
+        inView: false,
         circle: null,
         rounds: new Map(),
       };
@@ -544,10 +562,11 @@ class AppState {
     s.stateSince = Date.now();
   }
 
-  step(s: Session, text: string, level?: RiskLevel) {
+  /** `whole`: what the step says in full, where its line is cut. */
+  step(s: Session, text: string, level?: RiskLevel, whole?: string) {
     const t = text.replace(/\s+/g, " ").trim();
     if (!t) return;
-    s.steps.push({ t: Date.now(), text: t, ...(level && needsHold(level) ? { level } : {}) });
+    s.steps.push({ t: Date.now(), text: t, ...(whole && whole !== t ? { title: whole } : {}), ...(level && needsHold(level) ? { level } : {}) });
     if (s.steps.length > MAX_STEPS) s.steps.shift();
   }
 
@@ -658,7 +677,13 @@ class AppState {
     if (this.sessions.some((s) => s.state === "working" && live(s))) return "working";
     if (this.sessions.some((s) => s.state === "thinking" && live(s))) return "thinking";
     if (this.settings.dnd) return "sleeping";
-    return performance.now() - this.lastActivity > IDLE_SLEEP_MS ? "sleeping" : "idle";
+    return this.awakeFor(now) > 0 ? "idle" : "sleeping";
+  }
+
+  /** How long the mascot stays awake if nothing else happens, ms; 0 and less: it sleeps. */
+  private awakeFor(now: number): number {
+    const heard = this.sessions.reduce((last, s) => Math.max(last, s.lastEventAt), 0);
+    return Math.max(this.lastActivity + IDLE_SLEEP_MS - performance.now(), heard + NEWS_AWAKE_MS - now);
   }
 
   /**
@@ -709,7 +734,7 @@ class AppState {
       if (s.state === "error" || s.state === "finished") until(s.stateSince + MOOD_FLASH_MS - now);
       else if (s.state !== "idle" && s.state !== "approval") until(s.lastEventAt + SESSION_QUIET_MS - now);
     }
-    if (!this.settings.dnd) until(this.lastActivity + IDLE_SLEEP_MS - performance.now());
+    if (!this.settings.dnd) until(this.awakeFor(Date.now()));
     return Number.isFinite(next) ? next : null;
   }
 
