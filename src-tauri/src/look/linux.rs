@@ -157,8 +157,8 @@ fn blue_first(mut data: Vec<u8>, masks: [u32; 3]) -> Vec<u8> {
     if masks == [0xff, 0xff00, 0xff_0000] {
         return data;
     }
-    for pixel in data.chunks_exact_mut(4) {
-        let all = u32::from_le_bytes([pixel[0], pixel[1], pixel[2], pixel[3]]);
+    for pixel in data.as_chunks_mut::<4>().0 {
+        let all = u32::from_le_bytes(*pixel);
         for (byte, mask) in pixel.iter_mut().zip(masks) {
             let most = u64::from(mask >> mask.trailing_zeros().min(31));
             let part = u64::from((all & mask) >> mask.trailing_zeros().min(31));
@@ -308,7 +308,8 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// `xvfb-run -s "-screen 0 640x480x24" cargo test … -- --ignored look::`
+    /// `xvfb-run -s "-noreset -screen 0 640x480x24" cargo test … -- --ignored look::`: without that word the display
+    /// starts anew between two tests, and may turn the second one away.
     #[test]
     #[ignore = "looks at the screen of this X display"]
     fn the_screen_itself() {
@@ -339,7 +340,7 @@ mod tests {
         let red_pixels = || {
             std::thread::sleep(DRAWN_ANEW);
             let seen = pixels(&x, &screen, &place).expect("a picture");
-            seen.bytes.chunks_exact(4).filter(|pixel| pixel[..3] == [0, 0, 255]).count()
+            seen.bytes.as_chunks::<4>().0.iter().filter(|pixel| pixel[..3] == [0, 0, 255]).count()
         };
         let unseen = || Unseen::new(x11rb::connect(None).unwrap().0, vec![window]);
         assert_eq!(red_pixels(), 60 * 40);

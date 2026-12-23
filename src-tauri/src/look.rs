@@ -120,11 +120,11 @@ impl Pixels {
         // Its size, nothing, where the pixels begin; then the size of what follows, the picture's, its one plane and
         // the bits of a pixel, not pressed together, the pixels' size, and nothing else to say.
         let says = [HEAD as u32 + pixels, 0, HEAD as u32, 40, wide, tall, 1 | 24 << 16, 0, pixels, 0, 0, 0, 0];
-        for (to, n) in head[2..].chunks_exact_mut(4).zip(says) {
-            to.copy_from_slice(&n.to_le_bytes());
+        for (to, n) in head[2..].as_chunks_mut::<4>().0.iter_mut().zip(says) {
+            *to = n.to_le_bytes();
         }
         for (line, to) in self.bytes.chunks_exact(self.wide * 4).rev().zip(rows.chunks_exact_mut(row)) {
-            for (pixel, to) in line.chunks_exact(4).zip(to.chunks_exact_mut(3)) {
+            for (pixel, to) in line.as_chunks::<4>().0.iter().zip(to.as_chunks_mut::<3>().0) {
                 to.copy_from_slice(&pixel[..3]);
             }
         }
