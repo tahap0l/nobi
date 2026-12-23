@@ -46,15 +46,15 @@ const TANK_GLOSS = shape([-27.6, 38], [-29.6, 31], [-26, 26.6], [-20, 25], [-24.
 const BOOT = sym([0, 43], [6.2, 43], [9.2, 46.4], [8.8, 50.6], [3, 51.6], [0, 51.6]);
 const STAR = sym([0, 26.8, 1], [2, 31], [6.4, 31.4, 1], [3.2, 34.4], [4.2, 38.8, 1], [0, 36.4]);
 
-/** How high the flame burns: 1 at rest. */
+/** How high the flame burns: 1 at rest. Behind glass it burns calmly: `flows` below says how fast its tip goes. */
 function flameHeight(s: Stage): number {
-  const flicker = 1 + s.live * (0.03 * Math.sin(s.t * 9.1) + 0.022 * Math.sin(s.t * 14.7 + 1));
+  const flicker = 1 + s.live * (0.045 * Math.sin(s.t * 1.7) + 0.014 * Math.sin(s.t * 4.7 + 1));
   return clamp(1 + 0.1 * s.up - 0.2 * s.down + 0.12 * s.puff + 0.05 * s.happy - 0.56 * s.asleep + s.own, 0.2, 1.25) * flicker;
 }
 
 function flame(s: Stage, high: number): void {
   const { ctx } = s;
-  const lean = s.wag * 0.9 + s.live * 0.05 * Math.sin(s.t * 2.3) - 0.8 * Math.tan(s.roll);
+  const lean = s.wag * 0.9 + s.live * 0.08 * Math.sin(s.t * 1.1) - 0.8 * Math.tan(s.roll);
   ctx.save();
   // It stands inside the glass: a turning head carries it less far than the face.
   ctx.translate(s.at(0, -20), 17);
@@ -66,7 +66,7 @@ function flame(s: Stage, high: number): void {
   // Sparks go up and out.
   s.fade(s.d1 * s.d2, () => {
     for (let i = 0; i < 3; i++) {
-      const u = s.still ? 0.3 + 0.2 * i : (s.t * 0.42 + i / 3) % 1;
+      const u = s.still ? 0.3 + 0.2 * i : (s.t * 0.18 + i / 3) % 1;
       s.fade(Math.sin(u * Math.PI), () => s.dot((i - 1) * 15 + 3 * Math.sin(u * 5 + i * 2), -22 - 26 * u, 1.1 - 0.5 * u, 1.3 - 0.6 * u, "#FFE9A6"));
     }
   });
@@ -100,6 +100,7 @@ export const lantern: Character = {
   signs: { bang: [49.6, -46], z: [33, -45], drop: [48, -30], voice: [41.6, -22], badge: -66 },
   limbsInFront: true,
   hasTail: true,
+  flows: 12,
   fluff: 0,
   blush: 0.5,
   changes: 1,

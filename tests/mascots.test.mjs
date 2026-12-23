@@ -149,22 +149,24 @@ test("it wants every frame while it reacts, and every other one while it breathe
 });
 
 test("it waits between two drawings as long as nobody can tell, and is never late for what it does next", () => {
-  /** Where every point of a drawing comes to lie, in px. */
+  /** Where every point of a drawing comes to lie, in px, and how much of it is to be seen there. */
   const traced = (engine, w) => {
     const points = [];
     const kept = [];
+    const own = { globalAlpha: 1 };
     let m = [1, 0, 0, 1, 0, 0];
     const by = (a, b, c, d, e, f) => {
       const [A, B, C, D, E, F] = m;
       m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F];
     };
-    const at = (x, y) => points.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+    const at = (x, y) => points.push([m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], own.globalAlpha]);
     const does = {
-      save: () => kept.push(m),
-      restore: () => (m = kept.pop()),
+      save: () => kept.push([m, own.globalAlpha]),
+      restore: () => ([m, own.globalAlpha] = kept.pop()),
       translate: (x, y) => by(1, 0, 0, 1, x, y),
       scale: (x, y) => by(x, 0, 0, y, 0, 0),
       rotate: (a) => by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0),
+      transform: by,
       moveTo: at,
       lineTo: at,
       quadraticCurveTo: (_a, _b, x, y) => at(x, y),
@@ -174,10 +176,14 @@ test("it waits between two drawings as long as nobody can tell, and is never lat
       createLinearGradient: () => ({ addColorStop() {} }),
       createRadialGradient: () => ({ addColorStop() {} }),
     };
-    engine.draw(new Proxy({}, { get: (own, name) => own[name] ?? does[name] ?? (() => {}), set: (own, name, v) => ((own[name] = v), true) }), w, w * 1.7);
+    engine.draw(new Proxy(own, { get: (_, name) => own[name] ?? does[name] ?? (() => {}), set: (_, name, v) => ((own[name] = v), true) }), w, w * 1.7);
     return points;
   };
-  for (const [theme, w, least, most] of [["owl", 108, 17, 24], ["fox", 108, 17, 24], ["octopus", 108, 26, 31], ["owl", 24, 8, 13]]) {
+  for (const [theme, w, least, most] of [
+    ["owl", 108, 17, 24], ["fox", 108, 17, 24], ["octopus", 108, 26, 31], ["owl", 24, 8, 13],
+    // The lantern's flame never stands; the bead, the cactus and the mushroom only breathe.
+    ["lantern", 108, 26, 31], ["nazar", 108, 17, 24], ["cactus", 108, 17, 24], ["mushroom", 108, 17, 24], ["lantern", 24, 8, 13],
+  ]) {
     const engine = new OwlEngine(3);
     engine.reducedMotion = false;
     engine.ambientIdle = false;
@@ -197,9 +203,9 @@ test("it waits between two drawings as long as nobody can tell, and is never lat
       if (ms < due - 4) continue;
       const points = traced(engine, w);
       if (was && !shut && was.length === points.length) {
-        let far = 0;
-        for (let i = 0; i < points.length; i += 2) far = Math.max(far, Math.hypot(points[i] - was[i], points[i + 1] - was[i + 1]));
-        steps.push(far);
+        // What nobody can see may jump: a spark that has gone out starts anew.
+        const far = points.map(([x, y, seen], i) => (Math.min(seen, was[i][2]) < 0.1 ? 0 : Math.hypot(x - was[i][0], y - was[i][1])));
+        steps.push(Math.max(...far));
       }
       [was, shut] = [points, blinks];
       drawn++;
