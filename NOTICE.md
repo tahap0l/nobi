@@ -42,6 +42,13 @@ it is trained further. It does not come with Nobi: it is downloaded from this
 repository's `voice-1` release when voice commands are switched on, where its
 licence stands beside it.
 
+## The names of time zones
+
+What Windows calls a time zone, and the name the rest of the world has for it
+(`src-tauri/src/agenda/calendars/zones.rs`), is the table `windowsZones` of the
+Unicode CLDR (<https://cldr.unicode.org>), Copyright (c) Unicode, Inc., released
+under the Unicode License v3. Its text is in `THIRD-PARTY-NOTICES.txt`.
+
 ## Third-party packages
 
 Nobi's programs are built from open-source Rust crates and npm packages, each
