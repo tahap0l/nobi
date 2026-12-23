@@ -20,20 +20,25 @@ export interface Signs {
   /** The tick and the cross on `ok` and `no`. */
   ink: string;
   huff: string;
+  /** Round every sign, thinly: the ground itself, so that one that reaches over fur or a light still reads. */
+  edge: string;
 }
 
 export const SIGNS: Record<Ground, Signs> = {
   dark: {
     z: "#B9C5FF", bang: "#FF4F5C", question: "#F6F1E6", dots: "#C6B4FF", sweat: "#8BCBFF", star: "#FFD65A",
     heart: "#FF6B8E", sound: "#FFE9C8", ok: "#3DDC84", no: "#FF5A67", ink: "#FFFFFF", huff: "#E8ECF4",
+    edge: "#0A0C12",
   },
   light: {
     z: "#5B69C4", bang: "#DE2B38", question: "#2A3045", dots: "#7C60D8", sweat: "#1F7FD6", star: "#B97F00",
     heart: "#E8386A", sound: "#A8701B", ok: "#0F9D58", no: "#D8303D", ink: "#FFFFFF", huff: "#7E899E",
+    edge: "#FBFCFF",
   },
   any: {
     z: "#7C8AE8", bang: "#F0424F", question: "#E8791A", dots: "#957AE8", sweat: "#3D97E8", star: "#D99A00",
     heart: "#F4527C", sound: "#CC8A2C", ok: "#1FA864", no: "#EA4653", ink: "#FFFFFF", huff: "#8F9AAF",
+    edge: "#FFFFFF",
   },
 };
 

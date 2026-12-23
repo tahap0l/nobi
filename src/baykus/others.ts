@@ -14,11 +14,20 @@ const DOWN = Math.PI / 2;
 const MANTLE = new Outline(sym([0, -49], [16, -47.4], [31, -38], [39.4, -20], [38.4, 0], [31, 14], [17, 21.6], [0, 23]));
 const OCTO_CORE = new Outline(sym([0, 0], [16, 2], [22, 14], [18, 28], [9, 36], [0, 37]));
 
-/** One tentacle with its suckers along the inside. `out` is the side it curls to. */
-function tentacle(s: Stage, C: Palette, x: number, y: number, long: number, wide: number, out: number, curl: number, phase: number): void {
+/**
+ * One tentacle with its suckers along the inside. `out` is the side it curls to;
+ * on a stroll it goes `after` so much of a stride.
+ */
+function tentacle(
+  s: Stage, C: Palette, x: number, y: number, long: number, wide: number, out: number, curl: number, phase: number, after: number,
+): void {
   const sway = s.live * Math.sin(s.t * 1.7 + phase) * 0.34;
-  const angle = DOWN - out * (0.5 + 0.14 * s.puff) + sway * 0.24;
-  s.taper(x, y + s.lag * 1.6, long, angle, wide, 3.4, (u) => -out * (curl * (0.3 + 2.1 * u) + sway * u * 1.6) + (out === 0 ? sway * 2 : 0));
+  const step = s.footfall(x, after);
+  const angle = DOWN - out * (0.5 + 0.14 * s.puff) + sway * 0.24 - (1.3 * step.x) / long;
+  s.taper(
+    x, y + s.lag * 1.6, long + 1.3 * step.y, angle, wide, 3.4,
+    (u) => -out * (curl * (0.3 + 2.1 * u) + sway * u * 1.6) + (out === 0 ? sway * 2 : 0),
+  );
   const { ctx } = s;
   ctx.fillStyle = s.down2("arm", 8, 50, C.bodyTop, C.bodyBottom);
   ctx.fill();
@@ -53,16 +62,18 @@ export const octopus: Character = {
   eye: { x: 15.4, y: -2.4, r: 10 },
   shoulder: { x: 23, y: 15 },
   bust: [41, -50],
+  signs: { drop: [42, -33], badge: -60 },
   neck: 0.55,
   fluff: 0,
   blush: 0.8,
   torso(s, C) {
     // Joy curls them up, a low mood lets them hang.
     const c = 1.5 + 0.6 * s.happy + 0.3 * s.up - 0.7 * s.down;
-    tentacle(s, C, -16, 17, 41, 14, -1, 1.35 * c, 0);
-    tentacle(s, C, 16, 17, 41, 14, 1, 1.35 * c, 1.9);
-    tentacle(s, C, -7, 19, 35, 13.4, -1, 0.74 * c, 3.7);
-    tentacle(s, C, 7, 19, 35, 13.4, 1, 0.74 * c, 5.2);
+    // It walks on them as others do on four legs, crosswise.
+    tentacle(s, C, -16, 17, 41, 14, -1, 1.35 * c, 0, 0.5);
+    tentacle(s, C, 16, 17, 41, 14, 1, 1.35 * c, 1.9, 0);
+    tentacle(s, C, -7, 19, 35, 13.4, -1, 0.74 * c, 3.7, 0);
+    tentacle(s, C, 7, 19, 35, 13.4, 1, 0.74 * c, 5.2, 0.5);
   },
   limb(s, C, raise, side) {
     const sway = s.live * Math.sin(s.t * 2.3 + side * 1.3) * 0.5;
@@ -117,7 +128,7 @@ export const dragon: Character = {
     ...COMMON,
     headTop: "#16895F", headBottom: "#4FCF94", bodyTop: "#137A56", bodyBottom: "#45C189",
     belly: "#F6EDB0", bellyMark: "#D3BE68", wing: "#0F6A4C", wingTip: "#2FA877", wingEdge: "#F2A25C",
-    shadow: "#04283A", line: "#0C2A22", lid: "#2EA776", irisRim: "#08201A", iris: "#FFCB3A", pupil: "#0A0F0A",
+    shadow: "#04283A", line: "#0C2A22", lash: "#FFF6C8", lid: "#2EA776", irisRim: "#08201A", iris: "#FFCB3A", pupil: "#0A0F0A",
     beak: "#F6EDB0", beakDark: "#D3BE68", nose: "#0C4E3A", mouth: "#5A1A2A", feet: "#3DB982", crease: "#17805A",
     claw: "#F6EDB0", mark: "#0F6A4C", light: "#6FE0AA", inner: "#F2A25C",
   },
@@ -126,6 +137,7 @@ export const dragon: Character = {
   eye: { x: 14.8, y: -14.6, r: 9.2, tall: 1.04, tilt: 0.16, slit: 0.95 },
   shoulder: { x: 20, y: 4 },
   bust: [47, -58],
+  signs: { bang: [51, -45], question: [-46, -49], z: [40, -42], drop: [42, -37], voice: [39, -38], badge: -61 },
   hasTail: true,
   fluff: 0.35,
   tail(s, C) {
@@ -166,10 +178,11 @@ export const dragon: Character = {
       });
       s.ctx.restore();
     }
-    paws(s, C, 12);
-    s.fade(s.d1 * s.d2, () => {
-      for (const side of [-1, 1]) for (const k of [-1, 0, 1]) s.dot(side * 12 + k * 4.4, 50, 1.3, 1.5, C.claw);
-    });
+    paws(s, C, 12, 1, () =>
+      s.fade(s.d1 * s.d2, () => {
+        for (const k of [-1, 0, 1]) s.dot(k * 4.4, 50, 1.3, 1.5, C.claw);
+      }),
+    );
   },
   limb(s, C, raise) {
     // A wing that is folded at rest and spreads as it goes up.
@@ -295,6 +308,7 @@ export const chameleon: Character = {
   eye: { x: 20.6, y: -14, r: 7.4 },
   shoulder: { x: 21.5, y: 12 },
   bust: [40, -57],
+  signs: { badge: -66 },
   limbsInFront: true,
   hasTail: true,
   fluff: 0.2,
@@ -323,13 +337,13 @@ export const chameleon: Character = {
     s.fill(CHAM_BELLY, C.belly);
     s.model("belly", 0, 26, 24, C.shadow, 0.35, 0);
     for (const side of [-1, 1]) {
-      s.ctx.save();
-      s.ctx.translate(side * 11.6, 43.4);
-      s.ctx.scale(side * 1.2, 1);
-      s.fill(MITT, C.feet);
-      s.wash();
-      s.solid("mitt", 0, 3, 8, C.shadow, 0.6, 0.3);
-      s.ctx.restore();
+      s.foot(side * 11.6, () => {
+        s.ctx.translate(0, 43.4);
+        s.ctx.scale(side * 1.2, 1);
+        s.fill(MITT, C.feet);
+        s.wash();
+        s.solid("mitt", 0, 3, 8, C.shadow, 0.6, 0.3);
+      });
     }
   },
   limb(s, C) {

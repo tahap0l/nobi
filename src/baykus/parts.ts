@@ -63,34 +63,37 @@ export function ear(
 
 const PAW = sym([0, 42.6], [6, 42.6], [9, 46], [8.2, 50.4], [3, 51.4], [0, 51.4]);
 
-export function paws(s: Stage, C: Palette, x = 11, wide = 1): void {
-  const { ctx } = s;
+export function paws(s: Stage, C: Palette, x = 11, wide = 1, more?: () => void): void {
   for (let side = -1; side <= 1; side += 2) {
-    ctx.save();
-    ctx.translate(side * x, 0);
-    ctx.scale(wide, 1);
-    s.fill(PAW, C.feet);
-    s.solid("paw", 0, 46, 8, C.shadow, 0.55, 0);
-    s.fade(s.d1 * s.d2, () =>
-      s.strokes(C.crease, 0.9, (c) => {
-        for (let k = -1; k <= 1; k += 2) {
-          c.moveTo(k * 2.7, 46.6);
-          c.quadraticCurveTo(k * 2.9, 48.6, k * 2.5, 50.2);
-        }
-      }),
-    );
-    ctx.restore();
+    s.foot(side * x, () => {
+      s.ctx.save();
+      s.ctx.scale(wide, 1);
+      s.fill(PAW, C.feet);
+      s.solid("paw", 0, 46, 8, C.shadow, 0.55, 0);
+      s.fade(s.d1 * s.d2, () =>
+        s.strokes(C.crease, 0.9, (c) => {
+          for (let k = -1; k <= 1; k += 2) {
+            c.moveTo(k * 2.7, 46.6);
+            c.quadraticCurveTo(k * 2.9, 48.6, k * 2.5, 50.2);
+          }
+        }),
+      );
+      s.ctx.restore();
+      more?.();
+    });
   }
 }
 
 /** A bird's feet: three toes forward, with claws on a big mascot. */
 export function talons(s: Stage, C: Palette, x = 10, claws = true): void {
   for (let side = -1; side <= 1; side += 2) {
-    for (let k = -1; k <= 1; k++) {
-      const cx = side * x + k * 3.9;
-      s.dot(cx, GROUND - 0.4 + (k === 0 ? 0.7 : 0), 2.5, 2.9, C.feet, k * -0.18);
-      if (claws && s.d2 > 0.01) s.fade(s.d2, () => s.dot(cx + k * 0.3, GROUND + 2 + (k === 0 ? 0.7 : 0), 1.1, 1.2, C.claw));
-    }
+    s.foot(side * x, () => {
+      for (let k = -1; k <= 1; k++) {
+        const cx = k * 3.9;
+        s.dot(cx, GROUND - 0.4 + (k === 0 ? 0.7 : 0), 2.5, 2.9, C.feet, k * -0.18);
+        if (claws && s.d2 > 0.01) s.fade(s.d2, () => s.dot(cx + k * 0.3, GROUND + 2 + (k === 0 ? 0.7 : 0), 1.1, 1.2, C.claw));
+      }
+    });
   }
 }
 

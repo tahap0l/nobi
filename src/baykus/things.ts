@@ -103,9 +103,10 @@ export const lantern: Character = {
   blush: 0.5,
   changes: 1,
   headChanges: true,
-  plainBack: true,
   neck: 0.3,
   lid: (s) => LIDS[Math.round(8 * clamp(s.asleep, 0, 1))],
+  // Glass has no nape to crease.
+  nape: () => {},
   tail(s) {
     // The light it gives.
     const { ctx } = s;
@@ -314,7 +315,7 @@ export const nazar: Character = {
   bust: [39, -63, 24],
   limbsInFront: true,
   single: true,
-  plainBack: true,
+  nape: () => {},
   fluff: 0,
   neck: 0.45,
   blush: 0.4,
@@ -667,7 +668,7 @@ export const cactus: Character = {
   shoulder: { x: 32, y: 3 },
   bust: [41, -58, 14],
   limbsInFront: "holding",
-  plainBack: true,
+  nape: () => {},
   fluff: 0,
   blush: 0.7,
   neck: 0.3,

@@ -148,6 +148,18 @@ export class Outline {
   }
 }
 
+/** The part of a stride a foot holds the ground, and so high it lifts in the rest of it. */
+export const HOLD = 0.42;
+const FOOT_UP = 6;
+/** What a foot turns about: its sole. */
+const SOLE = 50;
+/** A foot against where it stands: to the side, down (+) or up, and turned (rad). */
+interface Foot {
+  x: number;
+  y: number;
+  turn: number;
+}
+
 /** Light a shape catches from the island: its colour, and how strongly. */
 export interface Glow {
   color: string;
@@ -187,18 +199,21 @@ export class Stage {
   open = 1;
   slant = 0;
   surprise = 0;
-  /** How wide the pupils are, 1 at rest. */
-  pupil = 1;
   mouth = 0;
   blush = 0;
   /** Tail: its angle this frame. */
   wag = 0;
-  /** How far the head is rolled: what hangs from it, or burns in it, stays upright. */
-  roll = 0;
-  /** Both hands are on what it holds in front, 0..1. */
-  hold = 0;
-  /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
-  own = 0;
+  /**
+   * On foot: how much of a walk shows and which way (−1..1), where in the stride
+   * it is (0..1), how far the ground goes by under a foot that holds it, and what
+   * the walk lifts and leans the body by, which a foot on the ground does not go
+   * along with.
+   */
+  pace = 0;
+  stride = 0;
+  reach = 0;
+  bob = 0;
+  sway = 0;
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;
@@ -214,6 +229,14 @@ export class Stage {
   glow: Glow = { color: "#DCE6FF", a: 0.3 };
   /** How far a character that changes colour has taken on the glow's (`wash`). */
   tint = 0;
+  /** How wide its pupils are, 1 at rest. */
+  pupil = 1;
+  /** How far the head is rolled: what hangs from it, or burns in it, stays upright. */
+  roll = 0;
+  /** Both hands are on what it holds in front, 0..1. */
+  hold = 0;
+  /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
+  own = 0;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 
@@ -255,6 +278,53 @@ export class Stage {
     this.path(s);
     this.ctx.fillStyle = color;
     this.ctx.fill();
+  }
+
+  /**
+   * Where a foot that stands at `x` is this frame. On a stroll it holds the ground
+   * while the body goes over it, then lifts, swings ahead and comes down again;
+   * `after` is how much of a stride later than the right one it does so. All zero
+   * while the mascot stands.
+   */
+  footfall(x: number, after: number): Readonly<Foot> {
+    const f = this.fall;
+    f.x = f.y = f.turn = 0;
+    const much = Math.abs(this.pace);
+    if (much < 0.004) return f;
+    const way = Math.sign(this.pace);
+    // The body stands over the right foot a quarter into the stride.
+    const u = (((this.stride - after - 0.25 + HOLD / 2) % 1) + 1) % 1;
+    let ahead = 0.5 - u / HOLD;
+    let up = 0;
+    if (u > HOLD) {
+      // It leaves the ground, and meets it again, at the ground's own pace.
+      const v = (u - HOLD) / (1 - HOLD);
+      const pull = -(1 - HOLD) / HOLD;
+      ahead = v * v * (3 - 2 * v) + pull * (2 * v * v * v - 3 * v * v + v) - 0.5;
+      up = Math.sin(Math.PI * v);
+      // Up with its heel first, down with the toes in the air.
+      f.turn = 0.34 * way * much * Math.sin(2 * Math.PI * v);
+    }
+    f.x = way * much * this.reach * ahead;
+    f.y = this.bob - this.sway * (x + f.x) - much * FOOT_UP * up;
+    f.turn -= this.sway;
+    return f;
+  }
+  private readonly fall: Foot = { x: 0, y: 0, turn: 0 };
+
+  /** Draws a foot that stands at `x`, wherever its step has it; `draw` has it at 0. */
+  foot(x: number, draw: () => void, after = x < 0 ? 0.5 : 0): void {
+    const { ctx } = this;
+    const { x: dx, y: dy, turn } = this.footfall(x, after);
+    ctx.save();
+    ctx.translate(x + dx, dy);
+    if (turn !== 0) {
+      ctx.translate(0, SOLE);
+      ctx.rotate(turn);
+      ctx.translate(0, -SOLE);
+    }
+    draw();
+    ctx.restore();
   }
 
   /** Runs `draw` with everything in it faded by `a`. */
@@ -455,20 +525,21 @@ export class Stage {
     ctx.fill();
   }
 
-  heart(x: number, y: number, size: number, color: string): void {
+  /** The path of a heart. */
+  heart(x: number, y: number, size: number): void {
     const { ctx } = this;
     ctx.beginPath();
     ctx.moveTo(x, y + size * 0.42);
     ctx.bezierCurveTo(x - size * 0.66, y - size * 0.04, x - size * 0.36, y - size * 0.56, x, y - size * 0.2);
     ctx.bezierCurveTo(x + size * 0.36, y - size * 0.56, x + size * 0.66, y - size * 0.04, x, y + size * 0.42);
-    ctx.fillStyle = color;
-    ctx.fill();
   }
 
   /** The pupil of a mascot in love, on an iris of radius `r`; it beats. */
   heartEye(r: number): void {
     if (this.love < 0.02) return;
     const beat = this.still ? 0 : 0.09 * Math.sin(this.t * 11);
-    this.heart(0, r * 0.06, r * 1.62 * this.love * (1 + beat), "#FF4F7E");
+    this.heart(0, r * 0.06, r * 1.62 * this.love * (1 + beat));
+    this.ctx.fillStyle = "#FF4F7E";
+    this.ctx.fill();
   }
 }

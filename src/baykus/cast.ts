@@ -26,7 +26,7 @@ export interface Palette {
   wingEdge: string;
   /** What the shade on every shape is mixed with: a deep tone of the character's own. */
   shadow: string;
-  /** Mouth and closed eyes; `lash` where the eyes sit on a dark patch. */
+  /** Mouth and closed eyes; `lash` where the eyes sit on something as dark as that. */
   line: string;
   lash?: string;
   lid: string;
@@ -50,6 +50,25 @@ export interface Palette {
   inner: string;
 }
 
+/**
+ * Where the signs in the air stand (owl units, for a mascot of any size): in
+ * the clear beside its head, whatever that has there. Measured on the pose each
+ * sign comes with, through all of its movement.
+ */
+export interface SignPlaces {
+  /** The middles of the "!" and of the "?". */
+  bang: readonly [x: number, y: number];
+  question: readonly [x: number, y: number];
+  /** Where a sleeper's z's set out from, and the first of the dots of a thought. */
+  z: readonly [x: number, y: number];
+  dots: readonly [x: number, y: number];
+  /** Where a drop of sweat begins to run, and the middle of the arcs a voice comes in on. */
+  drop: readonly [x: number, y: number];
+  voice: readonly [x: number, y: number];
+  /** How high the badge of a decision stands. */
+  badge: number;
+}
+
 export interface Character {
   colors: Palette;
   head: Outline;
@@ -69,10 +88,10 @@ export interface Character {
   shoulder: { x: number; y: number };
   /** How far the head reaches with its ears, horns or mane: half its width, its top, and below its chin. */
   bust: readonly [half: number, top: number, bottom?: number];
+  /** Where its signs stand, where the owl's places (`SIGN_AT` in owl.ts) are not in clear air. */
+  signs?: Partial<SignPlaces>;
   /** Limbs in front of the head: arms, which a mane or a ruff would hide. "holding": only while there is something in them. */
   limbsInFront?: boolean | "holding";
-  /** Nothing at the back of its head that would crease: glass, clay, a plain skin. */
-  plainBack?: boolean;
   /** How much its outline bristles when it is startled: 1 for feathers and fur, 0 for skin. */
   fluff?: number;
   /** How dark the head's shadow on the chest is. */
@@ -117,6 +136,8 @@ export interface Character {
   lid?(s: Stage, C: Palette): string;
   /** In the eye's frame, over the eye. */
   brow?(s: Stage, C: Palette, side: number, r: number): void;
+  /** The back of the head, while it turns right round: `x` is its middle, `k` (0..1) how squarely we see it. */
+  nape?(s: Stage, C: Palette, x: number, k: number): void;
 }
 
 export const CAST: Record<MascotTheme, Character> = {
