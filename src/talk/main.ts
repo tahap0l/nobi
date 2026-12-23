@@ -27,6 +27,7 @@ import { dress } from "../ui/tone";
 import { actButton, button, copy, dayForMind, fulfil, offerOf, say } from "./does";
 import { ICONS } from "./icons";
 import { sayingOf } from "./says";
+import { sourcesRow } from "./sources";
 import { refresh, welcome } from "./welcome";
 import { chooser, signIn } from "./who";
 
@@ -180,7 +181,7 @@ function heard(news: MindNews): void {
     if (news.state === "done") {
       const { text, acts } = readAnswer(news.text);
       turns.push({ asked, answer: news.text, own });
-      answers.replaceChildren(...(text ? [planView(text)] : []), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      answers.replaceChildren(...[text ? planView(text) : null, sourcesRow(news.sources)].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
     } else if (news.state === "stopped") {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
@@ -426,7 +427,8 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
+ * `&full` a full day (weather, a timer, music), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer,
+ * `&web` the answer comes from the web.
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
@@ -449,13 +451,15 @@ function demo(asks: URLSearchParams): void {
 }
 
 function preview(id: string, asked: string): void {
-  const failed = new URLSearchParams(location.search).get("fails");
+  const asks = new URLSearchParams(location.search);
+  const failed = asks.get("fails");
   if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"], sources: [] }), 400);
+  const sources = asks.has("web") ? ["https://www.trthaber.com/a", "https://en.wikipedia.org/wiki/Owl", "https://www.mgm.gov.tr/"].map((url) => ({ title: "", url })) : [];
   const said = `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
   let n = 0;
   const step = () => {
     n += 12;
-    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "", sources: [] });
+    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "", sources });
     if (n < said.length) window.setTimeout(step, 40);
   };
   window.setTimeout(step, 500);
