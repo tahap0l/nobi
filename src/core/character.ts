@@ -60,6 +60,11 @@ const VOICES: Partial<Record<Lang, readonly [low: string, high: string]>> = {
   "zh-Hant": ["tanyang", "bailin"],
 };
 
+/** Those it may have instead (Settings): the ones made for the language first. */
+export function voicesFor(lang: Lang): string[] {
+  return [...new Set([...(VOICES[lang] ?? []), ...Object.values(CHARACTERS).map(({ voice }) => voice)])];
+}
+
 /** The voice it has in a language. */
 export function voiceOf(theme: MascotTheme, lang: Lang): string {
   const [low, high] = VOICES[lang] ?? [];

@@ -1,6 +1,6 @@
-// Konuşma: say it and it is done. Getting the model that understands commands (once,
-// on a click), a place to try them where nothing happens, what can be said, and the
-// voice and the language Nobi and its user speak.
+// Konuşma: talking with the mascot (settings/live.ts), and saying what is to be done. Getting the
+// model that understands commands (once, on a click), a place to try them where nothing happens,
+// what can be said, and the voice and the language Nobi and its user speak.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import { ANSWERS, COMMANDS, WAVE, type ListenFault, type ListenNews, type Sayable } from "../../core/listen";
@@ -12,6 +12,7 @@ import { t as islandText } from "../../i18n/island";
 import { h } from "../../ui/dom";
 import { api, type ListenStanding } from "../api";
 import { t, type MsgKey } from "../i18n";
+import { followLive, liveCard, loadLive } from "../live";
 import { go, rerender, rerenderSoon, type Tab } from "../nav";
 import { same, settings, update } from "../store";
 import { button, card, fmtNum, fold, inlineConfirm, kbd, notice, row, select, toggle } from "../ui";
@@ -36,6 +37,7 @@ async function load() {
 
 /** Events for this page, from when the window opens (main.ts). */
 export async function followListening(): Promise<void> {
+  await followLive();
   await api.onEvent<ListenStanding>("listen-standing", (now) => {
     const came = !!standing && !standing.ready && now.ready;
     const moved = standing?.percent != null && now.percent != null;
@@ -358,7 +360,7 @@ function sayCard(): HTMLElement | null {
 function render(): HTMLElement {
   const s = settings();
   queueMicrotask(paintWave);
-  return h("div", { class: "tab-body" }, heroCard(s), standing?.ready ? commandsCard(s) : null, sayCard(), languageCard(s));
+  return h("div", { class: "tab-body" }, liveCard(s), heroCard(s), standing?.ready ? commandsCard(s) : null, sayCard(), languageCard(s));
 }
 
 export const sesliTab: Tab = {
@@ -367,7 +369,10 @@ export const sesliTab: Tab = {
   subtitle: () => t("listen.subtitle"),
   icon: "mic",
   render,
-  onShow: () => void load(),
+  onShow: () => {
+    loadLive();
+    void load();
+  },
   onHide: () => {
     if (trial?.news.state === "opening" || trial?.news.state === "listening") void api.listenDrop();
     trial = null;

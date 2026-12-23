@@ -158,6 +158,9 @@ class FakeElement extends FakeNode {
     if (value) this.attributes.set("hidden", "");
     else this.attributes.delete("hidden");
   }
+  get parentElement() {
+    return this.parentNode instanceof FakeElement ? this.parentNode : null;
+  }
   get children() {
     return this.childNodes.filter((c) => c instanceof FakeElement);
   }
