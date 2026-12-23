@@ -46,6 +46,22 @@ export const LINE_ICONS = {
   shelf: "M3.5 14h4l1.6 2.8h5.8L16.5 14h4v5.5h-17zM7 11V4.5h10V11",
 } as const;
 
+/** How far a wheel turns for one percent: a notch is four to seven, by the system. */
+const TURN = 15;
+/** `then` hears by how many percent the wheel was turned over `el`; up is more. */
+export function onTurn(el: HTMLElement, then: (by: number) => void): void {
+  let turned = 0;
+  el.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    // Some mice count lines, three to a notch.
+    turned -= e.deltaMode ? e.deltaY * 34 : e.deltaY;
+    const by = Math.trunc(turned / TURN);
+    if (!by) return;
+    turned -= by * TURN;
+    then(by);
+  }, { passive: false });
+}
+
 /** A filled 20×20 picture: what the player's buttons show. */
 export function mediaIcon(name: MediaIcon): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");

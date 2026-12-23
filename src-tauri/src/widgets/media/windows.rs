@@ -302,14 +302,16 @@ pub fn tell(media: &Media, act: Act) -> bool {
         let names = [media.player.as_str(), &name_in(id_of(&media.source))];
         return crate::focus::focus_chain(&processes(&names));
     }
-    let Some(session) = session(&media.source).filter(|_| act != Act::Out) else { return false };
+    let Some(session) = session(&media.source).filter(|_| !matches!(act, Act::Out | Act::Louder(_))) else {
+        return false;
+    };
     let done = in_time(|tell| {
         let asked = match act {
             Act::Previous => session.TrySkipPreviousAsync(),
             Act::Next => session.TrySkipNextAsync(),
             Act::Play => session.TryPlayAsync(),
             // Shown above, and none of the player's business.
-            Act::Pause | Act::Show | Act::Pick | Act::Out => session.TryPauseAsync(),
+            Act::Pause | Act::Show | Act::Pick | Act::Out | Act::Louder(_) => session.TryPauseAsync(),
             // Fast forward and rewind reach nobody in a browser; a place does.
             Act::Seek(ms) => session.TryChangePlaybackPositionAsync((ms as i64).saturating_mul(10_000)),
             Act::Shuffle(on) => session.TryChangeShuffleActiveAsync(on),

@@ -145,6 +145,11 @@ jobs:
           # Tauri skips the Finder styling (background, icon places) on CI unless told.
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
 
+      # Only the system can answer that: whether it tells Nobi who plays, with the framework as the app carries it
+      # (signed ad hoc, inside Nobi.app), and whether a player hears what Nobi says.
+      - name: Ask macOS who plays
+        run: node scripts/mediaremote-test.mjs target/universal-apple-darwin/release/bundle/macos/Nobi.app
+
       - name: Upload the disk image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
