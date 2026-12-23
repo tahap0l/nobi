@@ -17,6 +17,7 @@ import { markNewsSeen, newsDue, seenNews } from "../core/news";
 import { Focus } from "../core/focus";
 import { Wardrobe, wornNow } from "../core/outfit";
 import { asWord, knits, type Pastime } from "../core/pastime";
+import { rains, watchRain } from "../core/rain";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
@@ -192,6 +193,10 @@ export class Island {
   private toldMood = "";
   private toldDoing: Activity | null = null;
   private toldPastime: string | null = null;
+  private readonly lookForRain = watchRain(
+    () => State.mode !== "hidden" || State.settings.buddy,
+    () => asWord(this.pastime) !== this.toldPastime && State.notify(),
+  );
   private lastAccent: string | null = null;
   /** A mood the assistant holds on the mascot while it waits for an answer. */
   private moodOverride: OwlMood | null = null;
@@ -2206,9 +2211,10 @@ export class Island {
     return this.pageSession ? State.activityOf([this.pageSession]) : State.activity;
   }
 
-  /** What it does with its own hands: it knits while a focus run goes on. */
+  /** What it does with its own hands: it knits while a focus run goes on, and keeps dry while it rains at the user's place. */
   private get pastime(): Pastime | null {
-    return State.paused ? null : Focus.piece;
+    if (State.paused) return null;
+    return Focus.piece ?? (rains() ? "umbrella" : null);
   }
 
   /** What is going on, as the mascot sees it: from its knitting it looks up only for what needs the user. */
@@ -2519,6 +2525,7 @@ export class Island {
   applySettings() {
     dress(State.settings);
     this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted);
+    this.lookForRain();
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
     Sound.setMuted(State.settings.mutedSounds);
