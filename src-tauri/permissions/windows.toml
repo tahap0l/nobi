@@ -243,4 +243,8 @@ commands.allow = [
   "controls",
   "control",
   "awake",
+  # "Look at my screen".
+  "look_now",
+  "look_picture",
+  "look_allow",
 ]

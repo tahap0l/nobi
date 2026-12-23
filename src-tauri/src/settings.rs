@@ -116,6 +116,8 @@ pub struct Hotkeys {
     pub dnd: String,
     /// Open the assistant (and hand it the keyboard).
     pub assistant: String,
+    /// The same with a picture of the screen (`look`).
+    pub look: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -133,6 +135,7 @@ impl Default for Hotkeys {
             allow: String::new(),
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
+            look: String::new(),
             stop: String::new(),
             mascot: String::new(),
             listen: "Ctrl+Alt+V".into(),

@@ -118,7 +118,7 @@ const SOUND_ROWS: readonly IndexRow[] = (
   ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map(
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map(
   (n) => ({ label: `hk.${n}`, hint: `hk.${n}Desc` }) as IndexRow,
 );
 

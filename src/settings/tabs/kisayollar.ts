@@ -12,7 +12,7 @@ import { rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, kbd, notice } from "../ui";
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"];
 
 /** The pages with a recorder on them: this one, and the voice commands'. */
 const SHOWN_ON: readonly TabId[] = ["kisayollar", "sesli"];

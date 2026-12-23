@@ -2102,6 +2102,8 @@ const M = {
     "Maskotun yanında balonunu açar ve klavyeyi ona verir; yeniden basınca kapanır.",
     "Opens the mascot's bubble and gives it the keyboard; pressed again, it closes.",
   ],
+  "hk.look": ["Ekranıma bak", "Look at my screen"],
+  "hk.lookDesc": ["Maskotun balonunu ekranın resmiyle açar.", "Opens the mascot's bubble with a picture of the screen."],
   "hk.stop": ["Ajanları durdur", "Stop the agents"],
   "hk.stopDesc": ["Çalışan bütün ajanları durdurur.", "Stops every agent that is working."],
   "hk.mascot": ["Maskotu gizle/çağır", "Hide/call the mascot"],
@@ -2155,8 +2157,8 @@ const M = {
     "Global shortcuts that work in any app. Click one and press the new keys. macOS ties a shortcut to the key's position, so letters are named as on a US keyboard.",
   ],
   "hk.desc@linux": [
-    "Her pencerede çalışan genel kısayollar. Değiştirmek için tıkla ve tuşlara bas. Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışırlar; orada masaüstünün kendi kısayol ayarında bir tuşa şu komutlardan birini ver: nobi toggle, nobi deny, nobi stop, nobi assistant, nobi listen, nobi mascot. AppImage kullanıyorsan nobi yerine dosyanın tam yolunu yaz.",
-    "Global shortcuts that work in any window. Click one and press the new keys. On a Wayland session they work only while an X11 window has the focus; there, bind a key to one of these commands in your desktop's own keyboard settings: nobi toggle, nobi deny, nobi stop, nobi assistant, nobi listen, nobi mascot. With the AppImage, write its full path instead of nobi.",
+    "Her pencerede çalışan genel kısayollar. Değiştirmek için tıkla ve tuşlara bas. Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışırlar; orada masaüstünün kendi kısayol ayarında bir tuşa şu komutlardan birini ver: nobi toggle, nobi deny, nobi stop, nobi assistant, nobi look, nobi listen, nobi mascot. AppImage kullanıyorsan nobi yerine dosyanın tam yolunu yaz.",
+    "Global shortcuts that work in any window. Click one and press the new keys. On a Wayland session they work only while an X11 window has the focus; there, bind a key to one of these commands in your desktop's own keyboard settings: nobi toggle, nobi deny, nobi stop, nobi assistant, nobi look, nobi listen, nobi mascot. With the AppImage, write its full path instead of nobi.",
   ],
   "quiet.now": ["Şu an", "Now"],
   "quiet.same": [

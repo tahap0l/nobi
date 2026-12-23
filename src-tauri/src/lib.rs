@@ -35,6 +35,7 @@ mod later;
 mod launch;
 mod listen;
 mod log;
+mod look;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
@@ -2205,6 +2206,9 @@ pub fn run() {
             controls::controls,
             controls::control,
             awake::awake,
+            look::look_now,
+            look::look_picture,
+            look::look_allow,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2502,6 +2506,7 @@ mod tests {
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
             | "open_app" | "open_site" | "open_search" => TALK,
+            "look_now" | "look_picture" | "look_allow" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             "talk_toggle" | "talk_soon" => BUDDY,

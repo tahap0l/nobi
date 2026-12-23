@@ -80,6 +80,7 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
     let check = |id: &str, text, on| Entry::Check(format!("{OURS}{id}"), text, on);
     let mut menu = vec![
         item("talk", pick("Ask me something…", "Bana bir şey sor…")),
+        item("look", pick("Look at my screen", "Ekranıma bak")),
         item("open", pick("Open Nobi", "Nobi'yi aç")),
     ];
     if s.listen {
@@ -190,6 +191,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
         _ => match what {
             "talk" => crate::talk::toggle(app),
+            "look" => crate::look::now(app, crate::look::Door::Menu),
             "open" => buddy::buddy_open_island(app.clone()),
             "listen" => crate::listen::tap(app),
             "back" => presence::call(app),
@@ -406,7 +408,7 @@ mod tests {
     fn it_has_what_there_is_to_do() {
         let s = Settings { buddy_edge: String::new(), ..Settings::default() };
         let out = entries(&s, true, false);
-        for id in ["open", "away:15", "away:60", "away:morning", "away:called", "do:nap", "settings", "off"] {
+        for id in ["talk", "look", "open", "away:15", "away:60", "away:morning", "away:called", "do:nap", "settings", "off"] {
             assert_eq!(has(&out, id), Some(None), "{id}");
         }
         assert_eq!(has(&out, "do:edge"), Some(Some(false)));

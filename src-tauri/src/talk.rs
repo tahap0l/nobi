@@ -27,6 +27,9 @@ pub const LABEL: &str = "talk";
 const W: f64 = 392.0;
 const LEAST: f64 = 72.0;
 const MOST: f64 = 460.0;
+/// The same while a picture is looked at in it: in the narrow one nobody could tell a button from the next.
+const WIDE: f64 = 640.0;
+const MOST_WIDE: f64 = 600.0;
 #[cfg(target_os = "linux")]
 pub const MARGIN: f64 = 16.0;
 /// It stands where there is room for so much, before it asks for it.
@@ -70,8 +73,9 @@ struct Place {
 /// Why it opens.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Wish {
-    /// "ask": the user wants something, `text` stands in the line. Anything else is for the mascot to say
-    /// ("timer", "note", …; `src/talk/says.ts`), with what it is about in `text`.
+    /// "ask": the user wants something, `text` stands in the line. "look": a picture of the screen waits for the
+    /// page (look.rs). Anything else is for the mascot to say ("timer", "note", …; `src/talk/says.ts`), with what
+    /// it is about in `text`.
     pub how: String,
     pub text: String,
 }
@@ -79,7 +83,7 @@ pub struct Wish {
 impl Wish {
     /// It came by itself: it must not take the keyboard from whoever is typing.
     fn unasked(&self) -> bool {
-        self.how != "ask"
+        !matches!(self.how.as_str(), "ask" | "look")
     }
 }
 
@@ -91,8 +95,16 @@ enum Page {
 
 static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
 static OPEN: AtomicBool = AtomicBool::new(false);
-/// What it stands beside, on which side, and how tall it is (logical pixels).
-static STANDS: Mutex<Option<(Anchor, Side, f64)>> = Mutex::new(None);
+/// How tall it is (logical pixels), and whether it is the wide one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Size {
+    height: f64,
+    wide: bool,
+}
+const SMALLEST: Size = Size { height: LEAST, wide: false };
+
+/// What it stands beside, on which side, and its size.
+static STANDS: Mutex<Option<(Anchor, Side, Size)>> = Mutex::new(None);
 /// What the page was told last of where it stands, and the window's rectangle.
 static TOLD: Mutex<Option<(Place, Rect)>> = Mutex::new(None);
 
@@ -100,7 +112,7 @@ fn page() -> std::sync::MutexGuard<'static, Page> {
     PAGE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn stands() -> std::sync::MutexGuard<'static, Option<(Anchor, Side, f64)>> {
+fn stands() -> std::sync::MutexGuard<'static, Option<(Anchor, Side, Size)>> {
     STANDS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -109,7 +121,7 @@ pub fn is_open() -> bool {
     OPEN.load(Ordering::SeqCst)
 }
 
-fn window(app: &AppHandle) -> Option<WebviewWindow> {
+pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
 }
 
@@ -148,19 +160,21 @@ fn side(a: &Anchor) -> Side {
     }
 }
 
-/// The window's rectangle for a bubble of `height` logical pixels on that `side`, and what the page has to know.
-fn place(a: &Anchor, side: Side, height: f64) -> (Rect, Place) {
+/// The window's rectangle for a bubble of that `size` on that `side`, and what the page has to know.
+fn place(a: &Anchor, side: Side, size: Size) -> (Rect, Place) {
     let (x, y, w, h) = a.beside;
     let (rx, ry, rw, rh) = a.room;
     let gap = GAP * a.k;
-    let wide = W * a.k;
-    let room = match side {
-        Side::Above => y - gap - ry,
-        Side::Below => ry + rh - (y + h + gap),
-        Side::Left | Side::Right => rh,
+    // What there is of it, down and across.
+    let (room, across) = match side {
+        Side::Above => (y - gap - ry, rw),
+        Side::Below => (ry + rh - (y + h + gap), rw),
+        Side::Left => (rh, x - gap - rx),
+        Side::Right => (rh, rx + rw - (x + w + gap)),
     };
-    let most = (room / a.k).clamp(LEAST, MOST);
-    let tall = height.clamp(LEAST, most) * a.k;
+    let wide = if size.wide { across.clamp(W * a.k, WIDE * a.k) } else { W * a.k };
+    let most = (room / a.k).clamp(LEAST, if size.wide { MOST_WIDE } else { MOST });
+    let tall = size.height.clamp(LEAST, most) * a.k;
     let within = |v: f64, low: f64, high: f64| v.min(high).max(low);
     let (left, top) = match side {
         Side::Above | Side::Below => (
@@ -408,15 +422,15 @@ fn show(app: &AppHandle, wish: &Wish) {
     crate::stroll::end();
     let was_open = OPEN.swap(true, Ordering::SeqCst);
     let side = side(&anchor);
-    let height = stands().map_or(LEAST, |(_, _, height)| if was_open { height } else { LEAST });
-    *stands() = Some((anchor, side, height));
+    let size = stands().filter(|_| was_open).map_or(SMALLEST, |(_, _, size)| size);
+    *stands() = Some((anchor, side, size));
     if !was_open {
         // Whatever the window manager made of it while it was away.
         TOLD.lock().unwrap_or_else(PoisonError::into_inner).take();
         #[cfg(target_os = "linux")]
         look_for_a_compositor();
     }
-    put(app, &win, &anchor, side, height);
+    put(app, &win, &anchor, side, size);
     let _ = app.emit_to(LABEL, "talk-open", wish);
     mascot(app, "open");
     if !wish.unasked() {
@@ -449,14 +463,14 @@ pub fn follow(app: &AppHandle) {
     }
     let (Some(win), Some(anchor)) = (window(app), anchor(app, true)) else { return };
     let side = side(&anchor);
-    let height = stands().map_or(LEAST, |(_, _, height)| height);
-    *stands() = Some((anchor, side, height));
-    put(app, &win, &anchor, side, height);
+    let size = stands().map_or(SMALLEST, |(_, _, size)| size);
+    *stands() = Some((anchor, side, size));
+    put(app, &win, &anchor, side, size);
 }
 
 /// Puts the window there, and tells the page what is new to it.
-fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, height: f64) {
-    let (rect, place) = place(anchor, side, height);
+fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, size: Size) {
+    let (rect, place) = place(anchor, side, size);
     let place = Place { square: CUT.load(Ordering::Relaxed), ..place };
     let told = TOLD.lock().unwrap_or_else(PoisonError::into_inner).replace((place, rect));
     match told {
@@ -488,16 +502,17 @@ pub fn talk_soon(app: AppHandle) {
     ready(&app, None);
 }
 
-/// How tall the page is now, in logical pixels, its margins included.
+/// How tall the page is now, in logical pixels, its margins included, and whether it wants to be `wide`.
 #[tauri::command]
-pub fn talk_fit(app: AppHandle, height: f64) {
+pub fn talk_fit(app: AppHandle, height: f64, wide: bool) {
     if !height.is_finite() || !is_open() {
         return;
     }
     let Some((anchor, side, _)) = *stands() else { return };
-    *stands() = Some((anchor, side, height));
+    let size = Size { height, wide };
+    *stands() = Some((anchor, side, size));
     if let Some(win) = window(&app) {
-        put(&app, &win, &anchor, side, height);
+        put(&app, &win, &anchor, side, size);
     }
 }
 
@@ -526,6 +541,10 @@ mod tests {
 
     const SCREEN: Rect = (0.0, 0.0, 1920.0, 1040.0);
 
+    fn tall(height: f64) -> Size {
+        Size { height, wide: false }
+    }
+
     fn mascot(x: f64, y: f64) -> Anchor {
         Anchor { beside: body_in((x, y), (124.0, 156.0), false), room: SCREEN, k: 1.0, mascot: true }
     }
@@ -535,35 +554,35 @@ mod tests {
         let a = mascot(1700.0, 860.0);
         assert_eq!(a.beside, (1714.0, 888.0, 96.0, 96.0));
         assert_eq!(side(&a), Side::Above);
-        let (rect, told) = place(&a, Side::Above, 100.0);
+        let (rect, told) = place(&a, Side::Above, tall(100.0));
         // Pushed back onto the screen; the tail stays over the mascot.
         assert_eq!(rect, (1528.0, 794.0, 392.0, 100.0));
         assert_eq!((told.side, told.tail, told.most), (Side::Above, 234.0, MOST));
         // It grows upwards: its lower edge stays.
-        let (tall, _) = place(&a, Side::Above, 400.0);
-        assert_eq!(tall.1 + tall.3, rect.1 + rect.3);
-        let (corner, told) = place(&mascot(1810.0, 860.0), Side::Above, 100.0);
+        let (grown, _) = place(&a, Side::Above, tall(400.0));
+        assert_eq!(grown.1 + grown.3, rect.1 + rect.3);
+        let (corner, told) = place(&mascot(1810.0, 860.0), Side::Above, tall(100.0));
         assert_eq!((corner.0 + corner.2, told.tail), (1920.0, 344.0));
-        let (_, told) = place(&mascot(1880.0, 860.0), Side::Above, 100.0);
+        let (_, told) = place(&mascot(1880.0, 860.0), Side::Above, tall(100.0));
         assert_eq!(told.tail, W - CORNER, "never out of the corner");
         let hat = Anchor { beside: body_in((1700.0, 860.0), (124.0, 156.0), true), ..a };
-        assert_eq!(place(&hat, Side::Above, 100.0).0 .1, 794.0 - (96.0_f64 * HAT).round(), "higher over a hat");
+        assert_eq!(place(&hat, Side::Above, tall(100.0)).0 .1, 794.0 - (96.0_f64 * HAT).round(), "higher over a hat");
     }
 
     #[test]
     fn at_the_top_it_hangs_below_and_on_a_low_screen_it_stands_beside() {
         assert_eq!(side(&mascot(900.0, 0.0)), Side::Below);
-        let (rect, _) = place(&mascot(900.0, 0.0), Side::Below, 100.0);
+        let (rect, _) = place(&mascot(900.0, 0.0), Side::Below, tall(100.0));
         assert_eq!(rect.1, 118.0);
         let low = |x: f64| Anchor { room: (0.0, 0.0, 1280.0, 480.0), ..mascot(x, 200.0) };
         assert_eq!((side(&low(1100.0)), side(&low(60.0))), (Side::Left, Side::Right));
-        let (rect, told) = place(&low(1100.0), Side::Left, 300.0);
+        let (rect, told) = place(&low(1100.0), Side::Left, tall(300.0));
         assert_eq!((rect.0 + rect.2, rect.1 + rect.3), (1120.0, 324.0));
         assert!(told.tail >= CORNER && told.tail <= 300.0 - CORNER);
         // No room anywhere: where there is more of it, and never taller than that.
         let tiny = Anchor { room: (0.0, 0.0, 300.0, 400.0), ..mascot(80.0, 150.0) };
         assert_eq!(side(&tiny), Side::Above);
-        let (rect, told) = place(&tiny, Side::Above, 400.0);
+        let (rect, told) = place(&tiny, Side::Above, tall(400.0));
         assert!(rect.1 >= 0.0 && told.most < 200.0, "{rect:?} {told:?}");
     }
 
@@ -571,10 +590,28 @@ mod tests {
     fn it_hangs_from_the_island_where_there_is_no_mascot() {
         let pill = Anchor { beside: (864.0, 0.0, 192.0, 34.0), room: SCREEN, k: 1.0, mascot: false };
         assert_eq!(side(&pill), Side::Below);
-        let (rect, told) = place(&pill, Side::Below, 100.0);
+        let (rect, told) = place(&pill, Side::Below, tall(100.0));
         assert_eq!((rect.0, rect.1, told.tail), (764.0, 28.0, 196.0));
         let foot = Anchor { beside: (864.0, 1006.0, 192.0, 34.0), ..pill };
         assert_eq!(side(&foot), Side::Above);
+    }
+
+    #[test]
+    fn it_grows_wider_for_a_picture_as_far_as_there_is_room() {
+        let wide = |height: f64| Size { height, wide: true };
+        let (rect, told) = place(&mascot(900.0, 860.0), Side::Above, wide(1000.0));
+        assert_eq!(
+            (rect.0, rect.2, rect.3),
+            (642.0, WIDE, MOST_WIDE),
+            "over the middle of the mascot, and taller, too"
+        );
+        assert_eq!((told.tail, told.most), (WIDE / 2.0, MOST_WIDE));
+        let (corner, told) = place(&mascot(1700.0, 860.0), Side::Above, wide(500.0));
+        assert_eq!((corner.0 + corner.2, told.tail), (1920.0, 482.0));
+        // Beside the mascot no further than to the edge of the screen.
+        let low = |x: f64| Anchor { room: (0.0, 0.0, 1280.0, 480.0), ..mascot(x, 200.0) };
+        let (left, _) = place(&low(540.0), Side::Left, wide(300.0));
+        assert_eq!((left.0, left.0 + left.2), (0.0, 560.0));
     }
 
     #[test]
@@ -585,7 +622,7 @@ mod tests {
             k: 2.0,
             mascot: true,
         };
-        let (rect, told) = place(&a, side(&a), 100.0);
+        let (rect, told) = place(&a, side(&a), tall(100.0));
         assert_eq!((rect.2, rect.3, told.tail), (784.0, 200.0, 234.0));
     }
 }
