@@ -385,9 +385,9 @@ olmadığında adanın durduğu kenara çekilir.
   inceleyip kendin kopyala — hiçbir ajana otomatik gönderilmez.
 - **Ve dahası.** Genel kısayollar, gerçek relay üzerinden hook sağlık testi, hangi hook
   olaylarının dinleneceğini seçme, risk kategorilerini tek tek kapatma, ayarları içe ve dışa aktarma. İçe
-  aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder ve gevşeteceği her korumayı önce adıyla
-  söyler. Onu da sıfırlamayı da geri alabilirsin: ikisi de yerini aldıkları ayarların tarihli bir kopyasını
-  saklar.
+  aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder, yalnızca dosyada geçenleri değiştirir ve
+  gevşeteceği her korumayı önce adıyla söyler. Onu da sıfırlamayı da geri alabilirsin: ikisi de yerini
+  aldıkları ayarların tarihli bir kopyasını saklar.
 - **On yedi dil.** Nobi sisteminin dilini konuşur; istersen **Ayarlar → Genel**'den başkasını seç:
   Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe, Portekizce
   (Brezilya), Rusça, Ukraynaca, Endonezce, Vietnamca, Japonca, Korece, Basitleştirilmiş ve Geleneksel
@@ -725,8 +725,9 @@ Ada klavyeyi almaz: ona ya da masaüstü maskotuna tıklamak terminalini ya da e
 Windows'ta ikisi de Alt-Tab'da görünmez. Yazı kutuları — asistan, ajana mesaj kutusu, oturum araması, gün
 kartı ile odak sayacı ve soru ile plan kartlarındaki cevap ve not kutuları — onu yalnızca sen içlerine
 yazarken alır. Bir de adanın kendi kısayolu klavyeyi ona verir: adayı `Ctrl+Alt+N` ile açarsan oklar
-oturumlar arasında gezer, Enter birini açar, `G` penceresine gider, `S` onu durdurur, `/` ya da `Ctrl+F`
-arar, `1`–`9` bir soruyu cevaplar, Esc adayı yeniden küçültür. Bunların hiçbiri bir isteğe izin vermez.
+oturumlar arasında gezer, Enter birini açar, `Ctrl+F` arar, `1`–`9` bir soruyu cevaplar, Esc adayı yeniden
+küçültür. Oklarla geldiğin oturumda `G` penceresine gider, `S` onu durdurur, `/` arar. Bunların hiçbiri bir
+isteğe izin vermez.
 
 Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Nobi'yi aç**, **Haftalık özet**, **Bütün ajanları
 durdur**, **Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Masaüstü

@@ -259,9 +259,10 @@ yourself; Nobi does not read or send messages in other apps automatically.
 
 **Settings → About** exports your settings to a file and imports them again, on this computer or
 another. An import takes only Nobi's own settings (an exported file carries
-`"nobiSettings": 1`) and refuses any other JSON, Claude Code's `settings.json` included. When it
-would switch a protection off or let more through than now, Nobi names each of these first, and you
-import it as it is or without them. An import and **Reset to defaults** both keep the settings they replace
+`"nobiSettings": 1`) and refuses any other JSON, Claude Code's `settings.json` included. What the
+file doesn't speak of stays as it is. When it would switch a protection off, let more through than now or
+take away a rule of yours that denies or asks, Nobi names each of these first, and you import it as it is
+or without them. An import and **Reset to defaults** both keep the settings they replace
 as `settings.bak-<date>.json` next to the file, and **Undo** brings those back; a reset leaves your hooks
 alone and doesn't bring the setup wizard back.
 

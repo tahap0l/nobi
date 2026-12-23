@@ -389,8 +389,9 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   the OpenAI API. Review and copy the result yourself — it is never sent to an agent automatically.
 - **And the rest.** Global hotkeys, a hook health check through the real relay, a choice of which
   hook events to listen to, per-category risk switches, and settings import and export. An import
-  takes only Nobi's own settings files and names every protection it would loosen first; you can undo
-  it, and a reset, as both keep a dated copy of the settings they replace.
+  takes only Nobi's own settings files, changes only what the file speaks of, and names every protection
+  it would loosen first; you can undo it, and a reset, as both keep a dated copy of the settings they
+  replace.
 - **Seventeen languages.** Nobi speaks your system's language, or the one you pick under **Settings →
   General**: English, Turkish, German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
   Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and traditional.
@@ -728,9 +729,9 @@ The island doesn't take the keyboard: clicking it, or the desktop mascot, leaves
 editor active, and on Windows neither shows up in Alt-Tab. Only its text boxes — the assistant, the box
 for a message to an agent, the session search, the day card and the focus timer, and the answer and note
 boxes on question and plan cards — take it, while you type in them. And its own shortcut gives it the
-keyboard: open the island with `Ctrl+Alt+N`, and the arrows walk through the sessions, Enter opens one, `G`
-goes to its window, `S` stops it, `/` or `Ctrl+F` searches, `1` to `9` answer a question, and Esc folds the
-island again. None of these allows a request.
+keyboard: open the island with `Ctrl+Alt+N`, and the arrows walk through the sessions, Enter opens one,
+`Ctrl+F` searches, `1` to `9` answer a question, and Esc folds the island again. On a session the arrows
+brought you to, `G` goes to its window, `S` stops it and `/` searches. None of these allows a request.
 
 The tray icon (the menu bar icon on a Mac) has **Open Nobi**, **Weekly recap**, **Stop every agent**,
 **Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop mascot** and

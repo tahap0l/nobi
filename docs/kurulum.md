@@ -265,8 +265,9 @@ mesajlarını otomatik okumaz ya da göndermez.
 **Ayarlar → Hakkında** ayarlarını bir dosyaya dışa aktarır ve bu bilgisayarda ya da başka birinde
 yeniden içe aktarır. İçe aktarma yalnızca Nobi'nin kendi ayarlarını kabul eder (dışa aktarılan
 dosyada `"nobiSettings": 1` bulunur); Claude Code'un `settings.json` dosyası dahil başka hiçbir
-JSON'u almaz. Dosya bir korumayı kapatacak ya da şimdikinden fazlasını geçirecekse Nobi önce bunları tek tek
-söyler; olduğu gibi ya da onlar olmadan içe aktarırsın. İçe aktarma da **Varsayılanlara dön** de yerini
+JSON'u almaz. Dosyada geçmeyen ayarlar olduğu gibi kalır. Dosya bir korumayı kapatacak, şimdikinden
+fazlasını geçirecek ya da reddeden veya soran bir kuralını götürecekse Nobi önce bunları tek tek söyler;
+olduğu gibi ya da onlar olmadan içe aktarırsın. İçe aktarma da **Varsayılanlara dön** de yerini
 aldıkları ayarları dosyanın yanında `settings.bak-<tarih>.json` adıyla saklar, **Geri al** onları geri
 getirir; sıfırlama hook'larına dokunmaz ve kurulum sihirbazını geri getirmez.
 

@@ -146,7 +146,9 @@ off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
 or `"high"`, is off. A settings file that can be read only in part can't widen anything either: when
 a rule that was switched on, or a project that wasn't trusted, can't be read, allow rules and rules
 that lower a risk to LOW are off and trusted projects count as normal until the file is fixed, and a
-ceiling that can't be read is off. On Linux, whose folder names tell letter case apart, a trusted
+ceiling that can't be read is off. An imported file changes only what it speaks of, and whatever it would
+loosen (switch a protection off, allow more, or take away a rule that denies or asks, or a strict folder) is
+named first and can be left out. On Linux, whose folder names tell letter case apart, a trusted
 project and a folder-scoped rule that allows or lowers a risk hold only for the folder in the case
 it is written in; strictness and denials match every spelling. A rule may re-score a false alarm,
 but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's own level: a
@@ -223,8 +225,8 @@ card:
   twelve blank lines or 120 spaces with more text after them score HIGH as an attempt to push part
   of it out of view;
 - a command box that has to scroll says so;
-- what the agent says a command is for stands in quotes behind the agent's name, because it is only its
-  word: the level takes no account of it. The line that says what the request comes to is Nobi's own;
+- what the agent says a command is for stands behind the agent's name, on a ground of its own, because it is
+  only its word: the level takes no account of it. The line that says what the request comes to is Nobi's own;
 - a question, its options and a plan are revealed too, as prose: direction overrides, controls and
   invisible characters become markers, while the no-break spaces and blank runs prose is set with
   stay as they are, and each piece of text is isolated so a right-to-left run can't reorder what
