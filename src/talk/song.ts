@@ -2,7 +2,7 @@
 // "next" do. Rust knows which player is meant (media.rs); what stands on the page follows what it says.
 
 import { Bridge, onEvent, type IslandMedia, type MediaTold } from "../core/bridge";
-import { songOf, told } from "../core/player";
+import { CINEMA, songOf, told } from "../core/player";
 import type { Video } from "../core/video";
 import type { PlayerDeed, Wish } from "../core/wish";
 import { t } from "../i18n/island";
@@ -85,8 +85,10 @@ export function songTile(does: (wish: Wish, asked: string) => void): HTMLElement
 const say = (text: string) => h("div", { class: "answer failed", text });
 const refused = (m: IslandMedia) => say(t("as.mediaDenied", { app: m.player }));
 
-function playerView(first: IslandMedia): HTMLElement {
+/** `page`: where what plays in Nobi's own window comes from; it can be watched there when it can't be here. */
+function playerView(first: IslandMedia, page = ""): HTMLElement {
   let track = first;
+  let gone = false;
   const cover = h("img", { class: "cover", alt: "" });
   const title = h("strong");
   const by = h("div", { class: "note" });
@@ -102,7 +104,18 @@ function playerView(first: IslandMedia): HTMLElement {
   const play = toggle("media-button", () => void tell(toggles(track)));
   const next = key("next");
   const keys = h("div", { class: "song-keys" }, previous, play.el, next);
+  const browser = h("button", { type: "button", class: "act", text: k("k.do.browser") });
+  browser.addEventListener("click", async () => {
+    // The window knows how far one has got, and goes. Where it is gone already, the link is what there is.
+    const came = gone ? null : await Bridge.islandMediaControl(track.source, "out", undefined, true);
+    if (came?.ok) take(came.now);
+    failed.hidden = came?.ok === true || (page !== "" && (await Bridge.openSite(page)) === true);
+  });
+  const instead = h("div", { class: "acts" }, browser);
   const draw = () => {
+    // Nobi's own window has the video that doesn't play here, or it is closed: no button of a player's does anything.
+    instead.hidden = track.source !== CINEMA || (gone ? !page : track.canToggle);
+    keys.hidden = gone || !instead.hidden;
     cover.hidden = !track.artwork;
     if (track.artwork && cover.getAttribute("src") !== track.artwork) cover.src = track.artwork;
     put(title, track.title || t("w.media.untitled"));
@@ -119,12 +132,12 @@ function playerView(first: IslandMedia): HTMLElement {
       if (m?.source === track.source) track = m;
       else if (still) track = { ...track, playing: still.playing };
       // It has been closed: what it played stands there still.
-      keys.hidden = m?.source !== track.source && !still;
+      gone = m?.source !== track.source && !still;
       draw();
     },
-    rest: () => keys.remove(),
+    rest: () => { keys.remove(); instead.remove(); },
   };
-  return h("div", { class: "turn-body" }, h("div", { class: "song" }, cover, h("div", { class: "song-main" }, title, by, keys)), failed);
+  return h("div", { class: "turn-body" }, h("div", { class: "song" }, cover, h("div", { class: "song-main" }, title, by, keys, track.source === CINEMA ? instead : null)), failed);
 }
 
 /** What was said before stays as it was. */
@@ -141,13 +154,13 @@ export async function songView(): Promise<HTMLElement> {
   return now ? playerView(now) : h("div", { class: "answer", text: k("k.song.none") });
 }
 
-/** A video plays in Nobi's own window, and here is what it can be told. */
-export async function watchView(video: Video): Promise<HTMLElement> {
+/** The video of `page` plays in Nobi's own window, and here is what it can be told. */
+export async function watchView(video: Video, page: string): Promise<HTMLElement> {
   anew();
   sent++;
   const opened = await Bridge.watchVideo(video);
   if (opened) await ask();
-  return opened && now ? playerView(now) : say(t("as.mediaFailed"));
+  return opened && now ? playerView(now, page) : say(t("as.mediaFailed"));
 }
 
 /** "Pause", "next": Rust picks the player, and "pause" never starts one. What came of it is seen on the player. */

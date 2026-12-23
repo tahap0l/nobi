@@ -5,21 +5,32 @@
 //   NOBI_CINEMA_AT=http://127.0.0.1:8790 <a debug build of Nobi>
 //
 // Every link works. These don't play, as on the real ones: YouTube's forbidden__ (150: its owner lets nobody frame
-// it), whoever comes without a Referer (153), Vimeo's 404. A link with a list has three videos.
+// it), whoever comes without a Referer (153), Vimeo's 404. And these only once somebody has pressed their picture, as
+// where a web view lets nothing begin by itself: YouTube's pressme____, Vimeo's 405, Twitch's channel pressme. A
+// link with a list has three videos.
 
 import { createServer } from "node:http";
 
-/** The page around a video: a picture and a tone, and `told` for what the parent page wants of it. */
-const frame = (title, script) => `<!doctype html><meta charset="utf-8"><title>${title}</title>
+/** The page around a video: a picture and a tone, and `told` for what the parent page wants of it. It is on once its tone is. */
+const frame = (title, script, shy = false) => `<!doctype html><meta charset="utf-8"><title>${title}</title>
 <style>html,body{margin:0;height:100%;background:#12324a;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
 <canvas width="640" height="360"></canvas><audio src="/tone.wav" loop></audio>
 <script>
 const sound = document.querySelector("audio"), art = document.querySelector("canvas").getContext("2d");
 const video = { at: 0, long: 212, on: false, rate: 1, since: 0 };
 const now = () => Math.min(video.long, video.at + (video.on ? (performance.now() - video.since) / 1000 * video.rate : 0));
-function told(what, value) {
+let shy = ${shy};
+addEventListener("click", () => { shy = false; void told("play"); });
+/** What came of "play": true when it is heard, and else the browser's word for why not. */
+let became = () => {};
+async function told(what, value) {
+  if (what === "play") {
+    let why = shy ? "NotAllowedError" : "";
+    if (!why) await sound.play().catch((err) => { why = err.name; });
+    video.at = now(); video.since = performance.now(); video.on = !why;
+    return became(why || true);
+  }
   video.at = now(); video.since = performance.now();
-  if (what === "play") { video.on = true; void sound.play().catch(() => {}); }
   if (what === "pause") { video.on = false; sound.pause(); }
   if (what === "to") video.at = value;
   if (what === "rate") video.rate = sound.playbackRate = value;
@@ -38,13 +49,15 @@ ${script}
 
 const YOUTUBE_FRAME = (id) => frame(id === "jNQXAC9IVRw" ? "Me at the zoo" : `Video ${id}`, `
 addEventListener("message", (e) => told(...e.data));
-parent.postMessage({ from: document.referrer }, "*");`);
+became = (is) => parent.postMessage({ became: is }, "*");
+parent.postMessage({ from: document.referrer }, "*");`, /^pressme/.test(id));
 
 const VIMEO_FRAME = (id) => frame("Vimeo " + id, `
 const say = (what) => parent.postMessage(JSON.stringify(what), "*");
 const DOES = { play: ["play"], pause: ["pause"], setCurrentTime: ["to", "seeked"], setPlaybackRate: ["rate", "playbackratechange"], setVolume: ["volume"] };
+became = (is) => say(is === true ? { event: "playing", data: { seconds: now(), duration: video.long } } : { event: "error", data: { name: is, message: "It may not begin by itself", method: "play" } });
 addEventListener("message", ({ data: { method, value } }) => {
-  if (DOES[method]) told(DOES[method][0], value);
+  if (DOES[method]) void told(DOES[method][0], value);
   const answers = { getVideoTitle: document.title, getDuration: video.long, getPlaybackRate: video.rate, getVolume: sound.volume };
   if (method in answers) say({ method, value: answers[method] });
   const event = method === "play" || method === "pause" ? method : DOES[method]?.[1];
@@ -53,7 +66,7 @@ addEventListener("message", ({ data: { method, value } }) => {
 ${id === "404" ? 'say({ event: "error", data: { name: "NotFoundError", message: "It is not there", method: "ready" } });' : `
 say({ event: "ready" });
 setInterval(() => video.on && say({ event: "timeupdate", data: { seconds: now(), duration: video.long, percent: now() / video.long } }), 250);
-setTimeout(() => { told("play"); say({ event: "play", data: {} }); }, 300);`}`);
+setTimeout(() => { void told("play"); if (!shy) say({ event: "play", data: {} }); }, 300);`}`, id === "405");
 
 const YOUTUBE = `(() => {
 class Player {
@@ -64,6 +77,7 @@ class Player {
     document.getElementById(id).replaceWith(this.frame);
     addEventListener("message", (e) => {
       if (e.source !== this.frame.contentWindow) return;
+      if (e.data.became) return this.go(e.data.became === true ? 1 : 5);
       if (!e.data.from) return o.events.onError({ data: 153 });
       if (this.id === "forbidden__") return o.events.onError({ data: 150 });
       if (!this.up) { this.up = true; o.events.onReady({ target: this }); }
@@ -78,7 +92,7 @@ class Player {
   getPlayerState() { return this.s; } getCurrentTime() { this.tick(); return this.t; } getDuration() { return 212; }
   getPlaybackRate() { return this.r; } getVolume() { return this.v; } getPlaylist() { return this.all; } getPlaylistIndex() { return this.index; }
   getVideoData() { return { title: this.id === "jNQXAC9IVRw" ? "Me at the zoo" : "Video " + this.id, author: "A stand-in", isLive: false }; }
-  playVideo() { this.tell("play"); this.go(1); } pauseVideo() { this.tell("pause"); this.go(2); }
+  playVideo() { this.tell("play"); } pauseVideo() { this.tell("pause"); this.go(2); }
   seekTo(s) { this.tick(); this.t = s; this.tell("to", s); this.o.events.onStateChange({ data: this.s }); }
   setPlaybackRate(r) { this.tick(); this.r = r; this.tell("rate", r); this.o.events.onPlaybackRateChange({ data: r }); }
   setVolume(v) { this.v = v; this.tell("volume", v / 100); }
@@ -94,12 +108,17 @@ class Player {
     this.frame = Object.assign(document.createElement("iframe"), { allow: "autoplay", src: ${JSON.stringify(host)} + "/embed/" + (o.channel ?? o.video) });
     document.getElementById(id).append(this.frame);
     this.frame.onload = () => { if (o.parent[0] !== location.hostname) return; this.say("READY"); this.play(); };
+    addEventListener("message", (e) => {
+      if (e.source !== this.frame.contentWindow || !e.data.became) return;
+      this.tick(); this.on = e.data.became === true;
+      this.say(this.on ? "PLAYING" : "PLAYBACK_BLOCKED");
+    });
   }
   addEventListener(name, f) { (this.hears[name] ??= []).push(f); }
   say(name) { for (const f of this.hears[Player[name]] ?? []) f(); }
   tell(...what) { this.frame.contentWindow.postMessage(what, "*"); }
   tick() { if (this.on) this.t += (Date.now() - this.since) / 1000; this.since = Date.now(); }
-  play() { this.tick(); this.on = true; this.tell("play"); this.say("PLAY"); setTimeout(() => this.say("PLAYING"), 200); }
+  play() { this.tell("play"); this.say("PLAY"); }
   pause() { this.tick(); this.on = false; this.tell("pause"); this.say("PAUSE"); }
   seek(s) { this.tick(); this.t = s; this.tell("to", s); } getCurrentTime() { this.tick(); return this.t; } getDuration() { return 212; }
   getVolume() { return this.v; } setVolume(v) { this.v = v; this.tell("volume", v); }
