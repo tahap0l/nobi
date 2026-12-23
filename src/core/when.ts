@@ -6,7 +6,7 @@
 // and nothing is final: whoever typed it sees what was understood before it counts.
 
 import type { Lang } from "../i18n/core";
-import { MORE_WORDS, TIME_WORDS, type TimeWords } from "./when-words";
+import { MONTH_DAY, MORE_WORDS, TIME_WORDS, type TimeWords } from "./when-words";
 
 export type Every = "day" | "week" | "month" | "year";
 
@@ -93,10 +93,12 @@ interface Reader {
   /** Forms that also say a clock time ("15h"): no span of their own without a word that says so. */
   clockish: Set<string>;
   re: Record<
-    "everyDay" | "moreDays" | "onDays" | "nextDay" | "workdays" | "single" | "everyUnit" | "spanFrom" | "fromSpan" | "half" | "bare" | "near" | "nextMonth" | "day" | "shortDay" | "date" | "tonight" | "part" | "oclock" | "at" | "suffix",
+    "everyDay" | "moreDays" | "monthDay" | "onDays" | "nextDay" | "workdays" | "single" | "everyUnit" | "spanFrom" | "fromSpan" | "half" | "bare" | "near" | "nextMonth" | "day" | "shortDay" | "date" | "tonight" | "part" | "oclock" | "at" | "suffix",
     RegExp
   >;
   words: TimeWords;
+  /** Any unit of time. */
+  unit: string;
 }
 
 const readers = new Map<Lang, Reader>();
@@ -216,11 +218,12 @@ function reader(lang: Lang): Reader {
   const re = (source: string) => new RegExp(source, "gu");
   const word = (words: string) => `${any(of(words))}${right}`;
   const made: Reader = {
-    spaced, days, shortDays, dayOf, months, near, nextMonth, units, words: w,
+    spaced, days, shortDays, dayOf, months, near, nextMonth, units, words: w, unit,
     clockish: new Set(of(w.oclock)),
     re: {
       everyDay: re(`(?:${before(w.every)}${lang === "uk" ? "|що" : ""})${anyDay}${dayEnd}`),
       moreDays: re(`^${and}(?:${before(w.every)})?${anyDay}${dayEnd}`),
+      monthDay: re(`(?:${MONTH_DAY[lang].replace(/ /g, dense(lang) || lang === "ko" ? "\\s*" : "\\s+").replace("#", "(\\d{1,2})")})(?![\\d:]|\\.\\d)${lang === "ko" ? "" : right}`),
       onDays: re(
         often ? `(${any(days.keys())})${often}(?:\\s+gun(?:u|leri))?${dayEnd}(?!-)`
         : each && extra.onEach ? `${before(extra.onEach)}(${[...days.keys()].map((n) => each(esc(n))).join("|")})${right}`
@@ -342,8 +345,23 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       taken.push([end, end + next[0].length]);
     }
   };
-  let m = find(r.re.everyDay) ?? find(r.re.onDays);
+  const today = noonOf(now);
+  /** The next 15th; the next 31st is not in February. */
+  const nextOn = (day: number): Date => {
+    for (let ahead = day < now.getDate() ? 1 : 0; ; ahead++) {
+      const at = new Date(now.getFullYear(), now.getMonth() + ahead, day, 12);
+      if (at.getDate() === day) return at;
+    }
+  };
+  const inMonth = (x: RegExpExecArray) => Number(x[2]) >= 1 && Number(x[2]) <= 31;
+  let date: Date | null = null;
+  // Before "todo dia", which is every day: "todo dia 10" is the tenth of every month.
+  let m = find(r.re.monthDay, (x) => !!x[1] && inMonth(x));
   if (m) {
+    repeat = { every: "month", n: 1 };
+    date = nextOn(Number(m[2]));
+    take(m);
+  } else if ((m = find(r.re.everyDay) ?? find(r.re.onDays))) {
     take(m);
     repeat = { every: "week", n: 1, on: more([dayOf(m[1])]) };
   } else if ((m = find(r.re.workdays))) {
@@ -380,7 +398,6 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     else if (unit === "month") monthsAhead += Math.round(n);
     else if (unit === "year") monthsAhead += Math.round(n * 12);
   };
-  let date: Date | null = null;
   if (!repeat && (m = find(r.re.nextDay))) {
     // Monday to Sunday, everywhere: "next Friday" is the one of the week after this.
     date = noonOf(now, ((dayOf(m[1] ?? m[2]) + 6) % 7) - ((now.getDay() + 6) % 7) + 7);
@@ -394,7 +411,6 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
   }
 
   // ── A day ──
-  const today = noonOf(now);
   if (days || monthsAhead) date = monthsAhead ? new Date(now.getFullYear(), now.getMonth() + monthsAhead, now.getDate() + days, 12) : noonOf(now, days);
   let part: Part | null = null;
   /** With a repeat, the day it begins on: "her yıl 5 Mayıs". */
@@ -427,6 +443,9 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
         date = at;
         take(m);
       }
+    } else if ((!repeat || repeat.every === "month") && (m = find(r.re.monthDay, inMonth))) {
+      date = nextOn(Number(m[2]));
+      take(m);
     } else if ((m = find(r.re.near, begins ? beside : undefined))) {
       date = noonOf(now, r.near.get(m[1]) ?? 0);
       take(m);
@@ -467,6 +486,12 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => Number(x[1]) <= 24)) || (m = find(/^\s*(\d{1,2})\.(\d{2})(?=\s)/gu))) {
       const min = m[2] ?? (/^\d{2}$/.test(m[3] ?? "") ? m[3] : m[4] || (m[3] ?? "").trim() ? "30" : "0");
       if (set(han(m[1]), Number(min), false)) take(m);
+    }
+    // "every Monday 9 stand-up": nothing else stands there so barely.
+    if (!time && repeat?.on) {
+      const [, end] = taken[taken.length - 1];
+      const plain = /^\s+(\d{1,2})(?=\s+\p{L})/u.exec(folded.slice(end));
+      if (plain && Number(plain[1]) >= DAWN && Number(plain[1]) < 24 && !new RegExp(`^\\s*${r.unit}(?!\\p{L})`, "u").test(folded.slice(end + plain[0].length)) && set(Number(plain[1]), 0, true)) taken.push([end, end + plain[0].length]);
     }
     // "Fri 9:00": beside a time a short name is one.
     if (time && !date && !repeat && !span && (m = find(r.re.shortDay, atEdge))) {
@@ -517,13 +542,24 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     date = noonOf(now, ahead);
   } else if (!date) date = noonOf(now, past ? 1 : 0);
   // "every month, 1 January": that is the day it begins on.
-  else if (repeat) date = key(date) === key(today) && past ? noonOf(now, 1) : date;
+  else if (repeat && past && key(date) === key(today)) {
+    const [m, y] = [repeat.every === "month" ? repeat.n : 0, repeat.every === "year" ? repeat.n : 0];
+    date = m && date.getDate() > 28 ? nextOnAfter(date) : new Date(date.getFullYear() + y, date.getMonth() + m, date.getDate() + (repeat.every === "week" ? 7 * repeat.n : repeat.every === "day" ? 1 : 0), 12);
+  }
   // A weekday that is today, with its time gone by, is the one in a week.
   else if (key(date) === key(today) && past && r.days.size && !find(/(?!)/gu)) {
     const named = taken.some(([a, b]) => [...r.days.keys()].some((name) => folded.slice(a, b).startsWith(name.slice(0, 3))));
     if (named) date = noonOf(now, 7);
   }
   return { date: key(date), time: at ? `${pad(at[0])}:${pad(at[1])}` : null, from: null, repeat, text: about };
+}
+
+/** The same day of the next month that has it. */
+function nextOnAfter(day: Date): Date {
+  for (let ahead = 1; ; ahead++) {
+    const at = new Date(day.getFullYear(), day.getMonth() + ahead, day.getDate(), 12);
+    if (at.getDate() === day.getDate()) return at;
+  }
 }
 
 /** "at 3": the afternoon's, unless the morning's is what comes next. */

@@ -109,7 +109,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   },
   pl: {
     at: "o godzinie|o godz.|o|około|@", oclock: "h", from: "za|po", one: "jedną|jeden", half: "pół", every: "w każdy|w każdą|każdy|każdą|każde|co",
-    daily: "codziennie|każdego dnia|co dzień", weekly: "co tydzień|każdego tygodnia", monthly: "co miesiąc|każdego miesiąca", yearly: "co rok|co roku|każdego roku", workdays: "w dni robocze|dni robocze",
+    daily: "codziennie|każdego dnia|co dzień", weekly: "co tydzień|każdego tygodnia", monthly: "co miesiąc|każdego miesiąca|w każdym miesiącu", yearly: "co rok|co roku|każdego roku", workdays: "w dni robocze|dni robocze",
     morning: "rano", noon: "w południe|południe", afternoon: "po południu", evening: "wieczorem", night: "w nocy",
     tonight: "dziś wieczorem|dzisiaj wieczorem", loose: "w|we|na|do|w przyszły|w przyszłą|najbliższy|najbliższą",
     and: "i|oraz|&",
@@ -123,7 +123,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   },
   ru: {
     at: "в|к|около|@", oclock: "часов|часа|час|ч", from: "через|спустя", one: "один|одну", half: "пол|полчаса", every: "каждый|каждую|каждое|каждые|по",
-    daily: "ежедневно|каждый день", weekly: "еженедельно|каждую неделю", monthly: "ежемесячно|каждый месяц", yearly: "ежегодно|каждый год", workdays: "по будням|по рабочим дням|в будни",
+    daily: "ежедневно|каждый день", weekly: "еженедельно|каждую неделю", monthly: "ежемесячно|каждый месяц|каждого месяца", yearly: "ежегодно|каждый год", workdays: "по будням|по рабочим дням|в будни",
     morning: "утром|утра", noon: "в полдень|днём|днем", afternoon: "дня|после обеда", evening: "вечером|вечера", night: "ночью|ночи",
     tonight: "сегодня вечером|сегодня ночью", loose: "в|во|на|к|следующий|следующую|следующее|этот|эту",
     and: "и",
@@ -184,4 +184,28 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   vi: { near: "7 tuần tới", hour: "tiếng" },
   "zh-Hans": { nextWeek: "下个|下" },
   "zh-Hant": { nextWeek: "下個|下" },
+};
+
+/**
+ * "The 15th", as a pattern on folded text (`fold` in when.ts); "#" is its number. What the first
+ * group finds makes it the one of every month: "her ayın 1'i", "todo dia 10".
+ */
+export const MONTH_DAY: Record<Lang, string> = {
+  en: "()(?:on )?the #(?:st|nd|rd|th)(?: of(?= every| each)| of the month)?",
+  tr: "(her )?ayin #(?:'?s?[iu](?:nd[ae]|n[ae])?)?",
+  de: "()(?:am|zum) #\\.",
+  es: "()(?:el dia|dia|el) #(?: de(?= cada))?",
+  fr: "()le #(?:er)?(?: de(?= chaque))?",
+  id: "()(?:tanggal|tgl) #",
+  it: "()il (?:giorno )?#(?: di(?= ogni))?",
+  ja: "()#日(?![間後前])に?",
+  ko: "()#일(?! ?(?:후|뒤|간|동안))(?:에|마다)?",
+  nl: "()(?:op )?de #(?:e|ste|de)(?: van(?= elke))?",
+  pl: "()#(?:\\.|-?go)(?: dnia(?: miesiaca)?)?(?= kazdego| miesiaca|$)",
+  "pt-BR": "(todo )?(?:no )?dia #(?: de(?= cada))?",
+  ru: "()#(?:-?го)? числа",
+  uk: "()#(?:-?го)? числа",
+  vi: "()(?:ngay|mung) #(?! ?thang)",
+  "zh-Hans": "()#[号日]",
+  "zh-Hant": "()#[號日]",
 };
