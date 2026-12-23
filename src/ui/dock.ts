@@ -216,7 +216,8 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     if (State.cardLarge && State.mode !== "expanded") State.cardLarge = false;
     if (shown !== wasShown) {
       wasShown = shown;
-      called = shown && !hidden("day") && Agenda.waiting().length > 0;
+      // Also where the card was put away: nowhere else on the island can it be answered.
+      called = shown && Agenda.waiting().length > 0;
     }
     const next = openCard();
     const card = next ? (cards[next] ??= make[next]()) : null;

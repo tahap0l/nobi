@@ -19,7 +19,7 @@ export interface Hands {
   ask(wish: Wish): void;
   /** That was answered: away with it, and with the bubble if it has said nothing else. */
   over(el: HTMLElement): void;
-  /** The user closes the bubble by hand, with that still in it. */
+  /** The mascot said that by itself, and the user closes it by hand. */
   onShut(el: HTMLElement, then: () => void): void;
 }
 

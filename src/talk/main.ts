@@ -71,7 +71,7 @@ let closedAt = 0;
 let goes: number | undefined;
 /** What it says by itself stays until then. */
 let stays = 0;
-/** What it means when the user closes the bubble by hand, with that still in it. */
+/** What it means when the user closes by hand what the mascot said by itself. */
 const shutting = new Map<HTMLElement, () => void>();
 /** The question that is being answered. */
 let asking: { id: string; turn: HTMLElement; asked: string; own: boolean } | null = null;
@@ -369,9 +369,9 @@ function leave(): void {
   else close();
 }
 
-/** By hand: what it said has been seen. */
+/** By hand. What it said by itself has been seen then; the end of a talk says nothing about what stood in it. */
 function shutIt(): void {
-  for (const then of shutting.values()) then();
+  if (quiet) for (const then of shutting.values()) then();
   close();
 }
 

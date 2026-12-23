@@ -249,6 +249,70 @@ mod tests {
     }
 
     #[test]
+    fn one_put_off_comes_again_and_an_early_one_comes_early_once() {
+        let mut items = vec![item("a", "2026-12-23", Some("15:00"), false)];
+        items.push(Item { early: 10, ..item("early", "2026-12-23", Some("15:10"), false) });
+        let mut r = Reminders::new("2026-12-23 14:59");
+        assert_eq!(reminded(&mut r, &items, "2026-12-23 15:00"), ["a", "early"]);
+        items[0].later = Some("2026-12-23 15:10".into());
+        assert!(reminded(&mut r, &items, "2026-12-23 15:05").is_empty());
+        assert_eq!(reminded(&mut r, &items, "2026-12-23 15:10"), ["a"], "and nothing more of the early one");
+    }
+
+    #[test]
+    fn after_a_nap_it_reminds_of_today_and_leaves_yesterday_alone() {
+        let items = vec![
+            item("last night", "2026-12-22", Some("23:00"), false),
+            item("this morning", "2026-12-23", Some("08:00"), false),
+            item("read", "2026-12-23", Some("08:15"), false),
+            item("later", "2026-12-23", Some("12:00"), false),
+        ];
+        let read = Item { seen: Some("2026-12-23 08:15".into()), ..items[2].clone() };
+        let items = [items[0].clone(), items[1].clone(), read, items[3].clone()];
+        let mut r = Reminders::new("2026-12-22 22:00");
+        assert_eq!(reminded(&mut r, &items, "2026-12-23 08:30"), ["this morning"]);
+    }
+
+    #[test]
+    fn what_came_due_while_nobi_was_closed_makes_no_sound() {
+        let items = vec![item("a", "2026-12-23", Some("08:00"), false)];
+        let mut r = Reminders::new("2026-12-23 08:30");
+        assert!(reminded(&mut r, &items, "2026-12-23 08:31").is_empty());
+        assert!(waits(&items[0], "2026-12-23 08:31"), "but it waits on the island");
+    }
+
+    #[test]
+    fn a_daily_one_reminds_every_day_though_nobody_ticks_it() {
+        let rule = serde_json::json!({ "every": "day", "since": "2026-12-20" });
+        let vitamins =
+            Item { repeat: serde_json::from_value(rule).unwrap(), ..item("a", "2026-12-20", Some("09:00"), false) };
+        let mut r = Reminders::new("2026-12-20 08:59");
+        let mut fired = 0;
+        for day in 20..=23 {
+            for clock in ["08:59", "09:00", "09:01", "18:00"] {
+                let now = format!("2026-12-{day} {clock}");
+                let items = [super::super::moments::rolled(vitamins.clone(), &now)];
+                fired += reminded(&mut r, &items, &now).len();
+            }
+        }
+        assert_eq!(fired, 4);
+    }
+
+    #[test]
+    fn a_press_answers_a_reminder_and_nothing_else() {
+        let pressed = |action: &str, extra: Value| -> ActionPerformed {
+            let notification = serde_json::json!({ "id": 1, "title": "Nobi", "extra": extra });
+            serde_json::from_value(serde_json::json!({ "actionId": action, "notification": notification })).unwrap()
+        };
+        let note = serde_json::json!({ "note": "mf3k2a-8d1x0q" });
+        assert_eq!(meant(&pressed("10", note.clone())), Some(("mf3k2a-8d1x0q", "10")));
+        assert_eq!(meant(&pressed("tap", note.clone())), Some(("mf3k2a-8d1x0q", "tap")));
+        assert_eq!(meant(&pressed("allow", note)), None, "no button of ours");
+        assert_eq!(meant(&pressed("tap", serde_json::json!({}))), None, "a request's notification");
+        assert_eq!(meant(&pressed("done", serde_json::json!({ "note": 7 }))), None);
+    }
+
+    #[test]
     fn what_was_given_is_forgotten_after_a_day() {
         let items = vec![item("a", "2026-11-15", Some("10:00"), false)];
         let mut r = Reminders::new("2026-11-15 09:59");
