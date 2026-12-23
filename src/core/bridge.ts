@@ -846,6 +846,8 @@ export const Bridge = {
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  /** Somebody has heard that it ran out: it rings no more. */
+  timerOver: (id: string) => call<null>("timer_over", { id }),
   // ── The computer's own controls (src-tauri/src/controls.rs, awake.rs) ─────
   controls: () => call<Controls>("controls"),
   /** Does one thing; false when this computer didn't. */

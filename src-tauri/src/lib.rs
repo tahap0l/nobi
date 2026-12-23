@@ -2239,6 +2239,7 @@ pub fn run() {
             timers::timers,
             timers::timer_set,
             timers::timer_stop,
+            timers::timer_over,
             chatgpt::chatgpt_account,
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_cancel,
@@ -2591,6 +2592,7 @@ mod tests {
             | "timers"
             | "timer_set"
             | "timer_stop"
+            | "timer_over"
             | "controls"
             | "control"
             | "awake" => ISLAND_AND_TALK,
