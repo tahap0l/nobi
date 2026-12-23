@@ -35,7 +35,6 @@ import {
 } from "./store";
 import { adaTab } from "./tabs/ada";
 import { ajanlarTab } from "./tabs/ajanlar";
-import { asistanTab } from "./tabs/asistan";
 import { bildirimlerTab } from "./tabs/bildirimler";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab, watchChanged } from "./tabs/genel";
@@ -46,6 +45,7 @@ import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
+import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
@@ -54,7 +54,7 @@ import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
   maskot: maskotTab,
-  asistan: asistanTab,
+  yapayzeka: yapayzekaTab,
   ada: adaTab,
   kartlar: kartlarTab,
   ajanlar: ajanlarTab,

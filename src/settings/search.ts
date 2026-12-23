@@ -166,13 +166,13 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Who answers
   {
-    tab: "asistan",
+    tab: "yapayzeka",
     title: "gpt.title",
     desc: "gpt.desc",
     rows: [{ label: "gpt.usage", hint: "gpt.usageHint" }],
   },
   {
-    tab: "asistan",
+    tab: "yapayzeka",
     title: "asst.mascot",
     desc: "asst.mascotDesc",
     rows: [

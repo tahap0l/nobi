@@ -63,7 +63,7 @@ async function whoWillDoIt(): Promise<void> {
   if (!same(was, mind)) rerenderSoon("prompts");
 }
 
-const toMind = (fk: string) => button(t("prompts.change"), { kind: "ghost", small: true, fk, onClick: () => go("asistan") });
+const toMind = (fk: string) => button(t("prompts.change"), { kind: "ghost", small: true, fk, onClick: () => go("yapayzeka") });
 
 function textarea(value: string, label: string, placeholder: string, fk: string, onInput: (value: string) => void) {
   const el = h("textarea", {

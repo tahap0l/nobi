@@ -657,7 +657,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       } catch (err) {
         const { text, help } = sorryOf(err);
         say(text || t("as.failed"), "error");
-        if (help) status.append(" ", h("button", { type: "button", class: "btn btn-small btn-ghost", text: t("hdr.settings"), onclick: () => actions.openSettings("asistan") }));
+        if (help) status.append(" ", h("button", { type: "button", class: "btn btn-small btn-ghost", text: t("hdr.settings"), onclick: () => actions.openSettings("yapayzeka") }));
         actions.react("surprised");
       } finally {
         actions.mood(null);

@@ -191,7 +191,7 @@ function ask(asked: string, el = turn(asked), errand: Errand | null = null): voi
 
 /** Who answers, and with what, is seen to there; the talk is still here when the bubble opens again. */
 function toSettings(): void {
-  void Bridge.openSettingsWindow("asistan");
+  void Bridge.openSettingsWindow("yapayzeka");
   close();
 }
 

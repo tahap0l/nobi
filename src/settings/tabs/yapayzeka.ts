@@ -1,4 +1,4 @@
-// Asistan: who answers when an AI is asked: in the mascot's bubble, on the island and in Prompt Studio.
+// Yapay zekâ: who answers when an AI is asked: in the mascot's bubble, on the island and in Prompt Studio.
 
 import { MIND_THOUGHTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
@@ -32,10 +32,10 @@ function render(): HTMLElement {
   );
 }
 
-export const asistanTab: Tab = {
-  id: "asistan",
-  title: () => t("genel.assistant.title"),
-  subtitle: () => t("asst.subtitle"),
+export const yapayzekaTab: Tab = {
+  id: "yapayzeka",
+  title: () => t("ai.title"),
+  subtitle: () => t("ai.subtitle"),
   icon: "assistant",
   render,
   onShow: () => {

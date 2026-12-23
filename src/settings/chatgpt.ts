@@ -1,4 +1,4 @@
-// Asistan › ChatGPT: the user's own account (src-tauri/src/chatgpt.rs). Signing in happens at OpenAI, in the
+// Yapay zekâ › ChatGPT: the user's own account (src-tauri/src/chatgpt.rs). Signing in happens at OpenAI, in the
 // browser; this page learns only whether there is an account, and whose it is.
 
 import type { ChatGptAccount, ModelChoice } from "../core/bridge";
@@ -24,21 +24,21 @@ export async function loadChatgpt(): Promise<void> {
   account = (await api.chatgptAccount()) ?? { on: false, email: "", signing: false };
   if (account.on && !was?.on) {
     problem = "";
-    void api.mindModels("chatgpt").then((all) => { models = all; rerenderSoon("asistan"); }, () => null);
+    void api.mindModels("chatgpt").then((all) => { models = all; rerenderSoon("yapayzeka"); }, () => null);
   }
   if (!account.on) models = null;
-  if (!same(was, account)) rerenderSoon("asistan");
+  if (!same(was, account)) rerenderSoon("yapayzeka");
 }
 
 function signIn(another: boolean): void {
   problem = "";
   if (account) account = { ...account, signing: true };
-  rerender("asistan");
+  rerender("yapayzeka");
   void api.chatgptSignIn(another).then(
     () => loadChatgpt(),
     (err) => {
       problem = errText(err).trim();
-      return loadChatgpt().then(() => rerender("asistan"));
+      return loadChatgpt().then(() => rerender("yapayzeka"));
     },
   );
 }
@@ -62,7 +62,7 @@ function signingView(): HTMLElement[] {
 function onView({ email }: ChatGptAccount): HTMLElement[] {
   return [
     h("div", { class: "phone-who" }, pill("ok", t("gpt.on")), email),
-    modelRow("chatgpt", models, typing, () => { typing = true; rerender("asistan"); }),
+    modelRow("chatgpt", models, typing, () => { typing = true; rerender("yapayzeka"); }),
     row(t("gpt.usage"), t("gpt.usageHint"),
       button(t("gpt.manage"), { kind: "ghost", fk: "gpt-usage", onClick: () => void api.chatgptUsage() })),
     h("div", { class: "btn-row" },

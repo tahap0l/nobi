@@ -63,7 +63,6 @@ const M = {
   "genel.tone.day": ["Gündüz", "Day"],
   "genel.tone.night": ["Gece", "Night"],
   "genel.islandMascot": ["Adadaki maskotun boyutu", "Mascot size on the island"],
-  "genel.assistant.title": ["Asistan", "Assistant"],
   "genel.assistant.apps": ["Yüklü uygulamaları kullan", "Use installed apps"],
   "genel.buddy.roam": ["Gezinme", "Moving about"],
   "genel.buddy.roam.still": ["Yerinde dursun", "Stay put"],
@@ -298,7 +297,8 @@ const M = {
   "cards.system.has": ["İşlemci, bellek, ekran kartı", "Processor, memory, graphics"],
   "cards.city": ["Şehir", "City"],
   "cards.city.none": ["Seçilmedi", "None chosen"],
-  "asst.subtitle": ["Yapay zekâya sorduğunda yanıtı kim versin", "Who answers when you ask an AI"],
+  "ai.title": ["Yapay zekâ", "AI"],
+  "ai.subtitle": ["Sorduğunda yanıtı kim versin", "Who answers when you ask"],
   "asst.mascot": ["Maskotun balonu", "The mascot's bubble"],
   "asst.mascotDesc": [
     "Not, sayaç, hesap, hava, müzik, uygulama açma: bunları yazdığın gibi, bilgisayarında anlar. Kalanını seçtiğin yapay zekâya sorar.",

@@ -54,7 +54,7 @@ export async function loadMind(): Promise<void> {
   } catch (err) {
     here.problem = sorryOf(err).text;
   }
-  if (here === known) rerenderSoon("asistan");
+  if (here === known) rerenderSoon("yapayzeka");
 }
 
 async function pick(who: Choice): Promise<void> {
@@ -67,7 +67,7 @@ async function pick(who: Choice): Promise<void> {
     await flush();
     await api.mindChoose(who);
   }
-  rerender("asistan");
+  rerender("yapayzeka");
   await loadMind();
 }
 
@@ -107,7 +107,7 @@ function keyRows(who: Mind, about: Known): HTMLElement[] {
         const models = await api.keySave(who, key.value, address?.value ?? "");
         picked = null;
         known = { ...nothing(who), key: about.key || !!key.value.trim(), models };
-        rerender("asistan");
+        rerender("yapayzeka");
       } catch (err) {
         // What was typed stays: a slip can be corrected.
         problem.replaceChildren(notice("error", sorryOf(err).text));
@@ -126,7 +126,7 @@ function keyRows(who: Mind, about: Known): HTMLElement[] {
           known = nothing(who);
           await flush();
           await api.keyForget(who).catch((err) => (known.problem = sorryOf(err).text));
-          rerender("asistan");
+          rerender("yapayzeka");
         },
       })
     : null;
@@ -152,6 +152,6 @@ export function mindRows(): HTMLElement[] {
   return [
     row(t("asst.mind"), null, choice),
     ...(isMind(who) && WITH_A_KEY.includes(who) ? keyRows(who, about) : about.problem ? [notice("error", about.problem)] : []),
-    ...(hasModels ? [modelRow(who, about.models, about.typing, () => { about.typing = true; rerender("asistan"); })] : []),
+    ...(hasModels ? [modelRow(who, about.models, about.typing, () => { about.typing = true; rerender("yapayzeka"); })] : []),
   ];
 }
