@@ -318,9 +318,10 @@ olmadığında adanın durduğu kenara çekilir.
   düzenlediği dosyaları kapsar, komutlarının yaptığını değil. Bu yüzden bir komut dosya silmeden önce Nobi
   onları saklar: her dosya Nobi'nin veri klasöründe ikinci bir ad alır; bu ne yer kaplar ne zaman alır.
   `git reset --hard`, `git checkout -- .`, `git restore .` ya da `git clean`'den önce de hiçbir commit'te
-  olmayan değişiklikleri ve git'in tanımadığı dosyaları saklar. Kart kaç dosyanın saklandığını ya da
-  saklanamadığını söyler. **Geri al**, oturumun sayfasında ya da **Ayarlar → Geçmiş**'te, onları eski
-  yerlerine koyar; oraya sonradan gelmiş bir şeyin üstüne asla yazmaz, istersen yanına kopyasını koyar.
+  olmayan değişiklikleri ve git'in tanımadığı dosyaları saklar. Kart kaç dosyanın saklandığını söyler;
+  gidenlerin yalnızca bir kısmı saklanabiliyorsa ya da hiçbiri saklanamıyorsa onu da. **Geri al**, oturumun
+  sayfasında ya da **Ayarlar → Geçmiş**'te, onları eski yerlerine koyar; oraya sonradan gelmiş bir şeyin
+  üstüne asla yazmaz, istersen yanına kopyasını koyar.
   Saklama süresi 7 gündür (istersen 1, 30 ya da hiç), en çok 1 GB. Claude Code'un, Codex'in, Qwen Code'un,
   Gemini CLI'nin, Copilot CLI'nin ve OpenCode'un her komutunu, Cursor'un da Nobi'ye sorulan komutlarını
   kapsar.
@@ -771,7 +772,8 @@ takibi uykuya geçer.
   YÜKSEK sayılır.
 - **Bulgular** her gerekçeyi seviyesiyle listeler; varsa kural ya da proje notu da çıkar ("Sıkı
   proje" ya da izin vermek isteyip tavana takılan bir kural gibi), isteği fren sordurduysa o da yazar.
-  Altlarında, bir şey silen istek Nobi'nin kaç dosyayı sakladığını ya da saklayamadığını söyler.
+  Altlarında, bir şey silen istek Nobi'nin kaç dosyayı sakladığını söyler; yalnızca bir kısmını
+  saklayabiliyorsa ya da hiçbirini saklayamıyorsa onu da.
 - **İzin ver**, DÜŞÜK ve ORTA için tek tıklamadır. YÜKSEK ve KRİTİK'te buton **Basılı tut · İzin
   ver** olur: çubuk dolana kadar basılı tut. Onay gerçek bir fare tıklaması ister; Enter ya da
   Boşluk tuşu yetmez. Linux'ta YÜKSEK ya da KRİTİK bir kartta İzin ver yoktur: kart nedenini

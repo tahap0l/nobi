@@ -141,24 +141,25 @@ yanked.
 - `/?demo=critical` shows the island with fake sessions and requests. The other demos are `low`, `medium`
   (a MEDIUM card that a rule wanted to allow), `package` (what the package check says), `mcp` (a server
   that is not the one it was), `phone` (answered from the phone after a moment), `delete` (a delete whose
-  files are kept; `&much` one too large for that), `reset` (changes git throws away), `write`, `edit`
-  (`&tray` with small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`,
-  `review` (a CRITICAL request behind a LOW one, and an edit to a file another session just changed: the
-  one to try by hand), `question` and `plan`, `listen` (a voice command; `&at=` says how far it is, on
-  `question` too: `&at=option1`), `overview` (`&many`: eight sessions, one of each kind; `&page=media`,
-  `day`, `weather`, `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an
-  update), `session` (`&turn` ends the turn, so the detail shows its summary; `&deleted` has it list what
-  can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
-  has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit` runs the live edit ticker),
-  `empty`, `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their
-  hands), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
-  `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
-  `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=1` fills the media card (`&media=art` with
-  artwork), `&weather=61` (a WMO code) the weather card, `&tone=day` or `night` picks the tone (otherwise
-  the browser's own light or dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL
-  handed to the terminal instead of held), and `&still=1` holds the scene still for screenshots.
+  files are kept; `&much` one too large for that, `&part` one of which only a part is), `reset` (changes
+  git throws away), `write`, `edit` (`&tray` with small requests under it), `hidden` (whitespace
+  obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
+  another session just changed: the one to try by hand), `question` and `plan`, `listen` (a voice command;
+  `&at=` says how far it is, on `question` too: `&at=option1`), `overview` (`&many`: eight sessions, one
+  of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card), `agent`, `recap`,
+  `news` (the card after an update), `session` (`&turn` ends the turn, so the detail shows its summary;
+  `&deleted` has it list what can be restored; `&told` leaves a message waiting, `&trap` has it read text
+  that gives orders, `&circle` has it going in circles, `&starts` its project run something by itself,
+  `&asks` it ask in its terminal, `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit`
+  runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by side), `activities` (what
+  the agent does, in their hands), `reactions`, `languages`, `social` (the website's link preview), and
+  `app-icon` and `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs`
+  and `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the
+  mascot, `&outfit=beanie` (or another piece) what it wears, `&media=1` fills the media card (`&media=art`
+  with artwork), `&weather=61` (a WMO code) the weather card, `&tone=day` or `night` picks the tone
+  (otherwise the browser's own light or dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH
+  and CRITICAL handed to the terminal instead of held), and `&still=1` holds the scene still for
+  screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Tabs: `genel`, `maskot`, `ada`, `claude`,
   `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `gecmis`, `bildirimler`, `kisayollar`, `sesli`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard. The mock in `src/settings/mock.ts` takes extra

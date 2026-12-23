@@ -584,8 +584,8 @@ monitor what it does afterwards, and can undo only what it knew would be deleted
 own, a path that comes out of a variable or another command, what goes on another computer (`ssh`), a
 dropped stash or a deleted branch, more than 50,000 files or 512 MB at once, what the next install makes
 again (`node_modules`, caches), and what is shredded aren't kept; nor is what Cursor deletes without
-asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it couldn't keep.
-It is no backup.
+asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it couldn't keep,
+whole or in part. It is no backup.
 
 **Orders it doesn't recognise.** The patterns know the usual wordings, in English, Turkish and a dozen
 other languages. A new one, a picture, or a page that is simply wrong gets past them, and what Nobi says is

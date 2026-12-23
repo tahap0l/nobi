@@ -317,7 +317,8 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
   kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; başka bir
   bilgisayarda silinenler (`ssh`); atılan bir stash, silinen bir dal, `git clean`'in çalıştığı deponun
   içindeki başka bir depo; tek seferde 50.000 dosyayı ya da 512 MB'ı aşanlar ve `shred` gibi iz bırakmamak
-  için silinenler. Nobi bir şeyi saklayamadığını biliyorsa bunu kartta söyler.
+  için silinenler. Komut, Nobi'nin saklayamadığı ya da ne olduğunu çözemediği bir şeyi siliyorsa kartında
+  yazar; yalnızca bir kısmı olsa bile.
 - **İyi bir nedenle silinmiş bir sır mı?** O da Nobi'nin klasöründe, yalnız senin hesabının açabildiği
   yerde durur. Listede yanındaki **Kalıcı olarak sil** onu, **Boşalt…** hepsini kaldırır.
 

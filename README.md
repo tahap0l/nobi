@@ -322,11 +322,11 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   files it edits, not what its commands do. So before a command deletes files, Nobi keeps them: each gets
   a second name in Nobi's data folder, which takes neither room nor time. Before `git reset --hard`,
   `git checkout -- .`, `git restore .` or `git clean`, it keeps the files with changes no commit has, and
-  the ones git doesn't know. The card says how many are kept, or that it couldn't keep them. **Restore**,
-  on the session's page or under **Settings → History**, puts them back where they were, and never over
-  anything that came there since: there it can put a copy beside it. For 7 days (or 1, or 30, or not at
-  all), and 1 GB at most. This covers every command of Claude Code, Codex, Qwen Code, Gemini CLI, Copilot
-  CLI and OpenCode, and those of Cursor that Nobi is asked about.
+  the ones git doesn't know. The card says how many are kept, or that only a part of what goes can be, or
+  nothing. **Restore**, on the session's page or under **Settings → History**, puts them back where they
+  were, and never over anything that came there since: there it can put a copy beside it. For 7 days (or 1,
+  or 30, or not at all), and 1 GB at most. This covers every command of Claude Code, Codex, Qwen Code,
+  Gemini CLI, Copilot CLI and OpenCode, and those of Cursor that Nobi is asked about.
 - **No approval by accident.** A card that has just appeared ignores clicks for a moment, so a
   double-click, or the release of a hold, meant for one card can't approve the next one. While you are
   writing on the island, a new card waits until you are done.
@@ -775,7 +775,7 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 - **The findings** list every reason with its level, plus any rule or project note ("Strict
   project", or a rule that wanted to allow the request but hit the ceiling), and whether the brake
   asked for it. Under them, a request that deletes something says how many files Nobi keeps, or that it
-  couldn't keep them.
+  can keep only a part, or nothing.
 - **Allow** is a click for LOW and MEDIUM. For HIGH and CRITICAL it reads **Hold · Allow**: keep
   it pressed until the bar fills. Approvals take a real mouse click, not Enter or Space. On Linux a
   HIGH or CRITICAL card has no Allow: it says why, with **Hand to terminal** (**Hand to Cursor**

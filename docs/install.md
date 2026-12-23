@@ -311,7 +311,8 @@ and yours stays on the list; **Put a copy beside it** brings it back under a nam
   script deletes on its own; a file the command names through a variable or another command's output; what
   goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
   `git clean` runs in; more than 50,000 files or 512 MB at once; and what is shredded, as that is meant to
-  leave nothing. When Nobi knows that it couldn't keep something, the card says so.
+  leave nothing. When a command deletes something that Nobi can't keep or can't follow, the card says so,
+  also when it is only a part.
 - **A secret deleted for good reason?** It stays in Nobi's folder as well, where only your account can open
   it. **Delete for good**, beside it on the list, removes that one, and **Empty…** all of them.
 
