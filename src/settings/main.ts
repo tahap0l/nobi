@@ -688,7 +688,7 @@ function rerenderActive() {
       sel = null;
     }
   }
-  inner.replaceChildren(TABS[active].render());
+  inner.replaceChildren(pageOf(active));
   // Further down, the cards above have to have their heights for the place to be the same.
   if (scroll === 0 && !inside) unfold();
   else later = [];
@@ -714,6 +714,16 @@ function rerenderActive() {
     all[Math.min(Math.max(index, 0), all.length - 1)]?.focus({ preventScroll: true });
   }
   paintBadges();
+}
+
+/** One page that can't be drawn says why in its own place; the others, and the window itself, go on. */
+function pageOf(id: TabId): HTMLElement {
+  try {
+    return TABS[id].render();
+  } catch (err) {
+    console.error(`settings: ${id}`, err);
+    return h("div", { class: "tab-body" }, notice("warn", h("span", { text: err instanceof Error ? err.message : String(err) })));
+  }
 }
 
 /** The cards of the tab that are not laid out yet, first one next. */
@@ -781,7 +791,7 @@ function go(id: TabId) {
   } catch {
     /* not critical */
   }
-  inner.replaceChildren(TABS[id].render());
+  inner.replaceChildren(pageOf(id));
   unfold();
   content.scrollTop = 0;
   enter();

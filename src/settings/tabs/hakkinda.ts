@@ -246,12 +246,16 @@ function messageView(): HTMLElement | null {
     message.kind,
     h("span", { class: "verbatim", text: messageText(message) }),
     message.back
-      ? button(t("about.back"), {
-          small: true,
-          icon: "undo",
-          fk: "about:back",
-          onClick: () => void others("about.backDone", "about.importUnsaved", "about.importFailed", api.settingsBack),
-        })
+      ? h(
+          "div",
+          { class: "notice-actions" },
+          button(t("about.back"), {
+            small: true,
+            icon: "undo",
+            fk: "about:back",
+            onClick: () => void others("about.backDone", "about.importUnsaved", "about.importFailed", api.settingsBack),
+          }),
+        )
       : null,
   );
 }
