@@ -112,6 +112,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
+  "hk.look": "screenshot; show me; ekran görüntüsü; göster",
   "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
   "about.reopenWizard": "wizard; setup; sihirbaz; kurulum",
@@ -127,7 +128,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General

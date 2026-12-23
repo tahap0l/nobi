@@ -285,4 +285,8 @@ commands.allow = [
   "given_picture",
   "given_masked",
   "given_forget",
+  # "Look at my screen".
+  "look_now",
+  "look_picture",
+  "look_allow",
 ]

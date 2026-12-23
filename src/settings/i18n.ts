@@ -394,8 +394,8 @@ const M = {
   "grants.back": ["Yine sorsun", "Ask again"],
   "hk.cardTitle": ["Her yerde çalışanlar", "Anywhere on your computer"],
   "hk.wayland": [
-    "Wayland'de masaüstünün kendi kısayol ayarına şunları ver: nobi toggle, nobi assistant, nobi deny, nobi stop, nobi listen, nobi mascot.",
-    "On Wayland, give your desktop's own shortcuts these commands: nobi toggle, nobi assistant, nobi deny, nobi stop, nobi listen, nobi mascot.",
+    "Wayland'de masaüstünün kendi kısayol ayarına şunları ver: nobi toggle, nobi assistant, nobi look, nobi deny, nobi stop, nobi listen, nobi mascot.",
+    "On Wayland, give your desktop's own shortcuts these commands: nobi toggle, nobi assistant, nobi look, nobi deny, nobi stop, nobi listen, nobi mascot.",
   ],
   "hk.subtitle": ["Her pencerede çalışan kısayollar ve Nobi'nin içindeki tuşlar", "Shortcuts that work in any window, and the keys inside Nobi"],
   "listen.title": ["Konuşma", "Voice"],
@@ -1425,6 +1425,7 @@ const M = {
   "hk.deny": ["İsteği reddet", "Deny the request"],
   "hk.allow": ["DÜŞÜK isteğe izin ver", "Allow a LOW request"],
   "hk.assistant": ["Maskota sor", "Ask the mascot"],
+  "hk.look": ["Ekranıma bak", "Look at my screen"],
   "hk.stop": ["Ajanları durdur", "Stop the agents"],
   "hk.mascot": ["Maskotu gizle/çağır", "Hide/call the mascot"],
   "hk.listen": ["Sesli komut ver", "Say a command"],

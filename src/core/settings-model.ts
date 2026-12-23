@@ -35,6 +35,8 @@ export interface Hotkeys {
   dnd: string;
   /** Open the assistant. */
   assistant: string;
+  /** The same with a picture of the screen. */
+  look: string;
   /** Stop every agent that is working. */
   stop: string;
   /** Send the desktop mascot away, or call it back. */
@@ -354,7 +356,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

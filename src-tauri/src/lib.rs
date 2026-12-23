@@ -41,6 +41,7 @@ mod launch;
 mod listen;
 mod live;
 mod log;
+mod look;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
@@ -2253,6 +2254,9 @@ pub fn run() {
             given::given_picture,
             given::given_masked,
             given::given_forget,
+            look::look_now,
+            look::look_picture,
+            look::look_allow,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2575,6 +2579,7 @@ mod tests {
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
             | "given_forget" | "rates" => TALK,
+            "look_now" | "look_picture" | "look_allow" => TALK,
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" => SETTINGS_AND_TALK,

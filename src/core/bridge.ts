@@ -779,8 +779,8 @@ export const Bridge = {
   talkSoon: () => call<void>("talk_soon"),
   /** The bubble's page is up and hears what it is told. */
   talkReady: () => call<void>("talk_ready"),
-  /** How tall it is now, the free margin round it included. */
-  talkFit: (height: number) => call<void>("talk_fit", { height }),
+  /** How tall it is now, the free margin round it included. `wide`: there is a picture in it to be looked at. */
+  talkFit: (height: number, wide: boolean) => call<void>("talk_fit", { height, wide }),
   talkClose: () => call<void>("talk_close"),
   /** It only said something, and the user wants to answer: now it needs the keyboard. */
   talkType: () => call<void>("talk_type"),
@@ -828,6 +828,13 @@ export const Bridge = {
   /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
   givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
   givenForget: () => call<void>("given_forget"),
+  // "Look at my screen" (src-tauri/src/look.rs). What was taken opens the bubble ("talk-open", "look": core/look.ts `Look`).
+  /** Takes a picture of the display the mouse is on, or of that one. */
+  lookNow: (display?: number) => call<void>("look_now", { display }),
+  /** The picture itself. Rejects when another one has taken its place. */
+  lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
+  /** macOS: opens the page where the user allows it. */
+  lookAllow: () => call<boolean>("look_allow"),
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
