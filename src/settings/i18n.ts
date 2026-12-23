@@ -2544,12 +2544,9 @@ const M = {
   "about.net.on": ["Açık", "On"],
   "about.net.off": ["Kapalı", "Off"],
   "about.net.asked": ["Sen isteyince", "When you ask"],
-  "about.net.ask": ["Mesaj Atölyesi ve “Burada sor”", "Prompt Studio and “Ask here”"],
-  "about.net.ask.where": ["Ollama · bu bilgisayar ya da OpenAI", "Ollama · this computer, or OpenAI"],
-  "about.net.ask.what": [
-    "Yazdığın, yalnız seçtiğin modele gider. “cloud” etiketli Ollama modelleri de onu dışarı gönderebilir.",
-    "What you wrote goes only to the model you chose. Ollama models marked “cloud” may send it out too.",
-  ],
+  "about.net.ask": ["Yapay zekâya sordukların", "What you ask an AI"],
+  "about.net.ask.where": ["yanıtlasın diye seçtiğin", "the one you chose to answer"],
+  "about.net.ask.what": ["Sorun ve yanına koyduğun, yalnız ona gider.", "Your question, and what you put beside it, goes there and nowhere else."],
   "about.net.update": ["Güncelleme denetimi", "Update check"],
   "about.net.update.where": ["GitHub", "GitHub"],
   "about.net.update.what": [
@@ -2581,8 +2578,8 @@ const M = {
   ],
   "about.noSecrets": ["Anahtarlar korumalı", "Keys are protected"],
   "about.noSecretsText": [
-    "OpenAI anahtarı yalnızca işletim sisteminin güvenli parola kasasında tutulur; ayarlara ve kayıtlara yazılmaz. Taslaklar geçmişe kaydedilmez.",
-    "The OpenAI key stays in your operating system's secure credential vault, never in settings or logs. Drafts are not saved to history.",
+    "API anahtarların yalnızca işletim sisteminin parola kasasında tutulur; ayarlara ve kayıtlara yazılmaz. Sorular ve taslaklar geçmişe kaydedilmez.",
+    "Your API keys stay in your operating system's credential vault, never in settings or logs. Questions and drafts are not saved to history.",
   ],
   "about.update": ["Güncellemeler", "Updates"],
   "about.updateDesc": [
@@ -2777,8 +2774,8 @@ const M = {
     "Brings you every permission request with a risk analysis. On Linux, HIGH and CRITICAL ones are approved in the terminal, where a faked click can't approve them.",
   ],
   "wz.welcome.b3": [
-    "Telemetri yok. Mesaj Atölyesi'nde yerel modeli kullanabilir; istersen açıkça OpenAI API'sini seçebilirsin.",
-    "No telemetry. Prompt Studio can use a local model; you can choose the OpenAI API when you want to.",
+    "Telemetri yok. Sorularını kimin yanıtlayacağını sen seçersin: ChatGPT hesabın, kendi API anahtarın ya da bu bilgisayardaki bir model.",
+    "No telemetry. You choose who answers your questions: your ChatGPT account, an API key of your own, or a model on this computer.",
   ],
   "wz.welcome.lang": ["Dil · Language", "Language · Dil"],
   "wz.welcome.mascot": ["Nöbet tutacak maskotu seç", "Pick the mascot that keeps watch"],
