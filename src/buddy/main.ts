@@ -505,10 +505,11 @@ function wander(now: number) {
   planStroll();
   if (edge || scene || thrown) return;
   const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
-  if (roam === "still" || islandMood !== "idle" || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
+  // The island may be asleep while somebody has just woken this one.
+  if (roam === "still" || moodNow() !== "idle" || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
-    if (carried || down || thrown || islandMood !== "idle") {
+    if (carried || down || thrown || moodNow() !== "idle") {
       if (!thrown) void Bridge.buddyHalt();
       return;
     }
