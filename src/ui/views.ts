@@ -1067,7 +1067,7 @@ function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): H
 
 function buildEmpty(actions: ViewActions): ViewHost {
   const hint = h("span");
-  const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("claude") });
+  const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("ajanlar") });
   const start = h(
     "button",
     { class: "btn btn-small btn-ghost", title: t("empty.startTitle"), onclick: () => actions.newSession() },

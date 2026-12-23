@@ -299,7 +299,7 @@ function connectStatus(): HTMLElement {
     return h(
       "div",
       { class: "wz-connect-box" },
-      stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
+      stateNotice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
       button(t("claude.btn.recheck"), { kind: "primary", icon: "reset", fk: "wz:recheck", onClick: reload }),
       relay,
       gitBash,
@@ -309,7 +309,7 @@ function connectStatus(): HTMLElement {
       "div",
       { class: "wz-connect-box" },
       notice("warn", t("wz.connect.stale")),
-      button(t("claude.btn.reinstall"), {
+      button(t("agents.update"), {
         kind: "primary",
         icon: "reset",
         fk: "wz:reinstall",
@@ -326,9 +326,9 @@ function connectStatus(): HTMLElement {
     hooksLost()
       ? stateNotice("error", t("claude.lost", { path: claudeSettingsPath() }))
       : h("div", { class: "wz-status" }, icon("claude", 18), h("span", { text: t("wz.connect.none") })),
-    button(hooksLost() ? t("claude.btn.reinstall") : t("claude.btn.install"), {
+    button(t("agents.install"), {
       kind: "primary",
-      icon: hooksLost() ? "reset" : "download",
+      icon: "download",
       fk: "wz:install",
       disabled: !hs.hookReady,
       onClick: preview,

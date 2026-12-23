@@ -15,6 +15,7 @@ import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
+import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
 
 /** A row on a card: its label and the hint under it. */
@@ -22,7 +23,7 @@ interface IndexRow {
   label: MsgKey;
   hint?: MsgKey;
   /** The control that takes the keyboard (`data-fk`), where that isn't the row's first. */
-  fk?: string | (() => string);
+  fk?: string;
 }
 
 /** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
@@ -36,9 +37,11 @@ export interface Named {
 /** A card on a tab: its title (the jump target), its description, its rows. */
 export interface IndexCard {
   tab: TabId;
-  /** None: its title says how things stand, and its rows are found without it. */
+  /** None: it has no title, or one that says how things stand; its rows are found without it. */
   title?: MsgKey;
   desc?: MsgKey;
+  /** What it is found by on its page (`data-fk`), where that isn't a card with this title. */
+  fk?: string;
   rows?: readonly IndexRow[];
   /** What can be chosen on it and has a name of its own: the mascots, the events. */
   names?: () => readonly Named[];
@@ -72,8 +75,9 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
   "listen.on": "microphone; mic; voice; dictation; mikrofon; sesli; dikte",
-  "claude.connection": "claude; connect; hooks; bağla; hook",
-  "agents.codex": "codex",
+  "claude.title": "claude; connect; hooks; bağla; hook",
+  "claude.limits": "limit; usage; status line; durum satırı; kullanım",
+  "agents.codex": "codex; chatgpt work",
   "agents.cursor": "cursor",
   "agents.gemini": "gemini",
   "agents.qwen": "qwen",
@@ -128,16 +132,16 @@ const TOAST_ROWS: readonly IndexRow[] = (["approval", "finished", "error", "wait
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
-  { tab: "genel", rows: [{ label: "now.pause", fk: () => `now:${t("now.pause")}` }, { label: "now.island", fk: () => `now:${t("now.island")}` }] },
   {
     tab: "genel",
-    title: "genel.appearance",
     rows: [
-      { label: "genel.langTitle", hint: "genel.langDesc" },
-      { label: "genel.tone", hint: "genel.toneHint" },
+      { label: "now.pause" },
+      { label: "now.island" },
+      { label: "genel.langTitle" },
+      { label: "genel.tone", hint: "genel.toneClock" },
+      { label: "genel.autostart" },
     ],
   },
-  { tab: "genel", title: "genel.startup", rows: [{ label: "genel.autostart", hint: "genel.autostartHint" }] },
 
   // Mascot
   {
@@ -264,25 +268,20 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   { tab: "sesli", title: "listen.say", desc: "listen.sayDesc" },
 
-  // Claude Code
-  { tab: "claude", title: "claude.connection", desc: "claude.connectionDesc" },
-  { tab: "claude", title: "claude.eventsTitle", desc: "claude.eventsDesc", names: () => ALL_EVENTS.map((label) => ({ label, fk: `ev:${label}`, words: label === "StatusLine" ? "limit; usage; status line; durum satırı" : undefined })) },
-  { tab: "claude", title: "claude.interactive", rows: [{ label: "claude.questions", hint: "claude.questionsHint" }] },
-
-  // ChatGPT (the desktop app's Work and Codex sessions, and ChatGPT Web)
-  { tab: "chatgpt", title: "agents.codex", desc: "agents.codexDesc" },
-  { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
-
-  // Cursor, the other agents, and any other tool
-  { tab: "ajanlar", title: "agents.codexCard", desc: "agents.codexHere" },
-  { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
-  { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
-  { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },
-  { tab: "ajanlar", title: "agents.copilot", desc: "agents.copilotDesc" },
-  { tab: "ajanlar", title: "agents.antigravity", desc: "agents.antigravityDesc" },
-  { tab: "ajanlar", title: "agents.amp", desc: "agents.ampDesc" },
-  { tab: "ajanlar", title: "agents.opencode", desc: "agents.opencodeDesc" },
-  { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc" },
+  // Agents
+  {
+    tab: "ajanlar",
+    title: "claude.title",
+    rows: [
+      { label: "claude.questions", fk: "islandQuestions" },
+      { label: "claude.limits", fk: "limits" },
+      { label: "claude.eventsTitle", fk: "claude:selectAll" },
+    ],
+    names: () => ALL_EVENTS.filter((ev) => ev !== "StatusLine").map((label) => ({ label, fk: `ev:${label}` })),
+  },
+  ...AGENT_PROVIDERS.map((provider): IndexCard => ({ tab: "ajanlar", title: `agents.${provider}`, fk: provider })),
+  { tab: "ajanlar", title: "agents.web.title", fk: "chatgpt-web" },
+  { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
 
   // Prompt Studio
   {
@@ -548,7 +547,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
     const title = c.title && t(c.title);
     const titleF = title ? fold(title) : "";
     const score = c.title ? rank(titleF, c.desc ? fold(t(c.desc)) : "", otherWords(WORDS[c.title]), fold(where), words, phrase) : null;
-    if (score != null) hits.push({ kind: "card", tab: c.tab, tabTitle: where, card: title, score: score * 10 + KIND_ORDER.card });
+    if (score != null) hits.push({ kind: "card", tab: c.tab, tabTitle: where, card: title, score: score * 10 + KIND_ORDER.card, ...(c.fk ? { fk: c.fk } : {}) });
     const addRow = (label: string, hint: string, others: string | undefined, fk: string | undefined, order: number) => {
       const rowScore = rank(fold(label), fold(hint), otherWords(others), `${titleF} ${fold(where)}`, words, phrase);
       if (rowScore != null) {
@@ -556,7 +555,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
       }
     };
     for (const r of c.rows ?? []) {
-      addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], typeof r.fk === "function" ? r.fk() : r.fk, KIND_ORDER.row);
+      addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], r.fk, KIND_ORDER.row);
     }
     for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);
     for (const { label, fk, words: others } of (c.title && more[c.title]) || []) addRow(label, "", others, fk, EXTRA_ORDER);

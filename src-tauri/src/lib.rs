@@ -1733,12 +1733,17 @@ fn page_url(app: &AppHandle, page: &str, query: Option<&str>) -> WebviewUrl {
     WebviewUrl::App(query.map_or_else(|| page.into(), |query| format!("{page}?{query}").into()))
 }
 
+/// A page of the settings, or one thing on it: "ada", "kartlar/islandWeatherCity" (nav.ts `placeOf`).
+fn is_address(tab: &str) -> bool {
+    tab.bytes().all(|b| b.is_ascii_alphanumeric() || b"/:-".contains(&b))
+}
+
 /// The settings window is created hidden once somebody wants it or may soon, and only
 /// ever shown and hidden afterwards. What keeps it from coming up blank on Windows
 /// is asking for the island's exact browser arguments (`BROWSER_ARGS`), whenever it
 /// is made.
 fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
-    let tab = tab.filter(|tab| tab.chars().all(|c| c.is_ascii_alphanumeric())).map(|tab| format!("tab={tab}"));
+    let tab = tab.filter(|tab| is_address(tab)).map(|tab| format!("tab={tab}"));
     let win = WebviewWindowBuilder::new(app, "settings", page_url(app, "settings.html", tab.as_deref()))
         .additional_browser_args(BROWSER_ARGS)
         .title(pick("Nobi — Settings", "Nobi — Ayarlar"))
@@ -2282,13 +2287,13 @@ pub fn run() {
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
                 // Moved from 2.x: its hooks still run the old relay and show
-                // as out of date on the Claude tab, one reviewed click away (or,
-                // moved by 3.0.0 on Windows, the tab says they were taken out).
+                // as out of date on Claude Code's card, one reviewed click away (or,
+                // moved by 3.0.0 on Windows, the card says they were taken out).
                 let tab = handle.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
                     let app = tab.clone();
-                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("claude")));
+                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("ajanlar/claude")));
                 });
             }
             if !loaded.onboarded || unreadable {
@@ -2345,6 +2350,16 @@ fn context() -> tauri::Context<tauri::Wry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_of_the_settings_and_a_row_on_it_have_an_address() {
+        for address in ["ada", "ajanlar/claude", "kartlar/islandWeatherCity", "guvenlik/cat:rm-rf"] {
+            assert!(is_address(address), "{address}");
+        }
+        for other in ["ada&lang=de", "ada?x", "a b", "a%20b", "a#b", "ayarlar/şehir"] {
+            assert!(!is_address(other), "{other}");
+        }
+    }
 
     #[test]
     fn a_reset_speaks_the_language_it_switches_to() {

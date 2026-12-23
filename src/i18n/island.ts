@@ -245,7 +245,7 @@ const tr = {
   "empty.title": "Nöbetteyim.",
   "empty.hooked": "Oturum bekleniyor",
   "empty.unhooked": "Ajan bağlantısı gerekli",
-  "empty.install": "Hook'ları kur",
+  "empty.install": "Bağla",
   "empty.start": "Oturum başlat",
   "empty.startTitle": "Bir proje klasöründe yeni bir Claude Code oturumu başlat",
 
@@ -1049,7 +1049,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "empty.title": "On watch.",
   "empty.hooked": "Waiting for a session",
   "empty.unhooked": "Connect an agent to get started",
-  "empty.install": "Install hooks",
+  "empty.install": "Connect",
   "empty.start": "Start a session",
   "empty.startTitle": "Start a new Claude Code session in a project folder",
 
