@@ -17,7 +17,7 @@ import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core
 import { mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
-import { capital } from "../core/when-said";
+import { capital, dayName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
@@ -387,10 +387,11 @@ function show(how: string, text: string): void {
     log.replaceChildren();
     turns = [];
   }
-  if (how === "ask") {
+  if (how === "ask" || how === "today") {
     type();
     if (text) box.value = text;
     typed();
+    if (how === "today") void does({ do: "day", date: null }, capital(dayName(dayKey(new Date()))));
   } else {
     // Said into an open talk it is one more line of it; else it stands alone.
     if (fresh) {
