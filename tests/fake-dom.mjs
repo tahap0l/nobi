@@ -38,6 +38,9 @@ class FakeNode {
     node.parentNode = null;
     return node;
   }
+  remove() {
+    this.parentNode?.removeChild(this);
+  }
   replaceWith(...nodes) {
     const parent = this.parentNode;
     if (!parent) return;
