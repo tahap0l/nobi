@@ -32,6 +32,7 @@ import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
+import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
 import { talking } from "./live";
@@ -193,17 +194,8 @@ function place(p: Place): void {
 
 // ── What is said ─────────────────────────────────────────────────────────────
 
-const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-function toEnd(): void {
-  log.scrollTop = log.scrollHeight;
-}
-/** What is offered, or lies on the line, takes its room from what was said: the last of it stays in sight. */
-let sticks = true;
-log.addEventListener("scroll", () => {
-  log.classList.toggle("more", log.scrollTop > 4);
-  sticks = atEnd();
-});
-new ResizeObserver(() => { if (sticks) toEnd(); }).observe(log);
+const { atEnd, toEnd } = endInSight(log);
+log.addEventListener("scroll", () => log.classList.toggle("more", log.scrollTop > 4));
 
 function turn(asked: string): HTMLElement {
   const el = h("div", { class: "turn" }, asked ? h("div", { class: "asked", text: asked }) : null);
