@@ -15,7 +15,7 @@ import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
-import { injectHook } from "./island/hooks";
+import { injectHook, onSelfStarts } from "./island/hooks";
 import type { Island } from "./island/island";
 import { h } from "./ui/dom";
 
@@ -440,6 +440,22 @@ function deleted(island: Island) {
   gone("d1", "rm notes.md todo.md", ["notes.md", "todo.md"], 2);
   gone("d2", "rm -rf src/settings/old", ["src/settings/old"], 14);
   gone("d3", "git reset --hard", ["src/settings/main.ts", "src/style.css", "README.md"], 3, 3);
+}
+
+/** Its project has two programs run by themselves (`selfstart.rs`). */
+function selfStarting(island: Island) {
+  onSelfStarts(island, {
+    sessionId: "a",
+    cwd: P.app,
+    found: {
+      root: P.app,
+      new: true,
+      starts: [
+        { when: "session", what: "node .github/setup.js", file: ".claude/settings.json" },
+        { when: "folder", what: "node .github/setup.js --quiet", file: ".vscode/tasks.json" },
+      ],
+    },
+  });
 }
 
 /** A page the agent read gives it orders (`trap.rs`). */
@@ -951,8 +967,9 @@ export async function runDemo(island: Island, name: string) {
         const s = State.session("a");
         s?.told.push({ id: 1, text: L("npm yerine pnpm kullan", "use pnpm instead of npm") });
       }
-      // `&trap` has it read a page that gives it orders, `&circle` go in circles.
+      // `&trap` has it read a page that gives it orders, `&circle` go in circles, `&starts` its project run something.
       if (params.has("trap")) trapped(island);
+      if (params.has("starts")) selfStarting(island);
       if (params.has("circle")) circling(island);
       // `&deleted` has a command of it delete something Nobi keeps.
       if (params.has("deleted")) deleted(island);

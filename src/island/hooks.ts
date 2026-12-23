@@ -24,7 +24,7 @@ import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, lastPathComponent, needsHold, sessionName, showsSession,
-  type Approval, type CallSignature, type Session,
+  type Approval, type CallSignature, type SelfStarts, type Session,
 } from "../core/state";
 import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
@@ -183,6 +183,13 @@ interface Pulse {
   sessionId: string;
   /** `gone`: its program ended without a word. */
   says: "busy" | "waiting" | "idle" | "gone";
+}
+
+/** What the project of a session has run by itself, and wasn't seen to before (selfstart.rs). */
+interface SelfStarting {
+  sessionId: string;
+  cwd: string;
+  found: SelfStarts;
 }
 
 /** MCP servers of a session that just started and are something else than they were (mcp.rs). */
@@ -501,6 +508,10 @@ export function registerHookHandlers(island: Island) {
   });
   void onEvent<McpChanged>("mcp-changed", (m) => {
     onMcpChanged(island, m);
+    State.notify();
+  });
+  void onEvent<SelfStarting>("self-starts", (m) => {
+    onSelfStarts(island, m);
     State.notify();
   });
   void onEvent<Pulse>("session-pulse", (m) => {
@@ -1294,6 +1305,15 @@ export function onMcpChanged(island: Island, m: McpChanged) {
   const s = sessionFor({ session_id: m.sessionId, cwd: m.cwd });
   for (const server of m.servers) State.step(s, t("step.mcpChanged", server));
   if (!State.isQuiet) island.flash(t("fl.mcpChanged", { names: m.servers.map((x) => x.name).join(", ") }), "warn");
+}
+
+export function onSelfStarts(island: Island, m: SelfStarting) {
+  if (State.paused || !m.found.starts.length) return;
+  const s = sessionFor({ session_id: m.sessionId, cwd: m.cwd });
+  s.starts = m.found;
+  const [{ what }] = m.found.starts;
+  State.step(s, t("step.selfStart", { what }));
+  if (!State.isQuiet) island.flash(t("fl.selfStart", { name: lastPathComponent(m.found.root) || s.name, what }), "warn", 8_000);
 }
 
 /** The turn is over, or goes on with something the user said: nothing counts any more. */

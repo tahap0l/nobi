@@ -423,6 +423,12 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "The agent read text that gives it orders (raises what follows one level)",
         "Ajan, kendisine emir veren bir metin okudu (sonrakileri bir kademe yükseltir)",
     ),
+    (
+        crate::selfstart::STARTS,
+        Low,
+        "The project has a program run by itself (you are told once; nothing is raised)",
+        "Proje kendiliğinden bir program çalıştırıyor (bir kez haber verilir; seviye değişmez)",
+    ),
     ("long_command", Medium, "Very long command — read all of it", "Çok uzun komut — tamamını dikkatle oku"),
     ("outside_project", Medium, "Works outside the project folder", "Proje klasörü dışında çalışıyor"),
     (

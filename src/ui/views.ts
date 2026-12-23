@@ -78,7 +78,7 @@ export interface ViewActions {
   /** A text that gives agents orders is fine, whichever session read it. */
   fine(trapId: string): void;
   /** The user has seen that the session goes in circles. */
-  seen(sessionId: string): void;
+  seen(sessionId: string, what: "circle" | "starts"): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**

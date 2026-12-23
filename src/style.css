@@ -2793,7 +2793,9 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   border-radius: 18px;
   background: rgba(var(--medium-rgb), 0.13);
 }
-.detail-alert > .btn { flex: none; }
+.detail-alert > .btn,
+.alert-buttons { flex: none; }
+.alert-buttons { display: flex; flex-direction: column; gap: 4px; }
 .alert-icon { flex: none; margin-top: 2px; color: var(--amber-ink); }
 .alert-body { display: flex; flex-direction: column; flex: 1; gap: 4px; min-width: 0; }
 .alert-title { font-size: 14px; font-weight: 600; }

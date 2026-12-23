@@ -47,6 +47,7 @@ mod redact;
 mod revive;
 mod risk;
 mod rules;
+mod selfstart;
 mod settings;
 mod sounds;
 mod speech;

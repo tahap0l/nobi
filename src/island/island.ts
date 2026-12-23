@@ -343,9 +343,9 @@ export class Island {
       untell: (sessionId, id) => this.untell(sessionId, id),
       stop: (sessionId) => this.stop(sessionId),
       fine: (trapId) => this.fine(trapId),
-      seen: (sessionId) => {
+      seen: (sessionId, what) => {
         const s = State.session(sessionId);
-        if (s) s.circle = null;
+        if (s) s[what] = null;
         State.notify();
       },
       openSettings: (tab) => this.openSettings(tab),

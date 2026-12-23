@@ -57,6 +57,16 @@ export interface Trap {
   where: string;
 }
 
+/** Programs a project's own files have an agent or an editor run, unasked. */
+export interface SelfStarts {
+  /** `session`: as one starts; `folder`: as the folder is opened in an editor; `work`: along with what an agent does. */
+  starts: { when: "session" | "folder" | "work"; what: string; file: string }[];
+  /** The project was known, and didn't have them. */
+  new: boolean;
+  /** The project's folder, whole. */
+  root: string;
+}
+
 export interface Session {
   id: string;
   name: string;
@@ -149,6 +159,8 @@ export interface Session {
   stopped: boolean;
   /** Texts that gave its agent orders, newest first, until the user calls them fine. */
   traps: Trap[];
+  /** What its project has run by itself, until the user has seen it (selfstart.rs). */
+  starts: SelfStarts | null;
   /** Its window was in front when its last turn ended (focus.rs `in_front`). */
   inView: boolean;
   /** It goes around in circles, until it finds a way out or the user has seen it. */
@@ -548,6 +560,7 @@ class AppState {
         stopping: false,
         stopped: false,
         traps: [],
+        starts: null,
         inView: false,
         circle: null,
         rounds: new Map(),

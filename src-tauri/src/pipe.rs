@@ -503,6 +503,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             let of = |key: &str| str_of(&payload, key).to_string();
             (of("session_id"), of("cwd"), of("agent_name"))
         });
+        let brought = match event.as_str() {
+            "SessionStart" | "UserPromptSubmit" => true,
+            "PostToolUse" => crate::selfstart::brings_commits(str_of(&payload["tool_input"], "command")),
+            _ => false,
+        };
+        let seen = (brought && !off(&settings, crate::selfstart::STARTS))
+            .then(|| (str_of(&payload, "session_id").to_string(), str_of(&payload, "cwd").to_string()));
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload.clone());
         pipe.close().await;
         if ended {
@@ -510,6 +517,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
         if let Some((session, cwd, agent)) = starts {
             tell_mcp_changes(&app, session, cwd, agent).await;
+        }
+        if let Some((session, cwd)) = seen {
+            tell_self_starts(&app, session, cwd).await;
         }
         return;
     }
@@ -1367,6 +1377,17 @@ async fn tell_mcp_changes(app: &AppHandle, session: String, cwd: String, agent: 
     let names: Vec<&str> = servers.iter().map(|s| s.name.as_str()).collect();
     log::line(format!("MCP servers changed since the last session: {}", names.join(", ")));
     let _ = app.emit_to(WINDOW_LABEL, "mcp-changed", json!({ "sessionId": session, "cwd": cwd, "servers": servers }));
+}
+
+/// Tells the island, once, what the session's project has run by itself and wasn't
+/// seen to before.
+async fn tell_self_starts(app: &AppHandle, session: String, cwd: String) {
+    let place = cwd.clone();
+    let looked = tauri::async_runtime::spawn_blocking(move || crate::selfstart::check(&place)).await;
+    let Some(found) = looked.ok().flatten() else { return };
+    log::line(format!("a project starts {} thing(s) by itself", found.starts.len()));
+    let news = json!({ "sessionId": session, "cwd": cwd, "found": found });
+    let _ = app.emit_to(WINDOW_LABEL, crate::selfstart::EVENT, news);
 }
 
 /// What the island is told when an answer it sent never reached the relay.
