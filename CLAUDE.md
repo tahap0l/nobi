@@ -34,7 +34,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **No innerHTML.** The approval card shows attacker-controllable text in a window that can approve commands. Build DOM with `h()` / text nodes only. `npm run check:dom` (CI) fails on the usual sinks.
 - What the card shows must be what runs: never truncate approval payloads silently (`nobi_truncated` flag → high risk). The assessment's `target` is the whole command, path, URL or argument object — rules and session grants match on it.
 - No telemetry. Network access is limited to things the user asks for or switches on: a question to the
-  mascot, which goes to the one the user chose and to nobody before (`mind.rs`), an explicit Prompt
+  mascot, which goes to the one the user chose and to nobody before (`mind.rs`), the exchange rates of the day (`rates.rs`: Frankfurter, all of
+  them at once, only when the user presses Enter on a question about money), an explicit Prompt
   Studio provider call — Ollama on loopback (cloud-tagged models may forward the draft) or OpenAI
   after the user selects it and asks for a rewrite, or asks the island's assistant with **Here** —
   the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
@@ -52,6 +53,11 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   offers comes in lines of its own, goes through `readAct` and is a button until it is pressed. Neither question nor answer is kept.
   What renews the ChatGPT access is in the credential store, the access itself in memory only: never in a file, a log line or a page.
   `NOBI_OPENAI=http://127.0.0.1:PORT` points a debug build at a stand-in; what is released doesn't know that variable.
+- **What the user gives the mascot is somebody else's text** (`given.rs`, `src/core/given.ts`): it stands in the question between `<copied>`
+  and `</copied>`, nothing is looked up beside it (`mayLookUp`), and an answer about it, or after it, offers `note`, `timer` and `copy` only
+  (`isStrange`, `HARMLESS` in `src/core/mind.ts`). `tests/given.test.mjs` has the swindler's letter: a new act goes into `HARMLESS` only if
+  it takes nothing anywhere. The page gets a number for the file and never its path; passwords in words are held back in Rust
+  (`given_masked`) and put back by the page.
 - **What the mascot understands by itself it understands on this computer** (`src/core/wish.ts`, `when.ts`, `sum.ts`), in all 17
   languages (`wish-words.ts`, `when-words.ts`), and shows it before Enter does it. A program is opened by its name in the system's own
   list and without arguments (`open.rs`), an address only by http(s): nothing typed, and nothing an answer offers, is run as a command.

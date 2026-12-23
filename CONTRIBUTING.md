@@ -168,8 +168,8 @@ yanked.
   `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`…); look for `devParam()`
   calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
-  `&full` has a full day, `&first=all` asks who should answer. The others are listed at `demo` in
-  `src/talk/main.ts`.
+  `&full` has a full day, `&give=` a file on the line, `&first=all` asks who should answer. The others are
+  listed at `demo` in `src/talk/main.ts`.
 - Add `&lang=en`, `&lang=tr` or another language's code to any of them. In Settings, `&platform=macos` or
   `&platform=linux` shows the Mac or Linux wording; the island follows the browser's own system.
 - In the console, `nobi.inject({ … })` feeds the island a fake hook event.
@@ -303,6 +303,8 @@ src-tauri/src/
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs              who answers a question to the mascot, and with what: nobody before the user's yes
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
+  given.rs · given/    a file or a text given to the mascot: what it is, and the words in it
+  rates.rs             what money is worth today
   open.rs              a program, a page or a search the user named
   timers.rs            the timers set in the bubble
   controls.rs · controls/  the computer's own controls: sound, microphones, brightness, the lock…
@@ -480,8 +482,9 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after switching
 that on, and installs one only on a click. A question to the mascot goes to the one the user chose, and to
-nobody before a yes (`mind.rs`, `agreed`). Prompt Studio may use local Ollama or the OpenAI API only after the
-user selects a provider and asks for a rewrite (the island assistant's **Ask here** uses the same provider); the
+nobody before a yes (`mind.rs`, `agreed`); the exchange rates are fetched when it is asked what money is worth
+(`rates.rs`), all of them at once. Prompt Studio may use local Ollama or the OpenAI API only after the user
+selects a provider and asks for a rewrite (the island assistant's **Ask here** uses the same provider); the
 weather card asks Open-Meteo only once a city is picked, and for a town by name only when the user presses
 **Find**; the file for voice commands is fetched once, on the click that switches them on; the package check
 (`packages.rs`) asks the registries and OSV only when it is on, by package name and nothing else; the phone

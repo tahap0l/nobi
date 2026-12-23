@@ -103,13 +103,33 @@ in the same talk. Your notes of the days to come go along only with a question a
   maker on the plan you have there.
 - **Ollama, or OpenAI with a key of your own:** As described in the next part.
 
-Whoever answers may look something up on the web with a search of its own. Once your notes went along,
-nothing is looked up in that talk any more. Each service handles what it receives under its own terms. Nobi
-keeps neither question nor answer: they are forgotten once the bubble has been closed for five minutes, and
-the log says at most why there was no answer.
+Whoever answers may look something up on the web with a search of its own. Once something of yours went
+along, your notes, a file or a text, nothing is looked up in that talk any more. Each service handles what
+it receives under its own terms. Nobi keeps neither question nor answer: they are forgotten once the bubble
+has been closed for five minutes, and the log says at most why there was no answer.
 
 **Search the web** in the bubble opens your browser with your words in the address of the search engine you
 chose.
+
+**A file or a text you give the mascot,** dropped, chosen with **+** or pasted, goes along with your
+question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
+you give it another one, put it away, or the bubble has been closed for five minutes, and makes no copy.
+
+- **A PDF** goes as it is, up to 7 MB. Codex and Ollama can't read PDFs; with them it stays where it is.
+- **A picture** is drawn anew on your computer, at most 2,000 pixels long, and only that goes. What a camera
+  writes into a photo, such as where and when it was taken, is not in it any more. Codex takes a picture
+  only as a file: it lies in a folder only your account can open for as long as Codex answers, and is
+  deleted then.
+- **Of a document, a table, a web page or a text** the words go, 90 KB of them at most. What Nobi recognizes
+  as a password, a key or a card number is taken out first and put back into the answer on your computer; an
+  unusual one can slip through, and in a PDF or a picture Nobi can't see any.
+
+Nothing of it is written to history or to the log.
+
+**What money is worth.** When you ask something like `100 $ in ₺` and press Enter, Nobi gets the rates of
+the day from api.frankfurter.dev, which gathers what central banks publish. It asks for all of them at once
+and does the sum itself, so nobody learns which currency you wanted or how much of it; the service sees your
+connection's IP address. The rates stay in memory and are not written down.
 
 ## Optional AI message review
 
@@ -341,11 +361,33 @@ vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşm
   üreticisine gönderir.
 - **Ollama ya da kendi anahtarınla OpenAI:** Sonraki bölümde anlatıldığı gibi.
 
-Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Notların bir kez gittiyse o konuşmada artık hiçbir
-şey aranmaz. Her servis aldığını kendi koşullarına göre işler. Nobi soruyu da yanıtı da saklamaz: balon
-kapanalı beş dakika olunca unutulurlar; günlüğe en fazla neden yanıt gelmediği yazılır.
+Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya ya da bir
+metin bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi koşullarına göre
+işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika olunca unutulurlar; günlüğe en fazla
+neden yanıt gelmediği yazılır.
 
 Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
+
+**Maskota verdiğin dosya ya da metin,** bıraktığın, **+** ile seçtiğin ya da yapıştırdığın, sorunla
+birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,
+onu kaldırana ya da balon kapanalı beş dakika olana kadar aklında tutar; kopyasını çıkarmaz.
+
+- **PDF** olduğu gibi gider, en çok 7 MB. Codex ve Ollama PDF okuyamaz; yanıtı onlar veriyorsa dosya
+  yerinden ayrılmaz.
+- **Resim** bilgisayarında, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilir ve yalnızca bu
+  gider. Fotoğraf makinesinin içine yazdıkları, örneğin nerede ve ne zaman çekildiği, artık içinde değildir.
+  Codex resmi ancak dosya olarak alır: yanıt verdiği sürece yalnız senin hesabının açabildiği bir klasörde
+  durur, sonra silinir.
+- **Belgenin, tablonun, web sayfasının ya da metnin** sözleri gider, en çok 90 KB. Nobi'nin parola, anahtar
+  ya da kart numarası olarak tanıdıkları önce çıkarılır, yanıtta bilgisayarında yerine konur; alışılmadık
+  biri gözden kaçabilir, bir PDF'in ya da resmin içindekini ise Nobi göremez.
+
+Bunların hiçbiri geçmişe ya da günlüğe yazılmaz.
+
+**Bir paranın kaç ettiği.** `100 $ kaç ₺` gibi bir şey sorup Enter'a bastığında Nobi günün kurlarını, merkez
+bankalarının yayımladıklarını toplayan api.frankfurter.dev'den alır. Hepsini birden ister, hesabı kendisi
+yapar; hangi parayı ve ne kadarını sorduğunu kimse öğrenmez. Servis bağlantının IP adresini görür. Kurlar
+bellekte durur, bir yere yazılmaz.
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 

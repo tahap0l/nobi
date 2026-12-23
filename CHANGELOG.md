@@ -10,12 +10,13 @@ and commands too.
 
 ## [Unreleased]
 
-The mascot is an assistant now. Click it and type: it sets reminders and timers, opens programs, changes the song and
-the volume, and has your own ChatGPT, Claude Code or Codex answer the rest. An agent that clicks and types on your
-computer is judged step by step, and the island says so while it does. Notes come again, reminders stay until you answer
-them, and the System card has your computer's own controls, with a cup that keeps it awake while an agent works. Whoever
-needs you stands first, and a request says in one line what will happen and why. Eight new mascots are no animals at
-all, all twenty-two have something to wear, and in the settings each thing has one place.
+The mascot is an assistant now. Click it and type, or drop a letter on it: it sets reminders and timers, opens programs,
+changes the song and the volume, says what a file wants from you, and has your own ChatGPT, Claude Code or Codex answer
+the rest. An agent that clicks and types on your computer is judged step by step, and the island says so while it does.
+Notes come again, reminders stay until you answer them, and the System card has your computer's own controls, with a cup
+that keeps it awake while an agent works. Whoever needs you stands first, and a request says in one line what will
+happen and why. Eight new mascots are no animals at all, all twenty-two have something to wear, and in the settings each
+thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -26,22 +27,30 @@ model behind each was a stand-in that asked for the commands.
 **Not tried:** anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself;
 KDE; Cursor's own app; an agent that really works a computer, which Claude Code does on macOS and the Claude app on
 macOS and Windows (its calls came through the real relay, in the shape Claude's tools have); a real ChatGPT account
-(OpenAI was a stand-in, built after its own documents); a real person's voice, a real microphone and real loudspeakers;
-a screen whose brightness can be set; what a real graphics card makes of the island on Linux, which now paints itself
-there; two displays.
+(OpenAI was a stand-in, built after its own documents), and with it what a real model says about a file; the exchange
+rates from their real address; a file dropped on Windows, on macOS and on Wayland; a real person's voice, a real
+microphone and real loudspeakers; a screen whose brightness can be set; what a real graphics card makes of the island on
+Linux, which now paints itself there; two displays.
 
 ### Added
 
 *Your mascot*
 
 - **Ask the mascot.** Click it on your desktop, or press `Ctrl+Alt+Space`, and type: `tea 4 min`,
-  `call mum on Friday at 3`, `what's on tomorrow?`, `open spotify`, `next song`, `10 miles in km`. It understands these
-  by itself, on your computer and in all seventeen languages, and shows what Enter will do before you press it.
+  `call mum on Friday at 3`, `what's on tomorrow?`, `open spotify`, `next song`, `18% of 340`, `10 miles in km`,
+  `100 $ in ₺`. It understands these by itself, on your computer and in all seventeen languages, and shows what Enter
+  will do before you press it. For money it fetches the rates of the day.
 - **Your own ChatGPT, Claude Code or Codex answers the rest.** **Continue with ChatGPT** signs you in at OpenAI, in your
   browser, and uses your plan (Plus or Pro), without an API key. Claude Code and Codex answer on the plan you have
   there, Ollama and OpenAI as you set them up in Prompt Studio. You are asked once who it should be, and nothing is sent
   before that. What an answer offers to do, a reminder or a page to open, is a button. [The
   guide](docs/install.md#asking-the-mascot) has it all.
+- **Give it a file.** Drop a PDF, a photo, a Word letter, a table or a text on the mascot, on its bubble or on the
+  island (or press **+**), and press what you want to know: what it is, what it wants from you, what to watch out for,
+  or the same in your language. If there is a day in it, the answer comes with a button for the reminder. Whatever
+  stands in the file is never taken for a wish of yours: an answer about it opens nothing and looks nothing up.
+- **Paste a text, press a word:** fix the writing, translate, shorter, explain. Enter copies the result and closes the
+  bubble. Passwords and keys in the text stay on your computer and are back in their places in the result.
 - **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
   eye, a cactus and a mushroom, each with a face, a voice, a walk and a habit of its own. The cloud drizzles when
   something went wrong, and the lantern's flame takes the colour of the risk.

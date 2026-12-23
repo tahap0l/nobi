@@ -37,10 +37,11 @@ günün geri kalanında da yardım eder: hatırlatır, süre tutar, program aça
 da Claude Code'una danışır.
 
 > [!NOTE]
-> **4.6 ile gelenler** — maskot artık bir asistan: tıkla ve yaz. Hatırlatma ve sayaç kurar, program açar, sesi
-> kısar; gerisini kendi ChatGPT'n, Claude Code'un ya da Codex'in yanıtlar. Nobi artık bir ajanın bilgisayarını
-> kullanırken yaptıklarını da değerlendirir; istek ne olacağını ve nedenini tek satırda söyler. Sekiz yeni
-> maskotun hiçbiri hayvan değil, yirmi ikisinin de giyecek bir şeyi var. [Neler değişti](CHANGELOG.md)
+> **4.6 ile gelenler** — maskot artık bir asistan: tıkla ve yaz ya da üstüne bir mektup bırak. Hatırlatma ve
+> sayaç kurar, program açar, bir dosyanın senden ne istediğini söyler; gerisini kendi ChatGPT'n, Claude
+> Code'un ya da Codex'in yanıtlar. Nobi artık bir ajanın bilgisayarını kullanırken yaptıklarını da
+> değerlendirir; istek ne olacağını ve nedenini tek satırda söyler. Sekiz yeni maskotun hiçbiri hayvan değil,
+> yirmi ikisinin de giyecek bir şeyi var. [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |
@@ -133,8 +134,8 @@ Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığı
   <tr>
     <td width="33%" valign="top">
       <b>✨ Maskota sor</b><br>
-      Tıkla ve yaz: bir hatırlatma, bir sayaç, ses düzeyi, açılacak bir program. Gerisini kendi ChatGPT'n,
-      Claude Code'un ya da Codex'in yanıtlar. Günün, müzik ve hava da adada bir tık ötede.
+      Tıkla ve yaz: bir hatırlatma, bir sayaç, ses düzeyi, açılacak bir program. Ya da üstüne bir dosya bırak.
+      Gerisini kendi ChatGPT'n, Claude Code'un ya da Codex'in yanıtlar. Günün, müzik ve hava adada.
     </td>
     <td width="33%" valign="top">
       <b>🦉 Yirmi iki maskot</b><br>
@@ -507,12 +508,18 @@ Masaüstündeki maskota tıkla ya da nerede olursan ol `Ctrl+Alt+Space`'e bas. Y
 gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yoksa adanın yanında.
 
 - **İş yapar.** `çay 4 dk`, `cuma 15'te annemi ara`, `yarın ne var?`, `spotify'ı aç`, `sonraki şarkı`,
-  `ses 40`, `mikrofonu kapat`, `10 mil kaç km`. Bunları kendisi, bilgisayarında ve on yedi dilin hepsinde
-  anlar. Sen yazarken balon, Enter'ın ne yapacağını ve başka ne olabileceğini gösterir.
+  `ses 40`, `mikrofonu kapat`, `10 mil kaç km`, `100 $ kaç ₺`. Bunları kendisi, bilgisayarında ve on yedi
+  dilin hepsinde anlar. Sen yazarken balon, Enter'ın ne yapacağını ve başka ne olabileceğini gösterir.
 - **Sorularını, seçtiğin yapay zekâ yanıtlar:** kendi ChatGPT hesabın (Plus ya da Pro; tarayıcıda giriş
   yaparsın, API anahtarı gerekmez), oradaki planınla Claude Code ya da Codex, Ollama veya anahtarınla OpenAI.
   Gerekirse web'de arar. Kim olacağı sana bir kez sorulur, öncesinde hiçbir şey gönderilmez; sonra **Ayarlar →
   Asistan**'dan değiştirirsin.
+- **Dosyanı ona ver.** Dilini bilmediğin bir mektup, bir sözleşme, bir fatura, bir tablo ya da bunlardan
+  birinin fotoğrafı: maskotun, balonunun ya da adanın üstüne bırak, istersen **+**'ya bas. Ne olduğunu, senden
+  ne istediğini ve son gününü, neye dikkat etmen gerektiğini söyler ya da kendi diline çevirir; içinde bir gün
+  varsa hatırlatmayı da önerir. PDF, resim, Word, Excel, PowerPoint, OpenDocument, web sayfası ve her türlü
+  metin olur.
+- **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar ve balonu kapatır.
 - **Yanıtın önerdiği, düğme olarak gelir:** hatırlatma, sayaç, açılacak bir sayfa. Sen basınca olur. Bir
   ajanın isteği hiçbir zaman balonda cevaplanmaz, yalnızca kartında.
 - **Kendiliğinden de konuşur:** süre dolunca ya da bir notun vakti gelince. O zaman klavyene dokunmaz.
@@ -563,19 +570,19 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 ### 🔒 Gizlilik
 
 - **Telemetri yok, Nobi hesabı da yok.** Nobi internete yalnızca senin istediğin ya da açtığın şey için çıkar:
-  maskota ya da adadaki **Burada sor**'a sorduğun bir soru, mesaj incelemesi, bir yer seçtiğinde hava durumu
-  kartı (ve **Ara**'ya bastığında o yerin aranması), bastığında (ya da açarsan günde bir kez) **Güncellemeleri
-  denetle**, istediğinde inen sesli komut dosyası ve sen açınca paket denetimi ile telefonun. [Gizlilik
-  politikası](PRIVACY.md) hepsini sıralar.
+  maskota ya da adadaki **Burada sor**'a sorduğun bir soru, bir paranın kaç ettiğini sorduğunda günün kurları,
+  mesaj incelemesi, bir yer seçtiğinde hava durumu kartı (ve **Ara**'ya bastığında o yerin aranması),
+  bastığında (ya da açarsan günde bir kez) **Güncellemeleri denetle**, istediğinde inen sesli komut dosyası ve
+  sen açınca paket denetimi ile telefonun. [Gizlilik politikası](PRIVACY.md) hepsini sıralar.
 - **Sorduğun, seçtiğine gider;** sen seçmeden kimseye sorulmaz: ChatGPT hesabınla ya da anahtarınla OpenAI'ye,
   bilgisayarındaki Claude Code'a ya da Codex'e (onlar da kendi üreticilerine sorar) veya yalnızca **cloud**
-  etiketli bir modele sorulanı dışarı ileten Ollama'ya. Paket denetimi yalnızca paketin adını ve sürümünü
-  gönderir; komut ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan geçer ve
-  Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ uygulamasına mesaj göndermek o
-  uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey göndermez — ama web'deki ChatGPT, Claude, Perplexity,
-  Copilot ve Grok için mesaj sayfa adresinin içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de
-  saklar. Oturumunu açık tutan bilgi, API anahtarları ve botunun anahtarı işletim sisteminin parola kasasında
-  durur.
+  etiketli bir modele sorulanı dışarı ileten Ollama'ya. Maskota verdiğin dosya ya da metin de ona gider; Nobi
+  kopyasını tutmaz. Paket denetimi yalnızca paketin adını ve sürümünü gönderir; komut ya da proje hakkında
+  hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan geçer ve Telegram onu okuyabilir; gizli değerler önce
+  çıkarılır. Bir yapay zekâ uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir
+  şey göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin
+  içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Oturumunu açık tutan bilgi, API
+  anahtarları ve botunun anahtarı işletim sisteminin parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
   düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri,
   seçtiğin süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten
@@ -1257,8 +1264,9 @@ koruyan yine aynı şey: geri alınamayacak olan seni bekler.
 <details>
 <summary><b>Bir yere veri gönderiyor mu?</b></summary>
 
-Nobi'nin telemetrisi, hata raporu ya da kendi hesabı yok. Maskota sorduğun, yanıtlasın diye seçtiğine gider;
-sen seçmeden hiçbir yere gitmez. **Ayarlar → Mesaj Atölyesi**'nde bir taslak, **Mesajı iyileştir** dediğinde
+Nobi'nin telemetrisi, hata raporu ya da kendi hesabı yok. Maskota sorduğun, verdiğin dosya ya da metinle
+birlikte, yanıtlasın diye seçtiğine gider; sen seçmeden hiçbir yere gitmez. Bir paranın kaç ettiğini
+frankfurter.dev'e sorar. **Ayarlar → Mesaj Atölyesi**'nde bir taslak, **Mesajı iyileştir** dediğinde
 bilgisayarındaki Ollama'ya (**cloud** etiketli bir modelde Ollama onu dışarı iletir) ya da onu seçtiysen
 OpenAI API'sine gider; kaydedilmez, hedefindeki ajana da gönderilmez. Adadaki **Burada sor** aynı sağlayıcıyı
 kullanır. Hava durumu kartı seçtiğin yeri Open-Meteo'ya sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri

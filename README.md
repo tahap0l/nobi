@@ -36,11 +36,11 @@ without hunting for the right terminal. When nothing needs you, it folds away. T
 the rest of the day: reminders, timers, your programs, a question to your own ChatGPT or Claude Code.
 
 > [!NOTE]
-> **New in 4.6** — the mascot is an assistant now: click it and type. It sets reminders and timers, opens
-> programs and turns the sound down, and has your own ChatGPT, Claude Code or Codex answer the rest. Nobi also
-> judges what an agent does when it uses your computer, and a request says in one line what will happen and
-> why. Eight new mascots are no animals at all, and all twenty-two have something to wear. [What
-> changed](CHANGELOG.md)
+> **New in 4.6** — the mascot is an assistant now: click it and type, or drop a letter on it. It sets
+> reminders and timers, opens programs, says what a file wants from you, and has your own ChatGPT, Claude Code
+> or Codex answer the rest. Nobi also judges what an agent does when it uses your computer, and a request says
+> in one line what will happen and why. Eight new mascots are no animals at all, and all twenty-two have
+> something to wear. [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
@@ -135,8 +135,9 @@ can be stopped there.
   <tr>
     <td width="33%" valign="top">
       <b>✨ Ask the mascot</b><br>
-      Click it and type: a reminder, a timer, the volume, a program to open. Your own ChatGPT, Claude Code or
-      Codex answers the rest. Your day, the music and the weather are a press away on the island.
+            Click it and type: a reminder, a timer, the volume, a program to open. Or drop a file on it. Your
+            own ChatGPT, Claude Code or Codex answers the rest. Your day, the music and the weather are on the
+            island.
     </td>
     <td width="33%" valign="top">
       <b>🦉 Twenty-two mascots</b><br>
@@ -513,13 +514,19 @@ Click the mascot on your desktop, or press `Ctrl+Alt+Space` anywhere. A bubble o
 at a glance and a line to type in; with no mascot on the desktop, it opens at the island.
 
 - **It does things.** `tea 4 min`, `remind me to call mom on Friday at 3`, `what's on tomorrow?`,
-  `open spotify`, `next song`, `volume 40`, `mute my microphone`, `10 miles in km`. It understands these by
-  itself, on your computer, in all seventeen languages. While you type, the bubble shows what Enter will do,
-  and what else it might be.
+  `open spotify`, `next song`, `volume 40`, `mute my microphone`, `10 miles in km`, `100 $ in ₺`. It
+  understands these by itself, on your computer, in all seventeen languages. While you type, the bubble shows
+  what Enter will do, and what else it might be.
 - **It has your questions answered** by the one you choose: your own ChatGPT account (Plus or Pro; you sign in
   in the browser and need no API key), Claude Code or Codex on the plan you have there, Ollama, or OpenAI with
-  a key. If need be, they look things up on the web. You are asked once who it should be, and nothing is sent
-  before that; **Settings → Assistant** changes it.
+  a key. It may look things up on the web. You are asked once who it should be, and nothing is sent before
+  that; **Settings → Assistant** changes it.
+- **Give it a file.** A letter in a language you don't read, a contract, a bill, a table, or a photo of one:
+  drop it on the mascot, on its bubble or on the island, or press **+**. It says what it is, what it wants
+  from you and until when, what to watch out for, or puts it into your language. If there is a day in it, it
+  offers the reminder. It takes PDFs, pictures, Word, Excel, PowerPoint, OpenDocument, web pages and any text.
+- **Paste a text, press a word:** fix the writing, translate, make it shorter, explain. Enter copies the
+  result and closes the bubble.
 - **What an answer offers is a button:** a reminder, a timer, a page to open. It happens when you press it. An
   agent's request is never answered in the bubble, only on its card.
 - **It speaks up** when a timer is over or a note's time has come, and leaves your keyboard alone then.
@@ -571,18 +578,20 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 ### 🔒 Privacy
 
 - **No telemetry, and no account with Nobi.** It goes online only for what you ask for or switch on: a
-  question to the mascot or to the island's **Ask here**, a prompt review, the weather card once you pick a
-  place (and the search for a town, when you press **Find**), **Check for updates** when you click it (or once
-  a day, if you switch that on), the file for voice commands when you ask for it, and the package check and
-  your phone once you switch them on. The [privacy policy](PRIVACY.md) lists them all.
+  question to the mascot or to the island's **Ask here**, the rates of the day when you ask it what money is
+  worth, a prompt review, the weather card once you pick a place (and the search for a town, when you press
+  **Find**), **Check for updates** when you click it (or once a day, if you switch that on), the file for
+  voice commands when you ask for it, and the package check and your phone once you switch them on. The
+  [privacy policy](PRIVACY.md) lists them all.
 - **What you ask goes to the one you chose,** and nobody is asked before you have chosen: OpenAI on your
   ChatGPT account or with your key, Claude Code or Codex on your computer, which ask their own makers, or
-  Ollama, which passes on only what a model marked **cloud** gets. The package check sends a package's name
-  and version, nothing about the command or the project. What goes to your phone passes through Telegram,
-  which can read it; secrets are taken out first. Sending a message to an AI app opens that app or your
-  browser; Nobi itself sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the
-  message is in the page address, so the service gets it as the page opens and your browser history keeps it.
-  What keeps you signed in, API keys and your bot's token are in the operating system's credential store.
+  Ollama, which passes on only what a model marked **cloud** gets. A file or a text you give the mascot goes
+  along to the same one, and Nobi keeps no copy. The package check sends a package's name and version, nothing
+  about the command or the project. What goes to your phone passes through Telegram, which can read it;
+  secrets are taken out first. Sending a message to an AI app opens that app or your browser; Nobi itself
+  sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page
+  address, so the service gets it as the page opens and your browser history keeps it. What keeps you signed
+  in, API keys and your bot's token are in the operating system's credential store.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
   not saved to history, and neither are the messages you write to an agent. What an agent's command deleted
   stays in a folder only your account can open, for as long as you chose; **Settings → History** empties it
@@ -1247,16 +1256,17 @@ be wrong. What protects you in the end is the same as ever: what can't be undone
 <details>
 <summary><b>Does it send anything anywhere?</b></summary>
 
-Nobi has no telemetry, no crash reports and no accounts of its own. A question to the mascot goes to the one
-you chose to answer, and nowhere before you chose. In **Settings → Prompt Studio** a draft goes to Ollama on
-your computer, which passes it on for a model marked **cloud**, or to the OpenAI API if you select that, when
-you click **Improve message**; it is neither saved nor sent to the agent it is meant for. The island's **Ask
-here** uses the same provider. The weather card asks Open-Meteo for the place you pick, and **Check for
-updates** in **Settings → About** asks GitHub for the latest release when you click it, or once a day if you
-switch that on; a new version is downloaded only when you click **Update now**. The file for voice commands
-comes from Nobi's releases on GitHub when you ask for it. The package check, once you switch it on, asks the
-package registries and OSV about packages by name. A phone, once you connect one, gets unanswered requests
-through Telegram, with secrets taken out. The [privacy policy](PRIVACY.md) lists everything.
+Nobi has no telemetry, no crash reports and no accounts of its own. A question to the mascot, with the file or
+the text you gave it, goes to the one you chose to answer, and nowhere before you chose; what money is worth
+it asks of frankfurter.dev. In **Settings → Prompt Studio** a draft goes to Ollama on your computer, which
+passes it on for a model marked **cloud**, or to the OpenAI API if you select that, when you click **Improve
+message**; it is neither saved nor sent to the agent it is meant for. The island's **Ask here** uses the same
+provider. The weather card asks Open-Meteo for the place you pick, and **Check for updates** in **Settings →
+About** asks GitHub for the latest release when you click it, or once a day if you switch that on; a new
+version is downloaded only when you click **Update now**. The file for voice commands comes from Nobi's
+releases on GitHub when you ask for it. The package check, once you switch it on, asks the package registries
+and OSV about packages by name. A phone, once you connect one, gets unanswered requests through Telegram, with
+secrets taken out. The [privacy policy](PRIVACY.md) lists everything.
 
 </details>
 

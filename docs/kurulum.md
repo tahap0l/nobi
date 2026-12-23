@@ -435,7 +435,7 @@ yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırs
 
 Masaüstündeki maskota tıkla ya da `Ctrl+Alt+Space`'e bas ve yaz. Sen yazarken balon, Enter'ın ne yapacağını ve
 başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin. Shift+Enter yeni satıra geçer, Esc balonu kapatır.
-Maskot kendi bildiğini hemen, bilgisayarında yapar ve kimseye sormaz:
+Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
 
 | Yaz | Ne olur |
 | --- | --- |
@@ -445,6 +445,7 @@ Maskot kendi bildiğini hemen, bilgisayarında yapar ve kimseye sormaz:
 | `sonraki şarkı`, `ses 40`, `mikrofonu kapat`, `koyu mod`, `ekran görüntüsü`, `ekranı kilitle`, `2 saat uyanık tut` | Tam olarak bunu: çalan oynatıcıyla, bilgisayarının kendi düğmeleriyle |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
+| `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
 Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar:
 
@@ -458,9 +459,26 @@ Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar:
   Yapabildiği tek şey web'de aramaktır.
 - **Ollama** ya da kendi anahtarınla **OpenAI:** **Ayarlar → Mesaj Atölyesi**'nde ayarladığın gibi.
 
-**Ayarlar → Asistan** bunu sonradan değiştirir, bir yanıt için ne kadar düşünüleceğini belirler; **Kimse**
-yanıtları kapatır. Gününle ilgili bir soruyla birlikte önündeki günlerin notları da gider, o zaman web'de
-hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş dakika olunca konuşma unutulur.
+Sunulanların sonundaki *Web'de ara* bunun yerine tarayıcını açar; hangi arama motoruyla olduğunu **Ayarlar →
+Maskot** söyler.
+
+**Dosyanı ona ver:** maskotun, balonunun ya da adanın üstüne bırak ya da balondaki **+**'ya bas. Dosya satırda
+durur, balon da bilmek isteyebileceklerini sunar: *Bu ne?*, *Benden ne istiyor?*, *Neye dikkat etmeliyim?*,
+*Çevir*. Ya da kendi sorunu yaz. Yapıştırdığın, bir satırdan uzun bir metin de öyle durur; onun için *Yazımını
+düzelt*, *Çevir*, *Kısalt* ve *Açıkla* vardır. Sonra Enter sonucu kopyalar ve balonu kapatır. Bir metinde
+parola ya da anahtar gibi görünen bilgisayarında kalır, sonuçta yerine konur.
+
+- **Okudukları:** 7 MB'a kadar PDF; resim (HEIC yalnızca Mac'te); 50 MB'a kadar Word, Excel, PowerPoint ve
+  OpenDocument, web sayfası ve her türlü metin; bunların sözlerinden ilk 90 KB gider. Codex ve Ollama PDF
+  okuyamaz.
+- **Onunla ilgili bir yanıt** hatırlatma, sayaç ya da kopyalanacak bir metin önerir, açılacak bir adres hiç
+  önermez, çünkü sözü edilen şeyi bir başkası yazmıştır. Bir tutara ya da bir güne göre davranmadan önce
+  mektubun kendisine bak.
+
+**Ayarlar → Asistan** kimin yanıtlayacağını değiştirir, bir yanıt için ne kadar düşünüleceğini belirler;
+**Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir dosya, bir metin ya da gününle ilgili bir
+soruda önündeki günlerin notları, web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş
+dakika olunca konuşma unutulur.
 
 ### Sesli komut
 
@@ -785,6 +803,12 @@ Nobi her açılışta Windows'un kendi kaydına bakar. Nobi'yi Görev Yöneticis
 uygulamaları** sekmesinden (Windows 10'da **Başlangıç**) kapattıysan ya da başka bir şey kaydı
 sildiyse **Ayarlar → Genel → Windows açılınca başlat** senin seçimini ezmek yerine ona uyar ve
 kapanır. İstersen oradan yeniden aç.
+
+### Maskot dosyamı almıyor
+
+7 MB'a kadar PDF, resim, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), OpenDocument, web sayfası ve
+her türlü metni okur. Eski bir `.doc`, `.xls` ya da `.ppt`'yi yeni biçimde kaydet. Taranmış bir PDF fazla
+büyükse gereken sayfalarını ver. Sürüklemek işe yaramazsa dosyayı balondaki **+** ile seç.
 
 ### Hatırlatma bildiriminde düğme yok
 

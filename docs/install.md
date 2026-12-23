@@ -433,7 +433,7 @@ card on the island stays, and whichever is answered first counts.
 
 Click the mascot on your desktop, or press `Ctrl+Alt+Space`, and type. While you type, the bubble shows what
 Enter will do and what else it might be; ↓ and ↑ choose. Shift+Enter begins a new line, and Esc closes the
-bubble. What the mascot knows by itself it does at once, on your computer, and asks nobody:
+bubble. What the mascot understands by itself it does at once, and asks no AI for it:
 
 | Type | What happens |
 | --- | --- |
@@ -443,6 +443,7 @@ bubble. What the mascot knows by itself it does at once, on your computer, and a
 | `next song`, `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with the player that runs and with your computer's own controls |
 | `open spotify`, `example.com` | Opens the program, the page |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
+| `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
 Anything else is a question, and with the first one it asks you who should answer:
 
@@ -456,10 +457,26 @@ Anything else is a question, and with the first one it asks you who should answe
   a shell. All it can do is look something up on the web.
 - **Ollama,** or **OpenAI** with a key of your own, as you set them up in **Settings → Prompt Studio**.
 
-**Settings → Assistant** changes that later, says how much thought goes into an answer, and with **Nobody**
-switches the answers off. A question about your day takes your notes of the days to come along, and then
-nothing is looked up on the web. Neither question nor answer is kept: the talk is forgotten five minutes after
-the bubble was closed.
+*Search the web*, the last of the offers, opens your browser instead; **Settings → Mascot** says with which
+search engine.
+
+**Give it a file:** drop it on the mascot, on its bubble or on the island, or press **+** in the bubble. It
+lies on the line, and the bubble offers what you may want to know: *What is this?*, *What does it want from
+me?*, *What should I watch out for?*, *Translate*. Or type a question of your own. A text you paste, longer
+than a line, lies there the same way, with *Fix the writing*, *Translate*, *Make it shorter* and *Explain it*;
+Enter then copies the result and closes the bubble. What looks like a password or a key in a text stays on
+your computer and is back in its place in the result.
+
+- **What it reads:** PDFs up to 7 MB; pictures (HEIC only on a Mac); Word, Excel, PowerPoint and OpenDocument,
+  web pages and any text, up to 50 MB, of which the first 90 KB of words go along. Codex and Ollama can't read
+  PDFs.
+- **An answer about it** offers a reminder, a timer or a text to copy, and never an address to open, as
+  somebody else wrote what it is about. Look a sum or a day up in the letter itself before you act on it.
+
+**Settings → Assistant** changes who answers, says how much thought goes into an answer, and with **Nobody**
+switches the answers off. When something of yours goes along, a file, a text or, with a question about your
+day, your notes of the days to come, nothing is looked up on the web. Neither question nor answer is kept: the
+talk is forgotten five minutes after the bubble was closed.
 
 ### Voice commands
 
@@ -777,6 +794,12 @@ Nobi checks Windows' own entry at every start. If you switched Nobi off in Task 
 **Startup apps** (**Startup** on Windows 10), or something else removed the entry, **Settings →
 General → Start with Windows** turns off to match instead of overriding your choice. Switch it on
 again there if you want it back.
+
+### The mascot won't take my file
+
+It reads PDFs up to 7 MB, pictures, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), OpenDocument, web
+pages and any text. Save an old `.doc`, `.xls` or `.ppt` anew. Of a scanned PDF that is too big, give it the
+pages that matter. If dropping does nothing, choose the file with **+** in the bubble.
 
 ### A reminder's notification has no buttons
 
