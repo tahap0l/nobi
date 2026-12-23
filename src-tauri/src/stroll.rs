@@ -356,22 +356,52 @@ fn stands_aside(app: &AppHandle) -> Option<((f64, f64), Why)> {
 pub fn step_aside(app: &AppHandle, still: bool) -> Option<Stroll> {
     let (to, why) = stands_aside(app)?;
     ASIDE.store(why != Why::Home, Ordering::SeqCst);
-    perch::leaves();
-    let (at, size) = stand::mascot()?;
-    if why == Why::Home {
-        return fly(app, at, to, size.0, still);
-    }
     let s = crate::current(app);
+    match why {
+        Why::Home => back(app, still),
+        // Along the edge it hides behind it is there at once.
+        _ if !s.buddy_edge.is_empty() => {
+            end();
+            stand::put(app, to, s.buddy_size, &s.buddy_edge);
+            None
+        }
+        Why::InTheWay => errand(app, to, Some(HOP_MS), still, |_| {}),
+        Why::Closer => errand(app, to, None, still, |_| {}),
+    }
+}
+
+/// On an errand through the air to `to`, the top-left of a window that fits it (`stand::over` makes that of a place for
+/// its feet). It doesn't live there, and a seat it has on a window is kept for it. `ms`: how long it may take; none: as
+/// long as it likes. `then` hears whether it got there: a hand, the bubble or another way can cut it short. Answers with
+/// what the page has to draw; none: it is there at once.
+pub fn errand(
+    app: &AppHandle,
+    to: Pair,
+    ms: Option<u64>,
+    still: bool,
+    then: impl FnOnce(bool) + Send + 'static,
+) -> Option<Stroll> {
+    let (at, size) = stand::mascot()?;
+    let win = buddy::window(app)?;
+    perch::leaves();
     let distance = (to.0 - at.0).hypot(to.1 - at.1);
-    if still || !s.buddy_edge.is_empty() || distance < 0.5 * size.0 {
+    if still || distance < 0.5 * size.0 {
         end();
-        stand::put(app, to, s.buddy_size, &s.buddy_edge);
+        stand::put(app, to, crate::current(app).buddy_size, "");
+        then(true);
         return None;
     }
-    let win = buddy::window(app)?;
     stand::fit(app);
-    let ms = if why == Why::InTheWay { HOP_MS } else { in_the_air(distance, size.0) };
-    carry(win, Way { from: at, to, ms, flies: true, on: None }, |_| {})
+    let ms = ms.unwrap_or_else(|| in_the_air(distance, size.0));
+    carry(win, Way { from: at, to, ms, flies: true, on: None }, then)
+}
+
+/// And back from it: to its window, if it has one, or to where it lives.
+pub fn back(app: &AppHandle, still: bool) -> Option<Stroll> {
+    let (at, size) = stand::mascot()?;
+    let to = perch::place(app).or_else(|| buddy::home(app, &crate::current(app)))?;
+    perch::leaves();
+    fly(app, at, to, size.0, still)
 }
 
 /// How long it flies over `distance`, `wide` as it is.
