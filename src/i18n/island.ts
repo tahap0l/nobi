@@ -830,6 +830,7 @@ const tr = {
   // The large card
   "w.wx.hours": "Saat saat",
   "w.wx.best": "Dışarısı için en iyi saat",
+  "w.wx.now": "Şimdi",
   "w.wx.windName": "Rüzgâr",
   "w.wx.gusts": "hamle {speed}",
   "w.wx.humidity": "Nem",
@@ -1711,9 +1712,9 @@ const en: { [K in keyof typeof tr]: string } = {
   "w.wx.ice": "Ice is possible",
   "w.wx.fine": "Dry, {deg}°",
   // The user's own times
-  "w.wx.go.work": "To work",
+  "w.wx.go.work": "Work",
   "w.wx.go.home": "Home",
-  "w.wx.go.school": "To school",
+  "w.wx.go.school": "School",
   "w.wx.go.run": "Run",
   "w.wx.go.walk": "Walk",
   "w.wx.go.dog": "Dog",
@@ -1724,6 +1725,7 @@ const en: { [K in keyof typeof tr]: string } = {
   // The large card
   "w.wx.hours": "Hour by hour",
   "w.wx.best": "Best time outside",
+  "w.wx.now": "Now",
   "w.wx.windName": "Wind",
   "w.wx.gusts": "gusts {speed}",
   "w.wx.humidity": "Humidity",

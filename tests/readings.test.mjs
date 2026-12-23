@@ -96,7 +96,7 @@ test("the forecast goes on with the clock, and old numbers are asked for again e
   assert.deepEqual([Weather.now(), Weather.failed], [null, true]);
 });
 
-test("another place on the card, and the air, by where they are", async () => {
+test("another place on the card, by where it is", async () => {
   const asked = [];
   Bridge.islandWeather = async (id) => (asked.push(id), warm(id.length));
   const bern = { name: "Bern", latitude: 46.95, longitude: 7.45 };
@@ -104,17 +104,6 @@ test("another place on the card, and the air, by where they are", async () => {
   Weather.beside(bern).want();
   await settle();
   assert.deepEqual([asked, Weather.beside({ ...bern }).now().temperature], [["46.95,7.45"], 10]);
-  Bridge.weatherAir = async (id) => ({ offset: 0, hours: [], id });
-  Weather.air("46.95,7.45").want();
-  await settle();
-  assert.equal(Weather.air("46.95,7.45").value.id, "46.95,7.45");
-  // The user's own place keeps its id when it moves: not the air of the old one.
-  State.settings.islandWeatherCity = "place";
-  State.settings.islandWeatherPlace = bern;
-  Weather.air(Weather.city).want();
-  await settle();
-  State.settings.islandWeatherPlace = { ...bern, name: "Quito", latitude: -0.23 };
-  assert.equal(Weather.air(Weather.city).value, null);
 });
 
 test("music: off asks nobody, and a cover outlives the readings without one", async () => {

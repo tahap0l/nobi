@@ -51,6 +51,13 @@ test("the headline: my own times first, when they are near and there is somethin
   assert.equal(line("2026-12-24T09:30", [HOME]), "from.snow 19:00", "a quiet way home is no headline");
 });
 
+test("rain that falls now is said before a wind on the way home; else the wind is", () => {
+  const storm = { ...F, hours: F.hours.map((h) => (h.at >= "2026-12-23T18:00" && h.at < "2026-12-23T21:00" ? { ...h, code: 3, rain: 0, chance: 10, gust: 80 } : h.at.startsWith("2026-12-24") ? { ...h, code: 3, rain: 0, chance: 0 } : h)) };
+  const line = (now) => words(headline(weatherAt({ ...storm, now: { ...F.now, code: now } }, ticks("2026-12-23T14:20") - F.offset * 1000), [HOME]));
+  assert.equal(line(61), "until.rain 15:00");
+  assert.equal(line(3), "at.wind 18:00");
+});
+
 test("on a dry day: against yesterday, the frost, and tomorrow from five o'clock on", () => {
   // The same days with the rain taken out.
   const dry = { ...F, hours: F.hours.map((h) => ({ ...h, code: h.code >= 51 ? 3 : h.code, rain: 0, chance: 5 })) };

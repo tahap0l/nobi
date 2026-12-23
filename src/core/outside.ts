@@ -88,6 +88,12 @@ export function outings(w: Pick<IslandWeather, "clock" | "ahead" | "past">, mine
   return next.sort((a, b) => a.in - b.in);
 }
 
+/** What awaits one of the user's times on that day ("2026-12-26"); null on a day it isn't for. */
+export function outingOn(w: Pick<IslandWeather, "ahead" | "past">, { kind, days, from, minutes }: Outing, date: string): Told | null {
+  const at = ticks(`${date}T${from}`);
+  return days.includes(new Date(at).getUTCDay() || 7) ? outside([...w.past, ...w.ahead], at, minutes, kind) : null;
+}
+
 /** Degrees (°C) warmer than yesterday at this hour, or colder, below 0; 0 while it isn't worth a word. */
 export function sinceYesterday(w: Pick<IslandWeather, "ahead" | "past">): number {
   const today = w.ahead[0];

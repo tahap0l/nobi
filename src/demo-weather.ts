@@ -21,16 +21,18 @@ const WINTER: readonly Made[] = [
 const SUMMER: readonly Made[] = [
   [21, 31, 1], [23.4, 34.6, 0], [24, 35.8, 1], [23.1, 33.9, 95, [17, 19, 95, 6]], [20.2, 28.4, 2], [19.8, 29.1, 1], [20.6, 31.2, 0], [22, 33, 0],
 ];
-const RISES = { winter: 8, summer: 6 } as const;
 
 function week(made: readonly Made[], today: string, summer: boolean): Pick<IslandForecast, "hours" | "days"> {
   const first = ticks(`${today}T00:00`) - 24 * HOUR;
   const [up, down] = [summer ? 6 : 9, summer ? 21 : 17];
   const hours = made.flatMap(([low, high, code, falls], day) => Array.from({ length: 24 }, (_, hour): WeatherHour => {
-    // Coldest as the sun comes up, warmest at three; the night runs into the next day's low.
-    const next = made[Math.min(made.length - 1, day + 1)][0];
-    const rise = RISES[summer ? "summer" : "winter"];
-    const warm = hour <= rise ? low + (rise - hour) * 0.12 : hour <= 15 ? low + ((high - low) * (1 - Math.cos((Math.PI * (hour - rise)) / (15 - rise)))) / 2 : high + ((next - high) * (hour - 15)) / 17;
+    // Coldest as the sun comes up, warmest at three, and down through the night.
+    const rise = summer ? 6 : 8;
+    const swing = (from: number, to: number, part: number) => from + ((to - from) * (1 - Math.cos(Math.PI * part))) / 2;
+    const night = 24 - 15 + rise;
+    const warm = hour <= rise ? swing(made[Math.max(0, day - 1)][1], low, (hour + 9) / night)
+      : hour <= 15 ? swing(low, high, (hour - rise) / (15 - rise))
+      : swing(high, made[Math.min(made.length - 1, day + 1)][0], (hour - 15) / night);
     const [from, to, wet, much] = falls ?? [25, 25, 0, 0];
     const inIt = hour >= from && hour < to;
     const near = Math.min(Math.abs(hour - from), Math.abs(hour - to + 1));
@@ -83,15 +85,20 @@ export function pretendWeather(params: URLSearchParams): void {
   if (params.has("times")) State.settings.weatherTimes = TIMES.slice(0, Number(params.get("times")) || 2).map((o) => ({ ...o, days: [...o.days] }));
   if (params.has("places")) State.settings.weatherPlaces = [{ name: "Ankara", latitude: 39.92, longitude: 32.85 }, { name: "Trondheim", latitude: 63.43, longitude: 10.4 }];
   if (params.has("air")) State.settings.weatherAir = true;
+  const falling = (code: number, celsius: number) => (code >= 51 && celsius <= 0.5 ? 73 : code);
   const colder = (by: number): IslandForecast => ({
-    ...forecast, now: { ...forecast.now, temperature: forecast.now.temperature - by, code: 2 },
-    hours: forecast.hours.map((h) => ({ ...h, temperature: h.temperature - by, feelsLike: h.feelsLike - by })), days: forecast.days.map((d) => ({ ...d, high: d.high - by, low: d.low - by })),
+    ...forecast, now: { ...forecast.now, temperature: forecast.now.temperature - by, feelsLike: forecast.now.feelsLike - by, code: 2 },
+    hours: forecast.hours.map((h) => ({ ...h, temperature: h.temperature - by, feelsLike: h.feelsLike - by, code: falling(h.code, h.temperature - by) })),
+    days: forecast.days.map((d) => ({ ...d, high: d.high - by, low: d.low - by, code: falling(d.code, d.high - by) })),
   });
-  Bridge.islandWeather = async (id) => (id === "istanbul" ? forecast : colder(id.startsWith("39") ? 6 : 13));
-  Bridge.weatherAir = async () => demoAir(forecast.offset);
-  Bridge.weatherKeep = async () => {};
-  Bridge.weatherFind = async (name) => [
-    { name, admin1: "Bavaria", country: "Germany", timezone: "Europe/Berlin", latitude: 48.14, longitude: 11.58 },
-    { name, admin1: "North Dakota", country: "United States", timezone: "America/Chicago", latitude: 48.67, longitude: -98.83 },
-  ];
+  const pretended: Partial<typeof Bridge> = {
+    islandWeather: async (id) => (id === "istanbul" ? forecast : colder(id.startsWith("39") ? 6 : 13)),
+    weatherAir: async () => demoAir(forecast.offset),
+    weatherKeep: async () => {},
+    weatherFind: async (name) => [
+      { name, admin1: "Bavaria", country: "Germany", timezone: "Europe/Berlin", latitude: 48.14, longitude: 11.58 },
+      { name, admin1: "North Dakota", country: "United States", timezone: "America/Chicago", latitude: 48.67, longitude: -98.83 },
+    ],
+  };
+  Object.assign(Bridge, pretended);
 }

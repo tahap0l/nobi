@@ -29,7 +29,7 @@
 .card .wx-source:hover { color: var(--text); text-decoration: underline; }
 
 /* The hours in a row, and under them one line for what falls: the stronger, the more. */
-.wx-hours { display: flex; margin: 3px -4px 0; }
+.wx-hours { display: flex; margin-top: 3px; }
 .wx-hour { display: grid; flex: 1 1 0; justify-items: center; gap: 1px; min-width: 0; padding-top: 2px; font-size: 11px; line-height: 1.25; }
 .wx-hour > span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .wx-hour strong { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -118,12 +118,12 @@
 .wx-fact b { color: var(--text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* The week, and beside it the user's own times and the air. */
-.wx-below { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 200px; gap: 18px; min-height: 0; }
+.wx-below { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 200px; gap: 14px; min-height: 0; }
 .wx-below[hidden] { display: none; }
 .wx-days { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 .wx-day {
   display: grid;
-  grid-template-columns: 46px 20px 34px 28px minmax(0, 1fr) 28px;
+  grid-template-columns: 65px 20px 33px 27px minmax(0, 1fr) 27px;
   align-items: center;
   gap: 5px;
   height: 21px;
@@ -146,13 +146,13 @@
 .wx-span { position: relative; height: 4px; border-radius: 2px; background: rgba(var(--ink), 0.1); }
 .wx-span i { position: absolute; inset-block: 0; min-width: 4px; border-radius: inherit; }
 
-.wx-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow: hidden; }
-.wx-side .wx-time { flex: none; justify-content: space-between; width: 100%; height: 25px; }
+.wx-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 0; overflow: hidden; }
+.wx-side .wx-time { flex: none; justify-content: space-between; width: 100%; height: 24px; }
 .wx-side .wx-time:hover { background: var(--raised-hover); }
 .wx-side .wx-time.news:hover { background: rgba(var(--blue-rgb), 0.28); }
 .wx-side .wx-time.wx-ask { justify-content: flex-start; background: none; color: var(--muted); }
 .wx-side .wx-time.wx-ask:hover { background: var(--raised); color: var(--text); }
-.wx-side-line { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; height: 19px; padding: 0 11px 0 9px; font-size: 12px; white-space: nowrap; }
+.wx-side-line { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; height: 18px; padding: 0 11px 0 9px; font-size: 12px; white-space: nowrap; }
 .wx-side-line span { overflow: hidden; color: var(--muted); text-overflow: ellipsis; }
 .wx-side-line b { display: inline-flex; align-items: center; flex: none; gap: 5px; font-weight: 600; }
 .wx-show { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; }
@@ -181,6 +181,7 @@
 .wx-day-long { position: relative; flex: 1; height: 26px; overflow: hidden; border-radius: 13px; background: var(--raised); }
 .wx-day-long:hover { background: var(--raised-hover); }
 .wx-day-long > i { position: absolute; inset-block: 0; display: grid; align-items: center; padding-left: 4px; border-left: 1px solid rgba(var(--ink), 0.16); color: var(--faint); font-size: 10px; font-style: normal; pointer-events: none; }
+.wx-day-long > i.under { color: transparent; }
 .wx-fill { position: absolute; inset-block: 0; min-width: 4px; border-radius: 4px; background: rgb(var(--accent-rgb)); pointer-events: none; }
 .wx-day-long input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: inherit; background: none; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
 .wx-day-long input::-webkit-slider-runnable-track { height: 100%; background: none; }

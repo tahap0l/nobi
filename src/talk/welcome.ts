@@ -10,7 +10,7 @@ import { Timers, countdown, type Timer } from "../core/timers";
 import { capital, dayName, spanName } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { k } from "../i18n/talk";
-import { units, weatherSentence } from "../ui/cards/weather";
+import { units, weatherSentence } from "../ui/cards/weather-parts";
 import { h, icon } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { ICONS } from "./icons";

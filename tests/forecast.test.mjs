@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { clockOf, fallsIn, fallsNow, HOUR, MINUTE, ticks, weatherAt, wetOf } from "../src/core/forecast.ts";
-import { bestTime, outings, outside, sinceYesterday } from "../src/core/outside.ts";
+import { bestTime, outingOn, outings, outside, sinceYesterday } from "../src/core/outside.ts";
 
 const F = JSON.parse(readFileSync(new URL("./fixtures/forecast.json", import.meta.url), "utf8"));
 /** The moment at which the place's clock says so. */
@@ -77,6 +77,14 @@ test("my times: what awaits each of the next ones", () => {
   assert.deepEqual(all("2026-12-23T14:20", [mine("dog", "17:00"), mine("run", "15:00", 30)]), ["run 15:00 fine 7", "dog 17:00 maybe 35"]);
   assert.deepEqual(all("2026-12-23T14:20", [mine("home", "18:00", 40, [6, 7])]), [], "only on its days");
   assert.deepEqual(all("2026-12-23T14:20", []), []);
+});
+
+test("my times on a day I look at", () => {
+  const w = at("2026-12-23T14:20");
+  assert.deepEqual(outingOn(w, mine("work", "08:15"), "2026-12-24"), { matter: "ice", n: -1 });
+  assert.equal(outingOn(w, mine("work", "08:15", 40, [5]), "2026-12-24"), null, "not on a Thursday");
+  assert.deepEqual(outingOn(w, mine("work", "08:15"), "2026-12-23").matter, "fine", "this morning, over by now");
+  assert.equal(outingOn(w, mine("work", "08:15"), "2026-12-29"), null, "as far as the forecast reaches");
 });
 
 /** Hours from 08:00 on, each as given. */

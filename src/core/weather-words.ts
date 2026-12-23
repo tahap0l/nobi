@@ -53,9 +53,10 @@ export function outlook(w: Pick<IslandWeather, "code" | "temperature" | "ahead">
   return dryIn([running, ...ahead]);
 }
 
-/** What of a time of the user's own is loud enough for the headline. */
+/** What of a time of the user's own is loud enough for the headline; the first four come before all else. */
 const LOUD: readonly Matter[] = ["storm", "snow", "ice", "rain", "wind", "hot"];
 export const isLoud = (matter: Matter): matter is Loud => LOUD.includes(matter);
+const isFirst = (matter: Matter) => LOUD.indexOf(matter) >= 0 && LOUD.indexOf(matter) < 4;
 /** A time of one's own is what matters most when it is this near, and no headline beyond that, in minutes. */
 const NEAR = 5 * 60;
 const FAR = 16 * 60;
@@ -64,9 +65,10 @@ const FAR = 16 * 60;
 export function headline(w: IslandWeather, mine: readonly Outing[] = []): Says | null {
   const says = outlook(w);
   const falls = !!says?.news && says.key !== "frost";
-  const next = outings(w, mine).find((o) => isLoud(o.matter) && o.in <= FAR);
-  if (next && isLoud(next.matter) && (next.in <= NEAR || !falls)) {
-    return { key: `at.${next.matter}`, time: next.time, ...(next.matter === "hot" ? { degrees: next.n } : {}), news: true };
+  const next = outings(w, mine).filter((o) => o.in <= FAR);
+  const own = next.find((o) => o.in <= NEAR && isFirst(o.matter)) ?? (falls ? undefined : next.find((o) => isLoud(o.matter)));
+  if (own && isLoud(own.matter)) {
+    return { key: `at.${own.matter}`, time: own.time, ...(own.matter === "hot" ? { degrees: own.n } : {}), news: true };
   }
   if (falls) return says;
   const by = sinceYesterday(w);

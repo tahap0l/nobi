@@ -2,8 +2,7 @@
 // the user's own times on top. Whoever goes along it, by hand or by key, is told the hour under it.
 
 import { smooth, turns, warmth } from "../../core/curve";
-import { ticks, HOUR, timeOf, type WeatherHour } from "../../core/forecast";
-import { wetOf } from "../../core/forecast";
+import { HOUR, ticks, timeOf, wetOf, type WeatherHour } from "../../core/forecast";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { deg, wetness, wetText, weekday } from "./weather-parts";
@@ -106,7 +105,7 @@ export function weatherChart(over: (hour: WeatherHour | null) => void) {
       const bars = next.flatMap((hour, i) => {
         const much = wetness(hour);
         if (!much) return [];
-        const tall = 3 + Math.min(1, hour.rain / 4) * (BARS - 3);
+        const tall = 3 + Math.min(1, hour.rain / 2.5) * (BARS - 3);
         const kind = wetOf(hour.code) === "snow" || (!wetOf(hour.code) && hour.temperature <= 0.5) ? "wx-bar wx-snow" : "wx-bar";
         return [make("rect", { class: kind, x: i * step + 0.75, y: floor - tall, width: step - 1.5, height: tall, rx: Math.min(2, step / 4), opacity: 0.3 + 0.7 * Math.max(much * 0.6, hour.chance / 100) })];
       });

@@ -2,7 +2,6 @@
 // once for all of them, and only while one of them asks, because it is on screen.
 
 import { Bridge, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
-import type { IslandAir } from "./air";
 import { weatherAt, type IslandForecast } from "./forecast";
 import { OWN_PLACE, type WeatherPlace } from "./island-widgets";
 import { State } from "./state";
@@ -97,7 +96,6 @@ const forecast = new PlaceWeather(() => city);
 /** Another place on the card, by where it is: the name Rust knows it by. */
 export const placeId = (p: WeatherPlace) => `${p.latitude},${p.longitude}`;
 const beside = new Map<string, PlaceWeather>();
-const airs = new Map<string, Reading<IslandAir>>();
 export const Weather = {
   /** The city that is chosen, "" for none. */
   get city() {
@@ -124,13 +122,6 @@ export const Weather = {
     const id = placeId(p);
     let there = beside.get(id);
     if (!there) beside.set(id, (there = new PlaceWeather(() => id)));
-    return there;
-  },
-  /** The air at a place, by its id (`city`, `placeId`). */
-  air(id: string): Reading<IslandAir> {
-    const key = id === Weather.city ? place : id;
-    let there = airs.get(key);
-    if (!there) airs.set(key, (there = new Reading(() => Bridge.weatherAir(id), 3_600_000, 60_000, () => State.notify())));
     return there;
   },
 };

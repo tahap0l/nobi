@@ -2,13 +2,13 @@
 // other places, the air. A day that is pressed takes the curve's place; the hour under the hand is told
 // in the head.
 
-import { airAt } from "../../core/air";
+import { airAt, type IslandAir } from "../../core/air";
 import { Bridge, type IslandWeather } from "../../core/bridge";
 import { warmth } from "../../core/curve";
 import { clockOf, HOUR, ticks, type WeatherDay, type WeatherHour } from "../../core/forecast";
-import { cityName, type WeatherPlace } from "../../core/island-widgets";
-import { bestTime, MOST, outings, type Outing } from "../../core/outside";
-import { placeId, Weather } from "../../core/readings";
+import { cityName, OWN_PLACE, type WeatherPlace } from "../../core/island-widgets";
+import { bestTime, MOST, outingOn, outings, type Outing } from "../../core/outside";
+import { placeId, Reading, Weather } from "../../core/readings";
 import { State } from "../../core/state";
 import { dayOutlook, headline } from "../../core/weather-words";
 import { capital, dayName } from "../../core/when-said";
@@ -18,9 +18,14 @@ import { h, icon } from "../dom";
 import { weatherIcon, weatherLabel } from "../weather-icon";
 import { LINE_ICONS, type Card } from "./shared";
 import { weatherChart, type Mark } from "./weather-chart";
-import { deg, depth, said, speed, units, weatherHead, weatherSource, weekday } from "./weather-parts";
+import { awaits, deg, depth, said, speed, units, weatherHead, weatherSource, weekday } from "./weather-parts";
 import { placeFinder } from "./weather-place";
 import { copyOf, freshTime, isNews, keepTimes, OUTING_ICONS, roomForTimes, timeEditor, timeWords } from "./weather-times";
+
+/** What stands beside the week: how high a time is there, how high a plain line, and all the room there is. */
+const TIME = 27;
+const LINE = 21;
+const ROOM = 156;
 
 /** The curve: so many hours from now, or the whole of one day. */
 const TWO_DAYS = 48;
@@ -35,6 +40,16 @@ const FACTS = {
   down: "M4 18h16M7 14.500a5 5 0 0 1 10 0M12 3.500v4.500M9.500 5.800 12 8.300l2.500-2.500",
   falls: "M7 14a4 4 0 0 1 .4-8 5.500 5.500 0 0 1 10.500 1.500A3.300 3.300 0 0 1 17.500 14zM8.500 17.500l-1 3M12.500 17.500l-1 3M16.500 17.500l-1 3",
 } as const;
+
+/** The air, by where it is: the user's own place keeps its id when it is another one. */
+const airs = new Map<string, Reading<IslandAir>>();
+function airOf(id: string): Reading<IslandAir> {
+  const { islandWeatherPlace: own } = State.settings;
+  const where = id === OWN_PLACE && own ? placeId(own) : id;
+  let there = airs.get(where);
+  if (!there) airs.set(where, (there = new Reading(() => Bridge.weatherAir(id), 3_600_000, 60_000, () => State.notify())));
+  return there;
+}
 
 export function buildLargeWeather(): Card {
   /** Another place than the city, by its id. */
@@ -204,8 +219,8 @@ export function buildLargeWeather(): Card {
   function drawWeek(w: IslandWeather) {
     const [least, most] = [Math.min(...w.days.map((d) => d.low)), Math.max(...w.days.map((d) => d.high))];
     const part = (celsius: number) => ((celsius - least) / Math.max(1, most - least)) * 100;
-    const row = (d: WeatherDay, i: number) => {
-      const name = d.date === w.clock.slice(0, 10) ? t("w.today") : i === 1 ? t("w.agenda.tomorrow") : capital(weekday(d.date));
+    const row = (d: WeatherDay) => {
+      const name = d.date === w.clock.slice(0, 10) ? t("w.today") : capital(weekday(d.date));
       return h("button", { type: "button", class: "wx-day", "aria-pressed": String(d.date === day), title: weatherLabel(d.code), onclick: () => {
         day = d.date === day ? "" : d.date;
         on = null;
@@ -226,22 +241,23 @@ export function buildLargeWeather(): Card {
     const next = outings(w, times);
     const line = (name: string, ...value: (Node | string)[]) => h("div", { class: "wx-side-line" }, h("span", { text: name }), h("b", {}, ...value));
     const rows: HTMLElement[] = times.map((o, i) => {
-      const its = next.find((n) => n.kind === o.kind && n.time === o.from) ?? null;
-      return h("button", { type: "button", class: `wx-time${isNews(its) ? " news" : ""}`, "aria-expanded": String(sets?.at === i), onclick: () => setTime(i) }, ...timeWords(o, its));
+      const its = day ? outingOn(w, o, day) : next.find((n) => n.kind === o.kind && n.time === o.from) ?? null;
+      return h("button", { type: "button", class: `wx-time${isNews(its) ? " news" : ""}`, title: its ? awaits(its) : "", "aria-expanded": String(sets?.at === i), onclick: () => setTime(i) }, ...timeWords(o, its));
     });
     if (!place && roomForTimes() && !sets) {
       rows.push(h("button", { type: "button", class: "wx-time wx-ask", onclick: () => setTime(times.length) }, icon(LINE_ICONS.plus, 13), h("span", { text: t("w.wx.when") })));
     }
+    const air = day ? [] : airLines(line);
     const best = bestTime(w, day || w.clock.slice(0, 10));
-    if (best) rows.push(line(t("w.wx.best"), best));
-    if (!day) rows.push(...airLines(line));
-    side.replaceChildren(...rows);
+    // With all four times and the air there is no room for it.
+    if (best && rows.length * TIME + (air.length + 1) * LINE <= ROOM) rows.push(line(t("w.wx.best"), !day && w.ahead[0].at.endsWith(best) ? t("w.wx.now") : best));
+    side.replaceChildren(...rows, ...air);
   }
   function airLines(line: (name: string, ...value: (Node | string)[]) => HTMLElement): HTMLElement[] {
     if (!State.settings.weatherAir) {
       return [h("div", { class: "wx-side-line" }, h("span", { text: t("w.wx.airAndPollen") }), h("button", { type: "button", class: "wx-show", text: t("start.show"), onclick: () => airOn(true) }))];
     }
-    const reading = Weather.air(here().id);
+    const reading = airOf(here().id);
     const air = reading.value && airAt(reading.value, Date.now(), units() === "imperial");
     if (!air) return [line(t("w.wx.air"), t(reading.failed ? "w.wx.failed" : "w.wx.loading"))];
     const steps = (n: number) => h("i", { class: `wx-steps s${n}`, "aria-hidden": "true" });
@@ -264,7 +280,7 @@ export function buildLargeWeather(): Card {
     }
     const { id, now: w, failed } = here();
     if (w && day && !w.days.some((d) => d.date === day)) day = "";
-    const air = State.settings.weatherAir ? Weather.air(id) : null;
+    const air = State.settings.weatherAir ? airOf(id) : null;
     const next = [units(), getLang(), id, w?.asOf, w?.ahead[0]?.at, failed, day, JSON.stringify(mine()), sets?.at, seeks, State.settings.weatherAir, air?.value?.hours[0]?.at, air?.failed,
       others().map((p) => `${p.name}${Math.round(Weather.beside(p).now()?.temperature ?? 99)}`).join()].join("|");
     if (!on) drawHead();
@@ -298,7 +314,7 @@ export function buildLargeWeather(): Card {
     want() {
       Weather.want();
       others().forEach((p) => Weather.beside(p).want());
-      if (State.settings.weatherAir && here().id) Weather.air(here().id).want();
+      if (State.settings.weatherAir && here().id) airOf(here().id).want();
     },
     draw,
   };

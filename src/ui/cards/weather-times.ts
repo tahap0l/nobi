@@ -2,7 +2,7 @@
 // time. Whatever is changed is seen at once in what it means.
 
 import { Bridge } from "../../core/bridge";
-import { MOST, OUTINGS, type Next, type Outing, type OutingKind } from "../../core/outside";
+import { MOST, OUTINGS, type Outing, type OutingKind, type Told } from "../../core/outside";
 import { State } from "../../core/state";
 import { isLoud } from "../../core/weather-words";
 import { firstWeekday } from "../../core/week";
@@ -24,13 +24,13 @@ export const OUTING_ICONS: Record<OutingKind, string> = {
 };
 
 /** "Home 18:00", and what awaits one there; `next` is null while its day isn't near. */
-export function timeWords(o: Pick<Outing, "kind" | "from">, next: Next | null) {
+export function timeWords(o: Pick<Outing, "kind" | "from">, next: Told | null) {
   return [
     h("span", { class: "wx-go" }, icon(OUTING_ICONS[o.kind], 14), h("b", { text: `${t(`w.wx.go.${o.kind}`)} ${o.from}` })),
     h("span", { class: "wx-awaits", text: next ? awaits(next) : "" }),
   ];
 }
-export const isNews = (next: Next | null) => !!next && isLoud(next.matter);
+export const isNews = (next: Told | null) => !!next && isLoud(next.matter);
 
 /** What a first, a second … time begins with: the ones most people have. */
 const FIRST: readonly Outing[] = [
@@ -76,6 +76,7 @@ export function timeEditor(o: Outing, changed: () => void, done: () => void, dro
   const kinds = pills("wx-kinds", t("w.wx.when"), OUTINGS, (kind) => [icon(OUTING_ICONS[kind], 14), h("span", { text: t(`w.wx.go.${kind}`) })],
     (kind) => t(`w.wx.go.${kind}`), (kind) => o.kind === kind, (kind) => { o.kind = kind; });
 
+  const marks = [6, 12, 18].map((hour) => ({ hour, el: h("i", { style: `left:${(hour / 24) * 100}%`, text: String(hour).padStart(2, "0") }) }));
   const fill = h("span", { class: "wx-fill" });
   const shown = h("strong", { class: "wx-from" });
   const range = h("input", { type: "range", min: 0, max: 24 * 60 - QUARTER, step: QUARTER, value: minutesOf(o.from), "aria-label": t("w.wx.when") });
@@ -85,6 +86,8 @@ export function timeEditor(o: Outing, changed: () => void, done: () => void, dro
     fill.style.width = `${(Math.min(o.minutes, 24 * 60 - at) / (24 * 60)) * 100}%`;
     shown.textContent = o.from;
     range.setAttribute("aria-valuetext", o.from);
+    // A number under the bar would look out from it.
+    for (const { el, hour } of marks) el.classList.toggle("under", at < hour * 60 + 75 && at + o.minutes > hour * 60);
   };
   range.addEventListener("input", () => {
     o.from = timeAt(Number(range.value));
@@ -92,7 +95,7 @@ export function timeEditor(o: Outing, changed: () => void, done: () => void, dro
     changed();
   });
   show();
-  const day = h("div", { class: "wx-day-long" }, ...[6, 12, 18].map((hour) => h("i", { style: `left:${(hour / 24) * 100}%`, text: String(hour).padStart(2, "0") })), fill, range);
+  const day = h("div", { class: "wx-day-long" }, ...marks.map(({ el }) => el), fill, range);
 
   const long = pills("wx-long", t("w.wx.howLong"), HOW_LONG, (minutes) => [spanName(minutes * 60_000)], (minutes) => spanName(minutes * 60_000),
     (minutes) => o.minutes === minutes, (minutes) => { o.minutes = minutes; show(); });
