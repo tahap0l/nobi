@@ -508,6 +508,9 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
 pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
     crate::mac_panel::make_panel(win, kind != Floating::Mascot);
+    if kind != Floating::Island {
+        crate::mac_track::follow(win);
+    }
 }
 
 /// GNOME: "Show desktop" (Super+D) puts every ordinary window away, those that stay on top

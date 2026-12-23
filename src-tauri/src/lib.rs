@@ -40,6 +40,8 @@ mod log;
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
 mod mac_panel;
+#[cfg(target_os = "macos")]
+mod mac_track;
 mod mascot_menu;
 mod mcp;
 mod migrate;
