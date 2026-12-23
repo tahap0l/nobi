@@ -1889,6 +1889,7 @@ fn settings_page_is_up(app: &AppHandle) {
 #[tauri::command(async)]
 fn settings_ready(app: AppHandle) {
     settings_page_is_up(&app);
+    pipe::tell_waits(&app);
 }
 
 /// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
