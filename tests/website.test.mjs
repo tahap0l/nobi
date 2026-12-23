@@ -69,6 +69,13 @@ test("a page asks for no file that is not there", () => {
   }
 });
 
+test("the download buttons ask for files every release has", () => {
+  const release = readFileSync(`${site}../.github/workflows/release.yml`, "utf8");
+  const asked = [...read("index.html").matchAll(/releases\/latest\/download\/([\w.-]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(asked).size, 4);
+  for (const file of asked) assert.ok(release.includes(` out/${file}\n`), file);
+});
+
 test("the site tells of the version it is released with", () => {
   const { version } = JSON.parse(readFileSync(`${site}../package.json`, "utf8"));
   const index = read("index.html");
