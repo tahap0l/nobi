@@ -1041,14 +1041,13 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
 Bir Wayland oturumunda (güncel Ubuntu, Fedora ve KDE Plasma'nın varsayılanı) Nobi'nin penceresi
 XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 
-- **Genel kısayollar** yalnızca bir X11 (XWayland) penceresi odaktayken çalışır. Önde yerel bir
-  Wayland penceresi varken tepsi menüsünü kullan ya da adaya tıkla. Ya da masaüstünün kendi klavye
-  ayarında bir tuşa bir komut ver (GNOME: *Ayarlar → Klavye → Kısayolları Görüntüle ve Özelleştir → Özel
-  Kısayollar*; KDE: *Sistem Ayarları → Kısayollar → Yeni Ekle → Komut*); bu her yerde çalışır:
-  `nobi toggle` adayı açar ve küçültür, `nobi deny` karttaki isteği reddeder, `nobi stop` çalışan ajanları
-  durdurur, `nobi assistant` asistanı açar, `nobi listen` sesli komutu dinler, `nobi mascot` masaüstü
-  maskotunu çağırır ya da gönderir. (AppImage kullanıyorsan `nobi` yerine onun yolunu yaz.) Hiçbir komut bir
-  isteğe izin vermez: onu her program çalıştırabilirdi.
+- **Genel kısayollar** yalnızca bir X11 (XWayland) penceresi odaktayken çalışır. Önde yerel bir Wayland
+  penceresi varken tepsi menüsünü kullan ya da adaya tıkla. Ya da masaüstünün kendi klavye ayarlarında bir
+  tuşa bir komut ver (GNOME'da Klavye sayfasındaki özel kısayollar, KDE Plasma'da Kısayollar sayfasında
+  yeni bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi deny` karttaki isteği
+  reddeder, `nobi stop` çalışan ajanları durdurur, `nobi assistant` asistanı açar, `nobi listen` sesli
+  komutu dinler, `nobi mascot` masaüstü maskotunu çağırır ya da gönderir. (AppImage kullanıyorsan `nobi`
+  yerine onun yolunu yaz.) Hiçbir komut bir isteğe izin vermez: onu her program çalıştırabilirdi.
 - **Pencereye git**, doğrudan Wayland'de çalışan terminalleri ve editörleri (GNOME Terminal,
   Konsole ve daha birçoğu) bulamaz; onun yerine oturumun klasörünü açar. tmux'ta, WezTerm'de ve kitty'de
   terminale kendin geçtiğinde yine oturumun bölmesini açık bulursun.
