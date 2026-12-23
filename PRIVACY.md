@@ -22,10 +22,15 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 
 - **The request history** (`audit.jsonl`): what was asked, how risky it was, what became of it and when, in
   which project's folder and by which agent. It stays until you clear it; past 10 MB, the oldest part goes.
-- **Your settings** (`settings.json`), among them a town you looked up for the weather, and your **agenda
-  notes** (`agenda.json`); a note you ticked off goes 30 days after its date, a tick of one that comes again
-  after 7. **Timers** (`timers.json`) go when they are over. Copies made of the settings before an import or
-  a reset, and of an agent's settings before Nobi changes them, stay until you delete them.
+- **Your settings** (`settings.json`), among them the places whose weather you look at and the times you go
+  out, and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after its date, a tick
+  of one that comes again after 7. **Timers** (`timers.json`) go when they are over. Copies made of the
+  settings before an import or a reset, and of an agent's settings before Nobi changes them, stay until you
+  delete them.
+- **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
+  belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
+  (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
+  connection. **Remove** deletes all of it.
 - **Files an agent deleted** (`undo`), for the days you choose, as described below.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
@@ -74,6 +79,11 @@ of it as before, and whether it holds orders for the agent. The text itself goes
 gets a yes or no, a number that says nothing about the text, and the one line that gives orders, where
 there is one, to show it to you. Suggested rules are worked out from your history, on your computer.
 
+What an agent read from outside its project is kept by name, for the last two of your messages, to stand on
+the card of a risky request: the host of a page (on GitHub and sites like it with the project), the number
+of an issue, the name and folder of a file, the name of an MCP server, the words of a search. It is in
+memory only.
+
 A message you write to an agent on the island goes to that agent and nowhere else: through its hook,
 typed into its terminal, by Codex's own command, or by your clipboard. Nobi keeps it in memory until it
 is delivered. While Codex's command runs, for a moment, the message stands in the list of running
@@ -94,10 +104,11 @@ have it delete the application's data; empty it first, or delete it yourself
 
 What you type into the mascot's bubble is read on your computer first: a note, a timer, a sum, the volume, a
 program to open go to nobody. The rest is a question, and it goes to the one you chose to answer. You choose
-by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before that
-nothing is sent. With the question go a few lines that tell the model how to answer, the date, the time and
-your time zone, and what was said before in the same talk. Your notes of the days to come go along only with a
-question about them.
+by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before
+that nothing is sent. With the question go a few lines that tell the model how to answer, the date, the time
+and your time zone, and what was said before in the same talk. Your notes of the days to come, and what your
+other calendars have in the next two weeks (when, what and where), go along only with a question about your
+day.
 
 - **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
   Nobi sees neither your password nor your chats. It learns your account's number and your email address,
@@ -107,9 +118,10 @@ question about them.
   plan allows. **Sign out** deletes the access on your computer and ends it at OpenAI.
 - **Claude Code or Codex on your computer:** The question goes to that program, which sends it to its own
   maker on the plan you have there.
-- **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your computer
-  to the one you chose. Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on
-  to whoever runs the model. With the key Nobi also asks there which models you may use.
+- **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your
+  computer to the one you chose (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com or
+  openrouter.ai). Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on to
+  whoever runs the model. With the key Nobi also asks there which models you may use.
 - **A server of your own choosing** that speaks the same way as OpenAI (LM Studio, Groq, Mistral, your
   company's): To the address you typed, and to no other.
 - **Ollama:** To Ollama on your computer. If you choose a model marked **cloud**, Ollama sends it on. Nobi
@@ -121,12 +133,23 @@ stands in no file of Nobi's, in no log and in no error message, and no window of
 in **Settings → AI** deletes it.
 
 Whoever answers may look something up on the web with a search of its own. Once something of yours went
-along, your notes, a file or a text, nothing is looked up in that talk any more. Each service handles what
-it receives under its own terms. Nobi keeps neither question nor answer: they are forgotten once the bubble
-has been closed for five minutes, and the log says at most why there was no answer.
+along, your notes, a file, a text or a picture of your screen, nothing is looked up in that talk any more.
+Each service handles what it receives under its own terms. Nobi keeps neither question nor answer: they are
+forgotten once the bubble has been closed for five minutes, and the log says at most why there was no
+answer.
 
 **Search the web** in the bubble opens your browser with your words in the address of the search engine you
 chose.
+
+**A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
+behind the **+** of its bubble or by your shortcut, and at no other time: of the display your mouse is on,
+or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
+version 2004 they are in it). The bubble shows you the picture. When you ask, exactly what you see there
+goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
+long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
+picture in memory only, until you put it away, take another one, or the bubble has been closed for five
+minutes. On Wayland the desktop takes it and hands Nobi a file, which Nobi deletes when it has read it. A
+password that stands on the screen in plain letters is in the picture, too.
 
 **A file or a text you give the mascot,** dropped, chosen with **+** or pasted, goes along with your
 question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
@@ -168,22 +191,23 @@ kept in memory for ten minutes and are not written down.
 
 ## Optional approvals on your phone
 
-Off until you connect a phone in **Settings → Safety**. From then on Nobi sends the requests nobody
-answers at the computer to a Telegram bot you made yourself, and asks Telegram which button you pressed,
-only while such a request waits or a phone is being connected. A message holds the request's text (the
-command, or the file and what goes into it), the names of the tool, the agent and the project folder,
-and the risk with its reasons. What looks like a secret is taken out first; an unusual one can slip
+Off until you connect a phone in **Settings → Safety**. From then on Nobi sends the requests nobody answers
+at the computer to a Telegram bot you made yourself, through api.telegram.org, and asks there which button
+you pressed, only while such a request waits or a phone is being connected. A message holds the request's
+text (the command, or the file and what goes into it), the names of the tool, the agent and the project
+folder, and the risk with its reasons. What looks like a secret is taken out first; an unusual one can slip
 through. A question or a plan is only announced, without its text. Telegram carries and stores these
-messages and can read them, under its own privacy policy. When a request is over, Nobi replaces its
-message with one line that no longer holds the command. The bot's token and name, your chat's number and
-your first name are kept in your operating system's credential store; **Disconnect** deletes them there.
-The bot and the chat stay in Telegram until you delete them.
+messages and can read them, under its own privacy policy. When a request is over, Nobi replaces its message
+with one line that no longer holds the command. The bot's token and name, your chat's number and your first
+name are kept in your operating system's credential store; **Disconnect** deletes them there. The bot and
+the chat stay in Telegram until you delete them.
 
 ## Optional voice commands
 
-Off until you switch them on in **Settings → Voice**. Your click there downloads the file that
-understands them (about 80 MB) from Nobi's releases on GitHub, once; GitHub receives your connection's IP
-address, as with any download. After that, nothing of it goes online.
+Off until you switch them on in **Settings → Voice**. Your click there downloads the file that understands
+them (about 80 MB) from Nobi's releases on GitHub, once (github.com, which hands it out from a file server
+of its own); GitHub receives your connection's IP address, as with any download. After that, nothing of it
+goes online.
 
 Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`, and
 closes it when you have said the command, after 12 seconds at the latest. The island shows that it is open
@@ -202,7 +226,13 @@ show the whole time that it is open, and each has a button that ends the talk. M
 itself.
 
 OpenAI receives the sound of your microphone and a short text that says who the mascot is, which language
-Nobi speaks and what day and time it is. Nothing of your files, your projects or your agents goes along.
+Nobi speaks, what day and time it is and what you two wrote in the bubble just before, without what was
+about your notes or a file. When you ask for something, it also gets what came of that, as the voice has to
+say it: that a timer is set, what plays, the weather in your town, or your notes and calendars for a day
+when you ask for them. Nothing of your files, your projects or your agents goes along. What the voice can't
+tell by itself is asked of whoever answers you in the bubble, with what was said before in the talk; once
+your notes or calendars were read out, what the voice says from then on is left out of that.
+
 With the call goes what such a connection needs, the addresses your computer has in its own networks, and as
 the sound travels directly between your computer and OpenAI's servers, they see your connection's IP
 address.
@@ -213,9 +243,9 @@ Nobi calls OpenAI in one of two ways:
   talk and ends it afterwards. The sign-in stays with Codex: Nobi asks it whether somebody is signed in with
   ChatGPT and on which plan, and reads neither its files nor its tokens. The talk counts towards your
   ChatGPT plan, under the terms and data settings of your ChatGPT account.
-- **With your own OpenAI API key,** if there is one in your operating system's credential store and no such
-  Codex. The talk is billed to that key, under OpenAI's terms for its API, and Nobi asks OpenAI not to store
-  it.
+- **With your own OpenAI API key** (api.openai.com, and the servers its answer names for the sound), if
+  there is one in your operating system's credential store and no such Codex. The talk is billed to that
+  key, under OpenAI's terms for its API, and Nobi asks OpenAI not to store it.
 
 Nobi makes no recording. What was said stands in the bubble until that has been closed for five minutes, and
 is written down nowhere. Nobi's log has one line for a talk: which way it went, how many seconds it took and
@@ -225,20 +255,67 @@ A talk ends when you hang up, with the same button, with Escape or with a goodby
 minute in which nobody said anything, when the screen is locked, the computer sleeps or the connection
 breaks, and after an hour.
 
+## When you are in a call
+
+To keep quiet while you are in a call, Nobi asks the system whether some app is using the microphone: just
+before it would make a sound or open, and once a minute while the island is on the screen. The system
+answers with the names of those programs (on Linux with the microphones in use). Nobi keeps them in memory,
+to tell a call from a program that always listens, and nowhere else. It doesn't open the microphone for
+this, and hears nothing. Switch **In a call** off under **Settings → Notifications**, and it doesn't ask.
+
 ## Optional cards on the island
 
-Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
-connection's IP address. If you look for a town that is not on the list, Open-Meteo also receives the name
-you typed and the language Nobi speaks, when you press **Find** or Enter and not before. Device location and
-agent data are not sent. The media card reads what plays, and in which player, from the operating system on
-your device, without sending or storing it. A song you keep with its bookmark becomes a note in your agenda,
-like any other. While Nobi listens for a voice command it asks the system which player is playing and turns
-it down; the volume it had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The
-system card reads processor, memory and graphics load on your device, and how much of it each session's
-agent takes, only while it is on screen. The controls below that (sound, microphones, brightness, dark or
-light, the lock, a screenshot, staying awake) are your computer's own, on the card as in the mascot's
-bubble. Nobi hears and records nothing for them, and takes no picture itself: the screenshot is your
-system's own program.
+**Weather** is off until you choose a place. Then Open-Meteo (api.open-meteo.com) receives the coordinates
+of that place and your connection's IP address: every half hour at most while something on your screen shows
+the weather, and once an hour besides while a mascot is in sight, so that it knows when to open its
+umbrella. The same goes for other places you add on the large card, while that is open. If you press **Show
+it** beside *Air and pollen* there, air-quality-api.open-meteo.com receives the same coordinates, every six
+hours at most and only while the card is open. If you look for a town that is not on the list,
+geocoding-api.open-meteo.com receives the name you typed and the language Nobi speaks, when you press
+**Find** or Enter and not before. Where you have chosen no place yet, Nobi offers the city your computer's
+clock goes by, and looks it up only when you press it. The times you go out stay on your computer; where you
+are and what your agents do is never sent. With the card put away nothing is asked. Open-Meteo says that its
+logs can hold the coordinates and your IP address and are deleted after 90 days, and that the free service
+Nobi uses is for non-commercial use ([its terms](https://open-meteo.com/en/terms)).
+
+**Your other calendars** are off until you add one (**Settings → Cards → Day**). The address a calendar is
+read at is as good as a password: it is in your operating system's credential store, and no window of Nobi
+gets it back. Nobi reads the calendar from that address, over an encrypted connection only: when it starts,
+about every half hour, after your computer slept, and when you open the Day card. It sends nothing but the
+request, which names Nobi and says which copy it has already; whoever runs the calendar sees your
+connection's IP address. **Join** opens the meeting's address in your browser, and only when you press it,
+and *Where is the address?* the help page of the service. On GNOME you can add the desktop's own calendars,
+too: Nobi asks the desktop's service on your computer for them. Public holidays come from a table in the
+app.
+
+**Media and System** ask nobody online. The media card reads what plays, and in which player, from the
+operating system on your device, without sending or storing it. A song you keep with its bookmark becomes a
+note in your agenda, like any other. While Nobi listens for a voice command it asks the system which player
+is playing and turns it down; the volume it had stands in a file in Nobi's own folder (`hushed.json`) until
+it is back. The system card reads processor, memory and graphics load on your device, and how much of it
+each session's agent takes, only while it is on screen. The controls below that (sound, microphones,
+brightness, dark or light, the lock, a screenshot, staying awake) are your computer's own, on the card as in
+the mascot's bubble. Nobi hears and records nothing for them, and takes no picture itself: the screenshot is
+your system's own program.
+
+## Watching a video
+
+Nothing of this happens until you open a link of YouTube's, Vimeo's or Twitch's in Nobi's own window. Then
+the site's own player is loaded there, straight from the site, as if you had opened a page that shows it:
+
+- **YouTube:** `www.youtube.com` and `www.youtube-nocookie.com`. The player itself fetches pictures, video
+  and advertisements from other servers of Google's, such as i.ytimg.com and googlevideo.com.
+- **Vimeo:** player.vimeo.com, asked not to track (`dnt`), and the servers it keeps its videos on.
+- **Twitch:** player.twitch.tv, and the servers it keeps its streams on.
+
+The site receives your connection's IP address, which video or channel it is, where it begins, and
+`https://io.github.tahap0l.nobi/` as the name of the app that shows its player; YouTube also the language
+Nobi speaks. It gets no cookies from before, and what it stores is gone when the window closes. Nobi sends
+nothing about your agents, your computer or your settings, and keeps no list of what you watched; only the
+window's place and size stay on your computer (`cinema.json`). What the site does with what it receives
+stands in its own terms and policy: [YouTube's terms](https://www.youtube.com/t/terms), [Google's privacy
+policy](https://policies.google.com/privacy), [Vimeo's](https://vimeo.com/privacy),
+[Twitch's](https://www.twitch.tv/p/legal/privacy-notice/).
 
 ## The island assistant
 
@@ -261,16 +338,15 @@ macOS) is your operating system's own; Nobi hears nothing of it.
 
 ## Updates
 
-When you click **Check for updates** in **Settings → About**, Nobi asks GitHub's API for its latest
-release, and, when that refuses to answer, GitHub's page of the latest release. **Tell me about new
-versions**, there and at the end of the welcome wizard, does the same once a day; it is off until you
-turn it on. GitHub receives your connection's IP address, as with any request; nothing about your
+When you click **Check for updates** in **Settings → About**, Nobi asks GitHub's API (api.github.com) for
+its latest release, and, when that refuses to answer, the page of the latest release on github.com. **Tell
+me about new versions**, there and at the end of the welcome wizard, does the same once a day; it is off
+until you turn it on. GitHub receives your connection's IP address, as with any request; nothing about your
 computer, your install or your agents is sent, not even the version you run.
 
-Nothing is downloaded until you click **Update now** (or **Update** on the island). Nobi then fetches
-the list of that release's files and the one for your system from GitHub, checks its signature and
-installs it. When it last asked, and which version it was told, stay on your computer in an
-`update.json` file.
+Nothing is downloaded until you click **Update now** (or **Update** on the island). Nobi then fetches the
+list of that release's files and the one for your system from there too, checks its signature and installs
+it. When it last asked, and which version it was told, stay on your computer in an `update.json` file.
 
 ## Installer and code signing
 
@@ -280,11 +356,11 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 
 ## Your choices
 
-You can use Nobi with nobody to answer you, have a model on your own computer answer, or choose somebody else
-with your account or your own key. In **Settings → AI** you can sign out of ChatGPT and remove a saved key.
-You can switch the package check off and disconnect your phone in **Settings → Safety**, and switch voice
-commands off on their own page. You control the local history, what is kept of deleted files and the settings
-from the app.
+You can use Nobi with nobody to answer you, have a model on your own computer answer, or choose somebody
+else with your account or your own key. In **Settings → AI** you can sign out of ChatGPT and remove a saved
+key. You can switch the package check off and disconnect your phone in **Settings → Safety**, remove a
+calendar and put the weather away in **Settings → Cards**, and switch voice commands off on their own page.
+You control the local history, what is kept of deleted files and the settings from the app.
 
 ## This website
 
@@ -325,10 +401,13 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **İstek geçmişi** (`audit.jsonl`): ne istendiği, ne kadar riskli olduğu, ne zaman ne karar verildiği,
   hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; 10 MB'ı aşınca en eski bölümü
   gider.
-- **Ayarların** (`settings.json`), hava durumu için arayıp bulduğun yer de içinde, ve **ajanda notların**
-  (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7 gün sonra silinir.
-  **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan önce bu ayarlardan,
-  değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
+- **Ayarların** (`settings.json`), havasına baktığın yerler ve dışarı çıktığın saatler de içinde, ve
+  **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
+  gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan
+  önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
+- **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
+  söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
+  de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). **Kaldır** hepsini siler.
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
@@ -377,6 +456,11 @@ mı, içinde ajana verilmiş emir var mı diye bakar. Metnin kendisi oradan öte
 evet ya da hayır, metin hakkında hiçbir şey söylemeyen bir sayı ve varsa sana göstermek için emir veren
 tek satır ulaşır. Önerilen kurallar bilgisayarında, kendi geçmişinden çıkarılır.
 
+Ajanın projesinin dışından okuduklarının, riskli bir isteğin kartında dursun diye, yalnızca adı tutulur, o
+da son iki mesajın boyunca: bir sayfanın alan adı (GitHub ve benzeri sitelerde projesiyle birlikte), bir
+issue'nun numarası, bir dosyanın adı ve klasörü, bir MCP sunucusunun adı, bir aramanın sözcükleri. Bunlar
+yalnızca bellekte durur.
+
 Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, terminaline yazılarak, Codex'in kendi
 komutuyla ya da panonla. Nobi onu ulaşana kadar bellekte tutar. Codex'in komutu çalıştığı o kısa an
 mesaj, çalışan programların listesinde durur; macOS'ta ve Linux'ta bilgisayardaki başka hesaplar onu
@@ -394,12 +478,12 @@ boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 
 ## Maskota sordukların
 
-Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak bir
-program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak, bir
-anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce hiçbir
-şey gönderilmez. Soruyla birlikte modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat
-dilimin ve aynı konuşmada daha önce söylenenler gider. Önündeki günlerin notları yalnızca onlarla ilgili bir
-soruyla gider.
+Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak
+bir program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak,
+bir anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce
+hiçbir şey gönderilmez. Soruyla birlikte modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat,
+saat dilimin ve aynı konuşmada daha önce söylenenler gider. Önündeki günlerin notları ve öteki
+takvimlerindeki iki hafta (ne zaman, ne, nerede) yalnızca gününle ilgili bir soruyla gider.
 
 - **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
   verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta
@@ -410,7 +494,8 @@ soruyla gider.
 - **Bilgisayarındaki Claude Code ya da Codex:** Soru o programa gider; program onu, oradaki planınla, kendi
   üreticisine gönderir.
 - **Kendi API anahtarınla OpenAI, Anthropic, Google Gemini ya da OpenRouter:** Bilgisayarından doğrudan
-  seçtiğine gider. Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
+  seçtiğine gider (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com ya da
+  openrouter.ai). Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
   modeli çalıştırana iletir. Bu anahtarla hangi modelleri kullanabildiğin de oraya sorulur.
 - **Senin seçtiğin bir sunucu,** OpenAI ile aynı dili konuşan (LM Studio, Groq, Mistral, şirketininki):
   Yazdığın adrese gider, başka hiçbir yere gitmez.
@@ -423,12 +508,22 @@ API anahtarı işletim sisteminin parola kasasına, oradan da yalnızca ait oldu
 dosyasında, kaydında ya da hata metninde durmaz; Nobi'nin hiçbir penceresi onu geri alamaz. **Ayarlar → Yapay
 zekâ**'daki **Kaldır** onu siler.
 
-Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya ya da bir
-metin bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi koşullarına göre
-işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika olunca unutulurlar; günlüğe en fazla
-neden yanıt gelmediği yazılır.
+Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya, bir metin ya
+da ekranının resmi bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi
+koşullarına göre işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika olunca unutulurlar;
+günlüğe en fazla neden yanıt gelmediği yazılır.
 
 Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
+
+**Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
+kısayolunla *Ekranıma bak*'ı seçince alır, başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da
+geçtiğin ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten eski sürümlerinde girer).
+Balon resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
+çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
+kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi yalnızca bellekte tutar:
+sen kaldırana, yenisini alana ya da balon kapanalı beş dakika olana kadar. Wayland'de resmi masaüstü alır ve
+Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda açık harflerle duran bir parola resimde de
+görünür.
 
 **Maskota verdiğin dosya ya da metin,** bıraktığın, **+** ile seçtiğin ya da yapıştırdığın, sorunla
 birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,
@@ -471,20 +566,21 @@ bir yere yazılmaz.
 ## İsteğe bağlı telefondan onay
 
 **Ayarlar → Güvenlik**'te bir telefon bağlayana kadar kapalıdır. Bağladığında Nobi, bilgisayarda
-cevaplanmayan istekleri senin açtığın bir Telegram botuna gönderir ve hangi düğmeye bastığını Telegram'a
-sorar; bunu yalnızca böyle bir istek beklerken ya da telefon bağlanırken yapar. Mesajda isteğin metni
-(komut ya da dosya ve içine yazılacak olan), aracın, ajanın ve proje klasörünün adı, risk ve gerekçeleri
-bulunur. Gizli görünen değerler önce çıkarılır; alışılmadık bir tanesi gözden kaçabilir. Bir soru ya da
-plan, metni olmadan yalnızca haber verilir. Bu mesajları Telegram taşır ve saklar, kendi gizlilik
-politikasına göre okuyabilir. İstek bitince Nobi mesajı, komutu içermeyen tek bir satırla değiştirir.
-Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında tutulur;
+cevaplanmayan istekleri api.telegram.org üzerinden senin açtığın bir Telegram botuna gönderir ve hangi
+düğmeye bastığını oraya sorar; bunu yalnızca böyle bir istek beklerken ya da telefon bağlanırken yapar.
+Mesajda isteğin metni (komut ya da dosya ve içine yazılacak olan), aracın, ajanın ve proje klasörünün adı,
+risk ve gerekçeleri bulunur. Gizli görünen değerler önce çıkarılır; alışılmadık bir tanesi gözden kaçabilir.
+Bir soru ya da plan, metni olmadan yalnızca haber verilir. Bu mesajları Telegram taşır ve saklar, kendi
+gizlilik politikasına göre okuyabilir. İstek bitince Nobi mesajı, komutu içermeyen tek bir satırla
+değiştirir. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında tutulur;
 **Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
 
 ## İsteğe bağlı sesli komut
 
 **Ayarlar → Konuşma**'dan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
-dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner; her indirmede olduğu gibi GitHub
-bağlantının IP adresini görür. Ondan sonra bunun hiçbir parçası internete çıkmaz.
+dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner (github.com, dosyayı kendi dosya
+sunucusundan verir); her indirmede olduğu gibi GitHub bağlantının IP adresini görür. Ondan sonra bunun
+hiçbir parçası internete çıkmaz.
 
 Nobi mikrofonu sen kısayola ya da bir mikrofon düğmesine bastığında veya `nobi listen`'ı çalıştırdığında
 açar, komutu söyleyince, en geç 12 saniye sonra kapatır. Açık olduğunu ada hep gösterir. Ses, Nobi'nin
@@ -501,10 +597,16 @@ bilgisayarından doğrudan OpenAI'ye gider; yanıtı OpenAI'nin ses modeli verir
 açık olduğunu hep gösterir, ikisinde de konuşmayı bitiren bir düğme vardır. Sesini kapatınca mikrofonun
 kendisi kapanır.
 
-OpenAI, mikrofonunun sesini ve maskotun kim olduğunu, Nobi'nin hangi dili konuştuğunu, günü ve saati
-söyleyen kısa bir metni alır. Dosyalarından, projelerinden ya da ajanlarından hiçbir şey gitmez. Aramayla
-birlikte böyle bir bağlantının gerektirdiği de gider: bilgisayarının kendi ağlarındaki adresleri. Ses,
-bilgisayarınla OpenAI'nin sunucuları arasında doğrudan taşındığı için onlar bağlantının IP adresini de
+OpenAI, mikrofonunun sesini ve kısa bir metin alır: maskotun kim olduğunu, Nobi'nin hangi dili konuştuğunu,
+günü ve saati, bir de hemen önce balonda yazıştıklarınızı söyler; notlarınla ya da bir dosyayla ilgili
+olanlar bunun dışındadır. Bir şey istediğinde, ses söyleyebilsin diye bundan ne çıktığı da gider: sayacın
+kurulduğu, ne çaldığı, şehrinin havası ya da sorarsan bir günün notları ve takvimleri. Dosyalarından,
+projelerinden ya da ajanlarından hiçbir şey gitmez. Sesin kendisinin bilemediği, balonda sana kim yanıt
+veriyorsa ona, konuşmada daha önce söylenenlerle birlikte sorulur; notların ya da takvimlerin bir kez
+okunduysa sesin ondan sonra söyledikleri buna katılmaz.
+
+Aramayla birlikte böyle bir bağlantının gerektirdiği de gider: bilgisayarının kendi ağlarındaki adresleri.
+Ses, bilgisayarınla OpenAI'nin sunucuları arasında doğrudan taşındığı için onlar bağlantının IP adresini de
 görür.
 
 Nobi OpenAI'yi iki yoldan biriyle arar:
@@ -513,9 +615,9 @@ Nobi OpenAI'yi iki yoldan biriyle arar:
   bitince kapatır. Oturum Codex'te kalır: Nobi ona yalnızca ChatGPT ile oturum açılıp açılmadığını ve hangi
   planda olduğunu sorar; dosyalarını da anahtarlarını da okumaz. Konuşma ChatGPT planından sayılır ve
   ChatGPT hesabının koşullarıyla veri ayarları geçerlidir.
-- **Kendi OpenAI API anahtarınla,** işletim sisteminin parola kasasında bir anahtar varsa ve böyle bir Codex
-  yoksa. Ücret o anahtara yazılır, OpenAI'nin API koşulları geçerlidir ve Nobi OpenAI'den konuşmayı
-  saklamamasını ister.
+- **Kendi OpenAI API anahtarınla** (api.openai.com ve yanıtının ses için adını verdiği sunucular), işletim
+  sisteminin parola kasasında bir anahtar varsa ve böyle bir Codex yoksa. Ücret o anahtara yazılır,
+  OpenAI'nin API koşulları geçerlidir ve Nobi OpenAI'den konuşmayı saklamamasını ister.
 
 Nobi ses kaydı yapmaz. Konuşulanlar, balon kapanalı beş dakika olana kadar balonda durur ve hiçbir yere
 yazılmaz. Nobi'nin günlüğünde bir konuşma için tek satır bulunur: hangi yoldan gittiği, kaç saniye sürdüğü
@@ -524,19 +626,66 @@ ve neden bittiği; OpenAI ya da Codex reddettiyse onların iletisi de.
 Konuşma sen kapatınca biter: aynı düğmeyle, Escape ile ya da vedalaşarak. Bir dakika kimse konuşmazsa, ekran
 kilitlenirse, bilgisayar uyursa, bağlantı koparsa ve bir saat dolunca kendiliğinden de biter.
 
+## Görüşmedeyken
+
+Görüşmedeyken susabilmek için Nobi sisteme, bir uygulamanın mikrofonu kullanıp kullanmadığını sorar: ses
+çıkarmadan ya da açılmadan hemen önce ve ada ekrandayken dakikada bir. Sistem o programların adını söyler
+(Linux'ta kullanılan mikrofonları). Nobi bunları, görüşmeyi hep dinleyen bir programdan ayırmak için
+yalnızca bellekte tutar; bunun için mikrofonu açmaz, hiçbir şey duymaz. **Ayarlar → Bildirimler**'de
+**Görüşmede**'yi kapatırsan sormaz.
+
 ## Adadaki isteğe bağlı kartlar
 
-Hava durumu varsayılan olarak kapalıdır. Bir şehir seçersen Open-Meteo o şehrin koordinatlarını ve
-bağlantının IP adresini alır. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili de
-alır; bunlar sen **Ara**'ya ya da Enter'a basınca gider, daha önce değil. Cihaz konumu veya ajan verisi
-gönderilmez. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden cihazda okur; göndermez ve
-saklamaz. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli komutu dinlerken hangi
-oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar Nobi'nin kendi klasöründe bir
-dosyada (`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının
-hangi oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses,
-mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
-balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
-resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
+**Hava** sen bir yer seçene kadar kapalıdır. Seçince Open-Meteo (api.open-meteo.com) o yerin koordinatlarını
+ve bağlantının IP adresini alır: ekranında havayı gösteren bir şey varken en çok yarım saatte bir, bir
+maskot göründüğü sürece de, şemsiyesini ne zaman açacağını bilsin diye saatte bir. Büyütülmüş karta
+eklediğin başka yerler için de, o kart açıkken, aynısı geçerlidir. Orada *Hava ve polen* satırında
+**Göster**'e basarsan aynı koordinatları air-quality-api.open-meteo.com alır; en çok altı saatte bir ve
+yalnızca kart açıkken. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili
+geocoding-api.open-meteo.com alır; bunlar sen **Ara**'ya ya da Enter'a basınca gider, daha önce değil. Daha
+yer seçmediysen Nobi bilgisayarının saatinin uyduğu şehri önerir ve onu ancak üstüne basınca arar. Dışarı
+çıktığın saatler bilgisayarında kalır; nerede olduğun ve ajanlarının ne yaptığı hiç gönderilmez. Kart
+kaldırılmışsa hiçbir şey sorulmaz. Open-Meteo, kayıtlarında koordinatların ve IP adresinin bulunabildiğini,
+bunların 90 gün sonra silindiğini ve Nobi'nin kullandığı ücretsiz hizmetin ticari olmayan kullanım için
+olduğunu söylüyor ([koşulları](https://open-meteo.com/en/terms)).
+
+**Öteki takvimlerin** sen bir tane ekleyene kadar kapalıdır (**Ayarlar → Kartlar → Gün**). Bir takvimin
+okunduğu adres parola değerindedir: işletim sisteminin parola kasasında durur, Nobi'nin hiçbir penceresi onu
+geri alamaz. Nobi takvimi o adresten, yalnızca şifreli bağlantıyla okur: açılışta, yaklaşık yarım saatte
+bir, bilgisayarın uykudan uyanınca ve Gün kartını açtığında. İstekten başka bir şey göndermez; istek
+Nobi'nin adını ve elindeki kopyanın hangisi olduğunu söyler, takvimi sunan da bağlantının IP adresini görür.
+**Katıl** toplantının adresini, *Adres nerede?* de servisin yardım sayfasını yalnızca sen basınca
+tarayıcında açar. GNOME'da masaüstünün kendi takvimlerini de ekleyebilirsin; Nobi onları bilgisayarındaki
+masaüstü hizmetinden ister. Resmî tatiller uygulamanın içindeki bir tablodan gelir.
+
+**Medya ve Sistem** internete hiç sormaz. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden
+cihazda okur; göndermez ve saklamaz. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli
+komutu dinlerken hangi oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar
+Nobi'nin kendi klasöründe bir dosyada (`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı
+kullanımını, bunun ne kadarının hangi oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken
+cihazda okur. Altındaki düğmeler (ses, mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran
+görüntüsü, uyanık tutma) kartta da maskotun balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için
+hiçbir şey dinlemez ve kaydetmez, ekranın resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi
+programı alır.
+
+## Video izlemek
+
+Nobi'nin kendi penceresinde bir YouTube, Vimeo ya da Twitch bağlantısı açana kadar bunların hiçbiri olmaz.
+Açınca sitenin kendi oynatıcısı, onu gösteren bir sayfayı açmışsın gibi, doğrudan siteden yüklenir:
+
+- **YouTube:** `www.youtube.com` ve `www.youtube-nocookie.com`. Oynatıcının kendisi resimleri, videoyu ve
+  reklamları Google'ın i.ytimg.com ve googlevideo.com gibi başka sunucularından alır.
+- **Vimeo:** izleme yapmaması istenerek (`dnt`) player.vimeo.com ve videolarını tuttuğu sunucular.
+- **Twitch:** player.twitch.tv ve yayınlarını tuttuğu sunucular.
+
+Site bağlantının IP adresini, hangi video ya da kanal olduğunu, nereden başladığını ve oynatıcısını gösteren
+uygulamanın adı olarak `https://io.github.tahap0l.nobi/` adresini görür; YouTube ayrıca Nobi'nin konuştuğu
+dili. Önceden kalmış bir çerez almaz, bıraktıkları da pencere kapanınca silinir. Nobi ajanların,
+bilgisayarın ya da ayarların hakkında hiçbir şey göndermez, ne izlediğinin listesini tutmaz; yalnızca
+pencerenin yeri ve boyu bilgisayarında kalır (`cinema.json`). Sitenin aldıklarıyla ne yaptığı kendi
+koşullarında ve politikasında yazar: [YouTube koşulları](https://www.youtube.com/t/terms), [Google gizlilik
+politikası](https://policies.google.com/privacy), [Vimeo](https://vimeo.com/privacy),
+[Twitch](https://www.twitch.tv/p/legal/privacy-notice/).
 
 ## Ada asistanı
 
@@ -560,15 +709,15 @@ yere bağlıdır:
 
 ## Güncellemeler
 
-**Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye bastığında Nobi son sürümünü GitHub'ın API'sine,
-o cevap vermezse GitHub'daki son sürüm sayfasına sorar. Aynı yerdeki ve karşılama sihirbazının sonundaki
-**Yeni sürüm çıkınca haber ver** bunu günde bir kez yapar; sen açana kadar kapalıdır. Her istekte olduğu
-gibi GitHub bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey,
-kullandığın sürüm bile gönderilmez.
+**Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye bastığında Nobi son sürümünü GitHub'ın API'sine
+(api.github.com), o cevap vermezse github.com'daki son sürüm sayfasına sorar. Aynı yerdeki ve karşılama
+sihirbazının sonundaki **Yeni sürüm çıkınca haber ver** bunu günde bir kez yapar; sen açana kadar kapalıdır.
+Her istekte olduğu gibi GitHub bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların
+hakkında hiçbir şey, kullandığın sürüm bile gönderilmez.
 
 **Şimdi güncelle** (adada **Güncelle**) demeden hiçbir şey indirilmez. Dediğinde Nobi o sürümün dosya
-listesini ve sistemine uygun dosyayı GitHub'dan alır, imzasını doğrular ve kurar. En son ne zaman
-sorduğu ve hangi sürümü öğrendiği bilgisayarındaki `update.json` dosyasında kalır.
+listesini ve sistemine uygun dosyayı da oradan alır, imzasını doğrular ve kurar. En son ne zaman sorduğu ve
+hangi sürümü öğrendiği bilgisayarındaki `update.json` dosyasında kalır.
 
 ## Kurulum dosyası ve kod imzalama
 
@@ -581,8 +730,9 @@ Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod im
 Nobi'yi yapay zekâya hiç sormadan kullanabilir, soruları kendi bilgisayarındaki bir modele yanıtlatabilir ya
 da hesabınla veya kendi anahtarınla başkasını seçebilirsin. **Ayarlar → Yapay zekâ**'da ChatGPT'den çıkış
 yapabilir, kayıtlı bir anahtarı kaldırabilirsin. Paket denetimini kapatabilir, telefonunun bağlantısını
-**Ayarlar → Güvenlik**'ten kaldırabilir, sesli komutu kendi sayfasından kapatabilirsin. Yerel geçmişini,
-silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
+**Ayarlar → Güvenlik**'ten, bir takvimi ya da hava kartını **Ayarlar → Kartlar**'dan kaldırabilir, sesli
+komutu kendi sayfasından kapatabilirsin. Yerel geçmişini, silinen dosyalardan saklananları ve ayarlarını
+uygulama içinden yönetirsin.
 
 ## Bu web sitesi
 

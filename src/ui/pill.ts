@@ -18,6 +18,7 @@ import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
 import { awakeSays, CONTROL_ICONS } from "./cards/controls";
 import { joinName } from "./cards/day-event";
+import { BELL } from "./cards/day-line";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
@@ -88,24 +89,25 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
   // Somebody talks with the mascot. The sign for the microphone stands beside whatever else is said here.
   if (State.talk) return say(talkLine(), State.talk.state === "muted" ? "" : "hear");
-  // Somebody else has the mouse, for as long as that takes: before a reminder, which waits its whole day.
+  // Somebody else has the mouse, for as long as that takes: before a reminder, which can wait.
   const last = (a: Session, b: Session) => (b.hands?.at ?? 0) - (a.hands?.at ?? 0);
   const [mover] = sessions.filter((s) => handsOn(s, now)).sort(last);
   if (mover) {
     const text = mover.stopping ? t("stop.going") : t(`cp.hands.${handsOn(mover, now)!}`, { agent: agentName(mover) });
     return { ...say(text, "", mover), hands: canStopNow(mover) && !mover.stopping };
   }
-  // What is about to begin, or has just begun; then a reminder, which stands here until it is answered, or its
-  // day is over. While it is quiet, in the ordinary colour.
+  // What is about to begin, or has just begun; then a reminder, which stands here for an hour if nobody answers
+  // it, and as a sign from then on. While it is quiet, in the ordinary colour.
   const [event] = Events.waiting(new Date(now));
   if (event) {
     const text = `${Events.title(event)} · ${spanTo(event.start, new Date(now))}`;
     return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true, join: event.meet ? event : undefined };
   }
-  const [note, ...others] = Agenda.waiting(new Date(now));
+  const [note] = Agenda.calling(new Date(now));
   if (note) {
     const what = `${note.text} · ${sinceName(note, new Date(now))}`;
-    const text = others.length ? t("cp.notes", { n: others.length + 1, what }) : what;
+    const { length } = Agenda.waiting(new Date(now));
+    const text = length > 1 ? t("cp.notes", { n: length, what }) : what;
     return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true };
   }
   if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
@@ -150,6 +152,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(MOON, 12));
   // The computer is kept awake: somebody may have forgotten.
   const cup = h("span", { class: "compact-awake", hidden: true }, icon(CONTROL_ICONS.cup, 12));
+  // A reminder nobody has answered in an hour: it stands first on the day card.
+  const bell = h("span", { class: "compact-bell", hidden: true }, icon(BELL, 12));
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
@@ -173,7 +177,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   });
   // Somebody talks with the mascot: said beside whatever else there is.
   const talk = pillSign();
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, row, more);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -224,6 +228,9 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const awake = Computer.awake(now);
       cup.hidden = !awake;
       if (awake) cup.title = awakeSays(awake);
+      const [left] = Agenda.calling(new Date(now)).length ? [] : Agenda.waiting(new Date(now));
+      bell.hidden = !left;
+      if (left) bell.title = `${left.text} · ${sinceName(left, new Date(now))}`;
       const chip = limitChip(State.plans, now);
       limit.hidden = !chip;
       if (chip) {

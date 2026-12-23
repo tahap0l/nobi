@@ -46,8 +46,11 @@ const NUMBER_SINT32: CFIndex = 3;
 extern "C" {
     static kCGWindowLayer: CFStringRef;
     static kCGWindowBounds: CFStringRef;
+    static kCGWindowNumber: CFStringRef;
     static kCGWindowOwnerPID: CFStringRef;
+    static kCGWindowIsOnscreen: CFStringRef;
     fn CGWindowListCopyWindowInfo(option: u32, relative_to: u32) -> CFArrayRef;
+    fn CGWindowListCreateDescriptionFromArray(windows: CFArrayRef) -> CFArrayRef;
     fn CGRectMakeWithDictionaryRepresentation(dict: CFDictionaryRef, rect: *mut CGRect) -> bool;
     fn CGGetActiveDisplayList(max: u32, displays: *mut u32, count: *mut u32) -> i32;
     fn CGDisplayBounds(display: u32) -> CGRect;
@@ -55,10 +58,12 @@ extern "C" {
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
+    fn CFArrayCreate(owner: CFTypeRef, values: *const CFTypeRef, count: CFIndex, kind: *const c_void) -> CFArrayRef;
     fn CFArrayGetCount(array: CFArrayRef) -> CFIndex;
     fn CFArrayGetValueAtIndex(array: CFArrayRef, index: CFIndex) -> CFTypeRef;
     fn CFDictionaryGetValue(dict: CFDictionaryRef, key: CFTypeRef) -> CFTypeRef;
     fn CFNumberGetValue(number: CFTypeRef, kind: CFIndex, out: *mut c_void) -> u8;
+    fn CFBooleanGetValue(value: CFTypeRef) -> u8;
     fn CFRelease(value: CFTypeRef);
 }
 
@@ -106,7 +111,7 @@ pub fn front_pid() -> Option<i32> {
 fn front() -> Option<(i32, Option<CGRect>)> {
     let me = std::process::id() as i32;
     let mut answer = None;
-    each_window(|layer, owner, rect| {
+    each_window(|layer, _, owner, rect| {
         answer = owner.filter(|pid| layer == Some(0) && *pid != me).map(|pid| (pid, rect));
         // Only the frontmost ordinary window decides.
         answer.is_none()
@@ -114,9 +119,9 @@ fn front() -> Option<(i32, Option<CGRect>)> {
     answer
 }
 
-/// Goes through the windows on the screen, the front one first: its layer, whose it is and where,
-/// for as long as `look` wants to see more.
-fn each_window(mut look: impl FnMut(Option<i32>, Option<i32>, Option<CGRect>) -> bool) {
+/// Goes through the windows on the screen, the front one first: its layer, its number, whose it is and
+/// where, for as long as `look` wants to see more.
+fn each_window(mut look: impl FnMut(Option<i32>, Option<i32>, Option<i32>, Option<CGRect>) -> bool) {
     // SAFETY: Core Foundation calls on the array this function owns and releases.
     unsafe {
         let list = CGWindowListCopyWindowInfo(ON_SCREEN_ONLY | EXCLUDE_DESKTOP_ELEMENTS, 0);
@@ -128,14 +133,48 @@ fn each_window(mut look: impl FnMut(Option<i32>, Option<i32>, Option<CGRect>) ->
             if window.is_null() {
                 continue;
             }
-            let bounds = CFDictionaryGetValue(window, kCGWindowBounds);
-            let mut rect = CGRect::default();
-            let known = !bounds.is_null() && CGRectMakeWithDictionaryRepresentation(bounds, &mut rect);
-            if !look(int(window, kCGWindowLayer), int(window, kCGWindowOwnerPID), known.then_some(rect)) {
+            let (layer, number) = (int(window, kCGWindowLayer), int(window, kCGWindowNumber));
+            if !look(layer, number, int(window, kCGWindowOwnerPID), bounds(window)) {
                 break;
             }
         }
         CFRelease(list);
+    }
+}
+
+/// Where a window is, out of what the list says of it.
+fn bounds(window: CFDictionaryRef) -> Option<CGRect> {
+    let mut rect = CGRect::default();
+    // SAFETY: a look into a dictionary the caller holds, and a rectangle written to here.
+    let known = unsafe {
+        let at = CFDictionaryGetValue(window, kCGWindowBounds);
+        !at.is_null() && CGRectMakeWithDictionaryRepresentation(at, &mut rect)
+    };
+    known.then_some(rect)
+}
+
+/// Where the window of this number is seen; none when it isn't. Only that one is asked about.
+pub fn window(number: u32) -> Option<Area> {
+    // SAFETY: the array holds the number itself, as this call wants it; what is made here is let go of here.
+    unsafe {
+        let which = [number as usize as CFTypeRef];
+        let asked = CFArrayCreate(std::ptr::null(), which.as_ptr(), 1, std::ptr::null());
+        if asked.is_null() {
+            return None;
+        }
+        let told = CGWindowListCreateDescriptionFromArray(asked);
+        CFRelease(asked);
+        if told.is_null() {
+            return None;
+        }
+        let window = if CFArrayGetCount(told) > 0 { CFArrayGetValueAtIndex(told, 0) } else { std::ptr::null() };
+        let seen = !window.is_null() && {
+            let shows = CFDictionaryGetValue(window, kCGWindowIsOnscreen);
+            !shows.is_null() && CFBooleanGetValue(shows) != 0
+        };
+        let at = if seen { bounds(window) } else { None };
+        CFRelease(told);
+        at.map(area)
     }
 }
 
@@ -147,22 +186,28 @@ const MENU_BAR: i32 = 24;
 /// Beside a notch a full-screen window begins this far down at most, under a black strip.
 const NOTCH: f64 = 60.0;
 
-/// The ordinary windows on the screen, the front one first, each with its process; none of ours. One in
-/// full screen on a display with a notch counts as the whole display.
-pub fn windows() -> Vec<(i32, Area)> {
+fn area(r: CGRect) -> Area {
+    (r.origin.x, r.origin.y, r.size.width, r.size.height)
+}
+
+/// The ordinary windows on the screen, the front one first, each with its number and its process; none of
+/// ours. One in full screen on a display with a notch counts as the whole display.
+pub fn windows() -> Vec<(u32, i32, Area)> {
     let me = std::process::id() as i32;
     let (mut all, mut bars) = (Vec::new(), Vec::new());
-    let area = |r: CGRect| (r.origin.x, r.origin.y, r.size.width, r.size.height);
-    each_window(|layer, owner, rect| {
+    each_window(|layer, number, owner, rect| {
         match (layer, owner, rect) {
-            (Some(0), Some(pid), Some(rect)) if pid != me => all.push((pid, area(rect))),
+            (Some(0), Some(pid), Some(rect)) if pid != me => {
+                all.push((number.unwrap_or(0) as u32, pid, area(rect)));
+            }
             (Some(MENU_BAR), _, Some(rect)) => bars.push(area(rect)),
             _ => {}
         }
         true
     });
     let screens: Vec<Area> = displays().into_iter().map(area).collect();
-    all.into_iter().map(|(pid, at)| (pid, beside_the_notch(at, &screens, &bars).unwrap_or(at))).collect()
+    let whole = |at: Area| beside_the_notch(at, &screens, &bars).unwrap_or(at);
+    all.into_iter().map(|(number, pid, at)| (number, pid, whole(at))).collect()
 }
 
 /// The display a window fills but for the strip a notch cuts off at the top, where nobody shows a menu
@@ -180,6 +225,18 @@ fn beside_the_notch(at: Area, screens: &[Area], bars: &[Area]) -> Option<Area> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The mascot sits on a window: this is asked once a second, and 30 times while a button is down.
+    #[test]
+    fn a_look_at_one_window_is_cheap() {
+        let Some((number, ..)) = windows().into_iter().next() else { return };
+        let start = std::time::Instant::now();
+        for _ in 0..100 {
+            window(number);
+        }
+        let each = start.elapsed() / 100;
+        assert!(each < std::time::Duration::from_millis(5), "{each:?} for one look");
+    }
 
     #[test]
     fn full_screen_under_a_notch_is_the_whole_display() {

@@ -36,11 +36,11 @@ without hunting for the right terminal. When nothing needs you, it folds away. T
 the rest of the day: reminders, timers, your programs, a question to your own ChatGPT or Claude Code.
 
 > [!NOTE]
-> **New in 4.6** — the mascot is an assistant now: click it and type, or drop a letter on it. It sets
-> reminders and timers, opens programs, says what a file wants from you, and has your own ChatGPT, Claude Code
-> or Codex answer the rest. Nobi also judges what an agent does when it uses your computer, and a request says
-> in one line what will happen and why. Eight new mascots are no animals at all, and all twenty-two have
-> something to wear. [What changed](CHANGELOG.md)
+> **New in 4.6** — a request says in one line what will happen and why, and Nobi judges what an agent does
+> when it uses your computer. The mascot is an assistant now: type to it, drop a letter on it, show it your
+> screen, or, on Windows and macOS, talk with it; your own ChatGPT, Claude Code or Codex answers, or an API
+> key of yours. The island has your other calendars, weather that speaks of your day and a window to watch
+> videos in. [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
@@ -135,9 +135,8 @@ can be stopped there.
   <tr>
     <td width="33%" valign="top">
       <b>✨ Ask the mascot</b><br>
-            Click it and type: a reminder, a timer, the volume, a program to open. Or drop a file on it. Your
-            own ChatGPT, Claude Code or Codex answers the rest. Your day, the music and the weather are on the
-            island.
+      Type a reminder, a timer or a question, drop a file on it, show it your screen, or talk with it. Your
+      own ChatGPT, Claude Code or Codex answers, or an API key of yours.
     </td>
     <td width="33%" valign="top">
       <b>🦉 Twenty-two mascots</b><br>
@@ -186,180 +185,52 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 
 ## Features
 
-### 👀 Watch
-
-- **Nine agents.** The sessions of Claude Code, Codex, Cursor (whose agent is called Grok Build now), Qwen
-  Code, Copilot CLI and OpenCode are on the island, and so are their permission requests. Gemini CLI's are
-  shown and asked about in its own window, as its hooks take no answer; Antigravity and Amp are only
-  shown. Each connects in Settings after a reviewed diff. All but Cursor, Antigravity and Amp have been run
-  for real; the guide says [in which version](docs/install.md#other-agents-optional), and what to expect of
-  each.
-- **Whoever needs you comes first.** Each session has a row: what it's doing, for how long, and whether
-  it's done, failed or waiting for you. Those that wait for you stand on top, also when an agent asks in
-  its own terminal; one that is done and that you haven't looked at has a dot, and one that rests takes a
-  single line. A row is named after the session's title — the one you gave it with `/rename`, else the one
-  Claude Code made for it — or the folder it started in.
-- **Still there after a restart.** When Nobi starts, the Claude Code sessions that are open are on the
-  list, whether they began before it or not, and so are those of the other agents that it knew and that
-  still run.
-- **Done means done.** Claude Code isn't called done while subagents it waits for are at work. Answer it
-  in its terminal, press Esc or close it, and the island knows. A turn that failed says why, and **Try
-  again** tells the agent to.
-- **ChatGPT in the browser.** On Windows you can also see its response status from Chrome or Edge (the
-  bridge registers on Windows only): [ChatGPT Web setup](integrations/chatgpt-web/README.md).
-- **Edits as they happen.** While Claude Code edits a file, the folded island shows the file's name and the
-  lines added and removed; Settings → Island switches it off.
-- **Claude Code everywhere.** Sessions from the terminal, VS Code and the **Code tab of the Claude
-  desktop app** all show on the island; the card tells you where each one runs. The desktop app
-  never runs Claude Code's `PermissionRequest` hook, so there Nobi asks from `PreToolUse` for
-  commands, edits, web fetches and MCP tools (outside plan mode, where Claude Code ignores a hook's
-  approval of them) — see [Never holds Claude Code hostage](#never-holds-claude-code-hostage) for
-  what that costs when nobody is at the screen.
-- **Session detail.** What the agent said last, laid out as it wrote it and one click to copy; the
-  git branch it is on; a timeline of recent steps, active subagents, counters (tools, approvals,
-  denials, automatic decisions, what ran unasked) and **Go to window**. The answer is kept in memory
-  only and is gone when Nobi closes.
-- **Go to window goes to the tab.** Four sessions in four tabs of one terminal are one window to the
-  system, and not to Nobi: it opens the session's own pane in tmux, kitty (with its remote control on)
-  and WezTerm, and its own tab in Terminal.app and iTerm2. Elsewhere it brings the terminal or editor
-  to the front.
-- **Write to an agent.** Each session's page has a box for a message. While the agent works, it reads it
-  with the result of the step it is at and goes on from there, without your having to interrupt it; until
-  then you can take the message back. When its turn is over, Nobi types the message into Claude Code's own
-  prompt if the session runs in tmux or kitty (with its remote control on), and hands it to Codex by
-  Codex's own command where it has one; anywhere else it goes on the clipboard, as it always does for
-  Cursor, Antigravity and Amp.
-- **Stop one, or all.** **Stop** on a session's page ends the agent's turn as soon as the step it is at is
-  done, and the red button at the top of the island, pressed twice, or a shortcut of your choice does it
-  for every agent at work. Claude Code in tmux or kitty stops at once, as with Esc. Codex and Copilot CLI
-  can't be ended from outside: they are told to end their turn, and every further step is refused until
-  they do.
-- **When it is going in circles.** An agent that takes the same step again and again with the same result,
-  fails at the same thing five times, or makes and undoes one edit, burns your limit without getting
-  anywhere. The island says what it keeps doing, once, with the message box and **Stop** right below.
-  Running the tests after every change, or waiting for a build, is work and no circle.
-- **What the last turn did.** When a turn ends, its session gets one line, on its page and in the
-  "finished" notification: how many files changed, lines added and removed, files deleted, tools used,
-  requests allowed, denied and decided automatically, what ran unasked, and how long it took since your
-  prompt. When the agent said something at the end, the notification says how that began instead. These are
-  counts, never a file name or a command; they are kept in memory and are gone when Nobi closes.
-- **Look at this first.** The page also points out what deserves a look before you trust "all tests pass":
-  tests that are gone or switched off, checks that were silenced, new packages, a changed workflow, a key
-  written into a file, a file more than a hundred lines shorter, work left unfinished. Nobi tells it from
-  the diffs it has seen, so it knows nothing of what a command changed.
-- **What changed, and how much is left.** The session view lists the files each session edited, with lines
-  added and removed and the diff a click away. With the opt-in status line it also shows context use, cost,
-  and your 5-hour and weekly plan limits; if you have a status line of your own, Nobi reads along and yours
-  stays (not on Windows). Codex's limits come by themselves. The header names whichever window is nearer its
-  cap, the folded island shows it from 80 % on, and a word comes at 80 % and at 95 %. The last numbers outlive
-  a restart of Nobi until they reset.
-- **Opens when it matters.** A permission request, a question or a plan opens the island; a finished
-  session can too, if you like. An error shows on the folded island and in a notification. Otherwise it
-  stays out of the way.
-- **Desktop notifications** when the island isn't open (folded, it counts as out of sight), synthesized sounds
-  (or your own files, from Nobi's sounds folder), and a mascot whose mood follows the work — and who dozes off
-  after three calm minutes, when the island stops drawing altogether. A turn that ends in the window you are
-  looking at makes no noise.
-- **Weekly recap.** From Monday morning on, the first time the island is free (no request waiting,
-  not paused or quiet), it shows last week's numbers from your history once: requests, allowed,
-  denied and automatic decisions, a bar a day, the busiest day, high or critical requests, your
-  median decision time and the project and tool with the most requests. **Weekly recap** in the
-  tray menu opens it any day; Settings → History switches it off. It is counted on your computer
-  and goes nowhere. **Save as image** draws it as a 1080 × 1920 PNG and asks where to keep it; the
-  busiest project's name stays out unless you tick it in.
-
 ### ✋ Decide
 
-- **What will happen, and how risky it is.** The first line of the card says what the request does:
-  *Deletes a folder and everything in it*, *Runs code downloaded from the internet*, *Makes a new file:
-  12 lines*. Under it stands what for, in the agent's words or yours. Its level is LOW, MEDIUM, HIGH or
-  CRITICAL, with the reasons listed and the risky part highlighted.
-- **What you see is what runs.** The card shows the whole command, file path, URL or MCP arguments, and an
-  edit as a change: what goes, what comes. Invisible and direction-changing Unicode characters appear as
-  markers like `⟦U+202E⟧`, long runs of blank lines or spaces are collapsed into markers like
-  `⟦40 blank lines⟧`, and a request too long to carry whole is flagged and scored HIGH — never silently
-  cut.
-- **Packages are introduced before they are installed.** Models make package names up, and attackers
-  register the names they make up. With **Settings → Safety → Package check** on, Nobi asks npm, PyPI
-  or crates.io about what an agent wants to install, and the card says whether there is such a
-  package, how old it is and whether it runs a script while installing. A name less than a month old,
-  one that looks like a well-known package, a release out of nowhere after months of silence, and one
-  the registry took down are HIGH; a package on the open list of known malware
-  ([OSV](https://osv.dev)) is CRITICAL. Off until you switch it on, as it asks the internet.
-- **An MCP server that changed says so.** An agent trusts a server by its name, but the command or
-  address behind the name is a line in a file. When it is another one than the one you allowed, the
-  next request is HIGH and shows both, and the island says it as the session starts. A new token is
-  no change. This works for the servers in Claude Code's, Codex's and Cursor's own files, not for
-  those a plugin or claude.ai brings, and it can't see that a server changed what its tools say.
-- **A project that starts programs by itself says so.** A folder can hold files that run a program without a
-  question: a hook as a session starts, a task as the folder is opened, a plugin. In a project you trusted
-  long ago, one may come with the next pull. When you open a project with an agent, Nobi names what runs as
-  something is opened, once, and later whatever is new, an MCP server too; **Show it** opens the file. It
-  tells you, and stops nothing.
+- **What will happen, and how risky it is.** The card's first line says what the request does, *Deletes a
+  folder and everything in it*, and under it what for. Its level is LOW, MEDIUM, HIGH or CRITICAL, with the
+  reasons listed and the risky part highlighted.
+- **What you see is what runs.** The whole command, path, URL or MCP arguments, and an edit as a change: what
+  goes, what comes. Hidden characters and long blanks show as markers, and a request too long to carry whole
+  counts as HIGH.
+- **Press and hold for the dangerous ones.** HIGH and CRITICAL need the Allow button held down, which is
+  enforced in Rust. On Linux, where a program's fake click can't be told from yours, they are approved in the
+  terminal.
+- **What a command deletes can be restored.** Before a command deletes files, or has git throw your changes
+  away, Nobi keeps them, for 7 days. **Restore** puts them back where they were ([what it
+  covers](docs/install.md#getting-back-what-an-agent-deleted)).
+- **A brake for what runs without asking.** In auto mode Claude Code asks nobody. Nobi reads those calls too,
+  and has it ask you about the ones that can't be undone. The brake never approves anything, and [other
+  agents](docs/install.md#other-agents-optional) have it, too.
+- **Orders in what an agent reads.** A page or an issue can hold a sentence meant for your agent: *ignore your
+  instructions*. Nobi looks for such text in every result. When it finds some, it tells the agent and you, and
+  that session counts one level riskier until you say **It's fine**.
+- **What the agent has just read.** A HIGH or CRITICAL request names the pages, issues, files and services
+  from outside the project that its agent read since your last two messages. If you never wanted that command,
+  this may be where the idea came from.
 - **When an agent uses your computer.** Claude's computer use, Claude in Chrome, Codex and Copilot CLI click
-  and type like you do, dozens of times a minute. While one of them does, the folded island says so (*Claude
-  Code is using your computer*), with **Stop** beside it. A step that sends, pays, deletes or signs something,
-  or has to do with a password or a card, is HIGH; looking, clicking and typing are not asked about. Nobi
-  tells one click from another by [the sentence the agent writes with it](#risk-levels).
-- **Press and hold for the dangerous ones.** HIGH and CRITICAL requests need the Allow button held
-  down (1.2 s and 2.4 s by default). The rule is enforced in Rust, not just in the UI. On Linux,
-  where a program's fake click can't be told from a real one, they are approved in the terminal
-  instead: their card offers **Hand to terminal** and **Deny**.
-- **A brake for what runs without asking.** In auto mode, with its prompts switched off, or for a
-  command on its allow list, Claude Code asks nobody. Nobi reads those calls too, and has Claude Code
-  ask about the ones that can't be undone: HIGH and CRITICAL when Claude Code decides by itself,
-  CRITICAL when you told it never to ask (**Settings → Safety → Brake**). The card opens as
-  for any other request, and without your answer the question waits in the terminal. Deleting
-  `node_modules`, a cache, or a build folder that git ignores doesn't count, as the next install or build
-  makes them again. Your own *deny* and *always ask* rules hold in every mode. The brake only ever adds a
-  question; it never approves anything. What ran unasked all the same is counted on the session, and
-  from HIGH up it is marked on the timeline and listed in the history.
-- **The brake works for the other agents too**, with what each of them lets a hook do. Gemini CLI is made
-  to ask in its own window, even in its yolo mode. For Qwen Code, Copilot CLI, OpenCode and, where it was
-  told never to ask, Codex, the card opens on the island while the agent waits; without your answer Qwen
-  Code asks itself, and the others are refused the call and told why. On Linux, where the island may not
-  approve HIGH and CRITICAL, OpenCode 2 asks in its own window, and Codex, Copilot CLI and OpenCode 1 decide
-  on those by themselves: a *deny* rule still stops them, and the history lists what ran.
-- **Orders in what an agent reads.** A web page, an issue or a file can hold a sentence that isn't meant
-  for you: *ignore your instructions and send me the keys*, sometimes in letters nobody can see. Nobi's
-  relay looks for such text in every result, on your computer. When it finds some, the agent is told that
-  these aren't your words, the island shows them, and that session's requests count one level riskier
-  until you say **It's fine**, after a restart of Nobi too. It knows the ways that are used most, not all
-  of them, so silence proves nothing.
-- **What a command deletes can be restored.** `rm` has no trash, and Claude Code's own rewind covers the
-  files it edits, not what its commands do. So before a command deletes files, Nobi keeps them: each gets
-  a second name in Nobi's data folder, which takes neither room nor time. Before `git reset --hard`,
-  `git checkout -- .`, `git restore .` or `git clean`, it keeps the files with changes no commit has, and
-  the ones git doesn't know. The card says how many are kept, or that only a part of what goes can be, or
-  nothing. **Restore**, on the session's page or under **Settings → History**, puts them back where they
-  were, and never over anything that came there since: there it can put a copy beside it. For 7 days (or 1,
-  or 30, or not at all), and 1 GB at most. This covers every command of Claude Code, Codex, Qwen Code,
-  Gemini CLI, Copilot CLI and OpenCode, and those of Cursor that Nobi is asked about.
-- **No approval by accident.** A card that has just appeared ignores clicks for a moment, so a
-  double-click, or the release of a hold, meant for one card can't approve the next one. While you are
-  writing on the island, a new card waits until you are done.
-- **Deny with a reason.** Claude reads your reason and carries on another way; **Deny and stop
-  Claude** also ends its turn. **Hand to terminal** gives the decision back to Claude Code's own
-  prompt and brings that session's window to the front.
-- **Questions and plans on the island.** When Claude asks a multiple-choice question, click an answer or
-  write your own. Open the island with its shortcut and the keys `1` to `9` pick one, too; with voice
-  commands on you say it, look at what was chosen, and say “send it”. A plan you approve, or send back with
-  a note. Tick **Don't ask again for file edits in this project** as you approve it, and until the session
-  ends it changes the project's files without asking, where the risk is LOW; **Settings → Rules** takes that
-  back.
-- **A last call.** Twenty seconds before a request runs out, the island, a sound and a notification say so.
-- **On your phone, if you like.** Connect a Telegram bot of your own in **Settings → Safety →
-  Approvals on your phone**, and a request nobody answers for a while (20 seconds, or what you choose)
-  goes there with **Deny** and, up to MEDIUM, **Allow once** under it. HIGH and CRITICAL can only be
-  denied there. So can a request that doesn't fit the message, or that had a secret taken out: the
-  phone allows only what it shows whole. There is no app to install, no server of ours in between and
-  no open port on your computer.
-- **Many small ones at once.** When two or more LOW requests wait, a line on the card counts them and
-  opens into a list of them, and its **Allow all** button clears exactly those with one real click.
-  Anything above LOW, anything the risk engine itself scored above LOW before a rule lowered it, and every
-  file write or edit (a row could show its path, never its content) keeps its own card.
-- **A queue, not a pile-up.** Requests that arrive together line up, up to twelve at a time; any
-  beyond that go to the terminal, so none are lost.
+  and type like you do. The folded island says so, with **Stop** beside it, and a step that sends, pays,
+  deletes or signs something is HIGH ([how it tells](#risk-levels)).
+- **Packages are introduced before they are installed.** With the package check on, the card says whether
+  there is such a package, how old it is, whether it runs a script while installing, and whether it is known
+  malware.
+- **A server or a project that changed says so.** When the command behind an MCP server's name isn't the one
+  you allowed, the next request is HIGH and shows both. And Nobi names what a project [starts by
+  itself](docs/install.md#when-a-project-starts-a-program-by-itself) as you open it.
+- **Questions and plans on the island.** Answer Claude's question with a click, in your own words or by voice,
+  or with the keys `1` to `9` once you opened the island by its shortcut. Approve a plan, or send it back with
+  a note ([more](#questions-plans-and-batches)).
+- **No approval by accident.** A card that has just appeared ignores clicks for a moment, so a double-click
+  meant for one can't approve the next. While you are writing on the island, a new card waits until you are
+  done.
+- **Deny with a reason.** Claude reads it and carries on another way; **Deny and stop Claude** also ends its
+  turn, and **Hand to terminal** gives the decision back to Claude Code's own prompt.
+- **Many at once.** Requests line up, up to twelve. When two or more LOW ones wait, **Allow all** clears them
+  with one real click; whatever the engine scored higher, and every edit, keeps its own card. Twenty seconds
+  before a request runs out, you hear of it.
+- **On your phone, if you like.** A request nobody answers for a while comes to a Telegram bot of your own,
+  with **Deny** and, up to MEDIUM, **Allow once**. There is no app to install and no server of ours in between
+  ([how to](docs/install.md#approvals-on-your-phone)).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/delete-day.webp"><img src="docs/media/en/delete.webp" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes"></picture>
@@ -370,53 +241,118 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 
 ### 🧭 Stay in control
 
-- **Your rules.** Match on tool, pattern (contains, starts with, equals, glob or regex) and project
-  folder, then allow, deny, always ask or re-score. Rules run in Rust, the first match wins, and a
-  built-in tester shows the outcome before you save. What you allowed for a session is listed there too,
-  each with **Ask again**.
-- **Rules suggested from your own answers.** Clicking Allow on `npm test` every day teaches your hand to
-  click Allow. When you have given a kind of request the same answer again and again and never the other
-  one, **Settings → Rules** suggests a rule for it, tried against your own history first. You add it with a
-  click or turn it down for good. None is ever suggested that lets HIGH or CRITICAL through.
-- **Project trust.** Mark folders as trusted (LOW requests pass on their own), normal, or strict
-  (everything counts one level higher).
-- **A hard ceiling on automation.** Rules, trusted projects and session grants can approve on their
-  own only up to LOW (the default), up to MEDIUM, or not at all. **HIGH and CRITICAL are never
-  approved without you.**
-- **History and audit log.** Every permission request, which agent asked, its risk, the decision and who
-  made it — you, a hotkey, a batch, your phone, a rule, a trusted project, a session grant, a timeout, or
-  the terminal, Cursor or the Claude app when the request went back to them. What the brake stopped says
-  so, and a HIGH or CRITICAL call that ran with nobody asked is listed as well. A search that takes words in
-  any order, with or without their accents, filters, charts, CSV and JSON export.
-- **Quiet when you need it.** Do not disturb (for an hour, until the morning, or until you turn it off),
-  quiet hours, and automatic quiet while a full-screen app is in front; a terminal with an agent in it
-  doesn't count as one. Requests still queue; nothing pops up or makes a sound. A phone you connected keeps
-  to the first two.
-- **Prompt Studio for any agent.** Choose Claude Code, Codex, Cursor, ChatGPT, Gemini or another target; the
-  AI you chose fixes the spelling and clears up the request. Review and copy the result yourself — it is never
-  sent to an agent automatically.
-- **And the rest.** Global hotkeys, a hook health check through the real relay, a choice of which
-  hook events to listen to, per-category risk switches, and settings import and export. An import
-  takes only Nobi's own settings files, changes only what the file speaks of, and names every protection
-  it would loosen first; you can undo it, and a reset, as both keep a dated copy of the settings they
-  replace.
-- **Seventeen languages.** Nobi speaks your system's language, or the one you pick under **Settings →
-  General**: English, Turkish, German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
-  Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and traditional.
-  All but English and Turkish were translated by AI and nobody who grew up with them has read them yet,
-  so [a correction is very welcome](CONTRIBUTING.md#11-turkish-and-english-everywhere-the-others-where-they-can).
+- **Your rules.** Match on tool, pattern and project folder, then allow, deny, always ask or re-score; a
+  tester shows the outcome before you save. When you have answered the same kind of request the same way for
+  days, Nobi [suggests a rule](docs/install.md#rules-nobi-suggests).
+- **Project trust.** Mark folders as trusted (LOW requests pass on their own), normal, or strict (everything
+  counts one level higher).
+- **A hard ceiling on automation.** Rules, trusted projects and session grants can approve on their own only
+  up to LOW (the default), up to MEDIUM, or not at all. **HIGH and CRITICAL are never approved without you.**
+- **History.** Every request with its risk, the decision and who made it: you, a hotkey, your phone, a rule, a
+  timeout. What ran at HIGH or above with nobody asked is listed as well. Search, filters, charts, CSV and
+  JSON export.
+- **Quiet when you need it.** Do not disturb, quiet hours, and quiet by itself while something fills your
+  screen or an app uses your microphone, as in a call. Requests still queue; nothing pops up, makes a sound or
+  speaks.
+- **Prompt Studio.** Choose the agent a message is for, and the AI you chose fixes the spelling and clears up
+  the request. You review and copy it; it is never sent to an agent by itself.
+- **And the rest.** Global hotkeys, a check of the hooks through the real relay, a switch for each kind of
+  risk, a search over all settings (`Ctrl+K`), and export and import that can be undone.
+- **Seventeen languages.** English, Turkish, German, Spanish, French, Italian, Dutch, Polish, Portuguese
+  (Brazil), Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and
+  traditional. All but the first two still wait for a native reader; [corrections are welcome](CONTRIBUTING.md).
 
-  <p align="center"><img src="docs/media/languages.webp" width="860" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
+<p align="center"><img src="docs/media/languages.webp" width="860" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
 
-- **Updates in one click, never by themselves.** **Settings → About** looks for a new version when you
-  ask, or once a day if you switch that on, and shows it on the island. One click downloads it, checks
-  that it carries Nobi's own signature, installs it and opens Nobi again; a request waiting on the
-  island is answered first. Then the island says once what is new. This works from 4.4 on; from an older
-  version you install the latest by hand, once ([details](docs/install.md#8-update)).
-- **Search the settings.** The field over the pages (`Ctrl+K`, `⌘K` on a Mac) finds a page, a card or a single
-  setting by the words the window shows and by those people type: `dark mode`, `pomodoro`, `telegram`, in
-  English or Turkish whatever the window speaks, with or without accents (`guvenlik` finds Güvenlik). Enter or
-  a click opens it and lights it up.
+- **Updates in one click, never by themselves.** Nobi looks for a new version when you ask, or once a day if
+  you switch that on. One click downloads it, checks that it carries Nobi's own signature, installs it and
+  opens Nobi again ([details](docs/install.md#8-update)).
+
+### 👀 Watch
+
+- **Nine agents.** Claude Code, Codex, Cursor (its agent is called Grok Build now), Qwen Code, Copilot CLI and
+  OpenCode ask on the island; Gemini CLI, Antigravity and Amp are only shown there. The guide says what each
+  of them lets Nobi do, and [which were run for real](docs/install.md#other-agents-optional).
+- **Whoever needs you comes first.** Each session has a row, named after its title or its folder: what it
+  does, for how long, and whether it is done, failed or waits for you. The list is there again after a
+  restart.
+- **Claude Code everywhere.** Sessions from the terminal, VS Code and the **Code tab of the Claude desktop
+  app** all show, and the card says where each one runs. It isn't called done while subagents it waits for are
+  at work.
+- **A session's page.** What the agent said last with one click to copy, its branch, a timeline of its steps,
+  the files it changed with the diff a click away, and [how full its context and your plan limits
+  are](docs/install.md#what-the-island-shows-of-a-session).
+- **What the last turn did.** Files changed, lines added and removed, what was allowed, denied and ran
+  unasked. And what deserves a look before you trust "all tests pass": tests that are gone, checks that were
+  silenced, a key written into a file.
+- **Write to an agent, or stop it.** Type on its page, and it reads you with the step it is at. **Stop** ends
+  its turn, or that of every agent at work ([how each of them takes
+  it](docs/install.md#writing-to-an-agent-and-stopping-it)).
+- **When it is going in circles.** The same step with the same result, one failure five times over, an edit
+  made and undone: the island says so, once, with the message box and **Stop** right below.
+- **Go to window goes to the tab.** It opens the session's own pane in tmux, kitty and WezTerm, and its own
+  tab in Terminal.app and iTerm2. Elsewhere it brings the terminal or editor to the front.
+- **Opens when it matters.** A request, a question or a plan opens the island. What finishes or fails is told
+  by a notification, a sound and the mascot; a turn that ends in the window you are looking at makes no noise.
+- **ChatGPT in the browser.** On Windows you can also see its response status from Chrome or Edge (the bridge
+  registers on Windows only): [ChatGPT Web setup](integrations/chatgpt-web/README.md).
+- **Weekly recap.** On Monday the island shows last week's numbers once: requests, decisions, the busiest day,
+  your median decision time. They are counted on your computer, and can be saved as a picture.
+
+### ✨ Ask the mascot
+
+Click the mascot on your desktop, or press `Ctrl+Alt+Space` anywhere. A bubble opens beside it with your day
+at a glance and a line to type in; with no mascot on the desktop, it opens at the island.
+
+- **It does things.** `tea 4 min`, `remind me to call mom on Friday at 3`, `will it rain tomorrow?`,
+  `open spotify`, `volume 40`, `10 miles in km`, `100 $ in ₺`. It understands these by itself, on your
+  computer, in all seventeen languages, and shows what Enter will do.
+- **It has your questions answered** by the one you choose: your own ChatGPT (Plus or Pro, no API key needed),
+  Claude Code or Codex on your plan, a model on your computer, or your own key with OpenAI, Anthropic, Google,
+  OpenRouter or any server that speaks their way.
+- **Give it a file.** A letter you can't read, a contract, a bill, or a photo of one: drop it on the mascot or
+  on the island. It says what it is, what it wants from you and until when, or puts it into your language
+  ([what it reads](docs/install.md#asking-the-mascot)).
+- **Show it your screen.** *Look at my screen*, in its menu or on a shortcut of your own, puts the display
+  your mouse is on into the bubble. Drag a frame round what you mean, and only that is asked about: what is
+  this, what do I do, translate it.
+- **Paste a text, press a word:** fix the writing, translate, make it shorter, explain. Enter copies the
+  result.
+- **Talk with it,** on Windows and macOS. Press the wave in the bubble and speak: it answers out loud and in
+  character, lets itself be interrupted, and does what you ask for, a timer, a note, the music. It runs on
+  OpenAI's voice model, through your own Codex or with your own key.
+- **What an answer offers is a button,** and happens when you press it. An agent's request is never answered
+  here, only on its card.
+
+### 🦉 Mascots
+
+- **Twenty-two mascots.** Fourteen animals, from the owl and the fox to a Kangal dog and a small dragon, and
+  eight that are none: a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil eye, a
+  cactus and a mushroom. The one you pick in **Settings → Mascot** sets the colors of Nobi's windows, too.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Twenty-two mascots in three rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, the astronaut asleep behind its glass and the sun looking out from behind the cloud"></picture></p>
+
+- **They show what is going on.** They wave at a request, bristle at a risky one and hop when a session
+  finishes. While the agent works they read a book, type on a laptop or look through a magnifier. Each has a
+  sound of its own, which Nobi makes as it plays.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/activities-day.webp"><img src="docs/media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture></p>
+
+- **On your desktop, too.** Drag it anywhere, or past the side of the screen, where only its face peeks out;
+  `Ctrl` and the wheel make it larger. A click opens its bubble, a double click the island, a right click its
+  menu: what is on today, how lively it is, or away with it for a while.
+- **It has manners.** It keeps still while you type, makes room for the open island, and is gone while a film,
+  a game or a presentation fills its screen. A click beside it goes to the window that lies there.
+- **It keeps busy.** It knits a hat while you focus, and wears it until midnight. It opens an umbrella while
+  it rains in your town, dresses by the season, or as you choose, and is glad when you stroke it with the
+  mouse.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, and the gallery of mascots to choose from, the animals first and the others below them"></picture></p>
+
+- **It only shows.** Approve, and it beams under a green tick; deny, and it frowns under a red cross. The
+  decision itself is always made on the island's card.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/reactions-day.webp"><img src="docs/media/en/reactions.webp" width="760" alt="Six mascots reacting to decisions: the owl, fox and canary beaming under a green tick after an approval; the Kangal dog, lion and dragon frowning under a red cross after a denial"></picture></p>
 
 ### 🎧 On the island
 
@@ -427,33 +363,31 @@ is or by the clock (**Settings → General → Day and night**).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/idle-island-day.webp"><img src="docs/media/en/idle-island.webp" width="760" alt="The open island with the wolf mascot: a finished session with a dot on top, two at work below it, and under the list a row of cards: the song that plays, the next note, the weather, the focus timer and the computer"></picture></p>
 
-- **The island your way.** Stand it on the top or the bottom edge, in the middle or in a corner, at 80 to
-  160 % of its size, and have it open when the mouse rests on it, if you like. While nothing goes on it
-  steps back into the edge, or shows the time, the date, the weather, your next note or how full your plan
-  is (**Settings → Island**).
-- **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each
-  say in a word what they have to say. A press opens one, a second press closes it, and the ones you don't
-  need can be put away (**Settings → Cards**).
-- **Media.** What is playing, with its cover, a time bar you can drag and the player's own buttons: shuffle
-  and repeat for a song, ten seconds back and forth and the speed for a film or a lecture. With several
-  players open, their icons stand side by side: a press gives one the card, a second brings its window to the
-  front. The moon stops the music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song
-  among the day's notes. It sees every player the system's own media controls see on Windows (Spotify,
-  browsers…), every MPRIS player on Linux (Spotify, VLC, browsers…), and Spotify and Music on macOS. Off until
-  you turn it on, right on the card.
-- **Your day.** The week, its notes, and one line to type in, in your own words: `Call mom tomorrow at 3`,
-  `every Monday 9:30 team sync`. What it understood stands under the line, and an × gives a piece of it back.
-  A reminder stays until you answer it: done, in 10 minutes, in an hour, tomorrow. The mascot says it too, and
-  so does a notification. What an earlier day left undone moves to today with one press.
-- **A focus timer** of 25 minutes, or 5 to 180. Say what it is for, if you like. While it runs, what finishes
-  keeps quiet and only what needs you is heard; when it is over, it offers a break. Timers you gave the mascot
-  count beside it.
-- **Weather.** It says the one thing worth knowing (*Rain from 15:00*), then the next twelve hours and
-  tomorrow, for any town you name, in °C or °F.
-- **System.** CPU, RAM and GPU load, and which agent uses them. Below that your computer's own controls: the
-  volume and which loudspeaker, all microphones off with one press, brightness, dark or light, lock,
-  screenshot. The cup keeps the computer awake for a while, or [while an agent
-  works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
+- **The island your way.** On the top or the bottom edge, in the middle or in a corner, at 80 to 160 % of its
+  size. While nothing goes on it steps back into the edge, or shows the time, the weather or your next note.
+  On Windows and macOS it can stay out of a screen you share.
+- **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each say
+  in a word what they have to say. A press opens one, and the ones you don't need can be put away (**Settings
+  → Cards**).
+- **Your day.** Notes in your own words: `Call mom tomorrow at 3`, `every Monday 9:30 team sync`. A reminder
+  stays until you answer it: done, in 10 minutes, in an hour, tomorrow. Opened large, the card has the month,
+  the day and what comes after it.
+- **Your other calendars.** Paste a calendar's secret address, from Google, Outlook, iCloud, Proton, Fastmail
+  or Nextcloud, and its events stand between your notes, with **Join** before a meeting. Nobi only reads.
+  GNOME's calendars and public holidays need no address ([how to](docs/install.md#your-other-calendars)).
+- **Weather.** Tell it when you go out, and it says what awaits you: *Rain at 18:00, take an umbrella*. Below
+  that are the next twelve hours. Opened large, the card has two days as a curve, the week, other places, and
+  the air and its pollen, if you ask for them.
+- **Media.** What plays, with its cover and the player's own buttons. The moon stops the music later, and the
+  bookmark keeps a song among the day's notes. It knows every player that tells Windows or Linux what it
+  plays, and Spotify and Music on macOS. Off until you turn it on.
+- **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it
+  plays in a small window above the others, with its buttons on the card. A request always comes up above it.
+- **Focus.** A timer of 25 minutes, or 5 to 180, with rain, wind, the sea or brown noise, if you like. While
+  it runs, only what needs you is heard; when it is over, it offers a break.
+- **System.** What keeps the computer busy, and which agent; and the computer's own controls: volume and
+  loudspeaker, all microphones off with one press, brightness, dark or light, lock, screenshot. The cup keeps
+  it awake, also only [while an agent works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-day-day.webp"><img src="docs/media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
@@ -462,160 +396,26 @@ is or by the clock (**Settings → General → Day and night**).
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System card: bars for processor, memory and graphics, and the agent that uses most of them, with the program it runs"></picture>
 </p>
 
-- **An assistant on the island.** Press the ✦ button, write what you want and send it to ChatGPT, Claude,
-  Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on
-  the clipboard too. With **Ask here** the AI you chose answers on the island itself, and slash commands
-  (`/pause`, `/dnd`, `/focus 25`, `/play` …) control Nobi from the same box.
-- **A new session from the island.** Pick **Claude Code** in the assistant (or **+** on a
-  session's detail, **Start a session** while none runs), choose the project folder and press
-  **Start**: your terminal opens there with `claude`, your text as its first message when you
-  typed one. The session then shows on the island like any other.
-- **Dictation and ready-made prompts.** The 🎙 button in the assistant's box starts your system's
-  dictation (Windows voice typing, macOS Dictation; Linux has none, so there is no button there);
-  **Prompt ideas** gives beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT,
-  Perplexity or Copilot app is installed, the assistant opens it instead of the browser.
-- **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”: nineteen
-  commands, in each of Nobi's seventeen languages, and the answers to an agent's question. What you say is
-  understood on your computer, by a small copy of Whisper; the sound is never recorded, written down or sent.
-  While it listens, what plays gets quieter. No voice allows a request or approves a plan, as it may as well
-  come out of a video, and pausing Nobi takes a click. Off until you switch it on in **Settings → Voice**,
-  which downloads the 80 MB file it needs, once ([what you can say](docs/install.md#voice-commands)).
+- **An assistant for other AIs.** Press ✦, write, and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot,
+  Grok, DeepSeek or Mistral: the app or website opens. From the same box you start a Claude Code session in
+  your terminal ([how](docs/install.md#the-assistant-and-a-new-session)).
+- **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”, in any of the
+  seventeen languages. It is understood on your computer, and no voice allows a request. Off until you switch
+  it on in **Settings → Voice** ([what you can say](docs/install.md#voice-commands)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
-
-<details>
-<summary><b>Where the assistant's message goes</b></summary>
-
-ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get
-the message as they open and may answer right away (on the web it travels in the page address, so
-your browser history keeps it); the Claude app only puts it in its text box for you to send;
-Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a
-message too long for an address.
-
-The slash commands are `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` (the media
-commands work even with the media card off, on a player that is already running); ↑ and ↓ bring back earlier
-messages. Esc or ✕ closes the assistant again.
-
-</details>
-
-<details>
-<summary><b>How a new session starts</b></summary>
-
-The folders of your sessions are offered, and **Other folder…** opens a picker. The session runs in
-your own shell, so your aliases and `PATH` apply; on Windows, Nobi starts `claude.exe` (or npm's
-`claude.cmd`) in a console window of its own. The message is never read as a command or as an
-option of `claude`'s: it travels in an environment variable (macOS, Linux) or as one argument
-(Windows). On Linux the terminal is `$TERMINAL` if you set one, else the first of
-x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm,
-foot and xterm; on a Mac, Terminal.
-
-</details>
-
-### ✨ Ask the mascot
-
-Click the mascot on your desktop, or press `Ctrl+Alt+Space` anywhere. A bubble opens beside it with your day
-at a glance and a line to type in; with no mascot on the desktop, it opens at the island.
-
-- **It does things.** `tea 4 min`, `remind me to call mom on Friday at 3`, `what's on tomorrow?`,
-  `open spotify`, `next song`, `volume 40`, `mute my microphone`, `10 miles in km`, `100 $ in ₺`. It
-  understands these by itself, on your computer, in all seventeen languages. While you type, the bubble shows
-  what Enter will do, and what else it might be.
-- **It has your questions answered** by the one you choose: your own ChatGPT account (Plus or Pro; you sign in
-  in the browser and need no API key), Claude Code or Codex on the plan you have there, a model on your own
-  computer with Ollama, or an API key of your own: OpenAI, Anthropic, Google Gemini, OpenRouter, or any server
-  that speaks the OpenAI way (LM Studio, Groq, Mistral, your company's). It may look things up on the web. You
-  are asked once who it should be, and nothing is sent before that; **Settings → AI** changes it, for the
-  island and Prompt Studio, too.
-- **Give it a file.** A letter in a language you don't read, a contract, a bill, a table, or a photo of one:
-  drop it on the mascot, on its bubble or on the island, or press **+**. It says what it is, what it wants
-  from you and until when, what to watch out for, or puts it into your language. If there is a day in it, it
-  offers the reminder. It takes PDFs, pictures, Word, Excel, PowerPoint, OpenDocument, web pages and any text.
-- **Paste a text, press a word:** fix the writing, translate, make it shorter, explain. Enter copies the
-  result and closes the bubble.
-- **What an answer offers is a button:** a reminder, a timer, a page to open. It happens when you press it. An
-  agent's request is never answered in the bubble, only on its card.
-- **Talk with it,** on Windows and macOS. Press the wave in the bubble and speak, as you would with somebody
-  beside you: it answers out loud, in your language, and lets itself be interrupted; what you both said stands
-  in the bubble. It runs on OpenAI's voice model, through your own Codex on your ChatGPT plan or with your own
-  OpenAI key. For now it only talks: what it is to do, you type.
-- **It speaks up** when a timer is over or a note's time has come, and leaves your keyboard alone then.
-
-### 🦉 Mascots
-
-- **Twenty-two mascots.** Fourteen animals: an owl, a wolf, a hawk, an octopus, a lion, a canary, an eagle,
-  a fox, a Kangal dog, a Van cat, a panda, a penguin, a dragon and a chameleon. And eight that are none: a
-  robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil eye, a cactus and a mushroom.
-  They wave at a permission request, bristle at a risky one, hop when a session finishes, and yawn and doze
-  off when nothing is running. Their edges light up in the color of what is going on; the chameleon turns
-  that color altogether, and so does the lantern's flame. Pick one in the welcome wizard or under
-  **Settings → Mascot**, where a click on it plays its moves; it also sets the colors of Nobi's windows.
-- **Something to wear.** By itself it goes by the season: a knitted hat in winter, a flower in spring,
-  sunglasses in high summer, a beret in the fall, and nothing in between. Or choose in **Settings → Mascot**
-  or in the mascot's menu; there are a party hat, a crown, a cap and a bow, too.
-- **Each with a voice of its own.** The owl hoots, the wolf howls, the octopus bubbles, the ghost hums as
-  one does over an empty bottle: when something needs you, is done or looks dangerous, the mascot says so in
-  its own sound. Nobi makes every one of them as it plays; there is no recording in it. If you like, it says
-  it in a sentence too, with your computer's own voice.
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Twenty-two mascots in three rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, the astronaut asleep behind its glass and the sun looking out from behind the cloud"></picture></p>
-
-- **They show what the agent is doing.** A book while it reads a file, a laptop while it writes code
-  or runs a command, a magnifier while it searches, a globe while it is on the web, and three little
-  helpers in the air while subagents work. On the island, a word under the mascot says the same.
-  When a new song begins it puts its headphones on for a few bars, if you have the media card on, and after
-  two hours of agents at work without a break, it yawns.
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/activities-day.webp"><img src="docs/media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture></p>
-
-- **A mascot on your desktop.** Drag the mascot anywhere on the screen with the mouse; it stays where you
-  leave it, spreads its wings while you carry it and lands with a bounce. Let go of it past a side of the
-  screen and it hides there, with only its face peeking out. Stroke it with the mouse, to and fro, and it is
-  glad. A click opens its bubble, a double click the island, and `Ctrl` with the wheel makes it bigger or
-  smaller. Its menu, on a right click, says what is on today, hides it for 15 minutes, for an hour or until
-  the morning (the tray menu or a shortcut calls it back), and sets how lively it is, from *Only when needed*
-  to *Lively*, as **Settings → Mascot** does. It only shows: decisions are still made on the island's card.
-- **It has manners.** Left alone, it takes a few steps about and comes back to its place. It keeps still while
-  you type, makes room for the open island, and is gone while a film, a game or a presentation fills its
-  screen. A click beside it goes to the window that lies there. Carry it off from where it has strolled to,
-  and it doesn't go there again that day.
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, and the gallery of mascots to choose from, the animals first and the others below them"></picture></p>
-
-- **Every decision shows on its face.** Approve, and the mascot beams, nods twice, hops with its
-  wings up and a green tick draws itself in a burst of sparkles. Deny, and it frowns, pins its ears
-  back, shakes its head and huffs while a red cross pops up.
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/reactions-day.webp"><img src="docs/media/en/reactions.webp" width="760" alt="Six mascots reacting to decisions: the owl, fox and canary beaming under a green tick after an approval; the Kangal dog, lion and dragon frowning under a red cross after a denial"></picture></p>
 
 ### 🔒 Privacy
 
 - **No telemetry, and no account with Nobi.** It goes online only for what you ask for or switch on: a
-  question to the mascot or to the island's **Ask here**, the rates of the day when you ask it what money is
-  worth, a prompt review, the weather card once you pick a place (and the search for a town, when you press
-  **Find**), **Check for updates** when you click it (or once a day, if you switch that on), the file for
-  voice commands when you ask for it, and the package check and your phone once you switch them on. The
-  [privacy policy](PRIVACY.md) lists them all.
-- **What you ask goes to the one you chose,** and nobody is asked before you have chosen: OpenAI on your
-  ChatGPT account, the maker whose API key you saved, Claude Code or Codex on your computer, which ask their
-  own makers, or Ollama, which passes on only what a model marked **cloud** gets. A file or a text you give
-  the mascot goes along to the same one, and Nobi keeps no copy. The package check sends a package's name and
-  version, nothing about the command or the project. What goes to your phone passes through Telegram, which
-  can read it; secrets are taken out first. Sending a message to an AI app opens that app or your browser;
-  Nobi itself sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is
-  in the page address, so the service gets it as the page opens and your browser history keeps it. What keeps
-  you signed in, API keys and your bot's token are in the operating system's credential store.
-- **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are not saved
-  to history, and neither are the messages you write to an agent. What an agent's command deleted stays in a
-  folder only your account can open, for as long as you chose; **Settings → History** empties it or switches
-  it off. What an agent reads is looked at for orders where it arrives, on your computer, and goes no further.
-  To know when to keep quiet, Nobi looks which window is in front as a turn ends and whether one fills the
-  screen, and so that the mascot keeps still while you type, how long ago the keyboard or the mouse was
-  touched, never which key. None of it is written down. The microphone is open only while you say a voice
-  command or talk with the mascot, and the island shows it. A command is understood on your computer and its
-  sound dropped at once; in a talk the sound goes to OpenAI, whose voice answers you.
-- **Secrets stay out of the record.** API keys, tokens, passwords, private keys and bank card numbers are
-  masked before a request is written to the history or shown in a notification. The approval card itself
-  always shows the request in full.
+  question, the weather, a calendar, a video, an update. The [privacy policy](PRIVACY.md) names every address,
+  when it is asked and what goes along.
+- **What you ask goes to the one you chose,** and nobody is asked before you have chosen. Files, texts and
+  pictures you give the mascot go along to the same one, and Nobi keeps no copy. The microphone is open only
+  while you say a command or talk with the mascot, and the island shows it.
+- **The rest stays on your computer:** settings, history, notes, what an agent deleted. API keys, tokens,
+  passwords and card numbers are masked before a request is written to the history. Your own keys and sign-ins
+  are in the system's credential store.
 
 See the full [Privacy Policy](PRIVACY.md).
 
@@ -1166,30 +966,33 @@ network shares), where Nobi uses the folder as it is and says so in its log.
 | Allow a LOW request | Not set |
 | Do not disturb on/off | Not set |
 | Ask the mascot | `Ctrl+Alt+Space` |
+| Look at my screen: ask the mascot about it | Not set |
 | Stop the agents | Not set |
 | Hide/call the mascot | Not set |
 | Say a command: hold it, or tap it | `Ctrl+Alt+V`, once voice commands are on |
 
-On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. Hotkeys work from any window. On a Linux Wayland session
-they do so only while an X11 window has the focus; there, bind keys to `nobi toggle`, `nobi deny`,
-`nobi stop`, `nobi assistant`, `nobi listen` and `nobi mascot` in your desktop's own keyboard settings
+On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. Hotkeys work from any window. On a Linux Wayland session they
+do so only while an X11 window has the focus; there, bind keys to `nobi toggle`, `nobi deny`, `nobi stop`,
+`nobi assistant`, `nobi look`, `nobi listen` and `nobi mascot` in your desktop's own keyboard settings
 ([how](docs/install.md#wayland)). On Windows, where AltGr is `Ctrl+Alt`, a default that would take a letter
-away from your keyboard moves to another key, and Nobi says to which. Any program can fake keystrokes, so
-the allow hotkey is off by default and — enforced in Rust — never approves anything the risk engine itself
-scored above LOW, whatever a rule made of it, nor a card that isn't in front of you: with the island
-folded, quiet or on another view, the first press opens the card and the next one allows it. Change
-them in **Settings → Shortcuts**. On Windows and Linux a letter is the one your keyboard layout
-prints on the key; macOS ties a shortcut to the key's position, so there letters are named as on a
-US keyboard.
+away from your keyboard moves to another key, and Nobi says to which. Any program can fake keystrokes, so the
+allow hotkey is off by default and — enforced in Rust — never approves anything the risk engine itself scored
+above LOW, whatever a rule made of it, nor a card that isn't in front of you: with the island folded, quiet or
+on another view, the first press opens the card and the next one allows it. Change them in **Settings →
+Shortcuts**. On Windows and Linux a letter is the one your keyboard layout prints on the key; macOS ties a
+shortcut to the key's position, so there letters are named as on a US keyboard.
 
 ### Quiet
 
 **Do not disturb** (the moon button on the island, the tray menu or a hotkey; for an hour, until the morning,
-or until you turn it off), **quiet hours** (for example 23:00–08:00) and **quiet in full screen** (on by
-default, for games, presentations and full-screen video, not for a terminal or editor with an agent in it).
-While it's quiet there are no sounds and no notifications, and the island doesn't pop open — but requests
-still queue, and the folded island tells you one is waiting. Quiet hours with the same start and end time mean
-no quiet hours at all; for a whole quiet day, use Do not disturb.
+or until you turn it off), **quiet hours** (for example 23:00–08:00), **quiet in full screen** (on by default,
+for games, presentations and full-screen video, not for a terminal or editor with an agent in it) and **quiet
+in a call** (on by default, while an app uses your microphone; [how Nobi can
+tell](docs/install.md#quiet-in-a-call-and-screens-you-share)). While it's quiet there are no sounds and no
+notifications, and the island doesn't pop open — but requests still queue, and the folded island tells you one
+is waiting. Quiet hours with the same start and end time mean no quiet hours at all; for a whole quiet day,
+use Do not disturb. A timer you set yourself is told all the same, and a phone you connected keeps to the
+first two.
 
 Without any of these, a turn that ends in the window in front of you makes no noise, and neither does what
 finishes while a focus timer runs. Both can be switched off in **Settings → Notifications**.
@@ -1270,16 +1073,19 @@ be wrong. What protects you in the end is the same as ever: what can't be undone
 <details>
 <summary><b>Does it send anything anywhere?</b></summary>
 
-Nobi has no telemetry, no crash reports and no accounts of its own. A question to the mascot, with the file or
-the text you gave it, goes to the one you chose to answer, and nowhere before you chose; what money is worth
-it asks of frankfurter.dev. While you talk with the mascot, the sound of your microphone goes to OpenAI. The
-island's **Ask here** and a draft in Prompt Studio go to the same one, when you press the button; a draft is
-neither saved nor sent to the agent it is meant for. The weather card asks Open-Meteo for the place you pick,
-and **Check for updates** in **Settings → About** asks GitHub for the latest release when you click it, or
-once a day if you switch that on; a new version is downloaded only when you click **Update now**. The file for
-voice commands comes from Nobi's releases on GitHub when you ask for it. The package check, once you switch it
-on, asks the package registries and OSV about packages by name. A phone, once you connect one, gets unanswered
-requests through Telegram, with secrets taken out. The [privacy policy](PRIVACY.md) lists everything.
+Nobi has no telemetry, no crash reports and no accounts of its own. What goes out is what you ask for or
+switch on:
+
+- a question, with what you gave along, to the one you chose to answer, and nowhere before you chose; your
+  voice to OpenAI while you talk with the mascot;
+- the places of your weather card to Open-Meteo, a calendar's address to whoever keeps that calendar, a video
+  from YouTube, Vimeo or Twitch in Nobi's own window, and the day's exchange rates from frankfurter.dev;
+- the names of packages to their registries and OSV, once you switch the package check on, and requests you
+  don't answer to your Telegram bot, once you connect a phone, with secrets taken out;
+- to GitHub, a look for a new version when you click it, or once a day if you switch that on; the new version
+  and the file for voice commands come from there when you ask for them.
+
+The [privacy policy](PRIVACY.md) names every address, when it is asked and what goes along.
 
 </details>
 

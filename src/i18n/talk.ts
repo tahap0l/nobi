@@ -34,7 +34,6 @@ const tr = {
   "k.try.line": "Örneğin: {line}",
 
   // What Enter would do.
-  "k.do.sum": "{text}",
   "k.do.timer": "{time} say",
   "k.do.timerFor": "{time} say: {text}",
   "k.do.note": "Not al: {text}",
@@ -54,9 +53,6 @@ const tr = {
   "k.do.search": "Web'de ara",
 
   // What came of it.
-  "k.timer.set": "{time} sayıyorum.",
-  "k.timer.setFor": "{time} sayıyorum: {text}",
-  "k.timer.none": "Çalışan sayaç yok.",
   "k.timer.full": "Bu kadar sayaç yeter: önce birini durdur.",
   "k.timer.stopped": "Sayaç durdu.",
   "k.timer.over": "Süre doldu!",
@@ -69,8 +65,6 @@ const tr = {
   "k.note.gone": "Bu saat geçti; notu aldım ama hatırlatamam.",
   "k.note.done": "Yapıldı",
   "k.day.nothing": "{day}: bir şey yok.",
-  "k.day.is": "{day}",
-  "k.today": "Bugün",
   "k.tomorrow": "Yarın",
   "k.weather.far": "O kadar ilerisini bilmiyorum.",
   "k.song.none": "Çalan bir şey yok.",
@@ -215,7 +209,6 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.try.measure": "10 miles in km",
   "k.try.line": "For example: {line}",
 
-  "k.do.sum": "{text}",
   "k.do.timer": "Timer: {time}",
   "k.do.timerFor": "Timer, {time}: {text}",
   "k.do.note": "Note: {text}",
@@ -234,9 +227,6 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.do.ask": "Ask",
   "k.do.search": "Search the web",
 
-  "k.timer.set": "Counting {time}.",
-  "k.timer.setFor": "Counting {time}: {text}",
-  "k.timer.none": "No timer is running.",
   "k.timer.full": "That's enough timers: stop one first.",
   "k.timer.stopped": "Timer stopped.",
   "k.timer.over": "Time's up!",
@@ -249,8 +239,6 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.note.gone": "That time has passed: noted, but I can't remind you.",
   "k.note.done": "Done",
   "k.day.nothing": "{day}: nothing.",
-  "k.day.is": "{day}",
-  "k.today": "Today",
   "k.tomorrow": "Tomorrow",
   "k.weather.far": "I can't see that far ahead.",
   "k.song.none": "Nothing is playing.",

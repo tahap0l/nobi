@@ -27,7 +27,7 @@ export const forPlayer = (deed: Deed): deed is PlayerDeed => (PLAYER_DEEDS as re
  * The voice commands that may be typed as well: those about the mascot and what it shows. What
  * answers a request, or tells an agent or Nobi itself to stop, is none of the bubble's business.
  */
-export const OWN = ["hide", "come", "trick", "quiet", "sound", "open", "waiting", "settings", "close"] as const;
+export const OWN = ["hide", "come", "dance", "trick", "quiet", "sound", "open", "waiting", "settings", "close"] as const;
 export type Own = (typeof OWN)[number];
 
 export type Wish =

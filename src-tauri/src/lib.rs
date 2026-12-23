@@ -26,10 +26,12 @@ mod codex;
 mod contract;
 mod controls;
 mod desk;
+mod fling;
 mod focus;
 mod found;
 mod given;
 mod hands;
+mod hold;
 mod hooks;
 mod hotkeys;
 mod i18n;
@@ -41,6 +43,7 @@ mod keeper;
 mod knitted;
 mod later;
 mod launch;
+mod ledge;
 mod listen;
 mod live;
 mod log;
@@ -58,6 +61,7 @@ mod mind;
 mod noted;
 mod open;
 mod packages;
+mod perch;
 mod phone;
 mod pipe;
 mod practice;
@@ -2187,6 +2191,8 @@ pub fn run() {
             buddy::buddy_ready,
             presence::buddy_gone,
             mascot_menu::buddy_menu,
+            hold::buddy_lift,
+            fling::buddy_fall,
             presence::buddy_dropped,
             presence::buddy_travel,
             presence::buddy_away,
@@ -2241,6 +2247,7 @@ pub fn run() {
             timers::timers,
             timers::timer_set,
             timers::timer_stop,
+            timers::timer_over,
             chatgpt::chatgpt_account,
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_cancel,
@@ -2433,8 +2440,16 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
 /// The app's configuration, assets and ACL. Expanded in this one place: on
 /// macOS the macro embeds Info.plist under a fixed symbol, so a second
 /// expansion (the ACL test) would not link.
+#[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
 fn context() -> tauri::Context<tauri::Wry> {
-    tauri::generate_context!()
+    let mut context = tauri::generate_context!();
+    // On the screen before it has its place and before anything can be drawn in it, the island's window is
+    // a black bar for a moment. `setup` shows it.
+    #[cfg(target_os = "linux")]
+    for window in &mut context.config_mut().app.windows {
+        window.visible = false;
+    }
+    context
 }
 
 #[cfg(test)]
@@ -2596,6 +2611,7 @@ mod tests {
             | "timers"
             | "timer_set"
             | "timer_stop"
+            | "timer_over"
             | "controls"
             | "control"
             | "awake" => ISLAND_AND_TALK,
@@ -2675,7 +2691,7 @@ mod tests {
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.
@@ -2816,6 +2832,8 @@ mod tests {
                 "plugin:window|set_ignore_cursor_events",
                 "plugin:window|set_focus",
                 "plugin:window|set_position",
+                // The mascot is carried by `buddy_lift`.
+                "plugin:window|start_dragging",
                 "plugin:window|close",
                 "plugin:image|from_path",
                 "plugin:tray|new",
@@ -2839,10 +2857,6 @@ mod tests {
         // rewrite the safety settings (click guard, ceiling, rules).
         assert!(!can("island", "save_settings") && !can("island", "settings_import"));
         assert!(!can("buddy", "save_settings") && !can("talk", "save_settings"));
-        assert!(can("buddy", "plugin:window|start_dragging"));
-        for w in ["island", "settings", "talk"] {
-            assert!(!can(w, "plugin:window|start_dragging"), "{w}");
-        }
         // Plugins are driven from Rust only.
         for w in WINDOWS {
             for command in ["plugin:dialog|open", "plugin:notification|notify", "plugin:autostart|enable"] {

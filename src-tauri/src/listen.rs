@@ -31,7 +31,7 @@ use crate::settings::{self, Settings};
 use crate::{i18n, log};
 
 /// What can be said, by the names the island knows (`COMMANDS` in src/core/listen.ts).
-pub const COMMANDS: [&str; 19] = [
+pub const COMMANDS: [&str; 20] = [
     "stop",
     "stopAll",
     "deny",
@@ -49,6 +49,7 @@ pub const COMMANDS: [&str; 19] = [
     "write",
     "assistant",
     "settings",
+    "dance",
     "trick",
     "focus",
 ];

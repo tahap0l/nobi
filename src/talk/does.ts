@@ -219,8 +219,9 @@ export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } 
     case "come":
       void Bridge.buddyDo("come");
       return { says: say(t("vo.here"), "answer dim") };
+    case "dance":
     case "trick":
-      void Bridge.buddyDo("trick");
+      void Bridge.buddyDo(what);
       return {};
     case "quiet":
       // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
