@@ -8,20 +8,27 @@ import assert from "node:assert/strict";
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { messageTables } from "../src/i18n/core.ts";
-// Each module registers its tables when it loads.
-import "../src/i18n/island.ts";
-import "../src/settings/i18n.ts";
-import "../src/core/bridge.ts";
-import "../src/ui/keys.ts";
+import { texts } from "../scripts/i18n.mjs";
+
+// The texts to translate, before anything but scripts/i18n.mjs itself has loaded a table…
+const TO_TRANSLATE = (await texts()).ui;
+const SRC = fileURLToPath(new URL("../src/", import.meta.url));
+// …and then every module that has one: it registers it when it loads.
+const TABLES = readdirSync(SRC, { recursive: true })
+  .filter((f) => f.endsWith(".ts") && f !== join("i18n", "core.ts") && /\bdefineMessages\(/.test(readFileSync(join(SRC, f), "utf8")));
+for (const file of TABLES) await import(pathToFileURL(join(SRC, file)).href);
 
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
-test("the message tables are registered", () => {
-  // island, settings and the bridge's own message, at least
-  assert.ok(messageTables().length >= 3, `only ${messageTables().length} table(s) registered`);
+test("every message table is among the texts to translate", () => {
+  // island, bubble, settings, keys and the bridge's own message, at least
+  assert.ok(TABLES.length >= 5, `only ${TABLES.join(", ")}`);
+  assert.equal(messageTables().length, TABLES.length);
+  const lacks = messageTables().flatMap(({ en }) => Object.entries(en)).filter(([, text]) => !TO_TRANSLATE.has(text)).map(([key]) => key);
+  assert.deepEqual(lacks, [], "scripts/i18n.mjs doesn't load the table these are in");
 });
 
 test("Turkish and English have the same keys, variants included", () => {

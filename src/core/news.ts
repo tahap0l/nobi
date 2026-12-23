@@ -18,9 +18,9 @@ export interface NewsLine {
 }
 
 export const NEWS: readonly NewsLine[] = [
-  { title: "news.ask", text: "news.askText" },
+  { title: "news.talk", text: "news.talkText" },
+  { title: "news.day", text: "news.dayText" },
   { title: "news.cards", text: "news.cardsText" },
-  { title: "news.answers", text: "news.answersText" },
 ];
 
 const SEEN_KEY = "nobi.newsSeen";
