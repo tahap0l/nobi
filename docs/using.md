@@ -685,7 +685,8 @@ bubble. What the mascot understands by itself it does at once, and asks no AI fo
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
-Anything else is a question, and with the first one it asks you who should answer:
+Anything else is a question, and with the first one it asks you who should answer. ChatGPT stands there and
+whoever else is ready on this computer; **Others** opens **Settings → AI**, where all of them are:
 
 - **ChatGPT:** **Continue with ChatGPT** opens OpenAI's page in your browser. Sign in there and allow Nobi to
   use your plan (Plus or Pro), and the bubble goes on by itself. Nobi needs no API key for that, and sees
@@ -695,12 +696,18 @@ Anything else is a question, and with the first one it asks you who should answe
 - **Claude Code** or **Codex,** if you have it on this computer and are signed in there: on the plan you have
   there. Nobi starts it for that one question in an empty folder, without your settings, hooks, MCP servers or
   a shell. All it can do is look something up on the web.
-- **An API key of your own** for OpenAI, Anthropic, Google Gemini or OpenRouter: choose the maker in
-  **Settings → AI** and save the key. Nobi lists the models you may use and takes a sensible one until you
-  choose another. For any other server that speaks the OpenAI way choose **OpenAI-compatible server** and type
-  its address (`localhost:1234/v1` for LM Studio) and its key, if it wants one.
-- **Ollama:** choose it in **Settings → AI**. It answers with a model that is on this computer, and with one
-  marked **cloud** only if you choose that.
+- **An API key of your own** for OpenAI, Anthropic, Google Gemini or OpenRouter: press **Others** in
+  **Settings → AI**, choose the maker and save the key; **Get a key** opens the maker's page for it. Nobi
+  lists the models you may use and takes a sensible one until you choose another. For any other server that
+  speaks the OpenAI way choose **Your server** and type its address (`localhost:1234/v1` for LM Studio) and
+  its key, if it wants one.
+- **Ollama:** choose it in **Settings → AI**; if it isn't running, **Start** starts it. It answers with a
+  model that is on this computer, and with one marked **cloud** only if you choose that.
+
+Your question waits while you choose, for an hour even with the bubble closed, and is answered as soon as you
+have signed in, saved a key or pressed a name. When the one you chose can't answer for a while, because the
+plan's limit is reached or the account is empty, a button asks somebody else who is ready, such as *Answer
+with Claude Code*, for that question only. If an answer breaks off in the middle, what had come stays.
 
 *Search the web*, the last of the offers, opens your browser instead; **Settings → Mascot** says with which
 search engine.
@@ -726,9 +733,10 @@ your computer and is back in its place in the result.
 - **An answer about it** offers a reminder, a timer or a text to copy, and never an address to open, as
   somebody else wrote what it is about. Look a sum or a day up in the letter itself before you act on it.
 
-**Settings → AI** changes who answers, for **Ask here** and Prompt Studio, too, says how much thought goes
-into an answer, and with **Nobody** switches the answers off. When something of yours goes along, a file, a
-text, a picture of your screen or, with a question about your day, your notes and the next two weeks of your
+**Settings → AI**, or *Who should answer?* under **+** in the bubble, changes who answers, for **Ask here**
+and Prompt Studio, too. The page also says with which model and with how much thought, where there is a
+choice, and with **Nobody** switches the answers off. When something of yours goes along, a file, a text, a
+picture of your screen or, with a question about your day, your notes and the next two weeks of your
 calendars, nothing is looked up on the web. Neither question nor answer is kept: the talk is forgotten five
 minutes after the bubble was closed.
 

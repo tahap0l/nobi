@@ -360,6 +360,7 @@ src/
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
   ui/pill.ts           the folded island
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
+  ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
   island/              state machine, hook event handling, geometry; listening.ts does what a voice command says,
                        standing.ts keeps which sessions there were

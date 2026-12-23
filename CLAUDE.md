@@ -52,7 +52,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   - The assistant's other targets only open a fixed `https://` address from `assistant.rs`'s table through `sys::open_url` (http(s) only);
     Nobi itself sends nothing.
 - **What answers the mascot has no hands, and nobody is asked before a yes** (`mind.rs`). `agreed` keeps the second: signing in to
-  ChatGPT (`chatgpt.rs`), a press on a name, or a model that stays on this computer. Claude Code and Codex are started with the search
+  ChatGPT (`chatgpt.rs`), a press on a name (on the button *Answer with …* for that one question, `How::who`), or a model that stays on this computer. Claude Code and Codex are started with the search
   of the web and nothing else, in an empty folder, without the user's settings, hooks, servers or a shell, and the question goes in on
   their standard input; beside anything of the user's own that search is off too (`mayLookUp` in `src/core/mind.ts`). What an answer
   offers comes in lines of its own, goes through `readAct` and is a button until it is pressed. Neither question nor answer is kept.

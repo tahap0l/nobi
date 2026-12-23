@@ -251,7 +251,7 @@ automatically.
 | Package check | Settings → Safety | Off until you switch it on, as it asks npm, PyPI, crates.io and OSV about a package by name. Worth it if your agents install things: the card then says how new a package is, whether it runs a script and whether it is known malware. |
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](using.md#approvals-on-your-phone). |
 | Deleted files | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](using.md#getting-back-what-an-agent-deleted). |
-| Who answers you | Settings → AI | Your own ChatGPT, Claude Code, Codex, a model with Ollama, or an API key of your own; the bubble asks you with your first question, too. [How to](using.md#asking-the-mascot). |
+| Who answers you | Settings → AI | Your own ChatGPT, Claude Code, Codex, a model with Ollama, or an API key of your own; the bubble asks you with your first question, and has it under **+**. [How to](using.md#asking-the-mascot). |
 | Voice commands | Settings → Voice | Off until you switch them on. Say “stop” or “what's it doing?” instead of reaching for the mouse; [how to](using.md#voice-commands). |
 | Shortcuts | Settings → Shortcuts | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Your plan's limits and context use | Settings → Agents | Off until you switch it on. Shows how full a session's context is and how much of your plan is left, by way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |

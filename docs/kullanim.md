@@ -696,7 +696,8 @@ Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sor
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
-Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar:
+Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar. Orada ChatGPT ve bu bilgisayarda hazır
+olan başkaları durur; **Diğerleri**, hepsinin bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
 
 - **ChatGPT:** **ChatGPT ile devam et**, tarayıcında OpenAI'nin sayfasını açar. Orada giriş yapıp Nobi'nin
   planını (Plus ya da Pro) kullanmasına izin verince balon kendiliğinden devam eder. Nobi bunun için API
@@ -707,11 +708,17 @@ Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar:
   yalnızca o soru için, boş bir klasörde, ayarların, hook'ların, MCP sunucuların ve kabuk olmadan başlatır.
   Yapabildiği tek şey web'de aramaktır.
 - **Kendi API anahtarın,** OpenAI, Anthropic, Google Gemini ya da OpenRouter için: **Ayarlar → Yapay zekâ**'da
-  üreticiyi seç ve anahtarı kaydet. Nobi kullanabildiğin modelleri listeler, sen başkasını seçene kadar uygun
-  birini kullanır. OpenAI ile aynı dili konuşan başka bir sunucu için **OpenAI uyumlu sunucu**'yu seç,
-  adresini (LM Studio için `localhost:1234/v1`) ve isterse anahtarını yaz.
-- **Ollama:** **Ayarlar → Yapay zekâ**'da seç. Bu bilgisayardaki bir modelle yanıtlar; **cloud** etiketli
-  biriyle ancak onu sen seçersen.
+  **Diğerleri**'ne bas, üreticiyi seç ve anahtarı kaydet; **Anahtar al** üreticinin anahtar sayfasını açar.
+  Nobi kullanabildiğin modelleri listeler, sen başkasını seçene kadar uygun birini kullanır. OpenAI ile aynı
+  dili konuşan başka bir sunucu için **Kendi sunucun**'u seç, adresini (LM Studio için `localhost:1234/v1`) ve
+  isterse anahtarını yaz.
+- **Ollama:** **Ayarlar → Yapay zekâ**'da seç; çalışmıyorsa **Başlat** onu başlatır. Bu bilgisayardaki bir
+  modelle yanıtlar; **cloud** etiketli biriyle ancak onu sen seçersen.
+
+Sen seçerken sorun bekler, balon kapalıyken bile bir saat; giriş yapınca, bir anahtar kaydedince ya da bir ada
+basınca yanıtlanır. Seçtiğin, planının sınırına ulaşıldığı ya da hesabında kredi kalmadığı için bir süre yanıt
+veremiyorsa bir düğme yalnızca o soruyu hazır olan başka birine sorar, örneğin *Claude Code ile yanıtla*.
+Yanıt ortasında kesilirse o ana kadar gelen kalır.
 
 Sunulanların sonundaki *Web'de ara* bunun yerine tarayıcını açar; hangi arama motoruyla olduğunu **Ayarlar →
 Maskot** söyler.
@@ -737,11 +744,11 @@ parola ya da anahtar gibi görünen bilgisayarında kalır, sonuçta yerine konu
   önermez, çünkü sözü edilen şeyi bir başkası yazmıştır. Bir tutara ya da bir güne göre davranmadan önce
   mektubun kendisine bak.
 
-**Ayarlar → Yapay zekâ**, **Burada sor** ve Mesaj Atölyesi için de, kimin yanıtlayacağını değiştirir, bir
-yanıt için ne kadar düşünüleceğini belirler; **Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir
-dosya, bir metin, ekranının resmi ya da gününle ilgili bir soruda notların ve takvimlerinin önündeki iki
-haftası, web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş dakika olunca konuşma
-unutulur.
+**Ayarlar → Yapay zekâ** ya da balonda **+**'nın altındaki *Kim yanıtlasın?*, **Burada sor** ve Mesaj Atölyesi
+için de, kimin yanıtlayacağını değiştirir. Hangi modelle ve ne kadar düşünerek yanıtlayacağını, seçilebildiği
+yerde, o sayfada belirlersin; oradaki **Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir dosya,
+bir metin, ekranının resmi ya da gününle ilgili bir soruda notların ve takvimlerinin önündeki iki haftası,
+web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş dakika olunca konuşma unutulur.
 
 ### Maskotla konuşma
 

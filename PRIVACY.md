@@ -111,10 +111,13 @@ have it delete the application's data; empty it first, or delete it yourself
 What you type into the mascot's bubble is read on your computer first: a note, a timer, a sum, the volume, a
 program to open go to nobody. The rest is a question, and it goes to the one you chose to answer. You choose
 by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before
-that nothing is sent. With the question go a few lines that tell the model how to answer, the date, the time
-and your time zone, and what was said before in the same talk. Your notes of the days to come, and what your
-other calendars have in the next two weeks (when, what and where), go along only with a question about your
-day.
+that nothing is sent. A question you ask before you have chosen waits in the bubble and goes out as soon as
+you do; when the bubble has been closed for an hour it is forgotten, with what you gave along. When the one
+you chose can't answer for a while, a button may name somebody else: pressing it sends this one question
+there, with all that goes along with it. With the question go a few lines that tell the model how to answer,
+the date, the time and your time zone, and what was said before in the same talk. Your notes of the days to
+come, and what your other calendars have in the next two weeks (when, what and where), go along only with a
+question about your day.
 
 - **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
   Nobi sees neither your password nor your chats. It learns your account's number and your email address,
@@ -123,7 +126,8 @@ day.
   to OpenAI's API (api.openai.com), and Nobi asks it not to keep them; it also asks there which models your
   plan allows. **Sign out** deletes the access on your computer and ends it at OpenAI.
 - **Claude Code or Codex on your computer:** The question goes to that program, which sends it to its own
-  maker on the plan you have there.
+  maker on the plan you have there. When it is on show in **Settings → AI**, Nobi asks the program whether
+  you are signed in (`claude auth status`, `codex login status`) and takes nothing else from its answer.
 - **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your
   computer to the one you chose (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com or
   openrouter.ai). Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on to
@@ -141,8 +145,8 @@ in **Settings → AI** deletes it.
 Whoever answers may look something up on the web with a search of its own. Once something of yours went
 along, your notes, a file, a text or a picture of your screen, nothing is looked up in that talk any more.
 Each service handles what it receives under its own terms. Nobi keeps neither question nor answer: they are
-forgotten once the bubble has been closed for five minutes, and the log says at most why there was no
-answer.
+forgotten once the bubble has been closed for five minutes, or for an hour while a question still waits for
+you to choose who answers, and the log says at most why there was no answer.
 
 **Search the web** in the bubble opens your browser with your words in the address of the search engine you
 chose.
@@ -154,12 +158,14 @@ version 2004 they are in it). The bubble shows you the picture. When you ask, ex
 goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
 long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
 picture in memory only, until you put it away, take another one, or the bubble has been closed for five
-minutes. On Wayland the desktop takes it and hands Nobi a file, which Nobi deletes when it has read it. A
-password that stands on the screen in plain letters is in the picture, too.
+minutes (an hour while the question about it waits). On Wayland the desktop takes it and hands Nobi a file,
+which Nobi deletes when it has read it. A password that stands on the screen in plain letters is in the
+picture, too.
 
 **A file or a text you give the mascot,** dropped, chosen with **+** or pasted, goes along with your
 question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
-you give it another one, put it away, or the bubble has been closed for five minutes, and makes no copy.
+you give it another one, put it away, or the bubble has been closed for five minutes (an hour while the
+question about it waits), and makes no copy.
 
 - **A PDF** goes as it is, up to 7 MB. Codex, Ollama and a server of your own get no PDFs; with them it stays
   where it is.
@@ -493,9 +499,12 @@ boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak
 bir program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak,
 bir anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce
-hiçbir şey gönderilmez. Soruyla birlikte modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat,
-saat dilimin ve aynı konuşmada daha önce söylenenler gider. Önündeki günlerin notları ve öteki
-takvimlerindeki iki hafta (ne zaman, ne, nerede) yalnızca gününle ilgili bir soruyla gider.
+hiçbir şey gönderilmez. Seçmeden önce sorduğun soru balonda bekler ve sen seçince gider; balon kapanalı bir
+saat olunca, yanında verdiklerinle birlikte unutulur. Seçtiğin bir süre yanıt veremiyorsa bir düğmede başka
+birinin adı yazabilir: ona basınca yalnızca o soru, yanında gidenlerle birlikte, ona gider. Soruyla birlikte
+modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşmada daha önce
+söylenenler gider. Önündeki günlerin notları ve öteki takvimlerindeki iki hafta (ne zaman, ne, nerede)
+yalnızca gününle ilgili bir soruyla gider.
 
 - **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
   verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta
@@ -504,7 +513,8 @@ takvimlerindeki iki hafta (ne zaman, ne, nerede) yalnızca gününle ilgili bir 
   OpenAI'nin API'sine (api.openai.com) gider ve Nobi onları saklamamasını ister; planının hangi modellere
   izin verdiğini de oraya sorar. **Çıkış yap** erişimi bilgisayarından siler ve OpenAI'de bitirir.
 - **Bilgisayarındaki Claude Code ya da Codex:** Soru o programa gider; program onu, oradaki planınla, kendi
-  üreticisine gönderir.
+  üreticisine gönderir. **Ayarlar → Yapay zekâ**'da o gösterilirken Nobi programa oturumunun açık olup
+  olmadığını sorar (`claude auth status`, `codex login status`) ve yanıtından başka bir şey almaz.
 - **Kendi API anahtarınla OpenAI, Anthropic, Google Gemini ya da OpenRouter:** Bilgisayarından doğrudan
   seçtiğine gider (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com ya da
   openrouter.ai). Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
@@ -522,8 +532,9 @@ zekâ**'daki **Kaldır** onu siler.
 
 Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya, bir metin ya
 da ekranının resmi bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi
-koşullarına göre işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika olunca unutulurlar;
-günlüğe en fazla neden yanıt gelmediği yazılır.
+koşullarına göre işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika, bir soru kimin
+yanıtlayacağını seçmeni bekliyorsa bir saat olunca unutulurlar; günlüğe en fazla neden yanıt gelmediği
+yazılır.
 
 Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
 
@@ -533,13 +544,14 @@ geçtiğin ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'
 Balon resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
 çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
 kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi yalnızca bellekte tutar:
-sen kaldırana, yenisini alana ya da balon kapanalı beş dakika olana kadar. Wayland'de resmi masaüstü alır ve
-Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda açık harflerle duran bir parola resimde de
-görünür.
+sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat) olana
+kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda açık
+harflerle duran bir parola resimde de görünür.
 
 **Maskota verdiğin dosya ya da metin,** bıraktığın, **+** ile seçtiğin ya da yapıştırdığın, sorunla
 birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,
-onu kaldırana ya da balon kapanalı beş dakika olana kadar aklında tutar; kopyasını çıkarmaz.
+onu kaldırana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat) olana kadar aklında
+tutar; kopyasını çıkarmaz.
 
 - **PDF** olduğu gibi gider, en çok 7 MB. Codex'e, Ollama'ya ve kendi sunucuna PDF gitmez; yanıtı onlar
   veriyorsa dosya yerinden ayrılmaz.
