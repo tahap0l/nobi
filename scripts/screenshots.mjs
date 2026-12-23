@@ -79,7 +79,7 @@ const SHOTS = [
   { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: ISLAND },
   // Fixed scenes (a seeded engine, a fixed number of steps), drawn with motion
   // on: reduced motion would hold the reactions back.
-  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 340 }, motion: true, site: true },
+  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 520 }, motion: true, site: true },
   { name: "activities", path: "?demo=activities", size: { width: 760, height: 222 }, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 760, height: 222 }, motion: true },
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND, site: true },
