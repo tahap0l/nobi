@@ -187,6 +187,7 @@ impl Video {
         let what = serde_json::json!({
             "site": self.site.word(), "script": script, "host": host,
             "id": self.id, "list": self.list, "key": self.key, "channel": self.channel, "at": self.at,
+            "trial": cfg!(feature = "cinema-test"),
         });
         let words = serde_json::json!({
             "lang": i18n::current(),
@@ -196,8 +197,8 @@ impl Video {
             "again": pick("Try again", "Yeniden dene"),
             "not": not_here(),
             "net": pick("The player couldn't be loaded.", "Oynatıcı yüklenemedi."),
-            "codec": pick("Linux needs one more package for this:", "Linux'ta bunun için bir paket daha gerekiyor:"),
-            "package": system::package(),
+            "codec": pick("Linux needs these packages for this:", "Linux'ta bunun için şu paketler gerekiyor:"),
+            "package": system::packages(),
         });
         // Inside a script nothing may look like the end of it.
         let json = |v: serde_json::Value| v.to_string().replace('<', "\\u003c");
@@ -241,7 +242,8 @@ fn nonce() -> String {
 #[derive(Deserialize, Serialize, Default, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 struct Report {
-    /// As YouTube counts: -1 not begun, 0 over, 1 plays, 2 stands, 3 waits for more, 5 ready.
+    /// As YouTube counts: -1 not begun, 0 over, 1 plays, 2 stands, 3 waits for more, 5 there and not begun: that
+    /// the page says after a while of its own accord.
     state: i8,
     /// Both in seconds.
     at: f64,
@@ -328,7 +330,11 @@ impl Watched {
             source: SOURCE.into(),
             player: site.into(),
             title: if r.name.is_empty() { site.into() } else { r.name.clone() },
-            artist: if r.error.is_empty() { r.by.clone() } else { not_here().into() },
+            artist: match r.state {
+                _ if !r.error.is_empty() => not_here().into(),
+                5 => pick("It hasn't started.", "Başlamadı.").into(),
+                _ => r.by.clone(),
+            },
             playing: self.plays(),
             can_previous: r.previous,
             can_toggle: r.error.is_empty(),
@@ -816,6 +822,9 @@ mod tests {
         let new = watched(r#"{"state":-1}"#, 0).as_player();
         assert_eq!((new.title.as_str(), new.playing, new.can_seek, new.duration_ms), ("YouTube", false, false, None));
         assert!(watched(r#"{"state":3}"#, 0).as_player().playing, "waiting for more of it, it is still on");
+        let shy = watched(r#"{"state":5,"long":62,"name":"A film","by":"Somebody"}"#, 0).as_player();
+        assert!(!shy.playing && shy.can_toggle, "it hasn't begun by itself, and can be told to");
+        assert_eq!((shy.title.as_str(), shy.artist.as_str()), ("A film", pick("It hasn't started.", "Başlamadı.")));
         let refused = watched(r#"{"state":1,"long":9,"error":"150"}"#, 0).as_player();
         assert!(!refused.playing && !refused.can_toggle && !refused.can_seek);
     }
