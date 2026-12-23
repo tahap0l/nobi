@@ -1996,6 +1996,9 @@ pub fn run() {
     // starts keep the desktop's own choice (`sys::command`).
     #[cfg(target_os = "linux")]
     sys::use_x11();
+    // Before the window toolkit does: from here on several threads may talk to the display.
+    #[cfg(target_os = "linux")]
+    x11::xlib();
     accident::watch();
 
     // Language first: default settings (deny reasons) depend on it.
