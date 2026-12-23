@@ -1,0 +1,437 @@
+//! Talking with the mascot: a call to OpenAI's voice model, one at a time.
+//!
+//! The sound goes straight from the bubble's web view to OpenAI and back (WebRTC, `src/talk/live.ts`) and
+//! never comes through here. But a page neither holds a key nor starts a program: it makes the offer, and
+//! has it answered by Rust, once the user has pressed the button and not before:
+//! - by the user's own Codex, if that is signed in with ChatGPT (`live/codex.rs`); it counts towards the plan;
+//! - or with the OpenAI key the user has stored (`live/key.rs`), which no page ever sees.
+//!
+//! While a talk is on the bubble may have the microphone, and only then (`may`). Its page says every few
+//! seconds that it is there and how the talk stands; the island and the mascot hear that from here. It ends
+//! when the user hangs up. It also ends by itself: when nobody has said anything for a while (the page knows
+//! that), when the other side is gone, when the page is, when the screen is locked or the computer slept, and
+//! after an hour. What was said is written nowhere: the log gets the way, how long it took and why it ended.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime};
+
+use serde::Serialize;
+use serde_json::Value;
+use tauri::webview::{PermissionKind, PermissionResponse};
+use tauri::{AppHandle, Emitter};
+
+use crate::{found, log, talk};
+
+mod codex;
+mod key;
+
+/// No talk is longer.
+const LONGEST: Duration = Duration::from_secs(60 * 60);
+/// A page that has said nothing for so long has gone, and maybe left the microphone open.
+const PATIENCE: Duration = Duration::from_secs(15);
+/// The clock on the wall goes on while the computer sleeps, and so far ahead of a second is no hiccup.
+const SLEPT: Duration = Duration::from_secs(10);
+/// More than any offer, and more than OpenAI takes of a prompt.
+const MOST_OFFER: usize = 64 * 1024;
+const MOST_PROMPT: usize = 40_000;
+
+/// Why there is no talk, or no more.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Why {
+    /// For the page, which has the sentence for it (`src/core/live.ts`), and for the user to pass on.
+    pub code: String,
+    /// What the other side said. For the log alone, and never about the talk itself.
+    pub said: String,
+}
+
+impl Why {
+    fn new(code: impl Into<String>, said: impl ToString) -> Self {
+        Self { code: code.into(), said: said.to_string() }
+    }
+
+    /// OpenAI took the call for this and that reason not: "refused:429:insufficient_quota".
+    fn refused(status: u16, sent: &Value, said: &str) -> Self {
+        let error = &sent["error"];
+        let word = [&error["code"], &error["type"]].into_iter().find_map(Value::as_str).unwrap_or_default();
+        let plain = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+        let word = if word.len() <= 60 && word.chars().all(plain) { word } else { "" };
+        let code = if word.is_empty() { format!("refused:{status}") } else { format!("refused:{status}:{word}") };
+        Self::new(code, said)
+    }
+}
+
+/// Which way a talk goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Way {
+    Codex,
+    Key,
+}
+
+/// The talk that is on.
+struct Call {
+    id: u64,
+    server: Option<Arc<codex::Server>>,
+    /// The way and the program, for the log.
+    about: String,
+    began: Instant,
+    /// When its page was last heard of.
+    seen: Instant,
+}
+
+static CALL: Mutex<Option<Call>> = Mutex::new(None);
+static COUNT: AtomicU64 = AtomicU64::new(0);
+
+fn call() -> MutexGuard<'static, Option<Call>> {
+    CALL.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Something about the talk `id`, unless that is over.
+fn with<T>(id: u64, what: impl FnOnce(&mut Call) -> T) -> Option<T> {
+    call().as_mut().filter(|call| call.id == id).map(what)
+}
+
+pub fn is_on() -> bool {
+    call().is_some()
+}
+
+/// How a talk stands, as the bubble and the island hear it (`LiveNews` in src/core/live.ts).
+#[derive(Clone, Debug, Serialize)]
+struct News<'a> {
+    id: u64,
+    /// "opens", "on", "muted" or "over".
+    state: &'a str,
+    /// Why it is over (`Why::code`), else "".
+    why: &'a str,
+}
+
+fn tell(app: &AppHandle, news: News) {
+    let _ = app.emit_to(crate::island::WINDOW_LABEL, "live", &news);
+    let _ = app.emit_to(talk::LABEL, "live", &news);
+}
+
+// ── The microphone ───────────────────────────────────────────────────────────
+
+/// What a page may have of what it asks its web view for: the bubble the microphone, during a talk.
+/// On macOS the web view would say yes to everybody, on Windows it would ask in a window of its own.
+pub fn may(window: &str, what: PermissionKind) -> PermissionResponse {
+    match what {
+        PermissionKind::Microphone if window == talk::LABEL && is_on() => PermissionResponse::Allow,
+        PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Deny,
+        _ => PermissionResponse::Default,
+    }
+}
+
+/// WebView2 keeps an answer for good unless it is told not to: a no from outside a talk would stand for ever,
+/// and a yes would outlast the talk.
+#[cfg(windows)]
+pub fn keep_no_answer(win: &tauri::WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2PermissionRequestedEventArgs3;
+    use webview2_com::PermissionRequestedEventHandler;
+    use windows::core::Interface;
+    let listens = win.with_webview(|view| {
+        let handler = PermissionRequestedEventHandler::create(Box::new(|_, args| {
+            if let Some(args) = args.and_then(|args| args.cast::<ICoreWebView2PermissionRequestedEventArgs3>().ok()) {
+                // SAFETY: called by WebView2 on the window's own thread, with its live arguments.
+                unsafe { args.SetSavesInProfile(false)? };
+            }
+            Ok(())
+        }));
+        // SAFETY: the controller is alive while Tauri lends it, on the window's own thread.
+        unsafe {
+            let mut token = 0;
+            if let Ok(page) = view.controller().CoreWebView2() {
+                let _ = page.add_PermissionRequested(&handler, &mut token);
+            }
+        }
+    });
+    if let Err(err) = listens {
+        log::line(format!("live: the web view may keep its answers: {err}"));
+    }
+}
+
+// ── When it ends by itself ───────────────────────────────────────────────────
+
+/// Why a talk ends now, if it does.
+fn done(lasted: Duration, unseen: Duration, passed: Duration, locked: bool) -> Option<&'static str> {
+    if passed >= SLEPT {
+        Some("slept")
+    } else if locked {
+        Some("locked")
+    } else if lasted >= LONGEST {
+        Some("hour")
+    } else if unseen >= PATIENCE {
+        Some("gone")
+    } else {
+        None
+    }
+}
+
+/// Looks after the talk `id` once a second, for as long as it is on.
+fn watch(app: &AppHandle, id: u64) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut then = SystemTime::now();
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let passed = then.elapsed().unwrap_or_default();
+            then = SystemTime::now();
+            let Some((lasted, unseen)) = with(id, |call| (call.began.elapsed(), call.seen.elapsed())) else { return };
+            if let Some(why) = done(lasted, unseen, passed, locked()) {
+                over(&app, id, &Why::new(why, ""));
+                if why == "gone" {
+                    talk::renew(&app);
+                }
+                return;
+            }
+        }
+    });
+}
+
+/// Whether the screen is locked: whoever is in front of it now isn't the one who talks.
+#[cfg(windows)]
+fn locked() -> bool {
+    use windows::core::PWSTR;
+    use windows::Win32::System::RemoteDesktop::{
+        WTSFreeMemory, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSINFOEXW, WTS_CURRENT_SESSION,
+        WTS_SESSIONSTATE_LOCK,
+    };
+    let (mut about, mut bytes) = (PWSTR::null(), 0);
+    // SAFETY: the system hands out a block of its own, as long as it says, and takes it back.
+    unsafe {
+        if WTSQuerySessionInformationW(None, WTS_CURRENT_SESSION, WTSSessionInfoEx, &mut about, &mut bytes).is_err() {
+            return false;
+        }
+        let whole = bytes as usize >= std::mem::size_of::<WTSINFOEXW>();
+        let is = whole && {
+            let session = about.0.cast::<WTSINFOEXW>().read_unaligned();
+            session.Level == 1 && session.Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK as i32
+        };
+        WTSFreeMemory(about.0.cast());
+        is
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn locked() -> bool {
+    use objc2::msg_send;
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2_foundation::ns_string;
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        /// A dictionary that is the caller's to let go of, or nothing.
+        fn CGSessionCopyCurrentDictionary() -> *mut AnyObject;
+    }
+    // SAFETY: a CFDictionary is an NSDictionary, and what stands under this key, if anything does, a number.
+    unsafe {
+        let Some(session) = Retained::from_raw(CGSessionCopyCurrentDictionary()) else { return false };
+        let is: *mut AnyObject = msg_send![&*session, objectForKey: ns_string!("CGSSessionScreenIsLocked")];
+        !is.is_null() && {
+            let is: Bool = msg_send![is, boolValue];
+            is.as_bool()
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn locked() -> bool {
+    false
+}
+
+// ── From the press of the button to the end ──────────────────────────────────
+
+/// Ends the talk `id`, if it is still on, and tells everybody.
+fn over(app: &AppHandle, id: u64, why: &Why) {
+    let ended = {
+        let mut call = call();
+        if call.as_ref().is_some_and(|call| call.id == id) {
+            call.take()
+        } else {
+            None
+        }
+    };
+    let Some(ended) = ended else { return };
+    let said: String = crate::redact::redact(&why.said).chars().filter(|c| !c.is_control()).take(300).collect();
+    let more = if said.is_empty() { String::new() } else { format!(" ({said})") };
+    log::line(format!("live: {}, {} s: {}{more}", ended.about, ended.began.elapsed().as_secs(), why.code));
+    tell(app, News { id, state: "over", why: &why.code });
+    if let Some(server) = ended.server {
+        std::thread::spawn(move || server.end());
+    }
+}
+
+/// Ends whatever talk there is: the bubble closes, or another talk begins.
+pub fn end(app: &AppHandle, why: &str) {
+    let id = call().as_ref().map(|call| call.id);
+    if let Some(id) = id {
+        over(app, id, &Why::new(why, ""));
+    }
+}
+
+/// Finds who takes the call, before the page opens the microphone for it.
+fn who(id: u64) -> Result<Way, Why> {
+    let mut why = Why::new("nobody", "");
+    if let Some(program) = found::program("codex") {
+        let found = crate::mind::nowhere()
+            .map_err(|err| Why::new("codex-gone", err))
+            .and_then(|nowhere| codex::Server::start(&program, &nowhere))
+            .and_then(|server| server.account().map(|account| (server, account)));
+        match found {
+            Ok((server, codex::Account::ChatGpt(plan))) => {
+                let server = Arc::new(server);
+                let mine = server.clone();
+                let kept = with(id, |call| {
+                    call.about = format!("codex {}, {plan}", server.version);
+                    call.server = Some(server);
+                });
+                if kept.is_none() {
+                    // Hung up while it was starting.
+                    mine.end();
+                }
+                return Ok(Way::Codex);
+            }
+            Ok((server, codex::Account::Other)) => {
+                std::thread::spawn(move || server.end());
+                why = Why::new("signed-out", "");
+            }
+            Err(err) => why = err,
+        }
+    }
+    if key::stored().is_some() {
+        with(id, |call| call.about = "key".into());
+        return Ok(Way::Key);
+    }
+    Err(why)
+}
+
+/// What the page needs to know of a talk that has begun.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Opened {
+    id: u64,
+    way: Way,
+}
+
+/// Runs something that waits, beside everything else.
+async fn beside<T: Send + 'static>(what: impl FnOnce() -> Result<T, Why> + Send + 'static) -> Result<T, Why> {
+    tauri::async_runtime::spawn_blocking(what).await.unwrap_or_else(|err| Err(Why::new("broken", err)))
+}
+
+/// The user has pressed the button: from now on the bubble may have the microphone. Says who takes the call.
+#[tauri::command]
+pub async fn live_open(app: AppHandle) -> Result<Opened, String> {
+    end(&app, "again");
+    // A voice command that is just being said has the microphone: it isn't one any more.
+    crate::listen::listen_drop();
+    let id = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+    let now = Instant::now();
+    *call() = Some(Call { id, server: None, about: "nobody yet".into(), began: now, seen: now });
+    match beside(move || who(id)).await {
+        Ok(way) => {
+            with(id, |call| call.seen = Instant::now());
+            watch(&app, id);
+            Ok(Opened { id, way })
+        }
+        Err(why) => {
+            over(&app, id, &why);
+            Err(why.code)
+        }
+    }
+}
+
+/// Has the page's offer answered.
+#[tauri::command]
+pub async fn live_call(app: AppHandle, id: u64, offer: String, prompt: String) -> Result<String, String> {
+    let answer = match with(id, |call| call.server.clone()) {
+        None => return Err("over".into()),
+        Some(_) if offer.len() > MOST_OFFER || prompt.len() > MOST_PROMPT => Err(Why::new("broken", "too long")),
+        Some(Some(server)) => {
+            let app = app.clone();
+            beside(move || {
+                let nowhere = crate::mind::nowhere().map_err(|err| Why::new("codex-gone", err))?;
+                server.call(&nowhere, &offer, &prompt, move |why| over(&app, id, &why))
+            })
+            .await
+        }
+        Some(None) => match beside(|| key::stored().ok_or_else(|| Why::new("nobody", "no key"))).await {
+            Ok(key) => key::call(&key, &offer, &prompt).await.map(|(answer, model)| {
+                with(id, |call| call.about = format!("key, {model}"));
+                answer
+            }),
+            Err(why) => Err(why),
+        },
+    };
+    match answer {
+        // Hung up meanwhile: nobody connects to it, and OpenAI ends it.
+        Ok(_) if with(id, |_| ()).is_none() => Err("over".into()),
+        Ok(answer) => Ok(answer),
+        Err(why) => {
+            over(&app, id, &why);
+            Err(why.code)
+        }
+    }
+}
+
+/// The page is there, and this is how the talk stands: "opens", "on" or "muted".
+#[tauri::command(async)]
+pub fn live_stands(app: AppHandle, id: u64, state: String) {
+    let state = match state.as_str() {
+        "opens" | "on" | "muted" => state,
+        _ => return,
+    };
+    if with(id, |call| call.seen = Instant::now()).is_some() {
+        tell(&app, News { id, state: &state, why: "" });
+    }
+}
+
+/// Hangs up: the user did, or the page had a reason to. Its word for it goes into the log.
+#[tauri::command(async)]
+pub fn live_end(app: AppHandle, id: u64, why: String) {
+    let plain = why.len() <= 60 && why.chars().all(|c| c.is_ascii_alphanumeric() || "-_:".contains(c));
+    over(&app, id, &Why::new(if plain { why.as_str() } else { "broken" }, ""));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_talk_ends_by_itself_when_nobody_can_be_there() {
+        let s = Duration::from_secs;
+        let second = Duration::from_millis(1_050);
+        assert_eq!(done(s(5), s(2), second, false), None);
+        assert_eq!(done(s(3_599), s(14), s(3), false), None);
+        assert_eq!(done(s(3_600), s(1), second, false), Some("hour"));
+        assert_eq!(done(s(5), s(15), second, false), Some("gone"));
+        assert_eq!(done(s(5), s(1), second, true), Some("locked"));
+        // The page had no chance to say anything while the computer slept.
+        assert_eq!(done(s(5), s(600), s(600), true), Some("slept"));
+    }
+
+    #[test]
+    fn the_microphone_is_the_bubbles_and_only_during_a_talk() {
+        let mic = |window: &str| matches!(may(window, PermissionKind::Microphone), PermissionResponse::Allow);
+        assert!(!mic("talk") && !mic("island"), "nobody has pressed anything");
+        let now = Instant::now();
+        *call() = Some(Call { id: 1, server: None, about: String::new(), began: now, seen: now });
+        assert!(mic("talk"));
+        assert!(!mic("island") && !mic("settings") && !mic("buddy"));
+        assert!(matches!(may("talk", PermissionKind::Camera), PermissionResponse::Deny));
+        assert!(matches!(may("talk", PermissionKind::ClipboardRead), PermissionResponse::Default));
+        *call() = None;
+        assert!(!mic("talk"), "it was a yes to that talk");
+    }
+
+    #[test]
+    fn openais_word_for_a_refusal_goes_along_if_it_is_one() {
+        let code = |sent: Value| Why::refused(429, &sent, "").code;
+        assert_eq!(code(json!({"error": {"code": "insufficient_quota"}})), "refused:429:insufficient_quota");
+        assert_eq!(code(json!({"error": {"code": null, "type": "tokens"}})), "refused:429:tokens");
+        for no_word in [json!({}), json!({"error": {"code": "a sentence"}}), json!({"error": {"type": "x".repeat(61)}})]
+        {
+            assert_eq!(code(no_word), "refused:429");
+        }
+    }
+}

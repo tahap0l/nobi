@@ -1,0 +1,202 @@
+// A talk with the mascot from the press of the wave to its end (src/talk/live.ts), with a pretend line.
+
+import { afterEach, beforeEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+
+const { fire } = await import("./fake-dom.mjs");
+const { Bridge } = await import("../src/core/bridge.ts");
+const { SILENCE_MS } = await import("../src/core/live.ts");
+const { setLang } = await import("../src/i18n/core.ts");
+const { talking } = await import("../src/talk/live.ts");
+
+mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+let clock = 0;
+performance.now = () => clock;
+/** Lets time pass, and whatever waits for it happen. */
+async function pass(ms) {
+  for (let left = ms; left > 0; left -= 50) {
+    clock += Math.min(50, left);
+    mock.timers.tick(Math.min(50, left));
+    await new Promise((done) => setImmediate(done));
+  }
+}
+
+/** What was asked of Rust, in order. */
+let asked;
+/** The line: what it was told, and what it tells. */
+let line;
+let log;
+let talk;
+let does;
+
+beforeEach(async () => {
+  setLang("en");
+  [asked, line, does] = [[], null, async () => "Done."];
+  Bridge.liveOpen = async () => (asked.push("open"), { id: 7, way: "key" });
+  Bridge.liveCall = async (id, offer) => (asked.push(`call ${id} ${offer}`), "the answer");
+  Bridge.liveStands = async (_, state) => void asked.push(state);
+  Bridge.liveEnd = async (id, why) => void asked.push(`end ${id} ${why}`);
+  log = document.createElement("div");
+  const open = async (tells) => {
+    line = {
+      tells, sent: [], muted: [], closed: 0, loud: 0,
+      offer: async () => "the offer",
+      answer: async (sdp) => void line.sent.push(`answer: ${sdp}`),
+      send: (message) => void line.sent.push(JSON.parse(message)),
+      mute: async (on) => void line.muted.push(on),
+      levels: () => ({ user: 0, mascot: line.loud }),
+      close: () => void line.closed++,
+    };
+    return line;
+  };
+  talk = talking({
+    turn: () => (log.append(document.createElement("div")), log.lastChild),
+    draw: (what) => what(),
+    talks: (on) => void asked.push(on ? "talks" : "quiet"),
+    does: (what) => (asked.push(`does: ${what}`), does(what)),
+  }, open);
+});
+
+afterEach(() => talk.end());
+
+const tells = (message) => line.tells.message(JSON.stringify(message));
+const says = (by, delta, from) => tells({ type: `session.${by === "user" ? "input" : "output"}_transcript.delta`, delta, start_ms: from, end_ms: from + 100 });
+const lines = () => log.byClass("live-said").flatMap((box) => box.children.map((el) => el.textContent));
+const status = () => talk.bar.byTag("span")[0].textContent;
+async function begun() {
+  fire(talk.button, "click");
+  await pass(50);
+  tells({ type: "session.started" });
+}
+
+test("nothing is opened and nobody is called before the wave is pressed", async () => {
+  await pass(5_000);
+  assert.deepEqual([asked, line, talk.on(), talk.bar.hidden], [[], null, false, true]);
+  await begun();
+  assert.deepEqual(asked, ["talks", "open", "opens", "call 7 the offer", "on"], "the island hears of it before the microphone is open");
+  assert.deepEqual(line.sent, ["answer: the answer"]);
+  assert.deepEqual([talk.on(), talk.bar.hidden, status(), talk.button.title], [true, false, "Listening", "End the talk (Esc)"]);
+});
+
+test("Rust hears every few seconds that the talk is on", async () => {
+  await begun();
+  asked.length = 0;
+  await pass(9_000);
+  assert.deepEqual(asked, ["on", "on", "on"]);
+});
+
+test("what is said stands in the bubble, and the same button ends it", async () => {
+  await begun();
+  says("mascot", "Eight", 2_000);
+  says("user", "What time is it?", 500);
+  says("mascot", " o'clock.", 2_200);
+  assert.deepEqual(lines(), ["What time is it?", "Eight o'clock."]);
+  await pass(8_000);
+  fire(talk.button, "click");
+  assert.deepEqual([asked.at(-1), asked.at(-2), line.closed, talk.on(), talk.bar.hidden], ["quiet", "end 7 user", 1, false, true]);
+  assert.match(lines().at(-1), /^We talked for 8/);
+  await pass(120_000);
+  assert.equal(asked.filter((a) => a.startsWith("end")).length, 1, "it is told once, and nothing goes on");
+});
+
+test("a wish is done here, once all of it has been heard, and the voice told what came of it", async () => {
+  await begun();
+  says("user", "Set a timer", 100);
+  tells({ type: "session.delegation.created", delegation: { id: "d1" } });
+  assert.equal(status(), "Looking into it…");
+  await pass(300);
+  says("user", " for tea, four minutes.", 300);
+  await pass(400);
+  assert.ok(!asked.some((a) => a.startsWith("does")), "the rest of the sentence is waited for");
+  await pass(500);
+  assert.equal(asked.at(-1), "does: Set a timer for tea, four minutes.");
+  assert.deepEqual([line.sent.at(-1).delegation_id, line.sent.at(-1).content, status()], ["d1", "Done.", "Listening"]);
+});
+
+test("a wish that fails, or that nobody understood, is answered all the same", async () => {
+  await begun();
+  tells({ type: "session.delegation.created", delegation: { id: "d1" } });
+  await pass(3_500);
+  assert.match(line.sent.at(-1).content, /say it again/);
+  does = async () => { throw new Error("no"); };
+  says("user", "Open the thing.", 100);
+  tells({ type: "session.delegation.created", delegation: { id: "d2" } });
+  await pass(1_000);
+  assert.deepEqual([line.sent.at(-1).delegation_id, line.sent.at(-1).content], ["d2", "That didn't work."]);
+});
+
+test("the same words are not done twice", async () => {
+  await begun();
+  says("user", "Set a timer for tea.", 100);
+  tells({ type: "session.delegation.created", delegation: { id: "d1" } });
+  await pass(1_000);
+  tells({ type: "session.delegation.created", delegation: { id: "d2" } });
+  await pass(3_500);
+  assert.equal(asked.filter((a) => a.startsWith("does")).length, 1);
+  assert.match(line.sent.at(-1).content, /say it again/);
+});
+
+test("muted is said, and unmuted again", async () => {
+  await begun();
+  const mute = talk.bar.byClass("tool")[0];
+  fire(mute, "click");
+  await pass(50);
+  assert.deepEqual([line.muted, asked.at(-1), status(), mute.title], [[true], "muted", "Microphone off", "Unmute the microphone"]);
+  fire(mute, "click");
+  await pass(50);
+  assert.deepEqual([line.muted, asked.at(-1), status()], [[true, false], "on", "Listening"]);
+});
+
+test("a minute of silence ends it, but not while the mascot speaks or something is done", async () => {
+  await begun();
+  await pass(50_000);
+  line.loud = 0.5;
+  await pass(30_000);
+  line.loud = 0;
+  does = () => new Promise(() => {});
+  tells({ type: "delegation.created", item: { id: "d", content: [{ text: "look it up" }] } });
+  await pass(SILENCE_MS + 5_000);
+  assert.equal(talk.on(), true);
+  does = null;
+  talk.end();
+  await begun();
+  await pass(SILENCE_MS + 1_000);
+  assert.deepEqual([talk.on(), asked.at(-2)], [false, "end 7 silence"]);
+  assert.equal(lines().at(-1), "It was quiet, so I hung up.");
+});
+
+test("hung up while it is still connecting, everything is let go of", async () => {
+  let let_go;
+  Bridge.liveOpen = () => new Promise((done) => (let_go = () => done({ id: 7, way: "codex" })));
+  fire(talk.button, "click");
+  await pass(50);
+  fire(talk.button, "click");
+  assert.equal(talk.on(), false);
+  let_go();
+  await pass(50);
+  assert.deepEqual([asked, line], [["talks", "quiet", "end 7 user"], null], "the microphone is never opened");
+});
+
+test("why there is no talk is said with a word to report and something to do about it", async () => {
+  Bridge.liveOpen = async () => { throw "nobody"; };
+  fire(talk.button, "click");
+  await pass(50);
+  const why = log.byClass("live-why")[0];
+  assert.equal(why.byClass("answer")[0].textContent, "To talk with me, sign in to Codex with ChatGPT or add an OpenAI key.");
+  assert.deepEqual([why.byTag("code")[0].textContent, why.byClass("act").map((b) => b.textContent)], ["nobody", ["Try again", "Settings"]]);
+  assert.ok(!asked.some((a) => a.startsWith("end")), "there was nothing to end");
+  // Whatever comes up that is no word of ours isn't shown.
+  Bridge.liveOpen = async () => { throw new Error("something long, with what was said in it"); };
+  fire(why.byClass("act")[0], "click");
+  await pass(50);
+  assert.equal(log.byTag("code").at(-1).textContent, "broken");
+});
+
+test("the end that Rust tells of is this talk's, and isn't told back", async () => {
+  await begun();
+  talk.news({ id: 6, state: "over", why: "locked" });
+  assert.equal(talk.on(), true);
+  talk.news({ id: 7, state: "over", why: "locked" });
+  assert.deepEqual([talk.on(), line.closed, lines().at(-1)], [false, 1, "The screen was locked, so I hung up."]);
+  assert.ok(!asked.some((a) => a.startsWith("end")));
+});

@@ -40,6 +40,7 @@ import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
+import { headerSign } from "./talk-sign";
 import { buildNews } from "./news-view";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
 import { handsOn } from "../core/hands";
@@ -232,6 +233,8 @@ function buildHeader(actions: ViewActions): ViewHost {
   const upd = h("span", { class: "hdr-update", hidden: true }, updBtn, updClose);
   // Beside the count of what is at work: everything of it, at once.
   const stopAll = buildStopAll(() => actions.stop(null));
+  // Somebody talks with the mascot: its microphone is open.
+  const talk = headerSign();
   const el = h(
     "div",
     { id: "header" },
@@ -241,6 +244,7 @@ function buildHeader(actions: ViewActions): ViewHost {
     stopAll.el,
     h("span", { class: "grow" }),
     upd,
+    talk.el,
     micBtn,
     assistantBtn,
     dndBtn,
@@ -253,6 +257,7 @@ function buildHeader(actions: ViewActions): ViewHost {
     el,
     height: () => HEADER_H,
     sync() {
+      talk.sync();
       const n = State.sessions.length;
       const waiting = State.approvals.length;
       const needs = State.sessions.filter(needsUser).length;
@@ -276,7 +281,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : heard ? heard : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
-      const mic = `${State.settings.listen}|${State.hearing?.phase === "listening"}`;
+      const mic = `${State.settings.listen && !State.talk}|${State.hearing?.phase === "listening"}`;
       const next = `${n}|${waiting}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
@@ -311,7 +316,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       status.hidden = !!held;
       heldBtn.hidden = !held;
       if (held) heldBtn.textContent = t("hdr.held", { name: heldFor });
-      micBtn.hidden = !State.settings.listen;
+      micBtn.hidden = !State.settings.listen || !!State.talk;
       micBtn.classList.toggle("live", State.hearing?.phase === "listening");
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title =

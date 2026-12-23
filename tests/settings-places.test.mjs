@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { DEFAULT_SETTINGS } from "../src/core/settings-model.ts";
 import { messageTables, setLang, setPlatform } from "../src/i18n/core.ts";
@@ -17,7 +18,7 @@ import { TAB_IDS, placeOf } from "../src/settings/nav.ts";
 import { SEARCH_INDEX, searchSettings } from "../src/settings/search.ts";
 import { FILES, PAGES, read, source, tabs, titleOf } from "./settings-pages.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const FIELDS = Object.keys(DEFAULT_SETTINGS);
 const walk = (dir, end) => readdirSync(join(root, dir), { recursive: true }).map((f) => join(dir, String(f))).filter((f) => f.endsWith(end) && statSync(join(root, f)).isFile());
 const text = (file) => readFileSync(join(root, file), "utf8");

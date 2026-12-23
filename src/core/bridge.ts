@@ -11,6 +11,7 @@ import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
+import type { Way } from "./live";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
 
@@ -761,6 +762,14 @@ export const Bridge = {
   keyForget: (who: Mind) => callOrThrow<void>("key_forget", { who }),
   /** Asked only for the one the user is looking at: the system may ask the user for it. */
   keyThere: (who: Mind) => callOrThrow<boolean>("key_there", { who }),
+  // Talking with it (live.rs). Each rejects with a word for why (`endOf` in live.ts).
+  /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
+  liveOpen: () => callOrThrow<{ id: number; way: Way }>("live_open"),
+  /** Has the web view's offer answered. */
+  liveCall: (id: number, offer: string, prompt: string) => callOrThrow<string>("live_call", { id, offer, prompt }),
+  /** The page is there, and so stands the talk. */
+  liveStands: (id: number, state: string) => call<void>("live_stands", { id, state }),
+  liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   /** Whether there is such a program: its own name, or null. Starts nothing. */

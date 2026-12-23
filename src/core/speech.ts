@@ -129,6 +129,9 @@ export async function speechVoices(lang: string): Promise<SpeechVoice[]> {
 /** What decides whether and how the mascot speaks. */
 type SpeechSettings = Pick<Settings, "speak" | "speakVoice" | "soundEnabled" | "soundVolume" | "mascotTheme">;
 
+/** What had to wait for so long isn't said any more. */
+const STALE_MS = 20_000;
+
 class Speaker {
   private enabled = false;
   /** Do-not-disturb, quiet hours or a full-screen app: say nothing. */
@@ -164,7 +167,7 @@ class Speaker {
 
   /** The microphone is open: what is to be said waits until it is closed. */
   private held = false;
-  private kept: { line: string; wait: number; urgent: boolean } | null = null;
+  private kept: { line: string; wait: number; urgent: boolean; at: number } | null = null;
 
   hold(on: boolean) {
     if (on === this.held) return;
@@ -172,14 +175,15 @@ class Speaker {
     if (on) return this.hush();
     const late = this.kept;
     this.kept = null;
-    if (late) this.say(late.line, late.wait, late.urgent);
+    // A talk with the mascot takes longer than a command: what came up at its beginning is old news by then.
+    if (late && Date.now() - late.at < STALE_MS) this.say(late.line, late.wait, late.urgent);
   }
 
   /** Says a line of the island after `wait` seconds: once the mascot's call is over. */
   say(line: string, wait = 0, urgent = false) {
     if (!this.enabled || this.quiet || this.volume <= 0) return;
     if (this.held) {
-      if (urgent || !this.kept?.urgent) this.kept = { line, wait, urgent };
+      if (urgent || !this.kept?.urgent) this.kept = { line, wait, urgent, at: Date.now() };
       return;
     }
     if (this.urgent && !urgent && (this.timer != null || this.reading)) return;
