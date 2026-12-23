@@ -1741,6 +1741,9 @@ svg.filled { fill: currentColor; }
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+/* Nothing to scroll but a pixel of rounding (`scrollCue`). */
+.appr-body.whole { scrollbar-width: none; }
+.appr-body.whole::-webkit-scrollbar { display: none; }
 
 /* What matters most about the request, as large as the island can say it. */
 .appr-title {

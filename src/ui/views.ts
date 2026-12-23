@@ -1225,6 +1225,8 @@ function scrollCue(box: HTMLElement, covered?: () => boolean): { el: HTMLElement
     const below = box.scrollHeight - box.clientHeight - box.scrollTop > 2;
     cue.hidden = !below || !!covered?.();
     box.classList.toggle("fade-end", below);
+    // Rounded at sizes other than 100 %, it can be a pixel longer than its place: that needs no bar.
+    box.classList.toggle("whole", box.scrollHeight - box.clientHeight <= 2);
   };
   box.addEventListener("scroll", update, { passive: true });
   cue.addEventListener("click", () => {
