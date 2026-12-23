@@ -105,10 +105,11 @@ button {
   #island[data-folding] #island-clip::after { display: none; }
 }
 
-/* It flares into the screen's edge: two small arcs beside it, in its colour. */
-#island::before,
-#island::after {
-  content: "";
+/* It flares into the screen's edge: two small arcs beside it, in its colour. They
+   are elements of their own because their size changes with every frame of an
+   opening: handed down from the island as a property, it had the style of everything
+   inside worked out anew each time. */
+.flare {
   position: absolute;
   top: 0;
   right: 100%;
@@ -117,14 +118,13 @@ button {
   background: radial-gradient(circle at 0 100%, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
 }
 
-#island::after {
+.flare + .flare {
   right: auto;
   left: 100%;
   transform: scaleX(-1);
 }
 
-#island[data-edge="bottom"]::before,
-#island[data-edge="bottom"]::after {
+#island[data-edge="bottom"] .flare {
   top: auto;
   bottom: 0;
   background: radial-gradient(circle at 0 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));

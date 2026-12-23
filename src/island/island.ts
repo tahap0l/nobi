@@ -96,6 +96,9 @@ export class Island {
 
   private root: HTMLElement;
   private islandEl!: HTMLElement;
+  /** The two arcs with which it grows out of the screen's edge, and their size. */
+  private flares = [h("i", { class: "flare" }), h("i", { class: "flare" })];
+  private flare = "";
   private contentEl!: HTMLElement;
   private viewsEl!: HTMLElement;
   private owlCanvas!: HTMLCanvasElement;
@@ -391,6 +394,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
+      ...this.flares,
       h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
@@ -1547,7 +1551,11 @@ export class Island {
       st.height = `${hh}px`;
       st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
       // It flares where it meets the screen's edge, as if it grew out of it.
-      st.setProperty("--flare", `${Math.min(r * 0.6, hh).toFixed(1)}px`);
+      const flare = `${Math.min(r * 0.6, hh).toFixed(1)}px`;
+      if (flare !== this.flare) {
+        this.flare = flare;
+        for (const arc of this.flares) arc.style.setProperty("--flare", flare);
+      }
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
     }
 
