@@ -505,12 +505,14 @@ function onSearchKey(e: KeyboardEvent) {
 type Spot = Pick<Hit, "kind" | "tab" | "card" | "row" | "fk">;
 
 /** The row around a control or a label. */
-const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .mascot-kind, button";
+const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .mascot-kind";
+/** What a name or a control belongs to: its row, or the button it is on where that stands by itself. */
+const around = (el: HTMLElement) => el.closest<HTMLElement>(ROWS) ?? el.closest<HTMLElement>("button");
 
 /** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
 function findTarget(hit: Spot): HTMLElement | null {
   const named = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
-  if (named) return named.closest<HTMLElement>(ROWS) ?? named;
+  if (named) return around(named) ?? named;
   const titled = (c: HTMLElement) => (c.dataset.title ?? c.querySelector(".card-title")?.textContent)?.trim() === hit.card;
   const card = hit.card ? [...inner.querySelectorAll<HTMLElement>("section.card")].find(titled) : hit.row ? inner : null;
   if (!card || !hit.row) return card ?? null;
@@ -520,7 +522,7 @@ function findTarget(hit: Spot): HTMLElement | null {
   // The innermost element that says exactly the row's label, and the row around it.
   const says = (el: Element) => el.textContent?.trim() === hit.row;
   const label = [...card.querySelectorAll<HTMLElement>("*")].find((el) => says(el) && ![...el.children].some(says));
-  return label?.closest<HTMLElement>(ROWS) ?? label ?? card;
+  return (label && around(label)) ?? label ?? card;
 }
 
 /** How long a result's card or row stays lit (`.search-glow`). */
@@ -559,34 +561,39 @@ function relight() {
   light(target, elapsed);
 }
 
-/** How long to keep looking for a card that a tab draws once its data is in (History). */
+/** How long to keep looking for what a tab draws, or can open, once its data is in (History, an agent's details). */
 const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
+
+/** Opens what `target` is folded in, if anything. (In a closed `details` it has a size all the same.) */
+function unwrap(target: HTMLElement) {
+  const fold = target.closest<HTMLDetailsElement>("details:not([open])");
+  if (fold) fold.open = true;
+  else if (!target.getClientRects().length) target.closest<HTMLElement>(".cat-group, .agent-card")?.querySelector<HTMLElement>('[aria-expanded="false"]')?.click();
+}
 
 /** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
 function pointAt(hit: Spot, attempt = 0) {
   if (active !== hit.tab) return;
   unfoldNow();
-  const target = findTarget(hit);
-  if (!target) {
-    const next = POINT_TRIES_MS[attempt + 1];
-    if (next != null) window.setTimeout(() => pointAt(hit, attempt + 1), next);
+  const found = findTarget(hit);
+  if (found) unwrap(found);
+  const next = POINT_TRIES_MS[attempt + 1];
+  if (next != null && !found?.getClientRects().length) {
+    window.setTimeout(() => pointAt(hit, attempt + 1), next);
     return;
   }
-  // It may stand in something that is folded until somebody opens it.
-  if (!target.getClientRects().length) {
-    target.closest<HTMLElement>(".cat-group, .agent-card")?.querySelector<HTMLElement>('[aria-expanded="false"]')?.click();
-    const fold = target.closest("details");
-    if (fold) fold.open = true;
-  }
+  // Something that can't be shown now: the card it is on.
+  const target = found?.getClientRects().length ? found : found?.closest<HTMLElement>("section.card");
+  if (!target) return;
   // At once, not smoothly: a tab that redraws once its data is in would stop a
   // smooth scroll half way (relight puts it back in the middle instead).
   centre(target);
   glow = { hit, at: performance.now() };
   light(target, 0);
   // A row's own control takes the keyboard (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title does.
-  const own = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]:not(section)`) : null;
+  const own = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
   const control =
-    own ? own
+    own && own.tabIndex >= 0 ? own
     : target.tagName === "SECTION" ? null
     : hit.kind === "row"
       ? target.matches("button") ? target : (focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))

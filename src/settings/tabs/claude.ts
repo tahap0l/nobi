@@ -309,7 +309,7 @@ function eventPicker(): HTMLElement {
     { class: "events" },
     h(
       "div",
-      { class: "sub-head" },
+      { class: "sub-head", "data-fk": "claude:events" },
       h("h3", { text: t("claude.eventsTitle") }),
       button(t("claude.selectAll"), {
         kind: "subtle",

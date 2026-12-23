@@ -255,7 +255,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     rows: [
       { label: "claude.questions", fk: "islandQuestions" },
       { label: "claude.limits", fk: "limits" },
-      { label: "claude.eventsTitle", fk: "claude:selectAll" },
+      { label: "claude.eventsTitle", fk: "claude:events" },
     ],
     names: () => ALL_EVENTS.filter((ev) => ev !== "StatusLine").map((label) => ({ label, fk: `ev:${label}` })),
   },
