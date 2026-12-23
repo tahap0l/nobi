@@ -23,7 +23,7 @@
 .sys-meter.hot .sys-value, .sys-tile.hot strong { color: var(--red-ink); }
 .sys-meter.off .sys-value { color: var(--faint); }
 /* "Akku" and its like are longer than "CPU". */
-.sys-meter.sys-battery { grid-template-columns: auto 1fr 40px; }
+.sys-meter.sys-battery { grid-template-columns: minmax(32px, auto) 1fr 40px; }
 
 /* What slows it down. */
 .sys-why { margin: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

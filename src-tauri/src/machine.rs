@@ -219,7 +219,8 @@ struct Watch {
 }
 
 impl Watch {
-    fn look(&mut self, battery: Option<Battery>, works: bool, disk: Option<u64>) -> Low {
+    /// `quiet`: nothing is news now. It is once that is over, if it is still so.
+    fn look(&mut self, battery: Option<Battery>, works: bool, disk: Option<u64>, quiet: bool) -> Low {
         let level = battery.filter(|battery| !battery.plugged).map(|battery| battery.level);
         self.told_battery &= level.is_some_and(|level| level < BATTERY_FINE);
         self.told_disk &= disk.is_none_or(|free| free < DISK_FINE);
@@ -228,10 +229,11 @@ impl Watch {
             disk: disk.filter(|free| *free < DISK_LOW),
             news: None,
         };
+        let is_news = |short: bool, told: bool| short && !told && !quiet;
         // One thing at a time: the battery can't wait.
-        if low.battery.is_some() && !self.told_battery {
+        if is_news(low.battery.is_some(), self.told_battery) {
             (self.told_battery, low.news) = (true, Some("battery"));
-        } else if low.disk.is_some() && !self.told_disk {
+        } else if is_news(low.disk.is_some(), self.told_disk) {
             (self.told_disk, low.news) = (true, Some("disk"));
         }
         low
@@ -260,7 +262,8 @@ pub fn spawn(app: AppHandle) {
             // Not while Nobi starts, when everything else does.
             std::thread::sleep(EVERY);
             let disk = here::home_disk().map(|disk| disk.free);
-            let low = watch.look(here::battery(), crate::awake::somebody_works(), disk);
+            let quiet = crate::quiet::reason(&crate::current(&app)).is_some();
+            let low = watch.look(here::battery(), crate::awake::somebody_works(), disk, quiet);
             let noted = disk.is_some_and(|free| note(&mut kept, today(), free));
             if noted || kept.told_disk != watch.told_disk {
                 kept.told_disk = watch.told_disk;
@@ -316,25 +319,33 @@ mod tests {
     #[test]
     fn each_is_said_once_until_it_was_better_in_between() {
         let mut watch = Watch::default();
+        let look = |watch: &mut Watch, battery, works, disk| watch.look(battery, works, disk, false);
         let on = |level: u8| Some(Battery { level, plugged: false, minutes: None });
         let cable = Some(Battery { level: 9, plugged: true, minutes: None });
         let plenty = Some(90 * GB);
-        assert_eq!(watch.look(on(14), false, plenty), Low::default(), "nobody works");
-        assert_eq!(watch.look(on(14), true, plenty), Low { battery: Some(14), disk: None, news: Some("battery") });
-        assert_eq!(watch.look(on(13), true, plenty), Low { battery: Some(13), disk: None, news: None });
-        assert_eq!(watch.look(cable, true, plenty), Low::default());
-        assert_eq!(watch.look(on(12), true, plenty).news, Some("battery"), "the cable was there in between");
-        assert_eq!(watch.look(on(12), true, Some(4 * GB)).news, Some("disk"));
-        assert_eq!(watch.look(None, true, Some(6 * GB)), Low::default(), "a little better");
-        assert_eq!(watch.look(None, true, Some(4 * GB)), Low { battery: None, disk: Some(4 * GB), news: None });
-        assert_eq!(watch.look(None, true, Some(8 * GB)), Low::default());
-        assert_eq!(watch.look(None, false, Some(4 * GB)).news, Some("disk"));
-        assert_eq!(watch.look(None, false, None), Low::default(), "nobody says how much is free");
+        assert_eq!(look(&mut watch, on(14), false, plenty), Low::default(), "nobody works");
+        assert_eq!(
+            look(&mut watch, on(14), true, plenty),
+            Low { battery: Some(14), disk: None, news: Some("battery") }
+        );
+        assert_eq!(look(&mut watch, on(13), true, plenty), Low { battery: Some(13), disk: None, news: None });
+        assert_eq!(look(&mut watch, cable, true, plenty), Low::default());
+        assert_eq!(look(&mut watch, on(12), true, plenty).news, Some("battery"), "the cable was there in between");
+        assert_eq!(look(&mut watch, on(12), true, Some(4 * GB)).news, Some("disk"));
+        assert_eq!(look(&mut watch, None, true, Some(6 * GB)), Low::default(), "a little better");
+        assert_eq!(look(&mut watch, None, true, Some(4 * GB)), Low { battery: None, disk: Some(4 * GB), news: None });
+        assert_eq!(look(&mut watch, None, true, Some(8 * GB)), Low::default());
+        assert_eq!(look(&mut watch, None, false, Some(4 * GB)).news, Some("disk"));
+        assert_eq!(look(&mut watch, None, false, None), Low::default(), "nobody says how much is free");
         // Both at once: one after the other.
         let mut watch = Watch::default();
-        assert_eq!(watch.look(on(9), true, Some(GB)).news, Some("battery"));
-        assert_eq!(watch.look(on(9), true, Some(GB)).news, Some("disk"));
-        assert_eq!(watch.look(on(9), true, Some(GB)).news, None);
+        assert_eq!(look(&mut watch, on(9), true, Some(GB)).news, Some("battery"));
+        assert_eq!(look(&mut watch, on(9), true, Some(GB)).news, Some("disk"));
+        assert_eq!(look(&mut watch, on(9), true, Some(GB)).news, None);
+        // In a call, a film or a quiet hour it waits, and is news after that if it is still so.
+        let mut watch = Watch::default();
+        assert_eq!(watch.look(on(9), true, plenty, true), Low { battery: Some(9), disk: None, news: None });
+        assert_eq!(watch.look(on(8), true, plenty, false).news, Some("battery"));
     }
 
     #[test]

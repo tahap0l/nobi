@@ -84,6 +84,9 @@ test("what slows it down takes a row's place", async () => {
   await card.look();
   assert.equal(card.el.byClass("sys-why")[0].hidden, true, "after a second nobody can say so yet");
   assert.equal(card.rows().length, 3);
+  load = { ...load, seconds: 9, short: true };
+  await card.look();
+  assert.equal(words(card.el.byClass("sys-why")[0]), "Memory is short: mostly Chrome", "how much stands right below it");
 });
 
 test("a first look says nothing yet: the numbers of before stay", async () => {
@@ -222,7 +225,7 @@ test("too little of something is told once, and stands in the row for as long as
   Lows.heard({ battery: 12, disk: 4e9, news: null });
   assert.equal(Lows.says(room, true), "Battery 12%", "the battery can't wait");
   Lows.heard({ battery: null, disk: 4e9, news: "disk" });
-  assert.deepEqual([told.at(-1), Lows.says(room, true)], ["Only 4\u00a0GB left on the disk", "4\u00a0GB left"]);
+  assert.deepEqual([told.at(-1), Lows.says(room, true)], ["Only 4\u00a0GB left on the disk", "Disk 4\u00a0GB"]);
   State.settings.islandHidden = ["system"];
   Lows.heard({ battery: null, disk: 3e9, news: "disk" });
   assert.equal(told.length, 2, "with the card put away nobody wants to know");
