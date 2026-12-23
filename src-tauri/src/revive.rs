@@ -53,8 +53,14 @@ fn gone(app: &AppHandle, label: &str, why: &str) {
     // Where the island was takes no clicks while there is none.
     if label == island::WINDOW_LABEL {
         app.state::<crate::Shared>().gate.set_rect(island::IslandRect::default());
+        // A second start and a shortcut ask for it from threads of their own (`wanted`).
         #[cfg(target_os = "linux")]
-        crate::fit_to_island(app, &app.state::<crate::Shared>().gate);
+        {
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                crate::fit_to_island(&handle, &handle.state::<crate::Shared>().gate);
+            });
+        }
     }
     if !may {
         log::line(format!("{label}: its page went again ({why}); left alone now"));
@@ -165,8 +171,8 @@ fn began() -> Instant {
     *BEGAN
 }
 
-/// WebView2's main process went, and all windows with it: only a new start helps. Not
-/// right after one, or a fault at the start would start Nobi for ever.
+/// WebView2's main process went, and all windows with it: only a new start helps. Not by
+/// itself right after one, or a fault at the start would start Nobi for ever.
 #[cfg(windows)]
 fn browser_gone(app: &AppHandle) {
     use std::sync::Once;
@@ -175,6 +181,7 @@ fn browser_gone(app: &AppHandle) {
     ONCE.call_once(|| {
         if began().elapsed() < Duration::from_secs(120) {
             log::line("WebView2 went right after the start");
+            tell(app);
             return;
         }
         log::line("WebView2 went; starting again");

@@ -369,6 +369,8 @@ pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed:
         let _ = win.set_position(PhysicalPosition::new(x, y));
         // Moving across displays can rescale the window: re-assert the physical size.
         let _ = win.set_size(PhysicalSize::new(pw, ph));
+        #[cfg(target_os = "linux")]
+        stay_put(&win, PhysicalPosition::new(x, y), scale);
     }
     change_flags(&win, |w| {
         let _ = w.set_always_on_top(true);
@@ -387,6 +389,25 @@ pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
     if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
         window.set_default_size(w, h);
         around.set_size_request(w, h);
+    }
+}
+
+/// Linux: the move arrives while the window still has the size it had, and a window manager keeps a part
+/// of every window on the screen: the wake strip would come to lie in the open, some fifty pixels above
+/// the lower edge, where no pointer wakes it. So once it is as small as it is meant to be, it is moved again.
+#[cfg(target_os = "linux")]
+fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    let this = LAST.fetch_add(1, Ordering::Relaxed) + 1;
+    for wait in [80, 250, 700] {
+        let win = win.clone();
+        gtk::glib::timeout_add_once(Duration::from_millis(wait), move || {
+            let off = |a: i32, b: i32| f64::from(a - b).abs() > scale;
+            let there = win.outer_position().is_ok_and(|at| !off(at.x, to.x) && !off(at.y, to.y));
+            if !there && LAST.load(Ordering::Relaxed) == this {
+                let _ = win.set_position(to);
+            }
+        });
     }
 }
 
