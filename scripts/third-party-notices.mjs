@@ -225,6 +225,15 @@ export function npmEntries(root) {
   return entries;
 }
 
+/**
+ * What was taken over as data and is no package: Unicode's table of what Windows calls the time zones
+ * (src-tauri/src/agenda/calendars/zones.rs). Its licence is the one the crates made of the same data ship.
+ */
+export function dataEntries(crates) {
+  const texts = crates.find((entry) => entry.license === "Unicode-3.0" && entry.texts.length)?.texts ?? [];
+  return [{ name: "Unicode CLDR windowsZones", version: "(a table)", license: "Unicode-3.0", source: "https://cldr.unicode.org", texts }];
+}
+
 export const INTRO = `Third-party software in Nobi
 ============================
 
@@ -265,7 +274,7 @@ function main() {
       const text = standardText(entry, shipped);
       if (text) entry.texts = [text];
     }
-    const { text, missing } = render([...cargo, ...npmEntries(root)], INTRO);
+    const { text, missing } = render([...cargo, ...npmEntries(root), ...dataEntries(cargo)], INTRO);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, text);
     console.log(`third-party-notices: ${cargo.length} crates, ${(text.length / 1024).toFixed(0)} KiB → public/THIRD-PARTY-NOTICES.txt`);

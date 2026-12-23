@@ -12,7 +12,7 @@ import { rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, fold, kbd } from "../ui";
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 

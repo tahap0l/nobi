@@ -5,16 +5,19 @@
 // short, because it stands where other programs have their tabs and titles.
 
 import { Agenda } from "../core/agenda";
-import { sinceName } from "../core/agenda-said";
+import { sinceName, spanTo } from "../core/agenda-said";
 import { askingElsewhere, byNeed } from "../core/attention";
+import type { CalendarEvent } from "../core/bridge";
 import { Computer } from "../core/controls";
 import { tickLine } from "../core/edit-ticker";
+import { Events } from "../core/events";
 import { handsOn } from "../core/hands";
 import { queueSummary } from "../core/queue-summary";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
 import { awakeSays, CONTROL_ICONS } from "./cards/controls";
+import { joinName } from "./cards/day-event";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
@@ -47,6 +50,8 @@ export interface Said {
   edit?: ReturnType<typeof tickLine>;
   /** It says how long ago something was: to be looked at again by the minute. */
   ages?: boolean;
+  /** A meeting that can be joined from here. */
+  join?: CalendarEvent;
 }
 
 /** What the pill says. `calm`: the line of the cards (date, weather, agenda, music), asked for only when it is shown. */
@@ -90,7 +95,13 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     const text = mover.stopping ? t("stop.going") : t(`cp.hands.${handsOn(mover, now)!}`, { agent: agentName(mover) });
     return { ...say(text, "", mover), hands: canStopNow(mover) && !mover.stopping };
   }
-  // A reminder stands here until it is answered, or its day is over. While it is quiet, in the ordinary colour.
+  // What is about to begin, or has just begun; then a reminder, which stands here until it is answered, or its
+  // day is over. While it is quiet, in the ordinary colour.
+  const [event] = Events.waiting(new Date(now));
+  if (event) {
+    const text = `${Events.title(event)} · ${spanTo(event.start, new Date(now))}`;
+    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true, join: event.meet ? event : undefined };
+  }
   const [note, ...others] = Agenda.waiting(new Date(now));
   if (note) {
     const what = `${note.text} · ${sinceName(note, new Date(now))}`;
@@ -127,7 +138,7 @@ export interface PillActions {
   refit(): void;
   /** Stops the agent it speaks of. */
   stop(sessionId: string): void;
-  /** The pointer has come to that button: the island stays as it is. */
+  /** The pointer has come to a button of its own: the island stays as it is. */
   stay(): void;
 }
 
@@ -153,9 +164,16 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
     e.stopPropagation();
     if (mover) stop(mover.id);
   });
+  const joinBtn = h("button", { class: "compact-join", type: "button", tabindex: "-1", hidden: true, onmouseenter: stay });
+  let meeting: CalendarEvent | undefined;
+  joinBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    // No browser to be opened: the day card has its row.
+    if (meeting) void Events.join(meeting).then((ok) => { if (!ok) open(); });
+  });
   // Somebody talks with the mascot: said beside whatever else there is.
   const talk = pillSign();
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, delta, limit, quiet, cup, row, more);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -183,6 +201,12 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       box.dataset.tone = said.tone;
       mover = said.hands ? said.who : null;
       stopBtn.hidden = !mover;
+      meeting = said.join;
+      joinBtn.hidden = !meeting;
+      if (meeting) {
+        put(joinBtn, joinName(meeting));
+        joinBtn.title = meeting.meet ?? "";
+      }
       if (mover) stopBtn.title = t("stop.oneTitle", { agent: agentName(mover) });
       const { edit } = said;
       delta.hidden = !edit;

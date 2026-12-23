@@ -13,7 +13,7 @@ const { control, offerControl } = await import("../src/talk/controls.ts");
 setLang("en");
 
 const LAPTOP = {
-  sound: { level: 40, silent: false }, outputs: [], micOff: false, brightness: 70, dark: false, lock: true, shot: true, awake: null,
+  sound: { level: 40, silent: false }, outputs: [], micOff: false, brightness: 70, dark: false, lock: true, shot: true, cup: true, awake: null,
 };
 let now = LAPTOP;
 let deeds = [];

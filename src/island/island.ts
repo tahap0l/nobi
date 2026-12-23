@@ -10,6 +10,7 @@ import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
@@ -275,8 +276,9 @@ export class Island {
       State.notify();
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
-    // It stands on the pill until it is answered, wherever that is done.
+    // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());
+    Events.subscribe(() => State.notify());
     // The user's own sound files: read now, and again when the settings window
     // says the folder was read again.
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
@@ -777,7 +779,7 @@ export class Island {
     // Music keeps it out, but doesn't fetch it: it may play all day.
     const music = State.music && State.mode !== "hidden";
     if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
-    if (!State.isQuiet && Agenda.waiting().length) return true;
+    if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
 
@@ -1873,8 +1875,8 @@ export class Island {
       // Only the main button opens the pill or pokes the mascot.
       if (e.button !== 0) return;
       if (State.mode !== "expanded") {
-        // The pill's own button is no way in.
-        if (!(e.target as Element | null)?.closest?.(".compact-stop")) this.fsm.click();
+        // The pill's own buttons are no way in.
+        if (!(e.target as Element | null)?.closest?.("#compact button")) this.fsm.click();
         return;
       }
       if (this.isOwlHit(e.clientX, e.clientY)) {
@@ -1917,7 +1919,10 @@ export class Island {
       if (this.views.get(State.view)?.key?.(e.key)) e.preventDefault();
     });
     // Somebody writes in one of the island's own boxes: the mascot writes along.
-    this.islandEl.addEventListener("input", () => this.writeAlong());
+    this.islandEl.addEventListener("input", (e) => {
+      // Not to a slider.
+      if (!(e.target as Element).matches('[type="range"]')) this.writeAlong();
+    });
 
     if (!IS_TAURI) {
       window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));

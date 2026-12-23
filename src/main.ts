@@ -7,6 +7,7 @@ import "./ui/weather-icon.css";
 import "./ui/talk-sign.css";
 import "./style.css";
 import "./ui/cards/controls.css";
+import "./ui/weather.css";
 import "./ui/day.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";

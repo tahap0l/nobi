@@ -8,12 +8,12 @@ use super::repeat::{day_key, day_number};
 use super::Item;
 
 /// A moment in minutes since 1970, and back. Clock changes are nobody's business here.
-fn minutes(moment: &str) -> i64 {
+pub fn minutes(moment: &str) -> i64 {
     let n = |a: usize, b: usize| moment.get(a..b).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
     day_number(moment) * 1_440 + n(11, 13) * 60 + n(14, 16)
 }
 
-fn moment(minutes: i64) -> String {
+pub fn moment(minutes: i64) -> String {
     let of_day = minutes.rem_euclid(1_440);
     format!("{} {:02}:{:02}", day_key(minutes.div_euclid(1_440)), of_day / 60, of_day % 60)
 }
@@ -152,6 +152,11 @@ pub fn answered(items: &[Item], id: &str, answer: Answer, now: &str) -> Option<V
     Some(next)
 }
 
+/// What waits at `now`, read: before reminders stayed until they were answered, each had said its thing.
+pub fn all_read(items: &[Item], now: &str) -> Vec<Item> {
+    items.iter().map(|item| if waits(item, now) { read(item.clone(), now) } else { item.clone() }).collect()
+}
+
 /// As read already, if its moment has gone by: whoever puts a note there has it before their eyes.
 fn read(item: Item, now: &str) -> Item {
     Item { seen: rings(&item).filter(|at| at.as_str() <= now), ..item }
@@ -215,6 +220,24 @@ mod tests {
             };
             assert_eq!(sorted(got), sorted(items(&case["gives"])), "{why}");
         }
+    }
+
+    #[test]
+    fn what_was_due_before_the_update_does_not_wait() {
+        let at = |id: &str, time: &str, done: bool| Item {
+            id: id.into(),
+            text: id.into(),
+            date: "2026-12-23".into(),
+            time: Some(time.into()),
+            done,
+            ..Item::default()
+        };
+        let now = "2026-12-23 12:00";
+        let had = [at("vitamins", "09:00", false), at("done", "10:00", true), at("dentist", "15:00", false)];
+        let read = all_read(&had, now);
+        assert!(!read.iter().any(|item| waits(item, now)));
+        assert_eq!((&read[1], &read[2]), (&had[1], &had[2]), "what is done, or still to come, stays as it was");
+        assert!(waits(&read[2], "2026-12-23 15:00"));
     }
 
     #[test]

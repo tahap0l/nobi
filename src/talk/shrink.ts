@@ -15,6 +15,9 @@ const THUMB = 96;
 /** A drawing or a screenshot stays exact as PNG, as long as that isn't larger than this. */
 const MOST_PNG = 1_500_000;
 
+/** All of it. */
+const WHOLE = { x: 0, y: 0, w: 1, h: 1 };
+
 /** Null: it is no picture this system can show. */
 export async function shrink(blob: Blob): Promise<Small | null> {
   const url = URL.createObjectURL(blob);
@@ -22,17 +25,7 @@ export async function shrink(blob: Blob): Promise<Small | null> {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const [w, h] = [img.naturalWidth, img.naturalHeight];
-    if (!w || !h) return null;
-    const k = Math.min(1, LONGEST / Math.max(w, h));
-    const [width, height] = [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
-    const exact = /png|gif|svg|bmp|icon/.test(blob.type) ? await drawn(img, width, height, "image/png") : null;
-    const small = exact && exact.size <= MOST_PNG ? exact : await drawn(img, width, height, "image/jpeg");
-    const square = document.createElement("canvas");
-    square.width = square.height = THUMB;
-    const side = Math.min(w, h);
-    square.getContext("2d")!.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, THUMB, THUMB);
-    return small && { attached: { mime: small.type, base64: await base64(small) }, thumb: square.toDataURL("image/png"), width, height };
+    return await smaller(img, WHOLE, /png|gif|svg|bmp|icon/.test(blob.type) ? MOST_PNG : 0);
   } catch {
     return null;
   } finally {
@@ -40,7 +33,23 @@ export async function shrink(blob: Blob): Promise<Small | null> {
   }
 }
 
-function drawn(img: HTMLImageElement, width: number, height: number, type: string): Promise<Blob | null> {
+/** The same of a picture that is there, or of a `part` of it (in parts of its width and height). As PNG where that isn't larger than `exact`. */
+export async function smaller(img: HTMLImageElement, part: typeof WHOLE, exact: number): Promise<Small | null> {
+  const [x, y] = [part.x * img.naturalWidth, part.y * img.naturalHeight];
+  const [w, h] = [part.w * img.naturalWidth, part.h * img.naturalHeight];
+  if (!w || !h) return null;
+  const k = Math.min(1, LONGEST / Math.max(w, h));
+  const [width, height] = [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+  const png = exact ? await drawn(img, [x, y, w, h], width, height, "image/png") : null;
+  const small = png && png.size <= exact ? png : await drawn(img, [x, y, w, h], width, height, "image/jpeg");
+  const square = document.createElement("canvas");
+  square.width = square.height = THUMB;
+  const side = Math.min(w, h);
+  square.getContext("2d")!.drawImage(img, x + (w - side) / 2, y + (h - side) / 2, side, side, 0, 0, THUMB, THUMB);
+  return small && { attached: { mime: small.type, base64: await base64(small) }, thumb: square.toDataURL("image/png"), width, height };
+}
+
+function drawn(img: HTMLImageElement, from: [number, number, number, number], width: number, height: number, type: string): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
   [canvas.width, canvas.height] = [width, height];
   const ctx = canvas.getContext("2d")!;
@@ -49,7 +58,7 @@ function drawn(img: HTMLImageElement, width: number, height: number, type: strin
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
   }
-  ctx.drawImage(img, 0, 0, width, height);
+  ctx.drawImage(img, ...from, 0, 0, width, height);
   return new Promise((done) => canvas.toBlob(done, type, 0.86));
 }
 

@@ -544,10 +544,11 @@ fn artist_and_album(id: &str, artist: &str, album: &str) -> (String, String) {
 // ── Pictures ─────────────────────────────────────────────────────────────────
 
 /// A cover larger than this isn't shown: the card is as wide as a hand.
+#[cfg(any(target_os = "linux", windows, test))]
 const COVER_MOST: u64 = 2 * 1024 * 1024;
 
 /// A picture as a data URL; None for what isn't one, or is too large.
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", windows, test))]
 fn data_url(bytes: &[u8]) -> Option<String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     if bytes.is_empty() || bytes.len() as u64 > COVER_MOST {
@@ -573,8 +574,8 @@ fn data_url(bytes: &[u8]) -> Option<String> {
 #[cfg(any(windows, test))]
 fn bmp_file(wide: i32, high: i32, mut pixels: Vec<u8>) -> Vec<u8> {
     // An old picture says of no pixel how solid it is: all of them are.
-    let old = pixels.chunks_exact(4).all(|p| p[3] == 0);
-    for p in pixels.chunks_exact_mut(4) {
+    let old = pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
+    for p in pixels.as_chunks_mut::<4>().0 {
         match u32::from(p[3]) {
             0 if old => p[3] = 255,
             0 => {}

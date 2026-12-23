@@ -175,6 +175,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .tile-words { min-width: 0; display: flex; flex-direction: column; }
 .tile strong { color: var(--strong); font: 600 15px/1.25 var(--display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile span { color: var(--muted); font-size: 12px; line-height: 1.32; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What the weather has to say may take a second line. */
+.tile.sky .tile-words > span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* A sheet of the calendar with today's number on it. */
 .leaf { width: 32px; height: 34px; border-radius: 9px; background: var(--raised); display: grid; grid-template-rows: 9px 1fr; place-items: center; overflow: hidden; }
 .leaf::before { content: ""; justify-self: stretch; height: 9px; background: rgb(var(--accent-rgb)); }
@@ -246,6 +248,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .row + .row { border-top: 1px solid var(--line); }
 .row time { flex: none; min-width: 40px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
 .row span { overflow-wrap: anywhere; }
+.event-bar { flex: none; align-self: stretch; width: 3px; margin: 2px -3px 2px 0; border-radius: 2px; background: var(--cal); }
+.event-bar:first-child { margin: 2px 18.5px; }
 .row.done span { color: var(--faint); text-decoration: line-through; }
 .dot { flex: none; width: 6px; height: 6px; margin: 0 17px; border-radius: 50%; background: rgb(var(--accent-rgb)); align-self: center; }
 
@@ -265,6 +269,10 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .media-button:hover { background: var(--raised-hover); }
 .media-button svg { width: 18px; height: 18px; fill: currentColor; }
 
+/* The pages an answer rests on (sources.ts): there, and quieter than what it offers to do. */
+.sources { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -2px; }
+.source { max-width: 100%; padding: 1px 8px; border-radius: 99px; background: var(--raised); color: var(--muted); font-size: 11.5px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.source:hover { background: var(--raised-hover); color: var(--text); }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .act {
   padding: 7px 14px 8px;

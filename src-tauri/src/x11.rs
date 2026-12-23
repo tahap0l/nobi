@@ -18,7 +18,7 @@
 
 use std::ffi::CString;
 use std::os::raw::{c_int, c_uchar, c_uint, c_ulong};
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use x11_dl::xfixes;
 use x11_dl::xlib::{self, Display, Xlib};
@@ -338,6 +338,35 @@ pub fn own_window(title: &str) -> Option<c_ulong> {
 /// and takes the mouse.
 const SHAPE_BOUNDING: c_int = 0;
 
+/// A window's shape: the parts of it that are there (x, y, width, height). None: all of it.
+pub type Shape = Option<Vec<(i32, i32, u32, u32)>>;
+
+/// The windows that are out of sight while the screen is looked at (look/linux.rs), and the shape each is to
+/// have afterwards: the one it had, or what it has been given since. The mascot's page gives it another one with
+/// every breath, and it would be back in the middle of the picture.
+static WAITING: Mutex<Vec<(c_ulong, Shape)>> = Mutex::new(Vec::new());
+
+fn waiting() -> MutexGuard<'static, Vec<(c_ulong, Shape)>> {
+    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// From now on what shape `win` is given waits. `now` reads the one it has.
+pub fn hold_shape<E>(win: c_ulong, now: impl FnOnce() -> Result<Shape, E>) -> Result<(), E> {
+    let mut waiting = waiting();
+    let shape = now()?;
+    waiting.retain(|(other, _)| *other != win);
+    waiting.push((win, shape));
+    Ok(())
+}
+
+/// No longer: `give` sets the shape it is to have now.
+pub fn release_shape(win: c_ulong, give: impl FnOnce(Shape)) {
+    let mut waiting = waiting();
+    if let Some(at) = waiting.iter().position(|(other, _)| *other == win) {
+        give(waiting.swap_remove(at).1);
+    }
+}
+
 /// Cuts `win` down to `rect` (x, y, width, height, in window pixels): only that
 /// part is drawn and takes the mouse. `None` gives it its whole area back.
 /// False when it could not be done.
@@ -348,6 +377,11 @@ pub fn set_shape(win: c_ulong, rect: Option<(i32, i32, u32, u32)>) -> bool {
 /// Cuts `win` down to the union of `rects` (none: nothing of it is drawn).
 /// `None` gives it its whole area back. False when it could not be done.
 pub fn set_shape_rects(win: c_ulong, rects: Option<&[(i32, i32, u32, u32)]>) -> bool {
+    let mut waiting = waiting();
+    if let Some((_, shape)) = waiting.iter_mut().find(|(other, _)| *other == win) {
+        *shape = rects.map(<[_]>::to_vec);
+        return true;
+    }
     let (Some(c), Some(xf)) = (Conn::open(), xfixes()) else { return false };
     let clamp = |v: i32| v.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
     let size = |v: u32| v.min(u32::from(u16::MAX)) as u16;
@@ -381,4 +415,36 @@ pub fn set_shape_rects(win: c_ulong, rects: Option<&[(i32, i32, u32, u32)]>) -> 
         (c.x.XSync)(c.dpy, xlib::False);
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No display is asked for a window that is out of sight, so these need none.
+    #[test]
+    fn a_shape_given_while_a_window_is_out_of_sight_is_the_one_it_has_afterwards() {
+        let had = vec![(0, 0, 10, 10)];
+        let given = std::cell::RefCell::new(None);
+        let release = |win| release_shape(win, |shape| *given.borrow_mut() = Some(shape));
+
+        hold_shape(1, || Ok::<_, ()>(Some(had.clone()))).unwrap();
+        release(1);
+        assert_eq!(given.take(), Some(Some(had.clone())), "nobody gave it another one");
+
+        hold_shape(1, || Ok::<_, ()>(Some(had.clone()))).unwrap();
+        hold_shape(2, || Ok::<_, ()>(None)).unwrap();
+        assert!(set_shape(1, Some((1, 2, 3, 4))) && set_shape_rects(1, Some(&[(5, 6, 7, 8), (1, 1, 1, 1)])));
+        release(1);
+        assert_eq!(given.take(), Some(Some(vec![(5, 6, 7, 8), (1, 1, 1, 1)])), "the last word counts");
+        assert!(set_shape(2, Some((1, 2, 3, 4))) && set_shape(2, None));
+        release(2);
+        assert_eq!(given.take(), Some(None), "whole again");
+        release(2);
+        assert_eq!(given.take(), None, "once and no more");
+
+        assert_eq!(hold_shape(3, || Err("gone")), Err("gone"));
+        release(3);
+        assert_eq!(given.take(), None, "one that can't be asked isn't held");
+    }
 }

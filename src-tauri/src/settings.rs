@@ -10,12 +10,14 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use crate::i18n::{fill, say};
+use crate::mind::{self, Who};
 
 /// Folder name under %APPDATA% and %LOCALAPPDATA% (Windows) or Application
 /// Support (macOS). ASCII on purpose: the hook path lands in
@@ -116,6 +118,8 @@ pub struct Hotkeys {
     pub dnd: String,
     /// Open the assistant (and hand it the keyboard).
     pub assistant: String,
+    /// The same with a picture of the screen (`look`).
+    pub look: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -133,6 +137,7 @@ impl Default for Hotkeys {
             allow: String::new(),
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
+            look: String::new(),
             stop: String::new(),
             mascot: String::new(),
             listen: "Ctrl+Alt+V".into(),
@@ -214,6 +219,10 @@ pub struct Settings {
     pub island_weather_place: Option<crate::widgets::Place>,
     /// The first-run welcome has been completed or skipped.
     pub onboarded: bool,
+    /// Reminders stay in sight until they are answered. A file from before they did doesn't say so: what was due
+    /// by then is taken as read, once (agenda.rs `read_by_now`).
+    #[serde(default = "bool::default")]
+    pub agenda_stays: bool,
     pub autostart: bool,
     /// "primary" = the main display, "cursor" = whichever display the mouse is on.
     pub screen: String,
@@ -267,6 +276,12 @@ pub struct Settings {
     pub island_hover: bool,
     /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
     pub weather_units: String,
+    /// When the user is outside, up to four times: the weather card says what awaits them then.
+    pub weather_times: Vec<crate::widgets::weather::Outing>,
+    /// Other places than the city, for the weather card when it is large.
+    pub weather_places: Vec<crate::widgets::Place>,
+    /// The air and its pollen as well, from a second address of the same service.
+    pub weather_air: bool,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
@@ -282,23 +297,19 @@ pub struct Settings {
     pub island_mascot_size: u32,
 
     // ── The mascot as an assistant ───────────────────────────────────────────
-    /// Who answers what the mascot can't tell by itself (`mind::MINDS`).
+    /// Who answers when an AI is asked, whoever asks (`mind::MINDS`).
     pub mind: String,
-    /// Those the user has agreed to have asked, after reading where a question goes. Kept by Rust
-    /// (`mind::agree`); neither a settings window nor imported settings can add to it.
+    /// Those the user has said yes to. Kept by Rust (`mind::choose`); neither a settings window nor
+    /// imported settings can add to it.
     pub mind_told: Vec<String>,
-    /// Which of ChatGPT's models answers, by OpenAI's name for it; "": the one it lists first.
-    pub chatgpt_model: String,
+    /// The model that answers, by who has it (`mind::Who`); the first that suits where none stands.
+    pub mind_models: BTreeMap<String, String>,
+    /// Where the user's own server is. Kept by Rust with the key that goes there (`mind::keys`).
+    pub mind_address: String,
     /// How much thought goes into it (`mind::THOUGHTS`).
     pub mind_thought: String,
     /// Where the web is searched (`open::SEARCHES`).
     pub search: String,
-
-    // ── Prompt review ────────────────────────────────────────────────────────
-    /// "ollama" (local) or "openai" (only used after an explicit review click).
-    pub prompt_provider: String,
-    pub ollama_model: String,
-    pub openai_model: String,
 
     // ── Claude Code ───────────────────────────────────────────────────────────
     pub hooks_installed: bool,
@@ -409,6 +420,7 @@ impl Default for Settings {
             island_weather_city: String::new(),
             island_weather_place: None,
             onboarded: false,
+            agenda_stays: true,
             autostart: false,
             screen: "primary".into(),
             position: "center".into(),
@@ -432,6 +444,9 @@ impl Default for Settings {
             island_idle: "edge".into(),
             island_hover: false,
             weather_units: "auto".into(),
+            weather_times: Vec::new(),
+            weather_places: Vec::new(),
+            weather_air: false,
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
@@ -441,13 +456,10 @@ impl Default for Settings {
 
             mind: "auto".into(),
             mind_told: Vec::new(),
-            chatgpt_model: String::new(),
+            mind_models: BTreeMap::new(),
+            mind_address: String::new(),
             mind_thought: "balanced".into(),
             search: "google".into(),
-
-            prompt_provider: "ollama".into(),
-            ollama_model: "gemma4".into(),
-            openai_model: "gpt-6-luna".into(),
 
             hooks_installed: false,
             hook_events: default_events(),
@@ -583,6 +595,9 @@ impl Settings {
         if !own && crate::widgets::city(&self.island_weather_city).is_none() {
             self.island_weather_city.clear();
         }
+        self.weather_times = crate::widgets::weather::real_outings(std::mem::take(&mut self.weather_times));
+        self.weather_places.retain(crate::widgets::Place::real);
+        self.weather_places.truncate(crate::widgets::weather::MOST);
         if self.language != "auto" && !crate::i18n::codes().any(|code| code == self.language) {
             self.language = d.language;
         }
@@ -599,26 +614,24 @@ impl Settings {
         self.stale_minutes = self.stale_minutes.clamp(5, 24 * 60);
         self.sound_volume = self.sound_volume.clamp(0.0, 1.0);
         self.audit_max_mb = self.audit_max_mb.clamp(1, 200);
-        if !crate::mind::MINDS.contains(&self.mind.as_str()) {
+        if !mind::MINDS.contains(&self.mind.as_str()) {
             self.mind = d.mind;
         }
-        if self.chatgpt_model.len() > 120 || self.chatgpt_model.chars().any(char::is_control) {
-            self.chatgpt_model = d.chatgpt_model;
-        }
-        self.mind_told.retain(|who| crate::mind::MINDS.contains(&who.as_str()));
+        self.mind_told.retain(|who| Who::named(who).is_some());
         self.mind_told.sort();
         self.mind_told.dedup();
-        if !crate::mind::THOUGHTS.contains(&self.mind_thought.as_str()) {
+        self.mind_models.retain(|who, model| {
+            *model = model.trim().to_string();
+            let is_one = (1..=200).contains(&model.len()) && !model.chars().any(char::is_control);
+            is_one && Who::named(who).is_some()
+        });
+        self.mind_address = mind::keys::an_address(&self.mind_address).unwrap_or_default();
+        if !mind::THOUGHTS.contains(&self.mind_thought.as_str()) {
             self.mind_thought = d.mind_thought;
         }
         if !crate::open::SEARCHES.iter().any(|(id, _)| *id == self.search) {
             self.search = d.search;
         }
-        if !["ollama", "openai"].contains(&self.prompt_provider.as_str()) {
-            self.prompt_provider = d.prompt_provider;
-        }
-        self.ollama_model = clean_model(&self.ollama_model, &d.ollama_model);
-        self.openai_model = clean_model(&self.openai_model, &d.openai_model);
         self.hook_events.retain(|e| ALL_EVENTS.contains(&e.as_str()));
         // The off list as the engine reads it: an id from before 3.0 under its
         // name since, no locked category (it can't be switched off, and the
@@ -699,15 +712,6 @@ fn clean_path(raw: &str) -> String {
             (Some(open @ ('"' | '\'')), Some(close)) if open == close => path = chars.as_str().trim_matches(blank),
             _ => return path.to_string(),
         }
-    }
-}
-
-fn clean_model(model: &str, default: &str) -> String {
-    let clean = model.trim();
-    if clean.is_empty() || clean.chars().count() > 120 || clean.chars().any(char::is_control) {
-        default.into()
-    } else {
-        clean.into()
     }
 }
 
@@ -927,7 +931,27 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
     if !file.contains_key("islandIdle") {
         settings.island_idle = "turns".into();
     }
+    if file.contains_key("promptProvider") {
+        one_who_answers(&mut settings, file);
+    }
     settings
+}
+
+/// Until 4.6 Prompt Studio had somebody of its own to ask, and so had the island's "Here": OpenAI with the
+/// user's key, or Ollama. Whoever used one of them has them for everything now, with the same model.
+fn one_who_answers(settings: &mut Settings, file: &Map<String, Value>) {
+    let said = |name: &str| file.get(name).and_then(Value::as_str).unwrap_or_default();
+    // Both had a model from the beginning: one that the user has never touched says nothing.
+    let untouched = said("ollamaModel") == "gemma4" && said("assistantTarget") != "here";
+    let (who, model) = match said("promptProvider") {
+        "openai" => (Who::OpenAi, said("openaiModel")),
+        "ollama" if !untouched => (Who::Ollama, said("ollamaModel")),
+        _ => return,
+    };
+    settings.mind_models.insert(who.name().into(), model.into());
+    if !file.contains_key("mind") {
+        mind::choose(settings, who);
+    }
 }
 
 /// Reads the preferences at `path`; defaults when there is no file yet (or
@@ -1815,6 +1839,7 @@ mod tests {
         let placed: Settings = serde_json::from_str(r#"{"buddyPos":[1530,812]}"#).unwrap();
         assert_eq!(placed.sanitized().buddy_pos, Some([1530, 812]));
         assert_eq!((s.buddy_size, s.island_size), (100, 100));
+        assert!(!s.agenda_stays && Settings::default().agenda_stays, "a new install has nothing to catch up on");
         let odd: Settings = serde_json::from_str(r#"{"islandSize":7}"#).unwrap();
         assert_eq!(odd.sanitized().island_size, ISLAND_SIZE.0);
         assert_eq!((s.focus_minutes, s.island_mascot_size), (25, 100));
@@ -2382,6 +2407,53 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), b"one");
         assert_eq!(std::fs::read(&second).unwrap(), b"two");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Whoever used Prompt Studio or the island's "Here" goes on with the same one, and has it for everything.
+    #[test]
+    fn who_answered_there_answers_everywhere_after_an_update() {
+        let after = |name: &str, text: &str| {
+            let s = load_text(name, text).settings;
+            let models: Vec<String> = s.mind_models.iter().map(|(who, model)| format!("{who}: {model}")).collect();
+            (s.mind, s.mind_told.join(","), models.join(","))
+        };
+        let is = |who: &str, model: &str| (who.to_string(), who.to_string(), format!("{who}: {model}"));
+        // OpenAI with a key and a model, be it the one that stood there from the beginning.
+        for model in ["gpt-5.4-mini", "gpt-6-luna"] {
+            let text = format!(r#"{{"promptProvider":"openai","openaiModel":"{model}","ollamaModel":"llama3.2:3b"}}"#);
+            assert_eq!(after("mind-openai", &text), is("openai", model));
+        }
+        // Ollama, with a model of the user's own choosing or used on the island.
+        let ollama = r#"{"promptProvider":"ollama","ollamaModel":" llama3.2:3b ","openaiModel":"gpt-6-luna"}"#;
+        assert_eq!(after("mind-ollama", ollama), is("ollama", "llama3.2:3b"));
+        let here = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","assistantTarget":"here"}"#;
+        assert_eq!(after("mind-here", here), is("ollama", "gemma4"));
+        // Nobody has touched any of it: that is no yes.
+        let nobody = ("auto".to_string(), String::new(), String::new());
+        let untouched = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","openaiModel":"gpt-6-luna","assistantTarget":"chatgpt"}"#;
+        assert_eq!(after("mind-untouched", untouched), nobody);
+        assert_eq!(after("mind-old", r#"{"language":"en"}"#), nobody);
+        // What the user has chosen since stands, whatever else is still in the file.
+        let since = r#"{"mind":"claude","mindTold":["claude"],"promptProvider":"openai","openaiModel":"gpt-6-luna"}"#;
+        assert_eq!(after("mind-since", since), ("claude".into(), "claude".into(), "openai: gpt-6-luna".into()));
+        // Read once: saved, the old words are gone.
+        let saved = serde_json::to_string(&load_text("mind-saved", here).settings).unwrap();
+        assert!(!saved.contains("promptProvider") && !saved.contains("ollamaModel"), "{saved}");
+        assert_eq!(after("mind-again", &saved), is("ollama", "gemma4"));
+        // Somebody else's file says nothing of who answers here.
+        let file = br#"{"nobiSettings":1,"promptProvider":"openai","openaiModel":"gpt-5.4-mini"}"#;
+        assert_eq!(parse_import(file, &Settings::default()).unwrap().mind, "auto");
+    }
+
+    #[test]
+    fn a_model_and_an_address_that_make_no_sense_are_dropped() {
+        let s: Settings = serde_json::from_str(
+            r#"{"mind":"somebody","mindModels":{"gemini":" gemini-4 ","openai":"  ","nobody":"x","claude":"a\nb"},"mindAddress":"ftp://a.example"}"#,
+        )
+        .unwrap();
+        let s = s.sanitized();
+        assert_eq!((s.mind.as_str(), s.mind_address.as_str()), ("auto", ""));
+        assert_eq!(s.mind_models.into_iter().collect::<Vec<_>>(), [("gemini".to_string(), "gemini-4".to_string())]);
     }
 
     #[test]

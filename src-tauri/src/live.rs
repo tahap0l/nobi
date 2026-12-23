@@ -299,7 +299,7 @@ fn who(id: u64) -> Result<Way, Why> {
             Err(err) => why = err,
         }
     }
-    if crate::prompts::stored_key().is_ok() {
+    if key::stored().is_some() {
         with(id, |call| call.about = "key".into());
         return Ok(Way::Key);
     }
@@ -354,7 +354,7 @@ pub async fn live_call(app: AppHandle, id: u64, offer: String, prompt: String) -
             })
             .await
         }
-        Some(None) => match beside(|| crate::prompts::stored_key().map_err(|_| Why::new("nobody", "no key"))).await {
+        Some(None) => match beside(|| key::stored().ok_or_else(|| Why::new("nobody", "no key"))).await {
             Ok(key) => key::call(&key, &offer, &prompt).await.map(|(answer, model)| {
                 with(id, |call| call.about = format!("key, {model}"));
                 answer
