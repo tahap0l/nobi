@@ -1514,6 +1514,7 @@ export class OwlEngine {
     g.own = own.own * ow;
     g.lift = lift;
     g.aside = shakeX;
+    g.tall = sy;
     g.spin = own.spin;
     return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean };
   }

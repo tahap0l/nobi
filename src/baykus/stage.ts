@@ -245,9 +245,10 @@ export class Stage {
   /** The head against the body: lower (+), and rolled (rad). */
   headDy = 0;
   roll = 0;
-  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there; and turned head over heels (rad). */
+  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there; how far it is stretched, and turned head over heels (rad). */
   lift = 0;
   aside = 0;
+  tall = 1;
   spin = 0;
   /** Hearts for eyes, and eyes that swim. */
   love = 0;

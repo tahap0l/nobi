@@ -34,16 +34,18 @@ export interface Seat {
   stays: boolean;
   /** How far from the middle something at the side of the head goes round. */
   far: number;
-  /** How high it is, at its own size. */
+  /** How high it is, and half as wide as it is up there. */
   high: number;
+  broad: number;
 }
 
 /** What suits a character: a place for every hat, and places of their own for single pieces. */
 export interface Wears extends Partial<Record<Outfit | "hat", Partial<Seat>>> {
-  /** Runs `draw` in the frame of the part it sits on, for a head whose top moves by itself. */
+  /** Runs `draw` in the frame of the part it sits on, for a head whose top moves by itself, and how far down (+) or up (−) that part is just now. */
   on?(s: Stage, draw: () => void): void;
-  /** What grows on its head (`Character.cap`) comes out over a hat. */
-  under?: boolean;
+  rise?(s: Stage): number;
+  /** What grows on its head (`Character.cap`) comes out over what it wears; "shades": only over dark glasses that are down. */
+  under?: boolean | "shades";
   /** How far from its middle the arms of dark glasses end, where that is not at the edge of its head. */
   arms?: number;
 }
@@ -56,6 +58,50 @@ const WIDE = 22;
 
 // ── What several pieces have ────────────────────────────────────────────────
 
+/** The colour `k` of the way from one (#rrggbb) to another. */
+function mix(from: string, to: string, k: number): string {
+  const part = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16);
+  return "#" + [1, 3, 5].map((i) => Math.round(lerp(part(from, i), part(to, i), k)).toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Fills the path with something round: the light and the shade `Stage.solid` lays
+ * over a part of the body, worked into its colour. Clothes come on top of all the
+ * rest, and one fill is a fifth of the work of that.
+ */
+function lit(s: Stage, id: string, x: number, y: number, r: number, main: string, shade: string, strength = 0.85, light = 1): void {
+  s.ctx.fillStyle = s.grad(id, (c) => {
+    // Both circles round one point: one that wanders costs twice as much to paint.
+    const [cx, cy] = [x - r * 0.3, y - r * 0.46];
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 1.44);
+    g.addColorStop(0, mix(main, "#FFFFFF", 0.32 * light));
+    g.addColorStop(0.27, mix(main, "#FFFFFF", 0.12 * light));
+    g.addColorStop(0.5, main);
+    g.addColorStop(0.74, mix(main, shade, 0.3 * strength));
+    g.addColorStop(1, mix(main, shade, 0.68 * strength));
+    return g;
+  });
+  s.ctx.fill();
+}
+
+/** The light on its right edge, `w` from the middle, in the colour of the mood: a line just inside of it. */
+function edge(s: Stage, w: number, draw: (c: CanvasRenderingContext2D) => void): void {
+  const { color, a } = s.glow;
+  s.fade(s.d1 * a, () => {
+    const { ctx } = s;
+    ctx.beginPath();
+    draw(ctx);
+    ctx.strokeStyle = s.grad(`on/edge/${w}${color}`, (c) => {
+      const g = c.createLinearGradient(w * 0.2, 0, w, 0);
+      g.addColorStop(0, `${color}00`);
+      g.addColorStop(1, `${color}ff`);
+      return g;
+    });
+    ctx.lineWidth = Math.max(1.4, 0.9 * s.px);
+    ctx.stroke();
+  });
+}
+
 /** Points round something round: where the `i`th of `n` is once the head has turned; what is behind it is left out. */
 function round(s: Stage, n: number, off: number, draw: (sin: number, cos: number, i: number) => void): void {
   for (let i = 0; i < n; i++) {
@@ -63,6 +109,18 @@ function round(s: Stage, n: number, off: number, draw: (sin: number, cos: number
     const cos = Math.cos(a);
     if (cos > 0.02) draw(Math.sin(a), cos, i);
   }
+}
+
+/** Dots in one colour, all in one go. */
+function dots(s: Stage, color: string, at: readonly (readonly [x: number, y: number])[], rx: number, ry = rx): void {
+  const { ctx } = s;
+  ctx.beginPath();
+  for (const [x, y] of at) {
+    ctx.moveTo(x + rx, y);
+    ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  }
+  ctx.fillStyle = color;
+  ctx.fill();
 }
 
 /** The shadow a piece throws on what it sits on, just under its edge. */
@@ -92,16 +150,14 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.translate(sway * 6, -H - 2.4 + s.lag * 2.2 + Math.abs(sway) * 2);
   ctx.rotate(sway * 0.7);
   ctx.beginPath();
-  const n = 13;
+  const n = 9;
   for (let i = 0; i <= n; i++) {
     const [a, b] = [(i / n) * TAU, ((i - 0.5) / n) * TAU];
-    const far = i % 2 ? 7.9 : 7.3;
+    const far = i % 2 ? 8.3 : 7.7;
     if (i === 0) ctx.moveTo(5.8, 0);
     else ctx.quadraticCurveTo(Math.cos(b) * far, Math.sin(b) * far, Math.cos(a) * 5.8, Math.sin(a) * 5.8);
   }
-  ctx.fillStyle = C.yarn;
-  ctx.fill();
-  s.solid("on/pompom", 0, 0, 7, C.fluff, 0.9, 1);
+  lit(s, "on/pompom", 0, 0, 7, C.yarn, C.fluff, 0.9);
   ctx.restore();
   ctx.beginPath();
   ctx.moveTo(-W, 0);
@@ -109,9 +165,7 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.bezierCurveTo(W * 0.66, -H, W * 1.06, -H * 0.72, W, 0);
   ctx.quadraticCurveTo(0, 2 * sag, -W, 0);
   ctx.closePath();
-  ctx.fillStyle = C.main;
-  ctx.fill();
-  s.solid("on/beanie", 0, -6.4, 23, C.dark, 0.85, 0.9);
+  lit(s, "on/beanie", 0, -6.4, 23, C.main, C.dark, 0.85, 0.9);
   s.fade(s.d1, () => {
     // Knitted into it: a zigzag all the way round, with a stitch over every peak.
     const N = 24;
@@ -122,14 +176,14 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
       return [sin * W * 0.9, -H * h + sag * 0.7 * (1 - sin * sin)];
     };
     s.strokes(C.yarn, 1.6, (c) => {
-      for (let i = -9; i <= 9; i++) {
+      for (let i = -7; i <= 7; i++) {
         const a = clamp((i + off) * step, -1.36, 1.36);
         const [x, y] = at(a, 0.54);
         const up = (i % 2 === 0 ? -2 : 2) * Math.cos(a);
-        if (i === -9) c.moveTo(x, y + up);
+        if (i === -7) c.moveTo(x, y + up);
         else c.lineTo(x, y + up);
       }
-      for (let i = -8; i <= 8; i += 2) {
+      for (let i = -6; i <= 6; i += 2) {
         const a = (i + 1 + off) * step;
         if (Math.abs(a) > 1.2) continue;
         const [x, y] = at(a, 0.76);
@@ -147,18 +201,27 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.quadraticCurveTo(W + 2.6, -h * 0.5, W + 1.2, 0.6);
   ctx.quadraticCurveTo(0, 2 * sag + 1.2, -W - 1.2, 0.6);
   ctx.closePath();
-  ctx.fillStyle = C.cuff;
-  ctx.fill();
-  s.solid("on/cuff", 0, -3, 24, C.dark, 0.7, 0.8);
-  s.fade(s.d1 * 0.5, () =>
-    s.strokes(C.dark, 1, (c) =>
-      round(s, 26, 0.12, (sin) => {
-        const [x, y] = [sin * W, sag * (1 - sin * sin)];
-        c.moveTo(x, y - 0.8);
-        c.lineTo(x * 1.01, y - h + 1.7);
-      }),
-    ),
-  );
+  lit(s, "on/cuff", 0, -3, 24, C.cuff, C.dark, 0.7, 0.8);
+  s.fade(s.d1 * 0.5, () => {
+    // Slivers and not strokes: those have two round ends each.
+    ctx.beginPath();
+    round(s, 18, 0.12, (sin, cos) => {
+      const [x, y, w] = [sin * W, sag * (1 - sin * sin), 0.3 + 0.3 * cos];
+      ctx.moveTo(x - w, y - 0.6);
+      ctx.lineTo(x + w, y - 0.6);
+      ctx.lineTo(x + w, y - h + 1.5);
+      ctx.lineTo(x - w, y - h + 1.5);
+    });
+    ctx.fillStyle = C.dark;
+    ctx.fill();
+  });
+  edge(s, W, (c) => {
+    c.moveTo(W * 0.4, -H * 0.93);
+    c.bezierCurveTo(W * 0.78, -H * 0.84, W * 0.95, -H * 0.62, W * 0.98, -h);
+    c.moveTo(W, -h + 0.7);
+    c.quadraticCurveTo(W + 2, -h * 0.5, W + 0.7, 0);
+    c.lineTo(W * 0.84, sag * 0.4);
+  });
 }
 
 // ── The paper cone ──────────────────────────────────────────────────────────
@@ -169,6 +232,8 @@ const PAPER = [
 ] as const;
 
 const CONE = { W: 11, H: 21.4 } as const;
+/** The streamers at its tip, by colour: how far to the side each of them hangs. */
+const STREAMERS = [[-1.2, 0.5], [1.2], [-0.45]] as const;
 
 function conePath({ ctx }: Stage, sag: number): void {
   const { W, H } = CONE;
@@ -185,14 +250,16 @@ function party(s: Stage, { sag, dye }: Seat, sway: number): void {
   const { ctx } = s;
   const { W, H } = CONE;
   const C = PAPER[dye];
-  // Streamers at its tip: they hang, and swing after every move.
-  for (const [a, color] of [[-1.2, C.band], [1.2, C.frill], [-0.45, "#4FD0C7"], [0.5, C.band], [0.05, "#FFFFFF"]] as const) {
-    s.strokes(color, 1.9, (c) => {
-      const b = a + sway;
-      c.moveTo(0, -H + 0.6);
-      c.quadraticCurveTo(Math.sin(b) * 3.4, -H - 4.4 * Math.cos(a * 0.6), Math.sin(b) * 6.6, -H - 2.4 * Math.cos(a) + 1.4 + s.lag * 2.4);
-    });
-  }
+  // They hang, and swing after every move.
+  STREAMERS.forEach((all, i) =>
+    s.strokes([C.band, C.frill, "#4FD0C7"][i], 1.9, (c) => {
+      for (const a of all) {
+        const b = a + sway;
+        c.moveTo(0, -H + 0.6);
+        c.quadraticCurveTo(Math.sin(b) * 3.4, -H - 4.4 * Math.cos(a * 0.6), Math.sin(b) * 6.6, -H - 2.4 * Math.cos(a) + 1.4 + s.lag * 2.4);
+      }
+    }),
+  );
   conePath(s, sag);
   ctx.fillStyle = C.main;
   ctx.fill();
@@ -218,8 +285,14 @@ function party(s: Stage, { sag, dye }: Seat, sway: number): void {
     ctx.fillStyle = C.band;
     ctx.fill();
   });
+  // Light and shade over both.
   conePath(s, sag);
-  s.solid("on/cone", 0, -7, 14, C.shade, 0.8, 0.9);
+  ctx.fillStyle = s.grad("on/cone", (c) => {
+    const g = c.createLinearGradient(-W, 0, W, 4);
+    for (const [at, color] of [[0, `${C.shade}22`], [0.24, "#FFFFFF4a"], [0.5, "#FFFFFF00"], [0.51, `${C.shade}00`], [1, `${C.shade}96`]] as const) g.addColorStop(at, color);
+    return g;
+  });
+  ctx.fill();
   // Crêpe paper round the edge.
   const at = (u: number): [number, number] => [(2 * u - 1) * (W + 0.8), 4 * sag * u * (1 - u)];
   ctx.beginPath();
@@ -232,14 +305,18 @@ function party(s: Stage, { sag, dye }: Seat, sway: number): void {
   ctx.lineTo(W + 0.8, -1.8);
   ctx.quadraticCurveTo(0, 2 * sag - 3.8, -W - 0.8, -1.8);
   ctx.closePath();
-  ctx.fillStyle = C.frill;
-  ctx.fill();
-  s.model("on/frill", 0, 0, 14, C.shade, 0.5, 0.8);
+  lit(s, "on/frill", 0, 0, 14, C.frill, C.shade, 0.5, 0.8);
+  edge(s, W, (c) => {
+    c.moveTo(1.2, -H + 1);
+    c.lineTo(W - 0.8, -0.8);
+  });
 }
 
 // ── The crown ───────────────────────────────────────────────────────────────
 
 const GOLD = { W: 13.5, band: 4.8, tall: 9.4, points: 5 } as const;
+/** The stones, one under every point. */
+const STONES = ["#E5395B", "#3C8CE8", "#2FA98A", "#3C8CE8", "#2FA98A"] as const;
 
 /** Half a crown, the one towards us or the `rear` one, as the turn has it; where its tips are. */
 function crownHalf(s: Stage, sag: number, rear: boolean): [x: number, y: number][] {
@@ -262,7 +339,7 @@ function crownHalf(s: Stage, sag: number, rear: boolean): [x: number, y: number]
     // The sides of a point are hollow.
     if (tip) ctx.quadraticCurveTo(lerp(px, x, 0.62), lerp(py, y, 0.3), x, y);
     else ctx.quadraticCurveTo(lerp(px, x, 0.38), lerp(py, y, 0.7), x, y);
-    if (tip) tips.push([x, y]);
+    if (tip) tips.push([x, y - 0.4]);
     [px, py] = [x, y];
   }
   ctx.lineTo(W * 1.06, -band - 0.6);
@@ -276,28 +353,37 @@ function crownBack(s: Stage, { sag }: Seat): void {
   const tips = crownHalf(s, sag, true);
   s.ctx.fillStyle = "#A96D1A";
   s.ctx.fill();
-  s.fade(s.d1, () => tips.forEach(([x, y]) => s.dot(x, y - 0.4, 1.8, 1.8, "#D79A33")));
+  s.fade(s.d1, () => dots(s, "#D79A33", tips, 1.8));
 }
 
 function crown(s: Stage, { sag }: Seat): void {
   const { ctx } = s;
   const { W, band, points } = GOLD;
   const tips = crownHalf(s, sag, false);
-  ctx.fillStyle = s.down2("on/crown", -14, 4, "#FFE384", "#EFA62B");
+  ctx.fillStyle = s.grad("on/crown", (c) => {
+    const g = c.createLinearGradient(-11, -14, 9, 8);
+    for (const [at, color] of [[0, "#FFF0B4"], [0.34, "#FFDB74"], [0.68, "#F2AE33"], [1, "#C67C1C"]] as const) g.addColorStop(at, color);
+    return g;
+  });
   ctx.fill();
-  s.solid("on/crown", 0, -4, 16, "#8A4A10", 0.75, 1);
-  for (const [x, y] of tips) s.dot(x, y - 0.4, 2, 2, "#FFF3C4");
+  dots(s, "#FFF3C4", tips, 2);
+  edge(s, W, (c) => {
+    c.moveTo(W * 1.06, -band - 1);
+    c.lineTo(W - 0.4, -0.4);
+    c.quadraticCurveTo(W * 0.5, sag * 0.84, W * 0.2, sag * 0.9);
+  });
   s.fade(s.d1, () => {
     s.strokes("#FFF6D2", 0.9, (c) => {
       c.moveTo(-W, -band);
       c.quadraticCurveTo(0, 2 * sag - band, W, -band);
     });
-    // A stone under every point.
+    const shine: [number, number][] = [];
     round(s, points, 0, (sin, cos, i) => {
       const [x, y] = [sin * W * 0.97, sag * cos * cos - band * 0.48];
-      s.dot(x, y, 2.1 * (0.36 + 0.64 * cos), 1.8, i === 0 ? "#E5395B" : i % 2 ? "#3C8CE8" : "#2FA98A");
-      s.dot(x - 0.6 * cos, y - 0.6, 0.55, 0.55, "#FFFFFFdd");
+      s.dot(x, y, 2.1 * (0.36 + 0.64 * cos), 1.8, STONES[i]);
+      shine.push([x - 0.6 * cos, y - 0.6]);
     });
+    dots(s, "#FFFFFFdd", shine, 0.55);
   });
 }
 
@@ -320,22 +406,28 @@ function visor(s: Stage, { sag, dye, side }: Seat, rear: boolean): void {
   // A tongue of a disc round the head, seen a little from above.
   const at = (b: number, r: number): [number, number] => [Math.sin(b) * r, sag * Math.cos(b) * (r / W) + (r - W) * 0.2 - 0.8];
   const wide = 0.92;
-  const N = 12;
+  const N = 8;
   ctx.beginPath();
-  for (let i = 0; i <= N; i++) {
-    const [x, y] = at(a - wide + (2 * wide * i) / N, W * 0.95);
+  for (let i = 0; i <= 5; i++) {
+    const [x, y] = at(a - wide + (2 * wide * i) / 5, W * 0.95);
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
-  for (let i = N; i >= 0; i--) {
-    const u = (2 * i) / N - 1;
-    const [x, y] = at(a + wide * u * 0.94, W + 12.5 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)));
-    ctx.lineTo(x, y);
+  // Its rim in curves from the middle of one stretch to the middle of the next, shorter ones towards the corners.
+  const rim = (i: number) => {
+    const u = Math.sin((i / N - 0.5) * Math.PI);
+    return at(a + wide * u * 0.96, W + 13 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)));
+  };
+  let [px, py] = rim(N);
+  ctx.lineTo(px, py);
+  for (let i = N - 1; i >= 0; i--) {
+    const [x, y] = rim(i);
+    ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+    [px, py] = [x, y];
   }
+  ctx.lineTo(px, py);
   ctx.closePath();
-  ctx.fillStyle = C.visor;
-  ctx.fill();
-  s.solid("on/visor", 4, 2, 22, C.visorDark, 0.8, 0.7);
+  lit(s, "on/visor", 4, 2, 24, C.visor, C.visorDark, 0.8, 0.7);
 }
 
 function cap(s: Stage, seat: Seat): void {
@@ -351,9 +443,7 @@ function cap(s: Stage, seat: Seat): void {
   ctx.bezierCurveTo(W * 0.6, -H, W * 1.03, -H * 0.86, W, 0.4);
   ctx.quadraticCurveTo(0, 2 * sag + 0.4, -W, 0.4);
   ctx.closePath();
-  ctx.fillStyle = C.main;
-  ctx.fill();
-  s.solid("on/cap", 0, -6, 23, C.dark, 0.85, 1);
+  lit(s, "on/cap", 0, -6, 23, C.main, C.dark);
   s.fade(s.d1 * 0.5, () =>
     s.strokes(C.dark, 1, (c) =>
       round(s, 6, side * ASIDE + 0.52, (sin, cos) => {
@@ -363,6 +453,10 @@ function cap(s: Stage, seat: Seat): void {
     ),
   );
   s.dot(0, -H, 2.5, 1.6, C.visor);
+  edge(s, W, (c) => {
+    c.moveTo(W * 0.4, -H * 0.94);
+    c.bezierCurveTo(W * 0.8, -H * 0.86, W * 0.96, -H * 0.56, W - 0.7, 0.2);
+  });
   visor(s, seat, false);
 }
 
@@ -387,9 +481,11 @@ function beret(s: Stage, { sag, dye, side }: Seat): void {
   ctx.bezierCurveTo(27 + 9 * r, -13, 22 + 17 * r, 0.6 + 6 * r, W, 0.6);
   ctx.quadraticCurveTo(0, 2 * sag, -W, 0.6);
   ctx.closePath();
-  ctx.fillStyle = C.main;
-  ctx.fill();
-  s.solid("on/beret", 0, -6, 27, C.dark, 0.9, 1);
+  lit(s, "on/beret", 0, -6, 27, C.main, C.dark, 0.9);
+  edge(s, 28, (c) => {
+    c.moveTo(12 + 4 * r, -14.8);
+    c.bezierCurveTo(26.4 + 8.8 * r, -12.6, 21.4 + 16.8 * r, 6 * r - 0.1, W, -0.1);
+  });
   const lean = 2 * k - 1;
   s.strokes(C.main, 2.6, (c) => {
     c.moveTo(lean * 2, -15.4);
@@ -430,12 +526,11 @@ function flower(s: Stage, { dye }: Seat): void {
     ctx.bezierCurveTo(c * 6 - d * 3.4, d * 6 + c * 3.4, c * 11.4 - d * 4, d * 11.4 + c * 4, c * 10.4, d * 10.4);
     ctx.bezierCurveTo(c * 11.4 + d * 4, d * 11.4 - c * 4, c * 6 + d * 3.4, d * 6 - c * 3.4, c * 2, d * 2);
   });
-  ctx.fillStyle = C.petal;
-  ctx.fill();
-  s.model("on/petals", 0, 0, 11, C.shade, 0.5, 0);
+  lit(s, "on/petals", 0, 0, 11, C.petal, C.shade, 0.5, 0);
   s.fade(s.d1, () => s.strokes(C.fold, 0.8, () => each((c, d) => (ctx.moveTo(c * 4.4, d * 4.4), ctx.lineTo(c * 7.4, d * 7.4)))));
-  s.dot(0, 0, 3.7, 3.7, "#FFC83D");
-  s.model("on/heart", 0, 0, 4, "#B4600E", 0.8, 1);
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.7, 0, TAU);
+  lit(s, "on/heart", 0, 0, 4, "#FFC83D", "#B4600E", 0.8);
 }
 
 // ── The bow ─────────────────────────────────────────────────────────────────
@@ -445,53 +540,58 @@ interface Silk {
   end: string;
   knot: string;
   shade: string;
-  /** What its gradients are kept under. */
-  id: string;
 }
 
 const SILK: readonly Silk[] = [
-  { loop: "#FF5C8D", end: "#D8386E", knot: "#FF7FA8", shade: "#8A1244", id: "on/bow" },
-  { loop: "#3FBFC4", end: "#2494A0", knot: "#6FD8D8", shade: "#0E4A5E", id: "on/bow" },
+  { loop: "#FF5C8D", end: "#D8386E", knot: "#FF7FA8", shade: "#8A1244" },
+  { loop: "#3FBFC4", end: "#2494A0", knot: "#6FD8D8", shade: "#0E4A5E" },
 ];
 
 function bow(s: Stage, C: Silk, sway: number): void {
   const { ctx } = s;
+  // Its two ends, each swinging by itself.
+  ctx.beginPath();
   for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.scale(side, 1);
-    ctx.save();
-    ctx.rotate(-sway * 0.6 * side + s.lag * 0.4);
-    ctx.beginPath();
-    ctx.moveTo(0.6, 0);
-    ctx.quadraticCurveTo(5, 4, 7.4, 10.6);
-    ctx.lineTo(4.4, 9.6);
-    ctx.lineTo(2.2, 12.2);
-    ctx.quadraticCurveTo(0.6, 6, -0.8, 1.4);
+    const a = -sway * 0.6 * side + s.lag * 0.4;
+    const [c, d] = [Math.cos(a), Math.sin(a)];
+    const at = (x: number, y: number): [number, number] => [side * (x * c - y * d), x * d + y * c];
+    ctx.moveTo(...at(0.6, 0));
+    ctx.quadraticCurveTo(...at(5, 4), ...at(7.4, 10.6));
+    ctx.lineTo(...at(4.4, 9.6));
+    ctx.lineTo(...at(2.2, 12.2));
+    ctx.quadraticCurveTo(...at(0.6, 6), ...at(-0.8, 1.4));
     ctx.closePath();
-    ctx.fillStyle = C.end;
-    ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(0, -1.4);
-    ctx.bezierCurveTo(4, -7.4, 11, -9.6, 14, -7.4);
-    ctx.bezierCurveTo(16.4, -3, 16, 4, 13.4, 6.8);
-    ctx.bezierCurveTo(9.6, 8, 4, 5, 0, 1.6);
-    ctx.closePath();
-    ctx.fillStyle = C.loop;
-    ctx.fill();
-    s.solid(C.id, 8, -1, 11, C.shade, 0.8, 0.9);
-    s.fade(s.d1 * 0.7, () =>
-      s.strokes(C.end, 1, (c) => {
-        c.moveTo(3.4, -1.6);
-        c.quadraticCurveTo(6.4, -3.4, 9, -3.2);
-        c.moveTo(3.4, 1);
-        c.quadraticCurveTo(6, 2.4, 8, 2.4);
-      }),
-    );
-    ctx.restore();
   }
-  s.dot(0, 0, 3.3, 3.9, C.knot);
-  s.model(`${C.id}/knot`, 0, 0, 4.4, C.shade, 0.8, 1);
+  ctx.fillStyle = C.end;
+  ctx.fill();
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(0, -1.4);
+    ctx.bezierCurveTo(side * 4, -7.4, side * 11, -9.6, side * 14, -7.4);
+    ctx.bezierCurveTo(side * 16.4, -3, side * 16, 4, side * 13.4, 6.8);
+    ctx.bezierCurveTo(side * 9.6, 8, side * 4, 5, 0, 1.6);
+    ctx.closePath();
+  }
+  lit(s, `on/bow${C.loop}`, 0, -1, 16, C.loop, C.shade, 0.7, 0.9);
+  s.fade(s.d1 * 0.7, () =>
+    s.strokes(C.end, 1, (c) => {
+      for (const side of [-1, 1]) {
+        c.moveTo(side * 3.4, -1.6);
+        c.quadraticCurveTo(side * 6.4, -3.4, side * 9, -3.2);
+        c.moveTo(side * 3.4, 1);
+        c.quadraticCurveTo(side * 6, 2.4, side * 8, 2.4);
+      }
+    }),
+  );
+  edge(s, 14, (c) => {
+    c.moveTo(9.4, -7.7);
+    c.quadraticCurveTo(12.4, -8, 13.6, -6.9);
+    c.bezierCurveTo(15.8, -2.9, 15.4, 3.7, 13.1, 6.2);
+    c.quadraticCurveTo(10, 7, 6, 4.8);
+  });
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 3.3, 3.9, 0, 0, TAU);
+  lit(s, `on/knot${C.knot}`, 0, 0, 4.4, C.knot, C.shade, 0.8);
 }
 
 // ── The dark glasses ────────────────────────────────────────────────────────
@@ -611,12 +711,37 @@ function shades(s: Stage, who: Character, seat: Seat, up: number, size: number):
 
 // ── Putting it on ───────────────────────────────────────────────────────────
 
-/** Half as wide as each hat is at its lower edge, and how high it is. */
+/** Half as wide as each hat is at its lower edge, how high it is, and half as wide as it is up there. */
 const HALF: Partial<Record<Outfit, number>> = { beanie: WIDE, party: CONE.W, crown: GOLD.W, cap: WIDE, beret: 19 };
-const HIGH: Partial<Record<Outfit, number>> = { beanie: 27.6, party: 26, crown: 17, cap: 19.4, beret: 21 };
+const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
+  beanie: [27.6, 5], party: [26, 3], crown: [17, 15], cap: [19.4, 9], beret: [21, 9],
+};
 /** Where the desktop mascot's window ends, in owl units: above it, and to its sides (`ROOM` in buddy/main.ts). */
 const CEILING = -80;
-const SIDE = 62;
+const SIDE = 63;
+/** What the head turns on, what the body is stretched from, and what it goes head over heels round (`OwlEngine.draw`). */
+const NECK = 8;
+const GROUND = 48;
+const MIDDLE = 3;
+
+/**
+ * How much of its height something keeps that stands on the head at `x`, `y`:
+ * where the window ends it gives, rather than lose its top.
+ */
+function give(s: Stage, { high, broad }: Seat, x: number, y: number, tilt: number): number {
+  if (high === 0) return 1;
+  const [c, d] = [Math.cos(s.roll), Math.sin(s.roll)];
+  const bx = x * c - (y - NECK) * d;
+  const by = GROUND + (NECK + s.headDy + x * d + (y - NECK) * c - GROUND) * s.tall - MIDDLE;
+  const [e, f] = [Math.cos(s.spin), Math.sin(s.spin)];
+  const [px, py] = [bx * e - by * f + s.aside, bx * f + by * e + MIDDLE - s.lift];
+  // Which way up it is now, and how far that way the window goes.
+  const a = s.spin + s.roll + tilt;
+  const [up, over] = [Math.cos(a), Math.sin(a)];
+  const wide = Math.abs(over);
+  const room = Math.min(up > 0.3 ? (py - CEILING - broad * wide) / up : 99, wide > 0.4 ? (SIDE - Math.sign(over) * px) / wide : 99);
+  return clamp(room / high, 0.6, 1);
+}
 
 /** Half as wide as a head is at the height `y`. */
 function halfAt(head: Character["head"], y: number): number {
@@ -642,16 +767,18 @@ export function seatOf({ head, eye, single, wears }: Character, piece: Outfit): 
     return Math.min(free - 0.5 * lens, Math.max(head.top + 6.4, head.topAt(0.8 * (eye.x * PUSHED + lens))));
   };
   const y = own.y ?? usual();
+  const tilt = own.tilt ?? (piece === "crown" ? 0.14 : piece === "bow" ? 0.3 : 0);
+  const [high, broad] = HIGH[piece] ?? [0, 0];
   return {
-    x, y, size,
-    tilt: own.tilt ?? (piece === "crown" ? 0.14 : piece === "bow" ? 0.3 : 0),
+    x, y, size, tilt,
     sag: own.sag ?? clamp((free - y) / size, 2, 6),
     dye: own.dye ?? 0,
     side: own.side ?? 1,
     neck: own.neck ?? false,
     stays: own.stays ?? false,
     far: own.far ?? Math.max(Math.abs(x) / 0.82, halfAt(head, y + (piece === "shades" ? 0 : 8))),
-    high: size * (HIGH[piece] ?? 0),
+    high: size * high,
+    broad: size * broad,
   };
 }
 
@@ -713,7 +840,7 @@ export class Clothes {
     const { piece } = this;
     if (piece === null || lift < 4 || !HIGH[piece]) return lift;
     const seat = this.at(who, piece);
-    const knee = Math.max(2, seat.y - 0.9 * seat.high - CEILING - 6);
+    const knee = Math.max(2, seat.y - 0.9 * seat.high * Math.cos(seat.tilt) - CEILING - 6);
     if (lift <= knee) return lift;
     return lerp(lift, knee + 6 * (1 - Math.exp((knee - lift) / 6)), clamp(this.on.value, 0, 1) * seg(Math.cos(spin), 0, 0.9));
   }
@@ -734,7 +861,8 @@ export class Clothes {
   /** The rest of it, on the head; `grown` once what grows there (`Character.cap`) is drawn. */
   draw(s: Stage, who: Character, music: number, grown: boolean): void {
     const { piece } = this;
-    if (piece === null || !(who.wears?.under ?? false) !== grown) return;
+    const { under: below = false } = who.wears ?? {};
+    if (piece === null || (below === "shades" ? piece === "shades" && this.brow.value < 0.5 : below) === grown) return;
     if (piece === "shades") return this.glasses(s, who);
     if (piece === "flower" || piece === "bow") return this.beside(s, who, piece, false);
     this.placed(s, who, piece, (seat) => {
@@ -752,8 +880,8 @@ export class Clothes {
   neck(s: Stage, who: Character, y: number, accent: string | null, dark: string): void {
     if (this.piece !== "bow" || !who.wears?.bow?.neck) return;
     const seat = this.at(who, "bow");
-    const silk = accent === null ? SILK[seat.dye] : { loop: accent, end: dark, knot: accent, shade: "#1A1020", id: "on/bow/session" };
-    this.shown(s, seat, 0, y, 0, 1, () => bow(s, silk, this.sway.value));
+    const silk = accent === null ? SILK[seat.dye] : { loop: accent, end: dark, knot: accent, shade: "#1A1020" };
+    this.shown(s, seat, 0, y, 0, 1, 0, () => bow(s, silk, this.sway.value));
   }
 
   private at(who: Character, piece: Outfit): Seat {
@@ -804,44 +932,42 @@ export class Clothes {
     const [sin, cos] = [Math.sin(a), Math.cos(a)];
     if (cos < -0.12 !== behind) return;
     const tilt = Math.sign(sin) === Math.sign(seat.x) ? seat.tilt : -seat.tilt;
-    this.lying(s, who, () => this.shown(s, seat, seat.far * sin, seat.y, tilt, clamp(0.72 + 0.4 * cos, 0.5, 1), it));
+    this.lying(s, who, (rise) => this.shown(s, seat, seat.far * sin, seat.y, tilt, clamp(0.72 + 0.4 * cos, 0.5, 1), rise, it));
   }
 
   /** Something on top of the head: one that is off its middle changes sides when the head turns right round. */
   private placed(s: Stage, who: Character, piece: Outfit, draw: (seat: Seat) => void): void {
     const seat = this.at(who, piece);
     const c = seat.stays ? 1 : s.c0;
-    this.lying(s, who, () => this.shown(s, seat, seat.x * c, seat.y, seat.tilt * c, 1, draw));
+    this.lying(s, who, (rise) => this.shown(s, seat, seat.x * c, seat.y, seat.tilt * c, 1, rise, draw));
   }
 
-  /** In the frame of what it lies on. */
-  private lying(s: Stage, who: Character, draw: () => void): void {
+  /** In the frame of what it lies on; `rise` is how far down (+) or up (−) that has gone. */
+  private lying(s: Stage, who: Character, draw: (rise: number) => void): void {
     const { ctx } = s;
-    if (who.wears?.on) return who.wears.on(s, draw);
+    if (who.wears?.on) return who.wears.on(s, () => draw(who.wears?.rise?.(s) ?? 0));
     const crown = who.crown?.(s) ?? 1;
-    if (crown === 1) return draw();
-    const mid = (who.head.top + who.head.bottom) / 2;
+    if (crown === 1) return draw(0);
+    const rise = ((who.head.top - who.head.bottom) / 2) * (crown - 1);
     ctx.save();
-    ctx.translate(0, (who.head.top - mid) * (crown - 1));
-    draw();
+    ctx.translate(0, rise);
+    draw(rise);
     ctx.restore();
   }
 
-  private shown(s: Stage, seat: Seat, x: number, y: number, tilt: number, wide: number, draw: (seat: Seat) => void): void {
+  private shown(s: Stage, seat: Seat, x: number, y: number, tilt: number, wide: number, rise: number, draw: (seat: Seat) => void): void {
     const { ctx } = s;
     s.fade(this.seen(s), () => {
       // It comes from above, lands and gives a little.
       const on = s.still ? 1 : this.on.value;
       const press = clamp(on - 1, -0.2, 0.2);
       const size = seat.size * (1 + 0.14 * s.small);
-      // Where the window ends it gives, rather than lose its top.
-      const [up, over] = [Math.cos(s.spin), Math.abs(Math.sin(s.spin))];
-      const room = Math.min(up > 0.4 ? (y + s.headDy - s.lift - CEILING) / up : 99, over > 0.4 ? SIDE / over + y : 99);
-      const give = room < seat.high ? Math.max(0.6, room / seat.high) : 1;
+      const at = y + 0.4 * s.py - 2 * s.surprise;
+      const left = give(s, seat, x, at + rise, tilt);
       ctx.save();
-      ctx.translate(x, y + 0.4 * s.py - (1 - on) * 15 - 2 * s.surprise);
+      ctx.translate(x, at - (1 - on) * 15);
       ctx.rotate(tilt);
-      ctx.scale(size * wide * (1 + 0.5 * press) * lerp(1, give, 0.5), size * (1 - press) * give);
+      ctx.scale(size * wide * (1 + 0.5 * press) * lerp(1, left, 0.5), size * (1 - press) * left);
       draw(seat);
       ctx.restore();
     });

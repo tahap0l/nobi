@@ -328,7 +328,7 @@ export const nazar: Character = {
   signs: { z: [31, -43], drop: [43, -31], badge: -66 },
   // Its eye goes almost up to its crown: hats are small and sit high, and a bow is tied to the loop.
   wears: {
-    hat: { y: -47.4, size: 0.82, sag: 2.6 }, beanie: { size: 0.77, dye: 1 }, party: { size: 0.84, dye: 1 }, crown: { x: 0, y: -48.6, tilt: 0.05 },
+    hat: { y: -47.4, size: 0.82, sag: 2.6 }, beanie: { size: 0.77, dye: 1 }, party: { x: -16, y: -45.4, tilt: -0.48, size: 0.9, sag: 3, dye: 1 }, crown: { x: 0, y: -48.6, tilt: 0.05 },
     flower: { x: 27, y: -46 }, bow: { x: 0, y: -52.6, tilt: 0, size: 0.9 },
   },
   limbsInFront: true,
@@ -870,12 +870,14 @@ const FLECKS = [
   [3.9, -42.4, 1.3], [5, -41.6, 1.2], [-1.05, -31.6, 1.5], [0.05, -30.6, 1.4], [1.05, -32, 1.5], [2.05, -31, 1.4], [3.1, -32, 1.5], [4.15, -30.8, 1.4],
 ] as const;
 
+/** How low its cap is pulled. */
+const low = (s: Stage): number => 4 * s.danger + 4.4 * s.down + 3 * s.asleep - 2.6 * s.up - 5 * s.surprise - 1.6 * s.happy + 5 * s.lag + 28.4 * s.own;
+
 /** The cap's own frame: how low it is pulled, and how it wobbles. Its gills hang in the same one. */
 function inCap(s: Stage, draw: () => void): void {
   const { ctx } = s;
-  const low = 4 * s.danger + 4.4 * s.down + 3 * s.asleep - 2.6 * s.up - 5 * s.surprise - 1.6 * s.happy + 5 * s.lag + 28.4 * s.own;
   ctx.save();
-  ctx.translate(0, low);
+  ctx.translate(0, low(s));
   ctx.translate(0, -24);
   ctx.rotate(-0.045 + s.wag * 0.42 + s.quiver * 0.6 + s.flick * 0.24 + 0.05 * s.down);
   ctx.scale(1 + 0.05 * s.lag, 1 - 0.1 * s.lag);
@@ -907,9 +909,12 @@ export const mushroom: Character = {
   signs: { bang: [49, -49], question: [-44, -44], z: [30, -44], dots: [36, -49], drop: [50, -35], voice: [41, -44], badge: -66 },
   // High on its own cap, small and at an angle; across from the leaf.
   wears: {
-    hat: { x: -13, y: -50, tilt: -0.24, size: 0.68, sag: 4, side: -1 }, beanie: { y: -48.8, size: 0.64, dye: 1 }, cap: { dye: 1 }, beret: { dye: 1 },
-    flower: { x: -27, y: -41 }, bow: { x: -22, y: -51, tilt: -0.5, dye: 1 },
+    hat: { x: -20, y: -52.4, tilt: -0.52, sag: 3.2, side: -1 }, beanie: { size: 0.76, dye: 1 }, party: { x: -21.4, y: -52, tilt: -0.58, size: 0.9 },
+    crown: { size: 0.84 }, cap: { x: -19, tilt: -0.46, size: 0.8, dye: 1 }, beret: { x: -19, tilt: -0.46, size: 0.84, dye: 1 },
+    flower: { x: -27, y: -45 }, bow: { x: -22, y: -52, tilt: -0.5, dye: 1 },
+    under: "shades",
     on: inCap,
+    rise: low,
   },
   // What is under the cap stays under it when that slips.
   crown: (s) => 1 - 0.52 * Math.max(0, s.own),
