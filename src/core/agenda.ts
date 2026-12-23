@@ -7,7 +7,7 @@
 // another date or a tick of its own: that would move or end a whole series.
 
 import { getLang } from "../i18n/core";
-import { answered, carried, dueAt, fresh, momentOf, rings, waits, type Answer } from "./agenda-rules";
+import { answered, carried, dueAt, fresh, minutesOf, momentOf, rings, waits, type Answer } from "./agenda-rules";
 import { Bridge, IS_TAURI, onEvent, type AgendaItem, type AgendaNotice } from "./bridge";
 import { fallsOn } from "./repeat";
 
@@ -38,6 +38,11 @@ function set(next: AgendaItem[] | null) {
 
 /** What waits for an answer, in the minute it was looked up for: the pill asks at every turn of its own. */
 let still: { now: string; items: AgendaItem[] } | null = null;
+/** The minute each of them was first found waiting: what rang while Nobi was closed is as new as any. */
+let since = new Map<string, number>();
+const call = (item: AgendaItem) => `${item.id} ${rings(item)}`;
+/** For so many minutes a reminder nobody answers is news; then it steps back, and goes on waiting. */
+const CALLS = 60;
 
 /** Rust does it to the file, or this to the demo's list. */
 async function change(ask: () => Promise<AgendaItem[]>, demo: () => AgendaItem[]) {
@@ -144,8 +149,16 @@ export const Agenda = {
   /** What has reminded and still waits for an answer, the latest first. */
   waiting(now = new Date()): AgendaItem[] {
     const at = momentOf(now);
-    if (still?.now !== at) still = { now: at, items: items.filter((i) => waits(i, at)).sort((a, b) => rings(b)!.localeCompare(rings(a)!)) };
+    if (still?.now !== at) {
+      still = { now: at, items: items.filter((i) => waits(i, at)).sort((a, b) => rings(b)!.localeCompare(rings(a)!)) };
+      since = new Map(still.items.map((i) => [call(i), since.get(call(i)) ?? minutesOf(at)]));
+    }
     return still.items;
+  },
+  /** Those of them that are news still. */
+  calling(now = new Date()): AgendaItem[] {
+    const at = minutesOf(momentOf(now));
+    return Agenda.waiting(now).filter((i) => at - since.get(call(i))! < CALLS);
   },
   /** The next unfinished thing today that has a time still ahead, and that time: its own, or the one it was put off to. */
   next(now = new Date()): (AgendaItem & { time: string }) | undefined {

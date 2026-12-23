@@ -37,6 +37,8 @@ export interface Hotkeys {
   assistant: string;
   /** The same with a picture of the screen. */
   look: string;
+  /** Begin a talk with the mascot out loud, or end it. */
+  talk: string;
   /** Stop every agent that is working. */
   stop: string;
   /** Send the desktop mascot away, or call it back. */
@@ -47,6 +49,9 @@ export interface Hotkeys {
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
 export const UNDO_DAYS = [0, 1, 7, 30] as const;
+
+/** After how many seconds of silence a talk with the mascot may end (settings.rs TALK_SILENCE). */
+export const TALK_SILENCE = [30, 60, 180, 300] as const;
 
 /** Where the brake may stand, strictest first (settings.rs BRAKE). */
 export const BRAKE = ["high", "critical", "off"] as const;
@@ -216,6 +221,10 @@ export interface Settings {
   listen: boolean;
   /** The language they are said in; "" = the one Nobi speaks. */
   listenLang: string;
+  /** A talk with the mascot ends when nobody has said anything for so many seconds. */
+  talkSilence: number;
+  /** Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own. */
+  talkVoice: string;
   toastEnabled: boolean;
   /** approval | finished | error | waiting */
   toastEvents: string[];
@@ -367,6 +376,8 @@ export const DEFAULT_SETTINGS: Settings = {
   speakVoice: "",
   listen: false,
   listenLang: "",
+  talkSilence: 60,
+  talkVoice: "",
   toastEnabled: true,
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,
@@ -377,7 +388,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

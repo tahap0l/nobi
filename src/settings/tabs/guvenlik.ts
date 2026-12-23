@@ -14,6 +14,7 @@ import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { cache, ceilingLabel, loadCategories } from "../data";
+import { openDrill } from "../drill";
 import { t, tn } from "../i18n";
 import { icon } from "../icons";
 import { app, devParam, go, rerender, rerenderSoon, type Tab } from "../nav";
@@ -579,7 +580,7 @@ function testerCard(): HTMLElement {
   if (tester.target.trim()) runTester();
 
   return card(
-    { title: t("tester.title"), icon: "sparkle" },
+    { title: t("tester.title"), icon: "sparkle", actions: [button(t("tester.drill"), { small: true, fk: "drill", onClick: openDrill })] },
     h(
       "div",
       { class: "tester-grid" },

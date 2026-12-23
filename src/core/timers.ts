@@ -49,6 +49,10 @@ export const Timers = {
   async stop(id: string) {
     heard(IS_TAURI ? await Bridge.timerStop(id) : all.filter((t) => t.id !== id));
   },
+  /** It has run out, and somebody has heard it: it rings no more. */
+  over(id: string) {
+    if (IS_TAURI) void Bridge.timerOver(id);
+  },
   subscribe(fn: () => void) {
     listeners.add(fn);
     return () => listeners.delete(fn);

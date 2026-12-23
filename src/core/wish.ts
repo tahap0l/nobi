@@ -186,7 +186,8 @@ export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
 }
 
-const unasked = (line: string) => line.replace(/[?？]+$/, "").trim();
+/** Without the marks of a question or a call, which Spanish also has in front. */
+const unasked = (line: string) => line.replace(/^[¿¡\s]+|[?？!！\s]+$/g, "");
 
 /** What `line` asks for by the words of that language, the likeliest first; null when there are none in it. */
 function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | null {
@@ -195,7 +196,8 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   const ask: Wish = { do: "ask", text: raw };
   const { whole, own, parts, weather, day, call } = shapesOf(lang);
 
-  const worked = workOut(line, lang);
+  // As it stands first: "3!" is a sum with its mark.
+  const worked = workOut(line, lang) ?? workOut(plain, lang);
   if (worked) return [{ do: "sum", worked }];
   if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return site(plain);
   const named = whole.get(folded);

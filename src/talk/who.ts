@@ -1,48 +1,140 @@
-// Who answers, asked once, with the first question that nobody here can answer. Pressing a name is the yes, and the
-// choice: Rust keeps it, and sends nothing before (mind.rs `agreed`).
+// Who answers, chosen in the bubble: the row that stands on the page "AI" in Settings as well (ui/who.ts). It comes
+// with a question that nobody here can answer yet, which then waits for it, and from the "+". Pressing a name is the
+// yes, and the choice: Rust keeps it, and sends nothing before (mind.rs `agreed`).
 
-import { Bridge, IS_TAURI, type Answerer, type Mind } from "../core/bridge";
+import { Bridge, type Answerer, type Mind } from "../core/bridge";
 import { k } from "../i18n/talk";
 import { h } from "../ui/dom";
+import { firstOf, whoRow, type Who } from "../ui/who";
 import { button, say } from "./does";
 
-/** Those one can choose from the first time. */
-const NAMES: Partial<Record<Mind, string>> = { claude: "Claude Code", codex: "Codex" };
+/** Those who could answer at once, as they were when it was last looked. */
+let ready: readonly Mind[] = [];
+const look = async () => {
+  const all = (await Bridge.mindReady()) ?? [];
+  ready = all.map(({ who }) => who);
+  return all;
+};
 
-/** `ask`: somebody is chosen; `elsewhere`: the user wants to see to it in Settings. */
-export function chooser({ who, name, choice }: Answerer, ask: () => void, elsewhere: () => void): HTMLElement {
-  const all = choice.length ? choice : [who];
-  const view = h("div", { class: "answers" });
-  const take = async (one: Mind) => {
-    if (one === "chatgpt") return signIn(view, ask);
-    await Bridge.mindChoose(one);
-    ask();
+interface Picker {
+  el: HTMLElement;
+  /** A question waits for it. */
+  waits: boolean;
+  hears(mind: Answerer | null): void;
+}
+let pickers: Picker[] = [];
+
+export interface Choosing {
+  mind: Answerer | null;
+  /** Something has changed: who answers now is looked up, and told here (`answererIs`). */
+  settled(): void;
+  /** The others stand on the page in Settings. */
+  others(): void;
+  /** It has another size, maybe. */
+  drawn?(): void;
+  /** Somebody is there to answer, chosen here or in Settings. Called once: then the picker has done its work. */
+  chosen?(): void;
+}
+
+export function chooser({ mind, settled, others, drawn, chosen }: Choosing): HTMLElement {
+  const [row, needs] = [h("div"), h("div", { class: "answers" })];
+  const el = h("div", { class: "answers" }, say(k("k.who.title")), row, needs);
+  let picked: Mind | null = null;
+  let leave: (() => void) | null = null;
+
+  const press = async (who: Who) => {
+    leave?.();
+    leave = null;
+    if (who === "off") return;
+    if (!ready.includes(who)) {
+      picked = who;
+      return draw();
+    }
+    picked = null;
+    await Bridge.mindChoose(who);
+    settled();
   };
-  view.append(say(k("k.who.title")), h("div", { class: "acts" },
-    ...all.map((one, i) => button(one === "chatgpt" ? k("k.gpt.continue") : NAMES[one] ?? name, () => take(one), i === 0)),
-    button(k("k.who.key"), elsewhere)));
-  return view;
-}
+  const draw = () => {
+    const shown: Who = picked ?? mind?.who ?? "off";
+    row.replaceChildren(whoRow({
+      label: k("k.who.title"),
+      words: { own: k("k.who.own"), off: k("k.who.nobody"), others: k("k.who.others") },
+      first: firstOf(ready, shown),
+      shown,
+      answers: mind ? (mind.agreed ? mind.who : null) : "off",
+      press: (who) => void press(who),
+      others,
+    }));
+    // Whoever signs in is not disturbed.
+    if (!leave) {
+      needs.hidden = shown !== "chatgpt" || ready.includes(shown);
+      needs.replaceChildren(h("div", { class: "acts" }, button(k("k.gpt.continue"), () => { leave = signIn(needs, signedIn); drawn?.(); }, true)));
+    }
+    drawn?.();
+  };
+  const signedIn = () => {
+    leave = null;
+    settled();
+  };
 
-/** The user is at OpenAI's page in the browser until `view` says otherwise. */
-export function signIn(view: HTMLElement, done: () => void): void {
-  let off = false;
-  view.replaceChildren(
-    say(k("k.gpt.waits")),
-    h("div", { class: "acts" }, button(k("k.cancel"), () => {
-      off = true;
-      void Bridge.chatgptCancel();
-      again(view, k("k.gpt.off"), done);
-    })));
-  if (!IS_TAURI) return void window.setTimeout(() => !off && done(), 1_500);
-  Bridge.chatgptSignIn(false).then(
-    () => !off && done(),
-    (err) => {
-      if (!off) again(view, String(err instanceof Error ? err.message : err) || k("k.gpt.off"), done);
+  const picker: Picker = {
+    el,
+    waits: !!chosen,
+    hears(now) {
+      mind = now;
+      if (!now?.agreed || !chosen) return draw();
+      pickers = pickers.filter((one) => one !== picker);
+      chosen();
     },
-  );
+  };
+  pickers.push(picker);
+  draw();
+  void look().then(draw);
+  return el;
 }
 
-function again(view: HTMLElement, why: string, done: () => void): void {
-  view.replaceChildren(say(why, "answer dim"), h("div", { class: "acts" }, button(k("k.gpt.continue"), () => signIn(view, done), true)));
+/** Who answers now, whoever has changed it: the page in Settings, a sign-in, a press here. */
+export async function answererIs(mind: Answerer | null): Promise<void> {
+  pickers = pickers.filter(({ el }) => el.isConnected);
+  // The next question may bring one: then it stands there at once as it is.
+  if (pickers.length || !mind?.agreed) await look();
+  for (const picker of pickers) picker.hears(mind);
+}
+
+/** Whether a question waits for somebody to answer it. */
+export const waits = (): boolean => pickers.some(({ el, waits }) => waits && el.isConnected);
+
+/** There is one question at a time: another one is asked now. */
+export function waitNoMore(): void {
+  for (const { el, waits } of pickers) if (waits) el.remove();
+  pickers = pickers.filter(({ waits }) => !waits);
+}
+
+/** Somebody else who could answer now, where those who were asked can't: one with a yes first. */
+export const instead = async (than: readonly (Mind | undefined)[], can: (who: Mind) => boolean) =>
+  (await look()).find(({ who }) => !than.includes(who) && can(who));
+
+/** The user is at OpenAI's page in the browser until `view` says otherwise. The answer: to leave that. */
+export function signIn(view: HTMLElement, done: () => void): () => void {
+  /** The try that still counts. */
+  let latest = 0;
+  const acts = (text: string, act: () => void, main = false) => h("div", { class: "acts" }, button(text, act, main));
+  const again = (why: string) => {
+    latest++;
+    view.replaceChildren(say(why, "answer dim"), acts(k("k.gpt.continue"), go, true));
+  };
+  const leave = () => {
+    latest++;
+    void Bridge.chatgptCancel();
+  };
+  const go = () => {
+    const mine = ++latest;
+    view.replaceChildren(say(k("k.gpt.waits")), acts(k("k.cancel"), () => { leave(); again(k("k.gpt.off")); }));
+    Bridge.chatgptSignIn(false).then(
+      () => { if (mine === latest) done(); },
+      (err) => { if (mine === latest) again(String(err instanceof Error ? err.message : err) || k("k.gpt.off")); },
+    );
+  };
+  go();
+  return leave;
 }

@@ -63,6 +63,35 @@ test("once a week is every week", () => {
   assert.equal(read("take 2 pills once a day", "en"), "day 1 | take 2 pills");
 });
 
+test("the short ways to say it, as they are typed", () => {
+  const all = {
+    tr: ["haftada bir run", "run haftada bir", "haftada bir gün run", "haftada 1 run", "haftada 1 kez run"], en: ["once per week run", "1x a week run", "run one time a week"],
+    de: ["1x pro Woche run", "1 mal die Woche run"], es: ["1 vez por semana run"], fr: ["1 fois par semaine run"], it: ["1 volta a settimana run"], "pt-BR": ["1 vez por semana run"],
+    nl: ["1x per week run"], pl: ["1 raz w tygodniu run"], ru: ["1 раз в неделю run"], uk: ["1 раз на тиждень run"], ja: ["週に一度 run"], ko: ["일주일에 1번 run", "주에 한 번 run"],
+    "zh-Hans": ["一周1次 run"], "zh-Hant": ["一週1次 run"], id: ["sekali seminggu run"], vi: ["một lần mỗi tuần run", "1 tuần 1 lần run"],
+  };
+  for (const [lang, lines] of Object.entries(all)) for (const line of lines) assert.equal(read(line, lang), "week 1 | run", `${lang}: ${line}`);
+  assert.deepEqual(["günde bir run", "ayda bir run", "yılda bir run", "senede bir run"].map((line) => read(line, "tr")), ["day 1 | run", "month 1 | run", "year 1 | run", "year 1 | run"]);
+  assert.equal(read("haftada bir cuma 9'da run", "tr"), "week 1 on 5 09:00 | run");
+});
+
+test("once in every so many, with nothing of it left over", () => {
+  const all = {
+    en: ["once every two weeks run", "once in two weeks run", "every couple of weeks run"], de: ["einmal alle zwei Wochen run"], es: ["una vez cada dos semanas run"], fr: ["une fois toutes les deux semaines run"],
+    it: ["una volta ogni due settimane run"], "pt-BR": ["uma vez a cada duas semanas run", "de quinze em quinze dias run"], nl: ["om de twee weken run", "eens per twee weken run", "eens in de twee weken run"],
+    ru: ["1 раз в две недели run"], ko: ["두 주에 한 번 run"], vi: ["2 tuần 1 lần run"],
+  };
+  for (const [lang, lines] of Object.entries(all)) for (const line of lines) assert.equal(read(line, lang), "week 2 | run", `${lang}: ${line}`);
+  assert.equal(read("세 달에 한 번 치과", "ko"), "month 3 | 치과");
+});
+
+test("a glass of water each day keeps its one", () => {
+  assert.equal(read("günde bir bardak su iç", "tr"), "day 1 | bir bardak su iç");
+  assert.equal(read("günde 1 saat yürü", "tr"), "day 1 | 1 saat yürü");
+  assert.equal(read("haftada bir iki kez yüz", "tr"), "week 1 | bir iki kez yüz");
+  assert.equal(read("100 günde bir filtreyi değiştir", "tr"), "nothing", "no number it knows, and so no guess");
+});
+
 test("a number before it, and it is once in so many", () => {
   assert.equal(read("3日に一回 水やり", "ja"), "day 3 | 水やり");
   assert.equal(read("三天一次 浇花", "zh-Hans"), "day 3 | 浇花");

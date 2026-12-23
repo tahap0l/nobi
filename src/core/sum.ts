@@ -266,6 +266,8 @@ function tokens(line: string, lang: Lang): Token[] | null {
       // "in" is a word unless a number stands before it, and in "340'ın" the sign is no foot.
       if ((head === "in" || /^[a-z]$/.test(head)) && !counted && last?.is !== "word" && last?.is !== "unit") continue;
       if (head === "in" && !counted) continue;
+      // "d'ici", "l'heure": what is left of a word, and no day or litre.
+      if (/^[a-z]$/.test(head) && !counted && /^['’]\p{L}/u.test(s.slice(n))) continue;
       if (/^['"\u2033]$/.test(head) && (!counted || LETTER.test(next))) continue;
       if (all.has(head) || degree.has(head)) name = head;
     }

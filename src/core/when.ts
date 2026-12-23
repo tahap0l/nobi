@@ -266,8 +266,17 @@ function reader(lang: Lang): Reader {
   const others = new Map(second.filter((x) => !x.includes("#")).map((x): [string, Unit] => [f(x.slice(x.indexOf(" "))), x.split(" ")[0] as Unit]));
   // "Every second Friday of the month" is another thing.
   const ofMonth = spaced ? `(?!\\s+(?:\\p{L}{1,3}\\s+){0,2}${any([...units].filter(([, to]) => to === "month").map(([x]) => x))})` : "";
+  /**
+   * "Haftada bir" is once a week, "haftada bir gün" one day of it. But "günde bir bardak su" is a glass of water
+   * each day, and "bir" stays with the glass.
+   */
+  const glass = `(?:bir|1)\\s+(?:${any(of(extra.measures ?? ""))}|${any(numbers.keys())})(?!\\p{L})`;
+  const bir = `[dt][ae]\\s+(?!${glass})(?:bir|1)(?:\\s+(?:kez|kere|defa|gun))?`;
   /** Once in so many of them: "3 günde bir", "2週間ごと", "2주마다", "dua minggu sekali". */
-  const onceIn = { tr: "[dt][ae]\\s+bir(?:\\s+(?:kez|kere|defa))?", id: "\\s+sekali", vi: "\\s+mot\\s+lan", ja: "(?:ごとに?|に一回|に1回)", ko: "(?:\\s*마다|에\\s*한\\s*번)", "zh-Hans": "\\s*一次", "zh-Hant": "\\s*一次" }[lang as string];
+  const onceIn = { tr: `(?:${bir}|[dt][ae](?=\\s+${glass}))`, id: "\\s+sekali", vi: "\\s+(?:mot|1)\\s+lan", ja: "(?:ごとに?|に[一1][回度])", ko: "(?:\\s*마다|에\\s*(?:한|1)\\s*[번회])", "zh-Hans": "\\s*[一1]次", "zh-Hant": "\\s*[一1]次" }[lang as string];
+  /** "Once a week" is "1x a week" as well. */
+  const [once, ...figures] = extra.once ? of(extra.once) : [];
+  const figured = (words: string) => of(words).flatMap((x) => [x, ...(once && x.includes(once) ? figures.map((figure) => x.replace(once, figure)) : [])]).join("|");
   const word = (words: string) => `${any(of(words))}${right}`;
   const made: Reader = {
     spaced, days, shortDays, dayOf, months, near, nextMonth, units, words: w, unit, count, named,
@@ -287,9 +296,9 @@ function reader(lang: Lang): Reader {
       ),
       nextDay: re(`(?:${nextWeek}${small}${day}${dayEnd}|${day}${small}${nextWeek}${right})`),
       workdays: re(word(w.workdays)),
-      single: re(`(?:(${any(of(w.daily))})|(${any(of(w.weekly))})|(${any(of(w.monthly))})|(${any(of(w.yearly))}))${right}`),
-      // "every 2 weeks", "her iki haftada bir"; the other way round "3 günde bir", "2週間ごと", "3일마다".
-      everyUnit: re(`(?:${before(w.every)}(${few}${lang === "en" ? "|other(?=\\s)" : ""})?\\s*(${unit})${lang === "tr" ? "(?:[dt][ae](?:\\s+bir(?:\\s+(?:kez|kere|defa))?)?)?" : onceIn ? `(?:${onceIn})?` : ""}|(${few})\\s*(${unit})${onceIn ?? "(?!)"})${right}`),
+      single: re(`(?:${[w.daily, w.weekly, w.monthly, w.yearly].map((words) => `(${any(of(figured(words)))})`).join("|")})${right}`),
+      // "every 2 weeks", "her iki haftada bir", "una vez cada dos semanas"; the other way round "3 günde bir", "2週間ごと", "3일마다".
+      everyUnit: re(`(?:${extra.once ? `(?:${before(extra.once)})?` : ""}${before(figured(w.every))}(${few}${lang === "en" ? "|(?:other|couple\\s+of)(?=\\s)" : ""})?\\s*(${unit})${lang === "tr" ? `(?:${bir}|[dt][ae])?` : onceIn ? `(?:${onceIn})?` : ""}|${lang === "tr" ? `(?:(${few})\\s*)?` : `(${few})\\s*`}(${unit})${onceIn ?? "(?!)"})${right}`),
       spanFrom: re(`${length(true)}\\s*(?:'?\\p{L}{0,3}\\s+)?${from}${right}`),
       fromSpan: re(`${from}${gap}${length(true)}${right}`),
       bare: re(`${length(false)}${right}`),
@@ -307,7 +316,7 @@ function reader(lang: Lang): Reader {
       clockWord: re(`^\\s*${clockWord}${right}`),
       led: new RegExp(`(?:^|[^\\p{L}\\p{N}])${before(w.at)}$`, "u"),
       // Only where "once a week" begins with the week: "3 haftada bir kez", "hai tuần một lần", "2日に1回".
-      counted: /^(tr|vi|ja)$/.test(lang) ? new RegExp(`(?:^|[^${spaced ? "\\p{L}" : ""}\\p{N}:.])(?:${few})\\s*$`, "u") : /(?!)/,
+      counted: /^(tr|vi|ja|ko)$/.test(lang) ? new RegExp(`(?:^|[^${spaced ? "\\p{L}" : ""}\\p{N}:.])(?:${few})\\s*$`, "u") : /(?!)/,
       halfHour: re(extra.halfHour ? `(?:${before(w.at)})?${before(extra.halfHour.slice(2))}(\\d{1,2}|${hourWord})(?!\\s*${unit}|[\\d:.%/])${right}` : "(?!)"),
       at: re(`${before(w.at)}(?<h>\\d{1,2}${/^(tr|es|id)$/.test(lang) ? `|${hourWord}` : ""})(?:[:.](?<m>\\d{2})|\\s+${half})?(?![\\d:%/]|\\s*(?:${unit})${right})(?:'?[dt][ae]|'y?[ae])?${right}`),
       suffix: re(lang === "tr" ? `(?<h>\\d{1,2})(?:[:.](?<m>\\d{2})|\\s+${half})?'?(?:[dt][ae]n?|y?[ae])${right}` : "(?!)"),
@@ -429,10 +438,12 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       take(other);
       return { every: r.others.get(other[1].replace(/\s+/g, " ")) as Every, n: 2 };
     }
-    const m = find(r.re.everyUnit, (x) => ["day", "week", "month", "year"].includes(r.units.get(x[2] ?? x[4]) ?? ""));
+    const m = find(r.re.everyUnit, (x) => ["day", "week", "month", "year"].includes(r.units.get(x[2] ?? x[4]) ?? "")
+      // A number it doesn't know, "100 günde bir", makes it no "günde bir".
+      && (!!(x[2] ?? x[3]) || !/\d\s*$/.test(folded.slice(0, x.index)) && !r.re.counted.test(folded.slice(0, x.index))));
     if (!m) return null;
     take(m);
-    return { every: r.units.get(m[2] ?? m[4]) as Every, n: m[1] === "other" ? 2 : Math.max(1, r.count(m[1] ?? m[3] ?? "1")) };
+    return { every: r.units.get(m[2] ?? m[4]) as Every, n: /^(?:other|couple)/.test(m[1] ?? "") ? 2 : Math.max(1, r.count(m[1] ?? m[3] ?? "1")) };
   };
   let date: Date | null = null;
   // Before "todo dia", which is every day: "todo dia 10" is the tenth of every month.

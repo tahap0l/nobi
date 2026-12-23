@@ -120,6 +120,8 @@ pub struct Hotkeys {
     pub assistant: String,
     /// The same with a picture of the screen (`look`).
     pub look: String,
+    /// Begin a talk with the mascot out loud, or end it (`live`).
+    pub talk: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -138,6 +140,7 @@ impl Default for Hotkeys {
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
             look: String::new(),
+            talk: String::new(),
             stop: String::new(),
             mascot: String::new(),
             listen: "Ctrl+Alt+V".into(),
@@ -154,6 +157,8 @@ pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "ca
 /// The focus timer's length in minutes, lowest and highest: the island's − / +,
 /// the settings slider and the assistant's /focus keep to it as well.
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
+/// After how many seconds of silence a talk with the mascot may end (settings-model.ts TALK_SILENCE).
+pub const TALK_SILENCE: &[u32] = &[30, 60, 180, 300];
 /// The desktop mascot's size, percent of the default, lowest and highest: the
 /// settings slider and Ctrl + wheel on the mascot keep to it.
 pub const BUDDY_SIZE: (u32, u32) = (60, 200);
@@ -382,6 +387,10 @@ pub struct Settings {
     pub listen: bool,
     /// The language they are said in; "" = the one Nobi speaks.
     pub listen_lang: String,
+    /// A talk with the mascot ends when nobody has said anything for so many seconds.
+    pub talk_silence: u32,
+    /// Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own.
+    pub talk_voice: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
@@ -507,6 +516,8 @@ impl Default for Settings {
             speak_voice: String::new(),
             listen: false,
             listen_lang: String::new(),
+            talk_silence: 60,
+            talk_voice: String::new(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
@@ -558,6 +569,9 @@ impl Settings {
             self.buddy_edge = String::new();
         }
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
+        if !TALK_SILENCE.contains(&self.talk_silence) {
+            self.talk_silence = 60;
+        }
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         // Agenda and calendar are one card since 4.6: away only for who had put both away.
         if ["agenda", "calendar"].iter().all(|old| self.island_hidden.iter().any(|page| page == old)) {
@@ -1884,9 +1898,11 @@ mod tests {
             hook_events: vec!["Stop".into(), "Bogus".into()],
             quiet_from: "25:30".into(),
             quiet_to: "7:5".into(),
+            talk_silence: 7,
             ..Settings::default()
         }
         .sanitized();
+        assert_eq!(s.talk_silence, 60);
         // A time that can't be read is that end's default; one that can keeps its meaning.
         assert_eq!((s.quiet_from.as_str(), s.quiet_to.as_str()), ("23:00", "07:05"));
         let midnight =

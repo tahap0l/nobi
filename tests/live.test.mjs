@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { Ending, ENDS, Loudness, SILENCE_MS, endOf, farewell, hear, isFault, lastWish, outcome, pieces, prompt, put, turnsOf } = await import("../src/core/live.ts");
+const { Ending, ENDS, Loudness, endOf, farewell, hear, isFault, lastWish, outcome, pieces, prompt, put, turnsOf } = await import("../src/core/live.ts");
 const { FAREWELLS } = await import("../src/core/live-words.ts");
 const { LANGS } = await import("../src/i18n/core.ts");
 const { k } = await import("../src/i18n/talk.ts");
@@ -147,12 +147,12 @@ test("every language has its goodbyes, each of them once", () => {
 
 test("a talk ends after a goodbye that was answered, or a minute of silence", () => {
   const line = (by, text) => ({ by, text, from: 0, to: 0 });
-  const ending = new Ending(0);
+  const ending = new Ending(0, 60_000);
   ending.said(line("user", "Hi"), 1_000);
-  assert.equal(ending.over(SILENCE_MS), null);
-  assert.equal(ending.over(SILENCE_MS + 1_000), "silence");
+  assert.equal(ending.over(60_000), null);
+  assert.equal(ending.over(61_000), "silence");
   ending.stirs(50_000);
-  assert.equal(ending.over(SILENCE_MS + 1_000), null, "somebody is heard, or something is being done");
+  assert.equal(ending.over(61_000), null, "somebody is heard, or something is being done");
   ending.said(line("mascot", "Hello!"), 51_000);
   ending.said(line("user", "Okay, bye!"), 60_000);
   assert.equal(ending.over(60_500), null, "it may still want to say something");

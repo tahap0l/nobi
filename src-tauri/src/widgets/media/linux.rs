@@ -357,6 +357,7 @@ pub fn tell(media: &Media, act: Act) -> bool {
         Act::Rate(rate) => player.set(PLAYER, "Rate", rate),
         Act::Show => return show(&player, media.pid),
         Act::Pick => return true,
+        Act::Out | Act::Louder(_) => return false,
     };
     done.is_ok()
 }

@@ -67,6 +67,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_IO",
   "Win32_System_LibraryLoader",
+  "Win32_System_Ole",
   "Win32_System_Performance",
   "Win32_System_Power",
   "Win32_System_Registry",
@@ -100,13 +101,27 @@ keyring = { version = "3.6", default-features = false, features = ["apple-native
 objc2 = "0.6"
 block2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
+# NSWorkspace, NSImage, NSImageRep, NSBitmapImageRep and NSGraphicsContext: the name and the picture of the program that
+# plays (`widgets/media/mac/remote.rs`). What is dragged onto the island and out of it: the others (`shelf`).
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "block2",
   "objc2-core-graphics",
+  "NSDragging",
+  "NSDraggingItem",
+  "NSDraggingSession",
   "NSEvent",
+  "NSBitmapImageRep",
+  "NSGraphicsContext",
+  "NSImage",
+  "NSImageRep",
+  "NSPasteboard",
+  "NSResponder",
+  "NSView",
+  "NSWindow",
+  "NSWorkspace",
 ] }
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventTypes"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGImage"] }
 
 # Linux: the relay socket and process info come from libc; X11 (loaded at run
 # time) answers the click guard, "go to window" and full-screen quiet; D-Bus

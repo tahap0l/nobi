@@ -25,8 +25,8 @@ export interface Hands {
   ask(wish: Wish): void;
   /** That was answered: away with it, and with the bubble if it has said nothing else. */
   over(el: HTMLElement): void;
-  /** The mascot said that by itself, and the user closes it by hand. */
-  onShut(el: HTMLElement, then: () => void): void;
+  /** The mascot said that by itself, and the user closes it by hand. `within`: also with a talk it was said into. */
+  onShut(el: HTMLElement, then: () => void, within?: boolean): void;
   /** The bubble goes. `read`: the user has pointed at it or pressed something, it didn't just run out. */
   onEnd(then: (read: boolean) => void): void;
 }
@@ -83,12 +83,15 @@ const clock = (at: number) => dateFormat({ hour: "2-digit", minute: "2-digit", h
 
 function timerOver(timer: Timer, hands: Hands): HTMLElement {
   const late = Date.now() - timer.at > LATE_MS;
-  return h("div", { class: "turn-body" },
+  const heard = () => Timers.over(timer.id);
+  const el = h("div", { class: "turn-body" },
     say(timer.text ? k("k.timer.overFor", { text: capital(timer.text) }) : k("k.timer.over"), "answer big"),
     late ? say(k("k.timer.late", { time: clock(timer.at) }), "note") : null,
     h("div", { class: "acts" },
-      button(k("k.thanks"), hands.close, true),
-      button(k("k.timer.more"), async () => { await Timers.set(timer.text, 5 * 60_000).catch(() => null); hands.close(); })));
+      button(k("k.thanks"), () => { heard(); hands.close(); }, true),
+      button(k("k.timer.more"), async () => { heard(); await Timers.set(timer.text, 5 * 60_000).catch(() => null); hands.close(); })));
+  hands.onShut(el, heard, true);
+  return el;
 }
 
 /** Notes whose time has come, and what is about to begin. Each stays until it is answered, here or anywhere else. */

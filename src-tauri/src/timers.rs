@@ -4,9 +4,10 @@
 //! while no page is awake. They are kept in `timers.json`, so that they are still there after a
 //! restart; one that ran out while Nobi was closed is said as soon as it is back.
 //!
-//! A timer is the user's own alarm: it rings in quiet hours too. One thread waits for the next one,
-//! and sleeps for good while there is none. It looks at the clock at least twice a minute while it
-//! waits: a computer that slept, or whose clock was set, must not make it late.
+//! A timer is the user's own alarm: it rings in quiet hours too, and again until somebody answers it,
+//! three times at most. One thread waits for the next one, and sleeps for good while there is none. It
+//! looks at the clock at least twice a minute while it waits: a computer that slept, or whose clock was
+//! set, must not make it late.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
@@ -38,11 +39,24 @@ const LONGEST: u64 = 7 * 24 * 3_600_000;
 const LATE: u64 = 12 * 3_600_000;
 /// While it waits, it looks at the clock this often.
 const LOOK: Duration = Duration::from_secs(25);
+/// So often it rings, and so far apart: the mascot's words with their buttons stand a little longer (src/talk/main.ts).
+const RINGS: u8 = 3;
+const APART: u64 = 10_000;
+/// One that ran out so long ago was missed: Nobi was closed, or the computer slept. It is said, and rings once.
+const MISSED: u64 = 90_000;
 /// What `timer_set` answers when there is no room left.
 pub(crate) const FULL: &str = "timers_full";
 
+/// One that has run out, until it is answered or has rung often enough.
+struct Unheard {
+    timer: Timer,
+    left: u8,
+    next: u64,
+}
+
 static ALL: Mutex<Option<Vec<Timer>>> = Mutex::new(None);
 static CHANGED: Condvar = Condvar::new();
+static UNHEARD: Mutex<Vec<Unheard>> = Mutex::new(Vec::new());
 
 fn path() -> PathBuf {
     settings::local_dir().join("timers.json")
@@ -81,6 +95,28 @@ fn due(all: &mut Vec<Timer>, now: u64) -> (Vec<Timer>, Option<Duration>) {
     let over = all.iter().take_while(|t| t.at <= now).count();
     let rings: Vec<Timer> = all.drain(..over).collect();
     (rings, all.first().map(|t| Duration::from_millis(t.at - now)))
+}
+
+fn unheard() -> MutexGuard<'static, Vec<Unheard>> {
+    UNHEARD.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Unheard {
+    fn new(timer: &Timer, now: u64) -> Self {
+        Self { timer: timer.clone(), left: if timer.at + MISSED < now { 1 } else { RINGS }, next: now }
+    }
+}
+
+/// Those that ring by `now`, and how long until one rings again.
+fn ringing(unheard: &mut Vec<Unheard>, now: u64) -> (Vec<Timer>, Option<Duration>) {
+    let mut rings = Vec::new();
+    for one in unheard.iter_mut().filter(|one| one.next <= now) {
+        rings.push(one.timer.clone());
+        (one.left, one.next) = (one.left - 1, now + APART);
+    }
+    unheard.retain(|one| one.left > 0);
+    let next = unheard.iter().map(|one| one.next).min();
+    (rings, next.map(|at| Duration::from_millis(at - now)))
 }
 
 /// Text as it is shown: one line, no control characters.
@@ -136,6 +172,12 @@ pub fn timer_stop(app: AppHandle, id: String) -> Vec<Timer> {
     told(&app, all)
 }
 
+/// Somebody has heard it: it rings no more.
+#[tauri::command(async)]
+pub fn timer_over(id: String) {
+    unheard().retain(|one| one.timer.id != id);
+}
+
 /// Waits for them for as long as Nobi runs.
 pub fn spawn(app: AppHandle) {
     let _ = std::thread::Builder::new().name("timers".into()).spawn(move || {
@@ -153,7 +195,11 @@ pub fn spawn(app: AppHandle) {
                 guard = all();
                 continue;
             }
-            guard = match wait {
+            let (rings, again) = ringing(&mut unheard(), now());
+            for timer in &rings {
+                let _ = app.emit("timer-rings", timer);
+            }
+            guard = match [wait, again].into_iter().flatten().min() {
                 Some(wait) => CHANGED.wait_timeout(guard, wait.min(LOOK)).unwrap_or_else(PoisonError::into_inner).0,
                 None => CHANGED.wait(guard).unwrap_or_else(PoisonError::into_inner),
             };
@@ -161,9 +207,9 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
-/// It has run out: the island chimes, the mascot says it, and a notification reaches who is away from both.
+/// It has run out: the island rings, the mascot says it, and a notification reaches who is away from both.
 fn ring(app: &AppHandle, timer: &Timer) {
-    let _ = app.emit("timer-rings", timer);
+    unheard().push(Unheard::new(timer, now()));
     crate::talk::say(app, "timer", &serde_json::to_string(timer).unwrap_or_default());
     if !crate::current(app).toast_enabled {
         return;
@@ -184,6 +230,28 @@ mod tests {
     }
     fn ids(all: &[Timer]) -> Vec<&str> {
         all.iter().map(|t| t.id.as_str()).collect()
+    }
+
+    #[test]
+    fn it_rings_three_times_until_it_is_answered() {
+        let (at, second) = (1_000_000, Duration::from_secs(1));
+        let mut all = vec![Unheard::new(&timer("tea", at), at + 20), Unheard::new(&timer("eggs", at), at + 20)];
+        let look = |all: &mut Vec<Unheard>, after: u64| {
+            let (rings, wait) = ringing(all, at + 20 + after);
+            (rings.len(), wait)
+        };
+        assert_eq!(look(&mut all, 0), (2, Some(10 * second)));
+        assert_eq!(look(&mut all, 4_000), (0, Some(6 * second)), "a look in between rings nothing");
+        all.retain(|one| one.timer.id != "eggs");
+        assert_eq!(look(&mut all, 10_000), (1, Some(10 * second)), "the one somebody has answered is silent");
+        assert_eq!(look(&mut all, 20_500), (1, None));
+        assert_eq!(look(&mut all, 60_000), (0, None));
+    }
+
+    #[test]
+    fn one_that_was_missed_rings_once() {
+        let mut all = vec![Unheard::new(&timer("a", 1_000), 1_000 + MISSED + 1)];
+        assert_eq!(ringing(&mut all, 2_000_000), (vec![timer("a", 1_000)], None));
     }
 
     #[test]
