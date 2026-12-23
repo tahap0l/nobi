@@ -9,6 +9,7 @@ import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
+import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
@@ -412,6 +413,18 @@ export interface MindNews {
   help: "" | "signin" | "usage";
 }
 
+/** What else there is to say about a question (mind.rs `How`). */
+export interface AskHow {
+  /** It may look things up on the web; never beside the user's own text, or somebody else's. */
+  web: boolean;
+  /** A picture that goes along, made small. */
+  attached?: { mime: string; base64: string };
+  /** A PDF the user gave the mascot, by its number: Rust reads it now. */
+  given?: string;
+  /** Instead of how much thought the user wants spent. */
+  thought?: "quick";
+}
+
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
 export interface FoundPlace {
   name: string;
@@ -665,14 +678,30 @@ export const Bridge = {
   mindWho: () => call<Answerer>("mind_who"),
   /** The user has read where a question goes, and wants it asked. */
   mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
-  /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
-  mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
+  /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
+  mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   openSite: (url: string) => call<boolean>("open_site", { url }),
   /** Looks for it on the web, where the user looks for things (Settings). */
   openSearch: (text: string) => call<boolean>("open_search", { text }),
+  // What the user gives the mascot (src-tauri/src/given.rs). A file that comes opens the bubble ("talk-open").
+  /** A dialog to choose a file, instead of dropping one. */
+  givenPick: () => call<void>("given_pick"),
+  /** What was copied, on Linux, where a page isn't told of it: words, or a picture in base64. A file comes as one that was dropped. */
+  givenPaste: () => call<{ text?: string; png?: string }>("given_paste"),
+  /** The words in it. Rejects with "gone", "too_big", "unreadable" or "empty". */
+  givenText: (id: string) => callOrThrow<{ text: string; cut: boolean }>("given_text", { id }),
+  /** The same for a file that was pasted. Rejects with "other", too: it has no words. */
+  givenWords: (name: string, base64: string) => callOrThrow<{ text: string; cut: boolean }>("given_words", { name, base64 }),
+  /** The picture itself. Rejects as `givenText` does. */
+  givenPicture: (id: string) => callOrThrow<ArrayBuffer>("given_picture", { id }),
+  /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
+  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
+  givenForget: () => call<void>("given_forget"),
+  /** What a euro is worth in each currency; null when it doesn't come. */
+  rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),

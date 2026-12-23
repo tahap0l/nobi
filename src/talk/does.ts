@@ -23,11 +23,21 @@ import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { degrees } from "../core/weather-words";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
+import { tradeText, tradeView } from "./money";
+
+/** A row above the line. Enter takes the one that is marked. */
+export interface Row {
+  icon: string;
+  text: string;
+  /** Who does it, where that isn't Nobi. */
+  by?: string;
+  press(): void;
+}
 
 /** One line for a wish, as it stands before Enter does it. */
 export function offerOf(wish: Wish): { icon: string; text: string } {
   switch (wish.do) {
-    case "sum": return { icon: ICONS.sum, text: `${wish.worked.text}` };
+    case "sum": return { icon: ICONS.sum, text: tradeText(wish.worked) };
     case "timer": return { icon: ICONS.timer, text: wish.text ? k("k.do.timerFor", { time: spanName(wish.ms), text: wish.text }) : k("k.do.timer", { time: spanName(wish.ms) }) };
     case "note": {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
@@ -72,7 +82,7 @@ export async function copy(text: string): Promise<boolean> {
 }
 
 /** A button that copies and says so on itself. */
-function copyButton(text: string): HTMLButtonElement {
+export function copyButton(text: string): HTMLButtonElement {
   const el = button(k("k.copy"), async () => {
     el.textContent = (await copy(text)) ? k("k.copied") : k("k.failed");
     window.setTimeout(() => (el.textContent = k("k.copy")), 1600);
@@ -234,7 +244,7 @@ async function player(deed: PlayerDeed): Promise<HTMLElement> {
 /** Does it, and gives what the bubble shows. "ask" and "look" are the page's own (main.ts). */
 export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promise<HTMLElement> {
   switch (wish.do) {
-    case "sum": return h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
+    case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
     case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat);
     case "day": return dayView(wish.date);
@@ -270,6 +280,7 @@ export function actButton(act: Act): HTMLElement {
       : act.do === "open" ? await openApp(act.name)
       : await openSite(act.url);
     box.replaceChildren(said);
+    box.classList.add("done");
   });
   if (act.do === "site") press.title = act.url;
   box.append(press);

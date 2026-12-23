@@ -23,6 +23,7 @@ mod contract;
 mod controls;
 mod focus;
 mod found;
+mod given;
 mod hooks;
 mod hotkeys;
 mod i18n;
@@ -53,6 +54,7 @@ mod presence;
 mod prompts;
 mod pulse;
 mod quiet;
+mod rates;
 mod redact;
 mod revive;
 mod risk;
@@ -2210,6 +2212,14 @@ pub fn run() {
             controls::controls,
             controls::control,
             awake::awake,
+            rates::rates,
+            given::given_pick,
+            given::given_paste,
+            given::given_text,
+            given::given_words,
+            given::given_picture,
+            given::given_masked,
+            given::given_forget,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2253,6 +2263,7 @@ pub fn run() {
             gate.collapsed.store(false, Ordering::Relaxed);
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
+                given::watch(&win);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
@@ -2518,6 +2529,9 @@ mod tests {
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
             | "open_app" | "open_site" | "open_search" => TALK,
+            // What the user gives the mascot, and what money is worth.
+            "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
+            | "given_forget" | "rates" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             "talk_toggle" | "talk_soon" => BUDDY,
