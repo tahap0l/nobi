@@ -64,6 +64,11 @@ test("every line can also be asked, kept as a note or looked up", () => {
   }
 });
 
+test("a day alone asks what is on it; how often is something to be reminded of", () => {
+  for (const [line, lang] of [["Friday", "en"], ["cuma", "tr"], ["金曜日", "ja"]]) assert.equal(first(line, lang), "day 12-25", line);
+  for (const [line, lang] of [["every Friday", "en"], ["every other Friday", "en"], ["her cuma", "tr"], ["隔週金曜日", "ja"]]) assert.equal(first(line, lang), "note  @12-25", line);
+});
+
 test("every language has all the words, each only once in its place", () => {
   for (const lang of Object.keys(LANGS)) {
     const words = WISH_WORDS[lang];

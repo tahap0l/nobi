@@ -229,7 +229,7 @@ function byTime(raw: string, line: string, now: Date, lang: Lang): Wish[] {
   const when = readWhen(unasked(line), now, lang);
   if (!when) return [];
   // A day and nothing else: what is on it.
-  if (!when.text && when.from == null && !when.time) return [{ do: "day", date: when.date }];
+  if (!when.text && when.from == null && !when.time && !when.repeat) return [{ do: "day", date: when.date }];
   const wish: Wish = when.from != null ? { do: "timer", ms: when.from, text: when.text } : { do: "note", text: when.text, when };
   // A question, or work for the head: the time in it is a part of it.
   const thinks = asksSomething(line, lang) || (isWork(line, lang) && !isForOneself(line, when.text, lang));
