@@ -13,7 +13,7 @@ use super::Pane;
 
 /// The ordinary windows on this Space, the front one first; none of ours.
 pub fn panes() -> Vec<Pane> {
-    crate::mac_fullscreen::windows().into_iter().map(|(pid, at)| Pane { owner: pid as u32, at }).collect()
+    crate::mac_fullscreen::windows().into_iter().map(|(pid, at)| Pane { owner: pid as u32, at, maximised: false }).collect()
 }
 
 /// A program that fills the screen by itself, without a Space of its own, tells nobody: a look this

@@ -12,9 +12,9 @@ use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, EnumWindows, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongPtrW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND,
-    EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
-    WINEVENT_SKIPOWNPROCESS, WS_EX_TOOLWINDOW,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND,
+    EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, GWL_STYLE, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
+    WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 
 use super::Pane;
@@ -66,7 +66,12 @@ pub fn panes() -> Vec<Pane> {
             // Without the invisible border GetWindowRect counts in.
             let r: RECT = fact(win, DWMWA_EXTENDED_FRAME_BOUNDS)?;
             let at = (f64::from(r.left), f64::from(r.top), f64::from(r.right - r.left), f64::from(r.bottom - r.top));
-            Some(Pane { owner, at })
+            // Full screen has neither a title bar nor a border to pull at, whatever it was before.
+            let framed = (WS_CAPTION.0 | WS_THICKFRAME.0) as isize;
+            // SAFETY: as above.
+            let maximised =
+                unsafe { IsZoomed(win).as_bool() && GetWindowLongPtrW(win, GWL_STYLE) & framed != 0 };
+            Some(Pane { owner, at, maximised })
         })
         .collect()
 }

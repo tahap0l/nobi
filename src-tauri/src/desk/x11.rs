@@ -50,10 +50,13 @@ fn pane(c: &Conn, win: c_ulong) -> Option<Pane> {
     // Left, right, top, bottom. The shadow a program draws round itself is no part of what one sees.
     let edges = |name: &str| c.longs(win, name).into_iter().map(|v| v as f64).collect::<Vec<_>>();
     let (frame, shadow) = (edges("_NET_FRAME_EXTENTS"), edges("_GTK_FRAME_EXTENTS"));
+    let state = c.longs(win, "_NET_WM_STATE");
+    let has = |name: &str| state.contains(&c.atom(name));
     let by = |i: usize| frame.get(i).copied().unwrap_or(0.0) - shadow.get(i).copied().unwrap_or(0.0);
     Some(Pane {
         owner: c.longs(win, "_NET_WM_PID").first().map_or(0, |&pid| pid as u32),
         at: (x - by(0), y - by(2), size.0 + by(0) + by(1), size.1 + by(2) + by(3)),
+        maximised: has("_NET_WM_STATE_MAXIMIZED_VERT") && !has("_NET_WM_STATE_FULLSCREEN"),
     })
 }
 

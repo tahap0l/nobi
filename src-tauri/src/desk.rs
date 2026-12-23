@@ -34,6 +34,9 @@ pub struct Pane {
     /// The process it belongs to; 0 where nobody says.
     pub owner: u32,
     pub at: Rect,
+    /// Only made as large as it can be, with its title bar: where the taskbar hides itself that is as
+    /// large as the display, and still no film.
+    pub maximised: bool,
 }
 
 /// Rounding, and games that are a pixel larger than the screen so as not to have it for themselves.
@@ -56,7 +59,7 @@ fn filled_by(panes: &[Pane], whole: Rect) -> Option<u32> {
         if front.is_some_and(|owner| owner != pane.owner) {
             return None;
         }
-        if fills(pane.at) {
+        if fills(pane.at) && !pane.maximised {
             return Some(pane.owner);
         }
         front = Some(pane.owner);
@@ -117,7 +120,7 @@ mod tests {
     const RIGHT: Rect = (1920.0, 0.0, 1280.0, 1024.0);
 
     fn pane(owner: u32, x: f64, y: f64, w: f64, h: f64) -> Pane {
-        Pane { owner, at: (x, y, w, h) }
+        Pane { owner, at: (x, y, w, h), maximised: false }
     }
 
     #[test]
@@ -133,6 +136,9 @@ mod tests {
     #[test]
     fn a_window_as_large_as_the_desktop_is_no_film() {
         assert_eq!(filled_by(&[pane(7, 0.0, 0.0, 1920.0, 1040.0)], LEFT), None, "the taskbar is still there");
+        let editor = Pane { maximised: true, ..pane(7, 0.0, 0.0, 1920.0, 1080.0) };
+        assert_eq!(filled_by(&[editor], LEFT), None, "the taskbar hides, and somebody works");
+        assert_eq!(filled_by(&[editor, pane(8, 0.0, 0.0, 1920.0, 1080.0)], LEFT), None, "in front of a film");
         assert_eq!(filled_by(&[pane(7, 0.0, 0.0, 3200.0, 1080.0)], LEFT), None, "over both displays");
         assert_eq!(filled_by(&[], LEFT), None);
     }
