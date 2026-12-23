@@ -5,20 +5,23 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder, Wry};
 use webkit2gtk::WebViewExt;
 
-/// What has to be installed for these sites to be heard: WebKitGTK alone brings a decoder for neither of the
-/// two kinds of sound they have.
-pub fn package() -> &'static str {
+/// What has to be installed for all of these sites to be seen and heard: the decoders of the one for H.264 and AAC,
+/// the parsers of the other for H.264 and Opus. In an AppImage only what it carries counts: there it is "".
+pub fn packages() -> Option<&'static str> {
+    if std::env::var_os("GST_PLUGIN_SYSTEM_PATH_1_0").is_some() {
+        return Some("");
+    }
     let system = std::fs::read_to_string("/etc/os-release").unwrap_or_default().to_lowercase();
     let of = |names: &[&str]| {
         let ids = system.lines().filter(|line| line.starts_with("id=") || line.starts_with("id_like="));
         ids.flat_map(|line| line.split(|c: char| !c.is_alphanumeric())).any(|word| names.contains(&word))
     };
-    match () {
-        () if of(&["debian", "ubuntu"]) => "gstreamer1.0-libav",
-        () if of(&["fedora", "rhel"]) => "gstreamer1-plugin-libav",
-        () if of(&["suse", "opensuse"]) => "gstreamer-plugins-libav",
-        () => "gst-libav",
-    }
+    Some(match () {
+        () if of(&["debian", "ubuntu"]) => "gstreamer1.0-libav gstreamer1.0-plugins-bad",
+        () if of(&["fedora", "rhel"]) => "gstreamer1-plugin-libav gstreamer1-plugins-bad-free",
+        () if of(&["suse", "opensuse"]) => "gstreamer-plugins-libav gstreamer-plugins-bad",
+        () => "gst-libav gst-plugins-bad",
+    })
 }
 
 /// The corners of its strip are round where something draws what lies behind them.

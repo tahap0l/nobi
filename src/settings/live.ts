@@ -76,15 +76,7 @@ function account(): (HTMLElement | null)[] {
   if (!standing) return [is(h("span", { class: "muted", text: "…" }))];
   const { way, plan, ours, why } = standing;
   if (way === "codex") {
-    const out = inlineConfirm({
-      label: t("gpt.out"),
-      kind: "subtle",
-      small: true,
-      fk: "live:out",
-      question: t("gpt.outQ"),
-      confirmLabel: t("gpt.outYes"),
-      onConfirm: () => forget(false),
-    });
+    const out = button(t("gpt.out"), { kind: "subtle", fk: "live:out", onClick: () => void forget(false) });
     return [is(pill("ok", `ChatGPT ${PLANS[plan] ?? ""}`.trim()), ours ? out : null)];
   }
   const end = way ? "" : endOf(why, "codex");

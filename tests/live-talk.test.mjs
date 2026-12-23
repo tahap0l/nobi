@@ -261,7 +261,7 @@ const goes = (state, more) => signingNews({ state, percent: 0, why: "", size: 0,
 test("where nobody is signed in one can do that, and then the talk begins by itself", async () => {
   const open = Bridge.liveOpen;
   const { view, press } = await offered();
-  assert.deepEqual([view.textContent, view.byTag("code").length], ["Sign in with your ChatGPT account to talk.Continue with ChatGPTAPI key or another", 0]);
+  assert.deepEqual([view.textContent, view.byTag("code").length], ["Sign in with your ChatGPT account to talk.Continue with ChatGPTWith an API key", 0]);
   await press(0);
   goes("starts");
   assert.deepEqual([view.textContent, asked.at(-1)], ["Getting ready…Cancel", "signs in false"]);
@@ -298,7 +298,7 @@ test("what has to be fetched first is on the button, and how much of it is here"
     ["fetch:disk", "I couldn't write the file to the disk."],
   ]) {
     goes("", { why, size: 173 });
-    assert.equal(view.textContent, `${says}Continue with ChatGPT (173 MB)API key or another${why}`);
+    assert.equal(view.textContent, `${says}Continue with ChatGPT (173 MB)With an API key${why}`);
   }
 });
 

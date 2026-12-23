@@ -49,6 +49,11 @@ class FakeNode {
     this.textContent = "";
     this.append(...nodes);
   }
+  get isConnected() {
+    let at = this;
+    while (at.parentNode) at = at.parentNode;
+    return at === document.documentElement;
+  }
   contains(node) {
     for (let at = node; at; at = at.parentNode) if (at === this) return true;
     return false;

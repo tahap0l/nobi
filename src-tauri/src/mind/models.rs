@@ -23,8 +23,18 @@ pub struct Model {
     /// What kind it is, whatever its number: "gpt-luna", "sonnet".
     #[serde(skip)]
     pub kind: String,
-    #[serde(skip)]
+    /// Of this a page wants to know only whether there is anything to choose.
+    #[serde(rename = "thinks", serialize_with = "thinks", skip_serializing_if = "not_said")]
     pub can: Can,
+}
+
+/// Whether it can be told how hard to think.
+fn thinks<S: serde::Serializer>(can: &Can, to: S) -> Result<S::Ok, S::Error> {
+    to.serialize_bool(can.efforts.as_ref().is_none_or(|efforts| !efforts.is_empty()))
+}
+
+fn not_said(can: &Can) -> bool {
+    can.efforts.is_none()
 }
 
 /// What a model can be told and given, as far as its maker's list says so. None: it doesn't say.
@@ -489,6 +499,19 @@ mod tests {
         assert!(listed(Who::Own, &json!({"error": "no"})).is_empty());
         let long: Vec<Value> = (0..500).map(|n| json!({"id": format!("m{n}")})).collect();
         assert_eq!(listed(Who::Own, &json!({"data": long})).len(), MOST);
+    }
+
+    /// Of a model the page hears its name, and whether there is anything to choose about its thinking.
+    #[test]
+    fn a_page_is_told_what_cannot_be_told_how_hard_to_think() {
+        let says = |efforts: Option<&[&str]>| {
+            let mut model = Model::new("m", "M");
+            model.can.efforts = efforts.map(|all| all.iter().map(|word| word.to_string()).collect());
+            serde_json::to_value(&model).unwrap()
+        };
+        assert_eq!(says(None), json!({"id": "m", "name": "M"}));
+        assert_eq!(says(Some(&[])), json!({"id": "m", "name": "M", "thinks": false}));
+        assert_eq!(says(Some(&["low", "high"])), json!({"id": "m", "name": "M", "thinks": true}));
     }
 
     #[test]

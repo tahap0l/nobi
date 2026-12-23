@@ -113,3 +113,13 @@ test("every language has all the words, each only once in its place", () => {
     }
   }
 });
+
+test("Spanish has a mark in front as well, and whoever greets may shout", () => {
+  const first = (line, lang) => understand(line, new Date("2026-12-24T10:00"), lang)[0];
+  assert.deepEqual(first("¿Qué tengo mañana?", "es"), first("qué tengo mañana", "es"));
+  assert.equal(first("¿Qué tengo mañana?", "es").do, "day");
+  assert.equal(first("¿18 + 4?", "es").do, "sum");
+  assert.equal(first("¿Qué suena?", "es").do, "song");
+  assert.equal(first("¡Buenos días!", "es").do, "day");
+  assert.equal(first("Günaydın!", "tr").do, "day");
+});

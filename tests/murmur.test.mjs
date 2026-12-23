@@ -31,23 +31,62 @@ const whole = (work) => { for (;;) { const step = work.next(); if (step.done) re
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const until = async (is) => { for (let i = 0; i < 400 && !is(); i++) await wait(10); assert.ok(is(), "in time"); };
 
+/** One step of a filter: what comes in, and what came before. */
+const biquad = ([b0, b1, b2], [a1, a2]) => {
+  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  return (x) => {
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    [x2, x1, y2, y1] = [x1, x, y1, y];
+    return y;
+  };
+};
+
+/** How loud it is to an ear, in LUFS: ITU-R BS.1770-4, one channel. ffmpeg's `ebur128` says the same to 0.1. */
+function loudness(samples) {
+  const bend = (pitch, q) => { const k = Math.tan((Math.PI * pitch) / RATE); return [k * k, k / q, 1 + k / q + k * k]; };
+  const [s2, sq, s] = bend(1681.974450955533, 0.7071752369554196);
+  const top = 10 ** (3.999843853973347 / 20);
+  const mid = top ** 0.4996667741545416;
+  const head = biquad([(top + mid * sq + s2) / s, (2 * (s2 - top)) / s, (top - mid * sq + s2) / s], [(2 * (s2 - 1)) / s, (1 - sq + s2) / s]);
+  const [p2, pq, p] = bend(38.13547087602444, 0.5003270373238773);
+  const deep = biquad([1, -2, 1], [(2 * (p2 - 1)) / p, (1 - pq + p2) / p]);
+  const tenth = RATE / 10;
+  const tenths = Array.from({ length: SECONDS * 10 }, (_, i) => samples.subarray(i * tenth, (i + 1) * tenth).reduce((sum, x) => sum + deep(head(x)) ** 2, 0) / tenth);
+  const blocks = tenths.slice(3).map((_, i) => (tenths[i] + tenths[i + 1] + tenths[i + 2] + tenths[i + 3]) / 4);
+  const lufs = (some) => -0.691 + 10 * Math.log10(some.reduce((sum, x) => sum + x, 0) / some.length);
+  const gate = lufs(blocks.filter((x) => lufs([x]) > -70)) - 10;
+  return lufs(blocks.filter((x) => lufs([x]) > gate));
+}
+
+test("the measure itself: a tone of 997 Hz at full scale is -3.01 LUFS", () => {
+  const tone = Float32Array.from({ length: RATE * SECONDS }, (_, i) => Math.sin((2 * Math.PI * 997 * i) / RATE));
+  assert.ok(Math.abs(loudness(tone) + 3.01) < 0.05, `${loudness(tone)}`);
+});
+
+const loudnesses = [];
 for (const name of MURMURS) {
-  test(`${name}: as loud as the others, without a click where it begins again`, () => {
+  test(`${name}: made whole, without a click where it begins again`, () => {
     const samples = whole(round(name));
     assert.equal(samples.length, RATE * SECONDS);
-    let [sum, peak, step] = [0, 0, 0];
+    loudnesses.push(loudness(samples));
+    let [peak, step] = [0, 0];
     for (let i = 0; i < samples.length; i++) {
-      sum += samples[i] ** 2;
       peak = Math.max(peak, Math.abs(samples[i]));
       step = Math.max(step, Math.abs(samples[i] - samples[(i || samples.length) - 1]));
     }
-    assert.ok(Math.abs(Math.sqrt(sum / samples.length) - 0.09) < 1e-4, "loud");
     assert.ok(peak < 0.99, `never too loud: ${peak}`);
     const seam = Math.abs(samples[0] - samples[samples.length - 1]);
     assert.ok(seam <= step, `the seam is a step like any other: ${seam} of ${step}`);
     assert.deepEqual(whole(round(name)).slice(0, 50), samples.slice(0, 50), "the same every time");
   });
 }
+
+test("to an ear all of them are equally loud, within 1 LU, at -23 LUFS", () => {
+  const heard = loudnesses.map((x) => x.toFixed(1)).join(", ");
+  assert.equal(loudnesses.length, MURMURS.length);
+  assert.ok(Math.max(...loudnesses) - Math.min(...loudnesses) < 1, heard);
+  for (const x of loudnesses) assert.ok(Math.abs(x + 23) < 0.5, heard);
+});
 
 test("the page gets its turn while one is made", () => {
   for (const name of MURMURS) {

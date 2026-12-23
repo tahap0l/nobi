@@ -210,8 +210,6 @@ test("a line under a card or a row is one line", () => {
   const long = [];
   everywhere((lang) => {
     for (const c of SEARCH_INDEX) {
-      // Prompt Studio and who answers are being made anew.
-      if (c.tab === "yapayzeka" || c.tab === "prompts") continue;
       for (const key of [c.desc, ...(c.rows ?? []).map((r) => r.hint)].filter(Boolean)) {
         // What a Wayland desktop has to be told, and the names a sound file can have, are looked up, not read.
         if (key !== "hk.wayland" && key !== "sounds.ownHint" && t(key).length > 90) long.push(`${lang} ${key}: ${t(key).length} letters`);

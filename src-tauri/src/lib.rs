@@ -963,7 +963,8 @@ fn open_location(what: String) -> bool {
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
     }
-    if let Some(page) = agenda::calendars::help_page(&what) {
+    let who = what.strip_prefix("mind-").and_then(mind::Who::named);
+    if let Some(page) = agenda::calendars::help_page(&what).or_else(|| who.and_then(mind::makers::page)) {
         return sys::open_url(page);
     }
     let (path, select) = match what.as_str() {
@@ -2254,8 +2255,10 @@ pub fn run() {
             chatgpt::chatgpt_sign_out,
             chatgpt::chatgpt_usage,
             mind::mind_who,
+            mind::mind_ready,
             mind::mind_choose,
             mind::mind_models,
+            mind::ollama_start,
             mind::mind_ask,
             mind::mind_stop,
             mind::keys::key_save,
@@ -2633,10 +2636,9 @@ mod tests {
             "look_now" | "look_picture" | "look_allow" => TALK,
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" => SETTINGS_AND_TALK,
-            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "key_save" | "key_forget" | "key_there" => {
-                SETTINGS
-            }
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" => SETTINGS_AND_TALK,
+            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
+            | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
