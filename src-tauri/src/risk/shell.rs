@@ -5261,6 +5261,28 @@ pub fn wipes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, std::rc::Rc<str>)> {
     out
 }
 
+/// What the commands move away, or change with everything below it, made absolute, with the command's
+/// text: `mv * /tmp/x`, `chown -R me .`.
+pub fn upheavals(pipes: &[Pipeline], cwd: &str) -> Vec<(String, std::rc::Rc<str>)> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, s, cmd, _, _| {
+        let Some(cmd) = cmd else { return };
+        let name = cmd.name.as_str();
+        let words = positional(cmd.args, DOS.contains(&name));
+        let below = |a: &String| a == "--recursive" || a.starts_with('-') && !a.starts_with("--") && a.contains('R');
+        let targets = match name {
+            // The last word is where it goes.
+            "mv" | "move" | "move-item" | "mi" => words.split_last().map(|(_, from)| from),
+            // The first one is what the others get.
+            "chmod" | "chown" | "chgrp" if cmd.args.iter().any(below) => words.get(1..),
+            _ => None,
+        };
+        let text: std::rc::Rc<str> = if targets.is_some() { s.text().into() } else { "".into() };
+        out.extend(targets.unwrap_or_default().iter().map(|target| (resolve(dir, target), text.clone())));
+    });
+    out
+}
+
 /// Everything the commands delete by name, made absolute: `wipes`, and what
 /// `rm`, `del` or `Remove-Item` delete without going into a folder. True for
 /// what a command destroys on purpose, so that nothing can be read from the

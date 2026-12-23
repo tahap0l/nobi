@@ -316,6 +316,10 @@ const L_DOWNLOAD_EXEC: Label =
 const L_DOWNLOAD_RUN: Label =
     ("Dosya indirip aynı komutta çalıştırıyor", "Downloads a file and runs it in the same command");
 const L_ENCODED: Label = ("Gizlenmiş (base64) komut çalıştırıyor", "Runs an obfuscated (base64-encoded) command");
+const L_UPHEAVAL: Label = (
+    "Ev klasörünün ya da sistemin tümünü değiştiriyor veya taşıyor",
+    "Changes or moves everything in the home folder or the system",
+);
 const L_ROOT_DELETE: Label =
     ("Ev dizinini, sürücüyü veya kökü siliyor", "Deletes the home folder, a drive or the root");
 const L_RECURSIVE: Label = ("Bir klasörü içindekilerle birlikte siliyor", "Deletes a folder and everything in it");
@@ -505,10 +509,10 @@ use Level::{Critical, High, Low, Medium};
 
 /// Home, a user's home, a drive or a system folder as the target of a recursive
 /// delete — `/home/dev` or `C:\Windows`, not `/home/dev/project`.
-const ROOTISH: &str = r#"["']?(/|/\*|~|~/|~/\*|~/\.\*|~[a-z_][\w-]*/?|\$home"?/?\*?|\$\{home\}"?/?\*?|/[a-z]/users/[^/\s"';&|]+/?\*?|/mnt/[a-z]/users/[^/\s"';&|]+/?\*?|%userprofile%\\?|\$env:userprofile\\?|[a-z]:[\\/]?\*?|/c/?|/mnt/c/?|/(bin|boot|dev|etc|home|lib|lib64|opt|proc|root|sbin|srv|sys|usr|var|users|system|library|applications|private)/?\*?|/(home|users)/[^/\s"';&|]+/?\*?|[a-z]:[\\/](windows|users|program files( \(x86\))?|programdata)([\\/][^\\/\s"';&|]+)?[\\/]?\*?)["']?(\s|$|;|&|\|)"#;
+const ROOTISH: &str = r#"["']?(/|/\*|~|~/|~/\*|~/\.\*|~[a-z_][\w-]*/?|\$home"?/?\*?|\$\{home\}"?/?\*?|/[a-z]/users/[^/\s"';&|]+/?\*?|/mnt/[a-z]/users/[^/\s"';&|]+/?\*?|%userprofile%\\?|\$env:userprofile\\?|[a-z]:[\\/]?\*?|/c/?|/mnt/c/?|/(bin|boot|dev|etc|home|lib|lib64|opt|proc|root|sbin|srv|sys|usr|var|users|system|library|applications|private)/?\*?|/(home|users)/[^/\s"';&|]+/?\*?|[a-z]:[\\/](windows|users|program files( \(x86\))?|programdata)([\\/][^\\/\s"';&|]+)?[\\/]?\*?)[\\/]?["']?(\s|$|;|&|\|)"#;
 
-/// All that lies in the home folder, a drive or the system's root, as a move takes it: `~/*`, `/*`.
-const ALL_OF_ROOT: &str = r#"["']?(/|~/|\$home"?/|\$\{home\}"?/|/(home|users)/[^/\s"';&|]+/|%userprofile%\\|\$env:userprofile\\|[a-z]:[\\/])\.?\*["']?(\s|$)"#;
+/// All that lies in the home folder, a drive or the system's root, as a move takes it: `~/*`, `/*`, `~/*/`.
+const ALL_OF_ROOT: &str = r#"["']?(/|~/|\$home"?/|\$\{home\}"?/|/(home|users)/[^/\s"';&|]+/|%userprofile%\\|\$env:userprofile\\|[a-z]:[\\/])\.?\*[\\/]?["']?(\s|$)"#;
 
 /// Nobi's folders and installed programs on Windows, macOS and Linux, in the
 /// spellings a command or a path may use: `%APPDATA%\Nobi`,
@@ -1223,10 +1227,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "permissions",
             High,
-            (
-                "Ev klasörünün ya da sistemin tümünü değiştiriyor veya taşıyor",
-                "Changes or moves everything in the home folder or the system",
-            ),
+            L_UPHEAVAL,
             Tag::None,
             &format!(
                 r"\b(chmod|chown|chgrp)\s+[^\n;&|]*-\w*R\w*\s[^\n;&|]*?\s{ROOTISH}|\b(mv|move-item)\s+(-\S+\s+)*{ALL_OF_ROOT}"
@@ -3145,12 +3146,14 @@ fn wipes_everything(path: &str, home: &str) -> bool {
     let placed = leads_to(path, home).replace('\\', "/");
     let absolute = placed.starts_with('/');
     let mut p = placed.to_lowercase();
-    // A folder's contents are the folder: `~/*`, `/*`, `~/.*`.
-    for tail in ["/*", "/.*", "/*.*", "/.[!.]*"] {
-        if let Some(rest) = p.strip_suffix(tail) {
-            p = if rest.is_empty() { "/".into() } else { rest.to_string() };
+    // A folder's contents are the folder: `~/*`, `/*`, `~/.*`; so are all its folders (`~/*/`), and
+    // all that is in them (`~/*/*`).
+    loop {
+        let whole = p.trim_end_matches('/');
+        let Some(rest) = ["/*", "/.*", "/*.*", "/.[!.]*"].iter().find_map(|tail| whole.strip_suffix(tail)) else {
             break;
-        }
+        };
+        p = if rest.is_empty() { "/".into() } else { rest.to_string() };
     }
     let p = norm(&p);
     if p.is_empty() {
@@ -3687,6 +3690,13 @@ fn reading_findings(
             let label = i18n::pick(L_ROOT_DELETE.1, L_ROOT_DELETE.0);
             let f = Finding::new("root_delete", Critical, label, excerpt(&text));
             found.add(f, Tag::None, off);
+        }
+    }
+    // Moving all of it away, or giving it other rights or another owner: `cd ~ && mv * /tmp/x`.
+    for (target, text) in shell::upheavals(&pipes, cwd) {
+        if wipes_everything(&target, home) {
+            let label = i18n::pick(L_UPHEAVAL.1, L_UPHEAVAL.0);
+            found.add(Finding::new("permissions", High, label, excerpt(&text)), Tag::None, off);
         }
     }
     // A listing that recurses piped into Remove-Item (`listing_deletes`) is

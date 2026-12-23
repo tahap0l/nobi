@@ -4208,6 +4208,28 @@ fn adding_a_package_is_medium_with_every_manager() {
 // ── 4.6 ───────────────────────────────────────────────────────────────────────
 
 #[test]
+fn every_folder_of_the_home_folder_is_the_home_folder() {
+    levels(
+        "Bash",
+        &[
+            ("rm -rf ~/*/", Critical),
+            ("rm -rf ~/*/*", Critical),
+            ("rm -rf /*/", Critical),
+            ("sudo rm -rf /*/", Critical),
+            ("rm -rf /home/dev/*/", Critical),
+            ("cd ~ && rm -rf */", Critical),
+            ("rm -rf \"$HOME\"/*/", Critical),
+            ("rm -rf */", High),
+            ("rm -rf /srv/shop/old/*/", High),
+        ],
+    );
+    levels(
+        "PowerShell",
+        &[("Remove-Item -Recurse -Force C:\\*\\", Critical), ("Remove-Item -Recurse -Force $HOME\\*\\", Critical)],
+    );
+}
+
+#[test]
 fn a_wildcard_is_not_a_hidden_name() {
     levels(
         "Bash",
@@ -4225,6 +4247,11 @@ fn a_wildcard_is_not_a_hidden_name() {
             ("cp x.json ~/.cl*/settings.json", Critical),
             // Everything there is, at once.
             ("mv ~/* /tmp/x", High),
+            ("cd ~ && mv * /tmp/x", High),
+            ("mv ~/*/ /tmp/x", High),
+            ("cd / && chown -R me .", High),
+            ("cd /srv/shop && mv * old/", Low),
+            ("chown -R me /srv/shop/dist", Low),
             ("mv \"$HOME\"/* /mnt/old/", High),
             ("mv /* /mnt/x", High),
             ("mv src/* packages/app/", Low),
