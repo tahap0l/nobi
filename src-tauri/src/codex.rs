@@ -15,24 +15,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
-use serde_json::{json, Map, Value};
-use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+use serde_json::{Map, Value};
+use sysinfo::{Pid, Process, ProcessesToUpdate, System, UpdateKind};
 
-/// What a terminal says about the tab or pane a program runs in (`PLACE` in hook/src/main.rs).
-const PLACE: &[&str] = &[
-    "TMUX",
-    "TMUX_PANE",
-    "WEZTERM_PANE",
-    "WEZTERM_UNIX_SOCKET",
-    "KITTY_WINDOW_ID",
-    "KITTY_LISTEN_ON",
-    "ITERM_SESSION_ID",
-];
-/// The rest of what the relay says about the surroundings, and the variable each comes from.
-const TERMINAL: &[(&str, &str)] =
-    &[("term_program", "TERM_PROGRAM"), ("wt_session", "WT_SESSION"), ("vscode_pid", "VSCODE_PID")];
-const LONGEST_VALUE: usize = 512;
-const LONGEST_CHAIN: usize = 12;
+use crate::surroundings::{self, names};
 
 /// Which process runs the hooks of a session, where that is the one that serves them all.
 fn served() -> MutexGuard<'static, HashMap<String, u32>> {
@@ -102,23 +88,13 @@ fn args_of(process: &Process) -> Vec<String> {
     process.cmd().iter().map(|arg| arg.to_string_lossy().into_owned()).collect()
 }
 
-/// A variable of the process, as it was started.
-fn var(process: &Process, name: &str) -> Option<String> {
-    let mut set = process.environ().iter().filter_map(|line| line.to_str()?.split_once('='));
-    set.find(|(n, v)| *n == name && !v.is_empty() && v.len() <= LONGEST_VALUE).map(|(_, v)| v.to_string())
-}
-
-fn kind() -> ProcessRefreshKind {
-    ProcessRefreshKind::nothing().without_tasks()
-}
-
 /// Every `codex` that runs, looked at closely.
 fn look() -> Option<(System, Vec<Pid>)> {
     let mut system = System::new().ok()?;
-    system.refresh_processes_specifics(ProcessesToUpdate::All, true, kind());
+    system.refresh_processes_specifics(ProcessesToUpdate::All, true, names());
     let all: Vec<Pid> =
         system.processes().values().filter(|p| is_codex(&p.name().to_string_lossy())).map(Process::pid).collect();
-    let closer = kind().with_cmd(UpdateKind::Always).with_cwd(UpdateKind::Always).with_environ(UpdateKind::Always);
+    let closer = names().with_cmd(UpdateKind::Always).with_cwd(UpdateKind::Always).with_environ(UpdateKind::Always);
     system.refresh_processes_specifics(ProcessesToUpdate::Some(&all), false, closer);
     Some((system, all))
 }
@@ -132,7 +108,7 @@ pub fn queue(session: &str, text: &str) -> bool {
     }
     let Some(pid) = served().get(session).map(|pid| Pid::from_u32(*pid)) else { return false };
     let Ok(mut system) = System::new() else { return false };
-    let closer = kind().with_cmd(UpdateKind::Always).with_exe(UpdateKind::Always).with_environ(UpdateKind::Always);
+    let closer = names().with_cmd(UpdateKind::Always).with_exe(UpdateKind::Always).with_environ(UpdateKind::Always);
     system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, closer);
     // Its number may be another program's by now.
     let serving = system.process(pid).filter(|p| serves(&args_of(p)));
@@ -141,7 +117,7 @@ pub fn queue(session: &str, text: &str) -> bool {
     cmd.args(["queue".to_string(), format!("--thread={session}"), format!("--message={text}")]);
     // The one it serves, also where that isn't the usual folder.
     for name in ["HOME", "CODEX_HOME"] {
-        if let Some(value) = var(serving, name) {
+        if let Some(value) = surroundings::var(serving, name) {
             cmd.env(name, value);
         }
     }
@@ -156,7 +132,7 @@ pub fn whereabouts(above: &[(u32, String)], session: &str, cwd: &str) -> Option<
         return None;
     }
     let mut system = System::new().ok()?;
-    system.refresh_processes_specifics(ProcessesToUpdate::Some(&near), true, kind().with_cmd(UpdateKind::Always));
+    system.refresh_processes_specifics(ProcessesToUpdate::Some(&near), true, names().with_cmd(UpdateKind::Always));
     let serving = near.iter().filter_map(|pid| system.process(*pid)).find(|p| serves(&args_of(p)))?;
     {
         let mut served = served();
@@ -174,30 +150,8 @@ pub fn whereabouts(above: &[(u32, String)], session: &str, cwd: &str) -> Option<
         .filter(|c| !serves(&c.args))
         .collect();
 
-    let mut says = Map::new();
     let of = which(&clients, session, Path::new(cwd)).and_then(|c| system.process(Pid::from_u32(c.pid)));
-    for (field, name) in TERMINAL {
-        says.insert((*field).into(), json!(of.and_then(|p| var(p, name)).unwrap_or_default()));
-    }
-    let Some(of) = of else { return Some(says) };
-    let mut chain = Vec::new();
-    let mut next = Some(of.pid());
-    while let Some(process) = next.filter(|_| chain.len() < LONGEST_CHAIN).and_then(|pid| system.process(pid)) {
-        let (pid, name) = (process.pid().as_u32(), process.name().to_string_lossy().into_owned());
-        // The first process of all ends the chain; a circle means a number used again.
-        if pid <= 1 || chain.iter().any(|p: &Value| p["pid"] == pid) {
-            break;
-        }
-        chain.push(json!({ "pid": pid, "name": name }));
-        next = process.parent();
-    }
-    says.insert("nobi_parents".into(), Value::Array(chain));
-    let place: Map<String, Value> =
-        PLACE.iter().filter_map(|name| Some(((*name).to_string(), json!(var(of, name)?)))).collect();
-    if !place.is_empty() {
-        says.insert("nobi_place".into(), Value::Object(place));
-    }
-    Some(says)
+    Some(surroundings::of(&system, of))
 }
 
 /// Puts `says` in the place of what the relay said.
@@ -211,6 +165,7 @@ pub fn correct(payload: &mut Value, says: Map<String, Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn client(pid: u32, args: &[&str], folder: &str) -> Client {
         Client { pid, args: args.iter().map(ToString::to_string).collect(), folder: folder.into() }

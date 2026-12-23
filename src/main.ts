@@ -13,6 +13,7 @@ import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPla
 import { t } from "./i18n/island";
 import { Island } from "./island/island";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
+import { restoreSessions } from "./island/standing";
 
 async function main() {
   const root = document.getElementById("root");
@@ -125,6 +126,7 @@ async function main() {
   // of Nobi does not blank them for the hours they still hold.
   if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
+  if (IS_TAURI) void restoreSessions();
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
   if (boot?.hooksLost) window.setTimeout(() => island.flash(t("fl.hooksLost"), "warn"), 4500);

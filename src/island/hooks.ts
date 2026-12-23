@@ -349,7 +349,7 @@ function whilePaused(s: Session | undefined, event: string, p: HookPayload) {
   }
 }
 
-function sessionFor(p: HookPayload): Session {
+export function sessionFor(p: HookPayload): Session {
   const cwd = p.cwd ?? "";
   const id = idOf(p);
   const existing = State.session(id);

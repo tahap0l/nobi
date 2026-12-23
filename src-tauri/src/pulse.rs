@@ -134,7 +134,7 @@ fn sessions() -> MutexGuard<'static, Option<Sessions>> {
 
 /// The process a file is about, for a path that can only be one of Claude Code's:
 /// `…/sessions/<pid>.json`.
-fn pid_of(file: &Path) -> Option<u32> {
+pub(crate) fn pid_of(file: &Path) -> Option<u32> {
     let folder = file.parent()?.file_name()?;
     if !file.is_absolute() || folder != "sessions" || file.extension()? != "json" {
         return None;
@@ -236,16 +236,21 @@ fn watch(app: &AppHandle) {
     }
 }
 
+/// All that a session's file says.
+pub(crate) fn file(file: &Path) -> Option<Value> {
+    let meta = std::fs::symlink_metadata(file).ok().filter(|m| m.is_file() && m.len() <= MOST_BYTES)?;
+    let mut text = Vec::with_capacity(usize::try_from(meta.len()).unwrap_or(0));
+    use std::io::Read as _;
+    std::fs::File::open(file).ok()?.take(MOST_BYTES).read_to_end(&mut text).ok()?;
+    serde_json::from_slice(&text).ok()
+}
+
 /// What the file says about `session`: nothing when it can't be read or is about another.
 fn read(file: &Path, pid: u32, session: &str) -> Option<Says> {
     if !alive(pid) {
         return Some(Says::Gone);
     }
-    let meta = std::fs::symlink_metadata(file).ok().filter(|m| m.is_file() && m.len() <= MOST_BYTES)?;
-    let mut text = Vec::with_capacity(usize::try_from(meta.len()).unwrap_or(0));
-    use std::io::Read as _;
-    std::fs::File::open(file).ok()?.take(MOST_BYTES).read_to_end(&mut text).ok()?;
-    let says: Value = serde_json::from_slice(&text).ok()?;
+    let says = self::file(file)?;
     if says.get("sessionId").and_then(Value::as_str) != Some(session) {
         return None;
     }

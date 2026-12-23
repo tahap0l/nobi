@@ -51,8 +51,10 @@ mod settings;
 mod sounds;
 mod speech;
 mod stand;
+mod standing;
 mod stroll;
 mod suggest;
+mod surroundings;
 mod sys;
 mod tell;
 mod trap;
@@ -1856,6 +1858,7 @@ pub fn run() {
             set_collapsed,
             set_island_rect,
             page_scale,
+            standing::sessions_standing,
             reposition,
             open_folder,
             open_changed_file,
@@ -2187,6 +2190,7 @@ mod tests {
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
+            | "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"
             | "island_paused"

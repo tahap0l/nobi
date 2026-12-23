@@ -779,7 +779,25 @@ export const Bridge = {
  * call them). Kept off `Bridge`, which the settings window takes whole as
  * its own api (and mocks in the browser preview).
  */
+/** A session of Claude Code's that ran before Nobi did (standing.rs): what an event of it would say, and how it stands. */
+export interface StandingSession {
+  session_id: string;
+  cwd: string;
+  nobi_title: string;
+  entrypoint: string;
+  term_program: string;
+  wt_session: string;
+  vscode_pid: string;
+  nobi_parents?: { pid: number; name: string }[];
+  status: "busy" | "waiting" | "idle";
+  /** Since when, in ms. */
+  since: number | null;
+}
+
 export const IslandBridge = {
+  /** The sessions that run already; of `known`, which still do. */
+  sessionsStanding: (known: { id: string; pid: number; at: number }[]) =>
+    call<{ sessions: StandingSession[]; alive: string[] }>("sessions_standing", { known }),
   /** Listens for a voice command (`listen` events), or, while it does, takes what was said as all of it. */
   listenStart: () => call<void>("listen_start"),
   /** Closes the microphone, and nothing is made of what it heard. */
