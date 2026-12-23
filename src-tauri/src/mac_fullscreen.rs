@@ -169,8 +169,8 @@ pub fn windows() -> Vec<(i32, Area)> {
 fn beside_the_notch(at: Area, screens: &[Area], bars: &[Area]) -> Option<Area> {
     let close = |x: f64, y: f64| (x - y).abs() < 1.0;
     let screen = screens.iter().copied().find(|s| {
-        let below = at.1 - s.1;
-        close(at.0, s.0) && close(at.2, s.2) && close(at.1 + at.3, s.1 + s.3) && below >= 1.0 && below <= NOTCH
+        let strip = (1.0..=NOTCH).contains(&(at.1 - s.1));
+        strip && close(at.0, s.0) && close(at.2, s.2) && close(at.1 + at.3, s.1 + s.3)
     })?;
     let has_bar = bars.iter().any(|bar| close(bar.0, screen.0) && close(bar.1, screen.1));
     (!has_bar).then_some(screen)
