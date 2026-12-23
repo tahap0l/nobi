@@ -20,6 +20,7 @@ import type { Outfit } from "../core/outfit";
 import { doneOf, type Pastime, type Piece } from "../core/pastime";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { Clothes, ceiling } from "./clothes";
+import { dance } from "./dance";
 import { signColors } from "./ground";
 import { dip, knitting, umbrella, untilDip } from "./pastimes";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
@@ -391,9 +392,10 @@ interface Frame {
   sy: number;
   puff: number;
   lag: number;
-  /** Off the ground, and leaning about its feet. */
+  /** Off the ground, and leaning about its feet, or about the one that far beside their middle. */
   lift: number;
   lean: number;
+  heel: number;
 }
 
 let seedCounter = 0x2f6b1;
@@ -465,6 +467,8 @@ export class OwlEngine {
    * Whoever sets it moves the ground (the desktop mascot's window).
    */
   walk = 0;
+  /** Thrown: how far round it has turned in the air, about its middle (rad, + to the right). */
+  tumble = 0;
   /**
    * Reduced motion: null follows the system's "reduce motion" setting, true or
    * false overrides it. When on, nothing hops, flaps, shakes or spins, nothing
@@ -519,6 +523,9 @@ export class OwlEngine {
   /** How much of a walk shows, and which way; where in the stride it is. */
   private readonly walkW = new Spring(0, 0.26, 0.95);
   private walkPh = 0;
+  /** What it stands on is pulled along under it: how far it leans back (rad), and how far its ears are blown up or down. */
+  private readonly tug = new Spring(0, 0.3, 0.55);
+  private readonly tugUp = new Spring(0, 0.24, 0.6);
 
   /** What it holds while it works, and what it will hold once that is put away. */
   private prop: Activity | "knit" | "umbrella" | null = null;
@@ -601,13 +608,15 @@ export class OwlEngine {
   private trickT = 0;
   private trickW = 0;
   private trickDropped = false;
+  /** It was asked for this one: what it held in its hands is put away meanwhile. */
+  private asked = false;
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private rests = 16;
   /** Somebody types beside it: no trick now. */
   hushed = false;
   private lastOwn = false;
-  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0 };
+  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0, steps: 0, beat: 0 };
   private readonly aim = (part: Param, value: number) => {
     const k = P[part];
     this.target[k] = lerp(this.target[k], value, this.trickW);
@@ -739,7 +748,7 @@ export class OwlEngine {
 
   /** What belongs in its hands now: what it works with, or while it is calm its own things; never in the middle of a reaction. */
   private get holds(): typeof this.prop {
-    if (this.emote !== null) return null;
+    if (this.emote !== null || this.asked) return null;
     if (this.mood === "working") return this.wanted;
     if (this.pastime === null || this.flight > 0) return null;
     if (this.pastime === "umbrella") return this.mood === "idle" || this.mood === "sleeping" ? "umbrella" : null;
@@ -859,6 +868,20 @@ export class OwlEngine {
     this.kick(this.ruffle, 3 * strength);
   }
 
+  /** What it stands on goes along so fast, in its own widths and heights a second (right and down are +); 0, 0: no more. */
+  pull(x: number, y: number): void {
+    this.tug.target = this.fStill ? 0 : -0.42 * Math.tanh(x / 10);
+    this.tugUp.target = this.fStill ? 0 : -0.55 * Math.tanh(y / 7);
+  }
+
+  /** It has been turned about too often. */
+  giddy(): void {
+    if (this.fStill || this.dizzyT >= 0) return;
+    this.dizzyT = 0;
+    this.handOver();
+    this.emote = null;
+  }
+
   /** A wave of the right wing (greeting / hover). Waving again keeps the wing up. */
   wave(): void {
     this.waveT = 0;
@@ -871,9 +894,24 @@ export class OwlEngine {
    */
   play(n: number | "own" = "own"): void {
     if (this.fStill || this.trick !== null || !this.free) return;
-    this.trick = n === "own" ? OWN[this.theme] : EVERYONE[n % EVERYONE.length];
+    this.begin(n === "own" ? OWN[this.theme] : EVERYONE[n % EVERYONE.length]);
+  }
+
+  /** Asked for its trick, or for a dance: whatever small thing it was doing can wait. For how many seconds it is busy with that; 0: it stays as it is. */
+  perform(what: "own" | "dance"): number {
+    if (this.fStill || this.mood !== "idle") return 0;
+    this.emote = this.prevEmote = null;
+    this.waveT = this.pokeT = this.dizzyT = -1;
+    const trick = what === "dance" ? dance(this.theme) : OWN[this.theme];
+    this.begin(trick);
+    this.asked = true;
+    return trick.dur;
+  }
+
+  private begin(trick: Trick): void {
+    this.trick = trick;
     this.trickT = this.trickW = 0;
-    this.trickDropped = false;
+    this.trickDropped = this.asked = false;
   }
 
   /** How long it rests at least between two tricks of its own accord, in seconds; Infinity: it plays none. */
@@ -891,8 +929,8 @@ export class OwlEngine {
   /** Idle, with nothing else to do or to show. */
   private get free(): boolean {
     return (
-      this.mood === "idle" && this.prop === null && this.emote === null && this.prevEmote === null && this.pokeT < 0 &&
-      this.dizzyT < 0 && this.flight === 0 && this.waveT < 0 && this.walk === 0
+      this.mood === "idle" && (this.prop === null || this.asked) && this.emote === null && this.prevEmote === null && this.pokeT < 0 &&
+      this.dizzyT < 0 && this.flight === 0 && this.waveT < 0 && this.walk === 0 && this.tug.settled
     );
   }
 
@@ -907,7 +945,7 @@ export class OwlEngine {
       this.emote !== null || this.prevEmote !== null || this.blinkT >= 0 || this.lift > 0 || this.liftV !== 0 ||
       this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 ||
       this.dizzyT >= 0 || this.flight > 0 || this.idleT >= 0 || this.trick !== null ||
-      this.walk !== 0 || !this.walkW.settled
+      this.walk !== 0 || !this.walkW.settled || !this.tug.settled || !this.tugUp.settled || this.tumble !== 0
     ) {
       return false;
     }
@@ -942,7 +980,7 @@ export class OwlEngine {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
       this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
-      this.trick !== null || this.walk !== 0 || this.clothes.hops
+      this.trick !== null || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
     ) {
       return true;
     }
@@ -966,7 +1004,7 @@ export class OwlEngine {
     const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
       DRIFT.breath * this.live, own, this.clothes.speed, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
-      v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40),
+      v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
@@ -1139,7 +1177,9 @@ export class OwlEngine {
     this.jolt.step(slow);
     // Ears, tails, manes and tentacles trail the body: they hang back while it
     // rises or lands and float up while it drops, then overshoot and settle.
-    this.lag.target = still ? 0 : clamp(this.liftV * 0.0045 + this.squash.value * 0.55, -0.6, 0.6);
+    this.tug.step(dt);
+    this.tugUp.step(dt);
+    this.lag.target = still ? 0 : clamp(this.liftV * 0.0045 + this.squash.value * 0.55 + this.tugUp.value, -0.6, 0.6);
     this.lag.step(slow);
     this.flick.step(dt);
     this.tailFlick.step(dt);
@@ -1407,10 +1447,11 @@ export class OwlEngine {
     this.trickT += dt;
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
-    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = m.own = 0;
+    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = m.own = m.steps = m.beat = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       this.trick = null;
       this.trickW = 0;
+      this.asked = false;
       return;
     }
     trick.move?.(m, this.trickT);
@@ -1536,15 +1577,18 @@ export class OwlEngine {
     // A waddle: from one foot onto the other, the body over the one it stands on.
     // The feet hold the ground meanwhile and take their steps (`Stage.foot`).
     // One that floats has none to take: it leans into its way.
-    const pace = clamp(this.walkW.value, -1, 1);
+    // In a dance the steps are on the beat, and on the spot.
+    const danced = own.steps * ow;
+    const ph = danced > 0 ? Math.PI * own.beat : this.walkPh;
+    const pace = danced > 0 ? danced * Math.sin(ph) : clamp(this.walkW.value, -1, 1);
     const gait = who.gait ?? STEPS;
-    const over = who.glides ? 0 : Math.abs(pace) * Math.sin(this.walkPh);
+    const over = who.glides ? 0 : Math.abs(pace) * Math.sin(ph);
     g.pace = pace;
-    g.stride = this.walkPh / TAU;
+    g.stride = ph / TAU;
     g.hold = gait.hold;
     g.footUp = gait.up;
     g.leaps = gait.leaps ?? false;
-    g.reach = GOING * gait.stride * gait.hold;
+    g.reach = danced > 0 ? 0 : GOING * gait.stride * gait.hold;
     g.bob = gait.bob * Math.abs(over);
     if (gait.leaps) {
       // In the air between two steps: the way up and down of something thrown.
@@ -1552,7 +1596,7 @@ export class OwlEngine {
       g.bob = gait.bob * Math.abs(pace) * Math.max(0, 1 - off * off);
     }
     g.sway = SWAY * over + (who.glides ? 0.15 : 0.045) * pace;
-    const lean = own.lean * ow + g.sway;
+    const lean = own.lean * ow + g.sway + this.tug.value;
     const sx = (1 + 0.075 * sq) * (1 + 0.05 * puff + 0.022 * pulse) * (1 - 0.6 * own.tall * ow);
     const sy = (1 - 0.09 * sq) * (1 + 0.013 * breath) * (1 + 0.03 * puff + 0.022 * pulse) * (1 + own.tall * ow);
 
@@ -1625,18 +1669,20 @@ export class OwlEngine {
     const beat = still ? 0 : clamp(this.musicW.value, 0, 1) * Math.abs(Math.sin(t * 5.2)) * 1.8;
     const headDy = sp[P.nod].value - 0.75 * breath - head.beak * 2.2 + workBob + head.nod + lag * 1.1 + beat;
     const roll =
-      // On a stroll the head stays level over the waddle.
-      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over +
+      // On a stroll the head stays level over the waddle, and on a ride it tries to.
+      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over - 0.4 * this.tug.value +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
-    const lift = this.clothes.under(g, who, this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0), own.spin);
+    // A trick cut short turns back the nearest way.
+    g.spin = (this.trickDropped ? wrapAngle(own.spin) * ow : own.spin) + this.tumble;
+    const lift = this.clothes.under(g, who, this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0), g.spin);
     g.headDy = headDy;
     g.roll = roll;
     g.own = own.own * ow;
     g.lift = lift;
     g.aside = shakeX;
     g.tall = sy;
-    g.spin = own.spin;
-    return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean };
+    // Pulled along it stands on its heel, the other foot in the air.
+    return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel: clamp(45 * this.tug.value, -15, 15) };
   }
 
   draw(ctx: CanvasRenderingContext2D, w: number, h: number): void {
@@ -1644,7 +1690,7 @@ export class OwlEngine {
     const g = this.stage;
     const who = this.who;
     const C = who.colors;
-    const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean } = this.frame(ctx, w);
+    const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = this.frame(ctx, w);
     const s = w / 100;
     const { still, t, d1 } = g;
     const sp = this.springs;
@@ -1673,15 +1719,15 @@ export class OwlEngine {
     if (d1 > 0.01) trick?.back?.(g, trickT, trickW);
     ctx.save();
     ctx.translate(shakeX, -lift);
-    if (moves.spin !== 0) {
+    if (g.spin !== 0) {
       ctx.translate(0, MIDDLE);
-      ctx.rotate(this.trickDropped ? wrapAngle(moves.spin) * trickW : moves.spin);
+      ctx.rotate(g.spin);
       ctx.translate(0, -MIDDLE);
     }
-    ctx.translate(0, GROUND);
+    ctx.translate(heel, GROUND);
     if (lean !== 0) ctx.rotate(lean);
     ctx.scale(sx, sy);
-    ctx.translate(0, -GROUND);
+    ctx.translate(-heel, -GROUND);
 
     const prop = this.prop;
     const pw = clamp(this.propW.value, 0, 1.1);

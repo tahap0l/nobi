@@ -1,12 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "buddy",
-  "description": "The desktop mascot: only shows. Its settings and its own commands (buddy_ready asks Rust to tell the island it is listening; buddy_shape says which parts of its window it draws in, on Linux without a compositor), the island's events, and dragging its own window. It sends no events and cannot answer a request.",
+  "description": "The desktop mascot: only shows. Its settings and its own commands (buddy_ready asks Rust to tell the island it is listening; buddy_shape says which parts of its window it draws in, on Linux without a compositor), and the island's events. It sends no events and cannot answer a request.",
   "windows": ["buddy"],
   "permissions": [
     "buddy-commands",
     "core:event:allow-listen",
-    "core:event:allow-unlisten",
-    "core:window:allow-start-dragging"
+    "core:event:allow-unlisten"
   ]
 }

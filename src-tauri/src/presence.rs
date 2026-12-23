@@ -4,7 +4,7 @@
 //! tray, a shortcut, Settings), have it come only when something needs them, or
 //! let it peek from behind a side of the screen: dropped against one, it slips
 //! behind it. It goes by itself while a film, a game or a talk fills the display
-//! it lives on (`desk.rs`). None of this keeps a request from the user: the
+//! it is on (`desk.rs`). None of this keeps a request from the user: the
 //! island shows those either way.
 //!
 //! The page draws the coming and the going (`src/buddy/main.ts`); the window is
@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::buddy::{self, Area, LABEL};
 use crate::settings::Settings;
 use crate::sys::LocalTime;
-use crate::{stand, Shared};
+use crate::{perch, stand, Shared};
 
 /// `buddy_when`: always there, or only when something is needed of the user.
 pub const WHEN: [&str; 2] = ["always", "needed"];
@@ -229,6 +229,13 @@ pub(crate) fn keep(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
     crate::tell_settings(app);
 }
 
+/// It has come out from behind the edge, wherever it goes from there.
+pub fn in_the_open(app: &AppHandle) {
+    if !crate::current(app).buddy_edge.is_empty() {
+        keep(app, |s| s.buddy_edge.clear());
+    }
+}
+
 /// It lives at `corner` from now on (the top-left of a window that fits it), behind `edge` or in the open.
 pub fn lives_at(app: &AppHandle, corner: (f64, f64), edge: &str) {
     keep(app, |s| {
@@ -403,23 +410,45 @@ pub struct Dropped {
     pub past: f64,
 }
 
-/// The user let go of the mascot. Past a side of the screen it slips behind it;
-/// anywhere else it stands in the open.
+/// A hand has carried it, and let go of it: where, and how large it is. `put`: that hand had put it where it
+/// was, on a window.
+fn carried(app: &AppHandle, put: bool) -> Option<((f64, f64), (f64, f64))> {
+    let (at, size) = stand::reported(app)?;
+    if let Some((was, _)) = stand::mascot() {
+        crate::stroll::carried_off(app, was, at, size, put);
+    }
+    Some((at, size))
+}
+
+/// It was thrown: it stands where it left the hand, for the moment. On the main thread.
+pub fn thrown(app: &AppHandle, put: bool) -> bool {
+    carried(app, put).is_some() && stand::taken(app)
+}
+
+/// It was put down. Past a side of the screen it slips behind it, on the upper edge of a window it sits, and
+/// anywhere else it stands in the open. On the main thread.
+pub fn dropped(app: &AppHandle, put: bool) -> Dropped {
+    let open = Dropped { edge: "", past: 0.0 };
+    let Some((at, size)) = carried(app, put) else { return open };
+    let slips = slips(at, size, &buddy::displays(app));
+    if slips.is_none() && stand::taken(app) && perch::put(app) {
+        return open;
+    }
+    let (edge, to, past) = slips.unwrap_or(("", at, 0.0));
+    stand::put(app, to, crate::current(app).buddy_size, edge);
+    lives_at(app, to, edge);
+    Dropped { edge, past }
+}
+
+/// The page has found out by itself that the user let go of it, where the system doesn't say (`hold.rs`).
 #[tauri::command]
 pub fn buddy_dropped(app: AppHandle) -> Dropped {
-    let open = Dropped { edge: "", past: 0.0 };
-    let Some((at, size)) = stand::reported(&app) else { return open };
-    if let Some((was, _)) = stand::mascot() {
-        crate::stroll::carried_off(&app, was, at, size);
-    }
-    let (edge, to, past) = slips(at, size, &buddy::displays(&app)).unwrap_or(("", at, 0.0));
-    stand::put(&app, to, crate::current(&app).buddy_size, edge);
-    lives_at(&app, to, edge);
-    Dropped { edge, past }
+    dropped(&app, false)
 }
 
 /// Settings: it lives in the corner again, in the open.
 pub fn to_the_corner(app: &AppHandle) {
+    perch::rise();
     keep(app, |s| {
         s.buddy_pos = None;
         s.buddy_edge.clear();
@@ -428,13 +457,13 @@ pub fn to_the_corner(app: &AppHandle) {
 
 /// Something is asked of the mascot. The settings window: what its menu offers
 /// too, "edge", "home" or "nap". A voice command: "hide", until it is called,
-/// "come", or its "trick".
+/// "come", which brings one that is there to the pointer, its "trick", or a "dance".
 #[tauri::command]
 pub fn buddy_do(app: AppHandle, what: String) {
     match what.as_str() {
         "hide" if stage().out => send_away(&app, "called"),
-        "come" => call(&app),
-        "edge" | "home" | "nap" | "trick" => {
+        "come" if !stage().out => call(&app),
+        "edge" | "home" | "nap" | "trick" | "dance" | "come" => {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         _ => {}
@@ -442,8 +471,8 @@ pub fn buddy_do(app: AppHandle, what: String) {
 }
 
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
-/// "home", or "aside", out of the island's way. `still`: the system asks for no
-/// movement, so it is there at once.
+/// "home", "here" beside the pointer, or "aside", out of the island's way.
+/// `still`: the system asks for no movement, so it is there at once.
 /// Answers with what to draw on the way.
 #[tauri::command]
 pub fn buddy_travel(app: AppHandle, place: String, still: bool) -> Option<crate::stroll::Stroll> {
@@ -466,8 +495,14 @@ pub fn buddy_travel(app: AppHandle, place: String, still: bool) -> Option<crate:
             to
         }
         "home" => buddy::home(&app, &s)?,
+        "here" => {
+            let to = crate::stroll::to_the_pointer(&app)?;
+            lives_at(&app, to, "");
+            to
+        }
         _ => return None,
     };
+    perch::rise();
     crate::stroll::fly(&app, at, to, size.0, still)
 }
 

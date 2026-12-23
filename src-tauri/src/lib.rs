@@ -20,15 +20,18 @@ mod buddy;
 mod busy;
 mod call;
 mod chatgpt;
+mod cinema;
 mod codex;
 #[cfg(test)]
 mod contract;
 mod controls;
 mod desk;
+mod fling;
 mod focus;
 mod found;
 mod given;
 mod hands;
+mod hold;
 mod hooks;
 mod hotkeys;
 mod i18n;
@@ -40,6 +43,7 @@ mod keeper;
 mod knitted;
 mod later;
 mod launch;
+mod ledge;
 mod listen;
 mod live;
 mod log;
@@ -57,6 +61,7 @@ mod mind;
 mod noted;
 mod open;
 mod packages;
+mod perch;
 mod phone;
 mod pipe;
 mod point;
@@ -2139,6 +2144,7 @@ pub fn run() {
             widgets::media::island_media,
             widgets::media::island_media_control,
             widgets::media::lull::island_media_stop,
+            cinema::cinema_open,
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
@@ -2186,6 +2192,8 @@ pub fn run() {
             buddy::buddy_ready,
             presence::buddy_gone,
             mascot_menu::buddy_menu,
+            hold::buddy_lift,
+            fling::buddy_fall,
             presence::buddy_dropped,
             presence::buddy_travel,
             presence::buddy_away,
@@ -2358,6 +2366,8 @@ pub fn run() {
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            #[cfg(feature = "cinema-test")]
+            cinema::trial::begin(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
@@ -2434,8 +2444,16 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
 /// The app's configuration, assets and ACL. Expanded in this one place: on
 /// macOS the macro embeds Info.plist under a fixed symbol, so a second
 /// expansion (the ACL test) would not link.
+#[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
 fn context() -> tauri::Context<tauri::Wry> {
-    tauri::generate_context!()
+    let mut context = tauri::generate_context!();
+    // On the screen before it has its place and before anything can be drawn in it, the island's window is
+    // a black bar for a moment. `setup` shows it.
+    #[cfg(target_os = "linux")]
+    for window in &mut context.config_mut().app.windows {
+        window.visible = false;
+    }
+    context
 }
 
 #[cfg(test)]
@@ -2579,6 +2597,7 @@ mod tests {
             "open_settings_window"
             | "island_media"
             | "island_media_control"
+            | "cinema_open"
             | "island_weather"
             | "weather_source"
             | "weather_keep"
@@ -2677,7 +2696,7 @@ mod tests {
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.
@@ -2795,6 +2814,14 @@ mod tests {
         }
         // A window that is not one of ours gets nothing.
         assert!(!can("intruder", "boot"));
+        // Nor does the one to watch in: a stranger's script runs there, whatever address its page has.
+        let there = tauri::ipc::Origin::Remote { url: "https://io.github.tahap0l.nobi/".parse().unwrap() };
+        let own = registered_commands();
+        for command in own.iter().map(String::as_str).chain(["plugin:event|listen", "plugin:window|start_dragging"]) {
+            for from in [&tauri::ipc::Origin::Local, &there] {
+                assert!(acl.resolve_access(command, cinema::LABEL, cinema::LABEL, from).is_none(), "{command}");
+            }
+        }
 
         // Tauri's own commands: events for all of them, sending events only from
         // the island (the mascot's mood; the mascot says it is ready through
@@ -2810,6 +2837,8 @@ mod tests {
                 "plugin:window|set_ignore_cursor_events",
                 "plugin:window|set_focus",
                 "plugin:window|set_position",
+                // The mascot is carried by `buddy_lift`.
+                "plugin:window|start_dragging",
                 "plugin:window|close",
                 "plugin:image|from_path",
                 "plugin:tray|new",
@@ -2833,10 +2862,6 @@ mod tests {
         // rewrite the safety settings (click guard, ceiling, rules).
         assert!(!can("island", "save_settings") && !can("island", "settings_import"));
         assert!(!can("buddy", "save_settings") && !can("talk", "save_settings"));
-        assert!(can("buddy", "plugin:window|start_dragging"));
-        for w in ["island", "settings", "talk"] {
-            assert!(!can(w, "plugin:window|start_dragging"), "{w}");
-        }
         // Plugins are driven from Rust only.
         for w in WINDOWS {
             for command in ["plugin:dialog|open", "plugin:notification|notify", "plugin:autostart|enable"] {

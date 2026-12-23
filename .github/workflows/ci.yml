@@ -174,6 +174,12 @@ jobs:
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             libxi-dev libxdo-dev libdbus-1-dev libssl-dev file patchelf \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio gstreamer1.0-alsa
+          # Of the "bad" ones only the parser for Opus, 23 KB: the sound of the window to watch in (cinema.rs) is
+          # in that, and without it WebKitGTK takes none of it.
+          cd "$RUNNER_TEMP"
+          apt-get download gstreamer1.0-plugins-bad
+          dpkg-deb --extract gstreamer1.0-plugins-bad_*.deb bad
+          sudo cp bad/usr/lib/x86_64-linux-gnu/gstreamer-1.0/libgstopusparse.so /usr/lib/x86_64-linux-gnu/gstreamer-1.0/
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -220,7 +226,7 @@ jobs:
           appimage=$(ls "$GITHUB_WORKSPACE"/release/Nobi-*-linux-amd64.AppImage)
           cd "$RUNNER_TEMP"
           "$appimage" --appimage-extract > /dev/null
-          for plugin in libgstapp.so libgstautodetect.so libgstaudioconvert.so libgstaudioresample.so libgstpulseaudio.so libgstalsa.so; do
+          for plugin in libgstapp.so libgstautodetect.so libgstaudioconvert.so libgstaudioresample.so libgstpulseaudio.so libgstalsa.so libgstopusparse.so; do
             test -f "squashfs-root/usr/lib/gstreamer-1.0/$plugin" || { echo "::error::The AppImage has no $plugin, so its sounds would not play."; exit 1; }
           done
           echo "The AppImage carries the audio plugins."

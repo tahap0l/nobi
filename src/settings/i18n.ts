@@ -491,13 +491,14 @@ const M = {
   "listen.do.pause": ["Nobi'yi duraklatmadan önce senden bir tık ister.", "Asks you for a click, then pauses Nobi."],
   "listen.do.resume": ["Duraklatılmış Nobi'yi nöbete döndürür.", "Puts a paused Nobi back on watch."],
   "listen.do.hide": ["Maskotu gizler.", "Hides the desktop mascot."],
-  "listen.do.come": ["Maskotu geri çağırır.", "Calls the desktop mascot."],
+  "listen.do.come": ["Maskotu yanına çağırır.", "Calls the desktop mascot."],
   "listen.do.write": [
     "Son çalışan ajanın mesaj kutusunu açar. Windows'ta ve macOS'ta sistemin dikte özelliği de başlar.",
     "Opens the message box of the agent that worked last. On Windows and macOS the system's dictation starts as well.",
   ],
   "listen.do.assistant": ["Asistanı açar.", "Opens the assistant."],
   "listen.do.settings": ["Bu pencereyi açar.", "Opens this window."],
+  "listen.do.dance": ["Maskot dans eder.", "The mascot dances."],
   "listen.do.trick": ["Maskot numarasını yapar.", "The mascot does its trick."],
   "listen.do.focus": ["Odak sayacını başlatır.", "Starts the focus timer."],
   "listen.do.option": [
