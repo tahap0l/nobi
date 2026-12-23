@@ -125,10 +125,13 @@ impl Memory {
     fn look(&mut self, now: &Now, party: bool) -> Option<Reason> {
         let input = now.at - now.idle;
         let (was, rest) = (self.seen, input - self.seen);
+        // A clock that was ahead and has been put right would keep it waiting for that day.
+        if rest > 0 || rest < -BREAK {
+            self.seen = input;
+        }
         if rest <= 0 {
             return None;
         }
-        self.seen = input;
         let year = now.day / 10_000;
         if party && self.party != year && now.minute >= MORNINGS.start {
             self.party = year;
@@ -160,7 +163,7 @@ impl Memory {
         if self.day != now.day {
             (self.day, self.said) = (now.day, 0);
         }
-        let rests = self.unread.get(&reason).is_some_and(|(_, until)| now.at < *until);
+        let rests = self.unread.get(&reason).is_some_and(|(_, until)| (1..=WEEK).contains(&(until - now.at)));
         let full = self.said >= A_DAY;
         let is_just_said = self.last > 0 && (0..BETWEEN).contains(&(now.at - self.last));
         let since = *self.waiting.entry(reason).or_insert(now.at);
@@ -280,6 +283,11 @@ pub fn tick(app: &AppHandle) {
             memory.goes_out(&now, times_out(&s, crate::agenda::weekday(&now.date()))).then_some(Reason::Rain);
         #[cfg(debug_assertions)]
         let is_back = pretend().or(is_back);
+        // Who wants no good morning may want to hear what happened in the night.
+        let is_back = is_back.map(|reason| match reason {
+            Reason::Morning if !is_wanted(&s, reason, memory.asked) => Reason::Back,
+            _ => reason,
+        });
         for reason in [is_back, goes_out, is_new.then_some(Reason::Waits)].into_iter().flatten() {
             if is_wanted(&s, reason, memory.asked) {
                 memory.waiting.entry(reason).or_insert(now.at);
@@ -454,6 +462,10 @@ mod tests {
         assert_eq!(memory.look(&at(11, 3, 40, 0), false), None, "ten minutes are no rest");
         assert_eq!(memory.look(&at(11, 14, 0, 0), false), Some(Reason::Back), "the afternoon");
         assert_eq!(memory.look(&at(11, 14, 0, 0), false), None, "and nothing without a new input");
+        // For a while the clock was a month ahead.
+        assert_eq!(memory.look(&at(28, 14, 0, 0), false), Some(Reason::Back));
+        assert_eq!(memory.look(&at(12, 14, 0, 0), false), None);
+        assert_eq!(memory.look(&at(13, 9, 0, 0), false), Some(Reason::Morning), "put right, it goes on as ever");
     }
 
     #[test]
