@@ -1,4 +1,5 @@
-//! The island's system card: processor, memory and graphics load.
+//! The island's system card: processor, memory and graphics load, and how much of it
+//! is whose: what each session's agent and everything it started use.
 //!
 //! Read only while the card is on screen (the front end asks every two seconds
 //! while it shows the card, never while the island is hidden). CPU and memory
@@ -6,9 +7,12 @@
 //! the "GPU Engine" performance counters on Windows, the IOAccelerator
 //! statistics on macOS, and the amdgpu sysfs file or `nvidia-smi` on Linux.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
-use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
+use sysinfo::{
+    CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System,
+};
 
 #[derive(Serialize, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +25,78 @@ pub struct Stats {
     mem_total: u64,
     /// Graphics load, 0–100, when the OS says.
     gpu: Option<f32>,
+    /// What each session that was asked about uses.
+    agents: Vec<Share>,
+}
+
+/// A session, and the process its agent is.
+#[derive(Deserialize, Debug)]
+pub struct Agent {
+    id: String,
+    pid: u32,
+}
+
+/// What an agent and everything it started use, together.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Share {
+    id: String,
+    /// Of the whole machine's processors, 0–100, as `Stats::cpu` is.
+    cpu: f32,
+    memory: u64,
+    /// The program among them that works most, where one does.
+    busiest: String,
+}
+
+/// More sessions than the card has room for, and than anybody runs.
+const MOST_AGENTS: usize = 24;
+/// From here on a program counts as working, percent of one processor.
+const WORKS: f32 = 3.0;
+
+/// One process as `share_out` needs it.
+struct Running {
+    pid: u32,
+    parent: Option<u32>,
+    name: String,
+    /// Percent of one processor.
+    cpu: f32,
+    memory: u64,
+}
+
+/// Adds up each agent's processes. One that another of the agents was started from
+/// (a session inside a session) counts for the inner one only.
+fn share_out(agents: &[Agent], running: &[Running], cores: usize) -> Vec<Share> {
+    let mut children: HashMap<u32, Vec<&Running>> = HashMap::new();
+    let mut by_pid: HashMap<u32, &Running> = HashMap::new();
+    for process in running {
+        by_pid.insert(process.pid, process);
+        if let Some(parent) = process.parent {
+            children.entry(parent).or_default().push(process);
+        }
+    }
+    let roots: HashSet<u32> = agents.iter().map(|a| a.pid).collect();
+    agents
+        .iter()
+        .filter_map(|agent| {
+            let mut share = Share { id: agent.id.clone(), cpu: 0.0, memory: 0, busiest: String::new() };
+            let (mut most, mut seen) = (WORKS, HashSet::new());
+            let mut open = vec![*by_pid.get(&agent.pid)?];
+            while let Some(process) = open.pop() {
+                if !seen.insert(process.pid) {
+                    continue;
+                }
+                share.cpu += process.cpu;
+                share.memory += process.memory;
+                if process.cpu > most && process.pid != agent.pid {
+                    most = process.cpu;
+                    share.busiest = process.name.clone();
+                }
+                let below = children.get(&process.pid).into_iter().flatten();
+                open.extend(below.filter(|child| !roots.contains(&child.pid)));
+            }
+            share.cpu = (share.cpu / cores.max(1) as f32).clamp(0.0, 100.0);
+            Some(share)
+        })
+        .collect()
 }
 
 fn system() -> &'static Mutex<Option<System>> {
@@ -33,8 +109,8 @@ fn system() -> &'static Mutex<Option<System>> {
     })
 }
 
-pub fn read() -> Stats {
-    let (cpu, cores, cpu_name, mem_used, mem_total) = {
+pub fn read(agents: &[Agent]) -> Stats {
+    let (cpu, cores, cpu_name, mem_used, mem_total, shares) = {
         let Ok(mut guard) = system().lock() else { return Stats::default() };
         let Some(sys) = guard.as_mut() else { return Stats::default() };
         // CPU load is the difference since the last refresh, so the first
@@ -42,14 +118,43 @@ pub fn read() -> Stats {
         sys.refresh_cpu_usage();
         sys.refresh_memory();
         let name = sys.cpus().first().map(|c| c.brand().trim().to_string()).unwrap_or_default();
-        (sys.global_cpu_usage(), sys.cpus().len(), name, sys.used_memory(), sys.total_memory())
+        let cores = sys.cpus().len();
+        let mut shares = Vec::new();
+        if !agents.is_empty() {
+            // Without its threads: Linux would list each as a process with all of the memory.
+            let wanted = ProcessRefreshKind::nothing().with_cpu().with_memory().without_tasks();
+            sys.refresh_processes_specifics(ProcessesToUpdate::All, true, wanted);
+            let running: Vec<Running> = sys
+                .processes()
+                .iter()
+                .map(|(pid, p)| Running {
+                    pid: pid.as_u32(),
+                    parent: p.parent().map(Pid::as_u32),
+                    name: p.name().to_string_lossy().trim_end_matches(".exe").to_string(),
+                    cpu: p.cpu_usage(),
+                    memory: p.memory(),
+                })
+                .collect();
+            shares = share_out(agents, &running, cores);
+        }
+        (sys.global_cpu_usage(), cores, name, sys.used_memory(), sys.total_memory(), shares)
     };
-    Stats { cpu: cpu.clamp(0.0, 100.0), cores, cpu_name, mem_used, mem_total, gpu: gpu().map(|g| g.clamp(0.0, 100.0)) }
+    Stats {
+        cpu: cpu.clamp(0.0, 100.0),
+        cores,
+        cpu_name,
+        mem_used,
+        mem_total,
+        gpu: gpu().map(|g| g.clamp(0.0, 100.0)),
+        agents: shares,
+    }
 }
 
 #[tauri::command]
-pub async fn island_stats() -> Stats {
-    tauri::async_runtime::spawn_blocking(read).await.unwrap_or_default()
+pub async fn island_stats(agents: Option<Vec<Agent>>) -> Stats {
+    let mut agents = agents.unwrap_or_default();
+    agents.truncate(MOST_AGENTS);
+    tauri::async_runtime::spawn_blocking(move || read(&agents)).await.unwrap_or_default()
 }
 
 // ── GPU ──────────────────────────────────────────────────────────────────────
@@ -184,11 +289,44 @@ fn nvidia_smi() -> Option<f32> {
 mod tests {
     use super::*;
 
+    fn agent(id: &str, pid: u32) -> Agent {
+        Agent { id: id.into(), pid }
+    }
+
+    #[test]
+    fn an_agent_uses_what_everything_it_started_uses() {
+        let p = |pid, parent, name: &str, cpu, memory| Running { pid, parent, name: name.into(), cpu, memory };
+        let running = [
+            p(10, Some(1), "claude", 20.0, 300),
+            p(11, Some(10), "sh", 0.0, 5),
+            p(12, Some(11), "vitest", 180.0, 900),
+            p(13, Some(11), "node", 40.0, 100),
+            p(20, Some(12), "claude", 8.0, 200),
+            p(21, Some(20), "rg", 2.0, 10),
+            p(30, Some(1), "Xorg", 90.0, 700),
+            // A number used again: its parent is its own child.
+            p(40, Some(41), "a", 1.0, 1),
+            p(41, Some(40), "b", 1.0, 1),
+        ];
+        let shares = share_out(&[agent("outer", 10), agent("inner", 20), agent("gone", 99), agent("odd", 40)], &running, 4);
+        let told: Vec<_> = shares.iter().map(|s| (s.id.as_str(), s.cpu, s.memory, s.busiest.as_str())).collect();
+        assert_eq!(told, [("outer", 60.0, 1305, "vitest"), ("inner", 2.5, 210, ""), ("odd", 0.5, 2, "")]);
+    }
+
+    #[test]
+    fn it_finds_this_process_among_the_running_ones() {
+        let me = [agent("me", std::process::id())];
+        let s = read(&me);
+        assert_eq!(s.agents.len(), 1);
+        assert!(s.agents[0].memory > 0);
+        assert!(read(&[]).agents.is_empty());
+    }
+
     #[test]
     fn reads_the_machine() {
-        let _ = read();
+        let _ = read(&[]);
         std::thread::sleep(std::time::Duration::from_millis(250));
-        let s = read();
+        let s = read(&[]);
         assert!(s.mem_total > 0 && s.mem_used <= s.mem_total);
         assert!(s.cores > 0);
         assert!((0.0..=100.0).contains(&s.cpu));

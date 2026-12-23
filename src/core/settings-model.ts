@@ -54,7 +54,7 @@ export type Brake = (typeof BRAKE)[number];
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
 
 /** The pages of the island's dashboard, in its order (widgets.rs PAGES): any of them can be hidden. */
-export const ISLAND_PAGES = ["media", "agenda", "calendar", "weather", "system"] as const;
+export const ISLAND_PAGES = ["media", "day", "weather", "focus", "system"] as const;
 export type IslandPage = (typeof ISLAND_PAGES)[number];
 
 export interface Settings {
@@ -96,12 +96,18 @@ export interface Settings {
   buddyEdge: "" | "left" | "right";
   /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
   islandHidden: string[];
+  /** The card that is open under the sessions, or "" (the island keeps it). */
+  islandPage: string;
+  /** What the weather is told in: "auto" (the region's), "metric" or "imperial". */
+  weatherUnits: string;
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
   assistantUseApps: boolean;
   /** Length of the island's focus timer, in minutes. */
   focusMinutes: number;
+  /** While the focus timer runs, only what needs the user is told. */
+  focusHush: boolean;
   /** Size of the mascot inside the island, in percent (80–130). */
   islandMascotSize: number;
   // Prompt review
@@ -248,9 +254,12 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyAway: 0,
   buddyEdge: "",
   islandHidden: [],
+  islandPage: "",
+  weatherUnits: "auto",
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,
+  focusHush: true,
   islandMascotSize: 100,
   promptProvider: "ollama",
   ollamaModel: "gemma4",

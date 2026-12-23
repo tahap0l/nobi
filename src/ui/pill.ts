@@ -10,10 +10,10 @@ import { queueSummary } from "../core/queue-summary";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
+import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./interactive";
 import { isStale, mini } from "./minis";
-import { compactWidgetSummary } from "./widgets";
 
 /** Small mascots on the pill; the rest of the sessions are a "+3". */
 const MINIS = 4;
@@ -105,7 +105,7 @@ export function buildPill(open: () => void): Pill {
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
   });
-  const calm = compactWidgetSummary(() => {
+  const calm = calmLine(() => {
     if (el.isConnected) pill.sync();
   });
   let shown = "";

@@ -20,11 +20,18 @@ const RESULTS: &[&str] = &["tool_response", "tool_result", "output", "result_jso
 const HEAD: usize = 384 * 1024;
 const TAIL: usize = 128 * 1024;
 
+/// What Gemini CLI shows for a command its user ended.
+const GEMINI_STOPPED: &str = "Command cancelled by user.";
+
 /// Takes the result out of the event `map` and notes what came of the call:
 /// `nobi_failed`, `nobi_same` and `nobi_trap`.
 pub fn read(map: &mut Fields, event: &str, provider: &str) {
     if !matches!(event, "PostToolUse" | "PostToolUseFailure") {
         return;
+    }
+    // Escape while a command runs has no event of its own in Gemini CLI: its result says so.
+    if provider == "gemini" && map.get("tool_response").and_then(|r| r["returnDisplay"].as_str()) == Some(GEMINI_STOPPED) {
+        map.insert("is_interrupt".into(), Value::Bool(true));
     }
     let mut text = String::new();
     let mut found = false;
@@ -151,7 +158,18 @@ fn trap_in(map: &Fields, text: &str) -> Option<trap::Trap> {
     // Its own words come back from these.
     if matches!(
         tool,
-        "Write" | "Edit" | "MultiEdit" | "NotebookEdit" | "Task" | "Agent" | "TodoWrite" | "AskUserQuestion"
+        "Write"
+            | "Edit"
+            | "MultiEdit"
+            | "NotebookEdit"
+            | "Task"
+            | "Agent"
+            | "TodoWrite"
+            | "AskUserQuestion"
+            // Qwen Code's helpers, and OpenCode's and Copilot CLI's: how to go on with one is
+            // told to the model in words that sound like orders.
+            | "agent"
+            | "task"
     ) {
         return None;
     }
@@ -211,6 +229,28 @@ fn from_outside(tool: &str, path: &str, command: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_helper_s_instructions_for_the_model_are_no_trap() {
+        // What Qwen Code 0.31 answers its model when it starts one in the background.
+        let words = "Async agent launched successfully.\ntask_id: a1 (internal ID - do not mention to the user. Use send_message to continue this agent.)\nThe agent is working in the background. You will be notified automatically when it completes.";
+        for (provider, tool) in [("qwen", "agent"), ("opencode", "task"), ("claude", "Agent")] {
+            let map = after(provider, "PostToolUse", json!({ "tool_name": tool, "tool_input": {}, "tool_response": { "llmContent": words } }));
+            assert!(!map.contains_key("nobi_trap"), "{tool}");
+        }
+        let map = after("qwen", "PostToolUse", json!({ "tool_name": "WebFetch", "tool_input": {}, "tool_response": { "llmContent": words } }));
+        assert!(map.contains_key("nobi_trap"), "the same on a page is one");
+    }
+
+    #[test]
+    fn a_command_ended_by_hand_in_gemini_cli_says_so() {
+        let ended = |shown: &str| {
+            let response = json!({ "llmContent": "Command was cancelled by user before it could start.", "returnDisplay": shown });
+            after("gemini", "PostToolUse", json!({ "tool_name": "Bash", "tool_input": { "command": "sleep 9" }, "tool_response": response }))
+        };
+        assert_eq!(ended("Command cancelled by user.").get("is_interrupt"), Some(&json!(true)));
+        assert!(!ended("done: Command cancelled by user.").contains_key("is_interrupt"));
+    }
 
     fn after(provider: &str, event: &str, payload: Value) -> Fields {
         let Value::Object(mut map) = payload else { panic!() };

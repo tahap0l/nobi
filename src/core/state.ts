@@ -78,6 +78,8 @@ export interface Session {
   stateSince: number;
   /** Parent-process chain from the relay, nearest first — for "go to window". */
   parents: number[];
+  /** The process its agent is, from that chain; null while it isn't known. */
+  agentPid: number | null;
   /** Terminal program the session runs in, when the relay could tell. */
   terminal: string;
   /**
@@ -490,6 +492,7 @@ class AppState {
         lastEventAt: now,
         stateSince: now,
         parents: [],
+        agentPid: null,
         terminal: "",
         agent: "",
         tools: 0,

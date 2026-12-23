@@ -354,7 +354,10 @@ function sessionFor(p: HookPayload): Session {
     if (existing) Object.assign(s, uniqueName(id, title));
     s.title = title;
   }
-  if (p.nobi_parents?.length) s.parents = p.nobi_parents.map((x) => x.pid);
+  if (p.nobi_parents?.length) {
+    s.parents = p.nobi_parents.map((x) => x.pid);
+    s.agentPid = p.nobi_parents.find((x) => !SHELLS.test(x.name))?.pid ?? null;
+  }
   const term = terminalName(p);
   if (term) s.terminal = term;
   if (p.agent_name) s.agent = p.agent_name;
@@ -973,6 +976,9 @@ export function giveUp(island: Island, now: number): boolean {
   }
   return lost.length > 0;
 }
+
+/** What a hook is started through: the agent is the nearest process above it that isn't one of these. */
+const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
 
 /** Codex's tool for asking its user with choices; a hook there can refuse it, never answer. */
 const CODEX_ASKS = "request_user_input";

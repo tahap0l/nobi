@@ -6,7 +6,7 @@
 // every piece is a text node, and a bug in this file cannot become script.
 
 import type { OwlEmote, OwlMood } from "../baykus/owl";
-import { askingElsewhere, byNeed } from "../core/attention";
+import { byNeed, needsUser, rests } from "../core/attention";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
@@ -25,7 +25,8 @@ import {
 import { Update, updateChip } from "../core/update";
 import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
-import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
+import { fitRows, HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
+import { buildDock } from "./dock";
 import { clear, h, icon, refocus } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
@@ -39,8 +40,8 @@ import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
 import { agentName, buildTell, canStopNow } from "./tell";
+import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
-import { buildWidgets } from "./widgets";
 
 export interface ViewHost {
   el: HTMLElement;
@@ -208,12 +209,15 @@ function buildHeader(actions: ViewActions): ViewHost {
   );
   const updClose = h("button", { class: "hdr-update-x", title: t("upd.later"), "aria-label": t("upd.later"), onclick: () => Update.putAway() }, icon(ICON.close, 11));
   const upd = h("span", { class: "hdr-update", hidden: true }, updBtn, updClose);
+  // Beside the count of what is at work: everything of it, at once.
+  const stopAll = buildStopAll(() => actions.stop(null));
   const el = h(
     "div",
     { id: "header" },
     h("span", { class: "hdr-title", text: "Nobi" }),
     status,
     heldBtn,
+    stopAll.el,
     h("span", { class: "grow" }),
     upd,
     micBtn,
@@ -230,7 +234,10 @@ function buildHeader(actions: ViewActions): ViewHost {
     sync() {
       const n = State.sessions.length;
       const waiting = State.approvals.length;
-      const asking = askingElsewhere(State.sessions).length;
+      const needs = State.sessions.filter(needsUser).length;
+      const now = Date.now();
+      const working = State.paused ? 0 : State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
+      stopAll.sync(State.view === "overview" && !State.paused ? State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length : 0);
       const held = State.cardHeld ? State.approvals[0] : undefined;
       const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : "";
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
@@ -249,7 +256,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
       const mic = `${State.settings.listen}|${State.hearing?.phase === "listening"}`;
-      const next = `${n}|${waiting}|${asking}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
+      const next = `${n}|${waiting}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
       upd.hidden = !chip;
@@ -266,19 +273,20 @@ function buildHeader(actions: ViewActions): ViewHost {
           : t("upd.downloadPct", { pct: fmtPercent(u.percent) });
         updBtn.title = t(chip.kind === "busy" ? (u.step === "waiting" ? "upd.waitingHint" : "upd.busyHint") : `upd.${chip.kind}Hint`, { v });
       }
-      const parts: string[] = [n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n })];
-      if (waiting) parts.push(t("hdr.waiting", { n: waiting }));
-      if (asking) parts.push(t("hdr.elsewhere", { n: asking }));
+      // Who needs the user comes first, then who is at work; how many there are is only news when neither is.
+      const parts: string[] = waiting ? [t("hdr.waiting", { n: waiting })] : needs ? [t("hdr.needs", { n: needs })] : [];
+      const wants = parts.length;
+      if (working) parts.push(t("hdr.working", { n: working }));
+      if (!parts.length) parts.push(n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n }));
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
       const line = heard || flash?.text || "";
       const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : flash?.tone;
-      status.textContent = line || parts.join(" · ");
+      status.replaceChildren(...(line ? [line] : parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part])));
       status.title = line;
       if (tone) status.dataset.tone = tone;
       else delete status.dataset.tone;
-      status.classList.toggle("warn", !line && waiting + asking > 0);
       status.hidden = !!held;
       heldBtn.hidden = !held;
       if (held) heldBtn.textContent = t("hdr.held", { name: heldFor });
@@ -306,17 +314,22 @@ function buildHeader(actions: ViewActions): ViewHost {
 
 // ── Overview ──────────────────────────────────────────────────────────────────
 
-/** A session row (.session) and the gap between rows (.sessions). */
+/** A session that wants something or is at work, one that rests, and the gap between two (.session and .sessions in style.css). */
 const ROW_H = 46;
+const REST_H = 30;
 const ROW_GAP = 2;
 /** The list's padding above its first row. */
 const LIST_PAD = 4;
 /** The "+3 more" line under a list that scrolls (.sessions-more-row). */
 const MORE_ROW_H = 28;
-/** The view's padding under the list. */
-const VIEW_PAD_BOTTOM = 20;
-/** Everything above the list when it cannot be measured yet: the cards and their tabs. */
-const LIST_TOP_GUESS = 149;
+/** The gap over the row of cards, the view's padding under it, and what the row takes before it has been laid out (.foot, .view-overview). */
+const FOOT_GAP = 8;
+const VIEW_PAD_BOTTOM = 14;
+const FOOT_GUESS = 34;
+/** From so many sessions on a search stands in the row; Ctrl+F and "/" bring it whenever. */
+const SEARCH_FROM = 6;
+/** How full a session's context is before its row says so, percent. */
+const CONTEXT_FROM = 70;
 
 /** The git branch beside a session's steps; hidden outside a repository. */
 function paintBranch(el: HTMLElement, branch: string) {
@@ -364,16 +377,22 @@ function matchesSearch(session: Session, query: [string, string]): boolean {
 }
 
 interface SessionRow {
-  el: HTMLButtonElement;
+  el: HTMLElement;
+  button: HTMLButtonElement;
   session: Session;
   name: HTMLElement;
   no: HTMLElement;
   state: HTMLElement;
+  added: HTMLElement;
+  removed: HTMLElement;
   context: HTMLElement;
   age: HTMLElement;
   branch: HTMLElement;
   flag: HTMLElement;
   step: HTMLElement;
+  act: HTMLButtonElement;
+  go: HTMLElement;
+  stop: HTMLElement;
 }
 
 /** How long "Stop all" waits for the press that means it. */
@@ -435,29 +454,21 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreText = h("span");
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
-  const stopAll = buildStopAll(() => actions.stop(null));
-  const widgets = buildWidgets(
-    "overview",
-    actions.openSettings,
-    { react: actions.react, checkQuiet: () => actions.refreshQuiet() },
-    [find, stopAll.el],
-  );
-  const el = h("div", { class: "view view-overview" }, widgets.el, pausedNote, list, moreRow);
+  const dock = buildDock("overview", {
+    openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
+  }, [find]);
+  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, dock.el);
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
+  /** Which rows are the short ones, as they were painted last. */
+  const short = new Set<string>();
 
-  /**
-   * Whole rows only: as many as the panel leaves room for under the cards;
-   * past that the list scrolls and the "+N more" line shows.
-   */
+  /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const fixed = HEADER_H + (list.offsetTop || LIST_TOP_GUESS) + LIST_PAD + VIEW_PAD_BOTTOM;
-    const room = PANEL_H - 8 - fixed;
-    const all = Math.max(1, results.length);
-    const fitsAll = all * ROW_H + (all - 1) * ROW_GAP <= room;
-    const fit = fitsAll ? all : Math.max(1, Math.floor((room - MORE_ROW_H + ROW_GAP) / (ROW_H + ROW_GAP)));
-    return { fixed, rows: fit, more: !fitsAll };
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + FOOT_GAP + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
+    return { fixed, ...fitRows(heights, PANEL_H - 8 - fixed, ROW_GAP, MORE_ROW_H) };
   };
 
   search.addEventListener("input", () => {
@@ -471,30 +482,42 @@ function buildOverview(actions: ViewActions): ViewHost {
       const session = results[0];
       if (session.parents.length) actions.focusSession(session.id);
       else actions.showSession(session.id);
-    } else if (event.key === "ArrowDown") {
-      const first = rowButtons()[0];
-      if (first) {
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const all = rowButtons();
+      const to = event.key === "ArrowUp" ? all[all.length - 1] : all[0];
+      if (to) {
         event.preventDefault();
         // The rows are part of the search while the keys walk them: the island
         // keeps the keyboard (it lets it go when the focus leaves both).
         list.setAttribute("data-typing", "");
-        first.focus();
+        to.focus();
       }
     }
   });
+  const openSearch = () => {
+    find.hidden = false;
+    list.setAttribute("data-typing", "");
+    search.focus();
+    search.select();
+  };
+  search.addEventListener("blur", () => State.notify());
 
   const rowButtons = () => [...list.querySelectorAll<HTMLButtonElement>(".session")];
   list.addEventListener("keydown", (event) => {
     const buttons = rowButtons();
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (at < 0) return;
+    const at = buttons.findIndex((b) => b.parentElement!.contains(document.activeElement));
+    if (at < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const s = State.session(buttons[at].dataset.sessionId ?? "");
     let next: HTMLElement | undefined;
     switch (event.key) {
       case "ArrowDown": next = buttons[Math.min(buttons.length - 1, at + 1)]; break;
-      case "ArrowUp": next = at === 0 ? search : buttons[at - 1]; break;
+      case "ArrowUp": next = buttons[Math.max(0, at - 1)]; break;
       case "Home": next = buttons[0]; break;
       case "End": next = buttons[buttons.length - 1]; break;
-      case "Escape": next = search; break;
+      // What the row's own buttons do, a letter away.
+      case "g": case "G": if (s?.parents.length) actions.focusSession(s.id); break;
+      case "s": case "S": if (s && canStopNow(s)) actions.stop(s.id); break;
+      case "/": openSearch(); break;
       default: return;
     }
     event.preventDefault();
@@ -507,8 +530,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   el.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
-      search.focus();
-      search.select();
+      openSearch();
     }
   });
 
@@ -518,6 +540,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     const name = h("span", { class: "session-name" });
     const no = h("span", { class: "session-no", hidden: true });
     const state = h("span", { class: "session-state" });
+    const added = h("span", { class: "change-add" });
+    const removed = h("span", { class: "change-del" });
     const context = h("span", { class: "session-context", hidden: true });
     const age = h("span", { class: "session-age" });
     const branch = h("span", { class: "branch", hidden: true });
@@ -529,22 +553,50 @@ function buildOverview(actions: ViewActions): ViewHost {
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
       mini(s, 32),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state, context, age), h("span", { class: "session-step" }, branch, flag, step)),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, step)),
+      h("span", { class: "session-side" }, added, removed, context, age),
     );
-    return { el: button, session: s, name, no, state, context, age, branch, flag, step };
+    const tool = (path: string, label: string, cls: string, press: () => void) =>
+      h("button", { type: "button", class: `row-tool ${cls}`, title: label, "aria-label": label, tabindex: -1, onclick: press }, icon(path, 14));
+    const go = tool(ICON.window, `${t("sd.goto")} (G)`, "", () => actions.focusSession(s.id));
+    const stop = tool(ICON.stop, `${t("stop.one")} (S)`, "row-stop", () => actions.stop(s.id));
+    // The one thing it needs, in words: whoever waits for the user has it in sight.
+    const act = h("button", { type: "button", class: "btn btn-small row-act", hidden: true, onclick: () => {
+      if (State.approvals.some((a) => a.sessionId === s.id)) actions.showCard();
+      else actions.focusSession(s.id);
+    } });
+    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
+    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
     const s = r.session;
-    const cls = `session state-${s.state}${State.paused ? " paused" : isStale(s, now) ? " stale" : ""}${s.fresh ? " fresh" : ""}`;
-    if (r.el.className !== cls) r.el.className = cls;
+    const stale = !State.paused && isStale(s, now);
+    const small = rests(s) || stale;
+    if (small) short.add(s.id);
+    else short.delete(s.id);
+    const card = State.approvals.find((a) => a.sessionId === s.id);
+    const wants = !State.paused && needsUser(s);
+    const cls = `session state-${s.state}${State.paused ? " paused" : stale ? " stale" : ""}${s.fresh ? " fresh" : ""}${small ? " rests" : ""}`;
+    if (r.button.className !== cls) r.button.className = cls;
+    r.el.classList.toggle("needs", wants);
     paintName(r.name, r.no, s);
-    const label = sessionLabel(s, now);
+    // A request says how bad it is; that it waits, its place at the top says.
+    const label = card && !State.paused && card.kind === "permission" ? levelWord(card.risk.level) : sessionLabel(s, now);
     if (r.state.textContent !== label) r.state.textContent = label;
+    r.state.dataset.level = card && !State.paused && card.kind === "permission" ? card.risk.level : "";
     r.state.title = s.fresh ? t("ov.fresh") : "";
-    // How full its context is, once Claude Code has said so.
+    // Lines of the turn that runs, or ran last.
+    const sum = s.over ? s.lastTurn : summariseTurn(s.turn, s, now);
+    const lines = !small && !wants && sum ? [sum.added, sum.removed] : [0, 0];
+    for (const [el, n, sign] of [[r.added, lines[0], "+"], [r.removed, lines[1], "−"]] as const) {
+      el.hidden = !n;
+      const text = `${sign}${n}`;
+      if (n && el.textContent !== text) el.textContent = text;
+    }
+    // How full its context is, once that is worth knowing.
     const used = s.usage?.context ?? null;
-    r.context.hidden = used == null;
+    r.context.hidden = used == null || used < CONTEXT_FROM;
     const text = used == null ? "" : fmtPercent(used);
     if (used != null && r.context.textContent !== text) {
       r.context.textContent = text;
@@ -552,10 +604,12 @@ function buildOverview(actions: ViewActions): ViewHost {
       r.context.style.setProperty("--used", (Math.max(0, Math.min(100, used)) / 100).toFixed(3));
       r.context.title = t("ov.context", { pct: text });
     }
-    const since = ago(now - s.lastEventAt);
+    // Since when it waits, for how long it has been at it, or when it was heard from last.
+    const last = ago(now - s.lastEventAt);
+    const since = wants ? ago(now - s.stateSince) : small ? last : ago(now - s.turn.at);
     if (r.age.textContent !== since) r.age.textContent = since;
-    r.age.title = t("ov.lastEvent", { age: since });
-    paintBranch(r.branch, s.branch);
+    r.age.title = t("ov.lastEvent", { age: last });
+    paintBranch(r.branch, small ? "" : s.branch);
     // Told once the turn is over: what an agent leaves half done on its way is its own business.
     const notes = s.over ? reviewOf(s.changes) : [];
     r.flag.hidden = !notes.length;
@@ -568,12 +622,21 @@ function buildOverview(actions: ViewActions): ViewHost {
     }
     const alert = alertLine(s);
     r.step.classList.toggle("is-alert", !!alert);
-    // Once it is done, what it said tells more than how many tools it took.
-    const step = alert || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
+    r.step.classList.toggle("is-code", !alert && card?.kind === "permission");
+    // What it asks for; once it is done, what it said, which tells more than how many tools it took.
+    const step = alert || (card?.kind === "permission" && card.risk.target.replace(/\s+/g, " ").trim())
+      || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
     if (r.step.textContent !== step) {
       r.step.textContent = step;
       r.step.title = step;
     }
+    const act = !wants ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
+    r.act.hidden = !act;
+    if (act && r.act.textContent !== act) r.act.textContent = act;
+    r.act.classList.toggle("btn-key", !!card);
+    r.go.hidden = !s.parents.length || !!act;
+    r.stop.hidden = !canStopNow(s) || s.stopping;
+    r.el.classList.toggle("has-tools", !r.go.hidden || !r.stop.hidden);
   };
 
   /** How many rows are below what the list shows right now. */
@@ -581,10 +644,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     // The line keeps its place while the list overflows (no jump when scrolled
     // to the end); only its button comes and goes.
     moreRow.hidden = !layout().more;
-    const count = rowButtons().length;
-    const seen = list.scrollTop + list.clientHeight - LIST_PAD;
-    const fully = Math.max(0, Math.floor((seen + ROW_GAP + 1) / (ROW_H + ROW_GAP)));
-    const below = list.clientHeight ? Math.max(0, count - fully) : 0;
+    const seen = list.scrollTop + list.clientHeight + 1;
+    const below = list.clientHeight ? [...list.children].filter((row) => (row as HTMLElement).offsetTop - list.offsetTop + (row as HTMLElement).offsetHeight > seen).length : 0;
     moreCue.style.visibility = below ? "" : "hidden";
     if (below) moreText.textContent = t("ov.more", { n: below });
   };
@@ -597,14 +658,16 @@ function buildOverview(actions: ViewActions): ViewHost {
   return {
     el,
     height: () => {
-      const { fixed, rows: n, more } = layout();
-      return fixed + n * ROW_H + (n - 1) * ROW_GAP + (more ? MORE_ROW_H : 0);
+      const { fixed, height } = layout();
+      return fixed + height;
     },
     sync() {
-      widgets.refresh();
       const now = Date.now();
       pausedNote.hidden = !State.paused;
-      stopAll.sync(State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length);
+      // Few sessions are found by looking: the field is there when there are many, or somebody asks for it.
+      const searching = !!search.value || find.contains(document.activeElement);
+      find.hidden = State.sessions.length < SEARCH_FROM && !searching;
+      dock.refresh();
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
@@ -635,12 +698,12 @@ function buildOverview(actions: ViewActions): ViewHost {
       if (current.length !== wanted.length || current.some((node, i) => node !== wanted[i])) {
         const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
         list.replaceChildren(...wanted);
-        if (focused && document.activeElement !== focused) (focused.isConnected ? focused : search).focus();
+        if (focused && document.activeElement !== focused) (focused.isConnected ? focused : rowButtons()[0] ?? search).focus();
       }
       updateMore();
     },
     tick() {
-      widgets.refresh();
+      dock.refresh();
       const now = Date.now();
       for (const r of rows.values()) paintRow(r, now);
       updateMore();
@@ -951,18 +1014,17 @@ function buildEmpty(actions: ViewActions): ViewHost {
     icon(ICON.plus, 13),
     ` ${t("empty.start")}`,
   );
-  const widgets = buildWidgets("empty", actions.openSettings, {
-    react: actions.react,
-    checkQuiet: () => actions.refreshQuiet(),
+  const dock = buildDock("empty", {
+    openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   });
   const status = h("div", { class: "empty-status" }, h("h2", { class: "empty-title", text: t("empty.title") }), h("div", { class: "empty-line" }, hint, setup, start));
-  const el = h("div", { class: "view view-empty" }, status, widgets.el);
+  const el = h("div", { class: "view view-empty" }, status, dock.el);
   return {
     el,
     height: () => Math.max(180, HEADER_H + el.offsetHeight + VIEW_GAP),
-    tick: widgets.refresh,
+    tick: dock.refresh,
     sync() {
-      widgets.refresh();
+      dock.refresh();
       const hooked = State.hooked;
       hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
       setup.style.display = hooked ? "none" : "";
@@ -1001,6 +1063,8 @@ const BODY_CUE_ROOM = 32;
 const MIN_BOX_H = 72;
 /** What the card never gives up to the list of other requests under it: its headline and this much of the command. */
 const COMMAND_SEEN_H = 44;
+/** The end of a box with more below fades out (style.css, .fade-end): what must be read stands above it. */
+const FADE_H = 26;
 /** An answer is only taken for a command of which at least this much is on screen: a line of it. */
 const LINE_SEEN_H = 15;
 /** The longest reason of an agent's that is shown; the whole of it is in the tooltip. */
@@ -2455,11 +2519,15 @@ function buildApproval(actions: ViewActions): ViewHost {
       }
     }
     // The headline and the first lines of the command stay, whatever stands below the card.
-    const floor = shown?.kind === "permission" ? target.offsetTop + Math.min(target.offsetHeight, COMMAND_SEEN_H) : MIN_BOX_H;
+    const above = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+    const floor = shown?.kind === "permission" ? above + Math.min(target.offsetHeight, COMMAND_SEEN_H) + FADE_H : MIN_BOX_H;
     scroller.style.minHeight = `${Math.min(Math.round(floor), body.scrollHeight)}px`;
-    const rowsGone = !batchRow.hidden && batchList.clientHeight < Math.min(20, batchList.scrollHeight);
-    if (rowsGone || el.classList.contains("batch-open")) batchMore.hidden = false;
-    else batchMore.hidden = true;
+    el.classList.remove("batch-shut");
+    const open = el.classList.contains("batch-open");
+    const rowsGone = !batchRow.hidden && !open && batchList.clientHeight < Math.min(20, batchList.scrollHeight);
+    // Without a whole row of its list the tray is its headline, and says how to open it.
+    el.classList.toggle("batch-shut", rowsGone);
+    batchMore.hidden = !rowsGone && !open;
     let room = CARD_MAX_H - (el.offsetHeight - body.clientHeight + body.scrollHeight);
     if (room < -0.5) {
       // Something else on the card grew, or it holds more than it has room for:

@@ -39,6 +39,7 @@ mod phone;
 mod pipe;
 mod presence;
 mod prompts;
+mod pulse;
 mod quiet;
 mod redact;
 mod revive;
@@ -507,6 +508,43 @@ fn set_focus_minutes(app: AppHandle, minutes: u32) {
     if next.focus_minutes != s.focus_minutes {
         store(&app, next);
     }
+}
+
+/// What the island changes about its own cards: which one is open, one the user puts
+/// away, the music card switched on by its own button. Small preferences too, one at
+/// a time, and nothing of what the settings window alone decides.
+#[tauri::command]
+fn set_island_card(app: AppHandle, open: Option<String>, hide: Option<String>, media: Option<bool>) {
+    let s = current(&app);
+    let next = with_island_card(s.clone(), open, hide, media);
+    if (&next.island_page, &next.island_hidden, next.island_media)
+        != (&s.island_page, &s.island_hidden, s.island_media)
+    {
+        store(&app, next);
+    }
+}
+
+/// `s` with only its cards changed; a name that is none of theirs changes nothing.
+fn with_island_card(mut s: Settings, open: Option<String>, hide: Option<String>, media: Option<bool>) -> Settings {
+    let is_card = |name: &String| widgets::PAGES.contains(&name.as_str());
+    if let Some(card) = hide.filter(is_card) {
+        if s.island_page == card {
+            s.island_page.clear();
+        }
+        if !s.island_hidden.contains(&card) {
+            s.island_hidden.push(card);
+            s.island_hidden.sort();
+        }
+    }
+    if let Some(card) = open.filter(|name| name.is_empty() || is_card(name)) {
+        if !s.island_hidden.contains(&card) {
+            s.island_page = card;
+        }
+    }
+    if let Some(on) = media {
+        s.island_media = on;
+    }
+    s
 }
 
 /// `s` with only its focus length changed, kept to 5–180 minutes.
@@ -1713,6 +1751,7 @@ pub fn run() {
             save_settings,
             set_dnd,
             set_focus_minutes,
+            set_island_card,
             island_paused,
             watch_paused,
             watch_pause,
@@ -2038,6 +2077,7 @@ mod tests {
             "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
+            | "set_island_card"
             | "island_paused"
             | "buddy_tell"
             | "log_line"
@@ -2169,6 +2209,25 @@ mod tests {
             b.as_object_mut().unwrap().remove("focusMinutes");
             assert_eq!(a, b, "only the focus length changes");
         }
+    }
+
+    #[test]
+    fn the_island_changes_only_its_cards() {
+        let s = Settings { auto_allow_max: "none".into(), island_page: "day".into(), ..Settings::default() };
+        let after = |open: Option<&str>, hide: Option<&str>, media: Option<bool>| {
+            let next = with_island_card(s.clone(), open.map(String::from), hide.map(String::from), media);
+            let (mut a, mut b) = (serde_json::to_value(&next).unwrap(), serde_json::to_value(&s).unwrap());
+            for key in ["islandPage", "islandHidden", "islandMedia"] {
+                a.as_object_mut().unwrap().remove(key);
+                b.as_object_mut().unwrap().remove(key);
+            }
+            assert_eq!(a, b, "only its cards change");
+            (next.island_page, next.island_hidden.join(","), next.island_media)
+        };
+        assert_eq!(after(Some("weather"), None, None), ("weather".into(), String::new(), false));
+        assert_eq!(after(Some(""), None, Some(true)), (String::new(), String::new(), true));
+        assert_eq!(after(None, Some("day"), None), (String::new(), "day".into(), false), "put away, it is closed too");
+        assert_eq!(after(Some("autoAllowMax"), Some("rules"), None), ("day".into(), String::new(), false));
     }
 
     /// The island learns at boot whether it may approve a request that

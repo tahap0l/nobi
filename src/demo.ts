@@ -192,6 +192,38 @@ function write(): RiskAssessment {
   };
 }
 
+/** Five more sessions, so that the list has one in every state a day brings. */
+function crowd(island: Island) {
+  const ev = (session_id: string, project: string, rest: Record<string, unknown>) =>
+    injectHook(island, { session_id, cwd: `${P.web.slice(0, P.web.lastIndexOf("\\"))}\\${project}`, nobi_parents: [{ pid: 40, name: "claude.exe" }], ...rest });
+  ev("api", "api", { hook_event_name: "UserPromptSubmit", prompt: L("sürümü yayınla", "publish the release"), agent_name: "Codex" });
+  ev("api", "api", { hook_event_name: "PreToolUse", tool_name: "request_user_input", agent_name: "Codex", tool_input: { questions: [{ question: L("Hangi kanala yayınlansın?", "Which channel should it go to?") }] } });
+  ev("infra", "infra", { hook_event_name: "UserPromptSubmit", prompt: "plan" });
+  ev("infra", "infra", { hook_event_name: "PreToolUse", tool_name: "Bash", nobi_check: true, tool_input: { command: "terraform plan -out=plan.bin" } });
+  ev("docs", "docs", { hook_event_name: "UserPromptSubmit", prompt: L("geçiş rehberini yaz", "write the migration guide") });
+  ev("docs", "docs", { hook_event_name: "Stop", nobi_answer: { text: L("Geçiş rehberini yazdım; üç dosya değişti.", "Wrote the migration guide; three files changed."), cut: false } });
+  ev("mobile", "mobile", { hook_event_name: "UserPromptSubmit", prompt: L("testleri çalıştır", "run the tests") });
+  ev("mobile", "mobile", { hook_event_name: "Stop", nobi_answer: { text: L("212 testin hepsi iki simülatörde de geçti.", "All 212 tests pass on both simulators now."), cut: false } });
+  const seen = State.session("mobile");
+  if (seen) Object.assign(seen, { fresh: false, lastEventAt: Date.now() - 21 * 60_000 });
+  ev("auth", "auth", { hook_event_name: "SessionStart" });
+}
+
+/** An edit of a file, with both sides known: the card shows what changes. */
+function edit(): RiskAssessment {
+  return {
+    level: "low",
+    kind: "write",
+    target: "src/cart.ts",
+    preview:
+      "export const SHIPPING_FEE = 49;\nexport const FREE_SHIPPING_THRESHOLD = 750;\nexport const MAX_ITEMS = 40;\n\nexport function shipping(total: number): number {\n  if (total >= FREE_SHIPPING_THRESHOLD) return 0;\n  return SHIPPING_FEE;\n}",
+    previewBefore:
+      "export const SHIPPING_FEE = 49;\nexport const FREE_SHIPPING_THRESHOLD = 500;\nexport const MAX_ITEMS = 40;\n\nexport function shipping(total: number): number {\n  return total > 500 ? 0 : SHIPPING_FEE;\n}",
+    truncated: false,
+    findings: [],
+  };
+}
+
 function sessions(island: Island) {
   const ev = (session_id: string, cwd: string, rest: Record<string, unknown>) =>
     injectHook(island, { session_id, cwd, ...rest });
@@ -701,32 +733,34 @@ export async function runDemo(island: Island, name: string) {
     State.settings.islandWeatherCity = "istanbul";
     const code = Number(params.get("weather")) || 0;
     const night = params.has("night");
+    // The next twelve hours, wet from the fourth on, and tomorrow.
+    const ahead = [2, 2, 3, 61, 61, 63, 61, 3, 3, 2, 1, 1].map((c, i) => {
+      const hour = (12 + i) % 24;
+      return { time: `${String(hour).padStart(2, "0")}:00`, temperature: 18 - Math.abs(i - 1) * 0.7, code: c, isDay: hour > 6 && hour < 19 };
+    });
+    const tomorrow = new Date(Date.now() + 86_400_000);
     Bridge.islandWeather = async () => ({
       temperature: 17.6, code, feelsLike: 15.9, isDay: !night, wind: 18, high: 19.2, low: 11.4,
-      hours: [
-        { time: "06:00", temperature: 13, code: 2 },
-        { time: "09:00", temperature: 15, code: 3 },
-        { time: "12:00", temperature: 18, code: 61 },
-        { time: "15:00", temperature: 19, code: 0 },
-      ],
+      hours: [2, 5, 8, 11].map((i) => ahead[i]),
+      ahead,
+      tomorrow: { date: `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`, code: 1, high: 21.3, low: 12.2 },
     });
   }
   // The system card wanders a little so its history line has a shape.
   let load = 38;
-  Bridge.islandStats = async () => {
+  Bridge.islandStats = async (agents = []) => {
     load = Math.max(4, Math.min(96, load + (Math.random() - 0.45) * 22));
     return {
       cpu: load, cores: 12, cpuName: "AMD Ryzen 7 7840HS",
       memUsed: 11.4 * 1024 ** 3, memTotal: 16 * 1024 ** 3, gpu: params.has("nogpu") ? null : 22 + load / 3,
+      agents: agents.map(({ id }, i) => ({ id, cpu: (load * 0.7) / (i + 1), memory: (2.1 * 1024 ** 3) / (i * 2 + 1), busiest: ["vitest", "", "python"][i] ?? "" })),
     };
   };
   // &page=<media|agenda|calendar|weather|system>: open that card.
   const page = params.get("page");
   if (page) {
     window.setTimeout(() => {
-      for (const tab of document.querySelectorAll<HTMLButtonElement>(`[id$="-${page}-tab"]`)) {
-        if (tab.offsetParent) tab.click();
-      }
+      showCard(page);
     }, 400);
   }
   switch (name) {
@@ -754,7 +788,9 @@ export async function runDemo(island: Island, name: string) {
       (await import("./baykus/social")).renderSocial();
       break;
     case "overview":
+      // `&many`: eight of them, one of each kind.
       sessions(island);
+      if (params.has("many")) crowd(island);
       island.setView("overview");
       break;
     case "recap": {
@@ -976,6 +1012,16 @@ export async function runDemo(island: Island, name: string) {
       sessions(island);
       approval(island, "r1", "a", "Write", write());
       break;
+    case "edit":
+      // An edit, as a change. `&tray`: with small requests waiting under it.
+      sessions(island);
+      approval(island, "r1", "a", "Edit", edit());
+      if (params.has("tray")) {
+        for (const [i, target] of ["npm run lint", "git status", "npx tsc --noEmit", "git diff --stat", "npm test -- cart"].entries()) {
+          approval(island, `t${i}`, i % 2 ? "b" : "a", "Bash", { ...low(), target });
+        }
+      }
+      break;
     case "deny-menu":
       sessions(island);
       approval(island, "r1", "a", "Bash", low());
@@ -997,10 +1043,10 @@ export async function runDemo(island: Island, name: string) {
   requestAnimationFrame(() => requestAnimationFrame(() => island.snap()));
 }
 
-/** Clicks the dashboard tab for `page` on whichever view is showing. */
+/** Opens the card `page` from the row of whichever view is showing. */
 function showCard(page: string) {
-  for (const tab of document.querySelectorAll<HTMLButtonElement>(`[id$="-${page}-tab"]`)) {
-    if (tab.offsetParent) tab.click();
+  for (const button of document.querySelectorAll<HTMLButtonElement>(`.dock-item[data-card="${page}"][aria-expanded="false"]`)) {
+    if (button.offsetParent) button.click();
   }
 }
 

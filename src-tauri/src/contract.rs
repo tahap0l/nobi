@@ -219,6 +219,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "set_assistant_target",
     "set_dnd",
     "set_focus_minutes",
+    "set_island_card",
     "update_state",
     "watch_pause",
     "watch_paused",
@@ -874,8 +875,8 @@ fn the_ranges_the_pages_offer_are_the_ones_rust_keeps() {
     let ms = |name: &str| number(&ts_value(&model, name, &none)) as u32;
     assert_eq!((ms("HOLD_MIN_MS"), ms("HOLD_MAX_MS")), settings::HOLD_MS, "settings-model.ts HOLD_MIN_MS, HOLD_MAX_MS");
     assert_eq!(ms("HOLD_CRITICAL_MAX_MS"), settings::HOLD_CRITICAL_MAX_MS, "settings-model.ts HOLD_CRITICAL_MAX_MS");
-    let widgets = read("src/ui/widgets.ts");
-    let focus = |name: &str| number(&ts_value(&widgets, name, &none)) as u32;
+    let timer = read("src/core/focus.ts");
+    let focus = |name: &str| number(&ts_value(&timer, name, &none)) as u32;
     assert_eq!((focus("FOCUS_MIN"), focus("FOCUS_MAX")), settings::FOCUS_MINUTES, "the island's focus − / +");
     let (island, mascot) = (read("src/settings/tabs/ada.ts"), read("src/settings/tabs/maskot.ts"));
     assert_eq!(slider(&island, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
@@ -1052,7 +1053,7 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     let code = format!("\"{}\"", crate::undo::GONE);
     assert!(read("src/island/island.ts").contains(&code), "the island never checks for {code}");
     // The island compares the agenda's answers as they are.
-    let island = read("src/ui/widgets.ts") + &read("src/core/agenda.ts");
+    let island = read("src/ui/cards/day.ts") + &read("src/core/agenda.ts");
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
     }

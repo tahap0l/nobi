@@ -367,8 +367,18 @@ export interface IslandWeather {
   high?: number | null;
   low?: number | null;
   /** Every third hour from now. */
-  /** `isDay`: the sun is up then, at that city (missing from an older answer). */
-  hours?: { time: string; temperature: number; code: number; isDay?: boolean }[];
+  hours?: WeatherHour[];
+  /** Every hour of the next half day (weather-words.ts). */
+  ahead?: WeatherHour[];
+  tomorrow?: { date: string; code: number; high: number; low: number } | null;
+}
+
+/** `isDay`: the sun is up then, at that city (missing from an older answer). */
+export interface WeatherHour {
+  time: string;
+  temperature: number;
+  code: number;
+  isDay?: boolean;
 }
 
 export interface IslandStats {
@@ -378,6 +388,8 @@ export interface IslandStats {
   memUsed: number;
   memTotal: number;
   gpu: number | null;
+  /** What each session's agent and everything it started use (widgets/stats.rs `Share`): `cpu` of the whole machine. */
+  agents?: { id: string; cpu: number; memory: number; busiest: string }[];
 }
 
 /**
@@ -551,7 +563,11 @@ export const Bridge = {
       explicit,
     }),
   islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
-  islandStats: () => call<IslandStats>("island_stats"),
+  /** `agents`: the sessions to tell apart, with the process each one's agent is. */
+  islandStats: (agents: { id: string; pid: number }[] = []) => call<IslandStats>("island_stats", { agents }),
+  /** Which card is open ("" for none), one to put away, and the music card's own switch. */
+  setIslandCard: ({ open, hide, media }: { open?: string; hide?: string; media?: boolean }) =>
+    call<void>("set_island_card", { open, hide, media }),
   /**
    * The agenda. Rejects with `agenda_unreadable` when agenda.json is there but
    * cannot be read: that is not an empty day.

@@ -227,14 +227,23 @@ pub struct Settings {
     pub buddy_away: i64,
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
-    /// The pages of the island's dashboard the user does not want to see (`widgets::PAGES`).
+    /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
+    /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
+    pub island_page: String,
+    /// The folded island steps back into the screen's edge while nothing goes on. A
+    /// settings file from before 4.6 keeps it in view (`load_from`).
+    pub island_rests: bool,
+    /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
+    pub weather_units: String,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
     pub assistant_use_apps: bool,
     /// Length of the island's focus timer, in minutes.
     pub focus_minutes: u32,
+    /// While it runs, only what needs the user is told: no word of what is finished.
+    pub focus_hush: bool,
     /// Size of the mascot inside the island, in percent.
     pub island_mascot_size: u32,
 
@@ -365,9 +374,13 @@ impl Default for Settings {
             buddy_away: 0,
             buddy_edge: String::new(),
             island_hidden: Vec::new(),
+            island_page: String::new(),
+            island_rests: true,
+            weather_units: "auto".into(),
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
+            focus_hush: true,
             island_mascot_size: 100,
 
             prompt_provider: "ollama".into(),
@@ -441,9 +454,20 @@ impl Settings {
         }
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
+        // Agenda and calendar are one card since 4.6: away only for who had put both away.
+        if ["agenda", "calendar"].iter().all(|old| self.island_hidden.iter().any(|page| page == old)) {
+            self.island_hidden.push("day".into());
+        }
+        let is_card = |page: &str| crate::widgets::PAGES.contains(&page);
+        self.island_hidden.retain(|page| is_card(page));
         self.island_hidden.sort();
         self.island_hidden.dedup();
-        self.island_hidden.retain(|page| crate::widgets::PAGES.contains(&page.as_str()));
+        if !is_card(&self.island_page) || self.island_hidden.contains(&self.island_page) {
+            self.island_page.clear();
+        }
+        if !["auto", "metric", "imperial"].contains(&self.weather_units.as_str()) {
+            self.weather_units = "auto".into();
+        }
         if !crate::assistant::is_target(&self.assistant_target) {
             self.assistant_target = "chatgpt".into();
         }
@@ -813,6 +837,15 @@ impl LoadProblem {
 /// that value (or that one list item): every rule, project and deny reason that
 /// can be read stays in force. A rule that does not read as a whole is dropped,
 /// never applied with a field missing.
+/// A new habit of the island's is a new install's: whoever has a file from before it
+/// keeps what they are used to until they choose otherwise.
+fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
+    if !file.contains_key("islandRests") {
+        settings.island_rests = false;
+    }
+    settings
+}
+
 fn load_from(path: &Path) -> Loaded {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
@@ -859,9 +892,10 @@ fn load_from(path: &Path) -> Loaded {
         Err(err) => return unreadable(err.to_string()),
     };
     match serde_json::from_value::<Settings>(Value::Object(map.clone())) {
-        Ok(settings) => Loaded { settings: settings.sanitized(), problem: None },
+        Ok(settings) => Loaded { settings: as_it_was(settings, &map).sanitized(), problem: None },
         Err(err) => {
-            let (mut settings, defaulted, held) = salvage(&map);
+            let (settings, defaulted, held) = salvage(&map);
+            let mut settings = as_it_was(settings, &map);
             // Somebody who has a settings file has met the welcome already.
             settings.onboarded = true;
             Loaded {
@@ -1182,7 +1216,8 @@ pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
     if !is_nobi_settings(&map) {
         return Err("not_nobi_settings".into());
     }
-    serde_json::from_value::<Settings>(Value::Object(map)).map_err(|e| invalid(e.to_string()))
+    let settings = serde_json::from_value::<Settings>(Value::Object(map.clone())).map_err(|e| invalid(e.to_string()))?;
+    Ok(as_it_was(settings, &map))
 }
 
 // ── A rule set on its own ─────────────────────────────────────────────────────
@@ -2074,6 +2109,33 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), b"one");
         assert_eq!(std::fs::read(&second).unwrap(), b"two");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_island_goes_on_as_it_was_after_an_update() {
+        // Agenda and calendar became one card: away only for who had put away both.
+        for (before, now) in [
+            (r#"["agenda","calendar","system"]"#, vec!["day", "system"]),
+            (r#"["agenda"]"#, vec![]),
+            (r#"["calendar","media"]"#, vec!["media"]),
+        ] {
+            let s: Settings = serde_json::from_str(&format!(r#"{{"islandHidden":{before}}}"#)).unwrap();
+            assert_eq!(s.sanitized().island_hidden, now, "{before}");
+        }
+        let s: Settings = serde_json::from_str(r#"{"islandPage":"day","islandHidden":["day"],"weatherUnits":"stone"}"#).unwrap();
+        let s = s.sanitized();
+        assert_eq!((s.island_page.as_str(), s.weather_units.as_str()), ("", "auto"));
+        // Stepping back while nothing goes on is a new habit: a file from before keeps the old one.
+        assert!(Settings::default().island_rests);
+        let dir = std::env::temp_dir().join(format!("nobi-rests-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        for (text, rests) in [(r#"{"language":"en"}"#, false), (r#"{"islandRests":true}"#, true), (r#"{"islandRests":false}"#, false)] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(load_from(&file).settings.island_rests, rests, "{text}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(load_from(&file).settings.island_rests, "a new install");
     }
 
     #[test]

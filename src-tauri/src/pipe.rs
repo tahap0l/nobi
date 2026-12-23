@@ -391,6 +391,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     // The page has no use for where in its terminal a session runs.
     let place = payload.as_object_mut().and_then(|fields| fields.remove("nobi_place"));
     crate::jump::note(str_of(&payload, "session_id"), place.as_ref());
+    crate::pulse::note(&app, &mut payload);
 
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
@@ -417,6 +418,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
+        crate::pulse::forget(str_of(&payload, "session_id"));
         crate::trap::forget(str_of(&payload, "session_id"));
     }
     // The island asks on this connection, for so long, about a call that is about
