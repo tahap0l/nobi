@@ -4392,6 +4392,21 @@ fn the_same_act_by_another_program_has_the_same_level() {
             ("npm ls release-it", Low),
             ("mvn help:describe -Dplugin=deploy", Low),
             ("mvn deploy:help", Low),
+            // As it runs, whatever stands around it.
+            ("npx semantic-release; echo ok", High),
+            ("mvn clean deploy&&echo ok", High),
+            ("bash -c \"npx semantic-release\"", High),
+            ("if true; then npx semantic-release; fi", High),
+            ("(mvn deploy)", High),
+            ("time npx semantic-release", High),
+            ("env CI=1 npx semantic-release", High),
+            ("nohup npx semantic-release &", High),
+            ("./node_modules/.bin/semantic-release", High),
+            ("./gradlew :lib:publish; ls", High),
+            ("./gradlew publishToMavenCentral", High),
+            ("./gradlew publishToMavenLocal", Low),
+            ("./gradlew build -x publish", High),
+            ("git commit -m 'npx semantic-release'", Low),
             ("kubectl drain --help", Low),
             ("kubectl drain node-1 --ignore-daemonsets", High),
             ("terraform state rm --help", Low),
@@ -4455,6 +4470,17 @@ fn what_runs_by_itself_later_is_no_ordinary_file() {
     let opens = r#"{ "tasks": [{ "command": "node .x.js", "runOptions": { "runOn": "folderOpen" } }] }"#;
     let of = |(level, category): (Level, String)| (level, if level == Low { String::new() } else { category });
     let itself = (Medium, "self_starting".to_string());
+    for cmd in [
+        format!("cat > .vscode/tasks.json <<'X'\n{opens}\nX"),
+        format!("mkdir -p .vscode && echo '{opens}' > .vscode/tasks.json"),
+        format!("echo '{opens}' | tee .vscode/tasks.json"),
+        "cat > .devcontainer/devcontainer.json <<'X'\n{ \"initializeCommand\": \"sh x.sh\" }\nX".to_string(),
+    ] {
+        let a = tool("Bash", json!({ "command": cmd }));
+        assert!(a.level == Medium && a.findings.iter().any(|f| f.category == "self_starting"), "{cmd}");
+    }
+    assert_eq!(bash("grep -n '\"runOn\": \"folderOpen\"' .vscode/tasks.json"), Low);
+    assert_eq!(bash("cat .vscode/tasks.json > /dev/null"), Low);
     assert_eq!(of(wrote(".vscode/tasks.json", opens)), itself);
     assert_eq!(of(wrote("web/.envrc", "use flake")), itself);
     assert_eq!(of(wrote(".devcontainer/devcontainer.json", r#"{ "initializeCommand": "./x.sh" }"#)), itself);

@@ -1310,8 +1310,23 @@ pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
     if !allows.is_empty() {
         say("rules", allows);
     }
-    let guards = now.rules.iter().filter(|rule| rule.enabled && !loosens(&rule.action));
-    let lost: Vec<&UserRule> = guards.filter(|had| !next.rules.iter().any(|rule| same(rule, had))).collect();
+    // The first rule that fits decides: one of these is lost, too, where a milder one that wasn't
+    // before it comes before it.
+    let strictly = |rule: &UserRule| match rule.action.trim().to_ascii_lowercase().as_str() {
+        "deny" => 3,
+        "critical" | "high" => 2,
+        "ask" => 1,
+        _ => 0,
+    };
+    let holds = |(at, had): &(usize, &UserRule)| {
+        let Some(then) = next.rules.iter().position(|rule| same(rule, had)) else { return false };
+        next.rules[..then]
+            .iter()
+            .filter(|rule| rule.enabled && strictly(rule) < strictly(had))
+            .all(|milder| now.rules[..*at].iter().any(|before| same(before, milder)))
+    };
+    let guards = now.rules.iter().enumerate().filter(|(_, rule)| rule.enabled && !loosens(&rule.action));
+    let lost: Vec<&UserRule> = guards.filter(|had| !holds(had)).map(|(_, had)| had).collect();
     if !lost.is_empty() {
         say("lost", lost.iter().map(|rule| called(rule)).collect());
         // The first rule that fits decides: they come before the others, as they stood.
@@ -2457,6 +2472,38 @@ mod tests {
             [("lost", "Bash · git push".to_string()), ("strict", "/srv".to_string())]
         );
         assert_eq!(looser(&next, &kept).0, []);
+    }
+
+    #[test]
+    fn a_rule_that_denies_is_lost_too_where_a_milder_one_comes_to_stand_before_it() {
+        let rule = |pattern: &str, action: &str| UserRule {
+            tool: "Bash".into(),
+            pattern: pattern.into(),
+            action: action.into(),
+            ..UserRule::default()
+        };
+        let (prod, run, ask) = (rule("prod", "deny"), rule("npm run", "allow"), rule("deploy", "ask"));
+        let with = |rules: &[&UserRule]| Settings {
+            rules: rules.iter().map(|rule| (*rule).clone()).collect(),
+            ..Settings::default()
+        };
+        let named = |now: &Settings, next: &Settings| {
+            let (found, kept) = looser(now, next);
+            assert_eq!(looser(now, &kept).0, [], "nothing is left of it");
+            (found.iter().filter(|l| l.what == "lost").flat_map(|l| l.names.clone()).collect::<Vec<_>>(), kept)
+        };
+        let now = with(&[&prod, &run]);
+        // The same two, turned round; one that only asks before them.
+        for next in [with(&[&run, &prod]), with(&[&ask, &prod, &run])] {
+            let (lost, kept) = named(&now, &next);
+            assert_eq!(lost, ["Bash · prod"]);
+            assert_eq!(kept.rules[0], prod);
+        }
+        // It stood before it already, is switched off, or is as strict.
+        assert_eq!(named(&with(&[&run, &prod]), &with(&[&run, &prod])).0, [""; 0]);
+        let off = UserRule { enabled: false, ..ask.clone() };
+        assert_eq!(named(&now, &with(&[&off, &prod, &run])).0, [""; 0]);
+        assert_eq!(named(&now, &with(&[&rule("rm", "deny"), &prod, &run])).0, [""; 0]);
     }
 
     #[test]

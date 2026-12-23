@@ -371,6 +371,7 @@ const L_REVERSE_SHELL: Label = (
     "Bu bilgisayarın kabuğunu uzaktaki birine açıyor (ters kabuk)",
     "Hands this computer's shell to someone elsewhere (reverse shell)",
 );
+const L_PUBLISH: Label = ("Paket veya sürüm yayınlıyor (herkese açık)", "Publishes a package or release (public)");
 const L_DB_DESTROY: Label = ("Veritabanında veri siliyor", "Deletes data in a database");
 const L_DB_REWRITE: Label =
     ("Bir tablonun bütün satırlarını değiştiriyor (WHERE yok)", "Changes every row of a table (no WHERE)");
@@ -834,7 +835,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "publish",
             High,
-            ("Paket veya sürüm yayınlıyor (herkese açık)", "Publishes a package or release (public)"),
+            L_PUBLISH,
             Tag::None,
             // Options may come between the tool and `publish`, with their
             // values: `pnpm -r publish`, `npm --workspace=pkg publish`,
@@ -1194,9 +1195,9 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "publish",
             High,
-            ("Paket veya sürüm yayınlıyor (herkese açık)", "Publishes a package or release (public)"),
+            L_PUBLISH,
             Tag::None,
-            r"\b(podman|nerdctl|buildah)\s+push\s|\bdocker\s+(compose\s+(-\S+\s+)*push\b|buildx\s+build\b[^\n;&|]*\s--push\b)|\b(helm|crane|oras)\s+push\s|\bskopeo\s+copy\b[^\n;&|]*\sdocker://\S+\s+docker://|(^|[\n;&|(]\s*)(\w+=\S+\s+)*((npx|bunx|pnpx|bun\s+x|(pnpm|yarn)(\s+(exec|dlx|run))?|npm\s+(exec|x)(\s+--)?)\s+(-\S+\s+)*)?(semantic-release|release-it)(@\S+)?(\s|$)|\bgoreleaser\s+release\b|\bmvnw?\s([^\n;&|]*\s)?([\w.-]+:)*deploy(-file)?(\s|$)|\bgradlew?\s[^\n;&|]*\bpublish(allpublicationsto\w+|tomavencentral\w*|tosonatype\w*)?(\s|$)|\bpod\s+trunk\s+push\b|\b(flutter|dart)\s+pub\s+publish\b|\bmix\s+hex\.publish\b|\b(hf|huggingface-cli)\s+upload\b|\bnpm\s+dist-tag\s+add\b|\beas\s+submit\b|\baltool\b[^\n;&|]*--upload|\bfastlane\s+(\w+\s+)?(release|deliver|supply|pilot)\b|\bsnapcraft\s+(upload|release|push)\b",
+            r"\b(podman|nerdctl|buildah)\s+push\s|\bdocker\s+(compose\s+(-\S+\s+)*push\b|buildx\s+build\b[^\n;&|]*\s--push\b)|\b(helm|crane|oras)\s+push\s|\bskopeo\s+copy\b[^\n;&|]*\sdocker://\S+\s+docker://|\bgoreleaser\s+release\b|\bpod\s+trunk\s+push\b|\b(flutter|dart)\s+pub\s+publish\b|\bmix\s+hex\.publish\b|\b(hf|huggingface-cli)\s+upload\b|\bnpm\s+dist-tag\s+add\b|\beas\s+submit\b|\baltool\b[^\n;&|]*--upload|\bfastlane\s+(\w+\s+)?(release|deliver|supply|pilot)\b|\bsnapcraft\s+(upload|release|push)\b",
         )
         .unless_mentioned()
         .except(dry_run_said),
@@ -1244,6 +1245,15 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             r"\b(?:nobi|nobetci)\b[^\n]*\|\s*xargs\b[^\n|]*\bp?kill\b",
         ),
         rule("kill", High, L_KILL_ALL, Tag::None, r":\s*\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"),
+        // The files `CONTENT_RULES` knows by what a Write puts into them, written by a command:
+        // `cat > .vscode/tasks.json <<'X'`, `echo '…' > .vscode/tasks.json`.
+        rule(
+            "self_starting",
+            Medium,
+            L_SELF_STARTING,
+            Tag::None,
+            r#"(>|\btee\b)[^\n]*\b(tasks|devcontainer)\.json\b[\s\S]*?("runOn\\?"\s*:\s*\\?"folderOpen|"initializeCommand\\?"\s*:)|("runOn\\?"\s*:\s*\\?"folderOpen|"initializeCommand\\?"\s*:)[\s\S]*?(>|\btee\s)\s*\S*\b(tasks|devcontainer)\.json\b"#,
+        ),
         // The whole environment, from code: the npm worms' way.
         rule(
             "env_dump",
@@ -1368,6 +1378,7 @@ const DETECTORS: &[Detector] = &[
     detector("db_destroy", High, L_DB_REWRITE, reach::rewrites_table),
     // `curl -X DELETE https://…`, a GraphQL mutation that deletes.
     detector("api_delete", High, L_API_DELETE, reach::deletes_over_http),
+    detector("publish", High, L_PUBLISH, reach::publishes_release),
     detector("publish", High, L_WITHDRAW, reach::withdraws_release),
     detector("persistence", High, L_ACCESS, reach::gives_access),
     // `tmate`, `ttyd bash`: a terminal for whoever has the link.

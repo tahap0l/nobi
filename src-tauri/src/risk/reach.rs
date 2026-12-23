@@ -478,6 +478,26 @@ pub fn deletes_over_github_graphql(pipes: &[Pipeline]) -> Option<String> {
 
 // ── What was published, and who may come in ───────────────────────────────────
 
+/// A release tool that publishes what it finds, where it runs and not where it is only named:
+/// `npx semantic-release`, `mvn clean deploy`, `./gradlew :lib:publish`.
+pub fn publishes_release(pipes: &[Pipeline]) -> Option<String> {
+    let last = |task: &str| task.rsplit(':').next().unwrap_or_default().to_ascii_lowercase();
+    // Not `publishToMavenLocal`: that is this computer.
+    let abroad = ["publishallpublicationsto", "publishtomavencentral", "publishtosonatype"];
+    shell::first(pipes, |_, c| {
+        let publishes = match shell::tool(c).trim_end_matches(".cmd") {
+            "semantic-release" | "release-it" => true,
+            "mvn" | "mvnw" | "mvnd" => c.args.iter().any(|a| matches!(last(a).as_str(), "deploy" | "deploy-file")),
+            "gradle" | "gradlew" => {
+                c.args.iter().map(|a| last(a)).any(|a| a == "publish" || abroad.iter().any(|to| a.starts_with(to)))
+            }
+            _ => false,
+        };
+        publishes
+            && !c.args.iter().any(|a| matches!(a.as_str(), "--dry-run" | "--help" | "-h" | "-d" | "-m" | "--version"))
+    })
+}
+
 /// `--help`, `--dry-run`: the command says what it would do and does nothing.
 /// Not when the word may be what the option before it takes (`-m --dry-run`),
 /// nor with a `false` after it; and `-h` names a host as often as it asks for

@@ -899,9 +899,8 @@ fn in_time<T: Send + 'static>(look: impl FnOnce() -> Option<T> + Send + 'static)
 
 /// Where Claude Code says how its session is doing (`pulse.rs` in the app):
 /// `sessions/<pid>.json` in its folder, for the nearest of the processes above the
-/// relay that has one. Its folder is the one it was given (`CLAUDE_CONFIG_DIR`),
-/// the one its transcript is in (`<folder>/projects/<project>/<session>.jsonl`), or
-/// the usual one.
+/// relay that has one. Its folder is the one it was given (`CLAUDE_CONFIG_DIR`), or
+/// the one its transcript is in (`<folder>/projects/<project>/<session>.jsonl`).
 fn pulse_file(config: Option<&Path>, transcript: &str, chain: &[(u32, String)]) -> Option<PathBuf> {
     let mut folders: Vec<PathBuf> = config.map(Path::to_path_buf).into_iter().collect();
     let above: Vec<&Path> = Path::new(transcript).ancestors().collect();
