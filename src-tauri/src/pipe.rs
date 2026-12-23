@@ -142,6 +142,8 @@ struct Waiting {
     /// What the island was sent, for an island that reloads while it waits. Its
     /// `tool_input` is echoed back with the answer to a question or a plan.
     payload: Value,
+    /// What the history says of it, should Nobi end while it waits.
+    entry: Entry,
 }
 
 impl Waiting {
@@ -707,6 +709,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 kind,
                 writes: a.kind == Kind::Write,
                 payload: payload.clone(),
+                entry: entry.clone(),
             },
         );
     }
@@ -778,6 +781,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         // No decision: say nothing at all. nobi-hook then writes nothing to
         // stdout and Claude Code asks in the terminal, as if Nobi were closed
         // (Cursor is told to ask itself; the Claude app shows its own dialog).
+        // The one who ended Nobi has it in the history already (`left_behind`).
+        Err(QUIT) => return,
         Err(reason) => {
             if reason == "unseen" {
                 crate::revive::unseen(&app);
@@ -1665,8 +1670,12 @@ fn unread_call(agent: &str, mode: brake::Mode, settings: &crate::settings::Setti
     })
 }
 
-/// Nobi ends while requests wait: their agents ask in their own windows now. The history says
-/// that they came, and why nobody answered them here.
+/// Why a wait ended: Nobi did.
+const QUIT: &str = "quit";
+
+/// Nobi ends while requests wait. Each goes on as if Nobi had been closed all along: its agent
+/// asks in its own window, or makes the call it would have made. Nobody refused anything. The
+/// history says that they came, and why nobody answered them here.
 pub fn left_behind(app: &AppHandle) {
     let pending = app.state::<Pending>();
     let waiting: Vec<Waiting> = {
@@ -1674,25 +1683,15 @@ pub fn left_behind(app: &AppHandle) {
         map.drain().map(|(_, waiting)| waiting).collect()
     };
     let settings = crate::current(app);
-    for w in waiting.into_iter().filter(|w| w.kind == "permission") {
-        let cwd = str_of(&w.payload, "cwd").to_string();
-        let level = |l: Level| serde_json::to_value(l).ok().and_then(|v| v.as_str().map(String::from));
-        let entry = Entry {
-            ts: audit::now_ms(),
-            id: next_id(),
-            project: folder_name(&cwd),
-            cwd,
-            session: w.session,
-            tool: w.tool,
-            target: w.target,
-            level: level(w.level).unwrap_or_default(),
-            decision: "none".into(),
-            by: "quit".into(),
-            agent: audit::agent_named(str_of(&w.payload, "agent_name")),
-            ..Entry::default()
-        };
-        record(app, &settings, entry);
+    for w in waiting {
+        let _ = w.tx.try_send(Reply::Decline(QUIT));
+        record(app, &settings, unanswered_at_the_end(w.entry, audit::now_ms()));
     }
+}
+
+fn unanswered_at_the_end(entry: Entry, now: u64) -> Entry {
+    let ms = now.saturating_sub(entry.ts);
+    Entry { decision: "none".into(), by: QUIT.into(), ms, ..entry }
 }
 
 fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entry) {
@@ -1785,7 +1784,7 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Dur
             log::line(format!("id={id} not shown ({reason})"));
             return Err(reason);
         }
-        Ok(None) => return Err("unseen"),
+        Ok(None) => return Err(QUIT),
         Err(_) => {
             log::line(format!("id={id} island never acknowledged"));
             return Err("unseen");
@@ -1806,7 +1805,9 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Dur
                 log::line(format!("id={id} released ({reason})"));
                 return Err(reason);
             }
-            _ => {
+            // Nobody is left who could answer.
+            Ok(None) => return Err(QUIT),
+            Err(_) => {
                 log::line(format!("id={id} timed out"));
                 return Err("timeout");
             }
@@ -3009,6 +3010,7 @@ mod tests {
             kind,
             writes: false,
             payload: Value::Null,
+            entry: Entry::default(),
         }
     }
 
@@ -3064,7 +3066,28 @@ mod tests {
                 assert!(tx.try_send(reply).is_ok());
             }
             assert_eq!(wait_for_decision("t2", &mut rx, DECISION_TIMEOUT).await.err(), Some("timeout"));
+
+            // Nobi ends, before the card is up or while it is: nobody was asked in vain.
+            for before in [vec![], vec![Reply::Ack]] {
+                for says_so in [true, false] {
+                    let (tx, mut rx) = mpsc::channel(4);
+                    let last = says_so.then_some(Reply::Decline(QUIT));
+                    for reply in before.iter().map(|_| Reply::Ack).chain(last) {
+                        assert!(tx.try_send(reply).is_ok());
+                    }
+                    drop(tx);
+                    assert_eq!(wait_for_decision("t3", &mut rx, DECISION_TIMEOUT).await.err(), Some(QUIT));
+                }
+            }
         });
+    }
+
+    #[test]
+    fn a_request_that_waits_as_nobi_ends_is_written_down_as_it_came() {
+        let came =
+            Entry { ts: 1_000, id: "7-1".into(), tool: "Bash".into(), decision: "ask".into(), ..Entry::default() };
+        let entry = unanswered_at_the_end(came.clone(), 40_000);
+        assert_eq!(entry, Entry { decision: "none".into(), by: "quit".into(), ms: 39_000, ..came });
     }
 
     fn runtime() -> tokio::runtime::Runtime {
