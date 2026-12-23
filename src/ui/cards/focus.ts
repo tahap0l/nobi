@@ -2,6 +2,7 @@
 // when it is over. Its state is core/focus.ts's; this only shows it.
 
 import { BREAK_MINUTES, Focus, focusClock } from "../../core/focus";
+import { hatsBy } from "../../core/pastime";
 import { State } from "../../core/state";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
@@ -83,7 +84,8 @@ export function buildFocus(): Card {
       const what = ended ? ended.name : Focus.name;
       put(title, ended ? t(ended.kind === "break" ? "focus.breakOver" : "w.focus.doneN", { n: ended.minutes }) : what || t(kind === "break" ? "w.focus.breakName" : "w.focus.title"));
       title.title = title.textContent ?? "";
-      put(status, ended ? what : running
+      const hats = ended?.hat ? hatsBy(State.settings.knitted, new Date()) : 0;
+      put(status, ended ? [what, hats ? t("w.focus.hats", { n: hats }) : ""].filter(Boolean).join(" · ") : running
         ? [t("w.focus.until", { time: clock(Focus.until) }), Focus.hushes ? t("w.focus.hushed") : ""].filter(Boolean).join(" · ")
         : paused ? t("w.focus.paused") : t(State.settings.focusHush === false ? "w.focus.hintLoud" : "w.focus.hint"));
       put(length, t("time.min", { n: Focus.minutes() }));

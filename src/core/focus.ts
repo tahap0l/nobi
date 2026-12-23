@@ -5,6 +5,7 @@
 import type { OwlEmote } from "../baykus/owl";
 import { t } from "../i18n/island";
 import { Bridge } from "./bridge";
+import { nextYarn, type Piece } from "./pastime";
 import { Sound } from "./sound";
 import { State } from "./state";
 
@@ -35,6 +36,8 @@ interface Ended {
   kind: Kind;
   name: string;
   minutes: number;
+  /** The mascot has knitted a hat meanwhile. */
+  hat: boolean;
   /** Since when it has been on screen; 0 while it isn't. */
   seenAt: number;
 }
@@ -54,6 +57,7 @@ interface FocusTimer {
   readonly kind: Kind;
   readonly name: string;
   readonly until: number;
+  readonly piece: Piece | null;
   readonly ended: Ended | null;
   left(now?: number): number;
   share(now?: number): number;
@@ -78,9 +82,11 @@ function check() {
   if (Date.now() < run.until) return arm(); // the clock moved
   const { kind, name, length } = run;
   const minutes = Math.round(length / 60_000);
+  const { piece } = Focus;
+  if (piece) void Bridge.hatDone(piece.yarn);
   run = null;
   arm();
-  ended = { kind, name, minutes, seenAt: 0 };
+  ended = { kind, name, minutes, hat: !!piece, seenAt: 0 };
   react?.("happy");
   const title = t(kind === "break" ? "focus.breakOver" : "focus.doneTitle");
   // Quiet hours may have begun since the last hook event: Rust is asked before the
@@ -121,6 +127,11 @@ export const Focus: FocusTimer = {
   /** When the run is over, on the clock; 0 while none runs. */
   get until() {
     return run?.until ?? 0;
+  },
+  /** The hat the mascot knits meanwhile. One that is to wear nothing knits none. */
+  get piece(): Piece | null {
+    if (!run?.until || run.kind !== "focus" || State.settings.mascotOutfit === "none") return null;
+    return { from: run.until - run.length, until: run.until, yarn: nextYarn(State.settings.knitted) };
   },
   get ended() {
     return ended;

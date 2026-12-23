@@ -196,9 +196,9 @@ fn is_shooed(at: (f64, f64), size: (f64, f64)) -> bool {
 #[tauri::command]
 pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let s = crate::current(&app);
-    // A film, a presentation or a quiet hour: nothing hops about in it. Behind
-    // the edge it stays where it hides.
-    if crate::quiet::reason(&s).is_some() || !s.buddy_edge.is_empty() || crate::talk::is_open() {
+    // A film, a presentation, a call or a quiet hour: nothing hops about in it.
+    // Behind the edge it stays where it hides.
+    if crate::quiet::reason_at_once(&s).is_some() || !s.buddy_edge.is_empty() || crate::talk::is_open() {
         return None;
     }
     let far = match s.buddy_roam.as_str() {

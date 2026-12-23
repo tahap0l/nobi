@@ -930,6 +930,8 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
+    let knitted = ts_fields(&read("src/core/pastime.ts"), "export interface Knitted");
+    assert_eq!(rust_fields(&crate::knitted::Knitted::default()), knitted, "pastime.ts `Knitted`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
@@ -961,6 +963,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hook_path: String::new(),
         platform: crate::sys::PLATFORM,
         fullscreen_supported: false,
+        call_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
         accident: None,

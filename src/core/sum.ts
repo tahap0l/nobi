@@ -27,7 +27,8 @@ export function readNumber(raw: string, lang: Lang): number {
   return /^\d*\.?\d+$|^\d+\.$/.test(plain) ? Number(plain) : NaN;
 }
 
-const NUMBER = /\d[\d.,\u00a0\u202f']*/y;
+/** Its thousands stand apart by a space, "1 250,50", or not at all. */
+const NUMBER = /\d{1,3}(?: \d{3})+(?:[.,]\d+)?(?!\d)|\d[\d.,\u00a0\u202f']*/y;
 
 /** What `text` comes to; NaN when it is no sum. */
 export function sum(text: string, lang: Lang): number {
@@ -202,6 +203,31 @@ type Token = { is: "num" | "pct"; n: number } | { is: "unit"; unit: string } | {
 /** A number, its thousands apart by a space too. */
 const AMOUNT = /^-?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d[\d.,]*\d|\d)/;
 
+/** "percent" in a language and in English, before a number or after it. Intl has it for most; here is what else people write. */
+const shares = new Map<Lang, [after: RegExp, before: RegExp]>();
+
+/** "15 percent", "yüzde 15" and "１５％" with the signs they stand for. */
+function withSigns(line: string, lang: Lang): string {
+  let known = shares.get(lang);
+  if (!known) {
+    const all = new Set(["per cent", "per cento", "phần trăm", "퍼센트", "百分之"]);
+    for (const tongue of new Set<Lang>([lang, "en"])) {
+      for (const n of [1, 2, 5, 1.5]) {
+        try {
+          const parts = new Intl.NumberFormat(tongue, { style: "unit", unit: "percent", unitDisplay: "long" }).formatToParts(n);
+          for (const { value } of parts) if (LETTER.test(value)) all.add(value.trim());
+        } catch {
+          // An engine without it: the sign does.
+        }
+      }
+    }
+    const name = [...all].sort((a, b) => b.length - a.length).join("|");
+    shares.set(lang, (known = [new RegExp(`(\\d)\\s?(?:${name})`, "giu"), new RegExp(`(?:${name})\\s?(?=\\d)`, "giu")]));
+  }
+  const narrow = line.replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return narrow.replace(known[0], "$1%").replace(known[1], "%");
+}
+
 /** The line as numbers, shares, measures and other words; null when there is a sign in it that none of them has. */
 function tokens(line: string, lang: Lang): Token[] | null {
   const { all, stems, degree, longest } = named(lang);
@@ -224,13 +250,19 @@ function tokens(line: string, lang: Lang): Token[] | null {
       continue;
     }
     if (before) return null;
+    // "what's", "89,90'ın": what hangs on a word or on a number is no word by itself.
+    const hangs = last && last.is !== "unit" && /^['’][\p{L}\p{M}]+/u.exec(s);
+    if (hangs) {
+      s = s.slice(hangs[0].length);
+      continue;
+    }
     const counted = last?.is === "num";
     let name = "";
     for (let n = Math.min(longest, s.length); n > 0 && !name; n--) {
       const head = s.slice(0, n);
       const [end, next] = [head[n - 1], s[n] ?? " "];
-      // A name ends where its letters do, but where words are written together.
-      if (LETTER.test(end) && LETTER.test(next) && !TOGETHER.test(end)) continue;
+      // A name ends where its letters do, but where words are written together: "180cmは何フィート".
+      if (LETTER.test(end) && LETTER.test(next) && !TOGETHER.test(end) && !TOGETHER.test(next)) continue;
       // "in" is a word unless a number stands before it, and in "340'ın" the sign is no foot.
       if ((head === "in" || /^[a-z]$/.test(head)) && !counted && last?.is !== "word" && last?.is !== "unit") continue;
       if (head === "in" && !counted) continue;
@@ -303,7 +335,7 @@ function shown({ n, unit }: Result, lang: Lang): Worked | null {
 
 /** "10 km mi", "5 ft 11 in cm", "72°F", "5 miles in km", "18% of 340", in whatever words stand between. */
 function converted(text: string, lang: Lang): Result | null {
-  const list = tokens(fold(text).replace(/[−–]/g, "-").replace(/\s+/g, " "), lang);
+  const list = tokens(fold(text).replace(/^how (?:much|many) (?:is|are) /, "").replace(/[−–]/g, "-").replace(/\s+/g, " "), lang);
   if (!list) return null;
   const words = list.filter((t) => t.is === "word");
   const heat = list.some((t) => t.is === "degree");
@@ -346,7 +378,8 @@ function converted(text: string, lang: Lang): Result | null {
 const NO_SUM = /\d{1,2}:\d{2}(?!\d)|^\d{1,4}([/.-])\d{1,2}\1\d{2,4}$|^\+?\d{2,4}(?:[- ]\d{2,4}){2,}$/;
 const HAS_SIGN = /[-+*×x·÷/:^%()√−–]/i;
 
-function result(text: string, lang: Lang): Result | null {
+function result(line: string, lang: Lang): Result | null {
+  const text = withSigns(line, lang);
   const measured = converted(text, lang);
   if (measured) return measured;
   if (!HAS_SIGN.test(text.slice(1)) || (NO_SUM.test(text) && !/\s[-+]\s/.test(text))) return null;

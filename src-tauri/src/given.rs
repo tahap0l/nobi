@@ -10,6 +10,7 @@
 mod copied;
 mod papers;
 mod plain;
+mod words;
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -329,7 +330,7 @@ pub struct Held {
 /// Keeps the passwords and keys in `text` back. None: there are none.
 #[tauri::command(async)]
 pub fn given_masked(text: String) -> Option<Held> {
-    let masked = redact(&text);
+    let masked = words::masked(&redact(&text));
     (masked != text).then(|| hold_back(&text, &masked).unwrap_or(Held { text: masked, kept: Vec::new() }))
 }
 
@@ -450,6 +451,11 @@ mod tests {
             kept.iter().enumerate().fold(sent, |text, (i, secret)| text.replace(&place(i + 1), secret))
         };
         assert_eq!(back(sent, &kept), text, "nothing is lost on the way");
+
+        let letter = "Kapı şifresi: hunter2hunter2\nToken: ghp_abcdefghijklmnopqrstuvwxyz0123456789\nSevgiler";
+        let Held { text: sent, kept } = given_masked(letter.into()).unwrap();
+        assert_eq!(sent, "Kapı şifresi: {{key-1}}\nToken: {{key-2}}\nSevgiler", "in people's words, too");
+        assert_eq!(back(sent, &kept), letter);
 
         let twice = "password: hunter2hunter2\nAs I said, hunter2hunter2 it is.";
         let Held { text: sent, kept } = given_masked(twice.into()).unwrap();

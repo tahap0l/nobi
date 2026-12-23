@@ -18,6 +18,7 @@ mod beside;
 mod brake;
 mod buddy;
 mod busy;
+mod call;
 mod chatgpt;
 mod codex;
 #[cfg(test)]
@@ -36,6 +37,7 @@ mod island;
 mod jsonc;
 mod jump;
 mod keeper;
+mod knitted;
 mod later;
 mod launch;
 mod listen;
@@ -192,6 +194,8 @@ pub struct BootInfo {
     platform: &'static str,
     /// Whether "quiet in full screen" can work on this OS.
     fullscreen_supported: bool,
+    /// Whether this computer can tell that somebody is in a call.
+    call_supported: bool,
     /// settings.json was there but could not be used at start: what happened and
     /// what to do. Defaults (or every value that could be read) are in use, and
     /// nothing is saved over the file until Nobi restarts. Null otherwise.
@@ -308,6 +312,7 @@ fn boot(
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         platform: sys::PLATFORM,
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+        call_supported: call::can_tell(),
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
         // The island tells the user; the settings window asks for the same facts later.
@@ -350,6 +355,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // The hat it knitted it wears until the user chooses clothes, or the same ones once more.
+        let still_on = next.knitted.day != 0 && next.mascot_outfit == cur.mascot_outfit;
+        next.knitted = if still_on { cur.knitted } else { cur.knitted.taken_off() };
         // A yes to asking somebody is given by a press of its own, and so is the way to the user's server.
         next.mind_told = cur.mind_told.clone();
         next.mind_address = cur.mind_address.clone();
@@ -398,6 +406,13 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.awake_agents != next.awake_agents {
         awake::look_again();
+    }
+    if prev.not_shared != next.not_shared {
+        for label in [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL] {
+            if let Some(win) = app.get_webview_window(label) {
+                island::keep_from_view(&win, &next);
+            }
+        }
     }
     tell_settings(app);
     if prev.quiet_fullscreen != next.quiet_fullscreen {
@@ -649,7 +664,7 @@ fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
     s
 }
 
-/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
+/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen", "call" or null.
 #[tauri::command(async)]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
     quiet::reason(&current(&app))
@@ -2211,6 +2226,7 @@ pub fn run() {
             beside::window_parts,
             beside::window_beside,
             buddy::buddy_tell,
+            knitted::hat_done,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2303,6 +2319,7 @@ pub fn run() {
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
+                island::keep_from_view(&win, &loaded);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
@@ -2333,6 +2350,7 @@ pub fn run() {
             timers::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2520,6 +2538,7 @@ mod tests {
             | "set_island_card"
             | "island_paused"
             | "buddy_tell"
+            | "hat_done"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -2726,6 +2745,7 @@ mod tests {
             hook_path: String::new(),
             platform: sys::PLATFORM,
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+            call_supported: true,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
             accident: None,
@@ -2798,7 +2818,7 @@ mod tests {
             }
         }
         // No page sends events: the island's word to the mascot goes through
-        // `buddy_tell`, which passes on its four events and nothing else.
+        // `buddy_tell`, which passes on its five events and nothing else.
         for w in WINDOWS {
             assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
         }

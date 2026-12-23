@@ -25,6 +25,7 @@ commands.allow = [
   "sessions_standing",
   "island_paused",
   "buddy_tell",
+  "hat_done",
   "buddy_menu",
   "quiet_state",
   "notify",

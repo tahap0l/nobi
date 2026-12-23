@@ -10,6 +10,7 @@ import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFind
 import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
+import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
@@ -300,6 +301,15 @@ function sessions(island: Island) {
   State.flash = null;
 }
 
+/** What the agent in the second session has read from outside its project, the last of it last. */
+function reads(island: Island) {
+  const read = (tool_name: string, tool_input: Record<string, unknown>) =>
+    injectHook(island, { hook_event_name: "PostToolUse", session_id: "b", cwd: P.web, tool_name, tool_input });
+  read("WebFetch", { url: "https://example.com/setup" });
+  read("Read", { file_path: `${HOME}\\Downloads\\notes.txt` });
+  read("Bash", { command: "gh issue view 812 --comments" });
+}
+
 /**
  * What rules.rs says when an allow rule meets a request above the auto-allow
  * cap (LOW by default): only a MEDIUM request carries it.
@@ -575,6 +585,7 @@ interface Pose {
   theme: MascotTheme;
   mood?: OwlMood;
   activity?: Activity;
+  pastime?: Pastime;
   music?: boolean;
   emote?: OwlEmote;
   /** Seconds in the mood before the reaction, and into the reaction. */
@@ -635,6 +646,7 @@ function lineup(columns: number, poses: readonly Pose[]) {
     engine.setOutfit(outfitOnShow(i));
     engine.setMood(pose.mood ?? "idle");
     engine.setActivity(pose.activity ?? null);
+    engine.setPastime(pose.pastime ?? null);
     engine.setMusic(pose.music ?? false);
     const steps = (seconds: number) => {
       for (let i = 0; i < Math.round(seconds * 60); i++) engine.update(1 / 60);
@@ -694,6 +706,15 @@ function activityLineup() {
     work("penguin", "web", L("İnternette", "On the web")),
     work("octopus", "agents", L("Alt ajanlarla", "With subagents")),
   ]);
+}
+
+/** What they do with their own hands: every mascot at a hat, a quarter further each; `&rain`: under its umbrella; `&asleep`: and asleep. */
+function pastimeLineup(rain: boolean, asleep: boolean) {
+  const hour = 3_600_000;
+  const at = (share: number, yarn: number): Pastime => ({ from: Date.now() - share * hour, until: Date.now() + (1 - share) * hour, yarn });
+  lineup(8, (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme, i) => ({
+    theme, mood: asleep ? "sleeping" : "idle", pastime: rain ? "umbrella" : at((i % 5) / 4, i), caption: mascotName(theme),
+  })));
 }
 
 /**
@@ -829,6 +850,9 @@ export async function runDemo(island: Island, name: string) {
       break;
     case "activities":
       activityLineup();
+      break;
+    case "pastimes":
+      pastimeLineup(params.has("rain"), params.has("asleep"));
       break;
     case "app-icon":
       (await import("./baykus/app-icon")).renderAppIcons();
@@ -1054,8 +1078,9 @@ export async function runDemo(island: Island, name: string) {
       approval(island, "r1", "a", "Bash", medium(), pushRuleNote());
       break;
     case "critical":
-      // The next request in the queue is the MEDIUM one a rule could not allow.
+      // The next request in the queue is the MEDIUM one a rule could not allow. `&heard`: its agent has read things.
       sessions(island);
+      if (params.has("heard")) reads(island);
       approval(island, "r1", "b", "Bash", critical());
       approval(island, "r2", "a", "Bash", medium(), pushRuleNote());
       break;

@@ -14,7 +14,10 @@ import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
+import { Focus } from "../core/focus";
 import { Wardrobe, wornNow } from "../core/outfit";
+import { asWord, knits, type Pastime } from "../core/pastime";
+import { rains, watchRain } from "../core/rain";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
@@ -104,8 +107,8 @@ const OWL_DAMPING = 0.72;
 export class Island {
   readonly fsm = new IslandStateMachine();
   readonly owl = new OwlEngine();
-  private readonly wardrobe = new Wardrobe((outfit) => {
-    this.owl.setOutfit(outfit);
+  private readonly wardrobe = new Wardrobe((outfit, yarn) => {
+    this.owl.setOutfit(outfit, yarn);
     this.ensureRunning();
   });
 
@@ -189,6 +192,11 @@ export class Island {
   /** What the desktop mascot was last told: it shows all sessions, whatever page is open here. */
   private toldMood = "";
   private toldDoing: Activity | null = null;
+  private toldPastime: string | null = null;
+  private readonly lookForRain = watchRain(
+    () => State.mode !== "hidden" || State.settings.buddy,
+    () => asWord(this.pastime) !== this.toldPastime && State.notify(),
+  );
   private lastAccent: string | null = null;
   /** A mood the assistant holds on the mascot while it waits for an answer. */
   private moodOverride: OwlMood | null = null;
@@ -308,6 +316,7 @@ export class Island {
       void Bridge.toBuddy("buddy-mood", this.toldMood || State.mood);
       void Bridge.toBuddy("buddy-accent", this.lastAccent);
       void Bridge.toBuddy("buddy-activity", this.toldDoing);
+      void Bridge.toBuddy("buddy-pastime", this.toldPastime);
     });
     // An answer sent from here never reached the agent: the request was over
     // already (answered in the terminal, or the agent stopped waiting).
@@ -2218,6 +2227,17 @@ export class Island {
     return this.pageSession ? State.activityOf([this.pageSession]) : State.activity;
   }
 
+  /** What it does with its own hands: it knits while a focus run goes on, and keeps dry while it rains at the user's place. */
+  private get pastime(): Pastime | null {
+    if (State.paused) return null;
+    return Focus.piece ?? (rains() ? "umbrella" : null);
+  }
+
+  /** What is going on, as the mascot sees it: from its knitting it looks up only for what needs the user. */
+  private get moodOfAll(): OwlMood {
+    return Focus.piece && !State.paused ? knits(State.mood, Focus.hushes) : State.mood;
+  }
+
   /** The session whose page is open: the mascot on it is that session's, not everybody's. */
   private get pageSession(): Session | undefined {
     if (State.mode !== "expanded" || State.view !== "session" || !State.detailId) return undefined;
@@ -2244,7 +2264,7 @@ export class Island {
     if (State.trying) return "listening";
     if (this.moodOverride) return this.moodOverride;
     const page = this.pageSession;
-    const mood = page ? sessionMood(page, Date.now()) : State.mood;
+    const mood = page ? sessionMood(page, Date.now()) : this.moodOfAll;
     const calm = mood === "idle" || mood === "sleeping" || mood === "finished" || mood === "thinking" || mood === "working";
     if (calm && State.talk?.works) return "thinking";
     if (calm && State.talk && State.talk.state !== "muted") return "listening";
@@ -2379,6 +2399,7 @@ export class Island {
     if (State.view !== "overview" && State.view !== "session") return "";
     if (mood === "working") return t(this.along != null && !this.activityOverride ? "cap.along" : `cap.${this.lastDoing ?? "work"}`);
     if (mood === "idle" && State.view === "overview" && State.music) return t("cap.music");
+    if (mood === "idle" && Focus.piece) return t("cap.knit");
     return t(`cap.${mood}`);
   }
 
@@ -2443,7 +2464,7 @@ export class Island {
       this.lastDoing = doing;
       this.owl.setActivity(doing);
     }
-    const shared = this.pageSession ? State.mood : mood;
+    const shared = this.pageSession ? this.moodOfAll : mood;
     if (shared !== this.toldMood) {
       this.toldMood = shared;
       void Bridge.toBuddy("buddy-mood", shared);
@@ -2452,6 +2473,13 @@ export class Island {
     if (all !== this.toldDoing) {
       this.toldDoing = all;
       void Bridge.toBuddy("buddy-activity", all);
+    }
+    const { pastime } = this;
+    const word = asWord(pastime);
+    if (word !== this.toldPastime) {
+      this.toldPastime = word;
+      this.owl.setPastime(pastime);
+      void Bridge.toBuddy("buddy-pastime", word);
     }
     const caption = expanded ? this.caption(mood) : "";
     if (caption && this.stageCaption.textContent !== caption) this.stageCaption.textContent = caption;
@@ -2513,7 +2541,8 @@ export class Island {
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
     dress(State.settings);
-    this.wardrobe.choose(State.settings.mascotOutfit);
+    this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted);
+    this.lookForRain();
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
     Sound.setMuted(State.settings.mutedSounds);

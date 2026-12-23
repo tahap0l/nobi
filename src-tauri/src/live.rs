@@ -261,6 +261,7 @@ fn over(app: &AppHandle, id: u64, why: &Why) {
         }
     };
     let Some(ended) = ended else { return };
+    crate::listen::let_go();
     let said: String = crate::redact::redact(&why.said).chars().filter(|c| !c.is_control()).take(300).collect();
     let more = if said.is_empty() { String::new() } else { format!(" ({said})") };
     log::line(format!("live: {}, {} s: {}{more}", ended.about, ended.began.elapsed().as_secs(), why.code));

@@ -202,7 +202,10 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         Some(("theme", theme)) => change(&|s| s.mascot_theme = theme.into()),
-        Some(("outfit", outfit)) => change(&|s| s.mascot_outfit = outfit.into()),
+        Some(("outfit", outfit)) => change(&|s| {
+            s.mascot_outfit = outfit.into();
+            s.knitted = s.knitted.taken_off();
+        }),
         Some(("size", percent)) => change(&|s| s.buddy_size = percent.parse().unwrap_or(s.buddy_size)),
         Some(("lively", how)) => {
             if let Some((_, when, roam)) = LIVELY.into_iter().find(|(id, ..)| *id == how) {

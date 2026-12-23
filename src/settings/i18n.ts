@@ -198,6 +198,7 @@ const M = {
   "shell.quiet.dnd": ["Rahatsız etme açık", "Do not disturb is on"],
   "shell.quiet.hours": ["Sessiz saatlerdesin", "Quiet hours"],
   "shell.quiet.fullscreen": ["Tam ekran: sessiz", "Full screen: quiet"],
+  "shell.quiet.call": ["Görüşme: sessiz", "In a call: quiet"],
   "shell.hookWarn": ["Bağlantı ilgi bekliyor", "Connection needs attention"],
   // Rust's detail follows the text: what failed, which values kept their defaults, where the copy is.
   "shell.loadErrorTitle": [
@@ -378,6 +379,8 @@ const M = {
   "ada.idle.next": ["Sıradaki notu gösterir", "Shows the next note"],
   "ada.idle.limits": ["Plan sınırını gösterir", "Shows the plan's limit"],
   "ada.hover": ["Fare üstünde durunca açılsın", "Open when the mouse rests on it"],
+  "ada.notShared": ["Ekran paylaşımında görünmesin", "Not in shared screens"],
+  "ada.notSharedHint": ["Ekran görüntülerinde de çıkmaz.", "Nor in screenshots."],
   "ada.placeOther": ["Başka bir yer…", "Somewhere else…"],
   "ada.placeAsk": ["Şehrini yaz", "Type your city"],
   "ada.placeFind": ["Ara", "Find"],
@@ -1478,6 +1481,8 @@ const M = {
   "quiet.seen": ["Oturumun penceresindeyken", "While a session's window is in front"],
   "quiet.seenHint": ["Biten iş ses çıkarmaz.", "What finishes there makes no sound."],
   "quiet.fullscreen": ["Tam ekranda", "In full screen"],
+  "quiet.call": ["Görüşmede", "In a call"],
+  "quiet.callHint": ["Bir uygulama mikrofonu kullanırken.", "While an app uses the microphone."],
   "quiet.focus": ["Odaklanırken", "While you focus"],
   "quiet.focusHint": ["Yalnızca sana gereken duyulur.", "Only what needs you is heard."],
   "sounds.title": ["Sesler", "Sounds"],

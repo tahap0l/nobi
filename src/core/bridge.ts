@@ -70,6 +70,8 @@ export interface BootInfo {
   platform: "windows" | "macos" | "linux";
   /** Whether "quiet in full screen" can work here (not on macOS yet). */
   fullscreenSupported: boolean;
+  /** Whether this computer can tell that somebody is in a call. */
+  callSupported: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
@@ -359,7 +361,7 @@ export type Anchor = { x: number; y: number; w: number; h: number };
 
 /** `focus`: a focus timer run ended (gated by Rust like the others: toasts on, not quiet). */
 export type NotifyKind = "approval" | "finished" | "error" | "waiting" | "focus";
-export type QuietReason = "dnd" | "hours" | "fullscreen" | null;
+export type QuietReason = "dnd" | "hours" | "fullscreen" | "call" | null;
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
@@ -737,11 +739,13 @@ export const NO_UPDATE: UpdateState = {
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
-   * The island tells the desktop mascot its mood, reactions and colour. No page
-   * may emit events: Rust passes these three on (buddy.rs `buddy_tell`).
+   * The island tells the desktop mascot its mood, its reactions, its colour and what is
+   * in its hands. No page may emit events: Rust passes these on (buddy.rs `buddy_tell`).
    */
-  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
+  /** A focus run is over, and the mascot has knitted a hat of this yarn meanwhile. */
+  hatDone: (yarn: number) => call<void>("hat_done", { yarn }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
