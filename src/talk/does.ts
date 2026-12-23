@@ -45,6 +45,7 @@ export function offerOf(wish: Wish, mind: Mind | null): { icon: string; text: st
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
     case "song": return { icon: ICONS.music, text: k("k.do.song") };
     case "deed": return { icon: ICONS.go, text: wish.deed };
+    case "own": return { icon: ICONS.go, text: wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
@@ -236,8 +237,8 @@ async function deed(name: Deed): Promise<HTMLElement> {
 
 // ── All of them ──────────────────────────────────────────────────────────────
 
-/** Does it, and gives what the bubble shows. "ask" and "look" are the page's own (main.ts). */
-export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promise<HTMLElement> {
+/** Does it, and gives what the bubble shows. "ask", "look" and "own" are the page's own (main.ts). */
+export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>): Promise<HTMLElement> {
   switch (wish.do) {
     case "sum": return h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);

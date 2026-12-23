@@ -17,8 +17,9 @@ import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
 import { capital } from "../core/when-said";
 import { guardWebview } from "../core/webview";
-import { understand, type Wish } from "../core/wish";
+import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
+import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
@@ -183,12 +184,35 @@ function copies(text: string): HTMLElement {
 
 // ── The line ─────────────────────────────────────────────────────────────────
 
+/** What "open …" would start, by what was typed: the program's own name, or null where there is none. */
+const programs = new Map<string, string | null>();
+let looking: Promise<void> | null = null;
+
+/** The wishes of a line that can be done: "open the jar" is none where no program has such a name. */
+function wishesOf(text: string): Wish[] {
+  const all = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind);
+  return all.flatMap((wish): Wish[] => {
+    if (wish.do !== "open") return [wish];
+    const app = programs.get(wish.name);
+    if (app === undefined) looking = lookFor(wish.name);
+    return app ? [{ do: "open", name: app }] : [];
+  });
+}
+
+async function lookFor(name: string): Promise<void> {
+  programs.set(name, null);
+  const app = IS_TAURI ? await Bridge.appThere(name) : name;
+  if (!app) return;
+  programs.set(name, app);
+  if (box.value) typed();
+}
+
 /** What is typed, understood anew at every key. */
 function typed(): void {
   box.style.height = "auto";
   box.style.height = `${Math.min(116, Math.max(28, box.scrollHeight))}px`;
   const text = box.value;
-  wishes = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind);
+  wishes = wishesOf(text);
   // Several lines are a text for somebody to read, not a wish of three words.
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
   wishes = wishes.slice(0, OFFERS);
@@ -220,6 +244,12 @@ function buttons(): void {
   send.disabled = !stops && !box.value.trim();
 }
 
+/** Enter: the wish that is marked. Whether there is such a program is known a moment after the last key. */
+async function enter(): Promise<void> {
+  await looking;
+  go(wishes[at]);
+}
+
 function go(wish: Wish | undefined): void {
   if (!wish) return;
   const text = box.value.trim();
@@ -232,6 +262,7 @@ function go(wish: Wish | undefined): void {
 async function does(wish: Wish, asked: string): Promise<void> {
   if (wish.do === "ask") return ask(wish.text);
   if (wish.do === "look") return ask(wish.text);
+  if (wish.do === "own") return own(wish.what, asked);
   const el = turn(asked);
   const wait = dots();
   const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
@@ -242,12 +273,50 @@ async function does(wish: Wish, asked: string): Promise<void> {
   toEnd();
 }
 
+/** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
+function own(what: Own, asked: string): void {
+  switch (what) {
+    case "come":
+      void Bridge.buddyDo("come");
+      turn(asked).append(say(t("vo.here"), "answer dim"));
+      return;
+    case "trick":
+      void Bridge.buddyDo("trick");
+      turn(asked);
+      return;
+    case "quiet":
+      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
+      void Bridge.setDnd(true, "60");
+      turn(asked).append(say(t("vo.quietHour"), "answer dim"));
+      return;
+    case "sound":
+      void Bridge.setDnd(false);
+      turn(asked).append(say(t("fl.dndOff"), "answer dim"));
+      return;
+    case "hide":
+      close();
+      void Bridge.buddyDo("hide");
+      return;
+    case "settings":
+      close();
+      void Bridge.openSettingsWindow();
+      return;
+    case "open":
+    case "waiting":
+      close();
+      void Bridge.buddyOpenIsland();
+      return;
+    case "close":
+      close();
+  }
+}
+
 box.addEventListener("input", typed);
 box.addEventListener("keydown", (e) => {
   if (e.isComposing) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
-    go(wishes[at]);
+    void enter();
   } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && wishes.length > 1 && !box.value.includes("\n")) {
     e.preventDefault();
     at = (at + (e.key === "ArrowDown" ? 1 : wishes.length - 1)) % wishes.length;
@@ -256,7 +325,7 @@ box.addEventListener("keydown", (e) => {
 });
 send.addEventListener("click", () => {
   if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
-  else go(wishes[at]);
+  else void enter();
 });
 shut.addEventListener("click", () => close());
 document.addEventListener("keydown", (e) => {
@@ -298,6 +367,7 @@ function show(how: string, text: string): void {
   window.clearTimeout(goes);
   const fresh = !open;
   open = true;
+  programs.clear();
   if (fresh && Date.now() - closedAt > FORGET_MS) {
     log.replaceChildren();
     turns = [];
