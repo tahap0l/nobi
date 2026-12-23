@@ -9,7 +9,7 @@
 import type { MascotTheme } from "../core/mascot-theme";
 import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
-import { ghost, robot } from "./figures";
+import { astronaut, ghost, robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
 
@@ -69,6 +69,17 @@ export interface SignPlaces {
   badge: number;
 }
 
+/** How a character goes on foot. */
+export interface Gait {
+  /** Two steps take this long (s), and each foot holds the ground for this part of them. */
+  stride: number;
+  hold: number;
+  /** So high a foot lifts, and the body with it: a small bob over the foot it stands on, or a leap from one to the other. */
+  up: number;
+  bob: number;
+  leaps?: boolean;
+}
+
 export interface Character {
   colors: Palette;
   head: Outline;
@@ -87,6 +98,8 @@ export interface Character {
     slit?: number;
     /** How far what is round the eye reaches, against the eye: a turret, a ring. Glasses go round that. */
     socket?: number;
+    /** The small light in it is a star. */
+    star?: boolean;
   };
   shoulder: { x: number; y: number };
   /** How far the head reaches with its ears, horns or mane: half its width, its top, and below its chin. */
@@ -101,6 +114,12 @@ export interface Character {
   neck?: number;
   /** So high it floats, for one that does not stand: the ground is where the others' feet are. */
   floats?(s: Stage): number;
+  /** It has no feet to stroll on: it glides, and leans into its way. */
+  glides?: boolean;
+  /** Its own way to go on foot; the others take short steps (`STEPS` in owl.ts). */
+  gait?: Gait;
+  /** How little it weighs: its hops take so many times as long, and its limbs and its head come after as slowly. */
+  light?: number;
   /** Takes on the colour of what is going on, this far (0..1). */
   changes?: number;
   /** Resting cheek blush, 0..1. */
@@ -125,6 +144,8 @@ export interface Character {
   out?: number;
   /** In front of everything on the head. */
   front?(s: Stage, C: Palette, head: Outline): void;
+  /** The frame of its reading glasses, where a dark one would not show on its face. */
+  frames?: string;
   /** A head with corners: how round headphones go over them. */
   corner?: number;
   /** Stretches the head above its middle, for a character without ears to raise. */
@@ -147,5 +168,5 @@ export interface Character {
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
-  robot, ghost,
+  robot, ghost, astronaut,
 };

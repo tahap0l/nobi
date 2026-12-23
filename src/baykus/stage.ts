@@ -149,9 +149,6 @@ export class Outline {
   }
 }
 
-/** The part of a stride a foot holds the ground, and so high it lifts in the rest of it. */
-export const HOLD = 0.42;
-const FOOT_UP = 6;
 /** What a foot turns about: its sole. */
 const SOLE = 50;
 /** A foot against where it stands: to the side, down (+) or up, and turned (rad). */
@@ -206,15 +203,19 @@ export class Stage {
   wag = 0;
   /**
    * On foot: how much of a walk shows and which way (−1..1), where in the stride
-   * it is (0..1), how far the ground goes by under a foot that holds it, and what
-   * the walk lifts and leans the body by, which a foot on the ground does not go
-   * along with.
+   * it is (0..1), for how much of it a foot holds the ground, how far that goes by
+   * meanwhile, how high the foot lifts in the rest, and what the walk lifts and
+   * leans the body by, which a foot on the ground does not go along with.
    */
   pace = 0;
   stride = 0;
+  hold = 0.42;
   reach = 0;
+  footUp = 6;
   bob = 0;
   sway = 0;
+  /** From one foot to the other it is in the air, and its feet with it. */
+  leaps = false;
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;
@@ -305,22 +306,24 @@ export class Stage {
     f.x = f.y = f.turn = 0;
     const much = Math.abs(this.pace);
     if (much < 0.004) return f;
+    const { hold } = this;
     const way = Math.sign(this.pace);
     // The body stands over the right foot a quarter into the stride.
-    const u = (((this.stride - after - 0.25 + HOLD / 2) % 1) + 1) % 1;
-    let ahead = 0.5 - u / HOLD;
+    const u = (((this.stride - after - 0.25 + hold / 2) % 1) + 1) % 1;
+    let ahead = 0.5 - u / hold;
     let up = 0;
-    if (u > HOLD) {
+    if (u > hold) {
       // It leaves the ground, and meets it again, at the ground's own pace.
-      const v = (u - HOLD) / (1 - HOLD);
-      const pull = -(1 - HOLD) / HOLD;
-      ahead = v * v * (3 - 2 * v) + pull * (2 * v * v * v - 3 * v * v + v) - 0.5;
-      up = Math.sin(Math.PI * v);
+      const v = (u - hold) / (1 - hold);
+      const pull = -(1 - hold) / hold;
+      ahead = v * v * (3 - 2 * v) + Math.max(-2, pull) * (2 * v * v * v - 3 * v * v + v) - 0.5;
+      up = much * this.footUp * Math.sin(Math.PI * v);
+      if (this.leaps) up = Math.max(up, 0.85 * this.bob);
       // Up with its heel first, down with the toes in the air.
       f.turn = 0.34 * way * much * Math.sin(2 * Math.PI * v);
     }
     f.x = way * much * this.reach * ahead;
-    f.y = this.bob - this.sway * (x + f.x) - much * FOOT_UP * up;
+    f.y = this.bob - this.sway * (x + f.x) - up;
     f.turn -= this.sway;
     return f;
   }

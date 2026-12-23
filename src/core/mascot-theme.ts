@@ -16,6 +16,7 @@ export const MASCOT_THEMES = {
   chameleon: { tr: "Bukalemun", en: "Chameleon", bg: "#16200f", accent: "#c3ea6c" },
   robot: { tr: "Robot", en: "Robot", bg: "#0f1d23", accent: "#6fd3e6" },
   ghost: { tr: "Hayalet", en: "Ghost", bg: "#141d1c", accent: "#c4f5e2" },
+  astronaut: { tr: "Astronot", en: "Astronaut", bg: "#201618", accent: "#ff9b8a" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

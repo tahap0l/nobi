@@ -39,6 +39,8 @@ export interface Moves {
   touch: number;
   /** Faded away, 0–1: the ghost's. */
   gone: number;
+  /** All of it turned about its own middle (rad), as one does that has let go of the ground. */
+  spin: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -762,6 +764,41 @@ const vanish: Trick = {
   beats: [[2.4, (k) => k.blink()], [3.42, (k) => (k.squash(-4), k.ruffle(9))]],
 };
 
+const DOWN_AGAIN = 5.5;
+/** With so little weight one can let go of the ground for a moment, turn right over, and come down where one was. */
+const adrift: Trick = {
+  dur: 6.6,
+  look(to, sec) {
+    const up = hump(sec, 0.6, 1.4, 4.6, DOWN_AGAIN);
+    to("gazeY", 0.8 * hump(sec, 0.1, 0.4, 1, 1.4) - 0.7 * hump(sec, 4.5, 4.9, 5.4, 5.8));
+    to("eye", 1 + 0.1 * up);
+    to("wingL", (0.72 + 0.16 * Math.sin(sec * 1.9)) * up);
+    to("wingR", (0.72 + 0.16 * Math.sin(sec * 1.9 + 2)) * up);
+    to("tuft", 0.6 * up);
+    to("happy", hump(sec, 1.9, 2.3, 3.6, 4.1) + hump(sec, DOWN_AGAIN + 0.2, DOWN_AGAIN + 0.45, 6.2, 6.6));
+  },
+  move(m, sec) {
+    const way = (a: number, b: number) => {
+      const x = seg(sec, a, b);
+      return x * x * (3 - 2 * x);
+    };
+    m.tall = -0.05 * hump(sec, 0.25, 0.5, 0.6, 0.8);
+    m.lift = 25 * way(0.6, 2.1) * (1 - way(3.9, DOWN_AGAIN)) + 1.2 * hump(sec, 1.4, 2, 4, 4.6) * Math.sin(sec * 2.3);
+    m.spin = TAU * way(1.1, 4.5);
+    m.x = 3 * hump(sec, 1, 2, 4, 5) * Math.sin(sec * 1.2);
+  },
+  beats: [[0.62, (k) => k.squash(-2)], [DOWN_AGAIN, (k) => k.squash(5)], [DOWN_AGAIN + 0.12, (k) => k.blink()]],
+  front(s, sec, w) {
+    // A few stars of the dust that is everywhere up there, and what little it stirs up on landing.
+    s.fade(w * hump(sec, 1, 1.6, 4, 4.8), () => {
+      for (const [x, y, r, off] of [[-52, -58, 1.5, 0], [50, -40, 1.1, 1.4], [-46, 6, 1, 2.6], [55, -68, 1.3, 3.7], [48, 14, 0.9, 5]] as const) {
+        s.fade(0.45 + 0.55 * Math.abs(Math.sin(sec * 1.7 + off)), () => s.dot(x, y + 1.5 * Math.sin(sec + off), r, r, "#C9D6FF"));
+      }
+    });
+    puffs(s, 0, 49, sec - DOWN_AGAIN, 1.1, "#B9C2D8", -Math.PI / 2, 2.9);
+  },
+};
+
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
@@ -836,4 +873,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   chameleon: tongue,
   robot: polish,
   ghost: vanish,
+  astronaut: adrift,
 };

@@ -91,6 +91,18 @@ function beep(at: number, hz: number, len: number, more: Partial<Syllable> = {})
   return { at, len, hz: [hz], second: hz * 0.5, round: 1.5, growl: [88, 0.3], rise: 0.004, fall: 0.022, ...more };
 }
 
+/** A radio: the blip that opens and closes a line, and the static on it. */
+function blip(at: number, hz: number, amp = 0.5): Syllable {
+  return { at, len: 0.05, amp, hz: [hz], round: 5, rise: 0.004, fall: 0.012 };
+}
+function crackle(at: number, len: number, amp = 0.3): Syllable {
+  return { at, len, amp, breath: 1, hiss: [2300, 3000], growl: [43, 0.7], rise: 0.006, fall: Math.min(0.09, len * 0.7) };
+}
+/** Somebody hums behind glass: a small, friendly voice with its lips shut most of the time. */
+function hum(at: number, len: number, hz: readonly number[], mouth = "mo", more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz, round: 1.5, mouth: [mouth, 1.24], breath: 0.12, waver: [5, 0.12], rise: 0.02, fall: 0.05, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -496,6 +508,26 @@ const VOICES: Record<MascotTheme, Voice> = {
       { at: 0, len: 0.22, hz: [560, 1240, 1050, 1320], round: 3, breath: 0.4, hiss: [1800, 3000], waver: [9, 0.6],
         rise: 0.02, fall: 0.1 },
     ],
+  },
+  astronaut: {
+    ask: [
+      blip(0, 1500), crackle(0.05, 0.4, 0.2), hum(0.08, 0.13, [262, 294], "mm", { amp: 0.8 }), hum(0.23, 0.2, [294, 349, 440, 494], "moa"),
+      blip(0.46, 2000),
+    ],
+    done: [
+      blip(0, 1500), crackle(0.05, 0.5, 0.18), hum(0.08, 0.14, [330, 392, 370], "mom", { amp: 0.85 }),
+      hum(0.25, 0.3, [440, 587, 554, 494], "maom", { fall: 0.12 }), blip(0.58, 2000),
+    ],
+    alarm: [
+      ...again(3, 0.095, blip(0, 1900, 0.9)),
+      crackle(0.27, 0.62, 0.5),
+      hum(0.3, 0.16, [440, 659, 622], "maa", { round: 0.9, breath: 0.4 }), hum(0.49, 0.27, [494, 784, 740, 622], "maao", { round: 0.9, breath: 0.4, fall: 0.1 }),
+      ...again(2, 0.095, blip(0.8, 1900, 0.9)),
+    ],
+    sad: [
+      crackle(0, 0.9, 0.3), hum(0.06, 0.2, [349, 330], "mm", { amp: 0.8 }), hum(0.3, 0.46, [311, 294, 247, 196], "mooum", { fall: 0.22, waver: [4.6, 0.3] }),
+    ],
+    poke: [hum(0, 0.16, [294, 440, 415], "mam", { rise: 0.01, fall: 0.05 }), blip(0.17, 2000)],
   },
 };
 

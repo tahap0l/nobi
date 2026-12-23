@@ -110,8 +110,8 @@ export function book(s: Stage, w: number): void {
   });
 }
 
-/** Round reading glasses, on whatever eyes the character has; drawn in the head's frame. */
-export function glasses(s: Stage, w: number, x: number, y: number, r: number): void {
+/** Round reading glasses, on whatever eyes the character has; drawn in the head's frame. `frame` is light on a dark face. */
+export function glasses(s: Stage, w: number, x: number, y: number, r: number, frame = "#2B2F42"): void {
   const { ctx } = s;
   if (w <= 0.02 || s.d1 <= 0.01) return;
   s.fade(Math.min(1, w * 1.6) * s.d1, () => {
@@ -127,7 +127,7 @@ export function glasses(s: Stage, w: number, x: number, y: number, r: number): v
     ctx.fill();
     ctx.moveTo(l + rim * fl, y + drop - 1);
     ctx.quadraticCurveTo((l + q) / 2, y + drop - 4, q - rim * fq, y + drop - 1);
-    ctx.strokeStyle = "#2B2F42";
+    ctx.strokeStyle = frame;
     ctx.lineWidth = Math.max(2, 0.9 * s.px);
     ctx.stroke();
     s.strokes("#FFFFFFcc", 1.2, (c) => {

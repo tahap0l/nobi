@@ -569,6 +569,7 @@ export const ghost: Character = {
   limbsInFront: true,
   fluff: 0,
   blush: 0.6,
+  glides: true,
   floats: (s) => 7.4 + 1.7 * s.live * Math.sin(s.t * 1.7) + 5 * s.happy + 2 * s.surprise - 5.4 * s.asleep - 2.6 * s.error,
   under(s) {
     // Its shadow, smaller and fainter the higher it is; in the dark a little light of its own.
@@ -751,3 +752,292 @@ export const ghost: Character = {
   },
 };
 const BOW = shape([0, 0], [4, -5.6], [10.6, -5.4], [11.6, 0.6], [9, 5.4], [3.6, 3.4]);
+
+// ── The astronaut ───────────────────────────────────────────────────────────
+// A great round helmet with a face in the dark of its glass: eyes with stars in
+// them, freckles like a constellation. A white suit with one warm stripe, a pack
+// on its back, and next to no weight.
+
+const HELMET = new Outline(sym([0, -50.4], [17.6, -49.8], [33.4, -41.8], [42.2, -26], [42.4, -8], [35.4, 8], [20.6, 17], [0, 18.4]));
+const SUIT = new Outline(sym([0, 6], [14, 7], [24.4, 12.6], [28.6, 24], [28.4, 37], [21, 45.4], [10, 47.4], [0, 47.6]));
+const GLASS_RIM = sym([0, -41.6], [15.6, -41], [29, -34.2], [35.8, -21.4], [35.6, -4.8], [28.4, 7.2], [14.4, 12.8], [0, 13.4]);
+const GLASS = sym([0, -38.8], [14.6, -38.2], [26.6, -32], [33, -20.4], [32.8, -5.4], [26.2, 5], [13.4, 10.2], [0, 10.8]);
+/** The stripe over its crown. */
+const STRIPE = shape([-5.4, -50], [5.4, -50], [6, -40], [6.2, -33], [-6.2, -33], [-6, -40]);
+const PACK = sym([0, -2], [27, -1.4], [37, 3.6], [38.8, 15], [38, 30], [31, 37.4], [0, 38]);
+const SLEEVE = shape([1, -5.4], [-6.4, -4], [-10, 4], [-9.8, 13], [-6.6, 19], [2.6, 18.6], [5.6, 11], [5.6, 0]);
+const GLOVE = shape([-7.8, 17], [-1.6, 15.8], [3.8, 17], [5, 22], [1.4, 27.4], [-4.4, 27.6], [-8.6, 23.4]);
+const THUMB_OF_GLOVE = shape([2.4, 17.4], [6.6, 18.2], [8, 21.8], [5.4, 23.8], [2, 22.4]);
+const MOON_BOOT = sym([0, 38.6], [6, 38.8], [9.4, 41.4], [11.4, 46.4], [11, 51], [4, 51.8], [0, 51.8]);
+/** Freckles: where they are, and which of them a line joins. */
+const FRECKLES = [[19.6, -1.4, 0.9], [23.4, -4.4, 1.2], [27, -2, 0.8], [24.8, 1.2, 0.9]] as const;
+
+export const astronaut: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#FFFFFF", headBottom: "#D3DBEE", bodyTop: "#D6DEF1", bodyBottom: "#F6F8FF",
+    belly: "#C9D2E8", bellyMark: "#7E8BB4", wing: "#EEF2FC", wingTip: "#FFFFFF", wingEdge: "#FFFFFF",
+    shadow: "#2B3272", line: "#10163A", lash: "#DCE6FF", lid: "#232C62", irisRim: "#F3F6FF", iris: "#7FA4FF", pupil: "#0A0E2C",
+    beak: "#DCE6FF", beakDark: "#9AA7D2", nose: "#DCE6FF", mouth: "#0A0E2C", tongue: "#FF8E86", feet: "#7886B6", crease: "#55618C",
+    blush: "#FF8D93", mark: "#FF7D63", light: "#FFFFFF", inner: "#C2503C",
+  },
+  head: HELMET,
+  body: SUIT,
+  eye: { x: 14.2, y: -16, r: 9, star: true },
+  shoulder: { x: 26, y: 15.4 },
+  bust: [43, -51],
+  limbsInFront: true,
+  fluff: 0,
+  neck: 0.42,
+  frames: "#FFB98A",
+  light: 1.75,
+  gait: { stride: 1, hold: 0.19, up: 5, bob: 11, leaps: true },
+  // Never quite with its weight on the ground.
+  floats: (s) => 0.9 * s.live * (1 + Math.sin(s.t * 1.15)) * (1 - s.asleep) * (1 - Math.abs(s.pace)),
+  under(s) {
+    if (s.lift < 0.3) return;
+    const near = Math.max(0.35, 1 - s.lift / 44);
+    floor(s, "astronaut/floor", s.aside, 31 * near, "#3A4474", 0.5 * near * Math.min(1, s.lift / 4));
+  },
+  tail(s, C) {
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, s.lag * 1.6);
+    s.fill(PACK, s.down2("pack", 0, 40, C.feet, C.belly));
+    s.solid("pack", 0, 16, 34, C.shadow, 0.75, 0.5);
+    s.fade(s.d1, () => {
+      for (const side of [-1, 1]) {
+        box(s, side * 36.4 - 1.5, 15, 3, 12, 1.4, C.crease);
+        s.dot(side * 34.8, 9.6, 1.9, 1.9, C.mark);
+      }
+    });
+    ctx.restore();
+  },
+  torso(s, C) {
+    const { ctx } = s;
+    // The folds of a suit that is blown up from inside.
+    s.fade(s.d1 * 0.8, () =>
+      s.strokes(C.belly, 1.4, (c) => {
+        c.moveTo(-26.6, 36.4);
+        c.quadraticCurveTo(0, 42.4, 26.6, 36.4);
+        c.moveTo(-6, 41);
+        c.quadraticCurveTo(0, 43.6, 6, 41);
+      }),
+    );
+    // What it breathes by: a small box with two knobs, and a hose to the pack.
+    s.fade(s.d1, () => {
+      s.strokes(C.crease, 3.4, (c) => {
+        c.moveTo(-9, 27);
+        c.bezierCurveTo(-17, 32, -23, 30, -26, 21);
+      });
+      s.fade(s.d2, () =>
+        s.strokes(C.belly, 0.9, (c) => {
+          for (const [x, y, dx, dy] of [[-12.6, 28.8, 0.9, 1.9], [-16.4, 29.6, 0.2, 2.1], [-20, 28.4, -0.9, 1.9], [-23.2, 25.6, -1.7, 1.2]] as const) {
+            c.moveTo(x - dx * 0.8, y - dy * 0.8);
+            c.lineTo(x + dx * 0.8, y + dy * 0.8);
+          }
+        }),
+      );
+    });
+    box(s, -11, 22.4, 22, 11.4, 3.4, C.belly);
+    s.solid("box", 0, 27, 12, C.shadow, 0.5, 0.6);
+    s.fade(Math.max(0.6, s.d1), () => {
+      s.dot(-5.6, 28, 2.5, 2.5, C.mark);
+      s.dot(0.9, 28, 2.5, 2.5, "#4E8DF5");
+    });
+    s.fade(s.d1, () => {
+      // A heart beats in there.
+      const beat = s.still ? 0.4 : Math.pow(Math.max(0, Math.sin(s.t * (3.4 + 2.6 * s.danger))), 6);
+      box(s, 4.6, 24.8, 4.8, 6.4, 1.1, "#1B2352");
+      s.strokes("#8FF0C4", 0.9, (c) => {
+        c.moveTo(5.5, 28.6);
+        c.lineTo(6.4, 28.6 - 2.6 * beat);
+        c.lineTo(7.4, 28.6 + 1.2 * beat);
+        c.lineTo(8.5, 28.6);
+      });
+      for (const x of [-5.6, 0.9]) s.dot(x - 0.7, 27.2, 0.8, 0.7, "#FFFFFFb0");
+    });
+    for (const side of [-1, 1]) {
+      s.foot(side * 11.4, () => {
+        s.fill(MOON_BOOT, C.light);
+        s.solid("boot", 0, 45, 12, C.shadow, 0.65, 0.4);
+        ctx.save();
+        s.path(MOON_BOOT);
+        ctx.clip();
+        ctx.fillStyle = C.mark;
+        ctx.fillRect(-12, 41.4, 24, 2.6);
+        ctx.fillStyle = C.crease;
+        ctx.fillRect(-12, 48.8, 24, 4);
+        ctx.restore();
+      });
+    }
+  },
+  limb(s, C) {
+    const { ctx } = s;
+    ctx.scale(1.02, 1.1);
+    for (const part of [THUMB_OF_GLOVE, GLOVE]) {
+      s.fill(part, C.feet);
+      s.solid(part === GLOVE ? "glove" : "gloveThumb", -1, 21, 9, C.shadow, 0.7, 0.5);
+    }
+    s.fill(SLEEVE, s.down2("sleeve", -5, 19, C.wing, C.wingTip));
+    s.solid("sleeve", -2, 6, 14, C.shadow, 0.7, 0.5);
+    // The stripe goes round the arm as well.
+    ctx.save();
+    s.path(SLEEVE);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.ellipse(-2, 5, 13, 3, 0.06, 0, Math.PI);
+    ctx.strokeStyle = C.mark;
+    ctx.lineWidth = Math.max(3.2, 1.2 * s.px);
+    ctx.stroke();
+    s.fade(s.d1 * s.d2, () => {
+      ctx.beginPath();
+      ctx.ellipse(-2, 12.4, 12, 2.4, 0, 0, Math.PI);
+      ctx.strokeStyle = C.belly;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    ctx.restore();
+  },
+  face(s, C) {
+    const { ctx } = s;
+    // White on a white island by day: it needs an edge of its own.
+    s.fade(0.5 + 0.4 * s.small, () => {
+      HELMET.path(ctx);
+      ctx.strokeStyle = "#9FACCF";
+      ctx.lineWidth = Math.max(2, 1.6 * s.px);
+      ctx.stroke();
+    });
+    s.mark(STRIPE, C.mark, s.py * 0.2);
+    if (!s.wrap(GLASS_RIM)) return;
+    ctx.fillStyle = s.down2("rim", -40, 13, "#C5CEE6", "#8A96BE");
+    ctx.fill();
+    if (!s.wrap(GLASS)) return;
+    ctx.fillStyle = s.down2("glass", -36, 10, "#0E1434", "#33458C");
+    ctx.fill();
+    s.model("glass", 0, -14, 34, "#050818", 0.7, 0);
+    // The lights inside the helmet, round the edge of the glass.
+    if (s.glow.a > 0.35 && s.d1 > 0.01) {
+      s.fade(s.d1 * s.glow.a * 0.8, () => {
+        ctx.save();
+        s.wrap(GLASS);
+        ctx.clip();
+        ctx.strokeStyle = s.glow.color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        s.fade(0.3, () => {
+          ctx.lineWidth = 9;
+          ctx.stroke();
+        });
+        ctx.restore();
+      });
+    }
+    // Freckles.
+    s.fade(s.d1 * s.d2, () => {
+      for (const side of [-1, 1]) {
+        const f = s.facing(side * 23);
+        if (f < 0.2) continue;
+        s.fade(0.45 + 0.4 * s.happy, () =>
+          s.strokes("#AFC2FF", 0.6, (c) => {
+            FRECKLES.forEach(([x, y], i) => (i ? c.lineTo(s.at(side * x), y + s.py) : c.moveTo(s.at(side * x), y + s.py)));
+          }),
+        );
+        for (const [x, y, r] of FRECKLES) s.dot(s.at(side * x), y + s.py, r * f, r, "#E3EBFF");
+      }
+    });
+  },
+  out: -3,
+  muzzle(s, C) {
+    const o = s.mouth;
+    const y = -0.6;
+    if (o > 0.02) {
+      s.dot(0, y + 1 + 1.4 * o, 3.2 + 1.6 * o, 1.2 + 3.8 * o, C.nose);
+      s.dot(0, y + 1.2 + 1.6 * o, 2.2 + 1.5 * o, 0.5 + 3.2 * o, C.mouth);
+      s.dot(0, y + 2.4 + 3 * o, 1.6 + 1 * o, 1.5 * o, C.tongue);
+      return;
+    }
+    const curl = 3.2 + 1.8 * s.happy - 6 * Math.min(1, Math.max(0, -s.slant)) - 3.8 * Math.max(0, s.slant);
+    s.strokes(C.nose, 1.8, (c) => {
+      c.moveTo(-4.4, y);
+      c.quadraticCurveTo(0, y + curl, 4.4, y);
+    });
+  },
+  front(s) {
+    // On the outside of the glass: a breath of mist when it is low, and the light
+    // of wherever it is, which stays where it is while the head turns under it.
+    const { ctx } = s;
+    if (s.d1 <= 0.01 || !s.wrap(GLASS)) return;
+    ctx.save();
+    ctx.clip();
+    // The sun shade: a rim of gold under the crown, drawn down over the brow when it is low, and over the eyes for a nap.
+    const shade = -39 + 3 * (1 - s.up) + 11 * s.down * (1 - s.asleep) + 25 * s.asleep;
+    if (shade > -38.6) {
+      ctx.beginPath();
+      ctx.moveTo(-44, -46);
+      ctx.lineTo(44, -46);
+      ctx.lineTo(44, shade - 5 + s.py);
+      ctx.quadraticCurveTo(0, shade + 5 + s.py, -44, shade - 5 + s.py);
+      ctx.closePath();
+      ctx.fillStyle = s.down2("shade", -40, -8, "#FFB25Ce6", "#FF8A5A8c");
+      ctx.fill();
+      s.strokes("#FFE2B4", 1.2, (c) => {
+        c.moveTo(44, shade - 5 + s.py);
+        c.quadraticCurveTo(0, shade + 5 + s.py, -44, shade - 5 + s.py);
+      });
+    }
+    const mist = Math.max(0.75 * s.error, 0.5 * s.asleep, 0.6 * s.mouth * s.asleep);
+    s.fade(mist * s.d1, () => {
+      ctx.fillStyle = s.grad("mist", (c) => {
+        const g = c.createRadialGradient(0, 10, 2, 0, 10, 25);
+        g.addColorStop(0, "#DDE7FFb8");
+        g.addColorStop(0.5, "#DDE7FF60");
+        g.addColorStop(1, "#DDE7FF00");
+        return g;
+      });
+      ctx.fillRect(-34, -16, 68, 30);
+    });
+    const slide = -26 * s.yaw + 3.4 * s.live * Math.sin(s.t * 0.45);
+    ctx.translate(slide, s.py * 0.4);
+    s.fade(0.2 * s.d1, () => {
+      ctx.beginPath();
+      ctx.moveTo(-27, -42);
+      ctx.lineTo(-13, -42);
+      ctx.lineTo(-29, 14);
+      ctx.lineTo(-43, 14);
+      ctx.closePath();
+      ctx.moveTo(-9, -42);
+      ctx.lineTo(-4.4, -42);
+      ctx.lineTo(-20.4, 14);
+      ctx.lineTo(-25, 14);
+      ctx.closePath();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+    });
+    ctx.restore();
+  },
+  nape(s, C, x, k) {
+    const { ctx } = s;
+    ctx.beginPath();
+    roundRect(ctx, x - 5.6 * k, -52, 11.2 * k, 62, 2);
+    ctx.fillStyle = C.mark;
+    ctx.fill();
+    s.strokes(C.belly, 1.4, (c) => c.ellipse(x, -8, 25 * k, 14, 0, 0.1 * Math.PI, 0.9 * Math.PI));
+  },
+  neckwear(s, C, accent) {
+    // The ring the helmet is locked on by: in the session's colour when there is one.
+    const { ctx } = s;
+    const y = 9.2 + 0.5 * s.headDy;
+    ctx.beginPath();
+    ctx.ellipse(0, y, 23.6, 10.6, 0, 0.09 * Math.PI, 0.91 * Math.PI);
+    ctx.strokeStyle = accent ?? C.feet;
+    ctx.lineWidth = Math.max(accent ? 5 : 3.6, (accent ? 2 : 1) * s.px);
+    ctx.stroke();
+    s.fade(0.5 * s.d1, () => {
+      ctx.beginPath();
+      ctx.ellipse(0, y - 1.3, 23.6, 10.6, 0, 0.3 * Math.PI, 0.86 * Math.PI);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    });
+  },
+};

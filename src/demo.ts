@@ -569,6 +569,7 @@ function mascotLineup() {
     chameleon: { mood: "approval" },
     robot: { mood: "working", activity: "run" },
     ghost: { mood: "finished" },
+    astronaut: { mood: "thinking" },
   };
   lineup(
     // Three rows, however many they are.

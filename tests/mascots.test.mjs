@@ -259,15 +259,17 @@ test("on a stroll the foot on the ground stays where it is, and the other one st
   const number = (path, what) => Number(new RegExp(`const ${what}(?:: f64)? = ([\\d.]+)`).exec(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"))[1]);
   const wide = number("src-tauri/src/buddy.rs", "W") / number("src/buddy/main.ts", "BODY");
   const speed = (100 * wide * number("src-tauri/src/stroll.rs", "WALK")) / (1 - number("src-tauri/src/stroll.rs", "SOFT"));
-  for (const way of [1, -1]) {
+  // Those with a way of their own to go, beside the short steps of the rest.
+  for (const [theme, way] of ["owl", ...THEMES.filter((theme) => CAST[theme].gait)].flatMap((theme) => [[theme, 1], [theme, -1]])) {
     const { ctx } = paper();
     const engine = new OwlEngine(3);
     engine.reducedMotion = false;
     engine.ambient = false;
+    engine.setSkin(theme);
     run(engine, 1);
     const s = engine.stage;
     const standing = { ...s.footfall(11, 0) };
-    assert.deepEqual(standing, { x: 0, y: 0, turn: 0 }, "standing, it stands");
+    assert.deepEqual(standing, { x: 0, y: 0, turn: 0 }, `${theme}: standing, it stands`);
     engine.walk = way;
     run(engine, 1);
     let ground = 0;
@@ -286,18 +288,19 @@ test("on a stroll the foot on the ground stays where it is, and the other one st
           foot.high = Math.max(foot.high, up);
         } else {
           foot.down ??= ground + f.x;
-          assert.ok(Math.abs(ground + f.x - foot.down) < 1, `it slides by ${(ground + f.x - foot.down).toFixed(2)}`);
+          assert.ok(Math.abs(ground + f.x - foot.down) < 1, `${theme} slides by ${(ground + f.x - foot.down).toFixed(2)}`);
         }
         return up;
       });
-      assert.ok(Math.min(...lifted) < 1.5, "never both feet in the air");
+      if (!CAST[theme].gait?.leaps) assert.ok(Math.min(...lifted) < 1.5, `${theme}: never both feet in the air`);
     }
-    for (const foot of feet) assert.ok(foot.high > 4, "a step lifts the foot");
-    assert.ok(steps >= 7 && steps <= 11, `${steps} steps in two seconds`);
+    for (const foot of feet) assert.ok(foot.high > 4, `${theme}: a step lifts the foot`);
+    const often = 4 / (CAST[theme].gait?.stride ?? 0.44);
+    assert.ok(Math.abs(steps - often) <= 1.5, `${theme}: ${steps} steps in two seconds`);
     engine.walk = 0;
     run(engine, 2);
     engine.draw(ctx, 96, 163);
-    assert.deepEqual({ ...s.footfall(11, 0) }, standing, "and it stands again");
+    assert.deepEqual({ ...s.footfall(11, 0) }, standing, `${theme}: and it stands again`);
   }
 });
 

@@ -16,10 +16,10 @@
 
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
-import { CAST, type Character, type Palette, type SignPlaces } from "./cast";
+import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { signColors } from "./ground";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, type Activity } from "./props";
-import { HOLD, Stage, type Glow } from "./stage";
+import { Stage, type Glow } from "./stage";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
 
 export type { Activity };
@@ -133,17 +133,18 @@ const NECK_Y = 8; // head pivot
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes
 const BLINK_DUR = 0.3;
 const POKE_DUR = 0.45;
-/** Two steps, seconds: small legs take many. */
-const STRIDE = 0.44;
+/** Small legs take many steps: two in this many seconds, with a small bob. */
+const STEPS: Gait = { stride: 0.44, hold: 0.42, up: 6, bob: 2.6 };
 /**
  * How fast the ground goes by on a stroll, owl units a second: what `stroll.rs`
  * moves the window by (WALK of its width, 124 to a body of 96, and a little more
  * between its soft ends). A foot that holds the ground goes back as fast.
  */
 const GOING = 91;
-/** A stride's small bob, and how far the body leans over the foot it stands on (rad). */
-const BOB = 2.6;
+/** How far the body leans over the foot it stands on (rad). */
 const SWAY = 0.075;
+/** What it turns about in the air. */
+const MIDDLE = 3;
 const WAVE_DUR = 1.1;
 const APPROVE_DUR = 1.8;
 const DENY_DUR = 1.7;
@@ -259,6 +260,8 @@ const P = {
 } as const;
 type Param = keyof typeof P;
 const NP = 18;
+/** What takes its time on somebody of little weight (`Character.light`). */
+const DRIFTS: ReadonlySet<number> = new Set([P.tuft, P.tilt, P.nod, P.wingL, P.wingR]);
 const PARAMS = Object.keys(P) as Param[];
 
 const REST: Record<Param, number> = {
@@ -527,7 +530,7 @@ export class OwlEngine {
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private lastOwn = false;
-  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0 };
+  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0 };
   private readonly aim = (part: Param, value: number) => {
     const k = P[part];
     this.target[k] = lerp(this.target[k], value, this.trickW);
@@ -925,10 +928,12 @@ export class OwlEngine {
     }
     tg[P.tilt] += this.idleTilt;
 
+    // With little weight the limbs and the head come after slowly; the eyes don't.
+    const slow = dt / (this.who.light ?? 1);
     for (let i = 0; i < NP; i++) {
       const s = this.springs[i];
       s.target = tg[i];
-      s.step(dt);
+      s.step(DRIFTS.has(i) ? slow : dt);
     }
 
     // Gaze: the head follows the cursor slowly, the pupils quickly.
@@ -944,26 +949,26 @@ export class OwlEngine {
     this.pitch.target = ly;
     this.pupilX.target = clamp(lx + this.springs[P.gazeX].value + Math.sin(t * 2.6) * 0.8 * wk, -1, 1);
     this.pupilY.target = clamp(ly + this.springs[P.gazeY].value, -1, 1);
-    this.yaw.step(dt);
+    this.yaw.step(lerp(dt, slow, 0.5));
     this.pitch.step(dt);
     this.pupilX.step(dt);
     this.pupilY.step(dt);
-    this.squash.step(dt);
+    this.squash.step(slow);
     this.ruffle.step(dt);
-    this.jolt.step(dt);
+    this.jolt.step(slow);
     // Ears, tails, manes and tentacles trail the body: they hang back while it
     // rises or lands and float up while it drops, then overshoot and settle.
     this.lag.target = still ? 0 : clamp(this.liftV * 0.0045 + this.squash.value * 0.55, -0.6, 0.6);
-    this.lag.step(dt);
+    this.lag.step(slow);
     this.flick.step(dt);
     this.tailFlick.step(dt);
     this.waveAmp.target = this.waveT >= 0 && this.waveT < WAVE_DUR - 0.28 ? 1 : 0;
     this.waveAmp.step(dt);
-    if (this.waveAmp.value > 0.001) this.wavePh += dt * 17;
+    if (this.waveAmp.value > 0.001) this.wavePh += slow * 17;
     this.walkW.target = still ? 0 : clamp(this.walk, -1, 1);
     this.walkW.step(dt);
     // It sets off with the foot on the side it goes to.
-    if (Math.abs(this.walkW.value) > 0.004) this.walkPh = (this.walkPh + (dt * TAU) / STRIDE) % TAU;
+    if (Math.abs(this.walkW.value) > 0.004) this.walkPh = (this.walkPh + (dt * TAU) / (this.who.gait ?? STEPS).stride) % TAU;
     else this.walkPh = this.walk > 0 ? Math.PI : 0;
   }
 
@@ -1013,6 +1018,9 @@ export class OwlEngine {
   /** Starts `count` hops of `height` units, each `dur` seconds in the air. */
   private startHop(height: number, dur: number, count: number, crouch: boolean): void {
     if (this.fStill) return;
+    const light = this.who.light ?? 1;
+    height *= Math.sqrt(light);
+    dur *= light;
     this.hopH = height;
     this.hopG = (8 * height) / (dur * dur);
     this.hopsLeft = count - 1;
@@ -1069,7 +1077,7 @@ export class OwlEngine {
       this.lift = 0;
       this.liftV = 0;
       // Contact: the squash starts as the feet touch, and the next bounce waits for it.
-      this.squash.velocity += 0.9 * this.hopH;
+      this.squash.velocity += (0.9 * this.hopH) / (this.who.light ?? 1);
       if (this.hopsLeft > 0) {
         this.hopsLeft--;
         this.groundT = GROUND_HOLD;
@@ -1176,7 +1184,7 @@ export class OwlEngine {
     this.trickT += dt;
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
-    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = 0;
+    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       this.trick = null;
       this.trickW = 0;
@@ -1302,12 +1310,21 @@ export class OwlEngine {
     // The feet hold the ground meanwhile and take their steps (`Stage.foot`).
     // One that floats has none to take: it leans into its way.
     const pace = clamp(this.walkW.value, -1, 1);
-    const over = who.floats ? 0 : Math.abs(pace) * Math.sin(this.walkPh);
+    const gait = who.gait ?? STEPS;
+    const over = who.glides ? 0 : Math.abs(pace) * Math.sin(this.walkPh);
     g.pace = pace;
     g.stride = this.walkPh / TAU;
-    g.reach = GOING * STRIDE * HOLD;
-    g.bob = BOB * Math.abs(over);
-    g.sway = SWAY * over + (who.floats ? 0.15 : 0.045) * pace;
+    g.hold = gait.hold;
+    g.footUp = gait.up;
+    g.leaps = gait.leaps ?? false;
+    g.reach = GOING * gait.stride * gait.hold;
+    g.bob = gait.bob * Math.abs(over);
+    if (gait.leaps) {
+      // In the air between two steps: the way up and down of something thrown.
+      const off = Math.abs(((g.stride * 2 + 0.5) % 1) - 0.5) / (0.5 - gait.hold);
+      g.bob = gait.bob * Math.abs(pace) * Math.max(0, 1 - off * off);
+    }
+    g.sway = SWAY * over + (who.glides ? 0.15 : 0.045) * pace;
     const lean = own.lean * ow + g.sway;
     const sx = (1 + 0.075 * sq) * (1 + 0.05 * puff + 0.022 * pulse) * (1 - 0.6 * own.tall * ow);
     const sy = (1 - 0.09 * sq) * (1 + 0.013 * breath) * (1 + 0.03 * puff + 0.022 * pulse) * (1 + own.tall * ow);
@@ -1422,6 +1439,11 @@ export class OwlEngine {
     if (d1 > 0.01) trick?.back?.(g, trickT, trickW);
     ctx.save();
     ctx.translate(shakeX, -lift);
+    if (moves.spin !== 0) {
+      ctx.translate(0, MIDDLE);
+      ctx.rotate(this.trickDropped ? wrapAngle(moves.spin) * trickW : moves.spin);
+      ctx.translate(0, -MIDDLE);
+    }
     ctx.translate(0, GROUND);
     if (lean !== 0) ctx.rotate(lean);
     ctx.scale(sx, sy);
@@ -1606,7 +1628,7 @@ export class OwlEngine {
     if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4, who.corner);
     if (g.c0 < 0.3) return;
     const wide = r * (eye.socket ?? 1);
-    if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
+    if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide, who.frames);
     else if (this.prop === "search") {
       magnifier(g, this.propW.value, eye.x, ey, wide, () => {
         if (who.eyeball) who.eyeball(g, C, 1, r, g.open);
@@ -1687,8 +1709,15 @@ export class OwlEngine {
           ctx.fill();
           if (g.d2 > 0.01) {
             ctx.globalAlpha = 0.85 * g.d2;
+            const [gx, gy] = [ox * 0.4 + r * 0.24, oy * 0.4 + r * 0.28];
             ctx.beginPath();
-            ctx.arc(ox * 0.4 + r * 0.24, oy * 0.4 + r * 0.28, r * 0.11, 0, TAU);
+            if (this.who.eye.star) {
+              const far = r * 0.3;
+              ctx.moveTo(gx, gy - far);
+              for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) ctx.quadraticCurveTo(gx, gy, gx + x * far, gy + y * far);
+            } else {
+              ctx.arc(gx, gy, r * 0.11, 0, TAU);
+            }
             ctx.fill();
           }
           ctx.globalAlpha = 1;
