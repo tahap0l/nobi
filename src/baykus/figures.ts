@@ -9,6 +9,9 @@ import { Outline, shape, sym, trace, type Pt, type Stage } from "./stage";
 const TAU = Math.PI * 2;
 const DOWN = Math.PI / 2;
 
+/** What goes on by itself, as it is `now`; in a picture that holds still, as it is at `rest`. */
+const alive = (s: Stage, rest: number, now: number): number => lerp(rest, now, s.live);
+
 /** What lies on the floor under one that floats: soft, `r` to either side of x. */
 function floor(s: Stage, id: string, x: number, r: number, color: string, a: number): void {
   if (a <= 0.01 || r <= 0) return;
@@ -69,15 +72,15 @@ const burning = (s: Stage, C: Palette): string => (s.glow.color === CALM || s.as
 
 /** How brightly each of its three lights burns. */
 function lights(s: Stage, i: number): number {
-  const beat = (rate: number, off = 0) => (s.still ? 0.75 : 0.5 + 0.5 * Math.sin(s.t * rate - off));
+  const beat = (rate: number, off = 0) => alive(s, 0.75, 0.5 + 0.5 * Math.sin(s.t * rate - off));
   const idle = i === 0 ? 0.3 + 0.35 * beat(1.3) : 0.08;
   // At work they run, one after the other.
-  const run = s.still ? 0.35 + 0.3 * i : Math.max(0, 1 - 1.5 * (((s.t * 1.9 - i / 3) % 1) + 1) % 1);
+  const run = alive(s, 0.35 + 0.3 * i, Math.max(0, 1 - 1.5 * (((s.t * 1.9 - i / 3) % 1) + 1) % 1));
   const calm = Math.max(0, 1 - s.working - s.thinking - s.danger - s.approval - s.question - s.finished - s.error - s.asleep - s.listening);
   return Math.min(
     1,
     calm * idle + s.working * (0.12 + run) + s.thinking * (0.2 + 0.8 * beat(3, i * 1.1)) + s.danger * (0.62 + 0.38 * beat(12)) +
-      (s.approval + s.question + s.listening) * (0.6 + 0.4 * beat(4.8)) + s.finished + s.error * (i === 1 && !s.still ? (Math.sin(s.t * 23) * Math.sin(s.t * 7.1) > 0.2 ? 0.7 : 0.1) : 0.06) +
+      (s.approval + s.question + s.listening) * (0.6 + 0.4 * beat(4.8)) + s.finished + s.error * alive(s, 0.06, i === 1 ? (Math.sin(s.t * 23) * Math.sin(s.t * 7.1) > 0.2 ? 0.7 : 0.1) : 0.06) +
       s.asleep * (i === 2 ? 0.35 : 0),
   );
 }
@@ -118,6 +121,8 @@ export const robot: Character = {
   shoulder: { x: 28.4, y: 22 },
   bust: [45, -54],
   signs: { bang: [48, -45], drop: [46, -34], voice: [39, -36] },
+  // Its lamps: quick in danger; and as small as in the pill, the three that run while it works.
+  flows: (s) => s.danger * (14 + 46 * s.small) + 56 * s.working * s.small,
   limbsInFront: true,
   fluff: 0,
   neck: 0.3,
@@ -269,7 +274,8 @@ export const robot: Character = {
         c.quadraticCurveTo(0, -7.6 - long * 0.6, tx, ty);
       });
       // Its lamp always burns, low while it sleeps; what beats is the light it throws.
-      const beat = s.still ? 0.8 : 0.62 + 0.38 * Math.sin(s.t * (2 + 3 * s.approval + 9 * s.danger));
+      const at = (rate: number) => Math.sin(s.t * rate);
+      const beat = alive(s, 0.85, 0.62 + 0.38 * lerp(lerp(at(2), at(5), s.approval), at(11), s.danger));
       lamp(s, "lamp", tx, ty - 2.8, 4.8 + 0.8 * s.small, burning(s, C), (0.86 + 0.14 * strong(s)) * (1 - 0.6 * s.asleep), 3, (0.3 + 0.7 * strong(s)) * beat * (1 - s.asleep));
     });
   },
@@ -327,7 +333,7 @@ export const robot: Character = {
       box(s, -w, y - h, 2 * w, 2 * h, Math.min(3, h), C.mouth);
       s.strokes(C.iris, 1.6, (c) => {
         for (let k = -2; k <= 2; k++) {
-          const tall = Math.max(0.2, h - 1.5) * (s.still ? 0.7 : 0.4 + 0.6 * Math.abs(Math.sin(s.t * 19 + k * 1.9)));
+          const tall = Math.max(0.2, h - 1.5) * alive(s, 0.7, 0.4 + 0.6 * Math.abs(Math.sin(s.t * 19 + k * 1.9)));
           c.moveTo(k * 2.9, y - tall);
           c.lineTo(k * 2.9, y + tall);
         }
@@ -568,6 +574,8 @@ export const ghost: Character = {
   shoulder: { x: 27.4, y: 9 },
   bust: [38, -55, 23],
   signs: { voice: [39, -22], badge: -62 },
+  // The hem, and all of it as it floats.
+  flows: 10,
   limbsInFront: true,
   fluff: 0,
   blush: 0.6,
@@ -598,7 +606,7 @@ export const ghost: Character = {
       // A small light in it, in the colour of what goes on.
       if (!s.alone) {
         const { color, a } = s.glow;
-        s.fade(s.d1 * (0.3 + 0.5 * a) * (s.still ? 1 : 0.88 + 0.12 * Math.sin(s.t * 2.3)), () => {
+        s.fade(s.d1 * (0.3 + 0.5 * a) * alive(s, 1, 0.88 + 0.12 * Math.sin(s.t * 2.3)), () => {
           ctx.fillStyle = s.grad(`ghost/light/${color}`, (c) => {
             const g = c.createRadialGradient(0, 24, 0, 0, 24, 30);
             g.addColorStop(0, `${color}ff`);
@@ -774,6 +782,9 @@ const MOON_BOOT = sym([0, 38.6], [6, 38.8], [9.4, 41.4], [11.4, 46.4], [11, 51],
 /** Freckles: where they are, and which of them a line joins. */
 const FRECKLES = [[19.6, -1.4, 0.9], [23.4, -4.4, 1.2], [27, -2, 0.8], [24.8, 1.2, 0.9]] as const;
 
+/** Its heart, faster in danger: between two beats it is 0. */
+const pulse = (s: Stage): number => Math.max(0, lerp(Math.sin(s.t * 3.4), Math.sin(s.t * 6), s.danger));
+
 export const astronaut: Character = {
   colors: {
     ...COMMON,
@@ -789,6 +800,8 @@ export const astronaut: Character = {
   shoulder: { x: 26, y: 15.4 },
   bust: [43, -51],
   signs: { bang: [48, -45], z: [32, -45], drop: [48, -31], voice: [39, -33], badge: -59 },
+  // The heart on its chest, while it beats.
+  flows: (s) => (pulse(s) > 0.4 ? 14 * s.d1 : 0),
   limbsInFront: true,
   fluff: 0,
   neck: 0.42,
@@ -850,12 +863,12 @@ export const astronaut: Character = {
     });
     s.fade(s.d1, () => {
       // A heart beats in there.
-      const beat = s.still ? 0.4 : Math.pow(Math.max(0, Math.sin(s.t * (3.4 + 2.6 * s.danger))), 6);
+      const beat = alive(s, 0.4, Math.pow(pulse(s), 6));
       box(s, 4.6, 24.8, 4.8, 6.4, 1.1, "#1B2352");
       s.strokes("#8FF0C4", 0.9, (c) => {
         c.moveTo(5.5, 28.6);
-        c.lineTo(6.4, 28.6 - 2.6 * beat);
-        c.lineTo(7.4, 28.6 + 1.2 * beat);
+        c.lineTo(6.4, 28.6 - 2.2 * beat);
+        c.lineTo(7.4, 28.6 + 1.1 * beat);
         c.lineTo(8.5, 28.6);
       });
       for (const x of [-5.6, 0.9]) s.dot(x - 0.7, 27.2, 0.8, 0.7, "#FFFFFFb0");
@@ -1074,7 +1087,7 @@ class Heap extends Outline {
     const swell = 1 + 0.05 * s.puff;
     PUFFS.forEach(([x, y, r, when], i) => {
       const free = i === FACE_PUFF ? 0 : 1;
-      const breath = free * s.live * Math.sin(s.t * (1.1 + 0.9 * s.thinking) + when);
+      const breath = free * s.live * lerp(Math.sin(s.t * 1.1 + when), Math.sin(s.t * 2 + when), s.thinking);
       const high = free * Math.max(0, (22 - y) / 44);
       this.at[3 * i] = x * near * swell + 0.7 * breath - 4 * s.pace * high;
       this.at[3 * i + 1] = y * near + 0.6 * breath + high * (3.4 * s.lag - 2.2 * s.up + 3 * s.down);
@@ -1202,6 +1215,7 @@ export const cloud: Character = {
   lid: (s) => LIDS[Math.round(storm(s) * (LIDS.length - 1))],
   // When it rains it hangs a little higher, so that there is room for it.
   floats: (s) => 10 * s.error,
+  flows: (s) => 48 * s.error * s.d1,
   under(s) {
     const { ctx } = s;
     floor(s, "cloud/floor", s.aside, 34 * Math.max(0.4, 1 - s.lift / 40), "#3A5688", 0.4 * Math.min(1, s.lift / 5));
@@ -1212,7 +1226,7 @@ export const cloud: Character = {
     });
     if (s.danger > 0.05) {
       // The lightning, on one side and then on the other.
-      const side = s.still || Math.floor(s.t / 1.5) % 2 ? 1 : -1;
+      const side = s.still || s.shocks % 2 ? 1 : -1;
       s.fade(s.still ? s.danger : Math.min(1, s.shock * 1.7), () => {
         ctx.save();
         ctx.translate(side * 41, 37 - s.lift);

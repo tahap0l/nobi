@@ -128,8 +128,12 @@ export interface Character {
   blush?: number;
   /** A tail that shows, so an idle flick of it is worth playing. */
   hasTail?: boolean;
-  /** Something of it that always moves faster than breath does: hundredths of its width a second. */
-  flows?: number;
+  /**
+   * Something of it that moves by itself faster than breath does: hundredths of its
+   * width a second, as it is now where that depends on something. Light that comes
+   * and goes counts for as much as makes its steps too small to see.
+   */
+  flows?: number | ((s: Stage) => number);
   /** Behind the body. */
   tail?(s: Stage, C: Palette): void;
   /** Over the body: belly, bib, feet. */

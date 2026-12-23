@@ -866,8 +866,10 @@ export class OwlEngine {
     if (this.brisk) return small ? HALF_RATE_MS : 0;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
     const of = (part: Param, reach: number) => v(this.springs[P[part]], reach);
+    const { flows = 0 } = this.who;
+    const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
-      DRIFT.breath, (this.who.flows ?? 0) * this.live, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      DRIFT.breath, own, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40),
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
@@ -880,7 +882,7 @@ export class OwlEngine {
       const { prop } = this;
       // The page and the globe of the pill's are too small to see them turn.
       const hands = prop === "write" || prop === "run" || prop === "agents" || (!small && (prop === "read" || prop === "web"));
-      fast = Math.max(small ? DRIFT.eyes : fast, hands ? DRIFT.hands : DRIFT.eyes);
+      fast = Math.max(small ? own : fast, hands ? DRIFT.hands : DRIFT.eyes);
     }
     if (this.blinkT >= 0) return HALF_RATE_MS;
     return clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, LONG_PAUSE_MS[small]);
@@ -1365,6 +1367,7 @@ export class OwlEngine {
       if (c < 0.36) {
         const a = Math.sin((c / 0.36) * Math.PI) * dW;
         g.shock = a;
+        g.shocks = Math.floor((t - this.dangerT) / 1.5);
         shakeX += Math.sin(t * 64) * 1.8 * a;
         quiver = Math.sin(t * 51) * 0.1 * a;
       }
