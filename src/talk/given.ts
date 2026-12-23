@@ -186,7 +186,7 @@ export function givenPlace(host: Host) {
   }
 
   /** The user's screen, as Rust has taken it. */
-  function screen(news: Look, picture = Bridge.lookPicture): void {
+  function screen(news: Look): void {
     const next = bare(k("k.screen.name"), "", [], errandsFor("screen"));
     [next.along, next.mark, next.screen] = [{}, ICONS.look, news];
     if (news.trouble) next.trouble = k(`k.screen.${news.trouble}`);
@@ -199,7 +199,7 @@ export function givenPlace(host: Host) {
       });
     }
     put(next, async (it) => {
-      await it.view!.load(new Blob([await picture(news.id)]));
+      await it.view!.load(new Blob([await Bridge.lookPicture(news.id)]));
       await seen(it);
     });
   }

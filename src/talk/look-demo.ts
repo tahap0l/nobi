@@ -1,10 +1,10 @@
 // For the pictures and the website: `talk.html?look=whole|part|mouse|two|permission|refused|failed` shows the bubble with
 // a screen that nobody has. What stands on it is made up.
 
-import type { Look } from "../core/look";
+import { Bridge } from "../core/bridge";
 import type { Errand } from "../core/given";
+import type { Look } from "../core/look";
 import { getLang } from "../i18n/core";
-import type { givenPlace } from "./given";
 
 const said = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
 const [WIDE, TALL] = [1920, 1080];
@@ -73,10 +73,13 @@ function desktop(): Promise<Blob> {
   return new Promise((done) => canvas.toBlob((blob) => done(blob!)));
 }
 
-export async function look(gift: ReturnType<typeof givenPlace>, how: string): Promise<void> {
+/** Makes Rust's part of it up, and looks. `show`: what the page does with Rust's word. */
+export async function look(show: (how: string, about: string) => void, how: string): Promise<void> {
   const trouble = how === "permission" || how === "refused" || how === "failed" ? how : null;
   const news: Look = { id: 1, trouble, size: [WIDE, TALL], display: 0, displays: how === "two" ? 2 : 1, pointer: how === "mouse" ? [0.127, 0.0975] : null };
-  gift.screen(news, async () => (await desktop()).arrayBuffer());
+  Bridge.lookPicture = async () => (await desktop()).arrayBuffer();
+  Bridge.lookNow = async (display = 0) => (show("look", JSON.stringify({ ...news, display })), null);
+  await Bridge.lookNow();
   if (how !== "part") return;
   // The message, as somebody marks it.
   const el = document.querySelector<HTMLElement>(".look")!;

@@ -664,7 +664,7 @@ function demo(asks: URLSearchParams): void {
   const given = asks.get("give");
   if (given) void import("./given-demo").then(({ give }) => give(gift, given));
   const looks = asks.get("look");
-  if (looks) void import("./look-demo").then(({ look }) => look(gift, looks));
+  if (looks) void import("./look-demo").then(({ look }) => look(show, looks));
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
