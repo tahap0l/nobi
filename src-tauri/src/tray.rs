@@ -53,7 +53,7 @@ pub fn sync(s: &Settings) {
 }
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let open = MenuItem::with_id(app, "open", pick("Open Nobi", "Nobi'yi aç"), true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", pick("Open the island", "Adayı aç"), true, None::<&str>)?;
     // Last week's numbers on the island (src/island/island.ts showRecap), any day.
     let recap = MenuItem::with_id(app, "recap", pick("Weekly recap", "Haftalık özet"), true, None::<&str>)?;
     // The island asks each session to stop (src/island/island.ts stop).
@@ -73,7 +73,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let buddy = CheckMenuItem::with_id(
         app,
         buddy_id,
-        pick("Desktop mascot", "Masaüstü maskotu"),
+        pick("Desktop mascot", "Maskot masaüstünde"),
         true,
         buddy_on,
         None::<&str>,

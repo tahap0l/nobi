@@ -154,6 +154,8 @@ const WAVE_DUR = 1.1;
 const APPROVE_DUR = 1.8;
 const DENY_DUR = 1.7;
 const YAWN_DUR = 1.7;
+/** Two bites and it is down, seconds. */
+const CHEW_DUR = 0.86;
 /** The "no" head shake inside a deny, seconds. */
 const SHAKE_DUR = 1.05;
 /** How long a reaction takes to hand over to the one that replaces it, seconds. */
@@ -524,6 +526,11 @@ export class OwlEngine {
   private readonly musicW = new Spring(0, 0.4, 0.7);
   /** Seconds into the yawn before it falls asleep, −1 otherwise. */
   private yawnT = -1;
+  /** Something is held out to it: it opens its mouth, and wide eyes. */
+  gape = false;
+  private readonly gapeW = new Spring(0, 0.26, 0.72);
+  /** Seconds into eating it, −1 otherwise. */
+  private chewT = -1;
 
   private emote: OwlEmote | null = null;
   private emoteT = 0;
@@ -697,6 +704,14 @@ export class OwlEngine {
     if (!this.fStill && this.ambient && this.yawnT < 0) this.yawnT = 0;
   }
 
+  /** It got what was held out to it, and likes it. */
+  swallow(): void {
+    this.gape = false;
+    this.chewT = 0;
+    this.kick(this.squash, 3);
+    this.triggerEmote("happy");
+  }
+
   /** What belongs in its hands now: only while it works, and never in the middle of a reaction. */
   private get holds(): Activity | null {
     return this.mood === "working" && this.emote === null ? this.wanted : null;
@@ -849,7 +864,7 @@ export class OwlEngine {
     ) {
       return false;
     }
-    if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0) return false;
+    if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - (this.ambient && !this.fStill ? 1 : 0)) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
@@ -907,7 +922,7 @@ export class OwlEngine {
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
-    if (this.yawnT >= 0 || this.heard > 0.02) fast = DRIFT.hands;
+    if (this.yawnT >= 0 || this.heard > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
     if (this.musicW.value > 0.02 || this.mood === "approval") fast = Math.max(fast, DRIFT.eyes);
     // A tail wags for joy.
     if (this.springs[P.happy].value > 0.1 || this.springs[P.blush].value > 0.1) fast = DRIFT.hands;
@@ -969,6 +984,9 @@ export class OwlEngine {
     if (this.waveT >= 0 && (this.waveT += dt) > WAVE_DUR) this.waveT = -1;
     if (this.flapT >= 0 && (this.flapT += dt) > this.flapDur) this.flapT = -1;
     if (this.yawnT >= 0 && (this.yawnT += dt) > YAWN_DUR) this.yawnT = -1;
+    if (this.chewT >= 0 && (this.chewT += dt) > CHEW_DUR) this.chewT = -1;
+    this.gapeW.target = this.gape ? 1 : 0;
+    this.gapeW.step(dt);
     this.stepHop(dt);
     this.stepBlink(dt);
     this.stepIdle(dt);
@@ -993,6 +1011,10 @@ export class OwlEngine {
       const wide = bump(this.yawnT, 0.1, YAWN_DUR);
       tg[P.nod] = lerp(tg[P.nod], -4, wide);
       tg[P.open] = lerp(tg[P.open], Math.min(tg[P.open], 0.08), wide);
+    }
+    const gape = clamp(this.gapeW.value, 0, 1);
+    if (gape > 0.001) {
+      for (const [part, value] of [[P.open, 1], [P.eye, 1.16], [P.pupil, 1.18], [P.tuft, 0.8], [P.nod, -2.5], [P.happy, 0]] as const) tg[part] = lerp(tg[part], value, gape);
     }
     this.trick?.look?.(this.aim, this.trickT);
     if (this.emote !== null) {
@@ -1467,7 +1489,8 @@ export class OwlEngine {
     g.slant = sp[P.slant].value;
     g.surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
     // A yawn opens the beak too, slowly and wide.
-    g.mouth = Math.max(head.beak, own.mouth * ow, this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
+    const chew = this.chewT >= 0 ? 0.6 * (bump(this.chewT, 0.04, 0.4) + bump(this.chewT, 0.46, CHEW_DUR)) : 0;
+    g.mouth = Math.max(head.beak, own.mouth * ow, chew, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
     g.blush = Math.max(sp[P.blush].value, who.blush ?? 0);
     g.danger = dW;
     g.approval = W[M_APPROVAL];

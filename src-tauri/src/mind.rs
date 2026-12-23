@@ -27,21 +27,22 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter};
 
-use self::heard::{Said, Source, AT_HOME};
+use self::heard::{Heard, Said, Source, AT_HOME};
 use self::makers::Maker;
 use self::models::Choice;
 use crate::i18n::{pick, say};
 use crate::prompts::MAX_ANSWER_CHARS;
 use crate::settings::{self, Settings};
-use crate::{found, log};
+use crate::{found, given, log};
 
-/// The longest question, what goes along with it included, and the longest answer: as long as anybody here takes
-/// one, whatever its letters.
+/// The longest question, what goes along with it included (`given::MOST_TEXT`), and the longest answer: as long as
+/// anybody here takes one, whatever its letters.
 const MOST_ASKED: usize = 120_000;
 pub const MOST_SAID: usize = 4 * MAX_ANSWER_CHARS;
 /// A program that says nothing for so long has got stuck.
@@ -66,7 +67,7 @@ const WHAT_YOU_ARE: &str =
      be brief, concrete and kind. You have no access to the computer. Follow the notes that come with the question.";
 
 /// A picture or a PDF that goes along with a question.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct Attached {
     pub mime: String,
     pub base64: String,
@@ -153,7 +154,8 @@ impl Who {
         matches!(self, Who::OpenAi | Who::Anthropic | Who::Gemini | Who::OpenRouter | Who::Own)
     }
 
-    /// Whether it can look at that, as far as it is known before it is asked.
+    /// Whether it can look at that, as far as it is known before it is asked. The page says so before anything is
+    /// sent (`canRead` in src/core/given.ts).
     fn reads(self, attached: &Attached) -> bool {
         attached.is_picture() || attached.is_pdf() && !matches!(self, Who::Codex | Who::Own | Who::Ollama)
     }
@@ -286,24 +288,13 @@ fn asked() -> std::sync::MutexGuard<'static, Option<Asked>> {
 
 // ── The programs ─────────────────────────────────────────────────────────────
 
-/// A program, what it is told on its standard input, and how its lines are read.
+/// A program, what it is told on its standard input, and what the lines mean that it says: each is an event.
 struct Call {
     command: Command,
     input: Vec<u8>,
-    read: fn(&str) -> Heard,
-}
-
-/// What a line of its output means.
-#[derive(Debug, PartialEq)]
-enum Heard {
-    Nothing,
-    /// More of the answer.
-    Part(String),
-    /// It looks something up: what it said until now was only on the way there.
-    Searches,
-    /// The answer as a whole.
-    Whole(String),
-    Failed(String),
+    means: fn(&Value) -> Vec<Heard>,
+    /// The picture it looks at, there for as long as it runs.
+    lent: Option<Lent>,
 }
 
 /// An empty folder of Nobi's own: what the program finds where it starts is part of what it is told.
@@ -311,6 +302,47 @@ fn nowhere() -> std::io::Result<PathBuf> {
     let dir = settings::local_dir().join("mind");
     settings::private_dir(&dir)?;
     Ok(dir)
+}
+
+/// A picture as a file, for a program that takes none in any other way: in a private folder of Nobi's
+/// own, and gone as soon as the program is.
+struct Lent(PathBuf);
+
+impl Lent {
+    /// The folder's name, beside `nowhere`.
+    const FOLDER: &'static str = "lent";
+
+    fn new(attached: &Attached) -> std::io::Result<Lent> {
+        let bytes = STANDARD.decode(&attached.base64).map_err(std::io::Error::other)?;
+        let dir = settings::local_dir().join(Lent::FOLDER);
+        settings::private_dir(&dir)?;
+        // What isn't of this process was left by a Nobi that was ended in the middle of a question.
+        let ours = format!("picture-{}-", std::process::id());
+        for left in std::fs::read_dir(&dir)?.flatten() {
+            if !left.file_name().to_string_lossy().starts_with(&ours) {
+                let _ = std::fs::remove_file(left.path());
+            }
+        }
+        let mut some = [0u8; 4];
+        let _ = getrandom::fill(&mut some);
+        let ending = attached.mime.rsplit('/').next().unwrap_or("png");
+        let file = dir.join(format!("{ours}{:08x}.{ending}", u32::from_le_bytes(some)));
+        settings::write_private(&file, &bytes)?;
+        Ok(Lent(file))
+    }
+
+    /// As it is called from `nowhere`. The program tells the model this name, so it doesn't say where the
+    /// user's folders are; and Codex takes a comma, which a folder may have, for the end of a name.
+    fn name(&self) -> String {
+        let file = self.0.file_name().unwrap_or_default().to_string_lossy();
+        format!("../{}/{file}", Lent::FOLDER)
+    }
+}
+
+impl Drop for Lent {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 /// `old`: for a Claude Code from before 2.1.169, which knows no safe mode.
@@ -343,41 +375,26 @@ fn claude(program: &Path, thought: &str, what_you_are: &str, question: Question,
     content.push(json!({"type": "text", "text": text}));
     let mut input = json!({"type": "user", "message": {"role": "user", "content": content}}).to_string().into_bytes();
     input.push(b'\n');
-    Call { command, input, read: heard_from_claude }
+    Call { command, input, means: heard_from_claude, lent: None }
 }
 
-fn heard_from_claude(line: &str) -> Heard {
-    let Ok(v) = serde_json::from_str::<Value>(line) else { return Heard::Nothing };
-    match v["type"].as_str() {
-        Some("stream_event") => {
-            let event = &v["event"];
-            match event["type"].as_str() {
-                Some("content_block_delta") if event["delta"]["type"] == "text_delta" => {
-                    Heard::Part(event["delta"]["text"].as_str().unwrap_or_default().to_string())
-                }
-                Some("content_block_start")
-                    if event["content_block"]["type"].as_str().is_some_and(|t| t.ends_with("tool_use")) =>
-                {
-                    Heard::Searches
-                }
-                _ => Heard::Nothing,
-            }
+fn heard_from_claude(event: &Value) -> Vec<Heard> {
+    let (part, delta) = (&event["event"], &event["event"]["delta"]);
+    let is_a_tool = || part["content_block"]["type"].as_str().is_some_and(|kind| kind.ends_with("tool_use"));
+    let one = match (event["type"].as_str(), part["type"].as_str()) {
+        (Some("stream_event"), Some("content_block_delta")) if delta["type"] == "text_delta" => {
+            Heard::Part(delta["text"].as_str().unwrap_or_default().into())
         }
-        Some("result") => {
-            let said = v["result"].as_str().unwrap_or_default().trim().to_string();
-            if v["is_error"].as_bool().unwrap_or(false) || v["subtype"] != "success" {
-                let why = if said.is_empty() { v["subtype"].as_str().unwrap_or_default().to_string() } else { said };
-                Heard::Failed(why)
-            } else {
-                Heard::Whole(said)
-            }
-        }
-        _ => Heard::Nothing,
-    }
+        (Some("stream_event"), Some("content_block_start")) if is_a_tool() => Heard::Searches,
+        (Some("result"), _) if event["is_error"] == true || event["subtype"] != "success" => Heard::Failed,
+        (Some("result"), _) => Heard::All(event["result"].as_str().unwrap_or_default().into()),
+        _ => return Vec::new(),
+    };
+    vec![one]
 }
 
 /// `old`: for a Codex whose switches had other names.
-fn codex(program: &Path, thought: &str, what_you_are: &str, question: Question, old: bool) -> Call {
+fn codex(program: &Path, thought: &str, what_you_are: &str, question: Question, old: bool) -> std::io::Result<Call> {
     let mut command = crate::sys::command(program);
     let effort = match thought {
         "quick" => "low",
@@ -397,22 +414,31 @@ fn codex(program: &Path, thought: &str, what_you_are: &str, question: Question, 
         command.args(["--disable", "apps", "--disable", "plugins", "-c", "include_environment_context=false"]);
         command.args(["--web-search", web, "--effort", effort]);
     }
+    let lent = question.attached.map(Lent::new).transpose()?;
+    if let Some(lent) = &lent {
+        // The switch takes as many names as follow: "--" ends them, or "-" would be one more.
+        command.args(["-i", &lent.name(), "--"]);
+    }
     command.arg("-");
     let input = format!("{what_you_are}\n\n{}", question.text).into_bytes();
-    Call { command, input, read: heard_from_codex }
+    Ok(Call { command, input, means: heard_from_codex, lent })
 }
 
-fn heard_from_codex(line: &str) -> Heard {
-    let Ok(v) = serde_json::from_str::<Value>(line) else { return Heard::Nothing };
-    let item = &v["item"];
-    match (v["type"].as_str(), item["type"].as_str()) {
-        (Some("item.completed"), Some("agent_message")) => {
-            Heard::Whole(item["text"].as_str().unwrap_or_default().trim().to_string())
-        }
+fn heard_from_codex(event: &Value) -> Vec<Heard> {
+    let item = &event["item"];
+    let one = match (event["type"].as_str(), item["type"].as_str()) {
+        (Some("item.completed"), Some("agent_message")) => Heard::All(item["text"].as_str().unwrap_or_default().into()),
         (Some("item.started"), Some("web_search")) => Heard::Searches,
-        (Some("turn.failed"), _) => Heard::Failed(v["error"]["message"].as_str().unwrap_or_default().to_string()),
-        _ => Heard::Nothing,
-    }
+        (Some("turn.failed"), _) => Heard::Failed,
+        _ => return Vec::new(),
+    };
+    vec![one]
+}
+
+/// Why it failed, in the program's own words.
+fn why(event: &Value) -> String {
+    let words = ["/result", "/error/message", "/subtype"].iter().filter_map(|at| event.pointer(at)?.as_str());
+    words.map(str::trim).find(|words| !words.is_empty()).unwrap_or_default().into()
 }
 
 /// Ends the program and what it started.
@@ -433,7 +459,7 @@ fn end(child: &mut Child) {
 
 /// Runs it to its end and tells what it says as it comes. The answer, or why there is none.
 fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<String, String> {
-    let Call { mut command, input, read } = call;
+    let Call { mut command, input, means, lent: _lent } = call;
     command.current_dir(nowhere().map_err(|e| e.to_string())?);
     // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
     for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"] {
@@ -461,22 +487,24 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
     let heard = Arc::new(Mutex::new(Instant::now()));
     watch(asked, &heard);
 
-    let (mut answer, mut whole, mut failed) = (String::new(), None, None);
+    let (mut answer, mut all, mut failed) = (String::new(), None, None);
     for line in stdout.map(BufReader::new).into_iter().flat_map(|out| out.lines()).map_while(Result::ok) {
         *heard.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
-        match read(&line) {
-            Heard::Nothing => {}
-            Heard::Part(part) if answer.len() < MOST_SAID => {
-                answer.push_str(&part);
-                told(&answer, "thinks");
+        let event = serde_json::from_str(&line).unwrap_or(Value::Null);
+        for heard in means(&event) {
+            match heard {
+                Heard::Part(part) if answer.len() < MOST_SAID => {
+                    answer.push_str(&part);
+                    told(&answer, "thinks");
+                }
+                Heard::Searches => {
+                    answer.clear();
+                    told("", "searches");
+                }
+                Heard::All(text) => all = Some(text.trim().to_string()),
+                Heard::Failed => failed = Some(why(&event)),
+                _ => {}
             }
-            Heard::Part(_) => {}
-            Heard::Searches => {
-                answer.clear();
-                told("", "searches");
-            }
-            Heard::Whole(text) => whole = Some(text),
-            Heard::Failed(why) => failed = Some(why),
         }
     }
     let status = asked.child.lock().unwrap_or_else(PoisonError::into_inner).take().map(|mut child| child.wait());
@@ -484,7 +512,7 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
         return Err(String::new());
     }
     let complaints = complaints.join().unwrap_or_default();
-    match whole.or((!answer.trim().is_empty()).then_some(answer)).filter(|_| failed.is_none()) {
+    match all.or((!answer.trim().is_empty()).then_some(answer)).filter(|_| failed.is_none()) {
         Some(text) if !text.is_empty() => Ok(text.chars().take(MOST_SAID).collect()),
         _ => Err(failed.filter(|why| !why.is_empty()).unwrap_or_else(|| {
             let said = complaints.trim();
@@ -567,6 +595,7 @@ fn answer(
     app: &AppHandle,
     what_you_are: &str,
     question: Question,
+    thought: Option<&str>,
     mine: &Asked,
     mut told: impl FnMut(&str, &'static str),
 ) -> Result<Said, Sorry> {
@@ -585,9 +614,10 @@ fn answer(
         let name = makers::name(&s, who);
         return Err(Sorry::new(&say!("{name} can't look at that.", "{name} buna bakamıyor.", name = name), "key"));
     }
+    let thought = thought.filter(|thought| THOUGHTS.contains(thought)).unwrap_or(&s.mind_thought);
     match who {
         Who::ChatGpt => {
-            let asked = crate::chatgpt::answer(app, what_you_are, question, &mine.stopped, told);
+            let asked = crate::chatgpt::answer(app, what_you_are, question, thought, &mine.stopped, told);
             tauri::async_runtime::block_on(asked).map_err(|trouble| Sorry::new(&trouble.words(), trouble.help()))
         }
         Who::Claude | Who::Codex => {
@@ -598,8 +628,8 @@ fn answer(
             };
             let mut run = |old| {
                 let call = match who {
-                    Who::Claude => claude(&program, &s.mind_thought, what_you_are, question, old),
-                    _ => codex(&program, &s.mind_thought, what_you_are, question, old),
+                    Who::Claude => claude(&program, thought, what_you_are, question, old),
+                    _ => codex(&program, thought, what_you_are, question, old).map_err(|e| e.to_string())?,
                 };
                 run(call, mine, &mut told)
             };
@@ -612,7 +642,7 @@ fn answer(
         _ => {
             let asked = async {
                 let maker = Maker::of(&s, who).await?;
-                maker.answer(model(&s, who), &s.mind_thought, what_you_are, question, &mine.stopped, told).await
+                maker.answer(model(&s, who), thought, what_you_are, question, &mine.stopped, told).await
             };
             tauri::async_runtime::block_on(asked).map_err(|trouble| trouble.sorry(&s, who))
         }
@@ -628,7 +658,7 @@ pub async fn whole(app: &AppHandle, what_you_are: &str, question: Question<'_>) 
     let mine = this.clone();
     let asked = tauri::async_runtime::spawn_blocking(move || {
         let question = Question { text: &text, attached: attached.as_ref(), web };
-        answer(&app, &what_you_are, question, &mine, |_, _| {})
+        answer(&app, &what_you_are, question, None, &mine, |_, _| {})
     });
     in_time(AT_HOME, asked, &this).await
 }
@@ -691,33 +721,60 @@ pub async fn mind_models(app: AppHandle, who: String) -> Result<Choice, Sorry> {
     Ok(Choice::new(who, all))
 }
 
+/// What else there is to say about a question.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct How {
+    /// It may be looked up on the web (`Question::web`).
+    web: bool,
+    /// A picture, made small by the page …
+    attached: Option<Attached>,
+    /// … or a file the user gave the mascot, by its number (`given`), which is read now.
+    given: Option<String>,
+    /// How much thought goes into it, where that isn't the user's to choose: correcting a text takes little.
+    thought: Option<String>,
+}
+
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
 ///
 /// It takes a while and waits for others: on a thread of its own, where it may. Whatever happens there, the
 /// page hears of an end.
 #[tauri::command(async)]
-pub fn mind_ask(app: AppHandle, id: String, text: String, web: bool) {
+pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
     std::thread::spawn(move || {
-        let asking = || ask(&app, id.clone(), Question { text: &text, attached: None, web });
+        let asking = || {
+            let How { web, attached, given, thought } = how;
+            let attached = match given.map(|number| given::attached(&number)) {
+                Some(Err(text)) => return tell(&app, &id, News { text, state: "failed", ..News::default() }),
+                Some(Ok(read)) => Some(read),
+                None => attached,
+            };
+            // Whatever the page says: with something of the user's along, nothing is looked up.
+            let web = web && attached.is_none();
+            ask(&app, &id, Question { text: &text, attached: attached.as_ref(), web }, thought.as_deref());
+        };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
             asked().take();
             crate::talk::mascot(&app, if crate::talk::is_open() { "open" } else { "" });
-            let _ = app.emit_to(crate::talk::LABEL, "mind", News { id, state: "failed", ..News::default() });
+            tell(&app, &id, News { state: "failed", ..News::default() });
         }
     });
 }
 
-pub fn ask(app: &AppHandle, id: String, question: Question) {
-    let mine = Asked { id: id.clone(), ..Asked::default() };
+fn tell(app: &AppHandle, id: &str, news: News) {
+    let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.into(), ..news });
+}
+
+/// `thought`: instead of the user's own choice in Settings.
+pub fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>) {
+    let mine = Asked { id: id.into(), ..Asked::default() };
     if let Some(before) = asked().replace(mine.clone()) {
         stop(&before);
     }
-    let tell = |news: News| {
-        let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.clone(), ..news });
-    };
+    let tell = |news: News| tell(app, id, news);
     crate::talk::mascot(app, "thinks");
     let mut last: Option<Instant> = None;
-    let answer = answer(app, WHAT_YOU_ARE, question, &mine, |text, state| {
+    let answer = answer(app, WHAT_YOU_ARE, question, thought, &mine, |text, state| {
         // It comes in many small parts, and a model may go on and on: no more than anybody can follow.
         let is_new = last.is_none_or(|last| last.elapsed() >= PACE) && text.len() <= MAX_ANSWER_CHARS;
         if state != "thinks" || is_new {
@@ -826,19 +883,6 @@ mod tests {
         assert_eq!((s.mind.as_str(), s.mind_told.len()), ("auto", 0));
     }
 
-    #[test]
-    fn who_can_look_at_what() {
-        let of = |mime: &str| Attached { mime: mime.into(), base64: "aGk=".into() };
-        for who in Who::ALL {
-            assert!(who.reads(&of("image/webp")) && !who.reads(&of("image/heic")), "{who:?}");
-            assert_eq!(
-                who.reads(&of("application/pdf")),
-                ![Who::Codex, Who::Own, Who::Ollama].contains(&who),
-                "{who:?}"
-            );
-        }
-    }
-
     /// `block_on` in the wrong place is a panic, and a panic ends the app: whoever wants a whole answer waits here.
     #[test]
     fn a_thread_that_may_wait_can_ask_from_within_the_runtime() {
@@ -886,37 +930,36 @@ mod tests {
     #[test]
     fn claude_is_heard_as_it_speaks() {
         let part = r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hel"}},"session_id":"x"}"#;
-        assert_eq!(heard_from_claude(part), Heard::Part("Hel".into()));
+        let of = |line: &str| heard_from_claude(&serde_json::from_str(line).unwrap());
+        assert_eq!(of(part), [Heard::Part("Hel".into())]);
         let thinks = r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"…"}}}"#;
-        assert_eq!(heard_from_claude(thinks), Heard::Nothing);
+        assert_eq!(of(thinks), []);
         for kind in ["tool_use", "server_tool_use"] {
             let search = format!(
                 r#"{{"type":"stream_event","event":{{"type":"content_block_start","index":1,"content_block":{{"type":"{kind}","name":"WebSearch"}}}}}}"#
             );
-            assert_eq!(heard_from_claude(&search), Heard::Searches);
+            assert_eq!(of(&search), [Heard::Searches]);
         }
-        assert_eq!(
-            heard_from_claude(r#"{"type":"result","subtype":"success","is_error":false,"result":" Hello. "}"#),
-            Heard::Whole("Hello.".into())
-        );
-        assert_eq!(
-            heard_from_claude(r#"{"type":"result","subtype":"success","is_error":true,"result":"Not logged in"}"#),
-            Heard::Failed("Not logged in".into())
-        );
-        assert_eq!(
-            heard_from_claude(r#"{"type":"result","subtype":"error_max_turns","is_error":false}"#),
-            Heard::Failed("error_max_turns".into())
-        );
-        assert_eq!(heard_from_claude("not json"), Heard::Nothing);
+        let all = r#"{"type":"result","subtype":"success","is_error":false,"result":"Hello."}"#;
+        assert_eq!(of(all), [Heard::All("Hello.".into())]);
+        for (line, because) in [
+            (r#"{"type":"result","subtype":"success","is_error":true,"result":"Not logged in"}"#, "Not logged in"),
+            (r#"{"type":"result","subtype":"error_max_turns","is_error":false}"#, "error_max_turns"),
+        ] {
+            assert_eq!((of(line), why(&serde_json::from_str(line).unwrap())), (vec![Heard::Failed], because.into()));
+        }
+        assert_eq!(heard_from_claude(&Value::Null), [], "a line that is no event");
     }
 
     #[test]
     fn codex_is_heard_once_it_has_finished_a_message() {
         let said = r#"{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"Hi"}}"#;
-        assert_eq!(heard_from_codex(said), Heard::Whole("Hi".into()));
+        let of = |line: &str| heard_from_codex(&serde_json::from_str(line).unwrap());
+        assert_eq!(of(said), [Heard::All("Hi".into())]);
         let warns = r#"{"type":"item.completed","item":{"id":"item_0","type":"error","message":"careful"}}"#;
-        assert_eq!(heard_from_codex(warns), Heard::Nothing);
-        assert_eq!(heard_from_codex(r#"{"type":"turn.failed","error":{"message":"no"}}"#), Heard::Failed("no".into()));
+        assert_eq!(of(warns), []);
+        let failed = r#"{"type":"turn.failed","error":{"message":"no"}}"#;
+        assert_eq!((of(failed), why(&serde_json::from_str(failed).unwrap())), (vec![Heard::Failed], "no".into()));
     }
 
     /// Nothing the user writes stands in the list of processes, and nothing a .cmd file would trip over.
@@ -927,8 +970,8 @@ mod tests {
         for call in [
             claude(one, "quick", WHAT_YOU_ARE, nasty, false),
             claude(one, "quick", WHAT_YOU_ARE, nasty, true),
-            codex(other, "balanced", WHAT_YOU_ARE, nasty, false),
-            codex(other, "balanced", WHAT_YOU_ARE, nasty, true),
+            codex(other, "balanced", WHAT_YOU_ARE, nasty, false).unwrap(),
+            codex(other, "balanced", WHAT_YOU_ARE, nasty, true).unwrap(),
         ] {
             let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
             assert!(args.iter().all(|a| !a.contains("off") && !a.contains(['\n', '%', '"'])), "{args:?}");
@@ -948,8 +991,58 @@ mod tests {
                 assert_eq!(args[args.iter().position(|a| a == list).unwrap() + 1], tools);
             }
         }
-        let codex = codex(other, "", WHAT_YOU_ARE, Question { text: "", attached: None, web: false }, false);
+        let nothing = Question { text: "", attached: None, web: false };
+        let codex = codex(other, "", WHAT_YOU_ARE, nothing, false).unwrap();
         assert!(codex.command.get_args().any(|a| a == "disabled"));
+    }
+
+    fn attached(mime: &str) -> Attached {
+        Attached { mime: mime.into(), base64: "aGVsbG8=".into() }
+    }
+
+    #[test]
+    fn a_picture_and_a_pdf_go_along_beside_the_question() {
+        for (mime, kind) in [("image/jpeg", "image"), ("application/pdf", "document")] {
+            let attached = attached(mime);
+            let question = Question { text: "What is it?", attached: Some(&attached), web: false };
+            let call = claude(Path::new("claude"), "", WHAT_YOU_ARE, question, false);
+            let input: Value = serde_json::from_slice(&call.input).unwrap();
+            let content = &input["message"]["content"];
+            assert_eq!((&content[0]["type"], &content[1]["text"]), (&json!(kind), &json!("What is it?")));
+            assert_eq!(content[0]["source"], json!({"type": "base64", "media_type": mime, "data": "aGVsbG8="}));
+        }
+    }
+
+    /// Tried with Codex 0.179: it takes "-" after a picture for one more, reads a comma as the end of a
+    /// name, and tells the model where the picture lies.
+    #[test]
+    fn codex_gets_a_picture_as_a_file_that_goes_with_it() {
+        let picture = attached("image/png");
+        let question = Question { text: "?", attached: Some(&picture), web: false };
+        let call = codex(Path::new("codex"), "", WHAT_YOU_ARE, question, false).unwrap();
+        let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        let [.., switch, name, end, input] = args.as_slice() else { panic!("{args:?}") };
+        assert_eq!((switch.as_str(), end.as_str(), input.as_str()), ("-i", "--", "-"));
+        assert!(name.starts_with("../lent/picture-") && name.ends_with(".png") && !name.contains(','), "{name}");
+        let file = call.lent.as_ref().unwrap().0.clone();
+        assert_eq!(nowhere().unwrap().join(name).canonicalize().unwrap(), file.canonicalize().unwrap());
+        // Another question at the same time leaves it alone, and clears away what an earlier Nobi left there.
+        let left = file.with_file_name("picture-0-0a0b0c0d.png");
+        std::fs::write(&left, b"old").unwrap();
+        drop(Lent::new(&picture).unwrap());
+        assert_eq!((std::fs::read(&file).unwrap(), left.exists()), (b"hello".to_vec(), false));
+        drop(call);
+        assert!(!file.exists(), "nothing of it stays");
+        assert!(Lent::new(&Attached { mime: "image/png".into(), base64: "?".into() }).is_err());
+    }
+
+    #[test]
+    fn who_can_read_what() {
+        let (picture, pdf, other) = (attached("image/webp"), attached("application/pdf"), attached("image/heic"));
+        for who in Who::ALL {
+            assert!(who.reads(&picture) && !who.reads(&other), "{who:?}");
+            assert_eq!(who.reads(&pdf), !matches!(who, Who::Codex | Who::Own | Who::Ollama), "{who:?}");
+        }
     }
 
     #[test]
@@ -966,7 +1059,7 @@ mod tests {
         let program = |script: &str| {
             let mut command = Command::new("/bin/sh");
             command.args(["-c", script]);
-            Call { command, input: b"question\n".to_vec(), read: heard_from_claude }
+            Call { command, input: b"question\n".to_vec(), means: heard_from_claude, lent: None }
         };
         let mine = Asked::default;
         let mut told = Vec::new();

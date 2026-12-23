@@ -40,11 +40,13 @@ impl From<String> for Said {
     }
 }
 
-/// What an event of an answer means.
+/// What an event of an answer means, whoever sends it: a server, or a program on this computer (`mind::run`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Heard {
     /// More of the answer.
     Part(String),
+    /// All of it in one piece, whatever came of it before.
+    All(String),
     /// It looks something up: what it said until now was only on the way there.
     Searches,
     /// A page the answer rests on.
@@ -55,7 +57,7 @@ pub enum Heard {
     Full,
     /// It won't answer that; its own words for it, if it has any.
     Refused(String),
-    /// Something went wrong there; what, the event says (`makers::trouble`).
+    /// Something went wrong there; what, the event says (`makers::trouble`, `mind::why`).
     Failed,
 }
 
@@ -211,6 +213,7 @@ pub async fn read(
                             said.sources.push(source);
                         }
                     }
+                    Heard::All(text) => return whole(Said { text, ..said }),
                     Heard::Whole => return whole(said),
                     Heard::Full => return whole(Said { is_cut: true, ..said }),
                     Heard::Refused(words) => return Err(Ended::Refused(words)),

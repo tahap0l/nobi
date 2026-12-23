@@ -738,13 +738,14 @@ pub async fn answer(
     app: &AppHandle,
     what_you_are: &str,
     question: Question<'_>,
+    thought: &str,
     stopped: &AtomicBool,
     told: impl FnMut(&str, &'static str),
 ) -> Result<Said, Trouble> {
     let s = crate::current(app);
     let all = models(app).await?;
     let model = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt)).unwrap_or(&all[0]);
-    let effort = models::effort(model.can.efforts.as_deref(), &s.mind_thought);
+    let effort = models::effort(model.can.efforts.as_deref(), thought);
     let mut body = responses::body(&model.id, effort, what_you_are, &question, json!({"type": "web_search"}));
     let mut again = 2;
     let answer = loop {

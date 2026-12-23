@@ -1,15 +1,19 @@
-// Bildirimler: do not disturb and quiet hours, sounds (with previews), and the
-// system's notifications.
+// Bildirimler: when Nobi keeps quiet (all of it is here), its sounds, and the system's
+// notifications.
 
+import type { Settings } from "../../core/settings-model";
 import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
-import { dateFormat, getPlatform } from "../../i18n/core";
+import { Speech } from "../../core/speech";
+import { dateFormat, getLang, getPlatform, LANGS } from "../../i18n/core";
+import { t as islandText } from "../../i18n/island";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { announce, app, go, rerender, rerenderSoon, type Tab } from "../nav";
-import { same, settings, update } from "../store";
-import { button, card, checkbox, fmtMinutes, fmtPct, notice, row, select, slider, toggle } from "../ui";
+import { announce, app, rerender, rerenderSoon, type Tab } from "../nav";
+import { ifChanged, same, settings, update } from "../store";
+import { button, card, checkbox, fmtPct, fold, notice, row, segmented, select, slider, toggle } from "../ui";
+import { voicesHere } from "../voices";
 
 const SOUNDS: SoundName[] = [
   "approval",
@@ -90,16 +94,6 @@ function fmtClock(min: number): string {
   return dateFormat({ hour: "numeric", minute: "2-digit" }).format(at(min));
 }
 
-/** A stored "HH:MM" in the UI language's clock, as this tab shows it (General's summary too). */
-export function clockText(stored: string): string {
-  return fmtClock(toMin(stored));
-}
-
-/** Equal ends are an empty window: Rust's quiet::in_window is never true for it. */
-export function noQuietHours(from: string, to: string): boolean {
-  return toMin(from) === toMin(to);
-}
-
 /** Axis label for a whole hour (0…24): "06" / "6 AM"; the day's end reads 24 or 12 AM. */
 function fmtHourTick(hour: number): string {
   if (!twelveHour()) return String(hour).padStart(2, "0");
@@ -166,19 +160,19 @@ function timePicker(value: string, label: string, fk: string, onChange: (v: stri
   );
 }
 
-function quietStrip(from: string, to: string, on: boolean): HTMLElement {
+/** The day as a line, with what of it is quiet and where it stands now. */
+function quietStrip(from: string, to: string): HTMLElement {
   const a = toMin(from);
   const b = toMin(to);
-  const strip = h("div", { class: `quiet-strip${on ? "" : " off"}`, "aria-hidden": "true" });
+  const strip = h("div", { class: "quiet-strip", "aria-hidden": "true" });
   const seg = (start: number, end: number) => {
     const s = h("span", { class: "qs-seg" });
     s.style.left = `${(start / 1440) * 100}%`;
     s.style.width = `${((end - start) / 1440) * 100}%`;
     strip.append(s);
   };
-  // Equal ends are an empty window: Rust's quiet::in_window is never true for it.
   if (a < b) seg(a, b);
-  else if (a > b) {
+  else {
     seg(a, 1440);
     seg(0, b);
   }
@@ -191,299 +185,274 @@ function quietStrip(from: string, to: string, on: boolean): HTMLElement {
   return h("div", { class: "quiet-vis" }, strip, ticks);
 }
 
-/** What the window does, in words; equal ends mean no quiet hours at all. */
-function quietSummary(fromHhmm: string, toHhmm: string): HTMLElement {
-  const a = toMin(fromHhmm);
-  const b = toMin(toHhmm);
-  if (a === b) return notice("warn", t("quiet.same"));
-  const dur = fmtMinutes((b - a + 1440) % 1440);
-  const from = fmtClock(a);
-  const to = fmtClock(b);
-  return h("p", {
-    class: "fine",
-    text: a > b ? t("quiet.wraps", { dur, from, to }) : t("quiet.range", { dur, from, to }),
-  });
+// ── Quiet: every reason for it, one under the other ───────────────────────────
+
+/** A switch whose change says something else on the page, too. */
+const flip = (on: boolean, label: string, fk: string, change: (s: Settings, on: boolean) => void) =>
+  toggle(
+    on,
+    (v) => {
+      update((s) => change(s, v));
+      rerender("bildirimler");
+    },
+    { label, fk },
+  );
+
+function dndRow(s: Settings): HTMLElement {
+  const ends = new Date(s.dndUntil * 1000);
+  const endsAt = fmtClock(ends.getHours() * 60 + ends.getMinutes());
+  const long = select<string>(
+    [
+      ["", t("quiet.dndFor.off")],
+      ["60", t("quiet.dndFor.hour")],
+      ["morning", t("quiet.dndFor.morning")],
+      ...(s.dndUntil ? [["now", t("quiet.dndUntil", { at: endsAt })] as [string, string]] : []),
+    ],
+    s.dndUntil ? "now" : "",
+    (v) => void (v !== "now" && api.setDnd(true, v || null)),
+    { fk: "dndFor", label: t("quiet.dndFor") },
+  );
+  return row(
+    t("quiet.dnd"),
+    null,
+    h("div", { class: "btn-row" }, s.dnd ? long : null, flip(s.dnd, t("quiet.dnd"), "dnd", (x, on) => (x.dnd = on))),
+    `row-dnd${s.dnd ? " on" : ""}`,
+  );
 }
 
-// ── Render ────────────────────────────────────────────────────────────────────
+function hoursBox(s: Settings): HTMLElement {
+  // Repainted in place when a time changes, so the pickers keep their focus.
+  const strip = h("div", {});
+  const paint = () => {
+    const { quietFrom: from, quietTo: to } = settings();
+    // Equal ends are an empty window: Rust's quiet::in_window is never true for it.
+    strip.replaceChildren(toMin(from) === toMin(to) ? h("p", { class: "fine", text: t("quiet.same") }) : quietStrip(from, to));
+  };
+  const end = (field: "quietFrom" | "quietTo", label: string) =>
+    timePicker(s[field], label, field, (v) => {
+      update((x) => (x[field] = v));
+      paint();
+    });
+  paint();
+  return h(
+    "div",
+    { class: "quiet-box" },
+    h("div", { class: "quiet-times" }, end("quietFrom", t("quiet.from")), h("span", { class: "qt-arrow", text: "→", "aria-hidden": "true" }), end("quietTo", t("quiet.to"))),
+    strip,
+  );
+}
+
+function quietCard(s: Settings): HTMLElement {
+  return card(
+    { title: t("quiet.title"), icon: "moon", desc: t("quiet.desc") },
+    dndRow(s),
+    row(t("quiet.hours"), null, flip(s.quietEnabled, t("quiet.hours"), "quietEnabled", (x, on) => (x.quietEnabled = on))),
+    s.quietEnabled ? hoursBox(s) : null,
+    app.fullscreenSupported
+      ? row(t("quiet.fullscreen"), null, flip(s.quietFullscreen, t("quiet.fullscreen"), "quietFullscreen", (x, on) => (x.quietFullscreen = on)))
+      : null,
+    row(t("quiet.focus"), t("quiet.focusHint"), flip(s.focusHush, t("quiet.focus"), "focusHush", (x, on) => (x.focusHush = on))),
+    row(t("quiet.seen"), t("quiet.seenHint"), flip(s.quietWhenSeen, t("quiet.seen"), "quietWhenSeen", (x, on) => (x.quietWhenSeen = on))),
+  );
+}
+
+// ── Sounds ────────────────────────────────────────────────────────────────────
+
+/** How the news comes: as tones, as the mascot's own cry, or in a sentence as well. */
+type Telling = "tones" | "voice" | "words";
+const telling = (s: Settings): Telling => (s.speak ? "words" : s.mascotVoice ? "voice" : "tones");
+
+function newsRow(s: Settings): HTMLElement {
+  // Chosen on a computer that has no voice for it: how to get one.
+  const mute = s.speak && voicesHere()?.length === 0;
+  return row(
+    t("sounds.news"),
+    mute ? t("speech.none", { language: LANGS[getLang()] }) : null,
+    segmented<Telling>(
+      (["tones", "voice", "words"] as const).map((v) => [v, t(`sounds.news.${v}`)] as const),
+      telling(s),
+      (v) => {
+        update((x) => {
+          x.speak = v === "words";
+          // A sentence comes after either sound: which of the two stays as it was.
+          if (v !== "words") x.mascotVoice = v === "voice";
+        });
+        // Said at once, so that nobody has to wait for some news to know what was chosen.
+        tuneSounds();
+        Sound.preview("approval");
+        if (v === "words") {
+          Speech.apply(settings(), getLang());
+          Speech.preview(islandText("toast.approval", { name: "shop-web" }));
+        }
+        rerender("bildirimler");
+      },
+      { fk: "news", label: t("sounds.news") },
+    ),
+  );
+}
+
+function soundRow(s: Settings, name: SoundName, ownFile: string | undefined): HTMLElement {
+  const muted = s.mutedSounds.includes(name);
+  const label = t(`snd.${name}` as MsgKey);
+  const el = h(
+    "div",
+    { class: `sound-row${muted ? " muted-row" : ""}` },
+    h(
+      "button",
+      {
+        type: "button",
+        class: "play-btn",
+        title: t("sounds.play", { label }),
+        "aria-label": t("sounds.play", { label }),
+        "data-fk": `play:${name}`,
+        onclick: () => {
+          tuneSounds();
+          Sound.preview(name);
+        },
+      },
+      icon("play", 14),
+    ),
+    h(
+      "div",
+      { class: "row-text" },
+      h(
+        "div",
+        { class: "row-label" },
+        label,
+        ownFile ? h("span", { class: "tag tag-accent own-sound", title: t("sounds.ownTag"), text: ownFile }) : null,
+      ),
+      h("div", { class: "row-hint", text: t(`snd.${name}Desc` as MsgKey) }),
+    ),
+    toggle(
+      !muted,
+      (on) => {
+        update((x) => {
+          const set = new Set(x.mutedSounds);
+          if (on) set.delete(name);
+          else set.add(name);
+          x.mutedSounds = [...set];
+        });
+        // The label dims with its switch, without redrawing the tab.
+        el.classList.toggle("muted-row", !on);
+      },
+      { label: t("sounds.muteAria", { label }), fk: `mute:${name}` },
+    ),
+  );
+  return el;
+}
+
+function ownSounds(): (HTMLElement | null)[] {
+  return [
+    row(
+      t("sounds.own"),
+      t("sounds.ownHint", { names: SOUND_NAMES.join(", ") }),
+      h(
+        "div",
+        { class: "btn-row" },
+        button(t("sounds.ownOpen"), { kind: "ghost", icon: "folder", small: true, fk: "soundsFolder", onClick: () => void api.openLocation("sounds") }),
+        button(t("sounds.ownReload"), { kind: "ghost", icon: "reset", small: true, fk: "soundsReload", onClick: () => void loadCustom(true) }),
+      ),
+    ),
+    customReread ? notice("info", t("sounds.ownFound", { n: custom?.sounds.length ?? 0 })) : null,
+    custom?.tooLarge.length ? notice("warn", t("sounds.ownTooLarge", { files: custom.tooLarge.join(", ") })) : null,
+    customReread && custom?.unknown?.length ? notice("warn", t("sounds.ownUnknown", { files: custom.unknown.join(", ") })) : null,
+  ];
+}
+
+function soundsCard(s: Settings): HTMLElement {
+  const files = new Map((custom?.sounds ?? []).map((f) => [f.name, f.file]));
+  const off = SOUNDS.filter((name) => s.mutedSounds.includes(name)).length;
+  const rows = () => [
+    row(
+      t("sounds.volume"),
+      null,
+      slider({
+        value: Math.round(s.soundVolume * 100),
+        min: 0,
+        max: 100,
+        step: 5,
+        format: (v) => fmtPct(v, 100),
+        onChange: (v) => update((x) => (x.soundVolume = v / 100)),
+        fk: "volume",
+        label: t("sounds.volume"),
+      }),
+    ),
+    newsRow(s),
+    fold(
+      "sounds",
+      t("sounds.which"),
+      off ? t("sounds.off", { n: off }) : null,
+      h("div", { class: "sound-list" }, ...SOUNDS.map((name) => soundRow(s, name, files.get(name)))),
+      ...ownSounds(),
+    ),
+  ];
+  return card(
+    { title: t("sounds.title"), icon: "speaker", cls: "switched", actions: [flip(s.soundEnabled, t("sounds.title"), "soundEnabled", (x, on) => (x.soundEnabled = on))] },
+    ...(s.soundEnabled ? rows() : []),
+  );
+}
+
+// ── The system's notifications ────────────────────────────────────────────────
+
+async function testToast() {
+  const shown = await api.notify("approval", "Nobi", t("toasts.testBody"), false);
+  testResult = shown ? "toasts.sent" : shown === false ? "toasts.notShown" : "toasts.onlyInApp";
+  rerender("bildirimler");
+  announce(t(testResult));
+}
+
+function toastsCard(s: Settings): HTMLElement {
+  const on = new Set(s.toastEvents);
+  const rows = () => [
+    h(
+      "div",
+      { class: "toast-grid" },
+      ...TOAST_EVENTS.map((id) =>
+        checkbox(
+          on.has(id),
+          t(`toastEv.${id}`),
+          (v) => {
+            if (v) on.add(id);
+            else on.delete(id);
+            update((x) => (x.toastEvents = TOAST_EVENTS.filter((e) => on.has(e))));
+          },
+          { fk: `toast:${id}` },
+        )),
+    ),
+    ifChanged("toastOnlyWhenHidden", () =>
+      row(
+        t("toasts.onlyHidden"),
+        null,
+        toggle(s.toastOnlyWhenHidden, (v) => update((x) => (x.toastOnlyWhenHidden = v)), { label: t("toasts.onlyHidden"), fk: "toastOnlyWhenHidden" }),
+      ),
+    ),
+    testResult
+      ? notice(
+          "info",
+          t(testResult),
+          testResult === "toasts.sent" && getPlatform() !== "linux"
+            ? button(t("toasts.system"), { small: true, icon: "external", fk: "toasts:system", onClick: () => void api.openLocation("notifications") })
+            : null,
+        )
+      : null,
+  ];
+  return card(
+    {
+      title: t("toasts.title"),
+      icon: "bildirimler",
+      cls: "switched",
+      actions: [
+        s.toastEnabled ? button(t("toasts.test"), { kind: "subtle", small: true, fk: "toasts:test", onClick: () => void testToast() }) : null,
+        flip(s.toastEnabled, t("toasts.title"), "toastEnabled", (x, v) => (x.toastEnabled = v)),
+      ],
+    },
+    ...(s.toastEnabled ? rows() : []),
+  );
+}
 
 function render(): HTMLElement {
   const s = settings();
-  const soundList = h("div", { class: `sound-list${s.soundEnabled ? "" : " dim"}` });
-  const ownFiles = new Map((custom?.sounds ?? []).map((f) => [f.name, f.file]));
-  for (const name of SOUNDS) {
-    const muted = s.mutedSounds.includes(name);
-    const label = t(`snd.${name}` as MsgKey);
-    const ownFile = ownFiles.get(name);
-    const soundRow = h(
-      "div",
-      { class: `sound-row${muted ? " muted-row" : ""}` },
-      h(
-        "button",
-        {
-          type: "button",
-          class: "play-btn",
-          title: t("sounds.play", { label }),
-          "aria-label": t("sounds.play", { label }),
-          "data-fk": `play:${name}`,
-          onclick: () => {
-            tuneSounds();
-            Sound.preview(name);
-          },
-        },
-        icon("play", 14),
-      ),
-      h(
-        "div",
-        { class: "row-text" },
-        h(
-          "div",
-          { class: "row-label" },
-          label,
-          ownFile ? h("span", { class: "tag tag-accent own-sound", title: t("sounds.ownTag"), text: ownFile }) : null,
-        ),
-        h("div", { class: "row-hint", text: t(`snd.${name}Desc` as MsgKey) }),
-      ),
-      toggle(
-        !muted,
-        (on) => {
-          update((x) => {
-            const set = new Set(x.mutedSounds);
-            if (on) set.delete(name);
-            else set.add(name);
-            x.mutedSounds = [...set];
-          });
-          // The label dims with its switch, without redrawing the tab.
-          soundRow.classList.toggle("muted-row", !on);
-        },
-        { label: t("sounds.muteAria", { label }), fk: `mute:${name}` },
-      ),
-    );
-    soundList.append(soundRow);
-  }
-
-  const toastOn = new Set(s.toastEvents);
-  const toastGrid = h("div", { class: `toast-grid${s.toastEnabled ? "" : " dim"}` });
-  for (const id of TOAST_EVENTS) {
-    toastGrid.append(
-      checkbox(
-        toastOn.has(id),
-        t(`toastEv.${id}`),
-        (on) =>
-          update((x) => {
-            const set = new Set(x.toastEvents);
-            if (on) set.add(id);
-            else set.delete(id);
-            x.toastEvents = TOAST_EVENTS.filter((e) => set.has(e));
-          }),
-        { desc: t(`toastEv.${id}Desc`), fk: `toast:${id}` },
-      ),
-    );
-  }
-
-  // Repainted in place when a time changes, so the pickers keep their focus.
-  const quietVis = h("div", {});
-  const quietText = h("div", {});
-  const paintQuiet = () => {
-    const q = settings();
-    quietVis.replaceChildren(quietStrip(q.quietFrom, q.quietTo, q.quietEnabled));
-    quietText.replaceChildren(quietSummary(q.quietFrom, q.quietTo));
-  };
-  paintQuiet();
-
-  const fromPick = timePicker(s.quietFrom, t("quiet.from"), "quietFrom", (v) => {
-    update((x) => (x.quietFrom = v));
-    paintQuiet();
-  });
-  const toPick = timePicker(s.quietTo, t("quiet.to"), "quietTo", (v) => {
-    update((x) => (x.quietTo = v));
-    paintQuiet();
-  });
-
-  const ends = new Date(s.dndUntil * 1000);
-  const endsAt = fmtClock(ends.getHours() * 60 + ends.getMinutes());
-  return h(
-    "div",
-    { class: "tab-body" },
-    card(
-      { title: t("quiet.title"), icon: "moon", desc: t("quiet.desc") },
-      row(
-        h("span", { class: "dnd-label" }, icon("moon", 16), t("quiet.dnd")),
-        s.dnd ? (s.dndUntil ? t("quiet.dndUntil", { at: endsAt }) : t("quiet.dndOnHint")) : t("quiet.dndOffHint"),
-        h(
-          "div",
-          { class: "btn-row" },
-          s.dnd
-            ? select<string>(
-                [["", t("quiet.dndFor.off")], ["60", t("quiet.dndFor.hour")], ["morning", t("quiet.dndFor.morning")], ...(s.dndUntil ? [["now", endsAt] as [string, string]] : [])],
-                s.dndUntil ? "now" : "",
-                (long) => void (long !== "now" && api.setDnd(true, long || null)),
-                { fk: "dndFor", label: t("quiet.dndFor") },
-              )
-            : null,
-          toggle(
-            s.dnd,
-            (v) => {
-              update((x) => (x.dnd = v));
-              rerender("bildirimler");
-            },
-            { label: t("quiet.dnd"), fk: "dnd" },
-          ),
-        ),
-        `row-dnd${s.dnd ? " on" : ""}`,
-      ),
-      row(
-        t("quiet.hours"),
-        t("quiet.hoursHint"),
-        toggle(
-          s.quietEnabled,
-          (v) => {
-            update((x) => (x.quietEnabled = v));
-            rerender("bildirimler");
-          },
-          { label: t("quiet.hours"), fk: "quietEnabled" },
-        ),
-      ),
-      h(
-        "div",
-        { class: `quiet-box${s.quietEnabled ? "" : " dim"}` },
-        h(
-          "div",
-          { class: "quiet-times" },
-          fromPick,
-          h("span", { class: "qt-arrow", text: "→", "aria-hidden": "true" }),
-          toPick,
-        ),
-        quietVis,
-        quietText,
-      ),
-      row(
-        t("quiet.fullscreen"),
-        t("quiet.fullscreenHint"),
-        toggle(s.quietFullscreen && app.fullscreenSupported, (v) => update((x) => (x.quietFullscreen = v)), {
-          label: t("quiet.fullscreen"),
-          fk: "quietFullscreen",
-          disabled: !app.fullscreenSupported,
-        }),
-      ),
-      row(
-        t("quiet.seen"),
-        t("quiet.seenHint"),
-        toggle(s.quietWhenSeen, (v) => update((x) => (x.quietWhenSeen = v)), { label: t("quiet.seen"), fk: "quietWhenSeen" }),
-      ),
-    ),
-    card(
-      { title: t("sounds.title"), icon: "speaker", desc: t("sounds.desc") },
-      row(
-        t("sounds.title"),
-        null,
-        toggle(
-          s.soundEnabled,
-          (v) => {
-            update((x) => (x.soundEnabled = v));
-            rerender("bildirimler");
-          },
-          { label: t("sounds.title"), fk: "soundEnabled" },
-        ),
-      ),
-      row(
-        t("sounds.volume"),
-        null,
-        slider({
-          value: Math.round(s.soundVolume * 100),
-          min: 0,
-          max: 100,
-          step: 5,
-          format: (v) => fmtPct(v, 100),
-          onChange: (v) => update((x) => (x.soundVolume = v / 100)),
-          fk: "volume",
-          label: t("sounds.volume"),
-        }),
-      ),
-      row(
-        t("sounds.voiceRow"),
-        t(s.mascotVoice ? "sounds.byMascot" : "sounds.byTones"),
-        button(t("sounds.toMascot"), { small: true, fk: "toMascot", onClick: () => go("maskot") }),
-      ),
-      soundList,
-      row(
-        t("sounds.own"),
-        t("sounds.ownHint", { names: SOUND_NAMES.join(", ") }),
-        h(
-          "div",
-          { class: "btn-row" },
-          button(t("sounds.ownOpen"), {
-            kind: "ghost",
-            icon: "folder",
-            small: true,
-            fk: "soundsFolder",
-            onClick: () => void api.openLocation("sounds"),
-          }),
-          button(t("sounds.ownReload"), {
-            kind: "ghost",
-            icon: "reset",
-            small: true,
-            fk: "soundsReload",
-            onClick: () => void loadCustom(true),
-          }),
-        ),
-      ),
-      customReread ? notice("info", t("sounds.ownFound", { n: custom?.sounds.length ?? 0 })) : null,
-      custom?.tooLarge.length ? notice("warn", t("sounds.ownTooLarge", { files: custom.tooLarge.join(", ") })) : null,
-      customReread && custom?.unknown?.length ? notice("warn", t("sounds.ownUnknown", { files: custom.unknown.join(", ") })) : null,
-    ),
-    card(
-      {
-        title: t("toasts.title"),
-        icon: "bildirimler",
-        desc: t("toasts.desc"),
-        actions: [
-          button(t("toasts.test"), {
-            kind: "subtle",
-            small: true,
-            icon: "play",
-            fk: "toasts:test",
-            onClick: async () => {
-              const shown = await api.notify("approval", "Nobi", t("toasts.testBody"), false);
-              testResult = shown ? "toasts.sent" : shown === false ? "toasts.notShown" : "toasts.onlyInApp";
-              rerender("bildirimler");
-              announce(t(testResult));
-            },
-          }),
-        ],
-      },
-      row(
-        t("toasts.title"),
-        t("toasts.titleHint"),
-        toggle(
-          s.toastEnabled,
-          (v) => {
-            update((x) => (x.toastEnabled = v));
-            rerender("bildirimler");
-          },
-          { label: t("toasts.title"), fk: "toastEnabled" },
-        ),
-      ),
-      toastGrid,
-      row(
-        t("toasts.onlyHidden"),
-        t("toasts.onlyHiddenHint"),
-        toggle(s.toastOnlyWhenHidden, (v) => update((x) => (x.toastOnlyWhenHidden = v)), {
-          label: t("toasts.onlyHidden"),
-          fk: "toastOnlyWhenHidden",
-        }),
-      ),
-      testResult
-        ? notice(
-            "info",
-            t(testResult),
-            testResult === "toasts.sent" && getPlatform() !== "linux"
-              ? button(t("toasts.system"), { small: true, icon: "external", fk: "toasts:system", onClick: () => void api.openLocation("notifications") })
-              : null,
-          )
-        : null,
-    ),
-  );
+  return h("div", { class: "tab-body" }, quietCard(s), soundsCard(s), toastsCard(s));
 }
 
 export const bildirimlerTab: Tab = {

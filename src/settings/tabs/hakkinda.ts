@@ -1,5 +1,4 @@
-// Hakkında: version, privacy, files, the setup wizard, settings backup / restore /
-// reset, licence.
+// Hakkında: version and updates, help, the settings as a file and back, the licence.
 
 import { h } from "../../ui/dom";
 import { accelText } from "../../ui/keys";
@@ -8,7 +7,7 @@ import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
 import { fmtPercent, getPlatform } from "../../i18n/core";
 import { t, tn, type MsgKey } from "../i18n";
-import { appIcon, icon, type IconName } from "../icons";
+import { appIcon, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { revealed } from "../revealed";
 import { flush, replaceAll, settings, update as change } from "../store";
@@ -154,7 +153,7 @@ function updateCard(): HTMLElement {
   const here = !!v && s.here && !running;
   const page = !running && (!!v || update.found?.status === "unreachable");
   return card(
-    { title: t("about.update"), icon: "download", desc: t("about.updateDesc") },
+    { title: t("about.update"), icon: "download" },
     updateView(),
     h(
       "div",
@@ -179,11 +178,10 @@ function updateCard(): HTMLElement {
         ? button(t(here ? "about.updateNotes" : "about.updateOpen"), { kind: v && !here ? "primary" : "ghost", icon: "external", onClick: () => void api.updateOpen() })
         : null,
     ),
-    here ? h("p", { class: "row-hint update-how", text: t("about.updateHow") }) : null,
     v && !s.here && !running && getPlatform() === "windows" ? h("p", { class: "row-hint update-how", text: t("about.updateStore") }) : null,
     row(
       t("about.updateNotify"),
-      t("about.updateNotifyHint"),
+      null,
       toggle(
         settings().updateNotify,
         (on) => {
@@ -200,40 +198,6 @@ function updateCard(): HTMLElement {
 function appliedButUnsaved(err: unknown): boolean {
   const code = errCode(err)?.code;
   return code === "save_failed" || code === "settings_unreadable";
-}
-
-function promise(ic: IconName, title: string, text: string): HTMLElement {
-  return h(
-    "div",
-    { class: "promise" },
-    h("span", { class: "promise-ic" }, icon(ic, 18)),
-    h("div", {}, h("strong", { text: title }), h("span", { text })),
-  );
-}
-
-/** Everything that can go online: what for, where to, and whether it is on now. */
-function connections(): HTMLElement {
-  const s = settings();
-  /** `on`: null for what goes out only when it is asked to. */
-  const row = (ic: IconName, name: MsgKey, where: MsgKey, what: MsgKey, on: boolean | null) =>
-    h(
-      "li",
-      { class: `net-row${on ? " on" : ""}` },
-      icon(ic, 18),
-      h("span", { class: "net-name" }, t(name), h("code", { text: t(where) })),
-      h("span", { class: "net-state", text: t(on === null ? "about.net.asked" : on ? "about.net.on" : "about.net.off") }),
-      h("span", { class: "net-what", text: t(what) }),
-    );
-  return h(
-    "ul",
-    { class: "net-list" },
-    row("prompts", "about.net.ask", "about.net.ask.where", "about.net.ask.what", null),
-    row("download", "about.net.update", "about.net.update.where", "about.net.update.what", s.updateNotify || null),
-    row("mic", "about.net.listen", "about.net.listen.where", "about.net.listen.what", null),
-    row("globe", "about.net.weather", "about.net.weather.where", "about.net.weather.what", !!s.islandWeatherCity),
-    row("guvenlik", "about.net.package", "about.net.package.where", "about.net.package.what", s.packageCheck),
-    row("bildirimler", "about.net.phone", "about.net.phone.where", "about.net.phone.what", s.phoneApprovals),
-  );
 }
 
 function messageText(m: NonNullable<typeof message>): string {
@@ -367,118 +331,77 @@ function render(): HTMLElement {
       ),
     ),
     updateCard(),
-    card(
-      { title: t("about.privacy"), icon: "lock" },
-      h(
-        "div",
-        { class: "promise-grid" },
-        promise("eye", t("about.noTelemetry"), t("about.noTelemetryText")),
-        promise("key", t("about.noSecrets"), t("about.noSecretsText")),
-      ),
-      h("p", { class: "net-intro" }, h("strong", { text: t("about.noNet") }), ` ${t("about.noNetText")}`),
-      connections(),
-    ),
-    card(
-      { title: t("about.setup"), icon: "sparkle", desc: t("about.setupDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("about.reopenWizard"), {
-          kind: "ghost",
-          icon: "sparkle",
-          fk: "wizard:open",
-          onClick: () => openWizard(),
-        }),
-      ),
-    ),
-    card(
-      { title: t("about.help"), icon: "question", desc: t("about.helpDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        ...(
-          [
-            ["about.help.guide", "file", () => api.openLocation("guide")],
-            ["about.help.news", "sparkle", () => api.updateOpen()],
-            ["about.help.issue", "edit", () => api.openLocation("issues")],
-            ["about.help.site", "globe", () => api.openLocation("site")],
-            ["about.help.source", "claude", () => api.openLocation("source")],
-            ["about.help.remove", "trash", () => api.openLocation("remove")],
-          ] as const
-        ).map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() })),
-      ),
-    ),
-    card(
-      { title: t("about.files"), icon: "folder", desc: t("about.filesDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("about.log"), { kind: "ghost", icon: "file", onClick: () => void api.openLocation("log") }),
-        button(t("about.data"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("data") }),
-        button(t("about.settingsFile"), {
-          kind: "ghost",
-          icon: "genel",
-          onClick: () => void api.openLocation("settings"),
-        }),
-      ),
-    ),
-    card(
-      { title: t("about.backup"), icon: "copy", desc: t("about.backupDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("about.export"), {
-          kind: "ghost",
-          fk: "about:export",
-          icon: "download",
-          onClick: async () => {
-            try {
-              await flush();
-              const path = await api.settingsExport();
-              message = path
-                ? { kind: "ok", key: "common.savedPath", path }
-                : { kind: "info", key: "about.exportCancelled" };
-            } catch (err) {
-              message = { kind: "error", key: "about.exportFailed", err };
-            }
-            showMessage();
-          },
-        }),
-        button(t("about.import"), {
-          kind: "ghost",
-          fk: "about:import",
-          icon: "upload",
-          onClick: () => void importSettings(),
-        }),
-        h("span", { class: "spacer" }),
-        inlineConfirm({
-          label: t("about.reset"),
-          icon: "reset",
-          question: t("about.resetQ"),
-          confirmLabel: t("about.resetYes"),
-          fk: "about:reset",
-          onConfirm: async () => {
-            await flush();
-            await others("about.resetDone", "about.resetUnsaved", "about.resetFailed", api.settingsReset);
-          },
-        }),
-      ),
-      messageView(),
-    ),
-    card(
-      { title: t("about.license"), icon: "file" },
-      h("p", { class: "prose", text: t("about.lic1") }),
-      h("p", { class: "prose", text: t("about.lic2") }),
-      h("p", { class: "prose", text: t("about.noticesDesc") }),
-      button(notices.open ? t("about.noticesHide") : t("about.notices"), {
-        icon: "file",
-        small: true,
-        fk: "about:notices",
-        onClick: () => void toggleNotices(),
+    helpCard(),
+    filesCard(),
+    licenseCard(),
+  );
+}
+
+function helpCard(): HTMLElement {
+  const ways: readonly (readonly [MsgKey, IconName, () => unknown])[] = [
+    ["about.help.guide", "file", () => api.openLocation("guide")],
+    ["about.reopenWizard", "sparkle", () => openWizard()],
+    ["about.help.news", "download", () => api.updateOpen()],
+    ["about.help.issue", "edit", () => api.openLocation("issues")],
+    ["about.help.privacy", "lock", () => api.openLocation("privacy")],
+    ["about.help.site", "globe", () => api.openLocation("site")],
+    ["about.help.source", "claude", () => api.openLocation("source")],
+    ["about.help.remove", "trash", () => api.openLocation("remove")],
+  ];
+  return card(
+    { title: t("about.help"), icon: "question" },
+    h("div", { class: "btn-row" }, ...ways.map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() }))),
+  );
+}
+
+async function exportSettings() {
+  try {
+    await flush();
+    const path = await api.settingsExport();
+    message = path ? { kind: "ok", key: "common.savedPath", path } : { kind: "info", key: "about.exportCancelled" };
+  } catch (err) {
+    message = { kind: "error", key: "about.exportFailed", err };
+  }
+  showMessage();
+}
+
+/** The settings as one file, there and back, and what else Nobi has written on this computer. */
+function filesCard(): HTMLElement {
+  return card(
+    { title: t("about.files"), icon: "folder" },
+    h(
+      "div",
+      { class: "btn-row" },
+      button(t("about.export"), { kind: "ghost", fk: "about:export", icon: "download", onClick: () => void exportSettings() }),
+      button(t("about.import"), { kind: "ghost", fk: "about:import", icon: "upload", onClick: () => void importSettings() }),
+      inlineConfirm({
+        label: t("about.reset"),
+        icon: "reset",
+        question: t("about.resetQ"),
+        confirmLabel: t("about.resetYes"),
+        fk: "about:reset",
+        onConfirm: async () => {
+          await flush();
+          await others("about.resetDone", "about.resetUnsaved", "about.resetFailed", api.settingsReset);
+        },
       }),
-      noticesView(),
-      h("p", { class: "fine", text: t("about.heuristic") }),
     ),
+    messageView(),
+    h(
+      "div",
+      { class: "btn-row" },
+      button(t("about.settingsFile"), { kind: "ghost", icon: "genel", onClick: () => void api.openLocation("settings") }),
+      button(t("about.log"), { kind: "ghost", icon: "file", onClick: () => void api.openLocation("log") }),
+      button(t("about.data"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("data") }),
+    ),
+  );
+}
+
+function licenseCard(): HTMLElement {
+  return card(
+    { title: t("about.license"), icon: "file", desc: t("about.lic1") },
+    button(t(notices.open ? "about.noticesHide" : "about.notices"), { kind: "ghost", small: true, fk: "about:notices", onClick: () => void toggleNotices() }),
+    noticesView(),
   );
 }
 
