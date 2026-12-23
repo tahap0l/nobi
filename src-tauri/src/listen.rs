@@ -255,7 +255,7 @@ fn folder() -> PathBuf {
 }
 
 /// For trying it out, a build of one's own takes the file and its address from here.
-fn tried(name: &str) -> Option<String> {
+pub(crate) fn tried(name: &str) -> Option<String> {
     if cfg!(debug_assertions) {
         std::env::var(name).ok()
     } else {
@@ -630,6 +630,10 @@ fn with_session(then: impl FnOnce(&Session)) -> bool {
 /// over, that there is something else to say, which counts instead.
 /// `meant`: what is said is to be done, by the island. Otherwise it is only shown.
 fn asked(app: &AppHandle, held: bool, meant: bool) {
+    // The microphone is open for a talk: what is said now is said to the mascot.
+    if crate::live::is_on() {
+        return;
+    }
     let mut listens = false;
     with_session(|s| {
         let let_go = Duration::from_millis(s.let_go.load(Ordering::Acquire));
@@ -754,6 +758,7 @@ fn listen(app: &AppHandle, meant: bool, stop: &Stop, held: &AtomicBool, tell: &d
     // A headset may take a second to open, and a microphone that wakes gives zeros
     // first: that it listens is said when it does.
     tell(News::Opening { held: held.load(Ordering::Acquire) });
+    let quiet = crate::widgets::media::hush::while_listening(app);
     let ended = mic::listen(&program, stop, |samples| {
         let over = turn.hear(samples);
         let held = held.load(Ordering::Acquire);
@@ -765,6 +770,7 @@ fn listen(app: &AppHandle, meant: bool, stop: &Stop, held: &AtomicBool, tell: &d
             tell(News::Listening { level: turn.level(), held });
         }
     });
+    drop(quiet);
     if let Err(fault) = ended {
         log::line(format!("listen: no microphone: {fault:?}"));
         return News::Failed { why: why(&fault) };

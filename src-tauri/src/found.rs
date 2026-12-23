@@ -58,6 +58,14 @@ fn program_in(folders: &[PathBuf], name: &str) -> Option<PathBuf> {
     folders.iter().find_map(|dir| ends.iter().map(|end| dir.join(format!("{name}{end}"))).find(|path| path.is_file()))
 }
 
+/// The PATH for a program that was found here, its own folder first. One that npm installed is a script which
+/// looks for its `node` there, and an app started from the desktop often gets a PATH without it.
+pub fn path_for(program: &Path) -> std::ffi::OsString {
+    let own = program.parent().map(Path::to_path_buf);
+    let all = own.into_iter().chain(folders());
+    std::env::join_paths(all).unwrap_or_else(|_| std::env::var_os("PATH").unwrap_or_default())
+}
+
 fn has_program(folders: &[PathBuf], name: &str) -> bool {
     let ends: &[&str] = if cfg!(windows) { &[".exe", ".cmd", ".bat", ".ps1"] } else { &[""] };
     folders.iter().any(|dir| ends.iter().any(|end| dir.join(format!("{name}{end}")).is_file()))
@@ -184,6 +192,15 @@ mod tests {
         assert!(!has_program(&[f.0.join("bin")], "gem"));
         f.write(".nvm/versions/node/v24.1.0/bin/codex");
         assert_eq!(node_versions(&f.0), [f.0.join(".nvm/versions/node/v24.1.0/bin")]);
+    }
+
+    #[test]
+    fn a_program_finds_what_is_installed_beside_it() {
+        let own = if cfg!(windows) { r"C:\tools\node24" } else { "/opt/node24/bin" };
+        let path = path_for(&Path::new(own).join("codex"));
+        let folders: Vec<PathBuf> = std::env::split_paths(&path).collect();
+        assert_eq!(folders[0], Path::new(own));
+        assert!(folders.contains(&PathBuf::from("/usr/local/bin")), "{folders:?}");
     }
 
     #[test]

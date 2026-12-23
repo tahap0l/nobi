@@ -1,0 +1,34 @@
+/* A talk with the mascot (src/talk/live.ts): the wave in the bubble's line, what stands in the place of the
+ * line while the two talk, and what was said. The colour of the open microphone is the one the island has for it. */
+
+/* The wave is what one sees while nothing is typed; then the arrow takes its place. */
+.composer .wave ~ .go:disabled { display: none; }
+#root:not(.talks) .composer textarea:not(:placeholder-shown) ~ .wave { display: none; }
+.tool.wave { background: rgba(var(--accent-rgb), 0.17); color: var(--accent); }
+.tool.wave:hover { background: rgba(var(--accent-rgb), 0.27); }
+.tool.wave.end { background: rgba(var(--critical-rgb), 0.16); color: var(--red-ink); }
+.tool.wave.end:hover { background: rgba(var(--critical-rgb), 0.26); }
+
+#root.talks .composer > :is(textarea, .plus, .go, .given) { display: none; }
+.live-bar { position: relative; z-index: 1; flex: 1 1 0; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; }
+.live-bar .tool { background: rgba(var(--hear-rgb), 0.18); color: var(--hear-ink); }
+.live-bar .tool:hover { background: rgba(var(--hear-rgb), 0.28); }
+.live-bar[data-state="opens"] .tool { opacity: 0.55; cursor: default; }
+.live-bar[data-state="muted"] .tool { background: var(--raised); color: var(--muted); }
+.live-bar[data-state="muted"] .tool:hover { background: var(--raised-hover); color: var(--strong); }
+.live-state { flex: 0 1 auto; display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0 6px 0 4px; white-space: nowrap; }
+.live-state span { overflow: hidden; text-overflow: ellipsis; color: var(--hear-ink); font-weight: 550; }
+.live-state time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.live-bar[data-state="opens"] .live-state span { animation: breathe 1.5s ease-in-out infinite; }
+.live-bar[data-state="muted"] .live-state span { color: var(--muted); }
+/* However long the words are, the wave keeps enough to be seen. */
+.live-wave { flex: 1 1 0; min-width: 57px; height: 28px; margin-right: 4px; }
+.live-bar:is([data-state="opens"], [data-state="muted"]) .live-wave { visibility: hidden; }
+
+.live-said { display: flex; flex-direction: column; gap: 9px; }
+.live-said .note { padding-top: 2px; }
+.live-why code { color: var(--faint); font: 11.5px/1.4 var(--mono); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-bar[data-state="opens"] .live-state span { animation: none; }
+}

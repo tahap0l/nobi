@@ -28,6 +28,17 @@ class FakeNode {
   append(...nodes) {
     for (const n of nodes) this.appendChild(typeof n === "string" ? new FakeText(n) : n);
   }
+  insertBefore(node, next) {
+    this.appendChild(node);
+    if (next) {
+      this.childNodes.pop();
+      this.childNodes.splice(this.childNodes.indexOf(next), 0, node);
+    }
+    return node;
+  }
+  remove() {
+    this.parentNode?.removeChild(this);
+  }
   replaceChildren(...nodes) {
     this.textContent = "";
     this.append(...nodes);
@@ -37,6 +48,9 @@ class FakeNode {
     if (at >= 0) this.childNodes.splice(at, 1);
     node.parentNode = null;
     return node;
+  }
+  remove() {
+    this.parentNode?.removeChild(this);
   }
   replaceWith(...nodes) {
     const parent = this.parentNode;
@@ -155,6 +169,10 @@ class FakeElement extends FakeNode {
     this.listeners.get(type).push(fn);
   }
   focus() {}
+  /** Nothing to paint on, as in a browser that has run out of it. */
+  getContext() {
+    return null;
+  }
   /** Every element below this one, depth first. */
   *descendants() {
     for (const c of this.children) {

@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
 "NSDocumentsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
 "NSDownloadsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
-"NSMicrophoneUsageDescription" = "Nobi escucha por aquí solo mientras dices un comando de voz. El sonido se queda en este Mac y no se graba.";
+"NSMicrophoneUsageDescription" = "Nobi escucha por aquí solo mientras dices un comando de voz o hablas con él.";
