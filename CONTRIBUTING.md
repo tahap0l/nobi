@@ -562,9 +562,9 @@ The other fifteen languages are two files each, `src/i18n/locales/<lang>.json` f
 `src-tauri/locales/<lang>.json` for what Rust writes. They find a translation by the exact English
 text, and what they lack shows in English, so you don't have to translate what you add or reword.
 
-**Correcting a translation, or adding one, is one of the easiest ways to help.** The files were
-written by AI, and most have not been read by anyone who grew up with the language. Change the text
-on the right of the colon and leave the English on the left and the `{…}` as they are:
+**Correcting a translation, or adding one, is one of the easiest ways to help.** Most of the files have
+not been read yet by anyone who grew up with the language. Change the text on the right of the colon and
+leave the English on the left and the `{…}` as they are:
 
 | Command | What it does |
 | --- | --- |

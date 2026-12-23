@@ -259,7 +259,7 @@ olmadığında adanın durduğu kenara çekilir.
   bütün ayarlarda arama (`Ctrl+K`), geri alınabilen dışa ve içe aktarma.
 - **On yedi dil.** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe, Portekizce
   (Brezilya), Rusça, Ukraynaca, Endonezce, Vietnamca, Japonca, Korece, Basitleştirilmiş ve Geleneksel Çince.
-  İlk ikisi dışındakileri yapay zekâ çevirdi; [düzeltmelerin işimize yarar](CONTRIBUTING.md).
+  İlk ikisi dışındakileri henüz ana dili o olan biri okumadı; [düzeltmelerin işimize yarar](CONTRIBUTING.md).
 
 <p align="center"><img src="docs/media/languages.webp" width="860" alt="Aynı kritik istek dört adada: Almanca, Japonca, Portekizce ve Ukraynaca, her biri kendi maskotuyla"></p>
 

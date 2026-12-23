@@ -260,7 +260,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   risk, a search over all settings (`Ctrl+K`), and export and import that can be undone.
 - **Seventeen languages.** English, Turkish, German, Spanish, French, Italian, Dutch, Polish, Portuguese
   (Brazil), Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and
-  traditional. All but the first two were translated by AI; [corrections are welcome](CONTRIBUTING.md).
+  traditional. All but the first two still wait for a native reader; [corrections are welcome](CONTRIBUTING.md).
 
 <p align="center"><img src="docs/media/languages.webp" width="860" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
 
