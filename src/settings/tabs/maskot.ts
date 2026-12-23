@@ -3,9 +3,10 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
+import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
 import { wornNow } from "../../core/outfit";
-import { BUDDY_ROAM, type Settings } from "../../core/settings-model";
+import type { Settings } from "../../core/settings-model";
 import { Speech, speechVoices, type SpeechVoice } from "../../core/speech";
 import { getLang, LANGS } from "../../i18n/core";
 import { t as islandText } from "../../i18n/island";
@@ -260,6 +261,17 @@ function islandCard(s: Settings): HTMLElement {
   );
 }
 
+/** How much it moves, and whether it is there when nobody needs it. */
+function livelyRow(s: Settings): HTMLElement {
+  const label = t("genel.buddy.lively");
+  const how = livelyOf(s);
+  return row(
+    label,
+    t(`genel.buddy.livelyHint.${how}`),
+    segmented(LIVELY.map((l) => [l, t(`genel.buddy.lively.${l}`)] as const), how, (l) => { update((x) => beLively(x, l)); rerender("maskot"); }, { label, fk: "buddyLively" }),
+  );
+}
+
 function buddyCard(s: Settings): HTMLElement {
   return card(
     { title: t("genel.buddy.title"), icon: "mascot", desc: t("genel.buddy.desc") },
@@ -268,16 +280,7 @@ function buddyCard(s: Settings): HTMLElement {
       t("genel.buddy.showHint"),
       toggle(s.buddy, (v) => update((x) => (x.buddy = v)), { label: t("genel.buddy.show"), fk: "buddy" }),
     ),
-    row(
-      t("genel.buddy.when"),
-      t("genel.buddy.whenHint"),
-      segmented(
-        (["always", "needed"] as const).map((w) => [w, t(`genel.buddy.when.${w}`)] as const),
-        s.buddyWhen,
-        (v) => update((x) => (x.buddyWhen = v)),
-        { label: t("genel.buddy.when"), fk: "buddyWhen" },
-      ),
-    ),
+    livelyRow(s),
     s.buddy ? awayRow(s) : null,
     s.buddy ? edgeRow(s) : null,
     row(
@@ -297,16 +300,6 @@ function buddyCard(s: Settings): HTMLElement {
         label: t("genel.buddy.size"),
         ends: true,
       }),
-    ),
-    row(
-      t("genel.buddy.roam"),
-      t("genel.buddy.roamHint"),
-      segmented(
-        BUDDY_ROAM.map((r) => [r, t(`genel.buddy.roam.${r}`)] as const),
-        s.buddyRoam,
-        (v) => update((x) => (x.buddyRoam = v)),
-        { label: t("genel.buddy.roam"), fk: "buddyRoam" },
-      ),
     ),
     row(
       t("genel.buddy.reset"),

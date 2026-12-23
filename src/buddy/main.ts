@@ -22,6 +22,7 @@ import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type
 import { Stroke } from "../baykus/stroke";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
+import { livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
 import { Wardrobe } from "../core/outfit";
 import { tellScale, watchScale } from "../core/page-scale";
@@ -862,7 +863,7 @@ function applySettings(s: Settings) {
     roam = s.buddyRoam;
     planStroll();
   }
-  owl.setRests(s.buddyWhen === "needed" || roam === "still" ? Infinity : roam === "near" ? 45 : 16);
+  owl.setRests(RESTS[livelyOf(s)]);
   if (s.buddyEdge !== edge) {
     if (edge) tuckedAt = edge;
     edge = s.buddyEdge;
