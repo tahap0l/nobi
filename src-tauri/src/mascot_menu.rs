@@ -152,7 +152,7 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
         ],
     ));
     menu.push(Entry::Line);
-    menu.push(item("open", pick("Open Nobi", "Nobi'yi aç")));
+    menu.push(item("open", pick("Open the island", "Adayı aç")));
     menu.push(item("settings", pick("Settings…", "Ayarlar…")));
     if s.buddy {
         menu.push(item("off", pick("Turn the desktop mascot off", "Masaüstü maskotunu kapat")));
