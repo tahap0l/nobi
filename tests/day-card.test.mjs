@@ -206,7 +206,7 @@ test("one that is about to begin is at the top, can be read, and says so in the 
   const el = allDue([near], { close() {}, ask() {}, over: (one) => over.push(one), onShut() {} });
   const [due] = el.byClass("due");
   due.isConnected = true;
-  assert.match(words(due), /^\d\d:\d\d · in 4 min\. · Zoom ?Weekly plan ?Join$/);
+  assert.match(words(due), /^\d\d:\d\d · in 4 min · Zoom ?Weekly plan ?Join$/);
   await press(act(rows()[0], "Got it"));
   assert.deepEqual([over.length, rows()[0].getAttribute("class").includes("waits"), dayInShort().warn], [1, false, false], "read on the card, it leaves the bubble");
   assert.ok(act(rows()[0], "Join"), "it can still be joined");

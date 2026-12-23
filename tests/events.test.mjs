@@ -93,7 +93,7 @@ test("the pill says what is about to begin, with its meeting, before a reminder 
   const says = () => pillSays(NOW.getTime(), () => "Wed, Dec 23");
   await only(note("call the bank", "14:00"));
   await calendars(event("Weekly plan", "14:23", "15:00", { meet: "Zoom" }));
-  assert.deepEqual([says().text, says().tone, says().join?.title], ["Weekly plan · in 3 min.", "warn", "Weekly plan"]);
+  assert.deepEqual([says().text, says().tone, says().join?.title], ["Weekly plan · in 3 min", "warn", "Weekly plan"]);
   State.quiet = "hours";
   assert.deepEqual([says().tone, says().news, says().join?.title], ["", false, "Weekly plan"], "quiet: in plain colour, and still to be joined");
   State.quiet = null;

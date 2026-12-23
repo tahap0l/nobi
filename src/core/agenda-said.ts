@@ -46,14 +46,21 @@ export function sinceName(item: AgendaItem, now = new Date()): string {
   return at ? spanTo(at, now) : "";
 }
 
-/** How long it is to a moment, or how long ago it was: "now", "20 min. ago", "in 5 min.". */
+/** "in 25 min", "in 1h 20min". */
+export function inName(minutes: number): string {
+  const [h, m] = [Math.floor(minutes / 60), minutes % 60];
+  return t("w.day.in", { time: h && m ? t("time.hmin", { h, m }) : h ? t("time.h", { n: h }) : t("time.min", { n: m }) });
+}
+
+/** How long it is to a moment, or how long ago it was: "in 5 min", "now", "20 min. ago". */
 export function spanTo(at: string, now = new Date()): string {
+  const minutes = minutesOf(at) - minutesOf(momentOf(now));
+  if (minutes > 0) return inName(minutes);
   const lang = getLang();
   let format = relative.get(lang);
   if (!format) relative.set(lang, (format = new Intl.RelativeTimeFormat(lang, { numeric: "auto", style: "short" })));
-  const minutes = minutesOf(at) - minutesOf(momentOf(now));
   if (!minutes) return format.format(0, "second");
-  return Math.abs(minutes) < 60 ? format.format(minutes, "minute") : format.format(Math.trunc(minutes / 60), "hour");
+  return minutes > -60 ? format.format(minutes, "minute") : format.format(Math.trunc(minutes / 60), "hour");
 }
 
 /** How long before its time a note reminds. */

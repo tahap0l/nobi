@@ -35,14 +35,6 @@ function refusal(err: unknown): string {
 /** When a note is, on the day the list is about: a moment of today needs no day. */
 const whenOf = (moment: string, now: Date) => (moment.startsWith(dayKey(now)) ? moment.slice(11) : momentName(moment.slice(0, 10), moment.slice(11) || null, now));
 
-/** "in 25 min", for what comes next. */
-function ahead(time: string, now: Date): string {
-  const [hours, minutes] = time.split(":").map(Number);
-  const m = hours * 60 + minutes - now.getHours() * 60 - now.getMinutes();
-  const span = m < 60 ? t("time.min", { n: m }) : m % 60 ? t("time.hmin", { h: Math.floor(m / 60), m: m % 60 }) : t("time.h", { n: m / 60 });
-  return t("w.day.in", { time: span });
-}
-
 export function buildDay(): Card {
   let day = dayKey(new Date());
   // The day last taken for today: Nobi runs for days, and the card goes on with the date.
@@ -230,7 +222,7 @@ export function buildDay(): Card {
     } }, at ? h("time", { class: "agenda-at", text: at }) : null, h("span", { class: "agenda-label", text: item.text }),
     item.repeat && !later ? icon(AGAIN, 11) : null,
     waits ? h("span", { class: "agenda-in", text: sinceName(item, now) })
-      : next ? h("span", { class: "agenda-in", text: ahead(next, now) })
+      : next ? h("span", { class: "agenda-in", text: spanTo(`${dayKey(now)} ${next}`, now) })
       // Put off: its place among the others is that of its reminder.
       : !later && item.later && item.later > momentOf(now) ? h("span", { class: "agenda-in agenda-off" }, icon(BELL, 10), whenOf(item.later, now)) : null);
     const cls = ["agenda-item", item.done && "done", waits && "waits", line.editing?.id === item.id && "editing"].filter(Boolean).join(" ");
@@ -326,7 +318,7 @@ export function buildDay(): Card {
     const notice = damaged();
     const coming = (id: string) => (id === next?.id ? next.time : "");
     const draws = (one: (typeof rows)[number]) => (isEvent(one)
-      ? eventRow(one, day, now, coming(one.id) && ahead(one.start.slice(11), now), () => complain(t("w.event.failed")))
+      ? eventRow(one, day, now, coming(one.id) && spanTo(one.start, now), () => complain(t("w.event.failed")))
       : row(one, now, { next: coming(one.id) }));
     list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true }))
       : rows.length ? rows.map(draws)
