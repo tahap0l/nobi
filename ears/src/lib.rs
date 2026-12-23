@@ -440,8 +440,8 @@ impl Ears {
             .list
             .iter()
             .map(|(_, pieces)| pieces.first().map_or(f32::NEG_INFINITY, |p| first[place(*p)]))
-            // Left out: worth no more than its first piece, less than any that is looked at.
-            .map(|first| Fit { first, all: first - 60.0, end: 0.0 })
+            // Left out: worth nothing. (`worth` adds what a phrase is worth in silence, which is a lot for a long one.)
+            .map(|first| Fit { first, all: f32::NEG_INFINITY, end: 0.0 })
             .collect();
         let mut order: Vec<usize> = (0..phrases.list.len()).filter(|i| !phrases.list[*i].1.is_empty()).collect();
         let promise = |i: usize| scores[i].first - HABIT * phrases.silent.get(i).map_or(0.0, |s| s.0);

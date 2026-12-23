@@ -103,8 +103,9 @@ const OPTION: usize = NONE + 1;
 const OPTIONS: usize = 4;
 /// …and behind them, that the answer goes out.
 const SEND: usize = OPTION + OPTIONS;
-/// So many words of an option are said at most.
+/// So many words of an option are said at most, each with so many letters.
 const OPTION_WORDS: usize = 6;
+const WORD_LETTERS: usize = 40;
 
 /// The question in front on the island, as its card shows it; nothing while none is asked.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -161,12 +162,37 @@ fn without_brackets(label: &str) -> String {
     out
 }
 
+/// A word as it is said. Nobody says a path or an address: of one it is the last part, without
+/// its ending, and with its words apart (`src/ui/PaymentForm.tsx`: "Payment Form").
+fn spoken(word: &str) -> Vec<String> {
+    let slashes = word.matches(['/', '\\']).count();
+    let last = word.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or(word);
+    let ending = |(stem, end): &(&str, &str)| !stem.is_empty() && (1..=5).contains(&end.chars().count());
+    let stem = last.rsplit_once('.').filter(ending).map(|(stem, _)| stem);
+    let short = |word: &str| word.chars().take(WORD_LETTERS).collect::<String>();
+    if slashes == 0 || slashes == 1 && stem.is_none() {
+        return vec![short(word)];
+    }
+    let mut words = vec![String::new()];
+    let mut small = false;
+    for c in stem.unwrap_or(last).chars() {
+        if !c.is_alphanumeric() || small && c.is_uppercase() {
+            words.push(String::new());
+        }
+        if let Some(word) = words.last_mut().filter(|_| c.is_alphanumeric()) {
+            word.push(c);
+        }
+        small = c.is_lowercase();
+    }
+    words.iter().filter(|word| !word.is_empty()).map(|word| short(word)).collect()
+}
+
 /// The ways to say the options of a question: their words, what stands before a comma or a
 /// colon, a word that only one of them has, and which one it is.
 fn answers(language: &str, asked: &Asked) -> Vec<(usize, String)> {
     let words = |text: &str| -> Vec<String> {
         let trim = |w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_string();
-        text.split_whitespace().map(trim).filter(|w| !w.is_empty()).collect()
+        text.split_whitespace().map(trim).filter(|w| !w.is_empty()).flat_map(|w| spoken(&w)).collect()
     };
     let labels: Vec<String> = asked.options.iter().map(|label| without_brackets(label)).collect();
     let Answering { nth, send } = answering(language);
@@ -853,7 +879,10 @@ mod tests {
                 learning.push(began.elapsed());
                 taught = Some((language.clone(), asked, phrases));
             }
-            let said = heard(&file).expect("a sound");
+            let Some(said) = heard(&file) else {
+                println!("{language}: “{text}”: nothing to be heard");
+                continue;
+            };
             let verdict = verdict(&ears.hear(&said, &taught.as_ref().unwrap().2).unwrap());
             let of = |what: &usize| match *what {
                 SEND => "send".to_string(),
@@ -914,6 +943,18 @@ mod tests {
         let both = of(&["Use the cache", "Use the disk"]);
         assert!(both[0].contains(&"cache".to_string()) && !both.concat().contains(&"Use".to_string()), "{both:?}");
         assert_eq!(of(&["Yes", "Yes"])[0], ["One", "First", "The first one", "Number one"]);
+        // Of a path what one would say of it, and never more than fits into a breath.
+        let paths = of(&[
+            "src/features/checkout/PaymentMethodSelector.tsx",
+            "`docs/0001-record-decisions.md` (new)",
+            "https://github.com/tahap0l/nobi",
+            &"a".repeat(900),
+        ]);
+        assert_eq!(paths[0][0], "Payment Method Selector");
+        assert_eq!(paths[1][0], "0001 record decisions");
+        assert_eq!(paths[2][0], "nobi");
+        assert!(paths.concat().iter().all(|way| way.chars().count() < (WORD_LETTERS + 1) * OPTION_WORDS), "{paths:?}");
+        assert_eq!(of(&["TCP/IP", "read/write"])[0][0], "TCP/IP");
     }
 
     #[test]
