@@ -932,6 +932,9 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     }
     let knitted = ts_fields(&read("src/core/pastime.ts"), "export interface Knitted");
     assert_eq!(rust_fields(&crate::knitted::Knitted::default()), knitted, "pastime.ts `Knitted`");
+    let tile = crate::shelf::Tile { id: String::new(), name: String::new(), inside: String::new(), folder: false };
+    let tiles = ts_fields(&read("src/core/shelf.ts"), "export interface Tile");
+    assert_eq!(rust_fields(&tile), tiles, "shelf.ts `Tile`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);

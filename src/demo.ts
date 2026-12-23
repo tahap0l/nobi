@@ -16,6 +16,7 @@ import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { Music } from "./core/readings";
 import { pretendWeather } from "./demo-weather";
+import { Shelf, type Tile } from "./core/shelf";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
 import { getLang, type Lang } from "./i18n/core";
@@ -300,6 +301,16 @@ function sessions(island: Island) {
     s.stateSince -= seconds * 1000;
   }
   State.flash = null;
+}
+
+/** What lies on the shelf, `n` of it; the last of the first five has gone meanwhile. */
+function lying(n: number): Tile[] {
+  const names = [
+    L("Kira sözleşmesi 2027.pdf", "Lease 2027.pdf"), "IMG_4821.jpg", L("Bütçe.xlsx", "Budget.xlsx"), L("Tatil", "Holiday"), L("eski-notlar.txt", "old-notes.txt"),
+    "Rechnung_2026-11_Stadtwerke-Musterstadt.pdf", "README", "logo.svg", L("Sunum (son hâli).pptx", "Slides (final).pptx"),
+  ];
+  IslandBridge.shelfGone = async () => ["shelf5"];
+  return Array.from({ length: n }, (_, i) => ({ id: `shelf${i + 1}`, name: names[i % names.length], inside: "Downloads", folder: i % names.length === 3 }));
 }
 
 /** What the agent in the second session has read from outside its project, the last of it last. */
@@ -872,6 +883,16 @@ export async function runDemo(island: Island, name: string) {
       handsOn();
       island.setView("overview");
       break;
+    case "shelf": {
+      // `&n=<how many>`; `&near`: a file is held over the island; `&folded`: seen on the pill; `&alone`: without sessions.
+      if (!params.has("alone")) sessions(island);
+      const n = Number(params.get("n") ?? 4);
+      Shelf.heard({ tiles: lying(n), came: params.has("folded") ? 0 : n, left: 0 });
+      if (params.has("folded")) break;
+      island.setView(State.defaultView());
+      if (params.has("near")) island.reach(true);
+      break;
+    }
     case "news":
       sessions(island);
       island.setView("news");
