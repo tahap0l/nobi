@@ -770,7 +770,6 @@ may last and, when you talk with a key, which voice the mascot has; with ChatGPT
 ChatGPT. What was downloaded is deleted there. A shortcut that begins a talk and ends it is in **Settings →
 Shortcuts**, off until you set one.
 
-
 - **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
   is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.
 - **Nothing said in a talk allows a request,** answers or stops an agent, or pauses Nobi.
@@ -855,7 +854,6 @@ which ones are there.
   agent's window. What another program has taken is off the shelf; the small cross puts one away, *Clear the
   shelf* all of them. A press on a file hands it to the mascot. Nobi remembers where each lies, over a restart
   too, and copies none: one that was moved or deleted meanwhile says *Not there any more*.
-
 
 ### Your other calendars
 

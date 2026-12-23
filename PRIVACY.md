@@ -443,7 +443,6 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   kaldırana kadar. Dosyanın kendisi yerinde kalır: Nobi onu kopyalamaz, okumaz, göndermez; yalnızca raf
   açıkken yerinde durup durmadığına bakar. Birini maskota verirsen aşağıda ona verdiğin dosya için
   yazılanlar geçerlidir.
-
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin

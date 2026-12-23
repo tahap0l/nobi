@@ -234,7 +234,6 @@ olmadığında adanın durduğu kenara çekilir.
   Her turda Nobi'nin de göremediği bir tane vardır, çünkü bir betiğin içini okumaz: DÜŞÜK hiçbir zaman güvenli
   demek değildi. Hiçbir şey çalışmaz.
 
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/delete-day.webp"><img src="docs/media/tr/delete.webp" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/restore-day.webp"><img src="docs/media/tr/restore.webp" width="49%" alt="Turu bitmiş bir oturumun sayfası: kopyalama düğmesiyle ajanın son cevabı ve Geri alınabilir başlığının altında, her birinin yanında Geri al düğmesi olan iki silme"></picture>

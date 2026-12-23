@@ -119,7 +119,6 @@ model behind each was a stand-in that asked for the commands.
 - **A shelf.** Drop files on the island and they lie there until you need them. Drag them out again, one by one or all
   at once, into a mail, another folder or your agent's window. Nobi keeps where a file lies and nothing else: it isn't
   copied, opened or sent. A press on one hands it to the mascot.
-
 - **Quiet in a call.** While an app uses your microphone, nothing pops up, makes a sound or speaks; only a timer you set
   rings all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
   front of you makes no sound.
@@ -177,7 +176,6 @@ model behind each was a stand-in that asked for the commands.
   plays five requests an agent might make. Let each run or stop it, and see what it would have done and what Nobi says
   to it; in every round there is one that Nobi doesn't see through either. Nothing runs, and the drill steps aside when
   a real request comes.
-
 - **Keys on Wayland.** `nobi toggle`, `deny`, `stop`, `assistant`, `look`, `listen` and `mascot` can be bound to keys in
   your desktop's own settings, where global shortcuts of X11 don't reach.
 - **Nobi starts itself again** when it ended by accident, a few times an hour at most, and says so.

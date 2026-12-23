@@ -236,7 +236,6 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   there is one that Nobi doesn't see through either, as it doesn't read the inside of a script: LOW never
   meant safe. Nothing runs.
 
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/delete-day.webp"><img src="docs/media/en/delete.webp" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/restore-day.webp"><img src="docs/media/en/restore.webp" width="49%" alt="A session's page after its turn: the agent's last answer with a copy button, and under Can be restored two deletes, each with a Restore button"></picture>

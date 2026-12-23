@@ -865,7 +865,6 @@ Kartlar** söyler.
   onu maskota verirsin. Nobi her birinin yerini aklında tutar, yeniden başlayınca da, ama hiçbirini
   kopyalamaz: bu arada taşınmış ya da silinmiş olan *Artık yerinde değil* der.
 
-
 ### Öteki takvimlerin
 
 **Ayarlar → Kartlar → Gün → Takvim ekle…** takvimin okunabildiği adresi ister: sonu `.ics` olanı ya da
