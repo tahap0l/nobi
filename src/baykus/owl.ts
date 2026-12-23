@@ -879,7 +879,7 @@ export class OwlEngine {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
       this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
-      this.trick !== null || this.walk !== 0
+      this.trick !== null || this.walk !== 0 || this.clothes.hops
     ) {
       return true;
     }

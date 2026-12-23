@@ -804,8 +804,14 @@ export class Clothes {
     this.on.set(outfit ? 1 : 0);
   }
 
+  /** Something is being put on or taken off. */
+  get hops(): boolean {
+    return this.piece !== this.wanted || !this.on.settled;
+  }
+
+  /** Nothing of it moves. */
   get calm(): boolean {
-    return this.piece === this.wanted && this.on.settled && (this.piece === null || (this.sway.settled && this.brow.settled));
+    return !this.hops && (this.piece === null || (this.sway.settled && this.brow.settled));
   }
 
   /** How fast its quickest part goes now, in hundredths of the mascot's width a second (`OwlEngine.pause`). */
