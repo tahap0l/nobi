@@ -12,9 +12,9 @@ use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, EnumWindows, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongPtrW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND,
-    EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, GWL_STYLE, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
-    WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, EVENT_OBJECT_LOCATIONCHANGE,
+    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, GWL_STYLE, MSG,
+    OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 
 use super::Pane;
@@ -69,8 +69,7 @@ pub fn panes() -> Vec<Pane> {
             // Full screen has neither a title bar nor a border to pull at, whatever it was before.
             let framed = (WS_CAPTION.0 | WS_THICKFRAME.0) as isize;
             // SAFETY: as above.
-            let maximised =
-                unsafe { IsZoomed(win).as_bool() && GetWindowLongPtrW(win, GWL_STYLE) & framed != 0 };
+            let maximised = unsafe { IsZoomed(win).as_bool() && GetWindowLongPtrW(win, GWL_STYLE) & framed != 0 };
             Some(Pane { owner, at, maximised })
         })
         .collect()
