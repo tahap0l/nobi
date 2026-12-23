@@ -657,11 +657,6 @@ pub fn press(app: &AppHandle) {
     asked(app, true, true);
 }
 
-/// Chosen in the mascot's menu: like a tap of the shortcut.
-pub fn tap(app: &AppHandle) {
-    asked(app, false, true);
-}
-
 /// The shortcut was let go of.
 pub fn release() {
     with_session(|s| {
