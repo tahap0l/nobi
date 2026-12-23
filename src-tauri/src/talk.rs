@@ -488,6 +488,7 @@ pub fn close(app: &AppHandle) {
         return;
     }
     crate::live::end(app, "closed");
+    crate::point::end(app);
     REST.poke(app);
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {

@@ -1,0 +1,52 @@
+/* The ring (src/ring/main.ts). It lies on whatever the screen shows: a dark hairline on both sides of the mascot's
+ * colour, so that it is seen on white and on black alike. All of it is shadow, which is drawn outside of the inner edge
+ * alone: that is where Rust wants it to the pixel. What moves is the light, and never the line. */
+
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; cursor: default; user-select: none; -webkit-user-select: none; }
+body { opacity: 0; transition: opacity 0.16s ease; }
+body.there { opacity: 1; }
+body.cut { transition: none; }
+
+#ring {
+  position: absolute;
+  border-radius: 11px;
+  box-shadow: 0 0 0 1px rgba(16, 12, 6, 0.55), 0 0 0 4px rgb(var(--accent-rgb)), 0 0 0 5px rgba(16, 12, 6, 0.4);
+}
+#ring::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 16px;
+  box-shadow: 0 0 9px 2px rgba(var(--accent-rgb), 0.55), 0 0 18px 4px rgba(var(--accent-rgb), 0.35);
+  animation: breathe 1.15s ease-in-out 3;
+}
+
+#name {
+  position: absolute;
+  max-width: 256px;
+  box-sizing: border-box;
+  padding: 4px 11px 5px;
+  border-radius: 13px;
+  background: rgb(var(--accent-rgb));
+  color: var(--on-accent);
+  /* Shorter than the gap to the ring: nothing of it lies on the thing. */
+  box-shadow: 0 0 0 1px rgba(16, 12, 6, 0.4), 0 2px 7px rgba(0, 0, 0, 0.3);
+  font: 600 13px/1.3 var(--sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ring[hidden], #name[hidden] { display: none; }
+
+body.cut #ring, body.cut #ring::after, body.cut #name { border-radius: 0; }
+body.cut #ring::after { display: none; }
+body.cut #name { box-shadow: none; }
+
+@keyframes breathe { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) {
+  #ring::after { animation: none; }
+}
+@media (forced-colors: active) {
+  #ring { outline: 4px solid Highlight; }
+  #name { forced-color-adjust: none; }
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ring",
+  "description": "The ring round a place on the screen that an answer speaks of: only shows. It hears where it goes, says that it stands there, sends nothing, and takes neither mouse nor keyboard.",
+  "windows": ["ring"],
+  "permissions": ["ring-commands", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

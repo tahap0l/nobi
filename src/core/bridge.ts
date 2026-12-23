@@ -470,6 +470,15 @@ export interface ChatGptAccount {
   signing: boolean;
 }
 
+/** A place in the picture that the bubble holds (point.rs `Place`), in parts of all of it. */
+export interface Pointed {
+  id: number;
+  at: [left: number, top: number, right: number, bottom: number];
+  /** So far off each of them may be. */
+  off: [across: number, down: number];
+  name: string;
+}
+
 /** What is known of an answer (mind.rs `News`). */
 export interface MindNews {
   id: string;
@@ -841,6 +850,14 @@ export const Bridge = {
   lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
   /** macOS: opens the page where the user allows it. */
   lookAllow: () => call<boolean>("look_allow"),
+  /** It has been put away: Rust remembers nothing of it any more. */
+  lookAway: (id: number) => call<void>("look_away", { id }),
+  // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
+  /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
+  pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
+  pointAway: () => call<void>("point_away"),
+  /** The ring's page is there (turn 0), or has drawn that one. */
+  ringReady: (turn: number, name: [number, number, number, number] | null) => call<void>("ring_ready", { turn, name }),
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),

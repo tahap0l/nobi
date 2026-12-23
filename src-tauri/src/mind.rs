@@ -783,6 +783,9 @@ pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
             };
             // Whatever the page says: with something of the user's along, nothing is looked up.
             let web = web && attached.is_none();
+            if places::are_wanted(&text) {
+                crate::point::soon(&app);
+            }
             ask(&app, &id, Question { text: &text, attached: attached.as_ref(), web }, thought.as_deref());
         };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
