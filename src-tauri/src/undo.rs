@@ -166,6 +166,8 @@ pub struct Restored {
     pub files: usize,
     /// Left alone: something is there by that name now, or it couldn't be put back.
     pub left: usize,
+    /// Put beside what is there by that name now, under these names.
+    pub beside: Vec<String>,
 }
 
 /// A command that is about to delete something, and who runs it.
@@ -369,10 +371,11 @@ pub fn undo_list() -> Vec<Deleted> {
     UNDO.list()
 }
 
-/// Puts a delete back. Rejects with `undo_gone` when it is no longer kept.
+/// Puts a delete back. Rejects with `undo_gone` when it is no longer kept. `beside`: a
+/// file whose name another one has by now goes next to that one, under a name of its own.
 #[tauri::command(async)]
-pub fn undo_restore(app: AppHandle, id: String) -> Result<Restored, String> {
-    let done = UNDO.store().restore(&id);
+pub fn undo_restore(app: AppHandle, id: String, beside: Option<bool>) -> Result<Restored, String> {
+    let done = UNDO.store().restore(&id, beside == Some(true));
     if let Ok(back) = &done {
         crate::log::line(format!("a delete was taken back: {} files, {} left", back.files, back.left));
     }
@@ -631,7 +634,7 @@ impl Store {
         settled
     }
 
-    fn restore(&self, id: &str) -> Result<Restored, String> {
+    fn restore(&self, id: &str, beside: bool) -> Result<Restored, String> {
         let mut kept = self.read(id).filter(|k| !k.waiting).ok_or(GONE)?;
         let dir = self.dir.join(id);
         let roots = kept.roots.clone();
@@ -644,6 +647,7 @@ impl Store {
         };
         let mut done = 0;
         let mut left = Vec::new();
+        let mut names = Vec::new();
         #[cfg_attr(not(unix), allow(unused_mut, unused_variables))]
         let mut made: Vec<(PathBuf, u32)> = Vec::new();
         // Parents come before what is in them, as they were found.
@@ -652,6 +656,16 @@ impl Store {
             // Only what git put there itself, and nobody has touched since.
             let by_git = item.work.as_ref().and_then(|w| w.left);
             let gits = by_git.is_some() && there.as_ref().and_then(Stamp::of) == by_git;
+            if beside && there.is_some() && !gits && matches!(item.what, What::File(_)) {
+                let copy = Item { path: free_name(&item.path), ..item.clone() };
+                if was_in(&item).is_some_and(|parent| put_back(&dir, &copy, &parent)) {
+                    done += 1;
+                    names.extend(copy.path.file_name().map(|name| name.to_string_lossy().into_owned()));
+                } else {
+                    left.push(item);
+                }
+                continue;
+            }
             let parent = if there.is_some() && !gits { None } else { was_in(&item) };
             match (&item.what, parent) {
                 (What::Folder, Some(parent)) => {
@@ -671,7 +685,7 @@ impl Store {
             use std::os::unix::fs::PermissionsExt;
             let _ = std::fs::set_permissions(folder, std::fs::Permissions::from_mode(*mode));
         }
-        let restored = Restored { files: done, left: left.len() };
+        let restored = Restored { files: done, left: left.len(), beside: names };
         if left.is_empty() {
             self.discard(id);
         } else {
@@ -794,6 +808,21 @@ fn same_text(one: &Path, other: &Path) -> bool {
 fn is_gone(path: &Path) -> bool {
     use std::io::ErrorKind::{NotADirectory, NotFound};
     std::fs::symlink_metadata(path).is_err_and(|e| matches!(e.kind(), NotFound | NotADirectory))
+}
+
+/// `app.ts` → `app (old copy).ts`: a name nothing has, beside the one that is taken.
+fn free_name(path: &Path) -> PathBuf {
+    let part = |part: Option<&std::ffi::OsStr>| part.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let (stem, end) = (part(path.file_stem()), part(path.extension()));
+    let end = if end.is_empty() { end } else { format!(".{end}") };
+    let old = crate::i18n::pick("old copy", "eski kopya");
+    let name = |n: u32| match n {
+        1 => format!("{stem} ({old}){end}"),
+        _ => format!("{stem} ({old} {n}){end}"),
+    };
+    // One more than anybody has: what is there in the end is never written over (`put_back`).
+    let free = (1..100).map(|n| path.with_file_name(name(n))).find(|path| is_gone(path));
+    free.unwrap_or_else(|| path.with_file_name(name(100)))
 }
 
 /// An id as the store gives them: never a path.
@@ -1086,12 +1115,12 @@ mod tests {
         std::fs::remove_dir_all(p.at("src/old")).unwrap();
         let gone = p.store.settle(&id).expect("it is gone");
         assert_eq!((gone.files, gone.names.as_slice()), (2, ["src/old".to_string()].as_slice()));
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 2, left: 0 }));
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 2, left: 0, beside: vec![] }));
         assert_eq!((p.text("src/old/a.ts").as_deref(), p.text("src/old/deep/b.ts").as_deref()), (Some("a"), Some("b")));
         assert!(p.at("src/old/empty").is_dir());
         // Taken back, it is no longer kept.
         assert!(p.store.all().is_empty());
-        assert_eq!(p.store.restore(&id), Err(GONE.into()));
+        assert_eq!(p.store.restore(&id, false), Err(GONE.into()));
     }
 
     #[test]
@@ -1113,7 +1142,7 @@ mod tests {
         assert_eq!(p.kept_files(&id), 1);
         // The other is written to as ever, and its second name is not in the way.
         p.write("b.txt", "three");
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 1, left: 0 }));
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 1, left: 0, beside: vec![] }));
         assert_eq!((p.text("a.txt").as_deref(), p.text("b.txt").as_deref()), (Some("one"), Some("three")));
     }
 
@@ -1126,7 +1155,7 @@ mod tests {
         std::fs::remove_dir_all(p.at("in")).unwrap();
         p.store.settle(&id).unwrap();
         p.write("in/a.txt", "new");
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 1, left: 1 }));
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 1, left: 1, beside: vec![] }));
         assert_eq!((p.text("in/a.txt").as_deref(), p.text("in/b.txt").as_deref()), (Some("new"), Some("old")));
         // Still kept, for when the new one is out of the way.
         let still = p.store.all();
@@ -1135,8 +1164,31 @@ mod tests {
             [(1, vec!["in/a.txt".into()])]
         );
         std::fs::remove_file(p.at("in/a.txt")).unwrap();
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 1, left: 0 }));
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 1, left: 0, beside: vec![] }));
         assert_eq!(p.text("in/a.txt").as_deref(), Some("old"));
+    }
+
+    #[test]
+    fn beside_what_came_there_since_there_is_room_for_a_copy() {
+        let p = Place::new("beside");
+        p.write("src/app.ts", "old");
+        p.write("src/gone.ts", "gone");
+        p.write("src/app (old copy).ts", "somebody's own");
+        let id = p.keep(&["src/app.ts", "src/gone.ts"]);
+        for name in ["src/app.ts", "src/gone.ts"] {
+            std::fs::remove_file(p.at(name)).unwrap();
+        }
+        p.store.settle(&id).unwrap();
+        p.write("src/app.ts", "new");
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 1, left: 1, beside: vec![] }));
+        let name = "app (old copy 2).ts".to_string();
+        assert_eq!(p.store.restore(&id, true), Ok(Restored { files: 1, left: 0, beside: vec![name] }));
+        assert_eq!(p.text("src/app.ts").as_deref(), Some("new"), "never over what is there");
+        assert_eq!(p.text("src/app (old copy 2).ts").as_deref(), Some("old"));
+        assert_eq!(p.text("src/app (old copy).ts").as_deref(), Some("somebody's own"));
+        assert!(p.store.all().is_empty());
+        assert_eq!(free_name(Path::new("/w/Makefile")), Path::new("/w/Makefile (old copy)"));
+        assert_eq!(free_name(Path::new("/w/.env")), Path::new("/w/.env (old copy)"));
     }
 
     #[test]
@@ -1149,7 +1201,7 @@ mod tests {
         std::fs::OpenOptions::new().write(true).open(p.at("a.txt")).unwrap().set_len(0).unwrap();
         std::fs::remove_file(p.at("a.txt")).unwrap();
         p.store.settle(&id).unwrap();
-        p.store.restore(&id).unwrap();
+        p.store.restore(&id, false).unwrap();
         assert_eq!(p.text("a.txt").as_deref(), Some("worth it"));
     }
 
@@ -1183,7 +1235,7 @@ mod tests {
         let id = p.keep(&["app"]);
         std::fs::remove_dir_all(p.at("app")).unwrap();
         assert_eq!(p.store.settle(&id).unwrap().files, 1);
-        p.store.restore(&id).unwrap();
+        p.store.restore(&id, false).unwrap();
         assert!(p.at("app/index.ts").is_file() && !p.at("app/node_modules").exists());
     }
 
@@ -1259,7 +1311,7 @@ mod tests {
         let gone = undo.settle(|o| is_over(o, "s", "call-1", "rm it"));
         assert_eq!(gone.len(), 1);
         assert!(undo.open().is_empty());
-        undo.store().restore(&gone[0].id).unwrap();
+        undo.store().restore(&gone[0].id, false).unwrap();
         assert_eq!(p.text("a.txt").as_deref(), Some("late"));
         assert!(undo.list().is_empty());
     }
@@ -1300,7 +1352,7 @@ mod tests {
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         ] {
             assert!(p.store.read(odd).is_none(), "{odd}");
-            assert_eq!(p.store.restore(odd), Err(GONE.into()));
+            assert_eq!(p.store.restore(odd, false), Err(GONE.into()));
             p.store.discard(odd);
         }
         assert_eq!(p.text("a.txt").as_deref(), Some("a"));
@@ -1367,7 +1419,7 @@ mod tests {
         let mut names = thrown[0].names.clone();
         names.sort();
         assert_eq!(names, ["src/a.ts", "src/b.ts", "src/new.ts"], "and not the one that was as committed");
-        assert_eq!(w.undo.store().restore(&thrown[0].id), Ok(Restored { files: 3, left: 0 }));
+        assert_eq!(w.undo.store().restore(&thrown[0].id, false), Ok(Restored { files: 3, left: 0, beside: vec![] }));
         assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
         assert_eq!(w.repo.text("src/b.ts").as_deref(), Some("my staged work"));
         assert_eq!(w.repo.text("src/new.ts").as_deref(), Some("a new file, staged"));
@@ -1385,13 +1437,13 @@ mod tests {
         w.as_committed();
         let id = w.settle()[0].id.clone();
         w.repo.write("src/a.ts", "newer", -5);
-        assert_eq!(w.undo.store().restore(&id), Ok(Restored { files: 2, left: 1 }));
+        assert_eq!(w.undo.store().restore(&id, false), Ok(Restored { files: 2, left: 1, beside: vec![] }));
         assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("newer"));
         assert_eq!(w.repo.text("src/b.ts").as_deref(), Some("my staged work"));
         // The old one stays, under its own name, for when the newer is out of the way.
         assert_eq!(w.undo.list()[0].names, ["src/a.ts"]);
         std::fs::remove_file(w.repo.at("src/a.ts")).unwrap();
-        assert_eq!(w.undo.store().restore(&id), Ok(Restored { files: 1, left: 0 }));
+        assert_eq!(w.undo.store().restore(&id, false), Ok(Restored { files: 1, left: 0, beside: vec![] }));
         assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
     }
 
@@ -1404,7 +1456,7 @@ mod tests {
         w.repo.git(&["add", "src/a.ts"]).unwrap();
         let thrown = w.settle();
         assert_eq!(thrown[0].names, ["src/a.ts"]);
-        w.undo.store().restore(&thrown[0].id).unwrap();
+        w.undo.store().restore(&thrown[0].id, false).unwrap();
         assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
     }
 
@@ -1456,7 +1508,7 @@ mod tests {
         let mut names = gone[0].names.clone();
         names.sort();
         assert_eq!((names, gone[0].files, gone[0].changes), (vec!["drafts".into(), "notes.md".into()], 3, 0));
-        w.undo.store().restore(&gone[0].id).unwrap();
+        w.undo.store().restore(&gone[0].id, false).unwrap();
         assert_eq!(w.repo.text("drafts/deep/two.md").as_deref(), Some("2"));
         // With `-x` what git ignores goes as well, and is kept.
         let about = w.about(Thrown::Unknown { ignored: true });
@@ -1481,7 +1533,7 @@ mod tests {
         w.repo.git(&["status", "--porcelain"]).unwrap();
         let thrown = w.settle();
         assert_eq!(thrown[0].names, ["src/a.ts"], "the others hold what they held");
-        w.undo.store().restore(&thrown[0].id).unwrap();
+        w.undo.store().restore(&thrown[0].id, false).unwrap();
         assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
     }
 
@@ -1498,7 +1550,7 @@ mod tests {
         std::fs::remove_dir_all(p.at("tools")).unwrap();
         // The link is one thing; what it pointed to was neither deleted nor kept.
         assert_eq!(p.store.settle(&id).unwrap().files, 2);
-        p.store.restore(&id).unwrap();
+        p.store.restore(&id, false).unwrap();
         assert_eq!(std::fs::read_link(p.at("tools/link")).unwrap(), p.at("elsewhere"));
         assert_eq!(std::fs::metadata(p.at("tools/run.sh")).unwrap().permissions().mode() & 0o777, 0o750);
         assert_eq!(p.text("elsewhere/secret.txt").as_deref(), Some("mine"));
@@ -1510,11 +1562,11 @@ mod tests {
         std::fs::remove_dir_all(p.at("conf")).unwrap();
         p.store.settle(&id).unwrap();
         symlink(p.at("elsewhere"), p.at("conf")).unwrap();
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 0, left: 2 }));
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 0, left: 2, beside: vec![] }));
         assert!(!p.at("elsewhere/authorized_keys").exists() && !p.at("elsewhere/deep").exists());
         // The link gone again, both are where they were.
         std::fs::remove_file(p.at("conf")).unwrap();
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 2, left: 0 }));
+        assert_eq!(p.store.restore(&id, false), Ok(Restored { files: 2, left: 0, beside: vec![] }));
         assert_eq!(p.text("conf/deep/er/x").as_deref(), Some("evil"));
         let id = p.keep(&["conf"]);
         // The store is the user's alone.

@@ -147,6 +147,8 @@ export interface AgentHookStatus {
   stale: boolean;
   /** As in HookStatus: the agent's file is there but couldn't be read or parsed. */
   readError?: string | null;
+  /** That file names Nobi's relay: the agent was connected. */
+  mentionsUs?: boolean;
 }
 
 export type AgentHookPreview = HookPreview;
@@ -464,6 +466,8 @@ export interface KeptNote {
 export interface TakenBack {
   files: number;
   left: number;
+  /** The names of what was put next to it instead. */
+  beside?: string[];
 }
 
 export interface UpdateCheck {
@@ -627,7 +631,8 @@ export const Bridge = {
   reposition: () => call<void>("reposition"),
 
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
-  undoRestore: (id: string) => callOrThrow<TakenBack>("undo_restore", { id }),
+  /** `beside`: a file whose name another one has by now goes next to it. */
+  undoRestore: (id: string, beside = false) => callOrThrow<TakenBack>("undo_restore", { id, beside }),
   /** Opens a session folder in VS Code (or Explorer / Finder). */
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */

@@ -22,6 +22,7 @@ mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod jsonc;
 mod jump;
 mod keeper;
 mod later;

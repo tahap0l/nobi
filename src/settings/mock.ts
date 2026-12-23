@@ -2217,16 +2217,16 @@ export async function createMockApi(): Promise<Api> {
       await delay(30);
       return clone(deletes);
     },
-    undoRestore: async (id: string) => {
+    undoRestore: async (id: string, beside = false) => {
       await delay(200);
       const d = deletes.find((x) => x.id === id);
       if (!d) throw new Error("undo_gone");
-      const left = q.get("deletes") === "there" ? 1 : 0;
+      const left = q.get("deletes") === "there" && !beside ? 1 : 0;
       const files = d.files - left;
       deletes = deletes.filter((x) => x.id !== id);
       if (left) deletes = [{ ...d, files: left, names: d.names.slice(0, 1), more: 0 }, ...deletes];
       emit("undo-changed", null);
-      return { files, left };
+      return { files, left, beside: beside ? ["index (old copy).ts"] : [] };
     },
     undoForget: async (id: string | null) => {
       await delay(40);

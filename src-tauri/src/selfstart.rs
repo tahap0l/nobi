@@ -158,52 +158,7 @@ fn json_in(path: &Path) -> Option<Value> {
     }
     let mut text = String::new();
     std::fs::File::open(path).ok()?.take(MOST_BYTES).read_to_string(&mut text).ok()?;
-    let text = text.trim_start_matches('\u{feff}');
-    serde_json::from_str(text).or_else(|_| serde_json::from_str(&plain_json(text))).ok()
-}
-
-/// JSON without what only editors allow in it: comments, and a comma after the last entry.
-pub(crate) fn plain_json(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    let mut in_text = false;
-    while let Some(c) = chars.next() {
-        if in_text {
-            out.push(c);
-            match c {
-                '\\' => out.extend(chars.next()),
-                '"' => in_text = false,
-                _ => {}
-            }
-            continue;
-        }
-        match (c, chars.peek()) {
-            ('/', Some('/')) => while chars.next_if(|c| *c != '\n').is_some() {},
-            ('/', Some('*')) => {
-                chars.next();
-                let mut last = ' ';
-                for c in chars.by_ref() {
-                    if last == '*' && c == '/' {
-                        break;
-                    }
-                    last = c;
-                }
-                out.push(' ');
-            }
-            ('}' | ']', _) => {
-                let kept = out.trim_end().len();
-                if out[..kept].ends_with(',') {
-                    out.truncate(kept - 1);
-                }
-                out.push(c);
-            }
-            _ => {
-                in_text = c == '"';
-                out.push(c);
-            }
-        }
-    }
-    out
+    crate::jsonc::parse(text.trim_start_matches('\u{feff}'))
 }
 
 /// The folder a project's settings are in: the one the session runs in, or the repository
@@ -377,18 +332,6 @@ mod tests {
         desk.write(".codex/hooks.json", "[1, 2]");
         desk.write(".cursor/hooks.json", r#"{"hooks":{"sessionStart":"what"}}"#);
         assert_eq!(desk.look(), None);
-    }
-
-    #[test]
-    fn comments_go_and_what_only_looks_like_one_stays() {
-        let read = |text: &str| serde_json::from_str::<Value>(&plain_json(text)).unwrap();
-        assert_eq!(
-            read(r#"{"a":"http://x/*y*/", /* z */ "b":"\"//", "c":[1,2,],}"#),
-            serde_json::json!({
-                "a": "http://x/*y*/", "b": "\"//", "c": [1, 2]
-            })
-        );
-        assert_eq!(read("// first\n{\"a\": \", }\" }\n// last"), serde_json::json!({ "a": ", }" }));
     }
 
     #[test]

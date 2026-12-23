@@ -224,6 +224,8 @@ pub struct Status {
     /// The agent's file is there but couldn't be read or parsed: whether
     /// Nobi's entries are in it is unknown (`hooks::HookStatus::read_error`).
     pub read_error: Option<String>,
+    /// The file can't be read as settings, but names Nobi's relay: it was connected.
+    pub mentions_us: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -647,7 +649,7 @@ fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
         }
         (false, _) => {}
     }
-    Ok(Change::new(path, before, &current, &Value::Object(next), install, install))
+    Change::new(path, before, &current, &Value::Object(next), install, install)
 }
 
 /// The plugins, as Amp and OpenCode load them but for the path of the relay.
@@ -665,6 +667,13 @@ pub fn patience(provider: Provider, event: &str) -> Duration {
     Duration::from_secs(seconds.min().unwrap_or(0))
 }
 
+/// Whether a file nobody can read as settings names Nobi's relay all the same: it was
+/// connected, and nobody can tell whether it is. Any other is no business of Nobi's.
+fn mentions_us(provider: Provider, read_error: Option<&String>) -> bool {
+    let named = |bytes: Vec<u8>| String::from_utf8_lossy(&bytes).contains("nobi-hook");
+    read_error.is_some() && std::fs::read(provider.settings_path()).is_ok_and(named)
+}
+
 pub fn status(provider: Provider) -> Status {
     if provider.shape() != Shape::Merged {
         let (events, stale, read_error) = other_state(provider);
@@ -677,6 +686,7 @@ pub fn status(provider: Provider) -> Status {
             hook_ready: hook_path.exists(),
             events,
             stale,
+            mentions_us: mentions_us(provider, read_error.as_ref()),
             read_error,
         };
     }
@@ -698,6 +708,7 @@ pub fn status(provider: Provider) -> Status {
         hook_ready: hook_path.exists(),
         events,
         stale,
+        mentions_us: mentions_us(provider, read_error.as_ref()),
         read_error,
     }
 }
@@ -710,7 +721,7 @@ fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
     let (current, before) = snapshot(&path)?;
     let next = merged(provider, &current, install)?;
     let needs_relay = !installed_events(provider, &next).0.is_empty();
-    Ok(Change::new(path, before, &current, &next, install, needs_relay))
+    Change::new(path, before, &current, &next, install, needs_relay)
 }
 
 /// The diff to review before anything is written, remembered with the exact

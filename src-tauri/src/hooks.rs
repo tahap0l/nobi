@@ -200,7 +200,11 @@ fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
     if text.iter().all(u8::is_ascii_whitespace) {
         return Ok(json!({}));
     }
-    match serde_json::from_slice::<Value>(text) {
+    // With comments, as Gemini CLI and Qwen Code allow them, it is read all the same, and
+    // changed without touching them (`Change::new`).
+    let read = serde_json::from_slice::<Value>(text)
+        .or_else(|err| std::str::from_utf8(text).ok().and_then(crate::jsonc::parse).ok_or(err));
+    match read {
         Ok(v) if v.is_object() => Ok(v),
         Ok(_) => Err(say!(
             "{path} isn't a JSON object — Nobi won't touch it.",
@@ -596,7 +600,7 @@ fn prepare(install: bool, events: &[String]) -> Result<Change, String> {
     let (current, before) = snapshot(&path)?;
     let next = if install { with_events(&current, events)? } else { without_ours(&current)? };
     let needs_relay = !installed_events(&next).0.is_empty();
-    Ok(Change::new(path, before, &current, &next, install, needs_relay))
+    Change::new(path, before, &current, &next, install, needs_relay)
 }
 
 /// The diff the user has to look at before anything is written. Remembered
@@ -655,7 +659,9 @@ pub(crate) struct Change {
 
 impl Change {
     /// The change from `current` (parsed from `before`) to `next`, rendered in
-    /// the file's own layout. When nothing changes, nothing is rewritten.
+    /// the file's own layout. When nothing changes, nothing is rewritten. A file with
+    /// comments keeps them: only the entries that differ are written into it, and where
+    /// a comment stands inside one of those, it is left to the user.
     pub(crate) fn new(
         path: PathBuf,
         before: Option<Vec<u8>>,
@@ -663,12 +669,26 @@ impl Change {
         next: &Value,
         install: bool,
         needs_relay: bool,
-    ) -> Change {
+    ) -> Result<Change, String> {
         let same = current == next;
-        let after = if same { before.clone().unwrap_or_default() } else { Layout::of(before.as_deref()).render(next) };
+        let layout = Layout::of(before.as_deref());
+        let text = text_of(before.as_deref());
+        let after = if same {
+            before.clone().unwrap_or_default()
+        } else if crate::jsonc::has_comments(&text) {
+            layout.render_into(&text, current, next).ok_or_else(|| {
+                say!(
+                    "{path} has comments inside the entries Nobi would change. Move them out of there, then try again — Nobi won't write over them.",
+                    "{path} dosyasında, Nobi'nin değiştireceği girdilerin içinde yorumlar var. Onları oradan çıkarıp tekrar dene — Nobi üzerlerine yazmayacak.",
+                    path = path.display()
+                )
+            })?
+        } else {
+            layout.render(next)
+        };
         let diff = unified_diff(&text_of(before.as_deref()), &text_of(Some(&after)));
         let backup = before.as_ref().filter(|_| !same).map(|_| backup_path(&path));
-        Change { path, before, after, diff, backup, install, needs_relay, delete: false }
+        Ok(Change { path, before, after, diff, backup, install, needs_relay, delete: false })
     }
 
     /// A file Nobi writes whole (a hook file or plugin of its own): `after`
@@ -1104,6 +1124,29 @@ impl Layout {
         let mut out = if self.bom { vec![0xEF, 0xBB, 0xBF] } else { Vec::new() };
         out.extend_from_slice(text.as_bytes());
         out
+    }
+}
+
+impl Layout {
+    /// `text`, a file with comments, with the entries of its outermost object that differ
+    /// between `current` and `next` written into it, and not another letter changed.
+    fn render_into(&self, text: &str, current: &Value, next: &Value) -> Option<Vec<u8>> {
+        let (before, after) = (current.as_object()?, next.as_object()?);
+        let mut text = text.to_string();
+        for key in before.keys().filter(|key| !after.contains_key(*key)) {
+            text = crate::jsonc::with_member(&text, key, None, &self.indent)?;
+        }
+        let plain = Layout { bom: false, final_newline: false, ..self.clone() };
+        for (key, value) in after.iter().filter(|(key, value)| before.get(*key) != Some(value)) {
+            let lines = String::from_utf8(plain.render(value)).ok()?.replace('\n', &format!("\n{}", self.indent));
+            text = crate::jsonc::with_member(&text, key, Some(&lines), &self.indent)?;
+        }
+        // What was written has to say what was meant, or nothing is.
+        (crate::jsonc::parse(&text).as_ref() == Some(next)).then(|| {
+            let mut out = if self.bom { vec![0xEF, 0xBB, 0xBF] } else { Vec::new() };
+            out.extend_from_slice(text.as_bytes());
+            out
+        })
     }
 }
 
@@ -1557,7 +1600,8 @@ mod tests {
         let current: Value = serde_json::from_str(before).unwrap();
         let next = merged(&current, &["Stop".to_string()]);
         let change =
-            Change::new(PathBuf::from("settings.json"), Some(before.as_bytes().to_vec()), &current, &next, true, true);
+            Change::new(PathBuf::from("settings.json"), Some(before.as_bytes().to_vec()), &current, &next, true, true)
+                .unwrap();
         let after = String::from_utf8(change.after.clone()).unwrap();
         assert_eq!(after.matches("\r\n").count(), after.matches('\n').count(), "CRLF throughout");
         let diff = &change.diff;
@@ -1571,7 +1615,8 @@ mod tests {
         let current: Value = serde_json::from_str(&uniform).unwrap();
         let next = merged(&current, &["Stop".to_string()]);
         let change =
-            Change::new(PathBuf::from("settings.json"), Some(uniform.into_bytes()), &current, &next, true, true);
+            Change::new(PathBuf::from("settings.json"), Some(uniform.into_bytes()), &current, &next, true, true)
+                .unwrap();
         assert!(!change.diff.contains('\u{240D}') && !change.diff.starts_with("@@"), "{}", change.diff);
         assert!(
             change.diff.contains("    \"theme\": \"dark\"") || change.diff.contains("  \"theme\""),
@@ -1708,11 +1753,13 @@ mod tests {
         let before = "{\n  \"model\": \"sonnet\",\n  \"model\": \"opus\"\n}\n";
         let value = parse_settings(before.as_bytes(), WHERE).unwrap();
         let next = merged(&value, &["Stop".to_string()]);
-        let change = Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &next, true, true);
+        let change =
+            Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &next, true, true).unwrap();
         assert!(change.diff.contains("-   \"model\": \"sonnet\","), "{}", change.diff);
         assert!(change.diff.contains("+   \"hooks\": {"), "{}", change.diff);
         // Nothing to change: nothing rewritten, no backup, "No change."
-        let same = Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &value, true, false);
+        let same =
+            Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &value, true, false).unwrap();
         assert!(!same.changes());
         assert_eq!(same.backup, None);
         assert!(!same.diff.contains("\n+") && !same.diff.starts_with('+'));
@@ -1939,6 +1986,31 @@ mod tests {
         assert!(entry_is_stale("Stop", &moved));
     }
 
+    /// Gemini CLI and Qwen Code allow comments in their settings: they are read, and stay.
+    #[test]
+    fn a_file_with_comments_gets_the_hooks_and_keeps_them() {
+        let _home = home_lock();
+        let before = "{\n  // my theme\n  \"theme\": \"Dracula\",\n}\n";
+        let value = parse_settings(before.as_bytes(), WHERE).unwrap();
+        assert_eq!(value, json!({ "theme": "Dracula" }));
+        let path = || PathBuf::from("x/settings.json");
+        let next = merged(&value, &["Stop".to_string()]);
+        let change = Change::new(path(), Some(before.into()), &value, &next, true, true).unwrap();
+        let after = String::from_utf8(change.after.clone()).unwrap();
+        assert!(after.contains("  // my theme\n") && after.contains("\n  \"hooks\": {\n    \"Stop\": ["), "{after}");
+        assert!(!change.diff.lines().any(|line| line.starts_with('-') && line.contains("theme")), "{}", change.diff);
+        // And without them it is what it was.
+        let with = parse_settings(after.as_bytes(), WHERE).unwrap();
+        let gone = Change::new(path(), Some(after.into()), &with, &without_ours(&with).unwrap(), false, false).unwrap();
+        assert_eq!(String::from_utf8(gone.after).unwrap(), before);
+        // A comment among the hooks themselves is the user's to move.
+        let inside = "{ \"hooks\": { // mine\n \"Stop\": [] } }";
+        let value = parse_settings(inside.as_bytes(), WHERE).unwrap();
+        let next = merged(&value, &["Stop".to_string()]);
+        let refused = Change::new(path(), Some(inside.into()), &value, &next, true, true).err().unwrap();
+        assert!(refused.contains("comments"), "{refused}");
+    }
+
     #[test]
     fn the_status_line_is_taken_only_when_free_and_given_back_only_when_ours() {
         let _home = home_lock();
@@ -2019,7 +2091,8 @@ mod tests {
             let next = merged(&settings, &events);
             assert_eq!(next, settings, "an update leaves it as it is");
             let before = serde_json::to_vec_pretty(&settings).unwrap();
-            let change = Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true);
+            let change =
+                Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true).unwrap();
             assert!(!change.changes(), "{}", change.diff);
         }
         // The relay from before 3.0 with the user's padding: out of date. The

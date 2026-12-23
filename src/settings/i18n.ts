@@ -2407,6 +2407,12 @@ const M = {
     "{back} back. {n} files have other files in their place now, so they stay here.",
   ],
   "del.failed": ["Geri konamadı. {why}", "Couldn't put it back. {why}"],
+  "del.putBeside": ["Yanına kopyasını koy", "Put a copy beside it"],
+  "del.putBesideTitle": [
+    "Eskisi başka bir adla aynı klasöre gelir; şimdiki dosyaya dokunulmaz.",
+    "The old one goes into the same folder under another name; the file there now isn't touched.",
+  ],
+  "del.beside": ["Kopyası yanına kondu: {names}", "A copy is beside it now: {names}"],
   "del.empty": ["Boşalt…", "Empty…"],
   "del.emptyQ": ["Buradakilerin hepsi kalıcı olarak silinsin mi?", "Delete everything here for good?"],
   "del.emptyYes": ["Evet, sil", "Yes, delete"],

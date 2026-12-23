@@ -42,7 +42,8 @@ test("a connection the move from 2.x took out is, until it is back", () => {
 
 test("an agent file that is there but can't be read is, and says nothing about the move", () => {
   const broken = status({ installed: false, events: [], readError: "expected value at line 1 column 2" });
-  assert.equal(needsAttention(broken), true);
+  assert.equal(needsAttention({ ...broken, mentionsUs: true }), true, "it names Nobi: it was connected");
+  assert.equal(needsAttention(broken), false, "a file that never named Nobi is the agent's own business");
   // Whether the move took the entries out can't be told from a file nobody can read.
   assert.equal(lostInMove(broken, true), false);
   assert.equal(needsAttention(status({ readError: null })), false, "null is no error");
