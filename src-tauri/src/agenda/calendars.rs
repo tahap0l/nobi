@@ -38,7 +38,7 @@ mod zones;
 use fetch::{Got, Since, Trouble};
 
 /// A calendar, as `calendars.json` has it.
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 struct Calendar {
     id: String,
@@ -47,10 +47,24 @@ struct Calendar {
     color: u8,
     /// Where it is read from: all of its address that is written down.
     host: String,
-    on: bool,
+    /// So many minutes before an event begins it reminds; none: its events come and go in silence.
+    early: Option<u32>,
     /// Whose it is, as a mail address, if its address says so: what they declined is not shown.
     #[serde(skip_serializing_if = "String::is_empty")]
     owner: String,
+}
+
+impl Default for Calendar {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            color: 0,
+            host: String::new(),
+            early: Some(EARLY),
+            owner: String::new(),
+        }
+    }
 }
 
 /// Something that is on, as the pages and the reminders know it.
@@ -70,6 +84,8 @@ pub struct Event {
     pub meet: Option<String>,
     /// It takes no time, says its calendar: nobody has to be reminded of it.
     pub free: bool,
+    /// Its calendar's `early`.
+    pub early: Option<u32>,
     /// The user has joined it, or put its reminder away.
     pub over: bool,
     /// What "Join" opens. A page is told only that there is one.
@@ -77,8 +93,9 @@ pub struct Event {
     pub(super) link: Option<String>,
 }
 
-/// So many minutes before it begins it reminds…
-const EARLY: i64 = 5;
+/// So many minutes before it begins it reminds, unless the user wants it otherwise…
+const EARLY: u32 = 5;
+const EARLIEST: u32 = 60;
 /// …and stays in sight for so many after, unless it is over sooner.
 const STANDS: i64 = 10;
 
@@ -88,7 +105,8 @@ impl Rings for Event {
     }
 
     fn rings(&self) -> Option<String> {
-        (!self.all_day && !self.free).then(|| moment(minutes(&self.start) - EARLY))
+        let early = self.early.filter(|_| !self.all_day && !self.free)?;
+        Some(moment(minutes(&self.start) - i64::from(early)))
     }
 
     fn waits(&self, now: &str) -> bool {
@@ -192,7 +210,8 @@ fn read_list(bytes: &[u8]) -> Option<Vec<Calendar>> {
     let mut ids = HashSet::new();
     let good = |c: &Calendar| super::is_id(&c.id) && !c.host.is_empty();
     let read = entries.into_iter().filter_map(|entry| serde_json::from_value::<Calendar>(entry).ok()).filter(good);
-    Some(read.filter(|c| ids.insert(c.id.clone())).take(MOST).collect())
+    let fits = |c: Calendar| Calendar { early: c.early.map(|early| early.min(EARLIEST)), ..c };
+    Some(read.filter(|c| ids.insert(c.id.clone())).map(fits).take(MOST).collect())
 }
 
 fn save(calendars: &[Calendar]) {
@@ -258,6 +277,7 @@ fn events_in(
             place: e.place,
             meet: e.link.as_deref().and_then(meeting::place),
             free: e.free,
+            early: None,
             over: false,
             link: e.link,
         }
@@ -283,12 +303,17 @@ impl Kept {
         self.laid = Some((today, zone));
     }
 
-    /// What the calendars that are on have after one moment and before another, each thing once however many of
-    /// them it stands in, in order.
+    /// What the calendars have after one moment and before another, each thing once however many of them it
+    /// stands in, in order.
     fn between(&self, from: &str, to: &str) -> Vec<Event> {
-        let on = self.calendars.iter().filter(|c| c.on).filter_map(|c| self.readings.get(&c.id));
-        let within = on.flat_map(|reading| &reading.events).filter(|e| e.end.as_str() >= from && e.start.as_str() < to);
-        in_order(within.map(|e| Event { over: self.over.contains(&e.id), ..e.clone() }).collect())
+        let all = self.calendars.iter().flat_map(|c| {
+            let events = self.readings.get(&c.id).map_or(&[][..], |reading| &reading.events);
+            events.iter().map(move |e| (c.early, e))
+        });
+        let within = all.filter(|(_, e)| e.end.as_str() >= from && e.start.as_str() < to);
+        let as_it_is =
+            |(early, e): (Option<u32>, &Event)| Event { early, over: self.over.contains(&e.id), ..e.clone() };
+        in_order(within.map(as_it_is).collect())
     }
 
     /// Where its meeting is. It may stand in several calendars, and not in all of them with a link.
@@ -300,7 +325,7 @@ impl Kept {
     /// The calendars whose time has come, from now on being asked for.
     fn begin(&mut self, now: SystemTime, looked_at: bool) -> Vec<String> {
         let mut due = Vec::new();
-        for calendar in self.calendars.iter().filter(|c| c.on) {
+        for calendar in &self.calendars {
             let reading = self.readings.entry(calendar.id.clone()).or_default();
             if reading.is_due(now, looked_at) {
                 (reading.asking, reading.asked) = (true, Some(now));
@@ -343,7 +368,7 @@ impl Kept {
                 name: c.name.clone(),
                 color: c.color,
                 host: c.host.clone(),
-                on: c.on,
+                early: c.early,
                 read: reading.and_then(|r| r.read),
                 trouble: reading.and_then(|r| r.trouble).map(Trouble::code),
                 ahead: reading.map_or(0, |r| r.events.iter().filter(ahead).count()),
@@ -386,7 +411,7 @@ pub fn turn(app: &AppHandle, now: &str) -> Vec<Event> {
     if let Some((today, zone)) = laid.filter(|_| another) {
         all.lay_out(today, zone);
     }
-    let mut events = all.between(&moment(minutes(now) - STANDS), &moment(minutes(now) + EARLY + 1));
+    let mut events = all.between(&moment(minutes(now) - STANDS), &moment(minutes(now) + i64::from(EARLIEST) + 1));
     drop(all);
     events.retain(|event| event.waits(now));
     if another {
@@ -495,7 +520,7 @@ pub struct Standing {
     name: String,
     color: u8,
     host: String,
-    on: bool,
+    early: Option<u32>,
     /// When the copy at hand came, in milliseconds.
     read: Option<u64>,
     trouble: Option<&'static str>,
@@ -536,7 +561,7 @@ async fn add(typed: &str) -> Result<(), Trouble> {
     let now = SystemTime::now();
     let Got::New(bytes, since) = fetch::get(&address, &Since::default()).await? else { return Err(Trouble::Away) };
     let owner = fetch::owner(&address);
-    let calendar = Calendar { id: format!("{:x}", ms(now)), host, on: true, owner, ..Calendar::default() };
+    let calendar = Calendar { id: format!("{:x}", ms(now)), host, owner, ..Calendar::default() };
     let keep = move || {
         let (name, events) = events_in(&calendar, &bytes, at_hand(today()), &here()).ok_or(Trouble::Page)?;
         if !entry(&calendar.id).is_some_and(|entry| entry.set_password(&address).is_ok()) {
@@ -569,26 +594,17 @@ fn named(name: &str) -> Option<String> {
     Some(name.trim().to_string()).filter(|name| !name.is_empty())
 }
 
-/// Another name, another colour, on or off.
+/// Another name, another colour, another time to remind.
 #[tauri::command(async)]
-pub fn calendar_change(
-    app: AppHandle,
-    id: String,
-    name: Option<String>,
-    color: Option<u8>,
-    on: Option<bool>,
-) -> Vec<Standing> {
+pub fn calendar_change(app: AppHandle, id: String, name: String, color: u8, early: Option<u32>) -> Vec<Standing> {
     let mut all = kept();
     if let Some(calendar) = all.calendars.iter_mut().find(|c| c.id == id) {
-        if let Some(name) = name.as_deref().and_then(named) {
-            calendar.name = name;
-        }
-        calendar.color = color.map_or(calendar.color, |color| color % COLORS);
-        calendar.on = on.unwrap_or(calendar.on);
+        calendar.name = named(&name).unwrap_or_else(|| calendar.name.clone());
+        calendar.color = color % COLORS;
+        calendar.early = early.map(|early| early.min(EARLIEST));
         save(&all.calendars);
     }
     drop(all);
-    ask_again(&app, true);
     changed(&app);
     calendars()
 }
@@ -650,10 +666,10 @@ pub fn calendar_days(app: AppHandle, from: String, to: String) -> Days {
         return Days { calendars, events };
     }
     // Far from today: from the copies on the disk, and nothing to join there.
-    let on: Vec<Calendar> = all.calendars.iter().filter(|c| c.on).cloned().collect();
+    let there = all.calendars.clone();
     drop(all);
     let zone = here();
-    let far = on.iter().filter_map(|c| events_in(c, &std::fs::read(copy_path(&c.id)).ok()?, (first, last), &zone));
+    let far = there.iter().filter_map(|c| events_in(c, &std::fs::read(copy_path(&c.id)).ok()?, (first, last), &zone));
     let events = far.flat_map(|(_, events)| events).map(|e| Event { meet: None, ..e }).collect();
     Days { calendars, events: in_order(events) }
 }
@@ -699,8 +715,8 @@ pub fn event_over(app: AppHandle, id: String) {
 mod tests {
     use super::*;
 
-    fn calendar(id: &str, on: bool) -> Calendar {
-        Calendar { id: id.into(), name: id.into(), host: "example.org".into(), on, ..Calendar::default() }
+    fn calendar(id: &str) -> Calendar {
+        Calendar { id: id.into(), name: id.into(), host: "example.org".into(), ..Calendar::default() }
     }
 
     fn event(id: &str, start: &str, end: &str) -> Event {
@@ -722,12 +738,13 @@ mod tests {
 
     /// The pages hold to the same cases (tests/events.test.mjs).
     #[test]
-    fn an_event_stands_in_sight_from_five_minutes_before_to_ten_after_it_began() {
+    fn an_event_stands_in_sight_from_its_reminder_to_ten_minutes_after_it_began() {
         for case in crate::contract::fixture("event-rings.json") {
             let said = |key: &str| case[key].as_str().unwrap_or_default().to_string();
             let is = |key: &str| case[key].as_bool().unwrap_or(false);
             let (all_day, free, over) = (is("allDay"), is("free"), is("over"));
-            let event = Event { all_day, free, over, ..event("a", &said("start"), &said("end")) };
+            let early = case["early"].as_u64().map(|early| early as u32);
+            let event = Event { all_day, free, early, over, ..event("a", &said("start"), &said("end")) };
             assert_eq!(event.waits(&said("now")), is("waits"), "{case}");
         }
     }
@@ -738,14 +755,18 @@ mod tests {
             (("plan", "2026-12-23 15:00", "2026-12-23 16:00"), ("trip", "2026-12-23 00:00", "2026-12-25 00:00"));
         let own = |(id, start, end): (&str, &str, &str)| event(id, start, end);
         let mut kept = with(vec![
-            (calendar("work", true), vec![own(plan), Event { all_day: true, ..own(trip) }]),
-            (calendar("home", true), vec![own(plan)]),
-            (calendar("off", false), vec![event("party", "2026-12-23 20:00", "2026-12-23 23:00")]),
+            (calendar("work"), vec![own(plan), Event { all_day: true, ..own(trip) }]),
+            (calendar("home"), vec![own(plan)]),
+            (
+                Calendar { early: None, ..calendar("quiet") },
+                vec![event("party", "2026-12-23 20:00", "2026-12-23 23:00")],
+            ),
         ]);
         kept.over.insert("plan".into());
         let day = kept.between("2026-12-23 00:00", "2026-12-24 00:00");
         let ids: Vec<_> = day.iter().map(|e| (e.id.as_str(), e.over)).collect();
-        assert_eq!(ids, [("trip", false), ("plan", true)]);
+        assert_eq!(ids, [("trip", false), ("plan", true), ("party", false)]);
+        assert_eq!((day[1].early, day[2].early), (Some(5), None), "each reminds as its calendar does");
         assert_eq!(kept.standing("2026-12-23 15:30").iter().map(|s| s.ahead).collect::<Vec<_>>(), [2, 1, 1]);
         assert_eq!(kept.standing("2026-12-23 16:00")[1].ahead, 0, "it is over");
     }
@@ -755,7 +776,7 @@ mod tests {
         let busy = event("plan", "2026-12-23 15:00", "2026-12-23 16:00");
         let link = "https://us02web.zoom.us/j/1?pwd=a%20b";
         let told = Event { meet: meeting::place(link), link: Some(link.into()), ..busy.clone() };
-        let kept = with(vec![(calendar("home", true), vec![busy]), (calendar("work", true), vec![told])]);
+        let kept = with(vec![(calendar("home"), vec![busy]), (calendar("work"), vec![told])]);
         let [plan] = &kept.between("2026-12-23 00:00", "2026-12-24 00:00")[..] else { panic!("it is one") };
         assert_eq!(plan.meet.as_deref(), Some("Zoom"));
         assert_eq!(kept.link("plan").as_deref(), Some(link), "letter for letter");
@@ -773,7 +794,7 @@ mod tests {
 
     #[test]
     fn it_is_asked_for_every_half_hour_and_sooner_when_somebody_looks() {
-        let mut kept = with(vec![(calendar("a", true), vec![]), (calendar("off", false), vec![])]);
+        let mut kept = with(vec![(calendar("a"), vec![])]);
         assert_eq!(kept.begin(after(0), false), ["a"], "at the start");
         assert!(kept.begin(after(60), true).is_empty(), "it is still being asked for");
         assert!(kept.settle("a", Ok(Came { since: Since::default(), new: None }), after(0)));
@@ -790,7 +811,7 @@ mod tests {
 
     #[test]
     fn what_does_not_answer_is_left_alone_for_longer_and_longer_and_keeps_its_last_copy() {
-        let mut kept = with(vec![(calendar("a", true), vec![event("x", "2026-12-23 15:00", "2026-12-23 16:00")])]);
+        let mut kept = with(vec![(calendar("a"), vec![event("x", "2026-12-23 15:00", "2026-12-23 16:00")])]);
         let mut pauses = |trouble: Trouble| -> Vec<u64> {
             (0..6)
                 .map(|_| {
@@ -803,7 +824,7 @@ mod tests {
         assert_eq!(kept.readings["a"].events.len(), 1);
         kept.settle("a", Ok(Came { since: Since::default(), new: None }), after(0));
         assert_eq!((kept.readings["a"].failed, kept.standing("2026-12-23 12:00")[0].trouble), (0, None));
-        let mut kept = with(vec![(calendar("a", true), vec![])]);
+        let mut kept = with(vec![(calendar("a"), vec![])]);
         let hours = |kept: &mut Kept| {
             kept.settle("a", Err(Trouble::Gone), after(0));
             kept.readings["a"].pause().as_secs() / 3600
@@ -814,10 +835,12 @@ mod tests {
 
     #[test]
     fn the_list_is_read_entry_by_entry_and_holds_no_address() {
-        let list = br#"[{"id":"18a","name":"Work","color":2,"host":"calendar.google.com","on":true},
-            {"id":"../../x","host":"a.b"}, {"id":"18a","host":"twice.example"}, {"id":"18b"}, 7]"#;
+        let list = br#"[{"id":"18a","name":"Work","color":2,"host":"calendar.google.com"},
+            {"id":"../../x","host":"a.b"}, {"id":"18a","host":"twice.example"}, {"id":"18b"}, 7,
+            {"id":"18c","name":"Ev","host":"cloud.example.org","early":null}]"#;
         let read = read_list(list).unwrap();
-        assert_eq!(read.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Work"]);
+        let said: Vec<_> = read.iter().map(|c| (c.name.as_str(), c.early)).collect();
+        assert_eq!(said, [("Work", Some(5)), ("Ev", None)], "five minutes, unless the user wants it otherwise");
         assert_eq!(read_list(b"{}"), None);
         let mut kept = with(vec![(read[0].clone(), vec![])]);
         kept.readings.get_mut("18a").unwrap().address = Some("https://calendar.google.com/private-0".into());
@@ -828,8 +851,8 @@ mod tests {
     #[test]
     fn a_colour_nobody_has_and_a_name_that_can_be_read() {
         let kept = with(vec![
-            (Calendar { color: 0, ..calendar("a", true) }, vec![]),
-            (Calendar { color: 2, ..calendar("b", true) }, vec![]),
+            (Calendar { color: 0, ..calendar("a") }, vec![]),
+            (Calendar { color: 2, ..calendar("b") }, vec![]),
         ]);
         assert_eq!(kept.color(), 1);
         assert_eq!(named("  Ev\u{7} ").as_deref(), Some("Ev"));
@@ -841,7 +864,7 @@ mod tests {
         let file = include_bytes!("../../../tests/fixtures/calendars/google.ics");
         let days = at_hand("2026-12-23".parse().unwrap());
         let zone = TimeZone::get("Europe/Istanbul").unwrap();
-        let (name, events) = events_in(&calendar("18a", true), file, days, &zone).unwrap();
+        let (name, events) = events_in(&calendar("18a"), file, days, &zone).unwrap();
         assert_eq!(name, "Work");
         let moved = events.iter().find(|e| e.title.contains("moved")).unwrap();
         assert_eq!((moved.start.as_str(), moved.end.as_str()), ("2026-12-23 17:00", "2026-12-23 17:30"));
@@ -852,6 +875,6 @@ mod tests {
         assert!(!serde_json::to_string(moved).unwrap().contains("abc-defg"), "a page needs no link");
         let ids: HashSet<_> = events.iter().map(|e| &e.id).collect();
         assert_eq!(ids.len(), events.len(), "each day of a series is one of its own");
-        assert!(events_in(&calendar("18a", true), b"<!doctype html>", days, &zone).is_none());
+        assert!(events_in(&calendar("18a"), b"<!doctype html>", days, &zone).is_none());
     }
 }

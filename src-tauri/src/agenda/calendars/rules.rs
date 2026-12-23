@@ -1,5 +1,6 @@
 //! How an event of another calendar comes again (RFC 5545, RRULE). Held against python-dateutil with 25,000 random
-//! rules; what the two read differently is BYSETPOS in the week the event begins in, and week -1 at New Year.
+//! rules; the two differ in eight of them: BYSETPOS in the week the event begins in, and weeks by their number
+//! round New Year, or where a week begins on Sunday.
 
 use std::collections::HashSet;
 

@@ -171,7 +171,7 @@ test("the mascot's note is answered in its bubble, or leaves when it is answered
 });
 
 const plan = (more = {}) => ({
-  id: "plan", calendar: "work", title: "Weekly plan", start: `${TODAY} 15:00`, end: `${TODAY} 16:00`, allDay: false, place: "", meet: "Zoom", free: false, over: false, ...more,
+  id: "plan", calendar: "work", title: "Weekly plan", start: `${TODAY} 15:00`, end: `${TODAY} 16:00`, allDay: false, place: "", meet: "Zoom", free: false, early: 5, over: false, ...more,
 });
 /** The other calendars have these now, and it was more than five minutes ago that somebody asked. */
 const calendars = async (...all) => {

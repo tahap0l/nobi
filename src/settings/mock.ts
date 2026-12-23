@@ -40,8 +40,8 @@
 // ?ioError=1: exporting or clearing the history and exporting or importing the
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
-// ?calendars=1: three calendars, one of them off and one that no longer answers; an address that is added here
-// answers by its words ("page", "gone", "away", "known"), anything else is a calendar.
+// ?calendars=1: three calendars, one of them no longer shared; an address that is added here answers by its words
+// ("page", "gone", "away", "known"), anything else is a calendar.
 // ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
 // fetched); ?heard=<a command>|unsure|unknown|nothing|refused|noMicrophone…: what comes
 // of trying one.
@@ -1789,9 +1789,9 @@ export async function createMockApi(): Promise<Api> {
   let mockOpenAiKeyStored = false;
   let mockCalendars: CalendarStanding[] = q.has("calendars")
     ? [
-        { id: "a", name: L(["İş", "Work"]), color: 0, host: "calendar.google.com", on: true, read: Date.now() - 4 * 60_000, trouble: null, ahead: 14 },
-        { id: "b", name: L(["Aile", "Family"]), color: 3, host: "p42-caldav.icloud.com", on: true, read: Date.now() - 26 * 3_600_000, trouble: "gone", ahead: 2 },
-        { id: "c", name: "deniz@example.com", color: 1, host: "outlook.live.com", on: false, read: Date.now() - 9 * 60_000, trouble: null, ahead: 0 },
+        { id: "a", name: L(["İş", "Work"]), color: 0, host: "calendar.google.com", early: 5, read: Date.now() - 4 * 60_000, trouble: null, ahead: 14 },
+        { id: "b", name: L(["Aile", "Family"]), color: 3, host: "p42-caldav.icloud.com", early: null, read: Date.now() - 26 * 3_600_000, trouble: "gone", ahead: 2 },
+        { id: "c", name: "deniz@example.com", color: 1, host: "outlook.live.com", early: 15, read: Date.now() - 9 * 60_000, trouble: null, ahead: 1 },
       ]
     : [];
   /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
@@ -2485,10 +2485,10 @@ export async function createMockApi(): Promise<Api> {
       const wrong = ["page", "gone", "away", "known"].find((word) => address.includes(word));
       if (wrong || !/^\w+:\/\/.+\..+\//.test(address)) throw new Error(wrong ?? "address");
       const color = mockCalendars.length;
-      mockCalendars = [...mockCalendars, { id: `n${color}`, name: L(["Yeni takvim", "New calendar"]), color, host: new URL(address.replace(/^webcal/, "https")).host, on: true, read: Date.now(), trouble: null, ahead: 5 }];
+      mockCalendars = [...mockCalendars, { id: `n${color}`, name: L(["Yeni takvim", "New calendar"]), color, host: new URL(address.replace(/^webcal/, "https")).host, early: 5, read: Date.now(), trouble: null, ahead: 5 }];
       return mockCalendars;
     },
-    calendarChange: async (id, change) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, ...change } : c))),
+    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name, color, early } : c))),
     calendarRemove: async (id: string) => (mockCalendars = mockCalendars.filter((c) => c.id !== id)),
     chatgptAccount: async () => ({ ...mockGpt }),
     chatgptSignIn: async () => {

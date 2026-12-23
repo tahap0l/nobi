@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn a_meeting_reminds_once_however_late_it_was_heard_of() {
         let meeting = |id: &str, start: &str, end: &str| -> Event {
-            Event { id: id.into(), start: start.into(), end: end.into(), ..Event::default() }
+            Event { id: id.into(), start: start.into(), end: end.into(), early: Some(5), ..Event::default() }
         };
         let mut events = vec![meeting("first", "2026-12-23 15:00", "2026-12-23 16:00")];
         let mut r = Reminders::new("2026-12-23 14:57");

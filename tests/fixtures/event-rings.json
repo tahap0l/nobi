@@ -1,18 +1,23 @@
 {
-  "about": "Whether an event of another calendar is on the pill at `now`: from five minutes before it begins to ten after (src-tauri/src/agenda/calendars.rs `Event::waits`, src/core/events.ts `waits`).",
+  "about": "Whether an event of another calendar is on the pill at `now`: from `early` minutes before it begins to ten after (src-tauri/src/agenda/calendars.rs `Event::waits`, src/core/events.ts `waits`).",
   "cases": [
-    {"why": "six minutes to go", "now": "2026-12-23 14:54", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00"},
-    {"why": "five minutes to go", "now": "2026-12-23 14:55", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00"},
-    {"why": "it begins", "now": "2026-12-23 15:00", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00"},
-    {"why": "it has been on for nine minutes", "now": "2026-12-23 15:09", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00"},
-    {"why": "ten minutes are enough", "now": "2026-12-23 15:10", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00"},
-    {"why": "a short one is over when it is over", "now": "2026-12-23 15:04", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 15:05"},
-    {"why": "a short one is over when it is over", "now": "2026-12-23 15:05", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 15:05"},
-    {"why": "one without an end", "now": "2026-12-23 15:06", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 15:00"},
-    {"why": "just after midnight it reminds the evening before", "now": "2026-12-23 23:58", "waits": true, "start": "2026-12-24 00:02", "end": "2026-12-24 01:00"},
-    {"why": "and into the new day", "now": "2026-12-24 00:03", "waits": true, "start": "2026-12-23 23:55", "end": "2026-12-24 01:00"},
-    {"why": "whole days don't ring", "now": "2026-12-23 00:00", "waits": false, "start": "2026-12-23 00:00", "end": "2026-12-24 00:00", "allDay": true},
-    {"why": "nor does what takes no time", "now": "2026-12-23 14:58", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "free": true},
-    {"why": "joined, or put away", "now": "2026-12-23 14:58", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "over": true}
+    {"why": "six minutes to go", "now": "2026-12-23 14:54", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5},
+    {"why": "five minutes to go", "now": "2026-12-23 14:55", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5},
+    {"why": "it begins", "now": "2026-12-23 15:00", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5},
+    {"why": "it has been on for nine minutes", "now": "2026-12-23 15:09", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5},
+    {"why": "ten minutes are enough", "now": "2026-12-23 15:10", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5},
+    {"why": "a short one is over when it is over", "now": "2026-12-23 15:04", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 15:05", "early": 5},
+    {"why": "a short one is over when it is over", "now": "2026-12-23 15:05", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 15:05", "early": 5},
+    {"why": "one without an end", "now": "2026-12-23 15:06", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 15:00", "early": 5},
+    {"why": "just after midnight it reminds the evening before", "now": "2026-12-23 23:58", "waits": true, "start": "2026-12-24 00:02", "end": "2026-12-24 01:00", "early": 5},
+    {"why": "and into the new day", "now": "2026-12-24 00:03", "waits": true, "start": "2026-12-23 23:55", "end": "2026-12-24 01:00", "early": 5},
+    {"why": "whole days don't ring", "now": "2026-12-23 00:00", "waits": false, "start": "2026-12-23 00:00", "end": "2026-12-24 00:00", "early": 5, "allDay": true},
+    {"why": "nor does what takes no time", "now": "2026-12-23 14:58", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5, "free": true},
+    {"why": "joined, or put away", "now": "2026-12-23 14:58", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 5, "over": true},
+    {"why": "half an hour before, where the user wants it so", "now": "2026-12-23 14:30", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 30},
+    {"why": "and not a minute sooner", "now": "2026-12-23 14:29", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 30},
+    {"why": "as it begins, and not before", "now": "2026-12-23 14:59", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 0},
+    {"why": "as it begins", "now": "2026-12-23 15:00", "waits": true, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": 0},
+    {"why": "a calendar that is to be quiet", "now": "2026-12-23 15:00", "waits": false, "start": "2026-12-23 15:00", "end": "2026-12-23 16:00", "early": null}
   ]
 }

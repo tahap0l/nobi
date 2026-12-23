@@ -7,8 +7,7 @@ import { addDays, dayKey } from "./agenda";
 import { minutesOf, momentOf } from "./agenda-rules";
 import { Bridge, IS_TAURI, onEvent, type CalendarDays, type CalendarEvent, type CalendarLook } from "./bridge";
 
-/** So many minutes before it begins it is on the pill as news, and so many after, unless it is over sooner. */
-const EARLY = 5;
+/** From its reminder on it is on the pill as news, and for so many minutes after it began, unless it is over sooner. */
 const STANDS = 10;
 /** From so many minutes before, a pill that has nothing else to say speaks of it. */
 const NEARLY = 10;
@@ -36,12 +35,16 @@ const tell = () => {
   for (const fn of listeners) fn();
 };
 
-/** An event is about to begin, or has just begun, and nobody has joined it or put it away. The same rule stands in Rust. */
-export function waits(event: Pick<CalendarEvent, "start" | "end" | "allDay" | "free" | "over">, now: string): boolean {
-  if (event.allDay || event.free || event.over) return false;
+/** It is one to be reminded of, and nobody has joined it or put it away. */
+const rings = (event: Rings) => event.early !== null && !event.allDay && !event.free && !event.over;
+type Rings = Pick<CalendarEvent, "start" | "end" | "allDay" | "free" | "early" | "over">;
+
+/** An event is about to begin, or has just begun. The same rule stands in Rust. */
+export function waits(event: Rings, now: string): boolean {
+  if (!rings(event)) return false;
   const [at, start, end] = [minutesOf(now), minutesOf(event.start), minutesOf(event.end)];
   const until = start + STANDS;
-  return at >= start - EARLY && at < (end > start ? Math.min(end, until) : until);
+  return at >= start - event.early! && at < (end > start ? Math.min(end, until) : until);
 }
 
 /** It is on at some time of that day. */
@@ -124,9 +127,8 @@ export const Events = {
   },
   /** What begins in a few minutes, and is no news yet. */
   nearly(now = new Date()): CalendarEvent | undefined {
-    const at = minutesOf(momentOf(now));
-    return Events.all().find((event) => !event.allDay && !event.free && !event.over
-      && minutesOf(event.start) - at > EARLY && minutesOf(event.start) - at <= NEARLY);
+    const to = (event: CalendarEvent) => minutesOf(event.start) - minutesOf(momentOf(now));
+    return Events.all().find((event) => rings(event) && to(event) > event.early! && to(event) <= NEARLY);
   },
   look: (event: CalendarEvent): CalendarLook | undefined => near?.calendars.find((c) => c.id === event.calendar),
   /** Some calendars publish when somebody is busy, and no more. */
@@ -160,7 +162,7 @@ function demoDays(how: string, from: string, to: string): CalendarDays {
   const calendars = [{ id: "work", name: L("İş", "Work"), color: 0 }, { id: "home", name: L("Ev", "Home"), color: 3 }];
   const at = (minutes: number) => momentOf(new Date(now.getTime() + minutes * 60_000));
   const event = (calendar: string, title: string, start: string, end: string, more: Partial<CalendarEvent> = {}): CalendarEvent =>
-    ({ id: `${title}${start}`, calendar, title, start, end, allDay: false, place: "", meet: null, free: false, over: false, ...more });
+    ({ id: `${title}${start}`, calendar, title, start, end, allDay: false, place: "", meet: null, free: false, early: 5, over: false, ...more });
   const plan = (minutes: number, meet: string | null) => event("work", L("Haftalık plan", "Weekly plan"), at(minutes), at(minutes + 60), { meet });
   const today = dayKey(now);
   const all = [

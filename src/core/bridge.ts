@@ -558,6 +558,8 @@ export interface CalendarEvent {
   meet: string | null;
   /** Its calendar says that it takes no time. */
   free: boolean;
+  /** So many minutes before it begins it reminds; null: the user wants no reminder of that calendar's events. */
+  early: number | null;
   /** Joined, or its reminder put away. */
   over: boolean;
 }
@@ -578,7 +580,7 @@ export interface CalendarDays {
 /** How a calendar stands, for Settings. */
 export interface CalendarStanding extends CalendarLook {
   host: string;
-  on: boolean;
+  early: number | null;
   /** When the copy at hand came, in ms. */
   read: number | null;
   /** What went wrong the last time it was asked for (agenda/calendars/fetch.rs `Trouble`). */
@@ -854,8 +856,8 @@ export const Bridge = {
   calendars: () => call<CalendarStanding[]>("calendars"),
   /** Reads the calendar at a secret address and keeps it. Rejects with a word for what went wrong. */
   calendarAdd: (address: string) => callOrThrow<CalendarStanding[]>("calendar_add", { address }),
-  calendarChange: (id: string, { name, color, on }: { name?: string; color?: number; on?: boolean }) =>
-    callOrThrow<CalendarStanding[]>("calendar_change", { id, name, color, on }),
+  calendarChange: (id: string, name: string, color: number, early: number | null) =>
+    callOrThrow<CalendarStanding[]>("calendar_change", { id, name, color, early }),
   calendarRemove: (id: string) => callOrThrow<CalendarStanding[]>("calendar_remove", { id }),
   boot: () => call<BootInfo>("boot"),
 

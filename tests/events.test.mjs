@@ -23,7 +23,7 @@ const AT = "2026-12-23 14:20";
 const TODAY = "2026-12-23";
 const event = (title, start, end, more = {}) => ({
   id: title, calendar: "work", title, start: start.length > 5 ? start : `${TODAY} ${start}`, end: end.length > 5 ? end : `${TODAY} ${end}`,
-  allDay: false, place: "", meet: null, free: false, over: false, ...more,
+  allDay: false, place: "", meet: null, free: false, early: 5, over: false, ...more,
 });
 const wholeDay = (title, from, to) => event(title, `${from} 00:00`, `${to} 00:00`, { allDay: true });
 const note = (id, time, more = {}) => ({ id, text: id, date: TODAY, time, done: false, ...more });
