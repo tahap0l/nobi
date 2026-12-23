@@ -1875,8 +1875,7 @@ pub fn buddy_window_again(app: &AppHandle) {
     });
 }
 
-/// Shows the settings window, optionally on a given tab (genel, claude, guvenlik,
-/// kurallar, bildirimler, gecmis, hakkinda).
+/// Shows the settings window, optionally on a page or at one thing on it (`is_address`).
 pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
     revive::wanted(app, "settings");
     let up = matches!(*settings_page(), SettingsPage::Up);

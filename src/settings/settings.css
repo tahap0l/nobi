@@ -540,7 +540,9 @@ kbd {
 .fold[open] > summary .ico { transform: rotate(180deg); }
 .row + .fold { padding-top: 6px; border-top: 1px solid var(--line); }
 .fold-label { flex: 1; min-width: 0; }
-.fold-now { color: var(--muted); font-size: 13.5px; font-weight: 400; text-align: right; }
+/* The name keeps its room; how it stands ends in dots. */
+.fold-label:has(+ .fold-now) { flex: 1 0 auto; }
+.fold-now { min-width: 0; overflow: hidden; color: var(--muted); font-size: 13.5px; font-weight: 400; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .fold-body { padding: 6px 0 4px; }
 .fold-text { margin: 0 0 10px; color: var(--muted); }
 /* A card of nothing but folds. */
@@ -872,7 +874,8 @@ code.path,
 /* Two agents side by side; one with more to say has the line to itself. */
 .agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
 .agent-card { display: flex; flex-direction: column; padding: 18px 18px 16px 20px; }
-.agent-card.wide { grid-column: 1 / -1; }
+.agent-card.wide,
+.agent-card:only-child { grid-column: 1 / -1; }
 .agent-card .card-head { margin-bottom: 11px; }
 .agent-card .pill-row { gap: 6px; margin-bottom: 0; }
 .agent-card > .pill-row + .row { margin-top: 14px; }

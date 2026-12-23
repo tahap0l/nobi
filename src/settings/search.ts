@@ -220,7 +220,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     title: "quiet.title",
     desc: "quiet.desc",
     rows: [
-      { label: "quiet.dnd" },
+      { label: "quiet.dnd", fk: "dnd" },
       { label: "quiet.hours" },
       { label: "quiet.fullscreen" },
       { label: "quiet.focus", hint: "quiet.focusHint" },

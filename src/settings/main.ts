@@ -527,8 +527,8 @@ function findTarget(hit: Spot): HTMLElement | null {
 
 /** How long a result's card or row stays lit (`.search-glow`). */
 const GLOW_MS = 1800;
-/** What a result lit up, and when: a redraw of the tab (its data came in) lights it again where it was. */
-let glow: { hit: Spot; at: number } | null = null;
+/** What was led to last, when, and where that put the keyboard: a redraw of the tab (its data came in) finds it again. */
+let jump: { hit: Spot; at: number; on: Element | null } | null = null;
 
 /** Lights `target`, `elapsed` ms into the glow (a redrawn copy carries on, not over). */
 function light(target: HTMLElement, elapsed: number) {
@@ -548,17 +548,30 @@ function centre(target: HTMLElement) {
 
 /** After a redraw of the visible tab: the glow, if one is still going, moves to the new copy. */
 function relight() {
-  if (!glow) return;
-  const elapsed = performance.now() - glow.at;
-  if (elapsed >= GLOW_MS || active !== glow.hit.tab) {
-    glow = null;
-    return;
-  }
-  const target = findTarget(glow.hit);
+  if (jump && active !== jump.hit.tab) jump = null;
+  const elapsed = jump ? performance.now() - jump.at : GLOW_MS;
+  const target = jump && elapsed < GLOW_MS ? findTarget(jump.hit) : null;
   if (!target) return;
-  // Just jumped to: what came in may have moved it, so it goes back in the middle.
-  if (elapsed < 1000) centre(target);
+  // Just jumped to: what came in may have moved it, or folded it away, so it goes back in the middle.
+  if (elapsed < 1000) {
+    unwrap(target);
+    centre(target);
+  }
   light(target, elapsed);
+}
+
+/** The keyboard goes to what a result names: a row's own control (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title. */
+function keyboardTo(hit: Spot, target: HTMLElement) {
+  const own = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
+  const control =
+    own && own.tabIndex >= 0 ? own
+    : target.tagName === "SECTION" ? null
+    : hit.kind === "row"
+      ? target.matches("button") ? target : (focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
+      : null;
+  const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
+  if (!control) focus.tabIndex = -1;
+  focus.focus({ preventScroll: true });
 }
 
 /** How long to keep looking for what a tab draws, or can open, once its data is in (History, an agent's details). */
@@ -588,19 +601,9 @@ function pointAt(hit: Spot, attempt = 0) {
   // At once, not smoothly: a tab that redraws once its data is in would stop a
   // smooth scroll half way (relight puts it back in the middle instead).
   centre(target);
-  glow = { hit, at: performance.now() };
   light(target, 0);
-  // A row's own control takes the keyboard (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title does.
-  const own = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
-  const control =
-    own && own.tabIndex >= 0 ? own
-    : target.tagName === "SECTION" ? null
-    : hit.kind === "row"
-      ? target.matches("button") ? target : (focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
-      : null;
-  const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
-  if (!control) focus.tabIndex = -1;
-  focus.focus({ preventScroll: true });
+  keyboardTo(hit, target);
+  jump = { hit, at: performance.now(), on: document.activeElement };
 }
 
 function openHit(hit: Hit) {
@@ -669,6 +672,8 @@ function rerenderActive() {
   const inside = !!focused && focused !== inner && inner.contains(focused);
   const index = inside ? focusables(inner).indexOf(focused) : -1;
   const fk = inside ? focused.getAttribute("data-fk") : null;
+  // It hasn't moved since a result put it there.
+  const jumped = inside && jump?.on === focused;
   let sel: [number | null, number | null] | null = null;
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     try {
@@ -698,10 +703,16 @@ function rerenderActive() {
   }
   if (inside && !inner.contains(document.activeElement)) {
     // The control is gone, has no key, or can't take the keyboard now (a
-    // button that disabled itself): whatever stands in its place does.
-    const all = focusables(inner);
-    all[Math.min(Math.max(index, 0), all.length - 1)]?.focus({ preventScroll: true });
+    // button that disabled itself): whatever stands in its place does. Never the
+    // page's first control for want of a place: a press of Space would switch it.
+    const target = jumped && jump ? findTarget(jump.hit) : null;
+    if (target) keyboardTo(jump!.hit, target);
+    else if (index >= 0) {
+      const all = focusables(inner);
+      all[Math.min(index, all.length - 1)]?.focus({ preventScroll: true });
+    }
   }
+  if (jumped && jump) jump.on = document.activeElement;
   paintBadges();
 }
 
