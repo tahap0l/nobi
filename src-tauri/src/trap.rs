@@ -146,7 +146,8 @@ pub fn wary(session: &str) -> bool {
 }
 
 /// Tells the island, with an event of the session's, what it read before the island was
-/// there to see it: before Nobi was started, or before the session was closed.
+/// there to see it: before Nobi was started, or before the session was closed. Once, so the
+/// event has to be one that the island takes in.
 pub fn remind(payload: &mut Value) {
     let mut wary = wary_of();
     if wary.is_empty() {

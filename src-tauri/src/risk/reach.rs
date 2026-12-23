@@ -506,6 +506,7 @@ pub fn only_says(tool: &str, args: &[String]) -> bool {
             "--help" => true,
             "-h" => next.is_none(),
             "--dry-run" => DRY.contains(&tool) && !matches!(next, Some(&("false" | "0" | "no"))),
+            "--dry-run=client" | "--dry-run=server" if matches!(tool, "kubectl" | "oc") => true,
             "--dryrun" | "--preview-only" | "--dry-run=true" | "--dry-run=client" | "--dry-run=server" => {
                 DRY.contains(&tool)
             }

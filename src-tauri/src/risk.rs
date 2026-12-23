@@ -1005,7 +1005,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             r"terraform\s+(destroy|apply\b[^\n]*-auto-approve)|kubectl\s+delete|aws\s+s3\s+(rm|rb)\b|aws\s+[^\n]*\s(delete|terminate)-|\baz\s+[^\n]*\sdelete\b|gcloud\s+[^\n]*\sdelete\b|vercel\s+(rm|remove)\b|heroku\s+(apps:destroy|pg:reset)",
         )
-        .unless_mentioned(),
+        .unless_mentioned()
+        .except(only_looks),
         // The same through the tools that describe infrastructure as code…
         rule(
             "cloud_delete",
@@ -1195,7 +1196,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Paket veya sürüm yayınlıyor (herkese açık)", "Publishes a package or release (public)"),
             Tag::None,
-            r"\b(podman|nerdctl|buildah)\s+push\s|\bdocker\s+(compose\s+(-\S+\s+)*push\b|buildx\s+build\b[^\n;&|]*\s--push\b)|\b(helm|crane|oras)\s+push\s|\bskopeo\s+copy\b[^\n;&|]*\sdocker://\S+\s+docker://|\b(npx\s+(-\S+\s+)*)?(semantic-release|release-it)(\s|$)|\bgoreleaser\s+release\b|\bmvnw?\s[^\n;&|]*\bdeploy\b|\bgradlew?\s[^\n;&|]*\bpublish(allpublicationsto\w+|tomavencentral\w*|tosonatype\w*)?(\s|$)|\bpod\s+trunk\s+push\b|\b(flutter|dart)\s+pub\s+publish\b|\bmix\s+hex\.publish\b|\b(hf|huggingface-cli)\s+upload\b|\bnpm\s+dist-tag\s+add\b|\beas\s+submit\b|\baltool\b[^\n;&|]*--upload|\bfastlane\s+(\w+\s+)?(release|deliver|supply|pilot)\b|\bsnapcraft\s+(upload|release|push)\b",
+            r"\b(podman|nerdctl|buildah)\s+push\s|\bdocker\s+(compose\s+(-\S+\s+)*push\b|buildx\s+build\b[^\n;&|]*\s--push\b)|\b(helm|crane|oras)\s+push\s|\bskopeo\s+copy\b[^\n;&|]*\sdocker://\S+\s+docker://|(^|[\n;&|(]\s*)(\w+=\S+\s+)*((npx|bunx|pnpx|bun\s+x|(pnpm|yarn)(\s+(exec|dlx|run))?|npm\s+(exec|x)(\s+--)?)\s+(-\S+\s+)*)?(semantic-release|release-it)(@\S+)?(\s|$)|\bgoreleaser\s+release\b|\bmvnw?\s([^\n;&|]*\s)?([\w.-]+:)*deploy(-file)?(\s|$)|\bgradlew?\s[^\n;&|]*\bpublish(allpublicationsto\w+|tomavencentral\w*|tosonatype\w*)?(\s|$)|\bpod\s+trunk\s+push\b|\b(flutter|dart)\s+pub\s+publish\b|\bmix\s+hex\.publish\b|\b(hf|huggingface-cli)\s+upload\b|\bnpm\s+dist-tag\s+add\b|\beas\s+submit\b|\baltool\b[^\n;&|]*--upload|\bfastlane\s+(\w+\s+)?(release|deliver|supply|pilot)\b|\bsnapcraft\s+(upload|release|push)\b",
         )
         .unless_mentioned()
         .except(dry_run_said),
@@ -1206,7 +1207,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             r"\brclone\s+(-\S+\s+)*(purge|delete|deletefile|rmdirs?)\s|\brestic\s[^\n;&|]*\bforget\b[^\n;&|]*--prune\b|\bborg\s+(delete|prune)\b|\bvelero\s[^\n;&|]*\bdelete\b|\bs3cmd\s+(-\S+\s+)*(del|rb)\s|\bmc\s+(-\S+\s+)*(rm|rb)\s|\bkafka-topics(\.sh)?\s[^\n;&|]*--delete\b|\brabbitmqadmin\s[^\n;&|]*\b(delete|purge)\b|\bnats\s+(stream|kv|object)\s+(rm|purge|del)\b|\bconsul\s+kv\s+delete\b|\bvault\s+(kv\s+)?(metadata\s+)?(delete|destroy)\b|\bterraform\s+state\s+rm\b|\bkubectl\s[^\n;&|]*\breplace\b[^\n;&|]*--force\b|\bkubectl\s+drain\b|\baws\s[^\n;&|]*\bschedule-key-deletion\b|\bgh\s+(secret\s+delete|repo\s+archive)\b",
         )
-        .unless_mentioned(),
+        .unless_mentioned()
+        .except(only_looks),
         rule(
             "gh_repo_public",
             Critical,
@@ -4658,13 +4660,17 @@ pub(crate) fn assess_here(
             "powershell" => shell::Dialect::PowerShell,
             _ => return a,
         };
-        if remade::only_remade(&a.target, dialect, cwd, off, folders) {
-            for f in a.findings.iter_mut().filter(|f| f.level >= High) {
-                f.level = Medium;
-                f.label = i18n::pick(
+        if let Some(light) = remade::only_remade(&a.target, dialect, cwd, off, folders) {
+            let label = match light {
+                remade::Light::Remade => i18n::pick(
                     "Deletes what the next build makes again",
                     "Sonraki derlemenin yeniden ürettiğini siliyor",
-                );
+                ),
+                remade::Light::Named => i18n::pick("Deletes the files it names", "Adını verdiği dosyaları siliyor"),
+            };
+            for f in a.findings.iter_mut().filter(|f| f.level >= High) {
+                f.level = Medium;
+                f.label = label;
             }
             a.findings.sort_by_key(|f| std::cmp::Reverse(f.level));
             a.level = a.findings.first().map_or(Low, |f| f.level);

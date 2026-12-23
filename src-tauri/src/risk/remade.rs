@@ -124,28 +124,38 @@ const REMOVERS: &[&str] = &["rm", "rmdir", "rd", "del", "erase", "remove-item", 
 const SWAPS: &str =
     r"(?i)(^|[^\w.-])(mv|move|move-item|mi|ren|rename|rename-item|ln|mklink|mount|robocopy|rsync|new-item)([^\w-]|$)";
 
+/// What a delete takes that needs no hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Light {
+    /// Nothing but what the next install or build makes again.
+    Remade,
+    /// Files it names, too, as `rm` takes them without `-r`.
+    Named,
+}
+
 /// Whether deleting is all that makes this command need a hold, and all it
-/// deletes is made again.
+/// deletes is made again, or a file it names.
 pub(crate) fn only_remade(
     cmd: &str,
     dialect: Dialect,
     cwd: &str,
     off: &Disabled,
     folders: (&str, Option<&str>),
-) -> bool {
+) -> Option<Light> {
     let readings = shell::readings(cmd, dialect);
     // A group's or a subshell's commands are not where the reading puts them.
     if readings.iter().any(|r| r.partial || r.grouped) || Regex::new(SWAPS).is_ok_and(|swaps| swaps.is_match(cmd)) {
-        return false;
+        return None;
     }
     let home = folders.0;
+    let mut light = Light::Remade;
     // Each with all its words, and whether what it takes is made again.
     let mut deletes: Vec<(Vec<String>, bool)> = Vec::new();
     for reading in &readings {
         // What git leaves out here says nothing of another computer's folder of that name.
         let there: Vec<_> = reading.pipes.iter().filter(|p| p.elsewhere).cloned().collect();
         if !shell::removals(&there, cwd).is_empty() || !shell::sweeps(&there, cwd).is_empty() {
-            return false;
+            return None;
         }
         for (words, targets) in shell::removals(&reading.pipes, cwd) {
             // `find … -exec rm -rf {} +`: `{}` is what it found, which is read below.
@@ -156,9 +166,13 @@ pub(crate) fn only_remade(
             // On a Mac `rm -rf dist/` goes through a link, where `rm -rf dist` takes the link itself.
             let slashed = words.iter().skip(1).any(|w| w.ends_with(['/', '\\']));
             let through = slashed && targets.iter().any(|t| t.contains('*') || is_link(plain(t).trim_end_matches('/')));
-            let harmless =
-                |t: &String| made_again(t, cwd, home) || one_file(t, cwd, home) || in_made_again(t, cwd, home);
-            deletes.push((words, remover && !through && targets.iter().all(harmless)));
+            let mut harmless = |t: &String| {
+                made_again(t, cwd, home) || in_made_again(t, cwd, home) || {
+                    light = Light::Named;
+                    one_file(t, cwd, home)
+                }
+            };
+            deletes.push((words, remover && !through && targets.iter().all(&mut harmless)));
         }
         for sweep in shell::sweeps(&reading.pipes, cwd) {
             let made = by_name(&sweep.words) && sweep.starts.iter().all(|(_, start)| starts_here(start, cwd, home));
@@ -166,7 +180,7 @@ pub(crate) fn only_remade(
         }
     }
     if deletes.is_empty() || deletes.iter().any(|(_, made)| !made) {
-        return false;
+        return None;
     }
     let mut rest = cmd.to_string();
     for (words, _) in &deletes {
@@ -174,12 +188,12 @@ pub(crate) fn only_remade(
             Some(left) => rest = left,
             // Already gone with an earlier one of the same words, or not in the
             // text as it was read.
-            None if !cmd_has(cmd, words) => return false,
+            None if !cmd_has(cmd, words) => return None,
             None => {}
         }
     }
     let tool = if dialect == Dialect::PowerShell { "PowerShell" } else { "Bash" };
-    assess_at(tool, &json!({ "command": rest }), cwd, false, off, folders).level < Level::High
+    (assess_at(tool, &json!({ "command": rest }), cwd, false, off, folders).level < Level::High).then_some(light)
 }
 
 /// Whether a `find` takes nothing but what it found under a name of `ALWAYS` or `FILES`.
@@ -466,6 +480,10 @@ mod tests {
         }
 
         fn passes(&self, cmd: &str) -> bool {
+            self.takes(cmd).is_some()
+        }
+
+        fn takes(&self, cmd: &str) -> Option<Light> {
             let cwd = self.0.to_string_lossy();
             only_remade(cmd, Dialect::Posix, cwd.trim_start_matches(r"\\?\"), &Disabled::new(), ("/home/dev", None))
         }
@@ -491,6 +509,16 @@ mod tests {
         }
         // What it does besides is not in the way.
         assert!(p.passes("rm -rf dist && npm run build && ssh me@example.com 'ls dist'"));
+    }
+
+    #[test]
+    fn a_file_it_names_is_not_called_made_again() {
+        let p = Project::new("named", "dist\n");
+        assert_eq!(p.takes("rm -rf dist"), Some(Light::Remade));
+        assert_eq!(p.takes("rm -rf node_modules/.cache"), Some(Light::Remade));
+        assert_eq!(p.takes("rm -rf package-lock.json"), Some(Light::Named));
+        assert_eq!(p.takes("rm -rf dist package-lock.json"), Some(Light::Named));
+        assert_eq!(p.takes("rm -rf src"), None);
     }
 
     #[test]
@@ -586,6 +614,7 @@ mod tests {
                 &Disabled::new(),
                 ("/home/dev", None),
             )
+            .is_some()
         };
         assert!(passes("Remove-Item -Recurse -Force node_modules, dist"));
         assert!(passes("Remove-Item -Recurse -Force node_modules,dist; npm install"));
@@ -704,7 +733,7 @@ mod tests {
         let cwd = p.0.to_string_lossy();
         let passes = |cmd: &str| {
             let cwd = cwd.trim_start_matches(r"\\?\");
-            only_remade(cmd, Dialect::PowerShell, cwd, &Disabled::new(), ("/home/dev", None))
+            only_remade(cmd, Dialect::PowerShell, cwd, &Disabled::new(), ("/home/dev", None)).is_some()
         };
         assert!(passes("Remove-Item -Recurse -Force node_modules"));
         assert!(passes("Remove-Item -Recurse -Force dist; npm run build"));

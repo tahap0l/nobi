@@ -453,7 +453,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         if let Some(first) = first.as_ref().and_then(Value::as_str) {
             crate::trap::begins_with(str_of(&payload, "session_id"), first);
         }
-        crate::trap::remind(&mut payload);
+        // The island makes nothing of a session out of a status line, nor of anything while it is paused.
+        if event != "StatusLine" && !brake::paused() {
+            crate::trap::remind(&mut payload);
+        }
     }
     crate::quiet::works_in(parents_of(&payload).into_iter().map(|(pid, _)| pid).collect());
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
