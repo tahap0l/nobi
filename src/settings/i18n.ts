@@ -2123,6 +2123,11 @@ const M = {
     "Açık — ada ve menü çubuğundaki simgeden de kapatabilirsin.",
     "On — you can also turn it off from the island or the menu bar icon.",
   ],
+  "quiet.dndUntil": ["Saat {at} olunca kendiliğinden kapanır.", "Ends by itself at {at}."],
+  "quiet.dndFor": ["Ne kadar", "How long"],
+  "quiet.dndFor.off": ["Ben kapatana kadar", "Until I turn it off"],
+  "quiet.dndFor.hour": ["Bir saat", "For an hour"],
+  "quiet.dndFor.morning": ["Sabaha kadar", "Until the morning"],
   "quiet.dndOffHint": [
     "Tek tıkla her şeyi sustur. Adadan ya da kısayoldan da açılır.",
     "Silence everything with one click. Also available on the island or through a shortcut.",

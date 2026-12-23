@@ -628,7 +628,8 @@ export const Bridge = {
   agendaNoticeDismiss: () => call<void>("agenda_notice_dismiss"),
   boot: () => call<BootInfo>("boot"),
 
-  setDnd: (on: boolean) => call<void>("set_dnd", { on }),
+  /** `long`: for so many minutes, or until the "morning"; without it, until it is switched off. */
+  setDnd: (on: boolean, long: string | null = null) => call<void>("set_dnd", { on, long }),
   /** The island's focus length; the whole settings object is the settings window's alone. */
   setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
   /** Whether anybody is on watch: the brake stops nothing while the island is paused (brake.rs). */

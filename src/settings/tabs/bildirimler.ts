@@ -300,6 +300,8 @@ function render(): HTMLElement {
     paintQuiet();
   });
 
+  const ends = new Date(s.dndUntil * 1000);
+  const endsAt = fmtClock(ends.getHours() * 60 + ends.getMinutes());
   return h(
     "div",
     { class: "tab-body" },
@@ -307,14 +309,26 @@ function render(): HTMLElement {
       { title: t("quiet.title"), icon: "moon", desc: t("quiet.desc") },
       row(
         h("span", { class: "dnd-label" }, icon("moon", 16), t("quiet.dnd")),
-        s.dnd ? t("quiet.dndOnHint") : t("quiet.dndOffHint"),
-        toggle(
-          s.dnd,
-          (v) => {
-            update((x) => (x.dnd = v));
-            rerender("bildirimler");
-          },
-          { label: t("quiet.dnd"), fk: "dnd" },
+        s.dnd ? (s.dndUntil ? t("quiet.dndUntil", { at: endsAt }) : t("quiet.dndOnHint")) : t("quiet.dndOffHint"),
+        h(
+          "div",
+          { class: "btn-row" },
+          s.dnd
+            ? select<string>(
+                [["", t("quiet.dndFor.off")], ["60", t("quiet.dndFor.hour")], ["morning", t("quiet.dndFor.morning")], ...(s.dndUntil ? [["now", endsAt] as [string, string]] : [])],
+                s.dndUntil ? "now" : "",
+                (long) => void (long !== "now" && api.setDnd(true, long || null)),
+                { fk: "dndFor", label: t("quiet.dndFor") },
+              )
+            : null,
+          toggle(
+            s.dnd,
+            (v) => {
+              update((x) => (x.dnd = v));
+              rerender("bildirimler");
+            },
+            { label: t("quiet.dnd"), fk: "dnd" },
+          ),
         ),
         `row-dnd${s.dnd ? " on" : ""}`,
       ),

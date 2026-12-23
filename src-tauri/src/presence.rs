@@ -66,7 +66,7 @@ fn news(mood: &str) -> bool {
     matches!(mood, "finished" | "error")
 }
 
-fn unix() -> i64 {
+pub fn unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
@@ -182,6 +182,9 @@ pub fn tick(app: &AppHandle) {
     #[cfg(target_os = "linux")]
     buddy::cut::check(app, false);
     let s = crate::current(app);
+    if s.dnd && s.dnd_until > 0 && s.dnd_until <= unix() {
+        crate::set_dnd_for(app, false, None);
+    }
     if s.buddy_away > 0 && !is_away(&s, unix()) {
         keep(app, |s| s.buddy_away = 0);
         settle(app);
@@ -222,7 +225,7 @@ fn to_morning(t: LocalTime) -> i64 {
 }
 
 /// What `buddy_away` becomes for a choice: minutes, "morning" or "called".
-fn until(choice: &str, unix: i64, at: LocalTime) -> Option<i64> {
+pub fn until(choice: &str, unix: i64, at: LocalTime) -> Option<i64> {
     match choice {
         "called" => Some(UNTIL_CALLED),
         "morning" => Some(unix + to_morning(at)),

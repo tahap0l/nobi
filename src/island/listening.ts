@@ -297,8 +297,9 @@ export class Listening {
         this.forget();
         return State.approvals.length ? island.foldApproval() : island.collapse();
       case "quiet":
-        if (!State.settings.dnd) void Bridge.setDnd(true);
-        return this.answer(label, t("fl.dndOn"), "ok");
+        // For an hour: it may have been a video that said so, and nobody noticed.
+        if (!State.settings.dnd) void Bridge.setDnd(true, "60");
+        return this.answer(label, t(State.settings.dnd ? "fl.dndOn" : "vo.quietHour"), "ok");
       case "sound":
         if (State.settings.dnd) void Bridge.setDnd(false);
         // Switched off for good, they stay off: that is Settings' to say.

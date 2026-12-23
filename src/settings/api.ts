@@ -255,6 +255,7 @@ type BridgeUsed = Pick<
   | "buddyResetPosition"
   | "buddyAway"
   | "buddyDo"
+  | "setDnd"
   | "welcoming"
   | "tryMascotSize"
   | "auditClear"

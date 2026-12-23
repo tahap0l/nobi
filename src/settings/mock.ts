@@ -2247,6 +2247,11 @@ export async function createMockApi(): Promise<Api> {
     welcoming: async () => {},
     ruleSuggestionKeep: async () => {},
     hotkeysRest: async () => {},
+    setDnd: async (on, long = null) => {
+      const until = !on || !long ? 0 : long === "morning" ? new Date().setHours(31, 0, 0, 0) / 1000 : Date.now() / 1000 + Number(long) * 60;
+      settings = { ...settings, dnd: on, dndUntil: Math.floor(until) };
+      emit("settings-changed", settings);
+    },
     buddyDo: async (what) => {
       if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
       emit("settings-changed", settings);

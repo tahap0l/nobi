@@ -181,6 +181,8 @@ export interface Settings {
   toastEvents: string[];
   toastOnlyWhenHidden: boolean;
   dnd: boolean;
+  /** When it ends by itself, in seconds since 1970; 0: when it is switched off. */
+  dndUntil: number;
   quietEnabled: boolean;
   quietFrom: string;
   quietTo: string;
@@ -311,6 +313,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,
   dnd: false,
+  dndUntil: 0,
   quietEnabled: false,
   quietFrom: "23:00",
   quietTo: "08:00",

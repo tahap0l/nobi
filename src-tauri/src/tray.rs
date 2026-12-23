@@ -1,5 +1,5 @@
 // Notification-area icon: Open, Weekly recap, Stop every agent, Settings, Pause, Do
-// not disturb, Desktop mascot, Quit. Do not disturb and the desktop mascot carry a check
+// not disturb (also for an hour), Desktop mascot, Quit. Do not disturb and the desktop mascot carry a check
 // mark while they are on.
 
 use std::sync::{Mutex, PoisonError};
@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Wry};
 
 use crate::i18n::pick;
 use crate::island::WINDOW_LABEL;
+use crate::say;
 use crate::settings::Settings;
 
 const TRAY_ID: &str = "nobi";
@@ -17,6 +18,18 @@ const TRAY_ID: &str = "nobi";
 /// The items that show a state, kept so their marks follow a change made
 /// anywhere else (the island, a hotkey, Settings).
 static CHECKS: Mutex<Vec<CheckMenuItem<Wry>>> = Mutex::new(Vec::new());
+
+/// "Do not disturb", and until when, where that is known.
+fn dnd_label(s: &Settings) -> String {
+    let label = pick("Do not disturb", "Rahatsız etme");
+    let ends = u64::try_from(s.dnd_until).ok().filter(|at| s.dnd && *at > 0);
+    let Some((ends, east)) = ends.and_then(|at| Some((at as i64, crate::sys::utc_offset_min_at(at * 1000)?))) else {
+        return label.into();
+    };
+    let minutes = (ends / 60 + i64::from(east)).rem_euclid(24 * 60);
+    let at = format!("{:02}:{:02}", minutes / 60, minutes % 60);
+    say!("Do not disturb (until {at})", "Rahatsız etme ({at} saatine kadar)", at = at)
+}
 
 /// Which items are checked for these settings, by menu id.
 fn checks(s: &Settings) -> [(&'static str, bool); 2] {
@@ -33,6 +46,9 @@ pub fn sync(s: &Settings) {
         if let Some((_, on)) = checks(s).into_iter().find(|(id, _)| item.id() == *id) {
             let _ = item.set_checked(on);
         }
+        if item.id() == "dnd" {
+            let _ = item.set_text(dnd_label(s));
+        }
     }
 }
 
@@ -44,8 +60,16 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let stop = MenuItem::with_id(app, "stop", pick("Stop every agent", "Bütün ajanları durdur"), true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", pick("Settings…", "Ayarlar…"), true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause", pick("Pause / resume", "Duraklat / devam et"), true, None::<&str>)?;
-    let [(dnd_id, dnd_on), (buddy_id, buddy_on)] = checks(&crate::current(app));
-    let dnd = CheckMenuItem::with_id(app, dnd_id, pick("Do not disturb", "Rahatsız etme"), true, dnd_on, None::<&str>)?;
+    let s = crate::current(app);
+    let [(dnd_id, dnd_on), (buddy_id, buddy_on)] = checks(&s);
+    let dnd = CheckMenuItem::with_id(app, dnd_id, dnd_label(&s), true, dnd_on, None::<&str>)?;
+    let hour = MenuItem::with_id(
+        app,
+        "dnd-hour",
+        pick("Do not disturb for an hour", "Bir saat rahatsız etme"),
+        true,
+        None::<&str>,
+    )?;
     let buddy = CheckMenuItem::with_id(
         app,
         buddy_id,
@@ -58,7 +82,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let quit = MenuItem::with_id(app, "quit", pick("Quit", "Çıkış"), true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&open, &recap, &stop, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
+    Menu::with_items(app, &[&open, &recap, &stop, &sep1, &settings, &pause, &dnd, &hour, &buddy, &sep2, &quit])
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
@@ -75,6 +99,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                     crate::toggle_dnd(app);
                     sync(&crate::current(app));
                 }
+                "dnd-hour" => crate::set_dnd_for(app, true, Some("60")),
                 "buddy" => {
                     crate::presence::toggle(app);
                     sync(&crate::current(app));
@@ -125,6 +150,13 @@ mod tests {
         assert_eq!(super::checks(&s), [("dnd", true), ("buddy", false)]);
         let s = Settings { dnd: false, buddy: true, ..Settings::default() };
         assert_eq!(super::checks(&s), [("dnd", false), ("buddy", true)]);
+        // Until when, by the clock on the wall.
+        assert!(!super::dnd_label(&Settings { dnd: true, ..Settings::default() }).contains(':'));
+        let until = 1_798_000_000;
+        let east = i64::from(crate::sys::utc_offset_min_at(until as u64 * 1000).unwrap());
+        let wall = (until / 60 + east).rem_euclid(24 * 60);
+        let said = super::dnd_label(&Settings { dnd: true, dnd_until: until, ..Settings::default() });
+        assert!(said.contains(&format!("{:02}:{:02}", wall / 60, wall % 60)), "{said}");
     }
 
     #[test]

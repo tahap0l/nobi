@@ -118,6 +118,7 @@ commands.allow = [
   "buddy_away",
   "welcoming",
   "buddy_do",
+  "set_dnd",
   "try_mascot_size",
   "watch_paused",
   "watch_pause",

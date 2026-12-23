@@ -344,6 +344,8 @@ pub struct Settings {
     /// Only notify when the island is not already showing it.
     pub toast_only_when_hidden: bool,
     pub dnd: bool,
+    /// When that ends by itself, in seconds since 1970; 0: when it is switched off.
+    pub dnd_until: i64,
     pub quiet_enabled: bool,
     /// "HH:MM", local time; may wrap past midnight.
     pub quiet_from: String,
@@ -447,6 +449,7 @@ impl Default for Settings {
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
             dnd: false,
+            dnd_until: 0,
             quiet_enabled: false,
             quiet_from: "23:00".into(),
             quiet_to: "08:00".into(),
@@ -481,6 +484,7 @@ impl Settings {
             self.buddy_when = "always".into();
         }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
+        self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };
         if !crate::presence::EDGES.contains(&self.buddy_edge.as_str()) {
             self.buddy_edge = String::new();
         }

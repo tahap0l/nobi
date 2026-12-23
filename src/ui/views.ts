@@ -310,7 +310,10 @@ function buildHeader(actions: ViewActions): ViewHost {
       micBtn.hidden = !State.settings.listen;
       micBtn.classList.toggle("live", State.hearing?.phase === "listening");
       dndBtn.classList.toggle("on", State.settings.dnd);
-      dndBtn.title = t(State.settings.dnd ? "hdr.dndOn" : "hdr.dndHint");
+      dndBtn.title =
+        State.settings.dnd && State.settings.dndUntil
+          ? t("hdr.dndUntil", { at: dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(State.settings.dndUntil * 1000) })
+          : t(State.settings.dnd ? "hdr.dndOn" : "hdr.dndHint");
       clear(pauseBtn);
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
       pauseBtn.title = t(State.paused ? "hdr.resume" : "hdr.pauseHint");

@@ -338,7 +338,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         buddy::go_home(app);
     }
     // The tray's check marks, wherever the change came from.
-    if prev.dnd != next.dnd || prev.buddy != next.buddy {
+    if (prev.dnd, prev.dnd_until, prev.buddy) != (next.dnd, next.dnd_until, next.buddy) {
         tray::sync(&next);
     }
     if (&prev.screen, &prev.position, &prev.edge, prev.island_size)
@@ -486,18 +486,25 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, String>
 
 /// Flips do-not-disturb (island button, tray, or its hotkey).
 pub fn toggle_dnd(app: &AppHandle) {
+    set_dnd_for(app, !current(app).dnd, None);
+}
+
+/// Do not disturb, for so many minutes or until the "morning"; without `long`, until it is
+/// switched off.
+pub fn set_dnd_for(app: &AppHandle, on: bool, long: Option<&str>) {
     let mut s = current(app);
-    s.dnd = !s.dnd;
-    store(app, s);
+    let until = long.filter(|_| on).and_then(|long| presence::until(long, presence::unix(), sys::local_time()));
+    // What the mascot's "until called" is for the mascot is 0 here.
+    let until = until.unwrap_or(0).max(0);
+    if (s.dnd, s.dnd_until) != (on, until) {
+        (s.dnd, s.dnd_until) = (on, until);
+        store(app, s);
+    }
 }
 
 #[tauri::command]
-fn set_dnd(app: AppHandle, on: bool) {
-    let mut s = current(&app);
-    if s.dnd != on {
-        s.dnd = on;
-        store(&app, s);
-    }
+fn set_dnd(app: AppHandle, on: bool, long: Option<String>) {
+    set_dnd_for(&app, on, long.as_deref());
 }
 
 /// The island was paused, or is on watch again: while it is paused the brake
@@ -2306,12 +2313,11 @@ mod tests {
             "listen_options" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "weather_find" => SETTINGS,
-            "buddy_do" => ISLAND_AND_SETTINGS,
+            "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
-            "set_dnd"
-            | "sessions_standing"
+            "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"
             | "island_paused"
