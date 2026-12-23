@@ -24,7 +24,7 @@ let answers;
 
 beforeEach(() => {
   [asked, shown] = [[], []];
-  mind = { who: "chatgpt", agreed: true, choice: [] };
+  mind = { who: "chatgpt", agreed: true };
   answers = () => ({ text: "Lima." });
   Bridge.appThere = async (name) => (name.toLowerCase() === "spotify" ? "Spotify" : null);
   Bridge.openApp = async (name) => (asked.push(`open ${name}`), name);
@@ -33,6 +33,7 @@ beforeEach(() => {
   Bridge.buddyDo = async (what) => void asked.push(`mascot ${what}`);
   Bridge.buddyOpenIsland = async () => void asked.push("island");
   Bridge.openSettingsWindow = async (page) => void asked.push(`settings ${page ?? ""}`);
+  Bridge.mindReady = async () => [{ who: "claude", name: "Claude Code" }];
   Bridge.mindStop = async (id) => void asked.push(`stop ${id.split("-")[0]}`);
   Bridge.mindAsk = async (id, text, how) => {
     asked.push(`ask ${JSON.stringify(how)}`);
@@ -160,9 +161,10 @@ test("once something of the user's own was read out, what the voice says goes on
 test("without anybody to ask, or without a yes, the voice says so", async () => {
   mind = null;
   assert.match(await does("Who won?"), /nobody here to look that up/);
-  mind = { who: "claude", agreed: false, choice: ["chatgpt", "claude"] };
+  mind = { who: "chatgpt", agreed: false };
   assert.match(await does("Who won?"), /has to choose who answers/);
-  assert.ok(buttons().includes("Claude Code"));
+  await sleep(5);
+  assert.deepEqual(shown[0].el.byClass("who-name").map((one) => one.textContent), ["ChatGPT", "Claude Code", "Others"]);
   assert.deepEqual(asked, []);
 });
 

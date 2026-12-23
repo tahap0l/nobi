@@ -290,6 +290,13 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .act.main { background: var(--key); color: var(--on-key); }
 .act.main:hover { background: var(--key-hover); }
 .act:disabled { opacity: 0.6; cursor: default; }
+/* Who answers (ui/who.css), as small as the bubble is: three beside each other, or two and two. */
+.answers .who { grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; }
+.answers .who:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+.answers .who-one { min-height: 84px; gap: 6px; padding: 11px 4px 10px; border-radius: 17px; }
+.answers .who-mark { height: 30px; font-size: 26px; letter-spacing: -0.5px; }
+.answers .who-mark svg { width: 24px; height: 24px; }
+.answers .who-name { font-size: 12.5px; }
 .offered { max-width: 100%; }
 /* What came of it is more than a button: the others don't stand beside it. */
 .offered.done { flex: 0 0 100%; }

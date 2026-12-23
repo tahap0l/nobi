@@ -2495,11 +2495,19 @@ export async function createMockApi(): Promise<Api> {
       await delay(1200);
       if (!mockGpt.signing) throw new Error("");
       Object.assign(mockGpt, { on: true, email: "deniz@example.com", signing: false });
+      await mind.api.mindChoose("chatgpt");
+      emit("chatgpt-changed", null);
       return { ...mockGpt };
     },
-    chatgptCancel: async () => void (mockGpt.signing = false),
+    chatgptCancel: async () => {
+      mockGpt.signing = false;
+      emit("chatgpt-changed", null);
+    },
     chatgptSignOut: async () => {
       mockGpt.on = false;
+      settings = sanitize({ ...settings, mind: settings.mind === "chatgpt" ? "auto" : settings.mind });
+      emit("settings-changed", settings);
+      emit("chatgpt-changed", null);
       return { ...mockGpt };
     },
     chatgptUsage: async () => true,
