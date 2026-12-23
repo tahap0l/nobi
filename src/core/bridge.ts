@@ -9,6 +9,7 @@ import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
+import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
@@ -699,6 +700,8 @@ export const Bridge = {
   /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
   givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
   givenForget: () => call<void>("given_forget"),
+  /** What a euro is worth in each currency; null when it doesn't come. */
+  rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),

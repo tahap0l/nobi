@@ -231,6 +231,7 @@ function connections(): HTMLElement {
     row("download", "about.net.update", "about.net.update.where", "about.net.update.what", s.updateNotify || null),
     row("mic", "about.net.listen", "about.net.listen.where", "about.net.listen.what", null),
     row("globe", "about.net.weather", "about.net.weather.where", "about.net.weather.what", !!s.islandWeatherCity),
+    row("globe", "about.net.rates", "about.net.rates.where", "about.net.rates.what", null),
     row("guvenlik", "about.net.package", "about.net.package.where", "about.net.package.what", s.packageCheck),
     row("bildirimler", "about.net.phone", "about.net.phone.where", "about.net.phone.what", s.phoneApprovals),
   );

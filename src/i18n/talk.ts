@@ -105,7 +105,7 @@ const tr = {
   "k.awake.over": "Artık uyuyabilir.",
   "k.act.none": "Bu bilgisayarda bunu yapamıyorum.",
 
-  // What the user gives the mascot (src/talk/given.ts).
+  // What the user gives the mascot (src/talk/given.ts), and what money is worth.
   "k.plus": "Ekle",
   "k.plus.file": "Dosya…",
   "k.plus.paste": "Yapıştır",
@@ -134,6 +134,9 @@ const tr = {
   "k.given.empty": "İçinde yazı bulamadım.",
   "k.given.unreadable": "Bunu açamadım.",
   "k.given.cannot": "Seçtiğin yapay zekâ PDF okuyamıyor. Claude Code ve ChatGPT okuyabilir.",
+  "k.rate.of": "{day} kuru",
+  "k.rate.none": "Bunun için kur bulamadım.",
+  "k.rate.failed": "Kurları alamadım.",
 } as const;
 
 const en: { [K in keyof typeof tr]: string } = {
@@ -235,7 +238,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.awake.over": "It may sleep again.",
   "k.act.none": "This computer doesn't let me do that.",
 
-  // What the user gives the mascot.
+  // What the user gives the mascot, and what money is worth.
   "k.plus": "Add",
   "k.plus.file": "File…",
   "k.plus.paste": "Paste",
@@ -264,6 +267,9 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.given.empty": "I found no text in it.",
   "k.given.unreadable": "I couldn't open this.",
   "k.given.cannot": "The AI you chose can't read PDFs. Claude Code and ChatGPT can.",
+  "k.rate.of": "Rate of {day}",
+  "k.rate.none": "I found no rate for that.",
+  "k.rate.failed": "I couldn't get the rates.",
 };
 
 /** The bubble's words in the language the app speaks. */

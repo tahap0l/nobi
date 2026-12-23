@@ -389,6 +389,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "about.net.ask", hint: "about.net.ask.what" },
       { label: "about.net.update", hint: "about.net.update.what" },
       { label: "about.net.weather", hint: "about.net.weather.what" },
+      { label: "about.net.rates", hint: "about.net.rates.what" },
       { label: "about.net.package", hint: "about.net.package.what" },
       { label: "about.net.phone", hint: "about.net.phone.what" },
       { label: "about.noTelemetry", hint: "about.noTelemetryText" },

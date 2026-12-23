@@ -54,6 +54,7 @@ mod presence;
 mod prompts;
 mod pulse;
 mod quiet;
+mod rates;
 mod redact;
 mod revive;
 mod risk;
@@ -2206,6 +2207,7 @@ pub fn run() {
             controls::controls,
             controls::control,
             awake::awake,
+            rates::rates,
             given::given_pick,
             given::given_paste,
             given::given_text,
@@ -2511,9 +2513,9 @@ mod tests {
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
             | "open_app" | "open_site" | "open_search" => TALK,
-            // What the user gives the mascot.
+            // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
-            | "given_forget" => TALK,
+            | "given_forget" | "rates" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             "talk_toggle" | "talk_soon" => BUDDY,
