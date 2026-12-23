@@ -2,16 +2,20 @@
 //! `NOBI_CINEMA_TRY`, one after the other, writes a line into `NOBI_CINEMA_SAID` with what the page's title said
 //! of each, and quits. None of the sites can be reached from where Nobi is written, and what YouTube says to a
 //! player nobody has announced (Error 153) shows only there. A video that doesn't play is left as the site shows
-//! it (page.js), and the page is asked for all it was told.
+//! it (page.js), and the page is asked for all it was told. Last come videos of our own (trial/own.html): is it the
+//! window, the site, or a computer without a sound device?
 
 use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
-use super::{call, close, open, window, Report, Video};
+use super::{build, call, close, open, settle, system, window, Report, Site, Video};
 
 /// So long one has for beginning to play, a cold start of the web view included…
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -19,6 +23,22 @@ const PATIENCE: Duration = Duration::from_secs(60);
 const FAR: f64 = 3.0;
 /// It stays on the screen for so long after that: somebody takes a picture (`scripts/cinema-test.mjs`).
 const SHOWN: Duration = Duration::from_secs(5);
+
+/// One of the things to try. Of several videos the first that is on the air counts.
+#[derive(Deserialize)]
+struct Try {
+    videos: Vec<Video>,
+    /// Its sound is off from the start.
+    #[serde(default)]
+    muted: bool,
+}
+
+static MUTED: AtomicBool = AtomicBool::new(false);
+
+/// What the page is told besides (page.js, `what.trial`).
+pub(super) fn wishes() -> Value {
+    json!({ "muted": MUTED.load(Ordering::Relaxed) })
+}
 
 static SAID: Mutex<Vec<Report>> = Mutex::new(Vec::new());
 
@@ -34,28 +54,67 @@ pub fn begin(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let named = std::env::var("NOBI_CINEMA_TRY").unwrap_or_default();
-        // Of each a few to choose from: the first that is on the air counts.
-        let tries: Vec<Vec<Video>> = serde_json::from_str(&named).unwrap_or_default();
+        let tries: Vec<Try> = serde_json::from_str(&named).unwrap_or_default();
         // The app has its start behind it, as when somebody pastes a link.
         std::thread::sleep(Duration::from_secs(8));
-        for videos in tries {
+        for one in tries {
+            MUTED.store(one.muted, Ordering::Relaxed);
             let mut line = Value::Null;
-            for video in videos {
-                close(&app);
+            for video in one.videos {
+                leave(&app);
                 line = watch(&app, video);
                 if line["off"] != true {
                     break;
                 }
             }
-            let file = std::env::var_os("NOBI_CINEMA_SAID").unwrap_or_default();
-            let written = std::fs::OpenOptions::new().create(true).append(true).open(file);
-            println!("cinema-test: {line} {:?}", written.and_then(|mut file| writeln!(file, "{line}")));
+            write(&line);
             std::thread::sleep(SHOWN);
-            close(&app);
-            std::thread::sleep(Duration::from_secs(1));
         }
+        leave(&app);
+        write(&json!({ "own": own(&app) }));
+        std::thread::sleep(SHOWN);
         app.exit(0);
     });
+}
+
+fn write(line: &Value) {
+    let file = std::env::var_os("NOBI_CINEMA_SAID").unwrap_or_default();
+    let written = std::fs::OpenOptions::new().create(true).append(true).open(file);
+    println!("cinema-test: {line} {:?}", written.and_then(|mut file| writeln!(file, "{line}")));
+}
+
+/// The next one begins with a new window.
+fn leave(app: &AppHandle) {
+    if window(app).is_some() {
+        close(app);
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// Where videos of our own come to in the same window.
+fn own(app: &AppHandle) -> Value {
+    let page = include_str!("trial/own.html")
+        .replace("{SOUND}", &STANDARD.encode(include_bytes!("trial/sound.mp4")))
+        .replace("{STILL}", &STANDARD.encode(include_bytes!("trial/still.mp4")));
+    let win = match build(app) {
+        Ok(win) => win,
+        Err(err) => return json!({ "no window": err.to_string() }),
+    };
+    let (handle, shown) = (app.clone(), win.clone());
+    let _ = win.run_on_main_thread(move || {
+        settle(&handle, &shown, Site::Vimeo.least(), true);
+        system::tend(&handle, &shown);
+        system::put(&shown, page);
+        let _ = shown.show();
+    });
+    let began = Instant::now();
+    loop {
+        std::thread::sleep(Duration::from_secs(1));
+        let said = more(app)["more"].take();
+        if !said.is_null() || began.elapsed() > PATIENCE {
+            return said;
+        }
+    }
 }
 
 /// What the page knows besides its title: all that the site said when it refused, and what the web view takes.
@@ -85,7 +144,7 @@ fn watch(app: &AppHandle, video: Video) -> Value {
         }
         // A live one has no place in it: that it says it plays has to do.
         plays = last.state == 1 && (last.at >= far || last.long == 0.0);
-        off = channel && last.state == 0;
+        off = channel && states.last() == Some(&0);
         // There, and it hasn't begun by itself: does it when it is told to, as by the card's button?
         if last.state == 5 && !pressed {
             pressed = call("play()");

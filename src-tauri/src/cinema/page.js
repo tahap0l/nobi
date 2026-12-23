@@ -14,6 +14,8 @@ function cinema(what, words) {
   let [late, begun] = [false, false];
   let said = "";
   let presses = 0;
+  /** Only the CI job wishes for anything (trial.rs). */
+  const { muted } = what.trial ?? {};
 
   /** States go by YouTube's numbers: -1 not begun, 0 over, 1 plays, 2 stands, 3 waits for more, 5 ready. */
   function say(press) {
@@ -77,7 +79,7 @@ function cinema(what, words) {
           // `fs`: the window is what there is; it can be pulled as large as one likes.
           playerVars: {
             autoplay: 1, playsinline: 1, rel: 0, fs: 0, hl: words.lang, origin: location.origin,
-            ...(what.at && { start: what.at }), ...(what.list && { listType: "playlist", list: what.list }),
+            ...(what.at && { start: what.at }), ...(what.list && { listType: "playlist", list: what.list }), ...(muted && { mute: 1 }),
           },
           events: { onReady: ready, onStateChange: () => say(), onPlaybackRateChange: () => say(), onError: (e) => fail(e.data, p.getVideoData?.()) },
         });
@@ -111,7 +113,7 @@ function cinema(what, words) {
       const now = { state: -1, at: 0, long: 0, rate: 1, rates: false, name: "", by: "" };
       let loud = 1;
       const frame = document.createElement("iframe");
-      const how = new URLSearchParams({ autoplay: "1", playsinline: "1", dnt: "1", ...(what.key && { h: what.key }) });
+      const how = new URLSearchParams({ autoplay: "1", playsinline: "1", dnt: "1", ...(what.key && { h: what.key }), ...(muted && { muted: "1" }) });
       frame.src = `${what.host}/video/${what.id}?${how}${what.at ? `#t=${what.at}s` : ""}`;
       frame.allow = "autoplay; encrypted-media";
       frame.referrerPolicy = "strict-origin-when-cross-origin";
@@ -176,7 +178,7 @@ function cinema(what, words) {
       script(what.script, () => {
         const { Player } = window.Twitch;
         const p = new Player("player", {
-          width: "100%", height: "100%", autoplay: true, parent: [location.hostname],
+          width: "100%", height: "100%", autoplay: true, ...(muted && { muted }), parent: [location.hostname],
           ...(what.channel ? { channel: what.id } : { video: what.id, time: clock(what.at) }),
         });
         let state = -1;
