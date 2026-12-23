@@ -292,7 +292,10 @@ mod tests {
     /// What the island hears while the file says `each` for that many looks.
     fn hears(w: &mut Watched, each: &[(Option<Says>, u32)]) -> Vec<Says> {
         let now = Instant::now();
-        each.iter().flat_map(|(says, n)| std::iter::repeat_n(*says, *n as usize)).filter_map(|s| w.look(s, now)).collect()
+        each.iter()
+            .flat_map(|(says, n)| std::iter::repeat_n(*says, *n as usize))
+            .filter_map(|s| w.look(s, now))
+            .collect()
     }
 
     fn fresh() -> Watched {
@@ -338,7 +341,15 @@ mod tests {
 
     #[test]
     fn only_a_file_of_claude_codes_is_read() {
-        for no in ["sessions/7.json", "/h/.claude/sessions/x7.json", "/h/.claude/sessions/7.txt", "/h/.claude/7.json", "/h/sessions/.json", "/h/sessions/1.json", "/h/sessions/99999999999.json"] {
+        for no in [
+            "sessions/7.json",
+            "/h/.claude/sessions/x7.json",
+            "/h/.claude/sessions/7.txt",
+            "/h/.claude/7.json",
+            "/h/sessions/.json",
+            "/h/sessions/1.json",
+            "/h/sessions/99999999999.json",
+        ] {
             assert_eq!(pid_of(Path::new(no)), None, "{no}");
         }
         if cfg!(unix) {
@@ -354,8 +365,17 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let me = std::process::id();
         let file = dir.join(format!("{me}.json"));
-        for (status, says) in [("busy", Some(Says::Busy)), ("waiting", Some(Says::Waiting)), ("idle", Some(Says::Idle)), ("dreaming", None)] {
-            std::fs::write(&file, json!({ "pid": me, "sessionId": "s", "status": status, "waitingFor": "x" }).to_string()).unwrap();
+        for (status, says) in [
+            ("busy", Some(Says::Busy)),
+            ("waiting", Some(Says::Waiting)),
+            ("idle", Some(Says::Idle)),
+            ("dreaming", None),
+        ] {
+            std::fs::write(
+                &file,
+                json!({ "pid": me, "sessionId": "s", "status": status, "waitingFor": "x" }).to_string(),
+            )
+            .unwrap();
             assert_eq!(read(&file, me, "s"), says, "{status}");
             assert_eq!(read(&file, me, "another"), None);
         }

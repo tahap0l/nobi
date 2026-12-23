@@ -39,7 +39,7 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::task::Poll;
 use std::time::{Duration, Instant};
 
@@ -84,7 +84,12 @@ const MIN_VIEW: Duration = Duration::from_millis(350);
 pub(crate) const ARMED_AFTER: Duration = Duration::from_millis(400);
 /// How soon after a real press of the allow shortcut its approval must arrive.
 const HOTKEY_WINDOW: Duration = Duration::from_millis(1500);
-static CONNECTIONS: Semaphore = Semaphore::const_new(64);
+/// Connections served at once. A request that waits for its answer holds one all the while.
+static CONNECTIONS: Semaphore = Semaphore::const_new(128);
+/// How long one more waits for a place: the relay gives up on Nobi a little later.
+const PLACE_WAIT: Duration = Duration::from_secs(1);
+/// How many wait for one: what floods Nobi doesn't get to hold its files open as well.
+static IN_LINE: Semaphore = Semaphore::const_new(256);
 /// The event name the health check sends through the real relay.
 pub const PING_EVENT: &str = "NobiPing";
 
@@ -293,6 +298,11 @@ async fn read_frame(pipe: &mut (impl AsyncRead + Unpin)) -> Option<Frame> {
     }
 }
 
+/// How long to wait before the relay's way in is opened again, after `tries` that failed.
+fn pause(tries: u32) -> Duration {
+    Duration::from_millis(200u64 << tries.min(5)).min(Duration::from_secs(5))
+}
+
 /// The top-level string fields of a JSON object that may be cut off anywhere:
 /// enough to say what an oversized request was. Nested objects and arrays are
 /// skipped, so a `tool_name` inside the tool's own input cannot pose as the
@@ -346,11 +356,24 @@ fn top_level_strings(data: &[u8], wanted: &[&str]) -> HashMap<String, String> {
 }
 
 fn accept<C: Conn>(app: AppHandle, pipe: C) {
-    let Ok(permit) = CONNECTIONS.try_acquire() else { return };
+    let Ok(line) = IN_LINE.try_acquire() else { return turned_away() };
     tauri::async_runtime::spawn(async move {
-        let _permit = permit;
+        let place = tokio::time::timeout(PLACE_WAIT, CONNECTIONS.acquire()).await;
+        drop(line);
+        let Ok(Ok(_place)) = place else { return turned_away() };
         handle(app, pipe).await;
     });
+}
+
+/// An event nobody had room for: the relay sees the connection close, and its agent goes on
+/// as it would without Nobi. That is worth a line, once a minute.
+fn turned_away() {
+    static SAID: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut said = SAID.lock().unwrap_or_else(PoisonError::into_inner);
+    if said.is_none_or(|at| at.elapsed() >= Duration::from_secs(60)) {
+        *said = Some(Instant::now());
+        log::line("too many events at once: some went by unheard");
+    }
 }
 
 async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
@@ -358,8 +381,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let line = match tokio::time::timeout(FRAME_TIMEOUT, read_frame(&mut pipe)).await {
         Ok(Some(Frame::Line(line))) => line,
         Ok(Some(Frame::TooLong(start))) => {
+            if let Some(reply) = too_long(&app, &start) {
+                deliver(&mut pipe, &reply).await;
+            }
             pipe.close().await;
-            too_long(&app, &start);
             return;
         }
         _ => return,
@@ -394,6 +419,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     crate::pulse::note(&app, &mut payload);
 
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
+    if !off(&settings, crate::trap::TRAP) {
+        let first = payload.as_object_mut().and_then(|fields| fields.remove("nobi_first"));
+        if let Some(first) = first.as_ref().and_then(Value::as_str) {
+            crate::trap::begins_with(str_of(&payload, "session_id"), first);
+        }
+        crate::trap::remind(&mut payload);
+    }
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
 
     // The relay waits for a word on this one (`words.rs` there).
@@ -401,6 +433,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
     if !unread.is_empty() {
         payload["nobi_unread"] = json!(unread);
+    }
+    if settings.quiet_when_seen && matches!(event.as_str(), "Stop" | "StopFailure" | "PostModelRequest") {
+        let above = payload.get("nobi_parents").and_then(Value::as_array).cloned().unwrap_or_default();
+        let pids: Vec<u32> = above.iter().filter_map(|p| p["pid"].as_u64()).map(|pid| pid as u32).collect();
+        // A window list to go through: not on this thread, which others' events wait for.
+        let seen = tauri::async_runtime::spawn_blocking(move || crate::focus::in_front(&pids)).await;
+        if seen.unwrap_or(false) {
+            payload["nobi_seen"] = json!(true);
+        }
     }
     if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd") {
         turn_over(&app, &settings, &payload);
@@ -419,7 +460,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
         crate::pulse::forget(str_of(&payload, "session_id"));
-        crate::trap::forget(str_of(&payload, "session_id"));
+        crate::trap::closed(str_of(&payload, "session_id"));
     }
     // The island asks on this connection, for so long, about a call that is about
     // to run: the agent has no request of its own for it.
@@ -864,7 +905,7 @@ async fn check<C: Conn>(
     }
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
     let eval = rules::evaluate_with(&req, &learned, settings, &app.state::<SessionGrants>());
-    let serious = brake::serious(&req, &eval, settings);
+    let serious = brake::serious(&req, &eval);
     let mut word = brake::word(&req, &eval, serious, settings, mode);
     let level = eval.assessment.level;
     // Copilot CLI's one hook stands for its own question too, once it is known to
@@ -952,6 +993,14 @@ fn unanswered(reason: &str, agent: &str, session: &str) -> Unanswered {
         Unanswered::Asks
     } else if matches!(reason, "unseen" | "paused") || brake::is_known_to_ask(session) {
         Unanswered::Runs
+    } else if reason == "busy" {
+        Unanswered::Refused(
+            pick(
+                "Too many other requests are waiting for the user in Nobi, so this one wasn't shown and wasn't run. It was not refused: wait until some are answered, then try it again.",
+                "Nobi'de kullanıcıyı bekleyen çok fazla başka istek var; bu yüzden bu istek gösterilmedi ve çalıştırılmadı. Reddedilmedi: birkaçı cevaplanınca yeniden dene.",
+            )
+            .into(),
+        )
     } else {
         Unanswered::Refused(
             pick(
@@ -984,12 +1033,12 @@ fn asks_in_its_window(payload: &mut Value) {
 /// them. The island is only told of a text this session hasn't met before, and nobody
 /// of one the user has called fine.
 fn trapped(settings: &crate::settings::Settings, payload: &mut Value) -> Option<&'static str> {
-    let mut found = payload.as_object_mut()?.remove("nobi_trap")?;
+    let mut found = payload.as_object_mut()?.remove("nobi_trap").filter(Value::is_object)?;
     if off(settings, crate::trap::TRAP) {
         return None;
     }
     let session = str_of(payload, "session_id").to_string();
-    let met = crate::trap::caught(&session, str_of(&found, "excerpt"));
+    let met = crate::trap::caught(&session, str_of(&found, "kind"), str_of(&found, "excerpt"));
     if met == Met::CalledFine {
         return None;
     }
@@ -1461,10 +1510,22 @@ fn unseen_entry(field: &dyn Fn(&str) -> String, why: Both) -> Entry {
 /// terminal (Cursor asks itself, the Claude app shows its dialog). It is still
 /// logged and, if it was a permission request, written to the history — with
 /// whatever its first megabyte says about it.
-fn too_long(app: &AppHandle, start: &[u8]) {
+///
+/// A call that is about to run is another matter: where the brake is on, one that Nobi
+/// can't read is one that somebody has to look at. Returns what to say about it.
+fn too_long(app: &AppHandle, start: &[u8]) -> Option<Value> {
     let fields = top_level_strings(
         start,
-        &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint", "nobi_agent"],
+        &[
+            "hook_event_name",
+            "session_id",
+            "cwd",
+            "tool_name",
+            "agent_name",
+            "entrypoint",
+            "nobi_agent",
+            "permission_mode",
+        ],
     );
     let field = |key: &str| fields.get(key).cloned().unwrap_or_default();
     let (event, tool) = (field("hook_event_name"), field("tool_name"));
@@ -1473,12 +1534,62 @@ fn too_long(app: &AppHandle, start: &[u8]) {
         if event.is_empty() { "?" } else { &event },
         if tool.is_empty() { "?" } else { &tool },
     ));
-    if event != "PermissionRequest" {
-        return;
-    }
-    let entry = unseen_entry(&field, NOT_WHOLE);
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
-    record(app, &settings, entry);
+    if event == "PreToolUse" {
+        return unread_call(&field("agent_name"), brake::Mode::of(&field("permission_mode")), &settings);
+    }
+    if event == "PermissionRequest" {
+        record(app, &settings, unseen_entry(&field, NOT_WHOLE));
+    }
+    None
+}
+
+/// What to say about a call too large to be read. The levels don't come into it: nobody
+/// knows which it would have.
+fn unread_call(agent: &str, mode: brake::Mode, settings: &crate::settings::Settings) -> Option<Value> {
+    if brake::paused() || brake::threshold(settings, mode).is_none() {
+        return None;
+    }
+    let why = pick("Nobi: too large to be read", "Nobi: okunamayacak kadar büyük");
+    Some(if agents::asks_when_left(agent) {
+        json!({ "behavior": "ask", "message": why })
+    } else {
+        // It has no question of its own, and the island can't show what nobody has read.
+        let message = pick(
+            "This call is too large for Nobi to read, so it wasn't run. Split it into smaller ones.",
+            "Bu çağrı Nobi'nin okuyamayacağı kadar büyük, bu yüzden çalıştırılmadı. Daha küçük parçalara böl.",
+        );
+        json!({ "behavior": "deny", "message": message })
+    })
+}
+
+/// Nobi ends while requests wait: their agents ask in their own windows now. The history says
+/// that they came, and why nobody answered them here.
+pub fn left_behind(app: &AppHandle) {
+    let pending = app.state::<Pending>();
+    let waiting: Vec<Waiting> = {
+        let mut map = pending.0.lock().unwrap_or_else(PoisonError::into_inner);
+        map.drain().map(|(_, waiting)| waiting).collect()
+    };
+    let settings = crate::current(app);
+    for w in waiting.into_iter().filter(|w| w.kind == "permission") {
+        let cwd = str_of(&w.payload, "cwd").to_string();
+        let level = |l: Level| serde_json::to_value(l).ok().and_then(|v| v.as_str().map(String::from));
+        let entry = Entry {
+            ts: audit::now_ms(),
+            id: next_id(),
+            project: folder_name(&cwd),
+            cwd,
+            session: w.session,
+            tool: w.tool,
+            target: w.target,
+            level: level(w.level).unwrap_or_default(),
+            decision: "none".into(),
+            by: "quit".into(),
+            ..Entry::default()
+        };
+        record(app, &settings, entry);
+    }
 }
 
 fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entry) {
@@ -1732,7 +1843,9 @@ fn decline_reason(reason: &str) -> &'static str {
 /// as one on Allow.
 fn anchor_rect(app: &AppHandle, anchor: Option<Anchor>) -> Option<inputguard::Rect> {
     let win = app.get_webview_window(WINDOW_LABEL)?;
-    let scale = win.scale_factor().ok().filter(|s| *s > 0.0)?;
+    // What the page gives, and the island it is held against, are in the page's pixels.
+    let css = crate::zoom::island();
+    let scale = win.scale_factor().ok().filter(|s| *s > 0.0)? * css;
     let size = win.inner_size().ok()?;
     let window = (f64::from(size.width) / scale, f64::from(size.height) / scale);
     let r = *app.state::<crate::Shared>().gate.rect.lock().unwrap();
@@ -1743,10 +1856,10 @@ fn anchor_rect(app: &AppHandle, anchor: Option<Anchor>) -> Option<inputguard::Re
         );
         return None;
     };
-    inputguard::island_rect(&win, x, y, w, h)
+    inputguard::island_rect(&win, x * css, y * css, w * css, h * css)
 }
 
-/// A rectangle in the island window, logical pixels.
+/// A rectangle in the island window, in the page's pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Area {
     x: f64,
@@ -2611,6 +2724,8 @@ mod tests {
             for reason in ["timeout", "busy", "terminal"] {
                 let Unanswered::Refused(why) = unanswered(reason, agent, "held-1") else { panic!("{agent} {reason}") };
                 assert!(why.contains("Nobi"), "{why}");
+                // One there was no room for was never shown: nobody left it unanswered.
+                assert_eq!(why.contains("nobody answered") || why.contains("cevap veren"), reason != "busy", "{why}");
             }
             for reason in ["unseen", "paused"] {
                 assert!(matches!(unanswered(reason, agent, "held-1"), Unanswered::Runs), "{agent} {reason}");
@@ -2620,6 +2735,16 @@ mod tests {
         brake::asks_itself("held-2", true);
         assert!(matches!(unanswered("timeout", "Copilot", "held-2"), Unanswered::Runs));
         brake::forget_session("held-2");
+    }
+
+    #[test]
+    fn a_call_nobody_can_read_is_asked_about_where_the_brake_is_on() {
+        let on = crate::settings::Settings::default();
+        let off = crate::settings::Settings { brake: "off".into(), ..on.clone() };
+        let said = |agent, s| unread_call(agent, brake::Mode::Auto, s).map(|v| str_of(&v, "behavior").to_string());
+        assert_eq!(said("", &on).as_deref(), Some("ask"), "Claude Code asks for us");
+        assert_eq!(said("OpenCode", &on).as_deref(), Some("deny"), "it has no question of its own");
+        assert_eq!(said("", &off), None);
     }
 
     #[test]

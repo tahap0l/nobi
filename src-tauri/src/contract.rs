@@ -242,6 +242,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "close_settings_window",
     "island_keyboard",
     "open_settings_window",
+    "page_scale",
     "quit_app",
     "reposition",
     "set_collapsed",
@@ -943,6 +944,8 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         fullscreen_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
+        accident: None,
+        hotkeys_moved: Vec::new(),
         hooks: crate::HookConnections::default(),
     };
     let mut page_fields = ts_fields(&bridge, "export interface BootInfo");

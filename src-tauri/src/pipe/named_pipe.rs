@@ -92,31 +92,51 @@ fn create_instance(name: &str, first: bool) -> std::io::Result<NamedPipeServer> 
     }
 }
 
+/// An instance to listen on, whatever it takes: without one Nobi stands on the screen and
+/// hears nothing. `first`: nobody else may have the name, and a Nobi that is just ending, or
+/// has just been updated, may not have let go of it yet.
+async fn instance(name: &str, first: bool) -> NamedPipeServer {
+    let mut tries = 0;
+    loop {
+        match create_instance(name, first) {
+            Ok(server) => {
+                if tries > 0 {
+                    log::line(format!("the relay pipe is open again, after {tries} tries"));
+                }
+                return server;
+            }
+            Err(err) => {
+                if tries == 0 {
+                    log::line(format!("cannot open the relay pipe, trying again: {err}"));
+                }
+                tokio::time::sleep(super::pause(tries)).await;
+                tries += 1;
+            }
+        }
+    }
+}
+
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let name = pipe_name();
-        let mut server = match create_instance(&name, true) {
-            Ok(s) => s,
-            Err(err) => {
-                log::line(format!("cannot open the relay pipe: {err}"));
-                return;
-            }
-        };
+        let mut server = instance(&name, true).await;
         loop {
-            if server.connect().await.is_err() {
-                tokio::time::sleep(Duration::from_millis(200)).await;
+            if let Err(err) = server.connect().await {
+                // Such an instance never connects again: another takes its place.
+                log::line(format!("the relay pipe lost an instance: {err}"));
+                tokio::time::sleep(super::pause(0)).await;
+                server = instance(&name, false).await;
                 continue;
             }
-            // Hand the connected instance to a task and listen on a fresh one.
-            let next = match create_instance(&name, false) {
-                Ok(s) => s,
-                Err(err) => {
-                    log::line(format!("cannot reopen the relay pipe: {err}"));
-                    return;
+            // Hand the connected instance to a task and listen on a fresh one: made before
+            // that, so that there is always one to connect to, but not waited for.
+            match create_instance(&name, false) {
+                Ok(next) => super::accept(app.clone(), std::mem::replace(&mut server, next)),
+                Err(_) => {
+                    super::accept(app.clone(), server);
+                    server = instance(&name, false).await;
                 }
-            };
-            let connected = std::mem::replace(&mut server, next);
-            super::accept(app.clone(), connected);
+            }
         }
     });
 }

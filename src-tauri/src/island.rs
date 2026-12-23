@@ -10,6 +10,9 @@
 //   * macOS: a non-activating NSPanel just below the menu bar, where a notch
 //     can't hide it (`mac_panel.rs`).
 //   * Linux: X11 (XWayland under Wayland), a window that does not accept focus.
+//     Which part of it takes the mouse the X server is told once for each shape
+//     (`fit_input`): under Wayland nobody knows where the pointer is while it is
+//     over another program's window, so there is nothing to go by from here.
 // The island window is declared `"focusable": false` in tauri.conf.json so that
 // tao itself keeps it unfocusable (on Linux tao would otherwise switch focus
 // back on at the window's first draw).
@@ -26,8 +29,9 @@ mod win;
 #[cfg(windows)]
 pub use win::{foreground, give_back};
 
-/// Logical size of the full window — room for the tallest island view (the
-/// approval card of a risky request). Everything outside the island is click-through.
+/// Size of the full window in the page's pixels (`zoom.rs`) — room for the tallest
+/// island view (the approval card of a risky request). Everything outside the island
+/// is click-through.
 pub const PANEL_W: f64 = 760.0;
 pub const PANEL_H: f64 = 500.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
@@ -37,7 +41,8 @@ pub const STRIP_H: f64 = 6.0;
 pub const WINDOW_LABEL: &str = "island";
 
 /// Margin around the island that still counts as "on the island", in logical px.
-/// Generous because a click must never be swallowed.
+/// Generous because a click must never be swallowed. (Linux needs none: `fit_input`.)
+#[cfg(any(not(target_os = "linux"), test))]
 const HIT_MARGIN: f64 = 14.0;
 
 /// The cursor poll's two rates. Near the island, or while it is open, the
@@ -138,6 +143,7 @@ impl PollGate {
         }
     }
 
+    #[cfg(not(target_os = "linux"))]
     fn is_active(&self) -> bool {
         *self.active.lock().unwrap()
     }
@@ -210,14 +216,14 @@ fn monitor_contains(m: &Monitor, x: f64, y: f64) -> bool {
     x >= left && x < left + w && y >= top && y < top + h
 }
 
-/// The pointer relative to the island window, in window-logical (CSS) pixels.
+/// The pointer relative to the island window, in the page's (CSS) pixels.
 fn pointer_in(win: &WebviewWindow, (cx, cy): (f64, f64)) -> Option<(f64, f64)> {
     let origin = win.outer_position().ok()?;
     let scale = win.scale_factor().unwrap_or(1.0);
     let (ox, oy) = (units(origin.x as f64, scale), units(origin.y as f64, scale));
     // Pointer units are already logical on macOS; on Windows they are pixels.
-    let per_logical = if PIXEL_POINTER { scale } else { 1.0 };
-    Some(((cx - ox) / per_logical, (cy - oy) / per_logical))
+    let per_css = crate::zoom::island() * if PIXEL_POINTER { scale } else { 1.0 };
+    Some(((cx - ox) / per_css, (cy - oy) / per_css))
 }
 
 /// The display the island lives on: the primary one, or the one under the cursor.
@@ -282,19 +288,21 @@ fn placement(
 /// panel; `position` ("center", "left", "right") picks where along the edge and
 /// `edge` ("top", "bottom") which edge. The front end draws the island against
 /// the panel's matching side.
-pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, edge: &str, collapsed: bool) {
+pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed: bool) {
+    let (position, edge) = (s.position.as_str(), s.edge.as_str());
     let Some(win) = window(app) else { return };
-    let Some(m) = target_monitor(app, pref) else { return };
+    let Some(m) = target_monitor(app, &s.screen) else { return };
 
     let scale = m.scale_factor();
     let (mp, ms) = (*m.position(), *m.size());
+    crate::zoom::refresh(app, s.island_size, (f64::from(ms.width) / scale, f64::from(ms.height) / scale));
     // macOS: below the menu bar (and the notch). The work area starts there.
     let top = if cfg!(target_os = "macos") { m.work_area().position.y } else { mp.y };
     // At the bottom it stands on the work area: above the taskbar or the Dock.
     let bottom = edge == "bottom";
     let work = m.work_area();
     let hang = if bottom { work.position.y + work.size.height as i32 } else { top };
-    let (x, y, pw, ph) = placement(mp.x, ms.width, scale, hang, position, bottom, collapsed);
+    let (x, y, pw, ph) = placement(mp.x, ms.width, scale * crate::zoom::island(), hang, position, bottom, collapsed);
 
     // macOS: tao turns a physical value into points with the scale of the
     // display the window is on *now*, not the one it is going to, so a move
@@ -541,6 +549,7 @@ fn island_xid(win: &WebviewWindow) -> Option<std::os::raw::c_ulong> {
 // ── Click-through and the cursor poll ────────────────────────────────────────
 
 /// The cursor is on the island, or close enough that a click there must land.
+#[cfg(any(not(target_os = "linux"), test))]
 fn on_island(r: IslandRect, x: f64, y: f64) -> bool {
     r.w > 0.0
         && x >= r.x - HIT_MARGIN
@@ -581,9 +590,39 @@ fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
     ))
 }
 
+/// Linux: the part of the window that takes the mouse, in GTK's (logical) pixels, for a
+/// page pixel of `zoom` of them. None: all of it, as the wake strip must.
+#[cfg(any(target_os = "linux", test))]
+fn input_area(collapsed: bool, r: IslandRect, zoom: f64) -> Option<(i32, i32, i32, i32)> {
+    if collapsed {
+        return None;
+    }
+    let (left, top) = ((r.x * zoom).floor(), (r.y * zoom).floor());
+    let (right, bottom) = (((r.x + r.w) * zoom).ceil(), ((r.y + r.h) * zoom).ceil());
+    let shown = r.w > 0.0 && r.h > 0.0;
+    Some(if shown { (left as i32, top as i32, (right - left) as i32, (bottom - top) as i32) } else { (0, 0, 0, 0) })
+}
+
+/// Linux: tells the X server which part of the window takes the mouse. The rest lets it
+/// through to whatever is behind, and the pointer is seen again the moment it is on the
+/// island. On the main thread, whenever the island has another shape.
+///
+/// Through GTK, which keeps it for as long as the window lives, whatever it does to it.
+#[cfg(target_os = "linux")]
+pub fn fit_input(app: &AppHandle, gate: &PollGate) {
+    use gtk::cairo::{RectangleInt, Region};
+    use gtk::prelude::WidgetExt;
+    let Some(gtk_window) = window(app).and_then(|win| win.gtk_window().ok()) else { return };
+    let (rect, _) = gate.rect();
+    let area = input_area(gate.collapsed.load(Ordering::Relaxed), rect, crate::zoom::island());
+    let region = area.map(|(x, y, w, h)| Region::create_rectangle(&RectangleInt::new(x, y, w, h)));
+    gtk_window.input_shape_combine_region(region.as_ref());
+}
+
 /// Whether the window ignores the mouse, given what the poll asked for: never
 /// while the island is folded into the wake strip or the poll is parked — the
 /// strip is how a hidden island wakes up.
+#[cfg(any(not(target_os = "linux"), test))]
 fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
     requested && active && !collapsed
 }
@@ -591,6 +630,7 @@ fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
 /// Turns click-through on or off from the poll thread. Applied on the main
 /// thread, where `set_collapsed` runs too: if the island folded into the wake
 /// strip after this tick decided, the strip keeps taking the mouse.
+#[cfg(not(target_os = "linux"))]
 fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     let (handle, gate) = (app.clone(), gate.clone());
     let _ = app.run_on_main_thread(move || {
@@ -668,11 +708,14 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
 
                 // Click-through: the window only takes the mouse over the island
                 // shape. A small entry margin means the flag is already off by the
-                // time a moving cursor reaches a button.
-                let accept = on_island(r, x, y);
-                if gate.ignoring.load(Ordering::Relaxed) == accept {
-                    gate.ignoring.store(!accept, Ordering::Relaxed);
-                    set_click_through(&app, &gate, !accept);
+                // time a moving cursor reaches a button. (Linux: `fit_input`.)
+                #[cfg(not(target_os = "linux"))]
+                {
+                    let accept = on_island(r, x, y);
+                    if gate.ignoring.load(Ordering::Relaxed) == accept {
+                        gate.ignoring.store(!accept, Ordering::Relaxed);
+                        set_click_through(&app, &gate, !accept);
+                    }
                 }
 
                 if moved {
@@ -684,6 +727,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
 }
 
 /// Click-through on or off, from the main thread (`set_collapsed`).
+#[cfg(not(target_os = "linux"))]
 pub fn set_ignore_cursor(app: &AppHandle, ignore: bool) {
     if let Some(win) = window(app) {
         change_flags(&win, move |w| {
@@ -767,7 +811,7 @@ pub fn fit_shape(app: &AppHandle, gate: &PollGate) {
         }
     };
     let (rect, _) = gate.rect();
-    let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale);
+    let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale * crate::zoom::island());
     if shape.applied == want {
         return;
     }
@@ -794,6 +838,19 @@ mod tests {
         assert!(!on_island(PILL, 150.0, 20.0));
         assert!(!on_island(PILL, 300.0, 120.0));
         assert!(!on_island(IslandRect::default(), 0.0, 0.0), "no island pushed yet: nothing to hit");
+    }
+
+    #[test]
+    fn on_linux_the_mouse_is_taken_by_the_island_s_own_part_of_the_window() {
+        assert_eq!(input_area(false, PILL, 1.0), Some((210, 0, 300, 34)));
+        assert_eq!(input_area(false, PILL, 1.5), Some((315, 0, 450, 51)), "a page pixel is larger with large text");
+        assert_eq!(input_area(true, PILL, 1.0), None, "all of the wake strip");
+        // Slid away, or the page has not said where the island is: nothing is in the way.
+        assert_eq!(input_area(false, IslandRect { h: 0.0, ..PILL }, 1.0), Some((0, 0, 0, 0)));
+        assert_eq!(input_area(false, IslandRect::default(), 1.0), Some((0, 0, 0, 0)));
+        // Half a pixel more rather than less: the edge of a button counts.
+        let odd = IslandRect { x: 10.4, y: 0.0, w: 100.2, h: 33.5 };
+        assert_eq!(input_area(false, odd, 1.0), Some((10, 0, 101, 34)));
     }
 
     #[test]

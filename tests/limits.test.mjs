@@ -94,3 +94,20 @@ test("saved limits come back only while they still run, and only well-formed", (
   const ahead = { fiveHour: win(40, null, NOW + DAY), sevenDay: null, at: NOW + DAY };
   assert.equal(restore(JSON.stringify(ahead), NOW).fiveHour.at, NOW);
 });
+
+test("a session that says old numbers again changes nothing", () => {
+  const reset = NOW + HOUR;
+  const said = (used, by, resetsAt = reset) => ({ used, resetsAt, at: NOW, by });
+  const busy = update(null, said(92, "busy"), null, NOW);
+  assert.equal(update(busy, said(41, "idle"), null, NOW).fiveHour.used, 92, "an idle one says what it was told an hour ago");
+  assert.equal(update(busy, said(41, "idle", reset + 20_000), null, NOW).fiveHour.used, 92, "a few seconds apart is the same window");
+  assert.equal(update(busy, said(94, "idle"), null, NOW).fiveHour.used, 94, "use only grows");
+  assert.equal(update(busy, said(46, "busy"), null, NOW).fiveHour.used, 46, "the one that said 92 says less: a larger plan");
+  // The next window has begun, and one that has ended says nothing any more.
+  assert.equal(update(busy, said(3, "idle", reset + 5 * HOUR), null, NOW).fiveHour.used, 3);
+  assert.equal(update(busy, said(99, "idle", reset - 5 * HOUR), null, NOW).fiveHour.used, 92);
+  assert.equal(update(null, said(99, "idle", NOW - 1), null, NOW).fiveHour, null);
+  // Without a reset time nobody can tell which window it was.
+  assert.equal(update(busy, said(12, "idle", null), null, NOW).fiveHour.used, 92);
+  assert.equal(update({ fiveHour: win(50, null), sevenDay: null, at: NOW }, said(12, "idle", null), null, NOW).fiveHour.used, 12);
+});

@@ -58,7 +58,7 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
       if (!w) {
         put(temp, "—");
         put(says, !city ? "" : t(Weather.failed ? "w.wx.failed" : "w.wx.loading"));
-        put(place, cityName(city));
+        put(place, cityName(city, State.settings.islandWeatherPlace));
         put(extra, "");
         for (const box of [art, hours, next]) box.replaceChildren();
         next.hidden = true;
@@ -70,7 +70,7 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
       temp.title = unit === "imperial" ? "°F" : "°C";
       put(says, weatherSentence(w) || weatherLabel(w.code));
       says.title = weatherLabel(w.code);
-      put(place, [cityName(city), w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "));
+      put(place, [cityName(city, State.settings.islandWeatherPlace), w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "));
       put(extra, [
         w.feelsLike != null ? t("w.wx.feels", { deg: degrees(w.feelsLike, unit) }) : "",
         w.wind != null ? t(unit === "imperial" ? "w.wx.windMph" : "w.wx.wind", { speed: windSpeed(w.wind, unit) }) : "",

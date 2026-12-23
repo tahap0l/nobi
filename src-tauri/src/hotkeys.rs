@@ -21,6 +21,7 @@ use crate::i18n::{pick, say};
 use crate::island::WINDOW_LABEL;
 use crate::settings::Settings;
 
+pub mod letters;
 #[cfg(target_os = "linux")]
 mod x11;
 
@@ -99,10 +100,18 @@ pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
             out.push(HotkeyStatus { action, accel, ok: true, error: None });
             continue;
         }
-        let result = accel
-            .parse::<Shortcut>()
-            .map_err(|e| say!("unrecognised shortcut: {err}", "tanınmayan kısayol: {err}", err = e))
-            .and_then(|sc| backend::add(app, action, sc));
+        let result = match letters::typed(&accel) {
+            // Taken, nobody could type it any more, in any program.
+            Some(letter) => Err(say!(
+                "types “{letter}” on your keyboard, so Nobi leaves it alone: choose another",
+                "klavyende “{letter}” yazıyor, Nobi bu yüzden almıyor: başka bir tane seç",
+                letter = letter
+            )),
+            None => accel
+                .parse::<Shortcut>()
+                .map_err(|e| say!("unrecognised shortcut: {err}", "tanınmayan kısayol: {err}", err = e))
+                .and_then(|sc| backend::add(app, action, sc)),
+        };
         match result {
             Ok(()) => out.push(HotkeyStatus { action, accel, ok: true, error: None }),
             Err(err) => {

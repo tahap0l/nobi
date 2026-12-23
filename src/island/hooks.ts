@@ -17,6 +17,7 @@ import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import { Focus } from "../core/focus";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
@@ -24,6 +25,7 @@ import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, lastPathComponent, needsHold, sessionName, showsSession,
   type Approval, type CallSignature, type Session,
 } from "../core/state";
+import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
 import { LEVEL_LABEL } from "../ui/labels";
@@ -64,6 +66,10 @@ interface HookPayload {
   nobi_same?: string;
   /** Orders for the agent, in what it read (trap.rs). */
   nobi_trap?: { id?: string; kind?: string; excerpt?: string };
+  /** What it read before the island was there to see it (trap.rs `remind`). */
+  nobi_wary?: { at?: number; texts?: { id?: string; kind?: string }[] };
+  /** The window its session runs in is in front. */
+  nobi_seen?: boolean;
   /** The user stopped the call. */
   is_interrupt?: boolean;
   agent_id?: string;
@@ -348,6 +354,8 @@ function sessionFor(p: HookPayload): Session {
   const { name, no } = existing ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
   s.no = no;
+  s.inView = p.nobi_seen === true;
+  if (p.nobi_wary) onWary(s, p.nobi_wary);
   // A title that comes later — a `/rename`, or the one Claude Code makes after
   // the first prompts — renames the session. An event without one changes nothing.
   if (title && title !== s.title) {
@@ -716,7 +724,7 @@ function handle(island: Island, p: HookPayload) {
         State.addChange(s, { ...c, t: Date.now(), key });
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
-        if (State.settings.editTicker) island.tick(s.name, lastPathComponent(c.file), c);
+        if (State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(c.file), c);
       }
       if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
       if (p.nobi_trap) onTrap(island, s, p, p.nobi_trap);
@@ -922,15 +930,24 @@ function finish(island: Island, s: Session) {
   State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
   island.react("happy");
   const line = t("fl.finished", { name: s.name });
-  announce("finish", line);
-  // What it said is the news; without it, what it did.
-  toast("finished", line, notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
-  if (!State.isQuiet) {
-    if (State.settings.expandOnFinish && !State.approvals.length) island.showSession(s.id);
+  if (!known(s)) {
+    announce("finish", line);
+    // What it said is the news; without it, what it did.
+    toast("finished", line, notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
+  }
+  if (!State.isQuiet && !Focus.hushes) {
+    if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) island.showSession(s.id);
     else island.flash(line, "ok");
   }
   island.afterApprovalChange();
 }
+
+/**
+ * Nobody needs to be called: the user has the session's window before them and has just
+ * read how its turn ended, or asked not to be disturbed while a focus timer runs. The
+ * island's line and its mark on the session's row stay.
+ */
+const known = (s: Session): boolean => s.inView || Focus.hushes;
 
 /** The user ended the turn in the agent's own window: they know, so nobody is told. */
 function endedByHand(island: Island, s: Session) {
@@ -956,8 +973,11 @@ function fail(island: Island, s: Session, why: string | null, limit = false) {
   State.step(s, why ? `✗ ${why}` : t("step.error"));
   const line = t(limit ? "fl.rateLimit" : "fl.failed", { name: s.name });
   if (!State.isQuiet) island.flash(line, "error");
-  announce("error", line);
-  toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
+  // A focus timer doesn't hold this back: work has stopped.
+  if (!s.inView) {
+    announce("error", line);
+    toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
+  }
   island.afterApprovalChange();
 }
 
@@ -1199,7 +1219,8 @@ function onStatusLine(p: HookPayload) {
     };
   }
   const now = Date.now();
-  const limits = updateLimits(State.limits, limitFromEvent(p.five_hour, now), limitFromEvent(p.seven_day, now), now);
+  const said = (window: typeof p.five_hour) => limitFromEvent(window, now, p.session_id);
+  const limits = updateLimits(State.limits, said(p.five_hour), said(p.seven_day), now);
   if (limits !== State.limits) {
     State.limits = limits;
     keepLimits(limits, now);
@@ -1286,6 +1307,16 @@ function lookForCircles(island: Island, s: Session, p: HookPayload) {
   const text = circleText(circle);
   State.step(s, `↻ ${text}`);
   trouble(island, s, t("fl.circle", { name: s.name }), text);
+}
+
+/** Nobi was started, or the session taken up again, after it had read such a text: it still counts. */
+function onWary(s: Session, before: NonNullable<HookPayload["nobi_wary"]>) {
+  const when = before.at ? dateFormat({ weekday: "long", hour: "2-digit", minute: "2-digit" }, getLang()).format(before.at * 1000) : "";
+  for (const { id = "", kind } of before.texts ?? []) {
+    if (!s.traps.some((trap) => trap.id === id)) {
+      s.traps.push({ id, kind: kind === "hidden" ? "hidden" : "orders", excerpt: "", where: t("trap.before", { when }) });
+    }
+  }
 }
 
 /** Something its agent read gives it orders. Rust has warned the agent already. */

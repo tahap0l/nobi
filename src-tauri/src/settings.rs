@@ -149,6 +149,10 @@ pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
 /// The desktop mascot's size, percent of the default, lowest and highest: the
 /// settings slider and Ctrl + wheel on the mascot keep to it.
 pub const BUDDY_SIZE: (u32, u32) = (60, 200);
+/// …and the island's (`island_size`).
+pub const ISLAND_SIZE: (u32, u32) = (80, 160);
+/// What the folded island does while nothing goes on (`island_idle`).
+pub const ISLAND_IDLE: &[&str] = &["edge", "turns", "time", "date", "weather", "next", "limits"];
 /// The mascot's size inside the island, percent, lowest and highest.
 pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// How long Allow is held for a HIGH request, ms, lowest and highest. A
@@ -192,6 +196,9 @@ pub struct Settings {
     pub tone: String,
     pub island_media: bool,
     pub island_weather_city: String,
+    /// The place the user looked for, when none of the list's cities is theirs
+    /// (`island_weather_city` is then `widgets::OWN_PLACE`).
+    pub island_weather_place: Option<crate::widgets::Place>,
     /// The first-run welcome has been completed or skipped.
     pub onboarded: bool,
     pub autostart: bool,
@@ -203,8 +210,14 @@ pub struct Settings {
     pub edge: String,
     /// Seconds before an open island folds back once the mouse leaves.
     pub auto_close_interval: f64,
+    /// How large the island is, percent of the default (80–160), on top of the
+    /// system's text size (`zoom.rs`).
+    pub island_size: u32,
     /// Minutes of silence before a session drops off the list.
     pub stale_minutes: u32,
+    /// A turn that ended in the window in front makes no sound and sends no notification:
+    /// the user has just read it.
+    pub quiet_when_seen: bool,
     /// Open the island when a session finishes (otherwise just a compact flash).
     pub expand_on_finish: bool,
     /// The folded island names each file a session edits, with its line counts, for a moment.
@@ -231,9 +244,12 @@ pub struct Settings {
     pub island_hidden: Vec<String>,
     /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
     pub island_page: String,
-    /// The folded island steps back into the screen's edge while nothing goes on. A
-    /// settings file from before 4.6 keeps it in view (`load_from`).
-    pub island_rests: bool,
+    /// What the folded island does while nothing goes on (`ISLAND_IDLE`): "edge", it steps
+    /// back into the screen's edge, or what it shows there. A settings file from before 4.6
+    /// keeps the turns it took then (`as_it_was`).
+    pub island_idle: String,
+    /// The island opens when the mouse rests on it, without a click.
+    pub island_hover: bool,
     /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
     pub weather_units: String,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
@@ -357,12 +373,15 @@ impl Default for Settings {
             tone: "system".into(),
             island_media: false,
             island_weather_city: String::new(),
+            island_weather_place: None,
             onboarded: false,
             autostart: false,
             screen: "primary".into(),
             position: "center".into(),
             edge: "top".into(),
             auto_close_interval: 15.0,
+            island_size: 100,
+            quiet_when_seen: true,
             stale_minutes: 45,
             expand_on_finish: false,
             edit_ticker: true,
@@ -375,7 +394,8 @@ impl Default for Settings {
             buddy_edge: String::new(),
             island_hidden: Vec::new(),
             island_page: String::new(),
-            island_rests: true,
+            island_idle: "edge".into(),
+            island_hover: false,
             weather_units: "auto".into(),
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
@@ -442,6 +462,10 @@ impl Settings {
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
         self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
+        self.island_size = self.island_size.clamp(ISLAND_SIZE.0, ISLAND_SIZE.1);
+        if !ISLAND_IDLE.contains(&self.island_idle.as_str()) {
+            self.island_idle = ISLAND_IDLE[0].into();
+        }
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
         }
@@ -502,7 +526,11 @@ impl Settings {
         if !TONES.contains(&self.tone.as_str()) {
             self.tone = d.tone;
         }
-        if crate::widgets::city(&self.island_weather_city).is_none() {
+        if self.island_weather_place.as_ref().is_some_and(|place| !place.real()) {
+            self.island_weather_place = None;
+        }
+        let own = self.island_weather_city == crate::widgets::OWN_PLACE && self.island_weather_place.is_some();
+        if !own && crate::widgets::city(&self.island_weather_city).is_none() {
             self.island_weather_city.clear();
         }
         if self.language != "auto" && !crate::i18n::codes().any(|code| code == self.language) {
@@ -840,8 +868,8 @@ impl LoadProblem {
 /// A new habit of the island's is a new install's: whoever has a file from before it
 /// keeps what they are used to until they choose otherwise.
 fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
-    if !file.contains_key("islandRests") {
-        settings.island_rests = false;
+    if !file.contains_key("islandIdle") {
+        settings.island_idle = "turns".into();
     }
     settings
 }
@@ -1216,7 +1244,8 @@ pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
     if !is_nobi_settings(&map) {
         return Err("not_nobi_settings".into());
     }
-    let settings = serde_json::from_value::<Settings>(Value::Object(map.clone())).map_err(|e| invalid(e.to_string()))?;
+    let settings =
+        serde_json::from_value::<Settings>(Value::Object(map.clone())).map_err(|e| invalid(e.to_string()))?;
     Ok(as_it_was(settings, &map))
 }
 
@@ -1543,7 +1572,9 @@ mod tests {
         assert_eq!(s.buddy_pos, None, "and starts in its corner");
         let placed: Settings = serde_json::from_str(r#"{"buddyPos":[1530,812]}"#).unwrap();
         assert_eq!(placed.sanitized().buddy_pos, Some([1530, 812]));
-        assert_eq!(s.buddy_size, 100);
+        assert_eq!((s.buddy_size, s.island_size), (100, 100));
+        let odd: Settings = serde_json::from_str(r#"{"islandSize":7}"#).unwrap();
+        assert_eq!(odd.sanitized().island_size, ISLAND_SIZE.0);
         assert_eq!((s.focus_minutes, s.island_mascot_size), (25, 100));
         assert!(s.assistant_use_apps);
         let huge: Settings = serde_json::from_str(r#"{"buddySize":900}"#).unwrap();
@@ -2122,20 +2153,25 @@ mod tests {
             let s: Settings = serde_json::from_str(&format!(r#"{{"islandHidden":{before}}}"#)).unwrap();
             assert_eq!(s.sanitized().island_hidden, now, "{before}");
         }
-        let s: Settings = serde_json::from_str(r#"{"islandPage":"day","islandHidden":["day"],"weatherUnits":"stone"}"#).unwrap();
+        let s: Settings =
+            serde_json::from_str(r#"{"islandPage":"day","islandHidden":["day"],"weatherUnits":"stone"}"#).unwrap();
         let s = s.sanitized();
         assert_eq!((s.island_page.as_str(), s.weather_units.as_str()), ("", "auto"));
         // Stepping back while nothing goes on is a new habit: a file from before keeps the old one.
-        assert!(Settings::default().island_rests);
-        let dir = std::env::temp_dir().join(format!("nobi-rests-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nobi-idle-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("settings.json");
-        for (text, rests) in [(r#"{"language":"en"}"#, false), (r#"{"islandRests":true}"#, true), (r#"{"islandRests":false}"#, false)] {
+        for (text, idle) in [
+            (r#"{"language":"en"}"#, "turns"),
+            (r#"{"islandIdle":"edge"}"#, "edge"),
+            (r#"{"islandIdle":"time"}"#, "time"),
+            (r#"{"islandIdle":"a parade"}"#, "edge"),
+        ] {
             std::fs::write(&file, text).unwrap();
-            assert_eq!(load_from(&file).settings.island_rests, rests, "{text}");
+            assert_eq!(load_from(&file).settings.island_idle, idle, "{text}");
         }
         std::fs::remove_dir_all(&dir).unwrap();
-        assert!(load_from(&file).settings.island_rests, "a new install");
+        assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");
     }
 
     #[test]

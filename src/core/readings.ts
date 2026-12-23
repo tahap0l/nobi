@@ -2,6 +2,7 @@
 // once for all of them, and only while one of them asks, because it is on screen.
 
 import { Bridge, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
+import { OWN_PLACE } from "./island-widgets";
 import { State } from "./state";
 
 /** A value that is asked for again and again, one question at a time. */
@@ -58,13 +59,18 @@ export class Reading<T> {
 // ── Weather ──────────────────────────────────────────────────────────────────
 
 let city = "";
+/** `city`, and where that is when it is the user's own place. */
+let place = "|";
 const forecast = new Reading<IslandWeather>(() => Bridge.islandWeather(city), 600_000, 60_000, () => State.notify());
 
 export const Weather = {
   /** The city that is chosen, "" for none. */
   get city() {
-    if (city !== State.settings.islandWeatherCity) {
-      city = State.settings.islandWeatherCity;
+    const { islandWeatherCity: chosen, islandWeatherPlace: own } = State.settings;
+    const next = `${chosen}|${chosen === OWN_PLACE ? `${own?.latitude},${own?.longitude}` : ""}`;
+    if (place !== next) {
+      place = next;
+      city = chosen;
       forecast.forget();
     }
     return city;

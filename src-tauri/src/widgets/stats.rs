@@ -10,9 +10,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
-use sysinfo::{
-    CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System,
-};
+use sysinfo::{CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System};
 
 #[derive(Serialize, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -308,7 +306,8 @@ mod tests {
             p(40, Some(41), "a", 1.0, 1),
             p(41, Some(40), "b", 1.0, 1),
         ];
-        let shares = share_out(&[agent("outer", 10), agent("inner", 20), agent("gone", 99), agent("odd", 40)], &running, 4);
+        let shares =
+            share_out(&[agent("outer", 10), agent("inner", 20), agent("gone", 99), agent("odd", 40)], &running, 4);
         let told: Vec<_> = shares.iter().map(|s| (s.id.as_str(), s.cpu, s.memory, s.busiest.as_str())).collect();
         assert_eq!(told, [("outer", 60.0, 1305, "vitest"), ("inner", 2.5, 210, ""), ("odd", 0.5, 2, "")]);
     }

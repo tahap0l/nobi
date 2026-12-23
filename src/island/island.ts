@@ -7,6 +7,7 @@ import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { watchScale } from "../core/page-scale";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
@@ -18,7 +19,7 @@ import {
 import { Update } from "../core/update";
 import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
-import { h, watchScale } from "../ui/dom";
+import { h } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
@@ -62,6 +63,14 @@ const HOLD_CARD_MS = 20_000;
 const REST_MS = 45_000;
 const REST_AGAIN_MS = 3_000;
 
+/** A message stands on the pill for this long, unless it says otherwise. */
+const FLASH_MS = 6_000;
+/** The mouse rests on the folded island for this long and it opens, if the user wants that. */
+const HOVER_OPENS_MS = 250;
+/** The open island says for so many seconds that it is about to fold. */
+const FOLDS_IN_S = 4;
+/** Nowhere near the island. */
+const OUT = 9999;
 /** The mascot goes on writing along for this long after the user's last letter. */
 const WRITES_ALONG_MS = 1700;
 
@@ -397,7 +406,7 @@ export class Island {
   // ── State machine ───────────────────────────────────────────────────────────
 
   private wireFsm() {
-    this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
+    this.fsm.onFolding = (seconds) => this.showFolding(seconds);
     this.fsm.onTransition = (from, to) => {
       switch (to) {
         case "hidden":
@@ -694,7 +703,7 @@ export class Island {
       if (worth && !State.paused) this.reveal();
       return;
     }
-    const rests = State.settings.islandRests && State.mode === "compact" && !State.paused && !worth && !this.wasInIsland;
+    const rests = State.settings.islandIdle === "edge" && State.mode === "compact" && !State.paused && !worth && !this.wasInIsland;
     if (!rests) {
       if (this.restTimer != null) window.clearTimeout(this.restTimer);
       this.restTimer = null;
@@ -1142,19 +1151,19 @@ export class Island {
   }
 
   /** A short message in the compact island (✓ bitti, seni bekliyor…). */
-  flash(text: string, tone: FlashTone) {
+  flash(text: string, tone: FlashTone, ms = FLASH_MS) {
     const now = Date.now();
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
     if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
-    State.flash = { text, tone, until: now + 6000 };
+    State.flash = { text, tone, until: now + ms };
     if (State.mode === "hidden") this.reveal();
     if (this.flashTimer != null) window.clearTimeout(this.flashTimer);
     this.flashTimer = window.setTimeout(() => {
       this.flashTimer = null;
       State.notify();
-    }, 6100);
+    }, ms + 100);
     State.notify();
   }
 
@@ -1735,7 +1744,32 @@ export class Island {
     }
   }
 
-  /** Cursor in window-logical coordinates (from the Rust poll). */
+  /**
+   * The open island says that it is about to fold: a line along its free edge runs out
+   * in the last seconds, and is gone when the mouse comes back.
+   */
+  private showFolding(seconds: number | null) {
+    const el = this.islandEl;
+    delete el.dataset.folding;
+    if (seconds == null || seconds <= FOLDS_IN_S / 2) return;
+    const last = Math.min(FOLDS_IN_S, seconds);
+    el.style.setProperty("--folds-for", `${last}s`);
+    el.style.setProperty("--folds-after", `${seconds - last}s`);
+    // The animation begins anew even when the attribute was there a moment ago.
+    void el.offsetWidth;
+    el.dataset.folding = "";
+  }
+
+  /**
+   * The mouse has left the island for another program's window. Under Wayland nobody
+   * says where it went (the X server's last word is the island's own edge), so the
+   * page's own event counts there.
+   */
+  onLeave() {
+    this.onCursor(-OUT, -OUT);
+  }
+
+  /** Cursor in the page's coordinates (from the Rust poll). */
   onCursor(x: number, y: number) {
     State.mouse = { x, y };
     const rect = this.islandRect();
@@ -2168,6 +2202,7 @@ export class Island {
     Speech.apply(State.settings, getLang());
     Speech.setQuiet(State.isQuiet);
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
+    this.fsm.hoverOpens = State.settings.islandHover ? HOVER_OPENS_MS : null;
     this.wakeStrip.dataset.position = State.settings.position;
     this.wakeStrip.dataset.edge = State.settings.edge;
     this.islandEl.dataset.edge = State.settings.edge;

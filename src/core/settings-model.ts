@@ -57,6 +57,11 @@ export const BUDDY_ROAM = ["still", "near", "far"] as const;
 export const ISLAND_PAGES = ["media", "day", "weather", "focus", "system"] as const;
 export type IslandPage = (typeof ISLAND_PAGES)[number];
 
+/** What the folded island does while nothing goes on (settings.rs ISLAND_IDLE). */
+export const ISLAND_IDLE = ["edge", "turns", "time", "date", "weather", "next", "limits"] as const;
+/** The island's size in per cent (settings.rs ISLAND_SIZE). */
+export const ISLAND_SIZE = { min: 80, max: 160 } as const;
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -64,10 +69,16 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
   tone: "system" | "clock" | "day" | "night";
-  /** With nothing going on, the folded island steps back into the screen's edge. */
-  islandRests: boolean;
+  /** With nothing going on, the folded island steps back into the screen's edge, or shows this. */
+  islandIdle: (typeof ISLAND_IDLE)[number];
+  /** It opens when the mouse rests on it, without a click. */
+  islandHover: boolean;
+  /** Its size in per cent, on top of the system's text size (zoom.rs). */
+  islandSize: number;
   islandMedia: boolean;
   islandWeatherCity: string;
+  /** The user's own place, when `islandWeatherCity` is OWN_PLACE. */
+  islandWeatherPlace: import("./island-widgets").WeatherPlace | null;
   /** The first-run welcome has been completed or skipped. */
   onboarded: boolean;
   autostart: boolean;
@@ -77,6 +88,8 @@ export interface Settings {
   edge: "top" | "bottom";
   autoCloseInterval: number;
   staleMinutes: number;
+  /** A turn that ended in the window in front makes no sound and sends no notification. */
+  quietWhenSeen: boolean;
   expandOnFinish: boolean;
   /** The folded island names each edited file, with its line counts, for a moment. */
   editTicker: boolean;
@@ -99,7 +112,7 @@ export interface Settings {
   /** The card that is open under the sessions, or "" (the island keeps it). */
   islandPage: string;
   /** What the weather is told in: "auto" (the region's), "metric" or "imperial". */
-  weatherUnits: string;
+  weatherUnits: "auto" | "metric" | "imperial";
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -234,14 +247,18 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   tone: "system",
-  islandRests: true,
+  islandIdle: "edge",
+  islandHover: false,
+  islandSize: 100,
   islandMedia: false,
   islandWeatherCity: "",
+  islandWeatherPlace: null,
   onboarded: false,
   autostart: false,
   screen: "primary",
   position: "center",
   edge: "top",
+  quietWhenSeen: true,
   autoCloseInterval: 15,
   staleMinutes: 45,
   expandOnFinish: false,

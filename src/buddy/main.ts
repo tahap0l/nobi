@@ -21,10 +21,10 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { GROUND, HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
+import { tellScale, watchScale } from "../core/page-scale";
 import type { Settings } from "../core/settings-model";
 import { Sound } from "../core/sound";
 import { guardWebview } from "../core/webview";
-import { watchScale } from "../ui/dom";
 import { Spring } from "../core/anim";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { COMES, GOES, behind, ducking, glancing, rising, tuckFor } from "./scenes";
@@ -778,7 +778,11 @@ function islandSays(mood: OwlMood) {
 
 async function main() {
   // No webview context menu or reload keys in the app window.
-  if (IS_TAURI) guardWebview();
+  if (IS_TAURI) {
+    guardWebview();
+    // The system's text size enlarges a page; the mascot has a size of its own.
+    tellScale();
+  }
   canvas.style.width = `${WIDE}px`;
   canvas.style.height = `${TALL}px`;
   size();

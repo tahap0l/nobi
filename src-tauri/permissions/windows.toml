@@ -37,6 +37,7 @@ commands.allow = [
   "log_line",
   "set_collapsed",
   "set_island_rect",
+  "page_scale",
   "reposition",
   "open_folder",
   "open_changed_file",
@@ -107,6 +108,7 @@ commands.allow = [
   "update_install",
   "update_open",
   "update_state",
+  "weather_find",
   "pick_folder",
   "close_settings_window",
   "settings_visible",
@@ -154,9 +156,10 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, and where the mouse is from its face."
+description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, and where the mouse is from its face."
 commands.allow = [
   "boot",
+  "page_scale",
   "buddy_resize_by",
   "buddy_open_island",
   "buddy_ready",

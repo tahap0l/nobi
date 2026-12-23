@@ -7,7 +7,7 @@ import { Agenda } from "../core/agenda";
 import { Bridge } from "../core/bridge";
 import { Focus, focusClock } from "../core/focus";
 import { Music, Weather } from "../core/readings";
-import { ISLAND_PAGES } from "../core/settings-model";
+import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
 import { State } from "../core/state";
 import { degrees } from "../core/weather-words";
 import { dateFormat, getLang } from "../i18n/core";
@@ -19,6 +19,7 @@ import { LINE_ICONS, put, toggle, type Card } from "./cards/shared";
 import { buildSystem } from "./cards/system";
 import { buildWeather, units, weatherSentence } from "./cards/weather";
 import { h, icon } from "./dom";
+import { limitSummary } from "./interactive";
 import { weatherIcon } from "./weather-icon";
 
 export type CardName = (typeof ISLAND_PAGES)[number];
@@ -219,7 +220,22 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
 
 const dateLine = (now: number) => dateFormat({ weekday: "short", day: "numeric", month: "short" }, getLang()).format(now);
 
-/** The pill's line while nothing goes on: a timer that runs, else the date, the weather, the next note and the music in turn. */
+/** How long the pill's line stands before it is looked at again, in ms. */
+function standsFor(now: number): number {
+  if (Focus.running) return 1_000;
+  const { islandIdle } = State.settings;
+  // The next minute begins, give or take a frame.
+  if (islandIdle === "time") return 60_050 - (now % 60_000);
+  return islandIdle === "turns" || islandIdle === "edge" ? TURN_MS : 60_000;
+}
+
+/** Each thing the pill shows in turn stands for this long. */
+const TURN_MS = 5_000;
+
+/**
+ * The pill's line while nothing goes on: a timer that runs, else what the user chose
+ * (`islandIdle`), or all of it in turn. What there is nothing to say of gives way to the date.
+ */
 export function calmLine(redraw: () => void): () => string {
   let timer: number | undefined;
   Agenda.load();
@@ -229,23 +245,34 @@ export function calmLine(redraw: () => void): () => string {
       timer = window.setTimeout(() => {
         timer = undefined;
         if (State.mode === "compact") redraw();
-      }, Focus.running ? 1_000 : 5_000);
+      }, standsFor(Date.now()));
     }
     Focus.tick(false);
     if (Focus.running) return `⏱ ${[focusClock(Focus.left()), Focus.name].filter(Boolean).join(" · ")}`;
-    const away = State.settings.islandHidden;
-    if (!away.includes("weather")) Weather.want();
-    if (!away.includes("media")) Music.want(false);
+    const { islandHidden: away, islandIdle: chosen } = State.settings;
     const now = Date.now();
-    const weather = away.includes("weather") ? null : Weather.now();
-    const track = away.includes("media") ? null : Music.track();
-    const next = away.includes("day") ? undefined : Agenda.next();
-    const lines = [
-      dateLine(now),
-      weather && [`${degrees(weather.temperature, units())}°`, weatherSentence(weather, true)].filter(Boolean).join(" · "),
-      next && `${next.time} · ${next.text}`,
-      track?.playing && `♪ ${track.title}`,
-    ].filter(Boolean) as string[];
-    return lines[Math.floor(now / 5_000) % lines.length];
+    const turns = chosen === "turns" || chosen === "edge";
+    /** Asked for only when it is to be shown: in turn, unless its card is put away, or alone. */
+    const wants = (what: typeof chosen, card: IslandPage) => chosen === what || (turns && !away.includes(card));
+    const weather = () => {
+      if (!wants("weather", "weather")) return "";
+      Weather.want();
+      const w = Weather.now();
+      return w ? [`${degrees(w.temperature, units())}°`, weatherSentence(w, true)].filter(Boolean).join(" · ") : "";
+    };
+    const next = () => {
+      const note = wants("next", "day") ? Agenda.next() : undefined;
+      return note ? `${note.time} · ${note.text}` : "";
+    };
+    const music = () => {
+      if (!turns || away.includes("media")) return "";
+      Music.want(false);
+      const track = Music.track();
+      return track?.playing ? `♪ ${track.title}` : "";
+    };
+    if (chosen === "time") return dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(now);
+    if (chosen === "limits") return limitSummary(State.limits, now) || dateLine(now);
+    const lines = [turns ? dateLine(now) : "", weather(), next(), music()].filter(Boolean);
+    return lines[Math.floor(now / TURN_MS) % lines.length] ?? dateLine(now);
   };
 }

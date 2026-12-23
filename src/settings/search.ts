@@ -88,6 +88,15 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.screen", hint: "genel.screenHint" },
       { label: "genel.position", hint: "genel.positionHint" },
       { label: "genel.edge", hint: "genel.edgeHint" },
+      { label: "ada.size", hint: "ada.sizeHint" },
+    ],
+  },
+  {
+    tab: "ada",
+    title: "ada.behaviour",
+    rows: [
+      { label: "ada.idle", hint: "ada.idleHint" },
+      { label: "ada.hover", hint: "ada.hoverHint" },
       { label: "genel.autoClose", hint: "genel.autoCloseHint" },
       { label: "genel.expandOnFinish", hint: "genel.expandOnFinishHint" },
       { label: "genel.editTicker", hint: "genel.editTickerHint" },
@@ -100,7 +109,9 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "ada.pages", hint: "ada.pagesHint" },
       { label: "genel.widgets.media", hint: "genel.widgets.mediaHint" },
       { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint" },
+      { label: "ada.units", hint: "ada.unitsHint" },
       { label: "genel.widgets.focus", hint: "genel.widgets.focusHint" },
+      { label: "ada.focusHush", hint: "ada.focusHushHint" },
     ],
   },
   {
@@ -228,6 +239,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     rows: [
       { label: "quiet.dnd", hint: "quiet.dndOffHint" },
       { label: "quiet.hours", hint: "quiet.hoursHint" },
+      { label: "quiet.seen", hint: "quiet.seenHint" },
       { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
     ],
   },

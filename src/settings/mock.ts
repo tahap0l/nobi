@@ -2324,6 +2324,14 @@ export async function createMockApi(): Promise<Api> {
     // (page: a newer version this copy cannot install itself);
     // ?updating=<offer|download|waiting|install|unreachable|missing|signature|failed>:
     // an install on its way, or how it ended.
+    weatherFind: async (name) => {
+      await delay(300);
+      if (/^x/i.test(name)) return [];
+      return [
+        { name: "Kraków", admin1: "Małopolskie", country: "Polska", latitude: 50.06, longitude: 19.94 },
+        { name: "Kraków", admin1: "Lubelskie", country: "Polska", latitude: 51.02, longitude: 23.1 },
+      ];
+    },
     updateCheck: async () => {
       const status = q.get("update") ?? "newer";
       if (status === "current") return { status: "current" as const, latest: version };

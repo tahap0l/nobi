@@ -93,6 +93,7 @@ export const BY_KEYS = [
   "resolved",
   "undelivered",
   "unattended",
+  "quit",
   "auto",
   "bypass",
   "listed",

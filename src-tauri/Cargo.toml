@@ -40,7 +40,7 @@ sha2 = "0.10"
 # In the tree as well: the words that make a phone's buttons work once (phone.rs).
 getrandom = "0.4"
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
-reqwest = { version = "0.13", default-features = false, features = ["gzip", "json", "rustls", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["gzip", "json", "query", "rustls", "system-proxy"] }
 # The island's system card: CPU and memory load.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 

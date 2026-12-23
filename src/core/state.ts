@@ -149,6 +149,8 @@ export interface Session {
   stopped: boolean;
   /** Texts that gave its agent orders, newest first, until the user calls them fine. */
   traps: Trap[];
+  /** Its window was in front when its last turn ended (focus.rs `in_front`). */
+  inView: boolean;
   /** It goes around in circles, until it finds a way out or the user has seen it. */
   circle: Circle | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
@@ -541,6 +543,7 @@ class AppState {
         stopping: false,
         stopped: false,
         traps: [],
+        inView: false,
         circle: null,
         rounds: new Map(),
       };
