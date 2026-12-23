@@ -118,7 +118,8 @@ test("a mascot is found by its name, whichever heading it stands under, and so a
   // A name never stands before a setting that matches as well.
   setLang("en");
   const scores = searchSettings("o", tabs()).filter((h) => h.kind === "row");
-  const isName = (h) => h.card === "Mascot theme" && h.row !== "Others" && h.row !== "Animals";
+  const names = new Set(SEARCH_INDEX.flatMap((c) => c.names?.() ?? []).map((n) => n.label));
+  const isName = (h) => names.has(h.row);
   const best = scores.filter((h) => h.score < 10);
   assert.ok(best.some(isName) && best.some((h) => !isName(h)), "names and settings that start with an o");
   assert.ok(best.findIndex(isName) > best.findLastIndex((h) => !isName(h)));
@@ -169,12 +170,24 @@ test("the words people type lead to the place they mean, among the first few", (
         places.some((place) => {
           if (place.startsWith("tab:")) return hit.tab === place.slice(4);
           if (place.startsWith("category:")) return hit.fk === `cat:${place.slice(9)}`;
+          if (place.startsWith("who:")) return hit.fk === `mind-${place.slice(4)}`;
           return hit.row === t(place) || (!hit.row && hit.card === t(place)) || (hit.kind === "tab" && hit.tabTitle === t(place));
         });
       if (!hits.some(meant)) lost.push(`${lang} “${word}” → ${hits.map((h) => h.row ?? h.card ?? h.tabTitle).join(" | ") || "nothing"} (meant: ${places})`);
     }
   }
   assert.deepEqual(lost, []);
+});
+
+test("whoever looks for an AI, a key or a model is shown the page AI, whatever else is called so", () => {
+  setPlatform("windows");
+  for (const lang of ["tr", "en"]) {
+    setLang(lang);
+    for (const typed of ["anahtar", "api", "key", "openai", "gemini", "claude", "anthropic", "chatgpt", "ollama", "openrouter", "model", "yapay zekâ", "ai"]) {
+      const first = searchSettings(typed, tabs()).slice(0, 5);
+      assert.ok(first.some((h) => h.tab === "yapayzeka"), `${lang} “${typed}” → ${first.map((h) => h.row ?? h.card ?? h.tabTitle).join(" | ")}`);
+    }
+  }
 });
 
 test("a piece in the middle of a word counts only where nothing else does", () => {

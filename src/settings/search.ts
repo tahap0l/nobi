@@ -15,6 +15,7 @@ import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
 import { getPlatform, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
+import { EVERYBODY, nameOf, type Who } from "../ui/who";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
@@ -77,9 +78,11 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",
   "cards.system": "cpu; memory; processor; işlemci; bellek",
-  "asst.mascot": "assistant; ask; asistan",
-  "asst.mind": "claude; codex; ollama; chatgpt; openai; anthropic; gemini; openrouter; ai; yapay zekâ; model",
-  "mind.address": "server; sunucu; lm studio; groq; mistral",
+  "asst.mind": "ai; yapay zekâ; artificial intelligence; assistant; ask; asistan",
+  "mind.key": "api; key; token; anahtar",
+  "mind.address": "server; sunucu; lm studio; groq; mistral; openai compatible; openai uyumlu; localhost",
+  "asst.thought": "reasoning; effort; thinking; düşünme",
+  "gpt.manage": "usage; limit; kullanım",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
   "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
@@ -133,6 +136,20 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
+/** What else is typed by whoever looks for one of those who can answer. */
+const WHO_WORDS: Partial<Record<Who, string>> = {
+  chatgpt: "gpt; chat gpt; openai; sign in; giriş yap; hesap",
+  claude: "claude; anthropic",
+  codex: "openai",
+  ollama: "local; yerel; llama; gemma; qwen",
+  openai: "gpt; api; key; anahtar",
+  anthropic: "claude; sonnet; api; key; anahtar",
+  gemini: "gemini; google; api; key; anahtar",
+  openrouter: "api; key; anahtar",
+  own: "lm studio; groq; mistral; openai compatible; openai uyumlu",
+  off: "turn off ai; yapay zekâyı kapat",
+};
+
 const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
@@ -173,21 +190,15 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // Who answers
   {
     tab: "yapayzeka",
-    title: "gpt.title",
-    desc: "gpt.desc",
-    rows: [{ label: "gpt.usage", hint: "gpt.usageHint" }],
-  },
-  {
-    tab: "yapayzeka",
-    title: "asst.mascot",
-    desc: "asst.mascotDesc",
     rows: [
-      { label: "asst.mind" },
-      { label: "mind.address" },
-      { label: "mind.key" },
-      { label: "mind.model" },
-      { label: "asst.thought", hint: "asst.thoughtHint" },
+      { label: "asst.mind", fk: "mind" },
+      { label: "mind.key", fk: "mind-key" },
+      { label: "mind.address", fk: "mind-address" },
+      { label: "mind.model", fk: "mind-model" },
+      { label: "asst.thought", fk: "mindThought" },
+      { label: "gpt.manage", fk: "gpt-usage" },
     ],
+    names: () => EVERYBODY.map((who) => ({ label: nameOf(who, { own: t("mind.own"), off: t("mind.off") }), fk: `mind-${who}`, words: WHO_WORDS[who] })),
   },
 
   // Voice
