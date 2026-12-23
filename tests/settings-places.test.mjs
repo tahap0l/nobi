@@ -51,7 +51,8 @@ const KEPT = {
   weatherTimes: "the large weather card, where a time says what it means",
   weatherPlaces: "the + on the large weather card",
   weatherAir: "a press on the large weather card",
-  mindTold: "Rust: who has been asked before",
+  mindTold: "Rust: who the user has said yes to",
+  mindAddress: "Rust: the user's own server, kept with its key",
   hooksInstalled: "Rust: what stands in Claude Code's file",
 };
 
@@ -208,7 +209,7 @@ test("a line under a card or a row is one line", () => {
   everywhere((lang) => {
     for (const c of SEARCH_INDEX) {
       // Prompt Studio and who answers are being made anew.
-      if (c.tab === "asistan" || c.tab === "prompts") continue;
+      if (c.tab === "yapayzeka" || c.tab === "prompts") continue;
       for (const key of [c.desc, ...(c.rows ?? []).map((r) => r.hint)].filter(Boolean)) {
         // What a Wayland desktop has to be told, and the names a sound file can have, are looked up, not read.
         if (key !== "hk.wayland" && key !== "sounds.ownHint" && t(key).length > 90) long.push(`${lang} ${key}: ${t(key).length} letters`);

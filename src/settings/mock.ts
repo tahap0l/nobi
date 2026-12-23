@@ -96,6 +96,7 @@ import type {
   SessionGrant,
 } from "./api";
 import { validDayStarts } from "./days";
+import { mockMind } from "./mock-mind";
 
 type Group = CategoryInfo["group"];
 type Tag = "" | "secret" | "exfil";
@@ -1648,11 +1649,7 @@ function sanitize(x: Settings): Settings {
   s.soundVolume = Math.min(1, Math.max(0, s.soundVolume));
   s.auditMaxMb = Math.min(200, Math.max(1, s.auditMaxMb));
   s.focusMinutes = Math.min(180, Math.max(5, Math.round(s.focusMinutes)));
-  if (s.promptProvider !== "ollama" && s.promptProvider !== "openai") s.promptProvider = DEFAULT_SETTINGS.promptProvider;
-  for (const key of ["ollamaModel", "openaiModel"] as const) {
-    const model = s[key].trim();
-    s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
-  }
+  s.mindModels = Object.fromEntries(Object.entries(s.mindModels).filter(([, model]) => model?.trim()));
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
   // As Rust: no locked category, each id once.
   s.disabledCategories = [...new Set(s.disabledCategories.filter((id) => !LOCKED.includes(id)))];
@@ -1786,7 +1783,6 @@ export async function createMockApi(): Promise<Api> {
       .filter(Boolean)
       .join(" ");
   };
-  let mockOpenAiKeyStored = false;
   let mockCalendars: CalendarStanding[] = q.has("calendars")
     ? [
         { id: "a", name: L(["İş", "Work"]), color: 0, host: "calendar.google.com", early: 5, read: Date.now() - 4 * 60_000, trouble: null, ahead: 14 },
@@ -2074,6 +2070,10 @@ export async function createMockApi(): Promise<Api> {
   const emit = (name: string, payload: unknown) => {
     window.setTimeout(() => listeners.get(name)?.forEach((fn) => fn(clone(payload))), 0);
   };
+  const mind = mockMind(q, () => settings, (what) => {
+    settings = sanitize({ ...settings, ...what });
+    emit("settings-changed", settings);
+  }, () => mockGpt.on, L);
   const hotkeys = (): HotkeyStatus[] =>
     (["toggle", "deny", "allow", "dnd", "assistant"] as const).map((action) => {
       const accel = settings.hotkeys[action];
@@ -2449,20 +2449,12 @@ export async function createMockApi(): Promise<Api> {
       status.events = install ? [...AGENT_EVENTS[provider]] : [];
       return backup;
     },
-    rewritePrompt: async (text: string, _agent: string, provider: "ollama" | "openai") => {
+    rewritePrompt: async (text: string) => {
       await delay(500);
-      if (provider === "openai" && !mockOpenAiKeyStored)
-        throw new Error(L(["Önce OpenAI API anahtarını güvenli şekilde kaydet.", "Save your OpenAI API key securely first."]));
+      if (!mind.who().agreed) throw { text: L(["Henüz yanıt verecek kimse yok.", "There is nobody to answer yet."]), help: "key" };
       return text.trim().replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
     },
-    openAiKeyStatus: async () => mockOpenAiKeyStored,
-    saveOpenAiKey: async (apiKey: string) => {
-      if (apiKey.trim().length < 20) throw new Error(L(["Geçerli bir OpenAI API anahtarı gir.", "Enter a valid OpenAI API key."]));
-      mockOpenAiKeyStored = true;
-    },
-    deleteOpenAiKey: async () => {
-      mockOpenAiKeyStored = false;
-    },
+    ...mind.api,
     phoneStatus: async () => ({ ...mockPhone }),
     phoneConnect: async (token: string) => {
       await delay(400);
@@ -2503,7 +2495,6 @@ export async function createMockApi(): Promise<Api> {
       mockGpt.on = false;
       return { ...mockGpt };
     },
-    chatgptModels: async () => [{ slug: "gpt-6.2-sol", name: "GPT-6.2 Sol" }, { slug: "gpt-6-luna", name: "GPT-6 Luna" }],
     chatgptUsage: async () => true,
     hooksPreview: async (install: boolean): Promise<HookPreview> => {
       await delay(120);

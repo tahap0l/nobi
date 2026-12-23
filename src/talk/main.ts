@@ -40,8 +40,9 @@ import { canTalk, connect } from "./live-line";
 import { plusButton } from "./plus";
 import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
+import { sourcesRow } from "./sources";
 import { refresh, welcome } from "./welcome";
-import { chooser, NAMES, signIn } from "./who";
+import { chooser, signIn } from "./who";
 
 /** What the window keeps free round the bubble (talk.rs MARGIN). */
 const MARGIN = 16;
@@ -216,7 +217,7 @@ const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.as
 function ask(asked: string, el = turn(asked), errand: Errand | null = null): void {
   gift.fold();
   if (mind && !mind.agreed) {
-    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
+    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, toSettings);
     el.append(words);
     return toEnd();
   }
@@ -232,6 +233,12 @@ function ask(asked: string, el = turn(asked), errand: Errand | null = null): voi
   buttons();
   if (!IS_TAURI) return void preview(id, asked, errand);
   void Bridge.mindAsk(id, enclosed?.text ?? question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along), ...enclosed?.how });
+}
+
+/** Who answers, and with what, is seen to there; the talk is still here when the bubble opens again. */
+function toSettings(): void {
+  void Bridge.openSettingsWindow("yapayzeka");
+  close();
 }
 
 const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
@@ -255,16 +262,20 @@ function heard(news: MindNews): void {
       const { text, acts } = readAnswer(heardText, false, strange);
       turns.push({ asked, answer: news.text, own, strange });
       if (enclosed?.writes) gift.finished(text);
-      answers.replaceChildren(...(text ? [words(text)] : []), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      const pages = strange ? null : sourcesRow(news.sources);
+      answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
     } else if (news.state === "stopped") {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
       const again = () => { answers.remove(); void settled().then(() => ask(asked, el, errand)); };
+      // A key, an address or a model is seen to first of all.
+      const settings = button(k("k.settings"), toSettings, news.help === "key");
       answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
+        news.help === "key" ? settings : null,
         news.help === "signin" ? button(k("k.gpt.continue"), () => signIn(answers, again), true) : null,
         news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
         news.help === "signin" ? null : button(k("k.again"), again),
-        button(k("k.settings"), () => void Bridge.openSettingsWindow("asistan"))));
+        news.help === "key" ? null : settings));
     }
     buttons();
   }
@@ -316,7 +327,7 @@ function wishesIn(text: string): Row[] {
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
   return wishes.slice(0, OFFERS).map((wish) => ({
     ...offerOf(wish),
-    by: wish.do === "ask" && mind?.agreed ? NAMES[mind.who] : "",
+    by: wish.do === "ask" && mind?.agreed ? mind.name : "",
     press: () => go(wish),
   }));
 }
@@ -628,8 +639,8 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
- * `&live=<on|opens|muted|why it ended>`: a talk out loud (live-demo.ts).
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer,
+ * `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts).
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
@@ -640,7 +651,7 @@ function demo(asks: URLSearchParams): void {
   State.settings.mascotTheme = (asks.get("theme") as Settings["mascotTheme"]) ?? State.settings.mascotTheme;
   dress(State.settings);
   const first = asks.get("first");
-  mind = { who: "chatgpt", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
+  mind = { who: "chatgpt", name: "ChatGPT", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
   document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: 460 });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
@@ -653,13 +664,15 @@ function demo(asks: URLSearchParams): void {
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
-  const failed = new URLSearchParams(location.search).get("fails");
-  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"] }), 400);
+  const asks = new URLSearchParams(location.search);
+  const failed = asks.get("fails");
+  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"], sources: [] }), 400);
+  const sources = asks.has("web") ? ["https://www.trthaber.com/a", "https://en.wikipedia.org/wiki/Owl", "https://www.mgm.gov.tr/"].map((url) => ({ title: "", url })) : [];
   const said = errand ? (await import("./given-demo")).answerTo(errand) : `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
   let n = 0;
   const step = () => {
     n += 12;
-    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "" });
+    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "", sources });
     if (n < said.length) window.setTimeout(step, 40);
   };
   window.setTimeout(step, 500);
