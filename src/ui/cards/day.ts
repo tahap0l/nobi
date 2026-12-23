@@ -338,7 +338,8 @@ export function buildDay(addCalendar: () => void): Card {
     const far = wide && next && minutesOf(`${today} ${next.time}`) - minutesOf(momentOf(now)) > 60;
     const coming = (id: string) => (id === next?.id && !far ? next.time : "");
     const draws = (on: string) => (one: Entry) => (isEvent(one)
-      ? eventRow(one, on, now, coming(one.id) && spanTo(one.start, now), () => complain(t("w.event.failed")))
+      // In the narrower list a meeting's button needs the room.
+      ? eventRow(one, on, now, coming(one.id) && !(wide && one.meet) ? spanTo(one.start, now) : "", () => complain(t("w.event.failed")))
       : row(one, now, { on, next: coming(one.id) }));
     list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true })) : [
       ...(wide ? [heading(day, now)] : []),
