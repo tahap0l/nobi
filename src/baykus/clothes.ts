@@ -50,8 +50,8 @@ export interface Wears extends Partial<Record<Outfit | "hat", Partial<Seat>>> {
   arms?: number;
 }
 
-/** From this size (px) on something is worn, and under the first nothing is: nobody could tell what it is. */
-const SEEN = [20, 24] as const;
+/** From this size (px) on something is worn: 24 is the folded island's. Under the first nothing is, as nobody could tell what it is. */
+const SEEN = [22, 24] as const;
 
 /** Half the width of the pieces that are pulled on. */
 const WIDE = 22;
@@ -412,8 +412,8 @@ function crown(s: Stage, { sag }: Seat): void {
 // ── The cap ─────────────────────────────────────────────────────────────────
 
 const CLOTH = [
-  { main: "#1F8E8C", dark: "#0A3A4A", visor: "#F6A73C", visorDark: "#8A3C10", brim: "#A9591C" },
-  { main: "#F4E7D3", dark: "#7A5648", visor: "#EE6A50", visorDark: "#7A1E28", brim: "#9A2F38" },
+  { main: "#1F8E8C", dark: "#0A3A4A", depth: 0.5, visor: "#F6A73C", visorDark: "#8A3C10", brim: "#A9591C" },
+  { main: "#F6E6CB", dark: "#8A5A3C", depth: 0.3, visor: "#EE6A50", visorDark: "#7A1E28", brim: "#9A2F38" },
 ] as const;
 
 /** It is worn a little to one side, or from the front nobody would see that it has a visor. */
@@ -432,7 +432,7 @@ function visor(s: Stage, { sag, dye, side }: Seat, rear: boolean): void {
   // Ours goes on a little behind the other's end, so that no line shows between them.
   const parts = rear ? [[from, Math.min(to, -half)], [Math.max(from, half), to]] : [[Math.max(from, -half - 0.12), Math.min(to, half + 0.12)]];
   for (const [b0, b1] of parts) {
-    if (b1 - b0 < 0.02) continue;
+    if (b1 - b0 < 0.16) continue;
     // A tongue of a disc round the head, seen a little from above, and `low` below it the edge that shows how thick it is.
     const at = (b: number, r: number, low: number): [number, number] => [Math.sin(b) * r, sag * Math.cos(b) * (r / W) + (r - W) * 0.2 - 0.8 + low];
     const tongue = (low: number) => {
@@ -443,7 +443,7 @@ function visor(s: Stage, { sag, dye, side }: Seat, rear: boolean): void {
         else ctx.lineTo(x, y);
       }
       // Its rim in curves from the middle of one stretch to the middle of the next, shorter ones towards the corners.
-      const N = 13;
+      const N = 11;
       const rim = (i: number) => {
         const b = clamp(a + wide * 0.96 * Math.sin((i / N - 0.5) * Math.PI), b0, b1);
         return at(b, W + 13 * Math.sqrt(Math.max(0, 1 - Math.abs((b - a) / (wide * 0.96)) ** 2.6)), low);
@@ -479,7 +479,7 @@ function cap(s: Stage, seat: Seat): void {
   ctx.bezierCurveTo(W * 0.6, -H, W * 1.03, -H * 0.86, W, 0.4);
   ctx.quadraticCurveTo(0, 2 * sag + 0.4, -W, 0.4);
   ctx.closePath();
-  lit(s, "on/cap", 0, -6, 23, C.main, C.dark);
+  lit(s, "on/cap", 0, -6, 23, C.main, C.dark, C.depth);
   s.fade(s.d1 * 0.5, () =>
     s.strokes(C.dark, 1, (c) =>
       round(s, 6, side * ASIDE + 0.52, (sin, cos) => {
@@ -756,9 +756,15 @@ const HALF: Partial<Record<Outfit, number>> = { beanie: WIDE, party: CONE.W, cro
 const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
   beanie: [27.6, 5], party: [26, 3], crown: [17, 15], cap: [19.4, 9], beret: [21, 9],
 };
-/** Where the desktop mascot's window ends, in owl units: above it, and to its sides (`ROOM` in buddy/main.ts). */
-const CEILING = -80;
+/**
+ * Where the room for a mascot ends, in owl units: above the desktop's, and to its
+ * sides (`ROOM` in buddy/main.ts); above the `small` one of the folded island the
+ * screen ends earlier.
+ */
+const ceiling = (small: number): number => lerp(-80, -73.6, clamp(2 * small, 0, 1));
 const SIDE = 63;
+/** How much bigger than itself a piece is on a small one. */
+const grown = (small: number): number => 1 + 0.14 * small;
 /** What the head turns on, what the body is stretched from, and what it goes head over heels round (`OwlEngine.draw`). */
 const NECK = 8;
 const GROUND = 48;
@@ -768,8 +774,9 @@ const MIDDLE = 3;
  * How much of its height something keeps that stands on the head at `x`, `y`:
  * where the window ends it gives, rather than lose its top.
  */
-function give(s: Stage, { high, broad }: Seat, x: number, y: number, tilt: number): number {
-  if (high === 0) return 1;
+function give(s: Stage, seat: Seat, x: number, y: number, tilt: number): number {
+  if (seat.high === 0) return 1;
+  const [high, broad] = [seat.high * grown(s.small), seat.broad * grown(s.small)];
   const [c, d] = [Math.cos(s.roll), Math.sin(s.roll)];
   const bx = x * c - (y - NECK) * d;
   const by = GROUND + (NECK + s.headDy + x * d + (y - NECK) * c - GROUND) * s.tall - MIDDLE;
@@ -779,7 +786,7 @@ function give(s: Stage, { high, broad }: Seat, x: number, y: number, tilt: numbe
   const a = s.spin + s.roll + tilt;
   const [up, over] = [Math.cos(a), Math.sin(a)];
   const wide = Math.abs(over);
-  const room = Math.min(up > 0.3 ? (py - CEILING - broad * wide) / up : 99, wide > 0.4 ? (SIDE - Math.sign(over) * px) / wide : 99);
+  const room = Math.min(up > 0.3 ? (py - ceiling(s.small) - broad * wide) / up : 99, wide > 0.4 ? (SIDE - Math.sign(over) * px) / wide : 99);
   return clamp(room / high, 0.6, 1);
 }
 
@@ -799,7 +806,8 @@ export function seatOf({ head, eye, single, wears }: Character, piece: Outfit): 
   // It hangs as low over the forehead as leaves the eyes free when they open wide.
   const free = eye.y - eye.r * 1.15 - 2.5;
   const usual = (): number => {
-    if (half) return Math.max(head.topAt(x - half * size), head.topAt(x + half * size)) + 0.8;
+    // A visor comes farther down than any other edge.
+    if (half) return Math.max(head.topAt(x - half * size), head.topAt(x + half * size)) + (piece === "cap" ? -0.8 : 0.8);
     if (piece !== "shades") return head.topAt(x) + (piece === "bow" ? 1.4 : -1.4);
     // Pushed up they lie where the head is about as wide as they are.
     if (single) return head.top + 0.6;
@@ -882,11 +890,11 @@ export class Clothes {
    * How far off the ground it goes, of the `lift` it would have without: with something tall on its head
    * it leaps as high as the window has room for both. Head over heels (`spin`) the hat is not in the way.
    */
-  under(who: Character, lift: number, spin: number): number {
+  under(who: Character, lift: number, spin: number, small: number): number {
     const { piece } = this;
     if (piece === null || lift < 4 || !HIGH[piece]) return lift;
     const seat = this.at(who, piece);
-    const knee = Math.max(2, seat.y - 0.9 * seat.high * Math.cos(seat.tilt) - CEILING - 6);
+    const knee = Math.max(2, seat.y - 0.9 * seat.high * grown(small) * Math.cos(seat.tilt) - ceiling(small) - 6);
     if (lift <= knee) return lift;
     return lerp(lift, knee + 6 * (1 - Math.exp((knee - lift) / 6)), clamp(this.on.value, 0, 1) * seg(Math.cos(spin), 0, 0.9));
   }
@@ -1007,7 +1015,7 @@ export class Clothes {
       // It comes from above, lands and gives a little.
       const on = s.still ? 1 : this.on.value;
       const press = clamp(on - 1, -0.2, 0.2);
-      const size = seat.size * (1 + 0.14 * s.small);
+      const size = seat.size * grown(s.small);
       const at = y + 0.4 * s.py - 2 * s.surprise;
       const left = give(s, seat, x, at + rise, tilt);
       ctx.save();

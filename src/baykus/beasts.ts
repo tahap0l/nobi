@@ -194,7 +194,7 @@ export const lion: Character = {
   shoulder: { x: 22, y: 11 },
   bust: [52, -58],
   signs: { bang: [46, -52], z: [39, -48], drop: [50, -30], voice: [38, -35], badge: -65 },
-  wears: { cap: { y: -36.2, dye: 1 }, flower: { x: 28, y: -35.4 } },
+  wears: { cap: { y: -37.6, dye: 1 }, flower: { x: 28, y: -35.4 } },
   limbsInFront: true,
   hasTail: true,
   tail(s, C) {

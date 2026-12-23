@@ -328,7 +328,7 @@ export const nazar: Character = {
   signs: { z: [31, -43], drop: [43, -31], badge: -66 },
   // Its eye goes almost up to its crown: hats are small and sit high, and a bow is tied to the loop.
   wears: {
-    hat: { y: -47.4, size: 0.82, sag: 2.6 }, beanie: { size: 0.77, dye: 1 }, party: { x: -16, y: -45.4, tilt: -0.48, size: 0.9, sag: 3, dye: 1 }, crown: { x: 0, y: -48.6, tilt: 0.05 },
+    hat: { y: -47.4, size: 0.82, sag: 2.6 }, beanie: { size: 0.77, dye: 1 }, party: { x: -16.4, y: -46, tilt: -0.5, size: 0.9, sag: 3, dye: 1 }, crown: { x: 0, y: -48.6, tilt: 0.05 },
     flower: { x: 27, y: -46 }, bow: { x: 0, y: -52.6, tilt: 0, size: 0.9 },
   },
   limbsInFront: true,

@@ -582,7 +582,7 @@ export const ghost: Character = {
   signs: { voice: [39, -22], badge: -62 },
   // The curl comes up through a crown, stands beside a paper cone, and has a bow round it.
   wears: {
-    beanie: { y: -36, size: 0.95 }, party: { x: -11, y: -39, tilt: -0.34, size: 0.9 }, crown: { x: 1, y: -40, tilt: 0.06 }, cap: { y: -37, size: 1.06 },
+    beanie: { y: -36, size: 0.95 }, party: { x: -11, y: -39, tilt: -0.34, size: 0.9 }, crown: { x: 1, y: -40, tilt: 0.06 }, cap: { y: -38.2, size: 1.06 },
     flower: { x: 24, y: -36, dye: 1 }, bow: { x: 0, y: -43.4, tilt: 0.1 },
   },
   // The hem, and all of it as it floats.

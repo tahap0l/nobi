@@ -1508,7 +1508,7 @@ export class OwlEngine {
       // On a stroll the head stays level over the waddle.
       head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
-    const lift = this.clothes.under(who, this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0), own.spin);
+    const lift = this.clothes.under(who, this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0), own.spin, g.small);
     g.headDy = headDy;
     g.roll = roll;
     g.own = own.own * ow;
