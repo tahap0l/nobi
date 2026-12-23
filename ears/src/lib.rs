@@ -193,8 +193,7 @@ impl Ears {
         let parts = take_apart(path)?;
         let options = ModelOptions::with_ops(operators());
         let load = |data: Vec<u8>| options.load(data).map_err(|e| e.to_string());
-        let scales: Vec<f32> =
-            parts.scales.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+        let scales: Vec<f32> = parts.scales.as_chunks().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
         if parts.width == 0
             || parts.rows.len() != scales.len() * parts.width
             || scales.len() <= token::NO_TIMES as usize
@@ -594,8 +593,8 @@ impl Look {
         let waves = products(&pieces, &self.waves, WINDOW);
         let mut out = NdTensor::full([1, BANDS, frames], -10.0);
         let mut top = -10.0f32;
-        for (frame, waves) in waves.chunks_exact(2 * BINS).enumerate() {
-            let power: Vec<f32> = waves.chunks_exact(2).map(|w| w[0] * w[0] + w[1] * w[1]).collect();
+        for (frame, waves) in waves.as_chunks::<{ 2 * BINS }>().0.iter().enumerate() {
+            let power: Vec<f32> = waves.as_chunks().0.iter().map(|[a, b]| a * a + b * b).collect();
             for (band, parts) in self.bands.iter().enumerate() {
                 let loud = parts.iter().map(|(bin, w)| power[*bin] * w).sum::<f32>().max(1e-10).log10();
                 out[[0, band, frame]] = loud;
@@ -720,7 +719,7 @@ mod tests {
             // 16 bits a sample, 16 000 a second, one channel; the sound is what follows "data".
             let at = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
             let sound: Vec<f32> =
-                wav[at..].chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32_768.0).collect();
+                wav[at..].as_chunks().0.iter().map(|b| f32::from(i16::from_le_bytes(*b)) / 32_768.0).collect();
             let start = std::time::Instant::now();
             let heard = ears.hear(&sound, &phrases).unwrap();
             let took = start.elapsed().as_millis();

@@ -5,6 +5,7 @@ authors = ["Esat Taha Polat (tahap0l)"]
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [lib]
 name = "nobi_lib"

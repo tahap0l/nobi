@@ -390,10 +390,9 @@ mod system {
                 Ok(bytes) => {
                     heard = true;
                     left.extend(bytes);
-                    let whole = left.len() / 2 * 2;
-                    let samples: Vec<i16> =
-                        left[..whole].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
-                    left.drain(..whole);
+                    // Half a sample waits for its other half.
+                    let samples: Vec<i16> = left.as_chunks().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
+                    left.drain(..2 * samples.len());
                     hear(&samples);
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) if heard || began.elapsed() < PATIENCE => {}

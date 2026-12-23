@@ -4,6 +4,7 @@ description = "What Nobi hears a voice command with: Whisper on this computer, a
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 # Runs the network: Rust all the way down, so that no build needs a C++ toolchain,
