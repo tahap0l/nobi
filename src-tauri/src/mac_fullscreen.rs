@@ -62,8 +62,8 @@ extern "C" {
     fn CFArrayGetCount(array: CFArrayRef) -> CFIndex;
     fn CFArrayGetValueAtIndex(array: CFArrayRef, index: CFIndex) -> CFTypeRef;
     fn CFDictionaryGetValue(dict: CFDictionaryRef, key: CFTypeRef) -> CFTypeRef;
-    fn CFNumberGetValue(number: CFTypeRef, kind: CFIndex, out: *mut c_void) -> bool;
-    fn CFBooleanGetValue(value: CFTypeRef) -> bool;
+    fn CFNumberGetValue(number: CFTypeRef, kind: CFIndex, out: *mut c_void) -> u8;
+    fn CFBooleanGetValue(value: CFTypeRef) -> u8;
     fn CFRelease(value: CFTypeRef);
 }
 
@@ -83,7 +83,8 @@ fn int(dict: CFDictionaryRef, key: CFStringRef) -> Option<i32> {
         return None;
     }
     let mut out = 0i32;
-    unsafe { CFNumberGetValue(value, NUMBER_SINT32, &mut out as *mut i32 as *mut c_void) }.then_some(out)
+    let said = unsafe { CFNumberGetValue(value, NUMBER_SINT32, &mut out as *mut i32 as *mut c_void) };
+    (said != 0).then_some(out)
 }
 
 /// The two rectangles cover the same pixels, give or take rounding.
@@ -169,7 +170,7 @@ pub fn window(number: u32) -> Option<Area> {
         let window = if CFArrayGetCount(told) > 0 { CFArrayGetValueAtIndex(told, 0) } else { std::ptr::null() };
         let seen = !window.is_null() && {
             let shows = CFDictionaryGetValue(window, kCGWindowIsOnscreen);
-            !shows.is_null() && CFBooleanGetValue(shows)
+            !shows.is_null() && CFBooleanGetValue(shows) != 0
         };
         let at = if seen { bounds(window) } else { None };
         CFRelease(told);
