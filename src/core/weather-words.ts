@@ -2,7 +2,7 @@
 // "Rain at 18:00, take an umbrella", "Snow until 21:00", "6° colder than yesterday". Pure, so a test can
 // say why.
 
-import { clockOf, fallsIn, HOUR, ticks, timeOf, wetOf, type IslandWeather, type Wet, type WeatherHour } from "./forecast";
+import { clockOf, fallsIn, HOUR, kindOf, MAYBE, ticks, timeOf, wetOf, type IslandWeather, type Wet, type WeatherHour } from "./forecast";
 import { outings, sinceYesterday, type Matter, type Outing } from "./outside";
 
 type Loud = "storm" | "snow" | "ice" | "rain" | "wind" | "hot";
@@ -24,13 +24,12 @@ export interface Says {
 /** The running hour and the twelve after it. */
 const HALF_DAY = 13;
 
-const kindOf = (h: WeatherHour): Wet => wetOf(h.code) ?? (h.temperature <= 0.5 ? "snow" : "rain");
 const likeliest = (hours: readonly WeatherHour[]) => hours.reduce((most, h) => (h.chance > most.chance ? h : most));
 
-/** Dry, or not quite: how likely it is all the same, from three in ten on. */
+/** Dry, or not quite: how likely it is all the same. */
 function dryIn(hours: readonly WeatherHour[]): Says {
   const most = likeliest(hours);
-  return most.chance >= 30 ? { key: `is.${kindOf(most)}`, chance: most.chance, news: false } : { key: "dry", news: false };
+  return most.chance >= MAYBE ? { key: `is.${kindOf(most)}`, chance: most.chance, news: false } : { key: "dry", news: false };
 }
 
 /** What is to come in the next half day, or null when the forecast doesn't say. */

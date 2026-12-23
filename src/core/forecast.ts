@@ -82,6 +82,22 @@ export const clockOf = (ms: number): string => new Date(ms).toISOString().slice(
 /** "18:00" */
 export const timeOf = (at: string): string => at.slice(11, 16);
 
+/** From so many percent on, rain is worth a word at all. */
+export const MAYBE = 30;
+
+/**
+ * A day whose code tells of rain or snow that isn't worth a word, by its hours: a drizzle before dawn, or one
+ * that hardly any run of the model has. It shows its commonest sky by daylight, or "stays dry" would stand
+ * beside a picture of rain.
+ */
+function asSaid(day: WeatherDay, hours: readonly WeatherHour[]): WeatherDay {
+  const its = hours.filter((hour) => hour.at.startsWith(day.date));
+  if (!wetOf(day.code) || !its.length || its.some((hour) => fallsIn(hour) || hour.chance >= MAYBE)) return day;
+  const skies = its.filter((hour) => hour.isDay && !wetOf(hour.code)).map((hour) => hour.code);
+  const times = (code: number) => skies.filter((other) => other === code).length;
+  return { ...day, code: skies.reduce((most, code) => (times(code) > times(most) ? code : most), skies[0] ?? 3) };
+}
+
 /** How long what was measured as it came is still "now"; then the running hour's numbers are. */
 const STILL_NOW = 75 * MINUTE;
 /** From here on it is said from when they are. */
@@ -98,7 +114,7 @@ export function weatherAt(f: IslandForecast, now: number): IslandWeather | null 
   const known = !!running && ticks(clock) - ticks(running.at) < HOUR;
   const fresh = Math.abs(age) < STILL_NOW;
   if (!fresh && !known) return null;
-  const days = f.days.filter((day) => day.date >= clock.slice(0, 10));
+  const days = f.days.filter((day) => day.date >= clock.slice(0, 10)).map((day) => asSaid(day, f.hours));
   const today = days[0]?.date === clock.slice(0, 10) ? days[0] : null;
   const { temperature, feelsLike, code, isDay } = fresh ? f.now : running;
   return {
@@ -126,15 +142,17 @@ export function wetOf(code: number): Wet | null {
   return code >= 51 && code <= 82 ? "rain" : null;
 }
 
+/** What it is, if anything falls in that hour. */
+export const kindOf = (hour: Pick<WeatherHour, "code" | "temperature">): Wet => wetOf(hour.code) ?? (hour.temperature <= 0.5 ? "snow" : "rain");
+
 /**
  * What falls in an hour, as far as it is worth saying: likely, or much. A drizzle that hardly any of the
  * model's runs has isn't; rain that most of them have is, though the first of them stays dry.
  */
 export function fallsIn(hour: Pick<WeatherHour, "code" | "rain" | "chance" | "temperature">): Wet | null {
-  const wet = wetOf(hour.code);
-  if (wet === "storm" && hour.chance >= 30) return wet;
-  const falls = hour.rain >= 1 || (hour.rain >= 0.2 && hour.chance >= 40) || hour.chance >= 60;
-  return falls ? wet ?? (hour.temperature <= 0.5 ? "snow" : "rain") : null;
+  const kind = kindOf(hour);
+  const falls = hour.rain >= 1 || (hour.rain >= 0.2 && hour.chance >= 40) || hour.chance >= (kind === "storm" ? 30 : 60);
+  return falls ? kind : null;
 }
 
 /** What falls at the place this moment, or null: the mascot's umbrella goes by it. */

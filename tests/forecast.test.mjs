@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { clockOf, fallsIn, fallsNow, HOUR, MINUTE, ticks, weatherAt, wetOf } from "../src/core/forecast.ts";
+import { clockOf, fallsIn, fallsNow, HOUR, kindOf, MINUTE, ticks, weatherAt, wetOf } from "../src/core/forecast.ts";
 import { bestTime, outingOn, outings, outside, sinceYesterday } from "../src/core/outside.ts";
 
 const F = JSON.parse(readFileSync(new URL("./fixtures/forecast.json", import.meta.url), "utf8"));
@@ -45,6 +45,17 @@ test("an answer without its hours says what it is like now, for as long as that 
   assert.equal(at("2026-12-23T16:00", bare), null);
 });
 
+test("a day on which nothing falls that is worth a word has the picture of its sky", () => {
+  const drizzle = (chance, rain = 0.1) => {
+    const hours = F.hours.map((h) => (h.at.startsWith("2026-12-24") ? { ...h, code: h.at.endsWith("T05:00") ? 51 : h.at.slice(11) < "12:00" ? 3 : 1, rain: h.at.endsWith("T05:00") ? rain : 0, chance: h.at.endsWith("T05:00") ? chance : 0 } : h));
+    return weatherAt({ ...F, hours, days: F.days.map((d) => (d.date === "2026-12-24" ? { ...d, code: 51 } : d)) }, when("2026-12-23T14:20")).days[1].code;
+  };
+  assert.equal(drizzle(15), 1, "mostly clear by daylight");
+  assert.equal(drizzle(35), 51, "worth a word: then the picture says so too");
+  assert.equal(drizzle(15, 1.2), 51);
+  assert.deepEqual(at("2026-12-23T14:20").days.map((d) => d.code), [63, 71], "where it falls it stays");
+});
+
 test("a place whose hours begin at half past", () => {
   const w = weatherAt({ ...F, offset: 19_800, hours: F.hours.map((h) => ({ ...h, at: h.at.replace(":00", ":30") })) }, ticks("2026-12-23T14:20") - 19_800_000);
   assert.equal(w.ahead[0].at, "2026-12-23T13:30");
@@ -59,6 +70,7 @@ test("what falls in an hour, as far as it is worth saying", () => {
   assert.equal(hour(3, 0, 70, -2), "snow");
   assert.equal(hour(95, 0, 35), "storm");
   assert.equal(hour(95, 0, 10), null);
+  assert.deepEqual([[61, -3], [3, -3], [3, 8], [95, 8]].map(([code, temperature]) => kindOf({ code, temperature })), ["rain", "snow", "rain", "storm"]);
 });
 
 test("the umbrella: it rains at the place now, and we know it", () => {

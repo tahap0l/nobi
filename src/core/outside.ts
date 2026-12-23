@@ -1,7 +1,7 @@
 // What the forecast means for the times somebody is outside: on the way home, on a run, with the dog.
 // Pure, so a test can say why.
 
-import { clockOf, fallsIn, HOUR, MINUTE, ticks, timeOf, type IslandWeather, type WeatherHour } from "./forecast";
+import { clockOf, fallsIn, HOUR, MAYBE, MINUTE, ticks, timeOf, type IslandWeather, type WeatherHour } from "./forecast";
 
 /** What people go out for (widgets/weather.rs OUTINGS); the name of each is a text of its own. */
 export const OUTINGS = ["work", "home", "school", "run", "walk", "dog", "bike"] as const;
@@ -53,7 +53,7 @@ export function outside(hours: readonly WeatherHour[], from: number, minutes: nu
   if ((wet.includes("rain") && coldest <= 0.5) || (coldest <= 0 && before.some((h) => h.rain >= 0.2))) return told("ice", coldest);
   if (wet.includes("rain")) return told("rain", chance);
   if (most((h) => h.gust) >= GUST[kind]) return told("wind", most((h) => h.gust));
-  if (chance >= 30) return told("maybe", chance);
+  if (chance >= MAYBE) return told("maybe", chance);
   if (most((h) => h.feelsLike, around) >= 33) return told("hot", most((h) => h.feelsLike, around));
   if (-most((h) => -h.feelsLike, around) <= -5) return told("cold", -most((h) => -h.feelsLike, around));
   if (most((h) => h.uv) >= 6) return told("sun", most((h) => h.uv));

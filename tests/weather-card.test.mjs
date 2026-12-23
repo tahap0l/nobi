@@ -86,7 +86,7 @@ test("the head tells the hour under the hand", async () => {
   const card = await open();
   fire(card.el.byClass("wx-hour")[5], "pointerenter");
   assert.equal(words(card.el.byClass("wx-says")[0]), "19:00");
-  assert.match(words(card.el.byClass("wx-line")[0]), /^Rain · Rain 85% · 1.4 mm · Feels like/);
+  assert.match(words(card.el.byClass("wx-line")[0]), /^Rain 85% · 1.4 mm · Feels like/);
   card.draw();
   assert.equal(words(card.el.byClass("wx-says")[0]), "19:00", "also while something else on the island changes");
   fire(card.el.byClass("wx-hour")[11], "pointerenter");

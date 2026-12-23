@@ -2,7 +2,7 @@
 // whose forecast it is.
 
 import { Bridge, type IslandWeather } from "../../core/bridge";
-import { timeOf, type WeatherHour } from "../../core/forecast";
+import { kindOf, timeOf, wetOf, type WeatherHour } from "../../core/forecast";
 import type { Told } from "../../core/outside";
 import { State } from "../../core/state";
 import { degrees, degreesBy, headline, unitsFor, windSpeed, type Says, type Units } from "../../core/weather-words";
@@ -63,8 +63,10 @@ export function awaits({ matter, n }: Told): string {
 }
 
 /** "Rain 60% · 0.8 mm", or "" where nothing is expected. */
-export const wetText = (hour: Pick<WeatherHour, "code" | "rain" | "chance">): string =>
-  hour.chance < 20 && hour.rain < 0.1 ? "" : [t("w.wx.is.rain", { x: fmtPercent(hour.chance) }), hour.rain >= 0.1 ? depth(hour.rain) : ""].filter(Boolean).join(" · ");
+export const wetText = (hour: WeatherHour): string =>
+  hour.chance < 20 && hour.rain < 0.1 ? "" : [t(`w.wx.is.${kindOf(hour)}`, { x: fmtPercent(hour.chance) }), hour.rain >= 0.1 ? depth(hour.rain) : ""].filter(Boolean).join(" · ");
+/** The sky, and what may fall out of it; where it does, that says it all. */
+const skyText = (hour: WeatherHour): string => [wetOf(hour.code) && wetText(hour) ? "" : weatherLabel(hour.code), wetText(hour)].filter(Boolean).join(" · ");
 
 /** Whose forecast it is: a link, as its licence asks for. */
 export const weatherSource = () =>
@@ -114,8 +116,7 @@ export function weatherHead() {
     hour(hour: WeatherHour, today: string) {
       const date = hour.at.slice(0, 10);
       show(hour.code, hour.isDay, deg(hour.temperature), [date === today ? "" : weekday(date, "long"), timeOf(hour.at)].filter(Boolean).join(" "), [
-        weatherLabel(hour.code),
-        wetText(hour),
+        skyText(hour),
         t("w.wx.feels", { deg: degrees(hour.feelsLike, units()) }),
         hour.gust >= 40 ? t("w.wx.gusts", { speed: speed(hour.gust) }) : "",
       ].filter(Boolean).join(" · "));
@@ -133,7 +134,7 @@ export const wetness = (hour: Pick<WeatherHour, "rain" | "chance">): number =>
 /** One of the hours in a row: when, the sky, how warm, and a line under it for what falls. */
 export function hourBox(hour: WeatherHour, over?: (hour: WeatherHour) => void): HTMLElement {
   const much = wetness(hour);
-  const box = h("div", { class: "wx-hour", title: [weatherLabel(hour.code), wetText(hour)].filter(Boolean).join(" · ") },
+  const box = h("div", { class: "wx-hour", title: skyText(hour) },
     h("span", { text: timeOf(hour.at).replace(/:00$/, "") }), weatherIcon(hour.code, hour.isDay, 22), h("strong", { text: deg(hour.temperature) }),
     h("i", { class: "wx-falls" }, much ? h("i", { style: `opacity:${much.toFixed(2)}` }) : null));
   if (over) box.addEventListener("pointerenter", () => over(hour));

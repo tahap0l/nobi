@@ -1900,7 +1900,10 @@ export class Island {
       if (this.views.get(State.view)?.key?.(e.key)) e.preventDefault();
     });
     // Somebody writes in one of the island's own boxes: the mascot writes along.
-    this.islandEl.addEventListener("input", () => this.writeAlong());
+    this.islandEl.addEventListener("input", (e) => {
+      // Not to a slider.
+      if (!(e.target as Element).matches('[type="range"]')) this.writeAlong();
+    });
 
     if (!IS_TAURI) {
       window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));

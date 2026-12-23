@@ -59,12 +59,12 @@ test("rain that falls now is said before a wind on the way home; else the wind i
 });
 
 test("on a dry day: against yesterday, the frost, and tomorrow from five o'clock on", () => {
-  // The same days with the rain taken out.
-  const dry = { ...F, hours: F.hours.map((h) => ({ ...h, code: h.code >= 51 ? 3 : h.code, rain: 0, chance: 5 })) };
+  // The same days with the rain taken out; tomorrow evening's snow stays.
+  const dry = { ...F, hours: F.hours.map((h) => (h.at < "2026-12-24T12:00" ? { ...h, code: h.code >= 51 ? 3 : h.code, rain: 0, chance: 5 } : h)) };
   const line = (clock, f = dry) => words(headline(weatherAt(f, ticks(clock) - F.offset * 1000), []));
   assert.equal(line("2026-12-23T14:20"), "colder 6");
   assert.equal(line("2026-12-23T21:10"), "frost 07:00", "it is no longer that much colder");
-  const mild = { ...dry, hours: dry.hours.map((h) => ({ ...h, temperature: 9 })) };
+  const mild = { ...dry, hours: dry.hours.map((h) => ({ ...h, temperature: h.at < "2026-12-24T12:00" ? 9 : h.temperature })) };
   assert.equal(line("2026-12-23T16:59", mild), "dry (no news)");
   assert.equal(line("2026-12-23T17:00", mild), "tomorrow.snow", "the day's own number says so");
 });
