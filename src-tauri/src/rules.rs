@@ -25,6 +25,7 @@
 // (`deciding_rule`): resolving paths must never turn a user's deny into a prompt.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Mutex;
 
 use regex::{Regex, RegexBuilder};
@@ -170,9 +171,12 @@ impl SessionGrants {
 
     /// Whether it may edit the file at `path` so.
     fn lets_edit(&self, session: &str, path: &str, home: &str) -> bool {
-        let map = self.0.lock().unwrap();
-        let mut folders = map.keys().filter(|key| key.0 == session).filter_map(|key| key.3.strip_prefix(EDITS));
-        folders.any(|folder| within_exact(path, folder, home))
+        let folders: Vec<String> = {
+            let map = self.0.lock().unwrap();
+            let own = map.keys().filter(|key| key.0 == session);
+            own.filter_map(|key| key.3.strip_prefix(EDITS)).map(String::from).collect()
+        };
+        folders.iter().any(|folder| within_exact(path, folder, home) && ends_up_in(path, folder))
     }
 
     /// The session is over, and what it was allowed with it. Whether there was anything.
@@ -323,6 +327,21 @@ fn within_exact(path: &str, folder: &str, home: &str) -> bool {
     }
     let (p, f) = (norm_cased(path), norm_cased(&expand_home(folder, home)));
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
+}
+
+/// Whether what is written at `path` ends up in `folder`, with every link on the way followed: a project
+/// may have one that leads out of it. What isn't there yet leads nowhere else.
+fn ends_up_in(path: &str, folder: &str) -> bool {
+    let Ok(folder) = std::fs::canonicalize(folder) else { return false };
+    for at in Path::new(path).ancestors() {
+        match std::fs::canonicalize(at) {
+            Ok(real) => return real.starts_with(&folder),
+            // A link to something that isn't there: written through, it would be.
+            Err(_) if std::fs::symlink_metadata(at).is_ok() => return false,
+            Err(_) => {}
+        }
+    }
+    false
 }
 
 /// A folder written from the home folder (`~/x`, `$HOME/x`, `${HOME}/x`,
@@ -1484,19 +1503,43 @@ mod tests {
         assert_eq!(evaluate(&req, &with_rule(rescore), &grants).outcome, Outcome::Ask);
     }
 
+    /// A folder on the disk with projects in it, gone with the test.
+    struct Desk(std::path::PathBuf);
+
+    impl Desk {
+        fn new(name: &str) -> (Self, String) {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+            let root = root.join(format!("rules-{name}-{}", std::process::id()));
+            for folder in ["shop/src", "bank"] {
+                std::fs::create_dir_all(root.join(folder)).unwrap();
+            }
+            let root = std::fs::canonicalize(root).unwrap();
+            let named = root.to_string_lossy().trim_start_matches(r"\\?\").replace('\\', "/");
+            (Self(root), named)
+        }
+    }
+
+    impl Drop for Desk {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     #[test]
     fn a_plan_can_let_its_session_edit_the_projects_files() {
+        let (_desk, root) = Desk::new("plan");
+        let shop = format!("{root}/shop");
         let folders = ("/home/dev", None);
         let write = |path: &str| json!({ "file_path": path, "content": "x" });
         let grants = SessionGrants::default();
         let asks = |session: &str, tool: &str, input: &Value, settings: &Settings| {
-            let req = Request { tool, input, cwd: "/srv/shop", session, truncated: false };
+            let req = Request { tool, input, cwd: &shop, session, truncated: false };
             judge(&req, &[], settings, &grants, folders).outcome
         };
         let s = Settings::default();
-        let main = write("/srv/shop/src/main.ts");
+        let main = write(&format!("{shop}/src/main.ts"));
         assert_eq!(asks("s1", "Write", &main, &s), Outcome::Ask);
-        let folder = may_edit_at(&s, "/srv/shop", folders.0).unwrap();
+        let folder = may_edit_at(&s, &shop, folders.0).unwrap();
         grants.let_edit("s1", &folder);
         assert_eq!(asks("s1", "Write", &main, &s), Outcome::Allow);
         assert_eq!(
@@ -1506,32 +1549,46 @@ mod tests {
         // Nobody else's session, no file beside the project, no command, and nothing risky in it.
         assert_eq!(asks("s2", "Write", &main, &s), Outcome::Ask);
         for path in [
-            "/srv/shop2/a.ts",
-            "/srv/shop/../bank/a.ts",
+            &format!("{root}/shop2/a.ts"),
+            &format!("{shop}/../bank/a.ts"),
             "/home/dev/.bashrc",
-            "/srv/shop/.git/hooks/pre-commit",
-            "/srv/shop/.env",
+            &format!("{shop}/.git/hooks/pre-commit"),
+            &format!("{shop}/.env"),
         ] {
             assert_eq!(asks("s1", "Write", &write(path), &s), Outcome::Ask, "{path}");
+        }
+        // Nor a file that only seems to be in the project.
+        #[cfg(unix)]
+        {
+            let link = |to: &str, at: &str| std::os::unix::fs::symlink(format!("{root}/{to}"), format!("{shop}/{at}"));
+            link("bank", "lib").unwrap();
+            link("bank/new.ts", "new.ts").unwrap();
+            link("shop/src", "own").unwrap();
+            for path in ["lib/ledger.ts", "lib/deep/er/ledger.ts", "new.ts"] {
+                assert_eq!(asks("s1", "Write", &write(&format!("{shop}/{path}")), &s), Outcome::Ask, "{path}");
+            }
+            for path in ["own/a.ts", "not/there/yet.ts"] {
+                assert_eq!(asks("s1", "Write", &write(&format!("{shop}/{path}")), &s), Outcome::Allow, "{path}");
+            }
         }
         assert_eq!(asks("s1", "Bash", &bash("npm test"), &s), Outcome::Ask);
         // The ceiling and a strict project hold for it too.
         let off = Settings { auto_allow_max: "none".into(), ..Settings::default() };
         assert_eq!(asks("s1", "Write", &main, &off), Outcome::Ask);
-        assert_eq!(may_edit_at(&off, "/srv/shop", folders.0), None);
+        assert_eq!(may_edit_at(&off, &shop, folders.0), None);
         let strict = Settings {
-            projects: vec![ProjectPolicy { path: "/srv".into(), mode: "strict".into(), ..ProjectPolicy::default() }],
+            projects: vec![ProjectPolicy { path: root.clone(), mode: "strict".into(), ..ProjectPolicy::default() }],
             ..Settings::default()
         };
         assert_eq!(asks("s1", "Write", &main, &strict), Outcome::Ask);
-        assert_eq!(may_edit_at(&strict, "/srv/shop", folders.0), None);
+        assert_eq!(may_edit_at(&strict, &shop, folders.0), None);
         // A whole home folder is no project.
         for cwd in ["/home/dev", "/home", "/", "/srv"] {
             assert_eq!(may_edit_at(&s, cwd, folders.0), None, "{cwd}");
         }
         assert!(may_edit_at(&s, "/home/dev/shop", folders.0).is_some());
         let [grant] = &grants.list()[..] else { panic!() };
-        assert_eq!((grant.edits, grant.folder.as_str(), grant.tool.as_str()), (true, "/srv/shop", ""));
+        assert_eq!((grant.edits, grant.folder.as_str(), grant.tool.as_str()), (true, folder.as_str(), ""));
         assert!(grants.take_back(&grant.id));
         assert_eq!(asks("s1", "Write", &main, &s), Outcome::Ask);
     }
