@@ -44,6 +44,9 @@ const STAYS: Duration = Duration::from_secs(10);
 const LOOK: Duration = Duration::from_millis(30);
 /// … and so often whether the thing is still there. It takes two looks that say no: a window may just be drawn anew.
 const STILL: Duration = Duration::from_millis(250);
+/// Before it is shown, so many looks have to say no, and each comes so much later than the one before.
+const LOOKS: u32 = 3;
+const AGAIN: Duration = Duration::from_millis(110);
 /// The page has made the ring vanish by then.
 const FADES: Duration = Duration::from_millis(180);
 /// A page that hasn't said that it is there by then never will.
@@ -257,17 +260,20 @@ fn floating() -> Vec<Rect> {
     mascot.map(|(at, size)| (at.0, at.1, size.0, size.1)).into_iter().chain(talk::shown()).collect()
 }
 
-/// Whether the screen is still the one in the picture, at the ring and round about.
+/// Whether the screen is still the one in the picture, at the ring and round about. A no is looked at again: the bubble
+/// may be about to get smaller, which takes its window a moment, or something there is just drawn anew.
 fn is_still(app: &AppHandle, id: u32, ring: Rect, m: &Measure) -> bool {
-    let covered = floating();
-    let here = if covered.iter().any(|ours| meet(*ours, ring)) {
-        look::is_still_behind(app, id, ring)
-    } else {
-        look::is_still(id, ring, &[])
-    };
-    let around = grown(ring, (AROUND.0 * m.css, AROUND.1 * m.css));
+    let behind = floating().iter().any(|ours| meet(*ours, ring));
     // Nobody can look: then nobody knows, and nothing is shown.
-    here == Some(true) && look::is_still(id, around, &covered) == Some(true)
+    if behind && look::is_still_behind(app, id, ring) != Some(true) {
+        return false;
+    }
+    let around = grown(ring, (AROUND.0 * m.css, AROUND.1 * m.css));
+    (0..LOOKS).any(|n| {
+        std::thread::sleep(AGAIN * n);
+        let covered = floating();
+        [ring, around].into_iter().all(|part| look::is_still(id, part, &covered) == Some(true))
+    })
 }
 
 // ── The window ───────────────────────────────────────────────────────────────
