@@ -780,7 +780,10 @@ button {
   place-items: center;
   width: 24px;
   height: 24px;
+  padding: 0;
+  border: 0;
   border-radius: 9px;
+  background: transparent;
   color: var(--faint);
   opacity: 0;
   transition: opacity 0.12s;

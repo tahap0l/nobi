@@ -70,7 +70,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const settingsPage = () => hooks.openSettings("kartlar");
   const make: Record<CardName, () => Card> = {
     media: () => buildMedia(settingsPage, () => putAway("media")),
-    day: buildDay,
+    day: () => buildDay(() => hooks.openSettings("kartlar/cal:add")),
     weather: () => buildWeather(settingsPage, () => putAway("weather")),
     focus: buildFocus,
     system: () => buildSystem(hooks.showSession),

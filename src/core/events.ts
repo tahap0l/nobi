@@ -27,7 +27,9 @@ interface Held extends CalendarDays {
 let near: Held | null = null;
 /** Days far from today, where somebody has gone to look. */
 let far: Held | null = null;
-let farAsked = "";
+/** Those that are on their way, and those nobody has asked for yet. */
+let asked: Pick<Held, "from" | "to"> | null = null;
+let missing: string[] = [];
 let loaded = false;
 let lookedAt = 0;
 const listeners = new Set<() => void>();
@@ -68,12 +70,19 @@ async function fetchNear(): Promise<void> {
   watch();
 }
 
-/** The days round `day`, for whoever leafs through the weeks. */
-async function fetchFar(day: string): Promise<void> {
-  if (farAsked === day) return;
-  farAsked = day;
-  const got = await days(addDays(day, -14), addDays(day, 45));
-  if (farAsked !== day || !got) return;
+/** A page of a week or a month misses many days at once: they are asked for together, with some round them. */
+function lacks(day: string): void {
+  if (asked && day >= asked.from && day < asked.to) return;
+  if (!missing.length) queueMicrotask(() => void fetchFar());
+  missing.push(day);
+}
+
+async function fetchFar(): Promise<void> {
+  const [first, last] = [missing.reduce((a, b) => (a < b ? a : b)), missing.reduce((a, b) => (a > b ? a : b))];
+  missing = [];
+  const span = (asked = { from: addDays(first, -14), to: addDays(last, 45) });
+  const got = await days(span.from, span.to);
+  if (asked !== span || !got) return;
   far = got;
   tell();
 }
@@ -98,8 +107,7 @@ export const Events = {
     loaded = true;
     void fetchNear();
     void onEvent("calendars-changed", () => {
-      far = null;
-      farAsked = "";
+      far = asked = null;
       void fetchNear();
     });
     // Rust's minute has come round, and something begins.
@@ -114,7 +122,7 @@ export const Events = {
     if (!near?.calendars.length) return [];
     const held = [near, far].find((h) => h && day >= h.from && day < h.to);
     if (held) return held.events.filter((event) => isOn(event, day));
-    void fetchFar(day);
+    lacks(day);
     return [];
   },
   /** All the days at hand have, in order. */
@@ -130,6 +138,8 @@ export const Events = {
     const to = (event: CalendarEvent) => minutesOf(event.start) - minutesOf(momentOf(now));
     return Events.all().find((event) => rings(event) && to(event) > event.early! && to(event) <= NEARLY);
   },
+  /** The calendars themselves: a name and a colour each. */
+  calendars: (): readonly CalendarLook[] => near?.calendars ?? [],
   look: (event: CalendarEvent): CalendarLook | undefined => near?.calendars.find((c) => c.id === event.calendar),
   /** Some calendars publish when somebody is busy, and no more. */
   title: (event: CalendarEvent): string => event.title || (Events.look(event)?.name ?? ""),

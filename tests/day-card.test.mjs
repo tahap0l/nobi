@@ -31,10 +31,11 @@ const only = async (...items) => {
 };
 const words = (el) => el.textContent.replace(/\s+/g, " ").trim();
 
-let card, input, form;
+let made, card, input, form;
 beforeEach(async () => {
   await only();
-  card = buildDay().el;
+  made = buildDay(() => {});
+  card = made.el;
   [input] = card.byClass("day-input");
   [form] = card.byClass("day-form");
   input.blur = () => {};
@@ -210,4 +211,42 @@ test("one that is about to begin is at the top, can be read, and says so in the 
   await press(act(rows()[0], "Got it"));
   assert.deepEqual([over.length, rows()[0].getAttribute("class").includes("waits"), dayInShort().warn], [1, false, false], "read on the card, it leaves the bubble");
   assert.ok(act(rows()[0], "Join"), "it can still be joined");
+});
+
+test("opened large it has a month, what follows the day, and all that was typed", async () => {
+  await calendars();
+  await only(note("gym", { time: "19:00" }), note("dentist", { date: "2027-01-12", time: "10:00" }), note("pills", { repeat: { every: "day", n: 1, since: TODAY } }));
+  type("call mum");
+  const large = made.large();
+  large.draw(true);
+  assert.deepEqual([large.el.byClass("day-input")[0], input.value], [input, "call mum"]);
+  const days = () => large.el.byClass("agenda-day").map(words);
+  assert.deepEqual(days(), ["TodayWednesday, December 23", "Tue, January 12in 20 days"]);
+  assert.deepEqual(large.el.byClass("agenda-item").map((row) => words(row.byClass("agenda-label")[0])), ["gym", "pills", "dentist"], "what comes every day is told once");
+
+  const cell = (day) => large.el.byClass("cal-day").find((el) => el.dataset.day === day);
+  assert.equal(cell("2026-12-23").byClass("cal-dots")[0].children.length, 2);
+  await press(cell("2027-01-08"));
+  assert.equal(words(large.el.byClass("month-name")[0]), "January 2027", "a day of the month after leafs on");
+  assert.deepEqual(days(), ["Fri, January 8in 16 days", "Tue, January 12in 20 days"]);
+
+  made.draw(true);
+  assert.equal(card.byClass("day-input")[0], input, "small again, the line is back beside the week");
+  assert.ok(card.byClass("cal-day").some((el) => el.dataset.day === "2027-01-08" && el.getAttribute("class").includes("chosen")), "on the day that was chosen");
+});
+
+test("the arrow keys go through a month, and on into the next", async () => {
+  const large = made.large();
+  large.draw(true);
+  const [grid] = large.el.byClass("month-grid");
+  const at = () => large.el.byClass("cal-day").find((el) => el.getAttribute("tabindex") === "0").dataset.day;
+  const key = (name) => {
+    document.activeElement = large.el.byClass("cal-day").find((el) => el.dataset.day === at());
+    fire(grid, "keydown", { key: name, stopPropagation() {} });
+    return at();
+  };
+  assert.equal(at(), TODAY);
+  assert.deepEqual(["ArrowRight", "ArrowDown", "Home", "End", "ArrowDown"].map(key), ["2026-12-24", "2026-12-31", "2026-12-27", "2027-01-02", "2027-01-09"]);
+  assert.deepEqual(["PageUp", "PageUp", "ArrowLeft"].map(key), ["2026-12-09", "2026-11-09", "2026-11-08"]);
+  document.activeElement = undefined;
 });

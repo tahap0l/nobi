@@ -43,6 +43,10 @@ class FakeNode {
     this.textContent = "";
     this.append(...nodes);
   }
+  contains(node) {
+    for (let at = node; at; at = at.parentNode) if (at === this) return true;
+    return false;
+  }
   removeChild(node) {
     const at = this.childNodes.indexOf(node);
     if (at >= 0) this.childNodes.splice(at, 1);
