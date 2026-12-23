@@ -197,6 +197,10 @@ jobs:
       - name: Front-end tests
         run: npm run test:ts
 
+      # The runner's own Chrome, a real mouse and a real keyboard.
+      - name: Which request a press on the card answers
+        run: npm run check:card
+
       - name: Build the relay
         run: cargo build --release --locked -p nobi-hook
 

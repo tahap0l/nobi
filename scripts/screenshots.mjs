@@ -15,8 +15,8 @@
 //
 // Environment:
 //   NOBI_URL    dev server to capture (default http://127.0.0.1:1420)
-//   NOBI_EDGE   path to msedge.exe (default: where Windows installs it); on
-//                  macOS and Linux, the path to Edge, Chrome or Chromium
+//   NOBI_EDGE   path to Edge, Chrome or Chromium (default: where it is usually
+//                  installed; on Windows that is Edge's msedge.exe)
 //   NOBI_SCALE  device scale factor (default: whatever makes the picture 1520 pixels
 //                  wide, twice the 760 the README and the website show it at)
 //   NOBI_OUT    output directory, relative to the repo root (default docs/media);
@@ -24,16 +24,15 @@
 //   NOBI_FORMAT png, for a place that takes no WebP (the Microsoft Store); use it
 //                  with NOBI_OUT
 //
-// Dependency-free on purpose: Node built-ins and the Edge that ships with Windows.
+// Dependency-free on purpose: Node built-ins and the Edge that ships with Windows
+// (browser.mjs drives it).
 //
 // An image is taken when the page is ready, not after a fixed time budget: the
-// script drives the browser over the DevTools protocol, through the pipe that
-// --remote-debugging-pipe opens (file descriptors 3 and 4). It waits for the
-// load event, the fonts and two frames, lets every animation that comes to an
-// end finish, and then captures until two captures in a row are the same
-// picture. (A virtual-time budget used to decide when to shoot; the island's
-// first frames had sometimes not run by then, so the same page came out
-// differently from one run to the next.)
+// script waits for the load event, the fonts and two frames, lets every
+// animation that comes to an end finish, and then captures until two captures
+// in a row are the same picture. (A virtual-time budget used to decide when to
+// shoot; the island's first frames had sometimes not run by then, so the same
+// page came out differently from one run to the next.)
 //
 // So that a page comes out the same on every run, and on every day, the browser
 // also gets a pinned clock — it shows a fixed moment (UTC) until the page has
@@ -43,11 +42,11 @@
 // small mascots' rings stop pulsing. The demos themselves run with ?still=1
 // (src/demo.ts).
 
-import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NO_BROWSER, findBrowser, sleep, visit, withPage } from "./browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outRoot = resolve(root, process.env.NOBI_OUT || "docs/media");
@@ -55,12 +54,7 @@ const outRoot = resolve(root, process.env.NOBI_OUT || "docs/media");
 const base = (process.env.NOBI_URL || "http://127.0.0.1:1420").replace(/\/*$/, "/");
 const scale = process.env.NOBI_SCALE ? Number(process.env.NOBI_SCALE) : null;
 const format = process.env.NOBI_FORMAT === "png" ? "png" : "webp";
-const edge =
-  process.env.NOBI_EDGE ||
-  [
-    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-  ].find((p) => existsSync(p));
+const edge = findBrowser();
 
 /** The island panel (PANEL_W × PANEL_H in src/island/layout.ts). */
 const ISLAND = { width: 760, height: 500 };
@@ -147,8 +141,6 @@ const QUIET_MS = 300;
 /** How long a page may keep changing before the last capture is kept anyway. */
 const STEADY_MS = 10_000;
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 function fail(message) {
   console.error(`\n  ${message}\n`);
   process.exit(1);
@@ -184,86 +176,6 @@ function isPicture(file) {
   const head = readFileSync(file).subarray(0, 12).toString("latin1");
   if (file.endsWith(".png")) return head.startsWith("\x89PNG\r\n\x1a\n");
   return file.endsWith(".jpg") ? head.startsWith("\xff\xd8\xff") : head.startsWith("RIFF") && head.endsWith("WEBP");
-}
-
-/**
- * A DevTools protocol connection over the pipe a Chromium browser opens with
- * --remote-debugging-pipe: it reads commands on file descriptor 3 and writes
- * replies and events on 4, each message JSON ended by a NUL byte.
- */
-class Devtools {
-  #out;
-  #next = 0;
-  #calls = new Map();
-  #waiters = new Set();
-  #closed = null;
-
-  constructor(child) {
-    this.#out = child.stdio[3];
-    const input = child.stdio[4];
-    let parts = [];
-    input.on("data", (chunk) => {
-      let start = 0;
-      for (let end = chunk.indexOf(0); end !== -1; end = chunk.indexOf(0, start)) {
-        parts.push(chunk.subarray(start, end));
-        this.#receive(Buffer.concat(parts).toString("utf8"));
-        parts = [];
-        start = end + 1;
-      }
-      if (start < chunk.length) parts.push(chunk.subarray(start));
-    });
-    input.on("close", () => this.#close(new Error("the browser closed the DevTools pipe")));
-    input.on("error", (err) => this.#close(err));
-    this.#out.on("error", (err) => this.#close(err));
-  }
-
-  #receive(text) {
-    let message;
-    try {
-      message = JSON.parse(text);
-    } catch {
-      return;
-    }
-    if (message.id !== undefined) {
-      const call = this.#calls.get(message.id);
-      if (!call) return;
-      this.#calls.delete(message.id);
-      if (message.error) call.reject(new Error(`${call.method}: ${message.error.message}`));
-      else call.resolve(message.result);
-      return;
-    }
-    for (const waiter of this.#waiters) {
-      if (waiter.method === message.method && waiter.sessionId === message.sessionId) {
-        this.#waiters.delete(waiter);
-        waiter.resolve(message.params);
-      }
-    }
-  }
-
-  #close(err) {
-    if (this.#closed) return;
-    this.#closed = err;
-    for (const call of this.#calls.values()) call.reject(err);
-    for (const waiter of this.#waiters) waiter.reject(err);
-    this.#calls.clear();
-    this.#waiters.clear();
-  }
-
-  /** Sends a command (to the page when `sessionId` is given) and resolves with its result. */
-  send(method, params = {}, sessionId) {
-    if (this.#closed) return Promise.reject(this.#closed);
-    const id = ++this.#next;
-    return new Promise((resolve, reject) => {
-      this.#calls.set(id, { method, resolve, reject });
-      this.#out.write(`${JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params })}\0`);
-    });
-  }
-
-  /** The next `method` event of the page `sessionId`. Ask before causing it. */
-  next(method, sessionId) {
-    if (this.#closed) return Promise.reject(this.#closed);
-    return new Promise((resolve, reject) => this.#waiters.add({ method, sessionId, resolve, reject }));
-  }
 }
 
 /**
@@ -323,16 +235,6 @@ const READY = `(async () => {
   return true;
 })()`;
 
-/** Ends the browser and everything it started, if it is still there. */
-function kill(child) {
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform === "win32") {
-    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-  } else {
-    child.kill("SIGKILL");
-  }
-}
-
 /**
  * Opens `url` in a fresh headless browser at `size` × `dpr` and writes the
  * picture to every one of `files` (by its name a PNG, JPEG or WebP) once the
@@ -340,73 +242,23 @@ function kill(child) {
  * throws when there is no picture.
  */
 async function capture({ url, size, dpr, reducedMotion, profile, locale, files }) {
-  const child = spawn(
-    edge,
-    [
-      "--headless=new",
-      "--disable-gpu",
-      "--hide-scrollbars",
-      `--user-data-dir=${profile}`,
-      `--window-size=${size.width},${size.height}`,
-      `--force-device-scale-factor=${dpr}`,
-      // Chromium refuses to start its sandbox as root (containers, CI).
-      ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
-      ...(reducedMotion ? ["--force-prefers-reduced-motion"] : []),
-      `--lang=${locale.locale}`,
-      `--accept-lang=${locale.accept}`,
-      // From an elevated shell Edge would relaunch itself de-elevated and exit
-      // at once, taking the DevTools pipe with it.
-      "--do-not-de-elevate",
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--disable-extensions",
-      "--mute-audio",
-      "--remote-debugging-pipe",
-      "about:blank",
-    ],
-    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], windowsHide: true },
+  const args = [
+    ...(reducedMotion ? ["--force-prefers-reduced-motion"] : []),
+    `--lang=${locale.locale}`,
+    `--accept-lang=${locale.accept}`,
+  ];
+  return withPage({ browser: edge, profile, size, dpr, args, within: TIMEOUT_MS }, (devtools, sessionId) =>
+    shoot(devtools, sessionId, { url, reducedMotion, files }),
   );
-  const exited = new Promise((done) => child.once("exit", done));
-  // Only a browser that cannot be started at all emits "error".
-  const failedToStart = new Promise((_, reject) => child.once("error", reject));
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    kill(child);
-  }, TIMEOUT_MS);
-  const devtools = new Devtools(child);
-  try {
-    return await Promise.race([failedToStart, shoot(devtools, { url, size, dpr, reducedMotion, files })]);
-  } catch (err) {
-    throw timedOut ? new Error(`timed out after ${TIMEOUT_MS / 1000} s`) : err;
-  } finally {
-    clearTimeout(timer);
-    await Promise.race([devtools.send("Browser.close").catch(() => {}), sleep(3000)]);
-    await Promise.race([exited, sleep(3000)]);
-    kill(child);
-  }
 }
 
-async function shoot(devtools, { url, size, dpr, reducedMotion, files }) {
-  const { targetId } = await devtools.send("Target.createTarget", { url: "about:blank" });
-  const { sessionId } = await devtools.send("Target.attachToTarget", { targetId, flatten: true });
-  await devtools.send("Page.enable", {}, sessionId);
-  await devtools.send(
-    "Emulation.setDeviceMetricsOverride",
-    { width: size.width, height: size.height, deviceScaleFactor: dpr, mobile: false },
-    sessionId,
-  );
+async function shoot(devtools, sessionId, { url, reducedMotion, files }) {
   if (reducedMotion) {
     await devtools.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, sessionId);
   }
   await devtools.send("Emulation.setTimezoneOverride", { timezoneId: "UTC" }, sessionId);
   await devtools.send("Page.addScriptToEvaluateOnNewDocument", { source: PINNED }, sessionId);
-  const loaded = devtools.next("Page.loadEventFired", sessionId);
-  // Awaited below; this only keeps a failed navigation from leaving it unhandled.
-  loaded.catch(() => {});
-  const navigation = await devtools.send("Page.navigate", { url }, sessionId);
-  if (navigation.errorText) throw new Error(`could not open the page (${navigation.errorText})`);
-  await loaded;
+  await visit(devtools, sessionId, url);
   const loadedAt = Date.now();
   const ready = await devtools.send("Runtime.evaluate", { expression: READY, awaitPromise: true, returnByValue: true }, sessionId);
   if (ready.exceptionDetails) throw new Error(`the page failed to settle: ${ready.exceptionDetails.text}`);
@@ -442,13 +294,7 @@ function shown(file) {
 
 async function main() {
   const { langs, tones, shots } = selection(process.argv.slice(2));
-  if (!edge || !existsSync(edge)) {
-    fail(
-      process.platform === "win32"
-        ? "Microsoft Edge not found. Set NOBI_EDGE to the full path of msedge.exe."
-        : "Set NOBI_EDGE to the full path of Edge, Chrome or Chromium.",
-    );
-  }
+  if (!edge) fail(NO_BROWSER);
   if (scale !== null && !(scale > 0 && Number.isFinite(scale))) fail(`NOBI_SCALE must be a positive number, got "${process.env.NOBI_SCALE}".`);
   if (!(await serverUp(base))) {
     fail(`No dev server at ${base} — start one with \`npm run dev\`, or point NOBI_URL at yours.`);

@@ -104,6 +104,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
 | `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |
 | `npm run check:dom` | Fails if the front end (`src/` and the three window pages) writes markup into a page — `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`, `createContextualFragment`, `setHTMLUnsafe` or `DOMParser` — outside a comment. |
+| `npm run check:card` | The approval card in a real browser, under a real mouse and keyboard: which request a press answers while cards come and go under it, that a hold is held to its end, that keys never approve, what “Allow all” takes along. Starts its own dev server; about a minute. Needs Edge, Chrome or Chromium (`NOBI_EDGE` names one that isn't found). |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
 | `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |

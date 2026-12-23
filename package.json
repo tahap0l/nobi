@@ -21,6 +21,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "check:invisible": "node scripts/check-invisible.mjs",
     "check:dom": "node scripts/check-dom-sinks.mjs",
+    "check:card": "node scripts/check-card.mjs",
     "pretest": "node scripts/build-relay.mjs"
   },
   "devDependencies": {
