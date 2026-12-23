@@ -189,6 +189,8 @@ fn main() {
 /// `provider` for `nobi-hook --agent <name> <Event>`: any other tool, shown on
 /// the island under its own name and never answered.
 const AGENT_PREFIX: &str = "agent:";
+/// Nobi's own event, sent to see whether the way from here to it is open (pipe.rs `PING_EVENT`).
+const PING: &str = "NobiPing";
 
 /// `--agent <name>` or `--agent=<name>` as the first argument: the name (maybe
 /// empty), or None when the relay was started some other way.
@@ -1258,6 +1260,8 @@ fn prepare(
     // Antigravity and OpenCode speak their own shapes: an event Nobi has no
     // name for is not relayed at all.
     let reshaped = match provider {
+        // Nobi's own question whether the way is open has no name there, either.
+        _ if source_event == PING => None,
         "antigravity" => Some(agents::antigravity_event(map, &source_event)),
         "opencode" => Some(agents::opencode_event(map, &source_event)),
         _ => None,
@@ -2560,6 +2564,20 @@ mod tests {
             (Some("c-1"), Some("Notification"))
         );
         assert!(told.get(CHECK_FLAG).is_none());
+    }
+
+    #[test]
+    fn nobis_ping_goes_through_whatever_the_agent() {
+        let ping = serde_json::json!({ "hook_event_name": PING, "nonce": "n-1", "cwd": "." });
+        for agent in ["claude", "codex", "cursor", "gemini", "qwen", "copilot", "antigravity", "amp", "opencode"] {
+            let payload =
+                named_on_the_command_line(&ping, agent, PING).unwrap_or_else(|| panic!("{agent}: it is lost"));
+            assert_eq!(
+                (payload["hook_event_name"].as_str(), payload["nonce"].as_str()),
+                (Some(PING), Some("n-1")),
+                "{agent}"
+            );
+        }
     }
 
     #[test]

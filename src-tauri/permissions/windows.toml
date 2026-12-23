@@ -115,6 +115,7 @@ commands.allow = [
   "settings_visible",
   "buddy_reset_position",
   "buddy_away",
+  "welcoming",
   "buddy_do",
   "try_mascot_size",
   "watch_paused",

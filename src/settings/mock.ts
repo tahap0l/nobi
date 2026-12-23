@@ -1799,6 +1799,7 @@ export async function createMockApi(): Promise<Api> {
       hookReady: !relayMissing,
       events: legacy ? [...AGENT_EVENTS[provider]] : [],
       stale: legacy,
+      found: ["codex", "cursor", "opencode"].includes(provider),
     };
     agentStatuses.set(provider, status);
     return status;
@@ -2235,6 +2236,7 @@ export async function createMockApi(): Promise<Api> {
     },
     buddyResetPosition: async () => null,
     tryMascotSize: async () => null,
+    welcoming: async () => {},
     buddyDo: async (what) => {
       if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
       emit("settings-changed", settings);
@@ -2370,7 +2372,7 @@ export async function createMockApi(): Promise<Api> {
       clone({ ...hookStatus, readError: previewError ? unparseable(hookStatus.settingsPath) : null }),
     agentHooksStatus: async (provider: AgentProvider) => {
       const status = agentStatus(provider);
-      return clone({ ...status, readError: previewError ? unparseable(status.settingsPath) : null });
+      return clone({ ...status, readError: previewError ? unparseable(status.settingsPath) : null, mentionsUs: previewError });
     },
     agentHooksPreview: async (provider: AgentProvider, install: boolean): Promise<HookPreview> => {
       await delay(120);
@@ -2465,7 +2467,7 @@ export async function createMockApi(): Promise<Api> {
           eventsMissing: AGENT_EVENTS[provider].filter((e) => !status.events.includes(e)),
           stale: status.stale,
           roundtripMs: relayMissing ? null : 23,
-          codexActivity: null,
+          lastEvent: null,
           inputGuard: q.get("noguard") !== "1",
           error: null,
         };
@@ -2487,7 +2489,7 @@ export async function createMockApi(): Promise<Api> {
         eventsMissing: missing,
         stale: hookStatus.stale,
         roundtripMs: relayMissing ? null : 23,
-        codexActivity: null,
+        lastEvent: provider === "codex" ? null : { event: "Stop", at: Date.now() - 90_000 },
         inputGuard: q.get("noguard") !== "1",
         error: null,
         statusLine,

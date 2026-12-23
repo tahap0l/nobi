@@ -226,6 +226,8 @@ pub struct Status {
     pub read_error: Option<String>,
     /// The file can't be read as settings, but names Nobi's relay: it was connected.
     pub mentions_us: bool,
+    /// The agent seems to be on this computer (found.rs).
+    pub found: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -687,6 +689,7 @@ pub fn status(provider: Provider) -> Status {
             events,
             stale,
             mentions_us: mentions_us(provider, read_error.as_ref()),
+            found: found(provider),
             read_error,
         };
     }
@@ -709,8 +712,13 @@ pub fn status(provider: Provider) -> Status {
         events,
         stale,
         mentions_us: mentions_us(provider, read_error.as_ref()),
+        found: found(provider),
         read_error,
     }
+}
+
+fn found(provider: Provider) -> bool {
+    crate::found::agent(provider.name(), &provider.settings_path())
 }
 
 fn prepare(provider: Provider, install: bool) -> Result<Change, String> {

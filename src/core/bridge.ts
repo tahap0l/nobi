@@ -125,6 +125,8 @@ export interface HookStatus {
    * (hooks.rs `git_bash_only`).
    */
   gitBashOnly?: boolean;
+  /** Claude Code seems to be on this computer; false says no more than that a look didn't find it. */
+  found?: boolean;
 }
 
 export interface HookPreview {
@@ -149,6 +151,8 @@ export interface AgentHookStatus {
   readError?: string | null;
   /** That file names Nobi's relay: the agent was connected. */
   mentionsUs?: boolean;
+  /** The agent seems to be on this computer; false says no more than that a look didn't find it. */
+  found?: boolean;
 }
 
 export type AgentHookPreview = HookPreview;
@@ -163,7 +167,8 @@ export interface HealthReport {
   stale: boolean;
   /** Ping through the real relay and pipe; null when it never arrived. */
   roundtripMs: number | null;
-  codexActivity: { event: string; at: number } | null;
+  /** The last event that came from the agent since Nobi started. */
+  lastEvent: { event: string; at: number } | null;
   /** The physical-click guard could register for raw mouse input. */
   inputGuard: boolean;
   error: string | null;
@@ -556,6 +561,8 @@ export const Bridge = {
   buddyResetPosition: () => call<void>("buddy_reset_position"),
   /** While a mascot's size slider is dragged: it shows the size at once; the settings follow when the slider rests. */
   tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
+  /** Settings' welcome is open: the mascot stays off the desktop until it is over. */
+  welcoming: (on: boolean) => call<void>("welcoming", { on }),
   /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
   buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
   /**

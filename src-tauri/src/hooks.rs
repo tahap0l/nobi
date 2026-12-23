@@ -79,6 +79,8 @@ pub struct HookStatus {
     /// Windows: no spelling of the relay's path runs in both Git Bash and
     /// PowerShell, so the hooks run only where Claude Code uses Git Bash.
     pub git_bash_only: bool,
+    /// Claude Code seems to be on this computer (found.rs).
+    pub found: bool,
     /// settings.json is there but couldn't be read or isn't valid JSON (a
     /// lock, permissions, a hand edit): whether Nobi's hooks are in it is
     /// unknown, and `installed` and `events` say nothing. The reader's own
@@ -590,6 +592,7 @@ pub fn status() -> HookStatus {
         events,
         stale,
         git_bash_only: git_bash_only(),
+        found: crate::found::agent("claude", &settings_path()),
         read_error,
     }
 }

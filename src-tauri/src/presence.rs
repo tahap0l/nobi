@@ -37,6 +37,7 @@ const CALLED_FOR: Duration = Duration::from_secs(20);
 /// The page says when it is out of sight; a page that does not is not waited for any longer.
 const GONE_BY: Duration = Duration::from_secs(4);
 
+#[cfg_attr(test, derive(Default))]
 struct Stage {
     /// It is out on the screen, or on its way there.
     out: bool,
@@ -44,9 +45,12 @@ struct Stage {
     mood: String,
     /// In "needed": there at least until then.
     until: Option<Instant>,
+    /// The welcome is on the screen, whose last step introduces it: it would stand on the
+    /// button to press, and nobody has said yet who that is.
+    welcome: bool,
 }
 
-static STAGE: Mutex<Stage> = Mutex::new(Stage { out: false, mood: String::new(), until: None });
+static STAGE: Mutex<Stage> = Mutex::new(Stage { out: false, mood: String::new(), until: None, welcome: false });
 
 fn stage() -> std::sync::MutexGuard<'static, Stage> {
     STAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -77,8 +81,23 @@ pub fn is_away_now(s: &Settings) -> bool {
 
 fn wanted(s: &Settings, stage: &Stage, unix: i64, now: Instant) -> bool {
     s.buddy
+        && !stage.welcome
         && !is_away(s, unix)
         && (s.buddy_when != "needed" || waits(&stage.mood) || stage.until.is_some_and(|until| until > now))
+}
+
+/// The welcome opens, or is over.
+pub fn welcome(app: &AppHandle, on: bool) {
+    let was = std::mem::replace(&mut stage().welcome, on);
+    if was != on {
+        settle(app);
+    }
+}
+
+/// The settings page: its welcome is open, or no longer.
+#[tauri::command(async)]
+pub fn welcoming(app: AppHandle, on: bool) {
+    welcome(&app, on);
 }
 
 /// Brings it out or sends it off, whichever is due.
@@ -428,12 +447,15 @@ mod tests {
     #[test]
     fn it_is_there_when_it_should_be() {
         let now = Instant::now();
-        let calm = Stage { out: false, mood: "working".into(), until: None };
-        let asked = Stage { out: false, mood: "danger".into(), until: None };
-        let lately = Stage { out: true, mood: "idle".into(), until: Some(now + Duration::from_secs(2)) };
+        let calm = Stage { out: false, mood: "working".into(), until: None, welcome: false };
+        let asked = Stage { out: false, mood: "danger".into(), until: None, welcome: false };
+        let lately =
+            Stage { out: true, mood: "idle".into(), until: Some(now + Duration::from_secs(2)), welcome: false };
         let always = Settings::default();
         assert!(wanted(&always, &calm, 1000, now));
         assert!(!wanted(&Settings { buddy: false, ..always.clone() }, &asked, 1000, now), "switched off");
+        let greeted = Stage { mood: "danger".into(), welcome: true, ..Stage::default() };
+        assert!(!wanted(&always, &greeted, 1000, now), "the welcome has a button where it stands");
         let needed = Settings { buddy_when: "needed".into(), ..always.clone() };
         assert!(!wanted(&needed, &calm, 1000, now), "nobody needs to see it work");
         assert!(wanted(&needed, &asked, 1000, now));

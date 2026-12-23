@@ -47,7 +47,7 @@ import { promptsTab } from "./tabs/prompts";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
-import { openWizard, wizardOpen } from "./wizard";
+import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
@@ -857,6 +857,7 @@ function setShown(next: boolean) {
     return;
   }
   // The window is hidden, not closed: refresh what may have changed meanwhile.
+  wizardIsBack();
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
   void agentsRead();

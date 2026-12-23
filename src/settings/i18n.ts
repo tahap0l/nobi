@@ -693,8 +693,8 @@ const M = {
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
   "agents.subtitle": [
-    "Cursor, Gemini CLI, Copilot CLI, OpenCode ve diğer araçların oturumlarını bağla",
-    "Connect Cursor, Gemini CLI, Copilot CLI, OpenCode and any other tool",
+    "Codex, Cursor, Gemini CLI, OpenCode ve diğer araçların oturumlarını bağla",
+    "Connect Codex, Cursor, Gemini CLI, OpenCode and any other tool",
   ],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
@@ -707,6 +707,21 @@ const M = {
   "agents.testRelay": ["Nobi test sinyalini aldı ({ms} ms).", "Nobi received its test signal ({ms} ms)."],
   "agents.testCodexEvent": ["Codex’ten alınan son olay {event} · {time}.", "Last event received from Codex was {event} at {time}."],
   "agents.testCodexWaiting": ["Bu açılışta henüz Codex olayı alınmadı. Yeni bir yerel oturumda mesaj gönder ve testi yeniden çalıştır.", "No Codex event has arrived since Nobi started. Send a message in a new local session and run the check again."],
+  "agents.testLast": ["{agent} ajanından gelen son olay {event} · {time}.", "Last event received from {agent} was {event} at {time}."],
+  "agents.testNever": [
+    "Nobi açılalı {agent} ajanından bir olay gelmedi. {agent} açıksa kapatıp yeniden aç.",
+    "No event has come from {agent} since Nobi started. If {agent} was already running, restart it.",
+  ],
+  "agents.testNotHere": [
+    "{agent} bu bilgisayarda bulunamadı. Başka bir yere kuruluysa bağlantı yine çalışır.",
+    "{agent} wasn't found on this computer. If it is installed somewhere else, the connection works all the same.",
+  ],
+  "agents.pill.nowhere": ["Bu bilgisayarda bulunamadı", "Not found here"],
+  "agents.codexHere": [
+    "ChatGPT masaüstüyle aynı bağlantıyı kullanır; ayarları ChatGPT sayfasında.",
+    "It shares its connection with ChatGPT's desktop app; the ChatGPT page has both.",
+  ],
+  "agents.codexOpen": ["ChatGPT sayfasını aç", "Open the ChatGPT page"],
   "agents.testFailed": ["Bağlantı testi sonuç vermedi.", "The connection test returned no result."],
   "agents.testUpdate": ["Hook kayıtlarının güncellenmesi gerekiyor.", "The hook entries need an update."],
   "agents.cursorApproval": [
@@ -714,7 +729,7 @@ const M = {
     "Cursor's shell and MCP requests come to Nobi. When Nobi gives no decision (it's closed or paused, the request timed out, or you handed it to Cursor), Cursor asks you itself. Cursor blocks the action only if the relay can't run at all. Cursor's own approval mode may still show its prompt as well.",
   ],
   "agents.codex": ["ChatGPT Work (Yerel) ve Codex", "ChatGPT Work (Local) and Codex"],
-  "agents.cursor": ["Cursor", "Cursor"],
+  "agents.cursor": ["Cursor / Grok Build", "Cursor / Grok Build"],
   "agents.gemini": ["Gemini CLI", "Gemini CLI"],
   "agents.geminiDesc": [
     "Gemini CLI oturumlarını adada gösterir. Sorularını kendi penceresinde cevaplarsın, çünkü hook'ları cevap kabul etmez. Fren onda da işler: Gemini riskli bir komutu, sormayan modda bile sorar.",
@@ -2644,14 +2659,15 @@ const M = {
   ],
   "wz.welcome.lang": ["Dil · Language", "Language · Dil"],
   "wz.welcome.mascot": ["Nöbet tutacak maskotu seç", "Pick the mascot that keeps watch"],
-  "wz.connect.title": ["Claude Code'a bağlan", "Connect Claude Code"],
+  "wz.connect.title": ["Ajanlarını bağla", "Connect your agents"],
+  "wz.connect.others": ["Bu bilgisayardaki diğer ajanlar", "Other agents on this computer"],
   "wz.connect.p1": [
-    "Nobi, Claude Code'un hook'larıyla çalışır: Claude Code bir şey yaptığında küçük bir relay programı çalışır ve haberi Nobi'ye iletir. Nobi kapalıysa relay anında çıkar — Claude Code asla beklemez.",
-    "Nobi works through Claude Code's hooks: when Claude Code does something, a tiny relay passes the news to Nobi. If Nobi isn't running, the relay exits at once — Claude Code never waits.",
+    "Nobi, ajanlarının hook'larıyla çalışır: ajan bir şey yaptığında küçük bir relay programı haberi Nobi'ye iletir. Nobi kapalıysa relay anında çıkar, ajan hiç beklemez.",
+    "Nobi works through your agents' hooks: when an agent does something, a tiny relay passes the news to Nobi. If Nobi isn't running, the relay exits at once, and the agent never waits.",
   ],
   "wz.connect.p2": [
-    "Kurulum Claude Code'un settings.json dosyasına birkaç satır ekler. Önce değişikliği fark olarak görürsün ve tarihli bir yedek alınır; sen onaylamadan hiçbir şey yazılmaz.",
-    "Setup adds a few lines to Claude Code's settings.json. You see the exact diff first and a dated backup is made — nothing is written until you approve.",
+    "Bağlamak, ajanın ayar dosyasına birkaç satır ekler. Önce değişikliği fark olarak görürsün ve tarihli bir yedek alınır; sen onaylamadan hiçbir şey yazılmaz.",
+    "Connecting adds a few lines to the agent's settings file. You see the exact diff first and a dated backup is made; nothing is written until you approve.",
   ],
   "wz.connect.okOne": ["Bağlı — {n} olay dinleniyor", "Connected — listening to {n} event"],
   "wz.connect.okOther": ["Bağlı — {n} olay dinleniyor", "Connected — listening to {n} events"],
@@ -2712,6 +2728,18 @@ const M = {
     "HIGH and CRITICAL are never approved automatically.",
   ],
   "wz.done.title": ["Hazırsın", "You're all set"],
+  "wz.done.missing": ["Bir şey eksik", "One thing is missing"],
+  "wz.done.missingText": ["Nobi daha hiçbir ajanı izlemiyor.", "Nobi doesn't watch an agent yet."],
+  "wz.done.otherTool": ["Başka bir ajan…", "Another agent…"],
+  "wz.tip.first": [
+    "Şimdi ajanında yeni bir oturum başlat ve bir şey çalıştırmasını iste: izin isteği adaya gelir.",
+    "Now start a new session of your agent and ask it to run something: its request comes up on the island.",
+  ],
+  "wz.done.mascot": ["Masaüstünde de dursun", "Keep it on the desktop, too"],
+  "wz.done.mascotHint": [
+    "Bitirince ekranın köşesine gelir. İstediğin yere sürükle; sağ tıklayınca menüsü açılır, oradan gönderebilirsin.",
+    "It comes to the corner of your screen when you finish. Drag it anywhere; a right click opens its menu, which also sends it away.",
+  ],
   "wz.done.p": ["Başlamak için birkaç ipucu:", "A few tips to get going:"],
   "wz.tip.keyBefore": ["", "Press "],
   "wz.tip.keyAfter": [" ile adayı aç ya da kapat.", " to open or close the island."],

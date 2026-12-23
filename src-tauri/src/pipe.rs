@@ -208,7 +208,8 @@ impl Pending {
 #[derive(Default)]
 pub struct Health {
     pub ping: Mutex<Option<String>>,
-    pub codex_activity: Mutex<Option<AgentActivity>>,
+    /// The last event of every agent, by the first word of its name.
+    pub heard: Mutex<HashMap<String, AgentActivity>>,
 }
 
 #[derive(Clone, Serialize)]
@@ -414,9 +415,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         pipe.close().await;
         return;
     }
-    if !event.is_empty() && str_of(&payload, "agent_name") == "Codex" {
-        *app.state::<Health>().codex_activity.lock().unwrap() =
-            Some(AgentActivity { event: event.clone(), at: audit::now_ms() });
+    if !event.is_empty() {
+        let agent = str_of(&payload, "agent_name").split(' ').next().unwrap_or_default().to_lowercase();
+        let agent = if agent.is_empty() { "claude".into() } else { agent };
+        let health = app.state::<Health>();
+        let mut heard = health.heard.lock().unwrap();
+        // Tools of any name may speak to Nobi: only so many are kept.
+        if heard.len() < 64 || heard.contains_key(&agent) {
+            heard.insert(agent, AgentActivity { event: event.clone(), at: audit::now_ms() });
+        }
     }
 
     if payload.get("nobi_parents").is_some() && str_of(&payload, "agent_name") == "Codex" {

@@ -101,6 +101,16 @@ fn way(at: (f64, f64), home: (f64, f64), size: (f64, f64), room: Rect, far: bool
     Some(Way { from: at, to, ms: (distance / (WALK * w) * 1000.0) as u64, flies: false })
 }
 
+/// The part of `room` to walk in while Nobi's own `window` is in front: beside it, where the
+/// window reaches down to the mascot. It would be in the way of its buttons.
+fn beside(room: Rect, window: Option<Rect>, at: (f64, f64), size: (f64, f64)) -> Rect {
+    let Some((x, _, w, _)) = window.filter(|w| w.1 < at.1 + size.1 && w.1 + w.3 > at.1) else { return room };
+    let (left, right) = ((room.0, x), (x + w, room.0 + room.2));
+    let middle = at.0 + size.0 / 2.0;
+    let (from, to) = if middle < x + w / 2.0 { left } else { right };
+    (from, room.1, (to - from).max(0.0), room.3)
+}
+
 /// Where it is `t` (0..1) of the way: feet keep a pace, wings take a curve.
 fn along(way: &Way, t: f64) -> (f64, f64) {
     let t = t.clamp(0.0, 1.0);
@@ -156,9 +166,21 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let holds = |a: &buddy::Area| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h;
     let room = buddy::displays(&app).into_iter().find(|d| holds(&d.whole))?.work;
     let home = buddy::home(&app, &s).unwrap_or(at);
-    let way = way(at, home, size, (room.x, room.y, room.w, room.h), far, dice())?;
+    let room = beside((room.x, room.y, room.w, room.h), settings_in_front(&app), at, size);
+    let way = way(at, home, size, room, far, dice())?;
     stand::fit(&app);
     carry(win, way, None)
+}
+
+/// Where the settings window is, if the user is in it; in the unit places are kept in.
+fn settings_in_front(app: &AppHandle) -> Option<Rect> {
+    let win = crate::settings_window(app)?;
+    if !win.is_visible().unwrap_or(false) || !win.is_focused().unwrap_or(false) {
+        return None;
+    }
+    let (at, size) = (win.outer_position().ok()?, win.outer_size().ok()?);
+    let k = if buddy::IN_POINTS { win.scale_factor().unwrap_or(1.0) } else { 1.0 };
+    Some((f64::from(at.x) / k, f64::from(at.y) / k, f64::from(size.width) / k, f64::from(size.height) / k))
 }
 
 /// Carries the window along, a step a frame, until it is there or another turn
@@ -292,6 +314,22 @@ mod tests {
         assert!(away.flies && away.to.1 == 1040.0 - 156.0, "{away:?}");
         let back = way(away.to, home, SIZE, ROOM, true, (0.1, 0.9)).expect("it comes back");
         assert!(back.flies && back.to == home, "{back:?}");
+    }
+
+    #[test]
+    fn it_keeps_out_of_nobis_own_window() {
+        let room = (0.0, 0.0, 1440.0, 860.0);
+        let window = Some((220.0, 40.0, 1000.0, 740.0));
+        let right = beside(room, window, (1260.0, 700.0), SIZE);
+        assert_eq!(right, (1220.0, 0.0, 220.0, 860.0));
+        for chance in grid() {
+            let Some(w) = way((1260.0, 700.0), (1260.0, 700.0), SIZE, right, true, chance) else { continue };
+            assert!(w.to.0 >= 1220.0, "{w:?}");
+        }
+        assert_eq!(beside(room, window, (20.0, 700.0), SIZE), (0.0, 0.0, 220.0, 860.0));
+        // The window ends above it, or there is none.
+        assert_eq!(beside(room, Some((220.0, 0.0, 1000.0, 600.0)), (600.0, 700.0), SIZE), room);
+        assert_eq!(beside(room, None, (600.0, 700.0), SIZE), room);
     }
 
     #[test]

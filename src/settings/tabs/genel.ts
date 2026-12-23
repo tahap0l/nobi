@@ -122,6 +122,14 @@ function stopWatch() {
   watch = null;
 }
 
+/** Nothing is connected yet: the way to Claude Code and to the others, first the one that is on this computer. */
+function firstSteps(act: (label: string, opts: BtnOpts) => HTMLElement): HTMLElement[] {
+  const elsewhere = cache.hookStatus?.found === false && AGENT_PROVIDERS.some((p) => cache.agentStatus[p]?.found);
+  const claude = act(t("now.connect"), { kind: elsewhere ? "ghost" : "primary", icon: "claude", onClick: () => go("claude") });
+  const others = act(t("agents.title"), { kind: elsewhere ? "primary" : "ghost", icon: "agents", onClick: () => go("ajanlar") });
+  return elsewhere ? [others, claude] : [claude, others];
+}
+
 function nowCard(s: Settings): HTMLElement {
   const known = cache.hookStatusLoaded;
   const none = known && !!cache.hookStatus && !cache.hookStatus.installed && !connected().length;
@@ -161,8 +169,7 @@ function nowCard(s: Settings): HTMLElement {
         "div",
         { class: "btn-row" },
         paused ? act(t("now.resume"), { kind: "primary", icon: "play", onClick: () => void api.watchPause(false) }) : null,
-        first && !paused ? act(t("now.connect"), { kind: "primary", icon: "claude", onClick: () => go("claude") }) : null,
-        first && !paused ? act(t("agents.title"), { icon: "agents", onClick: () => go("ajanlar") }) : null,
+        ...(first && !paused ? firstSteps(act) : []),
         !first ? act(t("now.island"), { icon: "island", onClick: () => void api.showIsland() }) : null,
         !first && !paused ? act(t("now.pause"), { kind: "subtle", icon: "pause", onClick: () => void api.watchPause(true) }) : null,
       ),

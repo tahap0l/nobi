@@ -11,7 +11,7 @@ import { api, errCode, errText, type HealthReport, type HookPreview } from "../a
 import { AGENT_PROVIDERS, cache } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
-import { app, refreshBadges, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
+import { app, go, refreshBadges, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
 import { button, card, notice, pill, stateNotice } from "../ui";
 
@@ -119,6 +119,9 @@ export function agentTabTitle(provider: AgentProvider): string {
   return (provider === "codex" ? chatgptTab : ajanlarTab).title();
 }
 
+/** Not connected, and no sign of it on this computer. */
+const nowhere = (status: AgentHookStatus | null) => !!status && !status.installed && status.found === false;
+
 /** What a message or a health report was about: the connection as it was read then. */
 function statusKey(s: AgentHookStatus | null): string {
   return s ? JSON.stringify([s.installed, s.stale, s.hookReady, s.events]) : "";
@@ -164,7 +167,7 @@ function errorMessage(prefix: MsgKey | null, err: unknown): Message {
   };
 }
 
-async function openPreview(state: ProviderState, install: boolean) {
+async function openPreview(state: ProviderState, install: boolean, after?: () => void) {
   if (state.busy) return;
   state.busy = true;
   state.message = null;
@@ -210,8 +213,9 @@ async function openPreview(state: ProviderState, install: boolean) {
           : "agents.removedNoBackup";
       state.message = { ok: true, text: () => t(key, { backup: backup ?? "" }) };
       rerender(state.tab);
+      after?.();
     },
-    again: () => void openPreview(state, install),
+    again: () => void openPreview(state, install, after),
   });
 }
 
@@ -244,7 +248,9 @@ function healthView(state: ProviderState): HTMLElement | null {
       h("span", { class: "hc-text" }, h("span", { class: "hc-title", text: title })),
     );
   const codex = state.provider === "codex";
-  const activity = r.codexActivity;
+  const activity = r.lastEvent;
+  const agent = providerTitle(state.provider);
+  const at = activity ? dateFormat({ hour: "2-digit", minute: "2-digit" }).format(activity.at) : "";
   const pass =
     r.roundtripMs != null && r.installed && !r.stale && !r.eventsMissing.length && (!codex || !!activity);
   return h(
@@ -274,22 +280,18 @@ function healthView(state: ProviderState): HTMLElement | null {
       r.stale ? line("bad", t("agents.testUpdate")) : null,
       codex
         ? activity
-          ? line(
-              "ok",
-              t("agents.testCodexEvent", {
-                event: activity.event,
-                time: dateFormat({ hour: "2-digit", minute: "2-digit" }).format(activity.at),
-              }),
-            )
+          ? line("ok", t("agents.testCodexEvent", { event: activity.event, time: at }))
           : line("note", t("agents.testCodexWaiting"))
-        : null,
+        : activity
+          ? line("ok", t("agents.testLast", { agent, event: activity.event, time: at }))
+          : line("note", t(state.status?.found === false ? "agents.testNotHere" : "agents.testNever", { agent })),
     ),
   );
 }
 
 const connectButton = (state: ProviderState, small = false) =>
   button(t("agents.install"), {
-    kind: "primary",
+    kind: nowhere(state.status) ? "ghost" : "primary",
     icon: "download",
     small,
     disabled: state.busy || !state.status?.hookReady,
@@ -456,7 +458,7 @@ function agentCard(state: ProviderState): HTMLElement {
           ? connectionPill(state, status)
           : pill("bad", t("genel.glance.unknown"), "warn"),
       status?.stale ? pill("warn", t("agents.pill.old"), "warn") : null,
-      pill("muted", t(answered.label), answered.icon),
+      nowhere(status) ? pill("muted", t("agents.pill.nowhere")) : pill("muted", t(answered.label), answered.icon),
     ),
     ...trouble,
     open && status ? facts(state, status) : null,
@@ -480,6 +482,73 @@ function agentCard(state: ProviderState): HTMLElement {
   el.classList.toggle("wide", wide);
   el.classList.toggle("there", !!status?.installed);
   return el;
+}
+
+/** Codex has the page of ChatGPT's desktop app, which shares its connection: here is the way to it. */
+function codexCard(): HTMLElement {
+  const { status } = desktop;
+  const el = card(
+    { title: "Codex", icon: providerIcon("codex"), desc: t("agents.codexHere") },
+    h(
+      "div",
+      { class: "pill-row" },
+      !desktop.loaded ? pill("muted", t("agents.loading")) : status ? connectionPill(desktop, status) : pill("bad", t("genel.glance.unknown"), "warn"),
+      nowhere(status) ? pill("muted", t("agents.pill.nowhere")) : pill("muted", t(answeredIn("codex").label), answeredIn("codex").icon),
+    ),
+    h(
+      "div",
+      { class: "btn-row" },
+      button(t(status?.installed ? "agents.codexOpen" : "agents.install"), {
+        kind: status?.installed ? "ghost" : "primary",
+        icon: status?.installed ? "right" : "download",
+        small: true,
+        fk: "agent:codex:page",
+        onClick: () => go("chatgpt"),
+      }),
+    ),
+  );
+  el.querySelector(".card-title .ico")?.replaceWith(h("span", { class: "agent-mark", "aria-hidden": "true", text: "Cx" }));
+  el.classList.add("agent-card");
+  el.classList.toggle("there", !!status?.installed);
+  return el;
+}
+
+/** The connected ones first, then those that are on this computer; the rest as they always stand. */
+function inOrder(): ProviderState[] {
+  const rank = ({ status }: ProviderState) => (status?.installed || status?.readError ? 0 : status?.found ? 1 : 2);
+  return [...others].sort((a, b) => rank(a) - rank(b));
+}
+
+// ── For the wizard ────────────────────────────────────────────────────────────
+
+/** The agents, Claude Code aside, that are connected or on this computer, as last read. */
+export function agentsHere(): { provider: AgentProvider; connected: boolean; ready: boolean }[] {
+  return [desktop, ...inOrder()]
+    .filter(({ status }) => status?.installed || status?.found)
+    .map(({ provider, status }) => ({ provider, connected: !!status?.installed && !status.stale, ready: !!status?.hookReady }));
+}
+
+const stateOf = (provider: AgentProvider) => (provider === "codex" ? desktop : (others.find((s) => s.provider === provider) ?? desktop));
+
+export async function readAgents(): Promise<void> {
+  await Promise.all([desktop, ...others].map(refresh));
+}
+
+/** The reviewed change, asked for from elsewhere; `after` once something came of it. */
+export function connectAgent(provider: AgentProvider, after: () => void) {
+  void openPreview(stateOf(provider), true, after).then(after);
+}
+
+/** What went wrong with it, or right, in the words of its card. */
+export const agentMessage = (provider: AgentProvider) => messageView(stateOf(provider));
+
+/** Its health check, and the button that runs it: what the card shows. */
+export const agentHealth = (provider: AgentProvider) => healthView(stateOf(provider));
+
+export function tryAgent(provider: AgentProvider, after: () => void) {
+  const done = checkHealth(stateOf(provider));
+  after();
+  void done.then(after);
 }
 
 /** The ChatGPT Web bridge: a browser extension plus a native host only Windows can register today. */
@@ -556,9 +625,9 @@ export const ajanlarTab: Tab = {
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
   icon: providerIcon("cursor"),
-  render: () => h("div", { class: "tab-body" }, h("div", { class: "agent-grid" }, ...others.map(agentCard)), otherToolCard()),
+  render: () => h("div", { class: "tab-body" }, h("div", { class: "agent-grid" }, codexCard(), ...inOrder().map(agentCard)), otherToolCard()),
   onShow: () => {
-    void reread(others, "ajanlar");
+    void reread([desktop, ...others], "ajanlar");
   },
   onLang: () => others.forEach(clearRustText),
 };

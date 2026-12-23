@@ -1477,6 +1477,11 @@ code.path,
 .wz-section { display: flex; flex-direction: column; gap: 11px; padding-top: 18px; border-top: 1px solid var(--line); }
 .wz-h3 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 16px/1.3 var(--display); }
 .wz-h3 .ico { color: var(--accent); }
+.wz-agents { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.wz-agents li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 46px; padding: 6px 0; }
+.wz-agents li + li { border-top: 1px solid var(--line); }
+.wz-agents .notice { flex-basis: 100%; }
+.wz-done-ic.missing { background: var(--raised-hover); color: var(--text-2); }
 .wz-section .fine,
 .wz .health,
 .wz .btn-row,
