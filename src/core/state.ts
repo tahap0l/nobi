@@ -60,8 +60,9 @@ export interface Trap {
 
 /** Programs a project's own files have an agent or an editor run, unasked. */
 export interface SelfStarts {
-  /** `session`: as one starts; `folder`: as the folder is opened in an editor; `work`: along with what an agent does. */
-  starts: { when: "session" | "folder" | "work"; what: string; file: string }[];
+  /** `session`: as one starts; `folder`: as the folder is opened in an editor; `server`: as a server the agent
+   *  starts for itself; `work`: along with what an agent does; `unread`: nobody knows, the file is too large. */
+  starts: { when: "session" | "folder" | "unread" | "server" | "work"; what: string; file: string }[];
   /** The project was known, and didn't have them. */
   new: boolean;
   /** The project's folder, whole. */

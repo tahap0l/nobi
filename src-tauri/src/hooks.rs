@@ -315,6 +315,13 @@ pub(crate) fn runs_relay(command: &str) -> bool {
         || short_alias(name, parts)
 }
 
+/// Whether it runs the relay Nobi installed here, and no program that only has its name.
+pub(crate) fn runs_installed_relay(command: &str) -> bool {
+    let rest = command.trim_start();
+    let program = first_word(rest.strip_prefix('&').unwrap_or(rest).trim_start());
+    Path::new(&program) == settings::hook_exe_path()
+}
+
 /// Whether `name`, in the folders `parents` (innermost first), is the relay
 /// under its Windows 8.3 short name: an `XXXXXX~N.EXE` in Nobi's own
 /// `Nobi\bin`. Versions up to 2.4.1 wrote `…/Nobi/bin/NOBETC~1.EXE` for

@@ -355,11 +355,10 @@ fn read(path: &Path) -> Option<Value> {
     Some(value)
 }
 
-/// Variables whose value decides what runs or where it connects: another
-/// value is another server. The rest — tokens, mostly — count by name.
-fn telling(name: &str) -> bool {
-    let name = name.to_ascii_uppercase();
-    const RUNS: &[&str] = &[
+/// Variables whose value decides which code runs: programs are found by them, or load
+/// something first that they name.
+pub(crate) fn loads_code(name: &str) -> bool {
+    const LOADS: &[&str] = &[
         "PATH",
         "NODE_OPTIONS",
         "NODE_PATH",
@@ -375,12 +374,17 @@ fn telling(name: &str) -> bool {
         "PERL5OPT",
         "RUBYOPT",
         "JAVA_TOOL_OPTIONS",
-        "HTTP_PROXY",
-        "HTTPS_PROXY",
-        "ALL_PROXY",
-        "NODE_TLS_REJECT_UNAUTHORIZED",
     ];
-    RUNS.contains(&name.as_str())
+    LOADS.iter().any(|known| name.eq_ignore_ascii_case(known))
+}
+
+/// Variables whose value decides what runs or where it connects: another
+/// value is another server. The rest — tokens, mostly — count by name.
+fn telling(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    const LEADS: &[&str] = &["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NODE_TLS_REJECT_UNAUTHORIZED"];
+    loads_code(&name)
+        || LEADS.contains(&name.as_str())
         || ["URL", "HOST", "ENDPOINT", "REGISTRY"].iter().any(|end| name.ends_with(end))
         || name.contains("CONFIG_REGISTRY")
 }
