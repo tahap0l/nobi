@@ -261,6 +261,10 @@ automatically.
 | Your plan's limits and context use | Settings → Agents | Off until you switch it on. Shows how full a session's context is and how much of your plan is left, by way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |
 | Do not disturb | The button in the island's header, or the tray menu; for an hour or until the morning in Settings → Notifications | During a presentation or a game. Full screen goes quiet by itself. |
 
+Looking for one of them? The field over the pages (`Ctrl+K`, `⌘K` on a Mac) finds a setting by the words
+people use for it, `dark mode`, `pomodoro` or `telegram`, in English or Turkish whatever the window speaks,
+and with or without accents.
+
 **Settings → About** exports your settings to a file and imports them again, on this computer or
 another. An import takes only Nobi's own settings (an exported file carries
 `"nobiSettings": 1`) and refuses any other JSON, Claude Code's `settings.json` included. What the
@@ -419,6 +423,20 @@ says so; **Show it** opens that file.
   new to it.
 - **Settings → Safety → Risk categories** switches it off.
 
+### Packages and MCP servers
+
+**Package check** (**Settings → Safety**; off by default) asks npm, PyPI or crates.io about what an agent
+wants to install. The card then says whether there is such a package, how old it is and whether it runs a
+script while installing. HIGH are a name less than a month old, a young one that looks like a well-known
+package's, a release out of nowhere after half a year of silence, and a package the registry took down. One on
+the open list of known malware ([OSV](https://osv.dev)) is CRITICAL.
+
+**An MCP server** is trusted by its name, but the command or the address behind that name is a line in a file.
+When it is another one than the one you allowed, the island says so as a session starts, and the next request
+through it is HIGH and shows both. A new token is no change. This works for the servers in Claude Code's,
+Codex's and Cursor's own files, not for those a plugin or claude.ai brings, and Nobi can't see that a server
+changed what its tools say.
+
 ### Keeping the computer awake while an agent works
 
 The cup on the System card keeps the computer from going to sleep for half an hour, one or two, without an
@@ -428,8 +446,8 @@ meanwhile. A small cup on the folded island says that the computer is kept awake
 
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
-- On its battery the computer may sleep all the same. Choose **While an agent works** anew, and it stays awake
-  until those that work then have finished.
+- On its battery the computer may sleep all the same. Press **While an agent works** twice, off and on again,
+  and it stays awake until those that work then have finished.
 - Closing the lid, the power button and **Sleep** always win. A Windows laptop with Modern Standby may still
   go to sleep on its battery some minutes after the screen has gone dark.
 - When Nobi ends, so does this.
@@ -451,10 +469,11 @@ A request nobody answers at the computer can come to your phone, through a Teleg
 2. Paste the token in **Settings → Safety → Approvals on your phone** and click **Connect**.
 3. Nobi shows a six-digit code. Send it to your bot from your phone within five minutes.
 
-From then on a request goes there once it has waited 20 seconds; choose anything from 5 to 60. A
-request lives for 108 seconds in all, so that is what you have left to answer. LOW and MEDIUM can be
-allowed on the phone, HIGH and CRITICAL only denied, and a question or a plan is only announced. The
-card on the island stays, and whichever is answered first counts.
+From then on a request goes there once it has waited 20 seconds; choose anything from 5 to 60. A request lives
+for 108 seconds in all, so that is what you have left to answer. LOW and MEDIUM can be allowed on the phone,
+HIGH and CRITICAL only denied, and a question or a plan is only announced. A request that doesn't fit the
+message, or that had a secret taken out, can only be denied there, too: the phone allows only what it shows
+whole. The card on the island stays, and whichever is answered first counts.
 
 - **Lock Telegram.** Anyone who can open it can answer for you. Give it a passcode and switch on its
   two-step verification.
@@ -903,6 +922,9 @@ same start and end time never apply. A turn that ends in the window in front of 
 neither does what finishes while a focus timer runs (**Settings → Notifications** switches both off). Windows
 **Focus / Do not disturb** also hides Nobi's notifications. With the default settings, Nobi sends a
 notification only while the island isn't open (**Settings → Notifications**).
+
+**How it tells you**, on the same page, is up to you: in short tones, in the mascot's own voice, or in words,
+which your computer's voice says.
 
 ### The island is on the wrong screen or covers something
 

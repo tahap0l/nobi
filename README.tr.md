@@ -334,9 +334,9 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/activities-day.webp"><img src="docs/media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture></p>
 
-- **Masaüstünde de.** İstediğin yere sürükle ya da ekranın kenarından dışarı bırak, yalnızca yüzü görünsün.
-  Tek tık balonunu, çift tık adayı, sağ tık menüsünü açar: bugün ne var, ne kadar hareketli olsun, bir süre
-  gizlensin mi.
+- **Masaüstünde de.** İstediğin yere sürükle ya da ekranın kenarından dışarı bırak, yalnızca yüzü görünsün;
+  `Ctrl` ve tekerlek onu büyütür. Tek tık balonunu, çift tık adayı, sağ tık menüsünü açar: bugün ne var, ne
+  kadar hareketli olsun, bir süre gizlensin mi.
 - **Görgüsü var.** Sen yazarken kıpırdamaz, açılan adaya yer verir, ekranını bir film, oyun ya da sunum
   kaplayınca ortadan kaybolur. Yanına yaptığın tıklama, orada duran pencereye gider.
 - **Boş durmaz.** Sen odaklanırken bere örer ve onu gece yarısına kadar takar. Şehrinde yağmur yağarken

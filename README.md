@@ -338,9 +338,9 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/activities-day.webp"><img src="docs/media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture></p>
 
-- **On your desktop, too.** Drag it anywhere, or past the side of the screen, where only its face peeks out. A
-  click opens its bubble, a double click the island, a right click its menu: what is on today, how lively it
-  is, or away with it for a while.
+- **On your desktop, too.** Drag it anywhere, or past the side of the screen, where only its face peeks out;
+  `Ctrl` and the wheel make it larger. A click opens its bubble, a double click the island, a right click its
+  menu: what is on today, how lively it is, or away with it for a while.
 - **It has manners.** It keeps still while you type, makes room for the open island, and is gone while a film,
   a game or a presentation fills its screen. A click beside it goes to the window that lies there.
 - **It keeps busy.** It knits a hat while you focus, and wears it until midnight. It opens an umbrella while

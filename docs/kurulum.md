@@ -262,6 +262,10 @@ otomatik okumaz ya da göndermez.
 | Planının limitleri ve bağlam | Ayarlar → Ajanlar | Sen açana kadar kapalı. Bir oturumun bağlamının ne kadar dolduğunu, planından ne kaldığını Claude Code'un durum satırından okuyup gösterir; kendi satırın yerinde kalır ([ayrıntısı](#5-claude-codea-bağlama)). |
 | Rahatsız etme | Adanın başlığındaki buton ya da tepsi menüsü; bir saatliğine ya da sabaha kadar Ayarlar → Bildirimler | Sunum ya da oyun sırasında. Tam ekranda zaten kendiliğinden sessizleşir. |
 
+Birini mi arıyorsun? Sayfaların üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir ayarı insanların ona verdiği
+adlarla bulur: `koyu tema`, `pomodoro` ya da `telegram`; pencere hangi dilde olursa olsun Türkçe ya da
+İngilizce, aksanlı ya da aksansız (`guvenlik` Güvenlik'i bulur).
+
 **Ayarlar → Hakkında** ayarlarını bir dosyaya dışa aktarır ve bu bilgisayarda ya da başka birinde
 yeniden içe aktarır. İçe aktarma yalnızca Nobi'nin kendi ayarlarını kabul eder (dışa aktarılan
 dosyada `"nobiSettings": 1` bulunur); Claude Code'un `settings.json` dosyası dahil başka hiçbir
@@ -418,6 +422,21 @@ dosyanın yazdığını ada bir kez söyler. **Göster** o dosyayı açar.
   saymaz.
 - **Ayarlar → Güvenlik → Risk kategorileri** bunu kapatır.
 
+### Paketler ve MCP sunucuları
+
+**Paket denetimi** (**Ayarlar → Güvenlik**; sen açana kadar kapalı) bir ajanın kurmak istediğini npm'e,
+PyPI'ye ya da crates.io'ya sorar. Kart da böyle bir paketin olup olmadığını, ne kadar eski olduğunu ve
+kurulurken bir betik çalıştırıp çalıştırmadığını yazar. Bir aydan yeni bir ad, çok bilinen bir paketinkine
+benzeyen genç bir ad, yarım yıllık sessizlikten sonra birden çıkan bir sürüm ve kayıt sunucusunun kaldırdığı
+bir paket YÜKSEK sayılır. Bilinen zararlı yazılımların açık listesindeki ([OSV](https://osv.dev)) bir paket
+KRİTİK'tir.
+
+**Bir MCP sunucusuna** adıyla güvenilir, oysa o adın arkasındaki komut ya da adres bir dosyadaki tek bir
+satırdır. İzin verdiğinden başka bir şey olmuşsa ada bunu oturum başlarken söyler; ondan gelen ilk istek
+YÜKSEK sayılır ve ikisini de gösterir. Yeni bir anahtar değişiklik sayılmaz. Bu, Claude Code'un, Codex'in ve
+Cursor'un kendi dosyalarındaki sunucular için geçerlidir, bir eklentinin ya da claude.ai'ın getirdikleri için
+değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi göremez.
+
 ### Ajan çalışırken bilgisayarı uyanık tutmak
 
 Sistem kartındaki fincan bilgisayarın uyumasını engeller: yarım saat, bir saat, iki saat, sürekli ya da **ajan
@@ -427,8 +446,8 @@ kapalı adada küçük bir fincan görünür.
 
 - Senden cevap bekleyen bir soru onu on dakika, sessizce çalışan bir komut iki saat, ajanın arkada çalışır
   bıraktığı bir komut yarım saat uyanık tutar. Kapatılmış bir ajan sayılmaz.
-- Pildeyken bilgisayar yine de uyuyabilir. **Ajan çalışırken**'i yeniden seçersen, o an çalışanlar bitirene
-  kadar uyanık kalır.
+- Pildeyken bilgisayar yine de uyuyabilir. **Ajan çalışırken**'e iki kez basarsan, yani kapatıp yeniden
+  açarsan, o an çalışanlar bitirene kadar uyanık kalır.
 - Kapağı kapatmak, güç düğmesi ve **Uyku** her zaman üstündür. Modern Standby kullanan bir Windows dizüstü,
   pildeyken ekran karardıktan birkaç dakika sonra yine de uyuyabilir.
 - Nobi kapanınca bu da biter.
@@ -449,10 +468,11 @@ Bilgisayarda kimsenin cevaplamadığı bir istek, kendi Telegram botunla telefon
 2. Anahtarı **Ayarlar → Güvenlik → Telefondan onay** bölümüne yapıştırıp **Bağla**'ya bas.
 3. Nobi altı haneli bir kod gösterir. Beş dakika içinde o kodu telefonundan botuna gönder.
 
-Bundan sonra bir istek, 20 saniye cevapsız kalınca telefonuna gider; süreyi 5 ile 60 arasında
-seçebilirsin. Bir istek toplam 108 saniye yaşar, cevaplamak için kalan süre budur. Telefondan DÜŞÜK ve
-ORTA riske izin verebilirsin; YÜKSEK ve KRİTİK orada yalnızca reddedilir, bir soru ya da plan ise
-yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırsa o geçerlidir.
+Bundan sonra bir istek, 20 saniye cevapsız kalınca telefonuna gider; süreyi 5 ile 60 arasında seçebilirsin.
+Bir istek toplam 108 saniye yaşar, cevaplamak için kalan süre budur. Telefondan DÜŞÜK ve ORTA riske izin
+verebilirsin; YÜKSEK ve KRİTİK orada yalnızca reddedilir, bir soru ya da plan ise yalnızca haber verilir.
+Mesaja sığmayan ya da içinden bir sır çıkarılan istek de orada yalnızca reddedilebilir: telefon ancak
+bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi önce cevaplanırsa o geçerlidir.
 
 - **Telegram'ı kilitle.** Onu açabilen herkes senin yerine cevap verebilir. Telegram'a bir kilit kodu
   koy ve iki adımlı doğrulamayı aç.
@@ -905,6 +925,9 @@ ve bitişi aynı olan sessiz saatler hiç uygulanmaz. Tam önünde duran pencere
 sayacı işlerken biten işler de (**Ayarlar → Bildirimler** ikisini de kapatır). Windows'un **Odaklanma /
 Rahatsız etmeyin** modu da Nobi bildirimlerini gizler. Varsayılan ayarlarla Nobi bildirimi yalnızca ada açık
 değilken gönderir (**Ayarlar → Bildirimler**).
+
+**Nasıl haber versin**, aynı sayfada, sana kalmış: kısa tonlarla, maskotun kendi sesiyle ya da sözle; sözü
+bilgisayarının sesi söyler.
 
 ### Ada yanlış ekranda ya da bir şeyin üstünü kapatıyor
 
