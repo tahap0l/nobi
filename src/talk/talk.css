@@ -124,7 +124,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   user-select: text;
   -webkit-user-select: text;
 }
-.composer textarea::placeholder { color: var(--faint); }
+/* On one line, however long it is in a language: two of them bring a scroll bar into an empty field. */
+.composer textarea::placeholder { overflow: hidden; color: var(--faint); text-overflow: ellipsis; white-space: nowrap; }
 .composer .plus + textarea { padding-left: 6px; }
 .tool {
   position: relative;
