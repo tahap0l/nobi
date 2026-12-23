@@ -29,7 +29,7 @@ fn entry() -> Result<Entry, String> {
 
 /// The stored key. A key only the old entry holds is moved to Nobi's first;
 /// if the move fails the old entry stays and is read again next time.
-fn stored_key() -> Result<String, keyring::Error> {
+pub(crate) fn stored_key() -> Result<String, keyring::Error> {
     let current = entry().map_err(|_| keyring::Error::NoEntry)?;
     match current.get_password() {
         Err(keyring::Error::NoEntry) => {}

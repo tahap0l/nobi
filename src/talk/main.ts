@@ -11,8 +11,10 @@ import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
 import "./talk.css";
+import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
+import type { LiveNews } from "../core/live";
 import { mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
@@ -26,6 +28,8 @@ import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, copy, dayForMind, fulfil, offerOf, say } from "./does";
 import { ICONS } from "./icons";
+import { talking } from "./live";
+import { canTalk, connect } from "./live-line";
 import { sayingOf } from "./says";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
@@ -59,6 +63,24 @@ const sheet = h("div", { class: "sheet" }, greets, log, offers, shut);
 const bubble = h("div", { class: "bubble", role: "dialog" }, h("div", { class: "holds" }, sheet, point()), line);
 offers.id = "offers";
 root.append(bubble);
+
+/** How the line for a talk is opened; the pictures have a pretend one. */
+let opens = connect;
+/** Talking with it out loud; null where the web view can't. */
+const live = canTalk() ? talking({
+  turn: () => turn(""),
+  draw(what) {
+    const stays = atEnd();
+    what();
+    if (stays) toEnd();
+  },
+  talks(on) {
+    root.classList.toggle("talks", on);
+    if (!on && open) box.focus();
+  },
+  does: async () => "You can't do that yet. Say so.",
+}, (tells) => opens(tells)) : null;
+if (live) box.after(live.bar, live.button);
 
 let open = false;
 /** It only says something: no line, no keyboard. */
@@ -287,7 +309,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
   if (e.key !== "Escape") return;
   e.preventDefault();
-  if (box.value) {
+  if (live?.on()) live.end();
+  else if (box.value) {
     box.value = "";
     typed();
   } else close();
@@ -310,10 +333,11 @@ function show(how: string, text: string): void {
     log.replaceChildren();
     turns = [];
   }
-  if (how === "ask") {
+  if (how === "ask" || how === "talk") {
     type();
     if (text) box.value = text;
     typed();
+    if (how === "talk") live?.begin();
   } else {
     // Said into an open talk it is one more line of it; else it stands alone.
     if (fresh) {
@@ -365,11 +389,12 @@ function closed(): void {
   told = 0;
   window.clearTimeout(goes);
   root.classList.remove("up");
+  live?.end("closed");
 }
 
 /** Work goes on elsewhere: an empty bubble has nothing to wait for. */
 window.addEventListener("blur", () => {
-  if (open && !quiet && log.hidden && !box.value.trim()) close();
+  if (open && !quiet && log.hidden && !box.value.trim() && !live?.on()) close();
 });
 
 // ── Start ────────────────────────────────────────────────────────────────────
@@ -408,6 +433,7 @@ async function main(): Promise<void> {
   await onEvent<{ how: string; text: string }>("talk-open", ({ how, text }) => show(how, text));
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
+  await onEvent<LiveNews>("live", (news) => live?.news(news));
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
   if (!IS_TAURI) demo(asks);
@@ -418,6 +444,7 @@ async function main(): Promise<void> {
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
  * `&full` a full day (weather, a timer, music), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
+ * `&live=<on|opens|muted|why it ended>`: a talk out loud (live-demo.ts).
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
@@ -437,6 +464,8 @@ function demo(asks: URLSearchParams): void {
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
+  const talks = asks.get("live");
+  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks); live?.begin(); });
 }
 
 function preview(id: string, asked: string): void {

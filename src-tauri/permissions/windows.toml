@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
+description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command. It can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -35,6 +35,7 @@ commands.allow = [
   "listen_start",
   "listen_drop",
   "listen_options",
+  "live_end",
   "buddy_do",
   "log_line",
   "set_collapsed",
@@ -195,7 +196,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, one question at a time to the program that answers, and a talk out loud, for which it has the microphone while it is on. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -221,6 +222,11 @@ commands.allow = [
   "mind_agree",
   "mind_ask",
   "mind_stop",
+  "live_open",
+  "live_call",
+  "live_stands",
+  "live_end",
+  "open_location",
   "open_app",
   "open_site",
   "open_search",

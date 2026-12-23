@@ -82,6 +82,16 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
         item("talk", pick("Ask me something…", "Bana bir şey sor…")),
         item("open", pick("Open Nobi", "Nobi'yi aç")),
     ];
+    // Talking with it out loud (live.rs), where the web view can: Linux' can't.
+    if cfg!(not(target_os = "linux")) {
+        let on = crate::live::is_on();
+        let (id, text) = if on {
+            ("hang-up", pick("End the talk", "Konuşmayı bitir"))
+        } else {
+            ("live", pick("Talk to me…", "Konuşalım…"))
+        };
+        menu.insert(1, item(id, text));
+    }
     if s.listen {
         menu.push(item("listen", pick("Say a command…", "Sesli komut ver…")));
     }
@@ -190,6 +200,8 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
         _ => match what {
             "talk" => crate::talk::toggle(app),
+            "live" => crate::talk::open(app, crate::talk::Wish { how: "talk".into(), text: String::new() }),
+            "hang-up" => crate::live::end(app, "user"),
             "open" => buddy::buddy_open_island(app.clone()),
             "listen" => crate::listen::tap(app),
             "back" => presence::call(app),

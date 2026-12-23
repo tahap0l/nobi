@@ -1072,3 +1072,26 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
     }
 }
+
+/// The bubble has a sentence for each of them (`endOf`, `k.live.why.*`); one it doesn't know would only say that
+/// it didn't work.
+#[test]
+fn the_bubble_knows_why_rust_ends_a_talk() {
+    let page = read("src/core/live.ts");
+    // `Why::new("offline", …)`, and what `done` gives on a line of its own.
+    let given = Regex::new(r#"(?m)Why::new\("([a-z-]+)"|^\s*Some\("([a-z-]+)"\)$"#).unwrap();
+    let mut reasons = BTreeSet::new();
+    for file in ["live.rs", "live/codex.rs", "live/key.rs"] {
+        let src = read(&format!("src-tauri/src/{file}"));
+        let src = src.split("#[cfg(test)]").next().unwrap_or_default();
+        reasons.extend(given.captures_iter(src).filter_map(|c| c.get(1).or(c.get(2))).map(|m| m.as_str().to_string()));
+    }
+    for one in ["codex-old", "slept", "nobody", "offline"] {
+        assert!(reasons.contains(one), "{one} is among those read: {reasons:?}");
+    }
+    // The page's word for everything it has no other for.
+    reasons.remove("broken");
+    for reason in reasons {
+        assert!(page.contains(&format!("case \"{reason}\":")), "src/core/live.ts endOf doesn't know \"{reason}\"");
+    }
+}

@@ -70,8 +70,8 @@ struct Place {
 /// Why it opens.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Wish {
-    /// "ask": the user wants something, `text` stands in the line. Anything else is for the mascot to say
-    /// ("timer", "note", …; `src/talk/says.ts`), with what it is about in `text`.
+    /// "ask": the user wants something, `text` stands in the line. "talk": out loud (live.rs). Anything else is
+    /// for the mascot to say ("timer", "note", …; `src/talk/says.ts`), with what it is about in `text`.
     pub how: String,
     pub text: String,
 }
@@ -79,7 +79,7 @@ pub struct Wish {
 impl Wish {
     /// It came by itself: it must not take the keyboard from whoever is typing.
     fn unasked(&self) -> bool {
-        self.how != "ask"
+        self.how != "ask" && self.how != "talk"
     }
 }
 
@@ -307,6 +307,8 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .visible(false)
         .build()?;
     crate::revive::guard(&win);
+    #[cfg(windows)]
+    crate::live::keep_no_answer(&win);
     let handle = app.clone();
     win.on_window_event(move |event| {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -366,6 +368,12 @@ fn rest(app: &AppHandle) {
             let _ = win.destroy();
         }
     }
+}
+
+/// Its page answers no more, and may still have the microphone: away with it. The next wish makes it anew.
+pub fn renew(app: &AppHandle) {
+    close(app);
+    rest(app);
 }
 
 /// The mascot has something to say by itself.
@@ -431,6 +439,7 @@ pub fn close(app: &AppHandle) {
     if !OPEN.swap(false, Ordering::SeqCst) {
         return;
     }
+    crate::live::end(app, "closed");
     REST.poke(app);
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -479,6 +488,8 @@ fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, height
 /// The page has drawn itself, and hears what it is told.
 #[tauri::command(async)]
 pub fn talk_ready(app: AppHandle) {
+    // Loaded anew, it knows nothing of a talk that the page before it held.
+    crate::live::end(&app, "gone");
     is_up(&app);
 }
 
