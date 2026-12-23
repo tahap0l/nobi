@@ -905,20 +905,20 @@ in Turkish.
   direction-changing characters; content pushed out of view by long runs of blank lines or spaces.
 - **MEDIUM** — a delete, on this computer, of nothing but what the next install or build makes again:
   `node_modules`, a cache, or a `dist`, `build` or `target` that git ignores; sending data out (`curl -d`,
-  `nc`, `scp`, `rsync` to a remote, FTP, `Send-MailMessage`); dumping environment variables; an agent's
-  settings where its MCP servers' keys may stand (`~/.claude.json`); a script that resets the database by
-  its name (`npm run db:reset`); syncs that delete at the destination (`aws s3 sync --delete`,
-  `rsync --delete`); changes to who may do what in the cloud (`aws iam create-user`); registry changes and
-  `setx`; force-killing processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`,
-  `Stop-Process`); installing packages or running them straight from a registry (`npm i`, `npx -y`,
-  `pip install`, `cargo add`, `winget install`, `brew install` …); opening this computer to the internet
-  (`ngrok`, `cloudflared tunnel run`, `code tunnel`, `tailscale funnel`, `ssh -R`); sending installs, a
-  model's requests or all traffic through another server (`npm config set registry …`,
-  `pip install --index-url …`, `ANTHROPIC_BASE_URL=…`, a proxy); skipping the check of a server's
-  certificate (`curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `git config http.sslVerify false`); dynamic
-  code (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; public GitHub actions such as
-  opening PRs or issues, commenting or creating gists; touching Claude Code's settings; very long
-  commands.
+  `nc`, `scp`, `rsync` to a remote, a file handed to `ssh`, FTP, `Send-MailMessage`); dumping environment
+  variables; an agent's settings where its MCP servers' keys may stand (`~/.claude.json`); a script that
+  resets the database by its name (`npm run db:reset`); syncs that delete at the destination
+  (`aws s3 sync --delete`, `rsync --delete`); changes to who may do what in the cloud
+  (`aws iam create-user`); registry changes and `setx`; force-killing processes or killing them by name
+  (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); installing packages or running them
+  straight from a registry (`npm i`, `npx -y`, `pip install`, `cargo add`, `winget install`,
+  `brew install` …); opening this computer to the internet (`ngrok`, `cloudflared tunnel run`,
+  `code tunnel`, `tailscale funnel`, `ssh -R`); sending installs, a model's requests or all traffic
+  through another server (`npm config set registry …`, `pip install --index-url …`,
+  `ANTHROPIC_BASE_URL=…`, a proxy); skipping the check of a server's certificate (`curl -k`,
+  `NODE_TLS_REJECT_UNAUTHORIZED=0`, `git config http.sslVerify false`); dynamic code (`iex`, `eval`,
+  `python -c`, `node -e`, `osascript -e`); `git push`; public GitHub actions such as opening PRs or
+  issues, commenting or creating gists; touching Claude Code's settings; very long commands.
 - **LOW**, for context — network access, deleting or moving single files, rewriting git history.
 
 A command is read as a command, not searched for words: `git commit -m "graceful shutdown"`,
