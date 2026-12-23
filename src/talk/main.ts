@@ -43,6 +43,8 @@ interface Place {
   side: "above" | "below" | "left" | "right";
   tail: number;
   most: number;
+  /** Linux without a compositor: the window is cut to one block. */
+  square?: boolean;
 }
 
 const root = document.getElementById("root")!;
@@ -110,6 +112,7 @@ new ResizeObserver(fit).observe(bubble);
 
 function place(p: Place): void {
   root.dataset.side = p.side;
+  root.classList.toggle("square", !!p.square);
   root.style.setProperty("--tail", `${p.tail - MARGIN}px`);
   root.style.setProperty("--most", `${p.most - 2 * MARGIN}px`);
 }
