@@ -56,3 +56,22 @@ export function behind(tuck: number): { out: number; lean: number } {
 export function tuckFor(out: number): number {
   return clamp(out / OUT, 0, 1.4);
 }
+
+/** Thrown, or fallen off something (`fling.rs`): how long that takes (ms), what it hits when and how hard (0..1), how often it turns over on the way to the first of them, to the left if less than none, and whether it is dizzy then. */
+export interface Flight {
+  ms: number;
+  hits: [number, number][];
+  turns: number;
+  dizzy: boolean;
+}
+
+/** How far round it has turned after `ms` in the air (rad): quickly at first, and it is the right way up when it comes down. */
+export function tumbling({ turns, hits, ms: whole }: Flight, ms: number): number {
+  const left = 1 - clamp(ms / (hits[0]?.[0] ?? whole), 0, 1);
+  return left > 0 ? 2 * Math.PI * turns * (1 - left ** 1.7) : 0;
+}
+
+/** How hard it lands on what it hit after more than `from` and up to `to` ms: none, once or more often. */
+export function landings({ hits }: Flight, from: number, to: number): number[] {
+  return hits.filter(([at]) => at > from && at <= to).map(([, hard]) => 0.35 + 1.1 * hard);
+}

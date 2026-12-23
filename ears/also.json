@@ -57,7 +57,7 @@
     "come": ["Komm"],
     "write": ["Nachricht an Claude"],
     "assistant": ["Assistent"],
-    "trick": ["Tanze", "Mach einen Trick"],
+    "trick": ["Mach einen Trick"],
     "focus": ["Starte den Timer"],
     "none": ["Nicht stoppen", "Halt nicht an", "Nicht ablehnen", "Nicht schließen", "Keine Pause", "Schon gut", "Vergiss es", "Danke", "Hallo", "Ich weiß nicht", "Moment mal", "Abbrechen"]
   },
@@ -209,7 +209,6 @@
     "write": ["Mande uma mensagem", "Escreve pro Claude"],
     "assistant": ["Assistente"],
     "settings": ["Abrir configurações", "Abre as configurações"],
-    "trick": ["Dança"],
     "focus": ["Inicie um timer"],
     "none": ["Não pare", "Não pare tudo", "Não negue", "Não vá embora", "Deixa pra lá", "Esquece", "Obrigado", "Olá", "Não sei", "Um momento", "Cancela"]
   },
@@ -229,7 +228,6 @@
     "come": ["Приходи"],
     "write": ["Отправь сообщение"],
     "assistant": ["Помощник"],
-    "trick": ["Станцуй"],
     "focus": ["Поставь таймер"],
     "none": ["Не останавливайся", "Не останавливай всех", "Не закрывай", "Не прячься", "Неважно", "Забудь", "Спасибо", "Привет", "Не знаю", "Подожди минуту", "Отмена"]
   },

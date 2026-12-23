@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 use tauri::AppHandle;
 use windows::core::BOOL;
@@ -12,12 +13,13 @@ use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, EnumWindows, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongPtrW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, EVENT_OBJECT_LOCATIONCHANGE,
-    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, GWL_STYLE, MSG,
-    OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, MsgWaitForMultipleObjects, PeekMessageW,
+    EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
+    GWL_EXSTYLE, GWL_STYLE, MSG, OBJID_WINDOW, PM_REMOVE, QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 
-use super::Pane;
+use super::{Pane, Rect};
 
 fn process_of(win: HWND) -> u32 {
     let mut pid = 0;
@@ -34,8 +36,20 @@ fn fact<T: Default>(win: HWND, which: windows::Win32::Graphics::Dwm::DWMWINDOWAT
     asked.is_ok().then_some(value)
 }
 
-/// The windows that can be seen, the front one first. None of ours, no taskbar or tooltip, and none that
-/// is only there on paper (a Store app at rest, another desktop's): those are cloaked.
+/// Where a window is seen; none when it isn't: minimised, or only there on paper (a Store app at rest,
+/// one on another desktop), which is called cloaked.
+fn place(win: HWND) -> Option<Rect> {
+    // SAFETY: questions about a window; one that has gone answers with nothing.
+    let shows = unsafe { IsWindowVisible(win).as_bool() && !IsIconic(win).as_bool() };
+    if !shows || fact::<u32>(win, DWMWA_CLOAKED).unwrap_or(0) != 0 {
+        return None;
+    }
+    // Without the invisible border GetWindowRect counts in.
+    let r: RECT = fact(win, DWMWA_EXTENDED_FRAME_BOUNDS)?;
+    Some((f64::from(r.left), f64::from(r.top), f64::from(r.right - r.left), f64::from(r.bottom - r.top)))
+}
+
+/// The windows that can be seen, the front one first. None of ours, no taskbar and no tooltip.
 pub fn panes() -> Vec<Pane> {
     unsafe extern "system" fn collect(win: HWND, all: LPARAM) -> BOOL {
         // SAFETY: the list below, alive as long as the enumeration.
@@ -53,24 +67,20 @@ pub fn panes() -> Vec<Pane> {
     all.into_iter()
         .filter_map(|win| {
             // SAFETY: as above.
-            let shows = unsafe {
-                IsWindowVisible(win).as_bool()
-                    && !IsIconic(win).as_bool()
-                    && GetWindowLongPtrW(win, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as isize == 0
-            };
+            let (style, more) = unsafe { (GetWindowLongPtrW(win, GWL_STYLE), GetWindowLongPtrW(win, GWL_EXSTYLE)) };
+            // Half of WS_CAPTION is a mere border, which a tooltip has too.
+            let has = |bits: u32| style & bits as isize == bits as isize;
+            let framed = has(WS_CAPTION.0) || has(WS_THICKFRAME.0);
             let owner = process_of(win);
-            // The shell's own: the desktop behind everything, and what it draws over all to switch windows.
-            if !shows || owner == me || owner == shell || fact::<u32>(win, DWMWA_CLOAKED).unwrap_or(0) != 0 {
+            // The shell's own: the desktop behind everything, the taskbar, and what it draws over all to
+            // switch windows; but the File Explorer's windows are its, too, and those have a frame.
+            if more & WS_EX_TOOLWINDOW.0 as isize != 0 || owner == me || (owner == shell && !framed) {
                 return None;
             }
-            // Without the invisible border GetWindowRect counts in.
-            let r: RECT = fact(win, DWMWA_EXTENDED_FRAME_BOUNDS)?;
-            let at = (f64::from(r.left), f64::from(r.top), f64::from(r.right - r.left), f64::from(r.bottom - r.top));
             // Full screen has neither a title bar nor a border to pull at, whatever it was before.
-            let framed = (WS_CAPTION.0 | WS_THICKFRAME.0) as isize;
             // SAFETY: as above.
-            let maximised = unsafe { IsZoomed(win).as_bool() && GetWindowLongPtrW(win, GWL_STYLE) & framed != 0 };
-            Some(Pane { owner, at, maximised })
+            let maximised = framed && unsafe { IsZoomed(win).as_bool() };
+            Some(Pane { id: win.0 as usize as u64, owner, at: place(win)?, maximised, framed })
         })
         .collect()
 }
@@ -151,4 +161,50 @@ pub fn watch(app: AppHandle) {
             }
         }
     });
+}
+
+thread_local! {
+    /// The window somebody rides on with this thread's help, and whether it has moved since it was looked at.
+    static RIDDEN: Cell<(HWND, bool)> = const { Cell::new((HWND(std::ptr::null_mut()), false)) };
+}
+
+/// Called by the system out of the wait in `ride`.
+unsafe extern "system" fn moved(_: HWINEVENTHOOK, _: u32, win: HWND, object: i32, child: i32, _: u32, _: u32) {
+    if object == OBJID_WINDOW.0 && child == 0 && RIDDEN.get().0 == win {
+        RIDDEN.set((win, true));
+    }
+}
+
+/// No more than a step a frame, however fast the mouse is.
+const STEP: Duration = Duration::from_millis(12);
+
+pub fn ride(on: u64, owner: u32, mut tell: impl FnMut(Option<Rect>) -> bool) {
+    let win = HWND(on as usize as *mut c_void);
+    RIDDEN.set((win, false));
+    // SAFETY: the hook speaks through this thread's own messages, and is taken back before the thread ends.
+    // One that is refused leaves the look once a second.
+    unsafe {
+        let its_thread = GetWindowThreadProcessId(win, None);
+        let only = EVENT_OBJECT_LOCATIONCHANGE;
+        let hook = SetWinEventHook(only, only, None, Some(moved), owner, its_thread, HOOK);
+        while tell(place(win)) {
+            std::thread::sleep(STEP);
+            let until = Instant::now() + Duration::from_secs(1);
+            loop {
+                let mut message = MSG::default();
+                while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                    DispatchMessageW(&message);
+                }
+                let left = until.saturating_duration_since(Instant::now());
+                if RIDDEN.get().1 || left.is_zero() {
+                    break;
+                }
+                MsgWaitForMultipleObjects(None, false, left.as_millis() as u32 + 1, QS_ALLINPUT);
+            }
+            RIDDEN.set((win, false));
+        }
+        if !hook.is_invalid() {
+            let _ = UnhookWinEvent(hook);
+        }
+    }
 }
