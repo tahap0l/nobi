@@ -208,7 +208,9 @@ async function setup(ctx) {
     servers: async () => (await ctx.mcp.list()).map((server) => server.name ?? server.id),
     stop: (sessionID) => ctx.session.interrupt({ sessionID }),
     prompt: (sessionID, text) => ctx.session.prompt({ sessionID, text }),
-    reply: (requestID, sessionID, answer, message) => ctx.permission.reply({ sessionID, requestID, reply: answer, decision: answer, message }),
+    reply: (requestID, sessionID, answer, message) =>
+      // A message that isn't there may not even be named.
+      ctx.permission.reply({ sessionID, requestID, reply: answer, decision: answer, ...(message ? { message } : {}) }),
     ask: (callID, why) => keep(doubts, callID, why),
   })
 

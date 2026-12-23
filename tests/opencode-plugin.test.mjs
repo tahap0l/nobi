@@ -262,6 +262,9 @@ test("version 2: turns, requests and what the user wrote; another folder's sessi
   await event2("permission.asked", { id: "p1", sessionID: "s9", action: "shell", resources: ["ls"], source: { type: "tool", id: "cx" } });
   assert.deepEqual([told[3].properties.permission, told[3].properties.metadata], ["bash", { command: "ls" }]);
   assert.deepEqual(done[1], ["reply 2", { sessionID: "s9", requestID: "p1", reply: "reject", decision: "reject", message: "No." }]);
+  words = { "permission.asked": { behavior: "allow" } };
+  await event2("permission.asked", { id: "p3", sessionID: "s9", action: "shell", resources: ["ls"] });
+  assert.deepEqual(Object.keys(done[2][1]), ["sessionID", "requestID", "reply", "decision"], "no empty message: it would be refused");
   words = { "permission.asked": "waits" };
   await event2("permission.asked", { id: "p2", sessionID: "s9", action: "edit", resources: ["a.ts"] });
   let gone = false;

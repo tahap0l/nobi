@@ -303,6 +303,7 @@ function terminalName(p: HookPayload): string {
   if (names.includes("code.exe")) return "VS Code";
   if (names.includes("windowsterminal.exe")) return "Windows Terminal";
   if (names.some((n) => n.startsWith("cursor"))) return "Cursor";
+  if (names.some((n) => /^grok[ -]build/.test(n))) return "Grok Build";
   const program = p.term_program ?? "";
   return TERM_PROGRAMS[program] ?? program;
 }
