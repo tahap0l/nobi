@@ -972,6 +972,21 @@ fn session_names(transcript: &Transcript) -> (Option<String>, Option<String>) {
     (made, root)
 }
 
+/// The id of the session's first message. A branch of a session (`/branch`,
+/// `--fork-session`) is a session of its own that begins with the same one, which is all
+/// that tells whose branch it is (`trap.rs` in the app).
+fn first_message(transcript: &Transcript) -> Option<String> {
+    transcript.head.split(|b| *b == b'\n').find_map(|line| {
+        let record = serde_json::from_slice::<serde_json::Value>(line).ok()?;
+        if !matches!(record.get("type")?.as_str()?, "user" | "assistant") {
+            return None;
+        }
+        let id = record.get("uuid")?.as_str()?;
+        let plain = (8..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+        plain.then(|| id.to_string())
+    })
+}
+
 /// The longest answer passed on, in bytes: a long one is read in the terminal.
 const MAX_ANSWER: usize = 16 * 1024;
 
@@ -1229,6 +1244,9 @@ fn prepare(
             }
             if let Some(root) = root {
                 map.insert("nobi_root".into(), serde_json::Value::String(root));
+            }
+            if let Some(first) = first_message(&transcript) {
+                map.insert("nobi_first".into(), serde_json::Value::String(first));
             }
         }
     }
@@ -1810,7 +1828,8 @@ mod tests {
         assert_eq!(pulse_file(None, &home.join("else").join("-w-app").join("s.jsonl").to_string_lossy(), &chain), None);
         assert_eq!(pulse_file(Some(&home), "", &chain[..1]), None);
         let context = Context { config: Some(home.clone()), ..Context::default() };
-        let raw = br#"{"hook_event_name":"SessionStart","session_id":"s","cwd":"/w","nobi_pulse":"/etc/sessions/1.json"}"#;
+        let raw =
+            br#"{"hook_event_name":"SessionStart","session_id":"s","cwd":"/w","nobi_pulse":"/etc/sessions/1.json"}"#;
         let sent = |provider: &str| {
             let ready = prepare(raw, provider, String::new(), Some(chain.to_vec()), &context).unwrap();
             serde_json::from_str::<serde_json::Value>(&ready.line).unwrap()["nobi_pulse"].clone()
@@ -3526,6 +3545,17 @@ mod tests {
         assert_eq!((title.as_deref(), root.as_deref()), (Some("Long session"), Some("/srv/project")));
         // The bounded read gives the same.
         assert!(read_transcript(&path.to_string_lossy()).is_some());
+        assert_eq!(first_message(&read), None, "no record in it has an id");
+
+        // The first message's id, which a branch of the session has too: after the lines on the
+        // session itself, and nothing that isn't one.
+        let id = "7905523e-d1e5-4674-bc75-458fed3fecb0";
+        for (first, want) in [(id, Some(id)), ("x\\n{}", None), ("1", None)] {
+            let lines =
+                format!("{{\"type\":\"mode\",\"uuid\":\"0000-mode\"}}\n{{\"type\":\"user\",\"uuid\":\"{first}\"}}\n");
+            let of = Transcript { head: lines.into_bytes(), tail: Vec::new(), tail_cut: false };
+            assert_eq!(first_message(&of).as_deref(), want, "{first}");
+        }
 
         // A small file is read whole, from both ends.
         let small = dir.join("small.jsonl");
