@@ -62,6 +62,8 @@ function han(text: string): number {
 }
 const LETTER = /[\p{L}\p{N}]/u;
 const PART_OF_A_NUMBER = /[\d.,/]/;
+/** Behind a number with a dot: a price or a weight, and no time of day. */
+const AMOUNT = /^\s*(?:[$€£₺¥₩₽₴₫%]|(?:tl|lira|euros?|eur|usd|dollars?|dolar|zl|pln|руб\p{L}*|грн|kg|km|gb|mb|l)(?!\p{L}))/u;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -677,10 +679,17 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     date = at;
     taken.push([end, end + n[0].length]);
   };
-  /** "O 8.05" and "8.05 Uhr" are times, and "10-12 cadeaus" ten to twelve of them. */
+  /**
+   * "O 8.05" and "8.05 Uhr" are times, "10-12 cadeaus" ten to twelve of them, and "Ubuntu 24.04" is neither: with a dot
+   * it is a date where the line begins, behind the name of its day, or with a nought before it.
+   */
   const isDate = (x: RegExpExecArray) => {
-    r.re.clockWord.lastIndex = 0;
-    return !r.re.led.test(folded.slice(0, x.index)) && !r.re.clockWord.test(folded.slice(x.index + x[0].length)) && (x[0].includes(".") || x[2][0] === "0" || Number(x[1]) > Number(x[2]));
+    const [ahead, behind] = [folded.slice(0, x.index), folded.slice(x.index + x[0].length)];
+    r.re.clockWord.lastIndex = r.re.itsName.lastIndex = 0;
+    if (r.re.led.test(ahead) || r.re.clockWord.test(behind) || AMOUNT.test(behind)) return false;
+    if (!x[0].includes(".")) return x[2][0] === "0" || Number(x[1]) > Number(x[2]);
+    const name = [...ahead.matchAll(r.re.itsName)].pop();
+    return x[1][0] === "0" || between.test(ahead.slice(name ? name.index + name[0].length : 0));
   };
   /** "Lần thứ 2" is the second time. */
   const isNth = (x: RegExpExecArray) => lang === "vi" && /(?:^|\s)lan\s$/.test(folded.slice(0, x.index));
@@ -784,7 +793,7 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       // "half past 3"; but "halb 4" is on the way to it.
       const hour = r.count(m[1]) - Number(MORE_WORDS[lang]?.halfHour?.[0]);
       if (set(hour || 12, 30, false)) take(m);
-    } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => (/^\d/.test(x[1]) ? Number(x[1]) <= 24 : inWords(x)))) || (m = find(/^\s*(?<h>\d{1,2})\.(?<m>\d{2})(?=\s)/gu))) {
+    } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => (/^\d/.test(x[1]) ? Number(x[1]) <= 24 : inWords(x)))) || (m = find(/^\s*(?<h>\d{1,2})\.(?<m>\d{2})(?=\s)/gu, (x) => !AMOUNT.test(folded.slice(x[0].length))))) {
       const { h = "", m: min, m2, half } = m.groups ?? {};
       if (set(r.count(h), Number(min ?? m2 ?? (half ? 30 : 0)), false)) take(m);
     }
