@@ -69,7 +69,7 @@ span.ctl-mark { pointer-events: none; }
 /* The answers. */
 .ctl-choice { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 7px; min-height: 0; padding: 4px 14px 2px; }
 .ctl-asks { font-size: 12.5px; font-weight: 600; }
-.ctl-answers { display: flex; flex-wrap: wrap; gap: 5px; max-height: 65px; overflow-y: auto; scrollbar-width: thin; }
+.ctl-answers { display: flex; flex-wrap: wrap; gap: 5px; max-height: 65px; overflow-y: auto; }
 .ctl-answer {
   max-width: 224px;
   height: 30px;

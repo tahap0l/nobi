@@ -42,6 +42,7 @@ import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
 import { buildNews } from "./news-view";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
+import { handsOn } from "../core/hands";
 import { fateOf, headlineOf } from "../core/headline";
 import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
@@ -381,7 +382,9 @@ function sessionLabel(session: Session, now: number): string {
   // Paused, nothing is being watched: what a row last said may no longer hold.
   if (State.paused) return t("ov.notWatched");
   if (isStale(session, now)) return t("ov.noRecentEvents");
-  return session.stopping && canStopNow(session) ? t("stop.going") : stateLabel(session);
+  if (session.stopping && canStopNow(session)) return t("stop.going");
+  const on = handsOn(session, now);
+  return on ? t(`state.hands.${on}`) : stateLabel(session);
 }
 
 /**
@@ -671,6 +674,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     r.go.hidden = !s.parents.length || !!act;
     r.stop.hidden = !canStopNow(s) || s.stopping;
     r.el.classList.toggle("has-tools", !r.go.hidden || !r.stop.hidden);
+    // With its hands on the mouse, the way to stop it is in sight without one.
+    r.el.classList.toggle("hands", !r.stop.hidden && !State.paused && !!handsOn(s, now));
   };
 
   /** How many rows are below what the list shows right now. */

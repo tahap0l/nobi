@@ -2,9 +2,13 @@
 // things come in: it never throws, and says so when something didn't work.
 
 import { Agenda, dayKey, parseDay } from "../core/agenda";
+import { fresh, momentOf } from "../core/agenda-rules";
+import { ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import type { Act } from "../core/mind";
+import { ruleOf } from "../core/repeat";
 import { Timers, countdown, type Timer } from "../core/timers";
+import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
 import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
@@ -22,7 +26,8 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "timer": return { icon: ICONS.timer, text: wish.text ? k("k.do.timerFor", { time: spanName(wish.ms), text: wish.text }) : k("k.do.timer", { time: spanName(wish.ms) }) };
     case "note": {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
-      const when = capital(momentName(wish.when.date, wish.when.time));
+      const { date, time, repeat } = wish.when;
+      const when = capital(whenName({ date, time, repeat: repeat && ruleOf(repeat, date) }));
       return { icon: ICONS.note, text: wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when }) };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
@@ -71,7 +76,7 @@ function copyButton(text: string): HTMLButtonElement {
 }
 
 /** What went wrong, in Rust's words where it has some for the user. */
-function trouble(err: unknown): HTMLElement {
+export function trouble(err: unknown): HTMLElement {
   const code = (err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim();
   if (code === "timers_full") return say(k("k.timer.full"), "answer failed");
   if (code === "agenda_full") return say(t("w.agenda.full"), "answer failed");
@@ -111,16 +116,18 @@ async function setTimer(text: string, ms: number): Promise<HTMLElement> {
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 
-export async function keepNote(text: string, date: string, time: string | null): Promise<HTMLElement> {
-  const item: AgendaItem = { id: Agenda.newId(), text, date, time, done: false };
+export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null): Promise<HTMLElement> {
+  const note: AgendaItem = { id: Agenda.newId(), text, date, time, done: false };
+  const item = fresh(repeat ? { ...note, repeat: ruleOf(repeat, date) } : note, momentOf(new Date()));
   try {
     await Agenda.put(item);
   } catch (err) {
     return trouble(err);
   }
-  const now = new Date();
-  const gone = !!time && (date < dayKey(now) || (date === dayKey(now) && time < `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`));
-  const said = gone ? k("k.note.gone") : time ? k("k.note.keptAt", { when: momentName(date, time) }) : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
+  const said = item.seen ? k("k.note.gone")
+    : time ? k("k.note.keptAt", { when: whenName(item) })
+    : item.repeat ? k("k.note.keptOn", { day: ruleName(item.repeat) })
+    : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
   const box = h("div", { class: "turn-body" });
   const undo = button(k("k.undo"), async () => {
     try {
@@ -130,7 +137,8 @@ export async function keepNote(text: string, date: string, time: string | null):
       box.append(trouble(err));
     }
   });
-  box.append(say(said), acts(undo));
+  // "yarın, 15:00 hatırlatırım" begins with the day.
+  box.append(say(capital(said)), acts(undo));
   return box;
 }
 
@@ -138,7 +146,7 @@ export async function keepNote(text: string, date: string, time: string | null):
 
 export function dayView(date: string | null): HTMLElement {
   const day = date ?? dayKey(new Date());
-  const items = Agenda.on(day);
+  const items = [...Agenda.on(day), ...Agenda.comingOn(day)].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
   const name = capital(dayName(day));
   if (!items.length) return say(k("k.day.nothing", { day: name }));
   return h("div", { class: "turn-body" },
@@ -191,7 +199,7 @@ export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promi
   switch (wish.do) {
     case "sum": return h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
-    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null);
+    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat);
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();
@@ -237,6 +245,6 @@ export function dayForMind(now = new Date()): string {
   return Agenda.all()
     .filter((i) => i.date >= today && !i.done)
     .slice(0, 40)
-    .map((i) => `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(i.date))} ${i.date}${i.time ? ` ${i.time}` : ""}: ${i.text}`)
+    .map((i) => `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(i.date))} ${i.date}${i.time ? ` ${i.time}` : ""}: ${i.text}${i.repeat ? ` (${ruleName(i.repeat)})` : ""}`)
     .join("\n");
 }
