@@ -12,6 +12,7 @@ import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
 import type { LiveSigning, LiveStanding, Way } from "./live";
+import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
 import type { Video } from "./video";
@@ -1192,6 +1193,15 @@ export const IslandBridge = {
   /** The question on the card that is up: what it may be answered with, and whether the answer can go out. */
   listenOptions: (options: string[], ready: boolean) => call<void>("listen_options", { options, ready }),
   listenPhrases: () => call<Sayable[]>("listen_phrases"),
+  // The shelf (src-tauri/src/shelf.rs), whose things have a number each.
+  shelfTiles: () => call<Tile[]>("shelf_tiles"),
+  /** Those that aren't there any more. */
+  shelfGone: () => call<string[]>("shelf_gone"),
+  shelfPutAway: (ids: string[]) => call<void>("shelf_put_away", { ids }),
+  /** The mascot's bubble opens with it. */
+  shelfAsk: (id: string) => call<void>("shelf_ask", { id }),
+  /** The mouse takes these out of the island. True once another program has taken them. */
+  shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**

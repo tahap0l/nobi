@@ -13,6 +13,7 @@ import { Focus, focusClock } from "../core/focus";
 import { stopsIn } from "../core/player";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
+import { Shelf } from "../core/shelf";
 import { State } from "../core/state";
 import { Timers } from "../core/timers";
 import { degrees } from "../core/weather-words";
@@ -24,6 +25,7 @@ import { buildDay, dayInShort } from "./cards/day";
 import { buildFocus } from "./cards/focus";
 import { buildMedia } from "./cards/media";
 import { LINE_ICONS, put, toggle, type Card } from "./cards/shared";
+import { buildShelf } from "./cards/shelf";
 import { buildSystem } from "./cards/system";
 import { timerLine, timerTicks } from "./cards/timers";
 import { buildWeather, units, weatherSentence } from "./cards/weather";
@@ -31,7 +33,9 @@ import { h, icon } from "./dom";
 import { limitSummary } from "./limit-text";
 import { weatherIcon } from "./weather-icon";
 
-export type CardName = (typeof ISLAND_PAGES)[number];
+/** The shelf is no page of its own, to be chosen or put away: it comes with the first file, and goes with the last. */
+export type CardName = IslandPage | "shelf";
+const NAMES: readonly CardName[] = [...ISLAND_PAGES, "shelf"];
 
 export interface DockHooks {
   openSettings(tab: string): void;
@@ -49,7 +53,7 @@ export interface Dock {
 }
 
 const ICONS: Record<CardName, string> = {
-  media: LINE_ICONS.music, day: LINE_ICONS.day, weather: LINE_ICONS.sun, focus: LINE_ICONS.timer, system: LINE_ICONS.chip,
+  media: LINE_ICONS.music, day: LINE_ICONS.day, weather: LINE_ICONS.sun, focus: LINE_ICONS.timer, system: LINE_ICONS.chip, shelf: LINE_ICONS.shelf,
 };
 /** What gives way first when the row is too narrow for all of it (style.css, `.dock[data-tight]`). */
 const TIGHTEST = 4;
@@ -64,6 +68,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   Timers.load();
   Focus.connect(hooks);
   Music.load();
+  Shelf.load();
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
   const larges: Partial<Record<CardName, Card>> = {};
@@ -73,12 +78,13 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     weather: () => buildWeather(() => hooks.openSettings("kartlar/islandWeatherCity"), () => putAway("weather")),
     focus: buildFocus,
     system: () => buildSystem(hooks.showSession),
+    shelf: buildShelf,
   };
 
   const box = h("div", { class: "card", id: `${view}-card`, role: "region", hidden: true });
   const play = toggle("dock-play", () => void Music.toggle());
   const run = toggle("dock-play", () => Focus.toggle());
-  const items = Object.fromEntries(ISLAND_PAGES.map((name) => {
+  const items = Object.fromEntries(NAMES.map((name) => {
     const text = h("span", { class: "dock-text" });
     const more = h("span", { class: "dock-more" });
     const picture = h("span", { class: "dock-icon" }, icon(ICONS[name], 15));
@@ -88,7 +94,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     return [name, { button, text, more, picture }];
   })) as Record<CardName, { button: HTMLButtonElement; text: HTMLElement; more: HTMLElement; picture: HTMLElement }>;
   const row = h("div", { class: "dock", role: "toolbar", "aria-label": t("w.tabs") },
-    ...ISLAND_PAGES.flatMap((name) => [items[name].button, ...(name === "media" ? [play.el] : name === "focus" ? [run.el] : [])]), h("span", { class: "grow" }), ...tools);
+    ...ISLAND_PAGES.flatMap((name) => [items[name].button, ...(name === "media" ? [play.el] : name === "focus" ? [run.el] : [])]), h("span", { class: "grow" }), items.shelf.button, ...tools);
   const sizePath = icon(LINE_ICONS.larger, 13);
   const size = h("button", { type: "button", class: "card-size", hidden: true, onclick: () => {
     State.cardLarge = !State.cardLarge;
@@ -109,11 +115,14 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   let cup = false;
   let wake: number | undefined;
 
-  /** What is being watched is worth its card wherever that is otherwise. */
-  const hidden = (name: CardName) => State.settings.islandHidden.includes(name) && !(name === "media" && Music.watching);
+  /** What is being watched is worth its card wherever that is otherwise; the shelf is there while something is on it. */
+  const hidden = (name: CardName) => name === "shelf"
+    ? !Shelf.tiles().length && !Shelf.near
+    : State.settings.islandHidden.includes(name) && !(name === "media" && Music.watching);
   /** Which card is open: the one the user left open, and without sessions the most useful one. */
   function openCard(): CardName | "" {
     if (called) return "day";
+    if (Shelf.open) return "shelf";
     const chosen = State.settings.islandPage as CardName | "";
     if (chosen && !hidden(chosen)) return chosen;
     if (view === "overview" || closed) return "";
@@ -122,7 +131,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     if (track && (track.playing || current === "media")) return "media";
     return ISLAND_PAGES.find((name) => name !== "media" && !hidden(name)) ?? "";
   }
-  function open(name: CardName | "") {
+  function open(name: IslandPage | "") {
     closed = !name;
     State.settings.islandPage = name;
     void Bridge.setIslandCard({ open: name });
@@ -130,9 +139,11 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   }
   const press = (name: CardName) => {
     called = false;
+    Shelf.open = name === "shelf" && current !== "shelf" && Shelf.tiles().length > 0;
+    if (name === "shelf") return State.notify();
     open(current === name ? "" : name);
   };
-  function putAway(name: CardName) {
+  function putAway(name: IslandPage) {
     if (!hidden(name)) State.settings.islandHidden = [...State.settings.islandHidden, name].sort();
     if (State.settings.islandPage === name) State.settings.islandPage = "";
     void Bridge.setIslandCard({ hide: name });
@@ -205,7 +216,10 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
       cup = !!awake;
       items.system.picture.replaceChildren(icon(cup ? CONTROL_ICONS.cup : ICONS.system, 15));
     }
-    for (const name of ISLAND_PAGES) {
+    const things = Shelf.tiles().length;
+    say("shelf", Shelf.near ? t("fl.drop") : String(things), things ? t("shelf.many", { n: things }) : "");
+    items.shelf.button.classList.toggle("near", Shelf.near);
+    for (const name of NAMES) {
       const { button } = items[name];
       button.hidden = hidden(name);
       button.setAttribute("aria-expanded", String(current === name));
