@@ -544,10 +544,11 @@ fn artist_and_album(id: &str, artist: &str, album: &str) -> (String, String) {
 // ── Pictures ─────────────────────────────────────────────────────────────────
 
 /// A cover larger than this isn't shown: the card is as wide as a hand.
+#[cfg(any(target_os = "linux", windows, test))]
 const COVER_MOST: u64 = 2 * 1024 * 1024;
 
 /// A picture as a data URL; None for what isn't one, or is too large.
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", windows, test))]
 fn data_url(bytes: &[u8]) -> Option<String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     if bytes.is_empty() || bytes.len() as u64 > COVER_MOST {
