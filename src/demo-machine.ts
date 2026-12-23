@@ -40,14 +40,15 @@ export function pretendMachine(params: URLSearchParams): void {
     return end;
   };
   const net = params.get("net");
+  const low = params.get("low");
   const desk = params.has("desk");
   Bridge.machine = async (): Promise<Machine> => ({
     disks: [
-      { name: "", free: slow === "disk" ? 3.1e9 : 84e9, total: 512e9 },
+      { name: "", free: slow === "disk" || low === "disk" ? 3.1e9 : 84e9, total: 512e9 },
       ...(desk ? [{ name: "Arşiv (D:)", free: 1.2e12, total: 2e12 }] : []),
     ],
     fullIn: slow === "disk" ? 4 : null,
-    battery: desk ? null : { level: 62, plugged: false, minutes: 185 },
+    battery: desk ? null : low === "battery" ? { level: 12, plugged: false, minutes: 24 } : { level: 62, plugged: false, minutes: 185 },
     network: net === "off" ? null
       : { name: net === "nameless" ? null : desk ? "Ağ 2" : "Ev 5G", wifi: !desk, online: net !== "page", down: 2_140_000, up: 96_000, air: desk || net === "nameless" ? null : "Ev 5G" },
   });
