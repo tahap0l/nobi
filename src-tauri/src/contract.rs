@@ -875,6 +875,9 @@ fn the_lists_both_sides_keep_are_the_same() {
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
     assert_eq!(days, serde_json::json!(rust_days), "settings-model.ts UNDO_DAYS");
+    let silence = ts_value(&read("src/core/settings-model.ts"), "TALK_SILENCE", &none);
+    let rust_silence: Vec<f64> = settings::TALK_SILENCE.iter().map(|s| f64::from(*s)).collect();
+    assert_eq!(silence, serde_json::json!(rust_silence), "settings-model.ts TALK_SILENCE");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();

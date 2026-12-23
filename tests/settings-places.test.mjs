@@ -175,6 +175,7 @@ test("a thing's own name finds it first", () => {
   const lost = [];
   everywhere((lang, system) => {
     for (const c of SEARCH_INDEX) {
+      if (c.on && !c.on.includes(system)) continue;
       const here = (c.rows ?? []).filter((r) => !r.on || r.on.includes(system));
       for (const label of [c.title, ...here.map((r) => r.label)].filter(Boolean)) {
         const hits = searchSettings(t(label), tabs()).slice(0, 3);
@@ -188,7 +189,7 @@ test("a thing's own name finds it first", () => {
 // ── No more than one takes in ─────────────────────────────────────────────────
 
 /** Lists of things of one kind may be longer: the agents, the shortcuts, the ways to get help. */
-const LISTS = ["ajanlar"];
+const LISTS = ["ajanlar", "kisayollar"];
 const MOST_CARDS = 7;
 const MOST_ROWS = 9;
 const MOST_ON_A_PAGE = 18;
@@ -198,7 +199,7 @@ test("a page holds no more than a person takes in", () => {
   for (const page of PAGES) {
     const cards = SEARCH_INDEX.filter((c) => c.tab === page);
     if (cards.length > MOST_CARDS && !LISTS.includes(page)) full.push(`${page} has ${cards.length} cards: fold what few need (ui.ts \`fold\`), or find it another place`);
-    for (const c of cards) if ((c.rows?.length ?? 0) > MOST_ROWS) full.push(`${page}, ${c.title}: ${c.rows.length} rows on one card`);
+    for (const c of cards) if ((c.rows?.length ?? 0) > MOST_ROWS && !LISTS.includes(page)) full.push(`${page}, ${c.title}: ${c.rows.length} rows on one card`);
     const rows = cards.reduce((n, c) => n + (c.rows?.length ?? 0), 0);
     if (rows > MOST_ON_A_PAGE) full.push(`${page} has ${rows} rows`);
   }

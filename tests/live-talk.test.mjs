@@ -4,12 +4,11 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 
 const { fire } = await import("./fake-dom.mjs");
-// As in the app: signing in is asked of Rust.
-window.__TAURI_INTERNALS__ = { invoke: async () => null, transformCallback: () => 0 };
 const { Bridge } = await import("../src/core/bridge.ts");
-const { SILENCE_MS } = await import("../src/core/live.ts");
+const { State } = await import("../src/core/state.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 const { talking } = await import("../src/talk/live.ts");
+const { signingNews } = await import("../src/talk/live-signin.ts");
 
 mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
 let clock = 0;
@@ -34,10 +33,12 @@ let does;
 let place;
 /** What the bubble keeps of the talk. */
 let kept;
+/** Whether the user is there to talk. */
+let there;
 
 beforeEach(async () => {
   setLang("en");
-  [asked, line, does, kept] = [[], null, async () => "Done.", null];
+  [asked, line, does, kept, there] = [[], null, async () => "Done.", null, true];
   Bridge.liveOpen = async () => (asked.push("open"), { id: 7, way: "key" });
   Bridge.liveCall = async (id, offer, prompt, voice) => (asked.push(`call ${id} ${offer} ${voice}`), "the answer");
   Bridge.liveStands = async (_, state, works) => void asked.push(works ? `${state}, works` : state);
@@ -60,6 +61,7 @@ beforeEach(async () => {
     turn: () => (log.append(document.createElement("div")), log.lastChild),
     draw: (what) => what(),
     talks: (on) => void asked.push(on ? "talks" : "quiet"),
+    there: () => there,
     before: () => [],
     over: (turns) => (kept = turns),
     doer: (has) => ((place = has), {
@@ -210,14 +212,25 @@ test("a minute of silence ends it, but not while the mascot speaks or something 
   line.loud = 0;
   does = () => new Promise(() => {});
   tells({ type: "delegation.created", item: { id: "d", content: [{ text: "look it up" }] } });
-  await pass(SILENCE_MS + 5_000);
+  await pass(65_000);
   assert.equal(talk.on(), true);
   does = null;
   talk.end();
   await begun();
-  await pass(SILENCE_MS + 1_000);
+  await pass(61_000);
   assert.deepEqual([talk.on(), asked.at(-2)], [false, "end 7 silence"]);
   assert.equal(lines().at(-1), "It was quiet, so I hung up.");
+});
+
+test("how long a silence may last, and the voice, are the user's to say", async () => {
+  State.settings = { ...State.settings, talkSilence: 30, talkVoice: "cinder" };
+  await begun();
+  assert.equal(asked.at(-2), "call 7 the offer cinder");
+  await pass(29_000);
+  assert.equal(talk.on(), true);
+  await pass(2_000);
+  assert.equal(talk.on(), false);
+  State.settings = { ...State.settings, talkSilence: 60, talkVoice: "" };
 });
 
 test("hung up while it is still connecting, everything is let go of", async () => {
@@ -232,30 +245,85 @@ test("hung up while it is still connecting, everything is let go of", async () =
   assert.deepEqual([asked, line], [["talks", "stops", "quiet", "end 7 user"], null], "the microphone is never opened");
 });
 
-test("where nobody is signed in one can do that, and then the talk begins by itself", async () => {
-  const open = Bridge.liveOpen;
-  Bridge.liveOpen = async () => { throw "signed-out"; };
-  let signs;
-  Bridge.liveSignIn = (anew) => (asked.push(`signs in ${anew}`), new Promise((yes, no) => (signs = { yes, no })));
-  Bridge.liveSignInStop = async () => (asked.push("not now"), signs.no("stopped"));
+/** Presses the wave where nobody is signed in, and gives what is shown then. `size`: what there is to fetch first. */
+async function offered(size = 0) {
+  Bridge.liveOpen = async () => { throw "nobody"; };
+  Bridge.liveSigning = async () => ({ state: "", percent: 0, why: "", size });
+  Bridge.liveSignIn = async (anew) => void asked.push(`signs in ${anew}`);
+  Bridge.liveSignInStop = async () => (asked.push("not now"), goes("", { why: "stopped" }));
   fire(talk.button, "click");
   await pass(50);
   const view = log.byClass("live-why")[0];
-  const press = async (n) => (fire(view.byClass("act")[n], "click"), pass(50));
+  return { view, press: async (n) => (fire(view.byClass("act")[n], "click"), pass(50)) };
+}
+const goes = (state, more) => signingNews({ state, percent: 0, why: "", size: 0, ...more });
+
+test("where nobody is signed in one can do that, and then the talk begins by itself", async () => {
+  const open = Bridge.liveOpen;
+  const { view, press } = await offered();
   assert.deepEqual([view.textContent, view.byTag("code").length], ["Sign in with your ChatGPT account to talk.Continue with ChatGPTAPI key or another", 0]);
   await press(0);
+  goes("starts");
   assert.deepEqual([view.textContent, asked.at(-1)], ["Getting ready…Cancel", "signs in false"]);
+  goes("browser");
+  assert.match(view.textContent, /^Sign in in your browser/);
   await press(0);
   assert.match(view.textContent, /^You aren't signed in\.Continue with ChatGPT/);
   await press(0);
-  signs.no("codex-gone");
-  await pass(50);
+  goes("", { why: "codex-gone" });
   assert.match(view.textContent, /^I couldn't start Codex\..*codex-gone$/);
   await press(0);
   Bridge.liveOpen = open;
-  signs.yes();
+  goes("in");
   await pass(50);
   assert.deepEqual([talk.on(), log.byClass("live-why").length, asked.at(-1)], [true, 0, "call 7 the offer vesper"]);
+});
+
+test("what has to be fetched first is on the button, and how much of it is here", async () => {
+  const { view, press } = await offered(173);
+  assert.equal(view.byClass("act")[0].textContent, "Continue with ChatGPT (173 MB)");
+  await press(0);
+  goes("fetches", { percent: 42 });
+  const bar = view.byClass("live-get")[0];
+  assert.deepEqual([view.byClass("answer")[0].textContent, bar.hidden, bar.childNodes[0].style.width], ["Downloading… 42%", false, "42%"]);
+  const cancel = view.byClass("act")[0];
+  goes("fetches", { percent: 43 });
+  assert.ok(cancel === view.byClass("act")[0], "the button stays under the pointer");
+  goes("starts");
+  assert.deepEqual([view.byClass("answer")[0].textContent, bar.hidden], ["Getting ready…", true]);
+  for (const [why, says] of [
+    ["fetch:room:1586", "There isn't enough room on the disk: 1.6 GB must be free."],
+    ["fetch:offline", "I can't reach the file. Check your connection."],
+    ["fetch:broken", "The file came damaged, so I deleted it. Try again."],
+    ["fetch:disk", "I couldn't write the file to the disk."],
+  ]) {
+    goes("", { why, size: 173 });
+    assert.equal(view.textContent, `${says}Continue with ChatGPT (173 MB)API key or another${why}`);
+  }
+});
+
+test("signed in while the user is somewhere else, no microphone opens", async () => {
+  const { press } = await offered();
+  await press(0);
+  there = false;
+  goes("in");
+  await pass(50);
+  assert.deepEqual([talk.on(), log.childElementCount], [false, 0]);
+  there = true;
+  // Nor when it was not here that he pressed it.
+  await offered();
+  goes("in");
+  await pass(50);
+  assert.deepEqual([talk.on(), log.childElementCount], [false, 0]);
+});
+
+test("a second press of the wave finds the one that goes on, not another one below it", async () => {
+  await offered(173);
+  Bridge.liveSigning = async () => ({ state: "fetches", percent: 7, why: "", size: 0 });
+  fire(talk.button, "click");
+  await pass(50);
+  assert.deepEqual(log.byClass("live-why").map((view) => view.textContent), ["Downloading… 7%Cancel"]);
+  assert.equal(log.childElementCount, 1);
 });
 
 test("why there is no talk is said with a word to report and something to do about it", async () => {

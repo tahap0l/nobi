@@ -2257,8 +2257,12 @@ pub fn run() {
             live::live_stands,
             live::live_loud,
             live::live_end,
+            live::live_begin,
             live::signin::live_sign_in,
             live::signin::live_sign_in_stop,
+            live::signin::live_signing,
+            live::signin::live_standing,
+            live::signin::live_forget,
             open::open_app,
             open::app_there,
             open::open_site,
@@ -2344,6 +2348,7 @@ pub fn run() {
             std::thread::spawn(move || {
                 hooks::ensure_hook_exe(&relay);
                 listen::tidy();
+                live::fetch::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
@@ -2613,7 +2618,8 @@ mod tests {
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
-            "live_sign_in" | "live_sign_in_stop" => TALK,
+            "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
+            "live_standing" | "live_forget" | "live_begin" => SETTINGS,
             "open_location" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"

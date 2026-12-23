@@ -25,6 +25,7 @@ use tauri::{AppHandle, Emitter};
 use crate::{buddy, island, log, presence, talk};
 
 mod codex;
+pub mod fetch;
 mod key;
 pub mod own;
 pub mod signin;
@@ -413,6 +414,21 @@ pub async fn live_call(
             Err(why.code)
         }
     }
+}
+
+/// Its shortcut: a talk begins, or the one that is on ends.
+pub fn press(app: &AppHandle) {
+    if is_on() {
+        end(app, "user");
+    } else {
+        talk::say(app, "talk", "");
+    }
+}
+
+/// From Settings: the bubble opens, and the talk begins.
+#[tauri::command(async)]
+pub fn live_begin(app: AppHandle) {
+    talk::say(&app, "talk", "");
 }
 
 /// The page is there, and this is how the talk stands: "opens", "on" or "muted", and whether something is being

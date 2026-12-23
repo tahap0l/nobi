@@ -78,6 +78,7 @@ const tr = {
   "k.open.unknown": "“{name}” adında bir uygulama bulamadım.",
   "k.who.title": "Kim yanıtlasın?",
   "k.gpt.continue": "ChatGPT ile devam et",
+  "k.gpt.fetch": "ChatGPT ile devam et ({n} MB)",
   "k.gpt.waits": "Tarayıcında giriş yap; burada bekliyorum…",
   "k.gpt.off": "Giriş yapılmadı.",
   "k.gpt.usage": "Kullanımı yönet",
@@ -152,6 +153,7 @@ const tr = {
   "k.live.end": "Konuşmayı bitir (Esc)",
   "k.live.mute": "Mikrofonu kapat",
   "k.live.unmute": "Mikrofonu aç",
+  "k.live.fetches": "İndiriyorum… {n}",
   "k.live.starts": "Hazırlanıyorum…",
   "k.live.opens": "Bağlanıyorum…",
   "k.live.on": "Dinliyorum",
@@ -181,6 +183,10 @@ const tr = {
   "k.live.why.path": "Bağlantı kurulamadı. Güvenlik duvarı ya da VPN engelliyor olabilir.",
   "k.live.why.cut": "Hat koptu.",
   "k.live.why.broken": "Olmadı, bir daha dene.",
+  "k.live.why.unreached": "Dosyaya ulaşamadım. İnternet bağlantına bak.",
+  "k.live.why.damaged": "İnen dosya bozuk çıktı, sildim. Yeniden dene.",
+  "k.live.why.disk": "Dosyayı diske yazamadım.",
+  "k.live.why.room": "Diskte yer yetmiyor: {n} GB boş olmalı.",
 } as const;
 
 const en: { [K in keyof typeof tr]: string } = {
@@ -256,6 +262,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.open.unknown": "I found no app called “{name}”.",
   "k.who.title": "Who should answer?",
   "k.gpt.continue": "Continue with ChatGPT",
+  "k.gpt.fetch": "Continue with ChatGPT ({n} MB)",
   "k.gpt.waits": "Sign in in your browser; I'll wait here…",
   "k.gpt.off": "You aren't signed in.",
   "k.gpt.usage": "Manage usage",
@@ -327,6 +334,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.live.end": "End the talk (Esc)",
   "k.live.mute": "Mute the microphone",
   "k.live.unmute": "Unmute the microphone",
+  "k.live.fetches": "Downloading… {n}",
   "k.live.starts": "Getting ready…",
   "k.live.opens": "Connecting…",
   "k.live.on": "Listening",
@@ -356,6 +364,10 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.live.why.path": "The connection didn't come through. A firewall or VPN may be in the way.",
   "k.live.why.cut": "The line broke.",
   "k.live.why.broken": "That didn't work. Try again.",
+  "k.live.why.unreached": "I can't reach the file. Check your connection.",
+  "k.live.why.damaged": "The file came damaged, so I deleted it. Try again.",
+  "k.live.why.disk": "I couldn't write the file to the disk.",
+  "k.live.why.room": "There isn't enough room on the disk: {n} GB must be free.",
 };
 
 /** The bubble's words in the language the app speaks. */

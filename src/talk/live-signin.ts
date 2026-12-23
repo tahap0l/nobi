@@ -1,43 +1,68 @@
-// "Continue with ChatGPT", where a talk had nobody to go to: Rust has Codex do it in the browser (live/signin.rs).
-// Once it is done the talk begins by itself.
+// "Continue with ChatGPT", where a talk had nobody to go to: Rust has Codex do it in the browser, and fetches one
+// first where there is none (live/signin.rs). Once it is done the talk begins by itself.
 
-import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
+import { Bridge } from "../core/bridge";
 import { endOf, type End, type LiveSigning } from "../core/live";
+import { signInName, signInSays, whyNoCall } from "../core/live-said";
 import { k } from "../i18n/talk";
 import { h } from "../ui/dom";
 import { button, say } from "./does";
 
-/** What the one that goes on shows of how far it is. */
-let show = (_: LiveSigning) => {};
-/** To be called once. */
-export const followSigningIn = () => onEvent<LiveSigning>("live-signing", (now) => show(now));
+export interface SignInHost {
+  /** Something about the view changes. */
+  draw(what: () => void): void;
+  /** It has gone. `signed`: the user has pressed it, and is signed in. */
+  gone(signed: boolean): void;
+}
 
-/** The button, how far it is, or why it didn't work. `why`: what there is to say first. `done`: the user is signed in. */
-export function signInView(why: End, anew: boolean, done: () => void): HTMLElement {
+/** The one that is shown: there is never more than one. */
+let shown: { news(now: LiveSigning): void; leave(): void } | null = null;
+/** How far it is, as Rust tells it, whoever has begun it. */
+export const signingNews = (now: LiveSigning) => shown?.news(now);
+
+/** The button, how far it is, or why it didn't work. `end`: what there is to say first. */
+export function signInView(end: End, host: SignInHost): HTMLElement {
+  shown?.leave();
+  let pressed = false;
   const view = h("div", { class: "answers live-why" });
-  const offer = (text: string, code = "") => {
-    show = () => {};
-    view.replaceChildren(say(text, "answer failed"), h("div", { class: "acts" },
-      button(k("k.gpt.continue"), go, true),
+  const words = say("");
+  const got = h("span");
+  const bar = h("div", { class: "live-get", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100 }, got);
+
+  /** `size`: null while it isn't known yet, for a moment. */
+  const offer = (text: string, code: string, size: number | null) => {
+    const go = button(signInName(size ?? 0), () => {
+      pressed = true;
+      void Bridge.liveSignIn(end === "signIn");
+    }, true);
+    go.disabled = size === null;
+    view.replaceChildren(say(text, "answer failed"), h("div", { class: "acts" }, go,
       button(k("k.who.key"), () => void Bridge.openSettingsWindow("yapayzeka"))),
       ...(code ? [h("code", { text: code })] : []));
   };
-  const go = async () => {
-    const words = say(k("k.live.starts"));
-    const stop = button(k("k.cancel"), () => void Bridge.liveSignInStop());
-    view.replaceChildren(words, h("div", { class: "acts" }, stop));
-    show = ({ state }) => { if (state) words.textContent = k(state === "browser" ? "k.gpt.waits" : "k.live.starts"); };
-    try {
-      await (IS_TAURI ? Bridge.liveSignIn(anew) : new Promise((later) => window.setTimeout(later, 2_500)));
-    } catch (err) {
-      const code = String(err instanceof Error ? err.message : err);
-      const end = endOf(code, "codex");
-      return offer(end ? k(`k.live.why.${end}`) : k("k.gpt.off"), end ? code : "");
-    }
-    show = () => {};
-    view.remove();
-    done();
+
+  const draw = (now: LiveSigning) => {
+    const { state, percent, why, size } = now;
+    if (!state) return offer(why ? whyNoCall(why) : k(`k.live.why.${end}`), why && endOf(why, "codex") ? why : "", size);
+    words.textContent = signInSays(now);
+    bar.hidden = state !== "fetches";
+    bar.setAttribute("aria-valuenow", String(percent));
+    got.style.width = `${percent}%`;
+    // The button stays the one it is: somebody may be about to press it.
+    if (words.parentElement !== view) view.replaceChildren(words, bar, h("div", { class: "acts" }, button(k("k.cancel"), () => void Bridge.liveSignInStop())));
   };
-  offer(k(`k.live.why.${why}`));
+
+  const leave = (signed = false) => {
+    shown = null;
+    view.remove();
+    host.gone(signed);
+  };
+  shown = {
+    news: (now) => (now.state === "in" ? leave(pressed) : host.draw(() => draw(now))),
+    leave,
+  };
+  offer(k(`k.live.why.${end}`), "", null);
+  // One may go on already: begun in Settings, or here before the bubble was closed.
+  void Bridge.liveSigning().then((now) => signingNews(now ?? { state: "", percent: 0, why: "", size: 0 }));
   return view;
 }

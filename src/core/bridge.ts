@@ -11,7 +11,7 @@ import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
-import type { Way } from "./live";
+import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
 
@@ -813,9 +813,16 @@ export const Bridge = {
   /** How loud the two are, for the mascot that talks along. */
   liveLoud: (id: number, user: number, voice: number) => call<void>("live_loud", { id, user, voice }),
   liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
-  /** "Continue with ChatGPT", for talking: is over once the user is signed in. `anew`: OpenAI no longer takes the sign-in there is. How far it is comes as `live-signing` (`LiveSigning`). */
-  liveSignIn: (anew: boolean) => callOrThrow<void>("live_sign_in", { anew }),
+  /** "Continue with ChatGPT", for talking. `anew`: OpenAI no longer takes the sign-in there is. How far it is comes as `live-signing`. */
+  liveSignIn: (anew: boolean) => call<void>("live_sign_in", { anew }),
   liveSignInStop: () => call<void>("live_sign_in_stop"),
+  liveSigning: () => call<LiveSigning>("live_signing"),
+  /** Who takes a call as things stand. Takes a moment: a Codex is started for it. */
+  liveStanding: () => call<LiveStanding>("live_standing"),
+  /** Signs out of what is Nobi's own. `program`: and the Codex that Nobi has fetched goes. */
+  liveForget: (program: boolean) => call<void>("live_forget", { program }),
+  /** The bubble opens, and the talk begins. */
+  liveBegin: () => call<void>("live_begin"),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   /** Whether there is such a program: its own name, or null. Starts nothing. */

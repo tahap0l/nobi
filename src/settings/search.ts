@@ -40,6 +40,8 @@ export interface Named {
 /** A card on a tab: its title (the jump target), its description, its rows. */
 export interface IndexCard {
   tab: TabId;
+  /** The systems that have it, where not all do. */
+  on?: readonly Platform[];
   /** None: it has no title, or one that says how things stand; its rows are found without it. */
   title?: MsgKey;
   desc?: MsgKey;
@@ -117,6 +119,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
+  "live.card": "chatgpt; codex; voice chat; call; conversation; sign in; sesli sohbet; görüşme; konuş; giriş",
   "hk.look": "screenshot; show me; ekran görüntüsü; göster",
   "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
@@ -133,7 +136,10 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
+/** Where the web view can hold a call. */
+const CALLS: readonly Platform[] = ["windows", "macos"];
+
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -191,6 +197,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
 
   // Voice
+  { tab: "sesli", on: CALLS, title: "live.card", rows: [{ label: "live.account" }, { label: "live.voice" }, { label: "live.silence" }, { label: "live.program" }] },
   { tab: "sesli", title: "listen.card", rows: [{ label: "listen.key" }, { label: "listen.forget" }] },
   { tab: "sesli", title: "listen.say", fk: "fold:say" },
   { tab: "sesli", title: "listen.voices", rows: [{ label: "speech.voice" }, { label: "listen.lang" }] },
@@ -465,7 +472,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
   }
   for (const c of index) {
     const where = tabTitle.get(c.tab);
-    if (where == null) continue;
+    if (where == null || (c.on && !c.on.includes(getPlatform()))) continue;
     const title = c.title && t(c.title);
     const titleF = title ? fold(title) : "";
     const score = c.title ? rank(titleF, c.desc ? fold(t(c.desc)) : "", otherWords(WORDS[c.title]), fold(where), words, phrase) : null;

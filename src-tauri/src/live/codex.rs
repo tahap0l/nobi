@@ -25,7 +25,7 @@ use super::Why;
 const STARTS: Duration = Duration::from_secs(20);
 /// What it can say without a network.
 const SAYS: Duration = Duration::from_secs(10);
-/// OpenAI's answer to the offer. Without a network Codex gives up after 14 seconds.
+/// What it has to ask OpenAI for. Without a network Codex gives up after 12 to 14 seconds.
 const ANSWERS: Duration = Duration::from_secs(25);
 /// So long it has to end by itself.
 const ENDS: Duration = Duration::from_secs(2);
@@ -303,6 +303,8 @@ pub struct Server {
     thread: Mutex<Option<String>>,
     /// "0.180.0".
     pub version: String,
+    /// Its sign-in lies in Nobi's own folder.
+    pub is_ours: bool,
 }
 
 impl Server {
@@ -333,8 +335,13 @@ impl Server {
             std::thread::spawn(move || line.read(out));
         }
         let complains = child.stderr.take().map(complaints);
-        let mut server =
-            Server { line, child: Mutex::new(Some(child)), thread: Mutex::default(), version: String::new() };
+        let mut server = Server {
+            line,
+            child: Mutex::new(Some(child)),
+            thread: Mutex::default(),
+            version: String::new(),
+            is_ours: home.is_some(),
+        };
         let hello = json!({
             "clientInfo": {"name": "nobi", "title": "Nobi", "version": env!("CARGO_PKG_VERSION")},
             // It would ask us to vouch for this computer.
@@ -361,8 +368,14 @@ impl Server {
     }
 
     pub fn account(&self) -> Result<Account, Why> {
-        // No token is renewed for this: the talk does that by itself, if need be.
-        let reply = self.line.ask("account/read", json!({"refreshToken": false}), SAYS)?;
+        // No token is renewed for this: the talk does that by itself, if need be. But Codex asks OpenAI where the
+        // account belongs, and has no other trouble with this than that.
+        let reply = match self.line.ask("account/read", json!({"refreshToken": false}), ANSWERS) {
+            // The sign-in is there, and OpenAI takes it no longer.
+            Err(why) if why.said.contains("(401)") => return Ok(Account::Nobody),
+            Err(why) if why.code == "codex-failed" => return Err(Why::new("offline", why.said)),
+            reply => reply?,
+        };
         let account = &reply["account"];
         Ok(match account["type"].as_str() {
             Some("chatgpt") => Account::ChatGpt(word(&account["planType"])),
@@ -400,6 +413,11 @@ impl Server {
             Account::ChatGpt(plan) => Ok(plan),
             _ => Err(Why::new("not-allowed", "not with ChatGPT")),
         }
+    }
+
+    /// Whoever is signed in is signed out, here and at OpenAI.
+    pub fn sign_out(&self) {
+        let _ = self.line.ask("account/logout", Value::Null, SAYS);
     }
 
     /// The thread a talk has to belong to. It stays idle.
@@ -629,6 +647,24 @@ echo ended >> heard
         assert_eq!(broken.start().err(), Some(Why::new("codex-gone", "config.toml:3: what is this")));
         let none = Codex { program: broken.0.join("none"), home: None };
         assert_eq!(Server::start(&none, &broken.0).err().map(|w| w.code), Some("codex-gone".into()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn whoever_openai_knows_no_longer_isnt_signed_in_and_without_a_network_nobody_can_say() {
+        let run = |said: &str| {
+            let no = format!(
+                r#"*account/read*) echo "{{\"id\":$id,\"error\":{{\"code\":-32603,\"message\":\"{said}\"}}}}" ;;
+    *never*)"#
+            );
+            let stand_in = StandIn::new("account", &LIKE_CODEX.replace("*account/read*)", &no));
+            let server = stand_in.start().unwrap();
+            let account = server.account();
+            server.end();
+            account.map_err(|why| why.code)
+        };
+        assert_eq!(run("workspace routing discovery unauthorized (401)"), Ok(Account::Nobody));
+        assert_eq!(run("workspace routing discovery failed"), Err("offline".into()));
     }
 
     /// As it is with nobody signed in, until the browser has come back with `how`.
