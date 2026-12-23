@@ -66,6 +66,9 @@ use crate::{undo, Shared};
 pub(crate) const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
 /// How long the island gets to say "the card is up" (or "it is queued").
 const ACK_TIMEOUT: Duration = Duration::from_millis(800);
+/// The same for a call nobody else would ask about: it is made the moment the island is
+/// given up on, and a page that has just woken with its computer is only slow.
+const ACK_OR_IT_RUNS: Duration = Duration::from_secs(3);
 const MAX_PAYLOAD: usize = 1 << 20;
 const FRAME_TIMEOUT: Duration = Duration::from_secs(2);
 /// How long writing an answer may take. The relay is already reading by then;
@@ -734,7 +737,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         },
     );
 
-    let outcome = wait_or_gone(&id, &mut pipe, &mut rx, DECISION_TIMEOUT.saturating_sub(spent)).await;
+    let up = if payload["nobi_here_only"] == true { ACK_OR_IT_RUNS } else { ACK_TIMEOUT };
+    let outcome = wait_or_gone(&id, &mut pipe, &mut rx, (up, DECISION_TIMEOUT.saturating_sub(spent))).await;
     forget(&app, &id);
     // A decision that came in as the relay went was still given: it goes the
     // way of any other, delivered if the relay can take it, else recorded as
@@ -1741,9 +1745,9 @@ async fn wait_or_gone(
     id: &str,
     pipe: &mut (impl AsyncRead + Unpin),
     rx: &mut mpsc::Receiver<Reply>,
-    within: Duration,
+    (up, within): (Duration, Duration),
 ) -> Result<Answer, &'static str> {
-    let mut decision = std::pin::pin!(wait_for_decision(id, rx, within));
+    let mut decision = std::pin::pin!(wait_for_decision(id, rx, (up, within)));
     let mut gone = std::pin::pin!(hung_up(pipe));
     std::future::poll_fn(|cx| {
         if let Poll::Ready(outcome) = decision.as_mut().poll(cx) {
@@ -1770,10 +1774,16 @@ async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
     }
 }
 
-/// Two waits: a short one for "the card is up", then the long one for a
+/// Two waits: a short one for "the card is up" (`up`), then the long one for a
 /// person, who has `within`.
-async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Duration) -> Result<Answer, &'static str> {
-    match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
+async fn wait_for_decision(
+    id: &str,
+    rx: &mut mpsc::Receiver<Reply>,
+    (up, within): (Duration, Duration),
+) -> Result<Answer, &'static str> {
+    // Both counted from here: the relay doesn't wait longer because the card was late.
+    let deadline = tokio::time::Instant::now() + within;
+    match tokio::time::timeout(up, rx.recv()).await {
         Ok(Some(Reply::Ack)) => {}
         // A click that beats the ack is still a click.
         Ok(Some(Reply::Decision(a))) => {
@@ -1791,7 +1801,6 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Dur
         }
     }
 
-    let deadline = tokio::time::Instant::now() + within;
     loop {
         match tokio::time::timeout_at(deadline, rx.recv()).await {
             // Acknowledged again — an island that reloaded and put its cards
@@ -3075,13 +3084,16 @@ mod tests {
             for reply in [Reply::Ack, Reply::Ack, answer_of("deny")] {
                 assert!(tx.try_send(reply).is_ok());
             }
-            assert_eq!(wait_for_decision("t1", &mut rx, DECISION_TIMEOUT).await.map(|a| a.decision).ok(), Some("deny"));
+            assert_eq!(
+                wait_for_decision("t1", &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)).await.map(|a| a.decision).ok(),
+                Some("deny")
+            );
 
             let (tx, mut rx) = mpsc::channel(4);
             for reply in [Reply::Ack, Reply::Ack, Reply::Decline(decline_reason("expired"))] {
                 assert!(tx.try_send(reply).is_ok());
             }
-            assert_eq!(wait_for_decision("t2", &mut rx, DECISION_TIMEOUT).await.err(), Some("timeout"));
+            assert_eq!(wait_for_decision("t2", &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)).await.err(), Some("timeout"));
 
             // Nobi ends, before the card is up or while it is: nobody was asked in vain.
             for before in [vec![], vec![Reply::Ack]] {
@@ -3092,7 +3104,10 @@ mod tests {
                         assert!(tx.try_send(reply).is_ok());
                     }
                     drop(tx);
-                    assert_eq!(wait_for_decision("t3", &mut rx, DECISION_TIMEOUT).await.err(), Some(QUIT));
+                    assert_eq!(
+                        wait_for_decision("t3", &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)).await.err(),
+                        Some(QUIT)
+                    );
                 }
             }
         });
@@ -3115,13 +3130,18 @@ mod tests {
     async fn watches_the_relay(mut server: impl AsyncRead + Unpin, relay: impl Sized) {
         let (tx, mut rx) = mpsc::channel(4);
         assert!(tx.try_send(Reply::Ack).is_ok());
-        let live =
-            tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx, DECISION_TIMEOUT))
-                .await;
+        let live = tokio::time::timeout(
+            Duration::from_millis(300),
+            wait_or_gone("w", &mut server, &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)),
+        )
+        .await;
         assert!(live.is_err(), "a relay that is still there is waited on");
         drop(relay);
-        let gone =
-            tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx, DECISION_TIMEOUT)).await;
+        let gone = tokio::time::timeout(
+            ACK_TIMEOUT / 2,
+            wait_or_gone("w", &mut server, &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)),
+        )
+        .await;
         assert_eq!(gone.map(|outcome| outcome.err()), Ok(Some(GONE)));
     }
 
@@ -3138,7 +3158,7 @@ mod tests {
             assert!(tx.try_send(Reply::Ack).is_ok());
             let live = tokio::time::timeout(
                 Duration::from_millis(200),
-                wait_or_gone("w2", &mut server, &mut rx, DECISION_TIMEOUT),
+                wait_or_gone("w2", &mut server, &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)),
             )
             .await;
             assert!(live.is_err());
@@ -3146,14 +3166,17 @@ mod tests {
             // was given, and goes on to be delivered or recorded as undelivered.
             drop(relay);
             assert!(tx.try_send(answer_of("allow")).is_ok());
-            let outcome = wait_or_gone("w2", &mut server, &mut rx, DECISION_TIMEOUT).await;
+            let outcome = wait_or_gone("w2", &mut server, &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)).await;
             assert_eq!(outcome.map(|a| a.decision).ok(), Some("allow"));
 
             // The island's other words end the wait as before.
             let (mut server, _relay) = tokio::io::duplex(64);
             let (tx, mut rx) = mpsc::channel(4);
             assert!(tx.try_send(Reply::Decline("busy")).is_ok());
-            assert_eq!(wait_or_gone("w3", &mut server, &mut rx, DECISION_TIMEOUT).await.err(), Some("busy"));
+            assert_eq!(
+                wait_or_gone("w3", &mut server, &mut rx, (ACK_TIMEOUT, DECISION_TIMEOUT)).await.err(),
+                Some("busy")
+            );
         });
     }
 

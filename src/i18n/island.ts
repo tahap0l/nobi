@@ -424,7 +424,7 @@ const tr = {
   "step.full": "⧉ Adada yer yok — terminalde soruyor",
   "step.full.cursor": "⧉ Adada yer yok — Cursor'da soruyor",
   "step.full.app": "⧉ Adada yer yok — Claude uygulamasında soruyor",
-  "step.full.nowhere": "⧉ Adada yer yok — ajan kendi ayarıyla devam etti",
+  "step.full.nowhere": "⧉ Adada yer yok — çalıştırılmadı, ajan yeniden deneyebilir",
   "step.timeout": "⏱ Karar verilmedi — terminale düştü",
   "step.timeout.cursor": "⏱ Karar verilmedi — artık Cursor soruyor",
   "step.timeout.app": "⏱ Karar verilmedi — artık Claude uygulaması soruyor",
@@ -514,6 +514,7 @@ const tr = {
   "out.fellBack.cursor": "Cursor'a düştü",
   "out.fellBack.app": "Claude uygulamasına düştü",
   "out.fellBack.nowhere": "Süre doldu, çalıştırılmadı",
+  "out.tooLate": "Nobi sormaya yetişemedi, ajan kendi karar verdi",
   // The answer was sent, but the request was already over (answered in the
   // terminal, or the agent stopped waiting): it never arrived.
   "out.undelivered": "Ulaşmadı",
@@ -1215,7 +1216,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "step.full": "⧉ No room on the island — asks in the terminal",
   "step.full.cursor": "⧉ No room on the island — asks in Cursor",
   "step.full.app": "⧉ No room on the island — asks in the Claude app",
-  "step.full.nowhere": "⧉ No room on the island — the agent went on by its own settings",
+  "step.full.nowhere": "⧉ No room on the island — it wasn't run, the agent can try again",
   "step.timeout": "⏱ No decision — handed to the terminal",
   "step.timeout.cursor": "⏱ No decision — Cursor asks you instead",
   "step.timeout.app": "⏱ No decision — the Claude app asks you instead",
@@ -1303,6 +1304,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "out.fellBack": "Fell back to the terminal",
   "out.fellBack.cursor": "Fell back to Cursor",
   "out.fellBack.app": "Fell back to the Claude app",
+  "out.tooLate": "Nobi was too slow to ask, so the agent decided by itself",
   "out.fellBack.nowhere": "Time ran out, it wasn't run",
   "out.undelivered": "Not delivered",
   "out.undeliveredTitle": "The answer was sent, but the request was already over; it never reached the agent.",

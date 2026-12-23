@@ -931,6 +931,7 @@ function handle(island: Island, p: HookPayload) {
 
     case "SubagentStop":
       // One nobody heard start is the agent's own business (a compaction runs two).
+      if (p.agent_id) s.rounds.delete(p.agent_id);
       if (p.agent_id && !s.subagents.delete(p.agent_id)) break;
       State.step(s, [t("step.subStop"), p.agent_type].filter(Boolean).join(" · "));
       if (s.agent === "Codex" && s.helpers && !s.subagents.size) finish(island, s);
@@ -1239,7 +1240,10 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   // than that was handed back already, and must not stay up as if it waited.
   void Bridge.approvalAck(requestId).then((waiting) => {
     if (waiting !== false) return;
-    island.dropApproval(requestId, placed("out.fellBack", p.nobi_here_only ? "nowhere" : handBackTo(s)));
+    if (!p.nobi_here_only) return island.dropApproval(requestId, placed("out.fellBack", handBackTo(s)));
+    // Nobody but the island asks: the call was let go, and that is no small thing.
+    island.dropApproval(requestId, t("out.tooLate"));
+    island.flash(`${s.name}: ${t("out.tooLate")}`, "warn", 8_000);
   });
 
   State.setState(s, "approval");

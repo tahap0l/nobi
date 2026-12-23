@@ -1269,8 +1269,12 @@ const M = {
   "guv.rung.you": ["Her zaman sen karar verirsin", "Always your call"],
   "guv.brakeTitle": ["Otomatik mod freni", "Auto mode brake"],
   "guv.brakeDesc": [
-    "Ajanlar artık çoğu komutu sormadan çalıştırıyor. Fren, geri alınamayacak olanları önce sana sordurur: Nobi'nin kartı açılır, cevap vermezsen soru ajanın kendi penceresinde bekler.",
-    "Agents now run most commands without asking. The brake has them ask you first about what can't be undone: Nobi's card opens, and without your answer the question waits in the agent's own window.",
+    "Ajanlar artık çoğu komutu sormadan çalıştırıyor. Fren, geri alınamayacak olanları önce sana sordurur: Nobi'nin kartı açılır. Cevap vermezsen soru ajanın kendi penceresinde bekler ya da komut çalışmaz.",
+    "Agents now run most commands without asking. The brake has them ask you first about what can't be undone: Nobi's card opens. Without your answer the question waits in the agent's own window, or the command isn't run.",
+  ],
+  "guv.brakeDesc@linux": [
+    "Ajanlar artık çoğu komutu sormadan çalıştırıyor. Fren, geri alınamayacak olanları önce sana sordurur: Claude Code, Qwen Code ve Gemini CLI soruyu kendi pencerelerinde sorar. Codex, Copilot CLI ve OpenCode'un böyle bir sorusu yok: Linux'ta YÜKSEK ve KRİTİK için kendileri karar verir, onları yalnız engelleme kuralı durdurur.",
+    "Agents now run most commands without asking. The brake has them ask you first about what can't be undone: Claude Code, Qwen Code and Gemini CLI ask in their own windows. Codex, Copilot CLI and OpenCode have no such question: on Linux they decide on HIGH and CRITICAL by themselves, and only a deny rule stops them.",
   ],
   "guv.brake.high": ["YÜKSEK ve KRİTİK", "HIGH and CRITICAL"],
   "guv.brake.critical": ["Yalnız KRİTİK", "Only CRITICAL"],

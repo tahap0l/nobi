@@ -58,8 +58,9 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
   let drawn = "";
 
   const fit = () => {
-    box.style.height = "auto";
-    box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
+    box.style.height = "";
+    // Not laid out, it has no height to go by: its line of text gives it one.
+    if (box.scrollHeight) box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
     send.disabled = sending || !box.value.trim();
   };
   box.addEventListener("input", () => {
@@ -91,8 +92,9 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
   return {
     el,
     sync(s) {
+      const hid = el.hidden;
       el.hidden = !canTell(s);
-      const other = shown !== s;
+      const other = shown !== s || (hid && !el.hidden);
       shown = s;
       if (other || box.value !== s.draft) {
         box.value = s.draft;

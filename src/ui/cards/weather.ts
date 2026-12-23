@@ -27,7 +27,7 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
   const temp = h("strong", { class: "wx-temp" });
   const says = h("strong", { class: "wx-says" });
   const place = h("span", { class: "wx-line" });
-  const extra = h("span", { class: "wx-line" });
+  const extra = h("span", { class: "wx-line wx-extra" });
   const hours = h("div", { class: "wx-hours" });
   const next = h("div", { class: "wx-hour wx-tomorrow" });
   const data = h("div", { class: "wx", hidden: true },
@@ -59,7 +59,7 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
         put(temp, "—");
         put(says, !city ? "" : t(Weather.failed ? "w.wx.failed" : "w.wx.loading"));
         put(place, cityName(city, State.settings.islandWeatherPlace));
-        put(extra, "");
+        extra.replaceChildren();
         for (const box of [art, hours, next]) box.replaceChildren();
         next.hidden = true;
         return;
@@ -71,10 +71,11 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
       put(says, weatherSentence(w) || weatherLabel(w.code));
       says.title = weatherLabel(w.code);
       put(place, [cityName(city, State.settings.islandWeatherPlace), w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "));
-      put(extra, [
+      // Two short texts, side by side where there is room: many a language has none.
+      extra.replaceChildren(...[
         w.feelsLike != null ? t("w.wx.feels", { deg: degrees(w.feelsLike, unit) }) : "",
         w.wind != null ? t(unit === "imperial" ? "w.wx.windMph" : "w.wx.wind", { speed: windSpeed(w.wind, unit) }) : "",
-      ].filter(Boolean).join(" · "));
+      ].filter(Boolean).map((text) => h("span", { text })));
       hours.replaceChildren(...(w.hours ?? []).map((hour, i) => h("div", { class: "wx-hour", style: `--i:${i}`, title: weatherLabel(hour.code) },
         h("span", { text: hour.time }),
         // The city's own daylight; a guess only for an answer that doesn't say.

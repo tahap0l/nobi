@@ -527,7 +527,10 @@ export class Island {
     this.updateWindowCollapsed();
     // How tall it gets is measured now: what the view missed while the island was folded comes first.
     // (A request's card misses nothing, and Rust hears of it once it is drawn.)
-    if (mode === "expanded" && !this.wasOpen && State.view !== "approval") this.syncView(false);
+    if (mode === "expanded" && !this.wasOpen && State.view !== "approval") {
+      this.showView();
+      this.syncView(false);
+    }
     this.animateGeometry(modeOrder(mode) < modeOrder(prev));
     this.syncKeyboard();
     this.syncQuietPoll();
@@ -2305,6 +2308,14 @@ export class Island {
 
   // ── DOM sync ────────────────────────────────────────────────────────────────
 
+  /** Only the view that is on is laid out: what isn't has no height to measure. */
+  private showView() {
+    for (const [name, view] of this.views) {
+      view.el.classList.toggle("on", name === State.view);
+      view.el.inert = name !== State.view;
+    }
+  }
+
   /**
    * Brings the view up to date. A request's card is, folded too (`folded`): which one
    * is in front, and what may be said to it, hang on it.
@@ -2328,10 +2339,7 @@ export class Island {
     this.greetingCanvas.style.display = greetingOn ? "block" : "none";
     this.compact.el.classList.toggle("on", State.mode === "compact");
 
-    for (const [name, view] of this.views) {
-      view.el.classList.toggle("on", name === State.view);
-      view.el.inert = name !== State.view;
-    }
+    this.showView();
     // Folded, nobody sees them, and every event of every agent would lay them out
     // anew: once more as it folds, and then as it opens.
     const seen = expanded || this.wasOpen;
