@@ -3,7 +3,7 @@
 //!
 //! It points, and does no more than that. Its window (`ring.html`) takes neither the mouse nor the keyboard: what lies
 //! below gets every click. The ring goes with the next press of a mouse button wherever that is, with Escape, as soon as
-//! something else stands there, and by itself after ten seconds.
+//! something else stands there, and by itself after ten seconds. The mascot goes there, too (`point/mascot.rs`).
 //!
 //! It is as large as nobody knows the place more closely (`mind/places.rs`). It is there only where the screen still is
 //! the one in the picture (`look::is_still`), never over the island or another window of Nobi's, and on nothing at all
@@ -23,6 +23,7 @@ use crate::later::Later;
 use crate::look::{self, Rect};
 use crate::{log, stand, stroll, talk};
 
+mod mascot;
 #[cfg(target_os = "linux")]
 #[path = "point/linux.rs"]
 mod system;
@@ -32,6 +33,8 @@ mod system;
 #[cfg(windows)]
 #[path = "point/win.rs"]
 mod system;
+
+pub use mascot::{goes, goes_back};
 
 pub const LABEL: &str = "ring";
 
@@ -306,8 +309,9 @@ struct Drawn {
     /// Which ring this is: the page says it once it stands.
     turn: u32,
     ring: Rect,
-    /// How wide the window is, in pixels of the display.
+    /// How wide and high the window is, in pixels of the display.
     wide: f64,
+    tall: f64,
     side: Side,
     name: String,
     /// Without a compositor nothing is half transparent: the window is cut to the ring and its name.
@@ -318,7 +322,7 @@ struct Drawn {
 
 /// The ring that is on the screen, or on its way there: whatever raises this ends the one before.
 static TURN: AtomicU32 = AtomicU32::new(1);
-/// Its inner edge, while it is there.
+/// Where it is with its name, while it is there.
 static SHOWN: Mutex<Option<Rect>> = Mutex::new(None);
 /// The last word of the page: which turn it has drawn, and where the name stands, in pixels from its window's corner. Turn 0:
 /// it is there, and has drawn nothing yet.
@@ -327,6 +331,11 @@ static HEARD: std::sync::Condvar = std::sync::Condvar::new();
 
 fn shown() -> Option<Rect> {
     *SHOWN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whether it is still that ring's turn.
+fn is_on(turn: u32) -> bool {
+    TURN.load(Ordering::SeqCst) == turn
 }
 
 /// Waits until the page has said `turn`, or anything at all for turn 0.
@@ -359,64 +368,104 @@ pub fn soon(app: &AppHandle) {
 /// Points at a place in the picture. Answers once the ring is there, or with why there is none.
 #[tauri::command(async)]
 pub fn point_at(app: AppHandle, place: Place) -> Result<(), Why> {
-    end(&app);
-    let turn = TURN.load(Ordering::SeqCst);
+    points(&app, &place).inspect_err(|why| log::line(format!("point: no ring ({why:?})")))
+}
+
+fn points(app: &AppHandle, place: &Place) -> Result<(), Why> {
+    let (begun, fades) = (Instant::now(), shown().is_some());
+    end(app);
+    let asked = TURN.load(Ordering::SeqCst);
     let on = look::display_of(place.id).ok_or(Why::Changed)?;
     let m = Measure::of(&on);
-    let ring = round(&on, &place, &m).ok_or(Why::Not)?;
-    let line = grown(ring, (LIGHT * m.css, LIGHT * m.css));
-    if somebody_asks(&app) || is_ours(&app, line) {
+    let ring = round(&on, place, &m).ok_or(Why::Not)?;
+    if somebody_asks(app) || is_ours(app, grown(ring, (LIGHT * m.css, LIGHT * m.css))) {
         return Err(Why::Not);
     }
-    if !is_still(&app, place.id, ring, &m) {
+    if !is_still(app, place.id, ring, &m) {
         return Err(Why::Changed);
     }
-    soon(&app);
+    soon(app);
     heard(0, UP_BY).ok_or(Why::Not)?;
-    let win = window(&app).ok_or(Why::Not)?;
-    let frame = frame(&on, ring, !place.name.is_empty(), stroll::island(&app), &m);
-    let s = crate::current(&app);
-    let cut = system::must_be_cut();
+    let win = window(app).ok_or(Why::Not)?;
+    if fades {
+        std::thread::sleep(FADES.saturating_sub(begun.elapsed()));
+    }
+    // The window is this one's from here on, unless somebody has had enough meanwhile.
+    let turn = asked + 1;
+    if TURN.compare_exchange(asked, turn, Ordering::SeqCst, Ordering::SeqCst).is_err() {
+        return Ok(());
+    }
+    let there = draw(app, &win, turn, &on, ring, place, &m);
+    let Some(scene) = there.filter(|_| is_on(turn)) else {
+        let _ = win.hide();
+        return if is_on(turn) { Err(Why::Not) } else { Ok(()) };
+    };
+    *SHOWN.lock().unwrap_or_else(PoisonError::into_inner) = Some(scene.taken());
+    log::line(format!("point: a ring on the screen, in {} ms", begun.elapsed().as_millis()));
+    mascot::shows(app, turn, &scene);
+    let (handle, id) = (app.clone(), place.id);
+    let watches = std::thread::Builder::new().name("ring".into()).spawn(move || {
+        watch(&handle, turn, id, ring);
+        if is_on(turn) {
+            end(&handle);
+        }
+    });
+    if watches.is_err() {
+        end(app);
+    }
+    Ok(())
+}
+
+/// Puts the window there and has the ring drawn in it. It is on the screen, empty, before that: a page that nobody sees
+/// doesn't hear how large its window is by now, and would draw half a ring. Answers with what is on the screen then.
+fn draw(
+    app: &AppHandle,
+    win: &WebviewWindow,
+    turn: u32,
+    on: &Area,
+    ring: Rect,
+    place: &Place,
+    m: &Measure,
+) -> Option<mascot::Scene> {
+    let frame = frame(on, ring, !place.name.is_empty(), stroll::island(app), m);
+    let (at, size) = ((frame.window.0, frame.window.1), (frame.window.2, frame.window.3));
+    let (cut, s) = (system::must_be_cut(), crate::current(app));
+    // Without a compositor an empty window is a black one: nothing of it is there until the ring is.
+    system::cut(win, cut.then_some(((0.0, 0.0, 0.0, 0.0), 0.0, None)));
+    let (moved, css) = (win.clone(), m.css);
+    let _ = win.run_on_main_thread(move || buddy::bounds(&moved, at, size, (size.0 / css, size.1 / css)));
+    island::show(win);
     let drawn = Drawn {
         turn,
         ring: frame.ring,
-        wide: frame.window.2 * m.fine,
+        wide: size.0 * m.fine,
+        tall: size.1 * m.fine,
         side: frame.side,
         name: place.name.clone(),
         cut,
         theme: s.mascot_theme.clone(),
         tone: s.tone.clone(),
     };
-    let (at, size) = ((frame.window.0, frame.window.1), (frame.window.2, frame.window.3));
-    let (moved, shows) = (win.clone(), win.clone());
-    let _ = win.run_on_main_thread(move || buddy::bounds(&moved, at, size, (size.0 / m.css, size.1 / m.css)));
     let _ = app.emit_to(LABEL, "ring", Some(drawn));
-    let name = heard(turn, UP_BY).ok_or(Why::Not)?;
-    if TURN.load(Ordering::SeqCst) != turn {
-        return Ok(());
+    let name = heard(turn, UP_BY)?;
+    if cut {
+        system::cut(win, Some((frame.ring, LINE * on.scale, name)));
     }
-    system::cut(&shows, cut.then_some((frame.ring, LINE * on.scale, name)));
-    *SHOWN.lock().unwrap_or_else(PoisonError::into_inner) = Some(ring);
-    island::show(&shows);
-    log::line("point: a ring on the screen");
-    let handle = app.clone();
-    let watches = std::thread::Builder::new().name("ring".into()).spawn(move || {
-        watch(&handle, turn, place.id, ring);
-        if TURN.load(Ordering::SeqCst) == turn {
-            end(&handle);
-        }
-    });
-    if watches.is_err() {
-        end(&app);
-    }
-    Ok(())
+    let there = |(x, y, w, h): Rect| (at.0 + x / m.fine, at.1 + y / m.fine, w / m.fine, h / m.fine);
+    Some(mascot::Scene {
+        ring: grown(ring, (LINE * m.css, LINE * m.css)),
+        name: name.map(there),
+        island: stroll::island(app),
+        room: buddy::displays(app).iter().find(|d| rect(&d.whole) == rect(on)).map_or(rect(on), |d| rect(&d.work)),
+        k: m.css,
+    })
 }
 
 /// Stays until the ring has to go.
 fn watch(app: &AppHandle, turn: u32, id: u32, ring: Rect) {
     let (begun, mut hand) = (Instant::now(), system::Hand::new());
     let (mut looked, mut gone) = (Instant::now(), 0);
-    while TURN.load(Ordering::SeqCst) == turn && begun.elapsed() < STAYS {
+    while is_on(turn) && begun.elapsed() < STAYS {
         std::thread::sleep(LOOK);
         if hand.as_mut().is_some_and(system::Hand::presses) {
             return;
@@ -443,12 +492,13 @@ pub fn end(app: &AppHandle) {
     }
     let _ = app.emit_to(LABEL, "ring", None::<Drawn>);
     let _ = app.emit_to(talk::LABEL, "point-over", ());
+    mascot::rests(app);
     REST.poke(app);
     let (app, turn) = (app.clone(), TURN.load(Ordering::SeqCst));
     std::thread::spawn(move || {
         std::thread::sleep(FADES);
         // Another one may stand there by now.
-        if let Some(win) = window(&app).filter(|_| shown().is_none() && TURN.load(Ordering::SeqCst) == turn) {
+        if let Some(win) = window(&app).filter(|_| shown().is_none() && is_on(turn)) {
             let _ = win.hide();
         }
     });
@@ -458,6 +508,20 @@ pub fn end(app: &AppHandle) {
 #[tauri::command(async)]
 pub fn point_away(app: AppHandle) {
     end(&app);
+}
+
+/// The bubble is closed: nothing in it can be shown any more.
+pub fn is_done(app: &AppHandle) {
+    end(app);
+    mascot::is_done(app);
+}
+
+/// The island shows at `island` now: nothing that points is in front of it. Whether the mascot goes home for that.
+pub fn makes_room(app: &AppHandle, island: Rect) -> bool {
+    if shown().is_some_and(|ring| meet(ring, island)) {
+        end(app);
+    }
+    mascot::makes_room(app, island)
 }
 
 /// Takes it off the screen at once, for a picture of that.

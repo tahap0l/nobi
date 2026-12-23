@@ -471,13 +471,17 @@ pub fn buddy_do(app: AppHandle, what: String) {
 }
 
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
-/// "home", "here" beside the pointer, or "aside", out of the island's way.
+/// "home", "here" beside the pointer, "aside", out of the island's way, or to what
+/// it is to "show" the user on the screen, and "back" from there (`point`).
 /// `still`: the system asks for no movement, so it is there at once.
 /// Answers with what to draw on the way.
 #[tauri::command]
 pub fn buddy_travel(app: AppHandle, place: String, still: bool) -> Option<crate::stroll::Stroll> {
-    if place == "aside" {
-        return crate::stroll::step_aside(&app, still);
+    match place.as_str() {
+        "aside" => return crate::stroll::step_aside(&app, still),
+        "show" => return crate::point::goes(&app, still),
+        "back" => return crate::point::goes_back(&app, still),
+        _ => {}
     }
     let (at, size) = stand::mascot()?;
     let s = crate::current(&app);

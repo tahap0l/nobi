@@ -787,8 +787,8 @@ export const Bridge = {
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, home, here beside the pointer, or out of the island's way; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "here" | "aside", still: boolean) =>
+  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */

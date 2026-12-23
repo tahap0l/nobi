@@ -16,8 +16,9 @@ interface Ring {
   turn: number;
   /** Its inner edge. */
   ring: Rect;
-  /** How wide the window is. */
+  /** How large the window is. */
   wide: number;
+  tall: number;
   side: "above" | "below" | "none";
   name: string;
   /** The window is cut to the line and the name: nothing in it can be half transparent. */
@@ -32,9 +33,31 @@ const name = document.getElementById("name")!;
 const LINE = 5;
 const GAP = 7;
 
-function draw(it: Ring | null): void {
-  document.body.classList.toggle("there", !!it);
-  if (!it) return;
+/** The ring that waits for its window. */
+let waits: Ring | null = null;
+let late = 0;
+/** The window has its size by then, whatever became of the news of it. */
+const LATE_MS = 600;
+
+/** The window has just been moved here: until the page knows how large it is by now, all that is drawn ends where the old one did. */
+function come(it: Ring | null): void {
+  window.clearTimeout(late);
+  waits = it;
+  if (!it) return void document.body.classList.remove("there");
+  late = window.setTimeout(() => draw(it), LATE_MS);
+  fits();
+}
+
+function fits(): void {
+  const fine = window.devicePixelRatio || 1;
+  if (waits && window.innerWidth * fine > waits.wide - 2 && window.innerHeight * fine > waits.tall - 2) draw(waits);
+}
+window.addEventListener("resize", fits);
+
+function draw(it: Ring): void {
+  window.clearTimeout(late);
+  waits = null;
+  document.body.classList.add("there");
   dress({ tone: it.tone, mascotTheme: it.theme });
   document.body.classList.toggle("cut", it.cut);
   // How many of the display's pixels are one of the page's: its scale, and the system's text size.
@@ -54,7 +77,7 @@ function draw(it: Ring | null): void {
 }
 
 async function main(): Promise<void> {
-  await onEvent<Ring | null>("ring", draw);
+  await onEvent<Ring | null>("ring", come);
   await Bridge.ringReady(0, null);
   if (!import.meta.env.DEV) return;
   // `ring.html?at=90,70,96,32&name=Kaydet&side=above&theme=fox&tone=day&cut`: how it looks, without the app.
@@ -64,6 +87,7 @@ async function main(): Promise<void> {
     turn: 1,
     ring: asks.get("at")!.split(",").map(Number) as Rect,
     wide: window.innerWidth * window.devicePixelRatio,
+    tall: 0,
     side: (asks.get("side") as Ring["side"]) ?? "above",
     name: asks.get("name") ?? "",
     cut: asks.has("cut"),
