@@ -82,7 +82,8 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
   if (State.paused || (Focus.hushes && reason !== "waits")) return null;
   switch (reason) {
     case "birthday": return (State.settings.saysMorning === "on" && day(now)) || facts([]);
-    case "morning": return day(now);
+    // An empty day, but not an empty night.
+    case "morning": return day(now) ?? ended(since);
     case "back": return ended(since);
     case "waits": return whoWaits(now.getTime());
     case "rain": {

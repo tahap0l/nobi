@@ -122,6 +122,10 @@ test("whoever was away hears what ended since, and what failed first", async () 
   said.press("Show");
   assert.deepEqual(told, [["heard", "back", true], ["island"]]);
   assert.equal(factsFor("back", NOW.getTime() + 60 * 60_000), null);
+  // With nothing in the day, that is what the morning has to tell.
+  State.settings.saysMorning = "on";
+  const night = bubble("morning", factsFor("morning", NOW.getTime() + 60_000));
+  assert.deepEqual([night.says, night.rows, night.buttons], [["Good morning"], ["docsError", "shopDone"], ["Show", "Not this again"]]);
   mock.timers.setTime(NOW.getTime());
 });
 

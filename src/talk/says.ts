@@ -73,7 +73,7 @@ function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
     weather ? h("div", { class: "sky-line" }, icon(ICONS.weather, 17), say(weather)) : null,
     asksFirst(reason)
       ? h("div", { class: "asks" }, say(k("k.nudge.every"), "note"), acts(button(k("k.yes"), settle(true), true), button(k("k.no"), settle(false))))
-      : acts(...(reason === "birthday" ? [button(k("k.thanks"), () => hands.over(el), true)] : reason === "back" || reason === "waits" ? [show, never] : [never])));
+      : acts(...(reason === "birthday" ? [button(k("k.thanks"), () => hands.over(el), true)] : reason === "waits" || rows.some((row) => row.is) ? [show, never] : [never])));
   hands.onShut(el, () => hands.over(el));
   hands.onEnd((read) => void Bridge.nudgeHeard(reason, read));
   return el;
