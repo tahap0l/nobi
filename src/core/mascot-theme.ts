@@ -17,6 +17,7 @@ export const MASCOT_THEMES = {
   lantern: { tr: "Fener", en: "Lantern", bg: "#2b1c00", accent: "#ffc814" },
   nazar: { tr: "Nazar boncuğu", en: "Evil eye bead", bg: "#0a1230", accent: "#7a98ff" },
   cactus: { tr: "Kaktüs", en: "Cactus", bg: "#0c2b0c", accent: "#79c94f" },
+  mushroom: { tr: "Mantar", en: "Mushroom", bg: "#2a1022", accent: "#d98ac0" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

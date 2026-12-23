@@ -1,4 +1,4 @@
-// Those that are not animals: lantern, nazar and cactus (see cast.ts).
+// Those that are not animals: lantern, nazar, cactus and mushroom (see cast.ts).
 
 import type { Character } from "./cast";
 import { COMMON, onCrown } from "./parts";
@@ -589,7 +589,7 @@ const EDGE_SPINES = [[8, -44.2, -1.4], [19, -40.4, -1.1], [28, -33, -0.75], [33.
 
 const SIDES = new Float32Array(4 * 17);
 
-/** The path of a plump arm: from the origin it heads `angle` on a narrow stalk, bends by `bend` in all and ends round. */
+/** The path of a plump arm: from the origin it heads `angle` on a narrow stalk, bends by `bend` in all, and is round at both ends. */
 function plump(s: Stage, length: number, angle: number, bend: number, stalk: number, thick: number): void {
   const { ctx, spine } = s;
   const n = 16;
@@ -617,6 +617,7 @@ function plump(s: Stage, length: number, angle: number, bend: number, stalk: num
   ctx.arc(x, y, thick / 2, a + DOWN, a - DOWN, true);
   for (let i = n - 1; i > 0; i--) ctx.quadraticCurveTo(SIDES[4 * i + 2], SIDES[4 * i + 3], mid(i, i - 1, 2), mid(i, i - 1, 3));
   ctx.lineTo(SIDES[2], SIDES[3]);
+  ctx.arc(0, 0, stalk / 2, angle - DOWN, angle + DOWN, true);
   ctx.closePath();
 }
 
@@ -820,5 +821,179 @@ export const cactus: Character = {
       seam(s, SEAM);
       seam(s, SEAM_BRANCH);
     });
+  },
+};
+
+// ── The mushroom ────────────────────────────────────────────────────────────
+// Quiet, and pulls its cap low. The cap sits loose: it bobs when the mushroom is
+// pleased, jumps when it is startled, comes down over its frown and slips over
+// its eyes when it falls asleep. A leaf fell on it once; it never shook it off.
+
+const STEM_FACE = new Outline(sym([0, -36], [15, -36], [26, -31], [31.4, -16], [31.2, 1], [26, 12], [15, 17], [0, 17.8]));
+const BULB = new Outline(sym([0, 8], [15, 9], [24, 15], [30.4, 27], [31.4, 39], [25, 48.6], [11, 51], [0, 51]));
+/** A slouch hat: its top leans to one side, and its brim turns out. */
+const CAP = shape(
+  [-7, -65], [4, -64], [15, -57], [28, -50], [40, -38], [46.4, -26], [49.4, -19.6], [44, -16.4], [26, -21], [0, -22.6],
+  [-26, -21], [-44, -16.4], [-49.4, -19.6], [-46.6, -27], [-41, -39.6], [-31, -51.4], [-18, -61],
+);
+const CAP_GLOSS = shape([-39, -31], [-33.6, -42.4], [-23, -52.6], [-13, -58.6], [-17, -51.6], [-27, -41], [-34.6, -29.6]);
+const RUFFLE = sym([0, 14.4], [18, 13.2], [26.6, 10], [29.6, 15], [25.4, 22.6], [20, 20.6], [15.4, 26], [10, 23], [5, 27.6], [0, 24.4]);
+const RUFFLE_FOLDS = [[21.8, 14.4, 24.6, 20.8], [12.8, 16.2, 15, 24], [4.4, 17.4, 5, 25.6]] as const;
+const LEAF = sym([0, -9.6, 1], [3.6, -5.4], [4.6, 0.6], [2.6, 5.4], [0, 7.4, 1]);
+const NUB = sym([0, 42], [6.4, 42.2], [9, 46], [8.2, 50.6], [3, 51.6], [0, 51.6]);
+/** Darker flecks on the cap, all the way round it: how far round, how high, how big. */
+const FLECKS = [
+  [0.1, -50, 1.1], [1.5, -52, 1], [2.9, -50.6, 1.1], [4.5, -52, 1], [-0.5, -42, 1.3], [0.62, -41, 1.2], [1.7, -42.6, 1.3], [2.8, -41, 1.2],
+  [3.9, -42.4, 1.3], [5, -41.6, 1.2], [-1.05, -31.6, 1.5], [0.05, -30.6, 1.4], [1.05, -32, 1.5], [2.05, -31, 1.4], [3.1, -32, 1.5], [4.15, -30.8, 1.4],
+] as const;
+
+/** The cap's own frame: how low it is pulled, and how it wobbles. Its gills hang in the same one. */
+function inCap(s: Stage, draw: () => void): void {
+  const { ctx } = s;
+  const low = 4 * s.danger + 4.4 * s.down + 3 * s.asleep - 2.6 * s.up - 5 * s.surprise - 1.6 * s.happy + 5 * s.lag + 28.4 * s.own;
+  ctx.save();
+  ctx.translate(0, low);
+  ctx.translate(0, -24);
+  ctx.rotate(-0.045 + s.wag * 0.42 + s.quiver * 0.6 + s.flick * 0.24 + 0.05 * s.down);
+  ctx.scale(1 + 0.05 * s.lag, 1 - 0.1 * s.lag);
+  ctx.translate(0, 24);
+  draw();
+  ctx.restore();
+}
+
+export const mushroom: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#EAD3D0", headBottom: "#FBEDE2", bodyTop: "#EBD2CA", bodyBottom: "#F8E8DC",
+    belly: "#FFFFFF", bellyMark: "#D9BFC4", wing: "#E6C9C0", wingTip: "#F7E6DA", wingEdge: "#FFFFFF",
+    shadow: "#8A4258", line: "#3A1730", lid: "#DDBCC2", irisRim: "#2C1024", iris: "#6F9A3C", pupil: "#140810",
+    beak: "#3A1730", beakDark: "#3A1730", nose: "#3A1730", mouth: "#5E1C3A", feet: "#DDB0AE", crease: "#C9A3AE",
+    blush: "#F58FA8", mark: "#6A2450", light: "#E0A3C3", inner: "#F6D9DE",
+  },
+  head: STEM_FACE,
+  body: BULB,
+  eye: { x: 14.2, y: -5.4, r: 9.8 },
+  shoulder: { x: 25.6, y: 20 },
+  bust: [46, -61, 18.4],
+  limbsInFront: true,
+  nape: () => {},
+  hasTail: true,
+  fluff: 0,
+  blush: 0.75,
+  neck: 0.4,
+  signs: { bang: [49, -49], question: [-44, -44], z: [30, -44], dots: [36, -49], drop: [50, -35], voice: [41, -44], badge: -66 },
+  // What is under the cap stays under it when that slips.
+  crown: (s) => 1 - 0.52 * Math.max(0, s.own),
+  torso(s, C) {
+    for (const side of [-1, 1]) {
+      s.foot(side * 10.6, () => {
+        s.fill(NUB, C.feet);
+        s.solid("nub", 0, 46, 9, C.shadow, 0.5, 0.5);
+      });
+    }
+  },
+  limb(s, C, raise) {
+    const { ctx } = s;
+    ctx.rotate(-0.2 * s.hold);
+    plump(s, 17 + 5 * s.hold + 3 * Math.min(1, raise), DOWN + 0.14, 0.35 + s.lag * 0.8, 9.6, 11);
+    ctx.fillStyle = s.down2("limb", -4, 26, C.wing, C.wingTip);
+    ctx.fill();
+    s.solid("limb", -2, 9, 16, C.shadow, 0.55, 0.5);
+  },
+  behind(s, C) {
+    // The underside of the cap: gills that all run to the middle.
+    inCap(s, () => {
+      s.dot(0, -18.6, 45.4, 13.4, s.down2("gills", -20, -6, "#B9789C", C.inner));
+      s.fade(s.d1, () =>
+        s.strokes("#A65C86", 1, (c) => {
+          for (let i = 0; i <= 18; i++) {
+            const a = (Math.PI * i) / 18;
+            if (Math.abs(Math.cos(a)) < 0.62) continue;
+            c.moveTo(Math.cos(a) * 26, -18.6 + Math.sin(a) * 5);
+            c.lineTo(Math.cos(a) * 44.4, -18.6 + Math.sin(a) * 12.8);
+          }
+        }),
+      );
+    });
+  },
+  face(s) {
+    // The cap keeps the light off its forehead.
+    const { ctx } = s;
+    s.fade(s.d1, () => {
+      ctx.fillStyle = s.down2("mushroom/shade", -26, -3, "#5A2346c0", "#5A234600");
+      ctx.fillRect(-34, -38, 68, 36);
+    });
+  },
+  muzzle(s, C) {
+    const o = s.mouth;
+    if (o > 0.02) {
+      s.dot(0, 7.6, 2.8 + 1.3 * o, 1 + 3.2 * o, C.mouth);
+      s.dot(0, 8 + 1.6 * o, 1.8 + 0.7 * o, 1.5 * o, C.tongue);
+      return;
+    }
+    const curl = 3 + 2 * s.happy - 5.6 * Math.min(1, Math.max(0, -s.slant)) - 3.4 * Math.max(0, s.slant);
+    s.strokes(C.line, 1.9, (c) => {
+      c.moveTo(-4, 5.8);
+      c.quadraticCurveTo(0, 5.8 + curl, 4, 5.8);
+    });
+  },
+  cap(s, C) {
+    const { ctx } = s;
+    inCap(s, () => {
+      s.fill(CAP, s.grad("cap", (c) => {
+        const g = c.createRadialGradient(-6, -56, 4, 0, -34, 54);
+        g.addColorStop(0, "#A2487F");
+        g.addColorStop(0.55, "#873468");
+        g.addColorStop(0.86, "#6A2450");
+        g.addColorStop(1, "#8E3F70");
+        return g;
+      }));
+      s.solid("cap", 0, -36, 46, "#2E0A26", 0.75, 0.6);
+      s.fade(s.d1 * 0.6, () => {
+        for (const [phi, y, big] of FLECKS) {
+          const p = phi + s.yaw;
+          const f = Math.cos(p);
+          if (f < 0.12) continue;
+          const wide = 46 * Math.pow(Math.max(0, 1 - (-y - 18) / 46), 0.62);
+          s.dot(wide * Math.sin(p), y + 5 * f, 3 * big * f, 1.5 * big, "#541A40", 0.5 * Math.sin(p));
+        }
+      });
+      s.fade(s.d1 * 0.32, () => s.fill(CAP_GLOSS, "#FFE3F2"));
+      // The rim curls a little, and is paler there.
+      s.strokes(C.light, 2.4, (c) => {
+        c.moveTo(-47.4, -18.4);
+        c.quadraticCurveTo(-41, -16.4, -26, -20);
+        c.quadraticCurveTo(0, -24, 26, -20);
+        c.quadraticCurveTo(41, -16.4, 47.4, -18.4);
+      });
+      // The leaf.
+      const p = 0.62 + s.yaw;
+      if (Math.cos(p) > -0.2) {
+        ctx.save();
+        ctx.translate(37 * Math.sin(p), -45 + 3 * Math.cos(p));
+        ctx.rotate(1.02 + 0.5 * Math.sin(p) + s.lag * 0.7 + s.flick * 0.8);
+        ctx.scale(1.12, 1.12 * (0.5 + 0.5 * Math.max(0.2, Math.cos(p))));
+        s.fill(LEAF, s.down2("leaf", -10, 8, "#FFC94F", "#D98A1E"));
+        s.fade(s.d1, () => s.strokes("#9A5A12", 0.9, (c) => {
+          c.moveTo(0, -8);
+          c.quadraticCurveTo(0.6, 0, 0, 11);
+        }));
+        ctx.restore();
+      }
+    });
+  },
+  rim(s, _C, accent) {
+    s.fill(RUFFLE, accent ?? s.down2("ruffle", 9, 26, "#C983A9", "#EBBBD2"));
+    s.solid("ruffle", 0, 12, 30, "#5A2346", 0.6, 0.3);
+    s.fade(s.d1 * 0.4, () =>
+      s.strokes("#5A2346", 0.9, (c) => {
+        for (const side of [-1, 1]) {
+          for (const [x0, y0, x1, y1] of RUFFLE_FOLDS) {
+            c.moveTo(side * x0, y0);
+            c.quadraticCurveTo(side * (x0 + 0.4), (y0 + y1) / 2, side * x1, y1);
+          }
+        }
+      }),
+    );
   },
 };

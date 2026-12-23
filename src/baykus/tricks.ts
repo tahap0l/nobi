@@ -984,6 +984,73 @@ const drink: Trick = {
   },
 };
 
+// ── The mushroom's: lights out ──────────────────────────────────────────────
+
+/** When the cap slips, and when it is pushed up again. */
+const SLIP = 0.72;
+const PUSH = 2.5;
+
+/** The cap comes down over its eyes. Once it has found the brim, the light comes back, and a cloud of spores with it. */
+const slip: Trick = {
+  dur: 4.9,
+  look(to, sec) {
+    const dark = hump(sec, SLIP, SLIP + 0.12, PUSH - 0.05, PUSH + 0.05);
+    const back = hump(sec, PUSH, PUSH + 0.15, 4.4, 4.8);
+    // Something is moving up there.
+    to("gazeY", 0.9 * hump(sec, 0.1, 0.35, SLIP, SLIP + 0.05) - 0.35 * hump(sec, 3.6, 3.9, 4.4, 4.7));
+    // First one hand looks for the brim, then the other; both of them push.
+    const grope = hump(sec, 1, 1.25, 1.95, 2.1);
+    const push = hump(sec, 2.05, 2.3, PUSH + 0.35, PUSH + 0.7);
+    to("wingL", grope * (0.5 + 0.34 * Math.sin(sec * 8)) + 1.16 * push);
+    to("wingR", grope * (0.5 - 0.34 * Math.sin(sec * 8)) + 1.16 * push);
+    to("open", lerp(1, 0.1, dark));
+    to("eye", 1 + 0.15 * hump(sec, PUSH, PUSH + 0.12, 3.3, 3.6));
+    if (sec > PUSH) to("gazeX", 0.8 * Math.sin((sec - PUSH) * 5) * hump(sec, PUSH + 0.1, PUSH + 0.3, 3.4, 3.7));
+    to("blush", back * hump(sec, 3.4, 3.7, 4.4, 4.8));
+    to("tilt", 0.1 * hump(sec, 3.5, 3.8, 4.4, 4.8));
+    to("happy", 0.9 * hump(sec, 3.75, 3.95, 4.4, 4.7));
+  },
+  move(m, sec) {
+    const fell = seg(sec, SLIP - 0.14, SLIP);
+    const rose = seg(sec, PUSH - 0.16, PUSH + 0.06);
+    // Down all at once; up past its place, and settled.
+    m.own = fell * fell * (1 - rose) - 0.24 * hump(sec, PUSH - 0.04, PUSH + 0.06, PUSH + 0.16, PUSH + 0.6);
+    // Who turned off the light?
+    m.turn = 0.55 * Math.sin((sec - 0.95) * 4.6) * hump(sec, 0.95, 1.15, 1.8, 2);
+    m.mouth = 0.34 * hump(sec, SLIP + 0.06, SLIP + 0.16, 1.9, 2.1);
+    m.tall = 0.03 * hump(sec, 2.2, PUSH, PUSH + 0.1, PUSH + 0.4);
+  },
+  beats: [[SLIP, (k) => (k.squash(3), k.ruffle(4))], [PUSH + 0.02, (k) => k.squash(-2.6)], [3.55, (k) => k.blink()]],
+  front(s, sec, w) {
+    const age = sec - PUSH;
+    if (age <= 0 || age > 2.3) return;
+    const u = age / 2.3;
+    const out = 1 - (1 - u) ** 3;
+    // Out from under the brim, to both sides: a puff first, then every spore for itself.
+    const cloud = clamp(age / 0.8, 0, 1);
+    s.fade(0.5 * w * Math.min(1, age * 14) * (1 - cloud), () => {
+      for (let i = 0; i < 10; i++) {
+        const side = i % 2 ? 1 : -1;
+        const a = 0.5 - 0.26 * i;
+        const far = (7 + 17 * ((i * 0.43) % 1)) * (1 - (1 - cloud) ** 3);
+        const r = 3.4 + 4.4 * cloud;
+        s.dot(side * (34 + Math.cos(a) * far), -11 + Math.sin(a) * far, r, r * 0.9, "#F3CF7E");
+      }
+    });
+    s.fade(w * Math.min(1, age * 9) * (1 - u) ** 0.7, () => {
+      for (let i = 0; i < 28; i++) {
+        const side = i % 2 ? 1 : -1;
+        const a = 0.6 - 1.6 * ((i * 0.618) % 1);
+        const far = (6 + 29 * ((i * 0.37) % 1)) * out;
+        const x = side * (32 + Math.cos(a) * far * 0.8) + 2.6 * Math.sin(age * 3 + i);
+        const y = -11 + Math.sin(a) * far - 17 * u * u;
+        const r = 1.3 + 1.2 * ((i * 0.71) % 1);
+        s.dot(x, y, r, r, i % 3 ? "#F2BE4A" : "#DE8A2C");
+      }
+    });
+  },
+};
+
 /** What every mascot does now and then. */
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
@@ -1006,4 +1073,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   lantern: moth,
   nazar: swing,
   cactus: drink,
+  mushroom: slip,
 };

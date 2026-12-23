@@ -570,6 +570,7 @@ function mascotLineup() {
     lantern: { mood: "idle" },
     nazar: { mood: "danger" },
     cactus: { mood: "finished" },
+    mushroom: { mood: "working", activity: "read" },
   };
   const all = (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) }));
   // Three rows of them, however many there are.

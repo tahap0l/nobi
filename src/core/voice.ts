@@ -115,6 +115,16 @@ function pluck(at: number, hz: number, to = hz * 0.97, amp = 1, ring = 0.06): Sy
   ];
 }
 
+/** A puff of spores, or of breath out of a small round body: soft, low, and gone. */
+function poff(at: number, amp = 0.5, len = 0.11): Syllable {
+  return { at, len, amp, breath: 1, hiss: [980, 300], rise: 0.012, fall: len * 0.75 };
+}
+
+/** A hum with the mouth shut: "mm". Points are the way its pitch goes. */
+function hum(at: number, len: number, hz: readonly number[], amp = 1, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz, amp, round: 1.5, mouth: ["mmum", 0.86], breath: 0.05, waver: [5.5, 0.12], rise: len * 0.24, fall: len * 0.42, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -518,6 +528,19 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     sad: [...pluck(0, 330, 311, 0.85, 0.09), ...pluck(0.2, 294, 262, 0.9, 0.1), ...pluck(0.44, 247, 185, 1, 0.15)],
     poke: [...pluck(0, 659, 523, 1, 0.045), ...pluck(0.055, 880, 831, 0.5, 0.03)],
+  },
+  // Under a cap, with its mouth shut: it hums what it has to say, and puffs.
+  mushroom: {
+    ask: [poff(0, 0.35, 0.08), hum(0.06, 0.42, [233, 220, 262, 349, 415])],
+    done: [hum(0, 0.17, [262, 294, 277], 0.8), hum(0.2, 0.5, [349, 440, 415, 392, 349]), poff(0.62, 0.4, 0.16)],
+    alarm: [
+      ...[0, 1, 2, 3].flatMap((i) => [
+        poff(i * 0.17, 0.75, 0.05),
+        hum(0.012 + i * 0.17, 0.13, [330 * 1.13 ** i, 415 * 1.13 ** i, 392 * 1.13 ** i], 0.85 + 0.06 * i, { mouth: ["mom", 1.05], growl: [38, 0.4], round: 1 }),
+      ]),
+    ],
+    sad: [hum(0, 0.86, [311, 294, 262, 220, 175], 1, { waver: [4.6, 0.34], fall: 0.42 }), poff(0.7, 0.3, 0.2)],
+    poke: [hum(0, 0.14, [294, 440, 370], 1, { mouth: ["mom", 1], rise: 0.012, fall: 0.06 }), poff(0.1, 0.45, 0.08)],
   },
 };
 

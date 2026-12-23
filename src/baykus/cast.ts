@@ -11,7 +11,7 @@ import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
-import { cactus, lantern, nazar } from "./things";
+import { cactus, lantern, mushroom, nazar } from "./things";
 
 export interface Palette {
   headTop: string;
@@ -142,5 +142,5 @@ export interface Character {
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
-  lantern, nazar, cactus,
+  lantern, nazar, cactus, mushroom,
 };
