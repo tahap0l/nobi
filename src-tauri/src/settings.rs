@@ -284,6 +284,8 @@ pub struct Settings {
     /// Those the user has agreed to have asked, after reading where a question goes. Kept by Rust
     /// (`mind::agree`); neither a settings window nor imported settings can add to it.
     pub mind_told: Vec<String>,
+    /// Which of ChatGPT's models answers, by OpenAI's name for it; "": the one it lists first.
+    pub chatgpt_model: String,
     /// How much thought goes into it (`mind::THOUGHTS`).
     pub mind_thought: String,
     /// Where the web is searched (`open::SEARCHES`).
@@ -435,6 +437,7 @@ impl Default for Settings {
 
             mind: "auto".into(),
             mind_told: Vec::new(),
+            chatgpt_model: String::new(),
             mind_thought: "balanced".into(),
             search: "google".into(),
 
@@ -594,6 +597,9 @@ impl Settings {
         self.audit_max_mb = self.audit_max_mb.clamp(1, 200);
         if !crate::mind::MINDS.contains(&self.mind.as_str()) {
             self.mind = d.mind;
+        }
+        if self.chatgpt_model.len() > 120 || self.chatgpt_model.chars().any(char::is_control) {
+            self.chatgpt_model = d.chatgpt_model;
         }
         self.mind_told.retain(|who| crate::mind::MINDS.contains(&who.as_str()));
         self.mind_told.sort();
