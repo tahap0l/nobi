@@ -345,9 +345,16 @@ impl Drop for Lent {
     }
 }
 
+/// One of the programs, and where it finds what it is made of (`node`, for those that npm installed).
+fn command(program: &Path) -> Command {
+    let mut command = crate::sys::command(program);
+    command.env("PATH", found::path_for(program));
+    command
+}
+
 /// `old`: for a Claude Code from before 2.1.169, which knows no safe mode.
 fn claude(program: &Path, thought: &str, what_you_are: &str, question: Question, old: bool) -> Call {
-    let mut command = crate::sys::command(program);
+    let mut command = command(program);
     let (model, effort) = match thought {
         "quick" => ("haiku", "low"),
         "thorough" => ("opus", "high"),
@@ -393,9 +400,16 @@ fn heard_from_claude(event: &Value) -> Vec<Heard> {
     vec![one]
 }
 
-/// `old`: for a Codex whose switches had other names.
-fn codex(program: &Path, thought: &str, what_you_are: &str, question: Question, old: bool) -> std::io::Result<Call> {
-    let mut command = crate::sys::command(program);
+/// `old`: for a Codex whose switches had other names. It has to be told the user's servers, one by one
+/// (`mcp::codex_servers`).
+fn codex(
+    program: &Path,
+    thought: &str,
+    what_you_are: &str,
+    question: Question,
+    old: Option<&[String]>,
+) -> std::io::Result<Call> {
+    let mut command = command(program);
     let effort = match thought {
         "quick" => "low",
         "thorough" => "high",
@@ -405,8 +419,12 @@ fn codex(program: &Path, thought: &str, what_you_are: &str, question: Question, 
     command.args(["exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"]);
     command.args(["-c", "approval_policy=never"]);
     // None of the user's hooks (Nobi would take its own question for a session), servers or rules, and no shell.
-    if old {
-        command.args(["-c", "features.hooks=false", "-c", "mcp_servers={}", "-c", "features.shell_tool=false"]);
+    if let Some(servers) = old {
+        command.args(["-c", "features.hooks=false", "-c", "features.shell_tool=false"]);
+        // Each by its name: an empty list would only be added to theirs.
+        for name in servers {
+            command.arg("-c").arg(format!("mcp_servers.{name}.enabled=false"));
+        }
         command.arg("-c").arg(format!("web_search={web}"));
         command.arg("-c").arg(format!("model_reasoning_effort={effort}"));
     } else {
@@ -629,7 +647,11 @@ fn answer(
             let mut run = |old| {
                 let call = match who {
                     Who::Claude => claude(&program, thought, what_you_are, question, old),
-                    _ => codex(&program, thought, what_you_are, question, old).map_err(|e| e.to_string())?,
+                    _ => {
+                        let servers = old.then(crate::mcp::codex_servers);
+                        codex(&program, thought, what_you_are, question, servers.as_deref())
+                            .map_err(|e| e.to_string())?
+                    }
                 };
                 run(call, mine, &mut told)
             };
@@ -970,12 +992,13 @@ mod tests {
         for call in [
             claude(one, "quick", WHAT_YOU_ARE, nasty, false),
             claude(one, "quick", WHAT_YOU_ARE, nasty, true),
-            codex(other, "balanced", WHAT_YOU_ARE, nasty, false).unwrap(),
-            codex(other, "balanced", WHAT_YOU_ARE, nasty, true).unwrap(),
+            codex(other, "balanced", WHAT_YOU_ARE, nasty, None).unwrap(),
+            codex(other, "balanced", WHAT_YOU_ARE, nasty, Some(&["mine".into()])).unwrap(),
         ] {
             let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
             assert!(args.iter().all(|a| !a.contains("off") && !a.contains(['\n', '%', '"'])), "{args:?}");
             assert!(String::from_utf8(call.input).unwrap().contains("off"));
+            assert!(call.command.get_envs().any(|(name, value)| name == "PATH" && value.is_some()));
         }
         let args = |web| -> Vec<String> {
             let call = claude(one, "", WHAT_YOU_ARE, Question { text: "", attached: None, web }, false);
@@ -992,8 +1015,14 @@ mod tests {
             }
         }
         let nothing = Question { text: "", attached: None, web: false };
-        let codex = codex(other, "", WHAT_YOU_ARE, nothing, false).unwrap();
-        assert!(codex.command.get_args().any(|a| a == "disabled"));
+        let new = codex(other, "", WHAT_YOU_ARE, nothing, None).unwrap();
+        assert!(new.command.get_args().any(|a| a == "disabled"));
+        // None of the user's servers, each by its name where there is no switch for all of them.
+        let servers = ["mine".to_string(), "work-2".to_string()];
+        let old = codex(other, "", WHAT_YOU_ARE, nothing, Some(&servers)).unwrap();
+        for off in ["mcp_servers.mine.enabled=false", "mcp_servers.work-2.enabled=false", "web_search=disabled"] {
+            assert!(old.command.get_args().any(|a| a == off), "{off}");
+        }
     }
 
     fn attached(mime: &str) -> Attached {
@@ -1019,7 +1048,7 @@ mod tests {
     fn codex_gets_a_picture_as_a_file_that_goes_with_it() {
         let picture = attached("image/png");
         let question = Question { text: "?", attached: Some(&picture), web: false };
-        let call = codex(Path::new("codex"), "", WHAT_YOU_ARE, question, false).unwrap();
+        let call = codex(Path::new("codex"), "", WHAT_YOU_ARE, question, None).unwrap();
         let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         let [.., switch, name, end, input] = args.as_slice() else { panic!("{args:?}") };
         assert_eq!((switch.as_str(), end.as_str(), input.as_str()), ("-i", "--", "-"));
