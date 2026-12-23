@@ -584,6 +584,8 @@ export class Island {
   private syncKeyboard() {
     if (State.mode !== "expanded") this.typing = this.keysHere = false;
     const on = State.mode === "expanded" && (State.view === "assistant" || this.typing || this.keysHere);
+    // Whoever types sees that it goes here, and not to the window behind.
+    this.islandEl.toggleAttribute("data-keys", on && this.keysHere);
     if (on === this.keyboardOn) return;
     if (!on && State.view === "approval" && State.mode === "expanded" && this.lingers()) return;
     this.keyboardOn = on;
@@ -1767,6 +1769,11 @@ export class Island {
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.defaultPrevented || State.mode !== "expanded" || !this.keysHere) return;
       if (State.view === "overview" || State.view === "empty" || State.view === "recap") this.collapse();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!this.keysHere || State.mode !== "expanded" || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+      if ((e.target as Element | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (this.views.get(State.view)?.key?.(e.key)) e.preventDefault();
     });
     // Somebody writes in one of the island's own boxes: the mascot writes along.
     this.islandEl.addEventListener("input", () => this.writeAlong());

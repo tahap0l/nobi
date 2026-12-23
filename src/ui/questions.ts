@@ -59,6 +59,10 @@ export interface QuestionForm {
   answers(): Record<string, string> | null;
   /** How far along the form is, and the first question still without an answer. */
   progress(): { answered: number; total: number; open: HTMLElement | null };
+  /** The `n`th option of the question at hand, by key or by voice; false when there is none. */
+  pick(n: number): boolean;
+  /** The question at hand and its options, as they are shown; null when it has none. */
+  atHand(): { question: string; options: string[]; multi: boolean } | null;
 }
 
 export interface QuestionFormHooks {
@@ -87,6 +91,18 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
   const blocks: HTMLElement[] = [];
   const syncs: (() => void)[] = [];
   const el = h("div", { class: "q-form" });
+  /** The question the keys and the voice speak to: the first that is open, or the one touched last. */
+  let hand = 0;
+
+  /** The one after `i` that has no answer, or an earlier one; -1 when all have. */
+  const openAfter = (i: number) => {
+    const after = questions.findIndex((_, j) => j > i && !answerOf(j));
+    return after >= 0 ? after : questions.findIndex((_, j) => j < i && !answerOf(j));
+  };
+  const turnTo = (i: number) => {
+    hand = i;
+    blocks.forEach((block, j) => block.classList.toggle("at-hand", j === i));
+  };
 
   const answerOf = (i: number): string => {
     const own = others[i].value.trim();
@@ -135,13 +151,13 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
       e.preventDefault();
       // Keys never send (Rust wants a real click); Enter moves to the next open
       // question, or back to an earlier one still open.
-      const after = questions.findIndex((_, j) => j > i && !answerOf(j));
-      const next = after >= 0 ? after : questions.findIndex((_, j) => j < i && !answerOf(j));
+      const next = openAfter(i);
       if (next < 0) {
         hooks.enter();
         return;
       }
       others[next].focus({ preventScroll: true });
+      turnTo(next);
       hooks.reveal?.(blocks[next]);
     });
 
@@ -156,6 +172,8 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
         o.description ? h("span", { class: "q-opt-desc" }, revealed(o.description, "prose")) : null,
       ) as HTMLButtonElement;
       b.addEventListener("click", () => {
+        const answered = !!answerOf(i);
+        turnTo(i);
         if (q.multi) {
           if (picks[i].has(o.label)) picks[i].delete(o.label);
           else picks[i].add(o.label);
@@ -166,6 +184,12 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
         }
         sync();
         hooks.changed();
+        // One answer is all this question takes: on to the next. Somebody who changes an
+        // answer is looking at this one.
+        const next = q.multi || answered ? -1 : openAfter(i);
+        if (next < 0) return;
+        turnTo(next);
+        hooks.reveal?.(blocks[next]);
       });
       buttons.push(b);
     }
@@ -183,14 +207,26 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
     );
     // Named by its question: "Dark, toggle button" alone doesn't say what it answers.
     const named = q.text || q.header || t("q.emptyText");
-    if (buttons.length) block.append(h("div", { class: "q-opts", role: "group", "aria-label": named }, ...buttons));
+    if (buttons.length) block.append(h("div", { class: `q-opts${q.multi ? " several" : ""}`, role: "group", "aria-label": named }, ...buttons));
     block.append(other, added);
     el.append(block);
     sync();
   });
 
+  if (blocks.length) turnTo(0);
+  const options = () => [...(blocks[hand]?.querySelectorAll<HTMLButtonElement>(".q-opt") ?? [])];
+
   return {
     el,
+    pick(n) {
+      const option = options()[n - 1];
+      option?.click();
+      return !!option;
+    },
+    atHand() {
+      const q = questions[hand];
+      return q?.options.length ? { question: q.text, options: q.options.map((o) => o.label), multi: q.multi } : null;
+    },
     answers() {
       if (!questions.length) return null;
       const out: Record<string, string> = {};

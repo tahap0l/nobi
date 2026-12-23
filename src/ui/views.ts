@@ -50,6 +50,12 @@ export interface ViewHost {
   /** Height the island should have while this view is up. */
   height(): number;
   tick?(now: number): void;
+  /** A key while the island has the keyboard and no text field does; true: it was for this view. */
+  key?(key: string): boolean;
+  /** What may be said to this view besides the commands: the options of a question, in order. */
+  options?(): { question: string; options: string[]; multi: boolean } | null;
+  /** Takes one of them, as a press on it does. */
+  pick?(n: number): boolean;
 }
 
 export interface ViewActions {
@@ -2610,6 +2616,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     // The card's own height: up to the panel's cap, where its body scrolls and
     // the buttons stay in view.
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
+    key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
+    options: () => (shown?.kind === "question" ? (form?.atHand() ?? null) : null),
+    pick: (n) => shown?.kind === "question" && !!form?.pick(n),
     sync() {
       const a = State.currentApproval;
       if (!a) {

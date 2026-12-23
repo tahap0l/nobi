@@ -2313,7 +2313,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 /* A question or a plan: it scrolls with the card's body, never on its own. */
 .appr-special { display: flex; flex-direction: column; gap: 10px; }
 
-.q-form { display: flex; flex-direction: column; gap: 20px; }
+/* Room for the cue under the last option, not on it. */
+.q-form { display: flex; flex-direction: column; gap: 20px; padding-bottom: 24px; }
 .q-block { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .q-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .q-head:empty { display: none; }
@@ -2380,9 +2381,15 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   height: 17px;
   margin-top: -8.5px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.6px rgba(var(--ink), 0.34);
+  box-shadow: inset 0 0 0 1.6px rgba(var(--ink), 0.55);
 }
 .q-opt.on::after { background: var(--blue); box-shadow: none; }
+/* Round means one of them; where several may be chosen it is a box. */
+.several .q-opt::after { border-radius: 5px; }
+/* The island has the keyboard: 1 to 9 choose, and these are the numbers. */
+.q-opts { counter-reset: option; }
+.q-opt { counter-increment: option; }
+#island[data-keys] .at-hand .q-opt-label::before { content: counter(option) "  "; color: var(--blue-ink); }
 .q-opt.on::before {
   content: "";
   position: absolute;
@@ -2562,7 +2569,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .batch-note:empty { display: none; }
 
 /* Not ready yet (no answer, no note, no plan): the button says why on a click. */
-.appr-actions button[aria-disabled="true"] { opacity: 0.45; }
+.appr-actions button[aria-disabled="true"] { background: var(--raised); color: var(--muted); box-shadow: none; }
 
 /* ── The pill ─────────────────────────────────────────────────────────────── */
 
@@ -3227,6 +3234,16 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 #island { transition: box-shadow 0.4s ease; }
 #island[data-mode="expanded"] {
   box-shadow: 0 24px 60px -18px rgba(var(--shadow), calc(var(--drop) * 1.5)), 0 8px 24px rgba(var(--shadow), calc(var(--drop) * 0.7));
+}
+/* It has the keyboard: what is typed goes here, not to the window behind. */
+#island[data-keys]::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   /* The rule above's own selector: anything less specific loses to it. */
