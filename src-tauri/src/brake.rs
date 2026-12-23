@@ -352,6 +352,12 @@ pub fn already_allowed(about: &About) -> bool {
     std::mem::take(&mut calls[at].allowed)
 }
 
+/// A turn is over, or the next one begins: an answer whose request never came is no answer to
+/// the same command another time. (Escape ends a call without a word from some agents.)
+pub fn forget_answers(session: &str) {
+    calls().iter_mut().filter(|c| c.session == session).for_each(|c| c.allowed = false);
+}
+
 /// The agent is asking about this call itself after all, in its own window.
 pub fn left_to_its_window(about: &About) {
     let mut calls = calls();
@@ -677,6 +683,11 @@ mod tests {
         assert!(!already_allowed(&About { input: &more, ..about }));
         assert!(!already_allowed(&About { session: "brake-allowed-2", ..about }));
         assert!(already_allowed(&about) && !already_allowed(&about), "once");
+        // Its request never came, and the turn went by.
+        allowed(&about);
+        forget_answers("brake-allowed-2");
+        forget_answers("brake-allowed");
+        assert!(!already_allowed(&about), "not another time");
         // Nobody answered, and the agent asks in its own window: its request is that
         // window's, and gets no card.
         start(session, "q2", "git push --force origin x", Stopped::Asked);

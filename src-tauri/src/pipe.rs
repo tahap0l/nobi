@@ -486,6 +486,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
     // What the turn left open of its deletes is settled with it.
     if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd" | "UserPromptSubmit") {
+        brake::forget_answers(str_of(&payload, "session_id"));
         settle_deletes(&app, &mut payload, true).await;
     }
     if event == "SessionEnd" {
