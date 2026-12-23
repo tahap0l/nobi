@@ -6,8 +6,9 @@
 import { Bridge, IslandBridge } from "../core/bridge";
 import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type VoiceCommand } from "../core/listen";
 import { Speech } from "../core/speech";
-import { State, type Session } from "../core/state";
-import { t, type MsgKey } from "../i18n/island";
+import { byNeed } from "../core/attention";
+import { State, handBackTo, type Session } from "../core/state";
+import { placed, t, type MsgKey } from "../i18n/island";
 import { canStopNow, canTell } from "../ui/tell";
 import { startFocusTimer } from "../ui/widgets";
 import type { Island } from "./island";
@@ -42,14 +43,14 @@ const goesOut = (names: string[]) => t("fl.stopping", { names: names.join(", ") 
 /** What a session is at, in the words the mascot's caption has for it. */
 function doing(s: Session): string {
   if (s.state === "idle" || s.state === "ratelimit") return t(`state.${s.state}`);
+  if (s.state === "elsewhere") return placed("state.elsewhere", handBackTo(s));
   if (s.state === "working") return t(s.activity ? `cap.${s.activity.kind}` : "cap.work");
   return t(`cap.${s.state}`);
 }
 
 function standing(): string {
   if (State.paused) return t("vo.paused");
-  const waits = (s: Session) => (s.state === "approval" || s.state === "question" ? 0 : s.state === "idle" ? 2 : 1);
-  const some = [...State.sessions].sort((a, b) => waits(a) - waits(b) || newest(a, b)).slice(0, MOST);
+  const some = [...State.sessions].sort(byNeed).slice(0, MOST);
   return some.map((s) => t("vo.does", { name: s.name, what: doing(s) })).join("\n") || t("stop.none");
 }
 
@@ -236,7 +237,8 @@ export class Listening {
           this.forget();
           return island.showApprovals(true);
         }
-        const asks = State.sessions.filter((s) => s.state === "question").sort(newest)[0];
+        // Whoever asks in its own window, then whoever is done and hasn't been looked at.
+        const asks = State.sessions.filter((s) => s.state === "elsewhere" || s.state === "question" || s.fresh).sort(byNeed)[0];
         if (!asks) return this.say(label, t("vo.nobody"));
         this.forget();
         return island.showSession(asks.id);

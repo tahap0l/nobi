@@ -1,0 +1,39 @@
+// Which session needs its user most: the order of the island's list, and whom the
+// pill shows. Pure, so that both agree and a test can say why.
+
+import type { Session, SessionState } from "./state";
+
+/**
+ * What stands still until somebody answers comes first, then what went wrong,
+ * then what is done and hasn't been looked at. A session at work needs nobody.
+ */
+const RANK: Record<SessionState, number> = {
+  approval: 0, elsewhere: 1, question: 2, error: 3, ratelimit: 4, finished: 5, working: 6, thinking: 6, idle: 8,
+};
+/** Done, or failed, and the user has seen it. */
+const SEEN = 7;
+
+export function rank(s: Session): number {
+  const own = !s.fresh && (s.state === "error" || s.state === "finished") ? SEEN : RANK[s.state];
+  // Something it read gives it orders, or it goes around in circles: worth a look whatever it does.
+  return s.traps.length || s.circle ? Math.min(own, RANK.error) : own;
+}
+
+/** Sorts sessions by how much they need their user. */
+export function byNeed(a: Session, b: Session): number {
+  const r = rank(a);
+  const apart = r - rank(b);
+  if (apart) return apart;
+  // The one that has waited longest.
+  if (r <= RANK.ratelimit) return a.stateSince - b.stateSince;
+  // The latest news.
+  if (r === RANK.finished) return b.stateSince - a.stateSince;
+  // They are heard from every second: in the order they began, no row changes places under the mouse.
+  if (r === RANK.working) return a.startedAt - b.startedAt;
+  return b.lastEventAt - a.lastEventAt;
+}
+
+/** The sessions whose agent asks in a window of its own: nothing on the island can answer them. */
+export function askingElsewhere(sessions: Session[]): Session[] {
+  return sessions.filter((s) => s.state === "elsewhere").sort((a, b) => a.stateSince - b.stateSince);
+}

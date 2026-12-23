@@ -99,7 +99,11 @@ test("an agent that says it waits the moment its turn ends says nothing new", ()
   assert.equal(s1().state, "finished");
   mock.timers.tick(60_000);
   send("Notification", { notification_type: "idle_prompt", message: "waiting for your input" });
-  assert.deepEqual([s1().state, notified.length], ["question", 1], "a minute later it is");
+  assert.deepEqual([s1().state, notified.length], ["finished", 1], "a minute later it reminds of it");
+  // Once its user has looked at it there is nothing to remind of.
+  s1().fresh = false;
+  send("Notification", { notification_type: "idle_prompt", message: "waiting for your input" });
+  assert.equal(notified.length, 1);
 });
 
 test("a text that gives orders is told once and stays until it is called fine", () => {
@@ -135,6 +139,7 @@ test("a text that gives orders is told once and stays until it is called fine", 
 
 test("while quiet, trouble is on the page and makes no noise", () => {
   State.quiet = "dnd";
+  send("SessionStart", { nobi_quiet: "dnd" });
   send("PostToolUse", { tool_name: "Read", tool_input: { file_path: "/w/a.md" }, nobi_trap: { id: "a", kind: "hidden", excerpt: "x" }, nobi_quiet: "dnd" });
   assert.deepEqual(flashed, []);
   assert.match(alertLine(s1()), /hidden text/);

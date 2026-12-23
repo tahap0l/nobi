@@ -28,6 +28,8 @@ export type SessionState =
   | "thinking"
   | "working"
   | "approval"
+  /** Its agent asks in its own window (the terminal, Cursor, the Claude app): it stands still, and nothing here can answer. */
+  | "elsewhere"
   | "question"
   | "finished"
   | "error"
@@ -58,6 +60,8 @@ export interface Trap {
 export interface Session {
   id: string;
   name: string;
+  /** Which one of that name it is: 2 and up when there are others, and `name` ends in it. */
+  no: number;
   /**
    * The title the name was taken from: the session's `/rename`, else the one
    * Claude Code gave it (the relay reads it from the transcript), or "".
@@ -87,6 +91,10 @@ export interface Session {
   subagents: Set<string>;
   /** When the last of them started. */
   subagentAt: number;
+  /** Agents still at work for it after it stopped talking itself: its turn ends with the last of them. */
+  helpers: number;
+  /** Commands it left running in the back (a dev server). */
+  running: number;
   approved: number;
   denied: number;
   automatic: number;
@@ -105,6 +113,22 @@ export interface Session {
   lastTurn: TurnSummary | null;
   /** What the agent said at the end of it; null while one runs, or when it said nothing. */
   answer: Answer | null;
+  /** Why the last turn failed, in words; null when it didn't. */
+  failure: string | null;
+  /** The running turn's id, where the agent gives one: a prompt with the same id was queued, it begins nothing. */
+  promptId: string;
+  /** The turn is over: whatever the agent does next is another. */
+  over: boolean;
+  /** Something came of its last turn, and the user hasn't looked at it since. */
+  fresh: boolean;
+  /** What it was doing before a compaction the user asked for; null at any other time. */
+  before: SessionState | null;
+  /** The user knows that it waits for them: they stopped it, or compacted its context at the prompt. */
+  knowsIdle: boolean;
+  /** Claude Code's own word on what it does is at hand (pulse.rs): the hook events needn't be guessed from. */
+  watched: boolean;
+  /** The call its agent asks about in its own window now, as far as Nobi knows it. */
+  asked: CallSignature | null;
   /** The git branch its folder is on, "" outside a repository. */
   branch: string;
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
@@ -123,6 +147,12 @@ export interface Session {
   circle: Circle | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
   rounds: Map<string, Rounds>;
+}
+
+/** A session's name without the number that tells it from its namesakes. */
+export function plainName(s: Session): string {
+  const tail = ` (${s.no})`;
+  return s.no > 1 && s.name.endsWith(tail) ? s.name.slice(0, -tail.length) : s.name;
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -153,6 +183,20 @@ export interface FileChange {
   key?: string | null;
   /** The line counts of `diff` alone; `added` / `removed` add up over the session. */
   last?: { added: number; removed: number };
+  /** The edits before `diff`, newest first (kept short). */
+  earlier?: Edit[];
+  /** Edits older than the ones kept. */
+  dropped?: number;
+}
+
+/** One edit of a file: what the agent changed with one call. */
+export interface Edit {
+  t: number;
+  diff: string;
+  cut: boolean;
+  added: number;
+  removed: number;
+  created: boolean;
 }
 
 /** What a command of the session deleted, and what came of taking it back. */
@@ -204,6 +248,8 @@ export interface Approval {
    * waits for the island. Without an answer the call isn't run.
    */
   hereOnly: boolean;
+  /** Its agent shows the same question in its own window meanwhile: an answer there settles it here. */
+  asksThere: boolean;
   /** Lives and dies with the card, so nothing is kept for answered requests. */
   signature: CallSignature;
   receivedAt: number;
@@ -227,10 +273,14 @@ interface Flash {
 
 /** Matches the Rust side: the relay waits 110 s, Rust answers within 108 s. */
 export const DECISION_WINDOW_MS = 108_000;
-/** More than this many waiting requests and the rest go straight to the terminal. */
-export const MAX_QUEUE = 6;
+/** More than this many waiting requests and the rest go straight to the terminal: nobody gets through more in the time they wait. */
+export const MAX_QUEUE = 12;
+/** Calls of an agent that has no question of its own wait here all the same, up to this many. */
+export const MOST_HERE_ONLY = 40;
 /** Files kept per session in the change list. */
 const MAX_CHANGES = 12;
+/** Edits of one file kept before its newest. */
+const MAX_EARLIER = 11;
 /** Deletes shown per session; Settings, History has them all. */
 const MAX_DELETES = 4;
 const MAX_STEPS = 40;
@@ -361,6 +411,8 @@ class AppState {
   flash: Flash | null = null;
   /** The edit the folded island is naming right now (edit-ticker.ts). */
   tick: Tick | null = null;
+  /** A card waits until the user has paused in what they are writing (island.ts `holdCard`). */
+  cardHeld = false;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
 
@@ -424,6 +476,7 @@ class AppState {
       s = {
         id,
         name,
+        no: 1,
         title: "",
         cwd,
         accent: this.nextAccent(cwd),
@@ -438,6 +491,8 @@ class AppState {
         tools: 0,
         subagents: new Set(),
         subagentAt: 0,
+        helpers: 0,
+        running: 0,
         approved: 0,
         denied: 0,
         automatic: 0,
@@ -450,6 +505,14 @@ class AppState {
         lastTurn: null,
         activity: null,
         answer: null,
+        failure: null,
+        promptId: "",
+        over: true,
+        fresh: false,
+        before: null,
+        knowsIdle: false,
+        watched: false,
+        asked: null,
         branch: "",
         hears: false,
         told: [],
@@ -469,6 +532,7 @@ class AppState {
   }
 
   setState(s: Session, state: SessionState) {
+    if (state !== "elsewhere") s.asked = null;
     if (s.state === state) return;
     s.state = state;
     s.stateSince = Date.now();
@@ -519,12 +583,22 @@ class AppState {
 
   /** Records a file change on a session, newest first; one row per file. */
   addChange(s: Session, c: FileChange) {
+    // This edit's own lines: the row below adds them up over the session.
+    noteChange(s.turn, c.key ?? c.file, c.added, c.removed);
     const prev = s.changes.find((x) => x.file === c.file);
     c = { ...c, last: { added: c.added, removed: c.removed } };
     if (prev) {
-      c = { ...c, added: c.added + prev.added, removed: c.removed + prev.removed, created: prev.created || c.created };
+      const { t, diff, cut, last, earlier = [], dropped = 0 } = prev;
+      const all = [{ t, diff, cut, added: last?.added ?? 0, removed: last?.removed ?? 0, created: prev.created && !earlier.length }, ...earlier];
+      c = {
+        ...c,
+        added: c.added + prev.added,
+        removed: c.removed + prev.removed,
+        created: prev.created || c.created,
+        earlier: all.slice(0, MAX_EARLIER),
+        dropped: dropped + Math.max(0, all.length - MAX_EARLIER),
+      };
     }
-    noteChange(s.turn, c.key ?? c.file, c.added, c.removed);
     s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
   }
 
@@ -572,7 +646,8 @@ class AppState {
     const recent = (s: Session) => now - s.stateSince < MOOD_FLASH_MS;
     const live = (s: Session) => now - s.lastEventAt < SESSION_QUIET_MS;
     if (this.sessions.some((s) => s.state === "error" && recent(s))) return "error";
-    if (this.sessions.some((s) => (s.state === "question" || s.state === "ratelimit") && live(s))) return "question";
+    const asks = (s: Session) => s.state === "question" || s.state === "elsewhere" || s.state === "ratelimit";
+    if (this.sessions.some((s) => asks(s) && live(s))) return "question";
     if (this.sessions.some((s) => s.state === "finished" && recent(s))) return "finished";
     if (this.sessions.some((s) => s.state === "working" && live(s))) return "working";
     if (this.sessions.some((s) => s.state === "thinking" && live(s))) return "thinking";
@@ -586,12 +661,16 @@ class AppState {
    * that a run of quick calls does not have it putting things down every time.
    */
   get activity(): Activity | null {
+    return this.activityOf(this.sessions);
+  }
+
+  activityOf(sessions: Session[]): Activity | null {
     // Subagents share their parent's session, so what it is heard doing is
     // theirs. One left over from an earlier turn (its end was never heard of)
     // does not count.
     const helped = (s: Session) => s.subagents.size > 0 && s.subagentAt >= s.turn.at;
     let latest: Session | null = null;
-    for (const s of this.sessions) {
+    for (const s of sessions) {
       if (s.state !== "working" || !(s.activity || helped(s))) continue;
       if (!latest || s.lastEventAt > latest.lastEventAt) latest = s;
     }

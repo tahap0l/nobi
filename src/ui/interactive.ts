@@ -7,11 +7,12 @@
 
 import { IslandBridge } from "../core/bridge";
 import { PILL_FROM, current, nearest, tone, type PlanLimits, type WindowKey } from "../core/limits";
-import type { FileChange, SessionUsage } from "../core/state";
+import type { ReviewNote } from "../core/review";
+import type { Edit, FileChange, SessionUsage } from "../core/state";
 import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
-import { h } from "./dom";
+import { h, icon } from "./dom";
 import { revealed } from "./island-reveal";
 
 // ── Changed files ─────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ import { revealed } from "./island-reveal";
  * marked: a direction override in a changed line is how code can read one way
  * and run another.
  */
-export function diffView(c: FileChange): HTMLElement {
+export function diffView(c: Pick<FileChange, "diff" | "cut">): HTMLElement {
   const pre = h("pre", { class: "diff" });
   for (const line of c.diff.split("\n")) {
     const cls = line.startsWith("@@") ? "d-hunk" : line.startsWith("+") ? "d-add" : line.startsWith("-") ? "d-del" : "d-ctx";
@@ -57,11 +58,65 @@ export function changeList(changes: FileChange[], open: Set<string>, toggle: (fi
       ev.stopPropagation();
       void IslandBridge.openChangedFile(c.file);
     });
-    list.append(h("div", { class: "change-line" }, row, open_));
-    if (open.has(c.file)) list.append(diffView(c));
+    list.append(h("div", { class: "change-line", "data-file": c.file }, row, open_));
+    if (open.has(c.file)) list.append(...editsView(c));
   }
   return list;
 }
+
+/** Every edit of a file, the newest first; with more than one, each under its time and its own count. */
+function editsView(c: FileChange): HTMLElement[] {
+  const edits: Edit[] = [
+    { t: c.t, diff: c.diff, cut: c.cut, added: c.last?.added ?? c.added, removed: c.last?.removed ?? c.removed, created: c.created },
+    ...(c.earlier ?? []),
+  ];
+  if (edits.length === 1) return [diffView(c)];
+  const out = edits.flatMap((e) => [
+    h(
+      "div",
+      { class: "edit-head" },
+      h("span", { class: "edit-time", text: hm(e.t) }),
+      h("span", { class: "change-add", text: `+${e.added}` }),
+      h("span", { class: "change-del", text: `−${e.removed}` }),
+    ),
+    diffView(e),
+  ]);
+  if (c.dropped) out.push(h("div", { class: "edit-head", text: t("ch.dropped", { n: c.dropped }) }));
+  return out;
+}
+
+// ── Look at this first ────────────────────────────────────────────────────────
+
+/** Names shown of what a note counts; the rest is in its tooltip. */
+const NAMED = 2;
+
+/** What a note says, in one line. */
+export function reviewText({ kind, n, what }: ReviewNote): string {
+  const some = what.slice(0, NAMED).join(", ") + (what.length > NAMED ? " …" : "");
+  return t(`rv.${kind}`, { n, what: some });
+}
+
+/** What deserves a look first among the changes; each line leads to its file's edits. */
+export function reviewList(notes: ReviewNote[], show: (file: string) => void): HTMLElement {
+  return h(
+    "div",
+    { class: "review" },
+    h("div", { class: "detail-sub", text: t("rv.title") }),
+    ...notes.map((note) => {
+      const line = h("span", { class: "review-text" });
+      line.append(revealed(reviewText(note)));
+      return h(
+        "button",
+        { class: `review-row is-${note.kind}`, type: "button", title: [note.file, ...note.what].join("\n"), onclick: () => show(note.file) },
+        icon(FLAG, 13),
+        line,
+        h("span", { class: "review-file", text: lastPathComponent(note.file) }),
+      );
+    }),
+  );
+}
+
+const FLAG = "M5 21V4M5 4h11l-2 4 2 4H5";
 
 // ── Usage ─────────────────────────────────────────────────────────────────────
 

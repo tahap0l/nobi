@@ -64,6 +64,8 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
   tone: "system" | "clock" | "day" | "night";
+  /** With nothing going on, the folded island steps back into the screen's edge. */
+  islandRests: boolean;
   islandMedia: boolean;
   islandWeatherCity: string;
   /** The first-run welcome has been completed or skipped. */
@@ -226,6 +228,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   tone: "system",
+  islandRests: true,
   islandMedia: false,
   islandWeatherCity: "",
   onboarded: false,

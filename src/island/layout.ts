@@ -11,7 +11,9 @@ export const PANEL_H = 500;
 
 /** Width the island retracts to before it slides into the top edge. */
 export const HIDDEN_W = 184;
-const COMPACT_W = 300;
+/** The pill is as wide as what it says takes, within these (src/ui/pill.ts). */
+export const PILL_MIN = 192;
+export const PILL_MAX = 444;
 export const COMPACT_H = 34;
 export const EXPANDED_W = 680;
 
@@ -29,12 +31,12 @@ export const OWL_OVERHANG = 44;
 /** Same margin as the Rust hit test. */
 export const HIT_MARGIN = 14;
 
-export function islandSize(mode: IslandMode, view: IslandView, viewHeight: number): { w: number; h: number } {
+export function islandSize(mode: IslandMode, view: IslandView, viewHeight: number, pill = PILL_MIN): { w: number; h: number } {
   switch (mode) {
     case "hidden":
       return { w: HIDDEN_W, h: 0 };
     case "compact":
-      return { w: COMPACT_W, h: COMPACT_H };
+      return { w: pill, h: COMPACT_H };
     case "expanded":
       return { w: EXPANDED_W, h: view === "greeting" ? GREETING_H : Math.min(PANEL_H - 8, viewHeight) };
   }

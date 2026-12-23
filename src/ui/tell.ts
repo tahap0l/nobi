@@ -96,7 +96,8 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
       shown = s;
       if (other || box.value !== s.draft) {
         box.value = s.draft;
-        requestAnimationFrame(fit);
+        // At once: the island takes its height from the page in this same pass.
+        fit();
       }
       const works = s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");
       const hint = t(works ? "tell.placeholderBusy" : "tell.placeholder", { agent: agentName(s) });

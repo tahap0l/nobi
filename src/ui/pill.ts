@@ -1,0 +1,164 @@
+// The folded island: one line on what matters most right now, as wide as it takes.
+//
+// While it has something to say, the words get the room: the row of small
+// mascots steps back to the one session it speaks of. With nothing to say it is
+// short, because it stands where other programs have their tabs and titles.
+
+import { askingElsewhere, byNeed } from "../core/attention";
+import { tickLine } from "../core/edit-ticker";
+import { queueSummary } from "../core/queue-summary";
+import { State, handBackTo, type FlashTone, type Session } from "../core/state";
+import { placed, t } from "../i18n/island";
+import { PILL_MAX, PILL_MIN } from "../island/layout";
+import { h, icon } from "./dom";
+import { limitChip } from "./interactive";
+import { isStale, mini } from "./minis";
+import { compactWidgetSummary } from "./widgets";
+
+/** Small mascots on the pill; the rest of the sessions are a "+3". */
+const MINIS = 4;
+/** What the text is given beyond its own width: rounding, and a letter that leans over its end. */
+const SLACK = 3;
+/** Its width keeps to steps, so that a word more or less doesn't have it breathing. */
+const GRID = 12;
+/** It grows at once, and shrinks only once it has had room to spare for this long. */
+export const SHRINK_AFTER_MS = 2_500;
+
+const ALERT = "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z";
+const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
+
+export interface Said {
+  text: string;
+  tone: FlashTone | "";
+  /** Whose news it is; null when it is about nobody, or about many. */
+  who: Session | null;
+  /** It speaks of something that waits or has just happened, not of the ordinary state of things. */
+  news: boolean;
+  edit?: ReturnType<typeof tickLine>;
+}
+
+/** What the pill says. `calm`: the line of the cards (date, weather, agenda, music), asked for only when it is shown. */
+export function pillSays(now: number, calm: () => string | undefined): Said {
+  const { approvals, sessions } = State;
+  const flash = State.flash && State.flash.until > now ? State.flash : null;
+  const say = (text: string, tone: Said["tone"] = "", who: Session | null = null): Said => ({ text, tone, who, news: true });
+  if (approvals.length) {
+    // A waiting request outranks any passing message, and the whole queue speaks,
+    // not just the card at its front: a critical request behind a low one is said here.
+    const front = State.session(approvals[0].sessionId) ?? null;
+    const queue = queueSummary(approvals, null);
+    if (queue.level) {
+      const [all, some] = queue.level === "critical" ? (["cp.critical", "cp.queueCritical"] as const) : (["cp.high", "cp.queueHigh"] as const);
+      const rest = queue.total - queue.count;
+      return say(rest ? t(some, { k: queue.count, n: rest }) : t(all, { n: queue.count }), "error", front);
+    }
+    if (approvals.length > 1) return say(t("cp.waitingMany", { n: approvals.length }), "warn", front);
+    const { kind } = approvals[0];
+    const key = kind === "question" ? "toast.question" : kind === "plan" ? "toast.plan" : "toast.approval";
+    return say(t(key, { name: front?.name ?? t("session.generic") }), "warn", front);
+  }
+  if (flash) return say(flash.text, flash.tone);
+  if (State.paused) return { ...say(t("cp.paused")), news: false };
+  const asking = askingElsewhere(sessions);
+  if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
+  if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
+  if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
+  const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
+  if (edit) return { ...say(edit.label, "info"), edit };
+  // Live work only: a session silent for minutes no longer counts as working, as on its row.
+  const working = sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
+  if (working) return { text: t("cp.working", { w: working, n: sessions.length }), tone: "", who: null, news: false };
+  // Nobody works any more, and somebody left something to look at.
+  const done = sessions.filter((s) => s.fresh).sort(byNeed);
+  if (done.length > 1) return say(t("cp.done", { n: done.length }), "ok");
+  if (done.length) {
+    const failed = done[0].state === "error" || done[0].state === "ratelimit";
+    return say(t(failed ? "fl.failed" : "fl.finished", { name: done[0].name }), failed ? "error" : "ok", done[0]);
+  }
+  return { text: calm() || t("cp.sessions", { n: sessions.length }), tone: "", who: null, news: false };
+}
+
+export interface Pill {
+  el: HTMLElement;
+  sync(): void;
+  /** How wide it wants to be. */
+  width(): number;
+}
+
+/** `open`: a press on it that isn't a mouse's (a screen reader's, a key's). */
+export function buildPill(open: () => void): Pill {
+  const text = h("span", { class: "compact-said" });
+  const box = h("span", { class: "compact-text" }, text);
+  // A HIGH or CRITICAL request waits: a sign next to the words, not colour alone.
+  const risk = h("span", { class: "compact-risk", "aria-hidden": "true", hidden: true }, icon(ALERT, 12));
+  const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(MOON, 12));
+  const row = h("span", { class: "compact-minis" });
+  const more = h("span", { class: "compact-more", hidden: true });
+  // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
+  const limit = h("span", { class: "compact-limit", hidden: true });
+  // The live edit ticker's counts: lines added and removed by the edit it names.
+  const added = h("span", { class: "compact-added" });
+  const removed = h("span", { class: "compact-removed" });
+  const delta = h("span", { class: "compact-delta", hidden: true }, added, removed);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, delta, limit, quiet, row, more);
+  // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
+  el.addEventListener("click", (e) => {
+    if ((e as MouseEvent).detail === 0) open();
+  });
+  const calm = compactWidgetSummary(() => {
+    if (el.isConnected) pill.sync();
+  });
+  let shown = "";
+  let wide = PILL_MIN;
+  const put = (node: HTMLElement, said: string) => {
+    if (node.textContent !== said) node.textContent = said;
+  };
+  const pill: Pill = {
+    el,
+    sync() {
+      const now = Date.now();
+      const said = pillSays(now, calm);
+      put(text, said.text);
+      box.dataset.tone = said.tone;
+      const { edit } = said;
+      delta.hidden = !edit;
+      if (edit) {
+        put(added, edit.added);
+        put(removed, edit.removed);
+        removed.hidden = !edit.removed;
+      }
+      const whole = edit ? `${edit.label} ${edit.added} ${edit.removed}`.trimEnd() : said.text;
+      if (box.title !== whole) box.title = whole;
+      if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
+      risk.hidden = !(State.approvals.length && said.tone === "error");
+      quiet.style.display = State.isQuiet ? "" : "none";
+      const chip = limitChip(State.limits, now);
+      limit.hidden = !chip;
+      if (chip) {
+        put(limit, chip.text);
+        limit.title = chip.title;
+        limit.dataset.tone = chip.tone;
+      }
+
+      const row_ = said.news ? (said.who ? [said.who] : []) : [...State.sessions].sort(byNeed).slice(0, MINIS);
+      const next = row_.map((s) => s.id).join("|");
+      if (next !== shown) {
+        shown = next;
+        row.replaceChildren(...row_.map((s) => mini(s, 16)));
+      }
+      row.hidden = !row_.length;
+      const extra = said.news ? 0 : State.sessions.length - row_.length;
+      more.hidden = extra <= 0;
+      if (extra > 0) {
+        put(more, `+${extra}`);
+        more.title = t("cp.sessions", { n: State.sessions.length });
+      }
+      // The words' own width, whatever room they have now, and all that stands beside them.
+      const beside = el.offsetWidth - box.clientWidth;
+      const need = Math.ceil((beside + text.offsetWidth + SLACK) / GRID) * GRID;
+      wide = Math.max(PILL_MIN, Math.min(PILL_MAX, need || 0));
+    },
+    width: () => wide,
+  };
+  return pill;
+}
