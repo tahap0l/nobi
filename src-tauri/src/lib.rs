@@ -23,10 +23,12 @@ mod codex;
 mod contract;
 mod controls;
 mod desk;
+mod fling;
 mod focus;
 mod found;
 mod given;
 mod hands;
+mod hold;
 mod hooks;
 mod hotkeys;
 mod i18n;
@@ -37,6 +39,7 @@ mod jump;
 mod keeper;
 mod later;
 mod launch;
+mod ledge;
 mod listen;
 mod log;
 #[cfg(target_os = "macos")]
@@ -52,6 +55,7 @@ mod mind;
 mod noted;
 mod open;
 mod packages;
+mod perch;
 mod phone;
 mod pipe;
 mod practice;
@@ -2162,6 +2166,8 @@ pub fn run() {
             buddy::buddy_ready,
             presence::buddy_gone,
             mascot_menu::buddy_menu,
+            hold::buddy_lift,
+            fling::buddy_fall,
             presence::buddy_dropped,
             presence::buddy_travel,
             presence::buddy_away,
@@ -2605,7 +2611,7 @@ mod tests {
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.

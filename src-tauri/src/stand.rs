@@ -20,8 +20,10 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, WebviewWindow};
 
-use crate::buddy::{self, size_for, Area, Pair, GROUND, LABEL};
+use crate::buddy::{self, size_for, Area, Pair, BODY, GROUND, LABEL, W};
+use crate::desk::Rect;
 use crate::later::Later;
+use crate::ledge::Body;
 use crate::settings::BUDDY_SIZE;
 
 /// The window has room for the biggest mascot until its size has been left alone for this long.
@@ -234,6 +236,72 @@ pub fn step(win: &WebviewWindow, corner: Pair) {
     let _ = win.set_position(buddy::position(corner));
 }
 
+/// A step along with the window it sits on: its feet go to `foot`, or as near to it as the screen goes.
+/// Answers with where they are.
+pub fn ride(app: &AppHandle, win: &WebviewWindow, foot: Pair) -> Option<Pair> {
+    let now = now()?;
+    let (a, half) = (now.screen, BODY / W * size(now.percent, now.k).0 / 2.0);
+    let near = |x: f64| (x, within(foot.1, a.y + ground(now.percent, now.k), a.y + a.h));
+    let x = within(foot.0, a.x + half, a.x + a.w - half);
+    if x != foot.0 {
+        // Beyond the side of this display another one may go on, with a scale of its own.
+        let (over_x, over_y) = (foot.0 + half * (foot.0 - x).signum(), foot.1 - 1.0);
+        let holds = |a: &Area| over_x >= a.x && over_x < a.x + a.w && over_y >= a.y && over_y < a.y + a.h;
+        if buddy::displays(app).iter().any(|display| holds(&display.whole)) {
+            let (screen, k) = buddy::screen_at(app, corner_over(foot, now.percent, now.k), now.percent)?;
+            if screen != now.screen {
+                put(app, corner_over(foot, now.percent, k), now.percent, "");
+                return Some(foot);
+            }
+            step(win, corner_over(near(foot.0), now.percent, now.k));
+            return Some(near(foot.0));
+        }
+    }
+    step(win, corner_over(near(x), now.percent, now.k));
+    Some(near(x))
+}
+
+/// The top-left of a window that fits a mascot of `percent` with its feet at `foot`.
+fn corner_over(foot: Pair, percent: u32, k: f64) -> Pair {
+    ((foot.0 - size(percent, k).0 / 2.0).round(), (foot.1 - ground(percent, k)).round())
+}
+
+/// The middle of its feet, and how large it is from there, without the room its window has round it.
+pub fn body() -> Option<(Pair, Body)> {
+    now().map(|now| {
+        (now.stands(), Body { wide: BODY / W * size(now.percent, now.k).0, tall: ground(now.percent, now.k) })
+    })
+}
+
+/// The top-left of a window that fits it, with its feet at `foot`; and the other way round.
+pub fn over(foot: Pair) -> Option<Pair> {
+    now().map(|now| corner_over(foot, now.percent, now.k))
+}
+
+pub fn foot(corner: Pair) -> Option<Pair> {
+    now().map(|now| (corner.0 + size(now.percent, now.k).0 / 2.0, corner.1 + ground(now.percent, now.k)))
+}
+
+/// What a logical pixel is long where it stands.
+pub fn scale() -> f64 {
+    now().map_or(1.0, |now| now.k)
+}
+
+/// The display somebody of its size with their feet at `foot` is on, without its taskbar.
+pub fn room(app: &AppHandle, foot: Pair) -> Option<Rect> {
+    let now = now()?;
+    let (a, _) = buddy::screen_at(app, corner_over(foot, now.percent, now.k), now.percent)?;
+    Some((a.x, a.y, a.w, a.h))
+}
+
+/// A hand has carried it: it stands where the system has it now. On the main thread.
+pub fn taken(app: &AppHandle) -> bool {
+    let (Some(win), Some((at, _)), Some(now)) = (buddy::window(app), reported(app), now()) else { return false };
+    let Some((screen, k)) = buddy::screen_at(app, at, now.percent) else { return false };
+    set(app, &win, Stand::at(at, now.percent, 0, screen, k), false);
+    true
+}
+
 /// The mascot itself, whatever room its window has just now: the top-left and
 /// the size of a window that fits it.
 pub fn mascot() -> Option<(Pair, Pair)> {
@@ -303,6 +371,7 @@ fn found(app: &AppHandle) {
         }
         // Taken there past the page, by the window manager (a key held and any
         // part of a window dragged): it stands in the open there.
+        crate::perch::rise();
         let there = Stand::at(at, now.percent, 0, now.screen, now.k);
         *NOW.lock().unwrap_or_else(PoisonError::into_inner) = Some(there);
         crate::presence::lives_at(app, at, "");

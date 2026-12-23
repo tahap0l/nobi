@@ -195,6 +195,8 @@ commands.allow = [
   "window_beside",
   "buddy_gone",
   "buddy_menu",
+  "buddy_lift",
+  "buddy_fall",
   "buddy_dropped",
   "buddy_travel",
   "buddy_stroll",

@@ -664,10 +664,14 @@ export const Bridge = {
   buddyMenu: () => call<void>("buddy_menu"),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
   buddyGone: () => call<void>("buddy_gone"),
+  /** The user carries it: the system moves its window from now on. True: the page hears of the end (`buddy-dropped`, `buddy-flies`); else it has to find out by itself, and say `buddyDropped`. */
+  buddyLift: (still: boolean) => call<boolean>("buddy_lift", { still }),
+  /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
+  buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, or home; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "aside", still: boolean) =>
+  /** On its own to behind the nearer edge, home, here beside the pointer, or out of the island's way; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
