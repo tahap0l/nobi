@@ -30,7 +30,9 @@ import { guardWebview } from "../core/webview";
 import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
 import { k } from "../i18n/talk";
+import { withLogo } from "../ui/app-mark";
 import { h, icon } from "../ui/dom";
+import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, say, type Row } from "./does";
@@ -304,7 +306,7 @@ function heard(news: MindNews): void {
       }
       answers.replaceChildren(...kept, say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
         news.help === "key" ? settings : null,
-        news.help === "signin" ? button(k("k.gpt.continue"), () => void signIn(answers, again), true) : null,
+        news.help === "signin" ? withLogo(button(k("k.gpt.continue"), () => void signIn(answers, again), true)) : null,
         news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
         news.help === "signin" ? null : button(k("k.again"), () => again()),
         news.help === "key" ? null : settings));
