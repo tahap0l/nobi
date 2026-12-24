@@ -137,12 +137,8 @@ pub fn look(app: &AppHandle, panes: &[Pane]) {
 }
 
 fn ways(app: &AppHandle, s: &Settings, panes: &[Pane]) -> Way {
-    // A native Wayland window is seen by nobody; that one is in front is told. What can't be seen is taken to be in
-    // the way: of an island at an edge its tabs, and of a free one its page.
-    #[cfg(target_os = "linux")]
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() && crate::x11::active_window().is_none() {
-        let is_free = tauri::Manager::state::<crate::Shared>(app).gate.seat().cling.is_none();
-        return Way::new(if is_free { Below::Content } else { Below::End }, false, None);
+    if way::is_unseen() {
+        return Way::NOTHING;
     }
     let Some((monitor, stand)) = island::home(app, s) else { return Way::NOTHING };
     let (table, scale) = (island::table(&monitor), monitor.scale_factor());

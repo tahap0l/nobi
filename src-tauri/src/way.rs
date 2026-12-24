@@ -16,6 +16,16 @@ pub enum Below {
     End,
 }
 
+/// A program that draws through Wayland is in front, or none: its window is seen by nobody. That is no reason to give
+/// way. An island that has done so has to hear the pointer rest on it, and leave it, and over such a window it hears of
+/// neither for certain (tried with mutter 46.2). So it stays out there, and comes at a touch, as before 4.6.3.
+pub fn is_unseen() -> bool {
+    #[cfg(target_os = "linux")]
+    return std::env::var_os("WAYLAND_DISPLAY").is_some() && crate::x11::active_window().is_none();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 /// The pill is asked about in this size, in logical pixels, whatever it says at the moment. Were it its own,
 /// it would find itself free as soon as it had made itself small, and grow, and be in the way again.
 pub const PILL: (f64, f64) = (300.0, 34.0);

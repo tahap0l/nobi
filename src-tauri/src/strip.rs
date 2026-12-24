@@ -15,7 +15,8 @@
 //! stop looking, it takes the mouse again by itself.
 //!
 //! In a Wayland session nobody can say where the pointer is while it is over another program's window. There the
-//! strip takes the mouse again after each slice, and hears at once whether the pointer is still there.
+//! strip takes the mouse again after each slice, and hears at once whether the pointer is still there. That is so
+//! with an X11 program in front; with any other it is called at a touch (`way::is_unseen`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -129,6 +130,10 @@ impl Slices {
         let still = self.last.is_some_and(|(was, when)| {
             now.duration_since(when) < SLICE + AT_ONCE && (at.0 - was.0).hypot(at.1 - was.1) < STILL
         });
+        // GTK and the page both say that it has come: that is one slice, and not the next one.
+        if still && below != Below::Nothing && self.last.is_some_and(|(_, when)| now.duration_since(when) < SLICE / 2) {
+            return false;
+        }
         self.times = if still { self.times + 1 } else { 0 };
         self.last = Some((at, now));
         let enough = RESTS.as_millis().div_ceil(SLICE.as_millis()) as u32;
@@ -232,11 +237,8 @@ fn looks_after(app: &AppHandle, at: Option<Pair>) -> bool {
 
 /// What lies below the pill that would come out of this strip.
 fn what_lies_below(app: &AppHandle, origin: Origin, (w, h): Size) -> Below {
-    // A native Wayland window is seen by nobody. That one is in front is told, and what can't be seen is taken to
-    // be in the way.
-    #[cfg(target_os = "linux")]
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() && crate::x11::active_window().is_none() {
-        return Below::End;
+    if way::is_unseen() {
+        return Below::Nothing;
     }
     let k = origin.per_css;
     let strip = (origin.x, origin.y, w * k, h * k);
@@ -369,6 +371,8 @@ mod tests {
         assert!(!tell(600, 0.0) && !tell(860, 30.0) && !tell(1120, 30.0));
         assert!(!tell(3000, 30.0) && !tell(3260, 30.0));
         assert!(tell(3520, 30.0));
+        assert!([5000, 5012, 5262, 5275].iter().all(|ms| !tell(*ms, 0.0)), "told twice each time, it takes as long");
+        assert!(tell(5524, 0.0));
         assert!(slices.told((100.0, 1.0), Below::Nothing, start), "over the desktop at once");
     }
 }
