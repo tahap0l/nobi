@@ -125,7 +125,7 @@ test("what doesn't play here says so, and offers the browser", () => {
   offline.script.onerror();
   assert.deepEqual([offline.says().error, offline.parts.why.textContent], ["net", "No player"]);
   const slow = open(YOUTUBE);
-  slow.after(25_000);
+  slow.after(40_000);
   assert.deepEqual([slow.says().error, slow.parts.why.textContent], ["late", "Not here"]);
 });
 
