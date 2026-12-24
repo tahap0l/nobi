@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        how: ["still"]
+        how: ["press"]
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -30,13 +30,18 @@ jobs:
         shell: pwsh
         run: Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.1/Nobi-setup.exe -OutFile Nobi-setup.exe
       - name: Build
+        if: matrix.how != 'press'
         run: |
           cargo build --release --locked -p nobi-hook
           npx tauri build --no-bundle
       - name: The watch's own tests
+        if: matrix.how != 'press'
         run: cargo test --release --locked -p nobi --lib -- busy
       - name: Look
-        if: always()
+        if: always() && matrix.how != 'press'
         env:
           NOBI_EXE: target\release\nobi.exe
         run: node probe/still.mjs .\Nobi-setup.exe
+      - name: Press
+        if: matrix.how == 'press'
+        run: node probe/press.mjs .\Nobi-setup.exe

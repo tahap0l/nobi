@@ -49,6 +49,15 @@ public static class W {
   [DllImport("user32")] static extern uint GetDpiForSystem();
   public static string Scale(int steps) { bool ok = SystemParametersInfo(0x9F, (uint)steps, IntPtr.Zero, 1); return ok ? "true" : "false"; }
   public static void Press(bool down) { mouse_event(down ? 2u : 4u, 0, 0, 0, IntPtr.Zero); }
+  [DllImport("user32")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("kernel32")] static extern IntPtr OpenProcess(uint a, bool i, uint p);
+  [DllImport("advapi32")] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
+  [DllImport("advapi32")] static extern bool GetTokenInformation(IntPtr t, int c, IntPtr b, int n, out int r);
+  [DllImport("advapi32")] static extern IntPtr GetSidSubAuthority(IntPtr s, uint n);
+  public static string Front() { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p.ToString(); }
+  /** 8192 medium, 12288 high */
+  public static string Level(uint pid) { IntPtr t; if (!OpenProcessToken(OpenProcess(0x1000, false, pid), 8, out t)) return "-1"; int n; var b = System.Runtime.InteropServices.Marshal.AllocHGlobal(256); if (!GetTokenInformation(t, 25, b, 256, out n)) return "-2"; return System.Runtime.InteropServices.Marshal.ReadInt32(GetSidSubAuthority(System.Runtime.InteropServices.Marshal.ReadIntPtr(b), 0)).ToString(); }
   public static void Keys(byte[] ks) { foreach (var k in ks) keybd_event(k, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(50); Array.Reverse(ks); foreach (var k in ks) keybd_event(k, 0, 2, IntPtr.Zero); }
   // A picture of the screen as letters: for each cell the brightness (0-9) of its middle, or K/B/O for a strong colour.
   public static string See(int x, int y, int w, int h, int cols, int rows) {
@@ -70,6 +79,8 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'click' { [W]::Click($a[1] -eq 'right'); $out = 'true' }
       'scale' { $out = [W]::Scale([int]$a[1]) }
       'hang' { $out = [W]::Hang([int]$a[1], $a[2] -eq 'on') }
+      'front' { $out = [W]::Front() }
+      'level' { $out = [W]::Level([uint32]$a[1]) }
       'ghosts' { $out = [W]::Ghosts() }
       'press' { [W]::Press($a[1] -eq 'down'); $out = 'true' }
       'keys' { [W]::Keys([byte[]]($a[1..($a.Length - 1)] | ForEach-Object { [Convert]::ToByte($_, 16) })); $out = 'true' }

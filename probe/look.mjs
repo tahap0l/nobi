@@ -111,5 +111,6 @@ export function watch() {
     }
   }, 100);
 }
+export const exeOf = () => exe;
 export const again = (id) => { pid = id; };
 export function end(code) { ps.kill(); process.exit(code); }
