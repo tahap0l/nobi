@@ -57,6 +57,19 @@ export function install(setup) {
   exe = find;
   for (const root of ["HKLM", "HKCU"]) execFileSync("reg", ["add", `${root}\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments`, "/v", "nobi.exe", "/t", "REG_SZ", "/d", `--remote-debugging-port=${port} --remote-allow-origins=*`, "/f"], { stdio: "ignore" });
 }
+/** As one press of "Update" does it: 4.5.0 is there and has run, and the new setup starts the app by itself. */
+export async function update(old, setup, settings) {
+  install(old);
+  await start(settings);
+  execFileSync("taskkill", ["/F", "/IM", "nobi.exe", "/T"], { stdio: "ignore" });
+  await sleep(1500);
+  fs.rmSync(LOG, { force: true });
+  spawn(setup, ["/P", "/R", "/UPDATE"], { stdio: "inherit" });
+  for (let i = 0; i < 120 && !log().includes("input guard") && !log().includes("4.6.0 started"); i++) await sleep(500);
+  await sleep(4000);
+  pid = Number(execFileSync("powershell", ["-NoProfile", "-Command", "(Get-Process nobi | Select-Object -First 1).Id"], { encoding: "utf8" }).trim());
+  console.log("after the update:", pid, log().split("\n")[0]);
+}
 export async function start(settings) {
   const dir = join(APPDATA, "Nobi");
   fs.mkdirSync(dir, { recursive: true });
