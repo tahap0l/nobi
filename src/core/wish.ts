@@ -11,10 +11,11 @@ import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
+import { saysNot, withoutForget } from "./not";
 import { workOut, type Worked } from "./sum";
 import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
-import { dense, fold, readWhen, type When } from "./when";
+import { dense, fold, lengthOf, readWhen, wakes, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
@@ -69,6 +70,10 @@ const SHORT = 7;
 const BESIDES = 4;
 /** A program's name has so many words at most: "open questions about the design" opens none. */
 const NAME = 3;
+/** The computer is kept awake for a day at most (`LONGEST` in src-tauri/src/awake.rs): no more is offered. */
+const AWAKE = 24 * 3_600_000;
+/** What rings at an hour. */
+const RINGS = /alarm|wecker|wekker|budzik|despertador|sveglia|reveil|будильник|bao thuc|アラーム|알람|闹钟|鬧鐘/;
 
 interface Shape {
   before: string;
@@ -87,6 +92,8 @@ interface Shapes {
   noName: string[];
   /** Words of a text or a program: what is added to those is no note. */
   text: string[];
+  /** What says that something goes into a work of one's own: "to my report", "raporuma". Null: nobody adds to it by a word for a note. */
+  into: RegExp | null;
   /** The words for one of them, and the plainest. */
   things: { word: string; thing: string }[];
 }
@@ -122,11 +129,40 @@ function shapesOf(lang: Lang): Shapes {
     call: new Set(all("call")),
     noName: mine.noName.split("|").map(f),
     text: TOLD_WORDS[lang].text.split("|").map(f),
+    into: intoWork(lang),
     // "E-mails" before "e-mail": the longer one says it all.
     things: mine.things.split("; ").flatMap((all) => all.split("|").map((word, _, [thing]) => ({ word: f(word), thing }))).sort((a, b) => b.word.length - a.word.length),
   };
   shapes.set(lang, made);
   return made;
+}
+
+/** What makes a note by adding to it, as the table has it folded; "note the mistake in the letter" does not. */
+const ADDS = /^(?:add|anade|ajoute|tambah|aggiungi|dodaj|adiciona|добавь|додаи|them|添加|新增)|(?:ekle|追加|추가)$/;
+/** Between "to" and the work it goes into: any two words but those that begin something else ("in town *with* the book club") … */
+const FREE = "(?:(?!(?:with|for|from|by|at|about|and|or|before|after|con|por|para|y|o|e|antes|despues|avec|pour|par|et|ou|avant|apres|chez|per|prima|dopo|com|depois)\\s)\\p{L}+\\s+){0,2}(?:\\p{L}{1,4}')?";
+/** … or only what points at it: "в *мой* отчёт", but "купить в магазине книгу" buys a book. */
+const POINTS: Partial<Record<Lang, string>> = {
+  pl: "(?:(?:mo\\p{L}{1,4}|t(?:ego|ej|ym)|nasz\\p{L}{0,3}|konca|poczatku)\\s+)?",
+  ru: "(?:(?:мо\\p{L}{1,3}|эт\\p{L}{1,3}|т(?:от|у|о)|наш\\p{L}{0,3}|конец|начало|концу|началу)\\s+)?",
+  uk: "(?:(?:мі\\p{L}|мо\\p{L}{1,3}|ц(?:е|ю|еи|ього|іеі|ьому)|наш\\p{L}{0,3}|кінець|кінця|початок|початку)\\s+)?",
+};
+/** What says that something goes into a work: "add a chart | to my report", "raporum|a | grafik ekle", "メール|に | 署名を追加". */
+function intoWork(lang: Lang): RegExp | null {
+  const { works, into, mine } = TOLD_WORDS[lang];
+  if (!works || !into) return null;
+  const any = (words = "", behind = "") => `(?:${words.split("|").map((x) => fold(x, lang)).sort((a, b) => b.length - a.length)
+    .map((x) => x.replace(/~/g, "\\p{L}{0,4}").replace(/ /g, "\\s+") + (x.endsWith("'") ? "" : behind)).join("|")})`;
+  const own = mine ? any(mine) : "(?!)";
+  const end = "(?![\\p{L}\\p{N}])";
+  // "Mesaj|a", "raporum|a", "mektub|un sonuna"; but "mesaja cevap ver" is one's own to do.
+  if (lang === "tr") return new RegExp(`(?:^|[^\\p{L}\\p{N}])${any(works)}(?:l[ae]r)?(?:[iu]?m(?:[iu]z)?|[iu]n(?:[iu]z)?|s?[iu])?(?:[ny]?[ae]|n?[iu]n\\s+${any(into)})${end}(?!\\s+${own})`, "u");
+  if (lang === "ja" || lang === "ko") return new RegExp(`${lang === "ko" ? "(?:^|\\s)" : ""}${any(works)}\\s*${any(into)}(?!\\s*${own})`, "u");
+  // "到这条消息", "到我的报告": only what points at it stands between them.
+  if (dense(lang)) return new RegExp(`${any(into)}(?:[这這那我你他她的条條则則封份篇个個张張段本首]|最后|最後|末尾)*${any(works)}`, "u");
+  const between = /^(en|es|fr|it|pt-BR)$/.test(lang) ? FREE : POINTS[lang] ?? "";
+  // "Di laporan|ku": Indonesian hangs the owner on it.
+  return new RegExp(`^(?!${own}${end})(?:.*[^\\p{L}\\p{N}])?${any(into, "\\s+")}${between}${any(works)}(?:s|ku|mu|nya)?${end}`, "u");
 }
 
 /** What stands in the place of "…", as it was typed; null when the line isn't of that shape. */
@@ -211,11 +247,43 @@ function aboutComputer(line: string, folded: string, lang: Lang): ComputerAsk | 
 const lineOf = (raw: string) => raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
 /** English is typed in every language: "volume 40", "remind me at 3 to …". */
 const said = (raw: string, line: string, now: Date, lang: Lang) =>
-  byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en"));
+  careful(byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")), raw, line, now, lang);
+
+/** `found`, but for a line that says not to: that is asked first, and nothing of it is done by itself. And "don't forget milk" is about milk. */
+function careful<T extends Wish[] | null>(found: T, raw: string, line: string, now: Date, lang: Lang): T | Wish[] {
+  if (!found?.length) return found;
+  const all = found.map((w): Wish => (w.do === "timer" || w.do === "note" ? { ...w, text: isAbout(w.text, lang) } : w));
+  const first = all[0].do;
+  return (first === "timer" || first === "note") && (forbids(line, now, lang) || (lang !== "en" && forbids(line, now, "en"))) ? [{ do: "ask", text: raw.trim() }, ...all] : all;
+}
+
+/** `text` without "don't forget", and without what only joined the two: "don't forget *to* call", "n'oublie pas *d'*appeler". */
+function isAbout(text: string, lang: Lang): string {
+  const tongue = lang !== "en" && withoutForget(text, lang) === text ? "en" : lang;
+  const rest = withoutForget(text, tongue);
+  // Only behind it: at the end of the line nothing joins them.
+  if (rest === text || !text.endsWith(rest)) return rest;
+  return inside(rest, shapesOf(tongue).parts.link.filter((x) => x.before), tongue) ?? rest;
+}
+
+/**
+ * "Don't set a timer for 5 minutes", "cancel the alarm at 7", "5 dakika sonra hiçbir şey yapma". But "remind me to cancel the alarm" and
+ * "note: don't set the alarm" say themselves what is wanted.
+ */
+function forbids(line: string, now: Date, lang: Lang): boolean {
+  const plain = unasked(line);
+  const { parts } = shapesOf(lang);
+  const wants = (text: string) => !!inside(text, parts.remind, lang) || !!inside(text, parts.note, lang);
+  if (/^[^:：]{1,20}[:：]/.test(plain) && wants(plain)) return false;
+  let rest: string | undefined;
+  const without = () => (rest ??= readWhen(plain, now, lang)?.text ?? withoutLength(plain, lang));
+  return saysNot(plain, without, wants, lang);
+}
 
 /** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
 export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
-  const wish = said(raw, lineOf(raw), now, lang)?.[0];
+  const line = lineOf(raw);
+  const wish = line.length > LONGEST ? null : said(raw, line, now, lang)?.[0];
   return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
 }
 
@@ -226,7 +294,7 @@ const LONGEST = 500;
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = lineOf(raw);
   if (!line) return [];
-  const found = line.length > LONGEST ? [] : said(raw, line, now, lang) ?? byTime(raw.trim(), line, now, lang);
+  const found = line.length > LONGEST ? [] : said(raw, line, now, lang) ?? careful(byTime(raw.trim(), line, now, lang), raw, line, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
@@ -264,7 +332,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
 
   const when = readWhen(plain, now, lang);
   // "Stay awake for two hours": the words of a deed, and how long.
-  if (when?.from != null && whole.get(fold(when.text, lang)) === "awake") return [{ do: "deed", deed: "awake", ms: when.from }];
+  if (when?.from != null && whole.get(fold(when.text, lang)) === "awake") return [{ do: "deed", deed: "awake", ms: Math.min(when.from, AWAKE) }];
   /** Something to be told, at its time if it has one. */
   const told = (text: string, at = readWhen(text, now, lang), rest = at?.text ?? text): Wish => {
     // "in 20 minutes to check the oven", "yarın bana bankayı aramayı"
@@ -273,6 +341,9 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     return { do: "note", text: rest || plain, when: at };
   };
   const remind = inside(plain, parts.remind, lang);
+  // "Przypomnij mi o 20, żeby zadzwonić": the "o" belongs to the hour, and what it is about stands behind that.
+  const behind = remind && when?.time && !readWhen(remind, now, lang) ? inside(when.text, parts.remind, lang) : null;
+  if (behind) return [told(behind, when, behind)];
   // "Remind me what a monad is" wants to know it, not a bell; "… to ask who comes" wants one.
   // Chinese "tell me to …" is said to a bell, and of somebody who did: "叫我加班".
   const doubt = remind && inside(plain, parts.maybe, lang) === remind;
@@ -292,15 +363,23 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     const bare = readWhen(timer, now, lang);
     if (bare?.from) return [told(timer, bare)];
     if (when?.from) return [{ do: "timer", ms: when.from, text: "" }];
-    const at = bare?.time ? bare : when?.time ? when : null;
+    // "10'a kadar say" only counts: the whole line has no hour in it.
+    // And only the whole line says that it is to wake somebody: "báo thức lúc 7 giờ".
+    const at = when?.time ? (bare?.time && !wakes(plain, lang) ? bare : when) : null;
     if (at) return [{ do: "note", text: bare?.text || when?.text || plain, when: at }];
+    // "Alarm 7", "set an alarm for 8 tomorrow": it rings at an hour, where "timer 7" is seven minutes.
+    const hour = RINGS.test(folded) ? readWhen(plain.replace(/(^|[^\d.,:])(?=\d{1,2}(?![\d:]|[.,]\d))/, "$1@"), now, lang) : null;
+    if (hour?.time) return [{ do: "note", text: hour.text || plain, when: hour }];
+    // "Timer 3 days", "3 günlük sayaç kur": by themselves days are no time.
+    const long = lengthOf(timer, lang);
+    if (long) return [{ do: "timer", ms: long, text: "" }];
     if (/^\d{1,3}$/.test(timer)) return [{ do: "timer", ms: Number(timer) * 60_000, text: "" }];
   }
   const work = isWork(line, lang);
   const note = inside(plain, parts.note, lang);
   // "Note: write to Sam" says itself what it is; "add a test to this function" is for the agent.
   if (note && /^[^:：]{1,20}[:：]/.test(plain)) return [told(note)];
-  if (note && !work) return isForText(note, lang) || (asksSomething(note, lang) && !when) ? [ask, told(note)] : [told(note)];
+  if (note && !work) return isForText(note, lang, ADDS.test(folded)) || (asksSomething(note, lang) && !when) ? [ask, told(note)] : [told(note)];
 
   const size = dense(lang) ? Math.ceil(plain.length / 2) : plain.split(" ").length;
   // "Rain at 3", with a time of day, is something to be told of, unless it is asked.
@@ -376,11 +455,12 @@ function likeName(name: string, line: string, sure: boolean, now: Date, lang: La
 
 /** "utils.py", "main()", "max_width". */
 const IN_CODE = /\p{L}\.\p{Ll}{1,4}(?!\p{L})|\(\)|[{}<>_=]/u;
-/** Something for a text or a program, and none of one's own notes: "the difference between affect and effect". */
-function isForText(note: string, lang: Lang): boolean {
-  const folded = fold(note, lang);
-  const { text } = shapesOf(lang);
-  if (IN_CODE.test(note)) return true;
+/** Something for a text or a program, and none of one's own notes: "the difference between affect and effect"; `added`: "a smiley to the message". */
+function isForText(note: string, lang: Lang, added: boolean): boolean {
+  // "À mensagem" is to the message, "a mensagem" only the message.
+  const folded = fold(lang === "pt-BR" ? note.replace(/à/gi, "ao") : note, lang);
+  const { text, into } = shapesOf(lang);
+  if (IN_CODE.test(note) || (added && into?.test(folded))) return true;
   if (dense(lang) || lang === "ko") return text.some((word) => folded.includes(word));
   return folded.split(/[^\p{L}\p{N}]+/u).some((word) => text.some((of) => besides(word, of, lang) === ""));
 }
@@ -391,10 +471,10 @@ export function thingOf(name: string, lang: Lang): string | null {
   return shapesOf(lang).things.find(({ word }) => besides(folded, word, lang) === "")?.thing ?? null;
 }
 
-/** "24 hours in Paris", "24時間営業": a day or more at the beginning, and no word that says "in" so long. */
+/** "24 hours in Paris", "24時間営業": a day or more at the beginning, and no word that says "in" so long. "1 gün 11 saat sonra" may end at midnight. */
 const isTitle = ({ from, time }: When, line: string) =>
-  (from != null ? from >= 86_400_000 : time === "00:00") && /^\d+\s*\p{L}{2,}/u.test(line)
-  && !/^\d+\s*(?:\p{L}*[後后후뒤]|\p{L}+\s+(?:후|뒤|sonra|içinde|later|from now|später|después|dopo|depois|plus tard|nữa|sau|lagi|później|спустя|потому))/u.test(line);
+  (from != null ? from >= 86_400_000 : time === "00:00") && /^\d+\s*(?:\p{L}{2,}|h(?!\p{L}))/iu.test(line)
+  && !/^(?:\d+\s*\p{L}+[\s,]*(?:\p{L}{1,3}\s+(?=\d))?)+?(?:[後后후뒤]|(?:sonra|içinde|later|from now|später|después|más tarde|dopo|più tardi|depois|mais tarde|plus tard|nữa|sau|lagi|później|спустя|потому|потім)(?!\p{L}))/iu.test(line);
 
 /** What a time in `line` makes of it. */
 function byTime(raw: string, line: string, now: Date, lang: Lang): Wish[] {

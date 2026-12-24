@@ -12,6 +12,22 @@ and commands too.
 
 ### Fixed
 
+- **The mascot stood still, and nobody said why.** Where the system is told to reduce motion, on Windows with
+  *Animation effects* off as “Adjust for best performance” leaves it, it neither strolled nor flew nor turned
+  somersaults, while *How lively* had *Normal* chosen. The choice says *Calm* there now, in *Settings → Mascot* and in
+  the mascot's menu, and *Normal* or *Lively* chosen there makes it move whatever the system says.
+- **Linux: GNOME switches animations off by itself** in a virtual machine without a graphics card and in a remote
+  session. Nobi took that for its user's wish; now it goes by the switch in GNOME's own settings.
+- **In a Wayland session the mascot can be thrown** as anywhere, with somersaults, off the sides of the screen and into
+  your hand. Windows it still doesn't sit on there, for Nobi can't see them.
+- **Windows: carried, the mascot goes along,** its wings out. With *Show window contents while dragging* off only an
+  outline did, and the mascot stood where it was until it was let go of.
+- **A mouse that lay still beside the mascot, or on it,** kept it from strolling for as long as it lay there.
+- The mascot fell asleep along with the island, a minute after an agent's last word and in the middle of a dance if it
+  was at one, and not after two calm minutes of its own. Asleep on its way it walked on on the spot. Sent off again
+  within a few seconds it was gone in mid-wave.
+- **What a recorder, a game bar or a colour filter lays over the whole screen** no longer counts as a film, for which
+  the mascot goes away and Nobi is quiet, nor does it keep the mascot off the windows below.
 - **Windows: no more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
   seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title
   bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
@@ -53,6 +69,29 @@ and commands too.
   until now Nobi took it for one only behind a colon. In all 17 languages, and only where the word looks like a
   password; what is said about passwords goes along as it is.
 - A ChatGPT question that has to be asked once more isn't asked with another account that signed in meanwhile.
+- **A time with a dot is read as one with a colon.** `Montag 10.30 Besprechung` and `Pazartesi 10.30 toplantı` became a
+  note for 30 October next year; they are at half past ten on Monday. Such a number is a date only with its day first,
+  and beside a weekday or “tomorrow” only where it is that day: `24.12 Geschenke` and `Cuma 25.12 yemek` stay what they
+  were. Prices, versions and page numbers are left alone.
+- **`04.00` is four in the morning.** A nought before the hour didn't count, and it was in the afternoon.
+- **You may set a timer for up to a week, as the guide says.** `in 25 hours drink water` became a note for today without
+  a time, `1 gün 2 saat sonra ara` one for tomorrow. The first is a timer now, the second a note with its day and time,
+  and `timer 3 days` works, too. A long one says how many days are left: `2 days 1:59:59`.
+- **What you tell the mascot not to do isn't done.** `don't set a timer for 5 minutes`, `5 dk sayaç kurma` and `cancel the
+  5 minute timer` started one, and `don't remind me at 5` made a note. In all seventeen languages such a line is a
+  question first now, and said out loud nothing comes of it by itself. `don't forget the meeting at 3` and `remind me not
+  to eat at 5` are notes as before.
+- **An hour in words counts behind a part of the day, with its half:** `tomorrow morning at eight`, `yarın sabah sekiz
+  buçukta`, `jutro rano o ósmej`, `завтра в половине девятого`. They were at nine, or at no time at all.
+- **What you add to a text is for your AI:** `add a chart to my report` and `mesaja gülücük ekle` became notes.
+- **`alarm 7` rings at seven,** and not in seven minutes; `alarm 7.15` at a quarter past.
+- **Whoever wants to be woken means the morning.** `wake me at 6`, `6'da uyandır`, `um 6 wecken` and `réveil 7h15` were in
+  the evening. Say `6 in the evening` or `today at 6` for that.
+- **A day with a dot beside a time:** `meet at 10.30 on 26.12` and `buluşma 26.12 saat 10.30` are on 26 December in every
+  language. And a number is never cut in two: `at 5.5 meeting` was at five, with “.5 meeting” left over.
+- **`don't forget milk at 5` makes a note “milk”.** The words for not forgetting stay out of it.
+- **Smaller ones among them:** `31日21時` was read as Sunday, `in 2 Std. 15 Min.` as two hours, and Vietnamese lines lost
+  their `tôi`.
 - **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
   whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
 - **What was asked on this computer doesn't leave it later.** Only what Ollama was asked stayed with it, and not
@@ -85,6 +124,20 @@ and commands too.
   your mail address in it.
 - The call for a talk with your own key isn't passed on when OpenAI's answer points somewhere else, like every other
   request that carries a key.
+- A bubble that was wanted in the very moment its window was put away didn't come.
+- **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
+  didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
+- **A talk through Codex that hung could keep Nobi from ending,** when Codex no longer read what it was told.
+- **Linux: on a busy computer the windows stood still for a second or two, again and again.** Every few seconds Nobi
+  looked for a compositor on the thread that all of its windows hang on. Another one looks now, and that one is only
+  sent for when a compositor has come or gone.
+- **All windows stood still when the settings were closed while a long history was being read,** and an agent's answer
+  waited for that as well.
+- On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
+- A slow disk no longer holds up the windows when a plan is approved.
+- A voice that got stuck on one word could keep the mascot's bubble busy for many seconds.
+- **Windows: windows that stood still while WebView2 made another one left nothing in the log.** They do now, after some
+  twenty seconds. Looking which program is in front no longer waits for Nobi's own windows either.
 
 ## [4.6.1] - 2026-12-24
 

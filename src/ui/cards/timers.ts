@@ -8,14 +8,16 @@ import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { LINE_ICONS, put, step } from "./shared";
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 /** So many have room above the focus timer's buttons, which are long in some languages. */
 const MOST = 2;
 
-/** What is left of it: by the second in its last hour, by the minute before that. */
+/** What is left of it: by the second in its last hour, by the minute in its last day, and before that by the hour ("2 days 3 hr"). */
 export function timerLine(timer: Timer, now = Date.now()): string {
   const left = timer.at - now;
-  return left > HOUR ? spanName(Math.ceil(left / 60_000) * 60_000) : countdown(left);
+  const by = left > 24 * HOUR ? HOUR : MINUTE;
+  return left > HOUR ? spanName(Math.ceil(left / by) * by) : countdown(left);
 }
 
 /** One of them counts seconds: whoever shows it looks again every second. */

@@ -965,6 +965,15 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
         // Monitors get plugged in, unplugged, rearranged and rescaled, and an island
         // pinned to coordinates that no longer exist is an island nobody can reach.
         let mut look_at_displays = || {
+            // A compositor started or stopped since: the main thread re-cuts the window (Linux without one). It
+            // isn't sent for only to find that nothing has changed.
+            #[cfg(target_os = "linux")]
+            if x11.as_ref().is_some_and(crate::x11::look_again) || UNFIT.load(Ordering::Relaxed) {
+                let (handle, g) = (app.clone(), gate.clone());
+                let _ = crate::busy::on_main(&app, "island::fit_shape", move || {
+                    fit_shape(&handle, &g);
+                });
+            }
             let now = current_screen_key(&app);
             if now.is_some() && now != last_screen {
                 let first = last_screen.is_none();
@@ -996,15 +1005,6 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                         scale_of_main = main_scale(&app);
                     }
                     look_at_displays();
-                    // A compositor started or stopped since: the main thread
-                    // re-cuts the window (Linux without one).
-                    #[cfg(target_os = "linux")]
-                    {
-                        let (handle, g) = (app.clone(), gate.clone());
-                        let _ = crate::busy::on_main(&app, "island::spawn_cursor_poll", move || {
-                            fit_shape(&handle, &g);
-                        });
-                    }
                 }
 
                 let (r, version) = gate.rect();
@@ -1097,8 +1097,8 @@ fn cut_to(composited: bool, collapsed: bool, island: IslandRect, scale: f64) -> 
 
 #[cfg(target_os = "linux")]
 struct Shape {
-    /// When compositing was last asked about, and the answer.
-    checked: Option<(Instant, bool)>,
+    /// Whether a compositor ran when it was cut last.
+    composited: Option<bool>,
     /// The island's X window, once found.
     xid: Option<std::os::raw::c_ulong>,
     /// What the window is cut to now (`cut_to`); None = its whole area.
@@ -1106,17 +1106,15 @@ struct Shape {
 }
 
 #[cfg(target_os = "linux")]
-static SHAPE: Mutex<Shape> = Mutex::new(Shape { checked: None, xid: None, applied: None });
+static SHAPE: Mutex<Shape> = Mutex::new(Shape { composited: None, xid: None, applied: None });
 
-/// How long an answer about compositing is trusted.
+/// The window couldn't be cut as it should be, because X didn't know it yet: the cursor poll has it tried again.
 #[cfg(target_os = "linux")]
-const COMPOSITOR_CHECK: Duration = Duration::from_secs(3);
+static UNFIT: AtomicBool = AtomicBool::new(false);
 
 /// Keeps the island's window cut to the island while no compositing manager
 /// runs. Runs on the main thread: when the island changes shape or folds
-/// away, and now and then from the cursor poll, so a compositor started or
-/// stopped later is noticed. Under Wayland, XWayland's windows are always
-/// composited.
+/// away, and when the cursor poll has seen a compositor come or go.
 #[cfg(target_os = "linux")]
 pub fn fit_shape(app: &AppHandle, gate: &PollGate) -> bool {
     let Some(win) = window(app) else { return false };
@@ -1124,37 +1122,29 @@ pub fn fit_shape(app: &AppHandle, gate: &PollGate) -> bool {
     let scale = win.scale_factor().unwrap_or(1.0);
     let title = win.title().unwrap_or_default();
     let mut shape = SHAPE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let composited = match shape.checked {
-        Some((at, answer)) if at.elapsed() < COMPOSITOR_CHECK => answer,
-        previous => {
-            // An X server that cannot be asked cannot be shaped either.
-            let answer = std::env::var_os("WAYLAND_DISPLAY").is_some() || crate::x11::compositing().unwrap_or(true);
-            if previous.map(|(_, before)| before) != Some(answer) && (previous.is_some() || !answer) {
-                crate::log::line(if answer {
-                    "island: a compositing manager is running again — the island's window is transparent"
-                } else {
-                    "island: no compositing manager on this X display — the island's window is cut to the island \
-                     (square corners, no shadow). A compositor (the desktop's own, picom or xcompmgr) gives the full look."
-                });
-                // The desktop mascot's window follows suit.
-                crate::buddy::cut::check(app, false);
-            }
-            shape.checked = Some((Instant::now(), answer));
-            answer
-        }
-    };
+    let composited = crate::x11::composited();
+    let before = shape.composited.replace(composited);
+    if before != Some(composited) && (before.is_some() || !composited) {
+        crate::log::line(if composited {
+            "island: a compositing manager is running again — the island's window is transparent"
+        } else {
+            "island: no compositing manager on this X display — the island's window is cut to the island \
+             (square corners, no shadow). A compositor (the desktop's own, picom or xcompmgr) gives the full look."
+        });
+        // The desktop mascot's window follows suit.
+        crate::buddy::cut::check(app, false);
+    }
     let (rect, _) = gate.rect();
     let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale * crate::zoom::island());
-    if shape.applied == want {
-        return !composited;
+    if shape.applied != want {
+        if shape.xid.is_none() {
+            shape.xid = crate::x11::own_window(&title);
+        }
+        if shape.xid.is_some_and(|xid| crate::x11::set_shape(xid, want)) {
+            shape.applied = want;
+        }
     }
-    if shape.xid.is_none() {
-        shape.xid = crate::x11::own_window(&title);
-    }
-    let Some(xid) = shape.xid else { return !composited };
-    if crate::x11::set_shape(xid, want) {
-        shape.applied = want;
-    }
+    UNFIT.store(shape.applied != want, Ordering::Relaxed);
     !composited
 }
 
