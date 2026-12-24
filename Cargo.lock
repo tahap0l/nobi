@@ -2606,7 +2606,7 @@ dependencies = [
 
 [[package]]
 name = "nobi"
-version = "4.6.2"
+version = "4.6.3"
 dependencies = [
  "auto-launch",
  "aws-lc-rs",
@@ -2650,7 +2650,7 @@ dependencies = [
 
 [[package]]
 name = "nobi-ears"
-version = "4.6.2"
+version = "4.6.3"
 dependencies = [
  "libc",
  "rayon",
@@ -2665,10 +2665,11 @@ dependencies = [
 
 [[package]]
 name = "nobi-hook"
-version = "4.6.2"
+version = "4.6.3"
 dependencies = [
  "libc",
  "serde_json",
+ "static_vcruntime",
  "tauri-winres",
  "windows",
 ]

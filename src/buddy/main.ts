@@ -882,7 +882,6 @@ canvas.addEventListener("pointermove", (e) => {
     hears = true;
     // Where in its window the mouse has hold of it. With a finger or a pen the system carries it (hold.rs).
     const grip = e.pointerType === "mouse" ? ([down.x / window.innerWidth, down.y / window.innerHeight] as const) : null;
-    if (holdsOn && grip) canvas.setPointerCapture((held = e.pointerId));
     void Bridge.buddyLift(prefersReducedMotion(), grip).then((will) => {
       // Up already, before Rust had begun to look. Else its wings are out from now on, and don't wait for the first word of its window's.
       if (!down) isUp();
@@ -922,7 +921,12 @@ function press(e: MouseEvent) {
   // Whatever it was told before, a hand on it wakes it.
   stir(true);
 }
-canvas.addEventListener("pointerdown", press);
+canvas.addEventListener("pointerdown", (e) => {
+  press(e);
+  // From here on, and not only once it is a drag: a quick hand is out of this small window with its first move, and
+  // none of what came after was the mascot's.
+  if (holdsOn && down && e.pointerType === "mouse") canvas.setPointerCapture((held = e.pointerId));
+});
 // After a drag WebKitGTK never saw the button go up (the window manager had the
 // pointer): it takes the next press for a second button and tells only the mouse
 // of it, so every other drag did nothing.

@@ -18,7 +18,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     else if (k === "text") el.textContent = String(v);
     else if (k.startsWith("on") && typeof v === "function") {
       el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
-    } else if (k === "style") el.setAttribute("style", String(v));
+    } else if (k === "style") {
+      // By script, not as an attribute: with a `<style>` in its page (settings.html, buddy.html), Tauri's policy for a
+      // built app refuses every `style="…"`, and only there.
+      el.style.cssText = String(v);
+    }
     else el.setAttribute(k, v === true ? "" : String(v));
   }
   for (const c of children) {

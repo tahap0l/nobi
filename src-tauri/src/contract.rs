@@ -1221,3 +1221,20 @@ fn the_island_hears_that_the_trial_request_is_over() {
     let heard = format!("onEvent<string>(\"{}\"", crate::practice::OVER_EVENT);
     assert!(read("src/island/island.ts").contains(&heard), "src/island/island.ts doesn't listen: {heard}");
 }
+
+/// On Windows a web view takes the keyboard for itself as it is made, whether its window is shown or not. The settings,
+/// made behind the island that had just been opened, folded it again after a second and a half.
+#[test]
+fn no_window_takes_the_keyboard_as_it_is_made() {
+    let mut made = 0;
+    for file in files("src-tauri/src", ".rs") {
+        let src = read(&file);
+        let code = code_lines(&src).collect::<Vec<_>>().join("\n");
+        for how in code.split(concat!("WebviewWindow", "Builder::new(")).skip(1) {
+            made += 1;
+            let how = how.split_once(".build()").map_or(how, |(how, _)| how);
+            assert!(how.contains(".focused(false)"), "{file} makes a window without .focused(false)");
+        }
+    }
+    assert!(made >= 5, "only {made} windows found: the test looks for something that is written otherwise by now");
+}

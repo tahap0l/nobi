@@ -476,8 +476,8 @@ export function leaveToAgent(s: Session, a: Approval): void {
  * on the session list or that session's page (`showsSession`), not over the
  * assistant, the agenda or another card.
  */
-function toast(kind: NotifyKind, title: string, body: string, shown = State.mode === "expanded") {
-  void Bridge.notify(kind, title, body, shown);
+function toast(kind: NotifyKind, title: string, body: string, shown = State.mode === "expanded", cardOpens = false) {
+  void Bridge.notify(kind, title, body, shown, cardOpens);
 }
 
 /**
@@ -1280,15 +1280,18 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   }
   // A restored card was announced when it first arrived.
   if (!restored) {
+    const shown = State.mode === "expanded";
     if (kind === "permission") {
       toast(
         "approval",
         `${risky ? "⚠ " : ""}${t("toast.approval", { name: s.name })}`,
         `${headlineOf({ risk: p.risk, writes: p.nobi_writes })}: ${notifyText(said || p.risk.target)}`,
+        shown,
+        true,
       );
     } else {
       const title = t(kind === "question" ? "toast.question" : "toast.plan", { name: s.name });
-      toast("waiting", title, kind === "question" ? firstQuestion(p.tool_input) : t("toast.planBody"));
+      toast("waiting", title, kind === "question" ? firstQuestion(p.tool_input) : t("toast.planBody"), shown, true);
     }
   }
   island.showApprovals();
