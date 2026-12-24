@@ -5,7 +5,6 @@
 // whoever wrote them read the web, or a page the user pasted.
 
 import { LANGS, type Lang } from "../i18n/core";
-import type { Mind } from "./bridge";
 import { screenPart, type Screen } from "./look";
 import { withoutSpots } from "./steps";
 
@@ -30,8 +29,8 @@ export interface Turn {
   own?: boolean;
   /** Something that somebody else wrote went along: what an answer may offer stays less, too. */
   strange?: boolean;
-  /** Who answered it. */
-  who?: Mind;
+  /** Where it stays, by whom it was put to (`Answerer.stays`). Nothing: it may be told on. */
+  stays?: string;
 }
 
 /** What goes along with a question because the user put it there. */
@@ -62,10 +61,12 @@ export const mayLookUp = (before: readonly Turn[], along: Along): boolean =>
   !along.day && !along.calendars && !isGiven(along) && !before.some((turn) => turn.own);
 
 /**
- * What was said before, as far as `who` may hear of it: what a model on the user's own computer was asked goes to nobody
- * on the internet. The other way round nothing leaves for anywhere.
+ * What was said before, as far as whoever is asked now may hear of it: what stays on the user's own computer goes to
+ * nobody on the internet, and what a server of theirs was asked goes to no other. What is told to this computer leaves
+ * for nowhere. `stays`: that one's (`Answerer.stays`).
  */
-export const heardBy = (who: Mind | undefined, before: readonly Turn[]): Turn[] => before.filter((turn) => turn.who !== "ollama" || who === "ollama");
+export const heardBy = (stays: string, before: readonly Turn[]): Turn[] =>
+  before.filter((turn) => !turn.stays || turn.stays === stays || stays === "here");
 
 const isGiven = (along: Along) => along.copied != null || !!along.attached;
 

@@ -129,11 +129,12 @@ nothing is sent. A question you ask before you have chosen waits in the bubble a
 when the bubble has been closed for an hour it is forgotten, with what you gave along. When the one you chose
 can't answer for a while, a button may name somebody else: pressing it sends this one question there, with all
 that goes along with it. With the question go a few lines that tell the model how to answer, the date, the
-time and your time zone, and what was said before in the same talk; but what you asked Ollama goes on to
-nobody else, and once somebody signs in with another ChatGPT account, nothing from before does. Your notes of
-the days to come, and what your other calendars have in the next two weeks (when, what and where), go along
-only with a question about your day. What Nobi recognizes in any of this as a password, a key or a card number
-is taken out first and put back into the answer on your computer; an unusual one can slip through.
+time and your time zone, and what was said before in the same talk; but what you asked a model on this
+computer goes to nobody outside it, what you asked a server of your own to no other, and once somebody signs
+in with another ChatGPT account, nothing from before goes along. Your notes of the days to come, and what your
+other calendars have in the next two weeks (when, what and where), go along only with a question about your
+day. What Nobi recognizes in any of this as a password, a key or a card number is taken out first and put back
+into the answer on your computer; an unusual one can slip through.
 
 - **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
   Nobi sees neither your password nor your chats. It learns your account's number and your email address,
@@ -567,11 +568,11 @@ anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada
 olunca, yanında verdiklerinle birlikte unutulur. Seçtiğin bir süre yanıt veremiyorsa bir düğmede başka birinin
 adı yazabilir: ona basınca yalnızca o soru, yanında gidenlerle birlikte, ona gider. Soruyla birlikte modele
 nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşmada daha önce
-söylenenler gider; ama Ollama'ya sorduğun başka kimseye geçmez, başka bir ChatGPT hesabıyla giriş yapılınca da
-öncekilerden hiçbir şey gitmez. Önündeki günlerin notları ve öteki takvimlerindeki iki hafta (ne zaman, ne,
-nerede) yalnızca gününle ilgili bir soruyla gider. Nobi'nin bunların içinde parola, anahtar ya da kart
-numarası olarak tanıdıkları önce çıkarılır, yanıtta bilgisayarında yerine konur; alışılmadık biri gözden
-kaçabilir.
+söylenenler gider; ama bu bilgisayardaki bir modele sorduğun dışarıdaki kimseye, kendi sunucuna sorduğun da
+başka bir yere geçmez; başka bir ChatGPT hesabıyla giriş yapılınca öncekilerden hiçbir şey gitmez. Önündeki
+günlerin notları ve öteki takvimlerindeki iki hafta (ne zaman, ne, nerede) yalnızca gününle ilgili bir soruyla
+gider. Nobi'nin bunların içinde parola, anahtar ya da kart numarası olarak tanıdıkları önce çıkarılır, yanıtta
+bilgisayarında yerine konur; alışılmadık biri gözden kaçabilir.
 
 - **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
   verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta

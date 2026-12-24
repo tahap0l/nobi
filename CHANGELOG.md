@@ -31,6 +31,10 @@ and commands too.
   bubble.
 - **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
   whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
+- **What was asked on this computer doesn't leave it later.** Only what Ollama was asked stayed with it, and not
+  always: a question to LM Studio or to your firm's server went along to whoever answered next, and so did one to
+  Ollama when somebody else was chosen before the answer came, or a cloud model of Ollama's after it. An answer that
+  came after another ChatGPT account had signed in was told on to that one, too.
 
 ## [4.6.1] - 2026-12-24
 

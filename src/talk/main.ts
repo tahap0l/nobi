@@ -18,7 +18,7 @@ import "./song.css";
 import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { pointerIsBeside } from "../core/beside";
-import { Bridge, IS_TAURI, onEvent, type Answerer, type ChatGptAccount, type Mind, type MindNews } from "../core/bridge";
+import { Bridge, IS_TAURI, onEvent, type Answerer, type ChatGptAccount, type MindNews } from "../core/bridge";
 import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
@@ -129,7 +129,7 @@ const live = canTalk() ? talking({
     if (!on && open) box.focus();
   },
   there: () => open && !quiet,
-  before: () => heardBy("chatgpt", turns),
+  before: () => heardBy("", turns),
   over: (said) => void turns.push(...said),
   doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
 }, (tells) => opens(tells)) : null;
@@ -155,11 +155,15 @@ let touched = false;
 let ranOut = false;
 /** The word the user is about to say the program for. */
 let meaning: string | null = null;
+/** Who is asked: this one, whoever answers by then. */
+type Whom = Pick<Answerer, "who" | "stays">;
 /**
  * The question that is being answered. `goes`: as it goes out, without what stays here; empty until it is on its way.
- * `who`: by somebody else than usual. `came`: as much of the answer as is there.
+ * `who`: by somebody else than usual. `stays`: where it does (`Answerer.stays`). `among`: the talk it belongs to.
+ * `came`: as much of the answer as is there.
  */
-let asking: { id: string; turn: HTMLElement; asked: string; goes: string; errand: Errand | null; who?: Mind; about: object | null; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
+let asking: { id: string; turn: HTMLElement; asked: string; goes: string; errand: Errand | null; who?: Whom; stays: string; among: Turn[]; about: object | null; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
+/** What was said. Forgotten, it is another list: an answer that is still coming belongs to the one before. */
 let turns: Turn[] = [];
 
 /** Points at the mascot when it says something by itself. */
@@ -288,7 +292,7 @@ function takesRing(): boolean {
  * `errand`: one of those that are offered for what was given. `who`: asked of this one, this once. `about`: what lay there
  * when the question was put (`gift.about`); what the user lays there later isn't meant by it, and goes nowhere with it.
  */
-interface Put { el?: HTMLElement; errand?: Errand | null; who?: Mind; about?: object | null }
+interface Put { el?: HTMLElement; errand?: Errand | null; who?: Whom; about?: object | null }
 
 function ask(asked: string, { el, errand = null, who, about = gift.about }: Put = {}): void {
   if (about && about !== gift.about) return anew(asked, errand, el);
@@ -310,8 +314,9 @@ function ask(asked: string, { el, errand = null, who, about = gift.about }: Put 
   // for as long as it lies there.
   const enclosed = about && gift.enclosed(errand);
   const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {});
-  const before = heardBy(who ?? mind?.who, turns);
-  asking = { id, turn: el, asked, goes: "", errand, who, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), came: "" };
+  const stays = (who ?? mind)?.stays ?? "";
+  const before = heardBy(stays, turns);
+  asking = { id, turn: el, asked, goes: "", errand, who, stays, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), came: "" };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
@@ -330,7 +335,7 @@ async function sends(id: string, before: Turn[], along: Along): Promise<void> {
     // What stands round a password is nobody's business either: it isn't looked up on the web.
     mine.own ||= goes !== asked;
     const text = enclosed?.text ?? question(goes, before, new Date(), getLang(), { ...along, day, calendars });
-    void Bridge.mindAsk(id, text, { web: mayLookUp(before, along) && goes === asked, ...enclosed?.how, who });
+    void Bridge.mindAsk(id, text, { web: mayLookUp(before, along) && goes === asked, ...enclosed?.how, who: who?.who });
   } catch {
     heard({ id, text: "", state: "failed", help: "", sources: [] });
   }
@@ -369,7 +374,7 @@ const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).
 
 function heard(news: MindNews): void {
   if (!asking || news.id !== asking.id) return;
-  const { turn: el, asked, goes: sent, errand, who, about, enclosed, own, strange, came } = asking;
+  const { turn: el, asked, goes: sent, errand, who, stays: at, among, about, enclosed, own, strange, came } = asking;
   // What stayed on this computer is back in the answer, and only there: what is told on later goes without it.
   const heardText = vault.restore(news.text) + (enclosed?.rest ?? "");
   const words = (text: string) => (enclosed?.writes ? say(text) : planView(text));
@@ -389,7 +394,7 @@ function heard(news: MindNews): void {
     const kept = half ? [words(half)] : [];
     if (news.state === "done") {
       const { text, acts } = readAnswer(heardText, false, strange);
-      turns.push({ asked: sent, answer: news.text, own, strange, who: who ?? mind?.who });
+      among.push({ asked: sent, answer: news.text, own, strange, stays: at });
       if (enclosed?.writes) gift.finished(text);
       const pages = strange ? null : sourcesRow(news.sources);
       const read = enclosed?.point ? readSteps(heardText) : null;
@@ -421,8 +426,8 @@ function heard(news: MindNews): void {
       const settings = button(k("k.settings"), toSettings, news.help === "key");
       // It can't for a while: somebody else who is there takes this one question.
       if (news.help === "usage" || news.help === "other") {
-        void instead([who, mind?.who], (one) => !enclosed?.how.given || canRead(one, "pdf")).then((other) => {
-          if (other) settings.replaceWith(button(k("k.who.instead", { name: other.name }), () => again(other.who)));
+        void instead([who?.who, mind?.who], (one) => !enclosed?.how.given || canRead(one, "pdf")).then((other) => {
+          if (other) settings.replaceWith(button(k("k.who.instead", { name: other.name }), () => again(other)));
           grown();
         });
       }

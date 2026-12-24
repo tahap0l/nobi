@@ -199,9 +199,23 @@ pub fn model(s: &Settings, who: Who) -> &str {
     s.mind_models.get(who.name()).map_or("", String::as_str)
 }
 
-/// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud".
+/// Where what it is asked stays: "here", on this computer; at a server of the user's own, by what that is called. "" for
+/// those who are out on the internet: what one of them was asked the next one may hear (`heardBy` in src/core/mind.ts).
+fn stays(s: &Settings, who: Who) -> String {
+    const HERE: &str = "here";
+    match who {
+        Who::Ollama if !in_the_cloud(model(s, who)) => HERE.into(),
+        Who::Own if makers::is_here(&s.mind_address) => HERE.into(),
+        Who::Own => makers::server_name(&s.mind_address),
+        _ => String::new(),
+    }
+}
+
+/// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud". A copy of one may be called
+/// anything: of that it says so itself.
 fn in_the_cloud(model: &str) -> bool {
-    model.rsplit(':').next().is_some_and(|tag| tag == "cloud" || tag.ends_with("-cloud"))
+    let says_so = |tag: &str| tag == "cloud" || tag.ends_with("-cloud");
+    model.rsplit(':').next().is_some_and(says_so) || models::runs_elsewhere(model)
 }
 
 /// The values of the setting `mind`; "auto" takes whoever is there.
@@ -801,6 +815,7 @@ pub struct Answers {
     /// What the user calls it: a server of the user's own by where it is.
     name: String,
     agreed: bool,
+    stays: String,
 }
 
 /// Nothing when nobody is to be asked.
@@ -808,7 +823,7 @@ pub struct Answers {
 pub fn mind_who(app: AppHandle) -> Option<Answers> {
     let (s, here) = (crate::current(&app), Here::now());
     let who = who(&s, &here)?;
-    Some(Answers { who, name: makers::name(&s, who), agreed: agreed(&s, &here, who) })
+    Some(Answers { who, name: makers::name(&s, who), agreed: agreed(&s, &here, who), stays: stays(&s, who) })
 }
 
 /// Somebody who could answer, and what the user calls it.
@@ -816,6 +831,7 @@ pub fn mind_who(app: AppHandle) -> Option<Answers> {
 pub struct Ready {
     who: Who,
     name: String,
+    stays: String,
 }
 
 /// Those who could answer at once, for the pages where one of them is chosen: signed in, on this computer, with a key.
@@ -825,7 +841,7 @@ pub fn mind_ready(app: AppHandle) -> Vec<Ready> {
     let s = crate::current(&app);
     let ollama = || found::program("ollama").is_some() || makers::listens(&makers::address(&s, Who::Ollama));
     let all = ready(&s, &Here::now(), ollama).into_iter();
-    all.map(|who| Ready { who, name: makers::name(&s, who) }).collect()
+    all.map(|who| Ready { who, name: makers::name(&s, who), stays: stays(&s, who) }).collect()
 }
 
 fn ready(s: &Settings, here: &Here, ollama: impl Fn() -> bool) -> Vec<Who> {
@@ -1339,6 +1355,30 @@ mod tests {
             ("You edit messages.", "Fix the tests", true)
         );
         assert!(include_str!("../../src/core/mind.ts").contains(KEPT_BACK), "the bubble says it in the same words");
+    }
+
+    #[test]
+    fn what_is_asked_here_or_at_a_server_of_the_users_stays_there() {
+        let at = |who: Who, model: &str, address: &str| {
+            let mut s = Settings { mind_address: address.into(), ..Settings::default() };
+            s.mind_models.insert(who.name().into(), model.into());
+            stays(&s, who)
+        };
+        for (model, there) in [("", "here"), ("gemma4", "here"), ("gpt-oss:120b-cloud", ""), ("kimi-k2:cloud", "")] {
+            assert_eq!(at(Who::Ollama, model, ""), there, "{model}");
+        }
+        for (address, there) in [
+            ("http://localhost:1234/v1", "here"),
+            ("http://127.0.0.1:8080/v1", "here"),
+            ("https://llm.firm.example/v1", "llm.firm.example"),
+            ("http://192.168.1.7:1234/v1", "192.168.1.7:1234"),
+            ("https://api.groq.com/openai/v1", "Groq"),
+        ] {
+            assert_eq!(at(Who::Own, "", address), there, "{address}");
+        }
+        for who in Who::ALL.into_iter().filter(|who| !matches!(who, Who::Own | Who::Ollama)) {
+            assert_eq!(at(who, "", "http://localhost:1234/v1"), "", "{who:?}");
+        }
     }
 
     #[test]

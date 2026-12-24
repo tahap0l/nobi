@@ -39,10 +39,14 @@ test("whoever answers is told what a mark stands for, and only where there is on
   assert.ok(ask("What is this?", [], { copied: "Password: {{key-1}}" }));
 });
 
-test("what a model on this computer was asked goes to nobody on the internet", () => {
-  const local = { asked: "a", answer: "b", who: "ollama" };
-  const other = { asked: "c", answer: "d", who: "chatgpt" };
-  assert.deepEqual(heardBy("chatgpt", [local, other]), [other]);
-  assert.deepEqual(heardBy("claude", [local, other]), [other]);
-  assert.deepEqual(heardBy("ollama", [local, other]), [local, other], "the other way round nothing leaves");
+test("what stays on this computer goes to nobody on the internet, and what a server of the user's was asked to no other", () => {
+  const here = { asked: "a", answer: "b", stays: "here" };
+  const firm = { asked: "c", answer: "d", stays: "llm.firm.example" };
+  const out = { asked: "e", answer: "f", stays: "" };
+  const loud = { asked: "g", answer: "h" };
+  const all = [here, firm, out, loud];
+  assert.deepEqual(heardBy("", all), [out, loud]);
+  assert.deepEqual(heardBy("llm.firm.example", all), [firm, out, loud]);
+  assert.deepEqual(heardBy("Groq", all), [out, loud], "another server is another");
+  assert.deepEqual(heardBy("here", all), all, "the other way round nothing leaves");
 });

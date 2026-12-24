@@ -17,16 +17,16 @@ import { NO_BROWSER, findBrowser, sleep, visit, withPage } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
 
 const IN_PLACE_OF_RUST = `(() => {
-  const heard = new Map(), calls = new Map(), asked = [];
-  let next = 1, signedIn = true, mind = { who: "chatgpt", name: "ChatGPT", agreed: true };
+  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [];
+  let next = 1, signedIn = true, looksNow = true, pictures = 0, mind = { who: "chatgpt", name: "ChatGPT", agreed: true, stays: "" };
   const files = { 1: "ROW-A, the first file", 2: "ROW-B, the second file" };
   const emit = (event, payload) => (heard.get(event) ?? []).forEach((id) => calls.get(id)({ event, id: 0, payload }));
   const answers = {
     boot: () => ({ settings: { language: "en" }, systemLang: "en", platform: "windows" }),
     mind_who: () => ({ ...mind }),
-    mind_ready: () => [...(signedIn ? [{ who: "chatgpt", name: "ChatGPT" }] : []), { who: "ollama", name: "Ollama" }],
+    mind_ready: () => [...(signedIn ? [{ who: "chatgpt", name: "ChatGPT", stays: "" }] : []), { who: "ollama", name: "Ollama", stays: "here" }],
     chatgpt_sign_in: () => new Promise(() => {}),
-    mind_choose: ({ who }) => void (mind = { who, name: who === "ollama" ? "Ollama" : "ChatGPT", agreed: true }),
+    mind_choose: ({ who }) => void (mind = { who, name: who === "ollama" ? "Ollama" : "ChatGPT", agreed: true, stays: who === "ollama" ? "here" : "" }),
     chatgpt_account: () => ({ on: true, email: "ada@example.com", signing: false }),
     given_masked: ({ text }) => {
       const kept = [], without = text.replace(/(Password: )(\\S+)/g, (_, before, secret) => before + "{{key-" + kept.push(secret) + "}}");
@@ -35,6 +35,15 @@ const IN_PLACE_OF_RUST = `(() => {
     given_text: ({ id }) => ({ text: files[id], cut: false }),
     mind_ask: ({ id, text, how }) => void asked.push({ id, text, web: how.web, who: how.who }),
     mind_stop: ({ id }) => void setTimeout(() => emit("mind", { id, text: "", state: "stopped", help: "", sources: [] }), 60),
+    open_site: ({ url }) => (opened.push(url), true),
+    look_now: ({ display }) => (looks.push(display ?? null), looksNow),
+    look_picture: async () => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 400, height: 300 });
+      canvas.getContext("2d").fillRect(100, 100, 50, 50);
+      return new Promise((done) => canvas.toBlob((blob) => done(blob.arrayBuffer())));
+    },
+    live_open: () => ({ id: 1, way: "key" }),
+    live_call: () => "an answer",
   };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "talk" }, currentWebview: { label: "talk", windowLabel: "talk" } },
@@ -45,10 +54,29 @@ const IN_PLACE_OF_RUST = `(() => {
       return answers[cmd]?.(args) ?? null;
     },
   };
+  // OpenAI's end of the line in a talk out loud.
+  let line;
+  navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+  window.RTCPeerConnection = class extends EventTarget {
+    iceGatheringState = "complete";
+    localDescription = { sdp: "an offer" };
+    createDataChannel = () => (line = Object.assign(new EventTarget(), { readyState: "open", send: (message) => void told.push(message) }));
+    addTrack = () => ({ replaceTrack: async () => {} });
+    createOffer = async () => ({});
+    setLocalDescription = async () => {};
+    setRemoteDescription = async () => void ((this.connectionState = "connected"), this.dispatchEvent(new Event("connectionstatechange")));
+    close() {}
+  };
+  const over = (message) => line.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
   window.rust = {
-    emit, asked,
+    emit, asked, looks, told, opened,
     signedOut: () => void (signedIn = false),
-    mind: (who, agreed = true) => ((mind = { who, name: who, agreed }), emit("settings-changed", { language: "en" })),
+    mind: (who, agreed = true, stays = who === "ollama" ? "here" : "") => ((mind = { who, name: who, agreed, stays }), emit("settings-changed", { language: "en" })),
+    busy: () => void (looksNow = false),
+    sees: (display, displays, size = [400, 300]) => emit("talk-open", { how: "look", text: JSON.stringify({ id: ++pictures, trouble: null, size, display, displays, pointer: null, points: true }) }),
+    talks: () => (over({ type: "session.started" }), true),
+    hears: (text, from) => over({ type: "session.input_transcript.delta", delta: text, start_ms: from, end_ms: from + 100 }),
+    wants: () => over({ type: "session.delegation.created", delegation: { id: "d" + told.length } }),
     says: (state, text = "", help = "") => emit("mind", { id: asked.at(-1).id, text, state, help, sources: [] }),
     fails: (help = "") => rust.says("failed", "", help),
     give: (id, name) => emit("talk-open", { how: "file", text: JSON.stringify({ id: String(id), name, kind: "text", size: 40, more: 0 }) }),
@@ -70,6 +98,11 @@ const IN_PLACE_OF_RUST = `(() => {
       box.dispatchEvent(new Event("input", { bubbles: true }));
     },
     enter: () => document.querySelector("textarea").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })),
+    all(words) {
+      const buttons = [...document.querySelectorAll(".log button")].filter((b) => b.innerText.trim() === words);
+      buttons.forEach((b) => b.click());
+      return buttons.length;
+    },
     line: () => document.querySelector("textarea").value,
     words: () => document.querySelector(".log").innerText,
     dots: () => document.querySelectorAll(".log .dots").length,
@@ -202,7 +235,75 @@ const TRIALS = [
     const [, second] = await p.asked(2);
     wants(!second.text.includes("only for this computer"), "it does", second.text);
   }],
+  ["…also where somebody else was chosen before the answer came", async (p, wants) => {
+    await p.do("mind('ollama')");
+    await p.ask("only for this computer");
+    await p.asked(1);
+    await p.do("mind('chatgpt')");
+    await sleep(100);
+    await p.do("says('done', 'Yes.')");
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(!second.text.includes("only for this computer"), "it does", second.text);
+  }],
+  ["…nor to a model of Ollama's that runs elsewhere", async (p, wants) => {
+    await p.do("mind('ollama')");
+    await p.ask("only for this computer");
+    await p.asked(1);
+    await p.do("says('done', 'Yes.')");
+    await p.do("mind('ollama', true, '')");
+    await sleep(100);
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(!second.text.includes("only for this computer"), "it does", second.text);
+  }],
+  ["what a server of the user's own was asked goes to no other", async (p, wants) => {
+    for (const [i, at] of ["here", "llm.firm.example"].entries()) {
+      await p.do(`mind('own', true, '${at}')`);
+      await sleep(100);
+      await p.ask(`only for ${at}`);
+      await p.asked(3 * i + 1);
+      await p.do("says('done', 'Yes.')");
+      await p.ask("and there once more");
+      const again = (await p.asked(3 * i + 2)).at(-1);
+      wants(again.text.includes(`only for ${at}`), "it doesn't hear what it was asked itself", again.text);
+      await p.do("says('done', 'Yes.')");
+      await p.do("mind('chatgpt')");
+      await sleep(100);
+      await p.ask("and what now");
+      const next = (await p.asked(3 * i + 3)).at(-1);
+      wants(!next.text.includes(`only for ${at}`), "it does", next.text);
+      await p.do("says('done', 'Yes.')");
+    }
+  }],
+  ["another account doesn't hear what was still being answered either", async (p, wants) => {
+    await p.ask("my first secret");
+    await p.asked(1);
+    await p.do("emit('chatgpt-changed', { on: true, email: 'bob@example.com', signing: false })");
+    await sleep(100);
+    await p.do("says('done', 'Noted down.')");
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(!second.text.includes("my first secret"), "it does", second.text);
+  }],
 ];
+
+/** The second of two displays was looked at, and there is a step to do on it. */
+async function steps(p) {
+  await p.do("sees(1, 2)");
+  await sleep(300);
+  await p.ask("how do I save this");
+  await p.asked(1);
+  await p.do(`says('done', '1. Press **Save**\\n::point {"at":[0.1,0.1,0.2,0.2],"off":[0.01,0.01],"name":"Save"}')`);
+}
+
+async function until(p, what, why) {
+  for (let i = 0; i < 60; i++) {
+    if (await p.do(what).catch(() => false)) return;
+    await sleep(50);
+  }
+  throw new Error(why);
+}
 
 const browser = findBrowser();
 if (!browser) {
