@@ -74,7 +74,7 @@
               <a class="button button-key" href="#download"><span data-os-label data-i18n="download">Ücretsiz indir</span></a>
               <a class="button" href="#demo"><span data-i18n="tryDemo">Canlı demoyu dene</span></a>
             </div>
-            <p class="hero-meta"><span data-i18n="heroMeta">Ücretsiz ve açık kaynak. Hesap yok, telemetri yok. Windows, macOS ve Linux'ta, 17 dilde.</span> <a href="#new"><b>4.5.0</b> <span data-i18n="pill">Söyle, yapsın: Nobi'nin kulağı da var, sesi de</span></a></p>
+            <p class="hero-meta"><span data-i18n="heroMeta">Ücretsiz ve açık kaynak. Hesap yok, telemetri yok. Windows, macOS ve Linux'ta, 17 dilde.</span> <a href="#new"><b>4.6.0</b> <span data-i18n="pill">Maskotuna sor, ekranını göster, onunla konuş</span></a></p>
           </div>
           <div class="holder" data-holder hidden>
             <h2 class="holder-title" id="holder-title" data-i18n="holder">Işığı kim tutsun?</h2>
@@ -229,13 +229,34 @@
         <section class="section container chapter">
           <div class="section-heading">
             <h2 data-i18n="c3Title">Arada da işine yarar.</h2>
-            <p data-i18n="c3Text">Bekleyen bir şey yokken ada gününü, müziğini ve havayı gösterir.</p>
+            <p data-i18n="c3Text">Ajanın çalışırken maskotuna sor, gününe bak, müziğini değiştir.</p>
           </div>
           <div class="topics" data-topics>
             <details class="topic" name="between" open>
+              <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fkTitle">Maskotuna sor</h3></summary>
+              <div class="topic-text">
+                <p data-i18n="fkText">Maskota tıkla ya da <span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">Space</span> ile çağır ve yaz: sayaç, hatırlatma, sonraki şarkı, bir hesap hemen olur. Kalanını seçtiğin yanıtlar: ChatGPT planın, Claude Code, Codex, Ollama ya da kendi anahtarın.</p>
+                <ul>
+                  <li data-i18n="fka">Ekranını göster: ne olduğunu söyler, basacağın yeri halkayla gösterir</li>
+                  <li data-i18n="fkb">Bir mektubu ya da faturayı üstüne bırak</li>
+                  <li data-i18n="fkc">Windows'ta ve macOS'ta onunla konuş</li>
+                </ul>
+              </div>
+              <figure class="topic-figure topic-demo">
+                <div class="ask-demo">
+                  <p class="ask-you" data-i18n="fkYou1">çay 4 dk</p>
+                  <p data-i18n="fkIt1">Sayaç: 4 dakika, çay</p>
+                  <p class="ask-you" data-i18n="fkYou2">cuma 15'te annemi ara</p>
+                  <p data-i18n="fkIt2">Cuma 15:00, annemi ara</p>
+                  <p class="ask-you"><small data-i18n="fkFile">mektup.jpg</small> <span data-i18n="fkYou3">Bu ne?</span></p>
+                  <p data-i18n="fkIt3">Kasım ayı elektrik faturası. 17 Aralık'a kadar 84,20 € istiyorlar.</p>
+                </div>
+              </figure>
+            </details>
+            <details class="topic" name="between">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f4Title">Beş kart, tek ada</h3></summary>
               <div class="topic-text">
-                <p data-i18n="f4Text">Müzik, notlarınla günün, molalı odak sayacı, animasyonlu hava durumu ve canlı işlemci, bellek, ekran kartı. Hepsi listenin altında, tek sırada, bir tık uzakta. Kartlar yalnızca ekrandayken çalışır.</p>
+                <p data-i18n="f4Text">Müzik, öteki takvimlerinle günün, molalı odak sayacı, çıkacağın saatin havası, bilgisayarının yükü ve düğmeleri. Hepsi listenin altında, bir tık uzakta. Adaya bıraktığın dosya da orada, rafta bekler.</p>
                 <div class="chips" data-carousel-tabs>
                   <button type="button" class="chip" aria-pressed="true" data-i18n="cWeather">Hava</button>
                   <button type="button" class="chip" aria-pressed="false" data-i18n="cDay">Gün</button>
@@ -253,9 +274,9 @@
               </figure>
             </details>
             <details class="topic" name="between">
-              <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f3Title">Adada bir asistan</h3></summary>
+              <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f3Title">Başka bir yapay zekâya gönder</h3></summary>
               <div class="topic-text">
-                <p data-i18n="f3Text"><span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">Space</span> ile yaz ya da mikrofonla konuş (Windows ve macOS); mesajın ChatGPT, Claude, Gemini, Perplexity ve diğerlerinde açılsın. Uygulama yüklüyse doğrudan orada. Ne soracağını bilmiyorsan hazır promptlar yol gösterir.</p>
+                <p data-i18n="f3Text">Adada ✦'ye bas, yaz ya da mikrofona söyle (Windows ve macOS); mesajın ChatGPT, Claude, Gemini, Perplexity ve diğerlerinde açılsın. Uygulama yüklüyse doğrudan orada. Ne soracağını bilmiyorsan hazır promptlar yol gösterir.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/assistant.webp" data-shot="assistant" alt="Hazır prompt kütüphanesi açık asistan" data-i18n-alt="altAssistant" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
@@ -279,7 +300,7 @@
         <section class="section container mascots" id="mascots">
           <div class="section-heading">
             <h2 data-i18n="f6Title">22 maskot, hepsi işinin başında</h2>
-            <p data-i18n="f6Text">Ajan dosya okurken kitabını açar, kod yazarken dizüstüne geçer, alt ajanlar çalışırken onları havada çevirir. Onaylayınca sevinir, yüksek riskte gözleri kızarır. Hepsinin kendi sesi ve kendi numaraları var; istersen mevsime göre giyinir, masaüstünde de gezer.</p>
+            <p data-i18n="f6Text">Ajan dosya okurken kitabını açar, kod yazarken dizüstüne geçer, alt ajanlar çalışırken onları havada çevirir. Onaylayınca sevinir, yüksek riskte gözleri kızarır. Hepsinin kendi sesi ve kendi numaraları var; istersen mevsime göre giyinir, masaüstünde gezer, pencerelerinin üstüne oturur.</p>
           </div>
           <div class="show" data-mascot-show><img src="/shots/tr/mascots.webp" data-shot="mascots" alt="22 maskot üç sırada, her biri farklı bir ruh hâlinde" data-i18n-alt="altMascots" width="1520" height="1040" loading="lazy" decoding="async" /></div>
         </section>
@@ -315,6 +336,18 @@
           </div>
           <div class="releases">
             <article class="release">
+              <header><h3>4.6.0</h3><time datetime="2026-12-24" data-i18n="d460">24 Aralık 2026</time></header>
+              <ul>
+                <li data-i18n="n460a">Maskotuna yaz, yapsın: “çay 4 dk”, “cuma 15'te annemi ara”, “sonraki şarkı”. Sorduklarını kendi ChatGPT'n, Claude Code'un ya da Codex'in yanıtlıyor</li>
+                <li data-i18n="n460b">Ekranını göster: ne olduğunu söylüyor, basacağın yeri halkayla gösteriyor. Bir mektubu üstüne bırak ya da, Windows'ta ve Mac'te, onunla konuş</li>
+                <li data-i18n="n460c">Kartlarda öteki takvimlerin, toplantıya katılma düğmesi, çıkacağın saatin havası, çalışırken izlediğin video ve bilgisayarını neyin yavaşlattığı</li>
+                <li data-i18n="n460d">Ajan bilgisayarını kullanırken de riskli adımı soruyor; kart önce ne olacağını söylüyor</li>
+                <li data-i18n="n460e">Hayvan olmayan sekiz yeni maskot; hepsi giyiniyor, dans ediyor, pencerelere oturuyor</li>
+              </ul>
+            </article>
+            <details class="older">
+              <summary data-i18n="newOlder">Önceki sürümler</summary>
+            <article class="release">
               <header><h3>4.5.0</h3><time datetime="2026-12-23" data-i18n="d450">23 Aralık 2026</time></header>
               <ul>
                 <li data-i18n="n450a">Söyle, yapsın: “durdur”, “ne yapıyor”, “reddet”. Söylediğin bilgisayarından çıkmıyor</li>
@@ -323,8 +356,6 @@
                 <li data-i18n="n450d">Maskotun, adanın, sesli komutun ve kısayolların ayarlarda kendi sayfası var; ayarlar artık donmuyor</li>
               </ul>
             </article>
-            <details class="older">
-              <summary data-i18n="newOlder">Önceki sürümler</summary>
             <article class="release">
               <header><h3>4.4.0</h3><time datetime="2026-12-22" data-i18n="d440">22 Aralık 2026</time></header>
               <ul>
@@ -396,7 +427,7 @@
           <div class="section-heading">
             <h2 data-i18n="dlTitle">Nobi'yi indir</h2>
             <p data-i18n="dlIntro">Kurulum sihirbazıyla ajanına bağla, ilk izin isteğinde kararını ver.</p>
-            <p class="download-latest"><span data-i18n="dlLatest">Son sürüm</span> <b>4.5.0</b>, <time datetime="2026-12-23" data-i18n="d450">23 Aralık 2026</time>. <a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></p>
+            <p class="download-latest"><span data-i18n="dlLatest">Son sürüm</span> <b>4.6.0</b>, <time datetime="2026-12-24" data-i18n="d460">24 Aralık 2026</time>. <a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></p>
           </div>
           <div class="downloads">
             <article class="os-card" data-os="windows">

@@ -1,6 +1,7 @@
 // Who takes a call, for the settings window in a plain browser (mock.ts). `?live=out` (nobody, and no Codex: the
-// default), `in` (signed in here), `theirs` (their own Codex is), `key`, `offline`, or how signing in goes:
-// `fetches`, `browser`, `room`.
+// default), `in` (signed in here), `theirs` (their own Codex is), `key`, `offline`, `left` (signed in here, and the
+// program has gone), `stays` (signed in here, and nothing can be deleted), or how signing in goes: `fetches`,
+// `browser`, `room`.
 
 import type { LiveSigning, LiveStanding } from "../core/live";
 
@@ -12,13 +13,14 @@ export function mockLive(q: URLSearchParams, emit: (event: string, what: unknown
   let clock: number | undefined;
   const comes = () => Object.assign(standing, { way: "codex", plan: "plus", ours: true, takes: 413, why: "" });
   const tell = (now: Partial<LiveSigning>) => emit("live-signing", (signing = { ...none, size: standing.takes ? 0 : none.size, ...now }));
-  if (at === "in") comes();
+  if (at === "in" || at === "stays") comes();
+  if (at === "left") Object.assign(standing, { ours: true });
   if (at === "theirs") Object.assign(standing, { way: "codex", plan: "pro", why: "" });
   if (at === "key") Object.assign(standing, { way: "key", why: "" });
   if (at === "fetches") signing = { ...none, state: "fetches", percent: 42 };
   if (at === "browser") signing = { ...none, state: "browser" };
   if (at === "room") signing = { ...none, why: "fetch:room:1586" };
-  if (at !== "out" && at !== "key" && at !== "room" && !signing.state) signing = { ...none, size: 0 };
+  if (!["out", "key", "room", "left"].includes(at) && !signing.state) signing = { ...none, size: 0 };
   const wait = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
   return {
     liveStanding: async () => (await wait(150), { ...standing }),
@@ -40,8 +42,10 @@ export function mockLive(q: URLSearchParams, emit: (event: string, what: unknown
       tell({ why: "stopped" });
     },
     liveForget: async (program: boolean) => {
+      if (at === "stays") return false;
       Object.assign(standing, { way: "", plan: "", ours: false, takes: program ? 0 : standing.takes, why: "nobody" });
       tell({});
+      return true;
     },
     liveBegin: async () => {},
   };

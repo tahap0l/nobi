@@ -68,8 +68,8 @@ fn parts(date: &str) -> (i64, i64, i64) {
     (n(0, 4, 1970), n(5, 7, 1), n(8, 10, 1))
 }
 
-/// 1 January 1970 was a Thursday.
-fn weekday(number: i64) -> i64 {
+/// 0 Sunday … 6 Saturday: 1 January 1970 was a Thursday.
+pub fn weekday(number: i64) -> i64 {
     (number + 4).rem_euclid(7)
 }
 

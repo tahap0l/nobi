@@ -96,7 +96,7 @@ const SHOTS = [
   // A video that plays in Nobi's own window, and its buttons on the card.
   { name: "card-media-watch", path: "?demo=overview&media=watch&page=media", size: ISLAND },
   { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND, site: true },
-  { name: "card-system", path: "?demo=overview&media=art&page=system", size: ISLAND, site: true },
+  { name: "card-system", path: "?demo=overview&media=art&page=system&slow=program", size: ISLAND, site: true },
   { name: "shelf", path: "?demo=shelf", size: ISLAND },
   // Test yourself, on the page Safety: the first of its five made-up requests.
   { name: "drill", path: "?demo=drill", size: { width: 760, height: 400 } },

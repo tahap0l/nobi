@@ -11,7 +11,7 @@ import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { mini } from "../minis";
 import { put } from "./shared";
-import { gib, lasts } from "./system-parts";
+import { gib, lasts, memory } from "./system-parts";
 
 /** Readings further apart than this have a gap between them (they come every 2 s). */
 const GAP_MS = 5_000;
@@ -68,7 +68,7 @@ export function buildMeters(battery: boolean) {
     draw() {
       const s = Stats.failed ? null : Stats.shown;
       cpu.set("CPU", s?.cpu ?? null, s ? `${s.cpuName}\n${t("w.sys.cores", { n: s.cores })}` : t("w.sys.unreadableName"));
-      ram.set("RAM", s?.memTotal ? (s.memUsed / s.memTotal) * 100 : null, s ? `${gib(s.memUsed)} / ${gib(s.memTotal)} GB` : "");
+      ram.set("RAM", s?.memTotal ? (s.memUsed / s.memTotal) * 100 : null, s ? `${gib(s.memUsed)} / ${memory(s.memTotal)}` : "");
       const left = battery && s && s.gpu == null ? Left.value?.battery : null;
       third.el.classList.toggle("sys-battery", !!left);
       if (left) third.set(t("w.sys.battery"), left.level, lasts(left), left.level < 15 && !left.plugged);

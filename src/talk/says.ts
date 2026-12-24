@@ -3,9 +3,11 @@
 import { Agenda } from "../core/agenda";
 import { momentOf, ownMoment } from "../core/agenda-rules";
 import { sinceName, spanTo } from "../core/agenda-said";
-import type { AgendaItem, CalendarEvent } from "../core/bridge";
+import { Bridge, type AgendaItem, type CalendarEvent, type Nudge } from "../core/bridge";
 import { isEvent, type Entry } from "../core/coming";
 import { Events } from "../core/events";
+import type { Facts } from "../core/nudge";
+import { State } from "../core/state";
 import { Timers, type Timer } from "../core/timers";
 import { capital } from "../core/when-said";
 import type { Wish } from "../core/wish";
@@ -13,8 +15,9 @@ import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { joinName } from "../ui/cards/day-event";
-import { h } from "../ui/dom";
-import { button, say, trouble } from "./does";
+import { h, icon } from "../ui/dom";
+import { acts, button, say, trouble } from "./does";
+import { ICONS } from "./icons";
 
 export interface Hands {
   close(): void;
@@ -24,6 +27,8 @@ export interface Hands {
   over(el: HTMLElement): void;
   /** The mascot said that by itself, and the user closes it by hand. `within`: also with a talk it was said into. */
   onShut(el: HTMLElement, then: () => void, within?: boolean): void;
+  /** The bubble goes. `read`: the user has pointed at it or pressed something, it didn't just run out. */
+  onEnd(then: (read: boolean) => void): void;
 }
 
 /** One that ran out so long ago was missed: Nobi was closed, or the computer slept. */
@@ -40,8 +45,38 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
     case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
+    case "birthday": case "morning": case "back": case "waits": case "rain": return nudged(how, what as Facts, hands);
     default: return null;
   }
+}
+
+/** Whether it asks, with the first morning, if it should do that every day. */
+export const asksFirst = (how: string): boolean => how === "morning" && State.settings.saysMorning === "ask";
+
+/** What it says of its own accord. One press, and it never does so again. */
+function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
+  const { name, rows, more, weather, session, minutes } = facts;
+  const hello = { birthday: name ? k("k.nudge.birthdayOf", { name }) : k("k.nudge.birthday"), morning: name ? k("k.nudge.morning", { name }) : k("k.hi.morning") };
+  // Answered or closed, it has been read; run out, it still stands there for whoever asks what it was.
+  const settle = (on: boolean) => () => { void Bridge.nudgeSet(reason, on); hands.over(el); };
+  const show = button(k("k.show"), () => { hands.over(el); void Bridge.buddyOpenIsland(); }, true);
+  const never = button(k("k.nudge.never"), settle(false));
+  const el: HTMLElement = h("div", { class: "turn-body" },
+    reason === "birthday" || reason === "morning" ? say(hello[reason], "answer big") : null,
+    reason === "back" ? say(k("k.nudge.back"), "note") : null,
+    reason === "waits" ? say(k("k.nudge.waits", { name: session, n: minutes })) : null,
+    rows.length ? h("ul", { class: rows.some((row) => row.time) ? "rows" : "rows untimed" }, ...rows.map((row) => h("li", { class: "row" },
+      row.time ? h("time", { text: row.time }) : null,
+      row.bar ? h("i", { class: "event-bar", style: row.bar }) : row.time ? null : h("i", { class: "dot" }),
+      h("span", { text: row.text }), row.is ? h("span", { class: "is", text: row.is }) : null))) : null,
+    more ? say(`+${more}`, "note more") : null,
+    weather ? h("div", { class: "sky-line" }, icon(ICONS.weather, 17), say(weather)) : null,
+    asksFirst(reason)
+      ? h("div", { class: "asks" }, say(k("k.nudge.every"), "note"), acts(button(k("k.yes"), settle(true), true), button(k("k.no"), settle(false))))
+      : acts(...(reason === "birthday" ? [button(k("k.thanks"), () => hands.over(el), true)] : reason === "waits" || rows.some((row) => row.is) ? [show, never] : [never])));
+  hands.onShut(el, () => hands.over(el));
+  hands.onEnd((read) => void Bridge.nudgeHeard(reason, read));
+  return el;
 }
 
 const clock = (at: number) => dateFormat({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, getLang()).format(at);

@@ -58,9 +58,11 @@ mod mac_track;
 mod machine;
 mod mascot_menu;
 mod mcp;
+mod me;
 mod migrate;
 mod mind;
 mod noted;
+mod nudge;
 mod open;
 mod packages;
 mod perch;
@@ -1827,6 +1829,7 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
             presence::welcome(&handle, false);
             hotkeys::end_rest(&handle);
             handle.state::<audit::Log>().forget();
+            stroll::settings_moved(&handle);
         }
         // The island is always on top and, open, covers the top-centre of
         // the screen — right where a centred window keeps its title bar and
@@ -1834,6 +1837,11 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         // folds away (unless a request is waiting on it).
         tauri::WindowEvent::Focused(true) => {
             let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
+            stroll::settings_moved(&handle);
+        }
+        // The mascot stands somewhere else than on it.
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(false) => {
+            stroll::settings_moved(&handle);
         }
         _ => {}
     });
@@ -1909,10 +1917,14 @@ fn settings_ready(app: AppHandle) {
 }
 
 /// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
-/// has wanted yet takes no memory, and no time from the start.
+/// has wanted yet takes no memory, and no time from the start. Where little is left it comes when it is asked for.
 #[tauri::command(async)]
 fn settings_soon(app: AppHandle) {
-    make_settings_window(&app, None);
+    /// The page takes a third of it.
+    const ROOM: u64 = 500 * 1024 * 1024;
+    if machine::has_room(ROOM) {
+        make_settings_window(&app, None);
+    }
 }
 
 /// The mascot's window: switched on now, or it could not be made at launch.
@@ -1955,6 +1967,7 @@ fn bring_up(app: &AppHandle, win: &tauri::WebviewWindow) {
     let _ = win.show();
     let _ = win.set_focus();
     let _ = app.emit_to("settings", "settings-visible", true);
+    stroll::settings_moved(app);
 }
 
 /// Whether the settings window is on screen. Its page asks once at start (the
@@ -1983,6 +1996,7 @@ fn close_settings_window(app: AppHandle) {
     hotkeys::end_rest(&app);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
+    stroll::settings_moved(&app);
 }
 
 /// Command-line jobs that run instead of the app. Returns an exit code when one ran.
@@ -2254,6 +2268,13 @@ pub fn run() {
             beside::window_beside,
             buddy::buddy_tell,
             knitted::hat_done,
+            me::me_read,
+            me::me_tell,
+            me::me_forget,
+            nudge::nudge_say,
+            nudge::nudge_waits,
+            nudge::nudge_heard,
+            nudge::nudge_set,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2394,6 +2415,7 @@ pub fn run() {
                 hooks::ensure_hook_exe(&relay);
                 listen::tidy();
                 live::fetch::tidy();
+                live::notes::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
@@ -2478,6 +2500,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
         pipe::left_behind(app);
+        live::notes::finish();
         keeper::finish(app);
         log::finish();
     }
@@ -2583,7 +2606,7 @@ mod tests {
         const ALL: &[&str] = &["island", "settings", "buddy", "talk"];
         const NOBODY: &[&str] = &[];
         Some(match command {
-            "boot" => ALL,
+            "boot" | "me_read" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
@@ -2604,6 +2627,8 @@ mod tests {
             | "island_paused"
             | "buddy_tell"
             | "hat_done"
+            | "nudge_say"
+            | "nudge_waits"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -2679,6 +2704,8 @@ mod tests {
             "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
             // The ring says that it stands, and can do nothing else.
             "ring_ready" => &["ring"],
+            // What became of a word of the mascot's own, and "Not this again".
+            "nudge_heard" | "nudge_set" => TALK,
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
@@ -2692,7 +2719,7 @@ mod tests {
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
             "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
-            "open_location" => SETTINGS_AND_TALK,
+            "open_location" | "me_tell" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "undo_list"
@@ -2748,6 +2775,7 @@ mod tests {
             | "calendar_add"
             | "calendar_change"
             | "calendar_remove"
+            | "me_forget"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],

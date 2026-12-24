@@ -2,14 +2,16 @@
 //! on npm's registry, in the one version that was tried with this Nobi.
 //!
 //! It comes as one file. Unless that is to the last letter the file it should be it is thrown away, and nothing is
-//! taken out of it before. Then two things lie in a folder of Nobi's own, on nobody's PATH: the program, and what it
-//! comes under. A Nobi that knows another version clears this one away.
+//! taken out of it before; and what is taken out is summed up once more, as it is read, in case somebody has put
+//! another file there meanwhile. Then two things lie in a folder of Nobi's own, on nobody's PATH: the program, and
+//! what it comes under. A Nobi that knows another version clears this one away.
 
+use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
@@ -24,6 +26,9 @@ pub const VERSION: &str = "0.180.0";
 const LICENCE: &str = include_str!("codex-licence.txt");
 /// So much room stays free on the disk, whatever is fetched.
 const RESERVE: u64 = 1_000_000_000;
+/// On Windows whoever looks for viruses may hold 400 MB for a while before they can be given their name. Elsewhere
+/// nobody does.
+const HELD: Duration = Duration::from_secs(if cfg!(windows) { 60 } else { cfg!(test) as u64 * 3 });
 
 /// OpenAI's package for one system.
 struct Package {
@@ -125,13 +130,34 @@ pub fn tidy() {
 }
 
 fn tidy_in(folder: &Path) {
+    // Behind a link lies a folder that is somebody's own.
+    if !is_no_link(folder) {
+        return;
+    }
     for one in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-        // The sign-in is the same for every version (own.rs).
-        if one.file_name() != VERSION && one.file_name() != super::own::HOME {
-            let path = one.path();
-            let _ = if path.is_dir() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) };
+        if one.file_name() != VERSION && is_ours(&one.file_name()) {
+            clear(&one.path());
         }
     }
+}
+
+/// What Nobi puts there has a version's name, finished or not: "0.180.0", "0.180.0.part", "0.180.0.tgz.part". The
+/// sign-in, which is the same for every version (own.rs), and whatever else lies there stay.
+fn is_ours(name: &OsStr) -> bool {
+    let name = name.to_str().unwrap_or_default();
+    let version = name.strip_suffix(".part").map_or(name, |half| half.strip_suffix(".tgz").unwrap_or(half));
+    let is_number = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    version.split('.').count() == 3 && version.split('.').all(is_number)
+}
+
+/// Whether it is a folder itself, and not a link to one.
+pub fn is_no_link(folder: &Path) -> bool {
+    std::fs::symlink_metadata(folder).is_ok_and(|about| about.is_dir())
+}
+
+/// Away with whatever has that name, a file, a folder or a link: of a link only the link goes.
+pub fn clear(path: &Path) {
+    let _ = if path.is_dir() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) };
 }
 
 /// Away with the program. Its sign-in is `own`'s.
@@ -163,10 +189,26 @@ fn patiently(what: impl Fn() -> std::io::Result<()>) -> std::io::Result<()> {
 /// Something that isn't there unless it is finished.
 struct Half(PathBuf);
 
+impl Half {
+    /// Whatever has that name goes first: a link would lead what is written there somewhere else.
+    fn new(path: PathBuf) -> Self {
+        clear(&path);
+        Self(path)
+    }
+}
+
 impl Drop for Half {
     fn drop(&mut self) {
-        let _ = if self.0.is_dir() { std::fs::remove_dir_all(&self.0) } else { std::fs::remove_file(&self.0) };
+        clear(&self.0);
     }
+}
+
+/// Until the user calls it off.
+async fn called_off(stopped: &AtomicBool) -> Why {
+    while !stopped.load(Ordering::Relaxed) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    Why::new("stopped", "")
 }
 
 /// Fetches it. `told`: how much of it is here, in percent. One at a time: the next waits until this one has ended.
@@ -199,19 +241,29 @@ async fn fetch_into(
         _ => Ok(()),
     };
     fits(package.size + package.unpacked)?;
-    let whole = Half(folder.join(format!("{VERSION}.tgz.part")));
+    let whole = Half::new(folder.join(format!("{VERSION}.tgz.part")));
     let from = format!("{registry}/@openai/codex/-/codex-{VERSION}-{}.tgz", package.system);
-    download(&from, package, &whole.0, stopped, told).await?;
+    // A registry that says nothing doesn't keep the user waiting who has had enough of it.
+    tokio::select! {
+        done = download(&from, package, &whole.0, told) => done?,
+        why = called_off(stopped) => return Err(why),
+    }
     fits(package.unpacked)?;
-    let part = Half(folder.join(format!("{VERSION}.part")));
+    let part = Half::new(folder.join(format!("{VERSION}.part")));
     let (from, to) = (whole.0.clone(), part.0.clone());
     super::beside(move || unpack(&from, package, &to)).await?;
-    if stopped.load(Ordering::Relaxed) {
-        return Err(Why::new("stopped", ""));
-    }
     // Finished: it gets its name.
-    let (from, to) = (part.0.clone(), folder.join(VERSION));
-    super::beside(move || away(&to).and_then(|()| patiently(|| std::fs::rename(&from, &to))).map_err(disk)).await
+    let until = Instant::now() + HELD;
+    loop {
+        if stopped.load(Ordering::Relaxed) {
+            return Err(Why::new("stopped", ""));
+        }
+        let (from, to) = (part.0.clone(), folder.join(VERSION));
+        match super::beside(move || away(&to).and_then(|()| std::fs::rename(from, to)).map_err(disk)).await {
+            Err(_) if Instant::now() < until => tokio::time::sleep(Duration::from_millis(250)).await,
+            done => return done,
+        }
+    }
 }
 
 fn disk(err: std::io::Error) -> Why {
@@ -223,13 +275,7 @@ fn broken(said: &str) -> Why {
 }
 
 /// Brings the whole file, and makes sure that it is the one.
-async fn download(
-    from: &str,
-    package: &Package,
-    to: &Path,
-    stopped: &AtomicBool,
-    told: impl Fn(u8),
-) -> Result<(), Why> {
+async fn download(from: &str, package: &Package, to: &Path, told: impl Fn(u8)) -> Result<(), Why> {
     let lost = |err: reqwest::Error| Why::new("fetch:offline", err.without_url());
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
@@ -237,6 +283,8 @@ async fn download(
         .https_only(from.starts_with("https://"))
         // The registry has the file itself. Who sends us somewhere else isn't the registry.
         .redirect(reqwest::redirect::Policy::none())
+        // It is packed already. Whoever stands in between and labels it so would have it unpacked on the way.
+        .no_gzip()
         .user_agent("Nobi")
         .build()
         .map_err(lost)?;
@@ -244,12 +292,9 @@ async fn download(
     if answer.status() != reqwest::StatusCode::OK {
         return Err(Why::new("fetch:offline", answer.status()));
     }
-    let mut file = File::create(to).map_err(disk)?;
+    let mut file = File::create_new(to).map_err(disk)?;
     let (mut sum, mut here, mut percent) = (Sha512::new(), 0u64, 0u8);
     while let Some(some) = answer.chunk().await.map_err(lost)? {
-        if stopped.load(Ordering::Relaxed) {
-            return Err(Why::new("stopped", ""));
-        }
         here += some.len() as u64;
         if here > package.size {
             return Err(broken("it is too long"));
@@ -270,12 +315,23 @@ async fn download(
     }
 }
 
+/// Sums up whatever is read through it.
+struct Summed(File, Sha512);
+
+impl Read for Summed {
+    fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
+        let some = self.0.read(to)?;
+        self.1.update(&to[..some]);
+        Ok(some)
+    }
+}
+
 /// Takes the program out of the package into the new folder `to`, and puts its licence beside it. Nothing else in the
 /// package is looked at, and no name in it says where something goes.
 fn unpack(from: &Path, package: &Package, to: &Path) -> Result<(), Why> {
-    let _ = std::fs::remove_dir_all(to);
     settings::private_dir(to).map_err(disk)?;
-    let mut from = GzDecoder::new(BufReader::new(File::open(from).map_err(disk)?));
+    // Between the last byte that came and now another program may have written into the file, or put another there.
+    let mut from = GzDecoder::new(BufReader::new(Summed(File::open(from).map_err(disk)?, Sha512::new())));
     let mut head = [0u8; 512];
     loop {
         from.read_exact(&mut head).map_err(|_| broken("the program isn't in it"))?;
@@ -291,9 +347,14 @@ fn unpack(from: &Path, package: &Package, to: &Path) -> Result<(), Why> {
         std::io::copy(&mut from.by_ref().take(skip), &mut std::io::sink()).map_err(|_| broken("it can't be read"))?;
     }
     let mut program = File::create(to.join(PROGRAM)).map_err(disk)?;
-    let copied = std::io::copy(&mut from.take(package.unpacked), &mut program).map_err(disk)?;
+    let copied = std::io::copy(&mut from.by_ref().take(package.unpacked), &mut program).map_err(disk)?;
     if copied != package.unpacked {
         return Err(broken("the program breaks off"));
+    }
+    let mut rest = from.into_inner();
+    std::io::copy(&mut rest, &mut std::io::sink()).map_err(disk)?;
+    if STANDARD.encode(rest.into_inner().1.finalize()) != package.sha512 {
+        return Err(broken("it was changed after it had come"));
     }
     #[cfg(unix)]
     {
@@ -559,16 +620,145 @@ mod tests {
         assert_eq!(folder.holds(), [""; 0]);
     }
 
+    /// As long as the user has not had enough: nothing comes, or no more of it.
     #[test]
-    fn what_was_left_behind_goes_and_so_does_another_version() {
+    fn a_registry_that_says_nothing_is_left_at_once() {
+        let tgz = packed(&[(INSIDE, b'0', b"a program")]);
+        for (name, reply) in [("silent", Vec::new()), ("falls-silent", says(tgz.len(), &tgz[..20]))] {
+            let (folder, stopped) = (Folder::new(name), AtomicBool::new(false));
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let at = format!("http://{}", listener.local_addr().unwrap());
+            let (over, waits) = std::sync::mpsc::channel::<()>();
+            std::thread::scope(|scope| {
+                let (stopped, reply) = (&stopped, &reply);
+                scope.spawn(move || {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    let asked = BufReader::new(stream.try_clone().unwrap()).lines().map_while(Result::ok);
+                    asked.take_while(|line| !line.is_empty()).for_each(drop);
+                    stream.write_all(reply).unwrap();
+                    std::thread::sleep(Duration::from_millis(200));
+                    stopped.store(true, Ordering::Relaxed);
+                    // The line stays open.
+                    let _ = waits.recv();
+                });
+                let begun = Instant::now();
+                let done = fetch_into(&folder.0, &at, package(&tgz, 9), |_| None, stopped, |_| {});
+                assert_eq!(tauri::async_runtime::block_on(done).unwrap_err().code, "stopped", "{name}");
+                assert!(begun.elapsed() < Duration::from_secs(5), "{name}");
+                drop(over);
+            });
+            assert_eq!(folder.holds(), [""; 0], "{name}");
+        }
+    }
+
+    /// Another program on this computer waits for the last byte, and has a file of its own ready.
+    #[test]
+    fn what_is_put_in_its_place_after_it_was_checked_is_not_taken() {
+        let (program, other) = (b"the program".repeat(90), b"another one".repeat(90));
+        let (tgz, others) = (packed(&[(INSIDE, b'0', &program)]), packed(&[(INSIDE, b'0', &other)]));
+        for (name, moved) in [("written-over", false), ("exchanged", true)] {
+            // On Windows no other file can take the name while this one is open.
+            if moved && cfg!(windows) {
+                continue;
+            }
+            let (folder, never) = (Folder::new(name), AtomicBool::new(false));
+            let (at, _served) = registry(vec![says(tgz.len(), &tgz)]);
+            let there = folder.0.join(format!("{VERSION}.tgz.part"));
+            let swap = |percent| {
+                if percent == 100 {
+                    if moved {
+                        std::fs::remove_file(&there).unwrap();
+                    }
+                    std::fs::write(&there, &others).unwrap();
+                }
+            };
+            let done = fetch_into(&folder.0, &at, package(&tgz, program.len()), |_| None, &never, swap);
+            assert_eq!(tauri::async_runtime::block_on(done).unwrap_err().code, "fetch:broken", "{name}");
+            assert_eq!(folder.holds(), [""; 0], "{name}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn nothing_is_written_through_a_link_that_lies_there() {
+        let program = b"a program";
+        let tgz = packed(&[(INSIDE, b'0', program)]);
+        let (folder, theirs) = (Folder::new("led-astray"), Folder::new("led-astray-theirs"));
+        for dir in [&folder.0, &theirs.0] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        let dear = theirs.0.join("dear");
+        std::fs::write(&dear, "something dear").unwrap();
+        std::os::unix::fs::symlink(&dear, folder.0.join(format!("{VERSION}.tgz.part"))).unwrap();
+        std::os::unix::fs::symlink(&theirs.0, folder.0.join(format!("{VERSION}.part"))).unwrap();
+        let (done, _) = run(&folder, package(&tgz, program.len()), says(tgz.len(), &tgz), PLENTY);
+        assert_eq!((done, folder.holds()), (Ok(()), vec![VERSION.to_string()]));
+        assert_eq!(
+            (std::fs::read_to_string(&dear).unwrap(), theirs.holds()),
+            ("something dear".into(), vec!["dear".to_string()])
+        );
+    }
+
+    /// Whoever looks for viruses holds what has just been written, for a while.
+    #[test]
+    fn what_is_held_for_a_moment_gets_its_name_a_moment_later() {
+        let program = b"a program";
+        let tgz = packed(&[(INSIDE, b'0', program)]);
+        let folder = Folder::new("held");
+        std::fs::create_dir_all(&folder.0).unwrap();
+        // A file where the folder should be is in the way until it has gone.
+        let there = folder.0.join(VERSION);
+        std::fs::write(&there, "held").unwrap();
+        let lets_go = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(600));
+            std::fs::remove_file(there).unwrap();
+        });
+        let package = package(&tgz, program.len());
+        assert_eq!(run(&folder, package, says(tgz.len(), &tgz), PLENTY).0, Ok(()));
+        lets_go.join().unwrap();
+        assert!(program_in(&folder.0, package).is_some());
+    }
+
+    #[test]
+    fn it_stays_packed_whatever_it_is_labelled_on_the_way() {
+        let program = b"a program";
+        let tgz = packed(&[(INSIDE, b'0', program)]);
+        let labelled =
+            String::from_utf8_lossy(&says(tgz.len(), b"")).replace("\r\n\r\n", "\r\ncontent-encoding: gzip\r\n\r\n");
+        let reply = [labelled.as_bytes(), &tgz].concat();
+        assert_eq!(run(&Folder::new("labelled"), package(&tgz, program.len()), reply, PLENTY).0, Ok(()));
+    }
+
+    #[test]
+    fn what_was_left_behind_goes_and_so_does_another_version_and_nothing_else() {
         let folder = Folder::new("tidy");
-        for dir in [VERSION, "0.1.0", &format!("{VERSION}.part"), super::super::own::HOME] {
+        for dir in [VERSION, "0.1.0", &format!("{VERSION}.part"), "0.1.0.part", super::super::own::HOME, "Photos"] {
             std::fs::create_dir_all(folder.0.join(dir)).unwrap();
         }
-        std::fs::write(folder.0.join(format!("{VERSION}.tgz.part")), "half").unwrap();
+        for file in [&format!("{VERSION}.tgz.part"), "0.1.0.tgz.part", "notes.txt", "1.2", "1.2.x", "1.2.3.4", ".part"]
+        {
+            std::fs::write(folder.0.join(file), "half").unwrap();
+        }
+        // Behind a link everything stays.
+        #[cfg(unix)]
+        {
+            let (link, before) = (Folder::new("tidy-link"), folder.holds());
+            std::os::unix::fs::symlink(&folder.0, &link.0).unwrap();
+            tidy_in(&link.0);
+            assert_eq!(folder.holds(), before);
+            std::fs::remove_file(&link.0).unwrap();
+        }
         tidy_in(&folder.0);
-        assert_eq!(folder.holds(), [VERSION, super::super::own::HOME]);
+        let stays = [".part", VERSION, "1.2", "1.2.3.4", "1.2.x", "Photos", super::super::own::HOME, "notes.txt"];
+        assert_eq!(folder.holds(), stays);
         tidy_in(&folder.0.join("nowhere"));
+    }
+
+    /// The uninstaller takes away the same names (nsis/hooks.nsh).
+    #[test]
+    fn the_uninstaller_knows_the_version() {
+        let hooks = include_str!("../../nsis/hooks.nsh");
+        assert!(hooks.contains(&format!("!define NOBI_CODEX \"{VERSION}\"")), "hooks.nsh NOBI_CODEX");
     }
 
     #[test]

@@ -509,5 +509,8 @@
   "Submits, accepts, installs or shares": "Підтверджує, приймає, встановлює або ділиться",
   "Nobi listens": "Nobi слухає",
   "Time's up": "Час вийшов",
-  "Normal": "Звичайний"
+  "Normal": "Звичайний",
+  "Linux needs these packages for this:": "У Linux для цього потрібні такі пакети:",
+  "It hasn't started.": "Не запустилося.",
+  "Nobi points": "Nobi показує"
 }

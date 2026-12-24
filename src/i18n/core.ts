@@ -276,6 +276,14 @@ export function fmtNum(n: number, digits = 0): string {
   return numberFormat({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
 
+/** A number and what it counts ("gigabyte"), as the language writes it, on one line: "3.1 GB", "3,1 Go". */
+export function fmtUnit(n: number, unit: string, digits = 0): string {
+  return numberFormat({ style: "unit", unit, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n).replace(/ /g, "\u00a0");
+}
+
+/** Between a word and what is said of it. French keeps it off the word, Chinese and Japanese have one of their own. */
+export const colon = (lang = locale()): string => (lang === "fr" ? "\u00a0: " : /^(?:zh|ja)/.test(lang) ? "：" : ": ");
+
 /** "%51" in Turkish, "51%" in English; one decimal under 10 %. */
 export function fmtPct(part: number, total: number): string {
   const p = total ? part / total : 0;

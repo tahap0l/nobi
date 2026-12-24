@@ -7,11 +7,13 @@
 <script>
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const bytes = (coded) => Uint8Array.from(atob(coded), (letter) => letter.charCodeAt(0));
-const [SOUND, STILL] = [bytes("{SOUND}"), bytes("{STILL}")];
+const [SOUND, STILL, AV1, HEVC] = [bytes("{SOUND}"), bytes("{STILL}"), bytes("{AV1}"), bytes("{HEVC}")];
 
 const file = (data) => (video) => { video.src = URL.createObjectURL(new Blob([data], { type: "video/mp4" })); };
-const pieces = (data, codecs) => (video) => {
-  const source = new MediaSource();
+const pieces = (data, codecs, Source = window.MediaSource) => (video) => {
+  const source = new Source();
+  // Safari's managed one wants to know first that it needn't look for another screen.
+  video.disableRemotePlayback = true;
   video.src = URL.createObjectURL(source);
   source.onsourceopen = () => {
     const buffer = source.addSourceBuffer(`video/mp4; codecs="${codecs}"`);
@@ -23,6 +25,7 @@ const [BOTH, PICTURE] = ["avc1.42C01E, mp4a.40.2", "avc1.42C01E"];
 const VIDEOS = {
   "with sound": [file(SOUND)], "with sound, muted": [file(SOUND), true], "without sound": [file(STILL)],
   "in pieces, with sound": [pieces(SOUND, BOTH)], "in pieces, with sound, muted": [pieces(SOUND, BOTH), true], "in pieces, without sound": [pieces(STILL, PICTURE)],
+  "in managed pieces, with sound": [pieces(SOUND, BOTH, window.ManagedMediaSource ?? null)], "in pieces, AV1": [pieces(AV1, "av01.0.00M.08")], "in pieces, HEVC": [pieces(HEVC, "hvc1.1.6.L30.90")],
 };
 
 /** Where one has come to after four seconds, and what it complains of. */
@@ -44,7 +47,8 @@ async function came(put, muted = false) {
 }
 
 (async () => {
-  const all = { visible: document.visibilityState, focused: document.hasFocus() };
+  const all = { "it calls itself": navigator.userAgent, visible: document.visibilityState, focused: document.hasFocus() };
+  all["a list of pieces (HLS)"] = document.createElement("video").canPlayType("application/vnd.apple.mpegurl") || "no";
   // How often the page draws in two seconds: one that isn't on the screen hardly does.
   let frames = 0;
   const draw = () => { frames++; requestAnimationFrame(draw); };

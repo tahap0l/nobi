@@ -522,12 +522,13 @@ pub fn is_done(app: &AppHandle) {
     mascot::is_done(app);
 }
 
-/// The island shows at `island` now: nothing that points is in front of it. Whether the mascot goes home for that.
-pub fn makes_room(app: &AppHandle, island: Rect) -> bool {
-    if shown().is_some_and(|ring| meet(ring, island)) {
+/// The island shows at `ours` now, or the settings window has come there: nothing that points is in front of it.
+/// Whether the mascot goes home for that.
+pub fn makes_room(app: &AppHandle, ours: Rect) -> bool {
+    if shown().is_some_and(|ring| meet(ring, ours)) {
         end(app);
     }
-    mascot::makes_room(app, island)
+    mascot::makes_room(app, ours)
 }
 
 /// Takes it off the screen at once, for a picture of that.

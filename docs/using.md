@@ -21,8 +21,9 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [voice
   commands](#voice-commands)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
-  sessions](#the-cards-under-the-sessions), [your other calendars](#your-other-calendars), [keeping the
-  computer awake while an agent works](#keeping-the-computer-awake-while-an-agent-works)
+  sessions](#the-cards-under-the-sessions), [what slows your computer down](#what-slows-your-computer-down),
+  [your other calendars](#your-other-calendars), [keeping the computer awake while an agent
+  works](#keeping-the-computer-awake-while-an-agent-works)
 - [Quiet](#quiet): [quiet in a call, and screens you share](#quiet-in-a-call-and-screens-you-share)
 - [Shortcuts](#shortcuts)
 
@@ -650,9 +651,9 @@ Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xt
 
 ### The mascot on your desktop
 
-Put it where you like; it stays there, and steps aside while the island is open at its place. Let go of it
-past a side of the screen, and it hides there with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the
-wheel make it larger or smaller.
+Put it where you like; it stays there, and steps aside while the island or Nobi's settings are open at its
+place, unless you put it on the settings yourself. Let go of it past a side of the screen, and it hides there
+with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it larger or smaller.
 
 - **A click** opens its bubble, **a double click** the island. **A right click** opens its menu: what is on
   today, how lively it is, what it wears, and away with it for 15 minutes, for an hour, until the morning or
@@ -665,6 +666,17 @@ wheel make it larger or smaller.
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*.
+- **It says something by itself**, rarely: good morning, with your notes, your events and the weather if that
+  is worth a word; what ended while you were away for twenty minutes or more; an agent that has been waiting
+  for three; the weather half an hour before the times you go out. Three times a day at most, with three
+  quarters of an hour between, and only in a pause: not while you type, not in a call, in quiet hours or in
+  front of a film. The first morning it asks whether it should every morning. **Not this again** ends one of
+  them, and so does **Settings → Mascot → What it says by itself**; one you leave unread twice in a row rests
+  for a week.
+- **It knows what you tell it.** `call me Ada`, and it greets you by name; `my birthday is 5 May`, and it
+  wears a party hat on that day, if it dresses by the season; `open my mail`, and it asks once which program
+  you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
+  it along.
 
 ### Asking the mascot
 
@@ -679,6 +691,7 @@ bubble. What the mascot understands by itself it does at once, and asks no AI fo
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
 | `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with your computer's own controls |
+| `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
 | `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | What the [voice commands](#voice-commands) of that name do. A request can't be answered and an agent can't be stopped by typing here. |
@@ -719,6 +732,19 @@ that part is all that is asked about. The questions people have most often are o
 own. Nothing is sent before you ask. Look at the picture first, as you would before you send a photo: a chat
 that is open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name
 a button that isn't there.
+
+**It shows you where:** ask `where do I click?` or `what do I do next?`, and the answer is on the screen
+itself: a ring around the thing, its name beside it, and the mascot, which flies there with its bubble and
+holds out a wing. Several steps come one at a time: **Next** when you have done one, **Show me** for its place
+once more, **Look again** for a new picture of the same part of the screen, with the same question. The ring
+lets every click through; it goes with your next click, with Escape, as soon as something else stands there,
+or after ten seconds. If the screen has changed by the time the answer comes, the bubble says so and nothing
+is pointed at.
+
+- **Not everybody who answers knows places.** Claude and Gemini do, GPT from 5.4 on, and of the free models
+  Qwen 3.5, Gemma 3 and GLM's that see. The ring is as large as they may be off. The others answer in words.
+- **Nothing is pointed at** while an agent waits for you, on Nobi's own windows, and on Wayland, where no
+  program may look whether the screen is still the same.
 
 **Give it a file:** drop it on the mascot or on its bubble, or press **+** in the bubble; a file on the
 island's [shelf](#the-cards-under-the-sessions) only takes a press. It lies on the line, and the bubble offers
@@ -773,9 +799,8 @@ Shortcuts**, off until you set one.
 - **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
   is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.
 - **Nothing said in a talk allows a request,** answers or stops an agent, or pauses Nobi.
-- **It doesn't work?** The bubble says why, with a short code below it, such as `codex refused:404`. That code
-  and the last line in Nobi's log that begins with `live:` (**Settings → About**) are what we need to help.
-  Neither holds a word of what was said.
+- **It doesn't work?** The bubble says why. What we need to help are the last lines in Nobi's log that begin
+  with `live:` (**Settings → About**). They hold no word of what was said.
 - **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
 
 ### Voice commands
@@ -839,22 +864,47 @@ which ones are there.
   second; a video that can't play here opens there with *Open in the browser*. Its buttons are on the Media
   card, too, and a request always comes up above it.
 - **Day** takes notes in your own words and shows under the line what it understood; an × gives a piece of it
-  back. A reminder nobody answers steps back to a small bell on the folded island after an hour, and waits at
-  the top of the card. What an earlier day left undone moves to today with one press. The arrows beside the
-  week open the card large: a month with dots, the day, and what comes after it, with how far off it is.
+  back. What comes again can begin on a day, `starting Monday every day at 8 run`; two times a day,
+  `every day at 9 and 21 pills`, are two notes. A reminder nobody answers steps back to a small bell on the
+  folded island after an hour, and waits at the top of the card. What an earlier day left undone moves to
+  today with one press. The arrows beside the week open the card large: a month with dots, the day, and what
+  comes after it, with how far off it is.
 - **Weather** is for any town you name, in °C or °F. Opened large, it takes up to four times you go out, to
   work, with the dog, by bike, and says what awaits you at each; up to four other places; and, with **Show
   it**, the air and its pollen. While it rains in your town, the mascot holds an umbrella.
 - **Focus** runs 25 minutes, or 5 to 180. The waves beside its buttons add rain, wind, the sea or brown noise,
   made on your computer: they begin and end with the timer, and step back when something needs you. Meanwhile
   the mascot knits a hat, and wears it until midnight.
-- **System** says how busy processor, memory and graphics are, and which agent uses them. The controls below
-  that are your computer's own, and so is the [cup](#keeping-the-computer-awake-while-an-agent-works).
+- **System** says what [slows your computer down](#what-slows-your-computer-down), and how busy processor,
+  memory and graphics are. The controls below that are your computer's own, and so is the
+  [cup](#keeping-the-computer-awake-while-an-agent-works).
 - **Shelf** is there for as long as something lies on it. Drop files or folders on the island, up to fifty,
   and drag them out again when you need them, one of them or *All*, into a mail, another folder or your
   agent's window. What another program has taken is off the shelf; the small cross puts one away, *Clear the
   shelf* all of them. A press on a file hands it to the mascot. Nobi remembers where each lies, over a restart
   too, and copies none: one that was moved or deleted meanwhile says *Not there any more*.
+
+### What slows your computer down
+
+The System card names whoever took most of the processor or the memory over the last half minute: your agents,
+each with all it started, and your programs, each in one row, however many processes it is made of. What you
+started in a terminal has a row of its own, by its own name (`vite`, `build.sh`). When something stands in the
+way, one sentence says what it is: a program, your agents, the system itself, a lot at once, too little
+memory, a full disk, heat, or the battery saver. Nobi measures only while you look.
+
+Under the pointer, a program's row has two buttons:
+
+- **Show** brings its window to the front, or the terminal it runs in.
+- **Quit** asks you first, and then the program, as its own ✕ or Ctrl+C would. If it has something to save it
+  still asks you, and Nobi brings that question to the front. Nothing is ended by force.
+- The system's own programs and Nobi can't be ended from there, nor an agent, nor the terminal or the editor
+  an agent runs in; on Windows, nor a program without a window.
+
+Opened large, the card also has the room on your disks and, if it goes down steadily, in how many days there
+is none left; the battery and how long it lasts; and the network, with what goes through it. When an agent
+works without a cable and the battery falls under 15 %, or the disk your home folder is on has less than 5 GB
+left, the row under the sessions says so for as long as it lasts, and the folded island once, after your call
+or your film. Take the System card off in **Settings → Cards** if you don't want to know.
 
 ### Your other calendars
 
@@ -909,8 +959,8 @@ meanwhile. A small cup on the folded island says that the computer is kept awake
 
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
-- On its battery the computer may sleep all the same. Press **While an agent works** twice, off and on again,
-  and it stays awake until those that work then have finished.
+- On its battery the computer may sleep all the same, and **While an agent works** isn't lit there. Press it,
+  and it holds on the battery too, whenever an agent works, until the cable is back.
 - Closing the lid, the power button and **Sleep** always win. A Windows laptop with Modern Standby may still
   go to sleep on its battery some minutes after the screen has gone dark.
 - When Nobi ends, so does this.

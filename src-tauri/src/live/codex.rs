@@ -18,7 +18,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 
-use super::own::Codex;
+use super::notes::Notes;
+use super::own::{self, Codex};
 use super::Why;
 
 /// It is there in half a second, but for the first time after an update, when a virus scanner reads it first.
@@ -34,17 +35,6 @@ const SIGNS_IN: Duration = Duration::from_secs(10 * 60);
 
 /// Whose page it is that the user signs in on. Whatever else Codex might name isn't opened.
 const OPENAIS: &str = "https://auth.openai.com/";
-
-/// Nobi may have been started from an agent's terminal: what tells its programs so is not for this one. And a
-/// key that lies about in there isn't the sign-in the user is asked for.
-const NOT_FOR_IT: [&str; 6] = [
-    "CLAUDECODE",
-    "CLAUDE_CODE_ENTRYPOINT",
-    "CLAUDE_CODE_CHILD_SESSION",
-    "CLAUDE_CODE_SESSION_ID",
-    "OPENAI_API_KEY",
-    "CODEX_API_KEY",
-];
 
 /// What its thread is not to have, or start.
 const WITHOUT: [&str; 11] = [
@@ -299,6 +289,8 @@ pub enum Account {
 pub struct Server {
     line: Arc<Line>,
     child: Mutex<Option<Child>>,
+    /// What it writes down meanwhile.
+    notes: Mutex<Option<Notes>>,
     /// The thread the talk belongs to, once there is one.
     thread: Mutex<Option<String>>,
     /// "0.180.0".
@@ -309,18 +301,16 @@ pub struct Server {
 
 impl Server {
     /// Starts it in the empty folder `nowhere`, and waits until it listens.
-    pub fn start(Codex { program, home }: &Codex, nowhere: &Path) -> Result<Server, Why> {
-        let mut command = crate::sys::command(program);
-        if let Some(home) = home {
-            crate::settings::private_dir(home).map_err(|err| Why::new("codex-gone", err))?;
-            command.env("CODEX_HOME", home);
-        }
-        // It tells its makers how it is used, unless told not to.
-        command.args(["app-server", "-c", "analytics.enabled=false"]).current_dir(nowhere);
-        command.env("PATH", crate::found::path_for(program));
-        for name in NOT_FOR_IT {
-            command.env_remove(name);
-        }
+    pub fn start(codex: &Codex, nowhere: &Path) -> Result<Server, Why> {
+        let (mut command, notes) = codex.command(&["app-server"], nowhere)?;
+        // Over a home of Nobi's nobody stumbles (notes.rs has it start with an empty one first): then it is the program
+        // that is no good, and not what the user has set in their own.
+        let is_no_good = || {
+            if codex.home.is_some() {
+                own::cannot_start(&codex.program);
+            }
+        };
+        let begun = Instant::now();
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
         let mut child = crate::quiet_spawn(&mut command)
@@ -328,7 +318,10 @@ impl Server {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|err| Why::new("codex-gone", err))?;
+            .map_err(|err| {
+                is_no_good();
+                own::cant(err)
+            })?;
         let line = Arc::new(Line { to: Mutex::new(child.stdin.take()), ..Line::default() });
         if let Some(out) = child.stdout.take() {
             let line = line.clone();
@@ -338,9 +331,10 @@ impl Server {
         let mut server = Server {
             line,
             child: Mutex::new(Some(child)),
+            notes: Mutex::new(Some(notes)),
             thread: Mutex::default(),
             version: String::new(),
-            is_ours: home.is_some(),
+            is_ours: codex.home.is_some(),
         };
         let hello = json!({
             "clientInfo": {"name": "nobi", "title": "Nobi", "version": env!("CARGO_PKG_VERSION")},
@@ -357,6 +351,10 @@ impl Server {
                 Ok(server)
             }
             Err(mut why) => {
+                // Not one that is only slow: it has ended by itself.
+                if why.code == "codex-gone" && begun.elapsed() < STARTS {
+                    is_no_good();
+                }
                 server.end();
                 let said = complains.and_then(|c| c.recv_timeout(Duration::from_millis(500)).ok()).unwrap_or_default();
                 if !said.is_empty() {
@@ -395,6 +393,10 @@ impl Server {
             self.line.tell("account/login/cancel", json!({"loginId": id}));
             Err(Why::new(code, said))
         };
+        // It takes a while to start: meanwhile the user may have thought better of it.
+        if stopped.load(Ordering::Relaxed) {
+            return no("stopped", "");
+        }
         if !page.starts_with(OPENAIS) || !open(&page) {
             return no("browser", "");
         }
@@ -488,8 +490,13 @@ impl Server {
         answer
     }
 
-    /// Ends the talk and the program, which goes by itself once nobody can speak to it any more. Takes two
-    /// seconds at most.
+    /// What it has written down is wanted once it has ended (notes.rs).
+    pub fn keep_notes(&self) -> Option<Notes> {
+        lock(&self.notes).take()
+    }
+
+    /// Ends the talk and the program, which goes by itself once nobody can speak to it any more, and what it has
+    /// written down goes with it. Takes two seconds at most.
     pub fn end(&self) {
         // Whoever ends it knows.
         lock(&self.line.over).take();
@@ -501,14 +508,15 @@ impl Server {
         }
         lock(&self.line.to).take();
         let until = Instant::now() + ENDS;
-        while Instant::now() < until {
-            if matches!(child.try_wait(), Ok(Some(_))) {
-                return;
+        while !matches!(child.try_wait(), Ok(Some(_))) {
+            if Instant::now() > until {
+                crate::mind::end(&mut child);
+                let _ = child.wait();
+                break;
             }
             std::thread::sleep(Duration::from_millis(40));
         }
-        crate::mind::end(&mut child);
-        let _ = child.wait();
+        lock(&self.notes).take();
     }
 }
 
@@ -716,7 +724,7 @@ echo ended >> heard
             )
         };
         let page = "https://auth.openai.com/oauth/authorize";
-        assert_eq!(run("stops", page, ":", true), ("stopped".into(), true, true));
+        assert_eq!(run("stops", page, ":", true), ("stopped".into(), false, true), "nothing opens after that");
         for other in ["http://auth.openai.com/", "https://auth.openai.com.evil.example/", "file:///etc/passwd", ""] {
             assert_eq!(run("elsewhere", other, ":", false), ("browser".into(), false, true), "{other}");
         }

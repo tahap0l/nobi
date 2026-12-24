@@ -9,7 +9,7 @@ import { IslandBridge } from "../core/bridge";
 import { current, tone, type PlanLimits, type WindowKey } from "../core/limits";
 import type { ReviewNote } from "../core/review";
 import type { Edit, FileChange, SessionUsage } from "../core/state";
-import { fmtNum, fmtPercent } from "../i18n/core";
+import { colon, fmtNum, fmtPercent } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
 import { h, icon } from "./dom";
@@ -52,7 +52,7 @@ export function changeList(changes: FileChange[], open: Set<string>, toggle: (fi
       class: "change-open",
       type: "button",
       title: t("ch.openFile"),
-      "aria-label": `${t("ch.openFile")}: ${lastPathComponent(c.file)}`,
+      "aria-label": t("ch.openFile") + colon() + lastPathComponent(c.file),
       text: "↗",
     });
     open_.addEventListener("click", (ev) => {

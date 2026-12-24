@@ -476,5 +476,8 @@
   "Submits, accepts, installs or shares": "送出、同意、安裝或分享",
   "Nobi listens": "Nobi 正在聽",
   "Time's up": "時間到",
-  "Normal": "一般"
+  "Normal": "一般",
+  "Linux needs these packages for this:": "在 Linux 上需要這些套件：",
+  "It hasn't started.": "還沒有開始播放。",
+  "Nobi points": "Nobi 正在指給你看"
 }

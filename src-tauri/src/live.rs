@@ -27,6 +27,7 @@ use crate::{buddy, island, log, presence, talk};
 mod codex;
 pub mod fetch;
 mod key;
+pub mod notes;
 pub mod own;
 pub mod signin;
 #[cfg(feature = "call-test")]
@@ -301,7 +302,7 @@ pub fn end(app: &AppHandle, why: &str) {
 fn signed_in() -> Result<(codex::Server, String), Why> {
     let nowhere = crate::mind::nowhere().map_err(|err| Why::new("codex-gone", err))?;
     let mut why = None;
-    for one in own::all(false) {
+    for one in own::each(false) {
         let found = codex::Server::start(&one, &nowhere).and_then(|server| Ok((server.account()?, server)));
         let not = match found {
             Ok((codex::Account::ChatGpt(plan), server)) => return Ok((server, plan)),
@@ -314,7 +315,9 @@ fn signed_in() -> Result<(codex::Server, String), Why> {
         // What is the matter with the user's own is what they can do something about.
         why.get_or_insert(not);
     }
-    Err(why.unwrap_or_else(|| Why::new("nobody", "")))
+    let why = why.unwrap_or_else(|| Why::new("nobody", ""));
+    // One that can't start is as good as none: then there is another to be had.
+    Err(if own::all(false).is_empty() { Why::new("nobody", why.said) } else { why })
 }
 
 /// Finds who takes the call, before the page opens the microphone for it.

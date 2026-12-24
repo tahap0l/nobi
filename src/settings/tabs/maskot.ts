@@ -1,11 +1,15 @@
-// Maskot: who keeps watch and what it wears, and the copy of it that lives on the desktop.
+// Maskot: who keeps watch and what it wears, the copy of it that lives on the desktop, what that says by itself,
+// and what it knows about the user.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
 import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
+import { Me } from "../../core/me";
+import { tellMe } from "../../core/me-tell";
 import { wornNow } from "../../core/outfit";
 import { SEARCHES, type Settings } from "../../core/settings-model";
+import { dateFormat, getLang } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
 import { api } from "../api";
@@ -14,7 +18,7 @@ import { mascotPicker } from "../mascot-picker";
 import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtClock, fmtPct, row, segmented, select, slider, toast, toggle } from "../ui";
+import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
 // ── The stage: a live mascot, and a portrait of everyone else ────────────────
 
@@ -200,9 +204,60 @@ function deskCard(s: Settings): HTMLElement {
   return card({ title: t("genel.buddy.title"), icon: "mascot", actions: [flip], cls: "switched" }, ...(s.buddy ? rows() : []));
 }
 
+// ── What it says, and what it knows ──────────────────────────────────────────
+
+function saysCard(s: Settings): HTMLElement {
+  const one = (key: MsgKey, fk: string, on: boolean, keep: (x: Settings, on: boolean) => void) =>
+    row(t(key), null, toggle(on, (now) => update((x) => keep(x, now)), { label: t(key), fk }));
+  return card(
+    { title: t("says.title"), icon: "assistant" },
+    one("says.morning", "saysMorning", s.saysMorning !== "off", (x, on) => (x.saysMorning = on ? "on" : "off")),
+    one("says.back", "saysBack", s.saysBack, (x, on) => (x.saysBack = on)),
+    one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),
+    // Only who has said when they go out hears of it.
+    s.weatherTimes.length ? one("says.rain", "saysRain", s.saysRain, (x, on) => (x.saysRain = on)) : null,
+  );
+}
+
+/** Day and month, in the order the language has them. The year is nobody's business. */
+function birthdayPicker(birthday: string): HTMLElement {
+  const [month = "", day = ""] = birthday.split("-");
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const names = dateFormat({ month: "long" }, getLang());
+  const keep = () => {
+    const [m, d] = [months.value, days.value];
+    // Half of it says nothing yet, and half of what was there forgets it.
+    if (m && d) void tellMe("birthday", `${m}-${pad(Math.min(Number(d), new Date(2028, Number(m), 0).getDate()))}`);
+    else if (birthday) void tellMe("birthday", "");
+  };
+  const days = select([["", "–"], ...Array.from({ length: 31 }, (_, i) => [pad(i + 1), String(i + 1)] as const)], day, keep, { label: t("me.day"), fk: "meDay", cls: "select-sm" });
+  const months = select([["", "–"], ...Array.from({ length: 12 }, (_, i) => [pad(i + 1), names.format(new Date(2028, i, 1))] as const)], month, keep, { label: t("me.month"), fk: "meMonth", cls: "select-sm" });
+  const order = dateFormat({ day: "numeric", month: "long" }, getLang()).formatToParts(new Date(2028, 0, 1)).map((part) => part.type);
+  return h("div", { class: "me-birthday" }, ...(order.indexOf("day") < order.indexOf("month") ? [days, months] : [months, days]));
+}
+
+export function knowsCard(): HTMLElement {
+  const { name, birthday, words } = Me.known();
+  const input = textInput({ value: name, label: t("me.name"), fk: "meName", cls: "me-name", onChange: (v) => void tellMe("name", v), onEnter: (_, el) => el.blur() });
+  input.maxLength = 60;
+  const forget = inlineConfirm({
+    label: t("me.forget"), small: true, fk: "meForget",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.meForget().then(Me.heard),
+  });
+  return card(
+    { title: t("me.title"), icon: "user", actions: name || birthday || Object.keys(words).length ? [forget] : undefined },
+    row(t("me.name"), null, input),
+    row(t("me.birthday"), null, birthdayPicker(birthday)),
+    ...Object.entries(words).map(([word, program]) =>
+      row(`“${word}”`, null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
+  );
+}
+Me.subscribe(() => rerender("maskot"));
+
 function render(): HTMLElement {
   const s = settings();
-  return h("div", { class: "tab-body" }, stageCard(s), deskCard(s));
+  Me.load();
+  return h("div", { class: "tab-body" }, stageCard(s), deskCard(s), s.buddy ? saysCard(s) : null, knowsCard());
 }
 
 export const maskotTab: Tab = {

@@ -111,7 +111,10 @@ const footer = [
   // The release workflow adds which files this release has signed: only it knows.
 ].join("\n");
 
-const notes = `${unwrap(body)}\n\n${footer}\n`;
+// "docs/using.md" is a file beside the changelog. On the page of a release it would lead nowhere.
+const absolute = (md) => md.replace(/\]\((?!https?:|mailto:|#)(?:\.\/)?/g, "](https://github.com/tahap0l/nobi/blob/main/");
+
+const notes = `${absolute(unwrap(body))}\n\n${footer}\n`;
 if (out) {
   writeFileSync(out, notes);
   console.log(`Wrote the notes for ${version} to ${out}.`);

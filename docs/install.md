@@ -371,15 +371,18 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
 | Preferences | `%APPDATA%\Nobi\settings.json` (copies made before an import or a reset: `settings.bak-*.json`) |
 | Notes and reminders of the day card, and the timers that run | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
+| What the mascot knows about you | `%APPDATA%\Nobi\me.json` |
 | Where the files on the island's shelf lie | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | Your other calendars and the last copy of each | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Where the window for videos stood | `%LOCALAPPDATA%\Nobi\cinema.json` |
+| How much room your disk had, one number a day for 30 days | `%LOCALAPPDATA%\Nobi\machine.json` |
 | Who is signed in to ChatGPT (the access itself is in Windows Credential Manager) | `%APPDATA%\Nobi\chatgpt.json` |
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
 | The file for voice commands, once downloaded | `%LOCALAPPDATA%\Nobi\voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `%LOCALAPPDATA%\Nobi\codex` |
+| What a Codex writes down while it runs for Nobi, until it ends | `%LOCALAPPDATA%\Nobi\codex-notes` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json`, `self-starts.json` |
 | When Nobi last looked for a new version, and when it last ended by accident | `%LOCALAPPDATA%\Nobi\update.json`, `accident.txt` |
@@ -574,6 +577,15 @@ It strolls when it is *Normal* or *Lively* (**Settings → Mascot → How lively
 doesn't while you type, while its bubble is open, in quiet hours, behind the edge of the screen, or when your
 system is told to reduce motion. After two calm minutes it dozes off.
 
+### The mascot never says good morning
+
+It does so when you first touch the keyboard or the mouse after four hours without, between five and noon, and
+only when the day has something in it: a note, an event, weather worth a word, or an agent that ended in the
+night. **Good morning, and the day** has to be on (**Settings → Mascot → What it says by itself**): its
+question whether it may, left unanswered twice, switches it off. Left unread two mornings running, it is quiet
+for a week. Under Wayland only GNOME says when somebody is back; on other desktops there the mascot tells only
+of agents that wait and of the weather before you go out.
+
 ### The mascot doesn't stay on a window
 
 It needs a title bar with room for it, a little wider than itself, and as much air over it as it is tall: not
@@ -754,6 +766,8 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 - **Your computer's own controls** on the System card ask for no permission. For the lock, the brightness of
   the built-in screen and dark or light, macOS has only functions of Apple's own, which a new version may take
   away: then that one button is gone.
+- **The name of your Wi-Fi** macOS tells only to programs that may know where you are. Nobi doesn't ask for
+  that: it says that you are on Wi-Fi, without its name.
 - **The click guard** checks that an approval click came from a real mouse or trackpad: macOS
   marks every mouse event with who made it. A program can only fake clicks if you've given it
   Accessibility access (**System Settings → Privacy & Security → Accessibility**), so keep that
@@ -801,16 +815,19 @@ fail-closed — blocks every shell and MCP command.
 | App | `/Applications/Nobi.app` |
 | Preferences | `~/Library/Application Support/Nobi/settings.json` (copies made before an import or a reset: `settings.bak-*.json`) |
 | Notes and reminders of the day card, and the timers that run | `~/Library/Application Support/Nobi/agenda.json` and `timers.json` |
+| What the mascot knows about you | `me.json` in the same folder |
 | Where the files on the island's shelf lie | `shelf.json` in the same folder |
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
-| Whether this macOS tells Nobi what plays | `mediaremote.json` in the same folder |
+| How much room your disk had, one number a day for 30 days | `machine.json` in the same folder |
+| What Nobi asks macOS with what plays, and whether this macOS answers | `mediaremote` and `mediaremote.json` in the same folder |
 | Who is signed in to ChatGPT (the access itself is in the keychain) | `~/Library/Application Support/Nobi/chatgpt.json` |
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
 | The file for voice commands, once downloaded | `~/Library/Application Support/Nobi/voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `~/Library/Application Support/Nobi/codex` |
+| What a Codex writes down while it runs for Nobi, until it ends | `~/Library/Application Support/Nobi/codex-notes` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json` and `self-starts.json` in the same folder |
 | When Nobi last looked for a new version, and when it last ended by accident | `update.json` and `accident.txt` in the same folder |
@@ -929,6 +946,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   Arch); with WirePlumber's `wpctl` alone there is no choice of loudspeaker. Dark and light work on GNOME, KDE
   Plasma and desktops that go by the same setting, a screenshot on GNOME, KDE, Xfce, MATE, Cinnamon and LXQt,
   brightness on a laptop's own screen. What your desktop doesn't offer has no button.
+- **What slows it down.** Under Wayland Nobi can't see the windows of programs that draw through it: such a
+  program is named, and has no **Show** or **Quit**. The name of a Wi-Fi comes from NetworkManager.
 - **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there. [Voice
   commands](using.md#voice-commands) work all the same: those Nobi hears and understands itself.
 - **Notifications** show a command as plain text, even where the notification server reads
@@ -1015,8 +1034,8 @@ command.
 
 | | |
 | --- | --- |
-| Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`) and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
+| History, log, the relay, what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

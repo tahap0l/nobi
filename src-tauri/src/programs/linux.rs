@@ -285,11 +285,6 @@ pub fn end(row: &Row, its: &[Process]) -> bool {
     matches!(row, Row::Job { .. }) && super::tell_to_end(its)
 }
 
-/// It is still the one it was.
-pub fn is_there(process: &Process) -> bool {
-    crate::pulse::alive(process.pid)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
