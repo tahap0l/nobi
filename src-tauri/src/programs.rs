@@ -534,6 +534,7 @@ impl Sampler {
         });
         self.memory.retain(|row, _| each.iter().any(|(shown, ..)| *shown == row));
         let by_pid: HashMap<u32, &Process> = all.iter().map(|p| (p.pid, p)).collect();
+        self.names.retain(|(pid, began), _| by_pid.get(pid).is_some_and(|p| p.began == *began));
         // Whose window could be shown: its own, or that of the terminal it was typed into.
         let near = |row: &Row, its: &[&Process]| match row {
             Row::Job { pid, .. } => line_of(*pid, &by_pid),
@@ -557,11 +558,11 @@ impl Sampler {
             let name = self.name_of(row, &its);
             let busiest = self.watch.busiest.get(row).filter(|(_, share)| *share >= WORKS);
             let own = its.iter().find(|p| is_first(row, p.pid)).map(|p| &p.kind);
-            let busiest = busiest.and_then(|(pid, _)| match &by_pid.get(pid)?.kind {
-                works @ Kind::Tool(called) if *called != name && Some(works) != own => Some(called.clone()),
+            let busiest = busiest.and_then(|(pid, _)| by_pid.get(pid)).and_then(|works| match &works.kind {
+                kind @ Kind::Tool(its) if Some(kind) != own => Some(self.called(works, its)),
                 _ => None,
             });
-            let busiest = busiest.unwrap_or_default();
+            let busiest = busiest.filter(|busiest| *busiest != name).unwrap_or_default();
             if let Row::Agent(id) = row {
                 told.agents.push(Share { id: id.clone(), cpu, memory: bytes, busiest });
                 continue;
@@ -604,13 +605,16 @@ impl Sampler {
                 });
                 named.unwrap_or_default()
             }
-            (_, Some(Kind::Tool(name) | Kind::Shell(name))) => {
-                let first = first.map_or((0, 0), |p| (p.pid, p.began));
-                let runs = self.names.entry(first).or_insert_with(|| runs(name, &arguments(first.0)));
-                runs.clone().unwrap_or_else(|| name.clone())
-            }
+            (_, Some(Kind::Tool(name) | Kind::Shell(name))) => first.map(|p| self.called(p, name)).unwrap_or_default(),
             _ => String::new(),
         }
+    }
+
+    /// `name`, or that of what it runs, where it only runs what others wrote: "vitest" for a node.
+    fn called(&mut self, process: &Process, name: &str) -> String {
+        let one = (process.pid, process.began);
+        let runs = self.names.entry(one).or_insert_with(|| runs(name, &arguments(process.pid)));
+        runs.clone().unwrap_or_else(|| name.to_string())
     }
 }
 
