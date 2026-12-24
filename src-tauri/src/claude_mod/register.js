@@ -73,15 +73,16 @@ async function take($, id, line) {
     if (typeof say !== "string" || !Number.isInteger(number) || seen.has(key)) return
     seen.add(key)
     if (seen.size > 100) seen.delete(seen.values().next().value)
-    const word = await submit($, say, until)
-    await $.process.run([RELAY, "words", id, String(number), word], { timeoutMs: 5000 })
+    const told = (word) => $.process.run([RELAY, "words", id, String(number), word], { timeoutMs: 5000 })
+    await told(await submit($, say, until, () => told("dropped")))
   } catch {
     // An empty line, or a relay that is gone.
   }
 }
 
 // Gives the text to Claude Code as the user's words, and says what became of it.
-async function submit($, text, until) {
+// `lost` is called when it still comes to nothing after that.
+async function submit($, text, until, lost) {
   if (sending) return "busy"
   // Would run as a command. Claude Code refuses it too.
   if (/^\s*\//.test(text)) return "dropped"
@@ -93,10 +94,14 @@ async function submit($, text, until) {
     const left = until - Date.now()
     if (!(left > 0)) return "dropped"
     // Should a turn begin in this very moment, `wait: false` brings the message into
-    // it, not after it. Out of the queue it can't be taken again: it counts as taken.
-    const sent = $.prompt.submit({ text, asUser: true, wait: false })
-    const got = await Promise.race([sent, $.clock.sleep(left)])
-    return got?.drop === undefined ? "took" : "dropped"
+    // it, not after it.
+    const sent = $.prompt.submit({ text, asUser: true, wait: false }).then((got) => got?.drop === undefined, () => false)
+    const taken = await Promise.race([sent, $.clock.sleep(left)])
+    if (taken !== undefined) return taken ? "took" : "dropped"
+    // Claude Code has it in its queue and can't be asked for it again, so it counts as
+    // taken, unless it is thrown out of there (Esc, or a hook of the user's).
+    void sent.then((taken) => taken || lost()).catch(() => {})
+    return "took"
   } catch {
     return "dropped"
   } finally {
