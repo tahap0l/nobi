@@ -12,23 +12,25 @@
 // `buddy-go`); how it comes and goes is drawn here (`scenes.ts`).
 //
 // Like the island it draws only while something moves: once it has nodded off
-// (two minutes of calm, or as soon as the island itself sleeps or Nobi is
-// paused) the frame loop stops and costs nothing until something stirs it. With
-// the system's "reduce motion" setting the engine keeps still, so the loop also
-// stops whenever nothing changes. Gone, it draws nothing at all: Rust only
-// hides its window, and a hidden WebView2 page still gets frames.
+// (two minutes of calm, or as soon as Nobi is paused or not to disturb) the
+// frame loop stops and costs nothing until something stirs it. With the system's
+// "reduce motion" setting it keeps still, unless its user has chosen under *How
+// lively* that it moves all the same (`still`), so the loop also stops whenever
+// nothing changes. Gone, it draws nothing at all: Rust only hides its window,
+// and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
+import { GROUND, OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { Stroke } from "../baykus/stroke";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
-import { livelyOf, RESTS } from "../core/lively";
+import { keepsStill, livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
+import { onReducedMotion, prefersReducedMotion } from "../core/motion";
 import { Wardrobe } from "../core/outfit";
 import { ofWord, type Pastime } from "../core/pastime";
 import { tellScale, watchScale } from "../core/page-scale";
-import type { Settings } from "../core/settings-model";
+import { BUDDY_ROAM, type Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
 import { guardWebview } from "../core/webview";
 import { DANCE_MS, Spring } from "../core/anim";
@@ -49,8 +51,14 @@ const RELEASE_MS = 1500;
 const DOZE_MS = 120_000;
 /** Idle for this long, it stretches its legs (`Settings.buddyRoam`): at least, and up to so much more. */
 const STROLL_MS = [18_000, 26_000] as const;
-/** A mouse this near (in the mascot's own widths) is busy there, or about to grab it: it stays put. */
+/** Chosen to be livelier, it shows that soon. */
+const SHOWS_IT_MS = 1_500;
+/**
+ * A mouse this near (in the mascot's own widths) is busy there, or about to grab it: it stays put. Not so for one that has
+ * lain there for a while: somebody has put the mascot down, taken the hand away, and looks what it does.
+ */
 const MOUSE_NEAR = 1.4;
+const MOUSE_LIES_MS = 5_000;
 /** Its eyes ask where the mouse is this often, and lose interest once it has been still for so long. */
 const LOOK_EVERY_MS = 130;
 const LOOK_FOR_MS = 2600;
@@ -87,6 +95,10 @@ const FLOOR = TALL - 2 * GROUND_GAP;
 const canvas = document.getElementById("mascot") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
 const owl = new OwlEngine();
+/** What its user says to the system's wish for less movement (`Settings.buddyMotion`). */
+let motion: Settings["buddyMotion"] = "auto";
+/** It keeps still. Whatever moves in this window asks here; the engine is told (`applySettings`), and Rust asks itself (hold.rs). */
+const still = () => keepsStill({ buddyMotion: motion }, prefersReducedMotion());
 /** How big it is, in percent: it grows and shrinks towards the `buddySize` setting. */
 const zoom = new Spring(100, 0.24, 1);
 /** Where in the window it stands: the middle of its feet. */
@@ -175,7 +187,7 @@ function settleIn(next: Stand) {
   if (unhush != null) window.clearTimeout(unhush);
   unhush = null;
   waiting = null;
-  const from = gone || prefersReducedMotion() ? null : next.was;
+  const from = gone || still() ? null : next.was;
   if (from) {
     // On its way still from an earlier change: it goes on from where it is.
     footX.value += from[0] - footX.target;
@@ -275,7 +287,7 @@ function come() {
   scene = null;
   canvas.style.transition = "";
   canvas.style.opacity = waiting ? "0" : "1";
-  if (prefersReducedMotion()) {
+  if (still()) {
     below = 0;
     tuck.set(tuckedTo());
   } else if (edge) {
@@ -294,7 +306,7 @@ function go() {
   if (gone) return void Bridge.buddyGone();
   halt();
   stopsShort();
-  if (prefersReducedMotion()) {
+  if (still()) {
     // No movement: it fades.
     canvas.style.transition = "opacity 0.22s";
     canvas.style.opacity = "0";
@@ -481,9 +493,10 @@ let roam: Settings["buddyRoam"] = "still";
 let strollAt = Infinity;
 /** The stroll it is on: until when, and whether by air. */
 let stroll: { until: number; flies: boolean } | null = null;
-/** The pointer is on the mascot; where it was last, and when it last moved, wherever it is. */
+/** The pointer is on the mascot; where it was last, from the mascot and (once it has been on it) on the screen, and when it last moved. */
 let hovered = false;
 let mouse: readonly [number, number] | null = null;
+let onScreen: readonly [number, number] = [NaN, NaN];
 let mouseMovedAt = -Infinity;
 let lookedAt = -Infinity;
 /** Somebody types: nothing hops about beside their words. */
@@ -514,15 +527,18 @@ function wander(now: number) {
   if (now < strollAt) return;
   planStroll();
   if (edge || scene || thrown) return;
-  const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
+  const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
+  const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
   // The island may be asleep while somebody has just woken this one.
-  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
+  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || isHand || typing || owl.playing || still()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
     if (carried || down || thrown || moodNow() !== "idle") {
       if (!thrown) void Bridge.buddyHalt();
       return;
     }
+    // Away from under a mouse that lies there; not every page hears that this has left it.
+    hovered = false;
     stroll = { until: performance.now() + way.ms, flies: way.flies };
     if (!way.flies) owl.walk = way.side;
     wake();
@@ -545,7 +561,7 @@ function follow(now: number) {
   if (shows) return;
   // Talked with, it looks at the user.
   if (owl.voice !== null && !hovered && !aghast) owl.lookX = owl.lookY = 0;
-  if (!IS_TAURI || hovered || scene || thrown || aghast || owl.voice !== null || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
+  if (!IS_TAURI || hovered || scene || thrown || aghast || owl.voice !== null || still() || now - lookedAt < LOOK_EVERY_MS) return;
   lookedAt = now;
   void Bridge.buddyCursor().then((at) => {
     typing = !!at?.[2];
@@ -686,7 +702,8 @@ function frame(now: number) {
     danceUntil = 0;
     owl.setMusic(false);
   }
-  if (!asleep && (napping || mayDoze()) && !carried && now - lastStir > DOZE_MS) {
+  // On its way it gets there first: asleep it would go on walking, on the spot.
+  if (!asleep && (napping || mayDoze()) && !carried && !stroll && now - lastStir > DOZE_MS) {
     asleep = true;
     owl.setMood("sleeping");
   }
@@ -749,8 +766,9 @@ function paint(on: CanvasRenderingContext2D, fine: number) {
 // ── Pointer: look, poke, drag, open ─────────────────────────────────────────
 
 let down: { x: number; y: number } | null = null;
-/** The press became a drag: the click it ends in is no poke. */
+/** The press became a drag: the click it ends in is no poke. And so did the press before it: the two are no double click. */
 let dragged = false;
+let draggedBefore = false;
 /**
  * The system moves the window for the user. It takes the pointer for that, and
  * may tell the page right at the start that the button went up: so the drag is
@@ -762,6 +780,12 @@ let moved = false;
 let rest: number | null = null;
 /** Rust says when it is over (`Bridge.buddyLift`). */
 let hears = false;
+/**
+ * Windows: Rust carries the window itself, and the page goes on hearing of the mouse. That is ahead of the window at times,
+ * and still the mascot's: `held` is the pointer that has it.
+ */
+let holdsOn = false;
+let held: number | null = null;
 const stroke = new Stroke();
 
 /** What a click does (`Settings.buddyClick`). */
@@ -791,11 +815,20 @@ function letGo(lands = true): boolean {
   if (rest != null) window.clearTimeout(rest);
   rest = null;
   down = null;
+  if (held !== null && canvas.hasPointerCapture(held)) canvas.releasePointerCapture(held);
+  held = null;
   if (carried) landed(lands ? 1.2 : 0);
   const was = moved;
   dragging = moved = hears = false;
   return was;
 }
+
+/** Rust carries it, and the button is up. The system doesn't always say so (hold.rs). */
+function isUp() {
+  if (holdsOn && dragging) void Bridge.buddyLetGo();
+}
+// Comes with every end there is: the button is up, or something else has taken the mouse.
+canvas.addEventListener("lostpointercapture", isUp);
 
 /** The pointer is in the window, but beside the mascot: it is there for something else. */
 const isBeside = (e: MouseEvent) => !down && !carried && solid.isBeside(e.clientX, e.clientY);
@@ -814,6 +847,9 @@ canvas.addEventListener("pointermove", (e) => {
     if (click === "talk") void Bridge.talkSoon();
   }
   hovered = true;
+  // Its window may have moved, and not the mouse.
+  if (e.screenX !== onScreen[0] || e.screenY !== onScreen[1]) mouseMovedAt = performance.now();
+  onScreen = [e.screenX, e.screenY];
   const box = canvas.getBoundingClientRect();
   const cx = box.left + WIDE / 2;
   const cy = box.top + FLOOR - body * 0.4;
@@ -827,12 +863,20 @@ canvas.addEventListener("pointermove", (e) => {
     says("hoot");
   }
   // The page sees the pointer again with no button: a drag ended.
-  if (moved && (e.buttons & 1) === 0) dragOver();
+  if ((e.buttons & 1) === 0) {
+    isUp();
+    if (moved) dragOver();
+  }
   if (down && !dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP) {
     dragged = true;
     dragging = true;
     hears = true;
-    void Bridge.buddyLift(prefersReducedMotion()).then((will) => {
+    // Where in its window the mouse has hold of it. With a finger or a pen the system carries it (hold.rs).
+    const grip = e.pointerType === "mouse" ? ([down.x / window.innerWidth, down.y / window.innerHeight] as const) : null;
+    if (holdsOn && grip) canvas.setPointerCapture((held = e.pointerId));
+    void Bridge.buddyLift(prefersReducedMotion(), grip).then((will) => {
+      // Up already, before Rust had begun to look.
+      if (!down) isUp();
       if (will || !hears) return;
       hears = false;
       untilRest();
@@ -858,6 +902,7 @@ function press(e: MouseEvent) {
   if (hears) letGo();
   else dragOver();
   down = { x: e.clientX, y: e.clientY };
+  draggedBefore = dragged;
   dragged = false;
   if (caught) {
     stopsShort();
@@ -883,8 +928,10 @@ canvas.addEventListener("pointerup", () => {
 
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
+  // Not out of a hand that carries it.
+  if (dragging) return;
   halt();
-  void Bridge.buddyMenu();
+  void Bridge.buddyMenu(prefersReducedMotion());
 });
 
 // A click that was not a drag opens its bubble at once; a double click takes that back and
@@ -901,7 +948,8 @@ function cancelPoke() {
 canvas.addEventListener("click", (e) => {
   if (dragged || caught || e.button !== 0) return;
   cancelPoke();
-  if (e.detail > 1) return; // the second (or third) press of a double click
+  // The second (or third) press of a double click; after a drag it is a first one.
+  if (e.detail > 1 && !draggedBefore) return;
   if (click === "talk") {
     // Behind the edge it comes out to hear.
     outUntil = performance.now() + OUT_MS;
@@ -925,10 +973,11 @@ canvas.addEventListener("click", (e) => {
 // Ctrl (⌘ on a Mac) + wheel resizes the mascot, ten percent a notch.
 let wheelAt = 0;
 canvas.addEventListener("wheel", (e) => {
-  // The page has the pointer: no drag is going on.
+  // The page has the pointer: no drag is going on, unless Rust is still to say that it is over.
   if (moved) dragOver();
   if (!e.ctrlKey && !e.metaKey) return;
   e.preventDefault();
+  if (dragging) return;
   // Only an up or down scroll resizes: a sideways one (a tilt wheel, a
   // trackpad swipe) has no direction to read, and doesn't hold off the next.
   if (e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
@@ -943,6 +992,7 @@ canvas.addEventListener("wheel", (e) => {
 // system set to a long double-click time) let the first press poke already:
 // its frown gives way to a smile.
 canvas.addEventListener("dblclick", () => {
+  if (draggedBefore || dragged || caught) return;
   cancelPoke();
   if (performance.now() - pokedAt < POKE_REGRET_MS) {
     pokedAt = -Infinity;
@@ -997,6 +1047,7 @@ const wardrobe = new Wardrobe((outfit, yarn) => {
  * Anything else draws nothing, so a sleeping or paused mascot sleeps on.
  */
 function applySettings(s: Settings) {
+  const isFirst = theme === null;
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
@@ -1007,11 +1058,19 @@ function applySettings(s: Settings) {
   Sound.setVolume(s.soundVolume);
   Sound.setMuted(s.mutedSounds);
   Sound.setVoice(s.mascotVoice ? (s.mascotTheme as MascotTheme) : null);
-  if (s.buddyRoam !== roam) {
+  if (s.buddyRoam !== roam || s.buddyMotion !== motion) {
+    const livelier = BUDDY_ROAM.indexOf(s.buddyRoam) > BUDDY_ROAM.indexOf(roam) || (s.buddyMotion === "on" && still());
     roam = s.buddyRoam;
+    motion = s.buddyMotion;
+    owl.reducedMotion = motion === "on" ? false : null;
     planStroll();
+    if (livelier && !isFirst) {
+      strollAt = performance.now() + SHOWS_IT_MS;
+      stir(true);
+    } else wake();
   }
-  owl.setRests(RESTS[livelyOf(s)]);
+  // How often, once it moves at all.
+  owl.setRests(RESTS[livelyOf(s, false)]);
   if (s.buddyEdge !== edge) {
     if (edge) tuckedAt = edge;
     edge = s.buddyEdge;
@@ -1073,9 +1132,12 @@ async function main() {
     size();
     wake();
   });
+  // Switched while it stands there: what stood still goes on, or comes to rest.
+  onReducedMotion(wake);
 
   const boot = await Bridge.boot();
   if (boot) {
+    holdsOn = boot.platform === "windows";
     zoom.set(boot.settings.buddySize);
     applySettings(boot.settings);
   }

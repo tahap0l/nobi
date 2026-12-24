@@ -2276,6 +2276,7 @@ pub fn run() {
             presence::buddy_gone,
             mascot_menu::buddy_menu,
             hold::buddy_lift,
+            hold::buddy_let_go,
             fling::buddy_fall,
             presence::buddy_dropped,
             presence::buddy_travel,
@@ -2836,7 +2837,7 @@ mod tests {
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_lift" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.

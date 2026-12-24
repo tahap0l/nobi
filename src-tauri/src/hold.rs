@@ -3,17 +3,24 @@
 //! at the pointer, 100 times a second, and knows when it was let go of, and how fast it went. Nothing is
 //! looked at before or after, and nothing is kept.
 //!
+//! On Windows Nobi moves the window itself (`Along`). The system does so only where "Show window contents while
+//! dragging" is on: without it, as "Adjust for best performance" leaves it, an outline goes with the pointer, and
+//! the mascot follows once the button is up. Nor does Windows always say how the button stands: not while a program
+//! with more rights than Nobi's is in front (`GetAsyncKeyState`). There the page tells, which goes on hearing of the
+//! mouse as nobody has taken it away (`buddy_let_go`).
+//!
 //! A Wayland session doesn't say: there the page takes it for let go of once its window has not moved for
 //! a while, and it can't be thrown.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, WebviewWindow};
 
-use crate::buddy::{Pair, LABEL};
-use crate::{fling, perch, presence, stand, stroll};
+use crate::buddy::{self, Area, Pair, LABEL};
+use crate::settings::Settings;
+use crate::{busy, fling, perch, presence, stand, stroll};
 
 /// The left button and the pointer. Thrown it stands still until somebody has seen that it is in no hand any more.
 const LOOK: Duration = Duration::from_millis(10);
@@ -136,28 +143,136 @@ fn speed(trail: &[(Instant, Pair)]) -> Pair {
     ((last.0 - first.0) / took, (last.1 - first.1) / took)
 }
 
-/// Looks until the button is up. None where the system stops saying.
-fn carried(asks: &system::Asks) -> Option<Pair> {
+/// The page has seen the button come up.
+static LET_GO: AtomicBool = AtomicBool::new(false);
+
+/// The mascot's page: the button that carried it is up, as it has just heard.
+#[tauri::command]
+pub fn buddy_let_go() {
+    LET_GO.store(true, Ordering::SeqCst);
+}
+
+/// Whether a hand still has it. `down`: what the system says of the button; `seen`: it has said once that it is down;
+/// `page`: whether the page has seen it come up, where that tells.
+fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
+    down || (!seen && page == Some(false))
+}
+
+/// Looks until the button is up: how fast it went then, and where that was. None where the system stops saying.
+/// `page_tells`: the page hears of the button as well.
+fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
     let start = Instant::now();
-    let mut trail: Vec<(Instant, Pair)> = Vec::new();
+    let (mut trail, mut seen): (Vec<(Instant, Pair)>, bool) = (Vec::new(), false);
     loop {
         let (at, down) = asks.hand()?;
         let now = Instant::now();
         trail.retain(|(at, _)| now.duration_since(*at) < 2 * LATELY);
         trail.push((now, at));
-        if !down || now.duration_since(start) > LONGEST {
-            return Some(speed(&trail));
+        seen |= down;
+        let page = page_tells.then(|| LET_GO.load(Ordering::SeqCst));
+        if !holds(down, seen, page) || now.duration_since(start) > LONGEST {
+            return Some((speed(&trail), at));
         }
         std::thread::sleep(LOOK);
     }
 }
 
-/// The system asks for no movement, as the page said when it was last picked up. Only then can it get to
-/// where it would ride or fall from.
-static STILL: AtomicBool = AtomicBool::new(false);
+/// `buddy_motion`: still while the system asks for less movement, or moving all the same.
+pub const MOTION: [&str; 2] = ["auto", "on"];
 
-pub fn is_still() -> bool {
-    STILL.load(Ordering::Relaxed)
+/// The system asks for less movement, as one of the pages said last (`src/core/motion.ts`): when the mascot was
+/// picked up, sent somewhere, or asked for its menu.
+static LESS: AtomicBool = AtomicBool::new(false);
+
+pub fn asks_for_less(less: bool) {
+    LESS.store(less, Ordering::Relaxed);
+}
+
+pub fn less() -> bool {
+    LESS.load(Ordering::Relaxed)
+}
+
+/// Whether it keeps still while the system asks for `less` movement: `keepsStill` in `src/core/lively.ts`.
+pub fn keeps_still(s: &Settings, less: bool) -> bool {
+    less && s.buddy_motion != "on"
+}
+
+/// Then it is at once where it would fly, ride or fall to.
+pub fn is_still(app: &AppHandle) -> bool {
+    keeps_still(&crate::current(app), less())
+}
+
+/// Whether Nobi moves the window itself while a mouse carries it. In a debug build it can be tried on Linux, too
+/// (`NOBI_CARRIES=1`).
+fn carries() -> bool {
+    cfg!(windows) || (cfg!(debug_assertions) && std::env::var_os("NOBI_CARRIES").is_some())
+}
+
+/// Its window goes along with the pointer, moved by Nobi.
+struct Along {
+    app: AppHandle,
+    win: WebviewWindow,
+    /// Where the pointer has hold of it, in shares of the window.
+    grip: Pair,
+    /// The displays there are, for one with another scale it may come to.
+    displays: Vec<Area>,
+    /// The button is down.
+    held: AtomicBool,
+    /// The main thread hasn't got to the last step yet.
+    waits: AtomicBool,
+}
+
+impl Along {
+    fn new(app: &AppHandle, win: &WebviewWindow, grip: Pair) -> Along {
+        let displays = buddy::displays(app).into_iter().map(|display| display.whole).collect();
+        let (app, win) = (app.clone(), win.clone());
+        Along { app, win, grip, displays, held: AtomicBool::new(true), waits: AtomicBool::new(false) }
+    }
+
+    /// On the main thread.
+    fn to(&self, at: Pair) {
+        stand::goes_along(&self.win, at, self.grip, &self.displays);
+    }
+
+    /// Until the button is up, a step whenever the display shows a new picture. None before the last one is done:
+    /// a main thread that is busy finds one waiting, and not a hundred. On a thread of its own.
+    fn goes(self: Arc<Self>) {
+        let Some(asks) = system::Asks::new() else { return };
+        let mut was = None;
+        while self.held.load(Ordering::SeqCst) {
+            let Some((at, _)) = asks.hand() else { return };
+            if was != Some(at) && !self.waits.swap(true, Ordering::SeqCst) {
+                was = Some(at);
+                let along = self.clone();
+                let step = move || {
+                    // Let go of meanwhile it stays where that was.
+                    if along.held.load(Ordering::SeqCst) {
+                        along.to(at);
+                    }
+                    along.waits.store(false, Ordering::SeqCst);
+                };
+                if busy::on_main(&self.app, "hold::goes", step).is_err() {
+                    return;
+                }
+            }
+            next_picture();
+        }
+    }
+}
+
+/// Waits until the desktop has been drawn anew: more often nobody sees it go.
+fn next_picture() {
+    #[cfg(windows)]
+    {
+        /// A system that doesn't wait, or doesn't say, isn't asked in a circle.
+        const LEAST: Duration = Duration::from_millis(4);
+        let from = Instant::now();
+        // SAFETY: it only waits.
+        if unsafe { windows::Win32::Graphics::Dwm::DwmFlush() }.is_ok() {
+            return std::thread::sleep(LEAST.saturating_sub(from.elapsed()));
+        }
+    }
+    std::thread::sleep(Duration::from_millis(16));
 }
 
 /// It is in a hand just now: wherever its window is, that is not yet its place.
@@ -167,24 +282,43 @@ pub fn has_it() -> bool {
     HELD.load(Ordering::SeqCst)
 }
 
-/// The user has begun to carry it: the system takes over the window. Answers whether the page will hear of
-/// the end (`buddy-dropped`, `buddy-flies`), or has to find out by itself.
+/// The user has begun to carry it: from now on its window goes with the pointer. Answers whether the page will
+/// hear of the end (`buddy-dropped`, `buddy-flies`), or has to find out by itself. `less`: the system asks for less
+/// movement. `grip`: where the mouse has hold of it, in shares of the window; none: that is a finger or a pen, whose
+/// button nobody can ask for, and the system carries it.
 #[tauri::command(async)]
-pub fn buddy_lift(app: AppHandle, window: WebviewWindow, still: bool) -> bool {
-    STILL.store(still, Ordering::Relaxed);
+pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Option<Pair>) -> bool {
+    LET_GO.store(false, Ordering::SeqCst);
+    asks_for_less(less);
     stroll::end();
     let put = perch::rise();
-    let _ = window.start_dragging();
+    let grip = grip.filter(|grip| carries() && [grip.0, grip.1].iter().all(|part| (0.0..=1.0).contains(part)));
+    let along = grip.map(|grip| Arc::new(Along::new(&app, &window, grip)));
+    if along.is_none() {
+        let _ = window.start_dragging();
+    }
     let (says, hears) = mpsc::channel();
     let started = std::thread::Builder::new().name("mascot-hand".into()).spawn(move || {
         let asks = system::Asks::new();
         HELD.store(asks.is_some(), Ordering::SeqCst);
         let _ = says.send(asks.is_some());
         let Some(asks) = asks else { return };
-        let v = carried(&asks).unwrap_or_default();
-        std::thread::sleep(SETTLES);
+        if let Some(along) = along.clone() {
+            let _ = std::thread::Builder::new().name("mascot-along".into()).spawn(move || along.goes());
+        }
+        let end = carried(&asks, along.is_some());
+        match &along {
+            Some(along) => along.held.store(false, Ordering::SeqCst),
+            None => std::thread::sleep(SETTLES),
+        }
         let handle = app.clone();
-        let _ = crate::busy::on_main(&app, "hold::buddy_lift", move || let_go(&handle, v, put));
+        let _ = busy::on_main(&app, "hold::buddy_lift", move || {
+            // The last step, to where it was let go of.
+            if let Some((along, (_, at))) = along.zip(end) {
+                along.to(at);
+            }
+            let_go(&handle, end.map(|(v, _)| v).unwrap_or_default(), put);
+        });
     });
     started.is_ok() && hears.recv().unwrap_or(false)
 }
@@ -192,7 +326,7 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, still: bool) -> bool {
 /// Thrown, or put down. `put`: from a window it had been put on. On the main thread.
 fn let_go(app: &AppHandle, v: Pair, put: bool) {
     HELD.store(false, Ordering::SeqCst);
-    let thrown = v.0.hypot(v.1) >= THROWN * stand::scale() && !is_still() && presence::is_out();
+    let thrown = v.0.hypot(v.1) >= THROWN * stand::scale() && !is_still(app) && presence::is_out();
     if thrown && presence::thrown(app, put) {
         return fling::fling(app, v, true);
     }
@@ -226,6 +360,16 @@ mod tests {
         let flick: Vec<f64> =
             (0..30).map(|i| if i < 20 { f64::from(i) } else { 20.0 + f64::from(i - 20) * 32.0 }).collect();
         assert!((speed(&trail(&flick)).0 - 2000.0).abs() < 1.0);
+    }
+
+    /// With a program that has more rights in front, Windows says of every button that it is up.
+    #[test]
+    fn where_the_system_never_saw_the_button_down_the_page_knows_when_it_is_up() {
+        assert!(holds(false, false, Some(false)), "the page hasn't seen it come up");
+        assert!(!holds(false, false, Some(true)));
+        assert!(!holds(false, false, None), "the system carries it, and the page hears of nothing");
+        assert!(holds(true, true, Some(false)));
+        assert!(!holds(false, true, Some(false)), "it saw both");
     }
 
     #[test]

@@ -245,6 +245,7 @@ commands.allow = [
   "buddy_gone",
   "buddy_menu",
   "buddy_lift",
+  "buddy_let_go",
   "buddy_fall",
   "buddy_dropped",
   "buddy_travel",

@@ -332,8 +332,56 @@ pub fn resize(app: &AppHandle, percent: u32) {
     FIT.poke(app);
 }
 
-/// Fits the window to the mascot, after a change of its size or before it goes anywhere.
+/// Where the window goes that a hand carries, the pointer being `at`, with hold of it at `grip` (in shares of the
+/// window). `size`: how large it is in logical pixels; `k`: what one of them is long for it now. None: it stays where it
+/// is for the moment. A window has the scale of the display that shows most of it, and between two of different scale
+/// it may be that in either size the other one shows more: it would go to and fro between them.
+fn held(at: Pair, grip: Pair, size: Pair, k: f64, displays: &[Area]) -> Option<Pair> {
+    let place = |k: f64| {
+        let (w, h) = ((size.0 * k).round(), (size.1 * k).round());
+        ((at.0 - grip.0 * w).round(), (at.1 - grip.1 * h).round(), w, h)
+    };
+    // None: two of them show as much, and nobody says what Windows makes of that.
+    let scale = |(x, y, w, h): Rect| {
+        let shows = |d: &Area| {
+            let (across, down) = ((x + w).min(d.x + d.w) - x.max(d.x), (y + h).min(d.y + d.h) - y.max(d.y));
+            across.max(0.0) * down.max(0.0)
+        };
+        let most = displays.iter().map(shows).fold(0.0, f64::max);
+        let mut those = displays.iter().filter(|d| shows(d) >= most).map(|d| d.scale);
+        // On none of them it stays as it is.
+        let first = those.next().filter(|_| most > 0.0).unwrap_or(k);
+        (most <= 0.0 || those.all(|other| other == first)).then_some(first)
+    };
+    let now = place(k);
+    let next = scale(now)?;
+    (next == k || scale(place(next)) == Some(next)).then_some((now.0, now.1))
+}
+
+/// A step of a window that a hand carries (`hold.rs`): `held`. On the main thread.
+pub fn goes_along(win: &WebviewWindow, at: Pair, grip: Pair, displays: &[Area]) {
+    let Some(now) = now() else { return };
+    // On a display of another scale it is another size at once, and has to be put there anew.
+    for _ in 0..2 {
+        let k = win.scale_factor().unwrap_or(now.k);
+        let Some(corner) = held(at, grip, size_for(now.room), k, displays) else { return };
+        let (w, h) = size(now.room, k);
+        if win.inner_size().is_ok_and(|is| (f64::from(is.width), f64::from(is.height)) != (w, h)) {
+            let _ = win.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
+        }
+        let _ = win.set_position(buddy::position(corner));
+        if win.scale_factor().is_ok_and(|now| now == k) {
+            return;
+        }
+    }
+}
+
+/// Fits the window to the mascot, after a change of its size or before it goes anywhere. In a hand it isn't touched:
+/// put down it is made to fit anyway.
 pub fn fit(app: &AppHandle) {
+    if crate::hold::has_it() {
+        return;
+    }
     on_main(app, |app, win| {
         if let Some(now) = now().filter(|now| now.room != now.percent) {
             set(app, win, now.fitted(), true);
@@ -441,6 +489,47 @@ mod tests {
 
     fn with(stand: &Stand, percent: u32) -> Stand {
         Stand { percent, ..*stand }
+    }
+
+    #[test]
+    fn in_a_hand_it_stays_where_that_has_hold_of_it() {
+        for k in [1.0, 1.25, 1.5, 2.0] {
+            let all = [screen(k)];
+            for (at, grip) in [((900.0, 500.0), (0.5, 0.6)), ((3.0, 7.0), (0.9, 0.2)), ((700.0, 1030.0), (0.31, 0.77))]
+            {
+                let corner = held(at, grip, size_for(100), k, &all).expect("there is one display");
+                let (w, h) = size(100, k);
+                let off = (corner.0 + grip.0 * w - at.0).hypot(corner.1 + grip.1 * h - at.1);
+                assert!(off < 1.0, "{k}x: {off} from the pointer");
+            }
+        }
+        assert_eq!(
+            held((50.0, 60.0), (0.5, 0.5), (100.0, 100.0), 1.0, &[]),
+            Some((0.0, 10.0)),
+            "nobody knows a display"
+        );
+    }
+
+    /// Windows gives a window the scale of the display that shows most of it, and with that another size.
+    #[test]
+    fn carried_to_a_display_of_another_scale_it_changes_once_and_not_to_and_fro() {
+        let shows = |(x, w): (f64, f64)| if x + w / 2.0 > 1920.0 { 1 } else { 0 };
+        for scales in [[1.0, 1.5], [1.5, 1.0], [1.25, 2.0]] {
+            let [left, right] = scales;
+            let all = [Area { scale: left, ..SCREEN }, Area { x: 1920.0, scale: right, ..SCREEN }];
+            for grip in [0.05, 0.3, 0.5, 0.7, 0.95] {
+                let (mut k, mut changes) = (left, 0);
+                // Slowly over the border and on, and at each pixel it rests for a while.
+                let pixels = (0..600).map(|n| 1920.0 - 300.0 + f64::from(n));
+                for x in pixels.flat_map(|x| [x; 5]) {
+                    let Some(corner) = held((x, 500.0), (grip, 0.5), size_for(100), k, &all) else { continue };
+                    let next = scales[shows((corner.0, size(100, k).0))];
+                    changes += u32::from(next != k);
+                    k = next;
+                }
+                assert_eq!((k, changes), (right, 1), "{scales:?}, held at {grip}");
+            }
+        }
     }
 
     /// Its feet stay where they are, whatever size it goes through and

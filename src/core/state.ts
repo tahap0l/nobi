@@ -742,6 +742,11 @@ class AppState {
     return this.awakeFor(now) > 0 ? "idle" : "sleeping";
   }
 
+  /** Not paused, and not told to leave the user alone. */
+  get onWatch(): boolean {
+    return !this.paused && !this.settings.dnd;
+  }
+
   /** How long the mascot stays awake if nothing else happens, ms; 0 and less: it sleeps. */
   private awakeFor(now: number): number {
     const heard = this.sessions.reduce((last, s) => Math.max(last, s.lastEventAt), 0);
