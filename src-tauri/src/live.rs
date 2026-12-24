@@ -298,6 +298,15 @@ pub fn end(app: &AppHandle, why: &str) {
     }
 }
 
+/// Nobi ends, and a talk with it. What its Codex has written down can go once that has ended, on Windows not before.
+pub fn finish() {
+    let server = call().take().and_then(|call| call.server);
+    if let Some(server) = server {
+        server.end();
+    }
+    notes::finish();
+}
+
 /// The first Codex that is signed in with ChatGPT, running, and the plan. Else why there is none.
 fn signed_in() -> Result<(codex::Server, String), Why> {
     let nowhere = crate::mind::nowhere().map_err(|err| Why::new("codex-gone", err))?;
