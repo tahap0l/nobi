@@ -12,7 +12,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use super::codex::Server;
 use super::own::{self, Codex, Stamp};
 use super::{fetch, Why};
-use crate::settings;
+use crate::{log, settings};
 
 fn folder() -> PathBuf {
     settings::local_dir().join("codex-notes")
@@ -45,10 +45,11 @@ impl Notes {
     pub fn of(codex: &Codex, sessions: bool, nowhere: &Path) -> Result<Notes, Why> {
         let notes = Notes::empty()?;
         // One so old that it can't make them this way has none to fill either.
-        if sessions && first(&codex.program, nowhere).is_ok_and(|from| copy(&from, &notes.0).is_err()) {
-            return Notes::empty();
+        let first = if sessions { first(&codex.program, nowhere) } else { None };
+        match first.map(|from| copy(&from, &notes.0)) {
+            Some(Err(_)) => Notes::empty(),
+            _ => Ok(notes),
         }
-        Ok(notes)
     }
 
     pub fn folder(&self) -> &Path {
@@ -74,22 +75,34 @@ fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The databases as `program` makes them for somebody without any session. It takes half a second, once while Nobi runs.
-fn first(program: &Path, nowhere: &Path) -> Result<PathBuf, Why> {
-    static MADE: Mutex<Vec<(Option<Stamp>, Notes)>> = Mutex::new(Vec::new());
+/// The databases as `program` makes them for somebody without any session, once while Nobi runs; nothing if it can't.
+///
+/// It takes half a second. A program that has just come takes longer to start, and then a talk may wait here for a
+/// typed answer, or the other way round: but only for what its own start would have to wait for as well. That it
+/// can't is kept, too: one that hangs would else hold up everybody anew, one after the other.
+fn first(program: &Path, nowhere: &Path) -> Option<PathBuf> {
+    static MADE: Mutex<Vec<(Option<Stamp>, Option<Notes>)>> = Mutex::new(Vec::new());
     let mut made = MADE.lock().unwrap_or_else(PoisonError::into_inner);
     let stamp = own::stamp(program);
-    if let Some((_, there)) = made.iter().find(|(one, there)| *one == stamp && there.0.is_dir()) {
-        return Ok(there.0.clone());
+    let known = made.iter().find(|(one, there)| *one == stamp && there.as_ref().is_none_or(|there| there.0.is_dir()));
+    if let Some((_, there)) = known {
+        return there.as_ref().map(|there| there.0.clone());
     }
+    let there = make(program, nowhere)
+        .inspect_err(|why| log::line(format!("live: Codex made no databases: {}", why.in_a_line())))
+        .ok();
+    let at = there.as_ref().map(|there| there.0.clone());
+    made.push((stamp, there));
+    at
+}
+
+/// It has them ready before it answers for the first time, even if it is ended that moment (0.160, 0.180).
+fn make(program: &Path, nowhere: &Path) -> Result<Notes, Why> {
     let home = Notes::empty()?;
     let server = Server::start(&Codex { program: program.into(), home: Some(home.0.clone()) }, nowhere)?;
     let notes = server.keep_notes();
     server.end();
-    let notes = notes.ok_or_else(|| Why::new("codex-gone", "no folder for its notes"))?;
-    let at = notes.0.clone();
-    made.push((stamp, notes));
-    Ok(at)
+    notes.ok_or_else(|| Why::new("codex-gone", "no folder for its notes"))
 }
 
 /// Nobi starts: away with what one has left there that was ended in the middle.
@@ -178,12 +191,15 @@ read -r line; echo '{"id":1,"result":{"userAgent":"nobi/0.160.0 (x)"}}'; while r
         assert_eq!(std::fs::read_to_string(at.join("starts")).unwrap(), "x\n", "once");
         // Where it looks for no sessions it needs none.
         assert_eq!(Notes::of(&codex, false, &at).unwrap().0.read_dir().unwrap().count(), 0);
-        // An old one, without the words for it, answers all the same.
-        std::fs::write(at.join("app-server"), "echo \"error: unrecognized subcommand 'app-server'\" >&2; exit 2")
-            .unwrap();
+        // An old one, without the words for it, answers all the same, and isn't asked for them each time.
+        let old = "echo x >> tries; echo \"error: unrecognized subcommand 'app-server'\" >&2; exit 2";
+        std::fs::write(at.join("app-server"), old).unwrap();
         std::os::unix::fs::symlink("/bin/sh", at.join("codex-old")).unwrap();
         let old = Codex { program: at.join("codex-old"), home: None };
-        assert_eq!(Notes::of(&old, true, &at).unwrap().0.read_dir().unwrap().count(), 0);
+        for _ in 0..2 {
+            assert_eq!(Notes::of(&old, true, &at).unwrap().0.read_dir().unwrap().count(), 0);
+        }
+        assert_eq!(std::fs::read_to_string(at.join("tries")).unwrap(), "x\n", "once");
         std::fs::remove_dir_all(&at).unwrap();
     }
 }
