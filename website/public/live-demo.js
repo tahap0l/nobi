@@ -38,7 +38,7 @@
       ["day", "demo=overview&media=art&page=day", "", "Günün", "Your day"],
       ["focus", "demo=overview&media=art&page=focus", "", "Odak sayacı", "Focus timer"],
       ["weather", "demo=overview&media=art&weather=3&times&page=weather", "", "Hava durumu", "Weather"],
-      ["system", "demo=overview&media=art&page=system", "", "Sistem", "System"],
+      ["system", "demo=overview&media=art&page=system&slow=program", "", "Sistem", "System"],
       ["shelf", "demo=shelf", "", "Raf", "The shelf"],
       ["compact", "demo=compact", "", "Küçülmüş ada", "The island folded"],
     ]],
