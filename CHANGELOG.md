@@ -10,6 +10,8 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-24
+
 Your mascot can help you now. Click it and type `tea 4 min`, `call mum on Friday at 3` or `next song`, and it's done.
 Ask it anything else, and your own ChatGPT, Claude Code or Codex answers, or an AI you have a key for. Show it your
 screen, and it puts a ring round the place to click; drop a letter on it, and it says what that wants from you. On
@@ -2673,7 +2675,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.5.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.0...HEAD
+[4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/tahap0l/nobi/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/tahap0l/nobi/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0

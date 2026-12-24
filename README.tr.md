@@ -37,10 +37,11 @@ günün geri kalanında da yardım eder: hatırlatır, süre tutar, program aça
 da Claude Code'una danışır.
 
 > [!NOTE]
-> **4.6 ile gelenler** — istek ne olacağını ve nedenini tek satırda söyler; Nobi, bir ajanın bilgisayarını
-> kullanırken yaptıklarını da değerlendirir. Maskot artık bir asistan: ona yaz, üstüne bir mektup bırak,
-> ekranını göster, Windows'ta ve macOS'ta onunla konuş; kendi ChatGPT'n, Claude Code'un, Codex'in ya da bir
-> API anahtarın yanıtlar. Adada öteki takvimlerin, gününden söz eden hava ve video izlenecek bir pencere var.
+> **4.6 ile gelenler** — maskotun artık sana yardım ediyor: ona yaz, üstüne bir mektup bırak, ekranını göster,
+> basacağın yeri halkayla göstersin; Windows'ta ve macOS'ta onunla konuş. Çoğunu kendisi yapar, kalanını kendi
+> ChatGPT'n, Claude Code'un, Codex'in ya da bir API anahtarın yanıtlar. Adada öteki takvimlerin, gününden söz
+> eden hava ve video izlenecek bir pencere var; bilgisayarını neyin yavaşlattığını da söyler. İstek ne olacağını
+> tek satırda söyler; Nobi, bir ajanın bilgisayarını kullanırken yaptıklarını da değerlendirir.
 > [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |

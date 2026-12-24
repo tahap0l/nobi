@@ -36,11 +36,12 @@ without hunting for the right terminal. When nothing needs you, it folds away. T
 the rest of the day: reminders, timers, your programs, a question to your own ChatGPT or Claude Code.
 
 > [!NOTE]
-> **New in 4.6** — a request says in one line what will happen and why, and Nobi judges what an agent does
-> when it uses your computer. The mascot is an assistant now: type to it, drop a letter on it, show it your
-> screen, or, on Windows and macOS, talk with it; your own ChatGPT, Claude Code or Codex answers, or an API
-> key of yours. The island has your other calendars, weather that speaks of your day and a window to watch
-> videos in. [What changed](CHANGELOG.md)
+> **New in 4.6** — your mascot can help you: type to it, drop a letter on it, show it your screen and it points
+> at the place to click, or, on Windows and macOS, talk with it. It does much of that by itself; your own
+> ChatGPT, Claude Code or Codex answers the rest, or an API key of yours. The island has your other calendars,
+> weather that speaks of your day, a window to watch videos in, and says what slows your computer down. A
+> request says in one line what will happen, and Nobi judges what an agent does when it uses your computer.
+> [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
