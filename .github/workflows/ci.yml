@@ -97,7 +97,8 @@ jobs:
   macos:
     name: Build and test (macOS)
     runs-on: ${{ inputs.mac || 'macos-latest' }}
-    timeout-minutes: 60
+    # An Intel Mac takes twice as long for the same.
+    timeout-minutes: ${{ inputs.mac == 'macos-26-intel' && 120 || 60 }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
