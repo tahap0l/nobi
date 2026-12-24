@@ -6,6 +6,7 @@
 
 import { LANGS, type Lang } from "../i18n/core";
 import { screenPart, type Screen } from "./look";
+import { withoutSpots } from "./steps";
 
 /** Something the answer offers to do. */
 export type Act =
@@ -96,7 +97,7 @@ export function saidBefore(before: readonly Turn[], most = MOST_BEFORE): string 
   let left = most;
   const talk: string[] = [];
   for (const turn of [...before].reverse()) {
-    const said = `User: ${turn.asked}${turn.answer ? `\nYou: ${turn.answer}` : ""}`;
+    const said = `User: ${turn.asked}${turn.answer ? `\nYou: ${withoutSpots(turn.answer)}` : ""}`;
     if ((left -= said.length) < 0) break;
     talk.unshift(said);
   }
@@ -218,6 +219,8 @@ export function readAnswer(raw: string, coming = false, strange = false): Answer
     if (t.startsWith("```") || t.startsWith("~~~")) code = !code;
     // Some put it into a list or into code.
     const bare = t.replace(/^[-*]\s+/, "").replace(/^`+|`+$/g, "");
+    // Where something is on the screen is shown there (steps.ts).
+    if (bare.startsWith("::point")) continue;
     if (bare.startsWith(MARK)) {
       const act = readAct(bare.slice(MARK.length).trim());
       if (act && (!strange || HARMLESS.has(act.do)) && acts.length < MOST_ACTS && !acts.some((a) => JSON.stringify(a) === JSON.stringify(act))) acts.push(act);
@@ -229,6 +232,6 @@ export function readAnswer(raw: string, coming = false, strange = false): Answer
   // A block of code that held nothing but such lines.
   said = said.replace(/(^|\n)(```|~~~)[\w-]*\n\s*\2(?=\n|$)/g, "$1");
   // A mark that is still being written.
-  if (coming) said = said.replace(/\n?[ \t]*:{1,2}(?:d(?:o)?)?[ \t]*$/, "");
+  if (coming) said = said.replace(/\n?[ \t]*:{1,2}(?:d(?:o)?|p(?:o(?:i(?:n)?)?)?)?[ \t]*$/, "");
   return { text: said.trim(), acts };
 }

@@ -746,6 +746,8 @@ pub async fn answer(
     let all = models(app).await?;
     let model = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt)).unwrap_or(&all[0]);
     let effort = models::effort(model.can.efforts.as_deref(), thought);
+    let text = mind::places::asked(question.text, Who::ChatGpt, &model.id);
+    let question = Question { text: &text, ..question };
     let mut body = responses::body(&model.id, effort, what_you_are, &question, json!({"type": "web_search"}));
     let mut again = 2;
     let answer = loop {
@@ -776,7 +778,7 @@ pub async fn answer(
         }
     };
     let ear = Ear { means: responses::means, patience: SILENCE, loosely: false };
-    heard::read(answer, ear, stopped, mind::MOST_SAID, told).await.map_err(|ended| match ended {
+    let said = heard::read(answer, ear, stopped, mind::MOST_SAID, told).await.map_err(|ended| match ended {
         Ended::Stopped => Trouble::Stopped,
         Ended::Slow => Trouble::Slow,
         Ended::Cut => Trouble::Cut,
@@ -787,7 +789,8 @@ pub async fn answer(
             log::line(format!("chatgpt: the answer failed: {code}"));
             trouble(0, code)
         }
-    })
+    });
+    Ok(Said { by: model.id.clone(), ..said? })
 }
 
 // ── What the pages ask for ───────────────────────────────────────────────────

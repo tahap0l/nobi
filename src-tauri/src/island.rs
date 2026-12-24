@@ -433,6 +433,8 @@ pub enum Floating {
     Island,
     Mascot,
     Talk,
+    /// The ring round a place on the screen (`point.rs`): nothing in it can be touched.
+    Ring,
 }
 
 /// The user types into the mascot's bubble (it may also only say something).
@@ -512,8 +514,8 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
 #[cfg(target_os = "macos")]
 pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
-    crate::mac_panel::make_panel(win, kind != Floating::Mascot);
-    if kind != Floating::Island {
+    crate::mac_panel::make_panel(win, !matches!(kind, Floating::Mascot | Floating::Ring));
+    if !matches!(kind, Floating::Island | Floating::Ring) {
         crate::mac_track::follow(win);
     }
 }
