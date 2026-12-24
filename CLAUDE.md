@@ -64,7 +64,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   (`isStrange`, `HARMLESS` in `src/core/mind.ts`). `tests/given.test.mjs` has the swindler's letter: a new act goes into `HARMLESS` only if
   it takes nothing anywhere. The page gets a number for the file and never its path; passwords in words are held back in Rust
   (`given_masked`) and put back by the page. What people call a password in a letter stands in `given/passwords.txt`, a line each: a new
-  language gets its words there.
+  language gets its words there. `given/sentences.txt` has what people say about passwords without telling one: a wider rule in `given/words.rs`
+  leaves all of it alone.
 - **The shelf holds places, not files** (`shelf.rs`, `shelf/{linux,mac,win}.rs`, `src/core/shelf.ts`): never copied, read, opened or sent. The page
   gets a number, a name and the folder's name, never the path. `given.rs` decides by where something was let go: on the island it goes on
   the shelf, on the mascot or its bubble it is asked about. Out it goes for copying only, and it leaves the shelf only when another program has
