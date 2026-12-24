@@ -197,6 +197,11 @@ pub(crate) fn says(session: &str) -> Option<Says> {
     sessions().as_ref()?.get(session)?.told
 }
 
+/// Whether one of them asks something in its own window, and somebody has to answer it.
+pub(crate) fn somebody_waits() -> bool {
+    sessions().iter().flatten().any(|(_, watched)| watched.told == Some(Says::Waiting))
+}
+
 /// The session is over: nothing to look at any more.
 pub fn forget(session: &str) {
     if let Some(all) = sessions().as_mut() {

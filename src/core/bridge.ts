@@ -474,6 +474,15 @@ export interface ChatGptAccount {
   signing: boolean;
 }
 
+/** A place in the picture that the bubble holds (point.rs `Place`), in parts of all of it. */
+export interface Pointed {
+  id: number;
+  at: [left: number, top: number, right: number, bottom: number];
+  /** So far off each of them may be. */
+  off: [across: number, down: number];
+  name: string;
+}
+
 /** What is known of an answer (mind.rs `News`). */
 export interface MindNews {
   id: string;
@@ -847,8 +856,8 @@ export const Bridge = {
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, home, here beside the pointer, or out of the island's way; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "here" | "aside", still: boolean) =>
+  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
@@ -931,6 +940,14 @@ export const Bridge = {
   lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
   /** macOS: opens the page where the user allows it. */
   lookAllow: () => call<boolean>("look_allow"),
+  /** It has been put away: Rust remembers nothing of it any more. */
+  lookAway: (id: number) => call<void>("look_away", { id }),
+  // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
+  /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
+  pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
+  pointAway: () => call<void>("point_away"),
+  /** The ring's page is there (turn 0), or has drawn that one. */
+  ringReady: (turn: number, name: [number, number, number, number] | null) => call<void>("ring_ready", { turn, name }),
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),

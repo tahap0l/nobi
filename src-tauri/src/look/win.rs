@@ -27,6 +27,11 @@ pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
     pixels(of).map(Image::Pixels).ok_or(Trouble::Failed)
 }
 
+/// What is on the screen there just now, Nobi's own windows and all.
+pub fn glance(of: &Area) -> Option<Pixels> {
+    pixels(of)
+}
+
 /// Nobi's windows, out of every picture for as long as this lives.
 struct Unseen(Vec<HWND>);
 

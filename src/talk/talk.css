@@ -305,6 +305,11 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .offered .act { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .acts:empty { display: none; }
 
+/* Step by step on the screen (steps.ts): one stands alone in the bubble, which would be in the way otherwise. */
+.steps { display: flex; flex-direction: column; gap: 9px; }
+.step-of { align-self: center; margin-right: 3px; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#root.steps :is(.turn:not(:last-child), .turn > .asked) { display: none; }
+
 /* Whoever takes much of the computer (ui/system.css): the rows' words stand under the sentence's. */
 .turn-body > .sys-agents { margin: 0 -8px; }
 

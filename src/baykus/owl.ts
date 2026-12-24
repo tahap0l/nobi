@@ -154,6 +154,9 @@ const SWAY = 0.075;
 /** What it turns about in the air. */
 const MIDDLE = 3;
 const WAVE_DUR = 1.1;
+/** A limb hangs so far outwards (rad), and turns up by so much more when it is raised by 1. */
+const LIMB_REST = 0.12;
+const LIMB_TURN = 2.05;
 const APPROVE_DUR = 1.8;
 const DENY_DUR = 1.7;
 const YAWN_DUR = 1.7;
@@ -469,6 +472,15 @@ export class OwlEngine {
   walk = 0;
   /** Thrown: how far round it has turned in the air, about its middle (rad, + to the right). */
   tumble = 0;
+  /**
+   * It shows somebody something: where that is from the middle of its face, in its own widths, right and up
+   * positive. The wing on that side goes out to it and dabs at it: this here.
+   */
+  points: readonly [number, number] | null = null;
+  private pointT = 0;
+  /** How far that wing is held out, and which one it is. */
+  private readonly reach = new Spring(0, 0.34, 0.72);
+  private reaching: -1 | 1 = 1;
   /**
    * Reduced motion: null follows the system's "reduce motion" setting, true or
    * false overrides it. When on, nothing hops, flaps, shakes or spins, nothing
@@ -951,6 +963,7 @@ export class OwlEngine {
     }
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
     if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
+    if (!this.reach.settled || (this.points !== null && !this.fStill && this.pointT < 1.5)) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
@@ -1005,7 +1018,7 @@ export class OwlEngine {
     let fast = Math.max(
       DRIFT.breath * this.live, own, this.clothes.speed, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
-      v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
+      v(this.reach, 20), v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
     if (this.yawnT >= 0 || this.heard > 0.02 || this.mouth > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
@@ -1096,6 +1109,10 @@ export class OwlEngine {
     const tg = this.target;
     tg.set(MOOD_POSE[this.mood]);
     if (this.prop !== null) this.workPose(tg, clamp(this.propW.value, 0, 1));
+    this.pointT = this.points ? this.pointT + dt : 0;
+    if (this.points) this.pointPose(tg, this.points);
+    this.reach.target = this.points ? 1 : 0;
+    this.reach.step(dt);
     if (this.yawnT >= 0) {
       const wide = bump(this.yawnT, 0.1, YAWN_DUR);
       tg[P.nod] = lerp(tg[P.nod], -4, wide);
@@ -1193,6 +1210,19 @@ export class OwlEngine {
     // It sets off with the foot on the side it goes to.
     if (Math.abs(this.walkW.value) > 0.004) this.walkPh = (this.walkPh + (dt * TAU) / (this.who.gait ?? STEPS).stride) % TAU;
     else this.walkPh = this.walk > 0 ? Math.PI : 0;
+  }
+
+  /** A wing goes out to what it shows, the other one hangs. */
+  private pointPose(tg: Float32Array, [x, y]: readonly [number, number]): void {
+    const { shoulder } = this.who;
+    const side = (this.reaching = x < 0 ? -1 : 1);
+    // From hanging down, level is a quarter turn. Not much above that: there is its face.
+    const up = Math.atan2(100 * y + shoulder.y, Math.max(1, 100 * Math.abs(x) - shoulder.x));
+    const turn = Math.PI / 2 + clamp(up, -0.9, 0.5);
+    const dab = this.fStill ? 0 : 0.17 * (bump(this.pointT, 0.55, 0.95) + bump(this.pointT, 1, 1.4));
+    tg[side < 0 ? P.wingL : P.wingR] = (turn - LIMB_REST) / LIMB_TURN - dab;
+    tg[side < 0 ? P.wingR : P.wingL] = 0;
+    for (const [part, value] of [[P.tilt, 0.07 * side], [P.tuft, 0.5], [P.slant, -0.12], [P.eye, 1.1], [P.pupil, 1.1]] as const) tg[part] = value;
   }
 
   /** A talk out loud: how it listens to the other one, and how it speaks. */
@@ -1754,11 +1784,15 @@ export class OwlEngine {
     const swing = 0.17 * Math.abs(g.pace) * Math.sin(this.walkPh);
     // The hand with the umbrella keeps still.
     const free = prop === "umbrella" ? 1 - Math.min(pw, 1) : 1;
+    const left = () => this.drawLimb(g, -1, wingL, swing - hold + tug + tap * Math.sin(t * 21));
+    const right = () => this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing * free - hold + tug - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
+    // The one that shows something is not behind the head.
+    const shown = this.reach.value > 0.3 ? this.reaching : 0;
     const limbs = () => {
       if (prop === "read") book(g, pw);
       else if (prop === "web") globe(g, pw);
-      this.drawLimb(g, -1, wingL, swing - hold + tug + tap * Math.sin(t * 21));
-      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing * free - hold + tug - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
+      if (shown >= 0) left();
+      if (shown <= 0) right();
       if (typing) laptop(g, pw, prop === "run");
       if (prop === "knit" && this.piece) knitting(g, pw, doneOf(this.piece), this.piece.yarn);
     };
@@ -1783,6 +1817,7 @@ export class OwlEngine {
     };
     if (who.belted) neckwear();
     if (inFront) limbs();
+    if (shown !== 0) (shown < 0 ? left : right)();
     if (prop === "agents") helpers(g, pw);
     if (!who.belted) neckwear();
     this.clothes.neck(g, who, who.head.bottom + 1.6 + headDy * 0.6, this._accent, this.accentDark);
@@ -1827,11 +1862,13 @@ export class OwlEngine {
     const { ctx } = g;
     const { shoulder, colors } = this.who;
     const r = clamp(raise, 0, 1.5);
+    const out = side === this.reaching ? clamp(this.reach.value, 0, 1.2) : 0;
     ctx.save();
-    ctx.translate(side * shoulder.x, shoulder.y);
+    ctx.translate(side * (shoulder.x + 3 * out), shoulder.y + 3 * out);
     if (side > 0) ctx.scale(-1, 1);
-    ctx.rotate(0.12 + r * 2.05 + wiggle);
-    ctx.scale(1, 1 - 0.24 * Math.min(r, 1)); // a raised limb foreshortens
+    ctx.rotate(LIMB_REST + r * LIMB_TURN + wiggle);
+    ctx.scale(1, (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
+    g.pointing = clamp(out, 0, 1);
     this.who.limb(g, colors, r, side);
     ctx.restore();
   }

@@ -2,7 +2,9 @@
 //!
 //! It is taken when the user presses for it, and never by itself. The mascot's bubble shows what was taken
 //! (`src/talk/look.ts`); there the user marks the part that is meant, and asks. Nothing is sent before that.
-//! The picture stays in memory: here until the page has fetched it, there until it is put away.
+//! The picture stays in memory: here until the page has fetched it, there until it is put away. Until then it is
+//! remembered here where it was taken and what stood out in it (`same`): an answer may say where something is in it
+//! (`point`), and that is on the screen only as long as the screen is still that one.
 //!
 //! The mascot, its bubble and the island are not in it: what the user asks about lies behind them.
 
@@ -14,10 +16,11 @@ use serde::Serialize;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-use crate::buddy::{self, Pair};
+use self::same::{Marks, Part};
+use crate::buddy::{self, Area, Pair};
 use crate::later::Later;
 use crate::presence::Display;
-use crate::{island, log, stand, talk};
+use crate::{island, log, point, stand, talk};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -31,9 +34,10 @@ use mac as here;
 mod win;
 #[cfg(windows)]
 use win as here;
+mod same;
 
 /// The windows that are left out: those that float above everything else.
-const OURS: [&str; 3] = [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL];
+const OURS: [&str; 4] = [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL, point::LABEL];
 /// A menu fades away once something is chosen in it.
 const MENU_GOES: Duration = Duration::from_millis(300);
 /// A display with more pixels than that a side shows everything twice as large as it need be.
@@ -84,13 +88,12 @@ impl Pixels {
         (wide > 0 && tall > 0 && bytes.len() == wide * tall * 4).then_some(Pixels { wide, tall, bytes })
     }
 
-    /// Halved for as long as a side is longer than `most`, and there is something to halve.
-    fn at_most(self, most: usize) -> Pixels {
-        if self.wide.max(self.tall) > most && self.wide.min(self.tall) > 1 {
-            self.halved().at_most(most)
-        } else {
-            self
-        }
+    /// Halved for as long as a side is longer than `most`, and there is something to halve. None: it is small enough.
+    fn at_most(&self, most: usize) -> Option<Pixels> {
+        (self.wide.max(self.tall) > most && self.wide.min(self.tall) > 1).then(|| {
+            let half = self.halved();
+            half.at_most(most).unwrap_or(half)
+        })
     }
 
     /// Half as wide and half as tall: each pixel is the middle of four.
@@ -144,6 +147,8 @@ struct News {
     displays: usize,
     /// Where the mouse was, in parts of the picture's width and height.
     pointer: Option<Pair>,
+    /// What an answer says of a place in it can be shown on the screen (`point`).
+    points: bool,
 }
 
 /// One at a time. Let go of when it is over, however that comes.
@@ -165,6 +170,71 @@ static FORGET: Later = Later::new("look-forget", Duration::from_secs(60), |_| {
 
 fn taken() -> std::sync::MutexGuard<'static, Option<(u32, Vec<u8>)>> {
     TAKEN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The last picture's number, the display it shows, and what stood out in it. None where a window can't be put to a place
+/// in it, or nobody could look again: on Wayland.
+struct Kept {
+    id: u32,
+    on: Area,
+    marks: Marks,
+}
+static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
+
+fn kept() -> std::sync::MutexGuard<'static, Option<Kept>> {
+    KEPT.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A rectangle on the screen: x, y, width, height, in the unit of `buddy::Area`.
+pub type Rect = (f64, f64, f64, f64);
+
+/// The display that the picture `id` shows. None: it isn't the last one, or it has been put away.
+pub fn display_of(id: u32) -> Option<Area> {
+    kept().as_ref().filter(|kept| kept.id == id).map(|kept| kept.on)
+}
+
+/// Those of `OURS` that are there.
+fn floating(app: &AppHandle) -> Vec<WebviewWindow> {
+    let windows = OURS.into_iter().filter_map(|label| app.get_webview_window(label));
+    windows.filter(|win| win.is_visible().unwrap_or(false)).collect()
+}
+
+/// Whether the screen shows on `part` what the picture `id` shows there, but for what is `covered` by windows of Nobi's.
+/// None: nobody can look.
+pub fn is_still(id: u32, part: Rect, covered: &[Rect]) -> Option<bool> {
+    still(id, part, covered, here::glance)
+}
+
+/// The same behind Nobi's own windows, which are out of sight for that moment.
+pub fn is_still_behind(app: &AppHandle, id: u32, part: Rect) -> Option<bool> {
+    still(id, part, &[], |of| match here::take(&floating(app), of) {
+        Ok(Image::Pixels(now)) => Some(now),
+        _ => None,
+    })
+}
+
+fn still(id: u32, part: Rect, covered: &[Rect], look: impl FnOnce(&Area) -> Option<Pixels>) -> Option<bool> {
+    let on = display_of(id)?;
+    // Whole units, and no further than the display goes.
+    let (left, top) = (part.0.max(on.x).floor(), part.1.max(on.y).floor());
+    let (right, low) = ((part.0 + part.2).min(on.x + on.w).ceil(), (part.1 + part.3).min(on.y + on.h).ceil());
+    let of = Area { x: left, y: top, w: right - left, h: low - top, scale: on.scale };
+    let now = look(&of)?;
+    let kept = kept();
+    let kept = kept.as_ref().filter(|kept| kept.id == id)?;
+    // So many of its pixels are one unit: two where a Mac counts in points.
+    let k = kept.marks.wide() as f64 / on.w;
+    if now.wide != (of.w * k).round() as usize || now.tall != (of.h * k).round() as usize {
+        return None;
+    }
+    let pixel = |v: f64, from: f64| ((v - from) * k).round().max(0.0) as usize;
+    let over = |&(x, y, w, h): &Rect| -> Part {
+        let (x0, y0) = (pixel(x, left), pixel(y, top));
+        (x0, y0, pixel(x + w, left) - x0, pixel(y + h, top) - y0)
+    };
+    let covered: Vec<Part> = covered.iter().map(over).collect();
+    // Where nothing stands out, and nothing did, it is as it was.
+    Some(kept.marks.stay((pixel(left, on.x), pixel(top, on.y)), &now, &covered).unwrap_or(true))
 }
 
 /// The display the mouse is on; the first where nobody knows.
@@ -201,14 +271,17 @@ pub fn now(app: &AppHandle, door: Door) {
     let (app, busy) = (app.clone(), Busy);
     let _ = std::thread::Builder::new().name("look".into()).spawn(move || {
         let _busy = busy;
-        let news = look(&app, door);
+        let (news, of) = look(&app, door);
         if let Ok(about) = serde_json::to_string(&news) {
             talk::say(&app, "look", &about);
         }
+        // The page is on its way with it: nobody waits for this.
+        *kept() = of.map(|(on, pixels)| Kept { id: news.id, on, marks: Marks::of(&pixels) });
     });
 }
 
-fn look(app: &AppHandle, door: Door) -> News {
+/// What the page is told, and the pixels it was made of with the display they show.
+fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
     let begun = Instant::now();
     let (mouse, displays) = (island::pointer_now(app), buddy::displays(app));
     let display = match door {
@@ -223,8 +296,9 @@ fn look(app: &AppHandle, door: Door) -> News {
         display,
         displays: displays.len().max(1),
         pointer: None,
+        points: false,
     };
-    let Some(on) = displays.get(display) else { return news };
+    let Some(on) = displays.get(display) else { return (news, None) };
     if door == Door::Menu {
         std::thread::sleep(MENU_GOES);
     }
@@ -232,17 +306,18 @@ fn look(app: &AppHandle, door: Door) -> News {
     if linux::on_wayland() {
         linux::with_the_keyboard(app);
     }
-    let ours: Vec<WebviewWindow> = OURS
-        .into_iter()
-        .filter_map(|label| app.get_webview_window(label))
-        .filter(|win| win.is_visible().unwrap_or(false))
-        .collect();
-    let file = match here::take(&ours, &on.whole) {
+    point::out_of_sight(app);
+    let mut of = None;
+    let file = match here::take(&floating(app), &on.whole) {
         Ok(Image::Pixels(pixels)) => {
-            let pixels = pixels.at_most(MOST);
+            let small = pixels.at_most(MOST);
+            let shown = small.as_ref().unwrap_or(&pixels);
             news.pointer = mouse.and_then(|at| within(on, at));
-            news.size = (pixels.wide, pixels.tall);
-            pixels.file()
+            news.size = (shown.wide, shown.tall);
+            let file = shown.file();
+            of = Some((on.whole, pixels));
+            news.points = true;
+            file
         }
         #[cfg(target_os = "linux")]
         Ok(Image::File(file)) => {
@@ -253,7 +328,7 @@ fn look(app: &AppHandle, door: Door) -> News {
         Err(trouble) => {
             log::line(format!("look: no picture of the screen ({trouble:?})"));
             news.trouble = Some(trouble);
-            return news;
+            return (news, None);
         }
     };
     news.trouble = None;
@@ -261,7 +336,7 @@ fn look(app: &AppHandle, door: Door) -> News {
     log::line(format!("look: a picture of the screen for the bubble, in {} ms", begun.elapsed().as_millis()));
     *taken() = Some((news.id, file));
     FORGET.poke(app);
-    news
+    (news, of)
 }
 
 /// The bubble's own way in, and its picture's.
@@ -280,6 +355,12 @@ pub fn look_picture(id: u32) -> Result<Response, &'static str> {
     }
 }
 
+/// The picture has been put away: nothing of it is remembered any more.
+#[tauri::command(async)]
+pub fn look_away(id: u32) {
+    kept().take_if(|kept| kept.id == id);
+}
+
 /// Opens the system's page of who may see the screen. False where there is none.
 #[tauri::command(async)]
 pub fn look_allow() -> bool {
@@ -292,7 +373,6 @@ pub fn look_allow() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::buddy::Area;
 
     /// A picture of one colour a pixel: `rows` from the top, each letter a pixel of that brightness.
     fn picture(rows: &[&[u8]]) -> Pixels {
@@ -318,7 +398,8 @@ mod tests {
         assert_eq!((half.wide, half.tall), (2, 1), "an odd column and row are left out");
         assert_eq!(half.bytes, [25, 26, 27, 255, 2, 3, 4, 255]);
         let small = |wide: usize, tall: usize| {
-            let p = Pixels::new(wide, tall, vec![7; wide * tall * 4]).unwrap().at_most(10);
+            let p = Pixels::new(wide, tall, vec![7; wide * tall * 4]).unwrap();
+            let p = p.at_most(10).unwrap_or(p);
             (p.wide, p.tall)
         };
         assert_eq!((small(10, 4), small(11, 4), small(48, 20), small(1, 50)), ((10, 4), (5, 2), (6, 2), (1, 50)));
@@ -358,9 +439,17 @@ mod tests {
 
     #[test]
     fn the_page_is_told_of_it_in_its_own_words() {
-        let news =
-            News { id: 3, trouble: None, size: (1920, 1080), display: 0, displays: 2, pointer: Some((0.5, 0.25)) };
-        let said = r#"{"id":3,"trouble":null,"size":[1920,1080],"display":0,"displays":2,"pointer":[0.5,0.25]}"#;
+        let news = News {
+            id: 3,
+            trouble: None,
+            size: (1920, 1080),
+            display: 0,
+            displays: 2,
+            pointer: Some((0.5, 0.25)),
+            points: true,
+        };
+        let said =
+            r#"{"id":3,"trouble":null,"size":[1920,1080],"display":0,"displays":2,"pointer":[0.5,0.25],"points":true}"#;
         assert_eq!(serde_json::to_string(&news).unwrap(), said);
         let why = News { trouble: Some(Trouble::Permission), pointer: None, ..news };
         assert!(serde_json::to_string(&why).unwrap().contains(r#""trouble":"permission""#));

@@ -1,6 +1,8 @@
 // Makes a picture as small as whoever looks at it needs, before it goes there. Drawn anew it also loses
 // what a camera writes beside it: the place it was taken at, the day, the owner's name.
 
+import { fitting } from "../core/look";
+
 export interface Small {
   attached: { mime: string; base64: string };
   /** A square to show. */
@@ -9,8 +11,6 @@ export interface Small {
   height: number;
 }
 
-/** Claude Code makes whatever is larger smaller itself, and small print is still there at this size. */
-const LONGEST = 2000;
 const THUMB = 96;
 /** A drawing or a screenshot stays exact as PNG, as long as that isn't larger than this. */
 const MOST_PNG = 1_500_000;
@@ -38,8 +38,7 @@ export async function smaller(img: HTMLImageElement, part: typeof WHOLE, exact: 
   const [x, y] = [part.x * img.naturalWidth, part.y * img.naturalHeight];
   const [w, h] = [part.w * img.naturalWidth, part.h * img.naturalHeight];
   if (!w || !h) return null;
-  const k = Math.min(1, LONGEST / Math.max(w, h));
-  const [width, height] = [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+  const [width, height] = fitting(w, h);
   const png = exact ? await drawn(img, [x, y, w, h], width, height, "image/png") : null;
   const small = png && png.size <= exact ? png : await drawn(img, [x, y, w, h], width, height, "image/jpeg");
   const square = document.createElement("canvas");

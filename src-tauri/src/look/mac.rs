@@ -87,6 +87,11 @@ pub fn take(_: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
     pixels(of).map(Image::Pixels).ok_or(Trouble::Failed)
 }
 
+/// What is on the screen there just now, but for Nobi's windows that float. Who has a picture had the permission.
+pub fn glance(of: &Area) -> Option<Pixels> {
+    pixels(of)
+}
+
 /// The page of System Settings with that permission on it.
 pub fn settings() -> bool {
     let page = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
