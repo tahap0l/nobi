@@ -114,8 +114,8 @@ export function buildDay(addCalendar: () => void): Card {
   /** A refusal, until something else is typed or some time has passed. */
   let trouble = "";
   let troubleTimer: number | undefined;
-  /** What was just done to the note `id`, while it can be taken back. */
-  let told: { text: string; id: string } | null = null;
+  /** What was just done to the note `id`, while it can be taken back; `more`: the notes that came with it. */
+  let told: { text: string; id: string; more: string[] } | null = null;
   let toldTimer: number | undefined;
 
   const complain = (message: string) => {
@@ -125,8 +125,8 @@ export function buildDay(addCalendar: () => void): Card {
     draw();
   };
   const refused = (err: unknown) => complain(refusal(err));
-  const tell = (text: string, id: string) => {
-    told = { text, id };
+  const tell = (text: string, id: string, more: string[] = []) => {
+    told = { text, id, more };
     window.clearTimeout(toldTimer);
     toldTimer = window.setTimeout(untell, UNDO_MS);
     draw();
@@ -157,19 +157,19 @@ export function buildDay(addCalendar: () => void): Card {
     complain,
     refused,
     go,
-    saved(note) {
+    saved([note, ...more]) {
       // Seen on the card, it needs no words.
       if (note.date === day && !note.repeat) return;
-      tell(t(note.time && !note.seen ? "w.day.remind" : "w.day.saved", { when: whenName(note) }), note.id);
+      tell(t(note.time && !note.seen ? "w.day.remind" : "w.day.saved", { when: whenName({ ...note, also: more }) }), note.id, more.map(({ id }) => id));
     },
   });
 
   // ── The day ──
   const says = h("span", { class: "day-says", role: "status" });
   const undo = h("button", { type: "button", class: "day-act", text: t("w.day.undo"), onclick: () => {
-    const { id } = told!;
+    const { id, more } = told!;
     told = null;
-    attempt(Agenda.undo(id));
+    attempt(more.reduce((work, other) => work.then(() => Agenda.remove(other)), Agenda.undo(id)));
   } });
   const move = h("button", { type: "button", class: "day-act", text: t("w.day.move"), onclick: () => {
     const [first] = Agenda.leftOver();

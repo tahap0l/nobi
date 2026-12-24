@@ -2,6 +2,7 @@
 // button. What few need (the file, the events, taking it out again) is under "Details".
 // Claude Code's card (tabs/claude.ts) and those of the others (tabs/ajanlar.ts) are this one.
 
+import { appMark } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { t, type MsgKey } from "./i18n";
 import type { IconName } from "./icons";
@@ -29,7 +30,7 @@ export interface AgentFace {
   /** Its name in addresses (`ajanlar/codex`) and in the keys of its buttons. */
   id: string;
   title: string;
-  /** Two letters, as elements have: the makers' marks aren't ours to show. */
+  /** Two letters, for where there is neither a file nor a program of it (ui/app-mark.ts). */
   mark: string;
   loaded: boolean;
   /** Null: it couldn't be read. */
@@ -77,7 +78,7 @@ function troubles({ loaded, status: s, lost }: AgentFace): (HTMLElement | null)[
   ];
 }
 
-const agentMark = (a: AgentFace) => h("span", { class: "agent-mark", "aria-hidden": "true", text: a.mark });
+export const agentMark = ({ id, mark, title }: Pick<AgentFace, "id" | "mark" | "title">) => h("span", { class: "agent-mark", "aria-hidden": "true" }, ...appMark("agents", id, mark, title));
 
 /** Not connected, and nowhere on this computer: a look that found nothing says no more than that. */
 export const nowhere = (s: Connection | null) => !!s && !s.installed && !s.readError && s.found === false;

@@ -1865,6 +1865,10 @@ const M = {
     "MIT lisansı. Pencere, named pipe ve hook kurulum altyapısının bir kısmı, Louis Raillé'nin MIT lisanslı kodundan (© 2026) uyarlanmıştır.",
     "MIT licensed. Parts of the window, named-pipe and hook-install plumbing are adapted from MIT-licensed code by Louis Raillé (© 2026).",
   ],
+  "about.marks": [
+    "Yapay zekâların ve ajanların adları ve logoları sahiplerinindir; hiçbirinin Nobi ile bir bağı yok.",
+    "The names and logos of the AIs and agents belong to their owners, who have nothing to do with Nobi.",
+  ],
   "about.notices": ["Üçüncü taraf lisansları", "Third-party licenses"],
   "about.noticesHide": ["Lisansları gizle", "Hide the licenses"],
   "about.noticesFailed": ["Lisans listesi okunamadı.", "The license list could not be read."],

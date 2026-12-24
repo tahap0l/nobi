@@ -8,6 +8,7 @@ import { TALK_SILENCE, type Settings } from "../core/settings-model";
 import { getLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { canTalk } from "../talk/live-line";
+import { withLogo } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { api } from "./api";
 import { t } from "./i18n";
@@ -84,7 +85,7 @@ function account(): (HTMLElement | null)[] {
     const again = button(t("listen.tryAgain"), { fk: "live:again", onClick: () => { standing = null; rerender("sesli"); void look(); } });
     return [is(again), notice("error", whyNoCall(why))];
   }
-  const signIn = button(signInName(signing?.size ?? 0), { kind: way ? "ghost" : "primary", fk: "live:in", onClick: () => void api.liveSignIn(false) });
+  const signIn = withLogo(button(signInName(signing?.size ?? 0), { kind: way ? "ghost" : "primary", fk: "live:in", onClick: () => void api.liveSignIn(false) }));
   const withKey = button(t("live.withKey"), { kind: "ghost", fk: "live:key", onClick: () => go("yapayzeka/mind-openai") });
   return [way ? is(pill("ok", t("live.key")), signIn) : is(signIn, withKey), signing?.why ? notice("error", whyNoCall(signing.why)) : null];
 }

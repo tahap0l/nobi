@@ -285,6 +285,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   line-height: 1.3;
   transition: background 0.12s ease, transform 0.12s ease;
 }
+.act.with-logo { display: inline-flex; align-items: center; gap: 7px; }
 .act:hover { background: var(--raised-hover); }
 .act:active { transform: scale(0.97); }
 .act.main { background: var(--key); color: var(--on-key); }
@@ -296,6 +297,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .answers .who-one { min-height: 84px; gap: 6px; padding: 11px 4px 10px; border-radius: 17px; }
 .answers .who-mark { height: 30px; font-size: 26px; letter-spacing: -0.5px; }
 .answers .who-mark svg { width: 24px; height: 24px; }
+.answers .who-mark .app-mark { width: 30px; height: 30px; }
 .answers .who-name { font-size: 12.5px; }
 .offered { max-width: 100%; }
 /* What came of it is more than a button: the others don't stand beside it. */

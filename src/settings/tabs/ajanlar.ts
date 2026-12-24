@@ -6,7 +6,7 @@
 import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
 import { dateFormat, getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
-import { agentCard, agentRow, nowhere, type AgentFace, type Answered } from "../agent-card";
+import { agentCard, agentMark, agentRow, nowhere, type AgentFace, type Answered } from "../agent-card";
 import { AGENT_PROVIDERS, lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
 import { cache } from "../data";
@@ -289,7 +289,7 @@ export function tryAgent(provider: AgentProvider, after: () => void) {
 function chatGptWebCard(): HTMLElement | null {
   if (getPlatform() !== "windows") return null;
   return card(
-    { title: t("agents.web.title"), icon: h("span", { class: "agent-mark", "aria-hidden": "true", text: "Ch" }), cls: "agent-card", fk: "chatgpt-web" },
+    { title: t("agents.web.title"), icon: agentMark({ id: "chatgpt-web", mark: "Ch", title: "ChatGPT" }), cls: "agent-card", fk: "chatgpt-web" },
     h("div", { class: "pill-row" }, pill("muted", t("agents.pill.showOnly"), "eye")),
     h(
       "div",
