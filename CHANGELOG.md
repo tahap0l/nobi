@@ -35,6 +35,9 @@ and commands too.
   always: a question to LM Studio or to your firm's server went along to whoever answered next, and so did one to
   Ollama when somebody else was chosen before the answer came, or a cloud model of Ollama's after it. An answer that
   came after another ChatGPT account had signed in was told on to that one, too.
+- **Look again looks at the screen you had seen.** With two screens, and the first picture put away, it took the one
+  the mouse was on and sent that at once, unseen. A picture of another screen now waits for you to look at it and
+  ask.
 
 ## [4.6.1] - 2026-12-24
 

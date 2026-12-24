@@ -180,11 +180,12 @@ closed for five minutes (an hour while the question about it waits). On Wayland 
 hands Nobi a file, which Nobi deletes when it has read it. A password that stands on the screen in plain
 letters is in the picture, too.
 
-**Look again** under an answer takes a new picture, of the same part of the screen, and sends it at once
-with the same question and the steps you have done. To show you a place, Nobi remembers for as long as it
-has a picture where the edges in it were, and compares that with the small piece of the screen it points at,
-before it does so and as long as the ring is there. That happens on your computer, in memory, and nothing of
-it is written down or sent.
+**Look again** under an answer takes a new picture, of the same part of the same screen, and sends it at
+once with the same question and the steps you have done. If that screen is gone or another size by then, the
+bubble shows you the new picture, and nothing goes out before you ask. To show you a place, Nobi remembers
+for as long as it has a picture where the edges in it were, and compares that with the small piece of the
+screen it points at, before it does so and as long as the ring is there. That happens on your computer, in
+memory, and nothing of it is written down or sent.
 
 **A file or a text you give the mascot,** dropped, chosen with **+** or pasted, goes along with your
 question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
@@ -617,10 +618,12 @@ yalnızca bellekte tutar: sen kaldırana, yenisini alana ya da balon kapanalı b
 bekliyorsa bir saat) olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu
 okuyunca siler. Ekranda açık harflerle duran bir parola resimde de görünür.
 
-Bir yanıtın altındaki **Yeniden bak**, ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla, yaptığın
-adımlarla birlikte hemen gönderir. Sana bir yeri gösterebilmek için Nobi, elinde resim oldukça onda
-kenarların nerede olduğunu aklında tutar ve ekranın göstereceği küçük parçasıyla karşılaştırır; göstermeden
-önce ve halka orada durdukça. Bu bilgisayarında, bellekte olur; hiçbiri yazılmaz ya da gönderilmez.
+Bir yanıtın altındaki **Yeniden bak**, aynı ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla,
+yaptığın adımlarla birlikte hemen gönderir. O ekran artık yoksa ya da boyutu değiştiyse balon yeni resmi
+sana gösterir, sen sormadan bir şey gitmez. Sana bir yeri gösterebilmek için Nobi, elinde resim oldukça
+onda kenarların nerede olduğunu aklında tutar ve ekranın göstereceği küçük parçasıyla karşılaştırır;
+göstermeden önce ve halka orada durdukça. Bu bilgisayarında, bellekte olur; hiçbiri yazılmaz ya da
+gönderilmez.
 
 **Maskota verdiğin dosya ya da metin,** bıraktığın, **+** ile seçtiğin ya da yapıştırdığın, sorunla
 birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,

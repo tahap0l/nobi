@@ -563,7 +563,8 @@ what a command would do before anything else when something there wants you to r
 bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/look.rs`). Another program can
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
-asks the same with it, of no more of the screen than you had framed.
+asks the same with it, of the same screen and of no more of it than you had framed; a picture of another
+one you see first.
 
 **The mascot points, and does no more than that** (`src-tauri/src/point.rs`). Its ring takes neither the
 mouse nor the keyboard, and no part of Nobi presses anything for it. It is never drawn over the island, a

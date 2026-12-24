@@ -53,7 +53,9 @@ fn pressed(app: &AppHandle, action: &'static str) {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
         "assistant" => crate::talk::toggle(app),
-        "look" => crate::look::now(app, crate::look::Door::Key),
+        "look" => {
+            crate::look::now(app, crate::look::Door::Key);
+        }
         "talk" => crate::live::press(app),
         "listen" => crate::listen::press(app),
         _ => {

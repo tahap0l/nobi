@@ -286,6 +286,37 @@ const TRIALS = [
     const [, second] = await p.asked(2);
     wants(!second.text.includes("my first secret"), "it does", second.text);
   }],
+  ["a second look is of the display that was seen, also once its picture was put away", async (p, wants) => {
+    await steps(p);
+    await p.do("press('Put it away')");
+    await p.do("press('Look again')");
+    wants((await p.do("looks.at(-1)")) === 1, "it is of the one the mouse is on", JSON.stringify(await p.do("looks")));
+    await p.do("sees(1, 2)");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("how do I save this") && second.text.includes("Press **Save**"), "it doesn't ask the same once more", second.text);
+  }],
+  ["…and one of another display is seen before it goes", async (p, wants) => {
+    await steps(p);
+    await p.do("press('Look again')");
+    // That display was unplugged meanwhile.
+    await p.do("sees(0, 1)");
+    await sleep(500);
+    wants((await p.do("asked.length")) === 1, "it went out by itself");
+    wants((await p.do("line()")) === "how do I save this", "the question isn't back in the line");
+    await p.do("enter()");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("how do I save this"), "Enter doesn't send it", second.text);
+  }],
+  ["…and one that nobody took doesn't send the next picture by itself", async (p, wants) => {
+    await steps(p);
+    await p.do("busy()");
+    await p.do("press('Look again')");
+    await sleep(200);
+    // Some time later, by the shortcut.
+    await p.do("sees(1, 2)");
+    await sleep(500);
+    wants((await p.do("asked.length")) === 1, "it went out by itself");
+  }],
 ];
 
 /** The second of two displays was looked at, and there is a step to do on it. */

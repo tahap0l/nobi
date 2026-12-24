@@ -218,7 +218,9 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         }
         _ => match what {
             "talk" => crate::talk::toggle(app),
-            "look" => crate::look::now(app, crate::look::Door::Menu),
+            "look" => {
+                crate::look::now(app, crate::look::Door::Menu);
+            }
             "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), ..Default::default() }),
             "live" => crate::talk::say(app, "talk", ""),
             "hang-up" => crate::live::end(app, "user"),

@@ -970,7 +970,7 @@ export const Bridge = {
   givenForget: () => call<void>("given_forget"),
   // "Look at my screen" (src-tauri/src/look.rs). What was taken opens the bubble ("talk-open", "look": core/look.ts `Look`).
   /** Takes a picture of the display the mouse is on, or of that one. */
-  lookNow: (display?: number) => call<void>("look_now", { display }),
+  lookNow: (display?: number) => call<boolean>("look_now", { display }),
   /** The picture itself. Rejects when another one has taken its place. */
   lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
   /** macOS: opens the page where the user allows it. */
