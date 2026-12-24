@@ -22,14 +22,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: probe
-      - name: The box, in a test
-        run: |
-          mkdir dist
-          cargo test --release --locked -p nobi --lib -- of_a_hidden_window
       - name: Build
         run: |
           cargo build --release --locked -p nobi-hook
           npx tauri build --no-bundle
+      - name: The box, in a test
+        run: cargo test --release --locked -p nobi --lib -- of_a_hidden_window
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nobi
