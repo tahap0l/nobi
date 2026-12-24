@@ -28,8 +28,8 @@ export async function switches(animations, contents, before) {
   ready(); const was = await hands.ask("facts"); before?.([was.animationEffects, was.windowsShownWhileDragged]); await hands.ask("animations", animations); await hands.ask("contents", contents); const f = await hands.ask("facts");
   return [f.animationEffects, f.windowsShownWhileDragged];
 }
-/** From its next start on Nobi has the rights of an ordinary program, and this script those of an administrator. */
-export function humble() { return execFileSync("icacls", [look.exeOf(), "/setintegritylevel", "M"], { encoding: "utf8" }).trim().split("\n")[0]; }
+/** From its next start on Nobi has the rights of an ordinary program, and this script those of an administrator. WebView2 was refused its folder, in which an administrator's had been at work: it gets one of its own. */
+export function humble() { process.env.WEBVIEW2_USER_DATA_FOLDER = join(process.env.TEMP, `nobi-humble-${Date.now()}`); return execFileSync("icacls", [look.exeOf(), "/setintegritylevel", "M"], { encoding: "utf8" }).trim().split("\n")[0]; }
 /** 8192 ordinary, 12288 an administrator's: Nobi's, and those of the window in front. */
 export const levels = async () => [await look.sys("level", look.pid), await look.sys("level", await look.sys("front"))];
 export async function stop() {

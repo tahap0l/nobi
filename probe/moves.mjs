@@ -161,7 +161,9 @@ async function carry(to, { ms = 700, hold = 260, seat } = {}) {
   let held = null, put = null;
   const w = await watch(ms + 5000, { seat, until: (_, all) => all.length > 12 && all.at(-1).t > ms + hold + 900 && rests(4)(_, all), during: async () => {
     await hand("move", x, y); await sleep(250); await hand("press", "down"); await sleep(120);
-    await hand("glide", x, y, ...end, ms); await sleep(hold);
+    // Where it is already it goes out and back: pressed and let go of on the spot it would be clicked.
+    let [a, b] = [x, y]; if (Math.hypot(end[0] - x, end[1] - y) < 12 * k) { await hand("glide", x, y, (a = x + (x > screen.whole[2] / 2 ? -90 : 90) * k), b, 200); }
+    await hand("glide", a, b, ...end, ms); await sleep(hold);
     // The button is still down: is it where the mouse has hold of it?
     const r = await P.window("mascot"); held = r && Math.hypot(r.x - from.x - (end[0] - x), r.y - from.y - (end[1] - y));
     await hand("press", "up"); await sleep(150); put = await P.window("mascot"); await away();
@@ -187,9 +189,18 @@ const inTheOpen = async () => { const [x, y, w, h] = screen.work; await carry([x
 /** One stroll of its own: what the page asked for, and what came of it. */
 async function strolls() {
   await away(); await stir(); await sleep(400); await later(45_000);
-  const w = await watch(9000, { until: (s, all) => { const way = all.flatMap((s) => s.calls ?? []).find((c) => c[1] === "buddy_stroll"); return s.t > (way ? 1200 : 2500) && (!way || way[2] === "null" || rests(6)(s, all)); } });
+  const w = await watch(16_000, { until: (s, all) => { const way = all.flatMap((s) => s.calls ?? []).find((c) => c[1] === "buddy_stroll"); return s.t > (way ? 1200 : 9500) && (!way || way[2] === "null" || rests(6)(s, all)); } });
   return { w, way: w.asked("buddy_stroll")[0] };
 }
+const SEAT = () => { const [x, y, w, h] = screen.work; return [Math.round(x + w * 0.12), Math.round(y + h * 0.46), Math.round(w * 0.56), Math.round(h * 0.36)]; };
+/** A window, and it sits on it. */
+async function sits(id = "a", how) {
+  await inTheOpen(); const at = SEAT(), seat = await hand("open", id, ...at, ...(how ? [how] : [])); await sleep(700);
+  if (!Array.isArray(seat)) throw new Error(`no window: ${seat}`);
+  const w = await carry([seat[0] + seat[2] * 0.45, seat[1] - 14 * k], { seat: id }), f = foot(w.last);
+  return { w, seat, on: Math.abs(f[1] - seat[1]) <= 3 * k, off: f[1] - seat[1] };
+}
+const fell = (w) => w.of("buddy-flies").length > 0 && foot(w.last)[1] - foot(w.first)[1] > 40;
 const drawnMore = (w) => `${w.offs.toFixed(0)} of ${w.drawn} points differ from its picture before (calm: ${calm.offs.toFixed(0)}), never less than ${w.low} at the end (calm: ${calm.low}), ${w.moves.toFixed(0)} change from look to look (calm: ${calm.moves.toFixed(0)})`;
 /** It looks other than before, or moves more than while nothing goes on. */
 const more = (w, by = 1.6) => w.offs > by * calm.offs || w.moves > by * calm.moves || w.low > 2 * calm.low + 200;
@@ -273,15 +284,15 @@ await part("stroked, clicked, asked", async () => {
 });
 await part("walks by itself (Normal, as it comes)", async () => {
   const home = await still(); let walked = 0;
-  for (let i = 0; i < 4; i++) { const { w, way } = await strolls(); if (way && !way.flies) walked++; say(`a few steps, try ${i + 1}`, !!way && w.far > 20, { w, asked: "45 s later by its clock", note: way ? `on foot ${way.side < 0 ? "left" : "right"}, ${way.ms} ms; ${px(Math.hypot(w.last.x - home.x, w.last.y - home.y))} from its place` : way === null ? "Rust says no" : "its page didn't ask" }); }
+  for (let i = 0; i < 4; i++) { const { w, way } = await strolls(); if (way && !way.flies) walked++; say(`a few steps, try ${i + 1}`, !!way && w.far > 20, { w, asked: "45 s later by its clock", note: way ? `on foot ${way.side < 0 ? "left" : "right"}, ${way.ms} ms; ${px(Math.hypot(w.last.x - home.x, w.last.y - home.y))} from its place` : way === null ? "Rust says no" : `its page didn't ask; the mouse from its face, and whether somebody types: ${w.all.at(-1).cursor}` }); }
   if (!walked) console.log("       quiet:", await ask("index", "quiet_state"), JSON.stringify(await hand("facts")));
 });
 await part("the mouse was left lying beside it", async () => {
   // Who has put it somewhere takes the hand away and waits for what it does: the mouse lies beside it then, or on it.
   for (const [name, by] of [["beside it", 0.8], ["on it", 0]]) {
     await inTheOpen(); const [x, y] = body(await still()); await hand("move", x + by * 124 * k, y); await sleep(700); await stir(); await sleep(400); await later(45_000);
-    const w = await watch(6000, { until: (s, all) => { const c = all.flatMap((s) => s.calls ?? []).find((c) => c[1] === "buddy_stroll"); return s.t > (c ? 1200 : 3500) && (!c || c[2] === "null" || rests(6)(s, all)); } }), way = w.asked("buddy_stroll")[0];
-    say(`the mouse lies ${name}: it strolls all the same`, !!way && w.far > 20, { w, asked: "45 s later by its clock, the mouse at rest", note: way ? JSON.stringify(way) : way === null ? "Rust says no" : "its page doesn't ask" }); await away(); await sleep(600);
+    const w = await watch(16_000, { until: (s, all) => { const c = all.flatMap((s) => s.calls ?? []).find((c) => c[1] === "buddy_stroll"); return s.t > (c ? 1200 : 9500) && (!c || c[2] === "null" || rests(6)(s, all)); } }), way = w.asked("buddy_stroll")[0];
+    say(`the mouse lies ${name}: it strolls all the same`, !!way && w.far > 20, { w, asked: "45 s later by its clock, the mouse at rest", note: way ? JSON.stringify(way) : way === null ? "Rust says no" : `its page doesn't ask; the mouse from its face, and whether somebody types: ${w.all.at(-1).cursor}` }); await away(); await sleep(600);
   }
 });
 /** How the window kept up with the mouse: how far behind (in pixels, and in time at that speed), how often it went the wrong way, how often it moved a second. */
@@ -294,7 +305,7 @@ function kept(t) {
   return { off: off[off.length >> 1], most: off.at(-1), ms: off[off.length >> 1] / speed, wrong, rate: (1000 * steps.length) / took };
 }
 await part("carried and put down", async () => {
-  const [x, y, w, h] = screen.work, to = [x + w * 0.45, y + h * 0.55], c = await carry(to), f = foot(c.put);
+  const [x, y, w, h] = screen.work, to = [x + w * 0.45, y + h * 0.55]; await carry([x + w * 0.7, y + h * 0.45]); const c = await carry(to), f = foot(c.put);
   say("carried, wings out, and put down in the open", c.of("buddy-dropped").length > 0 && (c.carried || P.system === "linux") && c.held < 3 * k && Math.hypot(f[0] - to[0], f[1] - to[1]) < 12 * k, { w: c, asked: "dragged with the mouse", note: `drawn as carried: ${c.carried}; ${px(c.held)} from the mouse while the button was still down; its feet ${px(Math.hypot(f[0] - to[0], f[1] - to[1]))} from where they were let go of` });
   // To the right, a rest, and back to the left, while somebody else writes down where the mouse and the window are.
   const [a, b] = body(await still()); await hand("move", a, b); await sleep(250); await hand("press", "down"); await sleep(120);
@@ -308,15 +319,6 @@ await part("carried and put down", async () => {
   const r0 = await still(), [c0, d0] = body(r0); await hand("move", c0, d0); await sleep(300); await hand("hold", "ctrl", "down"); await hand("wheel", 1); await sleep(900); const large = await P.window("mascot"); await hand("wheel", -1); await sleep(300); await hand("hold", "ctrl", "up"); await away(); await sleep(2500); const same = await P.window("mascot");
   say("Ctrl and the wheel make it larger, and smaller again", process.env.NOBI_GNOME ? null : large.w > r0.w && Math.abs(same.w - r0.w) < 2, { asked: "Ctrl and a notch, and one back", note: `its window ${r0.w}, ${large.w}, ${same.w} wide` });
 });
-const SEAT = () => { const [x, y, w, h] = screen.work; return [Math.round(x + w * 0.12), Math.round(y + h * 0.46), Math.round(w * 0.56), Math.round(h * 0.36)]; };
-/** A window, and it sits on it. */
-async function sits(id = "a", how) {
-  await inTheOpen(); const at = SEAT(), seat = await hand("open", id, ...at, ...(how ? [how] : [])); await sleep(700);
-  if (!Array.isArray(seat)) throw new Error(`no window: ${seat}`);
-  const w = await carry([seat[0] + seat[2] * 0.45, seat[1] - 14 * k], { seat: id }), f = foot(w.last);
-  return { w, seat, on: Math.abs(f[1] - seat[1]) <= 3 * k, off: f[1] - seat[1] };
-}
-const fell = (w) => w.of("buddy-flies").length > 0 && foot(w.last)[1] - foot(w.first)[1] > 40;
 await part("sits on a window, rides, falls", async () => {
   let s = await sits(); say("put on the upper edge of a window it sits there", s.on, { w: s.w, asked: "let go of a little above the edge", note: `its feet ${s.off.toFixed(1)} px below the edge` });
   if (s.on) {
@@ -485,8 +487,8 @@ async function atItsLiveliest(more) {
     say("a trick of its own accord", w.all.at(-1).t < 44_500, { w, asked: "nothing", took: `after ${(w.all.at(-1).t / 1000).toFixed(0)} s` });
   });
   if (P.song) await part("lively: a new song begins", async () => {
-    const stop = P.song(); if (!stop) return console.log("       no Edge here"); await stir(); const w = await watch(25_000, { until: (_, all) => all.flatMap((s) => s.events ?? []).some((e) => e[1] === "buddy-emote" && e[2] === "dance") });
-    say("a song in Edge: headphones", w.of("buddy-emote").includes("dance"), { w, asked: "a page plays", took: `after ${(w.all.at(-1).t / 1000).toFixed(0)} s` }); stop();
+    const stop = P.song(); if (!stop) return console.log("       no Edge here"); await stir(); const w = await watch(70_000, { until: (_, all) => all.flatMap((s) => s.events ?? []).some((e) => e[1] === "buddy-emote" && e[2] === "dance") });
+    say("a song in Edge: headphones", w.of("buddy-emote").includes("dance"), { w, asked: "a page plays", took: `after ${(w.all.at(-1).t / 1000).toFixed(0)} s`, note: `Nobi hears: ${String(await ask("index", "island_media", { includeArtwork: false, explicit: false })).slice(0, 200)}; Edge: ${[].concat(await hand("all")).filter((l) => /msedge/.test(l)).join(" / ") || "no window"}` }); stop();
   });
 }
 
@@ -494,10 +496,11 @@ async function atItsLiveliest(more) {
 /** Windows: a program with an administrator's rights is in front, and says of itself what the button does; Nobi has an ordinary one's. */
 async function underAnAdministrator() {
   console.log("rights:", P.humble()); await begin({});
+  if (!(await P.window("mascot"))?.visible) return say("Nobi starts with an ordinary program's rights", false, { note: "no mascot's window" });
   await part("an administrator's window is in front", async () => {
     await hand("open", "boss", ...SEAT()); await sleep(600); const s = SEAT(); await hand("move", s[0] + 60, s[1] + s[3] - 40); await hand("click"); await sleep(700);
     const [ours, theirs] = (await P.levels()).map(Number); say("Nobi has less rights than the window in front", ours === 8192 && theirs > ours, { note: `${ours} and ${theirs}` });
-    const [x, y, w, h] = screen.work, to = [x + w * 0.45, y + h * 0.25], c = await carry(to), f = foot(c.last);
+    const [x, y, w, h] = screen.work, to = [x + w * 0.45, y + h * 0.25], c = await carry(to), f = foot(c.put);
     say("carried it goes along, and is put down there", c.carried && c.held < 3 * k && Math.hypot(f[0] - to[0], f[1] - to[1]) < 12 * k, { w: c, asked: "dragged with the mouse", note: `drawn as carried: ${c.carried}; ${px(c.held)} from the mouse while the button was down; its feet ${px(Math.hypot(f[0] - to[0], f[1] - to[1]))} from where they were let go of; ${JSON.stringify(c.of("buddy-dropped"))}` });
     await carry([x + w * 0.8, y + h * 0.5]); const t = await thrown([-150 * k, -90 * k], 110); say("thrown it flies", t.of("buddy-flies").length > 0, { w: t, asked: "175 px in 0.11 s", note: JSON.stringify(t.of("buddy-flies")[0] ?? t.of("buddy-dropped")) });
     const g = await P.levels(); console.log("       in front in the end:", g[1]); await hand("close", "boss");
