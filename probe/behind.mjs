@@ -10,14 +10,15 @@ console.log("screen processes:", all.map((p) => `${p.ProcessId}<${p.ParentProces
 const m = await win("Nobi maskotu"); const at = [m.rect[0] + 62, m.rect[1] + 95];
 const report = async (name) => { console.log(`== ${name}`); for (const w of await wins()) if (w.visible && w.title && !/siw$/.test(w.title)) console.log(told(w)); console.log("ghosts:", JSON.stringify(await sys("ghosts"))); };
 await sys("move", ...at); await sleep(3000); await sys("click"); await sleep(3000); await sys("type", "{ESC}"); await sleep(1500);
-const gpu = all.find((p) => kind(p) === "gpu-process")?.ProcessId, audio = all.find((p) => /audio/.test(p.CommandLine ?? ""))?.ProcessId;
-for (const [name, target] of [["the browser process", browser], ["the GPU process", gpu], ["the audio process", audio]]) {
-  if (!target) { console.log(`== no ${name}`); continue; }
-  console.log(`\n######## ${name} stands still`);
-  await sys("hang", target, "on"); await sleep(300);
-  await sys("move", ...at); await sleep(400); await sys("click"); await sleep(1500); await report("1.5 s after the click");
-  await sleep(6000); await report("7.5 s after the click"); await see(await win("Nobi dinliyor"), 80);
-  await sys("hang", target, "off"); await sleep(3500); await report("it goes on");
-  if ((await win("Nobi dinliyor"))?.visible) { await sys("type", "{ESC}"); await sleep(1500); }
-}
+const press = () => sys("keys", "11", "12", "20");
+const open = async () => (await win("Nobi dinliyor"))?.visible;
+await press(); await sleep(2500); console.log("the shortcut opens it:", await open()); await sys("type", "{ESC}"); await sleep(1500); console.log("closed:", !(await open()));
+console.log("\n######## the browser process stands still, then the shortcut");
+await sys("hang", browser, "on"); await sleep(300); const t = Date.now(); await press(); await sleep(1500);
+await report("1.5 s after the shortcut"); await sleep(6500); await report("8 s after the shortcut"); await see(await win("Nobi dinliyor"), 80);
+await sys("hang", browser, "off"); console.log("stood still for", Date.now() - t, "ms"); await sleep(4000); await report("it goes on");
+console.log("\n######## open, the browser process stands still, then the shortcut closes it");
+if (!(await open())) { await press(); await sleep(2500); } console.log("open:", await open());
+await sys("hang", browser, "on"); await sleep(300); await press(); await sleep(7000); await report("7 s after the shortcut");
+await sys("hang", browser, "off"); await sleep(4000); await report("it goes on");
 console.log(log()); end(0);
