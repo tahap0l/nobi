@@ -2967,5 +2967,12 @@
   "Your birthday": "Seu aniversário",
   "Month": "Mês",
   "Forget all of it": "Esquecer tudo",
-  "It couldn't be deleted. Try again in a moment.": "Não foi possível apagar. Tente de novo daqui a pouco."
+  "It couldn't be deleted. Try again in a moment.": "Não foi possível apagar. Tente de novo daqui a pouco.",
+  "Renew the connection and messages go straight in": "Renove a conexão e as mensagens vão direto para a sessão",
+  "Renew": "Renovar",
+  "Type /reload-plugins there and messages go straight in": "Digite /reload-plugins no terminal e as mensagens vão direto para a sessão",
+  "Restart this session and messages go straight in": "Reinicie esta sessão e as mensagens vão direto para ela",
+  "Write to a Claude Code that waits": "Escreva para o Claude Code que espera por você",
+  "Renew its connection once, and what you write on the island goes straight in.": "Basta renovar a conexão uma vez, e o que você escrever na ilha vai direto para a sessão.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "O plugin Nobi está desativado no Claude Code: mensagens para uma sessão em espera não vão direto para ela."
 }

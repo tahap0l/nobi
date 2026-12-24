@@ -2938,5 +2938,12 @@
   "Month": "月",
   "Forget all of it": "すべて忘れる",
   "It couldn't be deleted. Try again in a moment.": "削除できませんでした。少ししてからもう一度試してください。",
-  "“{name}”: {app}": "「{name}」: {app}"
+  "“{name}”: {app}": "「{name}」: {app}",
+  "Renew the connection and messages go straight in": "接続を更新すると、メッセージが直接届きます",
+  "Renew": "更新",
+  "Type /reload-plugins there and messages go straight in": "ターミナルで /reload-plugins と打つと、メッセージが直接届きます",
+  "Restart this session and messages go straight in": "このセッションを再起動すると、メッセージが直接届きます",
+  "Write to a Claude Code that waits": "待っている Claude Code にメッセージを",
+  "Renew its connection once, and what you write on the island goes straight in.": "接続を一度更新するだけで、アイランドに書いた内容がセッションに直接届きます。",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Claude Code で Nobi のプラグインがオフになっています。待っているセッションへのメッセージは直接届きません。"
 }

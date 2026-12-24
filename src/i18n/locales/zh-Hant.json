@@ -2940,5 +2940,12 @@
   "Month": "月份",
   "Forget all of it": "全部忘掉",
   "It couldn't be deleted. Try again in a moment.": "沒能刪除。請稍後再試。",
-  "“{name}”: {app}": "「{name}」：{app}"
+  "“{name}”: {app}": "「{name}」：{app}",
+  "Renew the connection and messages go straight in": "更新連線後，訊息就能直接送達",
+  "Renew": "更新",
+  "Type /reload-plugins there and messages go straight in": "在終端機中輸入 /reload-plugins，訊息就能直接送達",
+  "Restart this session and messages go straight in": "重新啟動這個工作階段後，訊息就能直接送達",
+  "Write to a Claude Code that waits": "寫給正在等你的 Claude Code",
+  "Renew its connection once, and what you write on the island goes straight in.": "只要更新一次連線，你在浮島上寫的內容就會直接送進工作階段。",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Nobi 的外掛在 Claude Code 中已關閉：工作階段在等你時，你寫的訊息無法直接送達。"
 }
