@@ -751,18 +751,34 @@ fn answer(
     said.map(|said| Said { text: places::read(&said.text, question.text, who, &said.by), ..said })
 }
 
+/// Said to whoever answers where something stayed on this computer (`KEPT_BACK` in src/core/mind.ts).
+const KEPT_BACK: &str = "What looks like {{key-1}} stands for something that is kept back: leave it as it is.";
+
+/// What whoever answers is told, and asked, without what looks like a password; and what was kept back of it.
+fn without_passwords(what_you_are: &str, text: &str) -> (String, String, Option<given::Held>) {
+    match given::held(text) {
+        Some(held) => (format!("{what_you_are} {KEPT_BACK}"), held.text().into(), Some(held)),
+        None => (what_you_are.into(), text.into(), None),
+    }
+}
+
 /// Asks whoever the user has chosen, for a whole answer: Prompt Studio and the island's "Here", which have no
-/// bubble to show it in as it comes, and no button to stop it with.
+/// bubble to show it in as it comes, and no button to stop it with. Passwords stay here, as in the bubble
+/// (src/talk/vault.ts), and are back in the answer.
 pub async fn whole(app: &AppHandle, what_you_are: &str, question: Question<'_>) -> Result<Said, Sorry> {
-    let (app, what_you_are, text) = (app.clone(), what_you_are.to_string(), question.text.to_string());
-    let (attached, web) = (question.attached.cloned(), question.web);
+    let (what_you_are, text, held) = without_passwords(what_you_are, question.text);
+    let (app, attached, web) = (app.clone(), question.attached.cloned(), question.web);
     let this = Asked::default();
     let mine = this.clone();
     let asked = tauri::async_runtime::spawn_blocking(move || {
         let question = Question { text: &text, attached: attached.as_ref(), web };
         answer(&app, &what_you_are, question, None, None, &mine, |_, _| {})
     });
-    in_time(AT_HOME, asked, &this).await
+    let said = in_time(AT_HOME, asked, &this).await?;
+    Ok(match held {
+        Some(held) => Said { text: held.restore(&said.text), ..said },
+        None => said,
+    })
 }
 
 /// What comes of `asked`. After so long whoever was asked is stopped, however much it still has to say.
@@ -1305,6 +1321,24 @@ mod tests {
         drop((call, old));
         assert!(!file.exists() && !notes.iter().any(|at| at.exists()), "nothing of it stays");
         assert!(Lent::new(&Attached { mime: "image/png".into(), base64: "?".into() }).is_err());
+    }
+
+    /// Tried with a server that writes down all it is asked: "Ask here" sent it as it was typed until 4.6.1.
+    #[test]
+    fn a_password_stays_here_whichever_window_asks_and_is_back_in_the_answer() {
+        let draft =
+            "Tell the agent: the db password: kedi1234, and use OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwx1234";
+        let (what_you_are, text, held) = without_passwords("You edit messages.", draft);
+        assert!(!text.contains("kedi1234") && !text.contains("sk-proj") && text.contains("{{key-1}}"), "{text}");
+        assert_eq!(what_you_are, format!("You edit messages. {KEPT_BACK}"));
+        assert!(!what_you_are.contains(['\n', '%', '"', '^', '&', '|', '<', '>']), "a .cmd file takes it as it is");
+        assert_eq!(held.unwrap().restore(&text), draft);
+        let (what_you_are, text, held) = without_passwords("You edit messages.", "Fix the tests");
+        assert_eq!(
+            (what_you_are.as_str(), text.as_str(), held.is_none()),
+            ("You edit messages.", "Fix the tests", true)
+        );
+        assert!(include_str!("../../src/core/mind.ts").contains(KEPT_BACK), "the bubble says it in the same words");
     }
 
     #[test]

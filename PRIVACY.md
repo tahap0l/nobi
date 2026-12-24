@@ -211,8 +211,10 @@ connection's IP address. The rates stay in memory and are not written down.
 
 **Ask here** on the island and **Improve message** in Prompt Studio go to the same one as a question to the
 mascot, when you press them and not before, and nothing is looked up on the web for them. With a draft go the
-agent it is meant for and a few lines that say how to improve it. You see the result and decide whether to
-copy it; nothing is sent to that agent. Neither question, draft nor result is saved.
+agent it is meant for and a few lines that say how to improve it. What Nobi recognizes as a password, a key
+or a card number is taken out first and put back into the result on your computer; an unusual one can slip
+through. You see the result and decide whether to copy it; nothing is sent to that agent. Neither question,
+draft nor result is saved.
 
 ## Optional package check
 
@@ -645,8 +647,10 @@ bellekte durur, bir yere yazılmaz.
 
 Adadaki **Burada sor** ve Mesaj Atölyesi'ndeki **Mesajı iyileştir**, maskota sorduklarınla aynı yapay zekâya
 gider; sen basınca, öncesinde değil. Bunlar için web'de bir şey aranmaz. Taslakla birlikte hangi ajan için
-olduğu ve nasıl düzeltileceğini söyleyen birkaç satır gider. Sonucu görür, kopyalayıp kopyalamamaya sen karar
-verirsin; o ajana hiçbir şey gönderilmez. Soru da taslak da sonuç da kaydedilmez.
+olduğu ve nasıl düzeltileceğini söyleyen birkaç satır gider. Nobi'nin parola, anahtar ya da kart numarası
+olarak tanıdıkları önce çıkarılır, sonuçta bilgisayarında yerine konur; alışılmadık biri gözden kaçabilir.
+Sonucu görür, kopyalayıp kopyalamamaya sen karar verirsin; o ajana hiçbir şey gönderilmez. Soru da taslak da
+sonuç da kaydedilmez.
 
 ## İsteğe bağlı paket denetimi
 

@@ -341,11 +341,27 @@ pub struct Held {
     kept: Vec<String>,
 }
 
+impl Held {
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// What came of the text, with them back in their places.
+    pub fn restore(&self, text: &str) -> String {
+        let back = |text: String, (i, secret): (usize, &String)| text.replace(&place(i + 1), secret);
+        self.kept.iter().enumerate().fold(text.into(), back)
+    }
+}
+
 /// Keeps the passwords and keys in `text` back. None: there are none.
+pub fn held(text: &str) -> Option<Held> {
+    let masked = words::masked(&redact(text));
+    (masked != text).then(|| hold_back(text, &masked).unwrap_or(Held { text: masked, kept: Vec::new() }))
+}
+
 #[tauri::command(async)]
 pub fn given_masked(text: String) -> Option<Held> {
-    let masked = words::masked(&redact(&text));
-    (masked != text).then(|| hold_back(&text, &masked).unwrap_or(Held { text: masked, kept: Vec::new() }))
+    held(&text)
 }
 
 /// What stands where the `n`th of them was.

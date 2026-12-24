@@ -29,6 +29,8 @@ and commands too.
 - A question that is given up for the next one no longer goes on showing three dots, and keeps what had come of its answer.
 - A question that waited for you to sign in goes to nobody else any more once you have called that off and closed the
   bubble.
+- **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
+  whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
 
 ## [4.6.1] - 2026-12-24
 
