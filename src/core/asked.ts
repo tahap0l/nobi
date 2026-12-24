@@ -77,7 +77,9 @@ export function asksSomething(line: string, lang: Lang): boolean {
 export function isTold(line: string, lang: Lang): boolean {
   const said = fold(line.trim(), lang);
   // In Vietnamese the marks make the word: "đêm qua" is last night, "đem quà" brings a present.
-  return rules(lang).past.test(lang === "vi" ? own(line.trim(), lang) : said) || (TOLD_WORDS[lang].ends?.test(said) ?? false);
+  const { past } = rules(lang);
+  const { ends } = TOLD_WORDS[lang];
+  return past.test(lang === "vi" ? own(line.trim(), lang) : said) || !!ends && (ends.test(said) || ends.test(own(line.trim(), lang)));
 }
 
 /** Work for the head. */
