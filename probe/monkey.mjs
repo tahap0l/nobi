@@ -7,7 +7,7 @@ import { end, install, log, on, said, sleep, see, start, sys, told, update, win,
 const [, , setup, how, scale, minutes, seed, old] = process.argv;
 let r = Number(seed) * 7919 + 17;
 const rnd = (n) => (r = (r * 48271) % 2147483647) % n;
-const settings = { islandMedia: true, mascotTheme: "cloud", buddyRoam: "lively" };
+const settings = { islandMedia: true, mascotTheme: "cloud", buddyRoam: "far" };
 if (how.includes("update")) await update(old, setup, settings); else { install(setup); await start(settings); }
 await sys("scale", scale); await sleep(2500);
 if (how.includes("busy")) for (let i = 0; i < 3; i++) spawn(process.execPath, ["-e", `const t=Date.now();while(Date.now()-t<${minutes * 60000});`], { stdio: "ignore" });
