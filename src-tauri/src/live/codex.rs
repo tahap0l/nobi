@@ -109,8 +109,12 @@ fn word(v: &Value) -> String {
     v.as_str().unwrap_or_default().to_string()
 }
 
+/// So end all five sentences for a sign-in that OpenAI takes no longer: it has run out, was taken back or used already.
+const SIGN_IN_AGAIN: &str = "sign in again";
+
 /// Refusals that Codex knows it tells in words of its own, without the status.
-const ITS_WORDS: [(&str, &str); 5] = [
+const ITS_WORDS: [(&str, &str); 6] = [
+    (SIGN_IN_AGAIN, "refused:401"),
     ("usage limit", "refused:429:usage_limit"),
     ("quota exceeded", "refused:429:insufficient_quota"),
     // "To use Codex with your ChatGPT plan, upgrade to Plus: …"
@@ -376,7 +380,7 @@ impl Server {
         // account belongs, and has no other trouble with this than that.
         let reply = match self.line.ask("account/read", json!({"refreshToken": false}), ANSWERS) {
             // The sign-in is there, and OpenAI takes it no longer.
-            Err(why) if why.said.contains("(401)") => return Ok(Account::Nobody),
+            Err(why) if ["(401)", SIGN_IN_AGAIN].iter().any(|w| why.said.contains(w)) => return Ok(Account::Nobody),
             Err(why) if why.code == "codex-failed" => return Err(Why::new("offline", why.said)),
             reply => reply?,
         };
@@ -526,6 +530,13 @@ impl Server {
     }
 }
 
+/// Nobody has it any more, because something went wrong: it would run on until Nobi ends.
+impl Drop for Server {
+    fn drop(&mut self) {
+        self.end();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -553,6 +564,8 @@ mod tests {
     /// As 0.180 says it when the network has gone in the middle of a talk.
     const CUT: &str = "stream disconnected before completion: failed to connect realtime websocket: IO error: Connection refused (os error 111)";
 
+    const REVOKED: &str = "Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.";
+
     #[test]
     fn a_refusal_says_what_it_was() {
         let code = |said: &str| refused(said).code;
@@ -570,6 +583,7 @@ mod tests {
         assert_eq!(code("{\"error\": {\"code\": \"invalid_value\", \"message\": \"x\"}}"), "refused:400:invalid_value");
         assert_eq!(code("Connection failed: error sending request"), "offline");
         assert_eq!(code(CUT), "offline");
+        assert_eq!(code(REVOKED), "refused:401");
         assert_eq!(code("the status is unclear"), "codex-failed");
     }
 
@@ -653,6 +667,14 @@ echo ended >> heard
 
     #[cfg(unix)]
     #[test]
+    fn one_that_nobody_has_any_more_ends() {
+        let stand_in = StandIn::new("let-go", LIKE_CODEX);
+        drop(stand_in.start().unwrap());
+        assert!(stand_in.heard().ends_with("ended\n"));
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn one_that_is_too_old_or_does_not_start_says_so() {
         let old = LIKE_CODEX
             .replace("*realtime/start*)", "*realtime/start*) echo \"{\\\"id\\\":$id,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"unknown variant\\\"}}\" ;;\n    *never*)");
@@ -682,6 +704,7 @@ echo ended >> heard
             account.map_err(|why| why.code)
         };
         assert_eq!(run("workspace routing discovery unauthorized (401)"), Ok(Account::Nobody));
+        assert_eq!(run(REVOKED), Ok(Account::Nobody), "not that OpenAI can't be reached");
         assert_eq!(run("workspace routing discovery failed"), Err("offline".into()));
     }
 

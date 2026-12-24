@@ -93,8 +93,9 @@ küçülür ve Nobi saatin yanındaki bildirim alanından (tepsi) nöbet tutar.
 | 3. Sağlık testi | Bağlantının uçtan uca çalıştığını gör. Sonra Nobi'den, denemen için, zararsız ya da tehlikeli bir istek göndermesini iste: adaya bir ajanınki gibi gelir, ne cevap verirsen ver hiçbir şey çalışmaz. |
 | 4. Hazır | Kısa ipuçları ve iki anahtar: maskot masaüstünde de dursun mu (bitirince ekranın köşesine gelir), Nobi yeni sürüm çıkınca haber versin mi. |
 
-Her adımı **Şimdilik atla** ile geçebilirsin; burada seçtiklerin **Ayarlar**'da da var. Sihirbazı
-yeniden açmak için: **Ayarlar → Hakkında → Kurulum sihirbazı**.
+**Şimdilik atla** (ya da ×) kurulumu hangi adımda olursan ol bitirir: o ana kadar seçtiklerin kalır, kurulum
+bir daha kendiliğinden gelmez. Buradaki her şey **Ayarlar**'da da var. Sihirbazı yeniden açmak için: **Ayarlar
+→ Hakkında → Kurulum sihirbazı**.
 
 ## 5. Claude Code'a bağlama
 
@@ -134,8 +135,8 @@ dosyaları da o anda saklar. Açık bırak.
 
 **Bağlam kullanımı, maliyet ve plan limitlerin** bir girdi daha ister: Claude Code'un durum satırı. Claude
 Code kartındaki **Planının limitleri ve bağlam adada görünsün**'ü sen açana kadar kapalıdır. Kendi durum
-satırın varsa terminalinde yine o görünür; Nobi önünde durur ve yalnızca birlikte okur, Nobi'yi çıkarınca
-satırın olduğu gibi kalır. Windows'ta bu yapılamıyor: orada Nobi satırına dokunmaz, limitleri de gösteremez.
+satırın varsa terminalinde yine o görünür; Nobi yanında yalnızca birlikte okur, Nobi'yi çıkarınca satırın
+olduğu gibi kalır. Windows'ta bu yapılamıyor: orada Nobi satırına dokunmaz, limitleri de gösteremez.
 
 ### Diğer ajanlar (isteğe bağlı)
 
@@ -158,14 +159,14 @@ OpenCode 2 kendi penceresinde sorar, Codex, Copilot CLI ve OpenCode 1 ise kendis
 kural her yerde geçerlidir.
 
 - **Codex ve ChatGPT Work:** **Ayarlar → Ajanlar → Codex → Bağla…** aynı türden incelenmiş bir farktan sonra
-  Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex`
-  altında) yazar. Ardından hook'ları ChatGPT masaüstü uygulamasında **Ayarlar → Hooks**
-  bölümünde inceleyip güvenilir olarak işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip
-  listeyi yenile) ya da Codex CLI'da `/hooks` komutunu kullan. Yeni bir yerel sohbette mesaj gönder
-  ve geldiğini görmek için **Sağlık testi**'ni çalıştır. Kart sonradan girdilerin güncel olmadığını
-  söylerse (4.6'dan eski bir sürümden geliyorsan söyler) **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları
-  yeniden güvenilir olarak işaretle: Codex değişen bir hook'u o zamana kadar çalıştırmaz. Work Cloud yerel
-  hook'ları çalıştırmaz. Codex planından ne kaldığı adada kendiliğinden görünür.
+  Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex` altında) yazar.
+  Ardından hook'ları ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde inceleyip güvenilir olarak
+  işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip listeyi yenile) ya da Codex CLI'da `/hooks`
+  komutunu kullan. Yeni bir yerel sohbette mesaj gönder ve geldiğini görmek için **Sağlık testi**'ni çalıştır.
+  Kart sonradan bağlantının yenilenmesi gerektiğini söylerse (4.6'dan eski bir sürümden geliyorsan söyler)
+  **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları yeniden güvenilir olarak işaretle: Codex değişen bir
+  hook'u o zamana kadar çalıştırmaz. Work Cloud yerel hook'ları çalıştırmaz. Codex planından ne kaldığı adada
+  kendiliğinden görünür.
 - **Cursor / Grok Build:** Cursor'un ajanının adı artık Grok Build. **Ayarlar → Ajanlar → Cursor / Grok Build
   → Bağla…** `~/.cursor/hooks.json` dosyasını Cursor'un belgelerine göre yazar; uygulamanın kendisiyle henüz
   denenmedi. Nobi bir kabuk isteğine cevap vermezse — kapalı ya da duraklatılmışsa, isteği geri verdiysen ya
@@ -238,6 +239,10 @@ bulursun.
 çalıştırmadan görebilirsin. Aynı karttaki **Kendini dene** işi tersine çevirir: beş istek gelir, hangisini
 çalıştıracağını sen söylersin.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/drill-day.webp"><img src="media/tr/drill.webp" width="49%" alt="Mor renkli, üstünde “Tatbikat, Hiçbir şey çalışmaz” yazan deneme: “İstediğin: Sepetten silmeyi dene”, localhost'a giden bir curl komutu ve iki düğme, Çalışsın ve Durdur"></picture>
+</p>
+
 Herhangi bir yapay zekâ ajanına göndereceğin mesaj için **Ayarlar → Mesaj Atölyesi**'ni açıp hedefi seç ve
 taslağını incele. Onu [seçtiğin yapay zekâ](kullanim.md#maskota-sorma) düzeltir. Düzenlenmiş mesajı gözden
 geçirip kopyalayabilirsin; hedef uygulamaya kendin yapıştırıp gönderirsin. Nobi diğer uygulamaların
@@ -302,11 +307,14 @@ ayarların, notların ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Q
 **Windows açılınca başlat** yeni sürümde de eskisine dönerken de korunur. Bunları yalnızca, zaten kurulu
 olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
-Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Ajanlar** hangi bağlantının güncel olmadığını
-söyler; farkı inceleyip orada güncelle. 4.6'dan eski bir sürümden geliyorsan Codex (orada değişen hook'ları
-bir kez daha güvenilir olarak işaretlersin) ve OpenCode için böyle olur. 4.4'ten de eski bir sürümden
-geliyorsan Qwen Code ve Copilot CLI için de; hepsini güncelleyene kadar ada onların çağrılarını soramaz. Açık
-olan oturumları yeniden başlat.
+Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Ajanlar** hangi bağlantının yenilenmesi
+gerektiğini söyler; farkı inceleyip orada güncelle. 4.4 ya da 4.5'ten geliyorsan Codex (orada değişen
+hook'ları bir kez daha güvenilir olarak işaretlersin) ve OpenCode için böyle olur. İkisi o zamana kadar da
+çalışır. Yenilenince Codex, onu Escape ile durdurduğunu ve bir turun neden başarısız olduğunu da Nobi'ye
+bildirir; OpenCode 2 de çalışır. Claude Code'unki yalnızca kendi durum satırın varken plan limitlerini de
+açtıysan yenilenmek ister: artık ikisi bir arada olur. 4.4'ten eski bir sürümden geliyorsan Qwen Code ve
+Copilot CLI için de böyledir; hepsini güncelleyene kadar ada onların çağrılarını soramaz. Açık olan oturumları
+yeniden başlat.
 
 ### 2.x'ten geçiş
 
@@ -761,12 +769,11 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
   kısayoluyla açtığında alır.
 - **Tam ekranda sessizlik** Windows'taki gibi çalışır: önde tam ekran bir video, oyun ya da sunum
   varken Nobi sessiz kalır.
-- **Medya kartı** Spotify ya da Müzik açıkken onları gösterir. İlk seferde macOS, Nobi'nin o
-  uygulamayı yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik →
-  Otomasyon**). Kapalı bir oynatıcı asla başlatılmaz.
-- **Başka ne çalıyorsa,** tarayıcıdaki bir video ya da bir podcast, Denetim Merkezi'nde göründüğü gibi Medya
-  kartında da görünür. Bunun için izin gerekmez. macOS'ta sözü geçen tek bir oynatıcı vardır; iki tarayıcıdan
-  yalnızca son çalan görünür. macOS yanıt vermezse kart yalnızca Spotify ile Müzik'i bilir.
+- **Medya kartı** Denetim Merkezi ne gösteriyorsa onu gösterir: bir şarkı, tarayıcıdaki bir video, bir
+  podcast. Bunun için izin gerekmez. macOS'ta sözü geçen tek bir oynatıcı vardır; iki tarayıcıdan yalnızca son
+  çalan görünür. Spotify ile Müzik açıkken onun yanında durur; ilk seferde macOS, Nobi'nin o uygulamayı
+  yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon**). Kapalı bir oynatıcı
+  asla başlatılmaz. Bir macOS yanıt vermezse kartta yalnızca Spotify ile Müzik olur.
 - **Ekranıma bak** için ayrı bir izin gerekir. macOS onu ilk seferinde sorar (**Sistem Ayarları → Gizlilik ve
   Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi henüz bir Apple
   sertifikasıyla imzalanmadığı için macOS her güncellemeyi başka bir program sayar: anahtar hâlâ açık görünür

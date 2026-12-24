@@ -81,7 +81,8 @@ so a fresh clone can run `npm run tauri build` directly.
 On a Mac every bundle also builds the framework that asks macOS what plays (`scripts/mediaremote.mjs`, one line
 for clang); `cargo build` alone makes an app without it, which knows Spotify and Music only.
 `node scripts/mediaremote-test.mjs <Nobi.app>` starts a small player and checks that Nobi sees it and is heard
-by it, out of a copy of the app that bears the mark of a download, as the macOS job of CI does.
+by it, out of a copy of the app that bears the mark of a download, as the macOS job of CI does. Without an app
+it asks by hand, in seconds, whether macOS answers at all; the job does that first.
 
 `cargo build --release` on its own makes a *development* build of the app: without Tauri's
 `custom-protocol` feature the app loads its pages from the dev server at `http://localhost:1420`,
@@ -235,7 +236,7 @@ echo '{"conversation_id":"demo","command":"git push --force origin main","worksp
 | `NOBI_OPENAI` | OpenAI's sign-in and its API on a ChatGPT plan |
 | `NOBI_MAKERS` | Everybody who answers with a key (`…/openai/responses`, `…/anthropic/messages`…); keys then lie in memory |
 | `NOBI_WEATHER` | Open-Meteo |
-| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture; Vimeo's `500` gives up, as it does where a web view can't take what it is handed) |
+| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture; Vimeo's `500` gives up, as it does where a web view can't take what it is handed, and its `501` is copy-protected and waits for a key that isn't there) |
 
 If you use Claude Code to work on Nobi: its sandboxed Bash tool may not reach the pipe or
 socket (the relay's same-user check refuses it there), so run these from a normal terminal.
@@ -731,10 +732,21 @@ Before a release that changes the window a video plays in, run **Actions → Cin
 Linux it opens a few public videos and prints what their players said. It fails when YouTube says 152 or 153,
 which means that nobody told it who frames its player, and when a page says nothing at all; anything else is a
 warning. YouTube often refuses a data centre's computer (150): then the run also prints all that its player says
-of it, and what the computer's own browser gets for the same video without Nobi. A video of Vimeo's that didn't
-play is tried once more with somebody listening to its `<video>` (`cinema/trial/spy.js`), in a plain page in the
-same window and in a browser with the same engine; the log says whether it is this computer, the window or our
-page. The pictures of the screens are kept with the run.
+of it, and what the computer's own browser gets for the same video without Nobi. Of Vimeo's it opens one that
+anybody may copy and one that is protected, which plays only where the web view has a key to it (Windows);
+elsewhere the window has to say that it doesn't play. What didn't play is tried once more with somebody
+listening to its `<video>` (`cinema/trial/spy.js`), and the unprotected one also in a plain page in the same
+window and in a browser with the same engine; the log says whether it is this computer, the window or our page.
+It runs by itself, too, when a pull request that touches the window is opened or becomes ready for review, but
+not with every push to it. The pictures of the screens are kept with the run.
+
+Before a release that changes a talk (`live.rs`, `live/`, `src/talk/live*`), run **Actions → Call test**: on
+Windows and macOS it downloads OpenAI's Codex from npm's registry as for somebody who has none, starts it, has
+it name the page to sign in on and deletes it again; then it holds a talk in the system's web view, with a far
+end of its own. Nobody signs in and nobody is called, so it says nothing about OpenAI's side. On Windows it
+switches Defender on first, so the seconds in its table are those of a computer where somebody looks for
+viruses. It, too, runs by itself when a pull request that touches a talk is opened or becomes ready for review,
+and not with every push. The pictures of the screens are kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with

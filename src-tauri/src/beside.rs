@@ -176,6 +176,16 @@ pub fn window_parts(window: WebviewWindow, parts: Option<Vec<Part>>, wide: f64) 
         shape(&window, parts.as_deref());
     }
     *which.parts() = parts;
+    #[cfg(target_os = "linux")]
+    if window.label() == talk::LABEL {
+        talk::has_come(&window);
+    }
+}
+
+/// What the page of that window draws in it, as it said last.
+#[cfg(target_os = "linux")]
+pub fn drawn(win: &WebviewWindow) -> Option<Vec<Part>> {
+    of(win.label())?.parts().clone()
 }
 
 /// Linux: the X server keeps the shape, through GTK, for as long as the window lives.

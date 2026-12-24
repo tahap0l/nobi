@@ -22,7 +22,12 @@ const plain: IslandMedia = {
   positionMs: null, durationMs: null, canSeek: false, watched: true,
 };
 
-function song(art: string | null, title = "Night Watch", artist = "Nobi"): IslandMedia {
+/** Turkish names on a Turkish page. */
+const say = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
+const first = () => say("Gece Nöbeti", "Night Watch");
+const second = () => say("Kâğıttan Kayıklar", "Paper Boats");
+
+function song(art: string | null, title = first(), artist = "Nobi"): IslandMedia {
   return {
     ...plain, source: "spotify", player: "Spotify", icon: tile("#1f9d55", "S"), title, artist, album: "Lanterns", playing: true, artwork: art,
     canPrevious: true, canNext: true, canSeek: true, positionMs: 83_000, durationMs: 214_000, shuffle: false, repeat: "all",
@@ -33,20 +38,20 @@ const lecture: IslandMedia = {
   playing: true, canSeek: true, positionMs: 1_287_000, durationMs: 3_062_000,
 };
 
-const video: IslandMedia = {
-  ...plain, source: CINEMA, player: "YouTube", title: "How owls fly without a sound", artist: "Night Birds", playing: true, video: true, canSeek: true,
-  positionMs: 64_000, durationMs: 431_000, rate: 1, canRate: true,
-};
+const video = (): IslandMedia => ({
+  ...plain, source: CINEMA, player: "YouTube", title: say("Baykuş nasıl uçar?", "How owls fly without a sound"), artist: say("Gece Kuşları", "Night Birds"),
+  playing: true, video: true, canSeek: true, positionMs: 64_000, durationMs: 431_000, rate: 1, canRate: true,
+});
 
 /** As cinema.rs has it: the site's name, and that it doesn't play here where somebody's name would stand. */
 const refused = (): IslandMedia => ({
-  ...video, title: "YouTube", artist: getLang() === "tr" ? "Bu burada oynatılamıyor." : "This one doesn't play here.",
+  ...video(), title: "YouTube", artist: say("Bu burada oynatılamıyor.", "This one doesn't play here."),
   playing: false, canToggle: false, canSeek: false, positionMs: null, durationMs: null, canRate: false,
 });
 
 function playersFor(kind: string): IslandMedia[] {
   switch (kind) {
-    case "watch": return [video];
+    case "watch": return [video()];
     case "refused": return [refused()];
     case "none": return [];
     case "denied": return [{ ...plain, source: "Spotify", player: "Spotify", canToggle: false, denied: true }];
@@ -89,12 +94,12 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
     }
     if (action === "pause" && !source && !all.some((p) => p.playing)) return { ok: false, now: now() };
     all = all.map((m) => (m.source === which ? told(m, action, value) : m));
-    if (action === "next" || action === "previous") all = all.map((m) => (m.source === which && m.canNext ? { ...m, title: m.title === "Night Watch" ? "Paper Boats" : "Night Watch", positionMs: 0 } : m));
+    if (action === "next" || action === "previous") all = all.map((m) => (m.source === which && m.canNext ? { ...m, title: m.title === first() ? second() : first(), positionMs: 0 } : m));
     return { ok: true, now: now() };
   };
   bridge.watchVideo = async () => {
     settle();
-    all = [...all.filter((m) => m.source !== CINEMA).map((m) => ({ ...m, playing: false })), kind === "refused" ? refused() : video];
+    all = [...all.filter((m) => m.source !== CINEMA).map((m) => ({ ...m, playing: false })), kind === "refused" ? refused() : video()];
     shown = CINEMA;
     return true;
   };

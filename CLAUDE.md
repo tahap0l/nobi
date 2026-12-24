@@ -27,7 +27,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **Before a command deletes, the files are kept** (`undo.rs`: hard links in the `undo` folder of the data folder, copies where those won't do; what git would throw away is found by `worktree.rs`, which reads the index itself and never starts git). Keeping may never hold the command up (`KEEP` in `pipe.rs`), nor fail it. Restoring never writes over a file that came there since; what was not deleted after all is let go at once. What can't be kept is said on the card, never passed over. Which files a command deletes is read in `risk/deletes.rs`; what is meant to leave nothing (`shred`) is never kept. The word on the buttons is **Restore** / **Geri al**.
 - **Batch approval covers LOW only** (`pipe::allow_low`): never medium or above, never a question or plan, one physical click for the lot.
 - **The session launcher (`launch.rs`) never lets the first message become code**: Windows starts `claude.exe`/`claude.cmd` itself (never through PowerShell or `cmd /k`), macOS and Linux pass it in `NOBI_PROMPT` to constant shell scripts, and a message that starts with `-` gets a space so it can't be one of `claude`'s options. The island only starts it; it never answers anything for the new session.
-- The status line (`nobi-hook statusline`) is opt-in (the `StatusLine` pseudo-event), never waits on the app, and never replaces a `statusLine` that isn't ours: with the user's yes it reads along in front of it (not on Windows) and hands on every byte.
+- The status line (`nobi-hook statusline`) is opt-in (the `StatusLine` pseudo-event), never waits on the app, and never replaces a `statusLine` that isn't ours: with the user's yes it reads along beside it (`reads_along` in `hooks.rs`; not on Windows). The shell gives both what came in, and shows the user's alone, whatever relay stands there: an older one, or none.
 - **Never write `~/.claude/settings.json` without a reviewed diff**: dated backup, merge, show the diff, write only after an explicit click, refuse if the file changed since the preview.
 - **High/critical approvals need a hold** — enforced in `pipe.rs::resolve`, not just the UI. Never add an "always allow".
 - **Nothing high or critical is ever auto-approved** — rules, trusted projects and session grants are capped in `rules.rs` (`auto_allow_max` ≤ medium, sanitised in `settings.rs`). The cap looks at the engine's own level too: a rule that re-scores a high request to low makes it a plain click, never an automatic pass. Rules may always deny.
@@ -130,7 +130,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   and a try with the real program. Its sign-in is Codex's: look whether `auth.json` is there, never into it.
   Every Codex that Nobi starts for itself, for a talk, an answer or to ask who is signed in, is prepared by `Codex::command` in `live/own.rs`,
   and by nothing else (a test counts): no keys from the environment, no plugins (they made it ask GitHub at each start), and its notes in the
-  folder of `live/notes.rs`, because 0.160 writes every word of a talk into them. That folder never starts empty where the user has sessions:
+  folder of `live/notes.rs`, because 0.160 writes every word of a talk into them (said by `-c sqlite_home` as well: a place the user has set
+  in config.toml counts more than the environment). That folder never starts empty where the user has sessions:
   Codex would read through all of them first.
   What is asked for out loud goes through `src/core/aloud.ts`: `LINES` are the only words for what the computer does by itself, told to the
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.

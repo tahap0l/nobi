@@ -39,8 +39,9 @@ const GAP: f64 = -6.0;
 const HAT: f64 = 0.15;
 /// The tail stays so far away from the bubble's corners.
 const CORNER: f64 = 34.0;
-/// A page that hasn't said by then that it is up is shown as it is.
-const UP_BY: Duration = Duration::from_secs(5);
+/// A page that hasn't said by then that it is up never will: the next wish makes it anew. Until it has, there is
+/// nothing to see of its window, which would take the mouse and hear nothing of what it is opened for.
+const UP_BY: Duration = Duration::from_secs(40);
 /// Left alone for so long, its window goes, and the memory its page needs with it.
 static REST: Later = Later::new("talk-rest", Duration::from_secs(600), rest);
 
@@ -388,6 +389,77 @@ fn cut(app: &AppHandle, rect: Rect, k: f64) {
     crate::x11::set_shape(xid, Some((margin, margin, inner(rect.2), inner(rect.3))));
 }
 
+/// X11 has no call to move and size a window at once, and its page draws anew a moment after that. The first time,
+/// on a busy computer, that was long enough to see a bubble without its upper half. So then there is nothing to see of
+/// the window until all of the bubble has room in it.
+#[cfg(target_os = "linux")]
+mod first_time {
+    use super::*;
+
+    /// The page is new, and nobody has seen its bubble yet.
+    static NEW: AtomicBool = AtomicBool::new(false);
+    static UNSEEN: AtomicBool = AtomicBool::new(false);
+    /// So long its page draws what has room now, and a bubble that never has all of it is shown as it is.
+    const DRAWS: Duration = Duration::from_millis(60);
+    const SEEN_BY: Duration = Duration::from_millis(700);
+
+    pub fn is_to_come() {
+        NEW.store(true, Ordering::SeqCst);
+    }
+
+    /// Before the window is shown. On the main thread.
+    pub fn begins(win: &WebviewWindow) {
+        if NEW.swap(false, Ordering::SeqCst) {
+            UNSEEN.store(true, Ordering::SeqCst);
+            opacity(win, 0.0);
+            is_over(win, SEEN_BY);
+        }
+    }
+
+    /// The window has another size, or its page says where in it the bubble is.
+    pub fn look(win: &WebviewWindow) {
+        if !UNSEEN.load(Ordering::SeqCst) {
+            return;
+        }
+        let height =
+            win.inner_size().ok().zip(win.scale_factor().ok()).map(|(size, k)| size.to_logical::<f64>(k).height);
+        let part = crate::beside::drawn(win).and_then(|parts| parts.first().copied());
+        if height.zip(part).is_some_and(|(height, (_, y, _, tall))| has_room(y, tall, height)) {
+            is_over(win, DRAWS);
+        }
+    }
+
+    /// Whether a bubble at `y`, and so `tall`, is all there in a window of that `height`, with the margin round it.
+    pub fn has_room(y: f64, tall: f64, height: f64) -> bool {
+        y > MARGIN - 1.5 && y + tall < height - MARGIN + 1.5
+    }
+
+    fn is_over(win: &WebviewWindow, after: Duration) {
+        let win = win.clone();
+        gtk::glib::timeout_add_once(after, move || {
+            if UNSEEN.swap(false, Ordering::SeqCst) {
+                opacity(&win, 1.0);
+            }
+        });
+    }
+
+    /// For the compositor: GTK would only paint it paler, and that a moment later. Without one it says nothing.
+    fn opacity(win: &WebviewWindow, to: f64) {
+        use gtk::prelude::WidgetExt;
+        let Ok(window) = win.gtk_window() else { return };
+        window.realize();
+        if let Some(window) = window.window() {
+            window.set_opacity(to);
+        }
+    }
+}
+
+/// The page has said which part of its window the bubble is.
+#[cfg(target_os = "linux")]
+pub fn has_come(win: &WebviewWindow) {
+    first_time::look(win);
+}
+
 // ── Opening and closing ──────────────────────────────────────────────────────
 
 fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
@@ -416,11 +488,18 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     crate::given::watch(&win);
     crate::island::keep_from_view(&win, &crate::current(app));
     let handle = app.clone();
-    win.on_window_event(move |event| {
-        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+    win.on_window_event(move |event| match event {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             close(&handle);
         }
+        #[cfg(target_os = "linux")]
+        tauri::WindowEvent::Resized(_) => {
+            if let Some(win) = window(&handle) {
+                first_time::look(&win);
+            }
+        }
+        _ => {}
     });
     let made = win.clone();
     win.run_on_main_thread(move || crate::island::make_non_activating(&made, Floating::Talk))?;
@@ -457,7 +536,14 @@ fn ready(app: &AppHandle, wish: Option<&Wish>) -> bool {
             return;
         }
         std::thread::sleep(UP_BY);
-        is_up(&app);
+        let mut page = page();
+        if matches!(*page, Page::Coming(_)) {
+            log::line("the mascot's bubble: its page doesn't come up");
+            *page = Page::Missing;
+            if let Some(win) = window(&app) {
+                let _ = win.destroy();
+            }
+        }
     });
     false
 }
@@ -505,10 +591,14 @@ fn is_up(app: &AppHandle) {
     let waited = {
         let mut page = page();
         if !matches!(*page, Page::Coming(_)) {
-            return;
+            drop(page);
+            // It has been loaded anew, and what it showed is gone.
+            return close(app);
         }
         std::mem::replace(&mut *page, Page::Up)
     };
+    #[cfg(target_os = "linux")]
+    first_time::is_to_come();
     if let Page::Coming(Some(wish)) = waited {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || show(&handle, &wish));
@@ -531,7 +621,10 @@ fn show(app: &AppHandle, wish: &Wish) {
         // Whatever the window manager made of it while it was away.
         TOLD.lock().unwrap_or_else(PoisonError::into_inner).take();
         #[cfg(target_os = "linux")]
-        look_for_a_compositor();
+        {
+            look_for_a_compositor();
+            first_time::begins(&win);
+        }
     }
     put(app, &win, &anchor, side, size);
     let _ = app.emit_to(LABEL, "talk-open", wish);
@@ -675,6 +768,19 @@ mod tests {
 
     fn mascot(x: f64, y: f64) -> Anchor {
         Anchor { beside: body_in((x, y), (124.0, 156.0), false), room: SCREEN, k: 1.0, mascot: true }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn on_x11_it_is_seen_once_all_of_it_has_room() {
+        use first_time::has_room;
+        // A bubble of 188, in a window that begins with 72 and becomes 220: above the mascot it stands at the lower end.
+        assert!(!has_room(-132.0, 188.0, LEAST));
+        assert!(!has_room(-132.0, 188.0, 220.0), "the page hasn't heard yet of its new size");
+        assert!(has_room(MARGIN, 188.0, 220.0));
+        // Below it, at the upper end.
+        assert!(!has_room(MARGIN, 188.0, LEAST));
+        assert!(has_room(MARGIN, 187.6, 220.0));
     }
 
     #[test]

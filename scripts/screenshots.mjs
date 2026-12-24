@@ -91,7 +91,7 @@ const SHOTS = [
   { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND, site: true },
   { name: "card-weather", path: "?demo=overview&media=art&weather=3&times&page=weather", size: ISLAND, site: true },
   { name: "card-weather-large", path: "?demo=overview&media=art&weather=3&times&places&air&page=weather&large", size: ISLAND },
-  { name: "card-day", path: "?demo=overview&media=art&page=day", size: ISLAND, site: true },
+  { name: "card-day", path: "?demo=overview&media=art&page=day&agenda=few", size: ISLAND, site: true },
   { name: "card-day-large", path: "?demo=overview&media=art&page=day&large&calendar=day", size: ISLAND },
   // A video that plays in Nobi's own window, and its buttons on the card.
   { name: "card-media-watch", path: "?demo=overview&media=watch&page=media", size: ISLAND },
@@ -295,7 +295,8 @@ async function shoot(devtools, sessionId, { url, reducedMotion, files }) {
     await sleep(QUIET_MS);
   }
   writeFileSync(files[0], Buffer.from(data, "base64"));
-  for (const file of files.slice(1)) writeFileSync(file, Buffer.from(await take(file), "base64"));
+  // The website's copy is the same picture, not another one of the same page.
+  for (const file of files.slice(1)) writeFileSync(file, Buffer.from(extname(file) === extname(files[0]) ? data : await take(file), "base64"));
   return settled;
 }
 

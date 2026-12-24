@@ -10,6 +10,8 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-24
+
 Your mascot can help you now. Click it and type `tea 4 min`, `call mum on Friday at 3` or `next song`, and it's done.
 Ask it anything else, and your own ChatGPT, Claude Code or Codex answers, or an AI you have a key for. Show it your
 screen, and it puts a ring round the place to click; drop a letter on it, and it says what that wants from you. On
@@ -103,10 +105,10 @@ What was tried with all this, and what wasn't, stands at the end of this version
   hours one by one. Large, it has two days as a curve, the week, four other places, and the air and its pollen, if you
   ask for them. The forecast is fetched a third as often, and stands through a night without a network.
 - **The Media card has the buttons each player obeys:** shuffle, repeat, ten seconds back and forth, the speed, and a
-  time bar to drag. With several players open, choose one by its icon; on a Mac it knows Spotify and Music. There it
-  also shows whatever Control Centre shows, a video in Safari or a podcast, without a permission. The moon stops the
-  music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On Windows and
-  Linux the wheel over the cover turns that player alone up and down.
+  time bar to drag. With several players open, choose one by its icon. On a Mac it shows whatever Control Centre shows,
+  a video in Safari or a podcast, without a permission, and Spotify and Music beside that. The moon stops the music
+  after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On Windows and Linux
+  the wheel over the cover turns that player alone up and down.
 - **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it plays in a
   small window above the others. A request always comes up above it.
 - **The focus timer has a card of its own,** keeps finished work quiet and offers a break. Rain, wind, the sea or brown
@@ -138,12 +140,16 @@ What was tried with all this, and what wasn't, stands at the end of this version
   AIs and agents Nobi shows the icon your system has for the program, if that is installed, or else two letters.
 - **An import changes only what the file speaks of,** and you see first which protections it would loosen. An import and
   a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
-- {{CPU}}
+- **Less work for your computer.** On a Linux machine without a graphics card, where the processor paints everything,
+  the folded island takes less than half of what it took, the open one a third, and opening it half. The settings are
+  loaded ahead only while there is memory for them.
 
 ### Agents and safety
 
-- **After this update, Codex and OpenCode show as out of date, once.** Review the change in **Settings → Agents** and
-  update it there. Codex then asks you to trust its hooks again, and open sessions want a restart.
+- **After this update, Codex and OpenCode say *Needs renewing*, once,** in **Settings → Agents**. Both go on working as
+  they are. Renewed, Codex also tells Nobi when you stop it with Escape and why a turn failed, and OpenCode 2 works,
+  too. Codex then asks you to trust its hooks again, and open sessions want a restart. Claude Code says it only where
+  you have a status line of your own and had switched the plan limits on: now they go together.
 - **What a request will do, in one line.** “Deletes a folder and everything in it”, “Publishes a package or release
   (public)”, “Makes a new file: 12 lines” stands above the command; under it, in the agent's words or yours, what it is
   for. An edit shows what goes and what comes. Notifications begin with the same line.
@@ -224,7 +230,9 @@ What was tried with all this, and what wasn't, stands at the end of this version
 - **Windows:** the pipe to the agents stopped listening for good after one failure. The graphics load is the busiest
   engine's, as in the Task Manager; a model that computes, or a film, read 0 %.
 - **macOS:** the graphics load is read in the app. Before, a program was started every two seconds.
-- **Amounts** are written as each language does: 3,1 Go in French, 3,1 ГБ in Russian.
+- **The folded island** cut its own longer messages; it says them to the end now, on a second line.
+- **Amounts, colons and quotation marks** go by the language: `3,1 Go` and `Nobi : 2` in French, `3,1 ГБ` in Russian,
+  „…“ in German.
 - **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME,
   “Show desktop” hid it together with a request.
 - **Linux:** called by its shortcut over the settings window, the island closed again at once. In a long list the scroll
@@ -237,15 +245,31 @@ By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 s
 Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The model behind each was a
 stand-in that asked for the commands.
 
-{{TESTED}}
+- *Requests* came while a line was typed, a video's window stood in the place of the card, and the mascot was in the air
+  or pointed at something: each had its card in front. The island's page was ended by force six times in eighteen
+  seconds, and the next request had its card again. Nobi quit while three agents waited, and each went on asking in its
+  own window.
+- *What the mascot's line understands* was counted. 346 everyday wishes in seventeen languages all did what they should;
+  of 114 new sentences, written afterwards and read once, 100 were taken as they were meant. They are ours, not real
+  users', and we speak only some of these languages well.
+- *A talk* was held in the app itself on Windows and macOS, in CI: in the system's web view, with a pretend microphone
+  and a far end of our own. There Nobi also fetched the real Codex 0.180.0 from npm's registry, started it, had it name
+  the page to sign in on, and deleted it again. A talk through the real Codex was tried on Linux only, in Chrome and
+  against a stand-in for OpenAI.
+- *On a Mac,* in CI as well, Nobi saw what a test player played, in 32 to 230 ms and with its cover, and paused, skipped
+  and sought in it.
+- *Videos,* there too: Twitch and Vimeo played on all three systems, a copy-protected one of Vimeo's on Windows only.
+  YouTube turns the computers of a data centre away, in their own browsers as well.
+- *Nine minutes with everything on,* music, weather, four agents with 153 calls and the mascot about: 320 to 499 MB of
+  memory in a build for developers, without growing, and no error in the log.
+- Some 1,300 tests in Rust and 1,100 of the pages pass on Windows, macOS and Linux.
 
 **Not tried:**
 
-- Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
+- Anything here by hand on Windows or macOS, where CI builds it, runs the tests, has Nobi update itself and holds the
+  talk above.
 - What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
-  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents. The talk
-  was tried in Chrome with a pretend microphone, through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded
-  and unpacked itself, on Linux; and not in the web views of Windows and macOS.
+  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
@@ -253,9 +277,9 @@ stand-in that asked for the commands.
 - A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
   pointing at the screen, on Windows and macOS; “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
-  Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
-  System card on Windows, on macOS and on Wayland; how the island looks with a real graphics card on Linux, where it
-  draws itself now; KDE; two displays.
+  Chrome, VLC and mpv, and on a Mac any real one; a video of YouTube's; a screen whose brightness can be set, a battery
+  and a Wi-Fi's name; a program ended from the System card on Windows, on macOS and on Wayland; how the island looks
+  with a real graphics card on Linux, where it draws itself now; KDE; two displays.
 
 ## [4.5.0] - 2026-12-23
 
@@ -2656,7 +2680,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.5.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.0...HEAD
+[4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/tahap0l/nobi/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/tahap0l/nobi/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0

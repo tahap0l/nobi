@@ -91,8 +91,9 @@ On the first launch a four-step **setup wizard** opens:
 | 3. Health check | See the connection work end to end. Then have Nobi send you a request to practise with, a harmless one or a dangerous one: it comes to the island as an agent's would, and nothing runs, whatever you answer. |
 | 4. Done | A few tips. Two switches say whether the mascot stays on your desktop as well, where it comes to a corner as you finish, and whether Nobi tells you about new versions. |
 
-Every step has **Skip for now**; what you choose in it is also in **Settings**. To open the wizard again:
-**Settings → About → Setup wizard**.
+**Skip for now** (or the ×) ends the setup at any step: what you chose so far stays, and it doesn't come back
+by itself. Everything in it is in **Settings**, too. To open the wizard again: **Settings → About → Setup
+wizard**.
 
 ## 5. Connect Claude Code
 
@@ -131,9 +132,8 @@ command is about to delete. Leave it on.
 
 **Context use, cost and your plan's limits** come with one more entry, off until you switch on **Show your
 plan's limits and context use on the island** on Claude Code's card: Claude Code's status line. If you have a
-line of your own, it stays what your terminal shows; Nobi stands in front of it and only reads along, and
-taking Nobi out leaves it as it was. On Windows that can't be done: there Nobi leaves your line alone and
-shows no limits.
+line of your own, it stays what your terminal shows; Nobi only reads along beside it, and taking Nobi out
+leaves it as it was. On Windows that can't be done: there Nobi leaves your line alone and shows no limits.
 
 ### Other agents (optional)
 
@@ -159,7 +159,7 @@ denies holds everywhere.
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
   the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty, add a local project
   in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a message in a new local chat and
-  run **Health check** to see it arrive. If the card says later that the entries are out of date, as it does
+  run **Health check** to see it arrive. If the card says later that the connection needs renewing, as it does
   when you come from a version before 4.6, choose **Update connection…** and trust the changed hooks again:
   Codex doesn't run a changed hook before that. Work Cloud doesn't run local hooks. What is left of Codex's
   plan shows on the island by itself.
@@ -235,6 +235,10 @@ You can also type a command into **Settings → Safety → Try the risk engine**
 running anything. **Test yourself** on the same card turns it round: five requests come, and you say which of
 them you would have let run.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/drill-day.webp"><img src="media/en/drill.webp" width="49%" alt="The drill, violet and marked “Drill, Nothing runs”: “You asked: Try deleting from the cart”, a curl command to localhost, and two buttons, Let it run and Stop it"></picture>
+</p>
+
 For a message to any AI agent, open **Settings → Prompt Studio**, choose the target and review a draft. [The
 AI you chose](using.md#asking-the-mascot) improves it. The rewritten message is shown for review and copied
 only when you ask. Paste it into the target app yourself; Nobi does not read or send messages in other apps
@@ -300,11 +304,13 @@ settings, notes and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwe
 **Start with Windows** are all kept, for a newer version as for an older one. Only choosing to
 uninstall, on the page the installer shows when you run the version you already have, removes them.
 
-If a new version changes what the hooks need, **Settings → Agents** says which connection is out of date;
-review the diff and update it there. When you come from a version before 4.6, that is so for Codex, where you
-trust the changed hooks once more, and for OpenCode. When you come from one before 4.4, it is so for Qwen Code
-and Copilot CLI too, and until you update all of them the island can't ask about their calls. Restart the
-sessions that were open.
+If a new version changes what the hooks need, **Settings → Agents** says which connection needs renewing;
+review the diff and update it there. When you come from 4.4 or 4.5, that is so for Codex, where you trust the
+changed hooks once more, and for OpenCode. Both go on working until then. Renewed, Codex also tells Nobi when
+you stop it with Escape and why a turn failed, and OpenCode 2 works, too. Claude Code's needs it only where
+you have a status line of your own and had switched the plan limits on: now they go together. When you come
+from a version before 4.4, it is so for Qwen Code and Copilot CLI too, and until you update all of them the
+island can't ask about their calls. Restart the sessions that were open.
 
 ### Coming from 2.x
 
@@ -753,12 +759,11 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
   question and plan cards), or when you open it with its own shortcut.
 - **Quiet in full screen** works as on Windows: a full-screen video, game or presentation in
   front keeps Nobi silent.
-- **The media card** shows Spotify and Music while one of them is open. The first time macOS asks whether Nobi
-  may control that app (**System Settings → Privacy & Security → Automation**). A closed player is never
-  started.
-- **Whatever else plays,** a video in the browser or a podcast, is on the Media card as Control Centre shows
-  it. That takes no permission. macOS has one player that counts, so of two browsers only the one that played
-  last is seen. Where macOS gives no answer, the card knows Spotify and Music only.
+- **The Media card** shows what Control Centre shows: a song, a video in the browser, a podcast. That takes no
+  permission. macOS has one player that counts, so of two browsers only the one that played last is seen.
+  Spotify and Music stand beside it while they are open; the first time macOS asks whether Nobi may control
+  that app (**System Settings → Privacy & Security → Automation**). A closed player is never started. Should a
+  macOS give no answer, the card has Spotify and Music only.
 - **Look at my screen** needs a permission of its own. macOS asks for it the first time (**System Settings →
   Privacy & Security → Screen & System Audio Recording**) and wants Nobi to be started again after that.
   Nobi's builds are not signed with an Apple certificate yet, so macOS takes each update for another program:
