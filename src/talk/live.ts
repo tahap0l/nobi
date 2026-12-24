@@ -327,8 +327,7 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
             press(k("k.again"), () => { el.remove(); begin(); }, true),
             mic ? press(k("k.live.mic"), () => void Bridge.openLocation("microphone")) : null,
             // A key has its place where the user chooses who answers.
-            end === "key" ? press(k("k.settings"), () => void Bridge.openSettingsWindow("yapayzeka/mind-openai")) : null),
-          h("code", { text: [this.way, why].filter(Boolean).join(" ") }));
+            end === "key" ? press(k("k.settings"), () => void Bridge.openSettingsWindow("yapayzeka/mind-openai")) : null));
         this.place().append(el);
       } else if (end) note(k(`k.live.why.${end}`));
       else if (lasted > WORTH_MS) note(k("k.live.lasted", { time: spanName(lasted) }));

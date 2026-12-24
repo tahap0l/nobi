@@ -22,6 +22,10 @@ Var nobi.HooksKept
 !define NOBI_OLD "Nobetci"
 !define NOBI_OLD_EXE "nobetci"
 
+; The Codex that Nobi fetches to talk through: VERSION in src-tauri/src/live/fetch.rs
+; (a test there holds the two together).
+!define NOBI_CODEX "0.180.0"
+
 ; 1 while an install from before 3.0 is still there (reinstalled next to Nobi, or
 ; one whose uninstaller failed): its relay and data are its own (nobi.FindOld).
 Var nobi.OldThere
@@ -204,10 +208,23 @@ Var nobi.Legacy
     Delete "$LOCALAPPDATA\Nobi\chatgpt-native-host-Edge.json"
     ClearErrors
 
-    ; The Codex that Nobi fetched to talk through (live/fetch.rs): 400 MB that
-    ; nobody else uses. Its sign-in stays with the rest of the data.
-    !insertmacro nobi.EmptyFolderBut "$LOCALAPPDATA\Nobi\codex" "home" "home"
-    RMDir "$LOCALAPPDATA\Nobi\codex"
+    ; The Codex that Nobi fetched to talk through (live/fetch.rs), finished or not:
+    ; 400 MB that nobody else uses. Its sign-in stays with the rest of the data.
+    ; Only what Nobi has put there, by its name; and nothing where the folder is a
+    ; link, because behind that lies one of the user's own.
+    ${GetFileAttributes} "$LOCALAPPDATA\Nobi\codex" "REPARSE_POINT" $R8
+    ${If} $R8 != 1
+      RMDir /r "$LOCALAPPDATA\Nobi\codex\${NOBI_CODEX}"
+      RMDir /r "$LOCALAPPDATA\Nobi\codex\${NOBI_CODEX}.part"
+      Delete "$LOCALAPPDATA\Nobi\codex\${NOBI_CODEX}.tgz.part"
+      ; Only when empty.
+      RMDir "$LOCALAPPDATA\Nobi\codex"
+    ${EndIf}
+    ; What a Codex was writing down for itself when Nobi was ended (live/notes.rs).
+    ${GetFileAttributes} "$LOCALAPPDATA\Nobi\codex-notes" "REPARSE_POINT" $R8
+    ${If} $R8 != 1
+      RMDir /r "$LOCALAPPDATA\Nobi\codex-notes"
+    ${EndIf}
     ClearErrors
 
     ; "Delete the application data": the template removes only the WebView's

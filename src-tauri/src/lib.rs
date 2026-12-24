@@ -2408,6 +2408,7 @@ pub fn run() {
                 hooks::ensure_hook_exe(&relay);
                 listen::tidy();
                 live::fetch::tidy();
+                live::notes::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
@@ -2492,6 +2493,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
         pipe::left_behind(app);
+        live::notes::finish();
         keeper::finish(app);
         log::finish();
     }

@@ -414,6 +414,7 @@ const M = {
   "live.silence": ["Sessizlikte bitsin", "Ends after a silence of"],
   "live.program": ["İndirilen program", "The downloaded program"],
   "live.programAsk": ["Silinsin, oturum da kapansın mı?", "Delete it and sign out?"],
+  "live.stayed": ["Silinemedi. Biraz sonra yeniden dene.", "It couldn't be deleted. Try again in a moment."],
   "listen.hero": ["Söyle, yapsın", "Say it, and it's done"],
   "listen.heroText": ["Kısayola basılı tut ve söyle.", "Hold the shortcut and say it."],
   "listen.get": ["İndir ve aç ({n} MB)", "Download and turn on ({n} MB)"],

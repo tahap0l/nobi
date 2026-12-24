@@ -2,7 +2,7 @@
 // first where there is none (live/signin.rs). Once it is done the talk begins by itself.
 
 import { Bridge } from "../core/bridge";
-import { endOf, type End, type LiveSigning } from "../core/live";
+import type { End, LiveSigning } from "../core/live";
 import { signInName, signInSays, whyNoCall } from "../core/live-said";
 import { k } from "../i18n/talk";
 import { withLogo } from "../ui/app-mark";
@@ -31,20 +31,19 @@ export function signInView(end: End, host: SignInHost): HTMLElement {
   const bar = h("div", { class: "live-get", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100 }, got);
 
   /** `size`: null while it isn't known yet, for a moment. */
-  const offer = (text: string, code: string, size: number | null) => {
+  const offer = (text: string, size: number | null) => {
     const go = withLogo(button(signInName(size ?? 0), () => {
       pressed = true;
       void Bridge.liveSignIn(end === "signIn");
     }, true));
     go.disabled = size === null;
     view.replaceChildren(say(text, "answer failed"), h("div", { class: "acts" }, go,
-      button(k("k.live.withKey"), () => void Bridge.openSettingsWindow("yapayzeka/mind-openai"))),
-      ...(code ? [h("code", { text: code })] : []));
+      button(k("k.live.withKey"), () => void Bridge.openSettingsWindow("yapayzeka/mind-openai"))));
   };
 
   const draw = (now: LiveSigning) => {
     const { state, percent, why, size } = now;
-    if (!state) return offer(why ? whyNoCall(why) : k(`k.live.why.${end}`), why && endOf(why, "codex") ? why : "", size);
+    if (!state) return offer(why ? whyNoCall(why) : k(`k.live.why.${end}`), size);
     words.textContent = signInSays(now);
     bar.hidden = state !== "fetches";
     bar.setAttribute("aria-valuenow", String(percent));
@@ -62,7 +61,7 @@ export function signInView(end: End, host: SignInHost): HTMLElement {
     news: (now) => (now.state === "in" ? leave(pressed) : host.draw(() => draw(now))),
     leave,
   };
-  offer(k(`k.live.why.${end}`), "", null);
+  offer(k(`k.live.why.${end}`), null);
   // One may go on already: begun in Settings, or here before the bubble was closed.
   void Bridge.liveSigning().then((now) => signingNews(now ?? { state: "", percent: 0, why: "", size: 0 }));
   return view;
