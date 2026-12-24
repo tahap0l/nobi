@@ -1132,6 +1132,8 @@ export const Bridge = {
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
+  /** The pointer is at that strip. Rust lets its clicks through and tells when it calls the island (strip.rs). */
+  stripEntered: () => call<void>("strip_entered"),
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
     /** True: the window is cut to it (Linux without a compositing manager). */

@@ -75,6 +75,7 @@ async function main() {
   island.applySettings();
 
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
+  await onEvent<null>("strip-called", () => island.called());
   if (boot?.platform === "linux") document.documentElement.addEventListener("mouseleave", () => island.onLeave());
 
   await onEvent("alive", () => void IslandBridge.alive());

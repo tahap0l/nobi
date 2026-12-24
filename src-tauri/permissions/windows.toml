@@ -45,6 +45,7 @@ commands.allow = [
   "buddy_do",
   "log_line",
   "set_collapsed",
+  "strip_entered",
   "set_island_rect",
   "page_scale",
   "reposition",

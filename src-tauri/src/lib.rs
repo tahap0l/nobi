@@ -89,6 +89,7 @@ mod sounds;
 mod speech;
 mod stand;
 mod standing;
+mod strip;
 mod stroll;
 mod suggest;
 mod surroundings;
@@ -101,6 +102,7 @@ mod tray;
 mod typing;
 mod undo;
 mod update;
+mod way;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
@@ -692,7 +694,7 @@ fn quiet_state(app: AppHandle) -> Option<&'static str> {
 #[tauri::command]
 fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     let s = shared.settings.lock().unwrap().clone();
-    shared.gate.collapsed.store(collapsed, Ordering::Relaxed);
+    shared.gate.collapse(collapsed);
     apply_geometry(&app, &s, collapsed);
     // The wake strip must always take the mouse, and a resize invalidates the
     // flag. A last poll tick that decided otherwise checks `collapsed` again on
@@ -2181,6 +2183,7 @@ pub fn run() {
             session_grant_take_back,
             quiet_state,
             set_collapsed,
+            strip::strip_entered,
             set_island_rect,
             page_scale,
             standing::sessions_standing,
@@ -2441,7 +2444,7 @@ pub fn run() {
                 }
             }
 
-            gate.collapsed.store(false, Ordering::Relaxed);
+            gate.collapse(false);
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
@@ -2689,6 +2692,7 @@ mod tests {
             | "nudge_waits"
             | "log_line"
             | "set_collapsed"
+            | "strip_entered"
             | "set_island_rect"
             | "reposition"
             | "open_folder"

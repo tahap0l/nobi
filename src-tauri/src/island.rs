@@ -40,10 +40,15 @@ pub const STRIP_H: f64 = 6.0;
 
 pub const WINDOW_LABEL: &str = "island";
 
-/// Margin around the island that still counts as "on the island", in logical px.
-/// Generous because a click must never be swallowed. (Linux needs none: `fit_input`.)
+/// Margin around the island that still counts as "on the island" for a pointer that moves, in
+/// logical px: a small way ahead of it, so that the window takes the mouse by the time the pointer
+/// reaches a button. (Linux needs none: `fit_input`.)
 #[cfg(any(not(target_os = "linux"), test))]
 const HIT_MARGIN: f64 = 14.0;
+/// A pointer that has been still for this long is where it is meant to be. In the margin it is on
+/// nothing of the island's, and its click goes to the window below.
+#[cfg(any(not(target_os = "linux"), test))]
+const AIMS: Duration = Duration::from_millis(60);
 
 /// The cursor poll's rates. Near the island the click-through flag has to follow
 /// the cursor within a frame; far from it nothing depends on the cursor but the
@@ -108,13 +113,20 @@ pub struct PollGate {
     rect_version: AtomicU64,
     /// Mirrors the window flag so we only call into the OS when it changes.
     ignoring: AtomicBool,
+    /// The wake strip lets the mouse through, because the pointer is there (`strip.rs`).
+    through: AtomicBool,
 }
 
 /// When the island's window was last given a place (`apply_geometry`).
 static PUT: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// When that was.
+pub fn put_at() -> Option<Instant> {
+    *PUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn put_lately() -> bool {
-    PUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some_and(|at| at.elapsed() < PLACED)
+    put_at().is_some_and(|at| at.elapsed() < PLACED)
 }
 
 impl PollGate {
@@ -126,6 +138,7 @@ impl PollGate {
             rect: Mutex::new(IslandRect::default()),
             rect_version: AtomicU64::new(0),
             ignoring: AtomicBool::new(false),
+            through: AtomicBool::new(false),
         }
     }
 
@@ -152,6 +165,16 @@ impl PollGate {
     /// Forces the next poll tick to re-apply the flag (after a window resize).
     pub fn forget_ignore_state(&self) {
         self.ignoring.store(false, Ordering::Relaxed);
+    }
+
+    /// The island comes out or goes behind the edge: what the strip was told before is over.
+    pub fn collapse(&self, collapsed: bool) {
+        self.collapsed.store(collapsed, Ordering::SeqCst);
+        self.through.store(false, Ordering::SeqCst);
+    }
+
+    pub fn is_collapsed(&self) -> bool {
+        self.collapsed.load(Ordering::SeqCst)
     }
 
     pub fn set_active(&self, on: bool) {
@@ -255,13 +278,13 @@ fn monitor_contains(m: &Monitor, x: f64, y: f64) -> bool {
 /// Where the island's window is, in pointer units, and how many of them make one of the
 /// page's (CSS) pixels. Both are asked of the main thread, which wakes up for each.
 #[derive(Clone, Copy)]
-struct Origin {
-    x: f64,
-    y: f64,
-    per_css: f64,
+pub struct Origin {
+    pub x: f64,
+    pub y: f64,
+    pub per_css: f64,
 }
 
-fn origin(win: &WebviewWindow) -> Option<Origin> {
+pub fn origin(win: &WebviewWindow) -> Option<Origin> {
     let at = win.outer_position().ok()?;
     let scale = win.scale_factor().unwrap_or(1.0);
     // Pointer units are already logical on macOS; on Windows they are pixels.
@@ -270,7 +293,7 @@ fn origin(win: &WebviewWindow) -> Option<Origin> {
 }
 
 /// The pointer relative to the island window, in the page's (CSS) pixels.
-fn pointer_in(o: Origin, (cx, cy): (f64, f64)) -> (f64, f64) {
+pub fn pointer_in(o: Origin, (cx, cy): (f64, f64)) -> (f64, f64) {
     ((cx - o.x) / o.per_css, (cy - o.y) / o.per_css)
 }
 
@@ -530,8 +553,10 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
 pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
     crate::mac_panel::make_panel(win, !matches!(kind, Floating::Mascot | Floating::Ring));
-    if !matches!(kind, Floating::Island | Floating::Ring) {
-        crate::mac_track::follow(win);
+    match kind {
+        Floating::Mascot | Floating::Talk => crate::mac_track::follow(win),
+        Floating::Island => crate::mac_track::follow_strip(win),
+        Floating::Ring => {}
     }
 }
 
@@ -575,7 +600,30 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
     let w = win.clone();
-    let _ = crate::busy::on_main(win, "island::make_non_activating", move || let_go_of_the_pointer(&w));
+    let _ = crate::busy::on_main(win, "island::make_non_activating", move || {
+        let_go_of_the_pointer(&w);
+        if kind == Floating::Island {
+            tells_of_the_pointer(&w);
+        }
+    });
+}
+
+/// Linux: the pointer has come to the island's window. The strip has to be out of its way at once
+/// (`strip.rs`), so it doesn't wait for the page to say so.
+#[cfg(target_os = "linux")]
+fn tells_of_the_pointer(win: &WebviewWindow) {
+    use gtk::gdk;
+    use gtk::glib::Propagation;
+    use gtk::prelude::{ContainerExt, WidgetExt, WidgetExtManual};
+    let Ok(around) = win.default_vbox() else { return };
+    for view in around.children() {
+        let app = win.app_handle().clone();
+        view.add_events(gdk::EventMask::ENTER_NOTIFY_MASK);
+        view.connect_enter_notify_event(move |_, event: &gdk::EventCrossing| {
+            crate::strip::arrived(&app, Some(event.position()));
+            Propagation::Proceed
+        });
+    }
 }
 
 /// Linux: tells the page that the pointer has left. When the window begins to let
@@ -837,14 +885,11 @@ fn island_xid(win: &WebviewWindow) -> Option<std::os::raw::c_ulong> {
 
 // ── Click-through and the cursor poll ────────────────────────────────────────
 
-/// The cursor is on the island, or close enough that a click there must land.
+/// The cursor is on the island, or on its way there: `rested` is how long it has been still.
 #[cfg(any(not(target_os = "linux"), test))]
-fn on_island(r: IslandRect, x: f64, y: f64) -> bool {
-    r.w > 0.0
-        && x >= r.x - HIT_MARGIN
-        && x <= r.x + r.w + HIT_MARGIN
-        && y >= r.y - HIT_MARGIN
-        && y <= r.y + r.h + HIT_MARGIN
+fn on_island(r: IslandRect, x: f64, y: f64, rested: Duration) -> bool {
+    let margin = if rested < AIMS { HIT_MARGIN } else { 0.0 };
+    r.w > 0.0 && x >= r.x - margin && x <= r.x + r.w + margin && y >= r.y - margin && y <= r.y + r.h + margin
 }
 
 /// How long until the next tick: soon while the cursor is near the island (or the
@@ -887,10 +932,14 @@ fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
 const STRIP: IslandRect = IslandRect { x: 0.0, y: 0.0, w: STRIP_W, h: STRIP_H };
 
 /// Linux: the part of the window that takes the mouse, in GTK's (logical) pixels, for a
-/// page pixel of `zoom` of them: the island, or the wake strip.
+/// page pixel of `zoom` of them: the island, or the wake strip while nobody is there (`through`).
 #[cfg(any(target_os = "linux", test))]
-fn input_area(collapsed: bool, island: IslandRect, zoom: f64) -> (i32, i32, i32, i32) {
-    let r = if collapsed { STRIP } else { island };
+fn input_area(collapsed: bool, through: bool, island: IslandRect, zoom: f64) -> (i32, i32, i32, i32) {
+    let r = match (collapsed, through) {
+        (true, true) => IslandRect::default(),
+        (true, false) => STRIP,
+        _ => island,
+    };
     let (left, top) = ((r.x * zoom).floor(), (r.y * zoom).floor());
     let (right, bottom) = (((r.x + r.w) * zoom).ceil(), ((r.y + r.h) * zoom).ceil());
     let shown = r.w > 0.0 && r.h > 0.0;
@@ -912,7 +961,8 @@ pub fn fit_input(app: &AppHandle, gate: &PollGate) {
     use gtk::prelude::WidgetExt;
     let Some(gtk_window) = window(app).and_then(|win| win.gtk_window().ok()) else { return };
     let (rect, _) = gate.rect();
-    let (x, y, w, h) = input_area(gate.collapsed.load(Ordering::Relaxed), rect, crate::zoom::island());
+    let (collapsed, through) = (gate.is_collapsed(), gate.through.load(Ordering::SeqCst));
+    let (x, y, w, h) = input_area(collapsed, through, rect, crate::zoom::island());
     let region = Region::create_rectangle(&RectangleInt::new(x, y, w, h));
     gtk_window.input_shape_combine_region(Some(&region));
 }
@@ -1025,10 +1075,8 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                     last = (x, y);
                     moved_at = Instant::now();
                 }
-                wait = next_tick(r, x, y, moved_at.elapsed());
-                if !moved && !reshaped && told.0 == last {
-                    continue;
-                }
+                let rested = moved_at.elapsed();
+                wait = next_tick(r, x, y, rested);
 
                 // Click-through: the window only takes the mouse over the island
                 // shape. A small entry margin means the flag is already off by the
@@ -1037,7 +1085,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 let crossed = false;
                 #[cfg(not(target_os = "linux"))]
                 let crossed = {
-                    let accept = on_island(r, x, y);
+                    let accept = on_island(r, x, y, rested);
                     let crossed = gate.ignoring.load(Ordering::Relaxed) == accept;
                     if crossed {
                         gate.ignoring.store(!accept, Ordering::Relaxed);
@@ -1045,6 +1093,9 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                     }
                     crossed
                 };
+                if !moved && !reshaped && !crossed && told.0 == last {
+                    continue;
+                }
 
                 // Where it came to rest is told with one of the next ticks.
                 if told.0 != last && (crossed || told.1.elapsed() >= TELL) {
@@ -1054,6 +1105,18 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
             }
         }
     });
+}
+
+/// The wake strip lets the mouse through while the pointer is there, or takes it again (`strip.rs`). On the main
+/// thread; once the island has come out its own rules hold.
+pub fn strip_lets_through(app: &AppHandle, gate: &PollGate, on: bool) {
+    if !gate.is_collapsed() || gate.through.swap(on, Ordering::SeqCst) == on {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    fit_input(app, gate);
+    #[cfg(not(target_os = "linux"))]
+    set_ignore_cursor(app, on);
 }
 
 /// Click-through on or off, from the main thread (`set_collapsed`).
@@ -1164,25 +1227,37 @@ mod tests {
 
     #[test]
     fn the_island_takes_the_mouse_only_over_itself_and_its_margin() {
-        assert!(on_island(PILL, 220.0, 20.0));
-        assert!(on_island(PILL, 210.0 - HIT_MARGIN, 34.0 + HIT_MARGIN), "the margin counts");
-        assert!(!on_island(PILL, 150.0, 20.0));
-        assert!(!on_island(PILL, 300.0, 120.0));
-        assert!(!on_island(IslandRect::default(), 0.0, 0.0), "no island pushed yet: nothing to hit");
+        let moving = |r, x, y| on_island(r, x, y, Duration::ZERO);
+        assert!(moving(PILL, 220.0, 20.0));
+        assert!(moving(PILL, 210.0 - HIT_MARGIN, 34.0 + HIT_MARGIN), "the margin counts");
+        assert!(!moving(PILL, 150.0, 20.0));
+        assert!(!moving(PILL, 300.0, 120.0));
+        assert!(!moving(IslandRect::default(), 0.0, 0.0), "no island pushed yet: nothing to hit");
+    }
+
+    #[test]
+    fn beside_the_island_a_resting_pointer_clicks_what_lies_below() {
+        let rests = |x, y| on_island(PILL, x, y, AIMS);
+        assert!(!rests(300.0, 34.0 + 7.0), "7 px under the pill is somebody's address bar");
+        assert!(rests(300.0, 34.0) && rests(210.0, 0.0), "its own edge is the island's");
+        assert!(on_island(PILL, 300.0, 41.0, AIMS - Duration::from_millis(1)), "on its way it may be going there");
     }
 
     #[test]
     fn on_linux_the_mouse_is_taken_by_the_island_s_own_part_of_the_window() {
-        assert_eq!(input_area(false, PILL, 1.0), (210, 0, 300, 34));
-        assert_eq!(input_area(false, PILL, 1.5), (315, 0, 450, 51), "a page pixel is larger with large text");
-        assert_eq!(input_area(true, PILL, 1.0), (0, 0, 240, 6), "the wake strip, and nothing below it");
-        assert_eq!(input_area(true, PILL, 1.5), (0, 0, 360, 9));
+        let shown = |island, zoom| input_area(false, false, island, zoom);
+        assert_eq!(shown(PILL, 1.0), (210, 0, 300, 34));
+        assert_eq!(shown(PILL, 1.5), (315, 0, 450, 51), "a page pixel is larger with large text");
+        assert_eq!(input_area(true, false, PILL, 1.0), (0, 0, 240, 6), "the wake strip, and nothing below it");
+        assert_eq!(input_area(true, false, PILL, 1.5), (0, 0, 360, 9));
+        assert_eq!(input_area(true, true, PILL, 1.0), (0, 0, 0, 0), "nothing while the pointer is there");
+        assert_eq!(input_area(false, true, PILL, 1.0), (210, 0, 300, 34), "that is the strip's alone");
         // Slid away, or the page has not said where the island is: nothing is in the way.
-        assert_eq!(input_area(false, IslandRect { h: 0.0, ..PILL }, 1.0), (0, 0, 0, 0));
-        assert_eq!(input_area(false, IslandRect::default(), 1.0), (0, 0, 0, 0));
+        assert_eq!(shown(IslandRect { h: 0.0, ..PILL }, 1.0), (0, 0, 0, 0));
+        assert_eq!(shown(IslandRect::default(), 1.0), (0, 0, 0, 0));
         // Half a pixel more rather than less: the edge of a button counts.
         let odd = IslandRect { x: 10.4, y: 0.0, w: 100.2, h: 33.5 };
-        assert_eq!(input_area(false, odd, 1.0), (10, 0, 101, 34));
+        assert_eq!(shown(odd, 1.0), (10, 0, 101, 34));
     }
 
     #[test]

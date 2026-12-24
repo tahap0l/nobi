@@ -121,6 +121,8 @@ mod system {
 
 #[cfg(target_os = "macos")]
 pub use system::is_down;
+/// Whoever wants to know where the hand is, too. None where nobody says (a Wayland session).
+pub use system::Asks as Hand;
 
 /// How fast it went at the end, a second, by where the pointer was when.
 fn speed(trail: &[(Instant, Pair)]) -> Pair {
