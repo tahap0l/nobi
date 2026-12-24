@@ -232,8 +232,8 @@ for (pass of passes) {
   console.log(`\n################ animation effects ${pass}: ${await effects(pass === "on")}`);
   await anew(); await clears(); await works(); await sleep(6000);
   if (look.mac) { console.log("windows", JSON.stringify(await look.wins())); console.log("the page:", await on("index", "document.title + ' ' + devicePixelRatio")); await look.see("the top of the screen", [0, 0, W, 120]); }
-  // What is new, told after an update, is put away as somebody would.
-  if ((await is())?.mode === "expanded") { console.log("      a card was open:", await on("index", "document.getElementById('island').innerText.slice(0, 80)")); await sys("keys", "1B"); await sleep(1500); }
+  // What is new, told after an update, has been read.
+  if (look.mac && (await is())?.mode === "expanded") { console.log("      seen:", await on("index", "localStorage.setItem('nobi.newsSeen', '4.6.5'), localStorage.getItem('nobi.newsSeen')")); await sleep(1000); await anew(); await clears(); await works(); await sleep(6000); }
   const s = await show("the pill"); K = s?.k ?? 1; say("the page has heard of the effects", s?.less === (pass === "off"), `less movement: ${s?.less}`);
   for (const [name, act] of Object.entries(TRIES)) if (wants(name)) { try { await act(); } catch (e) { say(name, false, `ended with ${e.stack?.split("\n").slice(0, 2).join(" ") ?? e}`); await sys("press", "up"); fs.writeFileSync("under.stop", ""); } }
   console.log(told(await win("Nobi")));
