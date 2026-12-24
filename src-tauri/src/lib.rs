@@ -2467,6 +2467,7 @@ pub fn run() {
                 listen::tidy();
                 live::fetch::tidy();
                 live::notes::tidy();
+                mind::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);

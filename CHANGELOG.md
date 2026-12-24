@@ -46,6 +46,8 @@ and commands too.
   *Search the web* leaves it out, and a page that an answer offers to open doesn't get it either.
 - **Nobody learns a calendar's secret address any more.** Where a calendar has moved, Nobi went on to the new place
   and named the old address there, as browsers do with a link. Whoever has that address can read the calendar.
+- A picture that Codex was asked about, of your screen for one, no longer stays on the disk when Nobi is quit or
+  crashes before the answer is there. One that did goes at the next start.
 
 ## [4.6.1] - 2026-12-24
 

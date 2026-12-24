@@ -341,23 +341,34 @@ impl Lent {
     /// The folder's name, beside `nowhere`.
     const FOLDER: &'static str = "lent";
 
+    fn folder() -> PathBuf {
+        settings::local_dir().join(Lent::FOLDER)
+    }
+
     fn new(attached: &Attached) -> std::io::Result<Lent> {
         let bytes = STANDARD.decode(&attached.base64).map_err(std::io::Error::other)?;
-        let dir = settings::local_dir().join(Lent::FOLDER);
+        let dir = Lent::folder();
         settings::private_dir(&dir)?;
-        // What isn't of this process was left by a Nobi that was ended in the middle of a question.
-        let ours = format!("picture-{}-", std::process::id());
-        for left in std::fs::read_dir(&dir)?.flatten() {
-            if !left.file_name().to_string_lossy().starts_with(&ours) {
-                let _ = std::fs::remove_file(left.path());
-            }
-        }
         let mut some = [0u8; 4];
         let _ = getrandom::fill(&mut some);
         let ending = attached.mime.rsplit('/').next().unwrap_or("png");
-        let file = dir.join(format!("{ours}{:08x}.{ending}", u32::from_le_bytes(some)));
+        let file = dir.join(format!("{}{:08x}.{ending}", Lent::ours(), u32::from_le_bytes(some)));
         settings::write_private(&file, &bytes)?;
         Ok(Lent(file))
+    }
+
+    /// How the names begin of those that this Nobi has lent.
+    fn ours() -> String {
+        format!("picture-{}-", std::process::id())
+    }
+
+    /// Away with this Nobi's own in `folder`, or with everybody else's.
+    fn clear(folder: &Path, own: bool) {
+        for one in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            if one.file_name().to_string_lossy().starts_with(&Lent::ours()) == own {
+                let _ = std::fs::remove_file(one.path());
+            }
+        }
     }
 
     /// As it is called from `nowhere`. The program tells the model this name, so it doesn't say where the
@@ -372,6 +383,11 @@ impl Drop for Lent {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
     }
+}
+
+/// Nobi starts: away with a picture that one has left there that was ended in the middle of a question.
+pub fn tidy() {
+    Lent::clear(&Lent::folder(), false);
 }
 
 /// The program that `who` is. A Codex may have its sign-in elsewhere (`live/own.rs`).
@@ -997,12 +1013,14 @@ fn stop(asked: &Asked) {
     }
 }
 
-/// Nobi ends: whoever is still answering would do it for nobody.
+/// Nobi ends: whoever is still answering would do it for nobody, and the thread that waits for it may not get to
+/// clearing away the picture any more.
 pub fn finish() {
     let asked = asked().take();
     if let Some(asked) = asked {
         stop(&asked);
     }
+    Lent::clear(&Lent::folder(), true);
 }
 
 /// The mascot thinks no more about this one, unless it does about the next one already. Gives it, if it was still on.
@@ -1317,11 +1335,9 @@ mod tests {
         assert!(name.starts_with("../lent/picture-") && name.ends_with(".png") && !name.contains(','), "{name}");
         let file = call.lent.as_ref().unwrap().0.clone();
         assert_eq!(nowhere().unwrap().join(name).canonicalize().unwrap(), file.canonicalize().unwrap());
-        // Another question at the same time leaves it alone, and clears away what an earlier Nobi left there.
-        let left = file.with_file_name("picture-0-0a0b0c0d.png");
-        std::fs::write(&left, b"old").unwrap();
+        // Another question at the same time leaves it alone.
         drop(Lent::new(&picture).unwrap());
-        assert_eq!((std::fs::read(&file).unwrap(), left.exists()), (b"hello".to_vec(), false));
+        assert_eq!(std::fs::read(&file).unwrap(), b"hello");
         // What it writes down while it answers lies in a folder that goes with it, in an older one as well.
         let old =
             codex(&made_up(), "", WHAT_YOU_ARE, Question { text: "?", attached: None, web: false }, Some(&[])).unwrap();
@@ -1337,6 +1353,26 @@ mod tests {
         drop((call, old));
         assert!(!file.exists() && !notes.iter().any(|at| at.exists()), "nothing of it stays");
         assert!(Lent::new(&Attached { mime: "image/png".into(), base64: "?".into() }).is_err());
+    }
+
+    /// The screen may be in it: neither a crash nor an end in the middle of an answer leaves it there.
+    #[test]
+    fn a_lent_picture_is_gone_with_nobi_and_at_the_latest_when_it_starts_again() {
+        let at = std::env::temp_dir().join(format!("nobi-lent-{}", std::process::id()));
+        std::fs::create_dir_all(&at).unwrap();
+        let (ours, left) = (at.join(format!("{}0a0b0c0d.png", Lent::ours())), at.join("picture-0-0a0b0c0d.png"));
+        for one in [&ours, &left] {
+            std::fs::write(one, b"the screen").unwrap();
+        }
+        Lent::clear(&at, false);
+        assert_eq!((ours.exists(), left.exists()), (true, false), "as it starts");
+        std::fs::write(&left, b"another Nobi's").unwrap();
+        Lent::clear(&at, true);
+        assert_eq!((ours.exists(), left.exists()), (false, true), "as it ends");
+        std::fs::remove_dir_all(&at).unwrap();
+        Lent::clear(&at, true);
+        let app = include_str!("lib.rs");
+        assert!(app.contains("mind::tidy();") && app.contains("mind::finish();"));
     }
 
     /// Tried with a server that writes down all it is asked: "Ask here" sent it as it was typed until 4.6.1.
