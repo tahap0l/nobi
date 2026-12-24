@@ -134,8 +134,10 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks
 on `windows-latest` and, apart from formatting, the invisible-character check and the typecheck, on
 `macos-latest` and `ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the
 Linux packages and keeps them as workflow artifacts; on Linux it also checks that the AppImage
-carries its audio plugins. Code that only one OS compiles is easy to break from the others: if you
-touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check
+carries its audio plugins and starts it twice (`scripts/linux-start.mjs`): none of its windows' pages may
+crash. Try your own changes on Linux with WebKit drawing as it does for everybody, too:
+`WEBKIT_DISABLE_COMPOSITING_MODE=1` hides such crashes. Code that only one OS compiles is easy to break from
+the others: if you touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check
 CI's run on all three. A separate workflow
 ([`.github/workflows/audit.yml`](.github/workflows/audit.yml)) runs `cargo audit` whenever the Rust
 dependencies change and once a week; it fails on a known vulnerability and on a release its authors

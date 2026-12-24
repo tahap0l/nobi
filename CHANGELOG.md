@@ -22,6 +22,8 @@ Only for Linux. On Windows and macOS nothing changes.
 
 ### Changed
 
+- **No release goes out any more that doesn't start on Linux.** The finished AppImage is started twice before, and a
+  window whose page crashes stops the release.
 - **What 4.6.0 says of the processor** was measured without the graphics card. As Linux really draws it, still without a
   card in the computer and with three agents at work: the folded island takes about a third of what it took in 4.5.0,
   opening and folding a fifth less, and the open one a little more.

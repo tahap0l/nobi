@@ -637,6 +637,13 @@ jobs:
           done
           echo "The AppImage carries the audio plugins."
 
+      # 4.6.0's island crashed at every start on Linux, and nothing here had looked.
+      - name: Check Nobi starts and its pages stay
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends xvfb dbus openbox
+          xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- sh -c 'openbox & exec node scripts/linux-start.mjs "$RUNNER_TEMP/squashfs-root/AppRun"'
+
       - name: Write the checksums
         env:
           TAG: ${{ inputs.tag }}
