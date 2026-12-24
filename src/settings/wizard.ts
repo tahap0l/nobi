@@ -512,7 +512,7 @@ function done(): HTMLElement {
       tip("hand", t("wz.tip.hold")),
       tip("mic", t("wz.tip.voice")),
     ),
-    // Asked, never assumed: off unless the user turns it on.
+    // The mascot is there from the start; whether Nobi looks for a new version is asked, never assumed.
     h(
       "div",
       { class: "wz-extra" },
