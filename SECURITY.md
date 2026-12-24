@@ -637,9 +637,10 @@ the file keeps its key order, and a backup is announced only when there is a fil
 temporary file that is renamed over the original — for a symbolic link, over the file it points to, so the
 link stays a link — and a file that can't be read or parsed is never overwritten. Comments stay as they are,
 and where one stands inside an entry Nobi would have to change it changes nothing and says so. A status line
-of your own stays the one you see: on macOS and Linux the relay can read along in front of it and hands on
-every byte, and taking Nobi out puts the line back as it was. The files of the other agents are handled the
-same way. When Claude Code keeps its settings elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes
+of your own stays the one you see: on macOS and Linux the relay can read along beside it. Your shell gives
+both what Claude Code says and shows only what yours prints, even when the relay is gone, and taking Nobi
+out puts the line back as it was. The files of the other agents are handled the same way. When Claude Code
+keeps its settings elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes
 `$CLAUDE_CONFIG_DIR/settings.json` instead, provided Nobi itself sees that variable; Settings → Agents shows
 which file it uses, under Details on Claude Code's card.
 

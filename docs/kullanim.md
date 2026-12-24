@@ -640,7 +640,7 @@ değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi gör
 ### Asistan ve yeni oturum
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusunun üstünde hazır prompt fikirleri ve mesajın gönderilebileceği yapay zekâ uygulamaları"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, Claude Code, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
 </p>
 
 Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. Esc ya da ✕ onu kapatır. Claude, ChatGPT,
@@ -691,8 +691,10 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 ### Maskota sorma
 
 Masaüstündeki maskota tıkla ya da `Ctrl+Alt+Space`'e bas ve yaz. Sen yazarken balon, Enter'ın ne yapacağını ve
-başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin. Shift+Enter yeni satıra geçer, Esc balonu kapatır.
-Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
+başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin, Shift+Enter yeni satıra geçer. Balonu köşesindeki ✕
+kapatır; Esc, maskota bir daha tıklamak ve yeniden `Ctrl+Alt+Space` de. Bir konuşma, sen başka yerde
+çalışırken de kapatana kadar açık kalır; beş dakika içinde dönersen hâlâ oradadır. Maskot kendi anladığını
+hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
 
 | Yaz | Ne olur |
 | --- | --- |
@@ -708,8 +710,10 @@ Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sor
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
-Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar. Orada ChatGPT ve bu bilgisayarda hazır
-olan başkaları durur; **Diğerleri**, hepsinin bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
+Kalan her şey bir sorudur; bunlardan birine yalnızca benzeyen de: `yağmur nasıl oluşur`,
+`toplantı dün 3'teydi` ya da Hava kartı tek yer bildiği için `Berlin'de hava`. İlkinde balon kimin
+yanıtlayacağını sorar. Orada ChatGPT ve bu bilgisayarda hazır olan başkaları durur; **Diğerleri**, hepsinin
+bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
 
 - **ChatGPT:** **ChatGPT ile devam et**, tarayıcında OpenAI'nin sayfasını açar. Orada giriş yapıp Nobi'nin
   planını (Plus ya da Pro) kullanmasına izin verince balon kendiliğinden devam eder. Nobi bunun için API
@@ -726,6 +730,10 @@ olan başkaları durur; **Diğerleri**, hepsinin bulunduğu **Ayarlar → Yapay 
   isterse anahtarını yaz.
 - **Ollama:** **Ayarlar → Yapay zekâ**'da seç; çalışmıyorsa **Başlat** onu başlatır. Bu bilgisayardaki bir
   modelle yanıtlar; **cloud** etiketli biriyle ancak onu sen seçersen.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/who-day.webp"><img src="media/tr/who.webp" width="49%" alt="Balonda bir fotoğraf için ilk soru, “Bu ne?”, altında “Kim yanıtlasın?”: ChatGPT ile devam et düğmesiyle ChatGPT, Claude Code ve Diğerleri"></picture>
+</p>
 
 Sen seçerken sorun bekler, balon kapalıyken bile bir saat; giriş yapınca, bir anahtar kaydedince ya da bir ada
 basınca yanıtlanır. Seçtiğin, planının sınırına ulaşıldığı ya da hesabında kredi kalmadığı için bir süre yanıt
@@ -868,8 +876,8 @@ Kartlar** söyler.
 - **Çalışırken bir video.** Bir YouTube, Vimeo ya da Twitch bağlantısını Medya kartına ya da maskotun balonuna
   yapıştır. Sitenin kendi oynatıcısı ötekilerin üstünde duran küçük bir pencerede açılır: üstteki şeridinden
   tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür; burada oynamayan bir
-  videoyu *Tarayıcıda aç* orada açar. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde
-  açılır.
+  videoyu *Tarayıcıda aç* orada açar; Vimeo'nun kopyaya karşı korumalı videoları Linux'ta oynamaz, Mac'te de
+  oynamayabilir. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde açılır.
 - **Gün** kendi sözlerinle yazdığın notları alır, ne anladığını satırın altında gösterir; × bir parçasını geri
   verir. Tekrar eden bir not bir günden başlayabilir, `pazartesiden itibaren her sabah 8'de koşu`; günde iki
   saat, `her gün 9 ve 21'de ilaç`, iki not olur. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada
@@ -889,6 +897,13 @@ Kartlar** söyler.
   bir programın aldığı raftan iner; küçük çarpı birini, *Rafı boşalt* hepsini kaldırır. Bir dosyaya basınca
   onu maskota verirsin. Nobi her birinin yerini aklında tutar, yeniden başlayınca da, ama hiçbirini
   kopyalamaz: bu arada taşınmış ya da silinmiş olan *Artık yerinde değil* der.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-weather-large-day.webp"><img src="media/tr/card-weather-large.webp" width="49%" alt="Büyütülmüş Hava kartı: yağmur çubukları ve dışarı çıkılan saatlerin işaretleriyle iki gün bir eğri olarak; en düşük ve en yüksek sıcaklıklarıyla hafta; “Eve 18:00, Yağmur %70” ve “İşe 08:15, Buzlanma olabilir”; iki başka şehir, hava kalitesi ve polen"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-day-large-day.webp"><img src="media/tr/card-day-large.webp" width="49%" alt="Büyütülmüş Gün kartı: günlerinin altında noktalarla kasım, renkleriyle İş ve Ev takvimleri; yanında notları ve etkinlikleriyle bugün, yarın ve perşembe; 15:00'teki haftalık planın yanında Katıl düğmesi"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-media-watch-day.webp"><img src="media/tr/card-media-watch.webp" width="49%" alt="Nobi'nin penceresinde bir video oynarken Medya kartı: adı, on saniye geri ve ileri, duraklat, hız, süre çubuğu ve onu sonra durduran ay düğmesi"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/shelf-day.webp"><img src="media/tr/shelf.webp" width="49%" alt="Oturumların altındaki raf: Kira 2027 adlı PDF, IMG_4821 adlı fotoğraf, Bütçe tablosu ve Tatil klasörü yan yana; en sonda dördünü birden götüren Hepsi"></picture>
+</p>
 
 ### Bilgisayarını ne yavaşlatıyor
 

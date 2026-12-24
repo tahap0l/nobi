@@ -36,11 +36,12 @@ without hunting for the right terminal. When nothing needs you, it folds away. T
 the rest of the day: reminders, timers, your programs, a question to your own ChatGPT or Claude Code.
 
 > [!NOTE]
-> **New in 4.6** — a request says in one line what will happen and why, and Nobi judges what an agent does
-> when it uses your computer. The mascot is an assistant now: type to it, drop a letter on it, show it your
-> screen, or, on Windows and macOS, talk with it; your own ChatGPT, Claude Code or Codex answers, or an API
-> key of yours. The island has your other calendars, weather that speaks of your day and a window to watch
-> videos in. [What changed](CHANGELOG.md)
+> **New in 4.6** — your mascot can help you: type to it, drop a letter on it, show it your screen and it points
+> at the place to click, or, on Windows and macOS, talk with it. It does much of that by itself; your own
+> ChatGPT, Claude Code or Codex answers the rest, or an API key of yours. The island has your other calendars,
+> weather that speaks of your day, a window to watch videos in, and says what slows your computer down. A
+> request says in one line what will happen, and Nobi judges what an agent does when it uses your computer.
+> [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
@@ -330,6 +331,11 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **What an answer offers is a button,** and happens when you press it. An agent's request is never answered
   here, only on its card.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/bubble-day.webp"><img src="docs/media/en/bubble.webp" width="49%" alt="The mascot's bubble above the owl. “What is this?” was asked about the photo of a letter: the electricity bill for November, €84.20 wanted by December 17. Below the answer stand a button for a reminder on December 14 and one that copies"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/look-day.webp"><img src="docs/media/en/look.webp" width="49%" alt="The mascot's bubble above the fox, with what was marked on the screen in it: a message that says “The update couldn't be installed”. Below it four questions wait for a press: What is this?, What do I do?, Write out its text and Translate"></picture>
+</p>
+
 ### 🦉 Mascots
 
 - **Twenty-two mascots.** Fourteen animals, from the owl and the fox to a Kangal dog and a small dragon, and
@@ -363,7 +369,7 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   means. It greets you by name and wears a party hat on the day. **Settings → Mascot** shows all of it, and
   forgets it.
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, and the gallery of mascots to choose from, the animals first and the others below them"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, the gallery of mascots to choose from, the animals first and the others below them, and a row of clothes"></picture></p>
 
 - **It only shows.** Approve, and it beams under a green tick; deny, and it frowns under a red cross. The
   decision itself is always made on the island's card.
@@ -396,8 +402,8 @@ is or by the clock (**Settings → General → Day and night**).
   the air and its pollen, if you ask for them.
 - **Media.** What plays, with its cover and the player's own buttons. The moon stops the music later, and the
   bookmark keeps a song among the day's notes. It knows every player that tells Windows or Linux what it
-  plays, and Spotify and Music on macOS. On a Mac it also has what Control Center shows, a video in Safari or
-  a podcast. Off until you turn it on.
+  plays, and on a Mac whatever Control Center shows, a video in Safari or a podcast, with Spotify and Music
+  beside that. Off until you turn it on.
 - **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it
   plays in a small window above the others, with its buttons on the card. A request always comes up above it.
 - **Focus.** A timer of 25 minutes, or 5 to 180, with rain, wind, the sea or brown noise, if you like. While
@@ -413,8 +419,8 @@ is or by the clock (**Settings → General → Day and night**).
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-day-day.webp"><img src="docs/media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-focus-day.webp"><img src="docs/media/en/card-focus.webp" width="49%" alt="The Focus card: a ring with 25:00 in it, a box for what the time is for, buttons for a shorter or longer run, and Start"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="49%" alt="The Weather card: 18° and “Rain from 15:00”, what it feels like and the wind, four points of the next twelve hours, and tomorrow"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System card: bars for processor, memory and graphics, and the agent that uses most of them, with the program it runs"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="49%" alt="The Weather card: 8° and “Rain at 18:00, take an umbrella”, the next twelve hours one by one with a blue line under the wet ones, and two times to go out: “Home 18:00, Rain 70%” and “Work 08:15, Ice is possible”"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System card: “Google Chrome keeps the processor busy: 58%”, under it Chrome and Visual Studio Code with what each takes, bars for processor, memory and graphics beside them, and below them the computer's own controls: volume, headphones, microphone, the cup that keeps it awake, dark or light, brightness, lock and screenshot"></picture>
 </p>
 
 - **An assistant for other AIs.** Press ✦, write, and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot,
@@ -600,7 +606,7 @@ the guide says [what holds on Wayland, and why the one that allows is off](docs/
 What it adds is visibility, friction for dangerous actions, and reasons you can read.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-security-day.webp"><img src="docs/media/en/settings-security.webp" width="760" alt="The Safety page in Settings: the auto mode brake, set to HIGH and CRITICAL while Claude Code decides by itself and to only CRITICAL when it was told never to ask, and below it the auto-allow ceiling with what each risk level needs"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-security-day.webp"><img src="docs/media/en/settings-security.webp" width="760" alt="The Safety page in Settings: Auto-allow, set to LOW only, with what each risk level needs, and below it the brake, set to HIGH and CRITICAL while an agent decides by itself and to only CRITICAL when it was told never to ask"></picture>
 </p>
 
 What it takes care of: the card shows exactly what will run; HIGH and CRITICAL approvals need a hold that
