@@ -124,14 +124,16 @@ have it delete the application's data; empty it first, or delete it yourself
 
 What you type into the mascot's bubble is read on your computer first: a note, a timer, a sum, the volume, a
 program to open go to nobody. The rest is a question, and it goes to the one you chose to answer. You choose
-by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before
-that nothing is sent. A question you ask before you have chosen waits in the bubble and goes out as soon as
-you do; when the bubble has been closed for an hour it is forgotten, with what you gave along. When the one
-you chose can't answer for a while, a button may name somebody else: pressing it sends this one question
-there, with all that goes along with it. With the question go a few lines that tell the model how to answer,
-the date, the time and your time zone, and what was said before in the same talk. Your notes of the days to
-come, and what your other calendars have in the next two weeks (when, what and where), go along only with a
-question about your day.
+by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before that
+nothing is sent. A question you ask before you have chosen waits in the bubble and goes out as soon as you do;
+when the bubble has been closed for an hour it is forgotten, with what you gave along. When the one you chose
+can't answer for a while, a button may name somebody else: pressing it sends this one question there, with all
+that goes along with it. With the question go a few lines that tell the model how to answer, the date, the
+time and your time zone, and what was said before in the same talk; but what you asked Ollama goes on to
+nobody else, and once somebody signs in with another ChatGPT account, nothing from before does. Your notes of
+the days to come, and what your other calendars have in the next two weeks (when, what and where), go along
+only with a question about your day. What Nobi recognizes in any of this as a password, a key or a card number
+is taken out first and put back into the answer on your computer; an unusual one can slip through.
 
 - **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
   Nobi sees neither your password nor your chats. It learns your account's number and your email address,
@@ -157,11 +159,11 @@ An API key goes into your operating system's credential store and from there onl
 stands in no file of Nobi's, in no log and in no error message, and no window of Nobi gets it back. **Remove**
 in **Settings → AI** deletes it.
 
-Whoever answers may look something up on the web with a search of its own. Once something of yours went
-along, your notes, a file, a text or a picture of your screen, nothing is looked up in that talk any more.
-Each service handles what it receives under its own terms. Nobi keeps neither question nor answer: they are
-forgotten once the bubble has been closed for five minutes, or for an hour while a question still waits for
-you to choose who answers, and the log says at most why there was no answer.
+Whoever answers may look something up on the web with a search of its own. Once something of yours went along,
+your notes, a file, a text, a picture of your screen or a question a password was taken out of, nothing is
+looked up in that talk any more. Each service handles what it receives under its own terms. Nobi keeps neither
+question nor answer: they are forgotten once the bubble has been closed for five minutes, or for an hour while
+a question still waits for you to choose who answers, and the log says at most why there was no answer.
 
 **Search the web** in the bubble opens your browser with your words in the address of the search engine you
 chose.
@@ -556,15 +558,18 @@ boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 
 ## Maskota sordukların
 
-Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak
-bir program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak,
-bir anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce
-hiçbir şey gönderilmez. Seçmeden önce sorduğun soru balonda bekler ve sen seçince gider; balon kapanalı bir
-saat olunca, yanında verdiklerinle birlikte unutulur. Seçtiğin bir süre yanıt veremiyorsa bir düğmede başka
-birinin adı yazabilir: ona basınca yalnızca o soru, yanında gidenlerle birlikte, ona gider. Soruyla birlikte
-modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşmada daha önce
-söylenenler gider. Önündeki günlerin notları ve öteki takvimlerindeki iki hafta (ne zaman, ne, nerede)
-yalnızca gününle ilgili bir soruyla gider.
+Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak bir
+program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak, bir
+anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce hiçbir
+şey gönderilmez. Seçmeden önce sorduğun soru balonda bekler ve sen seçince gider; balon kapanalı bir saat
+olunca, yanında verdiklerinle birlikte unutulur. Seçtiğin bir süre yanıt veremiyorsa bir düğmede başka birinin
+adı yazabilir: ona basınca yalnızca o soru, yanında gidenlerle birlikte, ona gider. Soruyla birlikte modele
+nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat dilimin ve aynı konuşmada daha önce
+söylenenler gider; ama Ollama'ya sorduğun başka kimseye geçmez, başka bir ChatGPT hesabıyla giriş yapılınca da
+öncekilerden hiçbir şey gitmez. Önündeki günlerin notları ve öteki takvimlerindeki iki hafta (ne zaman, ne,
+nerede) yalnızca gününle ilgili bir soruyla gider. Nobi'nin bunların içinde parola, anahtar ya da kart
+numarası olarak tanıdıkları önce çıkarılır, yanıtta bilgisayarında yerine konur; alışılmadık biri gözden
+kaçabilir.
 
 - **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
   verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta
@@ -591,11 +596,11 @@ API anahtarı işletim sisteminin parola kasasına, oradan da yalnızca ait oldu
 dosyasında, kaydında ya da hata metninde durmaz; Nobi'nin hiçbir penceresi onu geri alamaz. **Ayarlar → Yapay
 zekâ**'daki **Kaldır** onu siler.
 
-Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya, bir metin ya
-da ekranının resmi bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi
-koşullarına göre işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika, bir soru kimin
-yanıtlayacağını seçmeni bekliyorsa bir saat olunca unutulurlar; günlüğe en fazla neden yanıt gelmediği
-yazılır.
+Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya, bir metin,
+ekranının resmi ya da içinden parola çıkarılmış bir soru bir kez gittiyse o konuşmada artık hiçbir şey
+aranmaz. Her servis aldığını kendi koşullarına göre işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı
+beş dakika, bir soru kimin yanıtlayacağını seçmeni bekliyorsa bir saat olunca unutulurlar; günlüğe en fazla
+neden yanıt gelmediği yazılır.
 
 Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
 

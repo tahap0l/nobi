@@ -960,7 +960,8 @@ export const Bridge = {
   /** The picture itself. Rejects as `givenText` does. */
   givenPicture: (id: string) => callOrThrow<ArrayBuffer>("given_picture", { id }),
   /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
-  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
+  /** `text` without what looks like a password in it; null: there is none. Rejects when nobody could look. */
+  givenMasked: async (text: string) => (IS_TAURI ? callOrThrow<{ text: string; kept: string[] } | null>("given_masked", { text }) : null),
   givenForget: () => call<void>("given_forget"),
   // "Look at my screen" (src-tauri/src/look.rs). What was taken opens the bubble ("talk-open", "look": core/look.ts `Look`).
   /** Takes a picture of the display the mouse is on, or of that one. */

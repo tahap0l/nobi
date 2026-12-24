@@ -1,0 +1,48 @@
+// What stays on the computer of a question, whom an earlier talk is told to, and what a question is about.
+
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+
+const { Bridge } = await import("../src/core/bridge.ts");
+const { Vault } = await import("../src/talk/vault.ts");
+const { heardBy, KEPT_BACK, question } = await import("../src/core/mind.ts");
+
+const NOW = new Date(2026, 11, 24, 13, 0);
+/** As Rust does it: a word behind "Password:" is one. */
+const masked = async (text) => {
+  const kept = [];
+  const without = text.replace(/(Password: )(\S+)/g, (_, before, secret) => `${before}{{key-${kept.push(secret)}}}`);
+  return kept.length ? { text: without, kept } : null;
+};
+beforeEach(() => (Bridge.givenMasked = masked));
+
+test("a password keeps its number through the talk, and is back in every answer", async () => {
+  const vault = new Vault();
+  assert.equal(await vault.hold("What is this?"), "What is this?");
+  assert.equal(await vault.hold("Password: one"), "Password: {{key-1}}");
+  assert.equal(await vault.hold("Password: two and Password: one"), "Password: {{key-2}} and Password: {{key-1}}", "another text begins no new count");
+  assert.equal(vault.restore("Use {{key-1}}, not {{key-2}} or {{key-7}}."), "Use one, not two or {{key-7}}.");
+  vault.empty();
+  assert.equal(vault.restore("{{key-1}}"), "{{key-1}}", "a talk that is forgotten leaves none behind");
+});
+
+test("where nobody can look for passwords, the text goes nowhere", async () => {
+  Bridge.givenMasked = async () => { throw new Error("gone"); };
+  await assert.rejects(new Vault().hold("Password: one"));
+});
+
+test("whoever answers is told what a mark stands for, and only where there is one", () => {
+  const ask = (asked, before = [], along = {}) => question(asked, before, NOW, "en", along).includes(KEPT_BACK);
+  assert.ok(!ask("What is this?"));
+  assert.ok(ask("Password: {{key-1}}. What is this?"));
+  assert.ok(ask("And now?", [{ asked: "Password: {{key-1}}?", answer: "A login." }]), "also of what was said before");
+  assert.ok(ask("What is this?", [], { copied: "Password: {{key-1}}" }));
+});
+
+test("what a model on this computer was asked goes to nobody on the internet", () => {
+  const local = { asked: "a", answer: "b", who: "ollama" };
+  const other = { asked: "c", answer: "d", who: "chatgpt" };
+  assert.deepEqual(heardBy("chatgpt", [local, other]), [other]);
+  assert.deepEqual(heardBy("claude", [local, other]), [other]);
+  assert.deepEqual(heardBy("ollama", [local, other]), [local, other], "the other way round nothing leaves");
+});

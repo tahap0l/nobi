@@ -1,0 +1,274 @@
+// What leaves for whoever answers in the mascot's bubble, as somebody sees it who sits between the page and Rust: with
+// a password in what was pasted, with another file on the line than the one that was asked about, with one question on
+// top of another, and with somebody else's account.
+//
+//   npm run check:talk            # all of it, in half a minute
+//   npm run check:talk -- account # only what has that word in its name
+//
+// Starts a dev server and a browser without a window of its own (browser.mjs; NOBI_EDGE names another browser). The page
+// is the app's own; Rust is pretended (IN_PLACE_OF_RUST), and everything it is asked is written down.
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createServer } from "vite";
+import { NO_BROWSER, findBrowser, sleep, visit, withPage } from "./browser.mjs";
+
+const root = resolve(import.meta.dirname, "..");
+
+const IN_PLACE_OF_RUST = `(() => {
+  const heard = new Map(), calls = new Map(), asked = [];
+  let next = 1, signedIn = true, mind = { who: "chatgpt", name: "ChatGPT", agreed: true };
+  const files = { 1: "ROW-A, the first file", 2: "ROW-B, the second file" };
+  const emit = (event, payload) => (heard.get(event) ?? []).forEach((id) => calls.get(id)({ event, id: 0, payload }));
+  const answers = {
+    boot: () => ({ settings: { language: "en" }, systemLang: "en", platform: "windows" }),
+    mind_who: () => ({ ...mind }),
+    mind_ready: () => [...(signedIn ? [{ who: "chatgpt", name: "ChatGPT" }] : []), { who: "ollama", name: "Ollama" }],
+    chatgpt_sign_in: () => new Promise(() => {}),
+    mind_choose: ({ who }) => void (mind = { who, name: who === "ollama" ? "Ollama" : "ChatGPT", agreed: true }),
+    chatgpt_account: () => ({ on: true, email: "ada@example.com", signing: false }),
+    given_masked: ({ text }) => {
+      const kept = [], without = text.replace(/(Password: )(\\S+)/g, (_, before, secret) => before + "{{key-" + kept.push(secret) + "}}");
+      return kept.length ? { text: without, kept } : null;
+    },
+    given_text: ({ id }) => ({ text: files[id], cut: false }),
+    mind_ask: ({ id, text, how }) => void asked.push({ id, text, web: how.web, who: how.who }),
+    mind_stop: ({ id }) => void setTimeout(() => emit("mind", { id, text: "", state: "stopped", help: "", sources: [] }), 60),
+  };
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: "talk" }, currentWebview: { label: "talk", windowLabel: "talk" } },
+    transformCallback: (then) => (calls.set(next, then), next++),
+    unregisterCallback() {},
+    async invoke(cmd, args = {}) {
+      if (cmd === "plugin:event|listen") return heard.set(args.event, [...(heard.get(args.event) ?? []), args.handler]), next++;
+      return answers[cmd]?.(args) ?? null;
+    },
+  };
+  window.rust = {
+    emit, asked,
+    signedOut: () => void (signedIn = false),
+    mind: (who, agreed = true) => ((mind = { who, name: who, agreed }), emit("settings-changed", { language: "en" })),
+    says: (state, text = "", help = "") => emit("mind", { id: asked.at(-1).id, text, state, help, sources: [] }),
+    fails: (help = "") => rust.says("failed", "", help),
+    give: (id, name) => emit("talk-open", { how: "file", text: JSON.stringify({ id: String(id), name, kind: "text", size: 40, more: 0 }) }),
+    paste(text) {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      document.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+    },
+    press(words) {
+      const all = [...document.querySelectorAll("button")].filter((b) => b.offsetParent);
+      const named = (how) => all.findLast((b) => b.innerText.trim()[how](words));
+      const button = named("startsWith") ?? named("includes") ?? all.findLast((b) => b.title === words || b.getAttribute("aria-label") === words);
+      if (!button) throw new Error("no button “" + words + "” among: " + all.map((b) => b.innerText.trim()).join(" / "));
+      button.click();
+    },
+    type(text) {
+      const box = document.querySelector("textarea");
+      box.value = text;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    enter: () => document.querySelector("textarea").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })),
+    line: () => document.querySelector("textarea").value,
+    words: () => document.querySelector(".log").innerText,
+    dots: () => document.querySelectorAll(".log .dots").length,
+  };
+})();`;
+
+/** Each has a page of its own. \`p\` sends what a user does; \`wants\` throws with what went wrong. */
+const TRIALS = [
+  ["a password in a pasted question stays here, in that question and in the next", async (p, wants) => {
+    await p.do("paste('Password: OnlyATrial\\nWhat is this?')");
+    await p.do("press('That')");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("Password: {{key-1}}") && !first.text.includes("OnlyATrial"), "the question carries it", first.text);
+    wants(first.web === false, "beside a password the web is asked");
+    await p.do("says('done', 'That is {{key-1}}.')");
+    wants((await p.do("words()")).includes("That is OnlyATrial."), "it isn't back in the answer");
+    await p.ask("And how long is it");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("{{key-1}}") && !second.text.includes("OnlyATrial"), "what was said before carries it", second.text);
+  }],
+  ["…and in one that is typed", async (p, wants) => {
+    await p.ask("Is Password: OnlyATrial a good one");
+    const [first] = await p.asked(1);
+    wants(!first.text.includes("OnlyATrial"), "the question carries it", first.text);
+  }],
+  ["a question without a file is asked again without the one that came since", async (p, wants) => {
+    await p.ask("why does ice melt");
+    await p.asked(1);
+    await p.do("fails()");
+    await p.do("give(2, 'B.txt')");
+    await p.do("press('Try again')");
+    const [, again] = await p.asked(2);
+    wants(!again.text.includes("ROW-B"), "the new file goes along", again.text);
+  }],
+  ["a question about one file isn't asked again about another by itself", async (p, wants) => {
+    await p.do("give(1, 'A.txt')");
+    await p.ask("what stands out here");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("ROW-A"), "the file doesn't go along", first.text);
+    await p.do("fails()");
+    await p.do("give(2, 'B.txt')");
+    await p.do("press('Try again')");
+    await sleep(300);
+    wants((await p.do("asked.length")) === 1, "it went out by itself");
+    wants((await p.do("line()")) === "what stands out here", "the question isn't back in the line");
+    await p.do("enter()");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("ROW-B") && !second.text.includes("ROW-A"), "Enter sends it with what lies there now", second.text);
+  }],
+  ["nor when somebody to answer is chosen after the file was changed", async (p, wants) => {
+    await p.do("mind('chatgpt', false)");
+    await p.do("give(1, 'A.txt')");
+    await p.ask("what stands out here");
+    await p.do("give(2, 'B.txt')");
+    await p.do("press('ChatGPT')");
+    await sleep(400);
+    wants((await p.do("asked.length")) === 0, "it went out by itself", JSON.stringify(await p.do("asked")));
+    wants((await p.do("line()")) === "what stands out here", "the question isn't back in the line");
+  }],
+  ["a question that waited for somebody goes out with its own file", async (p, wants) => {
+    await p.do("mind('chatgpt', false)");
+    await p.do("give(1, 'A.txt')");
+    await p.ask("what stands out here");
+    await p.do("press('ChatGPT')");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("ROW-A"), "without it", first.text);
+  }],
+  ["nor once its sign-in was called off and the bubble is closed", async (p, wants) => {
+    await p.do("signedOut()");
+    await p.do("mind('chatgpt', false)");
+    await p.ask("only for ChatGPT");
+    await p.do("press('Continue with ChatGPT')");
+    await p.do("press('Cancel')");
+    await p.do("emit('talk-closed')");
+    await p.do("mind('ollama')");
+    await sleep(400);
+    wants((await p.do("asked.length")) === 0, "it went to somebody else, with nobody looking");
+  }],
+  ["…but to somebody who is chosen right there", async (p, wants) => {
+    await p.do("signedOut()");
+    await p.do("mind('chatgpt', false)");
+    await p.ask("for whoever answers");
+    await p.do("press('Continue with ChatGPT')");
+    await p.do("press('Cancel')");
+    await p.do("press('Ollama')");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("for whoever answers"), "another question", first.text);
+  }],
+  ["the answer before keeps what is there of it, and stops waiting", async (p, wants) => {
+    await p.ask("why A");
+    await p.asked(1);
+    await p.do("says('thinks', 'Because of')");
+    await p.ask("why B");
+    await p.asked(2);
+    await p.do("says('done', 'Because of B.')");
+    await sleep(200);
+    wants((await p.do("dots()")) === 0, "dots are left");
+    const words = await p.do("words()");
+    wants(words.includes("Because of") && words.includes("Because of B."), "words are missing", words);
+  }],
+  ["another account hears nothing of what was said before", async (p, wants) => {
+    await p.ask("my first secret");
+    await p.asked(1);
+    await p.do("says('done', 'Noted down.')");
+    await p.do("emit('chatgpt-changed', { on: true, email: 'bob@example.com', signing: false })");
+    await sleep(100);
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(!second.text.includes("my first secret"), "it does", second.text);
+  }],
+  ["…the same one signed in again does", async (p, wants) => {
+    await p.ask("my first question");
+    await p.asked(1);
+    await p.do("says('done', 'Yes.')");
+    await p.do("emit('chatgpt-changed', { on: false, email: 'ada@example.com', signing: false })");
+    await p.do("emit('chatgpt-changed', { on: true, email: 'ada@example.com', signing: false })");
+    await sleep(100);
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("my first question"), "it doesn't", second.text);
+  }],
+  ["what a model on this computer was asked goes to nobody on the internet", async (p, wants) => {
+    await p.do("mind('ollama')");
+    await p.ask("only for this computer");
+    await p.asked(1);
+    await p.do("says('done', 'Yes.')");
+    await p.do("mind('chatgpt')");
+    await sleep(100);
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(!second.text.includes("only for this computer"), "it does", second.text);
+  }],
+];
+
+const browser = findBrowser();
+if (!browser) {
+  console.error(`\n  ${NO_BROWSER}\n`);
+  process.exit(1);
+}
+const only = process.argv.slice(2).join(" ").toLowerCase();
+const trials = TRIALS.filter(([name]) => name.toLowerCase().includes(only));
+const temp = mkdtempSync(join(tmpdir(), "nobi-talk-"));
+const server = await createServer({ root, cacheDir: join(temp, "vite"), logLevel: "error", server: { port: 0, strictPort: false, hmr: false, watch: null } });
+let wrong = 0;
+try {
+  await server.listen();
+  const url = new URL("/talk.html", server.resolvedUrls.local[0]).href;
+  await withPage({ browser, profile: join(temp, "browser"), size: { width: 392, height: 460 }, within: 60_000 + trials.length * 15_000 }, async (devtools, session) => {
+    await devtools.send("Page.addScriptToEvaluateOnNewDocument", { source: IN_PLACE_OF_RUST }, session);
+    const run = async (expression) => {
+      const said = await devtools.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, session);
+      if (said.exceptionDetails) throw new Error(said.exceptionDetails.exception?.description ?? said.exceptionDetails.text);
+      return said.result.value;
+    };
+    const until = async (what, why) => {
+      for (let i = 0; i < 80; i++) {
+        if (await run(what)) return;
+        await sleep(50);
+      }
+      throw new Error(why);
+    };
+    const p = {
+      do: async (what) => {
+        const said = await run(`rust.${what}`);
+        await sleep(80);
+        return said;
+      },
+      async asked(n) {
+        await until(`rust.asked.length >= ${n}`, `no question number ${n} goes out`);
+        await sleep(60);
+        return run("rust.asked");
+      },
+      async ask(text) {
+        await p.do(`type(${JSON.stringify(text)})`);
+        await run("rust.press('Ask')");
+        await sleep(120);
+      },
+    };
+    for (const [name, act] of trials) {
+      let said = "";
+      try {
+        await visit(devtools, session, url);
+        await until("!!window.rust && !!document.querySelector('textarea')", "the bubble doesn't come up");
+        await sleep(300);
+        await run("rust.emit('talk-open', { how: 'ask', text: '' })");
+        await sleep(200);
+        await act(p, (ok, why, more = "") => {
+          if (!ok) throw new Error(`${why}${more ? `\n      ${more.replace(/\n/g, "\n      ")}` : ""}`);
+        });
+      } catch (err) {
+        said = err.message;
+        wrong++;
+      }
+      console.log(`${said ? "  ✗" : "  ✓"} ${name}${said ? `\n      ${said}` : ""}`);
+    }
+  });
+} finally {
+  await server.close();
+  rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
+console.log(wrong ? `\n${wrong} of ${trials.length} went wrong` : `\nall ${trials.length} as they should be`);
+process.exit(wrong ? 1 : 0);
