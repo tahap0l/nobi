@@ -141,6 +141,8 @@ model behind each was a stand-in that asked for the commands.
 - **Settings, tidied up.** Every setting has one place and one name, with far fewer words around it, and what few people
   need is folded away. All agents are on one page, the cards on another, and who answers you on a third, **AI**. The
   search finds a single row by the words people type and lights it up.
+- **You see who is who.** ChatGPT, OpenAI, Codex and OpenRouter have their own marks beside their names. For the other
+  AIs and agents Nobi shows the icon your system has for the program, if that is installed, or else two letters.
 - **An import lays a file over your settings:** what the file doesn't speak of stays, and what it would loosen is named
   first. An import and a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
 - {{CPU}}

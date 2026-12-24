@@ -801,5 +801,6 @@ Ideas, not promises:
 
 ## License
 
-[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for third-party notices; the licenses of the packages
-Nobi is built from ship with the app (**Settings → About → Third-party licenses**).
+[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for third-party notices; the licenses of the packages Nobi is built
+from ship with the app (**Settings → About → Third-party licenses**). The names and marks of the AIs and
+agents Nobi works with belong to their owners, none of whom has anything to do with Nobi.

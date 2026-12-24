@@ -804,5 +804,6 @@ Söz değil, fikir:
 
 ## Lisans
 
-[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak; Nobi'nin derlendiği
-paketlerin lisansları uygulamayla birlikte gelir (**Ayarlar → Hakkında → Üçüncü taraf lisansları**).
+[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak; Nobi'nin derlendiği paketlerin
+lisansları uygulamayla birlikte gelir (**Ayarlar → Hakkında → Üçüncü taraf lisansları**). Nobi'nin birlikte
+çalıştığı yapay zekâların ve ajanların adları ve logoları sahiplerinindir; hiçbirinin Nobi ile bir bağı yok.

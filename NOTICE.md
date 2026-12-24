@@ -74,6 +74,12 @@ made with the package `holidays` (<https://github.com/vacanza/holidays>),
 released under the MIT License by the Vacanza Team, dr-prodigy, ryanss and
 contributors. Its text is in `THIRD-PARTY-NOTICES.txt`.
 
+## The marks of AIs and agents
+
+The marks in `src/assets/marks` belong to their owners, none of whom has anything to do with Nobi. Where each
+file is from, under which licence, and what its owner says about showing it stands in the `README.md` beside
+them.
+
 ## Third-party packages
 
 Nobi's programs are built from open-source Rust crates and npm packages, each

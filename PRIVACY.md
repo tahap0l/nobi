@@ -53,16 +53,17 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 - **A log** of what happened, without the requests themselves (`nobi.log`), when Nobi last looked for a new
   version (`update.json`), and when it last ended by accident (`accident.txt`).
 
-To show your sessions, Nobi reads a little of what the agents write down on your computer. Of a Claude
-Code session: its title (the one you gave it with `/rename`, or the one Claude Code made), the folder it
-started in and the id of its first message, all from the start and end of its transcript, and the small
-file Claude Code keeps on each running session (its folder, name, state and times). Of a Codex session:
-the last line that says how full its context and your plan are. Nothing else from a transcript is kept
-or passed on, and a title is not written to history. The branch beside a session is read from its
-folder's `.git`. Which agents are on this computer Nobi tells by their programs and folders, and which
-sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
-something fills the screen, it asks the system which window is in front, to stay quiet if it is the
-agent's own; that is never kept.
+To show your sessions, Nobi reads a little of what the agents write down on your computer. Of a Claude Code
+session: its title (the one you gave it with `/rename`, or the one Claude Code made), the folder it started
+in and the id of its first message, all from the start and end of its transcript, and the small file Claude
+Code keeps on each running session (its folder, name, state and times). Of a Codex session: the last line
+that says how full its context and your plan are. Nothing else from a transcript is kept or passed on, and a
+title is not written to history. The branch beside a session is read from its folder's `.git`. Where Nobi
+has no mark for an AI or an agent, it asks your system for the icon of its program, if that is installed,
+and keeps it in memory only. Which agents are on this computer Nobi tells by their programs and folders, and
+which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
+something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
+own; that is never kept.
 
 So that the mascot on your desktop can go when something fills its screen, and can sit on a window and ride
 along, Nobi asks the system where the windows are and which program each belongs to, never for their titles
@@ -469,13 +470,14 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Bir günlük:** isteklerin kendisi olmadan, neler olduğu (`nobi.log`); Nobi'nin yeni sürüme en son ne
   zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`).
 
-Oturumlarını gösterebilmek için Nobi, ajanların bilgisayarına yazdıklarından birazını okur. Bir Claude
-Code oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdiği), başladığı klasörü ve
-ilk mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude
-Code'un çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex
-oturumundan: bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey
-saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden
-okunur. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
+Oturumlarını gösterebilmek için Nobi, ajanların bilgisayarına yazdıklarından birazını okur. Bir Claude Code
+oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdiği), başladığı klasörü ve ilk
+mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude Code'un
+çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex oturumundan:
+bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey saklanmaz ya da
+aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur. Nobi'de bir
+yapay zekânın ya da ajanın logosu yoksa ve programı kuruluysa, simgesini sisteminden ister ve yalnızca
+bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
