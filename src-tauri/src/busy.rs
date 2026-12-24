@@ -145,13 +145,12 @@ pub fn watch(app: &AppHandle) {
         // The computer slept meanwhile, or a menu is open.
         let slept = asked.elapsed() > STANDS + Duration::from_secs(1);
         #[cfg(windows)]
-        let there = win::takes_messages(main);
+        let hangs = !slept && win::hangs(main, &answer);
         #[cfg(not(windows))]
-        let there = false;
-        if slept || there || BY_HAND.load(Ordering::SeqCst) > 0 {
-            if answer.recv().is_err() {
-                return;
-            }
+        let hangs = !slept && BY_HAND.load(Ordering::SeqCst) == 0;
+        if !hangs {
+            // Whether there is a main thread any more shows when it is asked the next time.
+            let _ = answer.recv();
             continue;
         }
         let what = inside();
@@ -176,6 +175,12 @@ pub fn watch(app: &AppHandle) {
     if let Err(err) = std::thread::Builder::new().name("nobi-watch".into()).spawn(watches) {
         log::line(format!("nobody watches over the windows: {err}"));
     }
+}
+
+/// Waits until the main thread has done what lay before it, however long that takes. False: there is none any
+/// more. Not to be asked on it.
+pub fn has_its_turn(app: &AppHandle) -> bool {
+    ask(app).is_some_and(|answer| answer.recv().is_ok())
 }
 
 /// None: there is no main thread any more.
