@@ -1804,7 +1804,13 @@ fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bo
 /// GNOME's notices come down from the middle of the top edge, and stay while nobody moves: over the head of a card that
 /// hangs there, which says how much there is at stake.
 fn notices_cover(s: &Settings, on_gnome: bool) -> bool {
-    on_gnome && s.edge != "bottom" && s.position == "center"
+    /// So far down they reach, in logical pixels.
+    const REACH: f64 = 90.0;
+    let is_up_there = match &s.island_spot {
+        Some(spot) => spot.place.y.0 == place::From::Start && spot.place.y.1 < REACH,
+        None => s.edge != "bottom",
+    };
+    on_gnome && is_up_there && s.position == "center"
 }
 
 /// A body of 160 UTF-16 units or more is read as possibly cut in the middle of
@@ -3161,6 +3167,16 @@ mod tests {
             let elsewhere = Settings { edge: edge.into(), position: position.into(), ..Settings::default() };
             assert!(!notices_cover(&elsewhere, true), "{edge} {position}");
         }
+        let put = |down: f64| {
+            let top = place::Place::by_name("top-center").expect("it has a name");
+            let spot = place::Spot {
+                on: String::new(),
+                place: place::Place { cling: None, y: place::Along(place::From::Start, down), ..top },
+            };
+            Settings { island_spot: Some(spot), ..Settings::default() }
+        };
+        assert!(notices_cover(&put(20.0), true), "a little below the edge");
+        assert!(!notices_cover(&put(300.0), true), "far below it");
     }
 
     /// A command cut to 160 UTF-16 units, where the
