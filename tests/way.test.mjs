@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { form, gives } = await import("../src/island/way.ts");
+const { form, gives, hasSay } = await import("../src/island/way.ts");
 
 const ASIDE = { over: "aside", below: "nothing", film: false, rule: null, waits: false, called: false, sent: false, news: false, busy: false, rests: true, free: false };
 const at = (more) => form({ ...ASIDE, ...more });
@@ -61,6 +61,11 @@ test("sent away, by its menu or with the wheel", () => {
   assert.deepEqual(wheel("aside", "stay"), [false, false, false, false]);
 });
 
+test("in a Wayland session there is nothing to choose, but for whoever has chosen it only when needed", () => {
+  for (const over of ["front", "aside", "needed"]) assert.equal(hasSay(over, false), true);
+  assert.deepEqual(["front", "aside", "needed"].map((over) => hasSay(over, true)), [false, false, true]);
+});
+
 test("in every case", () => {
   const cases = [{}];
   const all = (name, values) => { for (const one of cases.splice(0)) for (const v of values) cases.push({ ...one, [name]: v }); };
@@ -79,7 +84,7 @@ test("in every case", () => {
     // The more lies below, the less there is of it.
     if (f.below !== "end") assert.ok(size.indexOf(form({ ...f, below: "end" })) <= size.indexOf(is), `more below makes it larger, ${what}`);
     if (!f.film) assert.ok(size.indexOf(form({ ...f, film: true })) <= size.indexOf(is), `a film makes it larger, ${what}`);
-    // Always in front, it is as it was before 4.6.3.
+    // Always in front, it is as it was before 4.6.5.
     if (f.over === "front" && !f.rule && !f.free && !f.sent) assert.equal(is, f.called || f.waits || f.news || f.busy || !f.rests ? "pill" : "none", what);
   }
 });

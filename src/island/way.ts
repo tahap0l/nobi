@@ -71,5 +71,9 @@ export function form(f: Facts): Form {
   return away;
 }
 
+/** Whether there is anything to choose for it over other windows. In a Wayland session it sees those of X11 programs
+ *  alone, and over all others it is always there. Whoever wants it only when needed can still say otherwise. */
+export const hasSay = (over: Settings["islandOver"], wayland: boolean): boolean => !wayland || over === "needed";
+
 /** What shows as the island itself; the rest is drawn in the strip that a hidden one leaves. */
 export const isOut = (form: Form): boolean => form === "pill" || form === "small";

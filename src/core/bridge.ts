@@ -98,6 +98,8 @@ export interface BootInfo {
   callSupported: boolean;
   /** Rust moves the mascot's window itself while a mouse carries it, and its page goes on hearing of that (hold.rs). */
   carries: boolean;
+  /** A Wayland session: the island isn't dragged there, and sees the windows of X11 programs alone. */
+  wayland: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a

@@ -58,7 +58,7 @@ async function main() {
     // Whoever meets Nobi for the first time has no news to be told.
     if (!boot.settings.onboarded) markNewsSeen();
     setSystemLang(boot.systemLang);
-    setPlatform(boot.platform);
+    setPlatform(boot.platform, boot.wayland);
     // Where the click guard cannot vouch for a hold (Linux), HIGH and
     // CRITICAL requests are not allowed from the island. An older Rust
     // that does not say goes by the platform.

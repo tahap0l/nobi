@@ -6,7 +6,7 @@ import type { MascotTheme } from "./mascot-theme";
 import type { MsgKey } from "../i18n/island";
 
 /** The newest version with something to say. */
-export const NEWS_OF = "4.6.3";
+export const NEWS_OF = "4.6.5";
 
 /** Drawn above the lines of the version that brought them. */
 export const NEWCOMERS: readonly MascotTheme[] = ["robot", "ghost", "astronaut", "lantern", "nazar", "cactus", "mushroom", "cloud"];
@@ -20,14 +20,16 @@ export interface NewsLine {
   text: MsgKey;
   /** What it does is the user's to choose, there and then. */
   asks?: "over";
+  /** In a Wayland session it is something else, or nothing at all. */
+  wayland?: MsgKey | null;
 }
 
 export const NEWS: readonly NewsLine[] = [
   { of: "4.6.0", title: "news.talk", text: "news.talkText" },
   { of: "4.6.0", title: "news.day", text: "news.dayText" },
   { of: "4.6.0", title: "news.cards", text: "news.cardsText" },
-  { of: "4.6.3", title: "news.place", text: "news.placeText" },
-  { of: "4.6.3", title: "news.tabs", text: "news.tabsText", asks: "over" },
+  { of: "4.6.5", title: "news.place", text: "news.placeText", wayland: "news.placeMenu" },
+  { of: "4.6.5", title: "news.tabs", text: "news.tabsText", asks: "over", wayland: null },
 ];
 /** So many beside each other can be read. */
 const MOST = 3;
@@ -47,10 +49,11 @@ function compared(a: string, b: string): number {
 }
 
 /** What `version` has to say to an island that has seen the news of `seen`: the newest first of all, then what fits. */
-export function newsFor(version: string, seen: string | null): NewsLine[] {
+export function newsFor(version: string, seen: string | null, wayland = false): NewsLine[] {
   // Another 4.x brings its own.
   if (parts(version)[0] !== parts(NEWS_OF)[0] || parts(version)[1] !== parts(NEWS_OF)[1]) return [];
-  const fresh = NEWS.filter((line) => compared(line.of, seen ?? "0") > 0 && compared(line.of, version) <= 0);
+  const told = wayland ? NEWS.filter((line) => line.wayland !== null).map((line) => ({ ...line, text: line.wayland ?? line.text })) : NEWS;
+  const fresh = told.filter((line) => compared(line.of, seen ?? "0") > 0 && compared(line.of, version) <= 0);
   const newest = fresh.filter((line) => line.of === fresh[fresh.length - 1]?.of);
   const older = fresh.filter((line) => !newest.includes(line)).slice(0, Math.max(0, MOST - newest.length));
   return [...older, ...newest];

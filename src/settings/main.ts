@@ -990,7 +990,7 @@ async function start() {
   app.callSupported = boot?.callSupported ?? true;
   app.display = boot?.screen ?? app.display;
   loadError = boot?.settingsLoadError ?? null;
-  if (boot?.platform) setPlatform(boot.platform);
+  if (boot?.platform) setPlatform(boot.platform, boot.wayland);
   // Rust says whether the island may approve a hold; a build that doesn't say
   // goes by the platform. The Linux wording (`key@linux`) says the same.
   app.holdApprovals = boot?.holdApprovals ?? getPlatform() !== "linux";

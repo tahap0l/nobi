@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager, Monitor, WebviewWindow};
 use crate::place::{self, Along, Panel, Place, Seat, Size, Spot, Table};
 use crate::pull::{self, Pair, Shown, Way};
 use crate::settings::Settings;
-use crate::{busy, display, hold, hotkeys, island, pipe, presence, stroll, talk, Shared};
+use crate::{busy, display, hold, hotkeys, island, pipe, presence, stroll, talk, way, Shared};
 
 /// So many steps may wait for the page to draw them. A page that is further behind is told of no more until it has
 /// caught up.
@@ -264,7 +264,7 @@ pub fn island_drawn(step: u64) {
 /// manager the island was more than ten pixels beside its path in every fifth picture, whenever the page said its
 /// word. There it is not carried, and what is sent somewhere is there at once.
 fn trembles() -> bool {
-    cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some()
+    way::is_wayland()
 }
 
 /// What the island is like as it is picked up.

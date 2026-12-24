@@ -13,7 +13,7 @@
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
 import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
-import { getPlatform, type Platform } from "../i18n/core";
+import { getPlatform, isWayland, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
 import { EVERYBODY, nameOf, type Who } from "../ui/who";
 import { t, type MsgKey } from "./i18n";
@@ -28,6 +28,8 @@ interface IndexRow {
   fk?: string;
   /** The systems that have it, where not all do. */
   on?: readonly Platform[];
+  /** Not in a Wayland session. */
+  notWayland?: boolean;
 }
 
 /** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
@@ -232,7 +234,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     tab: "ada",
     title: "ada.behaviour",
     rows: [
-      { label: "ada.over" },
+      { label: "ada.over", notWayland: true },
       { label: "ada.idle" },
       { label: "ada.hover" },
       { label: "genel.autoClose" },
@@ -505,7 +507,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
       }
     };
     for (const r of c.rows ?? []) {
-      if (r.on && !r.on.includes(getPlatform())) continue;
+      if ((r.on && !r.on.includes(getPlatform())) || (r.notWayland && isWayland())) continue;
       addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], r.fk, KIND_ORDER.row);
     }
     for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);

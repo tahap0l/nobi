@@ -18,12 +18,17 @@ pub enum Below {
 
 /// A program that draws through Wayland is in front, or none: its window is seen by nobody. That is no reason to give
 /// way. An island that has done so has to hear the pointer rest on it, and leave it, and over such a window it hears of
-/// neither for certain (tried with mutter 46.2). So it stays out there, and comes at a touch, as before 4.6.3.
+/// neither for certain (tried with mutter 46.2). So it stays out there, and comes at a touch, as before 4.6.5.
 pub fn is_unseen() -> bool {
     #[cfg(target_os = "linux")]
-    return std::env::var_os("WAYLAND_DISPLAY").is_some() && crate::x11::active_window().is_none();
+    return is_wayland() && crate::x11::active_window().is_none();
     #[cfg(not(target_os = "linux"))]
     false
+}
+
+/// A Wayland session. Only the windows of X11 programs are seen there, and the island isn't carried (`carry.rs`).
+pub fn is_wayland() -> bool {
+    cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some()
 }
 
 /// The pill is asked about in this size, in logical pixels, whatever it says at the moment. Were it its own,
