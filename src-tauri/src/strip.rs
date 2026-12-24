@@ -24,8 +24,9 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::buddy::Pair;
-use crate::island::{self, Origin, STRIP_H, STRIP_W};
+use crate::island::{self, Origin};
 use crate::later::Later;
+use crate::place::{self, Size};
 use crate::way::{self, Below};
 use crate::{busy, desk, hold, Shared};
 
@@ -188,10 +189,10 @@ pub fn strip_entered(app: AppHandle) {
 }
 
 /// Where the pointer is, from the middle of the strip in the page's pixels; none when it isn't there.
-fn on_strip(origin: Origin, pointer: Pair) -> Option<Pair> {
+fn on_strip(origin: Origin, (w, h): Size, pointer: Pair) -> Option<Pair> {
     let (x, y) = island::pointer_in(origin, pointer);
-    let there = (-LOOSE..STRIP_W + LOOSE).contains(&x) && (-LOOSE..STRIP_H + LOOSE).contains(&y);
-    there.then_some((x - STRIP_W / 2.0, y))
+    let there = (-LOOSE..w + LOOSE).contains(&x) && (-LOOSE..h + LOOSE).contains(&y);
+    there.then_some((x - w / 2.0, y))
 }
 
 /// Stays with the pointer until it has gone, or calls: whether it does.
@@ -200,11 +201,12 @@ fn looks_after(app: &AppHandle, at: Option<Pair>) -> bool {
     let Some(origin) = island::window(app).and_then(|win| island::origin(&win)) else { return false };
     let put = island::put_at();
     let by_itself = put.is_some_and(|at| at.elapsed() < COMES);
-    let below = what_lies_below(app, origin);
+    let strip = (gate.strip().w, gate.strip().h);
+    let below = what_lies_below(app, origin, strip);
     let Some(hand) = hold::Hand::new(false) else {
         // Nobody can say where it is: the strip takes the mouse again after its slice, and hears of it anew.
         let zoom = crate::zoom::island();
-        let at = at.map_or((0.0, 0.0), |at| (at.0 / zoom - STRIP_W / 2.0, at.1 / zoom));
+        let at = at.map_or((0.0, 0.0), |at| (at.0 / zoom - strip.0 / 2.0, at.1 / zoom));
         let mut slices = SLICES.lock().unwrap_or_else(PoisonError::into_inner);
         return !by_itself && slices.told(at, below, Instant::now());
     };
@@ -212,7 +214,7 @@ fn looks_after(app: &AppHandle, at: Option<Pair>) -> bool {
     // It comes out by itself, or is put somewhere else: then this strip is no more.
     while gate.is_collapsed() && island::put_at() == put {
         let Some((pointer, pressed)) = hand.hand() else { break };
-        match visit.look(on_strip(origin, pointer), pressed, Instant::now()) {
+        match visit.look(on_strip(origin, strip, pointer), pressed, Instant::now()) {
             Then::Waits(wait) => {
                 if asked.elapsed() > SLICE / 3 {
                     asked = Instant::now();
@@ -229,29 +231,33 @@ fn looks_after(app: &AppHandle, at: Option<Pair>) -> bool {
 }
 
 /// What lies below the pill that would come out of this strip.
-fn what_lies_below(app: &AppHandle, origin: Origin) -> Below {
+fn what_lies_below(app: &AppHandle, origin: Origin, (w, h): Size) -> Below {
     // A native Wayland window is seen by nobody. That one is in front is told, and what can't be seen is taken to
     // be in the way.
     #[cfg(target_os = "linux")]
     if std::env::var_os("WAYLAND_DISPLAY").is_some() && crate::x11::active_window().is_none() {
         return Below::End;
     }
-    let middle = (origin.x + STRIP_W / 2.0 * origin.per_css, origin.y + STRIP_H / 2.0 * origin.per_css);
+    let k = origin.per_css;
+    let strip = (origin.x, origin.y, w * k, h * k);
+    let middle = (strip.0 + strip.2 / 2.0, strip.1 + strip.3 / 2.0);
     let displays = crate::buddy::displays(app);
-    let on = displays.iter().map(|d| d.whole).find(|a| {
-        middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h
-    });
+    let on = displays
+        .iter()
+        .map(|d| d.whole)
+        .find(|a| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h);
     let Some(on) = on else { return Below::Nothing };
-    let (w, h) = (way::PILL.0 * origin.per_css, way::PILL.1 * origin.per_css);
-    let bottom = crate::current(app).edge == "bottom";
-    let top = if bottom { origin.y + STRIP_H * origin.per_css - h } else { origin.y };
+    let cling = app.state::<Shared>().gate.seat().cling;
+    let pill = place::out_of(strip, cling, (way::PILL.0 * k, way::PILL.1 * k));
     let k = if crate::buddy::IN_POINTS { 1.0 } else { on.scale };
-    way::below(&desk::panes(), (middle.0 - w / 2.0, top, w, h), (on.x, on.y, on.w, on.h), k)
+    way::below(&desk::panes(), pill, (on.x, on.y, on.w, on.h), k)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const STRIP: Size = (240.0, 6.0);
 
     /// A visit in steps of 16 ms: what each look finds, until something other than waiting comes of it.
     fn visit(below: Below, looks: impl Iterator<Item = (Option<Pair>, bool)>) -> (Then, u128) {
@@ -274,11 +280,14 @@ mod tests {
     fn the_strip_is_a_little_wider_than_it_looks() {
         // Put at 840, on a display where a page pixel is two of the screen's.
         let origin = Origin { x: 840.0, y: 0.0, per_css: 2.0 };
-        assert_eq!(on_strip(origin, (840.0 + 240.0, 4.0)), Some((0.0, 2.0)));
-        assert_eq!(on_strip(origin, (840.0, 0.0)), Some((-120.0, 0.0)));
-        assert!(on_strip(origin, (840.0 + 240.0, 16.0)).is_some(), "8 px down: 6 and a trembling hand");
-        assert!(on_strip(origin, (840.0 + 240.0, 20.0)).is_none());
-        assert!(on_strip(origin, (840.0 - 10.0, 0.0)).is_none() && on_strip(origin, (840.0 + 490.0, 0.0)).is_none());
+        assert_eq!(on_strip(origin, STRIP, (840.0 + 240.0, 4.0)), Some((0.0, 2.0)));
+        assert_eq!(on_strip(origin, STRIP, (840.0, 0.0)), Some((-120.0, 0.0)));
+        assert!(on_strip(origin, STRIP, (840.0 + 240.0, 16.0)).is_some(), "8 px down: 6 and a trembling hand");
+        assert!(on_strip(origin, STRIP, (840.0 + 240.0, 20.0)).is_none());
+        assert!(
+            on_strip(origin, STRIP, (840.0 - 10.0, 0.0)).is_none()
+                && on_strip(origin, STRIP, (840.0 + 490.0, 0.0)).is_none()
+        );
     }
 
     #[test]

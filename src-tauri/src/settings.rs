@@ -237,6 +237,9 @@ pub struct Settings {
     pub position: String,
     /// The edge of the screen the island hangs from: "top" or "bottom".
     pub edge: String,
+    /// Where the user has put the island (`place.rs`); null: where `position` and `edge` say, as before 4.6.3. Those
+    /// two then name the nearest place an older Nobi knows. Kept by Rust, like the mascot's place.
+    pub island_spot: Option<crate::place::Spot>,
     /// Seconds before an open island folds back once the mouse leaves.
     pub auto_close_interval: f64,
     /// How large the island is, percent of the default (80–160), on top of the
@@ -450,6 +453,7 @@ impl Default for Settings {
             screen: "primary".into(),
             position: "center".into(),
             edge: "top".into(),
+            island_spot: None,
             auto_close_interval: 15.0,
             island_size: 100,
             quiet_when_seen: true,
@@ -547,9 +551,21 @@ const RENAMED_CATEGORIES: &[(&str, &str)] =
     &[("nobetci_self", "nobi_self"), ("nobetci_unhook", "nobi_unhook"), ("nobetci_kill", "nobi_kill")];
 
 impl Settings {
+    /// The island stays where the user has put it, whatever page saves the settings: that one may not have heard
+    /// of the last drag. Another place by the old words, as from an imported file, is another place; another
+    /// display is the same place on that one.
+    pub fn keeps_the_spot_of(&mut self, now: &Settings) {
+        let is_put = (&self.position, &self.edge) != (&now.position, &now.edge);
+        self.island_spot = now.island_spot.clone().filter(|_| !is_put);
+        if let Some(spot) = self.island_spot.as_mut().filter(|_| self.screen != now.screen) {
+            spot.on.clear();
+        }
+    }
+
     /// Clamps whatever came from disk or the settings window into sane ranges, so
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
+        self.island_spot = self.island_spot.filter(crate::place::Spot::is_real);
         self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
         self.island_size = self.island_size.clamp(ISLAND_SIZE.0, ISLAND_SIZE.1);
         if !ISLAND_IDLE.contains(&self.island_idle.as_str()) {
@@ -2620,6 +2636,31 @@ mod tests {
         }
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");
+    }
+
+    #[test]
+    fn the_island_stays_where_it_was_put() {
+        use crate::place::{Place, Spot};
+        let spot = |on: &str| Some(Spot { on: on.into(), place: Place::by_name("right").unwrap() });
+        let now = Settings { position: "right".into(), island_spot: spot("30a9b20c1fa7db55"), ..Settings::default() };
+        let saved = |change: fn(&mut Settings)| {
+            // By a page that knows nothing of it.
+            let mut next = Settings { island_spot: None, ..now.clone() };
+            change(&mut next);
+            next.keeps_the_spot_of(&now);
+            next.island_spot
+        };
+        assert_eq!(saved(|s| s.dnd = true), now.island_spot);
+        assert_eq!(saved(|s| s.screen = "cursor".into()), spot(""), "the same place on the display it goes to now");
+        assert_eq!(saved(|s| s.position = "left".into()), None, "a file that has it elsewhere");
+        assert_eq!(saved(|s| s.edge = "bottom".into()), None);
+        // Nonsense in the file costs the place, and nothing else.
+        let text = r#"{"holdMs":900,"islandSpot":{"cling":"left","x":["start",0],"y":["end",123456]}}"#;
+        let read = load_text("spot-far", text).settings;
+        assert_eq!((read.island_spot, read.hold_ms), (None, 900));
+        let text = r#"{"holdMs":900,"islandSpot":{"cling":"up","x":["start",0],"y":["end",0]}}"#;
+        let read = load_text("spot-word", text).settings;
+        assert_eq!((read.island_spot, read.hold_ms), (None, 900));
     }
 
     #[test]

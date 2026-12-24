@@ -20,6 +20,7 @@ mod brake;
 mod buddy;
 mod busy;
 mod call;
+mod carry;
 mod chatgpt;
 mod cinema;
 mod claude_mod;
@@ -28,6 +29,7 @@ mod codex;
 mod contract;
 mod controls;
 mod desk;
+mod display;
 mod fling;
 mod focus;
 mod found;
@@ -71,12 +73,14 @@ mod packages;
 mod perch;
 mod phone;
 mod pipe;
+mod place;
 mod point;
 mod post;
 mod practice;
 mod presence;
 mod programs;
 mod prompts;
+mod pull;
 mod pulse;
 mod quiet;
 mod rates;
@@ -208,6 +212,8 @@ pub struct BootInfo {
     /// they are connected again.
     agents_lost: Vec<agent_hooks::Provider>,
     screen: ScreenInfo,
+    /// How the island sits in its window (`place.rs`).
+    seat: place::Seat,
     version: String,
     hook_path: String,
     /// "windows", "macos" or "linux": the front end words a few things differently.
@@ -322,7 +328,7 @@ fn boot(
     let hooks_lost = hooks_lost(&status, settings.hooks_installed);
     let hooks = hook_connections(&status, settings.hooks_installed);
     settings.hooks_installed = hooks_installed_now(&status, settings.hooks_installed);
-    let screen = island::screen_info(&app, &settings.screen);
+    let screen = island::screen_info(&app, &settings);
     BootInfo {
         settings,
         system_lang: i18n::system_lang(),
@@ -331,6 +337,7 @@ fn boot(
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         screen,
+        seat: shared.gate.seat(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         platform: sys::PLATFORM,
@@ -377,6 +384,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         // last drag must not put it back where it was.
         next.buddy_pos = cur.buddy_pos.map(|pos| stand::regrown(pos, cur.buddy_size, next.buddy_size));
         next.buddy_edge = cur.buddy_edge.clone();
+        next.keeps_the_spot_of(&cur);
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
         // The hat it knitted it wears until the user chooses clothes, or the same ones once more.
@@ -405,8 +413,8 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if (prev.dnd, prev.dnd_until, prev.buddy) != (next.dnd, next.dnd_until, next.buddy) {
         tray::sync(&next);
     }
-    if (&prev.screen, &prev.position, &prev.edge, prev.island_size)
-        != (&next.screen, &next.position, &next.edge, next.island_size)
+    if (&prev.screen, &prev.position, &prev.edge, prev.island_size, &prev.island_spot)
+        != (&next.screen, &next.position, &next.edge, next.island_size, &next.island_spot)
     {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &current(app), collapsed);
@@ -2209,6 +2217,11 @@ pub fn run() {
             quiet_state,
             set_collapsed,
             strip::strip_entered,
+            carry::island_lift,
+            carry::island_goes,
+            carry::island_drawn,
+            carry::island_let_go,
+            carry::island_back,
             set_island_rect,
             page_scale,
             standing::sessions_standing,
@@ -2733,6 +2746,11 @@ mod tests {
             | "log_line"
             | "set_collapsed"
             | "strip_entered"
+            | "island_lift"
+            | "island_goes"
+            | "island_drawn"
+            | "island_let_go"
+            | "island_back"
             | "set_island_rect"
             | "reposition"
             | "open_folder"
@@ -2957,6 +2975,7 @@ mod tests {
             hooks_unreadable: false,
             agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
+            seat: place::Seat::as_it_was("center", "top", place::PANEL_H),
             version: String::new(),
             hook_path: String::new(),
             platform: sys::PLATFORM,

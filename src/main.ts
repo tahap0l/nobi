@@ -24,6 +24,7 @@ import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
 import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
+import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 import { restoreSessions } from "./island/standing";
@@ -60,6 +61,7 @@ async function main() {
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
     State.hooksOld = boot.hooksOld;
+    if (boot.seat) island.sits(boot.seat);
     // A page that loads anew is on watch, whatever the one before it was.
     void Bridge.islandPaused(State.paused);
   }
@@ -76,6 +78,7 @@ async function main() {
 
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
   await onEvent<null>("strip-called", () => island.called());
+  await onEvent<IslandAt>("island-at", (at) => island.placed(at));
   if (boot?.platform === "linux") document.documentElement.addEventListener("mouseleave", () => island.onLeave());
 
   await onEvent("alive", () => void IslandBridge.alive());

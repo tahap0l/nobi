@@ -35,25 +35,11 @@ button {
   cursor: pointer;
 }
 
+/* What the hidden island leaves: its window is no larger than that then. (In a browser island.ts puts it
+   where the pill was.) */
 #wake-strip {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: 240px;
-  height: 6px;
-  transform: translateX(-50%);
-}
-
-/* Off-centre the window hugs a screen edge, so the strip does too. */
-#wake-strip[data-position="left"] {
-  left: 0;
-  transform: none;
-}
-
-#wake-strip[data-position="right"] {
-  left: auto;
-  right: 0;
-  transform: none;
+  inset: 0;
 }
 
 #wake-strip[data-edge="bottom"] {
@@ -61,8 +47,8 @@ button {
   bottom: 0;
 }
 
-/* Its place in the panel is set from script: centre, left or right, hanging
-   from the top or standing on the bottom. */
+/* Its place in the panel is set from script (island.ts `sits`): it hangs from one of the
+   screen's sides, or floats. */
 #island {
   position: absolute;
   top: 0;
@@ -70,8 +56,26 @@ button {
   box-shadow: 0 10px 34px rgba(var(--shadow), var(--drop)), inset 0 -1px 0 rgba(var(--ink), 0.06);
 }
 
-#island[data-edge="bottom"] {
+/* Pressed, it gives a little: it opens when it is let go of, or comes along (carry.ts). */
+#island[data-pressed] { scale: 0.985; transform-origin: 50% 50%; }
+#island[data-pressed][data-cling="top"] { transform-origin: 50% 0; }
+#island[data-pressed][data-cling="bottom"] { transform-origin: 50% 100%; }
+#island[data-pressed][data-cling="left"] { transform-origin: 0 50%; }
+#island[data-pressed][data-cling="right"] { transform-origin: 100% 50%; }
+#island[data-held], #island[data-held] * { cursor: grabbing !important; }
+
+#island[data-cling="bottom"] {
   box-shadow: 0 -10px 34px rgba(var(--shadow), var(--drop)), inset 0 1px 0 rgba(var(--ink), 0.06);
+}
+#island[data-cling="left"] {
+  box-shadow: 8px 6px 30px rgba(var(--shadow), var(--drop)), inset -1px 0 0 rgba(var(--ink), 0.06);
+}
+#island[data-cling="right"] {
+  box-shadow: -8px 6px 30px rgba(var(--shadow), var(--drop)), inset 1px 0 0 rgba(var(--ink), 0.06);
+}
+/* Floating, it has an edge all round, and its shadow lies closer. */
+#island[data-cling=""] {
+  box-shadow: 0 6px 20px rgba(var(--shadow), var(--drop)), 0 1px 4px rgba(var(--shadow), var(--drop)), inset 0 0 0 1px rgba(var(--ink), 0.07);
 }
 
 #island-clip {
@@ -95,7 +99,7 @@ button {
   pointer-events: none;
   animation: folding var(--folds-for, 4s) linear var(--folds-after, 0s) forwards;
 }
-#island[data-folding][data-edge="bottom"] #island-clip::after { inset: 0 0 auto; }
+#island[data-folding][data-cling="bottom"] #island-clip::after { inset: 0 0 auto; }
 @keyframes folding {
   from { opacity: 0; transform: scaleX(1); }
   12% { opacity: 1; }
@@ -104,6 +108,33 @@ button {
 @media (prefers-reduced-motion: reduce) {
   #island[data-folding] #island-clip::after { display: none; }
 }
+
+/* What joins the island to the edge it hangs from: nothing to be seen there, a neck in a hand that is near it
+   (island.ts applyGeometry, which says where). */
+#neck {
+  position: absolute;
+  background: var(--bg);
+}
+#island[data-cling="top"] #neck, #island[data-cling="bottom"] #neck { height: var(--gap, 0); }
+#island[data-cling="left"] #neck, #island[data-cling="right"] #neck { width: var(--gap, 0); }
+#island[data-cling=""] #neck { display: none; }
+
+/* Where it meets the island: two arcs like the flares, the other way round. */
+#neck::before, #neck::after {
+  content: "";
+  position: absolute;
+  width: var(--fillet, 0);
+  height: var(--fillet, 0);
+  background: radial-gradient(circle at var(--from), transparent calc(var(--fillet, 0px) - 0.5px), var(--bg) var(--fillet, 0px));
+}
+#island[data-cling="top"] #neck::before { --from: 0 0; right: 100%; bottom: 0; }
+#island[data-cling="top"] #neck::after { --from: 100% 0; left: 100%; bottom: 0; }
+#island[data-cling="bottom"] #neck::before { --from: 0 100%; right: 100%; top: 0; }
+#island[data-cling="bottom"] #neck::after { --from: 100% 100%; left: 100%; top: 0; }
+#island[data-cling="left"] #neck::before { --from: 0 0; bottom: 100%; right: 0; }
+#island[data-cling="left"] #neck::after { --from: 0 100%; top: 100%; right: 0; }
+#island[data-cling="right"] #neck::before { --from: 100% 0; bottom: 100%; left: 0; }
+#island[data-cling="right"] #neck::after { --from: 100% 100%; top: 100%; left: 0; }
 
 /* It flares into the screen's edge: two small arcs beside it, in its colour. They
    are elements of their own because their size changes with every frame of an
@@ -124,10 +155,32 @@ button {
   transform: scaleX(-1);
 }
 
-#island[data-edge="bottom"] .flare {
+#island[data-cling="bottom"] .flare {
   top: auto;
   bottom: 0;
   background: radial-gradient(circle at 0 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+
+/* From a side of the screen one is above it and one below. */
+#island[data-cling="left"] .flare,
+#island[data-cling="right"] .flare {
+  top: auto;
+  right: auto;
+  bottom: 100%;
+  left: 0;
+  transform: none;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+#island[data-cling="right"] .flare {
+  right: 0;
+  left: auto;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+#island[data-cling="left"] .flare + .flare,
+#island[data-cling="right"] .flare + .flare {
+  top: 100%;
+  bottom: auto;
+  transform: scaleY(-1);
 }
 
 #owl-canvas {
@@ -2337,13 +2390,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 #compact:not([data-lamp])::before,
 #compact[data-lamp=""]::before { opacity: 0; }
 
-/* Standing on the bottom edge the island grows upwards, so the pill keeps to
-   the bottom instead. */
-#island[data-edge="bottom"] #compact {
-  top: auto;
-  bottom: 0;
-}
-
 /* It arrives once a closing island has nearly shrunk to the pill (the cards are
    gone by then) and once a waking one is tall enough to hold it. */
 #compact.on {
@@ -2426,7 +2472,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 /* ── A session's page ─────────────────────────────────────────────────────── */
 
 /* A long session (meters, changed files, an open diff) scrolls inside the
-   island: as tall as its content up to the panel's cap (PANEL_H − 8 − header −
+   island: as tall as its content up to the island's cap (CARD_H − header −
    6 = 442 px), never stretched to the island: views.ts measures it. */
 .view-session.on {
   max-height: 442px;

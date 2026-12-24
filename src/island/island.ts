@@ -9,7 +9,7 @@ import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Seat } from "../core/bridge";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { prefersReducedMotion } from "../core/motion";
@@ -43,11 +43,12 @@ import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
+import { Hand, type IslandAt } from "./carry";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, TALL, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
+  OWL_OVERHANG, PILL_LINE, PILL_MIN, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
 import { Trial } from "./trial";
 
@@ -124,7 +125,31 @@ export class Island {
   private root: HTMLElement;
   private islandEl!: HTMLElement;
   /** The two arcs with which it grows out of the screen's edge, and their size. */
+  /** Where in its window the island sits (Rust says so), and how near the side is that it hangs from. */
+  private seat: Seat = seatOf("center", "top");
+  /** The user's, which carries the island to another place. */
+  private readonly hand = new Hand({
+    rect: () => this.islandRect(),
+    lift: ({ grip, finger }) => Bridge.islandLift(grip, finger, prefersReducedMotion()),
+    goes: (x, y) => void Bridge.islandGoes(x, y),
+    letGo: () => void Bridge.islandLetGo(),
+    back: () => void Bridge.islandBack(),
+    drawn: (step) => void Bridge.islandDrawn(step),
+    draw: (seat, near) => this.sits(seat, near),
+    click: () => this.fsm.click(),
+    pressed: (on) => {
+      this.islandEl.toggleAttribute("data-pressed", on);
+      // Pressed, it is no longer waited for whether the mouse rests on it.
+      if (on) this.fsm.cancelTimers();
+    },
+    held: (on) => this.isHeld(on),
+  });
+  /** What waits until the island stands again. */
+  private onLanding: (() => void) | null = null;
+  private near = 1;
   private flares = [h("i", { class: "flare" }), h("i", { class: "flare" })];
+  /** What joins the island to the edge it hangs from (layout.ts `reaches`). */
+  private neck = h("i", { id: "neck" }, ...this.flares);
   private flare = "";
   private contentEl!: HTMLElement;
   private viewsEl!: HTMLElement;
@@ -492,7 +517,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
-      ...this.flares,
+      this.neck,
       h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
@@ -506,7 +531,8 @@ export class Island {
     });
 
     this.root.append(this.wakeStrip, this.islandEl);
-    this.applyGeometry();
+    if (IS_TAURI) window.addEventListener("resize", () => this.placeStrip());
+    this.sits(this.seat);
   }
 
   private sizeGreeting(dpr: number) {
@@ -912,9 +938,11 @@ export class Island {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
     if (State.mode === "expanded") this.setView("approval");
-    else if (State.isQuiet && !explicit) {
+    else if ((State.isQuiet && !explicit) || this.hand.holds) {
       State.view = "approval";
       this.reveal();
+      // In a hand the pill says so, and the card opens where it is put.
+      if (this.hand.holds) this.onLanding = () => this.showApprovals(explicit);
     } else {
       this.setView("approval");
     }
@@ -1731,7 +1759,7 @@ export class Island {
   }
 
   private animateGeometry(shrinking: boolean) {
-    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines);
+    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines, this.seat.cling);
     const r = State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER;
     // Like a phone's island: opening, the width leads with a little overshoot
     // and the height follows a beat later; closing, the height goes first.
@@ -1754,7 +1782,7 @@ export class Island {
     this.syncDom();
     this.pillW = this.compact.width();
     this.pillLines = this.compact.lines();
-    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines);
+    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines, this.seat.cling);
     this.width.jump(w);
     this.height.jump(hh);
     this.radius.jump(State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER);
@@ -1811,48 +1839,80 @@ export class Island {
     this.ensureRunning();
   }
 
-  /** Left edge of the island inside the panel, for the chosen position. */
-  private islandX(w: number): number {
-    switch (State.settings.position) {
-      case "left":
-        return 0;
-      case "right":
-        return PANEL_W - w;
-      default:
-        return (PANEL_W - w) / 2;
-    }
+  /**
+   * The island has another place, or the hand that has it is on its way to one. `near`: how near the side is
+   * that it hangs from, or reaches for (1: there).
+   */
+  sits(seat: Seat, near = seat.cling ? 1 : 0) {
+    this.seat = seat;
+    this.near = near;
+    this.islandEl.dataset.cling = seat.cling ?? "";
+    this.placeStrip();
+    this.applyGeometry();
   }
 
-  /** Top edge of the island inside the panel: it hangs from the top or stands on the bottom. */
-  private islandY(hh: number): number {
-    return State.settings.edge === "bottom" ? PANEL_H - hh : 0;
+  /** The hidden island's window is the strip and nothing else. While it is still large, and in a browser, it lies where the pill was. */
+  private placeStrip() {
+    const { cling } = this.seat;
+    const [w, hh] = cling === "left" || cling === "right" ? [6, 72] : cling ? [240, 6] : [24, 24];
+    const st = this.wakeStrip.style;
+    this.wakeStrip.dataset.cling = cling ?? "";
+    if (IS_TAURI && window.innerWidth <= w + 1) {
+      st.inset = "0";
+      st.width = st.height = "";
+      return;
+    }
+    const pill = sitsAt(this.seat, w, COMPACT_H);
+    const top = cling === "top" ? pill.y : cling === "bottom" ? pill.y + COMPACT_H - hh : pill.y + (COMPACT_H - hh) / 2;
+    st.inset = `${top}px auto auto ${pill.x}px`;
+    st.width = `${w}px`;
+    st.height = `${hh}px`;
   }
 
   private applyGeometry() {
     const w = onTheWay(this.width.value, this.width.animating, 2);
     const hh = onTheWay(this.height.value, this.height.animating);
     const r = onTheWay(this.radius.value, this.radius.animating);
-    const shape = `${this.islandX(w)}|${this.islandY(hh)}|${w}|${hh}|${r}|${State.settings.edge}`;
+    const { x, y } = sitsAt(this.seat, w, hh);
+    const { cling } = this.seat;
+    const shape = `${x}|${y}|${w}|${hh}|${r}|${cling}|${this.near}`;
     if (shape !== this.shape) {
       this.shape = shape;
       const st = this.islandEl.style;
-      st.left = `${this.islandX(w)}px`;
-      st.top = `${this.islandY(hh)}px`;
+      st.left = `${x}px`;
+      st.top = `${y}px`;
       st.width = `${w}px`;
       st.height = `${hh}px`;
-      this.islandEl.toggleAttribute("data-tall", Math.max(hh, this.height.target) > TALL);
-      st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
-      // It flares where it meets the screen's edge, as if it grew out of it.
-      const flare = `${Math.min(r * 0.6, hh).toFixed(1)}px`;
-      if (flare !== this.flare) {
-        this.flare = flare;
-        for (const arc of this.flares) arc.style.setProperty("--flare", flare);
+      this.islandEl.toggleAttribute("data-tall", isTall(this.seat, Math.max(hh, this.height.target)));
+      // It flares where it meets the screen's edge, as if it grew out of it, and reaches for one that is near.
+      const aside = cling === "left" || cling === "right";
+      const { gap, inset, flare, fillet, joined } = reaches(cling ? this.near : 0, aside ? hh : w, r, aside ? w : hh);
+      st.borderRadius = corners(cling, joined, r).map((c) => `${c}px`).join(" ");
+      const [out, away] = [`${-gap}px`, `${inset}px`];
+      this.neck.style.inset =
+        cling === "bottom" ? `auto ${away} ${out}` : cling === "left" ? `${away} auto ${away} ${out}`
+        : cling === "right" ? `${away} ${out} ${away} auto` : `${out} ${away} auto`;
+      this.neck.style.setProperty("--gap", gap ? `${gap + 0.5}px` : "0px");
+      this.neck.style.setProperty("--fillet", `${fillet.toFixed(1)}px`);
+      const size = `${flare.toFixed(1)}px`;
+      if (size !== this.flare) {
+        this.flare = size;
+        for (const arc of this.flares) arc.style.setProperty("--flare", size);
       }
+      // The pill's own line stays where it was while the island grows around it.
+      const line = COMPACT_H + (this.pillLines - 1) * PILL_LINE;
+      const row = `${rowIn(this.seat, hh, line)}px`;
+      if (this.compact.el.style.top !== row) this.compact.el.style.top = row;
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
     }
 
-    const placed = (width: number, height: number) => ({ x: this.islandX(width), y: this.islandY(height), w: width, h: height });
+    const placed = (width: number, height: number) => ({ ...sitsAt(this.seat, width, height), w: width, h: height });
     const moves = (this.width.animating || this.height.animating) && !this.cut;
+    // In a hand it is Rust who says where it is, and hears of it only when it becomes larger or smaller.
+    if (this.hand.holds) {
+      const far = Math.abs(this.pushedRect.w - this.width.target) + Math.abs(this.pushedRect.h - this.height.target);
+      if (far < 1) return;
+    }
     const rect = toTell(this.pushedRect, placed(w, hh), moves ? placed(Math.max(w, this.width.target), Math.max(hh, this.height.target)) : null);
     if (!rect) return;
     this.pushedRect = rect;
@@ -1860,8 +1920,8 @@ export class Island {
   }
 
   private islandRect() {
-    const w = this.width.value;
-    return { x: this.islandX(w), y: this.islandY(this.height.value), w, h: this.height.value };
+    const [w, hh] = [this.width.value, this.height.value];
+    return { ...sitsAt(this.seat, w, hh), w, h: hh };
   }
 
   /** Hidden → shrink the window to the wake strip so the OS stops sending cursor events. */
@@ -1998,8 +2058,25 @@ export class Island {
       if (e.pointerType !== "mouse") this.called();
     });
 
+    this.islandEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !e.isPrimary || !this.canBeTaken(e.target as Element)) return;
+      this.islandEl.setPointerCapture(e.pointerId);
+      this.hand.down(e);
+    });
+    this.islandEl.addEventListener("pointermove", (e) => this.hand.move(e));
+    this.islandEl.addEventListener("pointerup", (e) => this.hand.up(e.pointerId));
+    for (const gone of ["pointercancel", "lostpointercapture"] as const) {
+      this.islandEl.addEventListener(gone, (e) => this.hand.up(e.pointerId, true));
+    }
+
+
     this.islandEl.addEventListener("mousedown", (e) => {
       Sound.resume();
+      // The other button puts it back to where it was picked up.
+      if (this.hand.holds) {
+        if (e.button === 2) this.hand.back();
+        return;
+      }
       this.noteActivity();
       // A right click on the mascot, or anywhere on the pill, brings up the
       // mascot's menu: the way back for one that was sent off the desktop.
@@ -2007,14 +2084,8 @@ export class Island {
         void Bridge.buddyMenu(prefersReducedMotion());
         return;
       }
-      // Only the main button opens the pill or pokes the mascot.
-      if (e.button !== 0) return;
-      if (State.mode !== "expanded") {
-        // The pill's own buttons are no way in.
-        if (!(e.target as Element | null)?.closest?.("#compact button")) this.fsm.click();
-        return;
-      }
-      if (this.isOwlHit(e.clientX, e.clientY)) {
+      // Only the main button pokes the mascot; what it does to the pill the hand says.
+      if (e.button === 0 && State.mode === "expanded" && this.isOwlHit(e.clientX, e.clientY)) {
         this.stroke.leave();
         this.owl.poke();
         this.ensureRunning();
@@ -2027,7 +2098,10 @@ export class Island {
       (e) => {
         this.keyAt = performance.now();
         this.noteActivity();
-        if (e.key === "Escape" && State.cardHeld && !e.isComposing) {
+        if (e.key === "Escape" && this.hand.back()) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        } else if (e.key === "Escape" && State.cardHeld && !e.isComposing) {
           e.preventDefault();
           e.stopImmediatePropagation();
           this.showHeldCard();
@@ -2062,6 +2136,33 @@ export class Island {
     if (!IS_TAURI) {
       window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));
     }
+  }
+
+  /** Rust: this is where the island is now, at rest, in a hand or on its way (carry.ts). */
+  placed(at: IslandAt) {
+    this.hand.at(at);
+  }
+
+  /**
+   * Where a press opens the folded island, or carries it: all of the pill but for its buttons, and the
+   * open island by the empty part of its heading. Never by what is read or answered on it.
+   */
+  private canBeTaken(on: Element): boolean {
+    if (State.view === "greeting" && State.mode === "expanded") return false;
+    if (on.closest("button, a, input, .hdr-update")) return false;
+    return State.mode === "expanded" ? on.closest("#header") !== null : State.mode === "compact";
+  }
+
+  private isHeld(on: boolean) {
+    this.islandEl.toggleAttribute("data-held", on);
+    if (on) return this.fsm.cancelTimers();
+    // Where it is exactly, whatever Rust was told on the way.
+    this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
+    this.applyGeometry();
+    const then = this.onLanding;
+    this.onLanding = null;
+    then?.();
+    this.syncRest();
   }
 
   /** The pointer has called the hidden island out of the edge. */
@@ -2111,6 +2212,7 @@ export class Island {
     State.mouse = { x, y };
     const rect = this.islandRect();
     const inIsland =
+      this.hand.holds ||
       x >= rect.x - HIT_MARGIN && x <= rect.x + rect.w + HIT_MARGIN &&
       y >= rect.y - HIT_MARGIN && y <= rect.y + rect.h + HIT_MARGIN;
 
@@ -2454,7 +2556,7 @@ export class Island {
     });
   }
 
-  /** Cuts the mascot's canvas at the island's lower edge while the island is thinner than the pill. */
+  /** Cuts the mascot's canvas at the island's own end while it is thinner than the pill, or narrower. */
   private clipOwlToIsland() {
     const c = this.owlCanvas.style;
     let clip = "";
@@ -2463,6 +2565,9 @@ export class Island {
       const bottom = parseFloat(c.top) + parseFloat(c.height);
       const cut = bottom - this.height.value;
       if (cut > 0) clip = `inset(0 0 ${cut.toFixed(1)}px 0)`;
+    } else if (State.mode !== "expanded" && this.width.value < PILL_MIN) {
+      const cut = parseFloat(c.left) + parseFloat(c.width) - this.width.value;
+      if (cut > 0) clip = `inset(0 ${cut.toFixed(1)}px 0 0)`;
     }
     if (c.clipPath !== clip) c.clipPath = clip;
   }
@@ -2680,9 +2785,6 @@ export class Island {
     Speech.setQuiet(State.isQuiet);
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.fsm.hoverOpens = State.settings.islandHover ? HOVER_OPENS_MS : null;
-    this.wakeStrip.dataset.position = State.settings.position;
-    this.wakeStrip.dataset.edge = State.settings.edge;
-    this.islandEl.dataset.edge = State.settings.edge;
     this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
     this.applyGeometry();
     State.notify();

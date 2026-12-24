@@ -47,6 +47,22 @@ async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Prom
 
 // ── Types (mirror the Rust structs, camelCase) ────────────────────────────────
 
+/** The side of the screen the island hangs from; null while it floats. */
+export type Cling = "top" | "bottom" | "left" | "right" | null;
+
+/** How the island sits in its window, in the page's pixels (`Seat` in src-tauri/src/place.rs). */
+export interface Seat {
+  /** The folded pill's middle, and its upper edge. */
+  x: number;
+  y: number;
+  cling: Cling;
+  /** The island keeps between these. */
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export interface BootInfo {
   settings: Settings;
   /** The first of the user's languages that Nobi speaks, as Rust reads them. */
@@ -68,6 +84,8 @@ export interface BootInfo {
   agentsLost: AgentProvider[];
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
+  /** How the island sits in its window; `island-at` tells of another place. */
+  seat?: Seat;
   version: string;
   hookPath: string;
   /** Which OS this is; a few labels differ ("Start with Windows" / "Start at login"). */
@@ -1147,6 +1165,17 @@ export const Bridge = {
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
   /** The pointer is at that strip. Rust lets its clicks through and tells when it calls the island (strip.rs). */
   stripEntered: () => call<void>("strip_entered"),
+  // ── The island in a hand (src/island/carry.ts, src-tauri/src/carry.rs): `island-at` says where it is ──
+  /** It is picked up, held so far from its middle and its upper edge. False where it can't be carried. */
+  islandLift: (grip: readonly [number, number], finger: boolean, less: boolean) => call<boolean>("island_lift", { grip, finger, less }),
+  /** The page has drawn that step: the window takes it. */
+  islandDrawn: (step: number) => call<void>("island_drawn", { step }),
+  /** The finger is so far from where it took hold of it, in CSS pixels. */
+  islandGoes: (x: number, y: number) => call<void>("island_goes", { x, y }),
+  islandLetGo: () => call<void>("island_let_go"),
+  /** To where it was picked up. */
+  islandBack: () => call<void>("island_back"),
+
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
     /** True: the window is cut to it (Linux without a compositing manager). */

@@ -1,13 +1,16 @@
 // Island geometry, in logical pixels. The window is a fixed PANEL_W × PANEL_H
-// transparent panel glued to the top or the bottom edge of the screen; the
-// island is drawn inside it, against that edge. Everything outside the island shape is
-// click-through (decided in Rust from the rect we push).
+// transparent panel, always wholly on the screen; the island is drawn inside it, where its
+// place wants it (`Seat`: src-tauri/src/place.rs works that out). Everything outside the island
+// shape is click-through (decided in Rust from the rect we push).
 
+import type { Cling, Seat } from "../core/bridge";
 import type { IslandMode, IslandView } from "../core/state";
 
-/** Must match PANEL_W / PANEL_H in src-tauri/src/island.rs. */
+/** Must match PANEL_W / PANEL_H in src-tauri/src/place.rs. */
 export const PANEL_W = 760;
-export const PANEL_H = 500;
+export const PANEL_H = 520;
+/** The tallest island there is. What the window has beyond it is a floating pill's air for its shadow. */
+export const CARD_H = 492;
 
 /** Width the island retracts to before it slides into the top edge. */
 export const HIDDEN_W = 184;
@@ -30,19 +33,87 @@ export const VIEW_GAP = 6;
 export const GREETING_H = 150;
 /** Room above/below the owl's body inside its canvas for particles. */
 export const OWL_OVERHANG = 44;
-/** An open island taller than this has too little room under it for its wide shadow (style.css): the window's edge would cut it off. */
-export const TALL = PANEL_H - 66;
+/** An open island needs so much room beyond it for its wide shadow (style.css): the window's edge would cut it off. */
+const SHADOW = 66;
 /** Same margin as the Rust hit test. */
 export const HIT_MARGIN = 14;
 
-export function islandSize(mode: IslandMode, view: IslandView, viewHeight: number, pill = PILL_MIN, lines = 1): { w: number; h: number } {
+export function islandSize(mode: IslandMode, view: IslandView, viewHeight: number, pill = PILL_MIN, lines = 1, cling: Cling = "top"): { w: number; h: number } {
   switch (mode) {
     case "hidden":
-      return { w: HIDDEN_W, h: 0 };
+      // Into the edge it hangs from: up or down, or to its side. A free one closes in on its middle.
+      return cling === "left" || cling === "right" ? { w: 0, h: COMPACT_H } : { w: cling ? HIDDEN_W : COMPACT_H, h: 0 };
     case "compact":
       return { w: pill, h: COMPACT_H + (lines - 1) * PILL_LINE };
     case "expanded":
-      return { w: EXPANDED_W, h: view === "greeting" ? GREETING_H : Math.min(PANEL_H - 8, viewHeight) };
+      return { w: EXPANDED_W, h: view === "greeting" ? GREETING_H : Math.min(CARD_H, viewHeight) };
+  }
+}
+
+/** The places by their old names: what they are in the browser preview, and until Rust has said more. */
+export function seatOf(position: string, edge: string, height = PANEL_H): Seat {
+  const x = position === "left" ? 0 : position === "right" ? PANEL_W : PANEL_W / 2;
+  const below = edge === "bottom";
+  return { x, y: below ? height - COMPACT_H : 0, cling: below ? "bottom" : "top", left: 0, top: 0, right: PANEL_W, bottom: height };
+}
+
+const within = (v: number, low: number, high: number) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, v)));
+
+/**
+ * Where an island of this size is in the window. Its upper edge is where the pill's is, and moves up only
+ * by what is missing below. Going, it goes into the edge it hangs from, or into its own middle.
+ * (`Seat::holds` in place.rs; tests/fixtures/island-seats.json holds both to the same.)
+ */
+export function sitsAt(seat: Seat, w: number, h: number): { x: number; y: number } {
+  const x = within(seat.x - w / 2, seat.left, seat.right - w);
+  if (h >= COMPACT_H) return { x, y: within(seat.y, seat.top, seat.bottom - h) };
+  const pill = pillTop(seat);
+  return { x, y: seat.cling === "top" ? pill : seat.cling === "bottom" ? pill + COMPACT_H - h : pill + (COMPACT_H - h) / 2 };
+}
+
+const pillTop = (seat: Seat) => within(seat.y, seat.top, seat.bottom - COMPACT_H);
+
+/** How far down in an island of this height the folded pill's line is: it stays where it was while the island grows. */
+export function rowIn(seat: Seat, h: number, line = COMPACT_H): number {
+  if (h <= line) return seat.cling === "top" ? 0 : seat.cling === "bottom" ? h - line : (h - line) / 2;
+  return within(pillTop(seat) - sitsAt(seat, PILL_MIN, h).y, 0, h - line);
+}
+
+/** Whether the window ends too near for the shadow of an island this high. */
+export function isTall(seat: Seat, h: number): boolean {
+  const { y } = sitsAt(seat, EXPANDED_W, h);
+  return seat.cling === "bottom" ? y < SHADOW : y + h > PANEL_H - SHADOW;
+}
+
+/** So far from the edge the island floats: `GAP` in place.rs. */
+const REACH = 12;
+
+/**
+ * What joins the island to the edge it hangs from. There (`near` is 1) it is nothing but the two flares beside it.
+ * In a hand, on its way there or off, it is a neck, thinner the further away the edge is, until it lets go like a
+ * drop. `side`: how long the island is towards that edge, `r`: its corners, `flare`: how large its flares may be;
+ * `fillet`: the same where the neck meets the island.
+ */
+export function reaches(near: number, side: number, r: number, flare: number): { gap: number; inset: number; flare: number; fillet: number; joined: number } {
+  const t = Math.max(0, Math.min(1, (near - 0.3) / 0.45));
+  const joined = t * t * (3 - 2 * t);
+  const gap = joined > 0 ? REACH * (1 - near) : 0;
+  const inset = (side / 2) * (1 - joined);
+  // Where the neck is narrower than the island, its two arcs on either side share its length.
+  const most = Math.min(r * 0.6, flare);
+  const arc = Math.min(most, gap / 2 + Math.max(0, most - inset));
+  return { gap, inset, flare: joined > 0 ? arc : 0, fillet: Math.min(gap / 2, inset), joined };
+}
+
+/** The corners, from the top left clockwise: round but where the island is `joined` to the edge it hangs from. */
+export function corners(cling: Cling, joined: number, r: number): [number, number, number, number] {
+  const at = r * (1 - joined);
+  switch (cling) {
+    case "top": return [at, at, r, r];
+    case "bottom": return [r, r, at, at];
+    case "left": return [at, r, r, at];
+    case "right": return [r, at, at, r];
+    default: return [r, r, r, r];
   }
 }
 

@@ -28,7 +28,7 @@ use crate::{busy, fling, perch, presence, stand, stroll};
 /// The left button and the pointer. Thrown it stands still until somebody has seen that it is in no hand any more.
 const LOOK: Duration = Duration::from_millis(10);
 /// Its speed is that of the last moment: a hand that has stopped lets go of it still.
-const LATELY: Duration = Duration::from_millis(90);
+pub(crate) const LATELY: Duration = Duration::from_millis(90);
 /// Faster than this, in logical pixels a second, it is thrown.
 const THROWN: f64 = 600.0;
 /// The page hears that the button is up this long after the system knows it, at most.
@@ -58,13 +58,18 @@ mod system {
         pub fn hand(&self) -> Option<(Pair, bool)> {
             self.0.hand()
         }
+
+        /// The key that switches the island's magnet off (`pull.rs`).
+        pub fn frees(&self) -> bool {
+            self.0.control()
+        }
     }
 }
 
 #[cfg(windows)]
 mod system {
     use windows::Win32::Foundation::POINT;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_RBUTTON};
     use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_SWAPBUTTON};
 
     use crate::buddy::Pair;
@@ -86,6 +91,12 @@ mod system {
                 Some(((f64::from(at.x), f64::from(at.y)), GetAsyncKeyState(i32::from(button.0)) < 0))
             }
         }
+
+        /// The key that switches the island's magnet off (`pull.rs`).
+        pub fn frees(&self) -> bool {
+            // SAFETY: a question about one key.
+            unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) < 0 }
+        }
     }
 }
 
@@ -100,6 +111,7 @@ mod system {
     #[link(name = "CoreGraphics", kind = "framework")]
     extern "C" {
         fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
+        fn CGEventSourceFlagsState(state: i32) -> u64;
         fn CGEventCreate(source: *const c_void) -> *const c_void;
         fn CGEventGetLocation(event: *const c_void) -> NSPoint;
     }
@@ -133,6 +145,14 @@ mod system {
                 Some(((at.x, at.y), is_down()))
             }
         }
+
+        /// The key that switches the island's magnet off (`pull.rs`): the Command key.
+        pub fn frees(&self) -> bool {
+            /// kCGEventFlagMaskCommand.
+            const COMMAND: u64 = 0x0010_0000;
+            // SAFETY: a question without pointers.
+            unsafe { CGEventSourceFlagsState(0) & COMMAND != 0 }
+        }
     }
 }
 
@@ -142,7 +162,7 @@ pub use system::is_down;
 pub use system::Asks as Hand;
 
 /// How fast it went at the end, a second, by where the pointer was when.
-fn speed(trail: &[(Instant, Pair)]) -> Pair {
+pub(crate) fn speed(trail: &[(Instant, Pair)]) -> Pair {
     let Some(&(end, last)) = trail.last() else { return (0.0, 0.0) };
     let Some(&(from, first)) = trail.iter().find(|(at, _)| end.duration_since(*at) <= LATELY) else {
         return (0.0, 0.0);
@@ -179,7 +199,7 @@ fn said() -> Option<Pair> {
 
 /// Whether a hand still has it. `down`: what the system says of the button; `seen`: it has said once that it is down;
 /// `page`: whether the page has seen it come up, where that tells.
-fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
+pub(crate) fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
     down || (!seen && page == Some(false))
 }
 
@@ -299,7 +319,7 @@ impl Along {
 }
 
 /// Waits until the desktop has been drawn anew: more often nobody sees it go.
-fn next_picture() {
+pub(crate) fn next_picture() {
     #[cfg(windows)]
     {
         /// A system that doesn't wait, or doesn't say, isn't asked in a circle.

@@ -1,0 +1,701 @@
+//! The island in a hand, and on its way to a place it was sent to. Nobi moves it itself, everywhere: GNOME lets
+//! nobody move a dock, Windows would open its snap layouts for a window that is dragged, and neither of them knows
+//! the magnet (`pull.rs`).
+//!
+//! The window stays wholly on the display. It goes along with the hand until it is at an end of that; from there on
+//! the island goes on inside it, drawn by the page (`src/island/carry.ts`). So that the two are never out of step
+//! the page draws its share of a step first, says so (`island_drawn`), and then the window takes that step. While
+//! only the window has to move, nobody waits for anybody.
+//!
+//! Somebody looks at the hand only for as long as it has the island, on a thread of its own; every step on the main
+//! thread is a move of one window, and none is asked for before the last one is done.
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, Monitor, WebviewWindow};
+
+use crate::place::{self, Along, Panel, Place, Seat, Size, Spot, Table};
+use crate::pull::{self, Pair, Shown, Way};
+use crate::settings::Settings;
+use crate::{busy, display, hold, hotkeys, island, pipe, presence, stroll, talk, Shared};
+
+/// So many steps may wait for the page to draw them. A page that is further behind is told of no more until it has
+/// caught up.
+const MOST: usize = 6;
+/// A page that hasn't drawn a step after this draws none: the window goes without it.
+const LATE: Duration = Duration::from_millis(250);
+/// Nobody carries it for longer; whoever looks doesn't stay for ever.
+const LONGEST: Duration = Duration::from_secs(600);
+/// The page draws again only for a step that can be seen.
+const SEEN: f64 = 0.05;
+/// `island-at`: where the page draws the island.
+#[derive(Clone, Copy, Debug, Serialize)]
+struct At {
+    seat: Seat,
+    near: f64,
+    step: u64,
+    held: bool,
+}
+
+/// It sits somewhere else in its window, and stands there.
+pub fn tell(win: &WebviewWindow, seat: &Seat) {
+    let near = if seat.cling.is_some() { 1.0 } else { 0.0 };
+    let _ = win.emit_to(island::WINDOW_LABEL, "island-at", At { seat: *seat, near, step: 0, held: false });
+}
+
+/// What the page has said of the hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Word {
+    /// The button is up, or the finger off.
+    LetGo,
+    /// Escape, or the other button: back to where it was.
+    Back,
+}
+
+/// A window that waits for the page.
+struct Step {
+    n: u64,
+    since: Instant,
+    window: Panel,
+    seat: Seat,
+}
+
+#[derive(Default)]
+struct Steps {
+    n: u64,
+    waiting: VecDeque<Step>,
+    /// What the page was told last, and where the window was sent last.
+    told: Option<(Seat, f64)>,
+    window: Option<Panel>,
+}
+
+/// Whether the page would draw anything else.
+fn is_seen(was: &(Seat, f64), now: &(Seat, f64)) -> bool {
+    let ((a, near), (b, nearer)) = (was, now);
+    let far = |x: f64, y: f64| (x - y).abs() > SEEN;
+    a.cling != b.cling
+        || (near - nearer).abs() > 0.01
+        || [(a.x, b.x), (a.y, b.y), (a.left, b.left), (a.right, b.right), (a.top, b.top), (a.bottom, b.bottom)]
+            .iter()
+            .any(|(x, y)| far(*x, *y))
+}
+
+/// What becomes of a step.
+#[derive(Debug, PartialEq)]
+enum Next {
+    /// The page draws it first.
+    Drawn(u64),
+    /// The window goes at once.
+    Goes,
+    /// Nothing has changed, or the page is too far behind.
+    Nothing,
+}
+
+impl Steps {
+    fn take(&mut self, window: Panel, seat: Seat, near: f64, now: Instant) -> Next {
+        let draws = self.told.as_ref().is_none_or(|told| is_seen(told, &(seat, near)));
+        if !draws && self.waiting.is_empty() {
+            if self.window == Some(window) {
+                return Next::Nothing;
+            }
+            self.window = Some(window);
+            return Next::Goes;
+        }
+        if self.waiting.len() >= MOST || (!draws && self.waiting.back().is_some_and(|last| last.window == window)) {
+            return Next::Nothing;
+        }
+        self.n += 1;
+        self.told = Some((seat, near));
+        self.waiting.push_back(Step { n: self.n, since: now, window, seat });
+        Next::Drawn(self.n)
+    }
+
+    /// The page has drawn as far as step `n`, or is taken to have (`late`): where the window goes now.
+    fn drawn(&mut self, n: u64) -> Option<Step> {
+        let mut last = None;
+        while self.waiting.front().is_some_and(|step| step.n <= n) {
+            last = self.waiting.pop_front();
+        }
+        let last = last?;
+        self.window = Some(last.window);
+        Some(last)
+    }
+
+    fn late(&self, now: Instant) -> Option<u64> {
+        let first = self.waiting.front()?;
+        (now.duration_since(first.since) > LATE).then(|| self.waiting.back().map_or(first.n, |last| last.n))
+    }
+}
+
+/// An island that is on its way.
+struct Carried {
+    app: AppHandle,
+    win: WebviewWindow,
+    steps: Mutex<Steps>,
+    word: Mutex<Option<Word>>,
+    /// How far the finger has gone, in logical pixels.
+    finger: Mutex<Pair>,
+    /// The main thread hasn't got to the last step yet.
+    waits: AtomicBool,
+}
+
+/// The one there is, if there is one.
+static NOW: Mutex<Option<Arc<Carried>>> = Mutex::new(None);
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The island is in a hand, or on its way: wherever its window is, that is not yet its place.
+pub fn has_it() -> bool {
+    lock(&NOW).is_some()
+}
+
+/// Escape, or the other button.
+pub fn back() {
+    if let Some(carried) = &*lock(&NOW) {
+        lock(&carried.word).get_or_insert(Word::Back);
+    }
+}
+
+#[tauri::command]
+pub fn island_back() {
+    back();
+}
+
+/// The page: the button is up, the finger off, or the system has taken the press away.
+#[tauri::command]
+pub fn island_let_go() {
+    if let Some(carried) = &*lock(&NOW) {
+        lock(&carried.word).get_or_insert(Word::LetGo);
+    }
+}
+
+/// The finger is so far from where it took hold of it, in logical pixels.
+#[tauri::command]
+pub fn island_goes(x: f64, y: f64) {
+    if let Some(carried) = &*lock(&NOW) {
+        if x.is_finite() && y.is_finite() {
+            *lock(&carried.finger) = (x, y);
+        }
+    }
+}
+
+/// The page has drawn that step: the window takes it. On the main thread, like every move of a window.
+#[tauri::command]
+pub fn island_drawn(step: u64) {
+    let carried = lock(&NOW).clone();
+    if let Some(carried) = carried {
+        carried.window_takes(step);
+    }
+}
+
+/// What the island is like as it is picked up.
+struct Start {
+    /// The displays there are, and the one it is on.
+    monitors: Vec<Monitor>,
+    on: usize,
+    table: Table,
+    /// Where it is on that, in the page's pixels.
+    rect: (f64, f64, f64, f64),
+}
+
+/// How many physical pixels of a display one of the pointer's units is (`island.rs`): the pointer is told in points
+/// on macOS, where every display has pixels of its own.
+fn unit(table: &Table) -> f64 {
+    if cfg!(target_os = "macos") {
+        table.scale
+    } else {
+        1.0
+    }
+}
+
+/// The pointer in a display's own pixels.
+fn pixels((x, y): Pair, table: &Table) -> Pair {
+    (x * unit(table), y * unit(table))
+}
+
+fn start(app: &AppHandle, win: &WebviewWindow) -> Option<Start> {
+    let shape = app.state::<Shared>().gate.shown()?;
+    let at = win.outer_position().ok()?;
+    let monitors = app.available_monitors().ok()?;
+    let tables: Vec<Table> = monitors.iter().map(island::table).collect();
+    let corner = (f64::from(at.x), f64::from(at.y));
+    let middle = |t: &Table| {
+        let (x, y) = (shape.x + shape.w / 2.0, shape.y + shape.h / 2.0);
+        (corner.0 + x * t.per_page, corner.1 + y * t.per_page)
+    };
+    let on = tables.iter().position(|t| t.has(middle(t)))?;
+    let table = tables[on];
+    let (x, y) = table.at(corner);
+    Some(Start { monitors, on, table, rect: (x + shape.x, y + shape.y, shape.w, shape.h) })
+}
+
+/// The user has begun to carry it: the page has seen the press go further than a click does. `grip`: how far from
+/// the island's middle and from its upper edge. `finger`: its place comes from the page (`island_goes`). `less`: the
+/// system asks for less movement. False where it can't be carried: a Wayland session shows a move of the window sooner
+/// than what is drawn in it, and the island trembled in the hand there. The menu and the settings put it anywhere.
+#[tauri::command(async)]
+pub fn island_lift(app: AppHandle, window: WebviewWindow, grip: Pair, finger: bool, less: bool) -> bool {
+    if window.label() != island::WINDOW_LABEL || !grip.0.is_finite() || !grip.1.is_finite() {
+        return false;
+    }
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        return false;
+    }
+    let Some(start) = start(&app, &window) else { return false };
+    let Some(carried) = begins(&app, &window) else { return false };
+    let (says, hears) = std::sync::mpsc::channel();
+    let started = runs(carried, move |carried| {
+        // On this thread, which is the one that asks.
+        let asks = if finger { None } else { hold::Hand::new(true) };
+        let can = finger || asks.is_some();
+        let _ = says.send(can);
+        if !can {
+            return *lock(&NOW) = None;
+        }
+        let hand = Hand { asks, grip, seen: false, trail: Vec::new(), from: held_at(&start, grip) };
+        carried.in_a_hand(start, hand, less);
+    });
+    started && hears.recv().unwrap_or(false)
+}
+
+/// Where the hand is, given where it holds the island: in the pointer's units.
+fn held_at(start: &Start, grip: Pair) -> Pair {
+    let ((x, y, w, _), table) = (start.rect, &start.table);
+    let at = (table.work.0 + (x + w / 2.0 + grip.0) * table.per_page, table.work.1 + (y + grip.1) * table.per_page);
+    (at.0 / unit(table), at.1 / unit(table))
+}
+
+/// Whoever comes first has it.
+fn begins(app: &AppHandle, win: &WebviewWindow) -> Option<Arc<Carried>> {
+    let mut now = lock(&NOW);
+    if now.is_some() {
+        return None;
+    }
+    let carried = Arc::new(Carried {
+        app: app.clone(),
+        win: win.clone(),
+        steps: Mutex::default(),
+        word: Mutex::default(),
+        finger: Mutex::default(),
+        waits: AtomicBool::new(false),
+    });
+    *now = Some(carried.clone());
+    drop(now);
+    island::is_taken();
+    pipe::moved(app);
+    Some(carried)
+}
+
+fn runs(carried: Arc<Carried>, act: impl FnOnce(&Arc<Carried>) + Send + 'static) -> bool {
+    let started = std::thread::Builder::new().name("island-hand".into()).spawn(move || act(&carried));
+    if started.is_err() {
+        *lock(&NOW) = None;
+    }
+    started.is_ok()
+}
+
+/// The hand that has it.
+struct Hand {
+    asks: Option<hold::Hand>,
+    grip: Pair,
+    /// The system has seen its button down.
+    seen: bool,
+    trail: Vec<(Instant, Pair)>,
+    /// Where it took hold, in the pointer's units like the trail.
+    from: Pair,
+}
+
+/// A hand has it, and Escape is its (`hotkeys::takes_escape`).
+static HOLDS: AtomicBool = AtomicBool::new(false);
+
+pub fn holds() -> bool {
+    HOLDS.load(Ordering::SeqCst)
+}
+
+impl Hand {
+    /// Where it is now, in the pointer's units, and whether it still holds. None: nobody can say any more.
+    fn look(&mut self, carried: &Carried, table: &Table) -> Option<(Pair, bool)> {
+        let let_go = *lock(&carried.word) == Some(Word::LetGo);
+        let (at, down) = match &self.asks {
+            Some(asks) => asks.hand()?,
+            None => {
+                let ((x, y), k) = (*lock(&carried.finger), table.scale / unit(table));
+                ((self.from.0 + x * k, self.from.1 + y * k), !let_go)
+            }
+        };
+        self.seen |= down;
+        let now = Instant::now();
+        self.trail.retain(|(then, _)| now.duration_since(*then) < 2 * hold::LATELY);
+        self.trail.push((now, at));
+        // The page hears of the button wherever the system doesn't say how it stands (`hold.rs`).
+        Some((at, !let_go && hold::holds(down, self.seen, Some(let_go))))
+    }
+
+    fn frees(&self) -> bool {
+        self.asks.as_ref().is_some_and(hold::Hand::frees)
+    }
+}
+
+impl Carried {
+    /// How large the island is: it goes on living in the hand, and may say more meanwhile.
+    fn size(&self) -> Size {
+        let rect = *self.app.state::<Shared>().gate.rect.lock().unwrap();
+        (rect.w.max(1.0), rect.h.max(place::PILL_H))
+    }
+
+    fn in_a_hand(self: &Arc<Self>, start: Start, mut hand: Hand, less: bool) {
+        HOLDS.store(true, Ordering::SeqCst);
+        // The main thread has a part in that, and nobody has to wait for it.
+        let app = self.app.clone();
+        let _ = std::thread::Builder::new().spawn(move || hotkeys::takes_escape(&app, true));
+        let began = Instant::now();
+        let Start { monitors, mut on, mut table, rect } = start;
+        let (home, first) = ((on, rect), table);
+        let mut shown = Shown { rect, ..pull::held((rect.0, rect.1), (rect.2, rect.3), table.room(), true) };
+        let mut want = (rect.0, rect.1);
+        let end = loop {
+            if *lock(&self.word) == Some(Word::Back) || began.elapsed() > LONGEST {
+                break None;
+            }
+            let Some((at, holds)) = hand.look(self, &table) else { break None };
+            if !holds {
+                break Some(());
+            }
+            // It changes over when the pointer does.
+            let tables: Vec<Table> = monitors.iter().map(island::table).collect();
+            if let Some(other) = tables.iter().position(|t| t.has(pixels(at, t))).filter(|other| *other != on) {
+                on = other;
+                table = self.changes_over(&monitors[on]).unwrap_or(tables[on]);
+            }
+            let size = self.size();
+            let (x, y) = table.at(pixels(at, &table));
+            want = (x - hand.grip.0 - size.0 / 2.0, y - hand.grip.1);
+            shown = pull::held(want, size, table.room(), !hand.frees());
+            self.shows(&shown, &table);
+            hold::next_picture();
+        };
+        HOLDS.store(false, Ordering::SeqCst);
+        hotkeys::takes_escape(&self.app, false);
+        if end.is_none() {
+            // Back to where it was picked up; the settings have never heard of anything else.
+            if home.0 != on {
+                self.changes_over(&monitors[home.0]);
+                table = first;
+            }
+            let from = if home.0 == on { shown.rect } else { rect };
+            self.goes(if less { Way::lands(from, rect, (0.0, 0.0), true) } else { Way::goes(from, rect) }, &table);
+            return self.stands(None);
+        }
+        let ((vx, vy), k) = (hold::speed(&hand.trail), unit(&table) / table.per_page);
+        let v = (vx * k, vy * k);
+        let (size, room) = (self.size(), table.room());
+        let to = match pull::thrown(shown.rect, v, room) {
+            Some(place) => {
+                let (corner, seat) = place::seat(&place, room);
+                let (x, y, w, h) = seat.holds(size);
+                ((x + corner.0, y + corner.1, w, h), place.cling)
+            }
+            None => pull::let_go(want, size, room, !hand.frees()),
+        };
+        self.goes(Way::lands(shown.rect, to.0, v, less), &table);
+        let place = place::place_of(to.0, to.1, room).times(table.per_page / table.scale);
+        self.stands(Some((place, display::names(&monitors)[on].clone(), monitors[on].clone())));
+    }
+
+    /// Another display, perhaps with another scale: the page and the window take its size there.
+    fn changes_over(self: &Arc<Self>, to: &Monitor) -> Option<Table> {
+        let (tells, hears) = std::sync::mpsc::channel();
+        let (this, to) = (self.clone(), to.clone());
+        let _ = busy::on_main(&self.app, "carry::changes_over", move || {
+            island::fits(&this.app, &crate::current(&this.app), &to);
+            let table = island::table(&to);
+            // The next step puts it where it belongs; until then its window is there, in its size.
+            let (rect, _) = place::along((table.room().0 / 2.0 - 150.0, 0.0, 300.0, 34.0), None, &table);
+            island::put(&this.win, rect, table.scale);
+            let mut steps = lock(&this.steps);
+            (steps.waiting, steps.told, steps.window) = (VecDeque::new(), None, Some(rect));
+            let _ = tells.send(table);
+        });
+        hears.recv_timeout(Duration::from_secs(2)).ok()
+    }
+
+    /// One step: the page's share first, if it has one.
+    fn shows(self: &Arc<Self>, shown: &Shown, table: &Table) {
+        let (window, seat) = place::along(shown.rect, shown.cling, table);
+        let now = Instant::now();
+        let mut steps = lock(&self.steps);
+        if let Some(late) = steps.late(now) {
+            drop(steps);
+            let this = self.clone();
+            let _ = busy::on_main(&self.app, "carry::late", move || this.window_takes(late));
+            steps = lock(&self.steps);
+        }
+        // Until the main thread has got to the last move, there is no next one.
+        let next = if self.waits.load(Ordering::SeqCst) && steps.waiting.is_empty() {
+            Next::Nothing
+        } else {
+            steps.take(window, seat, shown.near, now)
+        };
+        drop(steps);
+        match next {
+            Next::Nothing => {}
+            Next::Goes => self.window_goes(window, seat),
+            Next::Drawn(step) => {
+                let at = At { seat, near: shown.near, step, held: true };
+                let _ = self.win.emit_to(island::WINDOW_LABEL, "island-at", at);
+            }
+        }
+    }
+
+    fn window_goes(self: &Arc<Self>, window: Panel, seat: Seat) {
+        self.waits.store(true, Ordering::SeqCst);
+        let this = self.clone();
+        let act = move || {
+            island::move_to(&this.win, (window.0, window.1), scale_of(&this.win));
+            this.app.state::<Shared>().gate.goes_on(&seat);
+            talk::follow_island(&this.app);
+            this.waits.store(false, Ordering::SeqCst);
+        };
+        if busy::on_main(&self.app, "carry::goes", act).is_err() {
+            self.waits.store(false, Ordering::SeqCst);
+        }
+    }
+
+    /// On the main thread.
+    fn window_takes(&self, n: u64) {
+        let mut steps = lock(&self.steps);
+        let was = steps.window;
+        let Some(step) = steps.drawn(n) else { return };
+        drop(steps);
+        if was != Some(step.window) {
+            island::move_to(&self.win, (step.window.0, step.window.1), scale_of(&self.win));
+        }
+        let gate = &self.app.state::<Shared>().gate;
+        gate.goes_on(&step.seat);
+        // Without a compositing manager the window is cut to the island, wherever that is.
+        #[cfg(target_os = "linux")]
+        island::fit_shape(&self.app, gate);
+        talk::follow_island(&self.app);
+    }
+
+    /// Nobody holds it any more: until it is where it is going.
+    fn goes(self: &Arc<Self>, way: Way, table: &Table) {
+        let from = Instant::now();
+        while let Some(rect) = way.at(from.elapsed().as_secs_f64()) {
+            self.passes(rect, table);
+            hold::next_picture();
+        }
+    }
+
+    fn passes(self: &Arc<Self>, (x, y, w, h): (f64, f64, f64, f64), table: &Table) {
+        let (width, height) = table.room();
+        // Swinging out it stops at the display's end, as at a wall.
+        let rect = (x.clamp(0.0, (width - w).max(0.0)), y.clamp(0.0, (height - h).max(0.0)), w, h);
+        let (cling, near) = pull::reaching(rect, (width, height));
+        self.shows(&Shown { rect, cling, near }, table);
+    }
+
+    /// It is where it goes to: from here on the settings say where that is.
+    fn stands(self: &Arc<Self>, put: Option<(Place, String, Monitor)>) {
+        let app = self.app.clone();
+        let this = self.clone();
+        let _ = busy::on_main(&self.app, "carry::stands", move || {
+            if let Some((place, on, monitor)) = put {
+                keeps(&app, place, on, &monitor);
+            }
+            *lock(&NOW) = None;
+            let shared = app.state::<Shared>();
+            let s = crate::current(&app);
+            island::apply_geometry(&app, &s, shared.gate.is_collapsed());
+            #[cfg(target_os = "linux")]
+            crate::fit_to_island(&app, &shared.gate);
+            tell(&this.win, &shared.gate.seat());
+            // A card that has been carried is a new one to whoever is about to press a button on it.
+            pipe::moved(&app);
+            talk::follow_island(&app);
+            stroll::make_room(&app);
+            crate::desk::changed(&app);
+        });
+    }
+}
+
+fn scale_of(win: &WebviewWindow) -> f64 {
+    win.scale_factor().unwrap_or(1.0)
+}
+
+/// Where it was before it was carried or sent away: the way back (`island_put`, "last").
+static BEFORE: Mutex<Option<(Option<Spot>, String, String)>> = Mutex::new(None);
+
+/// To a tenth of a pixel: what is less is only noise.
+fn tidy(place: Place) -> Place {
+    let to = |along: Along| Along(along.0, (along.1 * 10.0).round() / 10.0 + 0.0);
+    Place { x: to(place.x), y: to(place.y), ..place }
+}
+
+fn keeps(app: &AppHandle, place: Place, on: String, monitor: &Monitor) {
+    let now = crate::current(app);
+    // On the display the settings mean it goes on following those.
+    let is_named = island::named_display(app, &now).is_some_and(|m| m.position() == monitor.position());
+    let spot = Spot { on: if is_named { String::new() } else { on }, place: tidy(place) };
+    if now.island_spot.as_ref() == Some(&spot) {
+        return;
+    }
+    *lock(&BEFORE) = Some((now.island_spot, now.position, now.edge));
+    presence::keep(app, |s| {
+        let (position, edge) = spot.place.as_it_was();
+        (s.position, s.edge, s.island_spot) = (position.into(), edge.into(), Some(spot));
+    });
+}
+
+/// Whether there is a place to go back to.
+pub fn has_been_elsewhere() -> bool {
+    lock(&BEFORE).is_some()
+}
+
+/// The menu, the settings' picker and the arrow keys: to one of the places that have a name, or "last", back to
+/// where it was. `less`: the system asks for less movement.
+#[tauri::command(async)]
+pub fn island_put(app: AppHandle, place: String, less: bool) {
+    puts(&app, &place, less);
+}
+
+/// The settings: off the display it was put on, to the one these words mean. The place is the same there.
+#[tauri::command(async)]
+pub fn island_screen(app: AppHandle, screen: String) {
+    let now = crate::current(&app);
+    let mut next = Settings { screen, ..now.clone() }.sanitized();
+    if let Some(spot) = next.island_spot.as_mut() {
+        spot.on.clear();
+    }
+    let next = (next.screen, next.island_spot);
+    if next == (now.screen, now.island_spot) {
+        return;
+    }
+    presence::keep(&app, |s| (s.screen, s.island_spot) = next);
+    stands_there(&app);
+}
+
+pub fn puts(app: &AppHandle, place: &str, less: bool) {
+    let now = crate::current(app);
+    let mut next = now.clone();
+    if place == "last" {
+        let Some((spot, position, edge)) = lock(&BEFORE).take() else { return };
+        (next.island_spot, next.position, next.edge) = (spot, position, edge);
+    } else {
+        let Some(place) = Place::by_name(place) else { return };
+        let on = now.island_spot.as_ref().map(|spot| spot.on.clone()).unwrap_or_default();
+        let (position, edge) = place.as_it_was();
+        (next.position, next.edge, next.island_spot) = (position.into(), edge.into(), Some(Spot { on, place }));
+    }
+    if (&next.island_spot, &next.position, &next.edge) == (&now.island_spot, &now.position, &now.edge) {
+        return;
+    }
+    goes_there(app, now, next, less);
+}
+
+/// Along a way of its own, where one can see it go.
+fn goes_there(app: &AppHandle, now: Settings, next: Settings, less: bool) {
+    let settles = |app: &AppHandle| {
+        *lock(&BEFORE) = Some((now.island_spot.clone(), now.position.clone(), now.edge.clone()));
+        let next = next.clone();
+        presence::keep(app, move |s| {
+            (s.island_spot, s.position, s.edge) = (next.island_spot, next.position, next.edge);
+        });
+    };
+    let win = island::window(app);
+    let from = win.as_ref().and_then(|win| start(app, win));
+    let to = island::home(app, &next);
+    let (Some(win), Some(from), Some((monitor, stand)), false) = (win, from, to, less) else {
+        settles(app);
+        return stands_there(app);
+    };
+    if from.monitors[from.on].position() != monitor.position() {
+        settles(app);
+        return stands_there(app);
+    }
+    // In a hand it goes where that goes.
+    let Some(carried) = begins(app, &win) else { return };
+    settles(app);
+    runs(carried, move |carried| {
+        let (x, y) = from.table.at((stand.panel.0, stand.panel.1));
+        let (sx, sy, w, h) = stand.seat.holds(carried.size());
+        carried.goes(Way::goes(from.rect, (x + sx, y + sy, w, h)), &from.table);
+        carried.stands(None);
+    });
+}
+
+/// At once, without a way.
+fn stands_there(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = busy::on_main(app, "carry::stands_there", move || {
+        let shared = handle.state::<Shared>();
+        island::apply_geometry(&handle, &crate::current(&handle), shared.gate.is_collapsed());
+        #[cfg(target_os = "linux")]
+        crate::fit_to_island(&handle, &shared.gate);
+        pipe::moved(&handle);
+        stroll::make_room(&handle);
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn seat(x: f64) -> Seat {
+        Seat { x, y: 20.0, cling: None, left: 0.0, top: 0.0, right: 760.0, bottom: 520.0 }
+    }
+
+    const fn at(x: f64) -> Panel {
+        (x, 0.0, 760.0, 520.0)
+    }
+
+    #[test]
+    fn while_only_the_window_moves_nobody_waits() {
+        let (mut steps, now) = (Steps::default(), Instant::now());
+        assert_eq!(steps.take(at(10.0), seat(380.0), 0.0, now), Next::Drawn(1), "the page hears of it once");
+        assert_eq!(steps.drawn(1).map(|step| step.window), Some(at(10.0)));
+        for x in 11..40 {
+            assert_eq!(steps.take(at(f64::from(x)), seat(380.0), 0.0, now), Next::Goes);
+        }
+        assert_eq!(steps.take(at(39.0), seat(380.0), 0.0, now), Next::Nothing, "it is there");
+    }
+
+    #[test]
+    fn the_window_takes_a_step_once_the_page_has_drawn_it() {
+        let (mut steps, now) = (Steps::default(), Instant::now());
+        let ways: Vec<Next> = (0..8).map(|i| steps.take(at(0.0), seat(100.0 + f64::from(i)), 0.0, now)).collect();
+        assert_eq!(ways[5], Next::Drawn(6));
+        assert_eq!(ways[6], Next::Nothing, "a page that is behind is told of no more");
+        // In the middle of that the window is to move alone: in its turn, after what the page still has to draw.
+        assert_eq!(steps.drawn(2).map(|step| step.n), Some(2));
+        assert_eq!(steps.take(at(5.0), seat(105.0), 0.0, now), Next::Drawn(7));
+        assert_eq!(steps.drawn(6).map(|step| step.window), Some(at(0.0)));
+        assert_eq!(steps.drawn(7).map(|step| step.window), Some(at(5.0)));
+        assert!(steps.drawn(7).is_none(), "said twice, taken once");
+        assert!(steps.waiting.is_empty());
+    }
+
+    #[test]
+    fn a_page_that_draws_nothing_holds_nobody_up() {
+        let (mut steps, now) = (Steps::default(), Instant::now());
+        steps.take(at(0.0), seat(100.0), 0.0, now);
+        steps.take(at(0.0), seat(101.0), 0.0, now);
+        assert_eq!(steps.late(now + LATE), None);
+        assert_eq!(steps.late(now + LATE * 2), Some(2));
+    }
+
+    #[test]
+    fn the_neck_is_drawn_too() {
+        let (a, b) = ((seat(10.0), 0.5), (seat(10.0), 0.6));
+        assert!(is_seen(&a, &b));
+        assert!(!is_seen(&a, &(seat(10.01), 0.5)));
+        assert!(is_seen(&a, &(Seat { cling: Some(place::Side::Top), ..seat(10.0) }, 0.5)));
+    }
+}

@@ -75,6 +75,16 @@ export const ISLAND_IDLE = ["edge", "turns", "time", "date", "weather", "next", 
 /** The island's size in per cent (settings.rs ISLAND_SIZE). */
 export const ISLAND_SIZE = { min: 80, max: 160 } as const;
 
+/** Where the island is: the pill's distances from the start, the middle or the end of the display's room. */
+export interface IslandSpot {
+  /** The display it is on; empty: the one `screen` names. */
+  on: string;
+  cling: "top" | "bottom" | "left" | "right" | null;
+  x: ["start" | "center" | "end", number];
+  y: ["start" | "center" | "end", number];
+}
+
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -105,6 +115,8 @@ export interface Settings {
   position: "center" | "left" | "right";
   /** The edge of the screen the island hangs from. */
   edge: "top" | "bottom";
+  /** Where the user has put it (`Spot` in place.rs); null: where these two say. Kept by Rust. */
+  islandSpot: IslandSpot | null;
   autoCloseInterval: number;
   staleMinutes: number;
   /** The island, the mascot and its bubble are left out of a shared screen, and of pictures of it. Windows and macOS. */
@@ -318,6 +330,7 @@ export const DEFAULT_SETTINGS: Settings = {
   screen: "primary",
   position: "center",
   edge: "top",
+  islandSpot: null,
   quietWhenSeen: true,
   autoCloseInterval: 15,
   staleMinutes: 45,
