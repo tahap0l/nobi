@@ -78,7 +78,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     at: "jam|pukul|@", oclock: "tepat", from: "dalam|lagi|setelah", one: "satu|se", half: "setengah", every: "setiap|tiap",
     daily: "setiap hari|tiap hari|harian|sehari sekali|sekali sehari", weekly: "setiap minggu|tiap minggu|seminggu sekali|sekali seminggu", monthly: "setiap bulan|tiap bulan|sebulan sekali|sekali sebulan", yearly: "setiap tahun|tiap tahun|setahun sekali|sekali setahun", workdays: "hari kerja|setiap hari kerja|Senin sampai Jumat|Senin-Jumat",
     morning: "pagi", noon: "tengah hari|siang", afternoon: "sore", evening: "petang", night: "malam",
-    tonight: "nanti malam|malam ini", loose: "pada|hari|dari|sekitar|kira-kira|untuk|sebelum|depan|ini",
+    tonight: "nanti malam|malam ini", loose: "pada|hari|tanggal|tgl|dari|sekitar|kira-kira|untuk|sebelum|depan|ini",
     and: "dan|&", until: "sampai|hingga|sd",
   },
   it: {
@@ -217,6 +217,31 @@ export interface MoreWords {
   /** What a number of them follows after "a day there is one": "günde bir *bardak* su" is a glass of water each day. */
   measures?: string;
 }
+
+/**
+ * Whoever wants to be woken, or to get up, means the morning: "*wake* me at 6". In small letters without their marks; Vietnamese also with
+ * them, as "dạy" is to teach. A clock that wakes is one of them ("Wecker"), and an alarm may be for anything.
+ */
+export const WAKES: Record<Lang, RegExp> = {
+  en: /(?:^|[^\p{L}])(?:wake|waking|woken|get (?:me |us )?up|getting up)(?!\p{L})/u,
+  // But "uyanık" is awake.
+  tr: /(?:^|[^\p{L}])(?:uyan(?!ik)\p{L}*|kalk(?!\p{L}))/u,
+  de: /(?:^|[^\p{L}])(?:(?:auf|ge)?weck\p{L}*|aufwachen|aufstehen)(?!\p{L})/u,
+  es: /(?:^|[^\p{L}])(?:desp(?:ier|er)t\p{L}*|levantar(?:me|se|nos)|levantate)(?!\p{L})/u,
+  fr: /(?:^|[^\p{L}])(?:reveil\p{L}*|(?:me|se|te|nous) lever)(?!\p{L})/u,
+  id: /(?:^|[^\p{L}])(?:(?:mem)?bangunkan|bangunin|bangun|weker)(?!\p{L})/u,
+  it: /(?:^|[^\p{L}])(?:svegli\p{L}*|alzar(?:mi|si|ci))(?!\p{L})/u,
+  ja: /起こ|起き|起床|目覚/u,
+  ko: /깨워|깨우|자명종|일어나/u,
+  nl: /(?:^|[^\p{L}])(?:wakker|wek(?:ker|ken)?|opstaan)(?!\p{L})/u,
+  pl: /(?:^|[^\p{L}])(?:obudz\p{L}*|budz|budzic|budzik\p{L}*|pobudk\p{L}*|wstac|wstaj)(?!\p{L})/u,
+  "pt-BR": /(?:^|[^\p{L}])(?:acord(?:a|e|ar|em)|despert\p{L}*|me levantar)(?!\p{L})/u,
+  ru: /(?:^|[^\p{L}])(?:разбуд\p{L}*|будить|будильник\p{L}*|проснуться|встать|подъем)(?!\p{L})/u,
+  uk: /(?:^|[^\p{L}])(?:розбуд\p{L}*|будити|будильник\p{L}*|прокинутис[яь]|встати|підиом)(?!\p{L})/u,
+  vi: /đánh thức|báo thức|dậy|(?:^|[^\p{L}])(?:danh thuc|bao thuc|goi (?:toi|minh) day)(?!\p{L})/iu,
+  "zh-Hans": /叫醒|唤醒|起床/u,
+  "zh-Hant": /叫醒|喚醒|起床/u,
+};
 
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   en: {

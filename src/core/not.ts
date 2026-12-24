@@ -131,3 +131,36 @@ export function saysNot(line: string, without: () => string, wants: (line: strin
   const isOff = both.some((words) => stands(r.off, words)) && !stands(r.forget, whole);
   return (isSet || isOff || isNot(r.alone, both[1].filter((word) => !BESIDE.test(word)), true)) && !isWish();
 }
+
+const forgets = new Map<Lang, { ends: RegExp; around: RegExp | null }>();
+
+/**
+ * What a note is about, without "don't forget" at its beginning or its end: "milk" for "don't forget milk", "toplantı" for "unutma toplantı"
+ * and "toplantıyı unutma", "das Treffen" for "vergiss das Treffen nicht". The same text where nothing else is said.
+ */
+export function withoutForget(text: string, lang: Lang): string {
+  let known = forgets.get(lang);
+  if (!known) {
+    const loose = dense(lang) || lang === "ko";
+    const as = (x: string) => fold(x, lang).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, loose ? "\\s*" : "\\s+");
+    // Without its mark "nhớ" is "nho", grapes.
+    const all = NOT_WORDS[lang].forget.split("|").filter((x) => x !== "nhớ").sort((a, b) => b.length - a.length);
+    const words = all.filter((x) => !x.includes("…")).map(as).join("|");
+    const split = all.find((x) => x.includes("…"))?.split("…").map(as);
+    known = {
+      ends: new RegExp(`^(?:${words})(?:\\s*[:：,，]\\s*|${loose ? "\\s*" : "\\s+"})|${loose ? "[\\s、,，]*[をはも]?" : "[\\s,:]+(?:sakin\\s+)?"}(?:${words})$`, "u"),
+      around: split ? new RegExp(`^${split[0]}\\s+(.+?)\\s+${split[1]}$`, "u") : null,
+    };
+    forgets.set(lang, known);
+  }
+  // Folded it is as long as it was, so that its places are those of the text.
+  const folded = fold(text, lang);
+  const inner = known.around?.exec(folded);
+  if (inner) {
+    const from = folded.length - folded.replace(/^\S+\s+/, "").length;
+    return text.slice(from, from + inner[1].length);
+  }
+  const m = known.ends.exec(folded);
+  const rest = m ? `${text.slice(0, m.index)}${text.slice(m.index + m[0].length)}`.trim() : "";
+  return rest && !/^sak[ıi]n$/i.test(rest) ? rest : text;
+}

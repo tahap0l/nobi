@@ -6,7 +6,7 @@
 // and nothing is final: whoever typed it sees what was understood before it counts.
 
 import type { Lang } from "../i18n/core";
-import { COUNTED, DAY_PARTS, LENGTH_WORDS, MONTH_DAY, MORE_WORDS, TIME_WORDS, type TimeWords } from "./when-words";
+import { COUNTED, DAY_PARTS, LENGTH_WORDS, MONTH_DAY, MORE_WORDS, TIME_WORDS, WAKES, type TimeWords } from "./when-words";
 
 export type Every = "day" | "week" | "month" | "year";
 
@@ -67,7 +67,7 @@ const NO_DAY = "|电池|電池|[线線楼樓](?![上下])|[门門](?![诊診])";
 const LETTER = /[\p{L}\p{N}]/u;
 const PART_OF_A_NUMBER = /[\d.,/]/;
 /** Behind a number with a dot: a price, a weight or a version, and no time of day. */
-const AMOUNT = /^\s*(?:[$€£₺¥₩₽₴₫%元円圆圓원块塊版]|(?:tl|lira|euros?|eur|usd|dollars?|dolar|zl|pln|chf|reais|pesos?|руб\p{L}*|грн|kg|km|cm|mm|ml|gb|mb|tb|ghz|mhz|hz|l|versions?|versiyon\p{L}*|surum\p{L}*)(?!\p{L})|ドル|ユーロ|ポンド|キロ|グラム|リットル|メートル|センチ|パーセント|달러|유로|킬로|그램|리터|미터|퍼센트|美元|[欧歐]元|港[币幣]|台[币幣]|公斤|公里|千克|厘米|毫米|毫升)/u;
+const AMOUNT = /^\s*(?:[$€£₺¥₩₽₴₫%元円圆圓원块塊版]|(?:tl|lira|euros?|eur|usd|dollars?|dolar|zl|pln|chf|reais|pesos?|руб\p{L}*|грн|kg|km|cm|mm|ml|gb|mb|tb|ghz|mhz|hz|l|lts|versions?|versiyon\p{L}*|surum\p{L}*)(?!\p{L})|ドル|ユーロ|ポンド|キロ|グラム|リットル|メートル|センチ|パーセント|달러|유로|킬로|그램|리터|미터|퍼센트|美元|[欧歐]元|港[币幣]|台[币幣]|公斤|公里|千克|厘米|毫米|毫升)/u;
 /** And before one: "€ 12.50", "R$ 8.30". */
 const PRICE = /(?:[$€£₺¥₩₽₴₫]|(?:^|[^\p{L}])(?:rp|eur|usd|chf))\s*$/u;
 /** "Saat: 10.30", as an invitation has it. */
@@ -85,6 +85,12 @@ const isSaid = (h: number, min: number) => min !== 50 && (min % 5 === 0 || (h >=
 const SOON = 60;
 /** These languages write a date so: "24.12". */
 const DAY_DOTS = /^(tr|de|pl|ru|uk)$/;
+/** And everywhere such a number is one where it can be no time, "party 26.12", or behind the word that leads to a day: "*on* 5.12", "*le* 5.12". */
+const ON_DAY: Partial<Record<Lang, RegExp>> = Object.fromEntries(Object.entries({ en: "on", de: "am|vom", pl: "dnia", es: "el|del", fr: "le|du", id: "tanggal|tgl", it: "il|del", nl: "op", "pt-BR": "dia", vi: "ngay" }).map(([lang, words]) => [lang, new RegExp(`(?:^|[^\\p{L}])(?:${words})\\s+$`, "u")]));
+/** What is paid has two places behind its dot, too: "paid 26.10 for the taxi". */
+const PAID = /(?:^|[^\p{L}])(?:pay|paid|owes?|owed|costs?|price|spen[dt]|bought|pagar?|pague|debo|cuesta|precio|payer|paie|coute|prix|bayar|harga|pagare|pago|costa|prezzo|betaal|betalen|kost|prijs|custa|preco|gia|tra tien|ode(?!v)\p{L}*|fiyat\p{L}*|ucret\p{L}*|tutar\p{L}*|preis\p{L}*|kostet\p{L}*|\p{L}*zahl\p{L}*|cena|ceny|kosztuj\p{L}*|zaplac\p{L}*)(?!\p{L})/u;
+/** What rings, beside a time: "alarm 7.15", "7.15 alarm"; and so does what wakes (`WAKES`). */
+const ALARM = /(?:^|[^\p{L}])(?:alarm\p{L}*|будильник\p{L}*)(?!\p{L})|アラーム|알람|闹钟|鬧鐘/u;
 /** What a length at the beginning leaves behind: "25 minutes *of* yoga", "30 minutos *de* siesta". */
 const OF: Partial<Record<Lang, RegExp>> = { en: /^of\s+/i, es: /^de\s+/i, fr: /^(?:de\s+|d['’](?=\p{L}))/iu, it: /^di\s+/i, "pt-BR": /^de\s+/i };
 /** "8.10 утра": of the morning is only a time, "8.10 утром" also a date. */
@@ -444,7 +450,7 @@ function reader(lang: Lang): Reader {
       // "Sabahın sekizinde", "gecenin üçünde".
       ofPart: re(lang === "tr" ? `(?<p>sabah|aksam|gece|ogle)n?in\\s+(?<h>\\d{1,2}|${hourWord})'?s?[iu]nd[ae]n?${right}` : "(?!)"),
       // "Yarın sabah | 8 kahvaltı", "tomorrow morning | eight thirty breakfast", "Freitag | acht Uhr".
-      bareHour: spaced && lang !== "ko" ? re(`^\\s+(?<h>\\d{1,2}|${hourWord})(?:\\s+${half}|${minutes})?(?![\\d.:%/'-]|\\s*(?:${noHours}|${PEOPLE}|${any(numbers.keys())})(?!\\p{L}))${right}`) : re("(?!)"),
+      bareHour: spaced && lang !== "ko" ? re(`^\\s+(?<h>\\d{1,2}|${hourWord})(?:\\s+${half}|${minutes})?(?![\\d.:%/'-]|,\\d|\\s*(?:${noHours}|${PEOPLE}|${any(numbers.keys())})(?!\\p{L}))${right}`) : re("(?!)"),
       // From what was read to an hour there may stand a part of the day: "tomorrow | *morning at* | eight".
       through: new RegExp(`^[\\s,]*(?:(?:${signs}|${aPart})[\\s,]*)*$`, "u"),
       // "14–15 Uhr", "from 2 to 3pm", "24–26 December", "10-15 dk": see `withoutEnd`.
@@ -459,7 +465,7 @@ function reader(lang: Lang): Reader {
       times: re(`${oneOf}(?:(?:${andToo}${/^(tr|ja|ko|zh-Han[st])$/.test(lang) ? `|\\s*(?=${aPart}\\s*\\d)` : ""})${oneOf})+(?![\\d:/-]|\\.\\d)|${aPart}(?:(?:${andToo}${lang === "tr" ? "|\\s+" : ""})${aPart})+${right}${lang === "tr" ? "(?!\\s+yeme)" : ""}`),
       clock: re(`${hourOne}|(?<only>${aPart})`),
       // "24.12 prezenty", "05.01 врач", "24-12 cadeaus": these languages write their dates so, with or without a last dot.
-      dayMonth: re(DAY_DOTS.test(lang) ? `(\\d{1,2})\\.(\\d{2})(?![\\d.:])${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?)(?!\\p{L})(?:\\s+gunu)?)?" : ""}` : /^(nl|id)$/.test(lang) ? "(\\d{1,2})-(\\d{2})(?![\\d.:-])" : "(?!)"),
+      dayMonth: re(DAY_DOTS.test(lang) ? `(\\d{1,2})\\.(\\d{2})(?![\\d.:])${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?)(?!\\p{L})(?:\\s+gunu)?)?" : ""}` : `(\\d{1,2})${/^(nl|id)$/.test(lang) ? "[.-]" : "\\."}(\\d{2})(?![\\d.:-])`),
       // 每周一次 is once a week, and no Monday.
       everyDay: re(`(?:${before(w.every)}${lang === "uk" ? "|що" : ""})${extra.dayWord ? `(?:${before(extra.dayWord)})?` : ""}${anyDay}${dayEnd}${lang.startsWith("zh") ? "(?!次)" : ""}`),
       otherDay: re(`(?:${longest(second.filter((x) => x.includes("#")).map(f)).map((x) => esc(x).replace(/#/g, anyDay)).join("|") || "(?!)"})${dayEnd}${ofMonth}`),
@@ -646,7 +652,7 @@ function withoutEnd(folded: string, r: Reader): Plain | null {
     const counted = !!bw && (r.within[0].test(ahead) || r.within[1].test(behind));
     const clock = !counted && (!bw || e || /^\s*(?:\D{0,2}\d|[ap]\.?\s?m(?!\p{L}))/u.test(bw) || r.clockish.has(bw.trim().replace(/[半반]$/, "")));
     const dash = /[-–—~〜～]/.test(joint);
-    if (/[\d.,:/-]$/.test(ahead) || from === to || (clock ? from > 24 || to > 24 : from > to) || (!joint.trim() && !den)) continue;
+    if (/[\d.,:/-]$/.test(ahead) || /^,\d/.test(behind) || from === to || (clock ? from > 24 || to > 24 : from > to) || (!joint.trim() && !den)) continue;
     const since = r.since.exec(ahead);
     const spans = r.span[1].test(joint.trim()) ? r.span[0].exec(ahead) : null;
     const lead = since ?? spans;
@@ -680,7 +686,7 @@ const BOTH: Partial<Record<Lang, [RegExp, string]>> = { "zh-Hans": [/早晚/u, "
  * "9 ve 21'de", "at 9am and 9pm", "a las 9 y a las 21", "sabah ve akşam": the line with the first of them alone, set where
  * the last one stood, and the others. "Between 9 and 17" is no two times, but a span like those of `withoutEnd`.
  */
-function apart(folded: string, r: Reader, lang: Lang): Plain | null {
+function apart(folded: string, dates: Set<number>, r: Reader, lang: Lang): Plain | null {
   const both = BOTH[lang]?.[0].exec(folded);
   if (both) {
     const to = both.index + both[0].length;
@@ -691,13 +697,13 @@ function apart(folded: string, r: Reader, lang: Lang): Plain | null {
     const ahead = folded.slice(0, m.index);
     const all = [...m[0].matchAll(r.re.clock)].map((x) => ({ said: x[0], ...x.groups }) as Record<"said" | "p" | "at" | "h" | "m" | "t" | "q" | "only", string | undefined>);
     const [first, last] = [all[0], all[all.length - 1]];
-    // In the middle of a word or a number: one may begin at the next sign ("дня" in "щодня о 9 і 21").
-    if (/[\d.,:/-]$/.test(ahead) || (r.spaced && LETTER.test(ahead.slice(-1)))) {
+    const to = m.index + m[0].length;
+    // In the middle of a word or a number: one may begin at the next sign ("дня" in "щодня о 9 і 21"). So it may behind a day: "12.26 | 晚上9点".
+    if (/[\d.,:/-]$/.test(ahead) || (r.spaced && LETTER.test(ahead.slice(-1))) || [...dates].some((day) => day >= m!.index && day < to)) {
       r.re.times.lastIndex = m.index + 1;
       continue;
     }
     if (all.some((x) => Number(x.h ?? 0) > 24 || Number(x.m ?? 0) > 59) || isNumbered(ahead, r)) continue;
-    const to = m.index + m[0].length;
     const between = first.h && last.h ? r.between[0].exec(ahead) : null;
     const behind = first.h && last.h ? r.between[1].exec(folded.slice(to)) : null;
     // "Items 9 and 10": only what says so makes times of them.
@@ -745,11 +751,18 @@ interface NamedDay {
   is(day: Date): boolean;
 }
 
-/** Every match in the line, but for those that begin in the middle of a word. */
+/** Whether what stands from `a` to `b` is cut out of a number with a dot or a comma in it: "5.|5'te", "7|.15". But in "25.12.2026,10:30" the time is whole. */
+const cuts = (line: string, a: number, b: number): boolean =>
+  (/\d[.,]$/.test(line.slice(Math.max(0, a - 2), a)) && /^\d(?!\d?:\d\d)/.test(line.slice(a, a + 5))) || (/\d/.test(line[b - 1]) && /^[.,]\d/.test(line.slice(b, b + 2)));
+
+/** Whether somebody is to be woken by it, or to get up. */
+export const wakes = (text: string, lang: Lang, folded = foldLine(text, lang)): boolean => WAKES[lang].test(folded) || WAKES[lang].test(text);
+
+/** Every match in the line, but for those that begin in the middle of a word or a number. */
 function every(re: RegExp, line: string, r: Reader): RegExpExecArray[] {
   // `matchAll` goes on from where the last search with that pattern has stopped.
   re.lastIndex = 0;
-  return [...line.matchAll(re)].filter((m) => m[0] && !(r.spaced && m.index && LETTER.test(line[m.index - 1])));
+  return [...line.matchAll(re)].filter((m) => m[0] && !(r.spaced && m.index && LETTER.test(line[m.index - 1])) && !cuts(line, m.index, m.index + m[0].length));
 }
 
 /** All of them in the line, for a number with a dot in it (`withColons`). */
@@ -807,6 +820,10 @@ function withColons(folded: string, text: string, r: Reader, lang: Lang, now: Da
     const rest = numbers.reduce((left, m) => left.slice(0, m.index) + " ".repeat(m[0].length) + left.slice(m.index + m[0].length), folded);
     return [r.re.time, r.re.at, r.re.oclock, r.re.suffix].some((re) => every(re, rest, r).some((m) => /\d/.test(m[0])));
   };
+  /** The hour stands right behind the number that ends at `to`: "5.12 | 10.30", "12.26 | 晚上9点". */
+  const isHourBehind = (to: number, next: RegExpExecArray | undefined) =>
+    (!!next && Number(next[1]) < 24 && Number(next[2]) < 60 && (/^\s*[にの]?\s*$/.test(folded.slice(to, next.index)) || r.re.led.test(folded.slice(to, next.index)) || r.re.through.test(folded.slice(to, next.index))))
+    || [r.re.time, r.re.at, r.re.oclock].some((re) => every(re, folded, r).some((m) => m.index >= to && /\d/.test(m[0]) && r.re.through.test(folded.slice(to, m.index))));
   /** The one before, and whether it was a time. */
   let last: { to: number; time: boolean } | null = null;
 
@@ -819,9 +836,19 @@ function withColons(folded: string, text: string, r: Reader, lang: Lang, now: Da
     // "08.10-10.30": what one of the two can't be, the other isn't.
     const isTwo = !!next && /^\s*[-–—~〜～]\s*$/.test(folded.slice(to, next.index));
     const day = !DAY_DOTS.test(lang) || (isTwo && !dayOfNumbers(next, now, lang)) ? null : dayOfNumbers(m, now, lang);
-    // "Saat 10.30", "10.30 Uhr", "10.30'da": it says itself what it is. "24.12'de" can only be a day.
     r.re.clockWord.lastIndex = 0;
     const its = r.re.clockWord.exec(behind);
+    // "26.12 at 10.30", "meet on 5.12", "12.26 10.30 会議": it is a date by what stands beside it, or because it can be no time.
+    const written = isTwo || its ? null : dayOfNumbers(m, now, lang);
+    if (written) {
+      const others = named.filter((n) => n.to <= from || n.from >= to);
+      const begins = () => !DAY_DOTS.test(lang) && r.leads.test(ahead) && (isHourBehind(to, next) || isElsewhere());
+      const says = syllables(lang) ? isHourBehind(to, next) : ON_DAY[lang]?.test(ahead) || (canBe ? begins() : !PAID.test(folded));
+      if (says && (!others.length || others.some((n) => n.is(written)))) return "date";
+    }
+    // Beside what rings or wakes it is a time: "alarm 7.15", "réveil 7.15".
+    if (canBe && (ALARM.test(folded) || wakes(text, lang, folded)) && (numbers.length === 1 || m === numbers[numbers.length - 1]) && !isElsewhere()) return "time";
+    // "Saat 10.30", "10.30 Uhr", "10.30'da": it says itself what it is. "24.12'de" can only be a day.
     if (r.re.led.test(ahead) || LABEL.test(ahead) || /^\s*[ap]\.?\s?m(?!\p{L})/u.test(behind) || OF_DAY.test(behind)) return canBe ? "time" : null;
     if (its) return canBe && !(day && /itibaren$/.test(its[0]) && isElsewhere()) ? "time" : lang === "tr" && day ? "date" : null;
     // "24.12. Geschenke" is how a date is written.
@@ -865,7 +892,7 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
   const text = line.replace(/\s/g, " ");
   const r = reader(lang);
   const { line: whole, dates } = withColons(foldLine(text, lang), text, r, lang, now);
-  const several = once ? null : apart(whole, r, lang);
+  const several = once ? null : apart(whole, dates, r, lang);
   const plain = several ?? withoutEnd(whole, r);
   const folded = plain?.folded ?? whole;
   const taken: [number, number][] = [];
@@ -877,7 +904,7 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
       // In the middle of a word or a number: on from the next sign.
       if (!m[0] || (m.index && notAfter?.test(folded[m.index - 1]))) re.lastIndex = m.index + (folded.codePointAt(m.index)! > 0xffff ? 2 : 1);
       // Somebody has the beginning of it: what is left may be one still ("每周一" and 三点).
-      else if (!free(m.index, m.index + m[0].length)) re.lastIndex = m.index + 1;
+      else if (!free(m.index, m.index + m[0].length) || cuts(folded, m.index, m.index + m[0].length)) re.lastIndex = m.index + 1;
       else if (ok(m)) return m;
     }
     return null;
@@ -1436,6 +1463,8 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
     const at = new Date((isFar ? day : now).getTime() + from);
     return { date: key(at), time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, from: isFar ? null : from, repeat: null, text: about, said };
   }
+  /** The day was said by its name. */
+  const isNamed = () => taken.some(([a, b]) => [...r.days.keys()].some((name) => folded.slice(a, b).startsWith(name.slice(0, 3))));
   /** The first day it falls on with that time of day. */
   const firstDay = (at: [number, number] | null): Date => {
     const minutes = at ? at[0] * 60 + at[1] : null;
@@ -1455,12 +1484,15 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
       return m && date.getDate() > 28 ? nextOnAfter(date) : new Date(date.getFullYear() + y, date.getMonth() + m, date.getDate() + (repeat.every === "week" ? 7 * repeat.n : repeat.every === "day" ? 1 : 0), 12);
     }
     // A weekday that is today, with its time gone by, is the one in a week.
-    const named = taken.some(([a, b]) => [...r.days.keys()].some((name) => folded.slice(a, b).startsWith(name.slice(0, 3))));
-    return named ? noonOf(now, 7) : date;
+    return isNamed() ? noonOf(now, 7) : date;
   };
   const others = plain?.others ?? [];
   // "At 9 and 21" is said by the 24-hour clock, "at 8 and 8" is once in the evening.
   if (others.some((x) => x.sure)) sure = true;
+  // "Wake me at 6" is in the morning, whatever the clock says now. "Today" at an hour that has gone by can only be the evening's.
+  const early = time as [number, number] | null;
+  const isGone = !!early && !!date && !repeat && key(date) === key(today) && !isNamed() && early[0] * 60 + early[1] <= now.getHours() * 60 + now.getMinutes();
+  if (early && early[0] > 0 && early[0] < 12 && !part && !isGone && wakes(text, lang, folded)) sure = true;
   const settle = ([h, min]: [number, number], its: Part | null, isSure: boolean): [number, number] =>
     its ? [hourOf(h, its), min] : isSure ? [h, min] : [guess(h, min, now, repeat ? null : date ?? today, !!date || !!repeat), min];
   const at: [number, number] | null = time ? settle(time, part, sure) : part ? [PARTS[part], 0] : null;

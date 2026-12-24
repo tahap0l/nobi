@@ -62,7 +62,12 @@ and commands too.
 - **An hour in words counts behind a part of the day, with its half:** `tomorrow morning at eight`, `yarın sabah sekiz
   buçukta`, `jutro rano o ósmej`, `завтра в половине девятого`. They were at nine, or at no time at all.
 - **What you add to a text is for your AI:** `add a chart to my report` and `mesaja gülücük ekle` became notes.
-- **`alarm 7` rings at seven,** and not in seven minutes.
+- **`alarm 7` rings at seven,** and not in seven minutes; `alarm 7.15` at a quarter past.
+- **Whoever wants to be woken means the morning.** `wake me at 6`, `6'da uyandır`, `um 6 wecken` and `réveil 7h15` were in
+  the evening. Say `6 in the evening` or `today at 6` for that.
+- **A day with a dot beside a time:** `meet at 10.30 on 26.12` and `buluşma 26.12 saat 10.30` are on 26 December in every
+  language. And a number is never cut in two: `at 5.5 meeting` was at five, with “.5 meeting” left over.
+- **`don't forget milk at 5` makes a note “milk”.** The words for not forgetting stay out of it.
 - **Smaller ones among them:** `31日21時` was read as Sunday, `in 2 Std. 15 Min.` as two hours, and Vietnamese lines lost
   their `tôi`.
 

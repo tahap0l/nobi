@@ -47,9 +47,9 @@ for (const lang of Object.keys(LANGS)) test(`${lang}: a timer of days, and a tit
 const RINGS = {
   en: [["alarm 7", "12-24 19:00 alarm"], ["set an alarm for 7", "12-24 19:00 set an alarm"], ["set an alarm for 8 tomorrow", "12-25 08:00 set an alarm"], ["alarm 30", "0.5 h"], ["timer 7", `${7 / 60} h`]],
   tr: [["alarm 7", "12-24 19:00 alarm"], ["yarın 7 alarm", "12-25 07:00 alarm"], ["5 dk alarm", `${5 / 60} h`]],
-  de: [["Wecker 7", "12-24 19:00 Wecker"]], es: [["alarma 7", "12-24 19:00 alarma"]], fr: [["alarme 7", "12-24 19:00 alarme"], ["alarme à 7h", "12-24 19:00 alarme"]], id: [["alarm 7", "12-24 19:00 alarm"]], it: [["sveglia 7", "12-24 19:00 sveglia"]],
-  ja: [["アラーム7", "12-24 19:00 アラーム"]], ko: [["알람 7", "12-24 19:00 알람"]], nl: [["wekker 7", "12-24 19:00 wekker"]], pl: [["alarm 7", "12-24 19:00 alarm"]], "pt-BR": [["alarme 7", "12-24 19:00 alarme"]], ru: [["будильник на 7", "12-24 19:00 будильник"]], uk: [["будильник на 7", "12-24 19:00 будильник"]],
-  vi: [["báo thức 7", "12-24 19:00 báo thức"], ["báo thức lúc 7 giờ", "12-24 19:00 báo thức"]], "zh-Hans": [["闹钟7", "12-24 19:00 闹钟"]], "zh-Hant": [["鬧鐘7", "12-24 19:00 鬧鐘"]],
+  de: [["Wecker 7", "12-25 07:00 Wecker"]], es: [["alarma 7", "12-24 19:00 alarma"]], fr: [["alarme 7", "12-24 19:00 alarme"], ["alarme à 7h", "12-24 19:00 alarme"]], id: [["alarm 7", "12-24 19:00 alarm"]], it: [["sveglia 7", "12-25 07:00 sveglia"]],
+  ja: [["アラーム7", "12-24 19:00 アラーム"]], ko: [["알람 7", "12-24 19:00 알람"]], nl: [["wekker 7", "12-25 07:00 wekker"]], pl: [["alarm 7", "12-24 19:00 alarm"]], "pt-BR": [["alarme 7", "12-24 19:00 alarme"]], ru: [["будильник на 7", "12-25 07:00 будильник"]], uk: [["будильник на 7", "12-25 07:00 будильник"]],
+  vi: [["báo thức 7", "12-25 07:00 báo thức"], ["báo thức lúc 7 giờ", "12-25 07:00 báo thức"]], "zh-Hans": [["闹钟7", "12-24 19:00 闹钟"]], "zh-Hant": [["鬧鐘7", "12-24 19:00 鬧鐘"]],
 };
 test("an alarm rings at an hour, and a timer after so many minutes", () => { for (const lang of Object.keys(LANGS)) right(RINGS[lang], lang); });
 

@@ -11,11 +11,11 @@ import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
-import { saysNot } from "./not";
+import { saysNot, withoutForget } from "./not";
 import { workOut, type Worked } from "./sum";
 import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
-import { dense, fold, lengthOf, readWhen, withoutLength, type When } from "./when";
+import { dense, fold, lengthOf, readWhen, wakes, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
@@ -249,10 +249,21 @@ const lineOf = (raw: string) => raw.replace(/\s+/g, " ").trim().replace(SIGNS, "
 const said = (raw: string, line: string, now: Date, lang: Lang) =>
   careful(byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")), raw, line, now, lang);
 
-/** `found`, but for a line that says not to: that is asked first, and nothing of it is done by itself. */
+/** `found`, but for a line that says not to: that is asked first, and nothing of it is done by itself. And "don't forget milk" is about milk. */
 function careful<T extends Wish[] | null>(found: T, raw: string, line: string, now: Date, lang: Lang): T | Wish[] {
-  const first = found?.[0]?.do;
-  return (first === "timer" || first === "note") && (forbids(line, now, lang) || (lang !== "en" && forbids(line, now, "en"))) ? [{ do: "ask", text: raw.trim() }, ...found!] : found;
+  if (!found?.length) return found;
+  const all = found.map((w): Wish => (w.do === "timer" || w.do === "note" ? { ...w, text: isAbout(w.text, lang) } : w));
+  const first = all[0].do;
+  return (first === "timer" || first === "note") && (forbids(line, now, lang) || (lang !== "en" && forbids(line, now, "en"))) ? [{ do: "ask", text: raw.trim() }, ...all] : all;
+}
+
+/** `text` without "don't forget", and without what only joined the two: "don't forget *to* call", "n'oublie pas *d'*appeler". */
+function isAbout(text: string, lang: Lang): string {
+  const tongue = lang !== "en" && withoutForget(text, lang) === text ? "en" : lang;
+  const rest = withoutForget(text, tongue);
+  // Only behind it: at the end of the line nothing joins them.
+  if (rest === text || !text.endsWith(rest)) return rest;
+  return inside(rest, shapesOf(tongue).parts.link.filter((x) => x.before), tongue) ?? rest;
 }
 
 /**
@@ -352,10 +363,11 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     if (bare?.from) return [told(timer, bare)];
     if (when?.from) return [{ do: "timer", ms: when.from, text: "" }];
     // "10'a kadar say" only counts: the whole line has no hour in it.
-    const at = when?.time ? (bare?.time ? bare : when) : null;
+    // And only the whole line says that it is to wake somebody: "báo thức lúc 7 giờ".
+    const at = when?.time ? (bare?.time && !wakes(plain, lang) ? bare : when) : null;
     if (at) return [{ do: "note", text: bare?.text || when?.text || plain, when: at }];
     // "Alarm 7", "set an alarm for 8 tomorrow": it rings at an hour, where "timer 7" is seven minutes.
-    const hour = RINGS.test(folded) ? readWhen(plain.replace(/(^|\D)(?=\d{1,2}(?![\d.:]))/, "$1@"), now, lang) : null;
+    const hour = RINGS.test(folded) ? readWhen(plain.replace(/(^|[^\d.,:])(?=\d{1,2}(?![\d:]|[.,]\d))/, "$1@"), now, lang) : null;
     if (hour?.time) return [{ do: "note", text: hour.text || plain, when: hour }];
     // "Timer 3 days", "3 günlük sayaç kur": by themselves days are no time.
     const long = lengthOf(timer, lang);
