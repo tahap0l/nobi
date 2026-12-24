@@ -50,12 +50,7 @@ fn a_cursor_prompt_always_continues() {
 }
 
 #[test]
-fn a_status_line_of_the_users_own_gets_what_came_in() {
-    // To the byte, also what Nobi makes nothing of (none of these names a session).
-    for input in [&br#"{ "cwd": "/w/\u00e7a", "model": {"display_name":"Opus"} }"#[..], b"\xff\xfe not json", b""] {
-        let (stdout, code) = relay(&["statusline", "--pass"], input);
-        assert_eq!((stdout.as_slice(), code), (input, 0));
-    }
+fn the_status_line_says_whom_one_talks_with() {
     let (stdout, _) = relay(&["statusline"], br#"{"model":{"display_name":"Opus"}}"#);
     assert_eq!(String::from_utf8_lossy(&stdout), "Nobi · Opus\n");
 }

@@ -96,15 +96,17 @@ pub const STATUS_LINE: &str = "StatusLine";
 enum StatusLineOwner {
     None,
     Ours,
-    /// The user's own line, with Nobi reading along in front of it.
+    /// The user's own line, with Nobi reading along.
     Shared,
     Theirs,
 }
 
-/// Between the relay and the user's own command: the relay hands on what it reads, and
-/// what the terminal shows is the user's. The breaks keep a comment at the end of theirs
-/// from taking the bracket with it.
-const READS_ALONG: &str = " --pass | (\n";
+/// Before the relay, and between it and the user's own command: both are given what came in, and what
+/// the terminal shows is the user's alone, whatever relay stands there, an older one or none any more.
+/// That the relay isn't the first word has a Nobi from before 4.6 take the line for the user's, and
+/// leave it to them. The breaks keep a comment at the end of theirs from taking the bracket with it.
+const TAKES_IN: &str = "nobi=$(cat); printf %s \"$nobi\" | ";
+const READS_ALONG: &str = " >/dev/null 2>&1 & printf %s \"$nobi\" | (\n";
 const THEIRS_ENDS: &str = "\n)";
 
 fn status_line_owner(settings: &Value) -> StatusLineOwner {
@@ -121,17 +123,17 @@ fn status_line_owner(settings: &Value) -> StatusLineOwner {
     }
 }
 
-/// The user's own command, where Nobi reads along in front of it.
+/// The user's own command, where Nobi reads along.
 fn own_line(command: &str) -> Option<&str> {
-    let (relay, theirs) = command.split_once(READS_ALONG)?;
+    let (relay, theirs) = command.strip_prefix(TAKES_IN)?.split_once(READS_ALONG)?;
     runs_relay(relay).then(|| theirs.strip_suffix(THEIRS_ENDS)).flatten()
 }
 
 fn reads_along(theirs: &str) -> String {
-    format!("{}{READS_ALONG}{theirs}{THEIRS_ENDS}", hook_command("statusline"))
+    format!("{TAKES_IN}{}{READS_ALONG}{theirs}{THEIRS_ENDS}", hook_command("statusline"))
 }
 
-/// The user's own command, if Nobi can read along in front of it. Not on Windows: Claude
+/// The user's own command, if Nobi can read along. Not on Windows: Claude
 /// Code runs the line in Git Bash or in PowerShell, whichever it finds, and one text that
 /// pipes the same way in both there isn't.
 fn to_share(settings: &Value) -> Option<&str> {
@@ -2041,8 +2043,7 @@ mod tests {
         assert_eq!(status_line_owner(&wrapper), StatusLineOwner::Theirs);
     }
 
-    /// A status line of the user's own goes on being theirs: Nobi stands in front of it in the
-    /// pipe, and goes without a trace.
+    /// A status line of the user's own goes on being theirs: Nobi is given the same, and goes without a trace.
     #[cfg(unix)]
     #[test]
     fn a_status_line_of_the_users_own_stays_and_nobi_reads_along() {
@@ -2073,14 +2074,20 @@ mod tests {
             assert!(installed_events(&old).1, "{moved}");
             assert_eq!(merged(&old, &events)["statusLine"], shared["statusLine"]);
         }
-        // The shell takes it as it is meant, a comment at the end of theirs and all.
-        let line = reads_along("tr a-z A-Z # louder").replacen(
-            &format!("{} --pass", hook_command("statusline")),
-            "echo hi",
-            1,
-        );
-        let shows = std::process::Command::new("sh").args(["-c", &line]).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&shows.stdout), "HI\n", "{line}");
+        // The shell takes it as it is meant, a comment at the end of theirs and all: theirs has what came in
+        // and the terminal to itself, whether the relay says something, as 4.5's does, or is gone.
+        let line = reads_along("tr a-z A-Z # louder");
+        for relay in ["sh -c 'cat; echo Nobi · Opus'", "/gone/nobi-hook statusline"] {
+            let line = format!(
+                "printf '{{\"a b\": \"%%s\\\\n\"}}' | ({})",
+                line.replacen(&hook_command("statusline"), relay, 1)
+            );
+            let shows = std::process::Command::new("sh").args(["-c", &line]).output().unwrap();
+            assert_eq!(String::from_utf8_lossy(&shows.stdout), r#"{"A B": "%S\N"}"#, "{line}");
+            assert!(shows.stderr.is_empty(), "{}", String::from_utf8_lossy(&shows.stderr));
+        }
+        // A Nobi from before 4.6 goes by the first word, and would write its own line over one that is its relay's.
+        assert!(!runs_relay(&line));
     }
 
     /// Claude Code's own `padding`, or any other key, on Nobi's status line is
