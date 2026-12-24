@@ -229,7 +229,7 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .carousel img { position: absolute; inset: 0; height: 100%; opacity: 0; transition: opacity 0.35s; }
 .carousel img.on { opacity: 1; }
 
-/* A request as the bot sends it, and a message before and after Prompt Studio. */
+/* A request as the bot sends it, a message before and after Prompt Studio, and a few lines to the mascot. */
 .phone-demo, .prompt-demo { display: grid; gap: 12px; width: min(420px, 100%); padding: 22px; border-radius: 24px; background: var(--over); color: var(--text-2); }
 .phone-demo strong { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
 .phone-demo code { padding: 12px 14px; border-radius: 13px; background: var(--sunk); color: var(--text); font-size: 0.98rem; }
@@ -241,6 +241,12 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .pd-before p { color: var(--muted); }
 .pd-after { padding: 16px 18px; border-radius: 16px; background: rgba(var(--accent-rgb), 0.16); }
 .pd-after p { color: var(--text); }
+/* What one types to the mascot, and what comes of it: its bubble, as src/talk/talk.css has it. */
+.ask-demo { display: grid; gap: 10px; width: min(430px, 100%); padding: 24px 22px; border-radius: 28px; background: var(--over); color: var(--text); }
+.ask-you { justify-self: end; padding: 9px 16px; border-radius: 20px; background: var(--raised); }
+.ask-you small { margin-right: 6px; color: var(--muted); font-size: 0.9em; }
+.ask-demo p:not(.ask-you) { margin-bottom: 10px; color: var(--text-2); }
+.ask-demo p:last-child { margin-bottom: 0; }
 
 /* ── The mascots ──────────────────────────────────────────────────────────── */
 .show > img { width: 100%; border-radius: 28px; }

@@ -43,7 +43,7 @@ export interface LiveStanding {
   way: Way | "";
   /** The plan it counts towards, as OpenAI names it. */
   plan: string;
-  /** The sign-in is Nobi's own: one can sign out here. */
+  /** There is a sign-in that is Nobi's own, and no other takes the calls: one can sign out here. */
   ours: boolean;
   /** The room that the Codex takes which Nobi has fetched, in megabytes. 0: none was. */
   takes: number;
@@ -333,7 +333,7 @@ export const ENDS = [
 export type End = (typeof ENDS)[number];
 /** Those that signing in with ChatGPT helps against. */
 export const signsIn = (end: End) => end === "nobody" || end === "signIn";
-/** Those that went as they should: no code to report, nothing to try again. */
+/** Those that went as they should: nothing to try again. */
 const FINE: readonly End[] = ["silence", "hour", "locked", "slept"];
 export const isFault = (end: End) => !FINE.includes(end);
 

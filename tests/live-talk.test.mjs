@@ -268,7 +268,7 @@ const goes = (state, more) => signingNews({ state, percent: 0, why: "", size: 0,
 test("where nobody is signed in one can do that, and then the talk begins by itself", async () => {
   const open = Bridge.liveOpen;
   const { view, press } = await offered();
-  assert.deepEqual([view.textContent, view.byTag("code").length], ["Sign in with your ChatGPT account to talk.Continue with ChatGPTWith an API key", 0]);
+  assert.equal(view.textContent, "Sign in with your ChatGPT account to talk.Continue with ChatGPTWith an API key");
   await press(0);
   goes("starts");
   assert.deepEqual([view.textContent, asked.at(-1)], ["Getting ready…Cancel", "signs in false"]);
@@ -278,7 +278,7 @@ test("where nobody is signed in one can do that, and then the talk begins by its
   assert.match(view.textContent, /^You aren't signed in\.Continue with ChatGPT/);
   await press(0);
   goes("", { why: "codex-gone" });
-  assert.match(view.textContent, /^I couldn't start Codex\..*codex-gone$/);
+  assert.equal(view.textContent, "I couldn't start Codex.Continue with ChatGPTWith an API key");
   await press(0);
   Bridge.liveOpen = open;
   goes("in");
@@ -305,7 +305,7 @@ test("what has to be fetched first is on the button, and how much of it is here"
     ["fetch:disk", "I couldn't write the file to the disk."],
   ]) {
     goes("", { why, size: 173 });
-    assert.equal(view.textContent, `${says}Continue with ChatGPT (173 MB)With an API key${why}`);
+    assert.equal(view.textContent, `${says}Continue with ChatGPT (173 MB)With an API key`);
   }
 });
 
@@ -333,19 +333,19 @@ test("a second press of the wave finds the one that goes on, not another one bel
   assert.equal(log.childElementCount, 1);
 });
 
-test("why there is no talk is said with a word to report and something to do about it", async () => {
+test("why there is no talk is said in one plain sentence, with something to do about it", async () => {
   Bridge.liveOpen = async () => { throw "codex-old"; };
   fire(talk.button, "click");
   await pass(50);
   const why = log.byClass("live-why")[0];
-  assert.equal(why.byClass("answer")[0].textContent, "This version of Codex can't talk. Update it and try again.");
-  assert.deepEqual([why.byTag("code")[0].textContent, why.byClass("act").map((b) => b.textContent)], ["codex-old", ["Try again"]]);
+  assert.equal(why.textContent, "This version of Codex can't talk. Update it and try again.Try again");
   assert.ok(!asked.some((a) => a.startsWith("end")), "there was nothing to end");
-  // Whatever comes up that is no word of ours isn't shown.
+  // Whatever comes up, no more than that is shown of it: the word for it stands in the log.
   Bridge.liveOpen = async () => { throw new Error("something long, with what was said in it"); };
   fire(why.byClass("act")[0], "click");
   await pass(50);
-  assert.equal(log.byTag("code").at(-1).textContent, "broken");
+  assert.equal(log.byClass("live-why").at(-1).textContent, "That didn't work. Try again.Try again");
+  assert.equal(log.byTag("code").length, 0);
 });
 
 test("the end that Rust tells of is this talk's, and isn't told back", async () => {

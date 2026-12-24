@@ -38,6 +38,7 @@ import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { Listening } from "./listening";
+import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
@@ -319,6 +320,7 @@ export class Island {
         }, AFTER_GREETING_MS);
       }
     });
+    hearNudges();
     Update.load();
     void onEvent<string>("update-found", (v) => {
       void this.refreshQuiet().then(() => {

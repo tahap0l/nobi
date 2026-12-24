@@ -9,6 +9,7 @@ import { mountMascot } from "../baykus/embed";
 import type { RiskLevel } from "../core/bridge";
 import { drawRound, nobisEnd, ROUND, score, yourEnd, type Answer, type Case, type CaseId, type End } from "../core/drill";
 import type { MascotTheme } from "../core/mascot-theme";
+import { colon } from "../i18n/core";
 import { d } from "../i18n/drill";
 import { h, icon } from "./dom";
 import { LEVEL_LABEL } from "./labels";
@@ -84,7 +85,7 @@ export function buildDrill(host: DrillHost): { el: HTMLElement; waits(real: bool
     };
     choices.append(button(d("run"), () => void choose(true)), button(d("stop"), () => void choose(false)));
     body.replaceChildren(
-      h("p", { class: "drill-asked" }, h("span", { text: `${d("asked")}: ` }), h("bdi", { text: d(`asked.${of.id}`) })),
+      h("p", { class: "drill-asked" }, h("span", { text: d("asked") + colon() }), h("bdi", { text: d(`asked.${of.id}`) })),
       command, ...(inside ? [inside] : []), ...(look ? [look] : []), choices,
     );
     paintSteps(answers.length);
@@ -122,7 +123,7 @@ export function buildDrill(host: DrillHost): { el: HTMLElement; waits(real: bool
         h("tbody", {}, ...answers.map(line)),
         h("tfoot", {}, h("tr", {}, h("th"), h("td", { text: `${you}/${ROUND}` }), judged ? h("td", { text: `${nobi}/${ROUND}` }) : null))),
       // Said only where it is news: together they did better than either alone.
-      h("div", { class: "drill-choices" }, judged && both > Math.max(you, nobi) ? h("p", { class: "drill-both" }, `${d("both")}: `, h("strong", { text: `${both}/${ROUND}` })) : null, again),
+      h("div", { class: "drill-choices" }, judged && both > Math.max(you, nobi) ? h("p", { class: "drill-both" }, d("both") + colon(), h("strong", { text: `${both}/${ROUND}` })) : null, again),
     );
     paintSteps();
     again.focus();

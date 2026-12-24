@@ -2,7 +2,7 @@
 //! (`buddy_roam`) it only looks there, unless it stands in front of it, or its bubble does.
 //!
 //! It is on an errand there (`stroll::errand`) and lives where it did: it goes home as the bubble closes, and at once
-//! when the island needs the place.
+//! when the island or the settings window needs the place.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -206,13 +206,13 @@ pub fn goes_back(app: &AppHandle, still: bool) -> Option<Stroll> {
 
 /// The island shows at `island` now. Whether it, or the bubble that is with it, stood in front of that: they are on
 /// their way home then.
-pub fn makes_room(app: &AppHandle, island: Rect) -> bool {
+pub fn makes_room(app: &AppHandle, window: Rect) -> bool {
     if !AWAY.load(Ordering::SeqCst) {
         return false;
     }
     let mascot = stand::mascot().map(|(at, size)| (at.0, at.1, size.0, size.1));
     let bubble = talk::shown().filter(|_| talk::goes_along());
-    let is_there = mascot.into_iter().chain(bubble).any(|ours| meet(ours, island));
+    let is_there = mascot.into_iter().chain(bubble).any(|ours| meet(ours, window));
     if is_there && !HURRY.swap(true, Ordering::SeqCst) {
         ask(app, "back");
     }

@@ -253,6 +253,13 @@ pub fn machine_low() -> Low {
     Low { news: None, ..low }
 }
 
+/// Whether so many bytes of memory are left for something that can wait. Where the system doesn't say, they are.
+pub fn has_room(bytes: u64) -> bool {
+    let Ok(mut system) = sysinfo::System::new() else { return true };
+    system.refresh_memory();
+    system.total_memory() == 0 || system.available_memory() >= bytes
+}
+
 /// Told to the island whenever that changes.
 const CHANGED: &str = "machine-low";
 

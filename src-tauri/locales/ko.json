@@ -482,5 +482,8 @@
   "Submits, accepts, installs or shares": "제출, 동의, 설치, 공유를 함",
   "Nobi listens": "Nobi가 듣고 있습니다",
   "Time's up": "시간이 다 됐습니다",
-  "Normal": "보통"
+  "Normal": "보통",
+  "Linux needs these packages for this:": "Linux에서는 다음 패키지가 필요합니다:",
+  "It hasn't started.": "아직 시작되지 않았습니다.",
+  "Nobi points": "Nobi가 가리키고 있습니다"
 }

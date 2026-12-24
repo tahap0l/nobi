@@ -512,5 +512,8 @@
   "Submits, accepts, installs or shares": "Zatwierdza, akceptuje, instaluje lub udostępnia",
   "Nobi listens": "Nobi słucha",
   "Time's up": "Czas minął",
-  "Normal": "Normalna"
+  "Normal": "Normalna",
+  "Linux needs these packages for this:": "Linux potrzebuje do tego tych pakietów:",
+  "It hasn't started.": "Nie ruszyło.",
+  "Nobi points": "Nobi wskazuje"
 }

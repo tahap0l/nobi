@@ -128,6 +128,14 @@ export interface Settings {
   buddyAway: number;
   /** The side of the screen it hides behind. Kept by Rust. */
   buddyEdge: "" | "left" | "right";
+  /**
+   * What the mascot says by itself (nudge.rs): the day, every morning ("ask": it asks whether it should), what
+   * happened while nobody was there, who waits, and the rain when they go out.
+   */
+  saysMorning: "ask" | "on" | "off";
+  saysBack: boolean;
+  saysWaits: boolean;
+  saysRain: boolean;
   /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
   islandHidden: string[];
   /** The card that is open under the sessions, or "" (the island keeps it). */
@@ -320,6 +328,10 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyClick: "talk",
   buddyAway: 0,
   buddyEdge: "",
+  saysMorning: "ask",
+  saysBack: true,
+  saysWaits: true,
+  saysRain: true,
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",

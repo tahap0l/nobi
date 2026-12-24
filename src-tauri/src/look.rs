@@ -307,23 +307,20 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
         linux::with_the_keyboard(app);
     }
     point::out_of_sight(app);
-    let mut of = None;
-    let file = match here::take(&floating(app), &on.whole) {
+    let (file, of) = match here::take(&floating(app), &on.whole) {
         Ok(Image::Pixels(pixels)) => {
             let small = pixels.at_most(MOST);
             let shown = small.as_ref().unwrap_or(&pixels);
             news.pointer = mouse.and_then(|at| within(on, at));
             news.size = (shown.wide, shown.tall);
-            let file = shown.file();
-            of = Some((on.whole, pixels));
             news.points = true;
-            file
+            (shown.file(), Some((on.whole, pixels)))
         }
         #[cfg(target_os = "linux")]
         Ok(Image::File(file)) => {
             (news.display, news.displays) = (0, 1);
             news.size = linux::size_of(&file).unwrap_or((on.whole.w as usize, on.whole.h as usize));
-            file
+            (file, None)
         }
         Err(trouble) => {
             log::line(format!("look: no picture of the screen ({trouble:?})"));

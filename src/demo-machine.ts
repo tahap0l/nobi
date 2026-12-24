@@ -22,7 +22,8 @@ export function pretendMachine(params: URLSearchParams): void {
     { id: 5, name: "Slack", busiest: "", cpu: 1, memory: 0.61 * GB, show: false, quit: false },
     { id: 6, name: "Nobi", busiest: "", cpu: 1, memory: 0.17 * GB, show: false, quit: false },
   ];
-  let looks = 0;
+  // A picture waits for nobody: there the half minute is over.
+  let looks = params.has("still") ? 20 : 0;
   Bridge.programs = async (): Promise<Load> => {
     const agents = State.sessions.slice(0, 3).map(({ id }, i) => ({
       id, cpu: (slow === "agents" ? 41 : 9) / (i * 1.6 + 1), memory: (1.4 * GB) / (i + 1), busiest: ["vitest", "", "python"][i],

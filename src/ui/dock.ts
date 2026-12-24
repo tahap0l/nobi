@@ -19,7 +19,7 @@ import { State } from "../core/state";
 import { Timers } from "../core/timers";
 import { degrees } from "../core/weather-words";
 import { capital, momentName } from "../core/when-said";
-import { dateFormat, getLang } from "../i18n/core";
+import { colon, dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { awakeSays, awakeUntil, CONTROL_ICONS } from "./cards/controls";
 import { buildDay, dayInShort } from "./cards/day";
@@ -174,7 +174,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     item.more.hidden = !more;
     const label = t(`w.tab.${name}`);
     const whole = tip || [text, more].filter(Boolean).join(" · ");
-    const title = whole ? `${label}: ${whole}` : label;
+    const title = whole ? label + colon() + whole : label;
     if (item.button.title !== title) {
       item.button.title = title;
       item.button.setAttribute("aria-label", title);
@@ -210,7 +210,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     items.focus.button.classList.toggle("on", running || !!timer);
     items.focus.button.classList.toggle("done", !!ended);
     run.el.hidden = !!ended || hidden("focus");
-    run.set(running, `${t("w.focus.title")}: ${t(running ? "w.focus.pause" : paused ? "w.focus.resume" : "w.focus.start")}`);
+    run.set(running, t("w.focus.title") + colon() + t(running ? "w.focus.pause" : paused ? "w.focus.resume" : "w.focus.start"));
 
     const awake = Computer.awake();
     const short = Lows.says(room, true);

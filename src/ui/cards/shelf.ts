@@ -3,7 +3,7 @@
 
 import { nameAndKind } from "../../core/given";
 import { Shelf, type Tile } from "../../core/shelf";
-import { getLang } from "../../i18n/core";
+import { colon, getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
 import { plainly, reveal } from "../island-reveal";
@@ -65,7 +65,7 @@ export function buildShelf(): Card {
     things.push({ id: tile.id, button });
     return h("div", { class: `shelf-tile${here ? "" : " gone"}`, role: "listitem" }, button,
       asks ? h("span", { class: "shelf-ask", "aria-hidden": "true", text: "?" }) : null,
-      cross(`${t("shelf.away")}: ${plainly(tile.name)}`, () => [tile.id]));
+      cross(t("shelf.away") + colon() + plainly(tile.name), () => [tile.id]));
   }
 
   const cross = (label: string, ids: () => string[]) => {

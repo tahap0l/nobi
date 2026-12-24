@@ -5,6 +5,7 @@
 // says which half of the world the summer is in, and nothing else is asked for:
 // no place, no request, nothing kept.
 
+import { isBirthday, Me } from "./me";
 import { hatOn, type Knitted } from "./pastime";
 
 export const OUTFITS = ["beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"] as const;
@@ -112,31 +113,38 @@ export function untilTomorrow(now: Date): number {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
 }
 
-/** What is worn here and now. */
-export const wornNow = (pref: OutfitPref): Outfit | null =>
-  outfitOf(pref, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+/** Left to the season, the mascot dresses for the user's birthday, too. */
+const isParty = (pref: OutfitPref, now: Date): boolean => pref === "season" && isBirthday(Me.known().birthday, now);
 
-/** The same for a mascot that knits: a hat it made today (and of which yarn) comes first, unless it is to wear nothing. */
+/** What is worn here and now. */
+export const wornNow = (pref: OutfitPref, now = new Date()): Outfit | null =>
+  isParty(pref, now) ? "party" : outfitOf(pref, now, Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+/** The same for a mascot that knits: a hat it made today (and of which yarn) comes first, but on a birthday, or where it is to wear nothing. */
 export function wornToday(pref: OutfitPref, knitted: Knitted | undefined, now = new Date()): [Outfit | null, yarn: number | null] {
-  const yarn = pref === "none" ? null : hatOn(knitted, now);
-  return yarn === null ? [wornNow(pref), null] : ["beanie", yarn];
+  const yarn = pref === "none" || isParty(pref, now) ? null : hatOn(knitted, now);
+  return yarn === null ? [wornNow(pref, now), null] : ["beanie", yarn];
 }
 
 /** So often (ms) the calendar is looked at, at most: a timer set for midnight comes late on a computer that slept. */
 const LOOK_MS = 60 * 60_000;
 
-/** Dresses one mascot: at once, and again when a day begins that asks for something else. */
+/** Dresses one mascot: at once, and again when a day begins that asks for something else, or the user says when their birthday is. */
 export class Wardrobe {
   private worn: string | undefined;
+  private chosen: [OutfitPref, Knitted?] | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private readonly put: (outfit: Outfit | null, yarn: number | null) => void;
 
   /** `put` is called only when it changes; `yarn`: a hat it knitted itself, of that. */
   constructor(put: (outfit: Outfit | null, yarn: number | null) => void) {
     this.put = put;
+    Me.load();
+    Me.subscribe(() => this.chosen && this.choose(...this.chosen));
   }
 
   choose(pref: OutfitPref, knitted?: Knitted): void {
+    this.chosen = [pref, knitted];
     const now = new Date();
     const [next, yarn] = wornToday(pref, knitted, now);
     if (this.timer !== null) clearTimeout(this.timer);

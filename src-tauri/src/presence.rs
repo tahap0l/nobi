@@ -214,6 +214,7 @@ pub fn tick(app: &AppHandle) {
         keep(app, |s| s.buddy_away = 0);
         settle(app);
     }
+    crate::nudge::tick(app);
 }
 
 /// Changes what only Rust keeps: in memory, on disk, in every window.
@@ -270,6 +271,11 @@ pub fn until(choice: &str, unix: i64, at: LocalTime) -> Option<i64> {
 /// Whether it is out on the screen, or on its way there.
 pub fn is_out() -> bool {
     stage().out
+}
+
+/// Whether something waits for the user's answer.
+pub fn is_asked() -> bool {
+    waits(&stage().mood)
 }
 
 /// Sends it away: for so many minutes, until the "morning", or until it is "called".
@@ -437,6 +443,7 @@ pub fn dropped(app: &AppHandle, put: bool) -> Dropped {
     let (edge, to, past) = slips.unwrap_or(("", at, 0.0));
     stand::put(app, to, crate::current(app).buddy_size, edge);
     lives_at(app, to, edge);
+    crate::stroll::set_down(app, to, size);
     Dropped { edge, past }
 }
 

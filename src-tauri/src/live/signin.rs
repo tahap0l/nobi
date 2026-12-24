@@ -79,7 +79,10 @@ fn emit(app: &AppHandle, news: &Signing) {
 fn sign_in(app: &AppHandle, anew: bool, mine: &Stopped) -> Result<String, Why> {
     let nowhere = mind::nowhere().map_err(|err| Why::new("codex-gone", err))?;
     let mut why = Why::new("nobody", "");
-    for codex in own::all(true) {
+    for codex in own::each(true) {
+        if mine.load(Ordering::Relaxed) {
+            return Err(Why::new("stopped", ""));
+        }
         let server = match Server::start(&codex, &nowhere) {
             Ok(server) => server,
             Err(err) => {
@@ -109,9 +112,10 @@ fn sign_in(app: &AppHandle, anew: bool, mine: &Stopped) -> Result<String, Why> {
 async fn signed_in(app: &AppHandle, anew: bool, mine: &Stopped) -> Result<String, Why> {
     if own::all(true).is_empty() {
         tell(app, mine, Signing::at("fetches", 0));
-        fetch::fetch(mine, |percent| tell(app, mine, Signing::at("fetches", percent))).await?;
+        // All of it is here: it is checked, unpacked and, on Windows, looked at by whoever looks for viruses.
+        let how = |percent| if percent < 100 { Signing::at("fetches", percent) } else { Signing::at("starts", 0) };
+        fetch::fetch(mine, |percent| tell(app, mine, how(percent))).await?;
         log::line(format!("live: Codex {} is here", fetch::VERSION));
-        tell(app, mine, Signing::at("starts", 0));
     }
     let (app, mine) = (app.clone(), mine.clone());
     beside(move || sign_in(&app, anew, &mine)).await
@@ -158,7 +162,7 @@ pub struct Standing {
     way: &'static str,
     /// The plan it counts towards, as OpenAI names it.
     plan: String,
-    /// The sign-in is Nobi's own: one can sign out here.
+    /// There is a sign-in that is Nobi's own, and no other takes the calls: one can sign out here.
     ours: bool,
     /// The room that the Codex takes which Nobi has fetched, in megabytes. 0: none was.
     takes: u64,
@@ -169,7 +173,7 @@ pub struct Standing {
 #[tauri::command]
 pub async fn live_standing() -> Standing {
     let look = || {
-        let mut now = Standing { takes: fetch::takes(), ..Standing::default() };
+        let mut now = Standing { takes: fetch::takes(), ours: own::is_signed_in(), ..Standing::default() };
         match super::signed_in() {
             Ok((server, plan)) => {
                 (now.way, now.plan, now.ours) = ("codex", plan, server.is_ours);
@@ -183,10 +187,14 @@ pub async fn live_standing() -> Standing {
     beside(look).await.unwrap_or_default()
 }
 
-/// Away with the sign-in that is Nobi's own. `program`: and with the Codex that Nobi has fetched.
+/// Away with the sign-in that is Nobi's own. `program`: and with the Codex that Nobi has fetched. Whether it is gone.
 #[tauri::command]
-pub async fn live_forget(app: AppHandle, program: bool) {
+pub async fn live_forget(app: AppHandle, program: bool) -> bool {
     super::end(&app, "user");
+    // Somebody who is just signing in would bring back what goes here.
+    if now().is_some() {
+        live_sign_in_stop(app.clone());
+    }
     let gone = beside(move || {
         let nowhere = mind::nowhere().map_err(|err| Why::new("codex-gone", err))?;
         for codex in own::all(false).iter().filter(|codex| codex.home.is_some()) {
@@ -199,12 +207,13 @@ pub async fn live_forget(app: AppHandle, program: bool) {
         let gone = own::forget().and_then(|()| if program { fetch::remove() } else { Ok(()) });
         gone.map_err(|err| Why::new("fetch:disk", err))
     });
-    let what = if program { "sign-in and Codex" } else { "sign-in" };
-    log::line(match gone.await {
+    let (what, gone) = (if program { "sign-in and Codex" } else { "sign-in" }, gone.await);
+    log::line(match &gone {
         Ok(()) => format!("live: gone: Nobi's own {what}"),
         Err(why) => format!("live: Nobi's own {what} can't go: {}", why.in_a_line()),
     });
     if own::for_answers().is_none() {
         presence::keep(&app, |s| mind::leave(s, mind::Who::Codex));
     }
+    gone.is_ok()
 }

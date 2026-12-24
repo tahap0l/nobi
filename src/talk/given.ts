@@ -8,7 +8,7 @@ import {
   asksItself, canRead, cutTo, errandText, errandsFor, isMaterial, isWriting, MOST_FILE, MOST_PDF, MOST_TEXT, nameAndKind, restore, takesPart, wordsMeant, type Errand, type GivenFile,
 } from "../core/given";
 import { targetFor } from "../core/language";
-import type { Look } from "../core/look";
+import type { Look, Part } from "../core/look";
 import type { Along } from "../core/mind";
 import { inWhole, type Spot } from "../core/steps";
 import { getLang, getPlatform, LANGS, numberFormat, type Lang } from "../i18n/core";
@@ -46,6 +46,8 @@ export interface Enclosed {
   restore(answer: string): string;
   /** Shows on the screen itself what the answer says of a place in it. */
   point?: (spot: Spot) => Promise<Pointing>;
+  /** What was seen of the screen. */
+  part?: Part;
 }
 
 interface Thing {
@@ -190,8 +192,11 @@ export function givenPlace(host: Host) {
     });
   }
 
-  /** The user's screen, as Rust has taken it. `after`: the steps it is looked at again after, and asked about at once. */
-  function screen(news: Look, after?: readonly string[]): void {
+  /**
+   * The user's screen, as Rust has taken it. `after`: it is looked at again once these steps are `done`, and asked about
+   * at once. Nobody sees it before it goes along, so no more of it does than the `part` that was seen the time before.
+   */
+  function screen(news: Look, after?: { done: readonly string[]; part: Part | undefined } | null): void {
     const next = bare(k("k.screen.name"), "", [], errandsFor("screen"));
     [next.along, next.mark, next.screen] = [{}, ICONS.look, news];
     if (news.trouble) next.trouble = k(`k.screen.${news.trouble}`);
@@ -204,8 +209,8 @@ export function givenPlace(host: Host) {
       });
     }
     put(next, async (it) => {
-      await it.view!.load(new Blob([await Bridge.lookPicture(news.id)]));
-      await seen(it, news, after);
+      await it.view!.load(new Blob([await Bridge.lookPicture(news.id)]), after?.part);
+      await seen(it, news, after?.done);
     }, !after);
   }
 
@@ -307,6 +312,7 @@ export function givenPlace(host: Host) {
       text: errand && errandText(errand, along, now, { own: LANGS[lang], to: languageName(into.to, "en"), other: languageName(into.other, "en") }),
       writes,
       point,
+      part: thing.view?.part(),
       restore: (answer) => restore(answer, kept) + (errand && takesPart(errand, along) ? "\n\n[…]" : ""),
     };
   }
