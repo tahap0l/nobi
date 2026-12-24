@@ -1305,8 +1305,9 @@ export const Bridge = {
    * the open island already shows this event (the compact pill does not count;
    * see `showsSession` in state.ts).
    */
-  notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean) =>
-    call<boolean>("notify", { kind, title, body, islandVisible }),
+  /** `cardOpens`: the island opens on the very thing now. */
+  notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean, cardOpens = false) =>
+    call<boolean>("notify", { kind, title, body, islandVisible, cardOpens }),
   /** What became of each shortcut; a change is told with the `hotkeys-changed` event. */
   hotkeysStatus: () => call<HotkeyStatus[]>("hotkeys_status"),
 };

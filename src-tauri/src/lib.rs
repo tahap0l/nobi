@@ -1777,6 +1777,12 @@ fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bo
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
+/// GNOME's notices come down from the middle of the top edge, and stay while nobody moves: over the head of a card that
+/// hangs there, which says how much there is at stake.
+fn notices_cover(s: &Settings, on_gnome: bool) -> bool {
+    on_gnome && s.edge != "bottom" && s.position == "center"
+}
+
 /// A body of 160 UTF-16 units or more is read as possibly cut in the middle of
 /// a secret: the island used to cut a command or a question there. It now
 /// sends them whole, up to 4000 code points (`src/island/hooks.ts`), so this
@@ -1807,10 +1813,15 @@ fn notification_body(body: &str) -> String {
 /// A desktop notification for `kind` (approval, finished, error, waiting, or
 /// focus), if the settings want one right now. Returns whether it was shown.
 /// Off the main thread: on Linux the first one asks the notification server
-/// what it reads.
+/// what it reads. `card_opens`: the island opens on it now.
 #[tauri::command(async)]
-fn notify(app: AppHandle, kind: String, title: String, body: String, island_visible: bool) -> bool {
+fn notify(app: AppHandle, kind: String, title: String, body: String, island_visible: bool, card_opens: bool) -> bool {
     let s = current(&app);
+    #[cfg(target_os = "linux")]
+    let on_gnome = motion::on_gnome();
+    #[cfg(not(target_os = "linux"))]
+    let on_gnome = false;
+    let island_visible = island_visible || card_opens && notices_cover(&s, on_gnome);
     if !notification_wanted(&s, &kind, island_visible, quiet::reason(&s).is_some()) {
         return false;
     }
@@ -3093,6 +3104,17 @@ mod tests {
             assert!(!notification_wanted(&off, kind, false, false), "{kind}: notifications off");
             let always = Settings { toast_only_when_hidden: false, ..Settings::default() };
             assert!(notification_wanted(&always, kind, true, false), "{kind}: wanted even when shown");
+        }
+    }
+
+    #[test]
+    fn a_notice_does_not_hide_the_card_it_tells_of() {
+        let s = Settings::default();
+        assert!(notices_cover(&s, true));
+        assert!(!notices_cover(&s, false), "elsewhere they come up in a corner");
+        for (edge, position) in [("bottom", "center"), ("top", "left"), ("top", "right")] {
+            let elsewhere = Settings { edge: edge.into(), position: position.into(), ..Settings::default() };
+            assert!(!notices_cover(&elsewhere, true), "{edge} {position}");
         }
     }
 

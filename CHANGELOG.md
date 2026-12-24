@@ -25,6 +25,11 @@ and commands too.
 - **Colours were missing in the settings of the app people install**, on all three systems: the marks for Allowed,
   Denied and Unanswered in History, a calendar's colour, how far a download is. The page's own policy refused them, though
   not in a build made to work on Nobi. A check keeps such styles out.
+- **Windows: a mascot that was pulled away with a jerk stayed where it was**, when the mouse was out of its small window
+  before it had moved for the first time, as on a slow computer.
+- **GNOME: the notice of a request came down over the head of the request's own card**, which says how much is at
+  stake. With the island in the middle of the top edge the card alone tells of it, unless you want every notification.
+- **The scroll bar of a long talk with the mascot** ran into the round corners of its card.
 - **Linux: a program that was updated while it runs is “gnome-shell” on the System card**, and no longer
   “gnome-shell (deleted)”.
 
