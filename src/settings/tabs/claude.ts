@@ -6,7 +6,7 @@ import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { agentCard } from "../agent-card";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
-import { cache, loadHookStatus } from "../data";
+import { cache, claudeDiffers, loadHookStatus } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, devParam, refreshBadges, rerender } from "../nav";
@@ -278,20 +278,6 @@ function healthBlock(): HTMLElement | null {
   return health ? healthView(health) : null;
 }
 
-/** Somebody else's status line stays theirs: ticking ours changes nothing in the file. */
-const counts = (event: string) => !(cache.hookStatus?.foreignStatusLine && event === "StatusLine");
-
-/** The events ticked here aren't the ones in settings.json. */
-function eventsDiffer(): boolean {
-  const hs = cache.hookStatus;
-  if (!hs?.installed) return false;
-  const chosen = new Set(settings().hookEvents);
-  return !same(
-    ALL_EVENTS.filter((e) => hs.events.includes(e) && counts(e)),
-    ALL_EVENTS.filter((e) => chosen.has(e) && counts(e)),
-  );
-}
-
 /** Its hooks; the status line, which isn't one, has a row of its own. */
 const HOOKS = ALL_EVENTS.filter((e) => e !== "StatusLine");
 
@@ -352,7 +338,7 @@ function limitsRow(): HTMLElement {
         if (v) events.add("StatusLine");
         else events.delete("StatusLine");
         choose(events);
-        if (eventsDiffer()) void openPreview(true);
+        if (claudeDiffers()) void openPreview(true);
       },
       { label: t("claude.limits"), fk: "limits" },
     ),
@@ -386,7 +372,7 @@ export function claudeCard(): HTMLElement {
     loaded: cache.hookStatusLoaded,
     status: hs,
     answered: "island",
-    differs: eventsDiffer(),
+    differs: claudeDiffers(),
     lost: hooksLost() ? t("claude.lost", { path: claudeSettingsPath() }) : null,
     busy,
     testing: healthRunning,
