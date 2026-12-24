@@ -23,7 +23,7 @@ mod server;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -54,6 +54,8 @@ const PATIENCE: Duration = Duration::from_secs(120);
 const PACE: Duration = Duration::from_millis(60);
 /// A program says within this time whether somebody is signed in to it.
 const SAYS_SO: Duration = Duration::from_secs(12);
+/// A program that has said all it will say is given so long to go, and once it was ended as long again.
+const GOES_BY: Duration = Duration::from_secs(3);
 
 /// A question, and what goes along with it.
 #[derive(Clone, Copy)]
@@ -578,7 +580,8 @@ pub(crate) fn end(child: &mut Child) {
     {
         // Through a .cmd file the program itself is a child of the child.
         let mut kill = Command::new("taskkill.exe");
-        let _ = crate::quiet_spawn(kill.args(["/T", "/F", "/PID", &child.id().to_string()])).status();
+        kill.args(["/T", "/F", "/PID", &child.id().to_string()]);
+        let _ = crate::widgets::output_within(kill, GOES_BY);
     }
     let _ = child.kill();
 }
@@ -635,7 +638,7 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
             }
         }
     }
-    let status = asked.child.lock().unwrap_or_else(PoisonError::into_inner).take().map(|mut child| child.wait());
+    let status = gone(asked);
     if asked.stopped.load(Ordering::SeqCst) {
         return Err(String::new());
     }
@@ -652,6 +655,28 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
                 said.chars().take(400).collect()
             }
         })),
+    }
+}
+
+/// How it ended, once it has closed its output. One that stays all the same is ended. Nobody else has to wait
+/// meanwhile, neither whoever stops it nor the next question: between two looks it is theirs to end.
+fn gone(asked: &Asked) -> Option<ExitStatus> {
+    let since = Instant::now();
+    let mut ended = false;
+    loop {
+        {
+            let mut held = asked.child.lock().unwrap_or_else(PoisonError::into_inner);
+            let status = held.as_mut()?.try_wait();
+            if !matches!(status, Ok(None)) || since.elapsed() > GOES_BY * 2 {
+                held.take();
+                return status.ok().flatten();
+            }
+            if let Some(child) = held.as_mut().filter(|_| !ended && since.elapsed() > GOES_BY) {
+                ended = true;
+                end(child);
+            }
+        }
+        std::thread::sleep(Duration::from_millis(10));
     }
 }
 
@@ -1006,7 +1031,8 @@ fn tell(app: &AppHandle, id: &str, news: News) {
 /// `thought` and `this_one`: instead of the user's own choice in Settings.
 fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>, this_one: Option<Who>) {
     let mine = Asked { id: id.into(), ..Asked::default() };
-    if let Some(before) = asked().replace(mine.clone()) {
+    let before = asked().replace(mine.clone());
+    if let Some(before) = before {
         stop(&before);
     }
     let tell = |news: News| tell(app, id, news);
@@ -1521,6 +1547,23 @@ mod tests {
         assert_eq!(run(program("sleep 30 & sleep 30"), &long, |_, _| ()), Err(String::new()));
         assert!(begun.elapsed() < Duration::from_secs(5), "it and what it started are gone");
         stopper.join().unwrap();
+
+        // It has said all it has to say and doesn't go: whoever ends it, or Nobi, doesn't wait for that.
+        let stays = mine();
+        let same = stays.clone();
+        let stopper = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(500));
+            let begun = Instant::now();
+            stop(&same);
+            begun.elapsed()
+        });
+        let closed = |script: &str| program(&format!("{script}; exec 1>&- 2>&-; sleep 30"));
+        assert_eq!(run(closed("true"), &stays, |_, _| ()), Err(String::new()));
+        assert!(stopper.join().unwrap() < Duration::from_secs(5), "it was stopped only once it had gone by itself");
+        // And its answer is there without it.
+        let begun = Instant::now();
+        assert!(run(closed(line), &mine(), |_, _| ()).is_ok_and(|said| said.text == "Hello"));
+        assert!(begun.elapsed() < GOES_BY * 3, "nobody waits for good");
 
         // Called off before there was anybody to end.
         let early = mine();

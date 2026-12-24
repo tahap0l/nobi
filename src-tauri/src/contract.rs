@@ -274,6 +274,36 @@ fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
     assert_eq!(found, named);
 }
 
+/// How what may take a while is called. The parsed history is locked for as long as somebody reads the files.
+const TAKES_A_WHILE: [&str; 9] =
+    ["audit::Log>", "std::fs::", "Command::new", ".recv()", ".join()", "sleep(", "block_on(", ".blocking_", "has_its_turn"];
+
+/// The commands named above don't call any of it themselves.
+#[test]
+fn what_runs_on_the_main_thread_waits_for_nothing() {
+    let sources: Vec<String> = files("src-tauri/src", ".rs").iter().map(|path| read(path)).collect();
+    for name in ON_THE_MAIN_THREAD {
+        let begins = format!("fn {name}(");
+        let source = sources.iter().find(|src| src.contains(&begins)).unwrap_or_else(|| panic!("no {name}"));
+        let body = source.split_once(&begins).and_then(|(_, rest)| rest.split_once("\n}\n")).map_or("", |(body, _)| body);
+        let slow: Vec<&str> =
+            TAKES_A_WHILE.into_iter().filter(|call| code_lines(body).any(|line| line.contains(call))).collect();
+        assert!(slow.is_empty(), "{name} runs on the main thread and calls {slow:?}");
+    }
+}
+
+/// A dialog stands open for as long as the user likes. Waited for on one of the runtime's threads, of which there are
+/// as many as the computer has cores, it leaves no one for the agents on a small one.
+#[test]
+fn no_thread_waits_for_a_dialog() {
+    let waits = Regex::new(r"\.blocking_(?:pick|save|show)").unwrap();
+    for path in files("src-tauri/src", ".rs") {
+        let source = read(&path);
+        let found: Vec<&str> = code_lines(&source).filter(|line| waits.is_match(line)).collect();
+        assert!(found.is_empty(), "{path}: {found:?}");
+    }
+}
+
 // ── The functions the pages call them through ───────────────────────────────
 
 /// One function of a wrapper object: the command it invokes and the argument

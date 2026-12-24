@@ -81,6 +81,18 @@ and commands too.
   your mail address in it.
 - The call for a talk with your own key isn't passed on when OpenAI's answer points somewhere else, like every other
   request that carries a key.
+- A bubble that was wanted in the very moment its window was put away didn't come.
+- **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
+  didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
+- **A talk through Codex that hung could keep Nobi from ending,** when Codex no longer read what it was told.
+- **Linux: on a busy computer the windows stood still for a second or two, again and again.** Every few seconds Nobi
+  looked for a compositor on the thread that all of its windows hang on. Another one looks now, and that one is only
+  sent for when a compositor has come or gone.
+- **All windows stood still when the settings were closed while a long history was being read,** and an agent's answer
+  waited for that as well.
+- On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
+- A slow disk no longer holds up the windows when a plan is approved.
+- A voice that got stuck on one word could keep the mascot's bubble busy for many seconds.
 
 ## [4.6.1] - 2026-12-24
 
