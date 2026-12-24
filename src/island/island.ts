@@ -136,7 +136,7 @@ export class Island {
     rect: () => this.islandRect(),
     lift: ({ grip, finger }) => Bridge.islandLift(grip, finger, prefersReducedMotion()),
     goes: (x, y) => void Bridge.islandGoes(x, y),
-    letGo: () => void Bridge.islandLetGo(),
+    letGo: (went) => void Bridge.islandLetGo(went),
     back: () => void Bridge.islandBack(),
     drawn: (step) => void Bridge.islandDrawn(step),
     draw: (seat, near) => this.sits(seat, near),
@@ -2161,9 +2161,9 @@ export class Island {
       this.hand.down(e);
     });
     this.islandEl.addEventListener("pointermove", (e) => this.hand.move(e));
-    this.islandEl.addEventListener("pointerup", (e) => this.hand.up(e.pointerId));
+    this.islandEl.addEventListener("pointerup", (e) => this.hand.up(e));
     for (const gone of ["pointercancel", "lostpointercapture"] as const) {
-      this.islandEl.addEventListener(gone, (e) => this.hand.up(e.pointerId, true));
+      this.islandEl.addEventListener(gone, (e) => this.hand.up(e, true));
     }
 
     this.islandEl.addEventListener("wheel", () => {

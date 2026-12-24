@@ -211,8 +211,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   session its own window is the only one that hears of the pointer, so there it is solid until that has come (`strip/wayland.rs`).
 - **The island's place** (`place.rs`: what is kept, and the window that follows from it; `pull.rs`: magnet and throw; both sums alone). `carry.rs` moves
   it, with the page drawing its share of a step first (`island_drawn`): a page that draws and a window that goes by themselves tremble against each other.
-  Whatever ends a hand gives the island back (`Turn`), and a request that comes meanwhile opens once it is let go of. In a Wayland session
-  it isn't dragged; attempts trembled.
+  Whatever ends a hand gives the island back (`Turn`), and a request that comes meanwhile opens once it is let go of. A quick throw may be over
+  before Rust has heard of the lift: the page says how fast it went and how far (`Went`), and says it again once the lift is answered, or the
+  island would hang on a hand that has let go. In a Wayland session it isn't dragged; attempts trembled.
 - **It gives way** (`way.rs`, `aside.rs` say what lies below; `src/island/way.ts` is the one place where that is weighed): a line over tabs and buttons,
   small over a page, whole over nothing. What waits for the user is never less than the small form, whatever lies below and whatever a rule says. What
   is *in* a window nobody looks at. Over programs that draw through Wayland it stays as it is: it can't see them.

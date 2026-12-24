@@ -52,6 +52,12 @@ async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Prom
 /** The side of the screen the island hangs from; null while it floats. */
 export type Cling = "top" | "bottom" | "left" | "right" | null;
 
+/** How the island was let go of, in logical pixels (`Went` in src-tauri/src/carry.rs): how fast, a second, and how far from the press. */
+export interface Went {
+  speed: readonly [number, number];
+  by: readonly [number, number];
+}
+
 /** How the island sits in its window, in the page's pixels (`Seat` in src-tauri/src/place.rs). */
 export interface Seat {
   /** The folded pill's middle, and its upper edge. */
@@ -1174,7 +1180,8 @@ export const Bridge = {
   islandDrawn: (step: number) => call<void>("island_drawn", { step }),
   /** The finger is so far from where it took hold of it, in CSS pixels. */
   islandGoes: (x: number, y: number) => call<void>("island_goes", { x, y }),
-  islandLetGo: () => call<void>("island_let_go"),
+  /** Null: the system has taken the press away. */
+  islandLetGo: (went: Went | null) => call<void>("island_let_go", { went }),
   /** To where it was picked up. */
   islandBack: () => call<void>("island_back"),
   /** To one of the eight places that have a name, or back to where it was last ("last"). */

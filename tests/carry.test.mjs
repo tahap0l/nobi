@@ -31,39 +31,70 @@ function island(can = true) {
 }
 
 /** A pointer at so many pixels from the window's corner, which is at 500, 0 on the screen. */
-const at = (x, y, pointerType = "mouse", pointerId = 1) => ({ pointerId, pointerType, clientX: x, clientY: y, screenX: 500 + x, screenY: y });
+const at = (x, y, pointerType = "mouse", pointerId = 1, timeStamp = 0) => ({ pointerId, pointerType, clientX: x, clientY: y, screenX: 500 + x, screenY: y, timeStamp });
+/** The same for a mouse, at a time (ms). */
+const then = (timeStamp, x, y) => at(x, y, "mouse", 1, timeStamp);
 
 test("a press that stays where it was is a click, once it is let go of", () => {
   const { hand, heard } = island();
   hand.down(at(300, 17));
   assert.deepEqual(heard(), [["pressed", true]], "nothing opens yet, but it gives");
   assert.equal(hand.move(at(300 + GOES.mouse, 17)), false);
-  hand.up(1);
+  hand.up(at(300, 17));
   assert.deepEqual(heard(), [["pressed", false], ["click"]]);
-  hand.up(1);
+  hand.up(at(300, 17));
   assert.deepEqual(heard(), [], "one press, one click");
 });
 
 test("a press that the system takes away is none", () => {
   const { hand, heard } = island();
   hand.down(at(300, 17));
-  hand.up(1, true);
+  hand.up(at(300, 17), true);
   assert.deepEqual(heard(), [["pressed", true], ["pressed", false]]);
 });
 
-test("gone a few pixels it is carried, and let go of it isn't opened", () => {
+test("gone a few pixels it is carried, and let go of it isn't opened", async () => {
   const { hand, heard } = island();
-  hand.down(at(300, 17));
-  assert.equal(hand.move(at(305, 22)), true);
+  hand.down(then(0, 300, 17));
+  assert.equal(hand.move(then(100, 305, 22)), true);
   assert.deepEqual(heard(), [["pressed", true], ["pressed", false], ["held", true], ["lift", { grip: [-80, 17], finger: false }]], "held where it was pressed: 80 px left of its middle");
-  hand.move(at(400, 200));
+  await null;
+  hand.move(then(200, 400, 200));
   assert.deepEqual(heard(), [], "where a mouse is Rust asks the system");
-  hand.up(1);
-  assert.deepEqual(heard(), [["letGo"]]);
+  hand.up(then(400, 400, 200));
+  assert.deepEqual(heard(), [["letGo", { speed: [0, 0], by: [100, 183] }]], "it had come to rest");
+  hand.up(then(400, 400, 200), true);
+  assert.deepEqual(heard(), [], "the capture is lost after every press");
   assert.ok(hand.holds, "until it stands");
   hand.at({ seat: seat(380, 200), near: 0, step: 0, held: false });
   assert.deepEqual(heard(), [["draw", 380, 200, 0], ["held", false]]);
   assert.equal(hand.holds, false);
+});
+
+test("a throw that is over before Rust has it is told again once it has", async () => {
+  const { hand, heard } = island();
+  hand.down(then(0, 300, 17));
+  // 290 pixels in 110 ms, as fast as a computer that is slow hears of it.
+  hand.move(then(60, 330, 17));
+  hand.move(then(150, 560, 17));
+  hand.up(then(170, 590, 17));
+  const word = heard().at(-1);
+  assert.equal(word[0], "letGo");
+  assert.ok(word[1].speed[0] > 2500 && word[1].speed[1] === 0, `${word[1].speed}`);
+  assert.deepEqual(word[1].by, [290, 0]);
+  await null;
+  await null;
+  assert.deepEqual(heard(), [word], "nobody may have been there to hear it");
+  hand.at({ seat: seat(748, 17), near: 0, step: 0, held: false });
+  heard();
+  // The next one begins anew.
+  hand.down(then(900, 300, 17));
+  hand.move(then(950, 340, 17));
+  await null;
+  await null;
+  assert.deepEqual(heard().map(([what]) => what), ["pressed", "pressed", "held", "lift"]);
+  hand.up(then(960, 0, 0), true);
+  assert.deepEqual(heard(), [["letGo", null]], "taken away by the system, it says nothing of a speed");
 });
 
 test("a finger may tremble, and says itself how far it has gone", () => {
@@ -84,7 +115,7 @@ test("where it can't be carried nothing is held", async () => {
   await null;
   assert.equal(hand.holds, false);
   assert.deepEqual(heard().at(-1), ["held", false]);
-  hand.up(1);
+  hand.up(at(320, 17));
   assert.deepEqual(heard(), [], "nor does it open: that was no click");
 });
 
@@ -98,7 +129,7 @@ test("called off, the button coming up says nothing any more", () => {
   assert.equal(hand.back(), true);
   assert.equal(hand.back(), false);
   hand.move(at(400, 80));
-  hand.up(1);
+  hand.up(at(400, 80));
   assert.deepEqual(heard(), [["back"]]);
   hand.down(at(300, 17));
   assert.deepEqual(heard(), [], "on its way back it can't be taken");

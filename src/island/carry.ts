@@ -4,7 +4,8 @@
 // way, says so, and only then the window takes that step. Without that the island flutters about its path, by as much
 // as a hand goes in the time a page takes to draw.
 
-import type { Seat } from "../core/bridge";
+import type { Seat, Went } from "../core/bridge";
+import { Trail } from "../core/trail";
 
 /** A press may go so far and is still a click; a finger never holds as still as a mouse. */
 export const GOES = { mouse: 6, finger: 10 } as const;
@@ -28,6 +29,7 @@ export interface Touch {
   clientY: number;
   screenX: number;
   screenY: number;
+  timeStamp: number;
 }
 
 export interface Lift {
@@ -44,7 +46,8 @@ export interface Carries {
   lift(by: Lift): Promise<boolean | null>;
   /** The finger has gone so far since the press. */
   goes(x: number, y: number): void;
-  letGo(): void;
+  /** How fast it went then and how far from the press; null: the system has taken that away. */
+  letGo(went: Went | null): void;
   /** To where it was picked up. */
   back(): void;
   drawn(step: number): void;
@@ -63,6 +66,9 @@ export class Hand {
   /** The hand has let go, and the island is still on its way. */
   private free = false;
   private next: IslandAt | null = null;
+  private readonly trail = new Trail();
+  /** How the hand has ended, said again once Rust has it: of a quick throw it hears before that, and nobody listens yet. */
+  private word: (() => void) | null = null;
   private readonly island: Carries;
   /** With the next picture, and as soon as that has been handed on. */
   private readonly frame: (then: () => void) => void;
@@ -81,6 +87,7 @@ export class Hand {
   down(at: Touch) {
     if (this.holds || this.press) return;
     this.press = at;
+    this.trail.pressed(at.timeStamp, at.screenX, at.screenY);
     this.island.pressed(true);
   }
 
@@ -88,6 +95,7 @@ export class Hand {
   move(at: Touch): boolean {
     const from = this.press;
     if (!from || at.pointerId !== from.pointerId) return false;
+    this.trail.moved(at.timeStamp, at.screenX, at.screenY);
     const finger = from.pointerType !== "mouse";
     const [x, y] = [at.screenX - from.screenX, at.screenY - from.screenY];
     if (this.holds) {
@@ -99,21 +107,25 @@ export class Hand {
     this.island.pressed(false);
     this.holds = true;
     this.free = false;
+    this.word = null;
     this.island.held(true);
     void this.island.lift({ grip: [from.clientX - left - w / 2, from.clientY - top], finger }).then((can) => {
-      if (!can) this.over();
+      if (can) this.word?.();
+      else this.over();
     });
     return true;
   }
 
   /** The button is up, or the finger off. `lost`: the system has taken the press away, and it was no click. */
-  up(id: number, lost = false) {
-    if (!this.press || id !== this.press.pointerId) return;
+  up(at: Touch, lost = false) {
+    const from = this.press;
+    if (!from || at.pointerId !== from.pointerId) return;
     this.press = null;
     if (this.holds) {
-      if (!this.free) this.island.letGo();
-      this.free = true;
-      return;
+      if (this.free) return;
+      this.trail.moved(at.timeStamp, at.screenX, at.screenY);
+      const went: Went | null = lost ? null : { speed: this.trail.speed(at.timeStamp), by: [at.screenX - from.screenX, at.screenY - from.screenY] };
+      return this.ends(() => this.island.letGo(went));
     }
     this.island.pressed(false);
     if (!lost) this.island.click();
@@ -122,9 +134,14 @@ export class Hand {
   /** Escape, or the other button, while it is carried. False when there was nothing to call off. */
   back(): boolean {
     if (!this.holds || this.free) return false;
-    this.free = true;
-    this.island.back();
+    this.ends(() => this.island.back());
     return true;
+  }
+
+  private ends(word: () => void) {
+    this.free = true;
+    this.word = word;
+    word();
   }
 
   at(where: IslandAt) {
@@ -152,6 +169,7 @@ export class Hand {
     if (!this.holds) return;
     this.holds = false;
     this.free = false;
+    this.word = null;
     this.press = null;
     this.island.held(false);
   }

@@ -29,6 +29,8 @@ use crate::{busy, fling, perch, presence, stand, stroll};
 const LOOK: Duration = Duration::from_millis(10);
 /// Its speed is that of the last moment: a hand that has stopped lets go of it still.
 pub(crate) const LATELY: Duration = Duration::from_millis(90);
+/// Looks further apart than this may have missed what it did in between.
+const GAP: Duration = Duration::from_millis(40);
 /// Faster than this, in logical pixels a second, it is thrown.
 const THROWN: f64 = 600.0;
 /// The page hears that the button is up this long after the system knows it, at most.
@@ -211,6 +213,27 @@ pub(crate) fn speed(trail: &[(Instant, Pair)]) -> Pair {
     ((last.0 - first.0) / took, (last.1 - first.1) / took)
 }
 
+/// Whether these looks say that: they cover the last moment, and without a gap. A throw may be over before the first
+/// of them, and a slow computer keeps whoever looks from it. Then the page knows better, which has heard of the
+/// pointer since the press.
+pub(crate) fn covers(trail: &[(Instant, Pair)]) -> bool {
+    let Some(&(end, _)) = trail.last() else { return false };
+    let Some(from) = trail.iter().rposition(|(at, _)| end.duration_since(*at) >= LATELY) else { return false };
+    trail[from..].windows(2).all(|two| two[1].0.duration_since(two[0].0) <= GAP)
+}
+
+/// What the page has to say of the end, which may still be on its way.
+pub(crate) fn said<T>(says: impl Fn() -> Option<T>) -> Option<T> {
+    let start = Instant::now();
+    loop {
+        let word = says();
+        if word.is_some() || start.elapsed() >= SAID_BY {
+            return word;
+        }
+        std::thread::sleep(LOOK);
+    }
+}
+
 /// The page has seen the button come up, and how fast the pointer went then, in logical pixels a second.
 static LET_GO: Mutex<Option<Pair>> = Mutex::new(None);
 
@@ -222,15 +245,6 @@ fn let_go_at() -> Option<Pair> {
 #[tauri::command]
 pub fn buddy_let_go(speed: Pair) {
     *LET_GO.lock().unwrap_or_else(PoisonError::into_inner) = Some(speed).filter(|v| v.0.is_finite() && v.1.is_finite());
-}
-
-/// What the page says of the speed, whose word may still be on its way.
-fn said() -> Option<Pair> {
-    let start = Instant::now();
-    while let_go_at().is_none() && start.elapsed() < SAID_BY {
-        std::thread::sleep(LOOK);
-    }
-    let_go_at()
 }
 
 /// Whether a hand still has it. `down`: what the system says of the button; `seen`: it has said once that it is down;
@@ -254,8 +268,10 @@ fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
         // X always says how the button stands.
         let page = (page_tells && cfg!(windows)).then(|| let_go_at().is_some());
         if !holds(down, seen, page) || now.duration_since(start) > LONGEST {
-            let late = page_tells && now.duration_since(start) < LATELY;
-            let told = late.then(said).flatten().map(|v| (v.0 * stand::scale(), v.1 * stand::scale()));
+            let told = (page_tells && !(seen && covers(&trail)))
+                .then(|| said(let_go_at))
+                .flatten()
+                .map(|v| (v.0 * stand::scale(), v.1 * stand::scale()));
             return Some((told.unwrap_or_else(|| speed(&trail)), at));
         }
         std::thread::sleep(LOOK);
@@ -464,6 +480,31 @@ mod tests {
         assert!(!holds(false, false, None), "the system carries it, and the page hears of nothing");
         assert!(holds(true, true, Some(false)));
         assert!(!holds(false, true, Some(false)), "it saw both");
+    }
+
+    #[test]
+    fn looks_that_began_late_or_have_a_gap_dont_say_how_fast_it_went() {
+        assert!(covers(&trail(&[0.0; 8])), "112 ms, every 16 of them");
+        assert!(!covers(&trail(&[0.0; 6])), "80 ms: what went before nobody has seen");
+        assert!(!covers(&trail(&[7.0])) && !covers(&[]));
+        let mut kept = trail(&[0.0; 12]);
+        kept.drain(7..10);
+        assert!(!covers(&kept), "64 ms without a look");
+        // Long before the end it doesn't matter.
+        let mut before = trail(&[0.0; 12]);
+        before.drain(1..4);
+        assert!(covers(&before));
+    }
+
+    #[test]
+    fn the_page_s_word_is_waited_for_and_not_for_ever() {
+        let asked = std::cell::Cell::new(0);
+        let on_its_way = || {
+            asked.set(asked.get() + 1);
+            (asked.get() > 3).then_some(7)
+        };
+        assert_eq!((said(on_its_way), asked.get()), (Some(7), 4));
+        assert_eq!(said(|| None::<u8>), None, "a page that says nothing");
     }
 
     #[test]
