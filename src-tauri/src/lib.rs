@@ -69,6 +69,7 @@ mod perch;
 mod phone;
 mod pipe;
 mod point;
+mod post;
 mod practice;
 mod presence;
 mod programs;
@@ -857,26 +858,46 @@ struct Told {
 
 /// Hands the user's message to a session's agent: typed where they would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
-/// the agent's hooks are asked (`tell`), or, to a Codex that waits, by its own command
-/// (`codex::queue`). Beside the main thread: a terminal takes a moment to answer.
-#[tauri::command(async)]
-fn session_tell(session: String, text: String) -> Result<Told, String> {
+/// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
+/// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+#[tauri::command]
+async fn session_tell(session: String, text: String) -> Result<Told, String> {
     let text = tell::clean(&text);
     if text.is_empty() {
         return Err("empty".into());
     }
-    if tell::agent_of(&session).is_some_and(|agent| agent.is_empty()) && typing::send(&session, &text) {
+    let (to, what) = (session.clone(), text.clone());
+    // A terminal takes a moment to answer, and nobody's events are to wait for that.
+    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
+    match told.unwrap_or(Err("not_listening")) {
+        Err("not_listening") => {}
+        told => return told.map_err(String::from),
+    }
+    match post::say(&session, &text).await {
+        post::Came::Took => Ok(Told { way: "typed", id: None }),
+        // It is at work after all: its hooks will be asked.
+        post::Came::Busy => {
+            tell::at_work(&session);
+            queued(&session, &text).map_err(String::from)
+        }
+        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+    }
+}
+
+fn queued(session: &str, text: &str) -> Result<Told, &'static str> {
+    tell::tell(session, text).map(|note| Told { way: "queued", id: Some(note.id) })
+}
+
+fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
+    let agent = tell::agent_of(session);
+    if agent.as_deref() == Some("") && typing::send(session, text) {
         return Ok(Told { way: "typed", id: None });
     }
-    match tell::tell(&session, &text) {
-        Ok(note) => Ok(Told { way: "queued", id: Some(note.id) }),
-        Err("not_listening")
-            if tell::agent_of(&session).is_some_and(|agent| agent == "Codex") && codex::queue(&session, &text) =>
-        {
-            Ok(Told { way: "typed", id: None })
-        }
-        Err(why) => Err(why.into()),
+    let told = queued(session, text);
+    if agent.as_deref() == Some("Codex") && matches!(told, Err("not_listening")) && codex::queue(session, text) {
+        return Ok(Told { way: "typed", id: None });
     }
+    told
 }
 
 /// Takes a message back that its agent hasn't read; false when it has.
@@ -1059,6 +1080,9 @@ fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Opt
     // What the file holds now, not the button that was pressed: an update with
     // every event unticked removed them all.
     let status = hooks::status();
+    if !status.installed {
+        post::over();
+    }
     let mut s = current(&app);
     s.hooks_installed = hooks_installed_now(&status, s.hooks_installed);
     let connections = hook_connections(&status, s.hooks_installed);

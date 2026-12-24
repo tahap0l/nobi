@@ -17,6 +17,9 @@
 // is about to run is one to ask about (`check`, `brake.rs`). That word is worked
 // out here, without a person, and the relay goes on without it soon enough.
 //
+// A relay that waits for the user's words (`post.rs`) is no hook event: it stays for
+// as long as its session does, and gives back the place it came in by.
+//
 // Claude Code is never blocked by us. Three things guarantee it:
 //   * nobi-hook exits cleanly if we are closed, and gives up on connecting
 //     within 300 ms when we are there but take nothing: a busy pipe on
@@ -47,7 +50,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::sync::{mpsc, Semaphore};
+use tokio::sync::{mpsc, Semaphore, SemaphorePermit};
 
 use crate::agents::{self, Asks};
 use crate::audit::{self, Entry, Log};
@@ -241,7 +244,7 @@ use named_pipe as transport;
 use unix_socket as transport;
 
 /// One connection from nobi-hook, whatever carries it.
-trait Conn: AsyncRead + AsyncWrite + Unpin + Send + 'static {
+pub(crate) trait Conn: AsyncRead + AsyncWrite + Unpin + Send + 'static {
     /// Ends the conversation once the relay has had whatever we wrote; it then
     /// sees end-of-file.
     fn close(&mut self) -> impl Future<Output = ()> + Send;
@@ -377,8 +380,8 @@ fn accept<C: Conn>(app: AppHandle, pipe: C) {
     tauri::async_runtime::spawn(async move {
         let place = tokio::time::timeout(PLACE_WAIT, CONNECTIONS.acquire()).await;
         drop(line);
-        let Ok(Ok(_place)) = place else { return turned_away() };
-        handle(app, pipe).await;
+        let Ok(Ok(permit)) = place else { return turned_away() };
+        handle(app, pipe, permit).await;
     });
 }
 
@@ -393,7 +396,8 @@ fn turned_away() {
     }
 }
 
-async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
+/// `permit`: its place among `CONNECTIONS`, held for as long as it is served.
+async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'static>) {
     let arrived = Instant::now();
     let line = match tokio::time::timeout(FRAME_TIMEOUT, read_frame(&mut pipe)).await {
         Ok(Some(Frame::Line(line))) => line,
@@ -422,6 +426,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if event == PING_EVENT {
         let nonce = str_of(&payload, "nonce").to_string();
         *app.state::<Health>().ping.lock().unwrap() = Some(nonce);
+        pipe.close().await;
+        return;
+    }
+    if event == crate::post::EVENT {
+        // It stays for as long as its session does, and no request is to miss its place for that.
+        drop(permit);
+        crate::post::serve(&mut pipe, &payload, parents_of(&payload)).await;
         pipe.close().await;
         return;
     }
@@ -475,6 +486,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     // The relay waits for a word on this one (`words.rs` there).
     let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
+    if event == "UserPromptSubmit" {
+        crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
+    }
     crate::awake::heard(&event, &payload, &parents_of(&payload));
     crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
     if !unread.is_empty() {
@@ -1579,7 +1593,7 @@ fn taken_by(reason: &'static str, host: &'static str) -> &'static str {
 /// Writes the answer line. False when it never got to the relay: the relay was
 /// gone (the request was answered in the terminal, or Claude Code stopped
 /// waiting), so the write failed.
-async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool {
+pub(crate) async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool {
     let line = format!("{reply}\n");
     let write = async { pipe.write_all(line.as_bytes()).await.is_ok() && pipe.flush().await.is_ok() };
     tokio::time::timeout(WRITE_TIMEOUT, write).await.unwrap_or(false)
@@ -1807,7 +1821,7 @@ async fn wait_or_gone(
 /// never closes its sending half while it waits (`talk` in hook/src/main.rs):
 /// end-of-file or an error here means it is gone. Anything it does send is read
 /// and ignored, never taken for a hang-up.
-async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
+pub(crate) async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
     let mut ignored = [0u8; 256];
     while let Ok(n) = pipe.read(&mut ignored).await {
         if n == 0 {
