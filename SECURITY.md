@@ -103,7 +103,8 @@ Network access is limited to what you ask for or switch on:
   or `openrouter.ai`; a server at an address you gave; the Claude Code or Codex on this computer; or Ollama
   on loopback, whose cloud-tagged models may forward it;
 - **a talk with the mascot** goes to OpenAI once you press the wave: `api.openai.com` with your key, or
-  through your own Codex; the sound then travels to the servers OpenAI names;
+  through Codex; the sound then travels to the servers OpenAI names. If there is no Codex on this computer,
+  a press on **Continue with ChatGPT** first downloads OpenAI's own from `registry.npmjs.org`;
 - **the weather card** asks Open-Meteo: `api.open-meteo.com` for the forecast of the places you pick,
   `air-quality-api.open-meteo.com` for the air there once you ask to see it, and
   `geocoding-api.open-meteo.com` for towns of the name you typed when you press **Find**;
@@ -295,7 +296,8 @@ and a click beside the drawing goes to the window that lies there; it is the sys
 Nobi makes, moves and passes on no click. On Linux the window has the shape of the drawing. Windows and
 macOS only know a window that takes the mouse and one that doesn't: there it takes it as a rule and steps
 aside for a quarter of a second at a time, only while the pointer is beside the drawing. If whatever looks
-after that stops, it takes the mouse again by itself (`src-tauri/src/beside.rs`).
+after that stops, it takes the mouse again by itself (`src-tauri/src/beside.rs`). Sitting on a window it
+moves nothing but itself: Nobi never moves, closes or changes a window of another program.
 
 **Physical-click guard.** While a request is waiting, Nobi records every press of the primary
 mouse button and whether it came from a real device:
@@ -396,13 +398,24 @@ takes the page away, so that no microphone stays open behind a window that hangs
 answered, with the key from the credential store in one request (`src-tauri/src/live/key.rs`) or by
 `codex app-server`, which keeps its own sign-in (`src-tauri/src/live/codex.rs`). When the other side
 refuses, the page gets the status and OpenAI's one word for it, and nothing else. The connection for the
-sound is the web view's own (WebRTC, which is always encrypted).
+sound is the web view's own (WebRTC, which is always encrypted). Signing in happens on OpenAI's page in your
+browser: Codex names it, and Nobi opens it only if it begins with `https://auth.openai.com/`. What comes
+back goes to Codex.
 
 **The Codex that is started for a talk can do nothing.** Codex begins a turn of its own each time the voice
 asks for some work, and Nobi ends that turn as it begins. Should one get through, it finds an empty folder,
 a sandbox that may only read, and none of your MCP servers, hooks, apps, plugins or the shell; whatever it
 asks of the program in front of it, a permission above all, is refused. API keys from the environment are
 not handed to it.
+
+**The Codex that Nobi downloads is OpenAI's, to the last letter.** Only a press on a button that says its
+size fetches it, and only where there is none. Its version, its length and its SHA-512 for each system stand
+in the source (`src-tauri/src/live/fetch.rs`). It comes over HTTPS from npm's registry, and no answer from
+there can send Nobi anywhere else. A file that is longer than it should be, or another one, is deleted
+before anything is taken out of it. Out of the archive Nobi takes the one program it knows by its whole
+name; no name in there says where something goes. The program lies in Nobi's own folder, which only you can
+read, and not on your `PATH`; your own Codex, if you have one, always comes first. It stays the version that
+was tried with this Nobi, and a later Nobi that wants another clears it away.
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program
@@ -526,6 +539,12 @@ bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/loo
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question.
 
+**The shelf holds places, not files.** Only what you drop on the island gets there, nothing an agent, a page
+or an answer says. The page learns a number, the file's name and the name of its folder, never the way
+there, and shows control characters and those that turn the writing round in a name. A file dragged out is
+offered for copying only, so that no program can take the original away through Nobi
+(`src-tauri/src/shelf.rs`).
+
 **A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
 the operating system's credential store and stands in no settings, no log and no export, and no window gets
 it back. It is read over HTTPS, follows at most five redirects, to HTTPS only, and takes 10 MB at most
@@ -586,6 +605,15 @@ dangerous one. It takes the way of an agent's, through the relay and the engine 
 agent waits for the answer and nothing runs, whatever it is. No rule answers it, and it goes into no
 history and to no phone. What makes it practice is the name of its session, drawn at random for that one
 time, so an agent can't pass a request of its own off as one (`src-tauri/src/practice.rs`).
+
+**The drill can't be taken for a request, nor answer one.** *Test yourself* shows made-up requests in the
+settings window and never on the island. That window may ask the engine what it thinks of a command; it has
+no permission to answer a request (`src-tauri/permissions/windows.toml`), the drill's page leads to none of
+the app's commands (`tests/drill.test.mjs`), and nothing in it is run. It is violet, says “Drill” and
+“Nothing runs” all the while, and its buttons have words and a look of their own, so that nobody learns to
+press **Allow** by it. While a real request waits on the island, the drill has no buttons and says so. What
+Nobi says to a case is what the engine says, with your own rules; and one case in every round does harm
+without the engine rating it above MEDIUM, because that is what one has to know about it.
 
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after

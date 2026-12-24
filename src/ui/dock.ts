@@ -10,6 +10,7 @@ import { comingAhead, comingNext } from "../core/coming";
 import { Computer } from "../core/controls";
 import { Events } from "../core/events";
 import { Focus, focusClock } from "../core/focus";
+import { Lows } from "../core/low";
 import { stopsIn } from "../core/player";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
@@ -27,6 +28,7 @@ import { buildMedia } from "./cards/media";
 import { LINE_ICONS, put, toggle, type Card } from "./cards/shared";
 import { buildShelf } from "./cards/shelf";
 import { buildSystem } from "./cards/system";
+import { room } from "./cards/system-parts";
 import { timerLine, timerTicks } from "./cards/timers";
 import { buildWeather, units, weatherSentence } from "./cards/weather";
 import { h, icon } from "./dom";
@@ -211,7 +213,9 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     run.set(running, `${t("w.focus.title")}: ${t(running ? "w.focus.pause" : paused ? "w.focus.resume" : "w.focus.start")}`);
 
     const awake = Computer.awake();
-    say("system", awakeUntil(awake), awake ? awakeSays(awake) : "");
+    const short = Lows.says(room, true);
+    say("system", short || awakeUntil(awake), [Lows.says(room, false), awake ? awakeSays(awake) : ""].filter(Boolean).join(" · "));
+    items.system.button.classList.toggle("low", !!short);
     if (cup !== !!awake) {
       cup = !!awake;
       items.system.picture.replaceChildren(icon(cup ? CONTROL_ICONS.cup : ICONS.system, 15));

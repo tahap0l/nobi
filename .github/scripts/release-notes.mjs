@@ -106,6 +106,7 @@ const footer = [
     `\`gh attestation verify ${deb} --repo tahap0l/nobi\` checks it, with GitHub's own command-line tool.`,
   "",
   "[Installation guide](https://github.com/tahap0l/nobi/blob/main/docs/install.md) · " +
+  "[User guide](https://github.com/tahap0l/nobi/blob/main/docs/using.md) · " +
     "[Code signing policy](https://github.com/tahap0l/nobi/blob/main/CODE_SIGNING_POLICY.md)",
   // The release workflow adds which files this release has signed: only it knows.
 ].join("\n");

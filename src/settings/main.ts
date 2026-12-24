@@ -817,7 +817,9 @@ function go(id: TabId) {
 /** A page, and what is meant on it. */
 function goTo({ tab, fk }: Place) {
   go(tab);
-  if (fk) pointAt({ kind: "row", tab, fk });
+  if (!fk) return;
+  TABS[tab].meant?.(fk);
+  pointAt({ kind: "row", tab, fk });
 }
 
 /** `settings-tab` payloads: where to go (`placeOf`), or the wizard. */

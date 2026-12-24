@@ -15,7 +15,7 @@ setLang("en");
 const LAPTOP = {
   sound: { level: 40, silent: false },
   outputs: [{ id: "a", name: "Hoparlör", chosen: true }, { id: "b", name: "Kulaklık", chosen: false }],
-  micOff: false, brightness: 70, dark: false, lock: true, shot: true, cup: true, awake: null,
+  micOff: false, brightness: 70, dark: false, lock: true, shot: true, cup: true, awake: null, whileAgents: false,
 };
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
@@ -30,7 +30,9 @@ test("what is done shows at once, and nothing else changes", () => {
   assert.deepEqual(change({ do: "mic", off: true }), { micOff: true });
   assert.deepEqual(change({ do: "awake", wish: { for: 60 } }), { awake: { until: 3_601_000, agents: false } });
   assert.deepEqual(change({ do: "awake", wish: "always" }), { awake: { until: null, agents: false } });
-  assert.deepEqual(change({ do: "awake", wish: "agents" }), {}, "nobody may be at work just now");
+  assert.deepEqual(change({ do: "awake", wish: "agents" }), { whileAgents: true }, "nobody may be at work just now");
+  const kept = { ...LAPTOP, awake: { until: null, agents: true }, whileAgents: true };
+  assert.deepEqual(after(kept, { do: "awake", wish: "off" }), LAPTOP);
   assert.deepEqual(change({ do: "lock" }), {});
   assert.equal(after({ ...LAPTOP, sound: null }, { do: "sound", to: 5 }).sound, null, "a screen on a cable has no volume");
 });
@@ -148,12 +150,22 @@ test("the cup asks for how long, and pressed again it lets the computer sleep", 
   assert.deepEqual(deeds.at(-1), { do: "awake", wish: "off" });
   await settle();
   // "While an agent works" stays as it was chosen, though nobody is at work: pressed again, it is over.
-  State.settings.awakeAgents = true;
+  now = { ...LAPTOP, whileAgents: true };
+  await Computer.read();
   fire(cup, "click");
   row.draw(true);
   assert.equal(answers()[3], "While an agent works (on)");
   fire(row.choice.childNodes[1].childNodes[3], "click");
   assert.deepEqual(deeds.at(-1), { do: "awake", wish: "off" });
+  await settle();
+  // Chosen, and the cable was pulled: it isn't in force there, and a press puts it in force.
+  State.settings.awakeAgents = true;
+  fire(cup, "click");
+  row.draw(true);
+  assert.equal(answers()[3], "While an agent works");
+  fire(row.choice.childNodes[1].childNodes[3], "click");
+  assert.deepEqual(deeds.at(-1), { do: "awake", wish: "agents" });
+  await settle();
   State.settings.awakeAgents = false;
   fire(cup, "click");
   row.draw(false);

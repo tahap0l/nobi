@@ -74,9 +74,14 @@ its license text. The file is generated, not checked in. A build stops when a cr
 the script can find; `npm run dev` only warns, and writes a stub when cargo can't list the crates.
 
 A custom `CARGO_TARGET_DIR` (or a `target-dir` in a cargo config) works: the relay still goes to
-`<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the
-bundles wherever cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the
-disk image's background first, so a fresh clone can run `npm run tauri build` directly.
+`<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the bundles wherever
+cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the disk image's background first,
+so a fresh clone can run `npm run tauri build` directly.
+
+On a Mac every bundle also builds the framework that asks macOS what plays (`scripts/mediaremote.mjs`, one line
+for clang); `cargo build` alone makes an app without it, which knows Spotify and Music only.
+`node scripts/mediaremote-test.mjs <Nobi.app>` starts a small player and checks that Nobi sees it and is heard
+by it, as the macOS job of CI does.
 
 `cargo build --release` on its own makes a *development* build of the app: without Tauri's
 `custom-protocol` feature the app loads its pages from the dev server at `http://localhost:1420`,
@@ -110,7 +115,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
 | `npm run pack:linux` | Linux: builds the `.deb` and the AppImage into `release/`. |
 | `npm run icons` | Draws the app's icons (`src/baykus/app-icon.ts`) with a headless browser from a running dev server and packs them into `src-tauri/icons`, and the browser extension's. |
-| `npm run screenshots` | Renders the README images into `docs/media/<lang>/` (see below). |
+| `npm run screenshots` | Renders the pictures of the documents into `docs/media/<lang>/` (see below). |
 
 Before you open a pull request, run what CI runs:
 
@@ -155,16 +160,19 @@ yanked.
   project run something by itself, `&asks` it ask in its terminal, `&failed` end with an error), `assistant`,
   `launch`, `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
   side), `activities` (what the agent does, in their hands), `pastimes` (what they knit; `&rain` with their
-  umbrellas up, `&asleep`), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
-  `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
-  `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
-  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `none`, `denied`), `&weather=61` (a WMO
+  umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so many, `&near` while one is held
+  over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*; `&waits` while a real request
+  waits), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and `installer-art`
+  (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read
+  from the page). `&theme=wolf` (or any other mascot) picks the mascot, `&outfit=beanie` (or another piece) what
+  it wears, `&media=art` fills the media card with a song (`1` without a cover, `film`, `two` players, `watch` a
+  video in Nobi's own window, `refused` one that doesn't play there, `none`, `denied`), `&weather=61` (a WMO
   code; from 80 on it is summer) the weather card, with `&times` your times to go out, `&places` two other
-  places, `&air` the air and `&old` numbers of this morning, `&large` opens a card with all the room there is,
-  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0`
-  shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds
-  the scene still for screenshots.
+  places, `&air` the air and `&old` numbers of this morning, `&calendar=day` puts a day's events on the day card
+  (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a card with all the room there is, `&tone=day` or
+  `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0` shows the cards as
+  on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds the scene still for
+  screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
@@ -175,7 +183,9 @@ yanked.
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
   screen that nobody has, `&first=all` asks who should answer, `&live=on` (`opens`, `muted`, `silence`,
   `refused:404`…) talks with nobody at the other end, and `&wishes=weather|timer 10 minutes tea` is what the
-  voice hands on there. The others are listed at `demo` in `src/talk/main.ts`.
+  voice hands on there. `&press=1` presses the first of the offers above the line, so that `&give=` and `&look=`
+  have their answer, and `&under=fox` stands that mascot below the bubble. The others are listed at `demo` in
+  `src/talk/main.ts`.
 - `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
   in for the island, and `nobiBuddy.talk(0, 0.8)` makes it speak.
 - `/tests/murmurs.html` plays the sounds to concentrate by.
@@ -223,19 +233,19 @@ echo '{"conversation_id":"demo","command":"git push --force origin main","worksp
 | `NOBI_OPENAI` | OpenAI's sign-in and its API on a ChatGPT plan |
 | `NOBI_MAKERS` | Everybody who answers with a key (`…/openai/responses`, `…/anthropic/messages`…); keys then lie in memory |
 | `NOBI_WEATHER` | Open-Meteo |
-| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 |
+| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture) |
 
 If you use Claude Code to work on Nobi: its sandboxed Bash tool may not reach the pipe or
 socket (the relay's same-user check refuses it there), so run these from a normal terminal.
 
 ### Screenshots
 
-`npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every
-README image, in English and Turkish, by night and by day, into `docs/media/en/` and
+`npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every picture of
+the README and the guides, in English and Turkish, by night and by day, into `docs/media/en/` and
 `docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
-`website/public/shots/` too. The README and the website show the one that fits the reader's own
-light or dark. On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520
-pixels wide, twice what the README shows them at.
+`website/public/shots/` too. The README and the website show the one that fits the reader's own light or dark.
+On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520 pixels wide, twice what
+the README shows them at.
 
 Each image is taken once its page is ready, not after a fixed time: the script talks to the browser
 through its DevTools pipe (`--remote-debugging-pipe`, no extra packages), waits for the load event,
@@ -247,7 +257,7 @@ loaded and stops 3.5 s later, `Math.random` is seeded, and the text caret is hid
 
 ```powershell
 npm run dev                                  # terminal 1
-npm run screenshots                          # terminal 2: every README image
+npm run screenshots                          # terminal 2: every picture
 node scripts/screenshots.mjs tr day critical # just some languages, tones and images
 node scripts/screenshots.mjs social          # the website's link preview, website/public/social.jpg
 ```
@@ -317,9 +327,12 @@ src-tauri/src/
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
+  widgets/media/mac/remote.rs  what plays on a Mac, whoever plays it, through macos/mediaremote (Jonas van den Berg's)
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
+  hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
+                       ledge.rs what there is to stand on
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
@@ -327,7 +340,8 @@ src-tauri/src/
                        key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
                        and what comes back
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
-  live.rs · live/      a talk with the mascot: who takes the call (codex.rs, key.rs), the microphone, when it ends
+  live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
+                       OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
                        people write a password behind (passwords.txt, a line for each language's words)
   look.rs · look/      "Look at my screen": a picture of one display, taken on a press
@@ -355,13 +369,14 @@ src/
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
   ui/pill.ts           the folded island
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
+  ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
   island/              state machine, hook event handling, geometry; listening.ts does what a voice command says,
                        standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
-                       left alone, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
+                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
                        stroked; lantern.ts draws their light
   buddy/               the desktop mascot
   talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
@@ -582,8 +597,8 @@ missing. Voice commands take their phrases from `ears/` (`phrases.json`, `also.j
 Languages written from right to left need more than that, as the windows are laid out from
 left to right.
 
-The documentation follows the same rule where people read it to use the app: the README, the
-installation guide, the privacy and code signing policies exist in both languages.
+The documentation follows the same rule where people read it to use the app: the README, the installation guide,
+the user guide, the privacy and code signing policies exist in both languages.
 
 If you don't speak Turkish, write the English and say so in the pull request; a maintainer will
 help with the Turkish.
@@ -647,8 +662,10 @@ To send a pull request instead:
   would notice. Leave version numbers alone; they change at release time.
 - CI must be green on Windows, macOS and Linux: invisible characters, typecheck, rustfmt, clippy
   with warnings as errors, tests and the package builds.
-- If you change what a user does or sees, update the README, the installation guide and, where it
-  applies, `SECURITY.md` and `PRIVACY.md` — in both languages where the document has both.
+- If you change what a user does or sees, the documents follow, in both languages where they have both. Each
+  thing stands in one of them: what Nobi is in the README, how it gets on and off a computer in
+  `docs/install.md`, how it is used in `docs/using.md`, what it keeps and sends in `PRIVACY.md`, what it guards
+  against in `SECURITY.md`.
 
 By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE),
 like the rest of the project.
@@ -707,7 +724,9 @@ build, lets it update itself and checks what is installed afterwards.
 Before a release that changes the window a video plays in, run **Actions → Cinema test**: on Windows, macOS and
 Linux it opens a few public videos and prints what their players said. It fails when YouTube says 152 or 153,
 which means that nobody told it who frames its player, and when a page says nothing at all; anything else is a
-warning. The pictures of the screens are kept with the run.
+warning. YouTube often refuses a data centre's computer (150): then the run also prints all that its player says
+of it, and what the computer's own browser gets for the same video without Nobi. The pictures of the screens are
+kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with

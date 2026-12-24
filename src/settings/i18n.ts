@@ -293,7 +293,7 @@ const M = {
   "cards.day.has": ["Notlar, hatırlatmalar ve takvimlerin", "Notes, reminders and your calendars"],
   "cards.weather.has": ["Bugün saat saat, bir de yarın", "Today hour by hour, and tomorrow"],
   "cards.focus.has": ["Bir iş için sayaç", "A timer for one thing"],
-  "cards.system.has": ["İşlemci, bellek, ekran kartı", "Processor, memory, graphics"],
+  "cards.system.has": ["Ne yavaşlatıyor, kalan disk ve pil, ses ve ışık", "What slows it down, disk and battery left, sound and light"],
   "cards.city": ["Şehir", "City"],
   "cards.city.none": ["Seçilmedi", "None chosen"],
   // The calendars kept elsewhere: lines of the card "Day"

@@ -14,6 +14,7 @@ setLang("en");
 
 const LAPTOP = {
   sound: { level: 40, silent: false }, outputs: [], micOff: false, brightness: 70, dark: false, lock: true, shot: true, cup: true, awake: null,
+  whileAgents: false,
 };
 let now = LAPTOP;
 let deeds = [];

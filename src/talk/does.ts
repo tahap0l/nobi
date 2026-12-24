@@ -21,6 +21,7 @@ import { colorOf } from "../ui/cards/day-event";
 import { h } from "../ui/dom";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
+import { computerView } from "./machine";
 import { tradeText, tradeView } from "./money";
 import { deed, songView, watchView } from "./song";
 import { weatherView } from "./weather";
@@ -48,6 +49,7 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
     case "song": return { icon: ICONS.music, text: k("k.do.song") };
+    case "computer": return { icon: ICONS[wish.what], text: k(`k.do.${wish.what}`) };
     case "level": return offerControl(wish);
     case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "own": return { icon: ICONS.go, text: wish.said };
@@ -206,6 +208,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();
+    case "computer": return computerView(wish.what);
     case "level": return control(wish);
     case "deed": return forPlayer(wish.deed) ? deed(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "watch": return watchView(wish.video, wish.url);

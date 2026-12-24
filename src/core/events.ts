@@ -186,7 +186,7 @@ function demoDays(how: string, from: string, to: string): CalendarDays {
   if (how === "nearly") all.push(plan(8, "Zoom"));
   if (how === "day" || how === "full") {
     all.push(event("work", L("Haftalık plan", "Weekly plan"), `${today} 15:00`, `${today} 16:00`, { meet: "Zoom" }));
-    all.push(event("home", L("Yılbaşı tatili", "New Year's holiday"), `${today} 00:00`, `${addDays(today, 2)} 00:00`, { allDay: true, free: true }));
+    all.push(event("home", L("Evden çalışma", "Working from home"), `${today} 00:00`, `${addDays(today, 2)} 00:00`, { allDay: true, free: true }));
   }
   if (how === "full") {
     ["09:00", "11:30", "13:00", "16:00", "17:30"].forEach((time, i) =>
