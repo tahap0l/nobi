@@ -48,6 +48,9 @@ export async function on(name, js) {
 }
 
 // ── Nobi ──
+export const stalls = [];
+let heardStall = null;
+export const onStall = (then) => { heardStall = then; };
 export let pid = 0;
 let exe = "";
 export function install(setup) {
@@ -74,7 +77,8 @@ export async function start(settings) {
   const dir = join(APPDATA, "Nobi");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(join(dir, "settings.json"), JSON.stringify({ onboarded: true, language: "tr", soundEnabled: false, buddy: true, ...settings }));
-  const app = spawn(exe, [], { stdio: "ignore", detached: true });
+  const app = spawn(exe, [], { stdio: ["ignore", "ignore", "pipe"], detached: true, env: { ...process.env, NOBI_BUSY: "1" } });
+  createInterface({ input: app.stderr }).on("line", (line) => stalls.push([Date.now(), line]) && heardStall?.(line));
   pid = app.pid;
   app.on("exit", (code) => console.log(`!! Nobi ended (${code})`));
   for (let i = 0; i < 60 && !log().includes("input guard"); i++) await sleep(500);

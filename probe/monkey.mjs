@@ -2,7 +2,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import { resolve } from "node:path";
-import { end, install, log, on, said, sleep, see, start, sys, told, update, win, wins } from "./look.mjs";
+import { end, install, log, on, onStall, said, sleep, see, stalls, start, sys, told, update, win, wins } from "./look.mjs";
 
 const [, , setup, how, scale, minutes, seed, old] = process.argv;
 let r = Number(seed) * 7919 + 17;
@@ -15,6 +15,13 @@ const edge = ["C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe
 const song = () => spawn(edge, ["--no-first-run", "--autoplay-policy=no-user-gesture-required", `--user-data-dir=${process.env.TEMP}\\edge`, "--window-size=500,300", `--window-position=${rnd(300)},300`, `file:///${resolve("probe/song.html").replaceAll("\\", "/")}`], { stdio: "ignore", detached: true });
 
 const BUBBLE = "Nobi dinliyor";
+const most = new Map();
+onStall((line) => {
+  const ms = Number(/(\d+) ms/.exec(line)?.[1] ?? 0); if (ms < 150) return;
+  const by = line.startsWith("BUSY") ? line.replace(/ \d+ ms/, "") : `STALL after ${done.at(-1)}`;
+  const was = most.get(by) ?? { n: 0, ms: 0 }; most.set(by, { n: was.n + 1, ms: Math.max(was.ms, ms) });
+  if (ms >= 700) console.log(`${stamp()} ${line}   after ${done.slice(-5).join(" | ")}`);
+});
 const done = []; const stamp = () => new Date().toISOString().slice(14, 23);
 let bad = null, bads = 0, hung = 0;
 async function check() {
@@ -36,7 +43,7 @@ async function check() {
 }
 const mascot = async () => { const w = (await wins()).find((x) => x.title === "Nobi maskotu"); return w && [w.rect[0] + Math.round(w.rect[2] / 2), w.rect[1] + Math.round(w.rect[3] * 0.62)]; };
 console.log("screen", await sys("screen")); const [W, H] = await sys("screen");
-const lines = ["ne çalıyor", "duraklat", "çal", "sonraki", "5 dk sayaç", "hava nasıl", "yarın ne var", "15 kere 12", "edge aç", "notepad aç", "ses 20", "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "bugün yorgunum", "dans et", "ayarlar"];
+const lines = ["ne çalıyor", "duraklat", "çal", "sonraki", "5 dk sayaç", "hava nasıl", "yarın ne var", "15 kere 12", "edge aç", "notepad aç", "ses 20", "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "https://vimeo.com/1084537", "https://vimeo.com/1084537", "bugün yorgunum", "dans et", "ayarlar"];
 const deeds = {
   async click() { const at = await mascot(); if (!at) return; await sys("move", ...at); await sleep(rnd(500)); await sys("click"); },
   async hover() { const at = await mascot(); if (at) await sys("move", ...at); },
@@ -60,7 +67,8 @@ for (let first = true; Date.now() < until; first = false) {
   done.push(deed); await deeds[deed](); await sleep([60, 300, 900, 2500][rnd(4)]);
 }
 watching = false; await sleep(500);
-console.log(`\n${done.length} deeds, ${bads} times wrong`);
+console.log(`\n${done.length} deeds, ${bads} times wrong; ${stalls.length} lines of stalls`);
+console.log([...most].sort((a, b) => b[1].ms - a[1].ms).slice(0, 40).map(([by, { n, ms }]) => `${String(ms).padStart(6)} ms  ${String(n).padStart(3)} x  ${by}`).join("\n"));
 for (const w of await wins()) if (w.title && w.visible) console.log(told(w));
 console.log("log:\n" + log().slice(-6000)); console.log("pages said:\n" + ([...new Set(said)].join("\n").slice(0, 5000) || "nothing"));
 end(0);
