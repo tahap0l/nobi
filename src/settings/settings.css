@@ -1222,8 +1222,8 @@ code.path,
 .chart-svg .tick.today { fill: var(--text); font-weight: 600; }
 .chart-svg .col-hover { fill: rgba(var(--ink), 0.08); }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--text-2); font-size: 13px; }
-/* The chart's name stays on one line; what doesn't fit beside it goes below. */
-.card-head:has(.legend) .card-title { flex: 1 0 auto; max-width: 100%; }
+/* Beside a chart's legend, or a question whether to delete, the name stays on one line; what doesn't fit there goes below. */
+.card-head:has(.legend, .confirm) .card-title { flex: 1 0 auto; max-width: 100%; }
 .lg-item { display: inline-flex; align-items: center; gap: 7px; }
 .lg-swatch { width: 9px; height: 9px; border-radius: 50%; }
 .mini-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
