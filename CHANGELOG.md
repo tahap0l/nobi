@@ -22,7 +22,8 @@ and commands too.
   your hand. Windows it still doesn't sit on there, for Nobi can't see them.
 - **Windows: carried, the mascot goes along,** its wings out. With *Show window contents while dragging* off only an
   outline did, and the mascot stood where it was until it was let go of.
-- **A mouse that lay still beside the mascot, or on it,** kept it from strolling for as long as it lay there.
+- **A mouse that lay still beside the mascot, or on it,** kept it from strolling for as long as it lay there. And a
+  stroll that was due in the middle of a trick was left out; now it comes after it.
 - The mascot fell asleep along with the island, a minute after an agent's last word and in the middle of a dance if it
   was at one, and not after two calm minutes of its own. Asleep on its way it walked on on the spot. Sent off again
   within a few seconds it was gone in mid-wave.

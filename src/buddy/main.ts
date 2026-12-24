@@ -54,6 +54,8 @@ const DOZE_MS = 120_000;
 const STROLL_MS = [18_000, 26_000] as const;
 /** Chosen to be livelier, it shows that soon. */
 const SHOWS_IT_MS = 1_500;
+/** Due in the middle of a trick, a stroll waits for its end: so often it looks whether that has come. */
+const AFTER_TRICK_MS = 1_500;
 /**
  * A mouse this near (in the mascot's own widths) is busy there, or about to grab it: it stays put. Not so for one that has
  * lain there for a while: somebody has put the mascot down, taken the hand away, and looks what it does.
@@ -526,12 +528,13 @@ function wander(now: number) {
     return;
   }
   if (now < strollAt) return;
+  if (owl.playing) return void (strollAt = now + AFTER_TRICK_MS);
   planStroll();
   if (edge || scene || thrown) return;
   const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
   const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
   // The island may be asleep while somebody has just woken this one.
-  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || isHand || typing || owl.playing || still()) return;
+  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || isHand || typing || still()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
     if (carried || down || thrown || moodNow() !== "idle") {
@@ -562,7 +565,8 @@ function follow(now: number) {
   if (shows) return;
   // Talked with, it looks at the user.
   if (owl.voice !== null && !hovered && !aghast) owl.lookX = owl.lookY = 0;
-  if (!IS_TAURI || hovered || scene || thrown || aghast || owl.voice !== null || still() || now - lookedAt < LOOK_EVERY_MS) return;
+  // Under the mouse it asks as well: whether somebody types. Its eyes go by what the page sees of the mouse then.
+  if (!IS_TAURI || scene || thrown || aghast || owl.voice !== null || still() || now - lookedAt < LOOK_EVERY_MS) return;
   lookedAt = now;
   void Bridge.buddyCursor().then((at) => {
     typing = !!at?.[2];
@@ -880,8 +884,9 @@ canvas.addEventListener("pointermove", (e) => {
     const grip = e.pointerType === "mouse" ? ([down.x / window.innerWidth, down.y / window.innerHeight] as const) : null;
     if (holdsOn && grip) canvas.setPointerCapture((held = e.pointerId));
     void Bridge.buddyLift(prefersReducedMotion(), grip).then((will) => {
-      // Up already, before Rust had begun to look.
+      // Up already, before Rust had begun to look. Else its wings are out from now on, and don't wait for the first word of its window's.
       if (!down) isUp();
+      else if (will && holdsOn && grip && dragging) carriedAlong();
       if (will || !hears) return;
       hears = false;
       untilRest();
