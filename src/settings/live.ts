@@ -85,7 +85,7 @@ function account(): (HTMLElement | null)[] {
     return [is(again), notice("error", whyNoCall(why))];
   }
   const signIn = button(signInName(signing?.size ?? 0), { kind: way ? "ghost" : "primary", fk: "live:in", onClick: () => void api.liveSignIn(false) });
-  const withKey = button(t("live.withKey"), { kind: "ghost", fk: "live:key", onClick: () => go("yapayzeka") });
+  const withKey = button(t("live.withKey"), { kind: "ghost", fk: "live:key", onClick: () => go("yapayzeka/mind-openai") });
   return [way ? is(pill("ok", t("live.key")), signIn) : is(signIn, withKey), signing?.why ? notice("error", whyNoCall(signing.why)) : null];
 }
 

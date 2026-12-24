@@ -9,7 +9,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - `npx tsc --noEmit` — typecheck the front end.
 - `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table, and reads the same `tests/fixtures/` cases `contract.rs` checks Rust's side of.
-- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|click|phone|delete|reset|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|activities|pastimes|reactions|languages|social|app-icon|installer-art|listen>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `overview`, `compact` and `session` with `&hands=<computer|browser>` show an agent that uses the computer, `critical&heard` has its card name what the agent read, `listen&at=<a command|thinking|unsure|unknown|failed>` says a voice command) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data; `talk.html?do=<a line>` — the mascot's bubble (`demo` in `src/talk/main.ts` has its other switches).
+- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|click|phone|delete|reset|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|activities|pastimes|shelf|drill|reactions|languages|social|app-icon|installer-art|listen>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `overview`, `compact` and `session` with `&hands=<computer|browser>` show an agent that uses the computer, `critical&heard` has its card name what the agent read, `listen&at=<a command|thinking|unsure|unknown|failed>` says a voice command) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data (`tab=sesli&live=<out|in|theirs|key|offline|fetches|browser|room>`: who takes a talk, `src/settings/mock-live.ts`); `talk.html?do=<a line>` — the mascot's bubble (`demo` in `src/talk/main.ts` has its other switches).
 - Claude's own Bash tool is sandboxed: the relay's same-user check refuses the pipe there. Feed fake hook events from PowerShell.
 - `npm run pack` — Windows installer into `release/`; `npm run pack:mac` — universal macOS disk image (on a Mac); `npm run pack:linux` — .deb and AppImage. CI builds and tests all three OSes.
 
@@ -48,11 +48,12 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
     for a new version once a day (`update.rs`, `update_notify`; without it only on the button in Settings → About), which sends nothing about
     the install.
   - On a press alone: the day's exchange rates (`rates.rs`: Frankfurter, all of them at once), a video in Nobi's own window (`cinema.rs`:
-    YouTube, Vimeo, Twitch), and the model for voice commands (`listen.rs`), once.
+    YouTube, Vimeo, Twitch), the model for voice commands (`listen.rs`), once, and OpenAI's Codex from npm's registry where nobody has one to
+    talk through (`live/fetch.rs`), once.
   - The assistant's other targets only open a fixed `https://` address from `assistant.rs`'s table through `sys::open_url` (http(s) only);
     Nobi itself sends nothing.
 - **What answers the mascot has no hands, and nobody is asked before a yes** (`mind.rs`). `agreed` keeps the second: signing in to
-  ChatGPT (`chatgpt.rs`), a press on a name, or a model that stays on this computer. Claude Code and Codex are started with the search
+  ChatGPT (`chatgpt.rs`), a press on a name (on the button *Answer with …* for that one question, `How::who`), or a model that stays on this computer. Claude Code and Codex are started with the search
   of the web and nothing else, in an empty folder, without the user's settings, hooks, servers or a shell, and the question goes in on
   their standard input; beside anything of the user's own that search is off too (`mayLookUp` in `src/core/mind.ts`). What an answer
   offers comes in lines of its own, goes through `readAct` and is a button until it is pressed. Neither question nor answer is kept.
@@ -64,6 +65,18 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   it takes nothing anywhere. The page gets a number for the file and never its path; passwords in words are held back in Rust
   (`given_masked`) and put back by the page. What people call a password in a letter stands in `given/passwords.txt`, a line each: a new
   language gets its words there.
+- **The shelf holds places, not files** (`shelf.rs`, `shelf/{linux,mac,win}.rs`, `src/core/shelf.ts`): never copied, read, opened or sent. The page
+  gets a number, a name and the folder's name, never the path. `given.rs` decides by where something was let go: on the island it goes on
+  the shelf, on the mascot or its bubble it is asked about. Out it goes for copying only, and it leaves the shelf only when another program has
+  taken it. What drags it out is our own code on all three systems: the crate `drag` 2.1.1 panics when a file is gone, and on Windows says
+  “dropped” where nobody took it.
+- **The drill is never the real thing** (`src/ui/drill.ts`, `src/core/drill.ts`): violet, with “Drill” over it, words and buttons of its own, no
+  import that leads to `Bridge` (`tests/drill.test.mjs`), and it steps aside while a request waits (`pipe::tell_waits` → `request-waits`).
+  Whoever adds a case runs `cargo test --lib -- the_drill_says`, which prints what the engine says to it, for `src/drill-said.json`: the
+  website shows that.
+- **An agent draws nothing on the island.** Its last message stands on its session's page (`src/core/answer.ts`), under its own name and gone
+  with it. Cards of an agent's own were left out: they would stand in the row of the user's own things, one press away from the button that
+  allows.
 - **The screen is looked at when the user presses for it** (`look.rs`), never by a timer, an event or an agent, and what goes along with a
   question is what the bubble shows, no more (`src/talk/look.ts`; the reckoning in `src/core/look.ts`). The picture stays in memory. Each
   system has its file in `look/`, which keeps Nobi's three floating windows out of it. On X11 a window's shape is set through `x11.rs` only:
@@ -96,11 +109,15 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **…and while the user talks with the mascot** (`live.rs`, `src/talk/live.ts`): from the press of the wave to the end of the talk; the
   bubble and the island say so all the while, each with a way to end it, and muted the microphone is closed. There the sound does go out,
   straight from the bubble's web view to OpenAI. What is said stands in the bubble and nowhere else: never in a log, a file or an event to
-  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after a minute
-  of silence, an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
+  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after the silence
+  the user has set (a minute), an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
   one or pauses Nobi, and the page never sees the key. The Codex started for it (`live/codex.rs`) runs without the user's
   servers, hooks and tools, and its own turns are interrupted before they ask a model; its methods are experimental, so try a change with
   the real `codex app-server`. The voice model speaks two dialects (`src/core/live.ts`): never send the one's words to the other.
+  Whose Codex takes a call is `live/own.rs`'s: the user's own first, with the sign-in it has. The one that Nobi fetches (`live/fetch.rs`) is one
+  version, held to the size and the SHA-512 in the source for each system. A new version needs those five lines from the registry
+  (`npm view @openai/codex@<version>-win32-x64 dist`, the program's length from the unpacked package), its version in `live/codex-licence.txt`,
+  and a try with the real program. Its sign-in is Codex's: look whether `auth.json` is there, never into it.
   What is asked for out loud goes through `src/core/aloud.ts`: `LINES` are the only words for what the computer does by itself, told to the
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.
   `src/talk/live-does.ts` does it, and only as a button once the web was looked at for it. What a mascot is like when it speaks (character,
@@ -120,7 +137,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **What keeps the computer awake (`awake.rs`) always has an end**: silence, a dead process and a question nobody answers all let
   go. Not `SetThreadExecutionState` on Windows: it belongs to a thread.
 - The agenda (`agenda.rs`) lives in `agenda.json` next to the settings; reminders respect quiet
-  hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm and is told in quiet hours too.
+  hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm: it rings in quiet hours and in a call too, three times at most until somebody answers it (`timer-rings`; `ANYWAY` in `src/core/sound.ts`).
 - **Quiet has one door** (`quiet.rs`): whoever makes a noise, opens or speaks unasked asks `quiet::reason` first (`reason_at_once` on the main
   thread); only the timer above goes past it. Whether somebody is in a call (`call.rs`) is looked up in that moment and watched for by
   nobody: each system's `controls::listeners` says who listens, `Listeners` decides, and what can't be told is no call. Whatever opens the
@@ -131,6 +148,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   running) and never download artwork: only local files or data the player hands over. `widgets/media.rs` decides which player is
   meant, once for the island and the bubble, and believes a switch only when it reads it back; "pause" is never a toggle. `lull.rs`
   stops the music later, `hush.rs` turns it down while Nobi listens and writes down what it was until it is back.
+- **What plays on a Mac** comes from `src-tauri/macos/mediaremote`: somebody else's sources, byte for byte (`tests/mediaremote.test.mjs` compares the
+  hashes), built by `scripts/mediaremote.mjs` before every bundle and run by `/usr/bin/perl` from `widgets/media/mac/remote.rs`. Only `get` and the
+  commands, never `stream`, never its `test`, and nothing built elsewhere is fetched. It must be able to fail silently: the scripts of
+  `mac.rs` are what is left then.
 - **The window to watch in** (`cinema.rs`, label `cinema`) stands in no capability file and must stay that way: a site's script runs in its page
   (`cinema/page.html`, `cinema/page.js`, no build step, no import). Out of it comes only its title, read by `read()`; into it go only calls of
   `window.nobi` with numbers of ours; every address is made in Rust from checked parts. No ad blocker, no account, no cover over the player,
@@ -145,6 +166,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
 - **What a mascot does with its own hands** (`src/core/pastime.ts`, `src/baykus/pastimes.ts`: knitting, the umbrella) shows only while it is calm,
   never over a request, and moves as little as breathing: a run lasts for hours.
+- **Thrown, or on a window** (`fling.rs`, `perch.rs`, `ledge.rs`, `hold.rs`): where the windows are and whose comes from `desk.rs` alone; the
+  button is looked at only while a hand has the mascot, and what a window does only while the mascot sits on it. The whole way of a throw is
+  worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a
+  Wayland session it does neither: on some windows and not on others would look broken.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
 - **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
 - The owl, icons and sounds are original. Do not import another project's characters, icons or sounds. Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.

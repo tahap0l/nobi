@@ -1,10 +1,6 @@
 /* The row of the computer's own controls (src/ui/cards/controls.ts), under the system card's
  * readings, and the answers that take the readings' place while one of them asks back. */
 
-.card[data-card="system"] { height: 146px; }
-.island-system { display: flex; flex-direction: column; align-items: stretch; padding: 0; }
-.sys-top { display: grid; flex: 1; grid-template-columns: 172px minmax(0, 1fr); align-items: center; min-height: 0; padding: 4px 8px 0 16px; }
-
 .ctl { display: flex; flex: none; gap: 5px; padding: 0 12px 10px; }
 .ctl-key {
   display: inline-flex;

@@ -30,13 +30,14 @@ model behind each was a stand-in that asked for the commands.
 - Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
 - What a real model answers, or says out loud. OpenAI, with an account, with a key and for a talk, Anthropic, Google and
   OpenRouter were stand-ins, built after their own documents. The talk was tried in Chrome with a pretend microphone,
-  through the real Codex 0.160.0 and 0.180.0, and not in the web views of Windows and macOS.
+  through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded and unpacked itself, on Linux; and not in the
+  web views of Windows and macOS.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
   stores of Windows and macOS with what is new in them.
-- A file dropped on Nobi, and a picture of the screen, on Windows, on macOS and on Wayland; “Not in shared screens”
-  anywhere.
+- A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
+  “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
   Chrome, VLC and mpv; a screen whose brightness can be set; what a real graphics card makes of the island on Linux,
   which now paints itself there; KDE; two displays.
@@ -48,27 +49,35 @@ model behind each was a stand-in that asked for the commands.
   understands these by itself, on your computer and in all seventeen languages, and shows what Enter will do before you
   press it. Nothing you type there answers a request or stops an agent.
 - **Your own ChatGPT, Claude Code or Codex answers the rest,** on the plan you have there and without an API key; for
-  ChatGPT you sign in at OpenAI, in your browser. You are asked once who it should be, and nothing is sent before that.
-  The same one answers **Ask here** and improves your drafts in Prompt Studio. What an answer offers to do, a reminder
-  or a page to open, is a button. [The guide](docs/install.md#asking-the-mascot) has it all.
-- **Or an AI you have a key for:** OpenAI, Anthropic, Google Gemini, OpenRouter, or any server that speaks the OpenAI way
-  (LM Studio, Groq, Mistral, your company's). Whoever had a key or a model of Ollama's in Prompt Studio keeps it.
+  ChatGPT you sign in at OpenAI, in your browser. Your first question waits while you choose who it should be, and
+  nothing is sent before that. The same one answers **Ask here** and improves your drafts in Prompt Studio. What an
+  answer offers to do, a reminder or a page to open, is a button. [The guide](docs/using.md#asking-the-mascot) has it
+  all.
+- **Or an AI you have a key for:** OpenAI, Anthropic, Google Gemini, OpenRouter, or any server that speaks the OpenAI
+  way (LM Studio, Groq, Mistral, your company's). Whoever had a key or a model of Ollama's in Prompt Studio keeps it.
+  All who can answer stand side by side in **Settings → AI**, and in the bubble under **+** those who are ready: press
+  one, and it answers from then on. When its limit is reached, a button asks another one for that question.
 - **Talk with it,** on Windows and macOS. Press the wave in its bubble and speak: it answers out loud and in character,
   and lets itself be interrupted. Timers, notes, your day, the weather, the music and programs are done as you say them;
-  a page to open waits for your press. The microphone is open only during the talk. It runs on OpenAI's voice model,
-  through your own Codex on your ChatGPT plan or with your own OpenAI key
-  ([what it needs](docs/install.md#talking-with-the-mascot)).
+  a page to open waits for your press. The microphone is open only during the talk. It runs on OpenAI's voice model, on
+  your ChatGPT plan or with your own OpenAI key. For the plan one press on **Continue with ChatGPT** is all: where
+  OpenAI's Codex isn't on the computer it is downloaded, checked against its SHA-512, and can be deleted again on the
+  card *Talking* in **Settings → Voice** ([more](docs/using.md#talking-with-the-mascot)).
 - **Look at my screen.** A message nobody understands, a form in another language, a button without a name: choose it in
   the mascot's menu or behind the **+** of its bubble, or give it a shortcut. The bubble shows your screen as it is at
   that moment; draw a frame round what you mean, and ask. Nothing is sent before that.
-- **Give it a file.** Drop a PDF, a photo, a letter, a table or a text on the mascot, its bubble or the island, and press
-  what you want to know: what it is, what it wants from you, what to watch out for, or the same in your language. A day
-  in it comes with a button for the reminder. Whatever stands in the file is never taken for a wish of yours.
+- **Give it a file.** Drop a PDF, a photo, a letter, a table or a text on the mascot or its bubble, and press what you
+  want to know: what it is, what it wants from you, what to watch out for, or the same in your language. A day in it
+  comes with a button for the reminder. Whatever stands in the file is never taken for a wish of yours.
 - **Paste a text, press a word:** fix the writing, translate, shorter, explain. Enter copies the result. Passwords and
   keys in the text stay on your computer and are back in their places in the result.
 - **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
   eye, a cactus and a mushroom, each with a face, a voice, a walk and a habit of its own.
 - {{CLOTHES}}
+- **Throw it, or set it on a window.** It turns over in the air, bounces off the side of the screen and gets up a little
+  dizzy; on the upper edge of a window it sits, rides along, and drops when that goes. “Come here” brings it to the
+  pointer, and “dance” is a dance of seven seconds, to a beat of its own for each of them. On Wayland it can neither be
+  thrown nor sit on a window.
 - **It has things to do.** While you focus it knits a hat, and wears it until midnight; while it rains in your town it
   opens an umbrella. It is glad when you stroke it with the mouse, puts its headphones on when a new song begins, and
   yawns after two hours of agents at work without a break.
@@ -83,32 +92,39 @@ model behind each was a stand-in that asked for the commands.
 
 - **Your other calendars.** Paste a calendar's secret address, from Google, Outlook, iCloud, Proton, Fastmail, Nextcloud
   or any that ends in `.ics`, and its events stand between your notes, in its colour. Nobi only reads. GNOME's calendars
-  and the public holidays of 34 countries need no address ([how to](docs/install.md#your-other-calendars)).
+  and the public holidays of 34 countries need no address ([how to](docs/using.md#your-other-calendars)).
 - **Join.** Before a meeting begins, the folded island, the Day card, the mascot's bubble and, on Linux and Windows, the
   notification have a button that opens it. How early each calendar reminds you is up to you.
-- **Notes in your own words, and notes that come again:** `Call mum tomorrow at 3`, `every Monday 9:30 team sync`, `every
-  other Friday 9am water the plants`. What Nobi understood stands under the line before you press Enter. A note can
-  remind you up to a day early, and a star puts it first. The agenda holds 1,000 of them (300 before).
+- **Notes in your own words, and notes that come again:** `Call mum tomorrow at 3`, `every Monday 9:30 team sync`,
+  `every other Friday 9am water the plants`, and so in all seventeen languages, in the order each of them has:
+  `Freitagnachmittag um 3 Zahnarzt`, `cuma öğleden sonra 3 gibi dişçi`, `周五下午3点开会`. What Nobi understood stands under
+  the line before you press Enter. A note can remind you up to a day early, and a star puts it first. The agenda holds
+  1,000 of them (300 before).
 - **A reminder stays until you answer it:** done, in 10 minutes, in an hour, tomorrow. You find it on the folded island,
-  on the Day card, in the bubble and, on Linux and Windows, on the notification itself. What came due while Nobi was
-  closed waits there, without a sound.
+  on the Day card, in the bubble and, on Linux and Windows, on the notification itself. After an hour it steps back to a
+  small bell. What came due while Nobi was closed waits there, without a sound.
 - **The Day card, large:** the month, the chosen day, and what comes after it. What you deleted or put off can be undone.
 - **Weather that speaks of your day.** Tell the card when you go out, up to four times, and it says what awaits you:
   *Rain at 18:00, take an umbrella*, *Ice is possible at 08:15*. It takes any town, in °C or °F, and shows the next twelve
   hours one by one. Large, it has two days as a curve, the week, four other places, and the air and its pollen, if you
   ask for them. The forecast is fetched a third as often, and stands through a night without a network.
 - **The Media card has the buttons each player obeys:** shuffle, repeat, ten seconds back and forth, the speed, and a
-  time bar to drag. With several players open, choose one by its icon; on a Mac it knows Spotify and Music. The moon
-  stops the music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes.
+  time bar to drag. With several players open, choose one by its icon; on a Mac it knows Spotify and Music. There it
+  also shows whatever Control Centre shows, a video in Safari or a podcast, without a permission. The moon stops the
+  music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On Windows and
+  Linux the wheel over the cover turns that player alone up and down.
 - **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it plays in a
   small window above the others. A request always comes up above it.
 - **The focus timer has a card of its own,** keeps finished work quiet and offers a break. Rain, wind, the sea or brown
   noise can go with it.
 - **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
   press, brightness, dark or light, lock, screenshot. The cup beside them keeps the computer awake, for a time or [while
-  an agent works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
+  an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
+- **A shelf.** Drop files on the island and they lie there until you need them. Drag them out again, one by one or all
+  at once, into a mail, another folder or your agent's window. Nobi keeps where a file lies and nothing else: it isn't
+  copied, opened or sent. A press on one hands it to the mascot.
 - **Quiet in a call.** While an app uses your microphone, nothing pops up, makes a sound or speaks; only a timer you set
-  is told all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
+  rings all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
   front of you makes no sound.
 - **The island your way:** its size (80 to 160 %), what it shows while nothing goes on (the time, the weather, the next
   note, a limit, or a thin line at the edge), whether it opens under the mouse, and, on Windows and macOS, whether it is
@@ -153,12 +169,17 @@ model behind each was a stand-in that asked for the commands.
   and so it is here.
 - **Risk scores that fit better.** Opening something to everybody, reading keys and keystores by command, and the known
   ways past an agent's own hooks score higher; what the next install or build makes again (`node_modules`, `dist`,
-  caches) scores lower, as does your own machine as an address.
+  caches) scores lower, as does your own machine as an address, of which Nobi no longer says that it goes to the
+  internet.
 - **Card numbers are masked** in the history, in notifications and on the phone, and so is what an agent types while its
   own sentence names a password.
 - **Comments in an agent's settings file stay.** Nobi used to leave such a file alone, for you to edit by hand.
 - **A first request to practise with.** The setup, a step shorter now, sends you one, harmless or dangerous, the way an
   agent's would come. Nothing runs, whatever you answer.
+- **Would you have noticed?** *Test yourself*, in **Settings → Safety** beside *Try the risk engine* and on the website,
+  plays five requests an agent might make. Let each run or stop it, and see what it would have done and what Nobi says
+  to it; in every round there is one that Nobi doesn't see through either. Nothing runs, and the drill steps aside when
+  a real request comes.
 - **Keys on Wayland.** `nobi toggle`, `deny`, `stop`, `assistant`, `look`, `listen` and `mascot` can be bound to keys in
   your desktop's own settings, where global shortcuts of X11 don't reach.
 - **Nobi starts itself again** when it ended by accident, a few times an hour at most, and says so.
@@ -190,6 +211,8 @@ model behind each was a stand-in that asked for the commands.
   found.
 - **A mascot behind the edge of a display that was unplugged** was nowhere to be seen. It hides behind the same edge of
   the display that is left, and goes back when the other one is there again.
+- **A mascot at the foot of the screen** stood higher after the next start, and one that the mouse had woken never took
+  a step again.
 - **The limits** jumped back when an idle session reported old numbers. The alarms of the lion, the panda and the dragon
   sounded like “done”.
 - **Windows and AltGr:** the default shortcuts took letters away from Polish, Czech, Hungarian and other keyboards. A
@@ -200,7 +223,8 @@ model behind each was a stand-in that asked for the commands.
 - **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME,
   “Show desktop” hid it together with a request.
 - **Linux:** called by its shortcut over the settings window, the island closed again at once. In a long list the scroll
-  bar lay on the buttons at the end of a row. Nobi ended on a session without any X display.
+  bar lay on the buttons at the end of a row. A black bar stood at the top of the screen for a moment as Nobi started.
+  Nobi ended on a session without any X display.
 
 ## [4.5.0] - 2026-12-23
 
@@ -408,13 +432,12 @@ Mac draw the icon at its small sizes.
 Windows contrast theme. Nobody who grew up with one of the new languages has read it yet.
 
 ### Added
-- **Fifteen more languages:** German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
-  Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and traditional.
-  The windows, the risk engine's findings, the errors, the tray, the status line in Claude Code, the
-  phone's messages and the Windows installer all speak them. Nobi follows your system's language as
-  before, so it may greet you in yours after this update; **Settings → General** has the list. AI
-  translated them, and Settings says so and takes you to where a correction can go. What a later
-  version adds shows in English until it is translated.
+- **Fifteen more languages:** German, Spanish, French, Italian, Dutch, Polish, Portuguese
+  (Brazil), Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified
+  and traditional. The windows, the risk engine's findings, the errors, the tray, the status line
+  in Claude Code, the phone's messages and the Windows installer all speak them. Nobi follows your
+  system's language as before, so it may greet you in yours after this update; **Settings →
+  General** has the list. What a later version adds shows in English until it is translated.
 - **Updates in one click, once releases are signed for them.** Settings → About and the island get a
   button with which Nobi downloads the file for your system, checks that it is signed with Nobi's update
   key and names that very version, installs it over the one you have and opens again. A request waiting

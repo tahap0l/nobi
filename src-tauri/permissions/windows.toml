@@ -112,6 +112,12 @@ commands.allow = [
   "controls",
   "control",
   "awake",
+  # What slows it down, and what it has left.
+  "programs",
+  "program_show",
+  "program_quit",
+  "machine",
+  "machine_low",
 ]
 
 [[permission]]
@@ -304,6 +310,11 @@ commands.allow = [
   "controls",
   "control",
   "awake",
+  # What slows it down, and what it has left.
+  "programs",
+  "program_show",
+  "program_quit",
+  "machine",
   "rates",
   "given_pick",
   "given_paste",

@@ -84,9 +84,11 @@ export async function look(show: (how: string, about: string) => void, how: stri
   Bridge.lookNow = async (display = 0) => (show("look", JSON.stringify({ ...news, display })), null);
   await Bridge.lookNow();
   if (how !== "part") return;
-  // The message, as somebody marks it.
+  // The message, as somebody marks it: once the picture is there, and lies still.
   const el = document.querySelector<HTMLElement>(".look")!;
-  await new Promise((done) => setTimeout(done, 500));
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  await wait(500);
+  while (!el.classList.contains("there")) await wait(50);
   el.setPointerCapture = () => {};
   const { left, top, width, height } = el.getBoundingClientRect();
   for (const [type, x, y] of [["pointerdown", 0.345, 0.42], ["pointermove", 0.5, 0.55], ["pointerup", 0.625, 0.625]] as const) {

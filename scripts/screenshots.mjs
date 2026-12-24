@@ -1,15 +1,15 @@
-// Renders the README screenshots from a running dev server with headless
-// Microsoft Edge (or any Chromium-based browser), in English and Turkish, by
-// night and by day, into docs/media/<lang>/<name>.webp and <name>-day.webp (one
-// marked once goes into docs/media/ itself). Those the website shows as well
-// (marked site below) are also written to website/public/shots/<lang>/: the same
-// files, so git keeps each only once.
+// Renders the pictures of the README and the guides from a running dev server
+// with headless Microsoft Edge (or any Chromium-based browser), in English and
+// Turkish, by night and by day, into docs/media/<lang>/<name>.webp and
+// <name>-day.webp (one marked once goes into docs/media/ itself). Those the
+// website shows as well (marked site below) are also written to
+// website/public/shots/<lang>/: the same files, so git keeps each only once.
 //
 //   npm run dev                                   # terminal 1: the UI with demo data
-//   node scripts/screenshots.mjs                  # terminal 2: every README image, both languages
+//   node scripts/screenshots.mjs                  # terminal 2: every picture, both languages
 //   node scripts/screenshots.mjs tr day critical  # only some: languages, tones and/or image names
 //
-// Images the README does not show (marked onRequest below) are made only when named,
+// Images no document shows (marked onRequest below) are made only when named,
 // so a full run never brings back files nothing uses. `social` is the website's link
 // preview, website/public/social.jpg.
 //
@@ -89,11 +89,22 @@ const SHOTS = [
   { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
   // The assistant with its prompt library open, and each card of the dashboard.
   { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND, site: true },
-  { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: ISLAND, site: true },
+  { name: "card-weather", path: "?demo=overview&media=art&weather=3&times&page=weather", size: ISLAND, site: true },
+  { name: "card-weather-large", path: "?demo=overview&media=art&weather=3&times&places&air&page=weather&large", size: ISLAND },
   { name: "card-day", path: "?demo=overview&media=art&page=day", size: ISLAND, site: true },
+  { name: "card-day-large", path: "?demo=overview&media=art&page=day&large&calendar=day", size: ISLAND },
+  // A video that plays in Nobi's own window, and its buttons on the card.
+  { name: "card-media-watch", path: "?demo=overview&media=watch&page=media", size: ISLAND },
   { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND, site: true },
   { name: "card-system", path: "?demo=overview&media=art&page=system", size: ISLAND, site: true },
-  // Made only when named: the README does not show the compact pill.
+  { name: "shelf", path: "?demo=shelf", size: ISLAND },
+  // Test yourself, on the page Safety: the first of its five made-up requests.
+  { name: "drill", path: "?demo=drill", size: { width: 760, height: 400 } },
+  // The mascot's bubble: what a letter wants, who should say so, and a message on the screen that somebody has marked. Of one shape.
+  { name: "bubble", path: "talk.html?give=photo&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
+  { name: "who", path: "talk.html?give=photo&first=some&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
+  { name: "look", path: "talk.html?look=part&under=fox&tail=320", size: { width: 640, height: 696 } },
+  // Made only when named: no document shows the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },
   { name: "settings-mascot", path: "settings.html?tab=maskot", size: SETTINGS },
   { name: "settings-rules", path: "settings.html?tab=kurallar", size: SETTINGS },

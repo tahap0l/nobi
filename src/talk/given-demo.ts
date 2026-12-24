@@ -54,7 +54,8 @@ export function give(gift: ReturnType<typeof givenPlace>, what: string): void {
 export function answerTo(errand: Errand): string {
   const day = new Date();
   day.setDate(day.getDate() + 20);
-  const last = new Intl.DateTimeFormat(getLang(), { day: "numeric", month: "long" }).format(new Date(day.getTime() + 3 * 86_400_000));
+  const due = (lang: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(new Date(day.getTime() + 3 * 86_400_000));
+  const last = due(getLang());
   switch (errand) {
     case "fix": return "Dear Mr. Polat,\nthank you for your mail. We have received the document and will answer you by the end of next week.\nWith kind regards";
     case "shorter": return "Dear Mr. Polat,\nthank you, we have the document and will answer by the end of next week.\nKind regards";
@@ -62,6 +63,6 @@ export function answerTo(errand: Errand): string {
     case "words": return "Stadtwerke Musterstadt GmbH\nRechnung Nr. 2026-11873\nfür den Zeitraum vom 1. bis 30. November 2026 berechnen wir Ihnen 84,20 €.";
     case "watch": return said("- **Kendiliğinden uzuyor:** haber vermezsen bir yıl daha (“verlängert sich um ein Jahr”).\n- **Haber verme süresi üç ay.**\n- Kapora üç kira; iadesi için bir tarih yazmıyor.", "- **It renews itself** by a year if you say nothing (“verlängert sich um ein Jahr”).\n- **Notice is three months.**\n- The deposit is three rents, with no date for its return.");
     default:
-      return `${said(`Stadtwerke Musterstadt'ın **kasım ayı elektrik faturası**. Senden **84,20 €** istiyorlar, son gün **${last}** (“bis zum 15. Januar”).`, `**The electricity bill for November** from Stadtwerke Musterstadt. They want **€84.20** from you by **${last}** (“bis zum 15. Januar”).`)}\n\n::do ${JSON.stringify({ note: said(`Stadtwerke'ye 84,20 € öde, son gün ${last}`, `Pay Stadtwerke €84.20 by ${last}`), date: dayKey(day), time: "09:00" })}`;
+      return `${said(`Stadtwerke Musterstadt'ın **kasım ayı elektrik faturası**. Senden **84,20 €** istiyorlar, son gün **${last}** (“bis zum ${due("de")}”).`, `**The electricity bill for November** from Stadtwerke Musterstadt. They want **€84.20** from you by **${last}** (“bis zum ${due("de")}”).`)}\n\n::do ${JSON.stringify({ note: said(`Stadtwerke'ye 84,20 € öde, son gün ${last}`, `Pay Stadtwerke €84.20 by ${last}`), date: dayKey(day), time: "09:00" })}`;
   }
 }

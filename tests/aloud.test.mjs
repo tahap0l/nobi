@@ -17,7 +17,7 @@ function short(line, ...langs) {
   const o = order(line, ...langs);
   if (o?.do !== "wish") return o?.do ?? null;
   const { do: does, ...rest } = o.wish;
-  const some = { deed: () => rest.deed, own: () => rest.what, timer: () => `timer ${rest.ms / 60_000} ${rest.text}`.trim(), level: () => `${rest.of} ${rest.to}`, open: () => `open ${rest.name}`, note: () => `note ${[rest.when?.date, rest.when?.time, rest.text].filter(Boolean).join(" ")}` };
+  const some = { computer: () => `computer ${rest.what}`, deed: () => rest.deed, own: () => rest.what, timer: () => `timer ${rest.ms / 60_000} ${rest.text}`.trim(), level: () => `${rest.of} ${rest.to}`, open: () => `open ${rest.name}`, note: () => `note ${[rest.when?.date, rest.when?.time, rest.text].filter(Boolean).join(" ")}` };
   return some[does]?.() ?? `${does}${rest.date ? ` ${rest.date}` : ""}`;
 }
 
@@ -29,7 +29,7 @@ test("every line that the voice is told to hand on is understood, in whatever la
     "what's playing": "song", play: "play", pause: "pause", "next song": "next", "previous song": "previous", "volume 40": "volume 40", louder: "louder", quieter: "quieter", mute: "mute",
     "brightness 60": "brightness 60", "open Spotify": "open Spotify", "12% of 340": "sum", "100 usd in try": "sum", "30 miles in km": "sum", "stay awake for 2 hours": "awake",
     "dark mode": "dark", "light mode": "light", "take a screenshot": "shot", "lock the screen": "lock", "be quiet": "quiet", "come here": "come", "go away": "hide", "do a trick": "trick",
-    "open the island": "open",
+    "open the island": "open", "why is my computer slow": "computer slow", "how much space is left": "computer room", "how much battery is left": "computer battery", "wifi name": "computer network",
   };
   assert.deepEqual([...LINES].sort(), Object.keys(means).sort());
   for (const lang of Object.keys(LANGS)) for (const line of LINES) assert.equal(short(line, "en", lang), means[line], `${lang}: ${line}`);

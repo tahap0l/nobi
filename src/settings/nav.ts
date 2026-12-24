@@ -63,6 +63,8 @@ export interface Tab {
   icon: IconName;
   /** What isn't drawn all the time, and the control that leads to it then, both by their `data-fk`. */
   instead?: Readonly<Record<string, string>>;
+  /** An address leads to this (`data-fk`): time to put it on show, where that isn't so anyway. */
+  meant?: (fk: string) => void;
   render: () => HTMLElement;
   /** The tab became visible (or the window was shown again). */
   onShow?: () => void;
