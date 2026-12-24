@@ -549,11 +549,17 @@ the top of the page.
 - **While it works,** the agent gets your message with the result of the step it is at, or as its turn would
   have ended, and goes on with it. Until then it waits under the box, where one click takes it back. Two can
   wait at a time, of 4,000 characters at most.
-- **When its turn is over,** Nobi types the message into Claude Code's own prompt, if that session runs in
-  tmux, or in kitty with its remote control on, and if the prompt is empty: a draft of yours there is left
-  alone. Codex gets it by a command of its own, `codex queue`, whatever terminal it is in, if your version has
-  that. Anywhere else the message goes on the clipboard and the session's window comes to the front, for you
-  to paste.
+- **When its turn is over,** Claude Code takes your message at once, as if you had typed it there, whatever
+  terminal it runs in; above it stands *Prompt from the nobi plugin*. A draft of yours in the terminal is left
+  alone. That takes Claude Code 2.1.287 or newer, and a connection made or renewed since Nobi 4.6: a line
+  under the box says what is missing. After you stopped Claude Code with Esc, it begins nothing by itself:
+  then the message stands in the terminal's own prompt, if that is empty, and Enter sends it. In tmux, and in
+  kitty with its remote control on, Nobi types into the empty prompt itself, an older Claude Code's as well.
+  Codex gets the message by a command of its own, `codex queue`, whatever terminal it is in, if your version
+  has that.
+- **Where none of this helps,** the message goes on the clipboard and the session's window comes to the front,
+  for you to paste: with any other agent that waits, and in Claude Code with a message that begins with `/`,
+  as a plugin may start no command.
 - **Stop** lets the step the agent is at finish, and ends its turn there. Claude Code in tmux or kitty stops
   at once, in the middle of a command too, as when you press Esc. The red button at the top of the island
   stops every agent that is working, after a second click within three seconds; **Settings → Shortcuts** has a

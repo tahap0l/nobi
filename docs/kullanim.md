@@ -563,10 +563,15 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
 - **Çalışırken** ajan mesajını, içinde olduğu adımın sonucuyla ya da turu biterken alır ve işine onunla devam
   eder. O zamana kadar mesaj kutunun altında bekler, tek tıkla geri alırsın. Aynı anda iki mesaj bekleyebilir,
   her biri en çok 4.000 karakterdir.
-- **Turu bittiyse** Nobi mesajı Claude Code'un kendi kutusuna yazar; bunun için oturumun tmux'ta ya da uzaktan
-  kumandası açık kitty'de çalışması ve kutunun boş olması gerekir: oradaki bir taslağına dokunulmaz. Codex
-  onu, sürümünde varsa, hangi terminalde olursa olsun kendi komutuyla (`codex queue`) alır. Başka yerde mesaj
-  panoya konur ve oturumun penceresi öne gelir, sen yapıştırırsın.
+- **Turu bittiyse** Claude Code mesajını, hangi terminalde çalışırsa çalışsın, oraya sen yazmışsın gibi hemen
+  alır; üstünde *Prompt from the nobi plugin* yazar. Terminaldeki taslağına dokunulmaz. Bunun için Claude Code
+  2.1.287 ya da yenisi ve Nobi 4.6'dan beri yapılmış ya da yenilenmiş bir bağlantı gerekir: eksik olanı
+  kutunun altındaki satır söyler. Claude Code'u Esc ile durdurduysan kendiliğinden hiçbir şeye başlamaz: o
+  zaman mesaj, boşsa, terminalin kendi kutusunda durur, Enter gönderir. tmux'ta ve uzaktan kumandası açık
+  kitty'de Nobi boş kutuya kendisi yazar, Claude Code eski olsa da. Codex mesajı, sürümünde varsa, hangi
+  terminalde olursa olsun kendi komutuyla (`codex queue`) alır.
+- **Bunların hiçbiri olmuyorsa** mesaj panoya konur, oturumun penceresi öne gelir, sen yapıştırırsın: bekleyen
+  öteki ajanlarda ve Claude Code'da `/` ile başlayan bir mesajda böyledir, çünkü bir eklenti komut başlatamaz.
 - **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır. tmux'taki ya da
   kitty'deki Claude Code ise, Esc'e basmışsın gibi, bir komutun ortasında bile hemen durur. Adanın üstündeki
   kırmızı düğme, üç saniye içinde ikinci bir tıklamayla, çalışan bütün ajanları durdurur; bunun kısayolu

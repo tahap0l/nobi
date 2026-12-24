@@ -155,33 +155,35 @@ yanked.
   request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
   `question` and `plan`, `listen` (a voice command; `&at=` says how far it is, on `question` too:
   `&at=option1`), `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
-  `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update), `session` (`&turn`
-  ends the turn, so the detail shows its summary; `&deleted` has it list what can be restored; `&told` leaves a
-  message waiting, `&trap` has it read text that gives orders, `&circle` has it going in circles, `&starts` its
-  project run something by itself, `&asks` it ask in its terminal, `&failed` end with an error), `assistant`,
-  `launch`, `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
-  side), `activities` (what the agent does, in their hands), `pastimes` (what they knit; `&rain` with their
-  umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so many, `&near` while one is held
-  over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*; `&waits` while a real request
-  waits), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and `installer-art`
-  (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read
-  from the page). `&theme=wolf` (or any other mascot) picks the mascot, `&outfit=beanie` (or another piece) what
-  it wears, `&media=art` fills the media card with a song (`1` without a cover, `film`, `two` players, `watch` a
-  video in Nobi's own window, `refused` one that doesn't play there, `none`, `denied`), `&weather=61` (a WMO
-  code; from 80 on it is summer) the weather card, with `&times` your times to go out, `&places` two other
-  places, `&air` the air and `&old` numbers of this morning, `&calendar=day` puts a day's events on the day card
-  (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a card with all the room there is, `&slow=program`
-  (`agents`, `memory`, `disk`, `system`, `hot`, `saving`) what slows the computer down, `&end=asks` (`stays`,
-  `no`) what comes of **Quit**, `&net=off` (`page`, `nameless`) its network, `&low=battery` or `disk` that there
-  is little of it, `&desk` a computer without a battery, `&tone=day` or `night` picks the tone (otherwise the
-  browser's own light or dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to
-  the terminal instead of held), and `&still=1` holds the scene still for screenshots.
+  `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
+  Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
+  `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
+  what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+  has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
+  `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit` runs the live edit ticker), `empty`,
+  `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `pastimes`
+  (what they knit; `&rain` with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so
+  many, `&near` while one is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*;
+  `&waits` while a real request waits), `reactions`, `languages`, `social` (the website's link preview), and
+  `app-icon` and `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
+  `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
+  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
+  `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
+  times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
+  `&calendar=day` puts a day's events on the day card (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a
+  card with all the room there is, `&slow=program` (`agents`, `memory`, `disk`, `system`, `hot`, `saving`) what
+  slows the computer down, `&end=asks` (`stays`, `no`) what comes of **Quit**, `&net=off` (`page`, `nameless`)
+  its network, `&low=battery` or `disk` that there is little of it, `&desk` a computer without a battery,
+  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0`
+  shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds
+  the scene still for screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
   The mock in `src/settings/mock.ts` takes extra switches to show error and edge states (`?relay=missing`,
-  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?call`…);
-  look for `devParam()` calls and the list at the top of that file.
+  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
+  `?call`…); look for `devParam()` calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
   screen that nobody has, `&point=changed` (`not`) has the place its answer speaks of not shown, `&first=all`
@@ -276,6 +278,7 @@ images of the same shape in the README, put the day's picture in a `<source>` fo
 hook/src/main.rs       the relay: reads a hook event, forwards it, prints the answer to a permission request
 hook/src/agents.rs     the other agents' events, tools and arguments in Claude Code's words
 hook/src/words.rs      what the app says before a call, after it and as a turn ends, in each agent's own words
+hook/src/post.rs       waits beside a Claude Code session for what the user writes to it, and says what came of it
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
@@ -296,6 +299,8 @@ src-tauri/src/
   brake.rs             what an agent would run unasked: ask about it, or let it go
   agents.rs            what each agent can be made to do, and for how long it waits
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
+  post.rs              a message for a Claude Code that waits, handed to the relay beside it
+  claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
   trap.rs              a session that read orders: stricter until the user calls the text fine, over a restart too
   selfstart.rs         what a project has an agent or an editor run by itself: said once, never run
   practice.rs          the made-up request of the first run

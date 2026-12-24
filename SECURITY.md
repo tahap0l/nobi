@@ -511,6 +511,23 @@ Nobi keeps a fingerprint of what each project was seen to start, not the command
 **What an agent hears from you comes from you.** A message or a stop can only be sent from the island's
 window, by a command that no other window, no hook event and no agent can call. It waits in memory until the
 agent's next hook collects it, marked as your words, and is written to neither the history nor the log.
+
+A Claude Code that waits runs no hooks. For it Claude Code loads a small plugin of Nobi's
+(`src-tauri/src/claude_mod/register.js`), which Nobi writes into its own folder, open to your account alone.
+The two entries in Claude Code's settings.json that lead there stand in the same diff as the hooks and go
+with them, and a plugin you switch off in Claude Code stays off. Any plugin runs with all that your account
+may do. This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay
+beside it, without a shell, and submits the text that the relay prints as your message while the session
+waits; after an Esc of yours it looks whether the prompt is empty and puts the text there, for you to send.
+It decides about no request, and starts no command: Claude Code refuses a text of a plugin's that begins
+with `/`. Nobi hands a message only to a relay that the session's own process started, the one its events
+have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between and
+hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
+their sessions, and their connections have places of their own, so that a request finds one however many
+sessions wait. What runs under your account could pass itself off as such a relay, as it could read the
+session's transcript: Nobi doesn't protect your account from itself. An agent that wants to change one of
+the plugin's files gets the CRITICAL card that all of Nobi's own files have.
+
 Into a terminal Nobi types only in tmux and kitty, and only when the screen shows Claude Code's own empty
 prompt with the cursor in it; Enter follows once the text stands there, so it can't end up as a shell's
 command. The text reaches the terminal's program on its standard input, not as an argument other accounts

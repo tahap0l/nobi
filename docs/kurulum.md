@@ -133,6 +133,21 @@ kartının **Ayrıntılar**'ında görürsün.
 [fren](kullanim.md#claude-code-otomatik-moddayken) de orada durdurur, Nobi bir komutun silmek üzere olduğu
 dosyaları da o anda saklar. Açık bırak.
 
+Bağlantıyla birlikte **küçük bir eklenti** de gelir; farkın sonundaki iki girdi onundur:
+`extraKnownMarketplaces` → `nobi` ve `enabledPlugins` → `nobi@nobi`. Claude Code onu Nobi'nin kendi
+klasöründen yükler; onun için bir şey indirilmez. Adada yazdığını, seni bekleyen oturuma o ulaştırır ve başka
+bir şey yapmaz: oturumun yanında Nobi'nin relay'ini başlatır, o bir mesaj yazdırınca mesajı gönderir ya da,
+sen Esc'e bastıysan ve kutu boşsa, kutuya koyar. Hiçbir dosyayı, ayarı ya da konuşmayı okumaz, hiçbir yere
+bağlanmaz. Tek bir kısa dosyadır, okuyabilirsin: [Nobi'nin veri klasöründe](#10-dosyalar-nerede)
+`claude-mod/nobi/hooks/register.js`.
+
+Claude Code eklentiyi 2.1.287'den itibaren yükler: bir oturum açılırken ya da terminalde açık olan bir oturuma
+`/reload-plugins` yazınca. VS Code panelinde ve Claude masaüstü uygulamasında oturumu yeniden başlat. Daha
+eski bir Claude Code ve kurumu eklentilere izin vermeyen bir Claude Code onu görmezden gelir. İstemiyorsan
+Claude Code'da `/plugin` altından **nobi**'yi kapat: Nobi onu kapalı bırakır ve bunu kartında söyler.
+**Bağlantıyı kaldır…** iki girdiyi de klasörü de siler. Claude Code `nobi` adını kendi listesinde
+(`~/.claude/plugins/known_marketplaces.json`) tutmayı sürdürür, ama oradan hiçbir şey yüklemez.
+
 **Bağlam kullanımı, maliyet ve plan limitlerin** bir girdi daha ister: Claude Code'un durum satırı. Claude
 Code kartındaki **Planının limitleri ve bağlam adada görünsün**'ü sen açana kadar kapalıdır. Kendi durum
 satırın varsa terminalinde yine o görünür; Nobi yanında yalnızca birlikte okur, Nobi'yi çıkarınca satırın
@@ -308,13 +323,19 @@ ayarların, notların ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Q
 olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Ajanlar** hangi bağlantının yenilenmesi
-gerektiğini söyler; farkı inceleyip orada güncelle. 4.4 ya da 4.5'ten geliyorsan Codex (orada değişen
-hook'ları bir kez daha güvenilir olarak işaretlersin) ve OpenCode için böyle olur. İkisi o zamana kadar da
-çalışır. Yenilenince Codex, onu Escape ile durdurduğunu ve bir turun neden başarısız olduğunu da Nobi'ye
-bildirir; OpenCode 2 de çalışır. Claude Code'unki yalnızca kendi durum satırın varken plan limitlerini de
-açtıysan yenilenmek ister: artık ikisi bir arada olur. 4.4'ten eski bir sürümden geliyorsan Qwen Code ve
-Copilot CLI için de böyledir; hepsini güncelleyene kadar ada onların çağrılarını soramaz. Açık olan oturumları
-yeniden başlat.
+gerektiğini söyler; farkı inceleyip orada güncelle. 4.4 ya da 4.5'ten geliyorsan Claude Code, Codex ve
+OpenCode için böyle olur; üçü de o zamana kadar çalışmayı sürdürür:
+
+- **Claude Code** (2.1.287 ya da yenisi) artık seni beklerken de [adada yazdığını
+  alır](kullanim.md#ajana-yazma-ve-durdurma); kendi durum satırınla plan limitleri de bir arada olur.
+  Yenilikler kartındaki **Yenile** seni oraya götürür. Terminalde açık olan oturumlara `/reload-plugins` yaz
+  ya da onları yeniden başlat.
+- **Codex**, onu Escape ile durdurduğunu ve bir turun neden başarısız olduğunu da Nobi'ye bildirir. Değişen
+  hook'ları bir kez daha güvenilir olarak işaretle, oturumlarını yeniden başlat.
+- **OpenCode** 2 de çalışır. Oturumlarını yeniden başlat.
+
+4.4'ten eski bir sürümden geliyorsan Qwen Code ve Copilot CLI için de böyledir; hepsini güncelleyene kadar ada
+onların çağrılarını soramaz.
 
 ### 2.x'ten geçiş
 
@@ -339,10 +360,11 @@ kalanlar:
 1. Nobi açıksa kapatmanı ister — orada **İptal** hiçbir şeyi değiştirmez;
 2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan, Codex'in `hooks.json`
    dosyasından, `~/.cursor/hooks.json`'dan, Gemini CLI ile Qwen Code'un `settings.json` dosyalarından ve
-   Antigravity'nin `hooks.json` dosyasından **yalnızca Nobi'ye ait** girdileri, her birinin yanına
-   tarihli bir yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`) siler; yalnızca Nobi'nin
-   olan dosyaları da (Copilot CLI'deki `nobi.json`, Amp ve OpenCode eklentileri) kaldırır. Bu dosyalarda
-   başka hiçbir şey değişmez. Onlara ekranda fark göstermeden yapılan tek yazma budur;
+   Antigravity'nin `hooks.json` dosyasından **yalnızca Nobi'ye ait** girdileri, her birinin yanına tarihli bir
+   yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`) siler; yalnızca Nobi'nin olan dosyaları da
+   (Copilot CLI'deki `nobi.json`, Amp ve OpenCode eklentileri) kaldırır. Bu dosyalarda başka hiçbir şey
+   değişmez. Onlara ekranda fark göstermeden yapılan tek yazma budur. Claude Code'un yüklediği eklenti de
+   gider; açık bir oturum varsa, yanındaki relay kapanana kadar birkaç saniye sürebilir;
 3. uygulamayı, relay'i, kayıt dosyasını, **Windows açılınca başlat** girdilerini, konuşmak için indirdiği
    Codex'i ve [ChatGPT Web köprüsünü](../integrations/chatgpt-web/README.tr.md) kurduysan onun Chrome ve
    Edge'deki kaydını siler.
@@ -381,6 +403,7 @@ sayfasından kaldır.
 | --- | --- |
 | Uygulama | `%LOCALAPPDATA%\Nobi\` |
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
+| Claude Code'un yüklediği eklenti, bekleyen oturuma mesaj için | `%LOCALAPPDATA%\Nobi\claude-mod` |
 | Ayarlar | `%APPDATA%\Nobi\settings.json` (içe aktarmadan ya da sıfırlamadan önce alınan kopyalar: `settings.bak-*.json`) |
 | Gün kartının notları ve hatırlatmaları, çalışan sayaçlar | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
 | Maskotun senin hakkında bildikleri | `%APPDATA%\Nobi\me.json` |
@@ -518,11 +541,14 @@ Terminal bir oturumun hangi sekmesinde olduğunu söylemez; orada penceresi öne
 
 ### Mesajım ajana gitmedi, panoya kopyalandı
 
-Demek ki turu bitmişti; ajanların çoğuna çalışmadıkları sırada yazılamaz. Mesajı, Nobi'nin öne getirdiği
-pencereye yapıştır. Nobi onu oraya yalnızca Claude Code tmux'ta ya da `kitty.conf`'unda
-`allow_remote_control yes` ve bir `listen_on` adresi olan kitty'de çalışıyorsa, kutu ekranda ve boşsa kendisi
-yazar: yanlış yere yazmaktansa hiç yazmamayı yeğler. Codex onu, sürümünde varsa, kendi `codex queue`
-komutuyla alır.
+Demek ki turu bitmişti ve mesajı içeri alan olmadı. Onu, Nobi'nin öne getirdiği pencereye yapıştır. Claude
+Code'da neyin işe yarayacağını kutunun altındaki satır söyler: bağlantı daha eski bir Nobi'den kalmaysa
+**Yenile**; oturum ondan önce açılmışsa içine `/reload-plugins` yaz ya da onu yeniden başlat. Böyle bir satır
+yoksa mesaj panoda kalır: Claude Code 2.1.287'den eskiyse, kurumun eklentilere izin vermiyorsa, mesaj `/` ile
+başlıyorsa ya da Claude Code'u Esc ile durdurduysan ve kutusunda bir şey yazılıysa. tmux'ta ve
+`kitty.conf`'unda `allow_remote_control yes` ile bir `listen_on` adresi olan kitty'de Nobi mesajı o zaman bile
+kendisi yazar, yeter ki kutu ekranda ve boş olsun: yanlış yere yazmaktansa hiç yazmamayı yeğler. Codex onu,
+sürümünde varsa, kendi `codex queue` komutuyla alır. Öteki ajanlara çalışmadıkları sırada yazılamaz.
 
 Bu, ajan çalışırken oluyorsa hook'ları yerinde değildir: **Ayarlar → Ajanlar**'a bak ve oturumu yeniden
 başlat. Nobi açıldığından beri sesi çıkmamış bir ajana bir sonraki adımından itibaren yazabilirsin.
@@ -849,6 +875,7 @@ kabuk ve MCP komutunu engeller.
 | Nobi'nin yeni sürüme en son ne zaman baktığı ve en son ne zaman kazayla kapandığı | aynı klasörde `update.json` ve `accident.txt` |
 | Kayıt (log) | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
+| Claude Code'un yüklediği eklenti, bekleyen oturuma mesaj için | `~/Library/Application Support/Nobi/claude-mod` |
 | Relay soketi | `~/Library/Application Support/Nobi/nobi.sock` |
 | Claude Code hook'ları | `~/.claude/settings.json` (yedekler: `settings.json.bak-*`) |
 | Codex ve Cursor hook'ları | `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`; `~/.cursor/hooks.json` (yedekler: `hooks.json.bak-*`) |
@@ -1052,7 +1079,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), maskotun senin hakkında bildikleri (`me.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`), ve indirdiysen sesli komut dosyası (`voice`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`), ve indirdiysen sesli komut dosyası (`voice`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

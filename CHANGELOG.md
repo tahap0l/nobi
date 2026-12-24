@@ -18,9 +18,10 @@ screen, and it puts a ring round the place to click; drop a letter on it, and it
 Windows and macOS you can talk with it.
 
 The cards under the sessions know more of your day: the calendars you keep elsewhere, with a button that joins the
-meeting, the weather for the hours you go out, a video while you work, and what slows your computer down. An agent that
-clicks and types on your computer is judged step by step, each request says in one line what it will do, and a risky one
-names what its agent has just read. In a call Nobi keeps quiet. There are eight new mascots, none of them an animal.
+meeting, the weather for the hours you go out, a video while you work, and what slows your computer down. What you write
+on the island goes straight into a Claude Code that waits for you, in any terminal. An agent that clicks and types on
+your computer is judged step by step, each request says in one line what it will do, and a risky one names what its
+agent has just read. In a call Nobi keeps quiet. There are eight new mascots, none of them an animal.
 
 What was tried with all this, and what wasn't, stands at the end of this version.
 
@@ -141,15 +142,20 @@ What was tried with all this, and what wasn't, stands at the end of this version
 - **An import changes only what the file speaks of,** and you see first which protections it would loosen. An import and
   a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
 - **Less work for your computer.** On a Linux machine without a graphics card, where the processor paints everything,
-  the folded island takes less than half of what it took, the open one a third, and opening it half. The settings are
-  loaded ahead only while there is memory for them.
+  with agents at work the folded island takes less than half of what it took, the open one and opening it about a third
+  less. The settings are loaded ahead only while there is memory for them.
 
 ### Agents and safety
 
-- **After this update, Codex and OpenCode say *Needs renewing*, once,** in **Settings → Agents**. Both go on working as
-  they are. Renewed, Codex also tells Nobi when you stop it with Escape and why a turn failed, and OpenCode 2 works,
-  too. Codex then asks you to trust its hooks again, and open sessions want a restart. Claude Code says it only where
-  you have a status line of your own and had switched the plan limits on: now they go together.
+- **Write to a Claude Code that waits for you.** What you write on its page is in the session at once, as your own
+  message, whatever terminal it runs in, and its answer comes back to the same page. A line you have half typed in the
+  terminal stays. It takes Claude Code 2.1.287 or newer and its connection renewed once, which adds a small plugin of
+  Nobi's ([what it does](docs/install.md#5-connect-claude-code)). Until now only tmux and kitty could do it.
+- **After this update, Claude Code, Codex and OpenCode say *Needs renewing*, once,** in **Settings → Agents**. All of
+  them go on working as they are. For Claude Code, **Renew** on the card about what is new leads there; then type
+  `/reload-plugins` into the sessions that are open, or start them again. Renewed, Codex also tells Nobi when you stop
+  it with Escape and why a turn failed, and asks you to trust its hooks again; OpenCode 2 works, too. Sessions of these
+  two want a restart.
 - **What a request will do, in one line.** “Deletes a folder and everything in it”, “Publishes a package or release
   (public)”, “Makes a new file: 12 lines” stands above the command; under it, in the agent's words or yours, what it is
   for. An edit shows what goes and what comes. Notifications begin with the same line.
@@ -199,7 +205,8 @@ What was tried with all this, and what wasn't, stands at the end of this version
 
 - **Closing or pausing Nobi refuses nothing:** a request that waits goes on as if Nobi weren't there.
 - **“Working” while the agent stood still:** after a request was handed over or ran out, when it was answered in the
-  terminal, after Escape, and when an agent had only helpers left at work. A failed turn says why.
+  terminal, after Escape, and when an agent had only helpers left at work. What you wrote to it then waited for a step
+  that never came. A failed turn says why.
 - **Stop is heard in the Claude desktop app before the next call.** Until now it took effect only after one more.
 - **Trusting the system's drive** (`C:\`) was trusting the whole computer: every LOW request of every project on it
   passed. It can't be trusted any more, as `/` never could.
@@ -249,6 +256,8 @@ stand-in that asked for the commands.
   or pointed at something: each had its card in front. The island's page was ended by force six times in eighteen
   seconds, and the next request had its card again. Nobi quit while three agents waited, and each went on asking in its
   own window.
+- *A message to a Claude Code that waits* went into the real 2.1.287, 2.1.300 and 2.1.357 in a terminal, and into one
+  that was started the way VS Code's panel and the Claude desktop app start it.
 - *What the mascot's line understands* was counted. 346 everyday wishes in seventeen languages all did what they should;
   of 114 new sentences, written afterwards and read once, 100 were taken as they were meant. They are ours, not real
   users', and we speak only some of these languages well.
@@ -268,6 +277,7 @@ stand-in that asked for the commands.
 
 - Anything here by hand on Windows or macOS, where CI builds it, runs the tests, has Nobi update itself and holds the
   talk above.
+- A message to a waiting session in VS Code's panel and in the Claude desktop app themselves.
 - What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
   with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its

@@ -39,9 +39,10 @@ da Claude Code'una danışır.
 > [!NOTE]
 > **4.6 ile gelenler** — maskotun artık sana yardım ediyor: ona yaz, üstüne bir mektup bırak, ekranını göster,
 > basacağın yeri halkayla göstersin; Windows'ta ve macOS'ta onunla konuş. Çoğunu kendisi yapar, kalanını kendi
-> ChatGPT'n, Claude Code'un, Codex'in ya da bir API anahtarın yanıtlar. Adada öteki takvimlerin, gününden söz
-> eden hava ve video izlenecek bir pencere var; bilgisayarını neyin yavaşlattığını da söyler. İstek ne olacağını
-> tek satırda söyler; Nobi, bir ajanın bilgisayarını kullanırken yaptıklarını da değerlendirir.
+> ChatGPT'n, Claude Code'un, Codex'in ya da bir API anahtarın yanıtlar. Adada yazdığını, seni bekleyen Claude
+> Code hemen alır. Öteki takvimlerin, gününden söz eden hava ve video izlenecek bir pencere de orada; ada
+> bilgisayarını neyin yavaşlattığını da söyler. İstek ne olacağını tek satırda söyler; Nobi, bir ajanın
+> bilgisayarını kullanırken yaptıklarını da değerlendirir.
 > [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
@@ -288,9 +289,9 @@ olmadığında adanın durduğu kenara çekilir.
 - **Son tur ne yaptı.** Değişen dosyalar, eklenen ve silinen satırlar, izin verilen, reddedilen ve sorulmadan
   çalışan. Bir de "bütün testler geçti" sözüne güvenmeden bakmaya değen: yok olan testler, susturulan
   denetimler, dosyaya yazılmış bir anahtar.
-- **Ajana yaz ya da onu durdur.** Sayfasına yaz; içinde olduğu adımla birlikte okur. **Durdur** onun ya da
-  çalışan bütün ajanların turunu bitirir ([her biri bunu nasıl
-  karşılar](docs/kullanim.md#ajana-yazma-ve-durdurma)).
+- **Ajana yaz ya da onu durdur.** Sayfasına yaz; içinde olduğu adımla birlikte okur. Seni bekleyen Claude Code
+  ise, hangi terminalde olursa olsun, hemen alır. **Durdur** onun ya da çalışan bütün ajanların turunu bitirir
+  ([her biri bunu nasıl karşılar](docs/kullanim.md#ajana-yazma-ve-durdurma)).
 - **Dönüp duruyorsa.** Aynı sonucu veren aynı adım, beş kez başarısız olan aynı şey, yapılıp geri alınan bir
   değişiklik: ada bunu bir kez söyler, mesaj kutusu ve **Durdur** hemen altındadır.
 - **Pencereye git, sekmeye gider.** tmux'ta, kitty'de ve WezTerm'de oturumun kendi bölmesini, Terminal.app'te

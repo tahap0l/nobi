@@ -102,11 +102,13 @@ the card of a risky request: the host of a page (on GitHub and sites like it wit
 of an issue, the name and folder of a file, the name of an MCP server, the words of a search. It is in
 memory only.
 
-A message you write to an agent on the island goes to that agent and nowhere else: through its hook,
-typed into its terminal, by Codex's own command, or by your clipboard. Nobi keeps it in memory until it
-is delivered. While Codex's command runs, for a moment, the message stands in the list of running
-programs, where on macOS and Linux other accounts of the computer can read it. The agent sends it to its
-own model's provider, as it does with everything you type there.
+A message you write to an agent on the island goes to that agent and nowhere else: through its hook, through
+the small plugin of Nobi's that Claude Code loads, typed into its terminal, by Codex's own command, or by
+your clipboard. That plugin reads nothing of your conversation and sends nothing anywhere; it only hands
+your message in. Nobi keeps the message in memory until it is delivered. While Codex's command runs, for a
+moment, the message stands in the list of running programs, where on macOS and Linux other accounts of the
+computer can read it. The agent sends it to its own model's provider, as it does with everything you type
+there.
 
 ## What an agent deletes
 
@@ -536,11 +538,12 @@ da son iki mesajın boyunca: bir sayfanın alan adı (GitHub ve benzeri sitelerd
 issue'nun numarası, bir dosyanın adı ve klasörü, bir MCP sunucusunun adı, bir aramanın sözcükleri. Bunlar
 yalnızca bellekte durur.
 
-Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, terminaline yazılarak, Codex'in kendi
-komutuyla ya da panonla. Nobi onu ulaşana kadar bellekte tutar. Codex'in komutu çalıştığı o kısa an
-mesaj, çalışan programların listesinde durur; macOS'ta ve Linux'ta bilgisayardaki başka hesaplar onu
-orada okuyabilir. Ajan, oraya yazdığın her şeyde olduğu gibi, mesajı kendi modelinin sağlayıcısına
-gönderir.
+Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, Claude Code'un yüklediği küçük Nobi
+eklentisiyle, terminaline yazılarak, Codex'in kendi komutuyla ya da panonla. O eklenti konuşmandan hiçbir
+şey okumaz, hiçbir yere bir şey göndermez; yalnızca mesajını içeri verir. Nobi mesajı ulaşana kadar bellekte
+tutar. Codex'in komutu çalıştığı o kısa an mesaj, çalışan programların listesinde durur; macOS'ta ve
+Linux'ta bilgisayardaki başka hesaplar onu orada okuyabilir. Ajan, oraya yazdığın her şeyde olduğu gibi,
+mesajı kendi modelinin sağlayıcısına gönderir.
 
 ## Ajanın sildikleri
 

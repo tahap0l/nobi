@@ -36,11 +36,12 @@ without hunting for the right terminal. When nothing needs you, it folds away. T
 the rest of the day: reminders, timers, your programs, a question to your own ChatGPT or Claude Code.
 
 > [!NOTE]
-> **New in 4.6** — your mascot can help you: type to it, drop a letter on it, show it your screen and it points
-> at the place to click, or, on Windows and macOS, talk with it. It does much of that by itself; your own
-> ChatGPT, Claude Code or Codex answers the rest, or an API key of yours. The island has your other calendars,
-> weather that speaks of your day, a window to watch videos in, and says what slows your computer down. A
-> request says in one line what will happen, and Nobi judges what an agent does when it uses your computer.
+> **New in 4.6** — your mascot can help you: type to it, drop a letter on it, show it your screen and it
+> points at the place to click, or, on Windows and macOS, talk with it. It does much of that by itself; your
+> own ChatGPT, Claude Code or Codex answers the rest, or an API key of yours. What you write on the island
+> goes straight into a Claude Code that waits for you. The island has your other calendars, weather that
+> speaks of your day, a window to watch videos in, and says what slows your computer down. A request says in
+> one line what will happen, and Nobi judges what an agent does when it uses your computer.
 > [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
@@ -290,9 +291,9 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **What the last turn did.** Files changed, lines added and removed, what was allowed, denied and ran
   unasked. And what deserves a look before you trust "all tests pass": tests that are gone, checks that were
   silenced, a key written into a file.
-- **Write to an agent, or stop it.** Type on its page, and it reads you with the step it is at. **Stop** ends
-  its turn, or that of every agent at work ([how each of them takes
-  it](docs/using.md#writing-to-an-agent-and-stopping-it)).
+- **Write to an agent, or stop it.** Type on its page, and it reads you with the step it is at. A Claude Code
+  that waits for you takes it at once, in any terminal. **Stop** ends its turn, or that of every agent at work
+  ([how each of them takes it](docs/using.md#writing-to-an-agent-and-stopping-it)).
 - **When it is going in circles.** The same step with the same result, one failure five times over, an edit
   made and undone: the island says so, once, with the message box and **Stop** right below.
 - **Go to window goes to the tab.** It opens the session's own pane in tmux, kitty and WezTerm, and its own

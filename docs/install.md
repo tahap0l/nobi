@@ -130,6 +130,22 @@ Claude desktop app — which never runs `PermissionRequest` — every approval. 
 [brake](using.md#claude-code-in-auto-mode) stops what can't be undone, and where Nobi keeps the files a
 command is about to delete. Leave it on.
 
+**A small plugin** comes with the connection, by two entries at the end of that diff: `extraKnownMarketplaces`
+→ `nobi` and `enabledPlugins` → `nobi@nobi`. Claude Code loads it from Nobi's own folder; nothing is
+downloaded for it. It takes what you write on the island into a session that waits for you, and does nothing
+else: it starts Nobi's relay beside the session and submits a message when the relay prints one, or, after
+your Esc, puts it into the prompt if that is empty. It reads no file, no setting and nothing of the
+conversation, and opens no connection. You can read it, it is one short file:
+`claude-mod/nobi/hooks/register.js` in [Nobi's data folder](#10-where-things-live).
+
+Claude Code loads the plugin from version 2.1.287 on, as a session starts, or when you type `/reload-plugins`
+into one that is open in a terminal; in VS Code's panel and in the Claude desktop app, start the session
+again. An older Claude Code passes it over, and so does one whose organisation allows no plugins. If you'd
+rather not have it, switch **nobi** off in Claude Code under `/plugin`: Nobi leaves it off and says so on the
+card. **Remove connection…** takes both entries and the folder away. In a list of its own
+(`~/.claude/plugins/known_marketplaces.json`) Claude Code goes on knowing the name `nobi`, and loads nothing
+by it.
+
 **Context use, cost and your plan's limits** come with one more entry, off until you switch on **Show your
 plan's limits and context use on the island** on Claude Code's card: Claude Code's status line. If you have a
 line of your own, it stays what your terminal shows; Nobi only reads along beside it, and taking Nobi out
@@ -305,12 +321,19 @@ settings, notes and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwe
 uninstall, on the page the installer shows when you run the version you already have, removes them.
 
 If a new version changes what the hooks need, **Settings → Agents** says which connection needs renewing;
-review the diff and update it there. When you come from 4.4 or 4.5, that is so for Codex, where you trust the
-changed hooks once more, and for OpenCode. Both go on working until then. Renewed, Codex also tells Nobi when
-you stop it with Escape and why a turn failed, and OpenCode 2 works, too. Claude Code's needs it only where
-you have a status line of your own and had switched the plan limits on: now they go together. When you come
-from a version before 4.4, it is so for Qwen Code and Copilot CLI too, and until you update all of them the
-island can't ask about their calls. Restart the sessions that were open.
+review the diff and update it there. When you come from 4.4 or 4.5, that is so for Claude Code, Codex and
+OpenCode, and all three go on working until then:
+
+- **Claude Code** (2.1.287 or newer) then takes [what you write on the
+  island](using.md#writing-to-an-agent-and-stopping-it) while it waits for you, and a status line of your own
+  goes together with the plan limits. **Renew** on the card about what is new leads there. Type
+  `/reload-plugins` into the sessions that are open in a terminal, or start them again.
+- **Codex** also tells Nobi when you stop it with Escape and why a turn failed. Trust the changed hooks once
+  more, and restart its sessions.
+- **OpenCode** 2 works, too. Restart its sessions.
+
+When you come from a version before 4.4, it is so for Qwen Code and Copilot CLI too, and until you update all
+of them the island can't ask about their calls.
 
 ### Coming from 2.x
 
@@ -331,12 +354,13 @@ Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10
 choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there changes nothing at all;
-2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from
-   `~/.claude/settings.json`, from Codex's `hooks.json`, from `~/.cursor/hooks.json`, from Gemini
-   CLI's and Qwen Code's `settings.json` and from Antigravity's `hooks.json`, and deletes the files that
-   are Nobi's alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins), after saving a dated
-   backup next to each one (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing else in those files
-   changes. This is the one write to them without a diff on screen;
+2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from `~/.claude/settings.json`,
+   from Codex's `hooks.json`, from `~/.cursor/hooks.json`, from Gemini CLI's and Qwen Code's `settings.json`
+   and from Antigravity's `hooks.json`, and deletes the files that are Nobi's alone (Copilot CLI's
+   `nobi.json`, the Amp and OpenCode plugins), after saving a dated backup next to each one
+   (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing else in those files changes. This is the one write to
+   them without a diff on screen. The plugin Claude Code loads goes too; with a session open that can take
+   some seconds, until the relay beside it has ended;
 3. removes the app, the relay, the log, the **Start with Windows** entries, the Codex it downloaded to talk
    through and, if you set up the [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its
    registration with Chrome and Edge.
@@ -375,6 +399,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | --- | --- |
 | App | `%LOCALAPPDATA%\Nobi\` |
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
+| The plugin Claude Code loads, for messages to a session that waits | `%LOCALAPPDATA%\Nobi\claude-mod` |
 | Preferences | `%APPDATA%\Nobi\settings.json` (copies made before an import or a reset: `settings.bak-*.json`) |
 | Notes and reminders of the day card, and the timers that run | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
 | What the mascot knows about you | `%APPDATA%\Nobi\me.json` |
@@ -510,11 +535,15 @@ which of its tabs a session is in, so there its window comes to the front.
 
 ### My message went on the clipboard instead of to the agent
 
-Then its turn was over, and most agents can't be written to while they don't work. Paste it into the agent's
-window, which Nobi has brought to the front. Nobi types it there itself only for Claude Code in tmux, or in
-kitty with `allow_remote_control yes` and a `listen_on` address in `kitty.conf`, and only when the prompt is
+Then its turn was over, and nothing took the message in by itself. Paste it into the agent's window, which
+Nobi has brought to the front. For Claude Code a line under the box says what would help: **Renew** the
+connection, if an older Nobi made it; type `/reload-plugins` into the session, if that was open before, or
+start it again. Where there is no such line, it stays the clipboard: with a Claude Code older than 2.1.287,
+where your organisation allows no plugins, for a message that begins with `/`, and after you stopped Claude
+Code with Esc while something stands in its prompt. In tmux, and in kitty with `allow_remote_control yes` and
+a `listen_on` address in `kitty.conf`, Nobi types the message itself even then, but only when the prompt is
 empty and on the screen: it would rather not type than type into the wrong place. Codex gets it by its own
-`codex queue`, where your version has that.
+`codex queue`, where your version has that. Other agents can't be written to while they don't work.
 
 If this happens while the agent works, its hooks aren't there: look at **Settings → Agents**, and restart the
 session. An agent Nobi has not heard from since it started can be written to from its next step on.
@@ -838,6 +867,7 @@ fail-closed — blocks every shell and MCP command.
 | When Nobi last looked for a new version, and when it last ended by accident | `update.json` and `accident.txt` in the same folder |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
+| The plugin Claude Code loads, for messages to a session that waits | `~/Library/Application Support/Nobi/claude-mod` |
 | Relay socket | `~/Library/Application Support/Nobi/nobi.sock` |
 | Claude Code hooks | `~/.claude/settings.json` (backups: `settings.json.bak-*`) |
 | Codex and Cursor hooks | `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`; `~/.cursor/hooks.json` (backups: `hooks.json.bak-*`) |
@@ -1040,7 +1070,7 @@ command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |
