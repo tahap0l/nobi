@@ -22,7 +22,7 @@ import { Bridge, IS_TAURI, onEvent, type Answerer, type Mind, type MindNews } fr
 import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
-import type { Look } from "../core/look";
+import type { Look, Part } from "../core/look";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
@@ -240,7 +240,7 @@ let steps: StepsView | null = null;
 let points = false;
 let pointed = -Infinity;
 /** The screen is looked at anew for a question that was asked already, after these steps. */
-let onward: { asked: string; errand: Errand | null; done: string[] } | null = null;
+let onward: { asked: string; errand: Errand | null; done: string[]; part: Part | undefined } | null = null;
 
 /** Something else is talked about. */
 function stepped(): void {
@@ -334,7 +334,7 @@ function heard(news: MindNews): void {
             return came;
           },
           again: (done) => {
-            onward = { asked, errand, done: [...(enclosed!.along.screen?.done ?? []), ...done] };
+            onward = { asked, errand, done: [...(enclosed!.along.screen?.done ?? []), ...done], part: enclosed!.part };
             gift.again();
           },
           draw: drawn,
@@ -574,7 +574,7 @@ function show(how: string, text: string): void {
     const news = JSON.parse(text) as Look;
     const on = news.trouble ? null : onward;
     onward = null;
-    gift.screen(news, on?.done);
+    gift.screen(news, on);
     if (on) void gift.ready.then(() => { if (gift.there) ask(on.asked, turn(k("k.screen.again")), on.errand); });
   } else if (how === "ask" || how === "today" || how === "talk") {
     type();
