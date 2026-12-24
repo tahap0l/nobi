@@ -463,6 +463,18 @@ Linux (`/tmp/nobi-<uid>/` when that folder can't be used). Make sure Nobi is run
 at the last lines of `~/Library/Application Support/Nobi/nobi.log` or
 `~/.local/share/nobi/nobi.log`: Nobi notes there why it could not open the socket.
 
+### No agent can reach Nobi
+
+The island and **Settings → General** say so when Nobi can't open its pipe or socket, and why:
+
+- *Another Nobi, or another program, is in its place:* quit the other one. It may run in another
+  session of yours on the same computer.
+- *… isn't a folder of your own* (macOS and Linux): put a real folder that belongs to you in its
+  place. Nobi takes no link there: the folder behind it could be somebody else's.
+- *Can't open …:* what follows is the system's own word for it.
+
+Nobi tries again every few seconds, and the message goes by itself.
+
 ### Approval refused: not a physical click
 
 The card says *"That approval didn't come from a physical click and was refused"*. The physical
@@ -484,6 +496,10 @@ line saying *a press without a device handle counts as synthetic*. If it is ther
 mouse, or switch the guard off as above. Please also open an issue with your laptop model, so the
 guard can learn to recognise it.
 
+**With a terminal that runs as administrator** (Windows): while its window is in front, Windows tells no other
+program of presses, not even of those on the island. Nobi notices, comes to the front itself and says *"Hold it
+once more"*. That one counts, and your terminal is in front again once nothing waits.
+
 **After a remote-control or automation tool stopped in the middle of a click:** Nobi keeps
 refusing clicks until no request is waiting. Answer the waiting ones with **Deny** or **Hand to
 terminal**, and the next request starts afresh.
@@ -498,7 +514,8 @@ mouse buttons (left-handed), the guard follows the primary button you chose.
 ### Shortcuts don't work
 
 **Settings → Shortcuts** shows the state of each one. "Another app may be using it" under one means those keys
-are taken: pick a different combination.
+are taken, as `Ctrl+Alt+D` is on XFCE, where it shows the desktop: pick a different combination. A request's card
+names a shortcut only while Nobi has it.
 
 ### No sounds or notifications
 

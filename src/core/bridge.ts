@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
-import type { MINDS, Settings, UserRule } from "./settings-model";
+import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
@@ -109,6 +109,12 @@ export interface HookConnections {
   antigravity: boolean;
   amp: boolean;
   opencode: boolean;
+}
+
+/** That no agent can reach Nobi, and why (pipe.rs): two sentences in the user's language. */
+export interface OutOfReach {
+  says: string;
+  why: string;
 }
 
 export interface HookStatus {
@@ -332,10 +338,13 @@ export interface AuditStats {
   unreadable?: string;
 }
 
+/** What became of a shortcut (hotkeys.rs). */
 export interface HotkeyStatus {
-  action: "toggle" | "deny" | "allow" | "dnd" | "assistant" | "stop" | "mascot";
+  action: keyof Hotkeys;
   accel: string;
   ok: boolean;
+  /** A press of it reaches Nobi, whatever window is in front: only then does a page name it. */
+  heard: boolean;
   error: string | null;
 }
 
@@ -1030,6 +1039,8 @@ export const Bridge = {
   /** Answered by whoever answers (`mindWho`), in one piece. Rejects with a `Sorry`. */
   assistantAsk: (text: string) => callOrThrow<string>("assistant_ask", { text }),
   islandKeyboard: (on: boolean) => call<void>("island_keyboard", { on }),
+  /** A press on a button that allows. False: the system kept it from the click guard, and the next one will be seen (pipe.rs). */
+  pressBegins: () => call<boolean>("press_begins"),
   setAssistantTarget: (target: string) => call<void>("set_assistant_target", { target }),
   /** Grows (positive) or shrinks the desktop mascot by `step` percent. */
   buddyResizeBy: (step: number) => call<void>("buddy_resize_by", { step }),
@@ -1187,6 +1198,8 @@ export const Bridge = {
     callOrThrow<string>("hooks_apply", { install, fingerprint }),
   /** End-to-end check: settings.json entries, relay on disk, and a real ping. */
   hooksHealth: (provider?: AgentProvider) => call<HealthReport>("hooks_health", provider ? { provider } : undefined),
+  /** Null as long as the agents reach Nobi; a change is told with the `out-of-reach` event. */
+  outOfReach: () => call<OutOfReach>("out_of_reach"),
   agentHooksStatus: (provider: AgentProvider) => call<AgentHookStatus>("agent_hooks_status", { provider }),
   agentHooksPreview: (provider: AgentProvider, install: boolean) =>
     callOrThrow<AgentHookPreview>("agent_hooks_preview", { provider, install }),
@@ -1287,6 +1300,7 @@ export const Bridge = {
    */
   notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean) =>
     call<boolean>("notify", { kind, title, body, islandVisible }),
+  /** What became of each shortcut; a change is told with the `hotkeys-changed` event. */
   hotkeysStatus: () => call<HotkeyStatus[]>("hotkeys_status"),
 };
 
@@ -1396,4 +1410,16 @@ export const IslandBridge = {
 export async function onEvent<T>(name: string, handler: (payload: T) => void) {
   if (!IS_TAURI) return () => {};
   return listen<T>(name, (e) => handler(e.payload));
+}
+
+/** How something stands in Rust, now and from then on. It is asked once a change would be heard; what is heard then is newer. */
+export async function follow<T>(name: string, ask: () => Promise<T | null>, now: (value: T | null) => void): Promise<void> {
+  let heard = false;
+  await onEvent<T | null>(name, (value) => {
+    heard = true;
+    now(value);
+  });
+  void ask().then((value) => {
+    if (!heard) now(value);
+  });
 }

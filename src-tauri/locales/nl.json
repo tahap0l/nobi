@@ -480,5 +480,9 @@
   "Normal": "Normaal",
   "Linux needs these packages for this:": "Linux heeft hiervoor deze pakketten nodig:",
   "It hasn't started.": "Het is niet gestart.",
-  "Nobi points": "Nobi wijst aan"
+  "Nobi points": "Nobi wijst aan",
+  "No agent can reach Nobi.": "Geen enkele agent kan Nobi bereiken.",
+  "Another Nobi, or another program, is in its place.": "Op zijn plek zit al een andere Nobi, of een ander programma.",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} is geen map van jezelf: het is een link, of hij is van iemand anders.",
+  "Can't open {path}: {err}": "Kan {path} niet openen: {err}"
 }

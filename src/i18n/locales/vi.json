@@ -2910,5 +2910,7 @@
   "Write to a Claude Code that waits": "Viết cho Claude Code đang chờ",
   "Renew its connection once, and what you write on the island goes straight in.": "Chỉ cần làm mới kết nối một lần, những gì bạn viết trên đảo sẽ vào thẳng phiên.",
   "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Plugin của Nobi đang tắt trong Claude Code: tin nhắn gửi đến phiên đang chờ không vào thẳng được.",
-  "It's in the terminal: press Enter": "Đã có sẵn trong terminal: nhấn Enter"
+  "It's in the terminal: press Enter": "Đã có sẵn trong terminal: nhấn Enter",
+  "Hold it once more.": "Giữ thêm một lần nữa.",
+  "Click once more.": "Nhấp thêm một lần nữa."
 }

@@ -12,7 +12,7 @@ import { button, card, inlineConfirm, notice, pill, row, select, stateNotice, te
 
 /** Null until Rust has said how things stand. */
 let status: PhoneStatus | null = null;
-/** What the last try at connecting said. */
+/** What the last try came to, in Rust's word for it (`troubleText`). */
 let problem: string | null = null;
 /** The token as typed, for as long as it is not taken: a slip can be corrected. */
 let typed = "";
@@ -45,6 +45,13 @@ export async function loadPhone(): Promise<void> {
   if (!same(was, status)) rerenderSoon("guvenlik");
 }
 
+/** The window was hidden: what a try came to is no news any more. True: there was something. */
+export function forgetPhone(): boolean {
+  const had = !!problem;
+  problem = null;
+  return had;
+}
+
 /** Runs one of the phone's commands and shows what came of it. */
 async function run(command: () => Promise<PhoneStatus>, said?: MsgKey) {
   problem = null;
@@ -52,7 +59,7 @@ async function run(command: () => Promise<PhoneStatus>, said?: MsgKey) {
     status = await command();
     if (said) toast(t(said));
   } catch (err) {
-    problem = troubleText(errText(err));
+    problem = errText(err);
   }
   rerender("guvenlik");
 }
@@ -185,7 +192,7 @@ export function phoneCard(): HTMLElement {
           : [];
   // What just went wrong is read out; how things stand is a note.
   const wrong = problem
-    ? notice("error", problem)
+    ? notice("error", troubleText(problem))
     : status?.trouble
       ? stateNotice("warn", troubleText(status.trouble))
       : null;

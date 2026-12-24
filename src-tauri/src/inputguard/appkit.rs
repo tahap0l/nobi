@@ -121,6 +121,11 @@ fn place(ev: &NSEvent) -> (f64, f64) {
     }
 }
 
+/// Nobody's presses are kept from us here.
+pub fn kept_from_us() -> bool {
+    false
+}
+
 pub fn arm(on: bool) {
     ARMED.store(on, Ordering::Release);
 }

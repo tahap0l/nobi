@@ -386,6 +386,7 @@ pub async fn assistant_ask(app: AppHandle, text: String) -> Result<String, Sorry
 #[tauri::command]
 pub fn island_keyboard(app: AppHandle, on: bool) {
     if let Some(win) = crate::island::window(&app) {
+        crate::island::typing_is_the_page_s();
         crate::island::set_typing(&win, on);
     }
 }

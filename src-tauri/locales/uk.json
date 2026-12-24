@@ -512,5 +512,9 @@
   "Normal": "Звичайний",
   "Linux needs these packages for this:": "У Linux для цього потрібні такі пакети:",
   "It hasn't started.": "Не запустилося.",
-  "Nobi points": "Nobi показує"
+  "Nobi points": "Nobi показує",
+  "No agent can reach Nobi.": "Жоден агент не може зв’язатися з Nobi.",
+  "Another Nobi, or another program, is in its place.": "На його місці інший Nobi або інша програма.",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} — не ваша папка: це посилання, або вона належить комусь іншому.",
+  "Can't open {path}: {err}": "Не вдається відкрити {path}: {err}"
 }

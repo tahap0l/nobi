@@ -477,5 +477,9 @@
   "Normal": "Bình thường",
   "Linux needs these packages for this:": "Trên Linux cần các gói này:",
   "It hasn't started.": "Chưa bắt đầu phát.",
-  "Nobi points": "Nobi đang chỉ chỗ"
+  "Nobi points": "Nobi đang chỉ chỗ",
+  "No agent can reach Nobi.": "Không tác nhân nào liên lạc được với Nobi.",
+  "Another Nobi, or another program, is in its place.": "Một Nobi khác hoặc một chương trình khác đang chiếm chỗ của nó.",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} không phải thư mục của riêng bạn: đó là một liên kết, hoặc thuộc về người khác.",
+  "Can't open {path}: {err}": "Không mở được {path}: {err}"
 }

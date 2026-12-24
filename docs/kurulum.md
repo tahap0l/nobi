@@ -468,6 +468,18 @@ klasör kullanılamazsa `/tmp/nobi-<uid>/`). Nobi'nin çalıştığından emin o
 `~/Library/Application Support/Nobi/nobi.log` ya da `~/.local/share/nobi/nobi.log` dosyasının
 son satırlarına bak: Nobi soketi neden açamadığını oraya yazar.
 
+### Hiçbir ajan Nobi'ye ulaşamıyor
+
+Nobi pipe'ını ya da soketini açamazsa ada ve **Ayarlar → Genel** bunu nedeniyle birlikte söyler:
+
+- *Yerinde başka bir Nobi ya da başka bir program var:* öbürünü kapat. Aynı bilgisayarda başka
+  bir oturumunda çalışıyor olabilir.
+- *… sana ait bir klasör değil* (macOS ve Linux): yerine sana ait gerçek bir klasör koy. Nobi orada
+  bağlantı kabul etmez: arkasındaki klasör başkasının olabilir.
+- *… açılamıyor:* ardından gelen, sistemin kendi açıklaması.
+
+Nobi birkaç saniyede bir yeniden dener; ileti kendiliğinden gider.
+
 ### Onay reddedildi: fiziksel tıklama değil
 
 Kartta *"Onay fiziksel bir tıklamadan gelmedi ve reddedildi"* yazıyor ama sen tıkladın.
@@ -490,6 +502,10 @@ Nobi onu reddeder. Dokunmatik yüzeyle yaptığın tıklama reddediliyorsa
 synthetic* diye başlayan bir satır ara. Varsa bir fareyle onayla ya da korumayı yukarıdaki gibi
 kapat. Korumanın bu aygıtı tanımayı öğrenebilmesi için dizüstünün modeliyle bir issue da aç.
 
+**Yönetici olarak açılmış bir terminalde** (Windows): penceresi önde dururken Windows, fare basışlarını başka hiçbir
+programa bildirmez; adanın üstündekileri bile. Nobi bunu fark eder, kendisi öne gelir ve *"Bir kez daha basılı
+tut"* der. O basış geçerlidir; bekleyen istek kalmayınca terminalin yeniden öne gelir.
+
 **Bir uzaktan kontrol ya da otomasyon aracı bir tıklamanın ortasında durduysa:** bekleyen istek
 kalmayana kadar Nobi tıklamaları reddetmeye devam eder. Bekleyenleri **Reddet** ya da **Terminale
 bırak** ile yanıtla; sonraki istek temiz başlar.
@@ -504,7 +520,8 @@ düğmelerini yer değiştirdiysen (solak kullanım) koruma seçtiğin birincil 
 ### Kısayollar çalışmıyor
 
 **Ayarlar → Kısayollar** her kısayolun durumunu gösterir. "Başka bir uygulama kullanıyor olabilir" yazıyorsa o
-tuşlar dolu; farklı bir kombinasyon seç.
+tuşlar dolu; örneğin `Ctrl+Alt+D` XFCE'de masaüstünü gösterir. Farklı bir kombinasyon seç. İstek kartı bir kısayolu
+yalnız Nobi onu alabildiyse yazar.
 
 ### Ses ya da bildirim gelmiyor
 

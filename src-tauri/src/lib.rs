@@ -412,10 +412,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         if let Some(win) = settings_window(app) {
             let _ = win.set_title(pick("Nobi — Settings", "Nobi — Ayarlar"));
         }
+        pipe::tell_reach(app);
     }
     if prev.hotkeys != next.hotkeys || prev.listen != next.listen || prev.language != next.language {
-        let status = hotkeys::apply(app, &next);
-        *shared.hotkeys.lock().unwrap() = status;
+        hotkeys::apply(app, &next);
     }
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
@@ -1234,8 +1234,9 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             }
             let _ = child.wait();
             if report.roundtrip_ms.is_none() {
-                // A named pipe on Windows, a Unix socket elsewhere.
-                report.error = Some(
+                // Why, where that is known. A named pipe on Windows, a Unix socket elsewhere.
+                let known = pipe::out_of_reach(app.clone()).map(|it| it.to_string());
+                report.error = known.or(Some(
                     if cfg!(windows) {
                         pick(
                             "The relay ran, but the ping never reached the pipe.",
@@ -1248,7 +1249,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
                         )
                     }
                     .into(),
-                );
+                ));
             }
         }
         Err(err) => {
@@ -2183,6 +2184,7 @@ pub fn run() {
             set_island_rect,
             page_scale,
             standing::sessions_standing,
+            pipe::out_of_reach,
             reposition,
             open_folder,
             open_changed_file,
@@ -2314,6 +2316,7 @@ pub fn run() {
             agenda::calendars::event_over,
             assistant::assistant_dictate,
             assistant::island_keyboard,
+            pipe::press_begins,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
             beside::window_parts,
@@ -2460,7 +2463,7 @@ pub fn run() {
                 log::line(format!("moved, as letters here: {letters:?}"));
                 keeper::changed(&handle);
             }
-            *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
+            hotkeys::apply(&handle, &loaded);
             // A copy of a few megabytes: the windows don't wait for it.
             let relay = handle.clone();
             std::thread::spawn(move || {
@@ -2708,6 +2711,7 @@ mod tests {
             | "approval_allow_low"
             | "approval_decline"
             | "island_keyboard"
+            | "press_begins"
             | "island_stats"
             | "island_recap"
             | "island_recap_save"
@@ -2763,6 +2767,8 @@ mod tests {
             "ring_ready" => &["ring"],
             // What became of a word of the mascot's own, and "Not this again".
             "nudge_heard" | "nudge_set" => TALK,
+            // Whoever says that Nobi is on watch has to know when nothing can come in.
+            "out_of_reach" => &["island", "settings"],
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
@@ -2778,8 +2784,9 @@ mod tests {
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
             "open_location" | "me_tell" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
-            "hotkeys_status"
-            | "undo_list"
+            // Whoever names a shortcut has to know whether Nobi has it.
+            "hotkeys_status" => &["island", "settings"],
+            "undo_list"
             | "undo_forget"
             | "update_check"
             | "pick_folder"

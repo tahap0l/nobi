@@ -2947,5 +2947,7 @@
   "Write to a Claude Code that waits": "写给正在等你的 Claude Code",
   "Renew its connection once, and what you write on the island goes straight in.": "只需更新一次连接，你在浮岛上写的内容就会直接送进会话。",
   "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Nobi 的插件在 Claude Code 中已关闭：会话在等你时，你写的消息无法直接送达。",
-  "It's in the terminal: press Enter": "已填进终端：按 Enter 发送"
+  "It's in the terminal: press Enter": "已填进终端：按 Enter 发送",
+  "Hold it once more.": "请再按住一次。",
+  "Click once more.": "请再点击一次。"
 }

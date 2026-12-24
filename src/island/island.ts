@@ -27,7 +27,7 @@ import { Murmur } from "../core/murmur";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
-import {
+import { needsHold,
   State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
 type Approval } from "../core/state";
 import { Update } from "../core/update";
@@ -421,6 +421,7 @@ export class Island {
   private build() {
     this.viewActions = {
       decide: (id, d, opts) => this.decide(id, d, opts),
+      pressBegins: () => Bridge.pressBegins(),
       handToTerminal: (id) => this.handToTerminal(id),
       showCard: () => this.showHeldCard(),
       respond: (id, r, anchor) => this.respond(id, r, anchor),
@@ -1626,7 +1627,18 @@ export class Island {
         if (State.approvals.length) this.showApprovals(true);
         this.flash(t("fl.hotkeyShowFirst"), "info");
         return;
+      case "press_again":
+        // The system kept that press from the click guard; the next one is seen.
+        this.flash(t(a && needsHold(a.risk.level) ? "ap.holdAgain" : "ap.clickAgain"), "warn");
+        this.showApprovals();
+        return;
       case "input_not_physical":
+        // A finger or a pen: the system names no mouse behind it, and nothing is wrong with it.
+        if (State.pressedWith && State.pressedWith !== "mouse") {
+          State.cardWarning = { requestId, text: placed("fl.guardUnavailable", place) };
+          this.showApprovals();
+          break;
+        }
         // Something tried to approve without a real click. Keep the card, say
         // it loudly, on the card itself: this is exactly what the guard exists for.
         this.react("surprised");

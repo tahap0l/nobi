@@ -114,6 +114,8 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     const text = length > 1 ? t("cp.notes", { n: length, what }) : what;
     return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, whole: false, ages: true };
   }
+  // Nobody is on watch, whatever the agents do. Before anything that comes from them, which is old by now.
+  if (State.outOfReach) return say(State.outOfReach.says, "error");
   if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
   const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
   if (edit) return { ...say(edit.label, "info"), whole: false, edit };
