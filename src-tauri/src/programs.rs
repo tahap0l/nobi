@@ -734,7 +734,7 @@ fn quit(id: u32) -> End {
     let (asked, mut shown) = (Instant::now(), false);
     loop {
         std::thread::sleep(Duration::from_millis(200));
-        let left: Vec<u32> = its.iter().filter(|p| here::is_there(p)).map(|p| p.pid).collect();
+        let left: Vec<u32> = its.iter().map(|p| p.pid).filter(|pid| crate::pulse::alive(*pid)).collect();
         // What holds the others together has gone, and with it the program.
         if left.is_empty() {
             return End::Gone;
