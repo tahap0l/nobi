@@ -10,6 +10,30 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-24
+
+Only for Linux. On Windows and macOS nothing changes.
+
+### Fixed
+
+- **Linux: the island wasn't there.** From 4.6.0 on Nobi turned the graphics card off for its windows once they had been
+  made, to have less to draw. WebKit's page process crashed over that at the start, and the island stayed empty. Nobi
+  leaves that to WebKit again, as 4.5.0 did.
+
+### Changed
+
+- **No release goes out any more that doesn't start on Linux.** The finished AppImage is started twice before, and a
+  window whose page crashes stops the release.
+- **What 4.6.0 says of the processor** was measured without the graphics card. As Linux really draws it, still without a
+  card in the computer and with three agents at work: the folded island takes about a third of what it took in 4.5.0,
+  opening and folding a fifth less, and the open one a little more.
+
+### Tested
+
+By hand on Linux only, on a virtual screen, this time with WebKit drawing as it does for everybody: ten starts, the
+island, the mascot's bubble, the settings and a risky command, with WebKitGTK 2.52 and with the older one the AppImage
+carries. A real graphics card wasn't tried.
+
 ## [4.6.0] - 2026-12-24
 
 Your mascot can help you now. Click it and type `tea 4 min`, `call mum on Friday at 3` or `next song`, and it's done.
@@ -2690,7 +2714,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.1...HEAD
+[4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1
 [4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/tahap0l/nobi/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/tahap0l/nobi/compare/v4.3.0...v4.4.0

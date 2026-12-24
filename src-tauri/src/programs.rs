@@ -1013,6 +1013,7 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("nobi-programs-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::copy("/bin/sleep", folder.join("claude")).unwrap();
+        crate::sys::wait_until_it_can_run(&folder.join("claude"));
         let it = in_the_background(&format!("exec {} 300", folder.join("claude").display()));
         assert_eq!(it.kind, tool("claude"));
         assert_eq!(quit(number_of(&Row::Job { pid: it.pid, began: it.began })), End::No);

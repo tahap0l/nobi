@@ -630,6 +630,25 @@ pub use crate::mac_fullscreen::fullscreen;
 /// Whether `fullscreen()` can tell anything on this OS.
 pub const FULLSCREEN_SUPPORTED: bool = true;
 
+/// For a test that has just written a program and wants to run it. A child that another test starts at that
+/// moment has the file open for writing too, until it is the program it was started for, and as long as
+/// anybody has, Linux runs it for nobody ("Text file busy"). A lease to read is only given once nobody does.
+#[cfg(all(test, unix))]
+pub fn wait_until_it_can_run(path: &std::path::Path) {
+    #[cfg(target_os = "linux")]
+    for _ in 0..2_000 {
+        use std::os::fd::AsRawFd;
+        let file = std::fs::File::open(path).unwrap();
+        let held = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETLEASE, libc::F_RDLCK) } != 0
+            && std::io::Error::last_os_error().raw_os_error() == Some(libc::EAGAIN);
+        if !held {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let _ = path;
+}
+
 /// All that is in a plain file; None when it isn't one, or has more than `most` bytes. The size a
 /// file gives is not believed: `/proc/self/pagemap` has none, and never ends.
 pub fn read_at_most(path: &std::path::Path, most: u64) -> Option<Vec<u8>> {
