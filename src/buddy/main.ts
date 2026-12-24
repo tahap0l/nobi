@@ -250,6 +250,10 @@ let outUntil = -Infinity;
 const OUT_MS = 3500;
 /** Told to sleep: only a click, a request or a second word wakes it. */
 let napping = false;
+/** What it shows the user on the screen: where that is from its face, in its window's widths, and whether it holds out a wing to it (`point/mascot.rs`). */
+let shows: [number, number, boolean] | null = null;
+/** For that it isn't at home. */
+let away = false;
 
 /** Something the user has to see: it comes out from behind the edge for it, and wakes up. */
 function calls(mood: OwlMood): boolean {
@@ -259,7 +263,7 @@ function calls(mood: OwlMood): boolean {
 function tuckedTo(): number {
   if (!edge) return 0;
   if (scene?.kind === "go" || gone) return 2;
-  if (dragging || carried || stroll || thrown || talks || calls(islandMood) || performance.now() < outUntil) return 0;
+  if (dragging || carried || stroll || thrown || talks || away || calls(islandMood) || performance.now() < outUntil) return 0;
   return hovered ? 0.6 : 1;
 }
 
@@ -434,7 +438,7 @@ function halfway(there: boolean) {
   stir(true);
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. */
 function told(what: string) {
   if (what === "trick" || what === "dance") {
     halt();
@@ -454,12 +458,15 @@ function told(what: string) {
   // Not out of somebody's hand.
   if (carried || dragging || down) return;
   if (what === "fall") return void Bridge.buddyFall();
-  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside") return;
+  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back") return;
   // It moves out of the island's way once it has come down.
   if (what === "aside" && thrown) return;
   halt();
   stopsShort();
-  if (what !== "aside") napping = false;
+  if (what !== "aside") {
+    napping = false;
+    away = what === "show";
+  }
   void Bridge.buddyTravel(what === "come" ? "here" : what, prefersReducedMotion()).then((way) => {
     if (way) stroll = { until: performance.now() + way.ms, flies: way.flies };
     else if (what === "come") owl.triggerEmote("happy");
@@ -522,8 +529,20 @@ function wander(now: number) {
   });
 }
 
+/** What it shows now, or nothing any more. */
+function showing(what: typeof shows) {
+  shows = what;
+  const [x, y, wing] = what ?? [0, 0, false];
+  owl.points = wing ? [(x * ROOM.width) / BODY, (y * ROOM.width) / BODY] : null;
+  owl.lookX = Math.tanh(2.5 * x);
+  owl.lookY = Math.tanh(2.5 * y);
+  occupy();
+  stir(true);
+}
+
 /** Its eyes follow the mouse over the whole screen, while the mouse has something to do. */
 function follow(now: number) {
+  if (shows) return;
   // Talked with, it looks at the user.
   if (owl.voice !== null && !hovered && !aghast) owl.lookX = owl.lookY = 0;
   if (!IS_TAURI || hovered || scene || thrown || aghast || owl.voice !== null || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
@@ -551,9 +570,9 @@ function stir(loud = false) {
   wake();
 }
 
-/** What is going on; while nothing is, its own thoughts. */
+/** What is going on; while nothing is, its own thoughts. To show something it puts down its work. */
 function moodNow(): OwlMood {
-  const mood = islandMood === "sleeping" ? "idle" : islandMood;
+  const mood = islandMood === "sleeping" || (shows && !calls(islandMood)) ? "idle" : islandMood;
   return talks === "thinks" && (mood === "idle" || mood === "listening") ? "thinking" : mood;
 }
 
@@ -616,9 +635,9 @@ function due(): number {
 let pastime: Pastime | null = null;
 const knits = () => pastime !== null && pastime !== "umbrella";
 
-/** While its bubble is open it keeps no umbrella over it: that is where the bubble hangs. */
+/** While its bubble is open it keeps no umbrella over it: that is where the bubble hangs. And it needs its hands to show something. */
 function occupy() {
-  owl.setPastime(pastime === "umbrella" && talks ? null : pastime);
+  owl.setPastime(shows || (pastime === "umbrella" && talks) ? null : pastime);
 }
 
 function atHand(word: string | null) {
@@ -798,8 +817,10 @@ canvas.addEventListener("pointermove", (e) => {
   const box = canvas.getBoundingClientRect();
   const cx = box.left + WIDE / 2;
   const cy = box.top + FLOOR - body * 0.4;
-  owl.lookX = Math.tanh((e.clientX - cx) / 50);
-  owl.lookY = -Math.tanh((e.clientY - cy) / 50);
+  if (!shows) {
+    owl.lookX = Math.tanh((e.clientX - cx) / 50);
+    owl.lookY = -Math.tanh((e.clientY - cy) / 50);
+  }
   if (down || carried) stroke.leave();
   else if (stroke.move(e.clientX, body, performance.now(), islandMood)) {
     owl.triggerEmote("love");
@@ -824,8 +845,7 @@ canvas.addEventListener("pointermove", (e) => {
 function lookAway() {
   hovered = false;
   stroke.leave();
-  owl.lookX = 0;
-  owl.lookY = 0;
+  if (!shows) owl.lookX = owl.lookY = 0;
   wake();
 }
 canvas.addEventListener("pointerleave", lookAway);
@@ -1075,6 +1095,7 @@ async function main() {
   await onEvent<null>("buddy-come", come);
   await onEvent<null>("buddy-go", go);
   await onEvent<string>("buddy-do", told);
+  await onEvent<typeof shows>("buddy-shows", showing);
   await onEvent<Dropped>("buddy-dropped", (at) => {
     letGo();
     dropped(at);
@@ -1147,6 +1168,7 @@ async function main() {
       flies,
       rides,
       halfway,
+      showing,
       hide: (behindOf: Settings["buddyEdge"]) => {
         if (edge) tuckedAt = edge;
         edge = behindOf;

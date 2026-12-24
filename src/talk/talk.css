@@ -285,6 +285,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   line-height: 1.3;
   transition: background 0.12s ease, transform 0.12s ease;
 }
+.act.with-logo { display: inline-flex; align-items: center; gap: 7px; }
 .act:hover { background: var(--raised-hover); }
 .act:active { transform: scale(0.97); }
 .act.main { background: var(--key); color: var(--on-key); }
@@ -296,12 +297,21 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .answers .who-one { min-height: 84px; gap: 6px; padding: 11px 4px 10px; border-radius: 17px; }
 .answers .who-mark { height: 30px; font-size: 26px; letter-spacing: -0.5px; }
 .answers .who-mark svg { width: 24px; height: 24px; }
+.answers .who-mark .app-mark { width: 30px; height: 30px; }
 .answers .who-name { font-size: 12.5px; }
 .offered { max-width: 100%; }
 /* What came of it is more than a button: the others don't stand beside it. */
 .offered.done { flex: 0 0 100%; }
 .offered .act { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .acts:empty { display: none; }
+
+/* Step by step on the screen (steps.ts): one stands alone in the bubble, which would be in the way otherwise. */
+.steps { display: flex; flex-direction: column; gap: 9px; }
+.step-of { align-self: center; margin-right: 3px; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#root.steps :is(.turn:not(:last-child), .turn > .asked) { display: none; }
+
+/* Whoever takes much of the computer (ui/system.css): the rows' words stand under the sentence's. */
+.turn-body > .sys-agents { margin: 0 -8px; }
 
 .dots { display: inline-flex; gap: 5px; padding: 7px 0; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--accent-rgb)); animation: dot 1.1s ease-in-out infinite; }

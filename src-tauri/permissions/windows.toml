@@ -112,6 +112,12 @@ commands.allow = [
   "controls",
   "control",
   "awake",
+  # What slows it down, and what it has left.
+  "programs",
+  "program_show",
+  "program_quit",
+  "machine",
+  "machine_low",
 ]
 
 [[permission]]
@@ -196,6 +202,7 @@ commands.allow = [
   "chatgpt_usage",
   "mind_who",
   "mind_ready",
+  "app_pictures",
   "mind_choose",
   "mind_models",
   "ollama_start",
@@ -281,6 +288,7 @@ commands.allow = [
   "chatgpt_usage",
   "mind_who",
   "mind_ready",
+  "app_pictures",
   "mind_choose",
   "mind_ask",
   "mind_stop",
@@ -304,6 +312,11 @@ commands.allow = [
   "controls",
   "control",
   "awake",
+  # What slows it down, and what it has left.
+  "programs",
+  "program_show",
+  "program_quit",
+  "machine",
   "rates",
   "given_pick",
   "given_paste",
@@ -316,4 +329,12 @@ commands.allow = [
   "look_now",
   "look_picture",
   "look_allow",
+  "look_away",
+  "point_at",
+  "point_away",
 ]
+
+[[permission]]
+identifier = "ring-commands"
+description = "The ring round a place on the screen: it says that it stands there. It can ask for nothing and changes nothing."
+commands.allow = ["ring_ready"]

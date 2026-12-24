@@ -110,6 +110,12 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
     }
 }
 
+/// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then.
+pub fn is_agent(program: &str) -> bool {
+    let agents = ["claude", "codex", "cursor", "gemini", "qwen", "copilot", "antigravity", "amp", "opencode"];
+    program != "cursor" && agents.iter().any(|agent| known(agent).0.contains(&program))
+}
+
 /// Whether `agent` seems to be here. `ours`: the file Nobi connects it with.
 pub fn agent(agent: &str, ours: &Path) -> bool {
     let (programs, folder, apps) = known(agent);

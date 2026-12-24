@@ -11,6 +11,7 @@ mod accident;
 mod agenda;
 mod agent_hooks;
 mod agents;
+mod app_icon;
 mod assistant;
 mod audit;
 mod awake;
@@ -54,6 +55,7 @@ mod mac_fullscreen;
 mod mac_panel;
 #[cfg(target_os = "macos")]
 mod mac_track;
+mod machine;
 mod mascot_menu;
 mod mcp;
 mod migrate;
@@ -64,8 +66,10 @@ mod packages;
 mod perch;
 mod phone;
 mod pipe;
+mod point;
 mod practice;
 mod presence;
+mod programs;
 mod prompts;
 mod pulse;
 mod quiet;
@@ -917,8 +921,17 @@ fn find_on_path(stem: &str) -> Option<std::path::PathBuf> {
 const SITE: &str = "https://tahap0l.github.io/nobi/";
 const SOURCE: &str = "https://github.com/tahap0l/nobi";
 
-/// How Nobi is installed and used, written out.
+/// How Nobi is used, written out.
 fn guide(turkish: bool) -> &'static str {
+    if turkish {
+        "https://github.com/tahap0l/nobi/blob/main/docs/kullanim.md"
+    } else {
+        "https://github.com/tahap0l/nobi/blob/main/docs/using.md"
+    }
+}
+
+/// How it is installed, and taken off again.
+fn install_guide(turkish: bool) -> &'static str {
     if turkish {
         "https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md"
     } else {
@@ -926,7 +939,7 @@ fn guide(turkish: bool) -> &'static str {
     }
 }
 
-/// The heading of the guide's part on this system about taking Nobi off again.
+/// The heading of that one's part on this system about taking Nobi off again.
 fn uninstall_part(turkish: bool) -> &'static str {
     match (cfg!(windows), cfg!(target_os = "macos"), turkish) {
         (true, _, false) => "9-uninstall",
@@ -959,7 +972,7 @@ fn open_location(what: String) -> bool {
         "microphone" => return sys::microphone_settings(),
         "notifications" => return sys::notification_settings(),
         // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
-        "remove" => return sys::open_url(&format!("{}#{}", guide(is_tr()), uninstall_part(is_tr()))),
+        "remove" => return sys::open_url(&format!("{}#{}", install_guide(is_tr()), uninstall_part(is_tr()))),
         // Where a wrong translation is put right.
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
@@ -2277,6 +2290,7 @@ pub fn run() {
             live::signin::live_signing,
             live::signin::live_standing,
             live::signin::live_forget,
+            app_icon::app_pictures,
             open::open_app,
             open::app_there,
             open::open_site,
@@ -2284,6 +2298,11 @@ pub fn run() {
             controls::controls,
             controls::control,
             awake::awake,
+            programs::programs,
+            programs::program_show,
+            programs::program_quit,
+            machine::machine,
+            machine::machine_low,
             rates::rates,
             given::given_pick,
             given::given_paste,
@@ -2300,6 +2319,10 @@ pub fn run() {
             look::look_now,
             look::look_picture,
             look::look_allow,
+            look::look_away,
+            point::point_at,
+            point::point_away,
+            point::ring_ready,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2377,11 +2400,14 @@ pub fn run() {
             timers::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            machine::spawn(handle.clone());
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
+            #[cfg(feature = "call-test")]
+            live::trial::begin(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
@@ -2540,7 +2566,7 @@ mod tests {
             .collect()
     }
 
-    const WINDOWS: [&str; 4] = ["island", "settings", "buddy", "talk"];
+    const WINDOWS: [&str; 5] = ["island", "settings", "buddy", "talk", "ring"];
 
     /// Who may call each registered command. Every command must be
     /// listed here: a new one fails this test until it is given a window.
@@ -2560,7 +2586,7 @@ mod tests {
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
-            "listen_options" | "settings_soon" => ISLAND,
+            "listen_options" | "settings_soon" | "machine_low" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "practice" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
@@ -2638,17 +2664,25 @@ mod tests {
             | "timer_over"
             | "controls"
             | "control"
-            | "awake" => ISLAND_AND_TALK,
+            | "awake"
+            | "programs"
+            | "program_show"
+            | "program_quit"
+            | "machine" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
             | "open_site" | "open_search" => TALK,
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
             | "given_forget" | "rates" => TALK,
-            "look_now" | "look_picture" | "look_allow" => TALK,
+            "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
+            // The ring says that it stands, and can do nothing else.
+            "ring_ready" => &["ring"],
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" => SETTINGS_AND_TALK,
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
+                SETTINGS_AND_TALK
+            }
             "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
             | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
@@ -2963,6 +2997,15 @@ mod tests {
         // The pages they show are in the tree.
         assert!(repo.join("integrations/chatgpt-web/README.tr.md").is_file());
         assert!(repo.join("integrations/chatgpt-web/README.md").is_file());
+    }
+
+    #[test]
+    fn the_guides_that_open_in_the_browser_are_in_the_tree() {
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for url in [guide(true), guide(false), install_guide(true), install_guide(false)] {
+            let file = url.strip_prefix(SOURCE).and_then(|rest| rest.strip_prefix("/blob/main/")).unwrap();
+            assert!(repo.join(file).is_file(), "{url}");
+        }
     }
 
     #[test]

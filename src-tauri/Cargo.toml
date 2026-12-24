@@ -54,6 +54,7 @@ sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 windows = { version = "0.62", features = [
   "Media_Control",
   "Storage_Streams",
+  "Wdk_System_SystemInformation",
   "Win32_Devices_Display",
   "Win32_Foundation",
   "Win32_Globalization",
@@ -61,6 +62,9 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Gdi",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_NetworkListManager",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_System_Com",
@@ -100,18 +104,19 @@ sysinfo = { version = "0.40", default-features = false, features = ["gpu"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
-# NSWorkspace, NSImage, NSImageRep, NSBitmapImageRep and NSGraphicsContext: the name and the picture of the program that
-# plays (`widgets/media/mac/remote.rs`). What is dragged onto the island and out of it: the others (`shelf`).
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
+# NSWorkspace, NSImage, NSImageRep, NSBitmapImageRep, NSGraphics and NSGraphicsContext: the picture of a program
+# (`app_icon`). What is dragged onto the island and out of it: the others (`shelf`).
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "block2",
   "objc2-core-graphics",
+  "NSBitmapImageRep",
   "NSDragging",
   "NSDraggingItem",
   "NSDraggingSession",
   "NSEvent",
-  "NSBitmapImageRep",
+  "NSGraphics",
   "NSGraphicsContext",
   "NSImage",
   "NSImageRep",
@@ -150,3 +155,6 @@ update-test = []
 # Only for .github/workflows/cinema-test.yml: opens a few videos by itself, says what became of them, and
 # quits (cinema/trial.rs). Never in a build people get.
 cinema-test = []
+# Only for .github/workflows/call-test.yml: holds a talk with a far end of its own, says what came of it, and
+# quits (live/trial.rs). Never in a build people get.
+call-test = []

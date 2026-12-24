@@ -19,4 +19,4 @@
 - [ ] UI changes come with screenshots in both languages.
 - [ ] The ground rules still hold: Claude Code is never blocked, `~/.claude/settings.json` is only written after a reviewed diff, nothing HIGH or CRITICAL is approved without a person, and there is no telemetry and no network access the user didn't switch on.
 - [ ] OS-specific code sits behind `#[cfg(…)]` in its own module, and CI is green on Windows, macOS and Linux.
-- [ ] User-visible changes are noted under **Unreleased** in `CHANGELOG.md`, and the README and the installation guide (both languages) say what changed.
+- [ ] User-visible changes are noted under **Unreleased** in `CHANGELOG.md`, and the README, the user guide and the installation guide (both languages) say what changed.

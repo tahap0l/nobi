@@ -261,6 +261,8 @@ export class Stage {
   tint = 0;
   /** Both hands are on what it holds in front, 0..1. */
   holding = 0;
+  /** The limb that is drawn just now is held out to something it shows, 0..1: straight and narrow, however high that is. */
+  pointing = 0;
   /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
   own = 0;
   /** How far a hat is pulled over the top of its head, 0..1: a crest lies down under it. */

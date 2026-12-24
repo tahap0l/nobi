@@ -80,7 +80,9 @@ export const octopus: Character = {
   },
   limb(s, C, raise, side) {
     const sway = s.live * Math.sin(s.t * 2.3 + side * 1.3) * 0.5;
-    s.taper(0, -3, 33, DOWN + 0.16, 11.4, 3.2, (u) => (0.5 + 1.5 * raise * u + sway * u + s.lag * 1.2) * 1.5);
+    // Raised it curls up; held out to something it doesn't.
+    const curl = (0.5 + 1.5 * raise) * (1 - s.pointing);
+    s.taper(0, -3, 33, DOWN + 0.16, 11.4, 3.2, (u) => (0.5 + (curl - 0.5) * u + sway * u + s.lag * 1.2) * 1.5);
     const { ctx } = s;
     ctx.fillStyle = s.down2("limb", -3, 30, C.wing, C.wingTip);
     ctx.fill();
@@ -189,8 +191,8 @@ export const dragon: Character = {
     );
   },
   limb(s, C, raise) {
-    // A wing that is folded at rest and spreads as it goes up.
-    s.ctx.scale(0.86 + 0.34 * Math.min(1, raise), 1.04);
+    // A wing that is folded at rest and spreads as it goes up, unless it is held out to something.
+    s.ctx.scale(0.86 + 0.34 * Math.min(1, raise) * (1 - s.pointing) - 0.24 * s.pointing, 1.04);
     s.fill(SAIL, s.down2("sail", -3, 33, C.wingEdge, tone(C.wingEdge, -0.22)));
     s.solid("sail", -8, 14, 20, "#5A1A1A", 0.7, 0.3);
     s.fade(s.d1 * 0.5, () =>

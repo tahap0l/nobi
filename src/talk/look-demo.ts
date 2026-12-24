@@ -76,14 +76,19 @@ function desktop(): Promise<Blob> {
 /** Makes Rust's part of it up, and looks. `show`: what the page does with Rust's word. */
 export async function look(show: (how: string, about: string) => void, how: string): Promise<void> {
   const trouble = how === "permission" || how === "refused" || how === "failed" ? how : null;
-  const news: Look = { id: 1, trouble, size: [WIDE, TALL], display: 0, displays: how === "two" ? 2 : 1, pointer: how === "mouse" ? [0.127, 0.0975] : null };
+  const news: Look = { id: 1, trouble, size: [WIDE, TALL], display: 0, displays: how === "two" ? 2 : 1, pointer: how === "mouse" ? [0.127, 0.0975] : null, points: !trouble };
+  // `&point=<changed|not>`: something else stands there now, or it isn't to be pointed at.
+  const point = new URLSearchParams(location.search).get("point");
+  Bridge.pointAt = async () => { if (point) throw point; };
   Bridge.lookPicture = async () => (await desktop()).arrayBuffer();
   Bridge.lookNow = async (display = 0) => (show("look", JSON.stringify({ ...news, display })), null);
   await Bridge.lookNow();
   if (how !== "part") return;
-  // The message, as somebody marks it.
+  // The message, as somebody marks it: once the picture is there, and lies still.
   const el = document.querySelector<HTMLElement>(".look")!;
-  await new Promise((done) => setTimeout(done, 500));
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  await wait(500);
+  while (!el.classList.contains("there")) await wait(50);
   el.setPointerCapture = () => {};
   const { left, top, width, height } = el.getBoundingClientRect();
   for (const [type, x, y] of [["pointerdown", 0.345, 0.42], ["pointermove", 0.5, 0.55], ["pointerup", 0.625, 0.625]] as const) {
@@ -93,7 +98,9 @@ export async function look(show: (how: string, about: string) => void, how: stri
 
 export function answerTo(errand: Errand): string {
   switch (errand) {
-    case "how": return said("1. **Yeniden dene**'ye bas.\n2. Yine olmazsa internet bağlantına bak: 0x80072EE7, güncelleme sunucusunun adresi bulunamadı demek.", "1. Press **Try again**.\n2. If it fails again, check your connection: 0x80072EE7 means the address of the update server wasn't found.");
+    case "how": return said("1. **Yeniden dene**'ye bas.\n2. Yine olmazsa **Ayrıntılar**'ı aç.\n3. İnternet bağlantına bak: 0x80072EE7, güncelleme sunucusunun adresi bulunamadı demek.", "1. Press **Try again**.\n2. If it fails again, open **Details**.\n3. Check your connection: 0x80072EE7 means the address of the update server wasn't found.")
+      .replace(/^(1\..*)$/m, `$1\n::point {"at":[0.518,0.552,0.601,0.589],"off":[0.004,0.007],"name":"${said("Yeniden dene", "Try again")}"}`)
+      .replace(/^(2\..*)$/m, `$1\n::point {"at":[0.444,0.552,0.51,0.589],"off":[0.004,0.007],"name":"${said("Ayrıntılar", "Details")}"}`);
     case "words": return said("Güncelleme yüklenemedi\nPaket listesi alınamadı (hata 0x80072EE7).", "The update couldn't be installed\nThe list of packages didn't come (0x80072EE7).");
     case "translate": return said("Güncelleme yüklenemedi\nPaket listesi gelmedi (0x80072EE7).", "The update couldn't be installed\nThe list of packages didn't come (0x80072EE7).");
     default: return said("Bir **güncelleme hatası**: bilgisayarın yeni paketlerin listesini alamamış. Kodu, sunucunun adresinin bulunamadığını söylüyor; çoğunlukla internet bağlantısındandır.", "An **update error**: your computer couldn't get the list of new packages. The code says the server's address wasn't found, which is mostly the connection.");

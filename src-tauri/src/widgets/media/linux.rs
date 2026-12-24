@@ -8,7 +8,7 @@
 //! What the players make of MPRIS was tried with the real ones, and `tell` goes by that.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -257,73 +257,7 @@ fn face(conn: &Connection, props: &PropMap, bus: &BusName) -> Face {
     let pid: Result<(u32,), _> = bus_itself.method_call(BUS, "GetConnectionUnixProcessID", (&**bus,));
     let pid = pid.map_or(0, |(pid,)| pid);
     let own = pid != 0 && crate::jump::parents(pid).contains(&std::process::id());
-    Face { icon: icon_of(&entry, &data_folders()), name, pid, own }
-}
-
-/// Where the system keeps programs' entries and pictures, the user's own first.
-fn data_folders() -> Vec<PathBuf> {
-    let own = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
-    let own = own.unwrap_or_else(|| sys::home().join(".local/share"));
-    let shared = std::env::var("XDG_DATA_DIRS").ok().filter(|dirs| !dirs.is_empty());
-    let shared = shared.unwrap_or_else(|| "/usr/local/share:/usr/share".into());
-    let mut all = vec![own.join("flatpak/exports/share"), own];
-    all.extend(shared.split(':').map(PathBuf::from).filter(|p| p.is_absolute()));
-    all.extend(["/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop", "/usr/share"].map(PathBuf::from));
-    all
-}
-
-const ICON_SIZES: [&str; 5] = ["64x64", "48x48", "128x128", "256x256", "32x32"];
-const ICON_MOST: u64 = 256 * 1024;
-
-/// The picture of the program whose `.desktop` entry is called `entry`, as a data URL.
-fn icon_of(entry: &str, folders: &[PathBuf]) -> Option<String> {
-    // It comes from another program and becomes part of a path.
-    let plain = |name: &str| !name.starts_with('.') && name.chars().all(|c| c.is_alphanumeric() || "._-+".contains(c));
-    let entry = entry.strip_suffix(".desktop").unwrap_or(entry);
-    if entry.is_empty() || !plain(entry) {
-        return None;
-    }
-    let named = |folder: &PathBuf| {
-        let programs = folder.join("applications");
-        let file = programs.join(format!("{entry}.desktop"));
-        // "Brave" is brave-browser, "Vivaldi" vivaldi-stable.
-        let longer = || {
-            let mut all: Vec<PathBuf> = std::fs::read_dir(&programs).ok()?.flatten().map(|file| file.path()).collect();
-            all.sort();
-            all.into_iter().find(|path| {
-                let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
-                name.strip_prefix(entry).is_some_and(|rest| rest.starts_with('-') && rest.ends_with(".desktop"))
-            })
-        };
-        let path = if file.is_file() { Some(file) } else { longer() };
-        let said = String::from_utf8(sys::read_at_most(&path?, ICON_MOST)?).ok()?;
-        let icon = sys::entry_lines(&said).find(|(key, _)| *key == "Icon")?.1;
-        Some(icon.to_string())
-    };
-    let icon = folders.iter().find_map(named).unwrap_or_else(|| entry.to_string());
-    if icon.starts_with('/') {
-        return picture(Path::new(&icon));
-    }
-    if !plain(&icon) {
-        return None;
-    }
-    let sized = ICON_SIZES.map(|size| format!("icons/hicolor/{size}/apps/{icon}.png"));
-    let more = [
-        format!("icons/hicolor/scalable/apps/{icon}.svg"),
-        format!("pixmaps/{icon}.png"),
-        format!("pixmaps/{icon}.svg"),
-    ];
-    sized.iter().chain(&more).find_map(|file| folders.iter().find_map(|folder| picture(&folder.join(file))))
-}
-
-fn picture(path: &Path) -> Option<String> {
-    use base64::{engine::general_purpose::STANDARD, Engine};
-    let bytes = sys::read_at_most(path, ICON_MOST)?;
-    if path.extension().is_some_and(|end| end == "svg") {
-        // In an <img> it is a picture and nothing else: no script of its own, nothing fetched.
-        return Some(format!("data:image/svg+xml;base64,{}", STANDARD.encode(bytes)));
-    }
-    data_url(&bytes)
+    Face { icon: crate::app_icon::of_program(&entry), name, pid, own }
 }
 
 // ── Telling it ───────────────────────────────────────────────────────────────
@@ -594,35 +528,6 @@ mod tests {
     }
 
     #[test]
-    fn a_programs_picture_is_found_the_way_a_desktop_finds_it() {
-        let dir = std::env::temp_dir().join(format!("nobi-icons-{}", std::process::id()));
-        let (own, shared) = (dir.join("own"), dir.join("shared"));
-        let put = |path: PathBuf, bytes: &[u8]| {
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, bytes).unwrap();
-        };
-        let png = b"\x89PNG\r\n\x1a\n small".as_slice();
-        put(shared.join("applications/spotify.desktop"), b"[Desktop Entry]\nName=Spotify\nIcon=spotify-client\n");
-        put(shared.join("icons/hicolor/64x64/apps/spotify-client.png"), png);
-        put(shared.join("applications/brave-browser.desktop"), b"[Desktop Entry]\nIcon=brave\n");
-        put(shared.join("icons/hicolor/scalable/apps/brave.svg"), b"<svg/>");
-        put(own.join("icons/hicolor/48x48/apps/lollypop.png"), png);
-        put(dir.join("odd.png"), png);
-        let odd = format!("[Desktop Entry]\nIcon={}\n", dir.join("odd.png").display());
-        put(own.join("applications/odd.desktop"), odd.as_bytes());
-        let folders = [own, shared];
-        let found = |entry: &str| icon_of(entry, &folders);
-        assert!(found("spotify").unwrap().starts_with("data:image/png;base64,"));
-        assert!(found("brave").unwrap().starts_with("data:image/svg+xml;base64,"), "by the beginning of its name");
-        assert!(found("lollypop").is_some(), "no entry, but a picture of that name");
-        assert!(found("odd").is_some(), "an entry may name a file");
-        for nothing in ["", "nobody", "../shared/icons/hicolor/64x64/apps/spotify-client", ".hidden"] {
-            assert_eq!(found(nothing), None, "{nothing:?}");
-        }
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
     fn only_what_the_card_shows_wakes_it() {
         let said = |interface: &str, new: PropMap, gone: Vec<String>| {
             let msg = Message::new_signal(PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged").unwrap();
@@ -658,7 +563,7 @@ mod live {
     #[test]
     #[ignore = "needs a session bus of its own"]
     fn mpris_a_player_that_is_not_running_is_never_started() {
-        let mark = PathBuf::from(std::env::var_os("NOBI_ACTIVATION_MARK").expect("the mark file"));
+        let mark = std::path::PathBuf::from(std::env::var_os("NOBI_ACTIVATION_MARK").expect("the mark file"));
         let _ = std::fs::remove_file(&mark);
         let gone = Media { source: "org.mpris.MediaPlayer2.nobiactivation".into(), ..Media::default() };
         for act in [Act::Play, Act::Pause, Act::Next, Act::Previous, Act::Seek(1_000), Act::Shuffle(true), Act::Show] {

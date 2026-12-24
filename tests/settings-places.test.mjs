@@ -286,7 +286,7 @@ test("a page named in one of Nobi's texts is a page there is", () => {
 
 /** What reads "Settings → …" in the documents and is another program's: Windows', the ChatGPT app's, GNOME's and GitHub's. */
 const THEIRS = /^(Apps|Uygulamalar|Privacy & [Ss]ecurity|Gizlilik ve güvenlik|Hooks|Keyboard|Secrets and variables|Environments)\b/;
-const DOCUMENTS = ["README.md", "README.tr.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "NOTICE.md", "CODE_SIGNING_POLICY.md", "docs/install.md", "docs/kurulum.md", "website/privacy.html", ".github/workflows/voice-model.yml"];
+const DOCUMENTS = ["README.md", "README.tr.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "NOTICE.md", "CODE_SIGNING_POLICY.md", "docs/install.md", "docs/kurulum.md", "docs/using.md", "docs/kullanim.md", "website/privacy.html", ".github/workflows/voice-model.yml"];
 
 test("a path in the documents leads to a page, and each further step to a name there is", () => {
   const plain = (words) => words.replace(/\s+/g, " ").replace(/[….:,]+$/, "").trim().toLowerCase();

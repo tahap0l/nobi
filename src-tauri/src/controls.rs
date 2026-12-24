@@ -80,6 +80,8 @@ pub struct Controls {
     /// It lets itself be kept awake, or hasn't been asked yet.
     cup: bool,
     awake: Option<awake::Awake>,
+    /// An agent at work keeps it awake; on a battery only where that was pressed there.
+    while_agents: bool,
 }
 
 /// What can be done about them.
@@ -196,6 +198,7 @@ fn read() -> Controls {
         shot: here::can_shoot(),
         cup: awake::can(),
         awake: awake::now(),
+        while_agents: awake::while_agents(),
     }
 }
 
@@ -276,7 +279,7 @@ mod tests {
     #[test]
     fn a_computer_without_any_of_it_says_so() {
         let sent = serde_json::to_value(read()).unwrap();
-        for key in ["sound", "outputs", "micOff", "brightness", "dark", "lock", "shot", "awake"] {
+        for key in ["sound", "outputs", "micOff", "brightness", "dark", "lock", "shot", "awake", "whileAgents"] {
             assert!(sent.get(key).is_some(), "{key}: {sent}");
         }
     }

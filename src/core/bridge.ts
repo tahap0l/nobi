@@ -474,6 +474,15 @@ export interface ChatGptAccount {
   signing: boolean;
 }
 
+/** A place in the picture that the bubble holds (point.rs `Place`), in parts of all of it. */
+export interface Pointed {
+  id: number;
+  at: [left: number, top: number, right: number, bottom: number];
+  /** So far off each of them may be. */
+  off: [across: number, down: number];
+  name: string;
+}
+
 /** What is known of an answer (mind.rs `News`). */
 export interface MindNews {
   id: string;
@@ -528,8 +537,70 @@ export interface IslandStats {
   memUsed: number;
   memTotal: number;
   gpu: number | null;
-  /** What each session's agent and everything it started use (widgets/stats.rs `Share`): `cpu` of the whole machine. */
-  agents?: { id: string; cpu: number; memory: number; busiest: string }[];
+}
+
+/** A program, however many processes it is made of (programs.rs `Program`). */
+export interface Program {
+  id: number;
+  name: string;
+  /** What works most in it, where that goes by another name; else "". */
+  busiest: string;
+  /** Percent of the whole machine's processors. */
+  cpu: number;
+  memory: number;
+  /** It has a window that can be brought to the front. */
+  show: boolean;
+  /** It can be asked to end. */
+  quit: boolean;
+}
+
+/** Who took how much of the computer, over the last half minute somebody looked (programs.rs `Load`). */
+export interface Load {
+  /** How long it has been looked at. 0: this was the first look. */
+  seconds: number;
+  cores: number;
+  cpu: number;
+  /** All there is of it. */
+  memory: number;
+  programs: Program[];
+  /** What each session's agent and everything it started use. */
+  agents: { id: string; cpu: number; memory: number; busiest: string }[];
+  /** What the system itself takes. */
+  system: number;
+  /** There is too little memory for what is open. */
+  short: boolean;
+  /** The computer holds itself back because it is hot, or to save its battery. */
+  hot: boolean;
+  saving: boolean;
+}
+
+/** What came of asking a program to end (programs.rs `End`): it is gone, its window still stands there, only its window went, or it can't be asked. */
+export type End = "gone" | "asks" | "stays" | "no";
+
+export interface Disk {
+  /** "" for the one the user lives on. */
+  name: string;
+  free: number;
+  total: number;
+}
+
+/** What the computer has left (machine.rs). */
+export interface Machine {
+  /** The one the user lives on first. */
+  disks: Disk[];
+  /** Going on like this, that one is full in so many days. */
+  fullIn: number | null;
+  battery: { level: number; plugged: boolean; minutes: number | null } | null;
+  /** The network most goes through; null: there is no way out. What the system doesn't tell is null. */
+  network: { name: string | null; wifi: boolean | null; online: boolean | null; down: number | null; up: number | null; air: string | null } | null;
+}
+
+/** What there is too little of just now (`machine-low`): the battery in percent while an agent works, the disk in bytes. */
+export interface Low {
+  battery: number | null;
+  disk: number | null;
+  /** Which of them is news. */
+  news: "battery" | "disk" | null;
 }
 
 /** How loud the loudspeakers are, in percent, and whether they are silent all the same. */
@@ -559,6 +630,8 @@ export interface Controls {
   /** It lets itself be kept awake, or hasn't been asked yet. */
   cup: boolean;
   awake: Awake | null;
+  /** An agent at work keeps it awake; on a battery only where that was pressed there. */
+  whileAgents: boolean;
 }
 
 /** What can be done about them (controls.rs `Deed`). */
@@ -783,8 +856,8 @@ export const Bridge = {
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, home, here beside the pointer, or out of the island's way; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "here" | "aside", still: boolean) =>
+  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
@@ -802,6 +875,8 @@ export const Bridge = {
   mindWho: () => call<Answerer>("mind_who"),
   /** Those who could answer at once: signed in, on this computer, with a key. Whoever has a yes stands first. */
   mindReady: () => call<Pick<Answerer, "who" | "name">[]>("mind_ready"),
+  /** The pictures the system has for the AIs' and agents' programs that are installed here, by the program's name. */
+  appPictures: () => call<Record<string, string>>("app_pictures"),
   /** The user has pressed one of them: it answers from now on. */
   mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
   /** The models it has for the user. Rejects with a `Sorry`. */
@@ -865,6 +940,14 @@ export const Bridge = {
   lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
   /** macOS: opens the page where the user allows it. */
   lookAllow: () => call<boolean>("look_allow"),
+  /** It has been put away: Rust remembers nothing of it any more. */
+  lookAway: (id: number) => call<void>("look_away", { id }),
+  // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
+  /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
+  pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
+  pointAway: () => call<void>("point_away"),
+  /** The ring's page is there (turn 0), or has drawn that one. */
+  ringReady: (turn: number, name: [number, number, number, number] | null) => call<void>("ring_ready", { turn, name }),
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
@@ -876,6 +959,13 @@ export const Bridge = {
   controls: () => call<Controls>("controls"),
   /** Does one thing; false when this computer didn't. */
   control: (deed: ControlDeed) => call<boolean>("control", { deed }),
+  // ── What slows it down, and what it has left (src-tauri/src/programs.rs, machine.rs) ──
+  programs: () => call<Load>("programs"),
+  programShow: (id: number) => call<boolean>("program_show", { id }),
+  /** Asks it to end, as its own ✕ would, and waits for a few seconds. */
+  programQuit: (id: number) => call<End>("program_quit", { id }),
+  machine: () => call<Machine>("machine"),
+
   /** What keeps the computer awake now; `awake-changed` brings it again. */
   awake: () => call<Awake | null>("awake"),
   // ── The user's ChatGPT account (src-tauri/src/chatgpt.rs) ─────────────────
@@ -943,8 +1033,8 @@ export const Bridge = {
   weatherSource: () => call<boolean>("weather_source"),
   /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
   weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
-  /** `agents`: the sessions to tell apart, with the process each one's agent is. */
-  islandStats: (agents: { id: string; pid: number }[] = []) => call<IslandStats>("island_stats", { agents }),
+  islandStats: () => call<IslandStats>("island_stats"),
+  machineLow: () => call<Low>("machine_low"),
   /** Which card is open ("" for none), one to put away, and the music card's own switch. */
   setIslandCard: ({ open, hide, media }: { open?: string; hide?: string; media?: boolean }) =>
     call<void>("set_island_card", { open, hide, media }),

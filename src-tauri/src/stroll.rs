@@ -300,8 +300,12 @@ pub fn island(app: &AppHandle) -> Option<Rect> {
 
 /// The island shows somewhere else, or not any more.
 pub fn make_room(app: &AppHandle) {
+    let island = island(app);
+    if island.is_some_and(|island| crate::point::makes_room(app, island)) {
+        return;
+    }
     let Some((at, size)) = stand::mascot().filter(|_| crate::presence::is_out()) else { return };
-    if island(app).is_some_and(|island| meet(island, (at.0, at.1, size.0, size.1))) {
+    if island.is_some_and(|island| meet(island, (at.0, at.1, size.0, size.1))) {
         look(app);
     } else if ASIDE.load(Ordering::SeqCst) {
         BACK.poke(app);
@@ -563,7 +567,7 @@ pub fn buddy_cursor(app: AppHandle) -> Option<(f64, f64, bool)> {
 /// So far down in its window its face is, in that one's heights.
 const FACE: f64 = 0.52;
 
-fn face_to(mouse: (f64, f64), at: (f64, f64), size: (f64, f64)) -> Option<(f64, f64)> {
+pub fn face_to(mouse: (f64, f64), at: (f64, f64), size: (f64, f64)) -> Option<(f64, f64)> {
     if size.0 < 1.0 || !(mouse.0.is_finite() && mouse.1.is_finite()) {
         return None;
     }

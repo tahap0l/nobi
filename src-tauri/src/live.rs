@@ -30,6 +30,8 @@ mod key;
 pub mod notes;
 pub mod own;
 pub mod signin;
+#[cfg(feature = "call-test")]
+pub mod trial;
 
 /// No talk is longer.
 const LONGEST: Duration = Duration::from_secs(60 * 60);
@@ -139,11 +141,14 @@ fn mascot(app: &AppHandle, loud: Option<[f32; 2]>) {
 /// What a page may have of what it asks its web view for: the bubble the microphone, during a talk.
 /// On macOS the web view would say yes to everybody, on Windows it would ask in a window of its own.
 pub fn may(window: &str, what: PermissionKind) -> PermissionResponse {
-    match what {
+    let answer = match what {
         PermissionKind::Microphone if window == talk::LABEL && is_on() => PermissionResponse::Allow,
         PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Deny,
         _ => PermissionResponse::Default,
-    }
+    };
+    #[cfg(feature = "call-test")]
+    trial::asked(window, what, &answer);
+    answer
 }
 
 /// WebView2 keeps an answer for good unless it is told not to: a no from outside a talk would stand for ever,
@@ -317,6 +322,10 @@ fn signed_in() -> Result<(codex::Server, String), Why> {
 
 /// Finds who takes the call, before the page opens the microphone for it.
 fn who(id: u64) -> Result<Way, Why> {
+    if cfg!(feature = "call-test") {
+        with(id, |call| call.about = "trial".into());
+        return Ok(Way::Key);
+    }
     let why = match signed_in() {
         Ok((server, plan)) => {
             let server = Arc::new(server);
@@ -378,6 +387,7 @@ pub async fn live_open(app: AppHandle) -> Result<Opened, String> {
 /// Has the page's offer answered. `voice`: which of OpenAI's it would like; through Codex it is the one the user
 /// has chosen in ChatGPT.
 #[tauri::command]
+#[cfg_attr(feature = "call-test", allow(unreachable_patterns))]
 pub async fn live_call(
     app: AppHandle,
     id: u64,
@@ -395,6 +405,11 @@ pub async fn live_call(
                 server.call(&nowhere, &offer, &prompt, move |why| over(&app, id, &why))
             })
             .await
+        }
+        #[cfg(feature = "call-test")]
+        Some(None) => {
+            let app = app.clone();
+            beside(move || trial::answer(&app, &offer)).await
         }
         Some(None) => match beside(|| key::stored().ok_or_else(|| Why::new("nobody", "no key"))).await {
             Ok(key) => {
@@ -461,6 +476,8 @@ pub fn live_loud(app: AppHandle, id: u64, user: f32, voice: f32) {
         return;
     }
     let loud = [user, voice].map(|loud| if loud.is_finite() { loud.clamp(0.0, 1.0) } else { 0.0 });
+    #[cfg(feature = "call-test")]
+    trial::loud(loud);
     if presence::is_out() {
         mascot(&app, Some(loud));
     } else {

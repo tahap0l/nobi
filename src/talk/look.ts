@@ -3,6 +3,7 @@
 // reckoned in core/look.ts; the thing itself lies on the line like any other that was given (given.ts).
 
 import "./look.css";
+import { Bridge } from "../core/bridge";
 import { between, closer, grown, inside, isWhole, lies, WHOLE, type Look, type Part, type Point, type Screen } from "../core/look";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
@@ -24,6 +25,8 @@ export interface LookView {
   /** What is seen, made small; null when it can't be. */
   small(): Promise<Small | null>;
   screen(): Screen;
+  /** Which part of the screen that is. */
+  part(): Part;
   /** Back to the whole screen; false when that is what is seen. */
   back(): boolean;
   /** It isn't needed any more. */
@@ -146,7 +149,9 @@ export function lookView(news: Look, host: LookHost): LookView {
     },
     small: () => smaller(img, shown, isWhole(shown) ? 0 : MOST_EXACT),
     screen: () => ({ part: !isWhole(shown), pointer: inside(pointer, shown) }),
+    part: () => shown,
     end() {
+      void Bridge.lookAway(news.id);
       size.disconnect();
       if (url) URL.revokeObjectURL(url);
       url = "";

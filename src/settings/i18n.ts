@@ -293,7 +293,7 @@ const M = {
   "cards.day.has": ["Notlar, hatırlatmalar ve takvimlerin", "Notes, reminders and your calendars"],
   "cards.weather.has": ["Bugün saat saat, bir de yarın", "Today hour by hour, and tomorrow"],
   "cards.focus.has": ["Bir iş için sayaç", "A timer for one thing"],
-  "cards.system.has": ["İşlemci, bellek, ekran kartı", "Processor, memory, graphics"],
+  "cards.system.has": ["Ne yavaşlatıyor, kalan disk ve pil, ses ve ışık", "What slows it down, disk and battery left, sound and light"],
   "cards.city": ["Şehir", "City"],
   "cards.city.none": ["Seçilmedi", "None chosen"],
   // The calendars kept elsewhere: lines of the card "Day"
@@ -1865,6 +1865,10 @@ const M = {
   "about.lic1": [
     "MIT lisansı. Pencere, named pipe ve hook kurulum altyapısının bir kısmı, Louis Raillé'nin MIT lisanslı kodundan (© 2026) uyarlanmıştır.",
     "MIT licensed. Parts of the window, named-pipe and hook-install plumbing are adapted from MIT-licensed code by Louis Raillé (© 2026).",
+  ],
+  "about.marks": [
+    "Yapay zekâların ve ajanların adları ve logoları sahiplerinindir; hiçbirinin Nobi ile bir bağı yok.",
+    "The names and logos of the AIs and agents belong to their owners, who have nothing to do with Nobi.",
   ],
   "about.notices": ["Üçüncü taraf lisansları", "Third-party licenses"],
   "about.noticesHide": ["Lisansları gizle", "Hide the licenses"],

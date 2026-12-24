@@ -48,6 +48,8 @@ const nothing = (who: Who): Known => ({
 let stands: { answers: Mind | null; ready: readonly Mind[] } | null = null;
 /** Pressed, but it needs something first: it answers once it has that. */
 let picked: Mind | null = null;
+/** Somebody was led here to see to this one (`meetMind`), whoever answers. */
+let met: Mind | null = null;
 /** Those in the row from the start: they keep their places while the others stand there, too. */
 let first: readonly Who[] = [];
 let all = false;
@@ -59,7 +61,7 @@ let again = 0;
 /** The one on show. Before anybody is chosen that is ChatGPT, which most people have. */
 function shown(): Who {
   const { mind } = settings();
-  return picked ?? stands?.answers ?? (mind === "auto" ? "chatgpt" : mind);
+  return met ?? picked ?? stands?.answers ?? (mind === "auto" ? "chatgpt" : mind);
 }
 
 const isReady = (who: Who) => !!stands?.ready.includes(who as Mind);
@@ -114,10 +116,17 @@ export function restMind(): void {
 /** Another page is open. The next time, whoever answers then is on show. */
 export function leaveMind(): void {
   restMind();
-  [picked, all, known] = [null, false, null];
+  [picked, met, all, known] = [null, null, false, null];
+}
+
+/** Puts one on show without choosing it: what it needs is seen to here. */
+export function meetMind(who: Mind): void {
+  met = who;
+  rerender("yapayzeka");
 }
 
 async function press(who: Who): Promise<void> {
+  met = null;
   if (who !== "chatgpt") leaveSigningIn();
   if (isReady(who)) return choose(who as Mind);
   picked = null;

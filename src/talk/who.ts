@@ -4,6 +4,7 @@
 
 import { Bridge, type Answerer, type Mind } from "../core/bridge";
 import { k } from "../i18n/talk";
+import { withLogo } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { firstOf, whoRow, type Who } from "../ui/who";
 import { button, say } from "./does";
@@ -68,7 +69,7 @@ export function chooser({ mind, settled, others, drawn, chosen }: Choosing): HTM
     // Whoever signs in is not disturbed.
     if (!leave) {
       needs.hidden = shown !== "chatgpt" || ready.includes(shown);
-      needs.replaceChildren(h("div", { class: "acts" }, button(k("k.gpt.continue"), () => { leave = signIn(needs, signedIn); drawn?.(); }, true)));
+      needs.replaceChildren(h("div", { class: "acts" }, withLogo(button(k("k.gpt.continue"), () => { leave = signIn(needs, signedIn); drawn?.(); }, true))));
     }
     drawn?.();
   };
@@ -118,10 +119,10 @@ export const instead = async (than: readonly (Mind | undefined)[], can: (who: Mi
 export function signIn(view: HTMLElement, done: () => void): () => void {
   /** The try that still counts. */
   let latest = 0;
-  const acts = (text: string, act: () => void, main = false) => h("div", { class: "acts" }, button(text, act, main));
+  const acts = (one: HTMLElement) => h("div", { class: "acts" }, one);
   const again = (why: string) => {
     latest++;
-    view.replaceChildren(say(why, "answer dim"), acts(k("k.gpt.continue"), go, true));
+    view.replaceChildren(say(why, "answer dim"), acts(withLogo(button(k("k.gpt.continue"), go, true))));
   };
   const leave = () => {
     latest++;
@@ -129,7 +130,7 @@ export function signIn(view: HTMLElement, done: () => void): () => void {
   };
   const go = () => {
     const mine = ++latest;
-    view.replaceChildren(say(k("k.gpt.waits")), acts(k("k.cancel"), () => { leave(); again(k("k.gpt.off")); }));
+    view.replaceChildren(say(k("k.gpt.waits")), acts(button(k("k.cancel"), () => { leave(); again(k("k.gpt.off")); })));
     Bridge.chatgptSignIn(false).then(
       () => { if (mine === latest) done(); },
       (err) => { if (mine === latest) again(String(err instanceof Error ? err.message : err) || k("k.gpt.off")); },
