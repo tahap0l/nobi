@@ -263,5 +263,5 @@ for (const [lang, all] of Object.entries(KNOWN)) for (const [line, want] of all)
 
 test("no look-behind: the web view of macOS 11 to 13.2 refuses it", async () => {
   const { readFileSync } = await import("node:fs");
-  for (const file of ["wish.ts", "asked.ts", "when.ts"]) assert.ok(!/\(\?<[=!]/.test(readFileSync(new URL(`../src/core/${file}`, import.meta.url), "utf8")), file);
+  for (const file of ["wish.ts", "asked.ts", "told-words.ts", "not.ts", "not-words.ts", "when.ts", "when-words.ts"]) assert.ok(!/\(\?<[=!]/.test(readFileSync(new URL(`../src/core/${file}`, import.meta.url), "utf8")), file);
 });

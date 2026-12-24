@@ -18,6 +18,8 @@ export interface ToldWords {
   text: string;
   /** How the verb of such a sentence looks, with its marks or without. */
   ends?: RegExp;
+  /** Where one of the words of `past` is only wished not to be, in small letters without their marks: "*jangan terlambat*". */
+  yet?: RegExp;
 }
 
 export const TOLD_WORDS: Record<Lang, ToldWords> = {
@@ -58,7 +60,7 @@ export const TOLD_WORDS: Record<Lang, ToldWords> = {
   },
   id: {
     beside: "apakah|akan|bagaimana|gimana|hari|ini|sekarang|di|luar|perlu|bawa|berapa|derajat|saya|aku|tunjukkan|lihat|tolong|untuk|dan|atau|dingin|panas|minggu|akhir|pekan|nggak|gak|tidak|ada|ya|nanti|yang|turun",
-    past: "kemarin|semalam|tadi|yang lalu|terlambat|telat|cuma tidur|makin|cinta",
+    past: "kemarin|semalam|tadi|yang lalu|terlambat|telat|cuma tidur|makin|cinta", yet: /(?:^|\s)jangan (?:sampai )?(?:terlambat|telat)(?!\p{L})/u,
     text: "ini|perbedaan|antara|fungsi|kode|error|kolom|paragraf|kelas|tombol|situs|aplikasi|halaman|proyek|berkas|dokumen|tabel|baris|tes|kalimat|komentar",
   },
   it: {
@@ -84,7 +86,7 @@ export const TOLD_WORDS: Record<Lang, ToldWords> = {
   },
   nl: {
     beside: "wat|is|het|de|een|hoe|wordt|gaat|er|heb|ik|nodig|vandaag|nu|buiten|mijn|laat|zien|toon|me|mij|alsjeblieft|voor|van|in|en|of|graden|koud|warm|zonnig|week|weekend|dit|deze|moet|meenemen|open|komt|op",
-    past: "gisteren|eergisteren|gisteravond|geleden|waren|had|werd|werden|ging|kwam|duurde|hadden|geslapen|geweest|geduurd|vertraging|te laat|hou van|hou ik",
+    past: "gisteren|eergisteren|gisteravond|geleden|waren|had|werd|werden|ging|kwam|duurde|hadden|geslapen|geweest|geduurd|vertraging|te laat|hou van|hou ik", yet: /^(?:kom|wees) (?:.* )?niet te laat(?!\p{L})|(?:^|\s)niet te laat (?:komen|zijn)(?!\p{L})/u,
     text: "deze|dit|verschil|tussen|functie|code|fout|fouten|kolom|alinea|klasse|knop|site|website|app|pagina|project|bestand|document|tabel|rij|test|zin|opmerking",
     // "Ik ben … opgestaan", "we hebben … gewacht".
     ends: /^(?:ik|we|wij|hij|zij|ze|het) (?:heb|hebben|ben|zijn|is|heeft) (?:.* )?(?!\p{L}*examen$)(?:op|aan|uit|af|mee|in|weg|na|terug)?ge\p{L}{2,}(?:d|t|en|aan)$/u,

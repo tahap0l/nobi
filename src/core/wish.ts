@@ -11,10 +11,11 @@ import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
+import { saysNot } from "./not";
 import { workOut, type Worked } from "./sum";
 import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
-import { dense, fold, readWhen, type When } from "./when";
+import { dense, fold, readWhen, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
@@ -211,7 +212,27 @@ function aboutComputer(line: string, folded: string, lang: Lang): ComputerAsk | 
 const lineOf = (raw: string) => raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
 /** English is typed in every language: "volume 40", "remind me at 3 to …". */
 const said = (raw: string, line: string, now: Date, lang: Lang) =>
-  byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en"));
+  careful(byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")), raw, line, now, lang);
+
+/** `found`, but for a line that says not to: that is asked first, and nothing of it is done by itself. */
+function careful<T extends Wish[] | null>(found: T, raw: string, line: string, now: Date, lang: Lang): T | Wish[] {
+  const first = found?.[0]?.do;
+  return (first === "timer" || first === "note") && (forbids(line, now, lang) || (lang !== "en" && forbids(line, now, "en"))) ? [{ do: "ask", text: raw.trim() }, ...found!] : found;
+}
+
+/**
+ * "Don't set a timer for 5 minutes", "cancel the alarm at 7", "5 dakika sonra hiçbir şey yapma". But "remind me to cancel the alarm" and
+ * "note: don't set the alarm" say themselves what is wanted.
+ */
+function forbids(line: string, now: Date, lang: Lang): boolean {
+  const plain = unasked(line);
+  const { parts } = shapesOf(lang);
+  const wants = (text: string) => !!inside(text, parts.remind, lang) || !!inside(text, parts.note, lang);
+  if (/^[^:：]{1,20}[:：]/.test(plain) && wants(plain)) return false;
+  let rest: string | undefined;
+  const without = () => (rest ??= readWhen(plain, now, lang)?.text ?? withoutLength(plain, lang));
+  return saysNot(plain, without, wants, lang);
+}
 
 /** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
 export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
@@ -226,7 +247,7 @@ const LONGEST = 500;
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = lineOf(raw);
   if (!line) return [];
-  const found = line.length > LONGEST ? [] : said(raw, line, now, lang) ?? byTime(raw.trim(), line, now, lang);
+  const found = line.length > LONGEST ? [] : said(raw, line, now, lang) ?? careful(byTime(raw.trim(), line, now, lang), raw, line, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
@@ -273,6 +294,9 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     return { do: "note", text: rest || plain, when: at };
   };
   const remind = inside(plain, parts.remind, lang);
+  // "Przypomnij mi o 20, żeby zadzwonić": the "o" belongs to the hour, and what it is about stands behind that.
+  const behind = remind && when?.time && !readWhen(remind, now, lang) ? inside(when.text, parts.remind, lang) : null;
+  if (behind) return [told(behind, when, behind)];
   // "Remind me what a monad is" wants to know it, not a bell; "… to ask who comes" wants one.
   // Chinese "tell me to …" is said to a bell, and of somebody who did: "叫我加班".
   const doubt = remind && inside(plain, parts.maybe, lang) === remind;
