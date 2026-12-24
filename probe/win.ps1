@@ -53,6 +53,7 @@ public static class W {
   [DllImport("advapi32")] static extern bool GetTokenInformation(IntPtr t, int c, IntPtr b, int n, out int r);
   [DllImport("advapi32")] static extern IntPtr GetSidSubAuthority(IntPtr s, uint n);
   public static string Front() { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p.ToString(); }
+  [DllImport("kernel32")] static extern IntPtr OpenProcess(uint a, bool i, uint p);
   /** 8192 medium, 12288 high */
   public static string Level(uint pid) { IntPtr t; if (!OpenProcessToken(OpenProcess(0x1000, false, pid), 8, out t)) return "-1"; int n; var b = System.Runtime.InteropServices.Marshal.AllocHGlobal(256); if (!GetTokenInformation(t, 25, b, 256, out n)) return "-2"; return System.Runtime.InteropServices.Marshal.ReadInt32(GetSidSubAuthority(System.Runtime.InteropServices.Marshal.ReadIntPtr(b), 0)).ToString(); }
   public static void Keys(byte[] ks) { foreach (var k in ks) keybd_event(k, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(50); Array.Reverse(ks); foreach (var k in ks) keybd_event(k, 0, 2, IntPtr.Zero); }
