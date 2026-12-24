@@ -16,6 +16,10 @@ export interface Look {
   points: boolean;
 }
 
+/** Whether the two show the same display, as far as can be told: one may have been plugged in or out in between. */
+export const isSameDisplay = (a: Look, b: Look): boolean =>
+  a.display === b.display && a.displays === b.displays && a.size[0] === b.size[0] && a.size[1] === b.size[1];
+
 /** Across and down, in parts of the whole picture: 0 to 1. */
 export type Point = readonly [x: number, y: number];
 export interface Part {

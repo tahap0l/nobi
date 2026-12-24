@@ -282,7 +282,8 @@ function forbids(line: string, now: Date, lang: Lang): boolean {
 
 /** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
 export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
-  const wish = said(raw, lineOf(raw), now, lang)?.[0];
+  const line = lineOf(raw);
+  const wish = line.length > LONGEST ? null : said(raw, line, now, lang)?.[0];
   return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
 }
 

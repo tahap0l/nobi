@@ -563,7 +563,8 @@ what a command would do before anything else when something there wants you to r
 bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/look.rs`). Another program can
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
-asks the same with it, of no more of the screen than you had framed.
+asks the same with it, of the same screen and of no more of it than you had framed; a picture of another
+one you see first.
 
 **The mascot points, and does no more than that** (`src-tauri/src/point.rs`). Its ring takes neither the
 mouse nor the keyboard, and no part of Nobi presses anything for it. It is never drawn over the island, a
@@ -577,9 +578,10 @@ offered for copying only, so that no program can take the original away through 
 
 **A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
 the operating system's credential store and stands in no settings, no log and no export, and no window gets
-it back. It is read over HTTPS, follows at most five redirects, to HTTPS only, and takes 10 MB at most
-(`src-tauri/src/agenda/calendars/fetch.rs`). Anybody can send an invitation: its title and place are shown
-as one line of plain text, without control or direction-changing characters.
+it back. It is read over HTTPS, follows at most five redirects, to HTTPS only and without telling them the
+address it came from, and takes 10 MB at most (`src-tauri/src/agenda/calendars/fetch.rs`). Anybody can send
+an invitation: its title and place are shown as one line of plain text, without control or
+direction-changing characters.
 
 **Join** opens an address in your browser when you press it. It is there only for an `https://` address that
 is a meeting of a service Nobi knows (Zoom, Google Meet, Teams, Webex and others), by the end of its host
@@ -759,12 +761,12 @@ kept — `$DB_PASS`, `${TOKEN}`, `$(cat …)`, `os.environ[…]` — but not in 
 sentence is left alone. A notification is masked first and shortened afterwards, so the cut can't leave the
 beginning of a secret showing. The approval card is deliberately not redacted: you have to see exactly what
 you approve. The log file (`nobi.log`) records what happened — request IDs, tool names, risk levels and
-decisions — but not the requests themselves. On macOS and Linux, Nobi keeps its settings and data folders
-readable by your account only (0700) and writes the settings, the agenda, their dated copies, the history,
-the log and its lists of fingerprints for your account only (0600), and so is a new file you export the
-history or the settings to. On a file system that can't hold those permissions (FAT, exFAT, some network
-shares) it uses its own folders as they are and says so in the log; a folder that belongs to another account
-is refused.
+decisions — but not the requests themselves. On macOS and Linux, Nobi keeps its settings and data folders,
+on Linux also the one in which the web view keeps what its windows show again, readable by your account only
+(0700) and writes the settings, the agenda, their dated copies, the history, the log and its lists of
+fingerprints for your account only (0600), and so is a new file you export the history or the settings to.
+On a file system that can't hold those permissions (FAT, exFAT, some network shares) it uses its own folders
+as they are and says so in the log; a folder that belongs to another account is refused.
 
 **Formula-safe CSV.** Every exported cell is quoted, and wherever a spreadsheet could start a new
 cell inside it — at its start, at the start of a line in it, and after a comma, a semicolon or a

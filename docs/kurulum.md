@@ -633,8 +633,12 @@ masaüstünde** geri getirir) ya da **Ayarlar → Maskot**'taki **Ne kadar harek
 ### Maskot yerinden kıpırdamıyor
 
 *Normal* ya da *Hareketli* iken (**Ayarlar → Maskot → Ne kadar hareketli**) ve yapacak bir şey yokken gezinir.
-Sen yazarken, balonu açıkken, sessiz saatlerde, ekranın kenarında saklanırken ve sistemin hareketi azaltacak
-biçimde ayarlıyken gezinmez. İki dakika sakin geçince uyuklar.
+Sen yazarken, balonu açıkken, sessiz saatlerde ve ekranın kenarında saklanırken gezinmez. İki dakika sakin
+geçince uyuklar.
+
+Sistemin hareketi azaltacak biçimde ayarlıysa (Windows'ta **Animasyon efektleri** kapalıysa) kıpırdamaz, **Ne
+kadar hareketli** de *Sakin*'i gösterir. Orada *Normal* ya da *Hareketli*'yi seçersen yine de gezinir, uçar,
+takla atar; *Sakin* yeniden sisteme uyar.
 
 ### Maskot hiç günaydın demiyor
 
@@ -649,8 +653,8 @@ döndüğünü yalnızca GNOME bildirir; oradaki öteki masaüstlerinde maskot y
 
 Kendisinden biraz geniş bir başlık çubuğu, üstünde de boyu kadar boşluk ister: büyütülmüş bir pencerede,
 ekranın üst kenarına çok yakın bir pencerede ve pencereyi kapatan düğmelerin üstünde durmaz. Yerinin önüne
-başka bir pencere gelirse düşer. Sistemin hareketi azaltacak biçimde ayarlıyken uçmadan konur ve kalkar. Nobi
-yeniden başlayınca ekranda en son nerede durduysa oradadır.
+başka bir pencere gelirse düşer. Sisteme uyup kıpırdamazken uçmadan konur ve kalkar. Nobi yeniden başlayınca
+ekranda en son nerede durduysa oradadır.
 
 ### Maskot dosyamı almıyor
 
@@ -1033,9 +1037,8 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Tam ekranda sessizlik**, tam ekrandaki yerel Wayland uygulamalarını fark etmez; maskot da onlar varken
   ekranda kalır. Sunumda Rahatsız etme'yi aç ve maskotu bir süreliğine gizle. Senin yazdığını da, masaüstü X11
   programlarına ne kadarını söylüyorsa o kadar bilir.
-- **Maskot** fırlatılamaz, pencerelere oturamaz: böyle bir oturumda hiçbir programa ötekilerin pencerelerinin
-  nerede olduğu ve düğmenin ne zaman bırakıldığı söylenmez. Taşımak, kenara gizlemek ve çağırmak her zamanki
-  gibidir.
+- **Maskot** pencerelere oturamaz: böyle bir oturumda hiçbir programa ötekilerin pencerelerinin nerede olduğu
+  söylenmez. Her yerdeki gibi gezinir, uçar, fırlatılır; ekranın zeminine düşer.
 - **Ekranıma bak** masaüstünden geçer; o da Nobi'ye izin verip vermediğini bir kez sorar. Hayır dersen GNOME
   bunu hatırlar ve bir daha sormaz: o zaman ekran görüntüsünü kendin alıp balona yapıştır ya da şu komutla
   GNOME'un bütün programlara yeniden sormasını sağla: `busctl --user call

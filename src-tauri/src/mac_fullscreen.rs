@@ -41,6 +41,7 @@ struct CGRect {
 const ON_SCREEN_ONLY: u32 = 1 << 0;
 const EXCLUDE_DESKTOP_ELEMENTS: u32 = 1 << 4;
 const NUMBER_SINT32: CFIndex = 3;
+const NUMBER_FLOAT64: CFIndex = 6;
 
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
@@ -49,6 +50,7 @@ extern "C" {
     static kCGWindowNumber: CFStringRef;
     static kCGWindowOwnerPID: CFStringRef;
     static kCGWindowIsOnscreen: CFStringRef;
+    static kCGWindowAlpha: CFStringRef;
     fn CGWindowListCopyWindowInfo(option: u32, relative_to: u32) -> CFArrayRef;
     fn CGWindowListCreateDescriptionFromArray(windows: CFArrayRef) -> CFArrayRef;
     fn CGRectMakeWithDictionaryRepresentation(dict: CFDictionaryRef, rect: *mut CGRect) -> bool;
@@ -87,6 +89,17 @@ fn int(dict: CFDictionaryRef, key: CFStringRef) -> Option<i32> {
     (said != 0).then_some(out)
 }
 
+/// Whether it is there without anybody seeing it: all of it is transparent.
+fn is_unseen(window: CFDictionaryRef) -> bool {
+    let mut alpha = 1f64;
+    // SAFETY: a look into a dictionary the caller holds, and a number written to here.
+    let told = unsafe {
+        let value = CFDictionaryGetValue(window, kCGWindowAlpha);
+        !value.is_null() && CFNumberGetValue(value, NUMBER_FLOAT64, &mut alpha as *mut f64 as *mut c_void) != 0
+    };
+    told && alpha <= 0.0
+}
+
 /// The two rectangles cover the same pixels, give or take rounding.
 fn same(a: &CGRect, b: &CGRect) -> bool {
     let close = |x: f64, y: f64| (x - y).abs() < 1.0;
@@ -119,8 +132,8 @@ fn front() -> Option<(i32, Option<CGRect>)> {
     answer
 }
 
-/// Goes through the windows on the screen, the front one first: its layer, its number, whose it is and
-/// where, for as long as `look` wants to see more.
+/// Goes through the windows on the screen that can be seen, the front one first: its layer, its number, whose it
+/// is and where, for as long as `look` wants to see more.
 fn each_window(mut look: impl FnMut(Option<i32>, Option<i32>, Option<i32>, Option<CGRect>) -> bool) {
     // SAFETY: Core Foundation calls on the array this function owns and releases.
     unsafe {
@@ -130,7 +143,7 @@ fn each_window(mut look: impl FnMut(Option<i32>, Option<i32>, Option<i32>, Optio
         }
         for i in 0..CFArrayGetCount(list) {
             let window = CFArrayGetValueAtIndex(list, i);
-            if window.is_null() {
+            if window.is_null() || is_unseen(window) {
                 continue;
             }
             let (layer, number) = (int(window, kCGWindowLayer), int(window, kCGWindowNumber));

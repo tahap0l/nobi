@@ -379,7 +379,7 @@ pub async fn launch_pick_folder(app: AppHandle, start: Option<String>) -> Option
     if let Some(dir) = start.filter(|d| valid_folder(d)) {
         dialog = dialog.set_directory(dir);
     }
-    let picked = dialog.blocking_pick_folder()?.into_path().ok()?.to_string_lossy().into_owned();
+    let picked = crate::chosen(|then| dialog.pick_folder(then)).await?.to_string_lossy().into_owned();
     valid_folder(&picked).then_some(picked)
 }
 

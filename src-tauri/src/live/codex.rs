@@ -513,10 +513,14 @@ impl Server {
         lock(&self.line.answer).take();
         let Some(mut child) = lock(&self.child).take() else { return };
         let thread = lock(&self.thread).take();
-        if let Some(thread) = thread {
-            self.line.tell("thread/realtime/stop", json!({"threadId": thread}));
-        }
-        lock(&self.line.to).take();
+        // One that has stopped reading keeps whoever writes to it, until it is ended below.
+        let line = self.line.clone();
+        std::thread::spawn(move || {
+            if let Some(thread) = thread {
+                line.tell("thread/realtime/stop", json!({"threadId": thread}));
+            }
+            lock(&line.to).take();
+        });
         let until = Instant::now() + ENDS;
         while !matches!(child.try_wait(), Ok(Some(_))) {
             if Instant::now() > until {
@@ -671,6 +675,25 @@ echo ended >> heard
         let stand_in = StandIn::new("let-go", LIKE_CODEX);
         drop(stand_in.start().unwrap());
         assert!(stand_in.heard().ends_with("ended\n"));
+    }
+
+    /// Whoever still writes to it waits, and the user has long closed the bubble, or Nobi itself.
+    #[cfg(unix)]
+    #[test]
+    fn one_that_reads_no_more_is_ended_all_the_same() {
+        let deaf = r#"read -r line; echo '{"id":1,"result":{"userAgent":"nobi/0.180.0 (x)"}}'; exec sleep 60"#;
+        let stand_in = StandIn::new("deaf", deaf);
+        let server = stand_in.start().unwrap();
+        *lock(&server.thread) = Some("t1".into());
+        std::thread::scope(|all| {
+            let writes = all.spawn(|| server.line.tell("thread/start", json!({"config": "x".repeat(1 << 20)})));
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(!writes.is_finished(), "a pipe takes so much and no more");
+            let begun = Instant::now();
+            server.end();
+            assert!(begun.elapsed() < ENDS + Duration::from_secs(3), "{:?}", begun.elapsed());
+            assert_eq!(writes.join().unwrap(), None);
+        });
     }
 
     #[cfg(unix)]

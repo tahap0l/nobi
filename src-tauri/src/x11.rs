@@ -84,6 +84,13 @@ impl Conn {
         (here != 0).then_some(((f64::from(x), f64::from(y)), held & xlib::Button1Mask != 0))
     }
 
+    /// See `compositing`.
+    fn compositing(&self) -> bool {
+        let screen = unsafe { (self.x.XDefaultScreen)(self.dpy) };
+        let selection = self.atom(&format!("_NET_WM_CM_S{screen}"));
+        unsafe { (self.x.XGetSelectionOwner)(self.dpy, selection) != 0 }
+    }
+
     pub fn atom(&self, name: &str) -> c_ulong {
         let name = CString::new(name).unwrap_or_default();
         unsafe { (self.x.XInternAtom)(self.dpy, name.as_ptr(), xlib::False) }
@@ -336,10 +343,36 @@ pub fn give_focus(before: Option<c_ulong>, island: c_ulong) {
 /// `_NET_WM_CM_S<n>` selection. Without one, X shows a window's transparent
 /// pixels as black. None when X cannot be asked.
 pub fn compositing() -> Option<bool> {
-    let c = Conn::open()?;
-    let screen = unsafe { (c.x.XDefaultScreen)(c.dpy) };
-    let selection = c.atom(&format!("_NET_WM_CM_S{screen}"));
-    Some(unsafe { (c.x.XGetSelectionOwner)(c.dpy, selection) } != 0)
+    Conn::open().map(|c| c.compositing())
+}
+
+/// Whether one runs, as it was found last. Under Wayland, XWayland's windows are always composited.
+struct Compositor(Mutex<Option<bool>>);
+
+static COMPOSITOR: Compositor = Compositor(Mutex::new(None));
+
+impl Compositor {
+    /// What is known; `ask` only when nothing is.
+    fn known(&self, ask: impl FnOnce() -> bool) -> bool {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_with(ask)
+    }
+
+    /// It was looked at again. Whether that is news.
+    fn learn(&self, now: bool) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).replace(now).is_some_and(|before| before != now)
+    }
+}
+
+/// The same for the main thread, which has no time for the X server: a new connection is half a dozen answers to
+/// wait for, and on a busy computer that takes seconds. Whether it still holds the cursor poll looks at (`look_again`).
+/// An X server that can't be asked can't shape a window either.
+pub fn composited() -> bool {
+    COMPOSITOR.known(|| std::env::var_os("WAYLAND_DISPLAY").is_some() || compositing().unwrap_or(true))
+}
+
+/// Looks again, on a connection that is there already. True when one has come or gone since.
+pub fn look_again(c: &Conn) -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_none() && COMPOSITOR.learn(c.compositing())
 }
 
 /// Our own top-level window titled `title` (`_NET_WM_NAME`). Found by walking
@@ -448,6 +481,16 @@ pub fn set_shape_rects(win: c_ulong, rects: Option<&[(i32, i32, u32, u32)]>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The main thread was sent for twice a second, to ask the X server and find that nothing had changed.
+    #[test]
+    fn a_compositor_is_news_only_when_it_has_come_or_gone() {
+        let it = Compositor(Mutex::new(None));
+        assert!(!it.learn(true), "nothing was known, so nothing has changed");
+        assert!(it.known(|| unreachable!("nobody asks for what is known")));
+        assert_eq!([true, true, false, false, true].map(|now| it.learn(now)), [false, false, true, false, true]);
+        assert!(!Compositor(Mutex::new(None)).known(|| false), "the first who wants to know asks");
+    }
 
     /// No display is asked for a window that is out of sight, so these need none.
     #[test]
