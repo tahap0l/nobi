@@ -490,6 +490,8 @@ class AppState {
   cardHeld = false;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
+  /** What the last press on a card was made with (`PointerEvent.pointerType`). */
+  pressedWith = "";
 
   settings: Settings = { ...DEFAULT_SETTINGS };
   version = "";
@@ -751,6 +753,11 @@ class AppState {
     if (this.sessions.some((s) => s.state === "thinking" && live(s))) return "thinking";
     if (this.settings.dnd) return "sleeping";
     return this.awakeFor(now) > 0 ? "idle" : "sleeping";
+  }
+
+  /** Not paused, and not told to leave the user alone. */
+  get onWatch(): boolean {
+    return !this.paused && !this.settings.dnd;
   }
 
   /** How long the mascot stays awake if nothing else happens, ms; 0 and less: it sleeps. */

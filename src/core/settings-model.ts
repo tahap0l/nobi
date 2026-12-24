@@ -59,6 +59,8 @@ export type Brake = (typeof BRAKE)[number];
 
 /** How far the desktop mascot may go on its own (stroll.rs ROAM). */
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
+/** Whether it moves: unless the system asks for less movement, or whatever that asks (hold.rs MOTION). */
+export const BUDDY_MOTION = ["auto", "on"] as const;
 /** Who answers when an AI is asked: whoever is there, one of them, or nobody (mind.rs). */
 export const MINDS = ["auto", "chatgpt", "claude", "codex", "openai", "anthropic", "gemini", "openrouter", "own", "ollama", "off"] as const;
 export const MIND_THOUGHTS = ["quick", "balanced", "thorough"] as const;
@@ -120,6 +122,8 @@ export interface Settings {
   buddySize: number;
   /** How far it goes on its own: not at all, a few steps, or over the whole screen and back (stroll.rs). */
   buddyRoam: (typeof BUDDY_ROAM)[number];
+  /** Whether it moves while the system asks for less movement: "on" once the user has chosen that it does (lively.ts). */
+  buddyMotion: (typeof BUDDY_MOTION)[number];
   /** Always there, or only while something is needed of the user and when something ends (presence.rs). */
   buddyWhen: "always" | "needed";
   /** What a click on it does: open its bubble, or only poke it. */
@@ -324,6 +328,7 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyPos: null,
   buddySize: 100,
   buddyRoam: "near",
+  buddyMotion: "auto",
   buddyWhen: "always",
   buddyClick: "talk",
   buddyAway: 0,

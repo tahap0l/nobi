@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import { YARNS, dip, untilDip } from "../src/baykus/pastimes.ts";
 import { Wardrobe, wornToday } from "../src/core/outfit.ts";
-import { asWord, doneOf, hatOn, hatsBy, knits, nextYarn, ofWord } from "../src/core/pastime.ts";
+import { asTold, asWord, doneOf, hatOn, hatsBy, knits, nextYarn, ofWord } from "../src/core/pastime.ts";
 
 const MINUTE = 60_000;
 const NOON = new Date(2026, 11, 23, 12);
@@ -25,6 +25,14 @@ test("from its knitting it looks up for what needs the user, and for nothing els
   for (const mood of ["working", "thinking", "sleeping", "finished"]) assert.equal(knits(mood, true), "idle", mood);
   for (const mood of ["approval", "danger", "question", "error", "listening"]) assert.equal(knits(mood, true), mood);
   assert.equal(knits("finished", false), "finished", "who wants to hear of it sees it, too");
+});
+
+test("the island's nodding off is none of the mascot's business, the user's wish for quiet is", () => {
+  assert.equal(asTold("sleeping", true), "idle", "it has two calm minutes of its own");
+  assert.equal(asTold("sleeping", false), "sleeping", "paused, or not to be disturbed");
+  for (const mood of ["idle", "working", "thinking", "approval", "danger", "question", "error", "finished", "listening"]) {
+    for (const onWatch of [true, false]) assert.equal(asTold(mood, onWatch), mood);
+  }
 });
 
 test("what it made is counted by the month and worn for the day", () => {

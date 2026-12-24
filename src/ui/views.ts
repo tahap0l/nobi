@@ -77,6 +77,8 @@ export interface Asks {
 export interface ViewActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
+  /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
+  pressBegins(): Promise<boolean | null>;
   handToTerminal(requestId: string): void;
   /** Brings up the card that waits for the user to pause in what they write. */
   showCard(): void;
@@ -1673,6 +1675,13 @@ function buildApproval(actions: ViewActions): ViewHost {
       press = shown && control && e.button === 0 && ready(control)
         ? { id: shown.requestId, el: control, at: performance.now(), key: false }
         : null;
+      State.pressedWith = e.pointerType;
+      if (press && control?.dataset.decision === "allow") void actions.pressBegins().then((seen) => {
+        // Nothing would come of this hold: the next press is seen.
+        if (seen !== false || !holdStart) return;
+        holdReset();
+        setNote(t("ap.holdAgain"), "warn", 5000);
+      });
     },
     true,
   );

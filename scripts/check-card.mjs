@@ -65,6 +65,27 @@ const TRIALS = [
     await p.hold("Hold", 600);
     await p.hold("Hold", 600);
   }, [], "A"],
+  ["a hold that nobody saw begin ends at once, and says to hold once more", "A!", async (p) => {
+    await p.call("blind", 1);
+    await p.press("Hold");
+    await sleep(500);
+    if (!(await p.call("says")).includes("Hold it once more.")) throw new Error("the card doesn't say so: " + (await p.call("says")));
+    await sleep(2500);
+    await p.release();
+  }, [], "A"],
+  ["…and the next one, which is seen, allows", "A!", async (p) => {
+    await p.call("blind", 1);
+    await p.hold("Hold", 400);
+    await p.hold("Hold", 2500);
+  }, ["A allow_confirmed"], ""],
+  ["a click that nobody saw allows nothing, and says to click once more", "A", async (p) => {
+    await p.call("blind", 1);
+    await p.click("Allow");
+    await sleep(300);
+    if (!(await p.call("says")).includes("Click once more.")) throw new Error("the card doesn't say so: " + (await p.call("says")));
+    await sleep(700);
+    await p.click("Allow");
+  }, ["A allow"], ""],
   ["a click is no hold", "A!!", (p) => p.click("Hold"), [], "A"],
   ["a critical request that joins ends the hold", "A!", async (p) => {
     await p.press("Hold");
@@ -160,7 +181,15 @@ const IN_PAGE = `(async () => {
   const { Bridge } = await import("/src/core/bridge.ts");
   const sent = [];
   Bridge.approvalAck = async () => true;
-  Bridge.approvalDecision = async (id, what, more) => (sent.push(id + " " + what + (more?.remember ? " remember" : "")), true);
+  // As pipe.rs does it: so many presses are kept from Rust.
+  let unseen = 0, refuses = false;
+  Bridge.pressBegins = async () => { await new Promise((r) => setTimeout(r, 120)); refuses = unseen > 0; if (refuses) unseen--; return !refuses; };
+  Bridge.approvalDecision = async (id, what, more) => {
+    await new Promise((r) => setTimeout(r, 150));
+    if (refuses && what !== "deny") throw "press_again";
+    return decided(id, what, more);
+  };
+  const decided = (id, what, more) => (sent.push(id + " " + what + (more?.remember ? " remember" : "")), true);
   Bridge.approvalAllowLow = async (_, ids) => (sent.push("all " + ids.join()), ids.length);
   Bridge.approvalRespond = async (id) => (sent.push(id + " answer"), true);
   Bridge.approvalDecline = async (id) => void sent.push(id + " terminal");
@@ -178,6 +207,8 @@ const IN_PAGE = `(async () => {
       if (key) nobi.island.onHotkey(key);
     },
     drawn: () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    blind: (times) => { unseen = times; },
+    says: () => document.querySelector(".view.on")?.innerText ?? "",
     waiting: () => nobi.State.approvals.map((a) => a.requestId).join(),
     sent: () => sent.splice(0),
     clear() {

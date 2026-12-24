@@ -496,6 +496,10 @@ line saying *a press without a device handle counts as synthetic*. If it is ther
 mouse, or switch the guard off as above. Please also open an issue with your laptop model, so the
 guard can learn to recognise it.
 
+**With a terminal that runs as administrator** (Windows): while its window is in front, Windows tells no other
+program of presses, not even of those on the island. Nobi notices, comes to the front itself and says *"Hold it
+once more"*. That one counts, and your terminal is in front again once nothing waits.
+
 **After a remote-control or automation tool stopped in the middle of a click:** Nobi keeps
 refusing clicks until no request is waiting. Answer the waiting ones with **Deny** or **Hand to
 terminal**, and the next request starts afresh.
@@ -622,8 +626,12 @@ needed*.
 ### The mascot stays where it stands
 
 It strolls when it is *Normal* or *Lively* (**Settings → Mascot → How lively**) and there is nothing to do. It
-doesn't while you type, while its bubble is open, in quiet hours, behind the edge of the screen, or when your
-system is told to reduce motion. After two calm minutes it dozes off.
+doesn't while you type, while its bubble is open, in quiet hours or behind the edge of the screen. After two calm
+minutes it dozes off.
+
+Where your system is told to reduce motion (on Windows, where **Animation effects** is off) it keeps still, and
+**How lively** says *Calm*. Choose *Normal* or *Lively* there, and it strolls, flies and turns somersaults all
+the same; *Calm* follows the system again.
 
 ### The mascot never says good morning
 
@@ -638,8 +646,8 @@ of agents that wait and of the weather before you go out.
 
 It needs a title bar with room for it, a little wider than itself, and as much air over it as it is tall: not
 on a maximised window, not on one close to the upper side of the screen, and not over the buttons that close
-it. Another window in front of its place takes that away, too. When your system is told to reduce motion, it
-is put there and taken away without flying. Start Nobi again, and it stands where it last stood on the screen.
+it. Another window in front of its place takes that away, too. While it keeps still for your system, it is put
+there and taken away without flying. Start Nobi again, and it stands where it last stood on the screen.
 
 ### The mascot won't take my file
 
@@ -1023,8 +1031,8 @@ on XWayland and sees only what X11 shows it:
 - **Quiet in full screen** doesn't notice native Wayland apps in full screen, and the mascot stays on the
   screen with them. For a presentation, switch Do not disturb on and hide the mascot for a while. That you
   type it knows only as far as the desktop tells X11 programs.
-- **The mascot** can't be thrown or sit on windows: in such a session no program is told where the others'
-  windows are, or when the button is let go. You can carry it, hide it behind the edge and call it as ever.
+- **The mascot** can't sit on windows: in such a session no program is told where the others' windows are. It
+  strolls, flies and is thrown as anywhere, and lands on the floor of the screen.
 - **Look at my screen** goes through the desktop, which asks you once whether Nobi may. Say no, and GNOME
   remembers it and asks no more: take a screenshot yourself then and paste it into the bubble, or have GNOME
   ask every program anew with `busctl --user call org.freedesktop.impl.portal.PermissionStore
