@@ -174,6 +174,9 @@ function arrange(): void {
   if (!log.childElementCount) log.hidden = true;
   greets.hidden = quiet || !!meaning || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
   sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden && gift.view.hidden;
+  // What was given has a ✕ of its own, and in a talk the one in the line ends that.
+  shut.hidden = !quiet && ((greets.hidden && log.hidden) || !gift.view.hidden || !!live?.on());
+  sheet.classList.toggle("shuts", !shut.hidden && !quiet);
   const wide = !gift.view.hidden;
   if (root.classList.contains("wide") === wide) return;
   root.classList.toggle("wide", wide);
@@ -644,7 +647,7 @@ function show(how: string, text: string): void {
   if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (due) => turn("").append(allDue(due, hands)));
   arrange();
   line.hidden = quiet;
-  shut.hidden = !quiet;
+  shut.title = k("k.close");
   shut.setAttribute("aria-label", k("k.close"));
   plus.name();
   root.classList.add("up");
@@ -658,7 +661,7 @@ function type(): void {
   quiet = false;
   root.classList.remove("quiet");
   line.hidden = false;
-  shut.hidden = true;
+  arrange();
   window.setTimeout(() => box.focus(), 0);
 }
 
