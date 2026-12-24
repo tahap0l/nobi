@@ -55,6 +55,8 @@ and commands too.
 - **The package check asks nobody about your firm's own packages,** also where Yarn, Bun, uv, Poetry, Pipenv or
   Cargo is told of the firm's registry. It knew only what is written for npm and pip, and asked the public
   registries for the others by name.
+- **Linux: what is read aloud isn't in the list of running programs any more,** where every account of the computer
+  could read it while it was handed over.
 
 ## [4.6.1] - 2026-12-24
 
