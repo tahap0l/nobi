@@ -173,7 +173,7 @@
   "{n} file": "{n} bestand",
   "{n} deleted": "{n} verwijderd",
   "Write to {agent}…": "Schrijf aan {agent}…",
-  "Write to {agent}: it reads it at its next step…": "Schrijf aan {agent}: bij de volgende stap wordt het gelezen…",
+  "Write to {agent}: it reads it at its next step…": "Schrijf aan {agent}, die leest het bij de volgende stap…",
   "Send (Enter)": "Versturen (Enter)",
   "Waiting": "Wacht",
   "Take it back: it hasn't read it yet": "Terugnemen: nog niet gelezen",

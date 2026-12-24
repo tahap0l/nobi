@@ -179,7 +179,7 @@
   "{n} file": "{n} Datei",
   "{n} deleted": "{n} gelöscht",
   "Write to {agent}…": "An {agent} schreiben…",
-  "Write to {agent}: it reads it at its next step…": "An {agent} schreiben, beim nächsten Schritt wird es gelesen…",
+  "Write to {agent}: it reads it at its next step…": "An {agent} schreiben: liest es beim nächsten Schritt…",
   "Send (Enter)": "Senden (Eingabe)",
   "Waiting": "Wartet",
   "Take it back: it hasn't read it yet": "Zurücknehmen: noch nicht gelesen",
