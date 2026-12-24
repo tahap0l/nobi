@@ -70,9 +70,6 @@ const NUDGE_FOR_MS = 12_000;
 const ASKS_FOR_MS = 20_000;
 /** Offers shown while typing. */
 const OFFERS = 4;
-/** The window's width (talk.rs W), but for the wide one, and how long the bubble waits for a window that doesn't become what it asked for. */
-const WIDTH = 392;
-const SIZED_BY_MS = 700;
 
 interface Place {
   side: "above" | "below" | "left" | "right";
@@ -181,20 +178,16 @@ function arrange(): void {
   if (root.classList.contains("wide") === wide) return;
   root.classList.toggle("wide", wide);
   fit();
-  if (!root.classList.contains("up")) return;
-  root.classList.remove("up");
-  void comeUp();
 }
 
 // ── Its size ─────────────────────────────────────────────────────────────────
 
-/** As tall as it is, with its margins. The log gives way when there is no more room; everything else doesn't. */
-const wanted = () => Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
 let told = "";
 /** Tells the window how tall the bubble wants to be, and whether it is the wide one. */
 function fit(): void {
   if (!open) return;
-  const height = wanted();
+  // The log gives way when there is no more room; everything else is as tall as it is.
+  const height = Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
   fill();
   const wide = !gift.view.hidden;
   if (`${height} ${wide}` === told) return;
@@ -207,31 +200,6 @@ const scale = () => {
   return m ? Number(m[1]) || 1 : 1;
 };
 new ResizeObserver(fit).observe(bubble);
-
-const nextFrame = () => new Promise<void>((done) => {
-  const late = window.setTimeout(done, 100);
-  requestAnimationFrame(() => { window.clearTimeout(late); done(); });
-});
-let comings = 0;
-/**
- * It comes up once its window is as large as it has asked for, and not before: the first time, or on a busy
- * computer, that takes a while, and the upper half of it would be missing until then.
- */
-async function comeUp(): Promise<void> {
-  const turn = ++comings;
-  const by = performance.now() + SIZED_BY_MS;
-  const fits = () => {
-    const wide = !gift.view.hidden;
-    // Text that the system enlarges makes the page's pixels larger than the window's.
-    const zoom = wide ? 1 : WIDTH / window.innerWidth;
-    return window.innerHeight * zoom >= wanted() - 1 && (!wide || window.innerWidth > WIDTH + 1);
-  };
-  do {
-    await nextFrame();
-    if (!open || turn !== comings) return;
-  } while (!fits() && performance.now() < by);
-  root.classList.add("up");
-}
 
 let filled = "";
 /** Which part of its window it is: in the margin round it a click goes to what lies below. */
@@ -679,9 +647,9 @@ function show(how: string, text: string): void {
   shut.hidden = !quiet;
   shut.setAttribute("aria-label", k("k.close"));
   plus.name();
+  root.classList.add("up");
   told = "";
   fit();
-  if (!root.classList.contains("up")) void comeUp();
   if (quiet) goes = window.setTimeout(leave, stays - Date.now());
 }
 
