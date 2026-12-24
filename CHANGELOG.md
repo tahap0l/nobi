@@ -50,6 +50,8 @@ and commands too.
   crashes before the answer is there. One that did goes at the next start.
 - **Linux: only you can read what the island keeps of your sessions.** Their folders, names and branches lie in the
   web view's own folder, and that was open to every account of the computer that can look into your home folder.
+- **On your phone no command stays behind.** A request that still waited in Telegram when you quit Nobi, or was
+  answered while there was no connection, stood in the chat for good.
 
 ## [4.6.1] - 2026-12-24
 

@@ -2558,10 +2558,12 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     }
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
+        let phone = phone::finish(app);
         pipe::left_behind(app);
         mind::finish();
         live::finish();
         keeper::finish(app);
+        phone();
         log::finish();
     }
 }

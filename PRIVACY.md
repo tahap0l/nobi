@@ -237,10 +237,11 @@ you pressed, only while such a request waits or a phone is being connected. A me
 text (the command, or the file and what goes into it), the names of the tool, the agent and the project
 folder, and the risk with its reasons. What looks like a secret is taken out first; an unusual one can slip
 through. A question or a plan is only announced, without its text. Telegram carries and stores these
-messages and can read them, under its own privacy policy. When a request is over, Nobi replaces its message
-with one line that no longer holds the command. The bot's token and name, your chat's number and your first
-name are kept in your operating system's credential store; **Disconnect** deletes them there. The bot and
-the chat stay in Telegram until you delete them.
+messages and can read them, under its own privacy policy. When a request is over, or Nobi is quit, Nobi
+replaces its message with one line that no longer holds the command; without a connection it tries again
+for some ten minutes, and after a crash the message stays until you delete it. The bot's token and name,
+your chat's number and your first name are kept in your operating system's credential store; **Disconnect**
+deletes them there. The bot and the chat stay in Telegram until you delete them.
 
 ## Optional voice commands
 
@@ -680,9 +681,10 @@ düğmeye bastığını oraya sorar; bunu yalnızca böyle bir istek beklerken y
 Mesajda isteğin metni (komut ya da dosya ve içine yazılacak olan), aracın, ajanın ve proje klasörünün adı,
 risk ve gerekçeleri bulunur. Gizli görünen değerler önce çıkarılır; alışılmadık bir tanesi gözden kaçabilir.
 Bir soru ya da plan, metni olmadan yalnızca haber verilir. Bu mesajları Telegram taşır ve saklar, kendi
-gizlilik politikasına göre okuyabilir. İstek bitince Nobi mesajı, komutu içermeyen tek bir satırla
-değiştirir. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında tutulur;
-**Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
+gizlilik politikasına göre okuyabilir. İstek bitince ya da sen Nobi'yi kapatınca Nobi mesajı, komutu
+içermeyen tek bir satırla değiştirir; bağlantı yoksa on dakika kadar yeniden dener, Nobi çökerse mesaj sen
+silene kadar kalır. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında
+tutulur; **Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
 
 ## İsteğe bağlı sesli komut
 
