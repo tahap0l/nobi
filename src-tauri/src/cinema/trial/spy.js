@@ -60,6 +60,11 @@
   setInterval(() => {
     document.querySelectorAll("video, audio").forEach(watch);
     for (const video of all) tell(`<${video.localName}> now`, about(video), 8);
+    const words = document.body?.innerText.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (words) tell("on it stands", words, 4);
+    // Vimeo's page has a list of what it can hand over; only the names of the ways are of interest.
+    const ways = Object.keys(window.playerConfig?.request?.files ?? {}).join(", ");
+    if (ways) tell("the site offers", ways);
   }, 4_000);
 
   /** Has `owner[name]` do what it does, and hears what it was asked and what came of it. */
@@ -94,6 +99,18 @@
   const element = window.HTMLMediaElement.prototype;
   overhear(element, "canPlayType", ([type], says) => tell("asks a <video> for", `${type}: ${says || "no"}`, 24));
   overhear(element, "load", (_, came, video) => watch(video));
+  for (const name of ["src", "srcObject"]) {
+    const was = Object.getOwnPropertyDescriptor(element, name);
+    if (!was?.set) continue;
+    Object.defineProperty(element, name, {
+      ...was,
+      set(what) {
+        watch(this);
+        tell(`${name} becomes`, typeof what === "string" ? where(what) : what?.constructor.name ?? "nothing");
+        was.set.call(this, what);
+      },
+    });
+  }
   overhear(element, "play", (_, came, video) => {
     watch(video);
     came?.catch?.((err) => tell("play() is refused", `${err.name} ${err.message}`));

@@ -49,9 +49,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # The last five: the sound and the pictures of these sites need libav and the parsers of the "bad" plugins,
+      # The last six: the sound and the pictures of these sites need libav and the parsers of the "bad" plugins,
       # as the .deb recommends them; a window needs somebody to place it; `import` takes the pictures of the screen,
-      # and tesseract reads what stands on them.
+      # and tesseract reads what stands on them; the driver has WebKitGTK's own browser show the same without Nobi.
       - name: Install the system libraries
         if: runner.os == 'Linux'
         run: |
@@ -60,7 +60,7 @@ jobs:
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             libxi-dev libxdo-dev libdbus-1-dev libssl-dev file patchelf xvfb dbus \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-            gstreamer1.0-libav gstreamer1.0-plugins-bad openbox imagemagick tesseract-ocr
+            gstreamer1.0-libav gstreamer1.0-plugins-bad openbox imagemagick tesseract-ocr webkit2gtk-driver
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -5,8 +5,9 @@
 //! it (page.js), and the page is asked for all it was told.
 //!
 //! Then come videos of our own (trial/own.html). And where one of Vimeo's didn't play it is tried once more, with
-//! somebody who listens to its <video> (trial/spy.js), and in a page as anybody would make one (`NOBI_CINEMA_PLAIN`):
-//! is it the site, our page, the window, or the computer?
+//! somebody who listens to its <video> (trial/spy.js): as the web view calls itself, by other names
+//! (`NOBI_CINEMA_AGENTS`), for a site goes by that in what it hands over, and in a page as anybody would make one
+//! (`NOBI_CINEMA_PLAIN`). Is it the site, our page, the window, or the computer?
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,8 +31,16 @@ const SHOWN: Duration = Duration::from_secs(5);
 /// Whether trial/spy.js stands in every frame of the windows that are made. Not from the start: it gets in between a site
 /// and its <video>, and what is tried is the window as people have it.
 static SPIES: AtomicBool = AtomicBool::new(false);
+/// What the windows that are made call themselves; "": as ever.
+static AGENT: Mutex<String> = Mutex::new(String::new());
+
+fn agent() -> MutexGuard<'static, String> {
+    AGENT.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 pub(super) fn dress<M: Manager<Wry>>(builder: WebviewWindowBuilder<'_, Wry, M>) -> WebviewWindowBuilder<'_, Wry, M> {
+    let agent = agent();
+    let builder = if agent.is_empty() { builder } else { builder.user_agent(&agent) };
     if SPIES.load(Ordering::Relaxed) {
         builder.initialization_script_for_all_frames(include_str!("trial/spy.js"))
     } else {
@@ -39,8 +48,8 @@ pub(super) fn dress<M: Manager<Wry>>(builder: WebviewWindowBuilder<'_, Wry, M>) 
     }
 }
 
-/// One of the things to try. Of several videos the first that is on the air, or there at all, counts.
-#[derive(Deserialize)]
+/// One of the things to try. Of several videos the first that is on the air, or that anybody may see, counts.
+#[derive(Deserialize, Clone)]
 struct Try {
     videos: Vec<Video>,
     /// Its sound is off from the start.
@@ -73,7 +82,7 @@ pub fn begin(app: &AppHandle) {
         // The app has its start behind it, as when somebody pastes a link.
         std::thread::sleep(Duration::from_secs(8));
         let mut lost = None;
-        for one in tries {
+        for one in tries.clone() {
             MUTED.store(one.muted, Ordering::Relaxed);
             let mut line = Value::Null;
             for video in one.videos {
@@ -82,7 +91,8 @@ pub fn begin(app: &AppHandle) {
                 if video.site == Site::Vimeo && line["plays"] != true {
                     lost.get_or_insert(video);
                 }
-                if line["off"] != true && line["last"]["error"] != "NotFoundError" {
+                let error = line["last"]["error"].as_str().unwrap_or_default();
+                if line["off"] != true && !["NotFoundError", "PrivacyError"].contains(&error) {
                     break;
                 }
             }
@@ -97,8 +107,27 @@ pub fn begin(app: &AppHandle) {
         write(&json!({ "own": page(&app, move |win| system::put(win, own)) }));
         if let Some(video) = lost {
             SPIES.store(true, Ordering::Relaxed);
-            leave(&app);
-            write(&json!({ "again": watch(&app, video) }));
+            let agents: Vec<String> =
+                serde_json::from_str(&std::env::var("NOBI_CINEMA_AGENTS").unwrap_or_default()).unwrap_or_default();
+            for name in std::iter::once(String::new()).chain(agents) {
+                agent().clone_from(&name);
+                leave(&app);
+                let came = watch(&app, video.clone());
+                let plays = came["plays"] == true;
+                write(&json!({ "again": came, "agent": name }));
+                if plays && !name.is_empty() {
+                    // By that name everything else has to go on as well.
+                    for one in tries.iter().flat_map(|one| one.videos.first()).filter(|other| other.site != video.site)
+                    {
+                        leave(&app);
+                        write(&json!({ "besides": watch(&app, one.clone()), "agent": name }));
+                    }
+                }
+                if plays {
+                    break;
+                }
+            }
+            agent().clear();
             if let Some(plain) = std::env::var("NOBI_CINEMA_PLAIN").ok().and_then(|at| Url::parse(&at).ok()) {
                 write(&json!({ "plain": page(&app, move |win| drop(win.navigate(plain))) }));
             }
