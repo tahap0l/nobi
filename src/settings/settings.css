@@ -422,6 +422,10 @@ textarea.input { height: auto; padding: 11px 14px; line-height: 1.5; resize: ver
 /* Sized like the small buttons beside it (History's CSV separator). */
 .select.select-sm { height: 32px; border-radius: 11px; font-size: 13px; }
 .select-lang { min-width: 250px; max-width: 100%; }
+/* What the mascot knows about the user. */
+.input.me-name { width: 230px; }
+.me-birthday, .me-word { display: flex; align-items: center; gap: 8px; }
+.me-word { color: var(--muted); }
 .select-weather { min-width: 230px; max-width: 320px; }
 
 /* What a search for a place found (Island, weather). */

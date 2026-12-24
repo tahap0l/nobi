@@ -10,6 +10,7 @@ import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
+import { ME_WORDS } from "./me-words";
 import { workOut, type Worked } from "./sum";
 import { videoIn, type Video } from "./video";
 import { dense, fold, readWhen, type When } from "./when";
@@ -53,6 +54,8 @@ export type Wish =
   | { do: "watch"; video: Video; url: string }
   | { do: "site"; url: string }
   | { do: "open"; name: string }
+  /** What they say of themselves: what to call them, or their birthday ("05-29"). */
+  | { do: "me"; what: "name" | "birthday"; value: string }
   | { do: "ask"; text: string }
   | { do: "search"; text: string };
 
@@ -73,11 +76,14 @@ interface Shape {
 interface Shapes {
   whole: Map<string, keyof WishWords>;
   own: Map<string, { what: Own; said: string }>;
-  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness", Shape[]>;
+  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "name" | "birthday", Shape[]>;
   weather: string[];
   /** `alone`: with nothing but a day beside it. */
   day: { phrase: string; alone: boolean }[];
   call: Set<string>;
+  noName: Set<string>;
+  /** The words for one of them, and the plainest. */
+  things: { word: string; thing: string }[];
 }
 const shapes = new Map<Lang, Shapes>();
 
@@ -91,8 +97,9 @@ function shapesOf(lang: Lang): Shapes {
   for (const name of [...DEEDS, "song", "look", "hello"] as const) for (const phrase of all(name)) whole.set(phrase, name);
   const own: Shapes["own"] = new Map();
   for (const what of OWN) for (const phrase of PHRASES[lang][what]) own.set(f(phrase), { what, said: phrase });
+  const mine = ME_WORDS[lang];
   const parts = (name: keyof Shapes["parts"]) =>
-    all(name).map((p) => {
+    (name === "name" || name === "birthday" ? mine[name].split("|").map(f) : all(name)).map((p) => {
       const [before, after = ""] = p.split("…");
       return { before, after };
       // The longest first: "remind me to …" before "remind me …".
@@ -101,11 +108,14 @@ function shapesOf(lang: Lang): Shapes {
     whole, own,
     parts: {
       open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note"),
-      volume: parts("volume"), brightness: parts("brightness"),
+      volume: parts("volume"), brightness: parts("brightness"), name: parts("name"), birthday: parts("birthday"),
     },
     weather: all("weather"),
     day: all("day").map((p) => ({ phrase: p.replace("…", "").trim(), alone: p.includes("…") })),
     call: new Set(all("call")),
+    noName: new Set(mine.noName.split("|").map(f)),
+    // "E-mails" before "e-mail": the longer one says it all.
+    things: mine.things.split("; ").flatMap((all) => all.split("|").map((word, _, [thing]) => ({ word: f(word), thing }))).sort((a, b) => b.word.length - a.word.length),
   };
   shapes.set(lang, made);
   return made;
@@ -223,6 +233,8 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   }
   const command = own.get(folded);
   if (command) return [{ do: "own", ...command }];
+  const me = aboutMe(plain, now, lang);
+  if (me) return [me];
   const computer = aboutComputer(plain, folded, lang);
   if (computer) return [{ do: "computer", what: computer }];
 
@@ -284,6 +296,29 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     if (open.split(" ").length <= NAME) return [{ do: "open", name: open }];
   }
   return null;
+}
+
+/** A name has three words at most, and letters. */
+const NAMES = /^\p{L}[\p{L}\p{M}'’.-]*(?: \p{L}[\p{L}\p{M}'’.-]*){0,2}$/u;
+/** "5 May 1990", "5 de mayo de 1990", "1990年5月5日": the year is nobody's business. */
+const YEAR = /(?:,|\s+del?)?\s*(?:19|20)\d\d\s*(?:年|년|года|року|г\.?)?/u;
+
+/** "Call me Taha", "my birthday is 5 May". */
+function aboutMe(plain: string, now: Date, lang: Lang): Wish | null {
+  const { parts, noName } = shapesOf(lang);
+  const name = inside(plain, parts.name, lang)?.replace(/["“”„«»「」]/g, "").trim();
+  // "Call me back", "call me at five": that is a call, and no name.
+  if (name && NAMES.test(name) && !noName.has(fold(name.split(" ")[0], lang)) && !readWhen(name, now, lang)) return { do: "me", what: "name", value: name };
+  const day = inside(plain, parts.birthday, lang)?.replace(YEAR, " ").replace(/\s+/g, " ").trim();
+  const when = day ? readWhen(day, now, lang) : null;
+  const isDay = when && !when.text && !when.time && when.from == null && !when.repeat;
+  return isDay ? { do: "me", what: "birthday", value: when.date.slice(5) } : null;
+}
+
+/** What everybody has a program for, by its plainest word, if `name` says nothing else: "maillerimi", "postamı" are the "mail". */
+export function thingOf(name: string, lang: Lang): string | null {
+  const folded = fold(name, lang);
+  return shapesOf(lang).things.find(({ word }) => besides(folded, word, lang) === "")?.thing ?? null;
 }
 
 /** What a time in `line` makes of it. */

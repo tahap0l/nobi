@@ -13,17 +13,19 @@ import { put } from "./shared";
 // ── Amounts ──────────────────────────────────────────────────────────────────
 
 const GIB = 1024 ** 3;
+/** From here on it is a gigabyte: nobody writes 1,009 MB. */
+const NEARLY = 0.976;
 /** "3.1", "12": a gigabyte of memory is 1024³ everywhere. */
 export const gib = (bytes: number) => fmtNum(bytes / GIB, bytes >= 10 * GIB ? 0 : 1);
 /** A number and what it counts stay on one line. */
 const of = (number: string, unit: string) => `${number}\u00a0${unit}`;
-export const memory = (bytes: number) => (bytes >= GIB ? of(gib(bytes), "GB") : of(fmtNum(Math.max(1, Math.round(bytes / 1024 ** 2))), "MB"));
+export const memory = (bytes: number) => (bytes < NEARLY * GIB ? of(fmtNum(Math.max(1, Math.round(bytes / 1024 ** 2))), "MB") : of(gib(bytes), "GB"));
 
 /** Room on a disk as this system's own windows say it: of a gigabyte, Windows alone thinks as 1024³. */
 export function room(bytes: number): string {
   const k = getPlatform() === "windows" ? 1024 : 1000;
   const gb = bytes / k ** 3;
-  if (gb < 1) return of(fmtNum(bytes / k ** 2), "MB");
+  if (gb < NEARLY) return of(fmtNum(bytes / k ** 2), "MB");
   const [n, unit] = gb < 1000 ? [gb, "GB"] : [gb / k, "TB"];
   // "3.1", and "3" rather than "3.0".
   return of(fmtNum(n, n < 10 && Math.round(n * 10) % 10 ? 1 : 0), unit);
