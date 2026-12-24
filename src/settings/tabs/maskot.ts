@@ -18,7 +18,7 @@ import { mascotPicker } from "../mascot-picker";
 import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtClock, fmtPct, iconButton, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
+import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
 // ── The stage: a live mascot, and a portrait of everyone else ────────────────
 
@@ -236,11 +236,14 @@ function birthdayPicker(birthday: string): HTMLElement {
   return h("div", { class: "me-birthday" }, ...(order.indexOf("day") < order.indexOf("month") ? [days, months] : [months, days]));
 }
 
-function knowsCard(): HTMLElement {
+export function knowsCard(): HTMLElement {
   const { name, birthday, words } = Me.known();
   const input = textInput({ value: name, label: t("me.name"), fk: "meName", cls: "me-name", onChange: (v) => void tellMe("name", v), onEnter: (_, el) => el.blur() });
   input.maxLength = 60;
-  const forget = button(t("me.forget"), { small: true, fk: "meForget", onClick: () => void api.meForget().then(Me.heard) });
+  const forget = inlineConfirm({
+    label: t("me.forget"), small: true, fk: "meForget",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.meForget().then(Me.heard),
+  });
   return card(
     { title: t("me.title"), icon: "user", actions: name || birthday || Object.keys(words).length ? [forget] : undefined },
     row(t("me.name"), null, input),
