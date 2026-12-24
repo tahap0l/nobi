@@ -1914,10 +1914,14 @@ fn settings_ready(app: AppHandle) {
 }
 
 /// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
-/// has wanted yet takes no memory, and no time from the start.
+/// has wanted yet takes no memory, and no time from the start. Where little is left it comes when it is asked for.
 #[tauri::command(async)]
 fn settings_soon(app: AppHandle) {
-    make_settings_window(&app, None);
+    /// The page takes a third of it.
+    const ROOM: u64 = 500 * 1024 * 1024;
+    if machine::has_room(ROOM) {
+        make_settings_window(&app, None);
+    }
 }
 
 /// The mascot's window: switched on now, or it could not be made at launch.
