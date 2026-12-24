@@ -14,10 +14,10 @@ const { t } = await import("../src/i18n/island.ts");
 /** A Claude Code session whose turn is over. */
 const session = (more = {}) => ({ id: "a", agent: "", hears: true, over: true, state: "done", parents: [], told: [], draft: "", shut: null, ...more });
 
-function box() {
+function box(tell = async () => true) {
   const did = [];
   const { el, sync } = buildTell({
-    tell: async () => true,
+    tell,
     untell: () => {},
     looksForTheWay: (id) => did.push(id),
     openSettings: (tab) => did.push(tab),
@@ -60,4 +60,34 @@ test("what is in the way stands under the box in a sentence, with a button where
   assert.equal(line(), null, "it works: a message is read at its next step");
   sync(session());
   assert.equal(line(), null);
+});
+
+test("the box is free at once, messages go one by one, and one that went nowhere stands there again", async () => {
+  const told = [];
+  const answers = [];
+  const { el, sync } = box((_id, text) => new Promise((went) => { told.push(text); answers.push(went); }));
+  const s = session();
+  sync(s);
+  const all = [...el.descendants()];
+  const [field, form] = [all.find((n) => n.className === "tell-box"), all.find((n) => n.className === "tell-form")];
+  const later = () => new Promise((done) => setTimeout(done, 0));
+  const write = async (text) => {
+    field.value = text;
+    fire(field, "input");
+    fire(form, "submit");
+    await later();
+  };
+  await write("first");
+  assert.equal(field.value, "", "nobody waits for Claude Code to say that it has it");
+  await write("second");
+  assert.deepEqual(told, ["first"], "the second waits for the first");
+  field.value = "third, half wr";
+  fire(field, "input");
+  answers[0](true);
+  await later();
+  assert.deepEqual([told, field.value], [["first", "second"], "third, half wr"]);
+  answers[1](false);
+  await later();
+  assert.equal(field.value, "second\nthird, half wr");
+  assert.equal(s.draft, field.value);
 });

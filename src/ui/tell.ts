@@ -65,7 +65,8 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
   const waiting = h("div", { class: "tell-waiting" });
   const el = h("div", { class: "detail-tell", hidden: true }, form, waiting);
   let shown: Session | null = null;
-  let sending = false;
+  /** Done when the message before this one is: they go one by one, as they were written. */
+  let last: Promise<unknown> = Promise.resolve();
   let drawn = "";
   /** For whom the way was last looked for, and with which connections. */
   let looked: [string, unknown] | null = null;
@@ -74,7 +75,7 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     box.style.height = "";
     // Not laid out, it has no height to go by: its line of text gives it one.
     if (box.scrollHeight) box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
-    send.disabled = sending || !box.value.trim();
+    send.disabled = !box.value.trim();
   };
   box.addEventListener("input", () => {
     if (shown) shown.draft = box.value;
@@ -90,14 +91,16 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     e.preventDefault();
     const s = shown;
     const text = box.value.trim();
-    if (!s || !text || sending) return;
-    sending = true;
+    if (!s || !text) return;
+    // The box is free for the next one at once: Claude Code may take seconds to say that it has this one.
+    s.draft = box.value = "";
     fit();
-    void actions.tell(s.id, text).then((went) => {
-      sending = false;
-      // Written on meanwhile: that is the next message.
-      if (went && s.draft.trim() === text) s.draft = "";
-      if (shown === s && box.value !== s.draft) box.value = s.draft;
+    last = last.then(() => actions.tell(s.id, text)).catch(() => false).then((went) => {
+      if (went) return;
+      // It went nowhere, and stands there again, before what was written since.
+      s.draft = [text, s.draft].filter(Boolean).join("\n");
+      if (shown !== s) return;
+      box.value = s.draft;
       fit();
     });
   });
