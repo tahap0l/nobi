@@ -57,6 +57,8 @@ and commands too.
   registries for the others by name.
 - **Linux: what is read aloud isn't in the list of running programs any more,** where every account of the computer
   could read it while it was handed over.
+- The log no longer repeats what Claude Code or Codex say about an error when that has something of your question or
+  your mail address in it.
 
 ## [4.6.1] - 2026-12-24
 

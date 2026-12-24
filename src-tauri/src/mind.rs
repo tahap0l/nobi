@@ -679,6 +679,22 @@ fn trouble(why: &str) -> Trouble {
     }
 }
 
+/// A program's own words for the log, on one line: without what looks like a secret or says whose account it is. Where
+/// they repeat something of the question, there is only what kind of trouble it was.
+fn for_the_log(why: &str, asked: &str) -> String {
+    /// So many letters in a row are no chance.
+    const ALIKE: usize = 16;
+    let line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (said, asked) = (line(why), line(asked));
+    let letters: Vec<char> = said.chars().take(400).collect();
+    if letters.windows(ALIKE).any(|some| asked.contains(&some.iter().collect::<String>())) {
+        return format!("{:?}, in words of the question", trouble(why));
+    }
+    let short: String = letters.into_iter().take(200).collect();
+    let words = crate::redact::redact(&short);
+    words.split(' ').map(|word| if word.contains('@') { "…" } else { word }).collect::<Vec<_>>().join(" ")
+}
+
 /// Whether the program stumbled over a switch that it doesn't have.
 fn knows_no_such_switch(why: &str) -> bool {
     let low = why.to_lowercase();
@@ -765,7 +781,7 @@ fn answer(
             };
             let said = run(false).or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) });
             said.map_err(|why| {
-                log::line(format!("mind: no answer: {why}"));
+                log::line(format!("mind: no answer: {}", for_the_log(&why, question.text)));
                 let help = if trouble(&why) == Trouble::Limit { "other" } else { "" };
                 Sorry::new(&if why.is_empty() { why } else { sorry(who, &why) }, help)
             })
@@ -1373,6 +1389,20 @@ mod tests {
         Lent::clear(&at, true);
         let app = include_str!("lib.rs");
         assert!(app.contains("mind::tidy();") && app.contains("mind::finish();"));
+    }
+
+    #[test]
+    fn the_log_says_why_there_is_no_answer_and_nothing_of_the_question_or_the_account() {
+        let asked = "The question:\nIs my rent of 925 euros too much for\ntwo rooms?";
+        assert_eq!(for_the_log("Not logged in\n· Please run /login", asked), "Not logged in · Please run /login");
+        let repeats = "API Error: 400 unreadable: “rent of 925 euros too  much for two”";
+        assert_eq!(for_the_log(repeats, asked), "Other, in words of the question");
+        let whose = for_the_log(
+            "The account ada@example.com has reached its limit (sk-ant-api03-abcdefghijklmnopqrstuvwx)",
+            "",
+        );
+        assert!(!whose.contains("ada") && !whose.contains("abcdefghij") && whose.contains("its limit"), "{whose}");
+        assert_eq!(for_the_log(&"a b ".repeat(200), "").chars().count(), 200);
     }
 
     /// Tried with a server that writes down all it is asked: "Ask here" sent it as it was typed until 4.6.1.
