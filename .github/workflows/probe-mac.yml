@@ -5,31 +5,35 @@ on:
 permissions:
   contents: read
 jobs:
-  panel:
+  island:
     strategy:
       fail-fast: false
       matrix:
         mac: ["macos-latest", "macos-26-intel"]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 90
+    timeout-minutes: 100
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sw_vers && rustc --version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: sw_vers && rustc --version && swiftc -O probe/hand.swift -o probe/hand && swiftc -O probe/under.swift -o probe/under
+      - run: npm ci --ignore-scripts
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: probe
-      - run: cargo build --release --locked -p nobi-hook
-      - name: As it is now
-        run: cargo test --locked -p nobi --test mac_panel
-      - name: As it was in 4.6.2
+      - name: Build
         run: |
-          python3 - <<'P'
-          p='src-tauri/src/mac_panel.rs'; s=open(p).read()
-          a='        let _: () = msg_send![window, setContentView: None::<&AnyObject>];\n'
-          b='        let _: () = msg_send![window, setContentView: page.as_deref()];\n'
-          assert a in s and b in s
-          open(p,'w').write(s.replace(a,'').replace(b,'        let _ = &page;\n'))
-          P
-          set +e; cargo test --locked -p nobi --test mac_panel; echo "4.6.2 ended with $?"
+          python3 probe/ask.py
+          cargo build --release --locked -p nobi-hook
+          npx tauri build --no-bundle
+      - name: Look
+        run: node probe/island.mjs none 0 on
+      - name: With less movement
+        if: always()
+        run: node probe/island.mjs none 0 off,places,tabs
