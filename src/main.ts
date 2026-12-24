@@ -83,6 +83,7 @@ async function main() {
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
   await onEvent<null>("strip-called", () => island.called());
   await onEvent<IslandAt>("island-at", (at) => island.placed(at));
+  await onEvent<"open" | "fold" | "away">("island-do", (what) => island.does(what));
   if (boot?.platform === "linux") document.documentElement.addEventListener("mouseleave", () => island.onLeave());
 
   await onEvent("alive", () => void IslandBridge.alive());

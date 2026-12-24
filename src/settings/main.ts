@@ -988,6 +988,7 @@ async function start() {
   app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
   app.callSupported = boot?.callSupported ?? true;
+  app.display = boot?.screen ?? app.display;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
   // Rust says whether the island may approve a hold; a build that doesn't say

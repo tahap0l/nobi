@@ -14,7 +14,7 @@ import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
-import { markNewsSeen, newsDue, seenNews } from "../core/news";
+import { markNewsSeen, newsFor, seenNews } from "../core/news";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
 import { handsOn } from "../core/hands";
@@ -52,7 +52,7 @@ import {
   OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
 import { Trial } from "./trial";
-import { form, isOut, isShy, type Below, type Form } from "./way";
+import { form, gives, isOut, isShy, type Below, type Form } from "./way";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
 
@@ -891,6 +891,19 @@ export class Island {
     });
   }
 
+  /** Chosen in the island's menu. */
+  does(what: "open" | "fold" | "away") {
+    if (what === "open") {
+      if (State.paused) this.togglePause();
+      this.setView(State.defaultView());
+    } else {
+      // Asked to go it goes at once, and as far as it may: what waits for the user stays in sight.
+      this.sentAway = what === "away";
+      if (State.mode === "expanded") this.fsm.forcePetit();
+      this.syncRest();
+    }
+  }
+
   /** Rust: what lies below it now is something else, or somebody else is in front. */
   lies(way: Below) {
     State.way = way;
@@ -1026,7 +1039,9 @@ export class Island {
 
   /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
   showNews(): boolean {
-    if (!newsDue(State.version, seenNews()) || !this.freeForRecap()) return false;
+    const lines = newsFor(State.version, seenNews());
+    if (!lines.length || !this.freeForRecap()) return false;
+    State.news = lines;
     markNewsSeen();
     this.recapFromPill = this.fsm.state !== "home";
     this.setView("news");
@@ -2151,6 +2166,9 @@ export class Island {
       this.islandEl.addEventListener(gone, (e) => this.hand.up(e.pointerId, true));
     }
 
+    this.islandEl.addEventListener("wheel", () => {
+      if (State.mode === "compact" && !this.hand.holds && gives(State.way, State.settings.islandOver)) this.does("away");
+    }, { passive: true });
 
     this.islandEl.addEventListener("mousedown", (e) => {
       Sound.resume();
@@ -2160,10 +2178,13 @@ export class Island {
         return;
       }
       this.noteActivity();
-      // A right click on the mascot, or anywhere on the pill, brings up the
-      // mascot's menu: the way back for one that was sent off the desktop.
-      if (e.button === 2 && (State.mode !== "expanded" || this.isOwlHit(e.clientX, e.clientY))) {
-        void Bridge.buddyMenu(prefersReducedMotion());
+      // A right click on the open island's mascot brings up its menu; anywhere on the pill, or on
+      // the empty part of the heading, the island's own, which has the mascot's in it: the way back
+      // for one that was sent off the desktop.
+      if (e.button === 2) {
+        const open = State.mode === "expanded";
+        if (open && this.isOwlHit(e.clientX, e.clientY)) void Bridge.buddyMenu(prefersReducedMotion());
+        else if (this.canBeTaken(e.target as Element)) void Bridge.islandMenu(open, prefersReducedMotion());
         return;
       }
       // Only the main button pokes the mascot; what it does to the pill the hand says.

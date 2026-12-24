@@ -42,6 +42,7 @@ mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod island_menu;
 mod jsonc;
 mod jump;
 mod keeper;
@@ -63,6 +64,7 @@ mod machine;
 mod mascot_menu;
 mod mcp;
 mod me;
+mod menu;
 mod migrate;
 mod mind;
 #[cfg(target_os = "linux")]
@@ -734,6 +736,12 @@ fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width:
     return fit_to_island(&app, &shared.gate);
     #[cfg(not(target_os = "linux"))]
     false
+}
+
+/// What the island does over other windows, asked for on the island itself once it is new (news-view.ts).
+#[tauri::command(async)]
+fn island_over(app: AppHandle, over: String) {
+    store(&app, Settings { island_over: over, ..current(&app) });
 }
 
 #[tauri::command]
@@ -2228,6 +2236,11 @@ pub fn run() {
             carry::island_drawn,
             carry::island_let_go,
             carry::island_back,
+            carry::island_put,
+            carry::island_screen,
+            island_over,
+            island_menu::island_menu,
+            aside::apps_open,
             set_island_rect,
             page_scale,
             standing::sessions_standing,
@@ -2739,6 +2752,7 @@ mod tests {
             "buddy_do" => ISLAND_AND_TALK,
             "set_dnd" => &["island", "settings", "talk"],
             "page_scale" => ISLAND_AND_BUDDY,
+            "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "sessions_standing"
@@ -2757,6 +2771,8 @@ mod tests {
             | "island_drawn"
             | "island_let_go"
             | "island_back"
+            | "island_over"
+            | "island_menu"
             | "set_island_rect"
             | "reposition"
             | "open_folder"

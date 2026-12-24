@@ -13,6 +13,7 @@ import { OUTFITS, type Outfit } from "./core/outfit";
 import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { Lows } from "./core/low";
+import { NEWS_OF, newsFor } from "./core/news";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { pretendMachine } from "./demo-machine";
@@ -937,8 +938,9 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "news":
-      // `&renew`: Claude Code's connection is from an older Nobi.
+      // `&renew`: Claude Code's connection is from an older Nobi. `&seen=4.6`: whoever comes from that one.
       State.hooksOld = params.has("renew");
+      State.news = newsFor(NEWS_OF, params.get("seen"));
       sessions(island);
       island.setView("news");
       break;

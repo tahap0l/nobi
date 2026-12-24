@@ -6,6 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
 import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
+import { prefersReducedMotion } from "./motion";
+import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
@@ -1175,7 +1177,16 @@ export const Bridge = {
   islandLetGo: () => call<void>("island_let_go"),
   /** To where it was picked up. */
   islandBack: () => call<void>("island_back"),
-
+  /** To one of the eight places that have a name, or back to where it was last ("last"). */
+  islandPut: (place: IslandPlace | "last") => call<void>("island_put", { place, less: prefersReducedMotion() }),
+  /** Off the display it was put on, to the one these words mean. */
+  islandScreen: (screen: Settings["screen"]) => call<void>("island_screen", { screen }),
+  /** Its own menu, at the pointer; what is chosen there comes back as `island-do`, where it is the page's to do. */
+  islandMenu: (open: boolean, less: boolean) => call<void>("island_menu", { open, less }),
+  /** The programs that have a window open, for a rule of their own. */
+  appsOpen: () => call<{ app: string; name: string }[]>("apps_open"),
+  /** What it does over other windows: asked for on the island, once (news-view.ts). */
+  islandOver: (over: Settings["islandOver"]) => call<void>("island_over", { over }),
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
     /** True: the window is cut to it (Linux without a compositing manager). */

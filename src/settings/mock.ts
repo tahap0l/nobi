@@ -77,6 +77,7 @@ import { COMMANDS, type ListenFault, type ListenNews, type VoiceCommand } from "
 import {
   ALL_EVENTS,
   DEFAULT_SETTINGS,
+  type IslandSpot,
   HOLD_CRITICAL_MAX_MS,
   HOLD_MAX_MS,
   HOLD_MIN_MS,
@@ -2306,6 +2307,29 @@ export async function createMockApi(): Promise<Api> {
       emit("undo-changed", null);
     },
     buddyResetPosition: async () => null,
+    // What Rust does (carry.rs), without an island to show for it.
+    islandPut: async (place) => {
+      if (place === "last") return null;
+      const [edge, across] = place.split("-") as ["top" | "bottom", Settings["position"]];
+      const along = { left: "start", center: "center", right: "end" } as const;
+      const spot: IslandSpot =
+        place === "left" || place === "right"
+          ? { on: "", cling: place, x: [along[place], 0], y: ["center", 0] }
+          : { on: "", cling: edge, x: [along[across], 0], y: [edge === "top" ? "start" : "end", 0] };
+      settings = { ...settings, position: across ?? (place as "left" | "right"), edge: across ? edge : "top", islandSpot: spot };
+      emit("settings-changed", settings);
+      return null;
+    },
+    appsOpen: async () => [
+      { app: "chrome.exe", name: "Google Chrome" },
+      { app: "Code.exe", name: "Visual Studio Code" },
+      { app: "WindowsTerminal.exe", name: "Windows Terminal" },
+    ],
+    islandScreen: async (screen) => {
+      settings = { ...settings, screen, islandSpot: settings.islandSpot && { ...settings.islandSpot, on: "" } };
+      emit("settings-changed", settings);
+      return null;
+    },
     tryMascotSize: async () => null,
     welcoming: async () => {},
     ruleSuggestionKeep: async () => {},

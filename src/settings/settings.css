@@ -241,6 +241,8 @@ button:disabled { cursor: default; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; margin-bottom: 13px; }
 /* A card with its own switch is no more than its name while that is off. */
 .card.switched > .card-head { min-height: 26px; }
+/* Nothing in it yet but its name and a button. */
+.card.card-bare > .card-head { margin-bottom: 0; }
 .card > .card-head:only-child { margin-bottom: 0; }
 .card-title-wrap { display: contents; }
 .card-title { display: flex; flex: 1 1 0; align-items: center; gap: 11px; min-width: min-content; margin: 0; color: var(--strong); font: 600 17px/1.3 var(--display); letter-spacing: -0.1px; }
@@ -890,15 +892,27 @@ code.path,
 .row-stack { flex-direction: column; align-items: stretch; gap: 11px; }
 
 /* Where on the screen: a small one, with the six places the island can have. */
-.spots { position: relative; display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr); width: 214px; height: 118px; padding: 0; border-radius: 16px; background: var(--sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.spots { position: relative; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 214px; height: 124px; padding: 0; border-radius: 16px; background: var(--sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
 .spot { display: flex; justify-content: center; align-items: flex-start; padding: 0 9px; border: 0; border-radius: 16px; background: none; cursor: pointer; }
-.spot.bottom { align-items: flex-end; }
-.spot.left { justify-content: flex-start; }
-.spot.right { justify-content: flex-end; }
-.spot span { width: 46px; height: 13px; border-radius: 0 0 8px 8px; background: rgba(var(--ink), 0.12); transition: background-color 0.15s, height 0.15s; }
-.spot.bottom span { border-radius: 8px 8px 0 0; }
+.spot.at-top-left, .spot.at-bottom-left { justify-content: flex-start; }
+.spot.at-top-right, .spot.at-bottom-right { justify-content: flex-end; }
+.spot.at-left { grid-area: 2 / 1; justify-content: flex-start; align-items: center; padding: 0; }
+.spot.at-right { grid-area: 2 / 3; justify-content: flex-end; align-items: center; padding: 0; }
+.spot[class*="at-bottom"] { grid-row: 3; align-items: flex-end; }
+.spot span { width: 46px; height: 13px; border-radius: 0 0 8px 8px; background: rgba(var(--ink), 0.12); transition: background-color 0.15s, height 0.15s, width 0.15s; }
+.spot.at-left span { border-radius: 0 8px 8px 0; }
+.spot.at-right span { border-radius: 8px 0 0 8px; }
+.spot[class*="at-bottom"] span { border-radius: 8px 8px 0 0; }
 .spot:hover span { background: rgba(var(--ink), 0.26); }
 .spot[aria-checked="true"] span { height: 17px; background: rgb(var(--accent-rgb)); }
+.spot:is(.at-left, .at-right)[aria-checked="true"] span { width: 52px; height: 13px; }
+/* Left anywhere else, it lies there: `--x`, `--y` from 0 to 1 (ada.ts). */
+.spot.left-there { position: absolute; left: clamp(0px, calc(var(--x) * 100% - 25px), calc(100% - 50px)); top: clamp(0px, calc(var(--y) * 100% - 8px), calc(100% - 16px)); width: 50px; height: 16px; padding: 0; }
+.spot.left-there span { width: 100%; height: 100%; border-radius: 8px; }
+.spot.left-there[data-cling="top"] span { border-radius: 0 0 8px 8px; }
+.spot.left-there[data-cling="bottom"] span { border-radius: 8px 8px 0 0; }
+.spot.left-there[data-cling="left"] span { border-radius: 0 8px 8px 0; }
+.spot.left-there[data-cling="right"] span { border-radius: 8px 0 0 8px; }
 
 /* ── Claude Code and the other agents ─────────────────────────────────────── */
 

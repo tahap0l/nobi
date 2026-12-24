@@ -18,6 +18,7 @@ import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model"
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { Hearing } from "./listen";
+import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
@@ -493,6 +494,8 @@ class AppState {
   cardLarge = false;
   /** A card waits until the user has paused in what they are writing (island.ts `holdCard`). */
   cardHeld = false;
+  /** What is told of a new version, once: the view `news` (news.ts). */
+  news: readonly NewsLine[] = [];
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
   /** What the last press on a card was made with (`PointerEvent.pointerType`). */

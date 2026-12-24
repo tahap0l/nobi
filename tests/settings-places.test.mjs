@@ -44,9 +44,6 @@ const KEPT = {
   agendaStays: "Rust, once: the first start whose reminders stay",
   buddyPos: "the mouse that carries the mascot",
   buddyEdge: "the mouse, or the mascot's menu",
-  islandSpot: "the hand that carries the island",
-  islandOver: "nobody yet: what it does over other windows",
-  islandApps: "nobody yet: what it does over one program",
   islandPage: "the island: the card that was open last",
   assistantTarget: "the island: whoever was asked last",
   focusMinutes: "the − and + on the card",
@@ -63,7 +60,7 @@ const KEPT = {
 const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
 
 /** Commands that change a setting in Rust. */
-const COMMANDS = { setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
+const COMMANDS = { islandPut: ["islandSpot", "position", "edge"], islandScreen: ["screen", "islandSpot"], setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
 
 /** One choice that makes several settings of itself: src/core/lively.ts. */
 const CHOICES = { beLively: ["buddyWhen", "buddyRoam", "buddyMotion"] };
