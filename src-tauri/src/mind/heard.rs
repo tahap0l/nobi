@@ -29,6 +29,8 @@ pub struct Source {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Said {
     pub text: String,
+    /// The model it comes from, where that is known.
+    pub by: String,
     pub sources: Vec<Source>,
     /// There was no more room for it: it ends before its end.
     pub is_cut: bool,

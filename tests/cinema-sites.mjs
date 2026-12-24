@@ -5,9 +5,9 @@
 //   NOBI_CINEMA_AT=http://127.0.0.1:8790 <a debug build of Nobi>
 //
 // Every link works. These don't play, as on the real ones: YouTube's forbidden__ (150: its owner lets nobody frame
-// it), whoever comes without a Referer (153), Vimeo's 404. And these only once somebody has pressed their picture, as
-// where a web view lets nothing begin by itself: YouTube's pressme____, Vimeo's 405, Twitch's channel pressme. A
-// link with a list has three videos.
+// it), whoever comes without a Referer (153), Vimeo's 404, and its 500, whose player is there and gives up. And these
+// only once somebody has pressed their picture, as where a web view lets nothing begin by itself: YouTube's
+// pressme____, Vimeo's 405, Twitch's channel pressme. A link with a list has three videos.
 
 import { createServer } from "node:http";
 
@@ -19,6 +19,7 @@ const frame = (title, script, shy = false) => `<!doctype html><meta charset="utf
 const sound = document.querySelector("audio"), art = document.querySelector("canvas").getContext("2d");
 const video = { at: 0, long: 212, on: false, rate: 1, since: 0 };
 const now = () => Math.min(video.long, video.at + (video.on ? (performance.now() - video.since) / 1000 * video.rate : 0));
+sound.muted = new URLSearchParams(location.search).get("muted") === "1";
 let shy = ${shy};
 addEventListener("click", () => { shy = false; void told("play"); });
 /** What came of "play": true when it is heard, and else the browser's word for why not. */
@@ -63,7 +64,10 @@ addEventListener("message", ({ data: { method, value } }) => {
   const event = method === "play" || method === "pause" ? method : DOES[method]?.[1];
   if (event) say({ event, data: { seconds: now(), duration: video.long, playbackRate: video.rate } });
 });
-${id === "404" ? 'say({ event: "error", data: { name: "NotFoundError", message: "It is not there", method: "ready" } });' : `
+${id === "404" ? 'say({ event: "error", data: { name: "NotFoundError", message: "It is not there", method: "ready" } });' : id === "500" ? `
+told = async (what) => { if (what === "play") say({ event: "error", data: { name: "PlaybackError", message: "An error occurred during playback." } }); };
+say({ event: "ready" });
+setTimeout(told, 800, "play");` : `
 say({ event: "ready" });
 setInterval(() => video.on && say({ event: "timeupdate", data: { seconds: now(), duration: video.long, percent: now() / video.long } }), 250);
 setTimeout(() => { void told("play"); if (!shy) say({ event: "play", data: {} }); }, 300);`}`, id === "405");

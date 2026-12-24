@@ -4,9 +4,13 @@
 //
 // It fails when YouTube says 152 or 153, which means that it wasn't told who frames its player, or when a page
 // says nothing at all. Anything else is a warning: YouTube may ask a computer of a data centre to sign in. Whether
-// it is that, or Nobi, three things tell: all that the player says of its error, what the browser of this computer
-// gets for the same video in a page of its own, and the words on the picture (tesseract, where there is one). And a
-// video may stand still because the computer has no sound device: videos of our own tell that, in the same window.
+// it is that, or Nobi, is told by what stands beside it:
+//   - all that the player says of its error; for Vimeo's, tried once more, what its <video> was given and what became
+//     of that (cinema/trial/spy.js),
+//   - videos of our own in the same window, as a file and in pieces, with sound and without,
+//   - the same video in a page as anybody would make one: in Nobi's window, and without Nobi in a browser of this
+//     computer, for Vimeo in one with the engine of that window (Safari, WebKitGTK's own, Edge),
+//   - and the words on the picture, where there is somebody to read them (tesseract).
 //
 //   node scripts/cinema-test.mjs [--no-build]
 //
@@ -29,8 +33,9 @@ const VIDEOS = [
   { name: "YouTube, its first video", video: { site: "youtube", id: "jNQXAC9IVRw" } },
   { name: "YouTube, a film from its second minute on", video: { site: "youtube", id: "aqz-KE-bpKQ", at: 60 } },
   { name: "Vimeo", video: { site: "vimeo", id: "76979871", key: "8272103f6e" } },
-  { name: "Vimeo, silent from the start", video: { site: "vimeo", id: "76979871", key: "8272103f6e" }, muted: true },
-  // On the air round the clock, all three; the first that really is counts.
+  // Those of its manual for programmers; the first that is still there.
+  { name: "Vimeo, another one, silent from the start", video: ["59777392", "19231868"].map((id) => ({ site: "vimeo", id })), muted: true },
+  // On the air round the clock, all three; the first that really is.
   { name: "Twitch, a channel", video: ["mst3k", "rifftrax", "monstercat"].map((id) => ({ site: "twitch", id, channel: true })) },
 ];
 
@@ -59,14 +64,63 @@ function picture(file) {
   }
 }
 
+// ── Pages as anybody would make them ────────────────────────────────────────
+
+const HEAD = `<!doctype html><title>The same video, framed by a page of its own</title><script>
+  /** Once, and to whoever asks: this script, or the window of Nobi's that it stands in. Then nothing plays on. */
+  function say(says, more) {
+    if (window.nobi) return;
+    window.nobi = { more: { says, ...more } };
+    fetch(location.pathname, { method: "POST", body: JSON.stringify(window.nobi.more) });
+    setTimeout(() => document.body.replaceChildren(), 10_000);
+  }
+</script>`;
+const PAGES = {
+  youtube: ({ id, at }) => `${HEAD}<div id="player"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+    function onYouTubeIframeAPIReady() {
+      const p = new YT.Player("player", { host: "https://www.youtube-nocookie.com", width: 640, height: 360, videoId: ${JSON.stringify(id)},
+        playerVars: { autoplay: 1, playsinline: 1, origin: location.origin, start: ${at ?? 0} },
+        events: { onError: (e) => say("error " + e.data, { more: p.getVideoData?.() }), onStateChange: (e) => { if (e.data === 1) say("plays"); } } });
+    }</script>`,
+  // Silent: a browser lets nothing else begin by itself.
+  vimeo: ({ id, key }) => `${HEAD}<iframe id="player" width="640" height="360" frameborder="0" referrerpolicy="strict-origin-when-cross-origin"
+      allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"></iframe><script>
+    const [frame, heard] = [document.getElementById("player"), []];
+    addEventListener("message", ({ source, data }) => {
+      if (source !== frame.contentWindow) return;
+      let told = data;
+      try { if (typeof data === "string") told = JSON.parse(data); } catch { return; }
+      if (told?.event === "ready") for (const value of ["play", "playing", "pause", "bufferstart", "bufferend", "timeupdate", "error"]) source.postMessage({ method: "addEventListener", value }, "*");
+      if (told?.event === "timeupdate") return void (told.data.seconds > 2 && say("plays", { heard }));
+      if (told?.event && heard.length < 30) heard.push(told.event + (told.event === "error" ? " " + JSON.stringify(told.data) : ""));
+    });
+    setTimeout(() => say(heard.length ? "doesn't play" : "nothing", { heard, agent: navigator.userAgent }), 30_000);
+    frame.src = ${JSON.stringify(`${process.env.NOBI_CINEMA_AT || "https://player.vimeo.com"}/video/${id}?autoplay=1&muted=1${key ? `&h=${key}` : ""}`)};
+  </script>`,
+};
+/** What the page at a path shows, and who waits for what it has to say. */
+const [shows, waits] = [new Map(), new Map()];
+const server = createServer((req, res) => {
+  if (req.method !== "POST") return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(shows.get(req.url) ?? "");
+  let body = "";
+  req.on("data", (some) => { body += some; }).on("end", () => { res.end(); waits.get(req.url)?.(JSON.parse(body)); });
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const address = (path) => `http://localhost:${server.address().port}${path}`;
+const vimeo = VIDEOS.find(({ name }) => name === "Vimeo").video;
+shows.set("/in-nobi", PAGES.vimeo(vimeo));
+
 const app = spawn(join(root, "target", "debug", win ? "nobi.exe" : "nobi"), [], {
   stdio: "inherit",
-  env: { ...process.env, ...at, NOBI_CINEMA_TRY: JSON.stringify(VIDEOS.map(({ video, muted }) => ({ videos: [video].flat(), muted }))), NOBI_CINEMA_SAID: said },
+  env: {
+    ...process.env, ...at, NOBI_CINEMA_SAID: said, NOBI_CINEMA_PLAIN: address("/in-nobi"),
+    NOBI_CINEMA_TRY: JSON.stringify(VIDEOS.map(({ video, muted }) => ({ videos: [video].flat(), muted }))),
+  },
 });
 let over = false;
 app.on("exit", () => { over = true; });
 const answers = () => (fs.existsSync(said) ? fs.readFileSync(said, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []);
-const until = Date.now() + (VIDEOS.length * 90 + 120) * 1000;
+const until = Date.now() + (VIDEOS.length * 90 + 240) * 1000;
 for (let shot = 0; !over && Date.now() < until; await sleep(400)) {
   if (answers().length > shot) picture(join(work, `${++shot}.png`));
 }
@@ -88,36 +142,34 @@ function words(file) {
   }
 }
 
-/** A page of this computer's own frames a video of YouTube's, in its browser: does it play there? */
-async function without({ id, at }) {
-  const browser = findBrowser();
+/** The browser of this computer to look at `url` with; for Vimeo's one with the engine that Nobi's window has. */
+function browserFor(site, url) {
+  const chromium = findBrowser();
+  if (site === "youtube" || win) {
+    const flags = ["--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--window-position=0,0", "--do-not-de-elevate", "--use-mock-keychain", "--password-store=basic"];
+    if (process.getuid?.() === 0) flags.push("--no-sandbox");
+    return chromium && [chromium, [`--user-data-dir=${join(work, "browser")}`, ...flags, url]];
+  }
+  // Safari only gets a tab more: it may be somebody's own.
+  if (mac) return ["open", ["-a", "Safari", url]];
+  const triplet = `${process.arch === "arm64" ? "aarch64" : "x86_64"}-linux-gnu`;
+  const own = [`/usr/lib/${triplet}`, "/usr/libexec", "/usr/lib"].map((dir) => join(dir, "webkit2gtk-4.1", "MiniBrowser")).find((path) => fs.existsSync(path));
+  return own && [own, [url]];
+}
+
+/** Does `video` play in a page of its own, in a browser of this computer? */
+async function without(video) {
+  const path = `/${video.site}`;
+  const browser = browserFor(video.site, address(path));
   if (!browser) return { says: "no browser here" };
-  const page = `<!doctype html><title>The same video, framed by a page of its own</title><div id="player"></div>
-    <script src="https://www.youtube.com/iframe_api"></script><script>
-    const say = (what) => fetch("/said", { method: "POST", body: JSON.stringify(what) });
-    function onYouTubeIframeAPIReady() {
-      const p = new YT.Player("player", { host: "https://www.youtube-nocookie.com", width: 640, height: 360, videoId: ${JSON.stringify(id)},
-        playerVars: { autoplay: 1, playsinline: 1, origin: location.origin, start: ${at ?? 0} },
-        events: { onError: (e) => say({ says: "error " + e.data, more: p.getVideoData?.() }), onStateChange: (e) => { if (e.data === 1) say({ says: "plays" }); } } });
-    }</script>`;
-  let hear;
-  const heard = new Promise((done) => { hear = done; });
-  const server = createServer((req, res) => {
-    if (req.method !== "POST") return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(page);
-    let body = "";
-    req.on("data", (some) => { body += some; }).on("end", () => { res.end(); hear(JSON.parse(body)); });
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  const flags = [`--user-data-dir=${join(work, "browser")}`, "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--window-position=0,0", "--do-not-de-elevate"];
-  if (process.getuid?.() === 0) flags.push("--no-sandbox");
-  const child = spawn(browser, [...flags, `http://localhost:${server.address().port}/`], { stdio: "ignore" });
+  shows.set(path, PAGES[video.site](video));
+  const heard = new Promise((done) => { waits.set(path, done); });
+  const child = spawn(...browser, { stdio: "ignore" });
   const answer = await Promise.race([heard, sleep(45_000).then(() => ({ says: "nothing" }))]);
   await sleep(2_000);
-  picture(join(work, "without.png"));
+  picture(join(work, `without-${video.site}.png`));
   kill(child);
-  server.close();
-  server.closeAllConnections();
-  return answer;
+  return { browser: browser[0] === "open" ? "Safari" : browser[0], ...answer };
 }
 
 // ── What came of it ─────────────────────────────────────────────────────────
@@ -130,15 +182,29 @@ if (refused >= 0) {
   const other = await without(VIDEOS[refused].video);
   const same = other.says === "error 150";
   console.log(`The same video in this computer's own browser, without Nobi: ${JSON.stringify(other, null, 1)}`);
-  console.log(`What stands on that picture: ${words(join(work, "without.png")) || "nobody could read it here"}`);
+  console.log(`What stands on that picture: ${words(join(work, "without-youtube.png")) || "nobody could read it here"}`);
   console.log(`::${same ? "notice" : "warning"}::${process.platform}: YouTube's 150 ${same ? "is for this computer: its browser gets the same without Nobi" : `doesn't come without Nobi (${other.says})`}`);
 }
 
-// Videos of our own, in the same window.
-const own = answers()[VIDEOS.length]?.own;
-console.log(`\nIn the same window, and of our own: ${JSON.stringify(own, null, 1)}`);
+// Behind the videos: those of our own, and where one of Vimeo's didn't play, what was looked into for that.
+const { own, again, plain } = Object.assign({}, ...answers().slice(VIDEOS.length));
+/** What a <video> was asked for and given, and how it went on. */
+const spied = (page) => page?.spied?.map((line) => `\n  ${line}`).join("") || " nothing was heard of it";
+if (again) {
+  console.log(`\nVimeo's once more (${again.address}): ${again.plays ? "now it plays" : again.last.error || "it never began"}\nwhat its <video> was given:${spied(again.page)}`);
+  console.log(`\nVimeo's in a page as anybody would make one, in Nobi's window: ${JSON.stringify(plain?.more, null, 1)}\nwhat its <video> was given:${spied(plain)}`);
+  const other = await without(vimeo);
+  console.log(`The same page in a browser with the same engine, without Nobi: ${JSON.stringify(other, null, 1)}`);
+  const verdict = other.says !== "plays" ? `it is this computer: ${other.browser ?? "nobody"} plays it no more than Nobi does (${other.says})`
+    : plain?.more?.says === "plays" ? "it is the page: another one plays it in the same window" : "it is the window: a browser with the same engine plays the same page";
+  console.log(`::${other.says === "plays" ? "warning" : "notice"}::${process.platform}: Vimeo's silence: ${verdict}`);
+}
+server.close();
+server.closeAllConnections();
+
+console.log(`\nIn the same window, and of our own: ${JSON.stringify(own?.more, null, 1)}`);
 if (mac) console.log(execFileSync("system_profiler", ["SPAudioDataType"], { encoding: "utf8" }).trim() || "macOS names no sound device.");
-const [loud, still] = ["in pieces, with sound", "in pieces, without sound"].map((name) => parseFloat(own?.[name]) || 0);
+const [loud, still] = ["in pieces, with sound", "in pieces, without sound"].map((name) => parseFloat(own?.more?.[name]) || 0);
 const deaf = still > 1 && loud < 1;
 if (deaf) console.log(`::notice::${process.platform}: what has sound stands still here and what has none moves, of our own videos too: it is this computer, which has no sound device`);
 

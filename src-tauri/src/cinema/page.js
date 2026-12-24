@@ -44,7 +44,7 @@ function cinema(what, words) {
     player = null;
     // The trial (trial.rs) wants to see what the site itself shows, and to read the rest.
     if (what.trial) {
-      window.nobi.more = more;
+      window.nobi.more ??= more;
       return say();
     }
     $("box").replaceChildren();
@@ -67,8 +67,8 @@ function cinema(what, words) {
     document.head.append(el);
   }
 
-  /** So long a player that is there may take before it plays. */
-  const LATE_MS = 12_000;
+  /** So long a player that is there may take before it plays, and to find another way after an error of its own. */
+  const [LATE_MS, HURT_MS] = [12_000, 5_000];
   const round = (n) => (Number.isFinite(n) ? Math.round(n * 10) / 10 : 0);
 
   const SITES = {
@@ -155,7 +155,8 @@ function cinema(what, words) {
         getVolume: (v) => { loud = Number(v); },
         error(d) {
           if (what.trial) window.nobi.more = [window.nobi.more ?? [], d].flat();
-          if (/^(Privacy|Password|NotFound|Unplayable)/.test(d.name)) fail(d.name, d);
+          if (/^(Privacy|Password|NotFound|Unplayable)/.test(d.name)) fail(d.name);
+          if (d.name === "PlaybackError") window.setTimeout(() => { if (player && !begun) fail(d.name); }, HURT_MS);
         },
       };
       window.addEventListener("message", (event) => {
