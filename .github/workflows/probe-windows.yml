@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        how: ["press", "still"]
+        how: ["raw"]
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -48,3 +48,6 @@ jobs:
       - name: Moves
         if: matrix.how == 'moves'
         run: node probe/moves.mjs .\Nobi-setup.exe
+      - name: Raw input
+        if: matrix.how == 'raw'
+        run: node probe/raw.mjs
