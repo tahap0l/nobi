@@ -38,10 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        how: ["moves", "still", "monkey"]
-        include:
-          - how: monkey
-            args: busy 0 20 5
+        how: ["still", "first"]
     runs-on: windows-latest
     timeout-minutes: 55
     steps:
