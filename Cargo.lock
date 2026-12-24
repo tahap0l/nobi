@@ -2669,6 +2669,7 @@ version = "4.6.2"
 dependencies = [
  "libc",
  "serde_json",
+ "static_vcruntime",
  "tauri-winres",
  "windows",
 ]
