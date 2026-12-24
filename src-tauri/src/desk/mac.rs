@@ -47,7 +47,7 @@ pub fn watch(app: AppHandle) {
     }
     let _ = std::thread::Builder::new().name("desk".into()).spawn(move || loop {
         std::thread::sleep(EVERY);
-        if crate::presence::would_be_out(&app) {
+        if crate::presence::would_be_out(&app) || crate::aside::matters(&app) {
             super::look(&app);
         }
     });

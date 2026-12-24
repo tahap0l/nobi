@@ -85,6 +85,8 @@ export const app = {
   agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
   callSupported: true,
+  /** The display the island is on, in logical pixels. */
+  display: { width: 1920, height: 1080 },
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
    * program's fake click can't be told from a real one: there those requests

@@ -66,6 +66,16 @@ impl Conn {
 
     /// Where the pointer is, and whether the left button is down.
     pub fn hand(&self) -> Option<((f64, f64), bool)> {
+        self.state().map(|(at, held)| (at, held & xlib::Button1Mask != 0))
+    }
+
+    /// Whether Ctrl is held.
+    pub fn control(&self) -> bool {
+        self.state().is_some_and(|(_, held)| held & xlib::ControlMask != 0)
+    }
+
+    /// Where the pointer is, and which buttons and keys are held with it.
+    fn state(&self) -> Option<((f64, f64), u32)> {
         let (mut root, mut child) = (0, 0);
         let (mut x, mut y, mut in_x, mut in_y, mut held) = (0, 0, 0, 0, 0);
         let here = unsafe {
@@ -81,7 +91,7 @@ impl Conn {
                 &mut held,
             )
         };
-        (here != 0).then_some(((f64::from(x), f64::from(y)), held & xlib::Button1Mask != 0))
+        (here != 0).then_some(((f64::from(x), f64::from(y)), held))
     }
 
     /// See `compositing`.

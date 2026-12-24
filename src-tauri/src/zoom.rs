@@ -20,6 +20,9 @@ use tauri::{AppHandle, WebviewWindow};
 const TEXT: (f64, f64) = (0.5, 4.0);
 /// The part of a display the island may take at most.
 const ROOM: (f64, f64) = (0.98, 0.9);
+/// What it has to hold of the window. The rest of its height is air for a free pill's shadow (`place.rs`), and no
+/// reason to make an island smaller.
+const HOLDS: (f64, f64) = (crate::place::PANEL_W, 500.0);
 
 /// A number read and written as one.
 struct Real(AtomicU64);
@@ -54,7 +57,7 @@ pub fn island() -> f64 {
 /// display's size in logical pixels.
 fn fit(text: f64, percent: u32, (w, h): (f64, f64)) -> (f64, f64) {
     let wanted = text * f64::from(percent) / 100.0;
-    let room = (w * ROOM.0 / crate::island::PANEL_W).min(h * ROOM.1 / crate::island::PANEL_H);
+    let room = (w * ROOM.0 / HOLDS.0).min(h * ROOM.1 / HOLDS.1);
     // Hundredths: a measured 1.4999 and a 1.5 are the same size.
     let size = (wanted.min(room).max(TEXT.0) * 100.0).round() / 100.0;
     (size, size / text)
@@ -133,7 +136,7 @@ mod tests {
     fn it_never_leaves_the_display() {
         // A small laptop with twice the text: the page is made smaller, not cut off.
         let (size, zoom) = fit(2.0, 100, (1366.0, 768.0));
-        assert!(size * crate::island::PANEL_W <= 1366.0 && size * crate::island::PANEL_H <= 768.0, "{size}");
+        assert!(size * crate::place::PANEL_W <= 1366.0 && size * crate::place::PANEL_H <= 768.0, "{size}");
         assert!(zoom < 1.0 && (zoom * 2.0 - size).abs() < 0.01, "{zoom}");
         // Nor does it become unreadable on a display that says it is tiny.
         assert!(fit(1.0, 100, (100.0, 100.0)).0 >= 0.5);

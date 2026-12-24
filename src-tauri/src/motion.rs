@@ -17,6 +17,11 @@ fn is_gnome(desktop: &str) -> bool {
     desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome"))
 }
 
+/// Whether this desktop is GNOME, or one made of it (Ubuntu's).
+pub fn on_gnome() -> bool {
+    is_gnome(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+}
+
 /// GNOME's settings that have this key, as the user has them. A schema that isn't there would end the process; and
 /// without the module that reads what the user has chosen they answer with what they come with.
 fn chosen((schema, key): (&str, &str)) -> Option<gio::Settings> {
@@ -27,7 +32,7 @@ fn chosen((schema, key): (&str, &str)) -> Option<gio::Settings> {
 
 /// From now on, and whenever the user changes their mind. On the main thread, once GTK is there.
 pub fn goes_by_the_user() {
-    if !is_gnome(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default()) {
+    if !on_gnome() {
         return;
     }
     let (Some(ours), Some(switch)) = (gtk::Settings::default(), chosen(SWITCH)) else { return };

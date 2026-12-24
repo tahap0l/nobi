@@ -90,6 +90,8 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "gpt.manage": "usage; limit; kullanım",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
+  "ada.apps": "app; program; browser; rule; exception; uygulama; program; tarayıcı; kural; istisna",
+  "ada.over": "always on top; topmost; tabs; cover; hide; dodge; in the way; her zaman üstte; önde; sekme; kapatıyor; gizle; saklan",
   "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
   "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
   "claude.title": "claude; connect; hooks; bağla; hook",
@@ -225,10 +227,12 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     title: "ada.place",
     rows: [{ label: "genel.position" }, { label: "ada.size" }, { label: "genel.screen" }],
   },
+  { tab: "ada", title: "ada.apps", fk: "islandApps" },
   {
     tab: "ada",
     title: "ada.behaviour",
     rows: [
+      { label: "ada.over" },
       { label: "ada.idle" },
       { label: "ada.hover" },
       { label: "genel.autoClose" },

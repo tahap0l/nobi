@@ -336,8 +336,9 @@ fn folded(app: &AppHandle, (x, y, w, h): Rect) -> Rect {
     if h < w / 5.0 || !crate::pipe::pending(app).is_empty() {
         return (x, y, w, h);
     }
-    let pill = w * 34.0 / 680.0;
-    (x, if crate::current(app).edge == "bottom" { y + h - pill } else { y }, w, pill)
+    let (seat, k) = (app.state::<crate::Shared>().gate.seat(), w / 680.0);
+    let (card, pill) = (seat.holds((680.0, h / k)), seat.holds(crate::way::PILL));
+    (x + (pill.0 - card.0) * k, y + (pill.1 - card.1) * k, pill.2 * k, pill.3 * k)
 }
 
 /// The mascot's body in a window at `at` that fits it: 96 × 96 of 124 × 156, 32 above the bottom.
@@ -711,10 +712,20 @@ pub fn close(app: &AppHandle) {
 
 /// The mascot was taken somewhere else, or has grown: the bubble goes along. On the main thread.
 pub fn follow(app: &AppHandle) {
-    if !is_open() || BY_ISLAND.load(Ordering::SeqCst) {
-        return;
+    if is_open() && !BY_ISLAND.load(Ordering::SeqCst) {
+        goes_to(app, anchor(app, true));
     }
-    let (Some(win), Some(anchor)) = (window(app), anchor(app, true)) else { return };
+}
+
+/// The island was taken somewhere else, or is in a hand: a bubble that hangs from it goes along. On the main thread.
+pub fn follow_island(app: &AppHandle) {
+    if is_open() {
+        goes_to(app, anchor(app, false).filter(|anchor| !anchor.mascot));
+    }
+}
+
+fn goes_to(app: &AppHandle, anchor: Option<Anchor>) {
+    let (Some(win), Some(anchor)) = (window(app), anchor) else { return };
     let side = side(&anchor);
     let size = stands().map_or(SMALLEST, |(_, _, size)| size);
     *stands() = Some((anchor, side, size));

@@ -12,6 +12,7 @@ mod agenda;
 mod agent_hooks;
 mod agents;
 mod app_icon;
+mod aside;
 mod assistant;
 mod audit;
 mod awake;
@@ -20,6 +21,7 @@ mod brake;
 mod buddy;
 mod busy;
 mod call;
+mod carry;
 mod chatgpt;
 mod cinema;
 mod claude_mod;
@@ -28,6 +30,7 @@ mod codex;
 mod contract;
 mod controls;
 mod desk;
+mod display;
 mod fling;
 mod focus;
 mod found;
@@ -39,6 +42,7 @@ mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod island_menu;
 mod jsonc;
 mod jump;
 mod keeper;
@@ -62,6 +66,7 @@ mod machine;
 mod mascot_menu;
 mod mcp;
 mod me;
+mod menu;
 mod migrate;
 mod mind;
 #[cfg(target_os = "linux")]
@@ -73,12 +78,14 @@ mod packages;
 mod perch;
 mod phone;
 mod pipe;
+mod place;
 mod point;
 mod post;
 mod practice;
 mod presence;
 mod programs;
 mod prompts;
+mod pull;
 mod pulse;
 mod quiet;
 mod rates;
@@ -93,6 +100,7 @@ mod sounds;
 mod speech;
 mod stand;
 mod standing;
+mod strip;
 mod stroll;
 mod suggest;
 mod surroundings;
@@ -105,6 +113,7 @@ mod tray;
 mod typing;
 mod undo;
 mod update;
+mod way;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
@@ -208,6 +217,8 @@ pub struct BootInfo {
     /// they are connected again.
     agents_lost: Vec<agent_hooks::Provider>,
     screen: ScreenInfo,
+    /// How the island sits in its window (`place.rs`).
+    seat: place::Seat,
     version: String,
     hook_path: String,
     /// "windows", "macos" or "linux": the front end words a few things differently.
@@ -315,6 +326,9 @@ fn boot(
     shared: State<Shared>,
     agents_lost: State<AgentsLost>,
 ) -> BootInfo {
+    if window.label() == island::WINDOW_LABEL {
+        aside::forget(&app);
+    }
     let mut settings = shared.settings.lock().unwrap().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored —
     // when it can be read.
@@ -322,7 +336,7 @@ fn boot(
     let hooks_lost = hooks_lost(&status, settings.hooks_installed);
     let hooks = hook_connections(&status, settings.hooks_installed);
     settings.hooks_installed = hooks_installed_now(&status, settings.hooks_installed);
-    let screen = island::screen_info(&app, &settings.screen);
+    let screen = island::screen_info(&app, &settings);
     BootInfo {
         settings,
         system_lang: i18n::system_lang(),
@@ -331,6 +345,7 @@ fn boot(
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         screen,
+        seat: shared.gate.seat(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         platform: sys::PLATFORM,
@@ -377,6 +392,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         // last drag must not put it back where it was.
         next.buddy_pos = cur.buddy_pos.map(|pos| stand::regrown(pos, cur.buddy_size, next.buddy_size));
         next.buddy_edge = cur.buddy_edge.clone();
+        next.keeps_the_spot_of(&cur);
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
         // The hat it knitted it wears until the user chooses clothes, or the same ones once more.
@@ -405,8 +421,8 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if (prev.dnd, prev.dnd_until, prev.buddy) != (next.dnd, next.dnd_until, next.buddy) {
         tray::sync(&next);
     }
-    if (&prev.screen, &prev.position, &prev.edge, prev.island_size)
-        != (&next.screen, &next.position, &next.edge, next.island_size)
+    if (&prev.screen, &prev.position, &prev.edge, prev.island_size, &prev.island_spot)
+        != (&next.screen, &next.position, &next.edge, next.island_size, &next.island_spot)
     {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &current(app), collapsed);
@@ -439,7 +455,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         }
     }
     tell_settings(app);
-    if prev.quiet_fullscreen != next.quiet_fullscreen {
+    let of_the_desk =
+        |s: &Settings| (s.quiet_fullscreen, s.island_over.clone(), s.island_apps.clone(), s.island_spot.clone());
+    if of_the_desk(&prev) != of_the_desk(&next) || (&prev.position, &prev.edge) != (&next.position, &next.edge) {
         desk::changed(app);
     }
     // After the page has heard: it comes in the look and the voice just chosen.
@@ -699,7 +717,7 @@ fn quiet_state(app: AppHandle) -> Option<&'static str> {
 #[tauri::command]
 fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     let s = shared.settings.lock().unwrap().clone();
-    shared.gate.collapsed.store(collapsed, Ordering::Relaxed);
+    shared.gate.collapse(collapsed);
     apply_geometry(&app, &s, collapsed);
     // The wake strip must always take the mouse, and a resize invalidates the
     // flag. A last poll tick that decided otherwise checks `collapsed` again on
@@ -720,6 +738,12 @@ fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width:
     return fit_to_island(&app, &shared.gate);
     #[cfg(not(target_os = "linux"))]
     false
+}
+
+/// What the island does over other windows, asked for on the island itself once it is new (news-view.ts).
+#[tauri::command(async)]
+fn island_over(app: AppHandle, over: String) {
+    store(&app, Settings { island_over: over, ..current(&app) });
 }
 
 #[tauri::command]
@@ -1777,6 +1801,18 @@ fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bo
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
+/// GNOME's notices come down from the middle of the top edge, and stay while nobody moves: over the head of a card that
+/// hangs there, which says how much there is at stake.
+fn notices_cover(s: &Settings, on_gnome: bool) -> bool {
+    /// So far down they reach, in logical pixels.
+    const REACH: f64 = 90.0;
+    let is_up_there = match &s.island_spot {
+        Some(spot) => spot.place.y.0 == place::From::Start && spot.place.y.1 < REACH,
+        None => s.edge != "bottom",
+    };
+    on_gnome && is_up_there && s.position == "center"
+}
+
 /// A body of 160 UTF-16 units or more is read as possibly cut in the middle of
 /// a secret: the island used to cut a command or a question there. It now
 /// sends them whole, up to 4000 code points (`src/island/hooks.ts`), so this
@@ -1807,10 +1843,15 @@ fn notification_body(body: &str) -> String {
 /// A desktop notification for `kind` (approval, finished, error, waiting, or
 /// focus), if the settings want one right now. Returns whether it was shown.
 /// Off the main thread: on Linux the first one asks the notification server
-/// what it reads.
+/// what it reads. `card_opens`: the island opens on it now.
 #[tauri::command(async)]
-fn notify(app: AppHandle, kind: String, title: String, body: String, island_visible: bool) -> bool {
+fn notify(app: AppHandle, kind: String, title: String, body: String, island_visible: bool, card_opens: bool) -> bool {
     let s = current(&app);
+    #[cfg(target_os = "linux")]
+    let on_gnome = motion::on_gnome();
+    #[cfg(not(target_os = "linux"))]
+    let on_gnome = false;
+    let island_visible = island_visible || card_opens && notices_cover(&s, on_gnome);
     if !notification_wanted(&s, &kind, island_visible, quiet::reason(&s).is_some()) {
         return false;
     }
@@ -2210,6 +2251,17 @@ pub fn run() {
             session_grant_take_back,
             quiet_state,
             set_collapsed,
+            strip::strip_entered,
+            carry::island_lift,
+            carry::island_goes,
+            carry::island_drawn,
+            carry::island_let_go,
+            carry::island_back,
+            carry::island_put,
+            carry::island_screen,
+            island_over,
+            island_menu::island_menu,
+            aside::apps_open,
             set_island_rect,
             page_scale,
             standing::sessions_standing,
@@ -2475,7 +2527,7 @@ pub fn run() {
                 }
             }
 
-            gate.collapsed.store(false, Ordering::Relaxed);
+            gate.collapse(false);
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
@@ -2721,6 +2773,7 @@ mod tests {
             "buddy_do" => ISLAND_AND_TALK,
             "set_dnd" => &["island", "settings", "talk"],
             "page_scale" => ISLAND_AND_BUDDY,
+            "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "sessions_standing"
@@ -2733,6 +2786,14 @@ mod tests {
             | "nudge_waits"
             | "log_line"
             | "set_collapsed"
+            | "strip_entered"
+            | "island_lift"
+            | "island_goes"
+            | "island_drawn"
+            | "island_let_go"
+            | "island_back"
+            | "island_over"
+            | "island_menu"
             | "set_island_rect"
             | "reposition"
             | "open_folder"
@@ -2957,6 +3018,7 @@ mod tests {
             hooks_unreadable: false,
             agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
+            seat: place::Seat::as_it_was("center", "top", place::PANEL_H),
             version: String::new(),
             hook_path: String::new(),
             platform: sys::PLATFORM,
@@ -3094,6 +3156,27 @@ mod tests {
             let always = Settings { toast_only_when_hidden: false, ..Settings::default() };
             assert!(notification_wanted(&always, kind, true, false), "{kind}: wanted even when shown");
         }
+    }
+
+    #[test]
+    fn a_notice_does_not_hide_the_card_it_tells_of() {
+        let s = Settings::default();
+        assert!(notices_cover(&s, true));
+        assert!(!notices_cover(&s, false), "elsewhere they come up in a corner");
+        for (edge, position) in [("bottom", "center"), ("top", "left"), ("top", "right")] {
+            let elsewhere = Settings { edge: edge.into(), position: position.into(), ..Settings::default() };
+            assert!(!notices_cover(&elsewhere, true), "{edge} {position}");
+        }
+        let put = |down: f64| {
+            let top = place::Place::by_name("top-center").expect("it has a name");
+            let spot = place::Spot {
+                on: String::new(),
+                place: place::Place { cling: None, y: place::Along(place::From::Start, down), ..top },
+            };
+            Settings { island_spot: Some(spot), ..Settings::default() }
+        };
+        assert!(notices_cover(&put(20.0), true), "a little below the edge");
+        assert!(!notices_cover(&put(300.0), true), "far below it");
     }
 
     /// A command cut to 160 UTF-16 units, where the

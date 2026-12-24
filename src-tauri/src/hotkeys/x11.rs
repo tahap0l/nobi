@@ -121,6 +121,18 @@ impl Grabber {
         let _ = self.conn.flush();
     }
 
+    /// Lets go of one alone.
+    pub fn remove(&self, shortcut: &Shortcut) {
+        let Some(Ok(Some(keycode))) = keysym(shortcut.key).map(|keysym| self.keycode(keysym)) else { return };
+        let mods = mod_bits(shortcut.mods);
+        self.grabs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|grab| (grab.keycode, grab.mods) != (keycode, mods));
+        self.ungrab(keycode, mods);
+        let _ = self.conn.flush();
+    }
+
     /// Grabs `shortcut` for `action`.
     pub fn add(&self, action: &'static str, shortcut: &Shortcut) -> Result<(), GrabError> {
         let keysym = keysym(shortcut.key).ok_or(GrabError::NoKey)?;

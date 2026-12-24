@@ -98,7 +98,7 @@ function check() {
     .then(() => {
       Sound.play("focus");
       if (State.isQuiet) return;
-      State.flash = { text: `⏱ ${title}`, tone: "ok", until: Date.now() + 6_000 };
+      State.flash = { text: `⏱ ${title}`, tone: "ok", until: Date.now() + 6_000, word: true };
       setTimeout(() => State.notify(), 6_100);
       State.notify();
     });

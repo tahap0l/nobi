@@ -89,7 +89,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let mut builder =
         TrayIconBuilder::with_id(TRAY_ID).tooltip("Nobi").menu(&menu(app)?).on_menu_event(|app: &AppHandle, event| {
             // Every menu's choices come here, the mascot's own too.
-            if crate::mascot_menu::chosen(app, event.id.as_ref()) {
+            if crate::menu::chosen(app, event.id.as_ref()) {
                 return;
             }
             match event.id.as_ref() {

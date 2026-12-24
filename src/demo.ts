@@ -6,13 +6,14 @@
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
-import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel } from "./core/bridge";
+import { Bridge, IslandBridge, type Cling, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel, type Seat } from "./core/bridge";
 import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
 import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { Lows } from "./core/low";
+import { NEWS_OF, newsFor } from "./core/news";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { pretendMachine } from "./demo-machine";
@@ -26,6 +27,8 @@ import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
 import { injectHook, onSelfStarts } from "./island/hooks";
 import type { Island } from "./island/island";
+import { COMPACT_H, PANEL_H, PANEL_W, seatOf } from "./island/layout";
+import type { Below } from "./island/way";
 import { h } from "./ui/dom";
 
 const HOME = "C:\\Users\\dev\\src";
@@ -763,6 +766,25 @@ function languageSheet() {
 }
 
 /** The desktop behind the island: a plain one, by day and by night. */
+/**
+ * How the island sits in the preview, and how near its side is. `spot`: `left` or `right` hangs it from that side of
+ * the screen; `X,Y` lets it float, with the pill's middle and its upper edge there; `X,Y,SIDE,NEAR` has it on its way
+ * to a side, or off one, as it looks in a hand (0 to 1).
+ */
+function demoSeat(spot: string | null): [Seat, number] {
+  const height = Math.min(PANEL_H, window.innerHeight);
+  const [x, y, side, near] = spot?.split(",") ?? [];
+  const air = 12;
+  const around = { left: air, top: air, right: PANEL_W - air, bottom: height - air };
+  if (x === "left" || x === "right") {
+    const at = x === "left" ? 0 : PANEL_W;
+    return [{ ...around, [x]: at, x: at, y: (height - COMPACT_H) / 2, cling: x }, 1];
+  }
+  if (!y) return [seatOf(State.settings.position, State.settings.edge, height), 1];
+  const seat: Seat = { x: Number(x), y: Number(y), cling: (side || null) as Cling, ...around };
+  return side ? [{ ...seat, left: 0, top: 0, right: PANEL_W, bottom: height }, Number(near)] : [seat, 0];
+}
+
 function desk(): string {
   return tone() === "day" ? "linear-gradient(180deg, #c3d0e6, #e6ecf6)" : "linear-gradient(180deg, #2b3140, #1b1f29)";
 }
@@ -816,11 +838,19 @@ export async function runDemo(island: Island, name: string) {
   // &talk=on|works|muted: somebody talks with the mascot out loud meanwhile.
   const talk = params.get("talk");
   if (talk) island.talks({ id: 1, state: talk === "muted" ? "muted" : "on", works: talk === "works", why: "" });
-  // Where the island sits: `&edge=bottom`, `&position=left|right`.
+  // Where the island sits: `&edge=bottom`, `&position=left|right`, or anywhere by `&spot=` (demoSeat).
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
   if (position === "left" || position === "right") State.settings.position = position;
   island.applySettings();
+  const [seat, near] = demoSeat(params.get("spot"));
+  island.sits(seat, near);
+  // What lies below it: `&below=content|end`, `&film`; `&rule=stay|small|hide` for the program in front, `&over=front|needed`.
+  const [over, below, rule] = ["over", "below", "rule"].map((name) => params.get(name));
+  if (over) State.settings.islandOver = over as typeof State.settings.islandOver;
+  if (below || rule || params.has("film")) {
+    State.way = { below: (below ?? "nothing") as Below["below"], film: params.has("film"), rule: rule as Below["rule"] };
+  }
   const media = params.get("media");
   if (media) {
     State.settings.islandMedia = media !== "watch";
@@ -908,8 +938,9 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "news":
-      // `&renew`: Claude Code's connection is from an older Nobi.
+      // `&renew`: Claude Code's connection is from an older Nobi. `&seen=4.6`: whoever comes from that one.
       State.hooksOld = params.has("renew");
+      State.news = newsFor(NEWS_OF, params.get("seen"));
       sessions(island);
       island.setView("news");
       break;

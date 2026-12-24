@@ -197,7 +197,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 
 /* As in the island's lists (style.css), and why there is no `scrollbar-width`. */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
+/* It ends before the card's round corners do. */
+::-webkit-scrollbar-track { margin-block: 18px; background: transparent; }
 ::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(var(--ink), 0.2); }
 
 /* ── What was said, the newest at the line ────────────────────────────────── */
