@@ -385,6 +385,12 @@ export const sesliTab: Tab = {
     ear?.mascot?.destroy();
     ear = null;
   },
+  // What was said to try it, and what came of that, was for whoever sat there then.
+  onAway: () => {
+    const had = !!trial;
+    trial = null;
+    return had;
+  },
   onLang: () => {
     phrases = null;
     rerender("sesli");

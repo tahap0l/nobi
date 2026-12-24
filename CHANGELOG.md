@@ -21,6 +21,9 @@ and commands too.
 - **A shortcut that another program has** was still offered on a request's card, as `Ctrl+Alt+D` on XFCE, where it shows
   the desktop. The card, the welcome and *Settings → Voice* name only those that reach Nobi: none on Wayland, where they
   work in some windows only. *Settings → Shortcuts* says which are taken, as before.
+- **Settings:** closed and opened again, *Mascot* and *Voice* had no mascot any more. “You're up to date”, “Copied” or
+  an address that was refused still stood there hours later. *General* counted “0 requests” in a history that was off or
+  couldn't be read.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
 

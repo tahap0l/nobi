@@ -11,7 +11,7 @@ import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, app, rerender, rerenderSoon, type Tab } from "../nav";
-import { ifChanged, same, settings, update } from "../store";
+import { ifChanged, onExternalChange, onLocalChange, same, settings, update } from "../store";
 import { button, card, checkbox, fmtPct, fold, notice, row, segmented, select, slider, toggle } from "../ui";
 import { voicesHere } from "../voices";
 
@@ -39,6 +39,14 @@ const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;
 
 /** Key of the last test-notification result, so it follows a language switch. */
 let testResult: MsgKey | null = null;
+/** It speaks of the settings as they were at the press: it goes with the first change, made here or elsewhere. */
+const forgetTest = () => {
+  if (!testResult) return;
+  testResult = null;
+  rerenderSoon("bildirimler");
+};
+onLocalChange(forgetTest);
+onExternalChange(forgetTest);
 
 /** The user's own sound files, as Rust last read the folder. Null outside the app. */
 let custom: CustomSounds | null = null;

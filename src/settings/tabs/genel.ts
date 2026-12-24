@@ -23,6 +23,8 @@ import { providerTitle } from "./ajanlar";
 import { updateOffered } from "./hakkinda";
 
 let week: AuditStats | null = null;
+/** It was asked for, whatever came of that. */
+let counted = false;
 let loading = false;
 /** The island is paused: nobody is on watch. */
 let paused = false;
@@ -33,6 +35,7 @@ async function load() {
   // The same local-midnight boundaries as History's 7-day range.
   const [, stats, still] = await Promise.all([loadHookStatus(), api.auditStats(7, localDayStarts(7)), api.watchPaused(), loadCategories()]);
   week = stats;
+  counted = true;
   paused = still ?? false;
   loading = false;
   rerender("genel");
@@ -94,9 +97,10 @@ function company(): string | null {
   return tn(others, "now.agentsOne", "now.agentsOther");
 }
 
-/** What came in today, by the history. */
-function today(): string {
-  const day = week?.days[week.days.length - 1];
+/** What came in today, by the history; null where that doesn't say. */
+function today(s: Settings): string | null {
+  if (!week || week.unreadable || !s.auditEnabled) return null;
+  const day = week.days[week.days.length - 1];
   const n = day ? day.allow + day.deny + day.none : 0;
   return n ? tn(n, "now.todayOne", "now.todayOther") : t("now.todayNone");
 }
@@ -169,7 +173,7 @@ function nowCard(s: Settings): HTMLElement {
     : first
       ? t("now.firstText")
       : known
-        ? [company(), week ? today() : null, quiet].filter(Boolean).join(" ")
+        ? [company(), today(s), quiet].filter(Boolean).join(" ")
         : t("genel.glance.checking");
   const act = (label: string, opts: BtnOpts) => button(label, { fk: `now:${label}`, ...opts });
   return h(
@@ -223,7 +227,7 @@ function tile(o: {
 }): HTMLElement {
   const b = h(
     "button",
-    { type: "button", class: `glance${o.tone ? ` tone-${o.tone}` : ""}`, "data-fk": `glance:${o.to}`, title: `${o.label}: ${o.value} · ${o.sub}` },
+    { type: "button", class: `glance${o.tone ? ` tone-${o.tone}` : ""}`, "data-fk": `glance:${o.to}`, title: `${o.label}: ${[o.value, o.sub].filter(Boolean).join(" · ")}` },
     h("span", { class: "glance-top" }, icon(o.ic, 15), h("span", { class: "glance-label", text: o.label })),
     h("span", { class: "glance-value", text: o.value }),
     h("span", { class: "glance-sub", text: o.sub }),
@@ -247,6 +251,18 @@ function agentsTile(): HTMLElement {
   });
 }
 
+/** What the history counts, and where it can't, why. */
+function weekTile(s: Settings): HTMLElement {
+  const count = week?.total ? tn(week.total, "genel.glance.requestsOne", "genel.glance.requestsOther") : null;
+  const broken = counted && (!week || !!week.unreadable);
+  const [value, sub] =
+    !counted ? ["…", t("genel.glance.loading")]
+    : broken ? [count ?? t("genel.glance.unknown"), t("hist.readFailed")]
+    : !s.auditEnabled ? [count ?? t("hist.offTitle"), count ? t("hist.offTitle") : ""]
+    : [count ?? tn(0, "genel.glance.requestsOne", "genel.glance.requestsOther"), t("genel.glance.weekSub", { d: fmtNum(week?.denied ?? 0), a: fmtNum(week?.automatic ?? 0) })];
+  return tile({ ic: "gecmis", label: t("genel.glance.week"), value, sub, tone: broken ? "warn" : undefined, to: "gecmis" });
+}
+
 function glance(s: Settings): HTMLElement {
   return h(
     "div",
@@ -260,15 +276,7 @@ function glance(s: Settings): HTMLElement {
       tone: s.autoAllowMax === "medium" ? "warn" : undefined,
       to: "guvenlik",
     }),
-    tile({
-      ic: "gecmis",
-      label: t("genel.glance.week"),
-      value: week ? tn(week.total, "genel.glance.requestsOne", "genel.glance.requestsOther") : "…",
-      sub: week
-        ? t("genel.glance.weekSub", { d: fmtNum(week.denied), a: fmtNum(week.automatic) })
-        : t("genel.glance.loading"),
-      to: "gecmis",
-    }),
+    weekTile(s),
   );
 }
 

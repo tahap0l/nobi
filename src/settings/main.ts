@@ -146,11 +146,15 @@ const closeBtn = h(
   closeText,
 );
 
+/** The window was closed over the open tab, which has let go of what it had on show since: its mascot, a shortcut being recorded. */
+let leftOpen = false;
+
 function closeWindow() {
   // The window is only hidden: what the visible tab holds open (a folder path
   // being typed, a shortcut being recorded) is settled first, so the save
-  // below takes it along. Shown again, the tab's onShow runs as usual.
+  // below takes it along. Shown again, it is drawn anew, and its onShow runs as usual.
   TABS[active].onHide?.();
+  leftOpen = true;
   void flush();
   void api.closeSettingsWindow();
   if (api.mock) toast(t("shell.previewClose"), "info");
@@ -922,6 +926,8 @@ function setShown(next: boolean) {
   void agentsRead();
   void api.outOfReach().then(reachIs);
   void loadSuggestions().then(paintBadges);
+  if (leftOpen) rerenderActive();
+  leftOpen = false;
   TABS[active].onShow?.();
 }
 

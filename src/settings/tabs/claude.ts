@@ -16,6 +16,10 @@ import { button, checkbox, notice, row, stateNotice, toggle } from "../ui";
 
 let health: HealthReport | null = null;
 let healthRunning = false;
+/** The check itself brought no answer. */
+let healthFailed = false;
+/** The events that were chosen as it ran: it speaks of those. */
+let checked: readonly string[] = [];
 /**
  * Text is a function so the message follows a language switch. `rust` marks
  * text Rust wrote in the old language: it is dropped on a switch instead.
@@ -30,7 +34,7 @@ function dropStale() {
   const hs = cache.hookStatus;
   if (!hs) return;
   if (message?.installed !== undefined && message.installed !== hs.installed) message = null;
-  if (health && health.installed !== hs.installed) health = null;
+  if (health && (health.installed !== hs.installed || !same(checked, settings().hookEvents))) health = null;
 }
 
 async function refresh() {
@@ -51,8 +55,11 @@ export async function checkHealth(): Promise<HealthReport | null> {
 async function runHealth() {
   healthRunning = true;
   health = null;
+  healthFailed = false;
+  checked = settings().hookEvents;
   rerender("ajanlar");
   health = await checkHealth();
+  healthFailed = !health;
   healthRunning = false;
   rerender("ajanlar");
 }
@@ -278,6 +285,7 @@ export function healthView(r: HealthReport): HTMLElement {
 
 function healthBlock(): HTMLElement | null {
   if (healthRunning) return healthRunningView();
+  if (healthFailed) return notice("warn", t("agents.testFailed"));
   return health ? healthView(health) : null;
 }
 
@@ -410,8 +418,9 @@ export function claudeShown() {
 
 /** The window was hidden: what a button came to is no news any more. True: there was some. */
 export function forgetClaude(): boolean {
-  const had = !!health || !!message;
+  const had = !!health || healthFailed || !!message;
   health = null;
+  healthFailed = false;
   message = null;
   return had;
 }

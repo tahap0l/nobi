@@ -174,6 +174,9 @@ class FakeElement extends FakeNode {
   get firstElementChild() {
     return this.children[0] ?? null;
   }
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
+  }
   get childElementCount() {
     return this.children.length;
   }

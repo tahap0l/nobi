@@ -237,7 +237,8 @@ export const promptsTab: Tab = {
   icon: "prompts",
   render,
   onShow: () => void whoWillDoIt(),
-  // What is on the clipboard an hour from now, nobody here knows.
+  // What is on the clipboard by the time somebody comes back, nobody here knows.
+  onHide: () => sayCopied(null),
   onAway: () => {
     const had = !!copyFeedback || !!rewriteFeedback;
     copyFeedback = rewriteFeedback = null;

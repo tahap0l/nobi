@@ -434,6 +434,33 @@ export function button(text: string, opts: BtnOpts = {}): HTMLButtonElement {
   return b;
 }
 
+/** For so long what came of a press stands in the button's own words. */
+const SAID_MS = 2_000;
+
+/** Copies `text`. */
+export function copyButton(text: string, fk?: string): HTMLButtonElement {
+  let back: number | undefined;
+  const b = button(t("common.copy"), {
+    kind: "subtle",
+    small: true,
+    icon: "copy",
+    disabled: !text,
+    fk,
+    onClick: async () => {
+      const words = b.lastElementChild!;
+      try {
+        await navigator.clipboard.writeText(text);
+        words.textContent = t("common.copied");
+      } catch {
+        words.textContent = t("common.copyFailed");
+      }
+      window.clearTimeout(back);
+      back = window.setTimeout(() => (words.textContent = t("common.copy")), SAID_MS);
+    },
+  });
+  return b;
+}
+
 export function iconButton(
   name: IconName,
   title: string,

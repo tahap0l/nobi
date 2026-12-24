@@ -2517,7 +2517,7 @@ export async function createMockApi(): Promise<Api> {
       mockCalendars = [...mockCalendars, { id: `n${color}`, name: L(["Yeni takvim", "New calendar"]), color, host: new URL(address.replace(/^webcal/, "https")).host, early: 5, read: Date.now(), trouble: null, ahead: 5 }];
       return mockCalendars;
     },
-    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name, color, early } : c))),
+    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name: name.trim() || c.name, color, early } : c))),
     calendarRemove: async (id: string) => (mockCalendars = mockCalendars.filter((c) => c.id !== id)),
     chatgptAccount: async () => ({ ...mockGpt }),
     chatgptSignIn: async () => {
