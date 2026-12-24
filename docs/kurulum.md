@@ -378,6 +378,7 @@ sayfasından kaldır.
 | Adanın rafındaki dosyaların yerleri | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | Öteki takvimlerin ve her birinin son kopyası | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Video penceresinin durduğu yer | `%LOCALAPPDATA%\Nobi\cinema.json` |
+| Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | `%LOCALAPPDATA%\Nobi\machine.json` |
 | ChatGPT'de kimin oturum açtığı (erişimin kendisi Windows Kimlik Bilgisi Yöneticisi'nde) | `%APPDATA%\Nobi\chatgpt.json` |
 | Kendi seslerin | `%APPDATA%\Nobi\sounds` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
@@ -762,6 +763,8 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 - **Bilgisayarının kendi düğmeleri** Sistem kartında hiçbir izin istemez. Kilit, yerleşik ekranın parlaklığı
   ve koyu ya da açık görünüm için macOS'ta yalnızca Apple'ın kendi işlevleri var; yeni bir sürüm bunları
   kaldırabilir. O zaman yalnızca o düğme kaybolur.
+- **Wi-Fi'nin adını** macOS yalnızca nerede olduğunu bilmesine izin verdiğin programlara söyler. Nobi bunu
+  istemez: Wi-Fi'da olduğunu söyler, adını söylemez.
 - **Tıklama koruması**, onay tıklamasının gerçek bir fareden ya da trackpad'den geldiğini
   denetler: macOS her fare olayına onu kimin ürettiğini yazar. Bir program ancak ona Erişilebilirlik
   izni verdiysen (**Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik**) tıklama taklit
@@ -813,6 +816,7 @@ kabuk ve MCP komutunu engeller.
 | Adanın rafındaki dosyaların yerleri | aynı klasörde `shelf.json` |
 | Öteki takvimlerin ve her birinin son kopyası | aynı klasörde `calendars.json` ve `calendars` |
 | Video penceresinin durduğu yer | aynı klasörde `cinema.json` |
+| Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | aynı klasörde `machine.json` |
 | Bu macOS'un neyin çaldığını Nobi'ye söyleyip söylemediği | aynı klasörde `mediaremote.json` |
 | ChatGPT'de kimin oturum açtığı (erişimin kendisi anahtar zincirinde) | `~/Library/Application Support/Nobi/chatgpt.json` |
 | Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
@@ -936,6 +940,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   `libpulse`); yalnız WirePlumber'ın `wpctl`'i varsa hoparlör seçilemez. Koyu ve açık görünüm GNOME'da, KDE
   Plasma'da ve aynı ayarı kullanan masaüstlerinde; ekran görüntüsü GNOME, KDE, Xfce, MATE, Cinnamon ve
   LXQt'te; parlaklık dizüstünün kendi ekranında çalışır. Masaüstünün sunmadığının düğmesi yoktur.
+- **Yavaşlatan programlar.** Wayland'de Nobi, Wayland'le çizen programların pencerelerini göremez: böyle bir
+  programın adı yazar, **Göster** ve **Kapat** düğmesi olmaz. Wi-Fi'nin adı NetworkManager'dan gelir.
 - **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok. [Sesli
   komut](kullanim.md#sesli-komut) yine de çalışır: onu Nobi kendisi dinler ve anlar.
 - **Bildirimler** bir komutu, bildirim sunucusu biçimlendirme okusa bile düz metin olarak gösterir:
@@ -1026,7 +1032,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`) ve indirdiysen sesli komut dosyası (`voice`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`), ve indirdiysen sesli komut dosyası (`voice`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

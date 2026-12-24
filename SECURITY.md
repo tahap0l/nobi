@@ -276,12 +276,16 @@ answers, do not disturb, whether the computer stays awake for agents, and the we
 answer a request, nor write to an agent or stop one. A script running in the settings window, the mascot or
 its bubble can't approve a request. The computer's own controls (sound, microphones, brightness, the lock, a
 screenshot, staying awake) answer the island and the bubble alone; no agent, rule or event reaches them
-(`src-tauri/src/controls.rs`). The island, which shows text an agent controls, changes only its own small
-preferences — do not disturb, its cards, the focus timer's length and the assistant's target — and never the
-safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings is the settings
-window's alone. No window sends events of its own; the island's word to the mascot (its mood, a reaction,
-its colour and whether the agent reads, writes, runs, searches, is on the web or has subagents at work) goes
-through a command that passes on those four and nothing else.
+(`src-tauri/src/controls.rs`). So does ending a program that slows the computer down
+(`src-tauri/src/programs.rs`): the program is asked, as its own ✕ or Ctrl+C would, never forced. Nobi
+itself, the system's own programs, an agent and the window it lives in can't be ended this way. What there
+is to end is looked up anew at that moment, a program in a terminal by its number and start time, so that
+none is hit which has taken an old number. The island, which shows text an agent controls, changes only its
+own small preferences — do not disturb, its cards, the focus timer's length and the assistant's target — and
+never the safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings is the
+settings window's alone. No window sends events of its own; the island's word to the mascot (its mood, a
+reaction, its colour and whether the agent reads, writes, runs, searches, is on the web or has subagents at
+work) goes through a command that passes on those four and nothing else.
 
 **The window a video plays in has no say.** The site's own script runs in that page. So the window stands in
 no capability file and can call none of Nobi's commands, and a Content Security Policy lets in that one site

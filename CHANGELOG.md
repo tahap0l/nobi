@@ -14,10 +14,10 @@ The mascot is an assistant now: click it and type, drop a letter on it, show it 
 talk with it. It sets reminders and timers, changes the song and the volume, opens programs, says what a file wants from
 you, and has your own ChatGPT, Claude Code or Codex answer the rest, or an AI you have a key for. The cards under the
 sessions know more of your day: calendars you keep elsewhere, with a button that joins the meeting, the weather for the
-hours you go out, a video that plays while you work, and your computer's own controls. An agent that clicks and types on
-your computer is judged step by step, a request says in one line what it will do, and a risky one names what its agent
-has just read. While you are in a call, Nobi keeps quiet. Eight new mascots are no animals at all, all twenty-two have
-something to wear and better manners, and in the settings each thing has one place.
+hours you go out, a video that plays while you work, and your computer: what slows it down, and its own controls. An
+agent that clicks and types on your computer is judged step by step, a request says in one line what it will do, and a
+risky one names what its agent has just read. While you are in a call, Nobi keeps quiet. Eight new mascots are no
+animals at all, all twenty-two have something to wear and better manners, and in the settings each thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -39,8 +39,9 @@ model behind each was a stand-in that asked for the commands.
 - A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
   “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
-  Chrome, VLC and mpv; a screen whose brightness can be set; what a real graphics card makes of the island on Linux,
-  which now paints itself there; KDE; two displays.
+  Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
+  System card on Windows, on macOS and on Wayland; what a real graphics card makes of the island on Linux, which now
+  paints itself there; KDE; two displays.
 
 ### Mascot and its AI
 
@@ -117,6 +118,12 @@ model behind each was a stand-in that asked for the commands.
   small window above the others. A request always comes up above it.
 - **The focus timer has a card of its own,** keeps finished work quiet and offers a break. Rain, wind, the sea or brown
   noise can go with it.
+- **What slows your computer down.** The System card says it in a sentence, *Google Chrome keeps the processor busy:
+  58%*, and names whoever takes most: your programs, by the names you know, and your agents. **Show** brings one to the
+  front; **Quit** asks you, then the program, and never ends it by force. Large, the card has your disks, the battery
+  and the network as well. Or ask the mascot: `why is my computer slow`, `how much space is left`.
+- **Before an agent runs out of battery or of room,** the folded island says so, once: under 15 % without a cable, under
+  5 GB on the disk.
 - **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
   press, brightness, dark or light, lock, screenshot. The cup beside them keeps the computer awake, for a time or [while
   an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).

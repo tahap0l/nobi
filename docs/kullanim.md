@@ -20,8 +20,9 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
   konuşma](#maskotla-konuşma), [Sesli komut](#sesli-komut)
 - [Günün ve bilgisayarın](#günün-ve-bilgisayarın): [Oturumların altındaki
-  kartlar](#oturumların-altındaki-kartlar), [Öteki takvimlerin](#öteki-takvimlerin), [Ajan çalışırken
-  bilgisayarı uyanık tutmak](#ajan-çalışırken-bilgisayarı-uyanık-tutmak)
+  kartlar](#oturumların-altındaki-kartlar), [Bilgisayarını ne yavaşlatıyor](#bilgisayarını-ne-yavaşlatıyor),
+  [Öteki takvimlerin](#öteki-takvimlerin), [Ajan çalışırken bilgisayarı uyanık
+  tutmak](#ajan-çalışırken-bilgisayarı-uyanık-tutmak)
 - [Sessizlik](#sessizlik): [Görüşmede sessizlik ve paylaşılan ekran](#görüşmede-sessizlik-ve-paylaşılan-ekran)
 - [Kısayollar](#kısayollar)
 
@@ -690,6 +691,7 @@ Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sor
 | `yarın ne var?`, `yarın yağmur var mı?` | O günün notlarını, Hava kartındaki yerin havasını gösterir |
 | `duraklat`, `sonraki şarkı`, `ne çalıyor` | Oynatıcına gider ve onu düğmeleriyle gösterir. Birden çoğu açıksa bu, Medya kartında seçtiğin, seçmediysen en son çalmaya başlayandır; `duraklat` sesi gelene gider ve hiçbirini başlatmaz. |
 | `ses 40`, `mikrofonu kapat`, `koyu mod`, `ekran görüntüsü`, `ekranı kilitle`, `2 saat uyanık tut` | Tam olarak bunu, bilgisayarının kendi düğmeleriyle |
+| `bilgisayarım neden yavaş`, `ne kadar yer kaldı`, `pil ne kadar`, `wifi adım ne` | Bilgisayarına bakar ve söyler; en çok yoran programların yanında **Göster** ve **Kapat** durur |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
 | `sessiz ol`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Aynı adlı [sesli komut](#sesli-komut) ne yapıyorsa onu. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
@@ -857,14 +859,36 @@ Kartlar** söyler.
 - **Odak** 25 dakikadır, istersen 5 ile 180 arası. Düğmelerinin yanındaki dalgalar yağmur, rüzgâr, deniz ya da
   uğultu ekler; sesler bilgisayarında üretilir, sayaçla başlayıp onunla biter, sana ihtiyacı olan bir şey
   olunca geri çekilir. O sırada maskot bir bere örer ve gece yarısına kadar takar.
-- **Sistem** işlemcinin, belleğin ve ekran kartının ne kadar dolu olduğunu ve hangi ajanın kullandığını
-  söyler. Altındaki düğmeler bilgisayarının kendi düğmeleridir,
+- **Sistem** [bilgisayarını neyin yavaşlattığını](#bilgisayarını-ne-yavaşlatıyor), işlemcinin, belleğin ve
+  ekran kartının ne kadar dolu olduğunu söyler. Altındaki düğmeler bilgisayarının kendi düğmeleridir,
   [fincan](#ajan-çalışırken-bilgisayarı-uyanık-tutmak) da.
 - **Raf,** üstünde bir şey durduğu sürece oradadır. Adanın üstüne dosya ya da klasör bırak, elliye kadar;
   gerekince birini ya da *Hepsi*'ni bir e-postaya, başka bir klasöre ya da ajanının penceresine sürükle. Başka
   bir programın aldığı raftan iner; küçük çarpı birini, *Rafı boşalt* hepsini kaldırır. Bir dosyaya basınca
   onu maskota verirsin. Nobi her birinin yerini aklında tutar, yeniden başlayınca da, ama hiçbirini
   kopyalamaz: bu arada taşınmış ya da silinmiş olan *Artık yerinde değil* der.
+
+### Bilgisayarını ne yavaşlatıyor
+
+Sistem kartı son yarım dakikada işlemciyi ya da belleği en çok kullananları gösterir: ajanlarını, her birini
+başlattığı her şeyle birlikte, ve programlarını, kaç parçadan oluşurlarsa oluşsunlar her birini tek satırda.
+Terminalde başlattığın bir şey kendi adıyla ayrı bir satırdır (`vite`, `build.sh`). Yavaşlatan bir şey varsa
+bunu bir cümle söyler: bir program, ajanların, sistemin kendisi, aynı anda çok şey, azalan bellek, dolan disk,
+ısı ya da pil tasarrufu. Nobi yalnızca sen bakarken ölçer.
+
+Fareyle üstüne gelince bir programın satırında iki düğme çıkar:
+
+- **Göster** penceresini ya da içinde çalıştığı terminali öne getirir.
+- **Kapat** önce sana, sonra programa sorar, kendi ✕ düğmesine ya da Ctrl+C'ye basılmış gibi. Kaydedecek bir
+  şeyi varsa program yine sana sorar, Nobi de o soruyu öne getirir. Hiçbir şey zorla kapatılmaz.
+- Sistemin kendi programları ve Nobi buradan kapatılamaz; bir ajan ve içinde çalıştığı terminal ya da editör
+  de. Windows'ta penceresi olmayan bir program da kapatılamaz.
+
+Kart büyüyünce disklerinde kalan yer görünür, yer düzenli azalıyorsa kaç günde dolacağı da; pil ve ne kadar
+dayanacağı; ağ ve ondan ne geçtiği. Kablo takılı değilken bir ajan çalışır ve pil %15'in altına inerse, ya da
+ev klasörünün bulunduğu diskte 5 GB'tan az yer kalırsa, oturumların altındaki satır bunu düzelene kadar yazar,
+kapalı ada da bir kez söyler; görüşmedeysen ya da film izliyorsan bittikten sonra. Bilmek istemezsen Sistem
+kartını **Ayarlar → Kartlar**'dan kaldır.
 
 ### Öteki takvimlerin
 
@@ -918,8 +942,8 @@ kapalı adada küçük bir fincan görünür.
 
 - Senden cevap bekleyen bir soru onu on dakika, sessizce çalışan bir komut iki saat, ajanın arkada çalışır
   bıraktığı bir komut yarım saat uyanık tutar. Kapatılmış bir ajan sayılmaz.
-- Pildeyken bilgisayar yine de uyuyabilir. **Ajan çalışırken**'e iki kez basarsan, yani kapatıp yeniden
-  açarsan, o an çalışanlar bitirene kadar uyanık kalır.
+- Pildeyken bilgisayar yine de uyuyabilir, **Ajan çalışırken** de orada yanmaz. Basarsan kablo takılana kadar
+  pilde de geçerli olur: bir ajan ne zaman çalışsa bilgisayar uyanık kalır.
 - Kapağı kapatmak, güç düğmesi ve **Uyku** her zaman üstündür. Modern Standby kullanan bir Windows dizüstü,
   pildeyken ekran karardıktan birkaç dakika sonra yine de uyuyabilir.
 - Nobi kapanınca bu da biter.

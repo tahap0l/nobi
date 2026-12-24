@@ -389,9 +389,10 @@ ve gece**).
   üstünde açılır.
 - **Odak.** 25 dakikalık ya da 5 ile 180 arası bir sayaç, istersen yağmur, rüzgâr, deniz ya da uğultuyla. O
   işlerken yalnızca sana ihtiyacı olan ses çıkarır; süre dolunca mola önerir.
-- **Sistem.** Bilgisayarı neyin, hangi ajanın yorduğu ve bilgisayarın kendi düğmeleri: ses ve hoparlör, tek
-  basışla bütün mikrofonlar, parlaklık, koyu ya da açık, kilit, ekran görüntüsü. Fincan onu uyanık tutar,
-  istersen yalnızca [ajan çalışırken](docs/kullanim.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
+- **Sistem.** Bilgisayarını neyin yavaşlattığını bir cümleyle söyler: bildiğin adlarıyla programların ya da
+  ajanların. Altında bilgisayarın kendi düğmeleri: ses ve hoparlör, tek basışla bütün mikrofonlar, parlaklık,
+  koyu ya da açık, kilit, ekran görüntüsü. Fincan onu uyanık tutar, istersen yalnızca [ajan
+  çalışırken](docs/kullanim.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
 - **Raf.** Adaya bıraktığın dosya, sana gerekene kadar orada durur: ajanının görmesi gereken ekran görüntüleri
   gibi. İstediğin pencereye sürüklersin, istersen hepsini birden. Nobi yalnızca dosyanın yerini aklında tutar,
   hiçbir şeyi kopyalamaz. Birine basınca onu maskota verirsin.

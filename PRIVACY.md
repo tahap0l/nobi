@@ -48,6 +48,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
   the last plan limits Claude Code and Codex reported; the last eight folders you started a session in;
   and which week's recap and which version's news you have seen.
+- **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
+  is nearly full (`machine.json`): from these the System card says in how many days there is none left.
 - **A log** of what happened, without the requests themselves (`nobi.log`), when Nobi last looked for a new
   version (`update.json`), and when it last ended by accident (`accident.txt`).
 
@@ -322,11 +324,17 @@ operating system on your device, without sending or storing it. On a Mac a small
 asks the system: it runs for a moment, prints the answer and ends; whether this macOS answers it stands in
 `mediaremote.json`. A song you keep with its bookmark becomes a note in your agenda, like any other. While
 Nobi listens for a voice command it asks the system which player is playing and turns it down; the volume it
-had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The system card reads processor,
-memory and graphics load on your device, and how much of it each session's agent takes, only while it is on
-screen. The controls below that (sound, microphones, brightness, dark or light, the lock, a screenshot,
-staying awake) are your computer's own, on the card as in the mascot's bubble. Nobi hears and records
-nothing for them, and takes no picture itself: the screenshot is your system's own program.
+had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The system card reads on your
+device how busy processor, memory and graphics are, which programs and which of your agents take most of
+that, the room on your disks, the battery, and the name of your network with how much goes through it. It
+does so only while it is on screen or when you ask the mascot about your computer; 40 seconds later Nobi has
+forgotten the programs, and which ones ran is written nowhere. In a talk with the mascot these answers stand
+in its bubble, and the voice at OpenAI isn't told them. By itself Nobi looks at the battery and at the room
+on your disk every three minutes, to tell you once when either runs low. Whether there is internet it asks
+the system, and nobody outside. The controls below that (sound, microphones, brightness, dark or light, the
+lock, a screenshot, staying awake) are your computer's own, on the card as in the mascot's bubble. Nobi
+hears and records nothing for them, and takes no picture itself: the screenshot is your system's own
+program.
 
 ## Watching a video
 
@@ -456,6 +464,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
   Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; hangi haftanın özetini ve
   hangi sürümün yeniliklerini gördüğün.
+- **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
+  söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.
 - **Bir günlük:** isteklerin kendisi olmadan, neler olduğu (`nobi.log`); Nobi'nin yeni sürüme en son ne
   zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`).
 
@@ -722,11 +732,16 @@ cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçü
 anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt verip vermediği `mediaremote.json`'da durur.
 Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli komutu dinlerken hangi oynatıcının
 çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar Nobi'nin kendi klasöründe bir dosyada
-(`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının hangi
-oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses,
-mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
-balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
-resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
+(`hushed.json`) durur. Sistem kartı işlemcinin, belleğin ve ekran kartının ne kadar dolu olduğunu, bunun
+çoğunu hangi programların ve hangi ajanlarının kullandığını, disklerinde kalan yeri, pili, ağının adını ve
+ağdan ne kadar veri geçtiğini cihazda okur. Bunu yalnızca kart ekrandayken ya da maskota bilgisayarını
+sorduğunda yapar; 40 saniye sonra programları unutur, hangilerinin çalıştığını hiçbir yere yazmaz. Maskotla
+konuşurken bu yanıtlar balonunda yazar, OpenAI'deki sese söylenmez. Nobi kendiliğinden yalnızca üç dakikada
+bir pile ve diskinde kalan yere bakar, biri azalınca sana bir kez söylemek için. İnternet olup olmadığını
+sistemden öğrenir, dışarıda kimseye sormaz. Altındaki düğmeler (ses, mikrofonlar, parlaklık, koyu ya da açık
+görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun balonunda da bilgisayarının kendi
+düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın resmini de kendisi çekmez: ekran
+görüntüsünü sisteminin kendi programı alır.
 
 ## Video izlemek
 

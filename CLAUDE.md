@@ -136,6 +136,17 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   text under `LC_ALL=C`: its JSON says "(null)" for names outside ASCII.
 - **What keeps the computer awake (`awake.rs`) always has an end**: silence, a dead process and a question nobody answers all let
   go. Not `SetThreadExecutionState` on Windows: it belongs to a thread.
+- **What slows the computer down (`programs.rs`, `programs/{linux,mac,win}.rs`) is looked at only while somebody asks**, the open card
+  or a question to the mascot: the sampler ends 40 s after the last one. A program is one row under the name people know, an agent with
+  all it started another; whoever learns of a session's process says so (`works_for`, `runs_as`, `left`). What runs there stands in no
+  log, file or event, and in a talk out loud the voice isn't told it.
+- **Nothing is ended by force**: `program_quit` presses the program's own ✕, or sends what runs in a terminal a SIGTERM, for the user's
+  hand alone. What it is is looked up anew at that moment, a job by number and start time. The system's own, Nobi, an agent and whatever
+  an agent lives in (`is_nobodys_home`) are refused there, whatever the page shows; a new kind of session has to be known to it.
+- **What the computer has left (`machine.rs`)** is asked of the system and of nobody outside, without a permission: a Mac keeps the
+  Wi-Fi's name to itself. By itself Nobi looks at battery and disk every three minutes and says each once (`machine-low`), past
+  `quiet::reason`. The words to ask the mascot for all this are in `src/core/computer-words.ts`; a language without its own understands
+  the English ones.
 - The agenda (`agenda.rs`) lives in `agenda.json` next to the settings; reminders respect quiet
   hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm: it rings in quiet hours and in a call too, three times at most until somebody answers it (`timer-rings`; `ANYWAY` in `src/core/sound.ts`).
 - **Quiet has one door** (`quiet.rs`): whoever makes a noise, opens or speaks unasked asks `quiet::reason` first (`reason_at_once` on the main

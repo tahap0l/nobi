@@ -21,8 +21,9 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [voice
   commands](#voice-commands)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
-  sessions](#the-cards-under-the-sessions), [your other calendars](#your-other-calendars), [keeping the
-  computer awake while an agent works](#keeping-the-computer-awake-while-an-agent-works)
+  sessions](#the-cards-under-the-sessions), [what slows your computer down](#what-slows-your-computer-down),
+  [your other calendars](#your-other-calendars), [keeping the computer awake while an agent
+  works](#keeping-the-computer-awake-while-an-agent-works)
 - [Quiet](#quiet): [quiet in a call, and screens you share](#quiet-in-a-call-and-screens-you-share)
 - [Shortcuts](#shortcuts)
 
@@ -679,6 +680,7 @@ bubble. What the mascot understands by itself it does at once, and asks no AI fo
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
 | `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with your computer's own controls |
+| `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
 | `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | What the [voice commands](#voice-commands) of that name do. A request can't be answered and an agent can't be stopped by typing here. |
@@ -848,13 +850,36 @@ which ones are there.
 - **Focus** runs 25 minutes, or 5 to 180. The waves beside its buttons add rain, wind, the sea or brown noise,
   made on your computer: they begin and end with the timer, and step back when something needs you. Meanwhile
   the mascot knits a hat, and wears it until midnight.
-- **System** says how busy processor, memory and graphics are, and which agent uses them. The controls below
-  that are your computer's own, and so is the [cup](#keeping-the-computer-awake-while-an-agent-works).
+- **System** says what [slows your computer down](#what-slows-your-computer-down), and how busy processor,
+  memory and graphics are. The controls below that are your computer's own, and so is the
+  [cup](#keeping-the-computer-awake-while-an-agent-works).
 - **Shelf** is there for as long as something lies on it. Drop files or folders on the island, up to fifty,
   and drag them out again when you need them, one of them or *All*, into a mail, another folder or your
   agent's window. What another program has taken is off the shelf; the small cross puts one away, *Clear the
   shelf* all of them. A press on a file hands it to the mascot. Nobi remembers where each lies, over a restart
   too, and copies none: one that was moved or deleted meanwhile says *Not there any more*.
+
+### What slows your computer down
+
+The System card names whoever took most of the processor or the memory over the last half minute: your agents,
+each with all it started, and your programs, each in one row, however many processes it is made of. What you
+started in a terminal has a row of its own, by its own name (`vite`, `build.sh`). When something stands in the
+way, one sentence says what it is: a program, your agents, the system itself, a lot at once, too little
+memory, a full disk, heat, or the battery saver. Nobi measures only while you look.
+
+Under the pointer, a program's row has two buttons:
+
+- **Show** brings its window to the front, or the terminal it runs in.
+- **Quit** asks you first, and then the program, as its own ✕ or Ctrl+C would. If it has something to save it
+  still asks you, and Nobi brings that question to the front. Nothing is ended by force.
+- The system's own programs and Nobi can't be ended from there, nor an agent, nor the terminal or the editor
+  an agent runs in; on Windows, nor a program without a window.
+
+Opened large, the card also has the room on your disks and, if it goes down steadily, in how many days there
+is none left; the battery and how long it lasts; and the network, with what goes through it. When an agent
+works without a cable and the battery falls under 15 %, or the disk your home folder is on has less than 5 GB
+left, the row under the sessions says so for as long as it lasts, and the folded island once, after your call
+or your film. Take the System card off in **Settings → Cards** if you don't want to know.
 
 ### Your other calendars
 
@@ -909,8 +934,8 @@ meanwhile. A small cup on the folded island says that the computer is kept awake
 
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
-- On its battery the computer may sleep all the same. Press **While an agent works** twice, off and on again,
-  and it stays awake until those that work then have finished.
+- On its battery the computer may sleep all the same, and **While an agent works** isn't lit there. Press it,
+  and it holds on the battery too, whenever an agent works, until the cable is back.
 - Closing the lid, the power button and **Sleep** always win. A Windows laptop with Modern Standby may still
   go to sleep on its battery some minutes after the screen has gone dark.
 - When Nobi ends, so does this.

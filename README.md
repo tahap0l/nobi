@@ -393,9 +393,10 @@ is or by the clock (**Settings → General → Day and night**).
   plays in a small window above the others, with its buttons on the card. A request always comes up above it.
 - **Focus.** A timer of 25 minutes, or 5 to 180, with rain, wind, the sea or brown noise, if you like. While
   it runs, only what needs you is heard; when it is over, it offers a break.
-- **System.** What keeps the computer busy, and which agent; and the computer's own controls: volume and
-  loudspeaker, all microphones off with one press, brightness, dark or light, lock, screenshot. The cup keeps
-  it awake, also only [while an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
+- **System.** What slows your computer down, in a sentence, and who it is: your programs, by the names you
+  know, or your agents. Below that the computer's own controls: volume and loudspeaker, all microphones off
+  with one press, brightness, dark or light, lock, screenshot. The cup keeps it awake, also only [while an
+  agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
 - **A shelf.** Drop a file on the island and it lies there until you need it, such as the screenshots your
   agent should see. Drag it out into any window, or all of them at once. Nobi only remembers where a file
   lies, and copies nothing. A press on one hands it to the mascot.
