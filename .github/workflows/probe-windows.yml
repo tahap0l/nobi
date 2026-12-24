@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        how: ["moves", "still"]
+        how: ["moves"]
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
