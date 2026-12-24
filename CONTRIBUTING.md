@@ -737,15 +737,16 @@ anybody may copy and one that is protected, which plays only where the web view 
 elsewhere the window has to say that it doesn't play. What didn't play is tried once more with somebody
 listening to its `<video>` (`cinema/trial/spy.js`), and the unprotected one also in a plain page in the same
 window and in a browser with the same engine; the log says whether it is this computer, the window or our page.
-The pictures of the screens are kept with the run.
+It runs by itself, too, when a pull request that touches the window is opened or becomes ready for review, but
+not with every push to it. The pictures of the screens are kept with the run.
 
 Before a release that changes a talk (`live.rs`, `live/`, `src/talk/live*`), run **Actions → Call test**: on
 Windows and macOS it downloads OpenAI's Codex from npm's registry as for somebody who has none, starts it, has
 it name the page to sign in on and deletes it again; then it holds a talk in the system's web view, with a far
 end of its own. Nobody signs in and nobody is called, so it says nothing about OpenAI's side. On Windows it
 switches Defender on first, so the seconds in its table are those of a computer where somebody looks for
-viruses. It also runs by itself on a pull request that touches a talk. The pictures of the screens are kept with
-the run.
+viruses. It, too, runs by itself when a pull request that touches a talk is opened or becomes ready for review,
+and not with every push. The pictures of the screens are kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with

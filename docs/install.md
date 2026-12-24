@@ -132,9 +132,8 @@ command is about to delete. Leave it on.
 
 **Context use, cost and your plan's limits** come with one more entry, off until you switch on **Show your
 plan's limits and context use on the island** on Claude Code's card: Claude Code's status line. If you have a
-line of your own, it stays what your terminal shows; Nobi stands in front of it and only reads along, and
-taking Nobi out leaves it as it was. On Windows that can't be done: there Nobi leaves your line alone and
-shows no limits.
+line of your own, it stays what your terminal shows; Nobi only reads along beside it, and taking Nobi out
+leaves it as it was. On Windows that can't be done: there Nobi leaves your line alone and shows no limits.
 
 ### Other agents (optional)
 
@@ -160,7 +159,7 @@ denies holds everywhere.
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
   the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty, add a local project
   in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a message in a new local chat and
-  run **Health check** to see it arrive. If the card says later that the entries are out of date, as it does
+  run **Health check** to see it arrive. If the card says later that the connection needs renewing, as it does
   when you come from a version before 4.6, choose **Update connection…** and trust the changed hooks again:
   Codex doesn't run a changed hook before that. Work Cloud doesn't run local hooks. What is left of Codex's
   plan shows on the island by itself.
@@ -305,11 +304,13 @@ settings, notes and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwe
 **Start with Windows** are all kept, for a newer version as for an older one. Only choosing to
 uninstall, on the page the installer shows when you run the version you already have, removes them.
 
-If a new version changes what the hooks need, **Settings → Agents** says which connection is out of date;
-review the diff and update it there. When you come from a version before 4.6, that is so for Codex, where you
-trust the changed hooks once more, and for OpenCode. When you come from one before 4.4, it is so for Qwen Code
-and Copilot CLI too, and until you update all of them the island can't ask about their calls. Restart the
-sessions that were open.
+If a new version changes what the hooks need, **Settings → Agents** says which connection needs renewing;
+review the diff and update it there. When you come from 4.4 or 4.5, that is so for Codex, where you trust the
+changed hooks once more, and for OpenCode. Both go on working until then. Renewed, Codex also tells Nobi when
+you stop it with Escape and why a turn failed, and OpenCode 2 works, too. Claude Code's needs it only where
+you have a status line of your own and had switched the plan limits on: now they go together. When you come
+from a version before 4.4, it is so for Qwen Code and Copilot CLI too, and until you update all of them the
+island can't ask about their calls. Restart the sessions that were open.
 
 ### Coming from 2.x
 

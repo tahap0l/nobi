@@ -146,8 +146,10 @@ What was tried with all this, and what wasn't, stands at the end of this version
 
 ### Agents and safety
 
-- **After this update, Codex and OpenCode show as out of date, once.** Review the change in **Settings → Agents** and
-  update it there. Codex then asks you to trust its hooks again, and open sessions want a restart.
+- **After this update, Codex and OpenCode say *Needs renewing*, once,** in **Settings → Agents**. Both go on working as
+  they are. Renewed, Codex also tells Nobi when you stop it with Escape and why a turn failed, and OpenCode 2 works,
+  too. Codex then asks you to trust its hooks again, and open sessions want a restart. Claude Code says it only where
+  you have a status line of your own and had switched the plan limits on: now they go together.
 - **What a request will do, in one line.** “Deletes a folder and everything in it”, “Publishes a package or release
   (public)”, “Makes a new file: 12 lines” stands above the command; under it, in the agent's words or yours, what it is
   for. An edit shows what goes and what comes. Notifications begin with the same line.
@@ -250,9 +252,10 @@ stand-in that asked for the commands.
 - *What the mascot's line understands* was counted. 346 everyday wishes in seventeen languages all did what they should;
   of 114 new sentences, written afterwards and read once, 100 were taken as they were meant. They are ours, not real
   users', and we speak only some of these languages well.
-- *A talk* was held in the app itself on Windows and macOS, in CI: in the system's web view, with a pretend microphone,
-  through the real Codex 0.180.0, which Nobi had fetched from npm's registry, and with a stand-in for OpenAI at the
-  other end.
+- *A talk* was held in the app itself on Windows and macOS, in CI: in the system's web view, with a pretend microphone
+  and a far end of our own. There Nobi also fetched the real Codex 0.180.0 from npm's registry, started it, had it name
+  the page to sign in on, and deleted it again. A talk through the real Codex was tried on Linux only, in Chrome and
+  against a stand-in for OpenAI.
 - *On a Mac,* in CI as well, Nobi saw what a test player played, in 32 to 230 ms and with its cover, and paused, skipped
   and sought in it.
 - *Videos,* there too: Twitch and Vimeo played on all three systems, a copy-protected one of Vimeo's on Windows only.

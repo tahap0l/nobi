@@ -681,8 +681,10 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
 ### Asking the mascot
 
 Click the mascot on your desktop, or press `Ctrl+Alt+Space`, and type. While you type, the bubble shows what
-Enter will do and what else it might be; ↓ and ↑ choose. Shift+Enter begins a new line, and Esc closes the
-bubble. What the mascot understands by itself it does at once, and asks no AI for it:
+Enter will do and what else it might be; ↓ and ↑ choose, and Shift+Enter begins a new line. The ✕ in its
+corner closes the bubble, and so do Esc, another click on the mascot and `Ctrl+Alt+Space` again. A
+conversation stays open until you close it, also while you work elsewhere; come back within five minutes, and
+it is still there. What the mascot understands by itself it does at once, and asks no AI for it:
 
 | Type | What happens |
 | --- | --- |

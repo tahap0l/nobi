@@ -691,8 +691,10 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 ### Maskota sorma
 
 Masaüstündeki maskota tıkla ya da `Ctrl+Alt+Space`'e bas ve yaz. Sen yazarken balon, Enter'ın ne yapacağını ve
-başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin. Shift+Enter yeni satıra geçer, Esc balonu kapatır.
-Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
+başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin, Shift+Enter yeni satıra geçer. Balonu köşesindeki ✕
+kapatır; Esc, maskota bir daha tıklamak ve yeniden `Ctrl+Alt+Space` de. Bir konuşma, sen başka yerde
+çalışırken de kapatana kadar açık kalır; beş dakika içinde dönersen hâlâ oradadır. Maskot kendi anladığını
+hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
 
 | Yaz | Ne olur |
 | --- | --- |
