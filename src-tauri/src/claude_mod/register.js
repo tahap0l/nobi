@@ -22,6 +22,17 @@ let ended = () => {} // called when it is over
 let sending = false // a message is on its way in
 const seen = new Set() // the messages that were here already
 
+// Listens where somebody sits: in a terminal, in VS Code's panel, in the desktop app.
+// Under `claude -p` and in a program of somebody's own nobody waits for a message.
+async function begin($, terminal) {
+  try {
+    const app = terminal ? "" : await $.env.get("CLAUDE_CODE_ENTRYPOINT")
+    if (terminal || app === "claude-vscode" || app === "claude-desktop") await listen($)
+  } catch {
+    // Then nobody listens, and the message goes by the clipboard.
+  }
+}
+
 // Runs the relay for the id this session has now, for as long as it has it.
 async function listen($) {
   try {
@@ -95,18 +106,28 @@ async function submit($, text, until, lost) {
     if (!(left > 0)) return "dropped"
     // Should a turn begin in this very moment, `wait: false` brings the message into
     // it, not after it.
-    const sent = $.prompt.submit({ text, asUser: true, wait: false }).then((got) => got?.drop === undefined, () => false)
-    const taken = await Promise.race([sent, $.clock.sleep(left)])
-    if (taken !== undefined) return taken ? "took" : "dropped"
+    const sent = $.prompt.submit({ text, asUser: true, wait: false }).then((got) => got?.drop ?? "", () => "refused")
+    const drop = await Promise.race([sent, $.clock.sleep(left)])
+    if (drop === "") return "took"
+    // After Esc nothing begins before the user does something: one Enter, then.
+    if (drop) return drop.includes("session was stopped") && (await filled($, text)) ? "filled" : "dropped"
     // Claude Code has it in its queue and can't be asked for it again, so it counts as
     // taken, unless it is thrown out of there (Esc, or a hook of the user's).
-    void sent.then((taken) => taken || lost()).catch(() => {})
+    void sent.then((drop) => drop && lost()).catch(() => {})
     return "took"
   } catch {
     return "dropped"
   } finally {
     sending = false
   }
+}
+
+// Puts the text into the box where the user types, for them to send; never beside
+// something they have begun to write there.
+async function filled($, text) {
+  const box = await $.prompt.read()
+  if (box.text) return false
+  return (await $.prompt.fill({ text, mode: "append" })).isFilled
 }
 
 // /clear, /resume and /branch go on in the same process under another id, which is
@@ -125,7 +146,7 @@ async function moved($) {
 export function register(on) {
   on("session.start", async ($, e, next) => {
     const started = await next(e)
-    if (e.isInteractive) void listen($) // not under `claude -p`: nobody waits there
+    void begin($, e.isInteractive)
     return started
   })
   on("session.end", async ($, e, next) => {

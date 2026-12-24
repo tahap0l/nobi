@@ -853,8 +853,8 @@ fn focus_session(session: String, pids: Vec<u32>) -> bool {
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Told {
-    /// "typed" into the session's terminal and sent there, or "queued" for its
-    /// agent's next result.
+    /// "typed" into the session's terminal and sent there, "queued" for its agent's
+    /// next result, or "filled" into its box, where the user has to send it.
     way: &'static str,
     /// The queued message's, to take it back with.
     id: Option<u64>,
@@ -881,6 +881,7 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     }
     match post::say(&session, &text).await {
         post::Came::Took => Ok(Told { way: "typed", id: None }),
+        post::Came::Filled => Ok(Told { way: "filled", id: None }),
         // It is at work after all: its hooks will be asked.
         post::Came::Busy => {
             tell::at_work(&session);

@@ -152,6 +152,9 @@ async function main() {
     State.notify();
   });
 
+  // Claude Code had taken a message in, and threw it out after all.
+  await onEvent<{ session: string; text: string }>("session-lost", ({ session, text }) => island.lost(session, text));
+
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
 
