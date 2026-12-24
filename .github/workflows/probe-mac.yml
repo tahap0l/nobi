@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: ["macos-latest", "macos-26-intel"]
+        mac: ["macos-26-intel"]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 100
     env:
@@ -33,7 +33,7 @@ jobs:
           cargo build --release --locked -p nobi-hook
           npx tauri build --no-bundle
       - name: Look
-        run: node probe/island.mjs none 0 on
+        run: node probe/island.mjs none 0 on && for i in 1 2 3; do node probe/island.mjs none 0 on,throw; done
       - name: With less movement
         if: always()
         run: node probe/island.mjs none 0 off,places,tabs
