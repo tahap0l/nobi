@@ -106,18 +106,28 @@ async function submit($, text, until, lost) {
     if (!(left > 0)) return "dropped"
     // Should a turn begin in this very moment, `wait: false` brings the message into
     // it, not after it.
-    const sent = $.prompt.submit({ text, asUser: true, wait: false }).then((got) => got?.drop === undefined, () => false)
-    const taken = await Promise.race([sent, $.clock.sleep(left)])
-    if (taken !== undefined) return taken ? "took" : "dropped"
+    const sent = $.prompt.submit({ text, asUser: true, wait: false }).then((got) => got?.drop ?? "", () => "refused")
+    const drop = await Promise.race([sent, $.clock.sleep(left)])
+    if (drop === "") return "took"
+    // After Esc nothing begins before the user does something: one Enter, then.
+    if (drop) return drop.includes("session was stopped") && (await filled($, text)) ? "filled" : "dropped"
     // Claude Code has it in its queue and can't be asked for it again, so it counts as
     // taken, unless it is thrown out of there (Esc, or a hook of the user's).
-    void sent.then((taken) => taken || lost()).catch(() => {})
+    void sent.then((drop) => drop && lost()).catch(() => {})
     return "took"
   } catch {
     return "dropped"
   } finally {
     sending = false
   }
+}
+
+// Puts the text into the box where the user types, for them to send; never beside
+// something they have begun to write there.
+async function filled($, text) {
+  const box = await $.prompt.read()
+  if (box.text) return false
+  return (await $.prompt.fill({ text, mode: "append" })).isFilled
 }
 
 // /clear, /resume and /branch go on in the same process under another id, which is
