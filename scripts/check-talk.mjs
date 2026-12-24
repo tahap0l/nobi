@@ -18,13 +18,14 @@ const root = resolve(import.meta.dirname, "..");
 
 const IN_PLACE_OF_RUST = `(() => {
   const heard = new Map(), calls = new Map(), asked = [];
-  let next = 1, mind = { who: "chatgpt", name: "ChatGPT", agreed: true };
+  let next = 1, signedIn = true, mind = { who: "chatgpt", name: "ChatGPT", agreed: true };
   const files = { 1: "ROW-A, the first file", 2: "ROW-B, the second file" };
   const emit = (event, payload) => (heard.get(event) ?? []).forEach((id) => calls.get(id)({ event, id: 0, payload }));
   const answers = {
     boot: () => ({ settings: { language: "en" }, systemLang: "en", platform: "windows" }),
     mind_who: () => ({ ...mind }),
-    mind_ready: () => [{ who: "chatgpt", name: "ChatGPT" }, { who: "ollama", name: "Ollama" }],
+    mind_ready: () => [...(signedIn ? [{ who: "chatgpt", name: "ChatGPT" }] : []), { who: "ollama", name: "Ollama" }],
+    chatgpt_sign_in: () => new Promise(() => {}),
     mind_choose: ({ who }) => void (mind = { who, name: who === "ollama" ? "Ollama" : "ChatGPT", agreed: true }),
     chatgpt_account: () => ({ on: true, email: "ada@example.com", signing: false }),
     given_masked: ({ text }) => {
@@ -46,6 +47,7 @@ const IN_PLACE_OF_RUST = `(() => {
   };
   window.rust = {
     emit, asked,
+    signedOut: () => void (signedIn = false),
     mind: (who, agreed = true) => ((mind = { who, name: who, agreed }), emit("settings-changed", { language: "en" })),
     says: (state, text = "", help = "") => emit("mind", { id: asked.at(-1).id, text, state, help, sources: [] }),
     fails: (help = "") => rust.says("failed", "", help),
@@ -57,7 +59,8 @@ const IN_PLACE_OF_RUST = `(() => {
     },
     press(words) {
       const all = [...document.querySelectorAll("button")].filter((b) => b.offsetParent);
-      const button = all.reverse().find((b) => b.innerText.trim().startsWith(words));
+      const named = (how) => all.findLast((b) => b.innerText.trim()[how](words));
+      const button = named("startsWith") ?? named("includes") ?? all.findLast((b) => b.title === words || b.getAttribute("aria-label") === words);
       if (!button) throw new Error("no button “" + words + "” among: " + all.map((b) => b.innerText.trim()).join(" / "));
       button.click();
     },
@@ -133,6 +136,27 @@ const TRIALS = [
     await p.do("press('ChatGPT')");
     const [first] = await p.asked(1);
     wants(first.text.includes("ROW-A"), "without it", first.text);
+  }],
+  ["nor once its sign-in was called off and the bubble is closed", async (p, wants) => {
+    await p.do("signedOut()");
+    await p.do("mind('chatgpt', false)");
+    await p.ask("only for ChatGPT");
+    await p.do("press('Continue with ChatGPT')");
+    await p.do("press('Cancel')");
+    await p.do("emit('talk-closed')");
+    await p.do("mind('ollama')");
+    await sleep(400);
+    wants((await p.do("asked.length")) === 0, "it went to somebody else, with nobody looking");
+  }],
+  ["…but to somebody who is chosen right there", async (p, wants) => {
+    await p.do("signedOut()");
+    await p.do("mind('chatgpt', false)");
+    await p.ask("for whoever answers");
+    await p.do("press('Continue with ChatGPT')");
+    await p.do("press('Cancel')");
+    await p.do("press('Ollama')");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("for whoever answers"), "another question", first.text);
   }],
   ["the answer before keeps what is there of it, and stops waiting", async (p, wants) => {
     await p.ask("why A");

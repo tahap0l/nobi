@@ -489,7 +489,7 @@ pub fn change_flags(win: &WebviewWindow, change: impl FnOnce(&WebviewWindow) + S
     #[cfg(windows)]
     {
         let w = win.clone();
-        let _ = win.run_on_main_thread(move || {
+        let _ = crate::busy::on_main(win, "island::change_flags", move || {
             change(&w);
             keep_out_of_the_way(&w);
         });
@@ -560,7 +560,7 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
     let w = win.clone();
-    let _ = win.run_on_main_thread(move || let_go_of_the_pointer(&w));
+    let _ = crate::busy::on_main(win, "island::make_non_activating", move || let_go_of_the_pointer(&w));
 }
 
 /// Linux: tells the page that the pointer has left. When the window begins to let
@@ -591,7 +591,7 @@ pub fn show(win: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
         let w = win.clone();
-        let _ = win.run_on_main_thread(move || crate::mac_panel::order_front(&w));
+        let _ = crate::busy::on_main(&win, "island::show", move || crate::mac_panel::order_front(&w));
     }
     #[cfg(not(target_os = "macos"))]
     change_flags(win, |w| {
@@ -603,7 +603,7 @@ pub fn show(win: &WebviewWindow) {
 /// lies over the corner with its buttons. The keyboard stays where it is.
 pub fn to_the_front(win: &WebviewWindow) {
     let w = win.clone();
-    let _ = win.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(win, "island::to_the_front", move || {
         #[cfg(target_os = "macos")]
         crate::mac_panel::order_front(&w);
         #[cfg(windows)]
@@ -886,7 +886,7 @@ fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
 #[cfg(not(target_os = "linux"))]
 fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     let (handle, gate) = (app.clone(), gate.clone());
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&app, "island::set_click_through", move || {
         let ignore = click_through(ignore, gate.is_active(), gate.collapsed.load(Ordering::Relaxed));
         if let Some(win) = window(&handle) {
             change_flags(&win, move |w| {
@@ -953,7 +953,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                     #[cfg(target_os = "linux")]
                     {
                         let (handle, g) = (app.clone(), gate.clone());
-                        let _ = app.run_on_main_thread(move || {
+                        let _ = crate::busy::on_main(&app, "island::spawn_cursor_poll", move || {
                             fit_shape(&handle, &g);
                         });
                     }

@@ -219,6 +219,9 @@ jobs:
       - name: Which request a press on the card answers
         run: npm run check:card
 
+      - name: What leaves with a question to the mascot
+        run: npm run check:talk
+
       - name: Build the relay
         run: cargo build --release --locked -p nobi-hook
 

@@ -502,7 +502,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         _ => {}
     });
     let made = win.clone();
-    win.run_on_main_thread(move || crate::island::make_non_activating(&made, Floating::Talk))?;
+    crate::busy::on_main(&win, "talk::build", move || crate::island::make_non_activating(&made, Floating::Talk))?;
     Ok(win)
 }
 
@@ -512,7 +512,7 @@ pub fn open(app: &AppHandle, wish: Wish) {
         return;
     }
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || show(&handle, &wish));
+    let _ = crate::busy::on_main(app, "talk::open", move || show(&handle, &wish));
 }
 
 /// Whether its page is up. If not, it will be soon, and opens then for `wish`, if there is one.
@@ -601,7 +601,7 @@ fn is_up(app: &AppHandle) {
     first_time::is_to_come();
     if let Page::Coming(Some(wish)) = waited {
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || show(&handle, &wish));
+        let _ = crate::busy::on_main(app, "talk::is_up", move || show(&handle, &wish));
     }
 }
 
@@ -649,7 +649,7 @@ pub fn close(app: &AppHandle) {
     crate::point::is_done(app);
     REST.poke(app);
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "talk::close", move || {
         if let Some(win) = window(&handle) {
             crate::island::return_keys(&win);
         }
@@ -677,7 +677,7 @@ pub fn keep_clear(app: &AppHandle, thing: Option<Rect>) {
         return;
     }
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "talk::keep_clear", move || {
         let Some((anchor, side, size)) = *stands() else { return };
         if let Some(win) = window(&handle).filter(|_| is_open()) {
             put(&handle, &win, &anchor, side, size);

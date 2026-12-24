@@ -10,6 +10,21 @@ and commands too.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A password in a question stays on your computer.** What was pasted and asked as “That's my question”, or typed, went
+  out as it stood, and once more with each question after it, though the same text given for *Fix its writing* went
+  without its passwords. What Nobi recognizes as a password, a key or a card number is taken out of all that goes
+  along now, your notes too, and is back in the answer; nothing is looked up on the web for such a question.
+- **A question keeps to the file it was put with.** *Try again*, or choosing who answers, sent an old question with
+  whatever file lay on the line by then. Now it goes with its own, and where that has gone the question stands in the line
+  again, for you to send it with what lies there. Each question names the file it was about.
+- **What was said stays with whom it was said to.** What you asked Ollama goes to nobody on the internet when somebody else
+  answers next, and another ChatGPT account hears nothing from before.
+- A question that is given up for the next one no longer goes on showing three dots, and keeps what had come of its answer.
+- A question that waited for you to sign in goes to nobody else any more once you have called that off and closed the
+  bubble.
+
 ## [4.6.1] - 2026-12-24
 
 Only for Linux. On Windows and macOS nothing changes.

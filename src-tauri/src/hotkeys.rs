@@ -201,7 +201,7 @@ mod backend {
     pub fn clear(app: &AppHandle) {
         let (done, cleared) = std::sync::mpsc::channel();
         let handle = app.clone();
-        let asked = app.run_on_main_thread(move || {
+        let asked = crate::busy::on_main(app, "hotkeys::clear", move || {
             let _ = handle.global_shortcut().unregister_all();
             let _ = done.send(());
         });

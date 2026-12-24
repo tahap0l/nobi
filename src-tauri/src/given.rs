@@ -242,7 +242,7 @@ pub fn given_paste(app: AppHandle) -> Option<Value> {
     #[cfg(target_os = "linux")]
     {
         let (tell, told) = std::sync::mpsc::channel();
-        app.run_on_main_thread(move || {
+        crate::busy::on_main(&app, "given::given_paste", move || {
             copied::ask(move |copied| {
                 let _ = tell.send(copied);
             })

@@ -207,7 +207,8 @@ pub async fn shelf_drag(app: AppHandle, ids: Vec<String>) -> bool {
     STAYS.store(false, Ordering::SeqCst);
     let (say, said) = tokio::sync::oneshot::channel();
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&app, "shelf::shelf_drag", move || {
+        let _carried = crate::busy::ByHand::begin();
         if let Some(win) = island::window(&handle) {
             here::begin(&win, &paths, move |taken| {
                 let _ = say.send(taken);

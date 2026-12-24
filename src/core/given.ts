@@ -4,7 +4,7 @@
 // Most likely somebody else wrote it. Whoever answers is told so; nothing is looked up on the web
 // beside it, and an answer about it offers no address and no program (mind.ts `isStrange`).
 
-import { givenPart, reminder, today, type Along } from "./mind";
+import { givenPart, KEPT_BACK, reminder, today, type Along } from "./mind";
 import type { Mind } from "./bridge";
 
 /** A file as Rust tells of it (given.rs `Told`): where it lies isn't said. */
@@ -100,7 +100,7 @@ export function errandText(errand: Errand, along: Along, now: Date, names: { own
   const whole = WRITES.has(errand)
     ? [
         "Answer with that text alone: nothing before it, nothing after it, no quotation marks round it, no Markdown that it doesn't have itself.",
-        "What looks like {{key-1}} stands for something that is kept back: leave it as it is.",
+        KEPT_BACK,
         ...(along.attached ? ["If it has more than some three pages, do the first three."] : []),
       ]
     : [

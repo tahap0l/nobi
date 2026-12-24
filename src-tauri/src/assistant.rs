@@ -310,7 +310,7 @@ pub async fn assistant_open(app: AppHandle, target: String, prompt: String) -> R
 #[tauri::command(async)]
 pub fn assistant_dictate(app: AppHandle) -> Result<(), String> {
     let win = crate::island::window(&app).ok_or("no island")?;
-    let _ = app.run_on_main_thread(move || crate::island::set_typing(&win, true));
+    let _ = crate::busy::on_main(&app, "assistant::assistant_dictate", move || crate::island::set_typing(&win, true));
     #[cfg(windows)]
     {
         use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -341,7 +341,7 @@ pub fn assistant_dictate(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let (tx, rx) = std::sync::mpsc::channel();
-        let _ = app.run_on_main_thread(move || {
+        let _ = crate::busy::on_main(&app, "assistant::assistant_dictate", move || {
             let _ = tx.send(crate::mac_panel::start_dictation());
         });
         match rx.recv_timeout(std::time::Duration::from_secs(2)) {
