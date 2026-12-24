@@ -40,7 +40,8 @@ test("the app carries it, and Perl's half beside it", () => {
   assert.equal(at("Resources/mediaremote-adapter.pl"), join(FROM, "bin", "mediaremote-adapter.pl"));
   // remote.rs looks for the two just there.
   const rust = read("src-tauri/src/widgets/media/mac/remote.rs");
-  for (const name of ["Frameworks/MediaRemoteAdapter.framework", "Resources/mediaremote-adapter.pl"]) assert.ok(rust.includes(`"${name}"`), name);
+  for (const part of ['FRAMEWORK: &str = "MediaRemoteAdapter.framework"', 'LIBRARY: &str = "MediaRemoteAdapter"', 'SCRIPT: &str = "mediaremote-adapter.pl"',
+    'join("Frameworks").join(FRAMEWORK).join(LIBRARY)', 'join("Resources").join(SCRIPT)']) assert.ok(rust.includes(part), part);
 });
 
 test("a release signs it before the app around it, and its licence goes along", () => {
