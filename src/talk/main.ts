@@ -509,11 +509,7 @@ function show(how: string, text: string): void {
   const fresh = !open;
   open = true;
   programs.clear();
-  if (fresh && isForgotten()) {
-    log.replaceChildren();
-    turns = [];
-    gift.away();
-  }
+  if (fresh && isForgotten()) forget();
   if (fresh) another();
   if (how === "file") {
     type();
@@ -596,13 +592,21 @@ function closed(): void {
 
 const isForgotten = () => Date.now() - closedAt >= (waits() ? WAIT_MS : FORGET_MS);
 
-/** Nor does what was given stay longer than what was said about it. */
+/** What was said, what was given, and a question that still waited: whoever is chosen later isn't asked it. */
+function forget(): void {
+  waitNoMore();
+  log.replaceChildren();
+  turns = [];
+  gift.away();
+}
+
 function forgetLater(): void {
   closedAt = Date.now();
   window.clearTimeout(forgets);
   const look = () => {
-    if (open) return;
-    if (isForgotten()) gift.away();
+    // An answer that is still coming has its time once it is there (`heard`).
+    if (open || asking) return;
+    if (isForgotten()) forget();
     else forgets = window.setTimeout(look, 60_000);
   };
   forgets = window.setTimeout(look, FORGET_MS + 50);
@@ -676,8 +680,9 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
- * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts).
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|some|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
+ * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
+ * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
@@ -694,10 +699,14 @@ function demo(asks: URLSearchParams): void {
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
   if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
-  const given = asks.get("give");
-  if (given) void import("./given-demo").then(({ give }) => give(gift, given));
-  const looks = asks.get("look");
-  if (looks) void import("./look-demo").then(({ look }) => look(show, looks));
+  const [given, looks, below] = ["give", "look", "under"].map((name) => asks.get(name));
+  const came = [
+    given && import("./given-demo").then(({ give }) => give(gift, given)),
+    looks && import("./look-demo").then(({ look }) => look(show, looks)),
+  ];
+  const press = Number(asks.get("press"));
+  if (press) void Promise.all(came).then(() => document.getElementById(`offer-${press - 1}`)?.click());
+  if (below) void import("./under-demo").then(({ under }) => under(below, root));
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {

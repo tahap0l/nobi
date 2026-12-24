@@ -7,7 +7,7 @@
 
 import { Agenda, dayAfterRollover, dayKey, parseDay } from "../../core/agenda";
 import { comes, minutesOf, momentOf } from "../../core/agenda-rules";
-import { ruleName, sinceName, spanTo } from "../../core/agenda-said";
+import { ruleName, sinceName, spanTo, whenName } from "../../core/agenda-said";
 import type { AgendaItem } from "../../core/bridge";
 import { comingAhead, comingNext, following, inOrder, isEvent, type Entry } from "../../core/coming";
 import { Events } from "../../core/events";
@@ -160,8 +160,7 @@ export function buildDay(addCalendar: () => void): Card {
     saved(note) {
       // Seen on the card, it needs no words.
       if (note.date === day && !note.repeat) return;
-      const when = note.repeat ? [ruleName(note.repeat), note.time].filter(Boolean).join(", ") : momentName(note.date, note.time);
-      tell(t(note.time && !note.seen ? "w.day.remind" : "w.day.saved", { when }), note.id);
+      tell(t(note.time && !note.seen ? "w.day.remind" : "w.day.saved", { when: whenName(note) }), note.id);
     },
   });
 
@@ -228,7 +227,7 @@ export function buildDay(addCalendar: () => void): Card {
       } : undefined),
     });
     const elsewhere = found || (item.date !== on && !later);
-    const at = elsewhere ? [capital(dayName(item.date, now)), item.time].filter(Boolean).join(" ") : item.time;
+    const at = elsewhere ? capital(momentName(item.date, item.time, now)) : item.time;
     const tip = [item.text, item.repeat ? ruleName(item.repeat) : "", t("w.agenda.clickToEdit")].filter(Boolean).join("\n");
     const text = h("button", { type: "button", class: "agenda-text", "data-typing": "", title: tip, onclick: () => {
       if (found) go(item.date);

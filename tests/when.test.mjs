@@ -66,7 +66,7 @@ const LINES = {
     ["hafta içi 9:00 toplantı", "12-24 09:00 week:1,2,3,4,5 | toplantı"],
     ["her ay kirayı öde", "12-23 month | kirayı öde"],
     ["cuma günü dişçi", "12-25 | dişçi"],
-    ["cumartesiye kadar raporu bitir", "12-26 | kadar raporu bitir"],
+    ["cumartesiye kadar raporu bitir", "12-26 | raporu bitir"],
     ["bu akşam filmi izle", "12-23 19:00 | filmi izle"],
     ["yarın sabah koşu", "12-24 09:00 | koşu"],
     ["akşam 8'de yemek", "12-23 20:00 | yemek"],

@@ -6,7 +6,7 @@ import { t } from "../i18n/island";
 import { minutesOf, momentOf, ownMoment, rings } from "./agenda-rules";
 import type { AgendaItem } from "./bridge";
 import type { Rule } from "./repeat";
-import { momentName, spanName } from "./when-said";
+import { dayName, spanName, withTime } from "./when-said";
 
 /** "Monday, Wednesday and Friday"; with commas alone where the engine knows no better (macOS 11). */
 function listed(names: string[]): string {
@@ -34,8 +34,7 @@ export function ruleName(rule: Rule): string {
 
 /** When a note is: "tomorrow, 15:00", or how often: "every Monday, 9:30". */
 export function whenName(note: { date: string; time: string | null; repeat?: Rule | null }, now = new Date()): string {
-  if (!note.repeat) return momentName(note.date, note.time, now);
-  return note.time ? `${ruleName(note.repeat)}, ${note.time}` : ruleName(note.repeat);
+  return withTime(note.repeat ? ruleName(note.repeat) : dayName(note.date, now), note.time);
 }
 
 const relative = new Map<string, Intl.RelativeTimeFormat>();
