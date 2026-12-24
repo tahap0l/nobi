@@ -482,5 +482,8 @@
   "Submits, accepts, installs or shares": "送信、同意、インストール、共有をする",
   "Nobi listens": "Nobi が聞いています",
   "Time's up": "時間です",
-  "Normal": "標準"
+  "Normal": "標準",
+  "Linux needs these packages for this:": "Linux では、次のパッケージが必要です:",
+  "It hasn't started.": "まだ始まっていません。",
+  "Nobi points": "Nobi が指しています"
 }

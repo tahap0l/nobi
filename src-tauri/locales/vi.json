@@ -474,5 +474,8 @@
   "Submits, accepts, installs or shares": "Gửi biểu mẫu, chấp nhận, cài đặt hoặc chia sẻ",
   "Nobi listens": "Nobi đang nghe",
   "Time's up": "Hết giờ",
-  "Normal": "Bình thường"
+  "Normal": "Bình thường",
+  "Linux needs these packages for this:": "Trên Linux cần các gói này:",
+  "It hasn't started.": "Chưa bắt đầu phát.",
+  "Nobi points": "Nobi đang chỉ chỗ"
 }

@@ -470,5 +470,8 @@
   "Signs something": "Menandatangani sesuatu",
   "Submits, accepts, installs or shares": "Mengirimkan, menyetujui, memasang, atau membagikan",
   "Nobi listens": "Nobi mendengarkan",
-  "Time's up": "Waktu habis"
+  "Time's up": "Waktu habis",
+  "Linux needs these packages for this:": "Linux butuh paket berikut untuk ini:",
+  "It hasn't started.": "Belum mulai.",
+  "Nobi points": "Nobi menunjuk"
 }

@@ -477,5 +477,8 @@
   "Submits, accepts, installs or shares": "Dient in, gaat akkoord, installeert of deelt",
   "Nobi listens": "Nobi luistert",
   "Time's up": "De tijd is om",
-  "Normal": "Normaal"
+  "Normal": "Normaal",
+  "Linux needs these packages for this:": "Linux heeft hiervoor deze pakketten nodig:",
+  "It hasn't started.": "Het is niet gestart.",
+  "Nobi points": "Nobi wijst aan"
 }

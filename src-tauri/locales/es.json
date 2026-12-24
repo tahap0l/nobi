@@ -484,5 +484,8 @@
   "Signs something": "Firma algo",
   "Submits, accepts, installs or shares": "Confirma, acepta, instala o comparte",
   "Nobi listens": "Nobi escucha",
-  "Time's up": "Se acabó el tiempo"
+  "Time's up": "Se acabó el tiempo",
+  "Linux needs these packages for this:": "Linux necesita estos paquetes para esto:",
+  "It hasn't started.": "No ha empezado.",
+  "Nobi points": "Nobi señala"
 }
