@@ -11,6 +11,7 @@ mod accident;
 mod agenda;
 mod agent_hooks;
 mod agents;
+mod app_icon;
 mod assistant;
 mod audit;
 mod awake;
@@ -65,6 +66,7 @@ mod packages;
 mod perch;
 mod phone;
 mod pipe;
+mod point;
 mod practice;
 mod presence;
 mod programs;
@@ -2288,6 +2290,7 @@ pub fn run() {
             live::signin::live_signing,
             live::signin::live_standing,
             live::signin::live_forget,
+            app_icon::app_pictures,
             open::open_app,
             open::app_there,
             open::open_site,
@@ -2316,6 +2319,10 @@ pub fn run() {
             look::look_now,
             look::look_picture,
             look::look_allow,
+            look::look_away,
+            point::point_at,
+            point::point_away,
+            point::ring_ready,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2557,7 +2564,7 @@ mod tests {
             .collect()
     }
 
-    const WINDOWS: [&str; 4] = ["island", "settings", "buddy", "talk"];
+    const WINDOWS: [&str; 5] = ["island", "settings", "buddy", "talk", "ring"];
 
     /// Who may call each registered command. Every command must be
     /// listed here: a new one fails this test until it is given a window.
@@ -2666,10 +2673,14 @@ mod tests {
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
             | "given_forget" | "rates" => TALK,
-            "look_now" | "look_picture" | "look_allow" => TALK,
+            "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
+            // The ring says that it stands, and can do nothing else.
+            "ring_ready" => &["ring"],
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" => SETTINGS_AND_TALK,
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
+                SETTINGS_AND_TALK
+            }
             "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
             | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.

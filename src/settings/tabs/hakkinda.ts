@@ -399,7 +399,7 @@ function filesCard(): HTMLElement {
 
 function licenseCard(): HTMLElement {
   return card(
-    { title: t("about.license"), icon: "file", desc: t("about.lic1") },
+    { title: t("about.license"), icon: "file", desc: `${t("about.lic1")} ${t("about.marks")}` },
     button(t(notices.open ? "about.noticesHide" : "about.notices"), { kind: "ghost", small: true, fk: "about:notices", onClick: () => void toggleNotices() }),
     noticesView(),
   );

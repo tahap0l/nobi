@@ -279,7 +279,7 @@ const LINES = {
     ["a mediodía comer", "12-23 12:00", "comer"],
     ["por la mañana comprar pan", "12-24 09:00", "comprar pan"],
     ["el martes yoga", "12-29", "yoga"],
-    ["de las 10 a las 11 reunión", "12-24 10:00", "reunión"],
+    ["de las 15 a las 16 reunión", "12-23 15:00", "reunión"],
     ["viernes 10:00-11:00 reunión", "12-25 10:00", "reunión"],
     ["del 24 al 26 de diciembre vacaciones", "12-24", "vacaciones"],
     ["hasta el viernes informe", "12-25", "informe"],
@@ -1076,6 +1076,143 @@ for (const [lang, lines] of Object.entries(LINES)) {
     assert.deepEqual(lines.map(([line]) => [line, ...read(line, lang)]), lines);
   });
 }
+
+/** Every time a line names, with the first day it falls on. */
+const each = (line, lang) => {
+  const when = readWhen(line, NOW, lang);
+  return [when?.repeat ? `${when.repeat.every}${when.repeat.on ? ` on ${when.repeat.on}` : ""}` : "once", [when, ...(when?.also ?? [])].map((x) => `${x?.date.slice(5)} ${x?.time}`).join(" + "), when?.text];
+};
+// Today's nine is over at 10:05, and tonight's is still to come.
+const TWICE = "12-24 09:00 + 12-23 21:00";
+const MORNING_EVENING = "12-24 09:00 + 12-23 19:00";
+
+test("what comes again begins where the line says so, and may have several times a day", () => {
+  const SAID = {
+    en: [["starting Monday every day at 8 run", "day", "12-28 08:00", "run"], ["every Monday and Thursday from January 5 at 7 gym", "week on 1,4", "01-07 07:00", "gym"], ["every day at 9 and 21 pills", "day", TWICE, "pills"], ["every day at 9am and 9pm pills", "day", TWICE, "pills"], ["pills at 9 and 9 every day", "day", TWICE, "pills"], ["every day at 8, 2 and 8 drops", "day", "12-24 08:00 + 12-23 14:00 + 12-23 20:00", "drops"], ["every morning and evening at 8 pills", "day", "12-24 08:00 + 12-23 20:00", "pills"], ["between 2 and 3pm call", "once", "12-23 14:00", "call"]],
+    tr: [["pazartesiden itibaren her sabah 8'de koşu", "day", "12-28 08:00", "koşu"], ["bugünden itibaren her gün 8'de su", "day", "12-24 08:00", "su"], ["1 Ocak'tan itibaren her pazartesi 9'da rapor", "week on 1", "01-04 09:00", "rapor"], ["her gün 9 ve 21'de ilaç", "day", TWICE, "ilaç"], ["her gün sabah 9 ve akşam 9'da ilaç", "day", TWICE, "ilaç"], ["her gün sabah akşam ilaç", "day", MORNING_EVENING, "ilaç"], ["her gün 8, 14 ve 20'de damla", "day", "12-24 08:00 + 12-23 14:00 + 12-23 20:00", "damla"], ["yarın 9:00 ve 21:00 ilaç", "once", "12-24 09:00 + 12-24 21:00", "ilaç"]],
+    de: [["ab Montag jeden Tag um 8 laufen", "day", "12-28 08:00", "laufen"], ["jeden Tag um 9 und um 21 Uhr Tabletten", "day", TWICE, "Tabletten"], ["täglich morgens und abends Tabletten", "day", MORNING_EVENING, "Tabletten"], ["zwischen 14 und 15 Uhr Meeting", "once", "12-23 14:00", "Meeting"]],
+    es: [["a partir del lunes cada día a las 8 correr", "day", "12-28 08:00", "correr"], ["todos los días a las 9 y a las 21 pastillas", "day", TWICE, "pastillas"], ["cada mañana y noche pastillas", "day", TWICE, "pastillas"]],
+    fr: [["à partir de lundi tous les jours à 8h courir", "day", "12-28 08:00", "courir"], ["tous les jours à 9h et 21h médicament", "day", TWICE, "médicament"], ["tous les matins et soirs médicament", "day", MORNING_EVENING, "médicament"]],
+    it: [["da lunedì ogni giorno alle 8 corsa", "day", "12-28 08:00", "corsa"], ["ogni giorno alle 9 e alle 21 pastiglie", "day", TWICE, "pastiglie"], ["ogni mattina e sera pastiglie", "day", MORNING_EVENING, "pastiglie"]],
+    nl: [["vanaf maandag elke dag om 8 uur hardlopen", "day", "12-28 08:00", "hardlopen"], ["elke dag om 9 en 21 uur pillen", "day", TWICE, "pillen"], ["elke ochtend en avond pillen", "day", MORNING_EVENING, "pillen"]],
+    pl: [["od poniedziałku codziennie o 8 bieganie", "day", "12-28 08:00", "bieganie"], ["codziennie o 9 i 21 tabletki", "day", TWICE, "tabletki"], ["codziennie rano i wieczorem tabletki", "day", MORNING_EVENING, "tabletki"]],
+    "pt-BR": [["a partir de segunda todo dia às 8 correr", "day", "12-28 08:00", "correr"], ["todo dia às 9h e às 21h remédio", "day", TWICE, "remédio"], ["toda manhã e noite remédio", "day", TWICE, "remédio"]],
+    ru: [["с понедельника каждый день в 8 пробежка", "day", "12-28 08:00", "пробежка"], ["с завтрашнего дня каждый день в 8 пробежка", "day", "12-24 08:00", "пробежка"], ["каждый день в 9 и в 21 таблетки", "day", TWICE, "таблетки"], ["каждый день утром и вечером таблетки", "day", MORNING_EVENING, "таблетки"]],
+    uk: [["з понеділка щодня о 8 пробіжка", "day", "12-28 08:00", "пробіжка"], ["щодня о 9 і 21 пігулки", "day", TWICE, "пігулки"], ["щодня вранці і ввечері пігулки", "day", MORNING_EVENING, "пігулки"]],
+    vi: [["từ thứ Hai mỗi ngày 8h chạy bộ", "day", "12-28 08:00", "chạy bộ"], ["mỗi ngày lúc 9h và 21h uống thuốc", "day", TWICE, "uống thuốc"], ["mỗi ngày sáng và tối uống thuốc", "day", MORNING_EVENING, "uống thuốc"]],
+    id: [["mulai Senin setiap hari jam 8 lari", "day", "12-28 08:00", "lari"], ["setiap hari jam 9 dan 21 minum obat", "day", TWICE, "minum obat"], ["setiap pagi dan malam minum obat", "day", TWICE, "minum obat"]],
+    ja: [["月曜から毎日8時 ランニング", "day", "12-28 08:00", "ランニング"], ["毎日9時と21時に薬", "day", TWICE, "薬"], ["毎日朝8時と夜8時に薬", "day", "12-24 08:00 + 12-23 20:00", "薬"], ["毎日朝晩薬", "day", MORNING_EVENING, "薬"]],
+    ko: [["월요일부터 매일 8시 운동", "day", "12-28 08:00", "운동"], ["매일 9시와 21시에 약", "day", TWICE, "약"], ["매일 아침저녁으로 약", "day", MORNING_EVENING, "약"]],
+    "zh-Hans": [["从周一开始每天8点跑步", "day", "12-28 08:00", "跑步"], ["每天9点和21点吃药", "day", TWICE, "吃药"], ["每天早上8点和晚上8点吃药", "day", "12-24 08:00 + 12-23 20:00", "吃药"], ["每天早晚吃药", "day", MORNING_EVENING, "吃药"]],
+    "zh-Hant": [["從週一開始每天8點跑步", "day", "12-28 08:00", "跑步"], ["每天9點和21點吃藥", "day", TWICE, "吃藥"], ["每天早晚吃藥", "day", MORNING_EVENING, "吃藥"]],
+  };
+  assert.deepEqual(Object.keys(SAID).sort(), Object.keys(LINES).sort());
+  for (const [lang, lines] of Object.entries(SAID)) assert.deepEqual(lines.map(([line]) => [line, ...each(line, lang)]), lines, lang);
+});
+
+test("numbers beside each other are no times where nothing says so", () => {
+  for (const [line, lang] of [["items 9 and 10", "en"], ["Ada and Bob, 2 and 3", "en"], ["5 ve 6 numaralı evler", "tr"], ["Punkte 9 und 10", "de"], ["第9和10条", "zh-Hans"], ["madde 2 ve 3'te hata", "tr"]]) assert.equal(readWhen(line, NOW, lang), null, line);
+  // One time is one time still.
+  for (const [line, lang] of [["yarın sabah öğle yemeği hazırla", "tr"], ["cuma öğleden sonra akşam yemeği için alışveriş", "tr"], ["call Ada and Bob at 9", "en"], ["Friday evening at 8 and dinner", "en"]]) assert.equal(readWhen(line, NOW, lang).also, undefined, line);
+});
+
+test("a span of hours has its beginning, and its end says which half of the day that is", () => {
+  /** "24 14:00 Meeting": the day of the month, the time, and what is left. */
+  const span = (line, lang, hour = 10) => {
+    const when = readWhen(line, new Date(2026, 11, 24, hour), lang);
+    return when && `${when.date.slice(8)} ${when.time ?? "—"}${when.also ? ` + ${when.also.length}` : ""} ${when.text}`;
+  };
+  // Thursday, 24 December 2026, ten o'clock: nine is over, and "9 to 17" is tomorrow's; null: no time at all.
+  const SPANS = {
+    tr: [
+      ["14'ten 15'e kadar toplantı", "24 14:00 toplantı"], ["2'den 4'e toplantı", "24 14:00 toplantı"],
+      ["saat 14'ten 15'e toplantı", "24 14:00 toplantı"], ["14 ile 15 arası toplantı", "24 14:00 toplantı"],
+      ["14 ile 15 arasında toplantı", "24 14:00 toplantı"], ["14-15 arası toplantı", "24 14:00 toplantı"],
+      ["14:00 ile 15:00 arası toplantı", "24 14:00 toplantı"], ["9'dan 5'e kadar iş", "25 09:00 iş"], ["9'dan 17'ye kadar iş", "25 09:00 iş"],
+      ["7'den 9'a film", "24 19:00 film"], ["akşam 7'den 9'a kadar film", "24 19:00 film"],
+      ["yarın 14'ten 15.30'a kadar toplantı", "25 14:00 toplantı"], ["toplantı 14'ten 15'e kadar", "24 14:00 toplantı"],
+      ["14:30'dan 16:00'ya kadar toplantı", "24 14:30 toplantı"], ["hafta içi 9'dan 18'e kadar iş", "25 09:00 iş"],
+      ["cuma 10'dan 12'ye kadar kurs", "25 10:00 kurs"], ["24'ten 26 Aralık'a kadar tatil", "24 — tatil"], ["22'den 6'ya nöbet", "24 22:00 nöbet"],
+      ["2 ile 3 kişi", null], ["sayfa 14'ten 15'e", null], ["sayfa 14'ten 15'e kadar oku", null], ["sayfa 14'te hata", null],
+      ["5 ile 10 arası kişi", null], ["bölüm 2 ile 3 arası", null], ["14'te toplantı", "24 14:00 toplantı"],
+      ["her cumartesi 10'dan 13'e kadar kurs", "26 10:00 kurs"], ["5'ten sonra Ada'yı ara", "24 17:00 Ada'yı ara"], ["1'den 10'a kadar say", null],
+    ],
+    de: [
+      ["von 9 bis 17 Uhr Arbeit", "25 09:00 Arbeit"], ["von 14 bis 15 Uhr Meeting", "24 14:00 Meeting"], ["9-17 Uhr Arbeit", "25 09:00 Arbeit"],
+      ["von 9 bis 5 Arbeit", "25 09:00 Arbeit"], ["zwischen 9 und 17 Uhr Arbeit", "25 09:00 Arbeit"], ["7-9 Uhr Kino", "24 19:00 Kino"],
+      ["Seiten von 9 bis 17", null], ["von 14. bis 15. Januar Messe", "14 — Messe"],
+      ["Montag bis Freitag von 9 bis 17 Uhr Arbeit", "25 09:00 Arbeit"],
+    ],
+    es: [
+      ["de 9 a 17h trabajo", "25 09:00 trabajo"], ["de 9 a 17 trabajo", "25 09:00 trabajo"], ["de las 9 a las 17 trabajo", "25 09:00 trabajo"],
+      ["páginas de 9 a 17", null], ["del 9 al 17 vacaciones", null],
+    ],
+    fr: [
+      ["de 9h à 17h travail", "25 09:00 travail"], ["9h-17h travail", "25 09:00 travail"], ["de 14h à 15h réunion", "24 14:00 réunion"],
+      ["entre 9h et 17h travail", "25 09:00 travail"],
+    ],
+    it: [
+      ["dalle 9 alle 17 lavoro", "25 09:00 lavoro"], ["dalle 7 alle 9 cinema", "24 19:00 cinema"],
+    ],
+    "pt-BR": [
+      ["das 9 às 17 trabalho", "25 09:00 trabalho"], ["de 9 a 17 trabalho", "25 09:00 trabalho"],
+    ],
+    nl: [
+      ["van 9 tot 17 uur werk", "25 09:00 werk"], ["van 9 tot 5 werk", "25 09:00 werk"],
+    ],
+    pl: [
+      ["od 9 do 17 praca", "25 09:00 praca"], ["praca od 9 do 17", "25 09:00 praca"], ["od 14 do 15 stycznia urlop", "14 — urlop"],
+      ["strony od 9 do 17", null],
+    ],
+    ru: [
+      ["с 9 до 17 работа", "25 09:00 работа"], ["работа с 9 до 17", "25 09:00 работа"], ["с 14 до 15 января отпуск", "14 — отпуск"],
+      ["страницы с 9 до 17", null],
+    ],
+    uk: [
+      ["з 9 до 17 робота", "25 09:00 робота"],
+    ],
+    en: [
+      ["from 9 to 5 work", "25 09:00 work"], ["work from 9 to 5", "25 09:00 work"], ["from 2 to 3 call", "24 14:00 call"],
+      ["from 7 to 9 movie", "24 19:00 movie"], ["every day from 9 to 5 work", "25 09:00 work"], ["from 9am to 5pm work", "25 09:00 work"],
+      ["9-5pm work", "25 09:00 work"], ["between 9 and 5pm work", "25 09:00 work"], ["2 to 3 people", null], ["from 2 to 3 people", null],
+      ["pages from 9 to 17", null], ["count from 1 to 10", null], ["from 5 to 10 euros", null], ["10:00-17:00 work", "25 10:00 work"],
+      ["from 11 to 1 lunch", "24 11:00 lunch"],
+      ["shop is open from 9 to 6", "25 09:00 shop is open"], ["pick a number from 1 to 10", null], ["drive from 9 to 17 km", null],
+    ],
+    vi: [
+      ["từ 9h đến 17h làm việc", "25 09:00 làm việc"],
+    ],
+    id: [
+      ["jam 9 sampai 17 kerja", "25 09:00 kerja"], ["dari jam 9 sampai jam 17 kerja", "25 09:00 kerja"],
+    ],
+    ja: [
+      ["9時から17時まで仕事", "25 09:00 仕事"],
+    ],
+    ko: [
+      ["9시부터 17시까지 일", "25 09:00 일"],
+    ],
+    "zh-Hans": [
+      ["9点到17点上班", "25 09:00 上班"], ["9点和17点之间上班", "25 09:00 上班"], ["9点到5点上班", "25 09:00 上班"],
+    ],
+    "zh-Hant": [
+      ["從9點到17點上班", "25 09:00 上班"],
+    ],
+  };
+  for (const [lang, lines] of Object.entries(SPANS)) assert.deepEqual(lines.map(([line]) => [line, span(line, lang)]), lines, lang);
+  // The same words before work, and in the evening.
+  assert.equal(span("9'dan 5'e kadar iş", "tr", 8), "24 09:00 iş");
+  assert.equal(span("7'den 9'a spor", "tr", 6), "24 07:00 spor");
+  assert.equal(span("7'den 9'a film", "tr", 18), "24 19:00 film");
+});
+
+test("a weekday of one sign is one only before its time: 水 is water, too, and 일 is work", () => {
+  const day = (line, lang) => { const { date, time, text } = readWhen(line, NOW, lang); return [date.slice(5), time, text]; };
+  assert.deepEqual(day("15時に水を飲む", "ja"), ["12-23", "15:00", "水を飲む"]);
+  assert.deepEqual(day("20時 火を消す", "ja"), ["12-23", "20:00", "火を消す"]);
+  assert.deepEqual(day("金 15時 会議", "ja"), ["12-25", "15:00", "会議"]);
+  assert.deepEqual(day("15시 일 시작", "ko"), ["12-23", "15:00", "일 시작"]);
+  assert.deepEqual(day("금 3시 회의", "ko"), ["12-25", "15:00", "회의"]);
+});
 
 test("the lines Nobi gives as examples are read as they are meant, whoever translated them", () => {
   const MEANT = { "Call mum tomorrow at 3": "12-24 15:00", "Call mum Friday at 3": "12-25 15:00", "Tea in 4 min": "4 min" };

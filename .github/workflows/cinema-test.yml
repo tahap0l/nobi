@@ -39,7 +39,10 @@ jobs:
           - { name: Windows, os: windows-latest }
           # An Intel Mac: free sooner than Apple silicon.
           - { name: macOS, os: macos-26-intel }
+          # The oldest that Nobi runs on, and one with what most have by now: here the web view and its decoders are the
+          # system's own.
           - { name: Linux, os: ubuntu-22.04 }
+          - { name: Linux 24.04, os: ubuntu-24.04 }
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cinema-${{ runner.os }}
+          name: cinema-${{ matrix.name }}
           path: |
             target/cinema-test/*.png
             target/cinema-test/said.jsonl

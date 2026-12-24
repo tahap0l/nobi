@@ -30,7 +30,6 @@ const MOST: f64 = 460.0;
 /// The same while a picture is looked at in it: in the narrow one nobody could tell a button from the next.
 const WIDE: f64 = 640.0;
 const MOST_WIDE: f64 = 600.0;
-#[cfg(target_os = "linux")]
 pub const MARGIN: f64 = 16.0;
 /// It stands where there is room for so much, before it asks for it.
 const HOPES: f64 = 320.0;
@@ -115,6 +114,8 @@ const SMALLEST: Size = Size { height: LEAST, wide: false };
 static STANDS: Mutex<Option<(Anchor, Side, Size)>> = Mutex::new(None);
 /// What the page was told last of where it stands, and the window's rectangle.
 static TOLD: Mutex<Option<(Place, Rect)>> = Mutex::new(None);
+/// What it must not cover: something on the screen that the answer in it points at (`point.rs`).
+static CLEAR: Mutex<Option<Rect>> = Mutex::new(None);
 
 fn page() -> std::sync::MutexGuard<'static, Page> {
     PAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -131,6 +132,11 @@ pub fn is_open() -> bool {
 
 pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
+}
+
+/// Whether it is open, and goes with the mascot wherever that goes.
+pub fn goes_along() -> bool {
+    is_open() && !BY_ISLAND.load(Ordering::SeqCst)
 }
 
 /// Where it is while it is open, with the margin round it.
@@ -208,6 +214,61 @@ fn place(a: &Anchor, side: Side, size: Size) -> (Rect, Place) {
     ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor(), square: false })
 }
 
+/// The same place, but as far to the side as it has to be to cover nothing of `thing`: on the screen still, and with
+/// a tail that reaches what it hangs from. Where there is no such place it stays.
+fn clear_of(thing: Rect, a: &Anchor, (rect, place): (Rect, Place)) -> (Rect, Place) {
+    let (x, y, wide, tall) = rect;
+    let (margin, corner) = (MARGIN * a.k, CORNER * a.k);
+    let covers = x + margin < thing.0 + thing.2
+        && thing.0 < x + wide - margin
+        && y + margin < thing.1 + thing.3
+        && thing.1 < y + tall - margin;
+    if !covers || matches!(place.side, Side::Left | Side::Right) {
+        return (rect, place);
+    }
+    let middle = a.beside.0 + a.beside.2 / 2.0;
+    // Of the mascot it is the middle that speaks, of the island any part of its edge.
+    let reach = if a.mascot { 0.0 } else { (a.beside.2 / 2.0 - corner).max(0.0) };
+    let low = a.room.0.max(middle - reach + corner - wide);
+    let high = (a.room.0 + a.room.2 - wide).min(middle + reach - corner);
+    let left_of = (thing.0 + margin - wide).floor();
+    let right_of = (thing.0 + thing.2 - margin).ceil();
+    let near = |to: &f64| (to - x).abs();
+    let sides = [left_of, right_of].into_iter().filter(|to| (low..=high).contains(to));
+    let Some(left) = sides.min_by(|a, b| near(a).total_cmp(&near(b))) else { return (rect, place) };
+    let tail = ((middle - left) / a.k).min(wide / a.k - CORNER).max(CORNER).round();
+    ((left, y, wide, tall), Place { tail, ..place })
+}
+
+/// The bubble as it is just now, wherever the mascot takes it on a display with that `room`.
+#[derive(Clone, Copy, Debug)]
+pub struct Hangs {
+    size: Size,
+    room: Rect,
+    k: f64,
+}
+
+impl Hangs {
+    /// None: it isn't there, or it hangs from the island and goes nowhere with the mascot.
+    pub fn now(room: Rect, k: f64) -> Option<Hangs> {
+        let (_, _, size) = (*stands()).filter(|_| goes_along())?;
+        Some(Hangs { size, room, k })
+    }
+
+    /// Where it is, without the margin round it, with the mascot's body at `body`, and as `clear_of` has it.
+    pub fn from(&self, body: Rect, thing: Rect) -> Rect {
+        let a = Anchor { beside: body, room: self.room, k: self.k, mascot: true };
+        let (x, y, w, h) = clear_of(thing, &a, place(&a, side(&a), self.size)).0;
+        let margin = MARGIN * self.k;
+        (x + margin, y + margin, w - 2.0 * margin, h - 2.0 * margin)
+    }
+
+    #[cfg(test)]
+    pub fn so_tall(height: f64, room: Rect, k: f64) -> Hangs {
+        Hangs { size: Size { height, wide: false }, room, k }
+    }
+}
+
 /// The mascot on the screen, without the room its window has round it; or else the island, or that one
 /// first (`BY_ISLAND`). `carried`: the mascot may be in the user's hand, where only the system knows how far
 /// it has come.
@@ -266,7 +327,7 @@ fn folded(app: &AppHandle, (x, y, w, h): Rect) -> Rect {
 }
 
 /// The mascot's body in a window at `at` that fits it: 96 × 96 of 124 × 156, 32 above the bottom.
-fn body_in(at: Pair, size: Pair, hat: bool) -> Rect {
+pub fn body_in(at: Pair, size: Pair, hat: bool) -> Rect {
     let unit = size.0 / 124.0;
     let wide = 96.0 * unit;
     let tall = if hat { wide * (1.0 + HAT) } else { wide };
@@ -275,7 +336,7 @@ fn body_in(at: Pair, size: Pair, hat: bool) -> Rect {
 }
 
 /// Whether there is something on its head. What the season asks for (`src/core/outfit.ts`) may be a hat.
-fn wears_a_hat(app: &AppHandle) -> bool {
+pub fn wears_a_hat(app: &AppHandle) -> bool {
     !matches!(crate::current(app).mascot_outfit.as_str(), "none" | "bow" | "shades" | "flower")
 }
 
@@ -488,6 +549,7 @@ pub fn close(app: &AppHandle) {
         return;
     }
     crate::live::end(app, "closed");
+    crate::point::is_done(app);
     REST.poke(app);
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -511,9 +573,26 @@ pub fn follow(app: &AppHandle) {
     put(app, &win, &anchor, side, size);
 }
 
+/// It covers `thing` no longer, as long as it is open. None: whatever it covers is fine again.
+pub fn keep_clear(app: &AppHandle, thing: Option<Rect>) {
+    *CLEAR.lock().unwrap_or_else(PoisonError::into_inner) = thing;
+    if thing.is_none() || !is_open() {
+        return;
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some((anchor, side, size)) = *stands() else { return };
+        if let Some(win) = window(&handle).filter(|_| is_open()) {
+            put(&handle, &win, &anchor, side, size);
+        }
+    });
+}
+
 /// Puts the window there, and tells the page what is new to it.
 fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, size: Size) {
-    let (rect, place) = place(anchor, side, size);
+    let clear = *CLEAR.lock().unwrap_or_else(PoisonError::into_inner);
+    let there = place(anchor, side, size);
+    let (rect, place) = clear.map_or(there, |thing| clear_of(thing, anchor, there));
     let place = Place { square: CUT.load(Ordering::Relaxed), ..place };
     let told = TOLD.lock().unwrap_or_else(PoisonError::into_inner).replace((place, rect));
     match told {
@@ -657,6 +736,56 @@ mod tests {
         let low = |x: f64| Anchor { room: (0.0, 0.0, 1280.0, 480.0), ..mascot(x, 200.0) };
         let (left, _) = place(&low(540.0), Side::Left, wide(300.0));
         assert_eq!((left.0, left.0 + left.2), (0.0, 560.0));
+    }
+
+    /// The bubble itself, in the middle of its window.
+    fn seen(rect: Rect, k: f64) -> Rect {
+        let m = MARGIN * k;
+        (rect.0 + m, rect.1 + m, rect.2 - 2.0 * m, rect.3 - 2.0 * m)
+    }
+
+    fn covers(a: Rect, b: Rect) -> bool {
+        a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+    }
+
+    #[test]
+    fn what_the_answer_points_at_it_doesnt_cover_and_its_tail_stays_at_the_mascot() {
+        for k in [1.0, 1.25, 2.0] {
+            let long = |v: f64| v * k;
+            let a = Anchor {
+                beside: (long(912.0), long(500.0), long(96.0), long(96.0)),
+                room: (0.0, 0.0, long(1920.0), long(1040.0)),
+                k,
+                mascot: true,
+            };
+            let there = place(&a, Side::Above, tall(300.0));
+            for x in [780.0, 840.0, 880.0, 1010.0, 1080.0] {
+                let thing = (long(x), long(400.0), long(60.0), long(40.0));
+                assert!(covers(seen(there.0, k), thing));
+                let (rect, told) = clear_of(thing, &a, there);
+                let to_the_side = (rect.1, rect.2, rect.3) == (there.0 .1, there.0 .2, there.0 .3);
+                assert!(!covers(seen(rect, k), thing) && to_the_side, "{x} at {k}: {rect:?}");
+                let tail = rect.0 + told.tail * k;
+                assert!((tail - long(960.0)).abs() <= k, "{x} at {k}: the tail is at {tail}");
+                assert!((CORNER..=W - CORNER).contains(&told.tail));
+            }
+            // Beside it there is nothing in the way, and in front of something so wide there is no better place.
+            for thing in [(300.0, 400.0, 60.0, 40.0), (960.0, 620.0, 60.0, 40.0), (500.0, 400.0, 900.0, 40.0)] {
+                let thing = (long(thing.0), long(thing.1), long(thing.2), long(thing.3));
+                assert_eq!(clear_of(thing, &a, there), there);
+            }
+        }
+    }
+
+    #[test]
+    fn from_the_island_it_may_hang_anywhere_along_its_edge() {
+        let pill = Anchor { beside: (864.0, 0.0, 192.0, 34.0), room: SCREEN, k: 1.0, mascot: false };
+        let there = place(&pill, Side::Below, tall(260.0));
+        let button = (930.0, 120.0, 90.0, 32.0);
+        let (rect, told) = clear_of(button, &pill, there);
+        assert!(!covers(seen(rect, 1.0), button));
+        let tail = rect.0 + told.tail;
+        assert!((864.0..=1056.0).contains(&tail), "the tail comes out of the island: {tail}");
     }
 
     #[test]

@@ -4,6 +4,10 @@
 //! comes with Nobi (src-tauri/macos/mediaremote, built by scripts/mediaremote.mjs), which asks, prints one
 //! answer and is gone. Nothing of it stays, and nothing listens. It needs no permission.
 //!
+//! What came with a download bears its mark, and macOS may ask the user about it when another program loads it. So Perl
+//! gets both from a folder of Nobi's own, where the app, which the user has let in, has written them itself: as with
+//! the relay (`hooks::ensure_hook_exe`).
+//!
 //! macOS has one player that counts, and whatever is said goes to that one. So only what it has just told of is
 //! told anything here; Spotify and Music beside it keep their scripts (mac.rs).
 //!
@@ -56,19 +60,19 @@ pub enum Heard {
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
-struct Parts {
-    script: PathBuf,
-    framework: PathBuf,
-}
+const FRAMEWORK: &str = "MediaRemoteAdapter.framework";
+/// The library in it goes by its name.
+const LIBRARY: &str = "MediaRemoteAdapter";
+const SCRIPT: &str = "mediaremote-adapter.pl";
+
+/// The library and the script.
+type Parts = [PathBuf; 2];
 
 /// Both beside the program in its app; None where it was built without them.
 fn parts_of(program: &Path) -> Option<Parts> {
     let contents = program.parent()?.parent()?;
-    let parts = Parts {
-        script: contents.join("Resources/mediaremote-adapter.pl"),
-        framework: contents.join("Frameworks/MediaRemoteAdapter.framework"),
-    };
-    (parts.script.is_file() && parts.framework.is_dir()).then_some(parts)
+    let parts = [contents.join("Frameworks").join(FRAMEWORK).join(LIBRARY), contents.join("Resources").join(SCRIPT)];
+    parts.iter().all(|part| part.is_file()).then_some(parts)
 }
 
 fn parts() -> Option<&'static Parts> {
@@ -76,14 +80,35 @@ fn parts() -> Option<&'static Parts> {
     PARTS.get_or_init(|| parts_of(&program()?)).as_ref()
 }
 
+/// Writes both into `home` where they aren't what the app carries, to the last byte, and gives them from there. Read and
+/// written: a copy of the file would take the mark along.
+fn written(parts: &Parts, home: &Path) -> std::io::Result<Parts> {
+    let own = [home.join(FRAMEWORK).join(LIBRARY), home.join(SCRIPT)];
+    for (carried, own) in parts.iter().zip(&own) {
+        let bytes = std::fs::read(carried)?;
+        if !std::fs::read(own).is_ok_and(|have| have == bytes) {
+            crate::settings::replace_private(own, &bytes)?;
+        }
+    }
+    Ok(own)
+}
+
 #[cfg(not(test))]
 fn program() -> Option<PathBuf> {
     std::env::current_exe().and_then(std::fs::canonicalize).ok()
 }
-/// The tests are no app; one is shown to them where there is one (scripts/mediaremote-test.mjs).
+#[cfg(not(test))]
+fn home() -> Option<PathBuf> {
+    Some(crate::settings::local_dir().join("mediaremote"))
+}
+/// The tests are no app; one is shown to them where there is one, and a folder (scripts/mediaremote-test.mjs).
 #[cfg(test)]
 fn program() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("NOBI_MEDIA_APP")?).join("Contents/MacOS/nobi"))
+}
+#[cfg(test)]
+fn home() -> Option<PathBuf> {
+    std::env::var_os("NOBI_MEDIA_HOME").map(PathBuf::from)
 }
 
 /// One question or one command, and what was printed; None when it failed or took too long.
@@ -92,10 +117,16 @@ fn run(words: &[&str]) -> Option<String> {
 }
 
 fn run_within(limit: Duration, words: &[&str]) -> Option<String> {
-    let parts = parts()?;
+    // Compared before each question: it is quickly done, and what is loaded there runs in Nobi's name. One at a time,
+    // for two would write into the same new file.
+    static ONE: Mutex<()> = Mutex::new(());
+    let [library, script] = {
+        let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+        written(parts()?, &home()?).ok()?
+    };
     let mut command = crate::sys::command(PERL);
     // It takes its options out of the environment, and Perl a good deal more: neither gets anything of ours.
-    command.env_clear().arg(&parts.script).arg(&parts.framework).args(words);
+    command.env_clear().arg(script).arg(library.parent()?).args(words);
     let out = crate::widgets::output_within(command, limit)?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
@@ -330,24 +361,15 @@ fn bundle(source: &str) -> Option<&str> {
 
 #[cfg(target_os = "macos")]
 fn face(bundle: &str) -> Option<(String, Option<String>)> {
-    use objc2::{rc::autoreleasepool, AllocAnyThread};
-    use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
-    use objc2_foundation::{NSDictionary, NSFileManager, NSPoint, NSRect, NSSize, NSString};
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSFileManager, NSString};
 
-    autoreleasepool(|_| {
+    objc2::rc::autoreleasepool(|_| {
         let workspace = NSWorkspace::sharedWorkspace();
         let path = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle))?.path()?;
         let name = NSFileManager::defaultManager().displayNameAtPath(&path).to_string();
-        let mut size = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(64.0, 64.0));
-        // SAFETY: the rectangle outlives the call, and there are no hints that could be of a wrong type.
-        let drawn = unsafe { workspace.iconForFile(&path).CGImageForProposedRect_context_hints(&mut size, None, None) };
-        let png = drawn.and_then(|drawn| {
-            let pixels = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &drawn);
-            // SAFETY: nothing in an empty dictionary is of a wrong type.
-            unsafe { pixels.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }
-        });
         // Whoever has the Finder show every ending sees "Safari.app".
-        Some((name.trim_end_matches(".app").into(), png.and_then(|png| data_url(&png.to_vec()))))
+        Some((name.trim_end_matches(".app").into(), crate::app_icon::of_program(&path.to_string())))
     })
 }
 #[cfg(not(target_os = "macos"))]
@@ -515,18 +537,41 @@ mod tests {
     }
 
     #[test]
-    fn it_is_there_only_with_both_of_its_parts() {
-        let app = std::env::temp_dir().join(format!("nobi-mediaremote-{}/Nobi.app", std::process::id()));
-        let contents = app.join("Contents");
+    fn perl_gets_what_nobi_has_written_itself() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let dir = std::env::temp_dir().join(format!("nobi-mediaremote-{}", std::process::id()));
+        let contents = dir.join("Nobi.app/Contents");
         let program = contents.join("MacOS/nobi");
         assert!(parts_of(&program).is_none(), "`cargo build` makes none");
         std::fs::create_dir_all(contents.join("Resources")).unwrap();
-        std::fs::write(contents.join("Resources/mediaremote-adapter.pl"), "").unwrap();
-        assert!(parts_of(&program).is_none());
-        std::fs::create_dir_all(contents.join("Frameworks/MediaRemoteAdapter.framework")).unwrap();
-        assert!(parts_of(&program).is_some());
-        let _ = std::fs::remove_dir_all(app.parent().unwrap());
-        assert!(parts_of(Path::new("nobi")).is_none());
+        std::fs::write(contents.join("Resources/mediaremote-adapter.pl"), "script").unwrap();
+        assert!(parts_of(&program).is_none(), "one alone is none");
+        // A framework's library stands in a folder of its version, and links lead there.
+        let framework = contents.join("Frameworks/MediaRemoteAdapter.framework");
+        std::fs::create_dir_all(framework.join("Versions/A")).unwrap();
+        std::fs::write(framework.join("Versions/A/MediaRemoteAdapter"), "library").unwrap();
+        std::os::unix::fs::symlink("A", framework.join("Versions/Current")).unwrap();
+        std::os::unix::fs::symlink("Versions/Current/MediaRemoteAdapter", framework.join("MediaRemoteAdapter"))
+            .unwrap();
+        let carried = parts_of(&program).unwrap();
+
+        let home = dir.join("Nobi/mediaremote");
+        let own = written(&carried, &home).unwrap();
+        assert_eq!(own[0], home.join("MediaRemoteAdapter.framework/MediaRemoteAdapter"));
+        assert_eq!(own.each_ref().map(|own| std::fs::read_to_string(own).unwrap()), ["library", "script"]);
+        assert!(!own[0].is_symlink(), "the file itself, and no way back into the app");
+        assert_eq!(std::fs::metadata(&home).unwrap().permissions().mode() & 0o777, 0o700);
+        let which = |own: &Parts| own.each_ref().map(|own| std::fs::metadata(own).unwrap().ino());
+        let before = which(&own);
+        assert_eq!(which(&written(&carried, &home).unwrap()), before, "what is the same stays");
+        std::fs::write(&own[0], "librarian").unwrap();
+        assert_eq!(std::fs::read_to_string(&written(&carried, &home).unwrap()[0]).unwrap(), "library", "nobody else's");
+        std::fs::write(framework.join("Versions/A/MediaRemoteAdapter"), "a newer library").unwrap();
+        assert_eq!(std::fs::read_to_string(&written(&carried, &home).unwrap()[0]).unwrap(), "a newer library");
+        assert_eq!(std::fs::read_dir(&home).unwrap().count(), 2, "nothing is left lying about");
+
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(written(&carried, &home).is_err() && parts_of(Path::new("nobi")).is_none());
     }
 
     /// Only on a Mac, with the app as it is shipped, and with somebody who says that he plays
@@ -551,6 +596,7 @@ mod tests {
             panic!("macOS doesn't tell: {what}")
         };
         assert!(parts().is_some(), "NOBI_MEDIA_APP names no Nobi.app with the framework in it");
+        assert!(home().is_some(), "NOBI_MEDIA_HOME is where Nobi writes it");
         let first = until("who plays", &|m| m.playing);
         assert_eq!(
             (first.title.as_str(), first.artist.as_str(), first.album.as_str()),

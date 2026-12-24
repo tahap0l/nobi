@@ -73,6 +73,15 @@ pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
     pixels(&unseen.x, screen, of).map(Image::Pixels).ok_or(Trouble::Failed)
 }
 
+/// What is on the screen there just now, Nobi's own windows and all. None on Wayland, where nobody may look.
+pub fn glance(of: &Area) -> Option<Pixels> {
+    if on_wayland() {
+        return None;
+    }
+    let (x, screen) = x11rb::connect(None).ok()?;
+    pixels(&x, x.setup().roots.get(screen)?, of)
+}
+
 /// Nobi's windows cut down to next to nothing, so that what lies behind them shows. They keep their place and the
 /// keyboard, and no window manager plays them out and in again, as it would if they were hidden. Dropped, each
 /// has its shape back.

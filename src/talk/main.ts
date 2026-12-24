@@ -25,13 +25,16 @@ import type { LiveNews, LiveSigning } from "../core/live";
 import type { Look } from "../core/look";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
+import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
 import { capital, dayName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
 import { k } from "../i18n/talk";
+import { withLogo } from "../ui/app-mark";
 import { h, icon } from "../ui/dom";
+import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, say, type Row } from "./does";
@@ -46,6 +49,7 @@ import { plusButton } from "./plus";
 import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
+import { stepsView, type StepsView } from "./steps";
 import { refresh, welcome } from "./welcome";
 import { answererIs, chooser, instead, signIn, waitNoMore, waits } from "./who";
 
@@ -102,12 +106,10 @@ let opens = connect;
 /** Talking with it out loud; null where the web view can't. */
 const live = canTalk() ? talking({
   turn: () => turn(""),
-  draw(what) {
-    const stays = atEnd();
+  draw: (what) => drawn(() => {
     what();
     if (!log.childElementCount) arrange();
-    if (stays) toEnd();
-  },
+  }),
   talks(on) {
     root.classList.toggle("talks", on);
     // What is said, and why it ended, stands where the picture is.
@@ -209,9 +211,16 @@ function place(p: Place): void {
 // ── What is said ─────────────────────────────────────────────────────────────
 
 const { atEnd, toEnd, grown } = endInSight(log);
+/** What is drawn into it: if the end was in sight, it stays so. */
+function drawn(what: () => void): void {
+  const stays = atEnd();
+  what();
+  if (stays) toEnd();
+}
 log.addEventListener("scroll", () => log.classList.toggle("more", log.scrollTop > 4));
 
 function turn(asked: string): HTMLElement {
+  stepped();
   const el = h("div", { class: "turn" }, asked ? h("div", { class: "asked", text: asked }) : null);
   log.append(el);
   while (log.childElementCount > 30) log.firstElementChild!.remove();
@@ -222,6 +231,33 @@ function turn(asked: string): HTMLElement {
 }
 
 const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.ask.thinks") }, h("i"), h("i"), h("i"));
+
+// ── Step by step ─────────────────────────────────────────────────────────────
+
+/** The steps that are gone through. They stand alone in the bubble meanwhile: it mustn't be in the way of what they are about. */
+let steps: StepsView | null = null;
+/** There is a ring on the screen; and when the last one went. */
+let points = false;
+let pointed = -Infinity;
+/** The screen is looked at anew for a question that was asked already, after these steps. */
+let onward: { asked: string; errand: Errand | null; done: string[] } | null = null;
+
+/** Something else is talked about. */
+function stepped(): void {
+  if (!steps) return;
+  steps.rest();
+  steps = null;
+  root.classList.remove("steps");
+  void Bridge.pointAway();
+}
+
+/** Escape takes the ring first, and the bubble only after that. Rust may have heard of the key a moment before. */
+function takesRing(): boolean {
+  if (!points && performance.now() - pointed > 250) return false;
+  [points, pointed] = [false, -Infinity];
+  void Bridge.pointAway();
+  return true;
+}
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
@@ -289,7 +325,23 @@ function heard(news: MindNews): void {
       turns.push({ asked, answer: news.text, own, strange });
       if (enclosed?.writes) gift.finished(text);
       const pages = strange ? null : sourcesRow(news.sources);
-      answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      const read = enclosed?.point ? readSteps(heardText) : null;
+      if (read) {
+        steps = stepsView(read, {
+          point: async (spot) => {
+            const came = await enclosed!.point!(spot);
+            if (!came) points = true;
+            return came;
+          },
+          again: (done) => {
+            onward = { asked, errand, done: [...(enclosed!.along.screen?.done ?? []), ...done] };
+            gift.again();
+          },
+          draw: drawn,
+        });
+        root.classList.add("steps");
+        answers.replaceChildren(steps.el, h("div", { class: "acts" }, ...acts.map(actButton)));
+      } else answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
     } else if (news.state === "stopped") {
       answers.replaceChildren(...kept, say(k("k.ask.stopped"), "answer dim"));
     } else {
@@ -305,7 +357,7 @@ function heard(news: MindNews): void {
       }
       answers.replaceChildren(...kept, say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
         news.help === "key" ? settings : null,
-        news.help === "signin" ? button(k("k.gpt.continue"), () => void signIn(answers, again), true) : null,
+        news.help === "signin" ? withLogo(button(k("k.gpt.continue"), () => void signIn(answers, again), true)) : null,
         news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
         news.help === "signin" ? null : button(k("k.again"), () => again()),
         news.help === "key" ? null : settings));
@@ -467,6 +519,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   e.preventDefault();
   if (live?.on()) return live.end();
+  if (takesRing()) return;
   if (plus.open) plus.close();
   else if (gift.back()) return;
   else if (box.value) box.value = "";
@@ -518,7 +571,11 @@ function show(how: string, text: string): void {
     // The voice has no eyes: what is to be looked at now is asked about here.
     live?.end();
     type();
-    gift.screen(JSON.parse(text) as Look);
+    const news = JSON.parse(text) as Look;
+    const on = news.trouble ? null : onward;
+    onward = null;
+    gift.screen(news, on?.done);
+    if (on) void gift.ready.then(() => { if (gift.there) ask(on.asked, turn(k("k.screen.again")), on.errand); });
   } else if (how === "ask" || how === "today" || how === "talk") {
     type();
     if (text) box.value = text;
@@ -582,6 +639,7 @@ function closed(): void {
   open = false;
   told = "";
   stays = 0;
+  onward = null;
   shutting.clear();
   window.clearTimeout(goes);
   root.classList.remove("up");
@@ -657,6 +715,7 @@ async function main(): Promise<void> {
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
   await onEvent<LiveNews>("live", (news) => live?.news(news));
+  await onEvent("point-over", () => { [points, pointed] = [false, performance.now()]; });
   await hearAnswers();
   await onEvent<LiveSigning>("live-signing", signingNews);
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
