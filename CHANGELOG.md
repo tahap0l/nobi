@@ -10,46 +10,24 @@ and commands too.
 
 ## [Unreleased]
 
-The mascot is an assistant now: click it and type, drop a letter on it, show it your screen and let it point at the
-place, or, on Windows and macOS, talk with it. It sets reminders and timers, changes the song and the volume, opens
-programs, says what a file wants from you, and has your own ChatGPT, Claude Code or Codex answer the rest, or an AI you
-have a key for. The cards under the sessions know more of your day: calendars you keep elsewhere, with a button that
-joins the meeting, the weather for the hours you go out, a video that plays while you work, and your computer: what
-slows it down, and its own controls. An agent that clicks and types on your computer is judged step by step, a request
-says in one line what it will do, and a risky one names what its agent has just read. While you are in a call, Nobi
-keeps quiet. Eight new mascots are no animals at all, all twenty-two have something to wear and better manners, and in
-the settings each thing has one place.
+Your mascot can help you now. Click it and type `tea 4 min`, `call mum on Friday at 3` or `next song`, and it's done.
+Ask it anything else, and your own ChatGPT, Claude Code or Codex answers, or an AI you have a key for. Show it your
+screen, and it puts a ring round the place to click; drop a letter on it, and it says what that wants from you. On
+Windows and macOS you can talk with it.
 
-**What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
-Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
-model behind each was a stand-in that asked for the commands.
+The cards under the sessions know more of your day: the calendars you keep elsewhere, with a button that joins the
+meeting, the weather for the hours you go out, a video while you work, and what slows your computer down. An agent that
+clicks and types on your computer is judged step by step, each request says in one line what it will do, and a risky one
+names what its agent has just read. In a call Nobi keeps quiet. There are eight new mascots, none of them an animal.
 
-{{TESTED}}
-
-**Not tried:**
-
-- Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
-- What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
-  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents. The talk
-  was tried in Chrome with a pretend microphone, through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded
-  and unpacked itself, on Linux; and not in the web views of Windows and macOS.
-- An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
-  calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
-- A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
-  stores of Windows and macOS with what is new in them.
-- A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
-  pointing at the screen, on Windows and macOS; “Not in shared screens” anywhere.
-- A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
-  Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
-  System card on Windows, on macOS and on Wayland; what a real graphics card makes of the island on Linux, which now
-  paints itself there; KDE; two displays.
+What was tried with all this, and what wasn't, stands at the end of this version.
 
 ### Mascot and its AI
 
-- **Ask the mascot.** Click it on your desktop, or press `Ctrl+Alt+Space`, and type: `tea 4 min`,
-  `call mum on Friday at 3`, `what's on tomorrow?`, `open spotify`, `next song`, `18% of 340`, `100 $ in ₺`. It
-  understands these by itself, on your computer and in all seventeen languages, and shows what Enter will do before you
-  press it. Nothing you type there answers a request or stops an agent.
+- **Ask the mascot.** Click it on your desktop, or press `Ctrl+Alt+Space`, and type: `what's on tomorrow?`,
+  `open spotify`, `volume 40`, `18% of 340`, `100 $ in ₺`, or any of those above. It understands these by itself, on
+  your computer and in all seventeen languages, and shows what Enter will do before you press it. Nothing you type there
+  answers a request or stops an agent.
 - **Your own ChatGPT, Claude Code or Codex answers the rest,** on the plan you have there and without an API key; for
   ChatGPT you sign in at OpenAI, in your browser. Your first question waits while you choose who it should be, and
   nothing is sent before that. The same one answers **Ask here** and improves your drafts in Prompt Studio. What an
@@ -88,8 +66,14 @@ model behind each was a stand-in that asked for the commands.
 - **It has things to do.** While you focus it knits a hat, and wears it until midnight; while it rains in your town it
   opens an umbrella. It is glad when you stroke it with the mouse, puts its headphones on when a new song begins, and
   yawns after two hours of agents at work without a break.
-- **It has manners.** It makes room for the open island, keeps still while you type, is gone while a film, a game or a
-  presentation fills its screen, and lets a click beside it through to the window there.
+- **It has manners.** It makes room for the open island and for Nobi's settings, keeps still while you type, is gone
+  while a film, a game or a presentation fills its screen, and lets a click beside it through to the window there.
+- **It says something by itself, rarely:** the day in the morning, what ended while you were away, an agent that has
+  waited for minutes, the weather before you go out. In a pause, three times a day at most. The first morning it asks
+  whether it may, and **Not this again** is one press. Whoever updates has all but that question off, and switches it on
+  in **Settings → Mascot**.
+- **It knows what you tell it:** `call me Ada`, `my birthday is 5 May`, and which program `open my mail` means. It wears
+  a party hat on the day, and the same page forgets it all.
 - **How lively it is** is one choice, from *Only when needed* to *Lively*, in the place of *Moving about* and *When it
   is there*; what you had chosen stays. Its menu is shorter and says what is on today.
 - **Voice commands** understand many more ways to say them, and “don't stop” no longer stops. What plays gets quieter
@@ -150,8 +134,8 @@ model behind each was a stand-in that asked for the commands.
   search finds a single row by the words people type and lights it up.
 - **You see who is who.** ChatGPT, OpenAI, Codex and OpenRouter have their own marks beside their names. For the other
   AIs and agents Nobi shows the icon your system has for the program, if that is installed, or else two letters.
-- **An import lays a file over your settings:** what the file doesn't speak of stays, and what it would loosen is named
-  first. An import and a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
+- **An import changes only what the file speaks of,** and you see first which protections it would loosen. An import and
+  a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
 - {{CPU}}
 
 ### Agents and safety
@@ -174,18 +158,19 @@ model behind each was a stand-in that asked for the commands.
   plan.
 - **A plan with its edits.** Approve a plan and tick **Don't ask again for file edits in this project**: from then on
   that session changes the project's files without asking, where the risk is LOW. **Settings → Rules** takes it back.
-- **A project that starts a program by itself** is named as you open it with an agent: a hook when a session starts, a
-  task when the folder is opened. In a project Nobi knows already it names whatever is new, an MCP server too.
+- **A project that starts programs by itself:** when you open one with an agent, Nobi tells you what it runs, a hook as
+  a session starts or a task as the folder is opened. In a project it knows already it tells you what is new, an MCP
+  server too.
 - **Look at this first.** When a turn is over, its page points out what is worth a look before you trust it: tests that
   are gone, checks that were silenced, new packages, keys in a file.
 - **A last call** twenty seconds before a request runs out: on the island, with a sound and in a notification.
-- **Plan limits, also with a status line of your own.** Nobi reads along in front of yours for Claude Code (not on
-  Windows), and knows Codex's limits too. A word comes when one runs low.
+- **Plan limits, also with a status line of your own.** Yours in Claude Code stays as it is, and the island shows the
+  limits all the same (not on Windows). It knows Codex's, too, and tells you when one runs low.
 - **OpenCode 2** works with the same plugin as 1, brake and messages included. Cursor's agent is called Grok Build now,
   and so it is here.
 - **Risk scores that fit better.** Opening something to everybody, reading keys and keystores by command, and the known
   ways past an agent's own hooks score higher; what the next install or build makes again (`node_modules`, `dist`,
-  caches) scores lower, as does your own machine as an address, of which Nobi no longer says that it goes to the
+  caches) scores lower, and so does an address on your own computer (`localhost`), which no longer counts as the
   internet.
 - **Card numbers are masked** in the history, in notifications and on the phone, and so is what an agent types while its
   own sentence names a password.
@@ -214,7 +199,8 @@ model behind each was a stand-in that asked for the commands.
 - **The card promised files back** that Nobi couldn't keep, as those deleted on another computer (`ssh`).
 - **The shortcuts that deny and allow** took a card that had only just come up.
 - **Codex** in two terminals: a message typed for one session could have landed in the other.
-- **A suspicion** about something a session had read ended with a restart, or in a branch of it.
+- **A session that had read orders in somebody else's text** was judged like any other again once Nobi or the agent had
+  been started anew.
 - **The seventh request at once** was turned away without a word.
 - **Larger text in the system's settings** cut the island off on the right, with *Allow* on the wrong side of the edge.
 - **A window whose page had died** (out of memory, a graphics driver) stood there with buttons that did nothing, and
@@ -229,18 +215,45 @@ model behind each was a stand-in that asked for the commands.
   the display that is left, and goes back when the other one is there again.
 - **A mascot at the foot of the screen** stood higher after the next start, and one that the mouse had woken never took
   a step again.
-- **The limits** jumped back when an idle session reported old numbers. The alarms of the lion, the panda and the dragon
-  sounded like “done”.
+- **Plan limits** jumped back when an idle session reported old numbers. The alarms of the lion, the panda and the
+  dragon sounded like “done”.
 - **Windows and AltGr:** the default shortcuts took letters away from Polish, Czech, Hungarian and other keyboards. A
   default that is a letter on yours moves to another key, one you recorded yourself isn't taken, and Nobi says so.
 - **Windows:** the pipe to the agents stopped listening for good after one failure. The graphics load is the busiest
   engine's, as in the Task Manager; a model that computes, or a film, read 0 %.
 - **macOS:** the graphics load is read in the app. Before, a program was started every two seconds.
+- **Amounts** are written as each language does: 3,1 Go in French, 3,1 ГБ in Russian.
 - **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME,
   “Show desktop” hid it together with a request.
 - **Linux:** called by its shortcut over the settings window, the island closed again at once. In a long list the scroll
   bar lay on the buttons at the end of a row. A black bar stood at the top of the screen for a moment as Nobi started.
   Nobi ended on a session without any X display.
+
+### What was tried, and what wasn't
+
+By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on Wayland, with the real Claude
+Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The model behind each was a
+stand-in that asked for the commands.
+
+{{TESTED}}
+
+**Not tried:**
+
+- Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
+- What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
+  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents. The talk
+  was tried in Chrome with a pretend microphone, through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded
+  and unpacked itself, on Linux; and not in the web views of Windows and macOS.
+- An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
+  calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
+- A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
+  stores of Windows and macOS with what is new in them.
+- A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
+  pointing at the screen, on Windows and macOS; “Not in shared screens” anywhere.
+- A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
+  Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
+  System card on Windows, on macOS and on Wayland; how the island looks with a real graphics card on Linux, where it
+  draws itself now; KDE; two displays.
 
 ## [4.5.0] - 2026-12-23
 
