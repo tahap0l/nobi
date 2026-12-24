@@ -52,6 +52,9 @@ and commands too.
 - **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
   didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
 - **A talk through Codex that hung could keep Nobi from ending,** when Codex no longer read what it was told.
+- **Linux: on a busy computer the windows stood still for a second or two, again and again.** Every few seconds Nobi
+  looked for a compositor on the thread that all of its windows hang on. Another one looks now, and that one is only
+  sent for when a compositor has come or gone.
 
 ## [4.6.1] - 2026-12-24
 

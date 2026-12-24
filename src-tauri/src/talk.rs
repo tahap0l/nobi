@@ -385,8 +385,7 @@ static CUT: AtomicBool = AtomicBool::new(false);
 
 #[cfg(target_os = "linux")]
 fn look_for_a_compositor() {
-    let none = std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true);
-    CUT.store(none, Ordering::Relaxed);
+    CUT.store(!crate::x11::composited(), Ordering::Relaxed);
 }
 
 #[cfg(target_os = "linux")]
