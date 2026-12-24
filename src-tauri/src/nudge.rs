@@ -126,7 +126,7 @@ impl Memory {
         let input = now.at - now.idle;
         let (was, rest) = (self.seen, input - self.seen);
         // A clock that was ahead and has been put right would keep it waiting for that day.
-        if rest > 0 || rest < -BREAK {
+        if !(-BREAK..=0).contains(&rest) {
             self.seen = input;
         }
         if rest <= 0 {
