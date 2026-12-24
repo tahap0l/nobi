@@ -913,6 +913,8 @@ code.path,
 .agent-row { gap: 12px; padding: 7px 0; }
 .agent-row .agent-mark { margin: 0; }
 .agent-card.there .agent-mark { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
+/* A picture has a ground and corners of its own. */
+.agent-mark:has(> .app-mark) { border-radius: 0; background: none; }
 .modal .notice + .diff-stats { margin-top: 14px; }
 
 .health { margin-top: 16px; padding: 16px 18px; border-radius: 18px; background: var(--sunk); }

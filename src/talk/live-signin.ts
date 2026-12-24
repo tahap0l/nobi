@@ -5,6 +5,7 @@ import { Bridge } from "../core/bridge";
 import { endOf, type End, type LiveSigning } from "../core/live";
 import { signInName, signInSays, whyNoCall } from "../core/live-said";
 import { k } from "../i18n/talk";
+import { withLogo } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { button, say } from "./does";
 
@@ -31,10 +32,10 @@ export function signInView(end: End, host: SignInHost): HTMLElement {
 
   /** `size`: null while it isn't known yet, for a moment. */
   const offer = (text: string, code: string, size: number | null) => {
-    const go = button(signInName(size ?? 0), () => {
+    const go = withLogo(button(signInName(size ?? 0), () => {
       pressed = true;
       void Bridge.liveSignIn(end === "signIn");
-    }, true);
+    }, true));
     go.disabled = size === null;
     view.replaceChildren(say(text, "answer failed"), h("div", { class: "acts" }, go,
       button(k("k.live.withKey"), () => void Bridge.openSettingsWindow("yapayzeka/mind-openai"))),

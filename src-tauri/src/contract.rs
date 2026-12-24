@@ -1113,6 +1113,25 @@ fn the_bubble_knows_why_rust_ends_a_talk() {
     }
 }
 
+/// Whom a program's picture stands for, the pages say (`PROGRAMS`); which programs are looked for, Rust does. And
+/// whoever answers with a key alone has none.
+#[test]
+fn the_pages_show_the_pictures_of_the_programs_rust_looks_for() {
+    let programs = ts_value(&read("src/ui/app-mark.ts"), "PROGRAMS", &BTreeMap::new());
+    let names = |of: &Value| -> BTreeSet<String> {
+        let lists = of.as_object().expect("by who it is").values();
+        lists
+            .flat_map(|list| list.as_array().expect("a list of names"))
+            .map(|name| name.as_str().unwrap().into())
+            .collect()
+    };
+    let asked: BTreeSet<String> = names(&programs["minds"]).union(&names(&programs["agents"])).cloned().collect();
+    assert_eq!(asked, crate::app_icon::APPS.map(String::from).into(), "src-tauri/src/app_icon.rs `APPS`");
+    for key in ["openai", "gemini", "openrouter", "own"] {
+        assert!(programs["minds"][key].is_null(), "{key} is no program");
+    }
+}
+
 /// What the engine says to each case of the drill, as the website shows it (src/drill-said.json): the level, and its
 /// first word on it in English and Turkish. And what the drill says of the engine is so: which ones it lets pass.
 #[test]

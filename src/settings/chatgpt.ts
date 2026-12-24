@@ -2,6 +2,7 @@
 // browser; this page learns only whether there is an account, and whose it is.
 
 import type { ChatGptAccount } from "../core/bridge";
+import { withLogo } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { api, errText } from "./api";
 import { t } from "./i18n";
@@ -47,7 +48,7 @@ export function chatgptRows(): HTMLElement[] {
     const out = button(t("gpt.out"), { kind: "subtle", fk: "gpt-out", onClick: () => void api.chatgptSignOut() });
     return [stateRow(email, usage, out)];
   }
-  const into = button(t("gpt.continue"), { kind: "primary", fk: "gpt-in", onClick: () => signIn(false) });
+  const into = withLogo(button(t("gpt.continue"), { kind: "primary", fk: "gpt-in", onClick: () => signIn(false) }));
   return [
     // Whose it was the last time, and the way to another one.
     email
