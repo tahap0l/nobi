@@ -23,7 +23,7 @@ and commands too.
   work in some windows only. *Settings → Shortcuts* says which are taken, as before.
 - **Settings:** closed and opened again, *Mascot* and *Voice* had no mascot any more. “You're up to date”, “Copied” or
   an address that was refused still stood there hours later. *General* counted “0 requests” in a history that was off or
-  couldn't be read.
+  couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
 
