@@ -51,6 +51,7 @@ and commands too.
   until that one is gone, which also goes for a bubble that is wanted in the very moment its window is put away.
 - **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
   didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
+- **A talk through Codex that hung could keep Nobi from ending,** when Codex no longer read what it was told.
 
 ## [4.6.1] - 2026-12-24
 
