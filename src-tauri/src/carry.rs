@@ -28,8 +28,8 @@ use crate::{busy, display, hold, hotkeys, island, pipe, presence, stroll, talk, 
 const MOST: usize = 6;
 /// A page that hasn't drawn a step after this draws none: the window goes without it.
 const LATE: Duration = Duration::from_millis(250);
-/// Nobody carries it for longer; whoever looks doesn't stay for ever.
-const LONGEST: Duration = Duration::from_secs(600);
+/// Nobody carries it for longer: neither the system nor the page has said that the button is up.
+const LONGEST: Duration = Duration::from_secs(120);
 /// The page draws again only for a step that can be seen.
 const SEEN: f64 = 0.05;
 /// `island-at`: where the page draws the island.
@@ -143,21 +143,88 @@ struct Carried {
     waits: AtomicBool,
 }
 
-/// The one there is, if there is one.
-static NOW: Mutex<Option<Arc<Carried>>> = Mutex::new(None);
-
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Room for one that is on its way.
+struct Slot<T>(Mutex<Option<Arc<T>>>);
+
+/// What becomes of one that goes.
+trait Goes {
+    /// Before the next one can be taken.
+    fn lets_go(&self);
+    /// It didn't come to stand.
+    fn falls(self: &Arc<Self>);
+}
+
+/// Whoever has it. Gone, it is given back, however that came about: when it stands, when its thread ends early, and
+/// when a word to the main thread is one that nobody hears any more. While it isn't, no *Allow* counts (`pipe.rs`).
+struct Turn<T: Goes + 'static> {
+    of: &'static Slot<T>,
+    it: Arc<T>,
+    stands: bool,
+}
+
+impl<T: Goes> Slot<T> {
+    const fn new() -> Self {
+        Slot(Mutex::new(None))
+    }
+
+    /// The one there is, if there is one.
+    fn now(&self) -> Option<Arc<T>> {
+        lock(&self.0).clone()
+    }
+
+    /// Whoever comes first has it.
+    fn take(&'static self, it: T) -> Option<Turn<T>> {
+        let mut now = lock(&self.0);
+        if now.is_some() {
+            return None;
+        }
+        let it = Arc::new(it);
+        *now = Some(it.clone());
+        Some(Turn { of: self, it, stands: false })
+    }
+}
+
+impl<T: Goes> Drop for Turn<T> {
+    fn drop(&mut self) {
+        self.it.lets_go();
+        *lock(&self.of.0) = None;
+        if !self.stands {
+            self.it.falls();
+        }
+    }
+}
+
+static NOW: Slot<Carried> = Slot::new();
+
+impl Goes for Carried {
+    fn lets_go(&self) {
+        if HOLDS.swap(false, Ordering::SeqCst) {
+            // It may have to wait for its turn, and this may be the main thread.
+            let app = self.app.clone();
+            let _ = std::thread::Builder::new().spawn(move || hotkeys::takes_escape(&app, false));
+        }
+    }
+
+    /// Where the settings have it, and the page hears that nobody holds it: a request that has come meanwhile waits
+    /// for that word.
+    fn falls(self: &Arc<Self>) {
+        let this = self.clone();
+        let _ = busy::on_main(&self.app, "carry::falls", move || this.lies());
+    }
+}
+
 /// The island is in a hand, or on its way: wherever its window is, that is not yet its place.
 pub fn has_it() -> bool {
-    lock(&NOW).is_some()
+    NOW.now().is_some()
 }
 
 /// Escape, or the other button.
 pub fn back() {
-    if let Some(carried) = &*lock(&NOW) {
+    if let Some(carried) = NOW.now() {
         lock(&carried.word).get_or_insert(Word::Back);
     }
 }
@@ -170,7 +237,7 @@ pub fn island_back() {
 /// The page: the button is up, the finger off, or the system has taken the press away.
 #[tauri::command]
 pub fn island_let_go() {
-    if let Some(carried) = &*lock(&NOW) {
+    if let Some(carried) = NOW.now() {
         lock(&carried.word).get_or_insert(Word::LetGo);
     }
 }
@@ -178,7 +245,7 @@ pub fn island_let_go() {
 /// The finger is so far from where it took hold of it, in logical pixels.
 #[tauri::command]
 pub fn island_goes(x: f64, y: f64) {
-    if let Some(carried) = &*lock(&NOW) {
+    if let Some(carried) = NOW.now() {
         if x.is_finite() && y.is_finite() {
             *lock(&carried.finger) = (x, y);
         }
@@ -188,8 +255,7 @@ pub fn island_goes(x: f64, y: f64) {
 /// The page has drawn that step: the window takes it. On the main thread, like every move of a window.
 #[tauri::command]
 pub fn island_drawn(step: u64) {
-    let carried = lock(&NOW).clone();
-    if let Some(carried) = carried {
+    if let Some(carried) = NOW.now() {
         carried.window_takes(step);
     }
 }
@@ -257,16 +323,17 @@ pub fn island_lift(app: AppHandle, window: WebviewWindow, grip: Pair, finger: bo
     let Some(start) = start(&app, &window) else { return false };
     let Some(carried) = begins(&app, &window) else { return false };
     let (says, hears) = std::sync::mpsc::channel();
-    let started = runs(carried, move |carried| {
+    let started = runs(carried, move |turn| {
         // On this thread, which is the one that asks.
         let asks = if finger { None } else { hold::Hand::new(true) };
         let can = finger || asks.is_some();
         let _ = says.send(can);
         if !can {
-            return *lock(&NOW) = None;
+            return;
         }
         let hand = Hand { asks, grip, seen: false, trail: Vec::new(), from: held_at(&start, grip) };
-        carried.in_a_hand(start, hand, less);
+        let put = turn.it.in_a_hand(start, hand, less);
+        stands(turn, put);
     });
     started && hears.recv().unwrap_or(false)
 }
@@ -278,33 +345,23 @@ fn held_at(start: &Start, grip: Pair) -> Pair {
     (at.0 / unit(table), at.1 / unit(table))
 }
 
-/// Whoever comes first has it.
-fn begins(app: &AppHandle, win: &WebviewWindow) -> Option<Arc<Carried>> {
-    let mut now = lock(&NOW);
-    if now.is_some() {
-        return None;
-    }
-    let carried = Arc::new(Carried {
+fn begins(app: &AppHandle, win: &WebviewWindow) -> Option<Turn<Carried>> {
+    let turn = NOW.take(Carried {
         app: app.clone(),
         win: win.clone(),
         steps: Mutex::default(),
         word: Mutex::default(),
         finger: Mutex::default(),
         waits: AtomicBool::new(false),
-    });
-    *now = Some(carried.clone());
-    drop(now);
+    })?;
     island::is_taken();
     pipe::moved(app);
-    Some(carried)
+    Some(turn)
 }
 
-fn runs(carried: Arc<Carried>, act: impl FnOnce(&Arc<Carried>) + Send + 'static) -> bool {
-    let started = std::thread::Builder::new().name("island-hand".into()).spawn(move || act(&carried));
-    if started.is_err() {
-        *lock(&NOW) = None;
-    }
-    started.is_ok()
+/// On a thread of its own, which has the turn: where there is none to be had, it is given back at once.
+fn runs(turn: Turn<Carried>, act: impl FnOnce(Turn<Carried>) + Send + 'static) -> bool {
+    std::thread::Builder::new().name("island-hand".into()).spawn(move || act(turn)).is_ok()
 }
 
 /// The hand that has it.
@@ -352,11 +409,12 @@ impl Hand {
 impl Carried {
     /// How large the island is: it goes on living in the hand, and may say more meanwhile.
     fn size(&self) -> Size {
-        let rect = *self.app.state::<Shared>().gate.rect.lock().unwrap();
+        let rect = *lock(&self.app.state::<Shared>().gate.rect);
         (rect.w.max(1.0), rect.h.max(place::PILL_H))
     }
 
-    fn in_a_hand(self: &Arc<Self>, start: Start, mut hand: Hand, less: bool) {
+    /// Until it is where it goes to. Answers with the place it was put to, none when it is back where it was.
+    fn in_a_hand(self: &Arc<Self>, start: Start, mut hand: Hand, less: bool) -> Option<Put> {
         HOLDS.store(true, Ordering::SeqCst);
         // The main thread has a part in that, and nobody has to wait for it.
         let app = self.app.clone();
@@ -397,7 +455,7 @@ impl Carried {
             }
             let from = if home.0 == on { shown.rect } else { rect };
             self.goes(if less { Way::lands(from, rect, (0.0, 0.0), true) } else { Way::goes(from, rect) }, &table);
-            return self.stands(None);
+            return None;
         }
         let ((vx, vy), k) = (hold::speed(&hand.trail), unit(&table) / table.per_page);
         let v = (vx * k, vy * k);
@@ -412,7 +470,7 @@ impl Carried {
         };
         self.goes(Way::lands(shown.rect, to.0, v, less), &table);
         let place = place::place_of(to.0, to.1, room).times(table.per_page / table.scale);
-        self.stands(Some((place, display::names(&monitors)[on].clone(), monitors[on].clone())));
+        Some((place, display::names(&monitors)[on].clone(), monitors[on].clone()))
     }
 
     /// Another display, perhaps with another scale: the page and the window take its size there.
@@ -508,28 +566,36 @@ impl Carried {
         self.shows(&Shown { rect, cling, near }, table);
     }
 
-    /// It is where it goes to: from here on the settings say where that is.
-    fn stands(self: &Arc<Self>, put: Option<(Place, String, Monitor)>) {
-        let app = self.app.clone();
-        let this = self.clone();
-        let _ = busy::on_main(&self.app, "carry::stands", move || {
-            if let Some((place, on, monitor)) = put {
-                keeps(&app, place, on, &monitor);
-            }
-            *lock(&NOW) = None;
-            let shared = app.state::<Shared>();
-            let s = crate::current(&app);
-            island::apply_geometry(&app, &s, shared.gate.is_collapsed());
-            #[cfg(target_os = "linux")]
-            crate::fit_to_island(&app, &shared.gate);
-            tell(&this.win, &shared.gate.seat());
-            // A card that has been carried is a new one to whoever is about to press a button on it.
-            pipe::moved(&app);
-            talk::follow_island(&app);
-            stroll::make_room(&app);
-            crate::desk::changed(&app);
-        });
+    /// Nobody has it any more, and it lies where the settings have it. On the main thread.
+    fn lies(&self) {
+        let (app, shared) = (&self.app, self.app.state::<Shared>());
+        island::apply_geometry(app, &crate::current(app), shared.gate.is_collapsed());
+        #[cfg(target_os = "linux")]
+        crate::fit_to_island(app, &shared.gate);
+        tell(&self.win, &shared.gate.seat());
+        // A card that has been carried is a new one to whoever is about to press a button on it.
+        pipe::moved(app);
+        talk::follow_island(app);
+        stroll::make_room(app);
+        crate::desk::changed(app);
     }
+}
+
+/// A place, the name of the display it is on, and that.
+type Put = (Place, String, Monitor);
+
+/// It is where it goes to: from here on the settings say where that is.
+fn stands(mut turn: Turn<Carried>, put: Option<Put>) {
+    let app = turn.it.app.clone();
+    let _ = busy::on_main(&app, "carry::stands", move || {
+        let this = turn.it.clone();
+        if let Some((place, on, monitor)) = put {
+            keeps(&this.app, place, on, &monitor);
+        }
+        turn.stands = true;
+        drop(turn);
+        this.lies();
+    });
 }
 
 fn scale_of(win: &WebviewWindow) -> f64 {
@@ -629,11 +695,11 @@ fn goes_there(app: &AppHandle, now: Settings, next: Settings, less: bool) {
     // In a hand it goes where that goes.
     let Some(carried) = begins(app, &win) else { return };
     settles(app);
-    runs(carried, move |carried| {
+    runs(carried, move |turn| {
         let (x, y) = from.table.at((stand.panel.0, stand.panel.1));
-        let (sx, sy, w, h) = stand.seat.holds(carried.size());
-        carried.goes(Way::goes(from.rect, (x + sx, y + sy, w, h)), &from.table);
-        carried.stands(None);
+        let (sx, sy, w, h) = stand.seat.holds(turn.it.size());
+        turn.it.goes(Way::goes(from.rect, (x + sx, y + sy, w, h)), &from.table);
+        stands(turn, None);
     });
 }
 
@@ -653,6 +719,7 @@ fn stands_there(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::AtomicU32;
 
     fn seat(x: f64) -> Seat {
         Seat { x, y: 20.0, cling: None, left: 0.0, top: 0.0, right: 760.0, bottom: 520.0 }
@@ -660,6 +727,58 @@ mod tests {
 
     const fn at(x: f64) -> Panel {
         (x, 0.0, 760.0, 520.0)
+    }
+
+    /// How often it has let go, and how often it fell.
+    #[derive(Default)]
+    struct Counts(AtomicU32, AtomicU32);
+
+    impl Counts {
+        fn are(&self) -> (u32, u32) {
+            (self.0.load(Ordering::SeqCst), self.1.load(Ordering::SeqCst))
+        }
+    }
+
+    impl Goes for Counts {
+        fn lets_go(&self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+
+        fn falls(self: &Arc<Self>) {
+            self.1.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn whoever_goes_gives_the_island_back() {
+        static ONE: Slot<Counts> = Slot::new();
+        let takes = || {
+            let turn = ONE.take(Counts::default()).expect("nobody has it");
+            assert!(ONE.take(Counts::default()).is_none(), "one at a time");
+            (turn.it.clone(), turn)
+        };
+        let (it, turn) = takes();
+        let ended = std::thread::spawn(move || {
+            let _turn = turn;
+            panic!("a hand that ends in the middle of it, as it should");
+        });
+        assert!(ended.join().is_err());
+        assert_eq!((ONE.now().is_none(), it.are()), (true, (1, 1)), "its thread ended early");
+
+        // What `run_on_main_thread` does with a word once there is no main thread to hear it.
+        let (it, mut turn) = takes();
+        let unheard = move || {
+            turn.stands = true;
+            drop(turn);
+        };
+        drop(unheard);
+        assert_eq!((ONE.now().is_none(), it.are()), (true, (1, 1)), "nobody heard that it stands");
+
+        let (it, mut turn) = takes();
+        turn.stands = true;
+        drop(turn);
+        assert_eq!((ONE.now().is_none(), it.are()), (true, (1, 0)), "it stands");
+        assert!(ONE.take(Counts::default()).is_some(), "and can be taken again");
     }
 
     #[test]
