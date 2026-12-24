@@ -7,8 +7,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 
 /// A window of somebody else's: with a frame, with a title bar of its own, bare (as a film has it), on top of all, or an overlay that nobody sees and the mouse goes through.
 public class Pane : Form {
-  readonly string how; public int Clicks;
-  public Pane(string how) { this.how = how; MouseDown += delegate { Clicks++; }; }
+  readonly string how; public int Clicks, Ups;
+  public Pane(string how) { this.how = how; MouseDown += delegate { Clicks++; }; MouseUp += delegate { Ups++; }; }
   protected override bool ShowWithoutActivation { get { return how == "overlay" || how == "cover"; } }
   // As browsers and editors do it: a frame by its style, and no title bar of the system's.
   protected override void WndProc(ref Message m) { if (how == "own-title" && m.Msg == 0x83 && m.WParam != IntPtr.Zero) { m.Result = IntPtr.Zero; return; } base.WndProc(ref m); }
@@ -18,6 +18,7 @@ public class Pane : Form {
 public static class Stage {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
   [StructLayout(LayoutKind.Sequential)] struct LastInput { public uint Size, Time; }
+  [StructLayout(LayoutKind.Sequential)] struct P { public int X, Y; }
   [StructLayout(LayoutKind.Sequential)] struct Power { public byte Ac, Battery, Percent, Saver; public int Left, Full; }
   [StructLayout(LayoutKind.Sequential)] struct AppBar { public int Size; public IntPtr Win; public uint Message, Edge; public R Rect; public IntPtr Param; }
   delegate bool Each(IntPtr h, IntPtr l);
@@ -32,6 +33,7 @@ public static class Stage {
   [DllImport("user32")] static extern bool IsIconic(IntPtr h);
   [DllImport("user32")] static extern bool IsZoomed(IntPtr h);
   [DllImport("user32")] static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32")] static extern bool GetCursorPos(out P p);
   [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr Long(IntPtr h, int i);
   [DllImport("user32", CharSet = CharSet.Unicode)] static extern int InternalGetWindowText(IntPtr h, StringBuilder s, int n);
@@ -77,6 +79,16 @@ public static class Stage {
       if (t >= 1) return;
       Thread.Sleep(5);
     }
+  }
+  /// Where the mouse and the mascot's window are, 300 times a second or so: [ms, mouse x, y, window x, y] whenever one of them has moved.
+  static string Track(double ms) {
+    IntPtr w = FindWindowW(null, "Nobi mascot"); var b = new StringBuilder("["); var clock = Stopwatch.StartNew(); P p, q = new P(); R r, s = new R(); bool any = false;
+    while (clock.Elapsed.TotalMilliseconds < ms) {
+      GetCursorPos(out p); GetWindowRect(w, out r);
+      if (!any || p.X != q.X || p.Y != q.Y || r.L != s.L || r.T != s.T) { b.Append(any ? "," : "").Append("[" + (int)clock.Elapsed.TotalMilliseconds + "," + p.X + "," + p.Y + "," + r.L + "," + r.T + "]"); any = true; q = p; s = r; }
+      Thread.Sleep(2);
+    }
+    return b.Append("]").ToString();
   }
   static byte Key(string name) {
     switch (name) { case "ctrl": return 0x11; case "alt": return 0x12; case "shift": return 0x10; case "Escape": return 0x1B; case "Return": return 0x0D; case "win": return 0x5B; case "tab": return 0x09; }
@@ -170,6 +182,8 @@ public static class Stage {
       case "place": if (f == null) return "null"; return Ui(delegate { R r = Seen(f.Handle); Put(f, n(2), n(3), r.Rt - r.L, r.B - r.T); return Box(Seen(f.Handle)); });
       case "at": if (f == null) { IntPtr other = FindWindowW(null, "stage " + a[1]); return other == IntPtr.Zero || IsIconic(other) || !IsWindowVisible(other) ? "null" : Box(Seen(other)); } return Ui(delegate { return f.WindowState == FormWindowState.Minimized || !f.Visible ? "null" : Box(Seen(f.Handle)); });
       case "clicks": if (f == null) return "0"; int heard = f.Clicks; return heard.ToString();
+      case "ups": if (f == null) return "0"; int seen = f.Ups; return seen.ToString();
+      case "track": return Track(n(1));
       case "min": Ui(delegate { f.WindowState = FormWindowState.Minimized; return ""; }); return "true";
       case "max": Ui(delegate { f.WindowState = FormWindowState.Maximized; return ""; }); return "true";
       case "restore": Ui(delegate { f.WindowState = FormWindowState.Normal; return ""; }); return "true";
@@ -179,6 +193,7 @@ public static class Stage {
       case "facts": return Facts();
       case "all": return All();
       case "animations": SetFlag(0x1043, 0, new IntPtr(n(1)), 3); Thread.Sleep(300); return Flag(0x1042).ToString();
+      case "contents": SetFlag(0x25, (uint)n(1), IntPtr.Zero, 3); Thread.Sleep(300); return Flag(0x26).ToString();
       case "taskbar-hides": return TaskbarHides(a[1] == "1");
     }
     return "null";

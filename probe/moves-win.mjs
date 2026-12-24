@@ -17,12 +17,21 @@ function stage() {
   const ask = (...words) => { const next = last.then(() => new Promise((done) => { waits.push(done); p.stdin.write(words.join(" ") + "\n"); })); last = next.catch(() => {}); return next; };
   return { ask, end: () => p.kill() };
 }
+/** Begun once the scale of the screen is what it is to be. */
+export function ready() { hands ??= stage(); eyes ??= stage(); }
 export async function start(settings) {
-  await stop();
-  // Begun once the scale of the screen is what it is to be.
-  hands ??= stage(); eyes ??= stage();
+  await stop(); ready();
   await look.start({ language: "en", ...settings });
 }
+/** "Animation effects", and "Show window contents while dragging": what they are now. */
+export async function switches(animations, contents) {
+  ready(); await hands.ask("animations", animations); await hands.ask("contents", contents); const f = await hands.ask("facts");
+  return [f.animationEffects, f.windowsShownWhileDragged];
+}
+/** From its next start on Nobi has the rights of an ordinary program, and this script those of an administrator. */
+export function humble() { return execFileSync("icacls", [look.exeOf(), "/setintegritylevel", "M"], { encoding: "utf8" }).trim().split("\n")[0]; }
+/** 8192 ordinary, 12288 an administrator's: Nobi's, and those of the window in front. */
+export const levels = async () => [await look.sys("level", look.pid), await look.sys("level", await look.sys("front"))];
 export async function stop() {
   if (!look.pid) return;
   try { execFileSync("taskkill", ["/PID", String(look.pid), "/T", "/F"], { stdio: "ignore" }); } catch {}
@@ -30,6 +39,7 @@ export async function stop() {
 }
 export const hand = (...words) => hands.ask(...words);
 export const at = (id) => eyes.ask("at", id);
+export const track = (ms) => eyes.ask("track", ms);
 const TITLES = { mascot: /^Nobi (mascot|maskotu)/, bubble: /^Nobi (listens|dinliyor)/, island: /^Nobi$/ };
 export async function window(which) {
   const w = (await look.wins()).find((w) => TITLES[which].test(w.title));

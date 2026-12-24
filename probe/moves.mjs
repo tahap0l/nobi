@@ -2,13 +2,22 @@
 // seen or not, how far it moved, how long it took. The app is the published one; nothing in it is changed. What comes only once in many
 // minutes comes sooner because its page's clock is put forward (`later`): the page then does what it would have done by itself.
 //   Windows:  node probe/moves.mjs .\Nobi-setup.exe [STEPS OF SCALE] [ONLY]     Linux (slot 6 of nobi.sh):  node probe/moves.mjs - 0 [ONLY]
-// ONLY: words with commas between them; only the parts whose name has one of them ("throw", "an agent", …). All of it takes some nine minutes.
+// ONLY: words with commas between them; only the parts whose name has one of them ("throw", "an agent", …).
+// It goes over it in passes (MOVES=less,more,rights; all of them where it isn't said, each some twelve minutes at most):
+//   less    "Animation effects" is off, and another program's window moves as an outline while it is dragged: what "Adjust for best performance"
+//           leaves, and what GitHub's machine comes with. Nobody has said a word: it keeps still, and Settings says so. Then "Normal" is pressed there, and all of it has to move.
+//   more    Both are on, as Windows comes; nothing is chosen in Nobi.
+//   rights  Windows: a program of an administrator's is in front, and Nobi has the rights of an ordinary one.
+// Whatever the switches were is put back in the end.
 const P = await import(process.platform === "win32" ? "./moves-win.mjs" : "./moves-linux.mjs");
 const { sleep, on } = P;
 /** Whether the mouse lies in its corner. A touch without a movement of the mouse is taken for a key by Nobi: it is not touched there again. */
 let parked = false;
 const hand = (...words) => { if (/^(move|glide|flick|click|press|wheel)$/.test(words[0])) parked = false; return P.hand(...words); };
 const [setup = "-", steps = "0", only = ""] = process.argv.slice(2);
+const PASSES = (process.env.MOVES || (P.system === "windows" ? "less,more,rights" : "less,more")).split(",");
+/** What it is about now: "less", "more", "rights". Has it been gone over once in this run, then what neither switch has to do with is left out. */
+let pass = "", again = false, outline = false;
 
 // ── What the page of the mascot is asked ─────────────────────────────────────
 /** Put into its page once: counts what it draws, hears what it hears, notes what it asks of Rust. Changes nothing but the clock, when told. */
@@ -109,10 +118,10 @@ const rests = (n = 5) => (_, all) => all.length > n && all.slice(-n).every((s) =
 
 // ── What came of it ──────────────────────────────────────────────────────────
 const lines = [];
-const px = (v) => `${Math.round(v)} px`;
+const px = (v) => (v === undefined ? "?" : `${Math.round(v)} px`);
 function say(name, seen, { asked = "", w, moved, took, note = "" } = {}) {
   const how = [asked && `asked: ${asked}`, moved ?? (w && w.far >= 2 ? `moved ${px(w.far)}` : ""), took ?? (w && w.took ? `in ${(w.took / 1000).toFixed(1)} s` : ""), note].filter(Boolean).join(" · ");
-  const line = `${seen === null ? "  - " : seen ? "yes " : "NO  "} ${name.padEnd(46)} ${how}`;
+  const line = `${seen === null ? "  - " : seen ? "yes " : "NO  "} [${pass}] ${name.padEnd(46)} ${how}`;
   lines.push(line); console.log(line);
   if (seen === false) void picture(name).catch(() => {});
   if (seen === false && w) console.log(`       it heard ${JSON.stringify(w.events.slice(-8)).slice(0, 420)}\n       it asked ${JSON.stringify(w.calls.slice(-6)).slice(0, 420)}${w.lost ? `\n       the page: ${w.lost}` : ""}`);
@@ -129,8 +138,9 @@ async function visit() {
   visited = Date.now(); const x = screen.whole[2] / 2;
   await hand("glide", x, 60, x, 5, 160); await sleep(500); await away(); await sleep(1200);
 }
+const ONCE = /goes and comes|a click beside|nobody touches|along with an agent|things of its own|somebody types|own panels|covered by/;
 const part = async (name, what) => {
-  if (only && !only.split(",").some((word) => name.includes(word))) return;
+  if (only ? !only.split(",").some((word) => name.includes(word)) : again && ONCE.test(name)) return;
   await visit();
   console.log(`\n== ${new Date().toISOString().slice(14, 19)} ${name}`);
   try { await what(); } catch (e) { console.log(`       it broke off: ${e?.stack ?? e}`); }
@@ -148,10 +158,15 @@ async function mark() { await away(); await still(); await stir(); await sleep(3
 /** Takes it to where its feet are at `to`, and lets go of it there: slowly, so that it is put down and not thrown. */
 async function carry(to, { ms = 700, hold = 260, seat } = {}) {
   const from = await still(), [x, y] = body(from), f = foot(from), end = [Math.round(x + to[0] - f[0]), Math.round(y + to[1] - f[1])];
-  return watch(ms + 5000, { seat, until: (_, all) => all.length > 12 && all.at(-1).t > ms + hold + 900 && rests(4)(_, all), during: async () => {
+  let held = null;
+  const w = await watch(ms + 5000, { seat, until: (_, all) => all.length > 12 && all.at(-1).t > ms + hold + 900 && rests(4)(_, all), during: async () => {
     await hand("move", x, y); await sleep(250); await hand("press", "down"); await sleep(120);
-    await hand("glide", x, y, ...end, ms); await sleep(hold); await hand("press", "up"); await sleep(150); await away();
+    await hand("glide", x, y, ...end, ms); await sleep(hold);
+    // The button is still down: is it where the mouse has hold of it?
+    const r = await P.window("mascot"); held = r && Math.hypot(r.x - from.x - (end[0] - x), r.y - from.y - (end[1] - y));
+    await hand("press", "up"); await sleep(150); await away();
   } });
+  return { ...w, held };
 }
 /** Off with it, so fast: from where it is, over so many pixels in so many milliseconds, and let go of on the way. */
 async function flick(by, ms, { after, wait = 7000 } = {}) {
@@ -184,7 +199,7 @@ P.install(setup);
 if (Number(steps)) console.log("scale:", await P.scale?.(steps));
 const CLOUD = { mascotTheme: "cloud", mascotOutfit: "none" };
 async function begin(settings) {
-  console.log(`\n######## Nobi with ${JSON.stringify(settings)}`);
+  console.log(`\n######## [${pass}] Nobi with ${JSON.stringify(settings)}`);
   await P.start({ ...CLOUD, ...settings });
   screen = await hand("screen"); k = screen.scale; // Up there it never comes by itself: beside the mouse it would stay where it is.
   corner = [screen.work[0] + 6, screen.work[1] + 6];
@@ -192,14 +207,37 @@ async function begin(settings) {
   for (let i = 0; i < 40 && (await buddy(`(${spy})()`)) !== "put in"; i++) await sleep(500);
   await stir();
 }
-await begin({});
+const asked = () => buddy(`matchMedia("(prefers-reduced-motion: reduce)").matches`);
+/** What "How lively" has as chosen in the settings window; pressed: chosen there first. */
+async function lively(press) {
+  await ask("index", "open_settings_window", { tab: "maskot" });
+  const has = () => on("settings", `document.querySelector("[data-fk^=buddyLively][aria-checked=true]")?.dataset.fk.split(":")[1] ?? null`);
+  let is = null; for (let i = 0; i < 40 && !/^\w+$/.test((is = String(await has()))) | is === "null"; i++) await sleep(300);
+  if (press) { await on("settings", `document.querySelector('[data-fk="buddyLively:${press}"]').click()`); await sleep(500); is = [is, await has()]; }
+  return is;
+}
+const shut = () => ask("settings", "close_settings_window");
+let calm = { offs: 400, moves: 80, low: 60 };
+
+async function everything() {
 console.log("screen", JSON.stringify(screen), "\nsystem", JSON.stringify(await hand("facts")));
 console.log("page  ", await buddy(`JSON.stringify({ reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, hidden: document.hidden, size: [innerWidth, innerHeight], scale: devicePixelRatio, web: navigator.userAgent.replace(/.*(Edg|AppleWebKit)/, "$1") })`));
 console.log("quiet ", await ask("index", "quiet_state"), "  mascot", JSON.stringify(await P.window("mascot")));
 const list = await hand("all"); if (Array.isArray(list)) console.log("windows that show, the front one first:\n  " + list.join("\n  "));
-if (P.system === "windows" && (await hand("facts")).animationEffects === 0) console.log("animation effects are off here; switched on for what follows:", await hand("animations", 1), await sleep(1500), await buddy(`matchMedia("(prefers-reduced-motion: reduce)").matches ? "the page still wants no movement" : "the page moves"`));
-
-let calm = { offs: 400, moves: 80, low: 60 };
+if (pass === "less") await part("nobody has said a word: it keeps still, and says so", async () => {
+  say("the page hears that the system asks for less movement", (await asked()) === true, { note: `reduced motion: ${await asked()}` });
+  await away(); await sleep(2500); await page(); const w = await watch(3000); say("it stands there and draws nothing", w.rate < 1 && !w.asked("buddy_stroll").length, { w, note: `${w.rate.toFixed(1)} drawings a second` });
+  const { way, w: walk } = await strolls(); say("it doesn't stroll", !way && walk.far < 2, { w: walk, asked: "45 s later by its clock", note: way ? JSON.stringify(way) : "its page doesn't ask" });
+  const [x, y, wide, high] = screen.work, to = [x + wide * 0.45, y + high * 0.55], c = await carry(to), f = foot(c.last);
+  say("carried it goes along all the same", c.of("buddy-dropped").length > 0 && Math.hypot(f[0] - to[0], f[1] - to[1]) < 12 * k, { w: c, asked: "dragged with the mouse", note: `${px(c.held)} from the mouse while the button was down; its feet ${px(Math.hypot(f[0] - to[0], f[1] - to[1]))} from where they were let go of` });
+  const w1 = await flick([-230 * k, -70 * k], 110); say("thrown it is only put down", !w1.of("buddy-flies").length && w1.of("buddy-dropped").length > 0, { w: w1, note: JSON.stringify(w1.of("buddy-dropped")) });
+  const was = await lively(); say("Settings, How lively: Calm", was === "calm", { note: `chosen there: ${was}` });
+  await page(); const chosen = await lively("normal"); say("Normal is pressed there, and is what is chosen", chosen[1] === "normal", { asked: "a press in the settings window", note: JSON.stringify(chosen) }); await shut();
+  const shows = await watch(9000, { until: (s, all) => { const c = all.flatMap((s) => s.calls ?? []).find((c) => c[1] === "buddy_stroll"); return !!c && s.t > 1500 && rests(6)(s, all); } });
+  say("it shows at once that it moves now", shows.rate > 3 && shows.asked("buddy_stroll").length > 0, { w: shows, asked: "nothing", note: `${shows.rate.toFixed(0)} drawings a second; ${JSON.stringify(shows.asked("buddy_stroll"))}; the page still hears of less movement: ${await asked()}` });
+  await sleep(1500);
+});
+else if (pass === "more") await part("nobody has said a word: it moves, and says so", async () => { const is = await lively(); await shut(); say("Settings, How lively: Normal", is === "normal" && (await asked()) === false, { note: `chosen there: ${is}; reduced motion: ${await asked()}` }); await sleep(2500); });
 await part("alone: it breathes, blinks and looks", async () => {
   await mark(); const w = (calm = await watch(6000)); say("breathes and blinks", w.moves > 0 && w.rate > 3, { w, note: `${w.rate.toFixed(0)} drawings a second, ${w.moves.toFixed(0)} points change between two looks, at most ${w.off} from the first` });
   const [x, y] = body(await P.window("mascot"));
@@ -398,15 +436,6 @@ await part("covered by another window on top", async () => {
   await stir(); const r = await still(); const w = await watch(7000, { during: () => hand("open", "lid", Math.round(r.x - 60), Math.round(r.y - 60), Math.round(r.w + 120), Math.round(r.h + 120), "cover") });
   const last = w.all.slice(-20), rate = (1000 * last.reduce((n, s) => n + s.frames, 0)) / last.reduce((n, s) => n + s.since, 0); await hand("close", "lid"); await sleep(1500); await stir(); await page(); const back = await watch(2500);
   say("covered, and seen again: it goes on", back.rate > 3, { w, asked: "a window over it, then away", note: `covered: document.hidden ${last.at(-1)?.hidden}, ${rate.toFixed(0)} drawings a second; after that hidden ${back.all.at(-1)?.hidden}, ${back.rate.toFixed(0)} a second` });
-});
-if (P.system === "windows") await part("with Windows' animation effects off", async () => {
-  await inTheOpen(); console.log("       switched off:", await hand("animations", 0)); await sleep(1500);
-  const wants = await buddy(`matchMedia("(prefers-reduced-motion: reduce)").matches`); await stir(); await sleep(1500); await page(); const w = await watch(3000);
-  say("the page hears of it at once", wants === true, { w, note: `reduced motion: ${wants}; ${w.rate.toFixed(1)} drawings a second` });
-  const { way, w: walk } = await strolls(); say("what is left: a stroll", !!way, { w: walk, note: JSON.stringify(way) ?? "its page doesn't ask" });
-  const w1 = await flick([-230 * k, -70 * k], 110); say("what is left: a throw", w1.of("buddy-flies").length > 0, { w: w1, note: `let go of: ${JSON.stringify(w1.of("buddy-dropped"))}` });
-  await mark(); const trick = await watch(4000, { during: () => word("trick") }); say("what is left: its trick", more(trick), { w: trick, note: drawnMore(trick) });
-  const s = await sits("m"); say("what is left: sitting on a window", s.on, { w: s.w, note: `its feet ${s.off.toFixed(1)} px below the edge` }); await hand("close", "m"); await hand("animations", 1); await sleep(1500);
 });
 
 if (!only || /lively|flies|visit|song|trick/.test(only)) {
