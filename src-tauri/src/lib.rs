@@ -720,14 +720,16 @@ fn quiet_state(app: AppHandle) -> Option<&'static str> {
 #[tauri::command]
 fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     let s = shared.settings.lock().unwrap().clone();
-    shared.gate.collapse(collapsed);
+    shared.gate.collapse(collapsed, way::is_wayland());
     apply_geometry(&app, &s, collapsed);
-    // The wake strip must always take the mouse, and a resize invalidates the
-    // flag. A last poll tick that decided otherwise checks `collapsed` again on
-    // this thread before it applies anything (`island::set_click_through`).
+    // Hidden it is in nobody's way (`strip.rs`), and come out it takes the mouse only once the poll has found that on
+    // the island: a large window that nobody sees yet would eat a press. A last tick of the poll that decided
+    // otherwise checks `collapsed` again on this thread before it applies anything (`island::set_click_through`).
     #[cfg(not(target_os = "linux"))]
-    island::set_ignore_cursor(&app, false);
-    shared.gate.forget_ignore_state();
+    {
+        island::set_ignore_cursor(&app, true);
+        shared.gate.ignores();
+    }
     shared.gate.set_active(!collapsed);
     stroll::make_room(&app);
 }
@@ -2254,7 +2256,6 @@ pub fn run() {
             session_grant_take_back,
             quiet_state,
             set_collapsed,
-            strip::strip_entered,
             carry::island_lift,
             carry::island_goes,
             carry::island_drawn,
@@ -2530,7 +2531,7 @@ pub fn run() {
                 }
             }
 
-            gate.collapse(false);
+            gate.collapse(false, false);
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
@@ -2545,6 +2546,7 @@ pub fn run() {
             }
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
+            strip::watch(handle.clone());
 
             let letters = &handle.state::<Shared>().hotkey_letters;
             if letters.iter().any(|(_, now, _)| !now.is_empty()) {
@@ -2789,7 +2791,6 @@ mod tests {
             | "nudge_waits"
             | "log_line"
             | "set_collapsed"
-            | "strip_entered"
             | "island_lift"
             | "island_goes"
             | "island_drawn"
