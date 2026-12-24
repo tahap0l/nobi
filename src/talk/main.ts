@@ -24,12 +24,14 @@ import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
 import type { Look } from "../core/look";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
+import { Me } from "../core/me";
+import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
 import { capital, dayName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
-import { understand, type Own, type Wish } from "../core/wish";
+import { thingOf, understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { withLogo } from "../ui/app-mark";
@@ -37,7 +39,7 @@ import { h, icon } from "../ui/dom";
 import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, say, type Row } from "./does";
+import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
@@ -46,7 +48,7 @@ import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
 import { signingNews } from "./live-signin";
 import { plusButton } from "./plus";
-import { allDue, sayingOf, type Hands } from "./says";
+import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
 import { stepsView, type StepsView } from "./steps";
@@ -58,10 +60,14 @@ const MARGIN = 16;
 /** What was said is forgotten when the bubble has been closed for so long; a question that waits for somebody to answer it, later: a key takes a while to get. */
 const FORGET_MS = 5 * 60_000;
 const WAIT_MS = 60 * 60_000;
-/** Something the mascot said by itself goes again after this, unless the pointer is on it. */
-const SAID_FOR_MS = 25_000;
-/** A note whose time has come wants an answer: it stays for so long. Then the island's pill holds it. */
-const NOTE_FOR_MS = 10 * 60_000;
+/**
+ * What the mascot said by itself goes again after this, unless the pointer is on it. What the user asked for (a
+ * timer) stays longer than what it says of its own accord, and a note whose time has come wants an answer: then
+ * the island's pill holds it.
+ */
+const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000 };
+const NUDGE_FOR_MS = 12_000;
+const ASKS_FOR_MS = 20_000;
 /** Offers shown while typing. */
 const OFFERS = 4;
 
@@ -139,6 +145,12 @@ let goes: number | undefined;
 let stays = 0;
 /** What it means when the user closes by hand what the mascot said by itself. */
 const shutting = new Map<HTMLElement, { then: () => void; within?: boolean }>();
+/** Who wants to know, once it goes, whether that was read: pointed at, answered, or closed by hand. */
+let ends: ((read: boolean) => void)[] = [];
+let touched = false;
+let ranOut = false;
+/** The word the user is about to say the program for. */
+let meaning: string | null = null;
 /** The question that is being answered. `who`: by somebody else than usual. `came`: as much of the answer as is there. */
 let asking: { id: string; turn: HTMLElement; asked: string; errand: Errand | null; who?: Mind; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
 let turns: Turn[] = [];
@@ -160,7 +172,7 @@ function arrange(): void {
   // Whatever was typed or given waits until they have done talking.
   if (live?.on()) offers.hidden = true;
   if (!log.childElementCount) log.hidden = true;
-  greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
+  greets.hidden = quiet || !!meaning || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
   sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden && gift.view.hidden;
   const wide = !gift.view.hidden;
   if (root.classList.contains("wide") === wide) return;
@@ -200,6 +212,7 @@ function fill(): void {
 }
 window.addEventListener("resize", fill);
 document.addEventListener("pointermove", (e) => { if (!bubble.contains(e.target as Node)) pointerIsBeside(); });
+bubble.addEventListener("pointerenter", () => { touched = true; });
 
 function place(p: Place): void {
   root.dataset.side = p.side;
@@ -384,41 +397,71 @@ function typed(): void {
   const text = box.value;
   box.style.height = "";
   if (text) box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
-  rows = plus.open ? plus.rows() : text ? wishesIn(text) : gift.rows();
+  rows = plus.open ? plus.rows() : text ? (meaning ? programsIn(text, meaning) : wishesIn(text)) : gift.rows();
   at = 0;
   drawOffers();
   buttons();
 }
 
-/** What "open …" would start, by what was typed: the program's own name, or null where there is none. */
+/** What "open …" would start, by what was typed: the program's own name; null where there is none, "" while it is looked for. */
 const programs = new Map<string, string | null>();
 let looking: Promise<void> | null = null;
 
 async function lookFor(name: string): Promise<void> {
-  programs.set(name, null);
-  const app = IS_TAURI ? await Bridge.appThere(name) : name;
-  if (!app) return;
-  programs.set(name, app);
+  programs.set(name, "");
+  programs.set(name, await programOf(name));
   if (box.value) typed();
 }
 
-/** What the line may ask for. "Open the jar" is nothing to be done where no program has such a name. */
+function programFor(name: string): string | null {
+  const app = programs.get(name);
+  if (app === undefined) looking = lookFor(name);
+  return app ?? null;
+}
+
+/** What the line may ask for. Where no program has such a name, the user may say which one they mean. */
 function wishesIn(text: string): Row[] {
   // With something given, "what is this" means that, and not the screen.
   const may = (w: Wish) => (w.do !== "ask" || mind) && (w.do !== "look" || !gift.there);
+  let unknown = "";
   let wishes = understand(text, new Date(), getLang()).filter(may).flatMap((wish): Wish[] => {
     if (wish.do !== "open") return [wish];
-    const app = programs.get(wish.name);
-    if (app === undefined) looking = lookFor(wish.name);
-    return app ? [{ do: "open", name: app }] : [];
+    const app = programFor(wish.name);
+    if (app) return [{ do: "open", name: app }];
+    if (programs.get(wish.name) === null) unknown = wish.name;
+    return [];
   });
   // Several lines are a text for somebody to read, not a wish of three words.
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
-  return wishes.slice(0, OFFERS).map((wish) => ({
+  const all: Row[] = wishes.slice(0, unknown ? OFFERS - 1 : OFFERS).map((wish) => ({
     ...offerOf(wish),
     by: wish.do === "ask" && mind?.agreed ? mind.name : "",
     press: () => go(wish),
   }));
+  if (!unknown) return all;
+  const asks: Row = { icon: ICONS.go, text: k("k.do.mean", { name: unknown }), press: () => { box.value = ""; means(unknown); } };
+  // Everybody has a program for the mail; "open the jar" is rather a question.
+  return thingOf(unknown, getLang()) ? [asks, ...all] : [...all, asks];
+}
+
+/** The program that `word` stands for from now on. */
+function programsIn(text: string, word: string): Row[] {
+  const app = programFor(text.trim());
+  if (!app) return [];
+  const press = async () => {
+    box.value = "";
+    means(null);
+    await tellMe("word", app, wordOf(word));
+    await does({ do: "open", name: app }, k("k.mean.is", { name: word, app }));
+  };
+  return [{ icon: ICONS.go, text: k("k.mean.is", { name: word, app }), press: () => void press() }];
+}
+
+/** The line takes a program's name now, or whatever it always takes. */
+function means(word: string | null): void {
+  meaning = word;
+  hint();
+  typed();
 }
 
 function drawOffers(): void {
@@ -523,6 +566,7 @@ document.addEventListener("keydown", (e) => {
   if (plus.open) plus.close();
   else if (gift.back()) return;
   else if (box.value) box.value = "";
+  else if (meaning) means(null);
   else return shutIt();
   typed();
 });
@@ -538,7 +582,7 @@ function another(): void {
 }
 /** What stands in the empty line. */
 function hint(): void {
-  box.placeholder = root.classList.contains("near") ? k("k.given.here") : gift.there ? k("k.given.line") : example;
+  box.placeholder = meaning ? k("k.do.mean", { name: meaning }) : root.classList.contains("near") ? k("k.given.here") : gift.there ? k("k.given.line") : example;
 }
 
 const hands: Hands = {
@@ -555,6 +599,7 @@ const hands: Hands = {
     arrange();
   },
   onShut: (el, then, within) => shutting.set(el, { then, within }),
+  onEnd: (then) => ends.push(then),
 };
 
 function show(how: string, text: string): void {
@@ -591,7 +636,7 @@ function show(how: string, text: string): void {
     const said = sayingOf(how, text, hands);
     if (!said) return close();
     turn("").append(said);
-    stays = Math.max(stays, Date.now() + (how === "note" ? NOTE_FOR_MS : SAID_FOR_MS));
+    stays = Math.max(stays, Date.now() + (SAID_FOR_MS[how] ?? (asksFirst(how) ? ASKS_FOR_MS : NUDGE_FOR_MS)));
   }
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
@@ -620,7 +665,10 @@ function type(): void {
 /** Nobody is looking at it any more. */
 function leave(): void {
   if (bubble.matches(":hover") || asking) goes = window.setTimeout(leave, 4_000);
-  else close();
+  else {
+    ranOut = true;
+    close();
+  }
 }
 
 /** By hand. What it said by itself has been seen then; the end of a talk says nothing about a note that stood in it. */
@@ -640,7 +688,11 @@ function closed(): void {
   told = "";
   stays = 0;
   onward = null;
+  meaning = null;
   shutting.clear();
+  for (const then of ends) then(touched || !ranOut);
+  ends = [];
+  touched = ranOut = false;
   window.clearTimeout(goes);
   root.classList.remove("up");
   live?.end("closed");
@@ -704,6 +756,7 @@ async function main(): Promise<void> {
   Agenda.load();
   Events.load();
   Timers.load();
+  Me.load();
   for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
   hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {

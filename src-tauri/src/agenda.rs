@@ -579,6 +579,14 @@ fn now() -> String {
     crate::sys::local_time().stamp()[..16].to_string()
 }
 
+/// 1 Monday … 7 Sunday, for "2026-12-24".
+pub fn weekday(date: &str) -> u8 {
+    match repeat::weekday(day_number(date)) {
+        0 => 7,
+        day => day as u8,
+    }
+}
+
 /// Drops finished items well in the past, moves a series nobody ticked on to its latest day, and keeps
 /// the list in order.
 fn tidy(items: &mut Vec<Item>, now: &str) {
