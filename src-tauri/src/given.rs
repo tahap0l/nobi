@@ -199,7 +199,7 @@ pub fn take(app: &AppHandle, paths: Vec<PathBuf>, by_island: Option<bool>) {
         for window in [buddy::LABEL, island::WINDOW_LABEL] {
             let _ = app.emit_to(window, "file-taken", ());
         }
-        talk::open(&app, talk::Wish { how: "file".into(), text, by_island });
+        talk::open(&app, talk::Wish { how: "file".into(), text, by_island, anew: false });
     });
 }
 

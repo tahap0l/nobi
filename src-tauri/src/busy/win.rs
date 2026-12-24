@@ -12,7 +12,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use windows::core::BOOL;
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows::Win32::System::Diagnostics::Debug::{
     CloseThreadWaitChainSession, GetThreadWaitChain, OpenThreadWaitChainSession, WctAlpcType, WctComActivationType,
     WctComType, WctCriticalSectionType, WctMutexType, WctProcessWaitType, WctSendMessageType, WctSmbIoType,
@@ -21,9 +21,7 @@ use windows::Win32::System::Diagnostics::Debug::{
     WCT_OUT_OF_PROC_FLAG,
 };
 use windows::Win32::System::Threading::{GetCurrentThreadId, OpenProcess, TerminateProcess, PROCESS_TERMINATE};
-use windows::Win32::UI::WindowsAndMessaging::{
-    DisableProcessWindowsGhosting, EnumThreadWindows, SendMessageTimeoutW, SMTO_NORMAL, WM_NULL,
-};
+use windows::Win32::UI::WindowsAndMessaging::{DisableProcessWindowsGhosting, EnumThreadWindows, IsHungAppWindow};
 
 /// A WebView2 that holds the windows for so long doesn't come back by itself.
 const ENOUGH: Duration = Duration::from_secs(30);
@@ -39,8 +37,9 @@ pub fn this_thread() -> u32 {
     unsafe { GetCurrentThreadId() }
 }
 
-/// Whether the thread takes messages: it does in a menu's or a drag's own loop, where nothing else gets its turn.
-pub fn takes_messages(thread: u32) -> bool {
+/// Whether the thread hangs, as Windows sees it: five seconds without looking for a message. In a menu's or a
+/// drag's own loop it looks for them, though nothing else gets its turn there. False once it has answered.
+pub fn hangs(thread: u32, answer: &Receiver<()>) -> bool {
     unsafe extern "system" fn first(win: HWND, found: LPARAM) -> BOOL {
         // SAFETY: `found` is the `HWND` below, which outlives the call.
         unsafe { *(found.0 as *mut HWND) = win };
@@ -50,8 +49,19 @@ pub fn takes_messages(thread: u32) -> bool {
     // SAFETY: the callback writes into `win`, on this thread, before the call returns.
     unsafe {
         let _ = EnumThreadWindows(thread, Some(first), LPARAM(&raw mut win as isize));
-        !win.is_invalid() && SendMessageTimeoutW(win, WM_NULL, WPARAM(0), LPARAM(0), SMTO_NORMAL, 300, None).0 != 0
     }
+    // It has been away for three seconds when this is asked, and has to have been for five.
+    for _ in 0..12 {
+        // SAFETY: a window that is gone by now is no reason for more than "no".
+        if !win.is_invalid() && unsafe { IsHungAppWindow(win) }.as_bool() {
+            return true;
+        }
+        match answer.recv_timeout(Duration::from_millis(250)) {
+            Err(RecvTimeoutError::Timeout) => {}
+            _ => return false,
+        }
+    }
+    false
 }
 
 /// What stands between the thread and its work.
@@ -196,6 +206,5 @@ mod tests {
             let _ = CloseHandle(mutex);
         }
         assert!(said.starts_with(", waits for a mutex → "), "{said:?}");
-        assert!(!takes_messages(this_thread()), "a thread without a window takes none");
     }
 }

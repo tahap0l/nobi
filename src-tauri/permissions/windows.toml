@@ -292,6 +292,7 @@ commands.allow = [
   "timer_set",
   "timer_stop",
   "timer_over",
+  "chatgpt_account",
   "chatgpt_sign_in",
   "chatgpt_cancel",
   "chatgpt_usage",

@@ -7,7 +7,7 @@
 //! The page (`src/talk/`) decides how tall it is and when it is done. What it may ask of Rust is in
 //! `capabilities/talk.json`; nothing there answers a request.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
@@ -83,6 +83,9 @@ pub struct Wish {
     /// bubble stays where it is.
     #[serde(skip)]
     pub by_island: Option<bool>,
+    /// The bubble before this one opened for it and stayed empty (`look_after`).
+    #[serde(skip)]
+    pub anew: bool,
 }
 
 impl Wish {
@@ -117,6 +120,12 @@ static STANDS: Mutex<Option<(Anchor, Side, Size)>> = Mutex::new(None);
 static TOLD: Mutex<Option<(Place, Rect)>> = Mutex::new(None);
 /// What it must not cover: something on the screen that the answer in it points at (`point.rs`).
 static CLEAR: Mutex<Option<Rect>> = Mutex::new(None);
+
+/// How often it has been opened, and which of these times its page has answered (`talk_fit`).
+static OPENED: AtomicU64 = AtomicU64::new(0);
+static ANSWERED: AtomicU64 = AtomicU64::new(0);
+/// Its page answers an opening within some thirty milliseconds. After this it won't any more.
+const ANSWERS_BY: Duration = Duration::from_secs(3);
 
 fn page() -> std::sync::MutexGuard<'static, Page> {
     PAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -614,6 +623,7 @@ fn show(app: &AppHandle, wish: &Wish) {
     crate::revive::wanted(app, LABEL);
     crate::stroll::end();
     let was_open = OPEN.swap(true, Ordering::SeqCst);
+    look_after(app, OPENED.fetch_add(1, Ordering::SeqCst) + 1, wish);
     let side = side(&anchor);
     let size = stands().filter(|_| was_open).map_or(SMALLEST, |(_, _, size)| size);
     *stands() = Some((anchor, side, size));
@@ -637,6 +647,32 @@ fn show(app: &AppHandle, wish: &Wish) {
     // A request on the island is not covered by it.
     if let Some(island) = crate::island::window(app).filter(|_| app.state::<crate::pipe::Pending>().is_waiting()) {
         crate::island::to_the_front(&island);
+    }
+}
+
+/// A bubble that opens and stays empty is no use to anybody: it goes, and a new one comes in its place, once.
+fn look_after(app: &AppHandle, this: u64, wish: &Wish) {
+    let (app, mut wish) = (app.clone(), wish.clone());
+    let looks = move || {
+        std::thread::sleep(ANSWERS_BY);
+        // While the main thread stands still nobody can answer (`busy::watch`): first it has its turn.
+        if !crate::busy::has_its_turn(&app) {
+            return;
+        }
+        std::thread::sleep(ANSWERS_BY / 3);
+        let empty = is_open() && OPENED.load(Ordering::SeqCst) == this && ANSWERED.load(Ordering::SeqCst) < this;
+        if !empty {
+            return;
+        }
+        let next = if wish.anew { "it closes" } else { "a new one opens" };
+        log::line(format!("the mascot's bubble opened for \"{}\" and stays empty; {next}", wish.how));
+        renew(&app);
+        if !std::mem::replace(&mut wish.anew, true) {
+            open(&app, wish);
+        }
+    };
+    if let Err(err) = std::thread::Builder::new().name("nobi-bubble".into()).spawn(looks) {
+        log::line(format!("nobody looks after the mascot's bubble: {err}"));
     }
 }
 
@@ -729,6 +765,7 @@ pub fn talk_fit(app: AppHandle, height: f64, wide: bool) {
     if !height.is_finite() || !is_open() {
         return;
     }
+    ANSWERED.store(OPENED.load(Ordering::SeqCst), Ordering::SeqCst);
     let Some((anchor, side, _)) = *stands() else { return };
     let size = Size { height, wide };
     *stands() = Some((anchor, side, size));
