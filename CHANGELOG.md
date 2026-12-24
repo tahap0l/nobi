@@ -65,6 +65,29 @@ and commands too.
   of the edge took no clicks, until an agent or the shortcut brought it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
+- **A time with a dot is read as one with a colon.** `Montag 10.30 Besprechung` and `Pazartesi 10.30 toplantı` became a
+  note for 30 October next year; they are at half past ten on Monday. Such a number is a date only with its day first,
+  and beside a weekday or “tomorrow” only where it is that day: `24.12 Geschenke` and `Cuma 25.12 yemek` stay what they
+  were. Prices, versions and page numbers are left alone.
+- **`04.00` is four in the morning.** A nought before the hour didn't count, and it was in the afternoon.
+- **You may set a timer for up to a week, as the guide says.** `in 25 hours drink water` became a note for today without
+  a time, `1 gün 2 saat sonra ara` one for tomorrow. The first is a timer now, the second a note with its day and time,
+  and `timer 3 days` works, too. A long one says how many days are left: `2 days 1:59:59`.
+- **What you tell the mascot not to do isn't done.** `don't set a timer for 5 minutes`, `5 dk sayaç kurma` and `cancel the
+  5 minute timer` started one, and `don't remind me at 5` made a note. In all seventeen languages such a line is a
+  question first now, and said out loud nothing comes of it by itself. `don't forget the meeting at 3` and `remind me not
+  to eat at 5` are notes as before.
+- **An hour in words counts behind a part of the day, with its half:** `tomorrow morning at eight`, `yarın sabah sekiz
+  buçukta`, `jutro rano o ósmej`, `завтра в половине девятого`. They were at nine, or at no time at all.
+- **What you add to a text is for your AI:** `add a chart to my report` and `mesaja gülücük ekle` became notes.
+- **`alarm 7` rings at seven,** and not in seven minutes; `alarm 7.15` at a quarter past.
+- **Whoever wants to be woken means the morning.** `wake me at 6`, `6'da uyandır`, `um 6 wecken` and `réveil 7h15` were in
+  the evening. Say `6 in the evening` or `today at 6` for that.
+- **A day with a dot beside a time:** `meet at 10.30 on 26.12` and `buluşma 26.12 saat 10.30` are on 26 December in every
+  language. And a number is never cut in two: `at 5.5 meeting` was at five, with “.5 meeting” left over.
+- **`don't forget milk at 5` makes a note “milk”.** The words for not forgetting stay out of it.
+- **Smaller ones among them:** `31日21時` was read as Sunday, `in 2 Std. 15 Min.` as two hours, and Vietnamese lines lost
+  their `tôi`.
 - **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
   whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
 - **What was asked on this computer doesn't leave it later.** Only what Ollama was asked stayed with it, and not
