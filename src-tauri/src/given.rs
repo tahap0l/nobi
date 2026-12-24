@@ -199,7 +199,7 @@ pub fn take(app: &AppHandle, paths: Vec<PathBuf>, by_island: Option<bool>) {
         for window in [buddy::LABEL, island::WINDOW_LABEL] {
             let _ = app.emit_to(window, "file-taken", ());
         }
-        talk::open(&app, talk::Wish { how: "file".into(), text, by_island });
+        talk::open(&app, talk::Wish { how: "file".into(), text, by_island, anew: false });
     });
 }
 
@@ -242,7 +242,7 @@ pub fn given_paste(app: AppHandle) -> Option<Value> {
     #[cfg(target_os = "linux")]
     {
         let (tell, told) = std::sync::mpsc::channel();
-        app.run_on_main_thread(move || {
+        crate::busy::on_main(&app, "given::given_paste", move || {
             copied::ask(move |copied| {
                 let _ = tell.send(copied);
             })
@@ -341,11 +341,35 @@ pub struct Held {
     kept: Vec<String>,
 }
 
+impl Held {
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// What came of the text, with them back in their places.
+    pub fn restore(&self, text: &str) -> String {
+        let back = |text: String, (i, secret): (usize, &String)| text.replace(&place(i + 1), secret);
+        self.kept.iter().enumerate().fold(text.into(), back)
+    }
+}
+
 /// Keeps the passwords and keys in `text` back. None: there are none.
+pub fn held(text: &str) -> Option<Held> {
+    let masked = words::masked(&redact(text));
+    (masked != text).then(|| hold_back(text, &masked).unwrap_or(Held { text: masked, kept: Vec::new() }))
+}
+
+/// `text` for an address, which a browser writes down and hands on: without them.
+pub fn without_secrets(text: &str) -> String {
+    match held(text) {
+        Some(_) => words::masked(&redact(text)).replace(MASK, " ").split_whitespace().collect::<Vec<_>>().join(" "),
+        None => text.into(),
+    }
+}
+
 #[tauri::command(async)]
 pub fn given_masked(text: String) -> Option<Held> {
-    let masked = words::masked(&redact(&text));
-    (masked != text).then(|| hold_back(&text, &masked).unwrap_or(Held { text: masked, kept: Vec::new() }))
+    held(&text)
 }
 
 /// What stands where the `n`th of them was.

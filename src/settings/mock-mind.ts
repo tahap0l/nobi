@@ -35,6 +35,7 @@ export function mockMind(q: URLSearchParams, settings: () => Settings, change: (
     else if (at !== "chatgpt") here.add(at);
     choose(at);
   }
+  const called = (who: Mind) => ({ who, name: nameOf(who), stays: who === "ollama" || who === "own" ? "here" : "" });
   const nameOf = (who: Mind) => (who === "own" ? settings().mindAddress.replace(/^https?:\/\/|\/.*$/g, "") || say(["sunucun", "your server"]) : NAMES[who]);
   const sorry = (tr: string, en: string): Sorry => ({ text: say([tr, en]), help: "key" });
   const modelsOf = (who: Mind): ModelChoice => {
@@ -47,16 +48,22 @@ export function mockMind(q: URLSearchParams, settings: () => Settings, change: (
   const who = (): Answerer => {
     const { mind, mindTold } = settings();
     const one = mind === "auto" || mind === "off" ? ((isSignedIn() ? "chatgpt" : mindTold[0]) as Mind | undefined) ?? "chatgpt" : mind;
-    return { who: one, name: nameOf(one), agreed: one === "chatgpt" ? isSignedIn() : mindTold.includes(one) };
+    return { ...called(one), agreed: one === "chatgpt" ? isSignedIn() : mindTold.includes(one) };
   };
   const isReady = (one: Mind) => (one === "chatgpt" ? isSignedIn() : WITH_A_KEY.includes(one) ? settings().mindTold.includes(one) : here.has(one));
   return {
     who,
     api: {
       mindWho: async () => (settings().mind === "off" ? null : who()),
-      mindReady: async () => (Object.keys(NAMES) as Mind[]).filter(isReady).map((one) => ({ who: one, name: nameOf(one) })),
+      mindReady: async () => (Object.keys(NAMES) as Mind[]).filter(isReady).map(called),
       mindChoose: async (one: Mind) => choose(one),
-      mindModels: async (one: Mind) => (await wait(80), modelsOf(one)),
+      mindModels: async (one: Mind) => {
+        await wait(80);
+        const { chatgpt, ...others } = settings().mindModels;
+        // As mind.rs `let_go` does it.
+        if (one === "chatgpt" && chatgpt && !MODELS.chatgpt!.some(([id]) => id === chatgpt)) change({ mindModels: others });
+        return modelsOf(one);
+      },
       ollamaStart: async () => {
         await wait(900);
         off = false;

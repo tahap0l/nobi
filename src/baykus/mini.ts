@@ -2,9 +2,10 @@
 // settings gallery. `t` (seconds) only drives small pulses, which hold still
 // with the system's "reduce motion" setting.
 
+import { prefersReducedMotion } from "../core/motion";
 import { State } from "../core/state";
 import { drawMascot } from "./mascot";
-import { prefersReducedMotion, type OwlMood } from "./owl";
+import type { OwlMood } from "./owl";
 
 const TAU = Math.PI * 2;
 

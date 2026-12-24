@@ -13,7 +13,7 @@ use tauri::{AppHandle, Emitter, WebviewWindow};
 
 use crate::i18n::pick;
 use crate::settings::Settings;
-use crate::{buddy, presence, stand};
+use crate::{buddy, hold, presence, stand};
 
 /// Every id of the mascot's menu starts with this; the rest is the tray's.
 const OURS: &str = "mascot:";
@@ -81,13 +81,29 @@ const LIVELY: [(&str, &str, Option<&str>); 4] = [
     ("lively", "always", Some("far")),
 ];
 
-fn is_so_lively(s: &Settings, (_, when, roam): (&str, &str, Option<&str>)) -> bool {
-    s.buddy_when == when && roam.is_none_or(|roam| s.buddy_roam == roam)
+/// `less`: the system asks for less movement. One that keeps still for that is calm, whatever it would be otherwise.
+fn is_so_lively(s: &Settings, (_, when, roam): (&str, &str, Option<&str>), less: bool) -> bool {
+    let is = if hold::keeps_still(s, less) { "still" } else { s.buddy_roam.as_str() };
+    s.buddy_when == when && roam.is_none_or(|roam| roam == is)
 }
 
-/// The menu for how things stand: whether the mascot is `out`, and `astray`,
-/// away from where it lives. Short on purpose: what is set once and left is in Settings.
-fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
+/// Whoever wants it normal or lively while the system asks for `less` has seen that it keeps still, and wants it to
+/// move all the same. Whoever wants it calm leaves that to the system again.
+fn be_lively(s: &mut Settings, how: &str, less: bool) {
+    let Some((_, when, roam)) = LIVELY.into_iter().find(|(id, ..)| *id == how) else { return };
+    s.buddy_when = when.into();
+    let Some(roam) = roam else { return };
+    s.buddy_roam = roam.into();
+    if roam == "still" {
+        s.buddy_motion = "auto".into();
+    } else if less {
+        s.buddy_motion = "on".into();
+    }
+}
+
+/// The menu for how things stand: whether the mascot is `out`, and `astray`, away from where it lives, and whether
+/// the system asks for `less` movement. Short on purpose: what is set once and left is in Settings.
+fn entries(s: &Settings, out: bool, astray: bool, less: bool) -> Vec<Entry> {
     let item = |id: &str, text| Entry::Item(format!("{OURS}{id}"), text);
     let check = |id: &str, text, on| Entry::Check(format!("{OURS}{id}"), text, on);
     let mut menu = vec![
@@ -137,7 +153,7 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
         LIVELY
             .into_iter()
             .zip(lively)
-            .map(|(how, name)| check(&format!("lively:{}", how.0), name, is_so_lively(s, how)))
+            .map(|(how, name)| check(&format!("lively:{}", how.0), name, is_so_lively(s, how, less)))
             .collect(),
     ));
     let sizes = [pick("Small", "Küçük"), pick("Medium", "Orta"), pick("Large", "Büyük"), pick("Huge", "Kocaman")];
@@ -177,13 +193,15 @@ fn astray(app: &AppHandle, s: &Settings) -> bool {
     (at.0 - home.0).hypot(at.1 - home.1) > 0.4 * size.0
 }
 
-/// A right click on the mascot: its menu, at the pointer.
+/// A right click on the mascot: its menu, at the pointer. `less`: the system asks for less movement.
 #[tauri::command]
-pub fn buddy_menu(app: AppHandle, window: WebviewWindow) {
+pub fn buddy_menu(app: AppHandle, window: WebviewWindow, less: bool) {
+    hold::asks_for_less(less);
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&app, "mascot_menu::buddy_menu", move || {
+        let _open = crate::busy::ByHand::begin();
         let s = crate::current(&handle);
-        let entries = entries(&s, presence::is_out(), astray(&handle, &s));
+        let entries = entries(&s, presence::is_out(), astray(&handle, &s), less);
         native::show(&handle, &window, entries);
     });
 }
@@ -207,17 +225,13 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
             s.knitted = s.knitted.taken_off();
         }),
         Some(("size", percent)) => change(&|s| s.buddy_size = percent.parse().unwrap_or(s.buddy_size)),
-        Some(("lively", how)) => {
-            if let Some((_, when, roam)) = LIVELY.into_iter().find(|(id, ..)| *id == how) {
-                change(&|s| {
-                    s.buddy_when = when.into();
-                    s.buddy_roam = roam.unwrap_or(&s.buddy_roam).into();
-                });
-            }
-        }
+        // As the system stood when the menu was opened: that is what the choice was made on.
+        Some(("lively", how)) => change(&|s| be_lively(s, how, hold::less())),
         _ => match what {
             "talk" => crate::talk::toggle(app),
-            "look" => crate::look::now(app, crate::look::Door::Menu),
+            "look" => {
+                crate::look::now(app, crate::look::Door::Menu);
+            }
             "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), ..Default::default() }),
             "live" => crate::talk::say(app, "talk", ""),
             "hang-up" => crate::live::end(app, "user"),
@@ -431,7 +445,7 @@ mod tests {
     #[test]
     fn it_has_what_there_is_to_do() {
         let s = Settings { buddy_edge: String::new(), ..Settings::default() };
-        let out = entries(&s, true, false);
+        let out = entries(&s, true, false, false);
         for id in [
             "talk",
             "look",
@@ -450,18 +464,18 @@ mod tests {
         assert_eq!(has(&out, "do:edge"), Some(Some(false)));
         assert_eq!(has(&out, "do:home"), None, "it is where it lives");
         assert_eq!(has(&out, "back"), None);
-        assert_eq!(has(&entries(&s, true, true), "do:home"), Some(None), "it has strolled off");
+        assert_eq!(has(&entries(&s, true, true, false), "do:home"), Some(None), "it has strolled off");
 
         let hidden = Settings { buddy_edge: "left".into(), ..s.clone() };
-        assert_eq!(has(&entries(&hidden, true, true), "do:home"), Some(Some(true)), "one way out of there");
-        assert_eq!(has(&entries(&hidden, true, true), "do:edge"), None);
+        assert_eq!(has(&entries(&hidden, true, true, false), "do:home"), Some(Some(true)), "one way out of there");
+        assert_eq!(has(&entries(&hidden, true, true, false), "do:edge"), None);
 
-        let away = entries(&s, false, true);
+        let away = entries(&s, false, true, false);
         assert_eq!(has(&away, "back"), Some(None));
         for id in ["away:15", "do:edge", "do:nap", "do:home"] {
             assert_eq!(has(&away, id), None, "nothing to do for one that is not there: {id}");
         }
-        assert_eq!(has(&entries(&Settings { buddy: false, ..s }, false, false), "off"), None);
+        assert_eq!(has(&entries(&Settings { buddy: false, ..s }, false, false, false), "off"), None);
     }
 
     #[test]
@@ -473,16 +487,24 @@ mod tests {
             buddy_roam: "far".into(),
             ..Settings::default()
         };
-        let on: Vec<String> =
-            ids(&entries(&s, true, false)).into_iter().filter(|(_, on)| *on == Some(true)).map(|(id, _)| id).collect();
+        let on: Vec<String> = ids(&entries(&s, true, false, false))
+            .into_iter()
+            .filter(|(_, on)| *on == Some(true))
+            .map(|(id, _)| id)
+            .collect();
         assert_eq!(on, ["mascot:lively:lively", "mascot:theme:fox", "mascot:outfit:crown", "mascot:size:140"]);
+    }
+
+    /// The choice that has the mark.
+    fn marked_in(s: &Settings, less: bool) -> Vec<&'static str> {
+        LIVELY.into_iter().filter(|how| is_so_lively(s, *how, less)).map(|(id, ..)| id).collect()
     }
 
     #[test]
     fn it_is_as_lively_as_one_choice_says() {
         let marked = |when: &str, roam: &str| {
             let s = Settings { buddy_when: when.into(), buddy_roam: roam.into(), ..Settings::default() };
-            LIVELY.into_iter().filter(|how| is_so_lively(&s, *how)).map(|(id, ..)| id).collect::<Vec<_>>()
+            marked_in(&s, false)
         };
         assert_eq!(marked("always", "still"), ["calm"]);
         assert_eq!(marked("always", "near"), ["normal"]);
@@ -495,9 +517,37 @@ mod tests {
     }
 
     #[test]
+    fn it_says_that_it_keeps_still_for_the_system_and_is_the_way_out_of_that() {
+        for (chosen, roam) in [("normal", "near"), ("lively", "far")] {
+            let mut s = Settings { buddy_roam: roam.into(), ..Settings::default() };
+            assert_eq!((marked_in(&s, false), marked_in(&s, true)), (vec![chosen], vec!["calm"]));
+            let mark = has(&entries(&s, true, false, true), "lively:calm");
+            assert_eq!(mark, Some(Some(true)), "the menu has it so");
+            be_lively(&mut s, chosen, true);
+            assert_eq!((s.buddy_motion.as_str(), marked_in(&s, true)), ("on", vec![chosen]), "chosen all the same");
+            assert_eq!(marked_in(&s, false), [chosen]);
+            be_lively(&mut s, "needed", true);
+            assert_eq!(s.buddy_motion, "on", "when it comes is another matter");
+            be_lively(&mut s, "calm", true);
+            assert_eq!((s.buddy_motion.as_str(), marked_in(&s, true)), ("auto", vec!["calm"]), "the system's again");
+        }
+        let needed = Settings { buddy_when: "needed".into(), ..Settings::default() };
+        assert_eq!(marked_in(&needed, true), ["needed"]);
+        let mut s = Settings::default();
+        be_lively(&mut s, "lively", false);
+        assert_eq!(
+            (s.buddy_roam.as_str(), s.buddy_motion.as_str()),
+            ("far", "auto"),
+            "a system that asked for nothing"
+        );
+        be_lively(&mut s, "a parade", true);
+        assert_eq!((s.buddy_roam.as_str(), s.buddy_motion.as_str()), ("far", "auto"));
+    }
+
+    #[test]
     fn it_stays_short() {
         let lines = |out, astray| {
-            let all = entries(&Settings::default(), out, astray);
+            let all = entries(&Settings::default(), out, astray, false);
             all.iter().filter(|entry| !matches!(entry, Entry::Line)).count()
         };
         // Talking out loud is one line more, where that can be done.
@@ -507,7 +557,7 @@ mod tests {
 
     #[test]
     fn it_offers_what_the_settings_take() {
-        let all = ids(&entries(&Settings::default(), true, true));
+        let all = ids(&entries(&Settings::default(), true, true, false));
         let of = |kind: &str| -> Vec<String> {
             all.iter().filter_map(|(id, _)| id.strip_prefix(&format!("{OURS}{kind}:")).map(String::from)).collect()
         };

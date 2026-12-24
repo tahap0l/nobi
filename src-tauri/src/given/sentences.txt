@@ -1,0 +1,125 @@
+// What people say and ask about passwords without telling one (words.rs): each has to stay as it is.
+my password is wrong
+my password is wrong again, what now?
+the password is 8 characters long
+is a password of 12 characters enough?
+the password is case-sensitive
+the password is at least 12 characters, one of them a sign
+password is required
+What does "password is required" mean?
+PIN 4 digits
+my pin is only 4 digits
+the pin is wrong 3 times
+pin the note to the top
+pink is my colour
+password reset link
+the password reset link is valid for 24 hours
+my password was in the 2024 leak
+the password is the same on 2 other sites
+the password is stored in db.config.json
+the password is in /home/ada/keys2.txt
+the password is $DB_PASS1
+the password is {{key-1}}
+the password is user@example.com
+how do I reset my password in windows 11
+is my password is windows11 locked
+the password is sha256 hashed
+the password is sha-256 with a salt
+the password is argon2id, isn't it?
+the password is base64 encoded, which is no encryption
+the password is 256-bit
+the password is 2048bit
+the password is 3x longer now
+the password is 90-days old
+the password is gone since the 2nd of May
+the password is v2.1 of the old one
+the password is OK
+the password is not kedi1234
+My password doesn't work any more. It is 2026!
+1Password or KeePass, which is better?
+password manager for 5 people
+can you make me a password with 16 letters?
+change the password to something longer
+the passcode is needed after 48 hours
+which password is it?
+the password is changed every 90 days
+the password is: ____
+şifremi unuttum
+şifremi unuttum, ne yapmalıyım?
+şifre 3 kez yanlış girildi
+şifre en az 8 karakter olmalı
+şifrem çok zayıf mı?
+şifremi 2023'te değiştirdim
+şifreyi 90 günde bir değiştir
+şifre değiştirme bağlantısı 24 saat geçerli
+şifreleme aes256 ile yapılıyor
+şifreli dosya12 açılmıyor
+şifresiz wifi5 ağı
+şifrem windows11'de çalışmıyor
+şifre sha256 ile saklanıyor
+şifresi yok
+şifre güçlü mü?
+wifi şifresini nasıl öğrenirim?
+parola yöneticisi önerir misin?
+parolam 12 haneli
+parolanızı kimseyle paylaşmayın
+giriş kodu gelmedi
+onay kodu 5 dakika geçerli
+doğrulama kodu 6 haneli
+pin kodunu 3 kez yanlış girdim
+Kart PIN'im 4 haneli
+mein Passwort ist falsch
+das Passwort ist 8-stellig
+das Passwort ist 12 Zeichen lang
+mein Passwort ist zu kurz
+Passwort vergessen
+Passwort-Manager für 5 Geräte
+ich habe das Passwort 2024 geändert
+das Passwort ist seit 2024 dasselbe
+Kennwort ist abgelaufen
+mon mot de passe est trop court
+le mot de passe est de 8 caractères
+mot de passe oublié
+le mot de passe est périmé depuis 2025
+mi contraseña es incorrecta
+la contraseña es de 8 caracteres
+olvidé mi contraseña
+la clave es practicar 3 veces por semana
+la clave es que llueve
+a senha é muito curta
+a senha é de 8 dígitos
+esqueci minha senha
+la password è scaduta da 90 giorni
+la password è di 8 caratteri
+la parola è lunga 12 lettere
+la parola covid19 cosa vuol dire?
+una parola di 6 lettere
+kata sandi adalah hal penting
+kata sandi saya salah 3 kali
+mijn wachtwoord is verlopen
+het wachtwoord is 8 tekens lang
+wachtwoord vergeten
+hasło jest za krótkie
+hasło to minimum 8 znaków
+nie pamiętam hasła
+мой пароль не подходит
+пароль из 8 символов
+я забыл пароль
+пароль windows11 забыт
+пароль має 8 символів
+я забув пароль
+mật khẩu là gì?
+mật khẩu là 8 ký tự
+quên mật khẩu
+パスワードを忘れました
+パスワードは8文字以上です
+パスワードは90日ごとに変更してください
+パスワードはWindows11で変更できます
+暗証番号を3回間違えました
+비밀번호를 잊어버렸어요
+비밀번호는 8자 이상이어야 합니다
+密码必须包含数字
+密码长度为8位
+忘记密码怎么办
+密码使用sha256加密
+密碼錯誤3次

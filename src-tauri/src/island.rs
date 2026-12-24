@@ -394,13 +394,16 @@ pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed:
 /// Linux: GTK gives a window nobody can resize the size its page asks for (200 × 200 when it
 /// asks for none), and never less than the size it started with. So both are the ones wanted:
 /// the wake strip would be 240 × 200 otherwise, with nothing to be seen where no click gets
-/// through. On the main thread; in GTK's (logical) pixels.
+/// through. The window is asked for itself as well: by the box inside alone it was a matter of luck whether the
+/// window manager let it shrink, and one that stayed large woke nowhere. On the main thread; in GTK's (logical)
+/// pixels.
 #[cfg(target_os = "linux")]
 pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
     use gtk::prelude::{GtkWindowExt, WidgetExt};
     let (w, h) = (w.round() as i32, h.round() as i32);
     if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
         window.set_default_size(w, h);
+        window.set_size_request(w, h);
         around.set_size_request(w, h);
     }
 }
@@ -466,7 +469,22 @@ fn ex_style(ex: isize, typing: bool) -> isize {
     want
 }
 
-/// Puts the extended style back the way `ex_style` wants it.
+// Win32 style bits, spelled out like those above.
+#[cfg_attr(not(windows), allow(dead_code))]
+const WS_POPUP: isize = 0x8000_0000;
+/// A title bar, its menu and its buttons, and an edge to size it by.
+#[cfg_attr(not(windows), allow(dead_code))]
+const WS_FRAME: isize = 0x00C0_0000 | 0x0008_0000 | 0x0004_0000 | 0x0002_0000 | 0x0001_0000;
+
+/// The style a floating window keeps. tao gives every window a title bar and only paints over it, by saying that
+/// all of the window is its inside. Whoever else draws the window, Windows itself above all, goes by the style:
+/// without the title bar there is none to be seen, whatever happens.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn style(now: isize) -> isize {
+    (now | WS_POPUP) & !WS_FRAME
+}
+
+/// Puts the styles back the way `style` and `ex_style` want them.
 #[cfg(windows)]
 fn keep_out_of_the_way(w: &WebviewWindow) {
     if let Ok(hwnd) = w.hwnd() {
@@ -489,7 +507,7 @@ pub fn change_flags(win: &WebviewWindow, change: impl FnOnce(&WebviewWindow) + S
     #[cfg(windows)]
     {
         let w = win.clone();
-        let _ = win.run_on_main_thread(move || {
+        let _ = crate::busy::on_main(win, "island::change_flags", move || {
             change(&w);
             keep_out_of_the_way(&w);
         });
@@ -560,7 +578,7 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
     let w = win.clone();
-    let _ = win.run_on_main_thread(move || let_go_of_the_pointer(&w));
+    let _ = crate::busy::on_main(win, "island::make_non_activating", move || let_go_of_the_pointer(&w));
 }
 
 /// Linux: tells the page that the pointer has left. When the window begins to let
@@ -591,7 +609,7 @@ pub fn show(win: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
         let w = win.clone();
-        let _ = win.run_on_main_thread(move || crate::mac_panel::order_front(&w));
+        let _ = crate::busy::on_main(win, "island::show", move || crate::mac_panel::order_front(&w));
     }
     #[cfg(not(target_os = "macos"))]
     change_flags(win, |w| {
@@ -603,7 +621,7 @@ pub fn show(win: &WebviewWindow) {
 /// lies over the corner with its buttons. The keyboard stays where it is.
 pub fn to_the_front(win: &WebviewWindow) {
     let w = win.clone();
-    let _ = win.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(win, "island::to_the_front", move || {
         #[cfg(target_os = "macos")]
         crate::mac_panel::order_front(&w);
         #[cfg(windows)]
@@ -654,6 +672,36 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
             win::give_back(BEFORE.swap(0, Ordering::Relaxed), island);
         }
     });
+}
+
+/// When the island came to the front so that the next press on it is seen (`comes_forward`).
+static CAME: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// The system keeps the presses on the island from the click guard while the window in front stays there
+/// (`inputguard::is_blind`): the island takes its place, until no request waits any more. Another press then.
+pub fn comes_forward(app: &AppHandle) {
+    let Some(win) = window(app) else { return };
+    *CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
+    set_typing(&win, true);
+}
+
+/// Whether that was a moment ago: a press from before it was seen by nobody.
+pub fn has_just_come() -> bool {
+    let came = *CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    came.is_some_and(|at| at.elapsed() < Duration::from_secs(3))
+}
+
+/// No request waits any more: whoever was in front before is there again.
+pub fn steps_back(app: &AppHandle) {
+    let came = CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    if let Some(win) = window(app).filter(|_| came.is_some()) {
+        set_typing(&win, false);
+    }
+}
+
+/// The user types into the island now, or has done so: that goes by the page, and not by any request.
+pub fn typing_is_the_page_s() {
+    CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
 }
 
 /// macOS: the panel becomes the key window without activating the app, and
@@ -886,7 +934,7 @@ fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
 #[cfg(not(target_os = "linux"))]
 fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     let (handle, gate) = (app.clone(), gate.clone());
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "island::set_click_through", move || {
         let ignore = click_through(ignore, gate.is_active(), gate.collapsed.load(Ordering::Relaxed));
         if let Some(win) = window(&handle) {
             change_flags(&win, move |w| {
@@ -917,6 +965,15 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
         // Monitors get plugged in, unplugged, rearranged and rescaled, and an island
         // pinned to coordinates that no longer exist is an island nobody can reach.
         let mut look_at_displays = || {
+            // A compositor started or stopped since: the main thread re-cuts the window (Linux without one). It
+            // isn't sent for only to find that nothing has changed.
+            #[cfg(target_os = "linux")]
+            if x11.as_ref().is_some_and(crate::x11::look_again) || UNFIT.load(Ordering::Relaxed) {
+                let (handle, g) = (app.clone(), gate.clone());
+                let _ = crate::busy::on_main(&app, "island::fit_shape", move || {
+                    fit_shape(&handle, &g);
+                });
+            }
             let now = current_screen_key(&app);
             if now.is_some() && now != last_screen {
                 let first = last_screen.is_none();
@@ -948,15 +1005,6 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                         scale_of_main = main_scale(&app);
                     }
                     look_at_displays();
-                    // A compositor started or stopped since: the main thread
-                    // re-cuts the window (Linux without one).
-                    #[cfg(target_os = "linux")]
-                    {
-                        let (handle, g) = (app.clone(), gate.clone());
-                        let _ = app.run_on_main_thread(move || {
-                            fit_shape(&handle, &g);
-                        });
-                    }
                 }
 
                 let (r, version) = gate.rect();
@@ -1049,8 +1097,8 @@ fn cut_to(composited: bool, collapsed: bool, island: IslandRect, scale: f64) -> 
 
 #[cfg(target_os = "linux")]
 struct Shape {
-    /// When compositing was last asked about, and the answer.
-    checked: Option<(Instant, bool)>,
+    /// Whether a compositor ran when it was cut last.
+    composited: Option<bool>,
     /// The island's X window, once found.
     xid: Option<std::os::raw::c_ulong>,
     /// What the window is cut to now (`cut_to`); None = its whole area.
@@ -1058,17 +1106,15 @@ struct Shape {
 }
 
 #[cfg(target_os = "linux")]
-static SHAPE: Mutex<Shape> = Mutex::new(Shape { checked: None, xid: None, applied: None });
+static SHAPE: Mutex<Shape> = Mutex::new(Shape { composited: None, xid: None, applied: None });
 
-/// How long an answer about compositing is trusted.
+/// The window couldn't be cut as it should be, because X didn't know it yet: the cursor poll has it tried again.
 #[cfg(target_os = "linux")]
-const COMPOSITOR_CHECK: Duration = Duration::from_secs(3);
+static UNFIT: AtomicBool = AtomicBool::new(false);
 
 /// Keeps the island's window cut to the island while no compositing manager
 /// runs. Runs on the main thread: when the island changes shape or folds
-/// away, and now and then from the cursor poll, so a compositor started or
-/// stopped later is noticed. Under Wayland, XWayland's windows are always
-/// composited.
+/// away, and when the cursor poll has seen a compositor come or go.
 #[cfg(target_os = "linux")]
 pub fn fit_shape(app: &AppHandle, gate: &PollGate) -> bool {
     let Some(win) = window(app) else { return false };
@@ -1076,37 +1122,29 @@ pub fn fit_shape(app: &AppHandle, gate: &PollGate) -> bool {
     let scale = win.scale_factor().unwrap_or(1.0);
     let title = win.title().unwrap_or_default();
     let mut shape = SHAPE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let composited = match shape.checked {
-        Some((at, answer)) if at.elapsed() < COMPOSITOR_CHECK => answer,
-        previous => {
-            // An X server that cannot be asked cannot be shaped either.
-            let answer = std::env::var_os("WAYLAND_DISPLAY").is_some() || crate::x11::compositing().unwrap_or(true);
-            if previous.map(|(_, before)| before) != Some(answer) && (previous.is_some() || !answer) {
-                crate::log::line(if answer {
-                    "island: a compositing manager is running again — the island's window is transparent"
-                } else {
-                    "island: no compositing manager on this X display — the island's window is cut to the island \
-                     (square corners, no shadow). A compositor (the desktop's own, picom or xcompmgr) gives the full look."
-                });
-                // The desktop mascot's window follows suit.
-                crate::buddy::cut::check(app, false);
-            }
-            shape.checked = Some((Instant::now(), answer));
-            answer
-        }
-    };
+    let composited = crate::x11::composited();
+    let before = shape.composited.replace(composited);
+    if before != Some(composited) && (before.is_some() || !composited) {
+        crate::log::line(if composited {
+            "island: a compositing manager is running again — the island's window is transparent"
+        } else {
+            "island: no compositing manager on this X display — the island's window is cut to the island \
+             (square corners, no shadow). A compositor (the desktop's own, picom or xcompmgr) gives the full look."
+        });
+        // The desktop mascot's window follows suit.
+        crate::buddy::cut::check(app, false);
+    }
     let (rect, _) = gate.rect();
     let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale * crate::zoom::island());
-    if shape.applied == want {
-        return !composited;
+    if shape.applied != want {
+        if shape.xid.is_none() {
+            shape.xid = crate::x11::own_window(&title);
+        }
+        if shape.xid.is_some_and(|xid| crate::x11::set_shape(xid, want)) {
+            shape.applied = want;
+        }
     }
-    if shape.xid.is_none() {
-        shape.xid = crate::x11::own_window(&title);
-    }
-    let Some(xid) = shape.xid else { return !composited };
-    if crate::x11::set_shape(xid, want) {
-        shape.applied = want;
-    }
+    UNFIT.store(shape.applied != want, Ordering::Relaxed);
     !composited
 }
 
@@ -1202,6 +1240,18 @@ mod tests {
         });
         assert!(!gate.nap(Duration::from_secs(5), seen));
         park.join().unwrap();
+    }
+
+    #[test]
+    fn windows_floating_windows_have_no_title_bar_to_show() {
+        // What tao writes for a window without decorations: visible, clipped, and with a title bar, its menu, its
+        // buttons and an edge all the same.
+        let rewritten = 0x14CF_0000;
+        let kept = style(rewritten);
+        assert_eq!(kept & WS_FRAME, 0);
+        assert_eq!(kept & 0x1400_0000, 0x1400_0000, "other bits are left alone");
+        assert_ne!(kept & WS_POPUP, 0, "without this one Windows takes it for a window with a title bar");
+        assert_eq!(style(kept), kept);
     }
 
     #[test]

@@ -5,7 +5,7 @@
 import "./given.css";
 import { Bridge, type Answerer, type AskHow } from "../core/bridge";
 import {
-  asksItself, canRead, cutTo, errandText, errandsFor, isMaterial, isWriting, MOST_FILE, MOST_PDF, MOST_TEXT, nameAndKind, restore, takesPart, wordsMeant, type Errand, type GivenFile,
+  asksItself, canRead, cutTo, errandText, errandsFor, isMaterial, isWriting, MOST_FILE, MOST_PDF, MOST_TEXT, nameAndKind, takesPart, wordsMeant, type Errand, type GivenFile,
 } from "../core/given";
 import { targetFor } from "../core/language";
 import type { Look, Part } from "../core/look";
@@ -32,6 +32,8 @@ export interface Host {
   /** There is something, or something else, or nothing any more; or its rows are others. */
   changed(): void;
   mind(): Answerer | null;
+  /** A text without its passwords (vault.ts). */
+  hold(text: string): Promise<string>;
 }
 
 /** What goes along with a question for as long as the thing lies there. */
@@ -42,11 +44,12 @@ export interface Enclosed {
   text: string | null;
   /** The answer is a finished text, to be copied as it is. */
   writes: boolean;
-  /** Puts back what stayed here. */
-  restore(answer: string): string;
+  /** Stands behind the answer, where that is about the beginning only. */
+  rest: string;
   /** Shows on the screen itself what the answer says of a place in it. */
   point?: (spot: Spot) => Promise<Pointing>;
-  /** What was seen of the screen. */
+  /** The user's screen as it was seen, and which part of it. */
+  screen?: Look;
   part?: Part;
 }
 
@@ -59,7 +62,6 @@ interface Thing {
   about: string[];
   along: Along;
   how: Enclosed["how"];
-  kept: string[];
   errands: Errand[];
   /** A pasted text that may be a question of the user's own. */
   asked: string;
@@ -108,7 +110,7 @@ function languageName(of: Lang, lang: Lang): string {
 }
 
 const bare = (name: string, sheet: string, about: string[], errands: Errand[]): Thing => ({
-  name, sheet, about, errands, mark: ICONS.note, thumb: "", along: { name: sheet ? `${name}.${sheet.toLowerCase()}` : name }, how: {}, kept: [], asked: "", trouble: "", ready: Promise.resolve(),
+  name, sheet, about, errands, mark: ICONS.note, thumb: "", along: { name: sheet ? `${name}.${sheet.toLowerCase()}` : name }, how: {}, asked: "", trouble: "", ready: Promise.resolve(),
 });
 
 export function givenPlace(host: Host) {
@@ -143,9 +145,7 @@ export function givenPlace(host: Host) {
   async function words(it: Thing, text: string, already = false): Promise<void> {
     const { text: begun, cut } = cutTo(text, MOST_TEXT);
     if (cut || already) it.about.push(k("k.given.part"));
-    const held = await Bridge.givenMasked(begun);
-    it.along.copied = held?.text ?? begun;
-    it.kept = held?.kept ?? [];
+    it.along.copied = await host.hold(begun);
   }
 
   async function picture(it: Thing, blob: Blob): Promise<void> {
@@ -299,10 +299,10 @@ export function givenPlace(host: Host) {
     if (thing === it && !it.trouble) host.ask(said, errand);
   }
 
-  /** What goes along with a question now; null: nothing was given. */
+  /** What goes along with a question about it; null: nothing was given. */
   function enclosed(errand: Errand | null, now = new Date()): Enclosed | null {
     if (!thing || thing.trouble) return null;
-    const { along, how, kept, point } = thing;
+    const { along, how, point } = thing;
     const lang = getLang();
     const into = target(thing) ?? { to: lang, other: "en" as Lang };
     const writes = !!errand && isWriting(errand);
@@ -312,8 +312,9 @@ export function givenPlace(host: Host) {
       text: errand && errandText(errand, along, now, { own: LANGS[lang], to: languageName(into.to, "en"), other: languageName(into.other, "en") }),
       writes,
       point,
+      screen: thing.screen,
       part: thing.view?.part(),
-      restore: (answer) => restore(answer, kept) + (errand && takesPart(errand, along) ? "\n\n[…]" : ""),
+      rest: errand && takesPart(errand, along) ? "\n\n[…]" : "",
     };
   }
 
@@ -359,8 +360,6 @@ export function givenPlace(host: Host) {
 
   return {
     el, view, file, screen, paste, pasteNow, rows, enclosed, finished, away,
-    /** Looks at the screen once more, at the same display. */
-    again: () => void Bridge.lookNow(thing?.screen?.display),
     /** Out of the part that was marked; false when there is nothing to go back from. */
     back: () => !view.hidden && !!thing?.view?.back(),
     /** Something is asked: it steps back, and still goes along. What can't be read goes. */
@@ -368,6 +367,12 @@ export function givenPlace(host: Host) {
       if (thing?.trouble) away();
       else if (unfolded || done) turn(false);
     },
+    /** Its offers stand there again. */
+    unfold() { if (thing) turn(true); },
+    /** What a question is about that is asked now, to be told from what may lie there later; null: nothing. */
+    get about(): object | null { return thing && !thing.trouble ? thing : null; },
+    /** What it is called. */
+    get name() { return thing?.name ?? ""; },
     /** There is something, and it can be asked about. */
     get there() { return !!thing && !thing.trouble; },
     get ready() { return thing?.ready ?? Promise.resolve(); },

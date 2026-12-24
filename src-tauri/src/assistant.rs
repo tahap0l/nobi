@@ -244,6 +244,16 @@ pub fn encode(text: &str) -> String {
     out
 }
 
+/// The prompt as an address may carry it. A browser writes those down and hands them on: one with a password in it goes
+/// by the clipboard, and nothing of it in the address.
+fn to_travel(prompt: &str) -> &str {
+    if crate::given::held(prompt).is_some() {
+        ""
+    } else {
+        prompt
+    }
+}
+
 /// Where a prompt for `target` goes in the browser.
 fn address(target: &str, prompt: &str) -> Option<Address> {
     let t = TARGETS.iter().find(|t| t.id == target)?;
@@ -275,6 +285,7 @@ pub async fn assistant_open(app: AppHandle, target: String, prompt: String) -> R
     if prompt.chars().count() > MAX_PROMPT_CHARS {
         return Err(pick("The prompt is too long.", "Mesaj çok uzun.").to_string());
     }
+    let prompt = to_travel(&prompt).to_string();
     let Some(web) = address(&target, &prompt) else {
         return Err(pick("Unknown AI app.", "Bilinmeyen yapay zekâ uygulaması.").to_string());
     };
@@ -310,7 +321,7 @@ pub async fn assistant_open(app: AppHandle, target: String, prompt: String) -> R
 #[tauri::command(async)]
 pub fn assistant_dictate(app: AppHandle) -> Result<(), String> {
     let win = crate::island::window(&app).ok_or("no island")?;
-    let _ = app.run_on_main_thread(move || crate::island::set_typing(&win, true));
+    let _ = crate::busy::on_main(&app, "assistant::assistant_dictate", move || crate::island::set_typing(&win, true));
     #[cfg(windows)]
     {
         use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -341,7 +352,7 @@ pub fn assistant_dictate(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let (tx, rx) = std::sync::mpsc::channel();
-        let _ = app.run_on_main_thread(move || {
+        let _ = crate::busy::on_main(&app, "assistant::assistant_dictate", move || {
             let _ = tx.send(crate::mac_panel::start_dictation());
         });
         match rx.recv_timeout(std::time::Duration::from_secs(2)) {
@@ -386,6 +397,7 @@ pub async fn assistant_ask(app: AppHandle, text: String) -> Result<String, Sorry
 #[tauri::command]
 pub fn island_keyboard(app: AppHandle, on: bool) {
     if let Some(win) = crate::island::window(&app) {
+        crate::island::typing_is_the_page_s();
         crate::island::set_typing(&win, on);
     }
 }
@@ -403,6 +415,21 @@ mod tests {
         assert_eq!((web.url.as_str(), web.prefilled), ("https://gemini.google.com/app", false));
         assert!(address("https://evil.test/?q={}", "x").is_none());
         assert!(address("unknown", "x").is_none());
+    }
+
+    #[test]
+    fn a_password_never_stands_in_an_address() {
+        let plain = "What is a good password for the wifi?";
+        assert_eq!(to_travel(plain), plain);
+        for secret in ["Wifi password: kedi1234, is it good?", "why is sk-proj-abcdefghijklmnopqrstuvwx1234 refused"] {
+            for (target, link) in APPS {
+                assert!(!app_address(link, to_travel(secret)).prefilled, "{target}");
+            }
+            for target in TARGETS {
+                let web = address(target.id, to_travel(secret)).unwrap();
+                assert_eq!((web.url.as_str(), web.prefilled, web.may_send_on_open), (target.home, false, false));
+            }
+        }
     }
 
     #[test]

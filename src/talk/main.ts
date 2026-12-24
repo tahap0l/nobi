@@ -18,12 +18,12 @@ import "./song.css";
 import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { pointerIsBeside } from "../core/beside";
-import { Bridge, IS_TAURI, onEvent, type Answerer, type Mind, type MindNews } from "../core/bridge";
+import { Bridge, IS_TAURI, onEvent, type Answerer, type ChatGptAccount, type MindNews } from "../core/bridge";
 import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
-import type { Look, Part } from "../core/look";
-import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
+import { isSameDisplay, type Look, type Part } from "../core/look";
+import { heardBy, isStrange, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
@@ -52,8 +52,9 @@ import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
 import { stepsView, type StepsView } from "./steps";
+import { Vault } from "./vault";
 import { refresh, welcome } from "./welcome";
-import { answererIs, chooser, instead, signIn, waitNoMore, waits } from "./who";
+import { answererIs, chooser, instead, outOfSight, signIn, waitNoMore, waits } from "./who";
 
 /** What the window keeps free round the bubble (talk.rs MARGIN). */
 const MARGIN = 16;
@@ -85,14 +86,17 @@ const offers = h("div", { class: "offers", role: "listbox", hidden: true });
 const greets = h("div", { class: "welcome" });
 const box = h("textarea", { rows: 1, spellcheck: "false", autocomplete: "off", "aria-controls": "offers" });
 const send = h("button", { type: "button", class: "tool go" }, icon(ICONS.send, 16));
+/** What stays on this computer of all that is asked in this talk. */
+const vault = new Vault();
 /** What the user gave the mascot; it lies on the line for as long as he asks about it. */
 const gift = givenPlace({
-  ask: (said, errand) => ask(said, turn(said), errand),
+  ask: (said, errand) => ask(said, { errand }),
   write: (text) => { box.setRangeText(text, box.selectionStart, box.selectionEnd, "end"); typed(); },
   own: (text) => ask(text),
   close: () => close(),
   changed: () => { plus.close(); typed(); hint(); },
   mind: () => mind,
+  hold: (text) => vault.hold(text),
 });
 const plus = plusButton(() => { typed(); box.focus(); }, [
   { icon: ICONS.look, text: "k.do.look", press: () => void Bridge.lookNow() },
@@ -125,9 +129,13 @@ const live = canTalk() ? talking({
     if (!on && open) box.focus();
   },
   there: () => open && !quiet,
-  before: () => turns,
-  over: (said) => void turns.push(...said),
-  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
+  before: () => heardBy("", turns),
+  over: (said) => {
+    const among = turns;
+    // Where nobody can look for what stays here, none of it is told on.
+    vault.held(said).then((said) => among.push(...said), () => {});
+  },
+  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled(), vault }),
 }, (tells) => opens(tells)) : null;
 if (live) box.after(live.bar, live.button);
 
@@ -151,8 +159,15 @@ let touched = false;
 let ranOut = false;
 /** The word the user is about to say the program for. */
 let meaning: string | null = null;
-/** The question that is being answered. `who`: by somebody else than usual. `came`: as much of the answer as is there. */
-let asking: { id: string; turn: HTMLElement; asked: string; errand: Errand | null; who?: Mind; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
+/** Who is asked: this one, whoever answers by then. */
+type Whom = Pick<Answerer, "who" | "stays">;
+/**
+ * The question that is being answered. `goes`: as it goes out, without what stays here; empty until it is on its way.
+ * `who`: by somebody else than usual. `stays`: where it does (`Answerer.stays`). `among`: the talk it belongs to.
+ * `came`: as much of the answer as is there.
+ */
+let asking: { id: string; turn: HTMLElement; asked: string; goes: string; errand: Errand | null; who?: Whom; stays: string; among: Turn[]; about: object | null; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
+/** What was said. Forgotten, it is another list: an answer that is still coming belongs to the one before. */
 let turns: Turn[] = [];
 
 /** Points at the mascot when it says something by itself. */
@@ -255,8 +270,8 @@ let steps: StepsView | null = null;
 /** There is a ring on the screen; and when the last one went. */
 let points = false;
 let pointed = -Infinity;
-/** The screen is looked at anew for a question that was asked already, after these steps. */
-let onward: { asked: string; errand: Errand | null; done: string[]; part: Part | undefined } | null = null;
+/** The screen is looked at anew for a question that was asked already, after these steps. `seen`: as it was then, and which part of it. */
+let onward: { asked: string; errand: Errand | null; done: string[]; seen: Look; part: Part | undefined } | null = null;
 
 /** Something else is talked about. */
 function stepped(): void {
@@ -277,28 +292,73 @@ function takesRing(): boolean {
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
-/** `errand`: one of those that are offered for what was given. `who`: asked of this one, this once. */
-function ask(asked: string, el = turn(asked), errand: Errand | null = null, who?: Mind): void {
-  gift.fold();
+/**
+ * `errand`: one of those that are offered for what was given. `who`: asked of this one, this once. `about`: what lay there
+ * when the question was put (`gift.about`); what the user lays there later isn't meant by it, and goes nowhere with it.
+ */
+interface Put { el?: HTMLElement; errand?: Errand | null; who?: Whom; about?: object | null }
+
+function ask(asked: string, { el, errand = null, who, about = gift.about }: Put = {}): void {
+  if (about && about !== gift.about) return anew(asked, errand, el);
+  if (!el) {
+    el = turn(asked);
+    if (about) el.firstElementChild?.append(h("span", { class: "about", text: gift.name }));
+  }
+  if (about || !gift.about) gift.fold();
   waitNoMore();
   if (mind && !mind.agreed && !who) {
     // It waits: somebody may be chosen here, or on the page in Settings while the bubble is closed.
-    const words = chooser({ mind, settled: () => void settled(), others: toOthers, drawn: grown, chosen: () => { words.remove(); ask(asked, el, errand); } });
+    const words = chooser({ mind, settled: () => void settled(), others: toOthers, drawn: grown, chosen: () => { words.remove(); ask(asked, { el, errand, about }); } });
     el.append(words);
     return toEnd();
   }
-  if (asking) void Bridge.mindStop(asking.id);
+  halt();
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   // The user's notes, and what their calendars have, go along only with a question about them, and what he gave
   // for as long as it lies there.
-  const enclosed = gift.enclosed(errand);
+  const enclosed = about && gift.enclosed(errand);
   const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {});
-  asking = { id, turn: el, asked, errand, who, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(turns, along), came: "" };
+  const stays = (who ?? mind)?.stays ?? "";
+  const before = heardBy(stays, turns);
+  asking = { id, turn: el, asked, goes: "", errand, who, stays, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), came: "" };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
-  if (!IS_TAURI) return void preview(id, asked, errand);
-  void Bridge.mindAsk(id, enclosed?.text ?? question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along), ...enclosed?.how, who });
+  if (IS_TAURI) void sends(id, before, along);
+  else void preview(id, asked, errand);
+}
+
+/** It goes out once what stays here has been taken out of it. Where nobody could look for that, it doesn't. */
+async function sends(id: string, before: Turn[], along: Along): Promise<void> {
+  const mine = asking!;
+  const { asked, enclosed, who } = mine;
+  try {
+    const [goes, day, calendars] = await Promise.all([vault.hold(asked), along.day && vault.hold(along.day), along.calendars && vault.hold(along.calendars)]);
+    if (asking !== mine) return;
+    mine.goes = goes;
+    // What stands round a password is nobody's business either: it isn't looked up on the web.
+    mine.own ||= goes !== asked;
+    const text = enclosed?.text ?? question(goes, before, new Date(), getLang(), { ...along, day, calendars });
+    void Bridge.mindAsk(id, text, { web: mayLookUp(before, along) && goes === asked, ...enclosed?.how, who: who?.who });
+  } catch {
+    heard({ id, text: "", state: "failed", help: "", sources: [] });
+  }
+}
+
+/** What it was about lies there no longer. Whether the same is asked about something else is for the user to say. */
+function anew(asked: string, errand: Errand | null, el?: HTMLElement): void {
+  if (!errand) box.value = asked;
+  else if (gift.about) gift.unfold();
+  else el?.append(say(k("k.given.gone"), "answer dim"));
+  typed();
+  box.focus();
+}
+
+/** Whatever is being answered isn't wanted any more: as much of it as is there stays. */
+function halt(): void {
+  if (!asking) return;
+  if (asking.goes) void Bridge.mindStop(asking.id);
+  heard({ id: asking.id, text: "", state: "stopped", help: "", sources: [] });
 }
 
 /** Who answers, and with what, is seen to there; the talk is still here when the bubble opens again. */
@@ -318,9 +378,9 @@ const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).
 
 function heard(news: MindNews): void {
   if (!asking || news.id !== asking.id) return;
-  const { turn: el, asked, errand, who, enclosed, own, strange, came } = asking;
+  const { turn: el, asked, goes: sent, errand, who, stays: at, among, about, enclosed, own, strange, came } = asking;
   // What stayed on this computer is back in the answer, and only there: what is told on later goes without it.
-  const heardText = enclosed ? enclosed.restore(news.text) : news.text;
+  const heardText = vault.restore(news.text) + (enclosed?.rest ?? "");
   const words = (text: string) => (enclosed?.writes ? say(text) : planView(text));
   const stays = atEnd();
   const answers = el.querySelector(".answers") as HTMLElement;
@@ -337,8 +397,9 @@ function heard(news: MindNews): void {
     const half = readAnswer(came, true, strange).text;
     const kept = half ? [words(half)] : [];
     if (news.state === "done") {
-      const { text, acts } = readAnswer(heardText, false, strange);
-      turns.push({ asked, answer: news.text, own, strange });
+      const { text } = readAnswer(heardText, false, strange);
+      const acts = withKept(readAnswer(news.text, false, strange).acts, (text) => vault.restore(text));
+      among.push({ asked: sent, answer: news.text, own, strange, stays: at });
       if (enclosed?.writes) gift.finished(text);
       const pages = strange ? null : sourcesRow(news.sources);
       const read = enclosed?.point ? readSteps(heardText) : null;
@@ -350,8 +411,10 @@ function heard(news: MindNews): void {
             return came;
           },
           again: (done) => {
-            onward = { asked, errand, done: [...(enclosed!.along.screen?.done ?? []), ...done], part: enclosed!.part };
-            gift.again();
+            const seen = enclosed!.screen!;
+            const now = (onward = { asked, errand, done: [...(enclosed!.along.screen?.done ?? []), ...done], seen, part: enclosed!.part });
+            // It is being looked at for something else: what comes of that isn't for this question.
+            void Bridge.lookNow(seen.display).then((looks) => { if (looks === false && onward === now) onward = null; });
           },
           draw: drawn,
         });
@@ -361,13 +424,17 @@ function heard(news: MindNews): void {
     } else if (news.state === "stopped") {
       answers.replaceChildren(...kept, say(k("k.ask.stopped"), "answer dim"));
     } else {
-      const again = (whom = who) => { answers.remove(); void settled().then(() => ask(asked, el, errand, whom)); };
+      const again = (whom = who) => {
+        if (about && about !== gift.about) return anew(asked, errand);
+        answers.remove();
+        void settled().then(() => ask(asked, { el, errand, who: whom, about }));
+      };
       // A key, an address or a model is seen to first of all.
       const settings = button(k("k.settings"), toSettings, news.help === "key");
       // It can't for a while: somebody else who is there takes this one question.
       if (news.help === "usage" || news.help === "other") {
-        void instead([who, mind?.who], (one) => !enclosed?.how.given || canRead(one, "pdf")).then((other) => {
-          if (other) settings.replaceWith(button(k("k.who.instead", { name: other.name }), () => again(other.who)));
+        void instead([who?.who, mind?.who], (one) => !enclosed?.how.given || canRead(one, "pdf")).then((other) => {
+          if (other) settings.replaceWith(button(k("k.who.instead", { name: other.name }), () => again(other)));
           grown();
         });
       }
@@ -509,8 +576,9 @@ async function does(wish: Wish, asked: string): Promise<void> {
   if (wish.do === "look") return void Bridge.lookNow();
   if (wish.do === "ask") {
     // What was given may still be on its way from the disk.
+    const { about } = gift;
     await gift.ready;
-    return ask(wish.text);
+    return ask(wish.text, { about });
   }
   if (wish.do === "own") return own(wish.what, asked);
   const el = turn(asked);
@@ -553,7 +621,7 @@ box.addEventListener("keydown", (e) => {
   }
 });
 send.addEventListener("click", () => {
-  if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
+  if (asking && !box.value.trim()) halt();
   else void enter();
 });
 shut.addEventListener("click", () => shutIt());
@@ -622,8 +690,11 @@ function show(how: string, text: string): void {
     const news = JSON.parse(text) as Look;
     const on = news.trouble ? null : onward;
     onward = null;
-    gift.screen(news, on);
-    if (on) void gift.ready.then(() => { if (gift.there) ask(on.asked, turn(k("k.screen.again")), on.errand); });
+    // It goes along at once, before anybody sees it: another display than the one that was seen does not.
+    const goes = on && isSameDisplay(on.seen, news);
+    gift.screen(news, goes ? on : null);
+    if (goes) void gift.ready.then(() => { if (gift.there) ask(on.asked, { el: turn(k("k.screen.again")), errand: on.errand }); });
+    else if (on) anew(on.asked, on.errand);
   } else if (how === "ask" || how === "today" || how === "talk") {
     type();
     if (text) box.value = text;
@@ -700,6 +771,7 @@ function closed(): void {
   root.classList.remove("up");
   live?.end("closed");
   plus.close();
+  outOfSight();
   forgetLater();
 }
 
@@ -711,6 +783,7 @@ function forget(): void {
   log.replaceChildren();
   turns = [];
   gift.away();
+  vault.empty();
 }
 
 function forgetLater(): void {
@@ -737,6 +810,15 @@ window.addEventListener("blur", () => window.setTimeout(() => {
 async function settled(): Promise<void> {
   mind = await Bridge.mindWho();
   await answererIs(mind);
+}
+
+/** Whose ChatGPT account it was last. */
+let account = "";
+/** Signed in or out. Somebody else's account hears nothing of what was said before. */
+async function signed(now: ChatGptAccount | null): Promise<void> {
+  if (now?.email && account && now.email !== account) turns = [];
+  account = now?.email || account;
+  await settled();
 }
 
 function settle(settings: Partial<Settings>): void {
@@ -775,7 +857,8 @@ async function main(): Promise<void> {
   await hearAnswers();
   await onEvent<LiveSigning>("live-signing", signingNews);
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
-  await onEvent("chatgpt-changed", () => void settled());
+  await onEvent<ChatGptAccount>("chatgpt-changed", (now) => void signed(now));
+  account = (await Bridge.chatgptAccount())?.email ?? "";
   await Bridge.talkReady();
   if (!IS_TAURI) {
     if (import.meta.env.DEV) {

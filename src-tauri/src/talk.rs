@@ -7,9 +7,9 @@
 //! The page (`src/talk/`) decides how tall it is and when it is done. What it may ask of Rust is in
 //! `capabilities/talk.json`; nothing there answers a request.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
@@ -42,6 +42,8 @@ const CORNER: f64 = 34.0;
 /// A page that hasn't said by then that it is up never will: the next wish makes it anew. Until it has, there is
 /// nothing to see of its window, which would take the mouse and hear nothing of what it is opened for.
 const UP_BY: Duration = Duration::from_secs(40);
+/// A window that was told to go is gone by then, unless the main thread stands still.
+const GONE_BY: Duration = Duration::from_secs(10);
 /// Left alone for so long, its window goes, and the memory its page needs with it.
 static REST: Later = Later::new("talk-rest", Duration::from_secs(600), rest);
 
@@ -83,6 +85,9 @@ pub struct Wish {
     /// bubble stays where it is.
     #[serde(skip)]
     pub by_island: Option<bool>,
+    /// The bubble before this one opened for it and stayed empty (`look_after`).
+    #[serde(skip)]
+    pub anew: bool,
 }
 
 impl Wish {
@@ -99,6 +104,8 @@ enum Page {
 }
 
 static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
+/// How often its window has been made: whoever waits for one doesn't take the next for it.
+static MADE: AtomicU64 = AtomicU64::new(0);
 static OPEN: AtomicBool = AtomicBool::new(false);
 /// It hangs from the island though there is a mascot (`Wish::by_island`).
 static BY_ISLAND: AtomicBool = AtomicBool::new(false);
@@ -117,6 +124,12 @@ static STANDS: Mutex<Option<(Anchor, Side, Size)>> = Mutex::new(None);
 static TOLD: Mutex<Option<(Place, Rect)>> = Mutex::new(None);
 /// What it must not cover: something on the screen that the answer in it points at (`point.rs`).
 static CLEAR: Mutex<Option<Rect>> = Mutex::new(None);
+
+/// How often it has been opened, and which of these times its page has answered (`talk_fit`).
+static OPENED: AtomicU64 = AtomicU64::new(0);
+static ANSWERED: AtomicU64 = AtomicU64::new(0);
+/// Its page answers an opening within some thirty milliseconds. After this it won't any more.
+const ANSWERS_BY: Duration = Duration::from_secs(3);
 
 fn page() -> std::sync::MutexGuard<'static, Page> {
     PAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -367,13 +380,12 @@ fn set_bounds(win: &WebviewWindow, (x, y, w, h): Rect, k: f64) {
 }
 
 /// Linux without a compositing manager: only the bubble itself is there, no black frame round it.
-/// Asked about as it opens, and not at every step of a mascot that is carried.
+/// Looked at as it opens, and not at every step of a mascot that is carried.
 static CUT: AtomicBool = AtomicBool::new(false);
 
 #[cfg(target_os = "linux")]
 fn look_for_a_compositor() {
-    let none = std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true);
-    CUT.store(none, Ordering::Relaxed);
+    CUT.store(!crate::x11::composited(), Ordering::Relaxed);
 }
 
 #[cfg(target_os = "linux")]
@@ -502,7 +514,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         _ => {}
     });
     let made = win.clone();
-    win.run_on_main_thread(move || crate::island::make_non_activating(&made, Floating::Talk))?;
+    crate::busy::on_main(&win, "talk::build", move || crate::island::make_non_activating(&made, Floating::Talk))?;
     Ok(win)
 }
 
@@ -512,7 +524,7 @@ pub fn open(app: &AppHandle, wish: Wish) {
         return;
     }
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || show(&handle, &wish));
+    let _ = crate::busy::on_main(app, "talk::open", move || show(&handle, &wish));
 }
 
 /// Whether its page is up. If not, it will be soon, and opens then for `wish`, if there is one.
@@ -528,16 +540,17 @@ fn ready(app: &AppHandle, wish: Option<&Wish>) -> bool {
         }
         page => *page = Page::Coming(wish.cloned()),
     }
+    let this = MADE.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
     std::thread::spawn(move || {
-        if let Err(err) = build(&app) {
+        if let Err(err) = in_its_place(|| window(&app).is_some(), GONE_BY, || build(&app)) {
             log::line(format!("the mascot's bubble can't be opened: {err}"));
             *page() = Page::Missing;
             return;
         }
         std::thread::sleep(UP_BY);
         let mut page = page();
-        if matches!(*page, Page::Coming(_)) {
+        if matches!(*page, Page::Coming(_)) && MADE.load(Ordering::SeqCst) == this {
             log::line("the mascot's bubble: its page doesn't come up");
             *page = Page::Missing;
             if let Some(win) = window(&app) {
@@ -546,6 +559,17 @@ fn ready(app: &AppHandle, wish: Option<&Wish>) -> bool {
         }
     });
     false
+}
+
+/// Makes another window in the place of one that was told to go. That one keeps its name until the main thread has
+/// seen to it, and nothing can be made under the same name before. One that is still there after `by` is no reason
+/// to wait for good: `make` says what is wrong then.
+fn in_its_place<T>(is_there: impl Fn() -> bool, by: Duration, make: impl FnOnce() -> T) -> T {
+    let asked = Instant::now();
+    while is_there() && asked.elapsed() < by {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    make()
 }
 
 /// It has not been used for a while: the next one makes it anew.
@@ -601,7 +625,7 @@ fn is_up(app: &AppHandle) {
     first_time::is_to_come();
     if let Page::Coming(Some(wish)) = waited {
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || show(&handle, &wish));
+        let _ = crate::busy::on_main(app, "talk::is_up", move || show(&handle, &wish));
     }
 }
 
@@ -614,6 +638,7 @@ fn show(app: &AppHandle, wish: &Wish) {
     crate::revive::wanted(app, LABEL);
     crate::stroll::end();
     let was_open = OPEN.swap(true, Ordering::SeqCst);
+    look_after(app, OPENED.fetch_add(1, Ordering::SeqCst) + 1, wish);
     let side = side(&anchor);
     let size = stands().filter(|_| was_open).map_or(SMALLEST, |(_, _, size)| size);
     *stands() = Some((anchor, side, size));
@@ -640,6 +665,32 @@ fn show(app: &AppHandle, wish: &Wish) {
     }
 }
 
+/// A bubble that opens and stays empty is no use to anybody: it goes, and a new one comes in its place, once.
+fn look_after(app: &AppHandle, this: u64, wish: &Wish) {
+    let (app, mut wish) = (app.clone(), wish.clone());
+    let looks = move || {
+        std::thread::sleep(ANSWERS_BY);
+        // While the main thread stands still nobody can answer (`busy::watch`): first it has its turn.
+        if !crate::busy::has_its_turn(&app) {
+            return;
+        }
+        std::thread::sleep(ANSWERS_BY / 3);
+        let empty = is_open() && OPENED.load(Ordering::SeqCst) == this && ANSWERED.load(Ordering::SeqCst) < this;
+        if !empty {
+            return;
+        }
+        let next = if wish.anew { "it closes" } else { "a new one opens" };
+        log::line(format!("the mascot's bubble opened for \"{}\" and stays empty; {next}", wish.how));
+        renew(&app);
+        if !std::mem::replace(&mut wish.anew, true) {
+            open(&app, wish);
+        }
+    };
+    if let Err(err) = std::thread::Builder::new().name("nobi-bubble".into()).spawn(looks) {
+        log::line(format!("nobody looks after the mascot's bubble: {err}"));
+    }
+}
+
 /// Away with it, and the keyboard back to where it was.
 pub fn close(app: &AppHandle) {
     if !OPEN.swap(false, Ordering::SeqCst) {
@@ -649,7 +700,7 @@ pub fn close(app: &AppHandle) {
     crate::point::is_done(app);
     REST.poke(app);
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "talk::close", move || {
         if let Some(win) = window(&handle) {
             crate::island::return_keys(&win);
         }
@@ -677,7 +728,7 @@ pub fn keep_clear(app: &AppHandle, thing: Option<Rect>) {
         return;
     }
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "talk::keep_clear", move || {
         let Some((anchor, side, size)) = *stands() else { return };
         if let Some(win) = window(&handle).filter(|_| is_open()) {
             put(&handle, &win, &anchor, side, size);
@@ -729,6 +780,7 @@ pub fn talk_fit(app: AppHandle, height: f64, wide: bool) {
     if !height.is_finite() || !is_open() {
         return;
     }
+    ANSWERED.store(OPENED.load(Ordering::SeqCst), Ordering::SeqCst);
     let Some((anchor, side, _)) = *stands() else { return };
     let size = Size { height, wide };
     *stands() = Some((anchor, side, size));
@@ -761,6 +813,23 @@ mod tests {
     use super::*;
 
     const SCREEN: Rect = (0.0, 0.0, 1920.0, 1040.0);
+
+    /// Asked for at once, there was none: the name of the empty one it was to replace was still taken.
+    #[test]
+    fn another_bubble_is_made_once_the_one_before_it_has_gone() {
+        let taken = AtomicBool::new(true);
+        let make = || if taken.load(Ordering::SeqCst) { Err("already exists") } else { Ok(()) };
+        std::thread::scope(|all| {
+            all.spawn(|| {
+                std::thread::sleep(Duration::from_millis(60));
+                taken.store(false, Ordering::SeqCst);
+            });
+            assert_eq!(in_its_place(|| taken.load(Ordering::SeqCst), GONE_BY, make), Ok(()));
+        });
+        // One that never goes keeps nobody waiting for good.
+        taken.store(true, Ordering::SeqCst);
+        assert_eq!(in_its_place(|| true, Duration::from_millis(30), make), Err("already exists"));
+    }
 
     fn tall(height: f64) -> Size {
         Size { height, wide: false }

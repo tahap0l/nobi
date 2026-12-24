@@ -19,7 +19,7 @@ use windows::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSe
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::FlushFileBuffers;
 
-use super::Conn;
+use super::{Conn, Shut};
 use crate::log;
 
 /// How long closing waits for the relay to read what we wrote.
@@ -92,10 +92,22 @@ fn create_instance(name: &str, first: bool) -> std::io::Result<NamedPipeServer> 
     }
 }
 
+/// Why no instance could be made, as far as that says what to do.
+fn why_not(name: &str, err: &std::io::Error) -> Shut {
+    /// To whoever wants to be the first on a pipe that is there already.
+    const ACCESS_DENIED: i32 = 5;
+    /// The pipe's first maker lets there be no more of them.
+    const PIPE_BUSY: i32 = 231;
+    match err.raw_os_error() {
+        Some(ACCESS_DENIED | PIPE_BUSY) => Shut::Held,
+        _ => Shut::Refused(name.to_string(), err.to_string()),
+    }
+}
+
 /// An instance to listen on, whatever it takes: without one Nobi stands on the screen and
 /// hears nothing. `first`: nobody else may have the name, and a Nobi that is just ending, or
 /// has just been updated, may not have let go of it yet.
-async fn instance(name: &str, first: bool) -> NamedPipeServer {
+async fn instance(app: &AppHandle, name: &str, first: bool) -> NamedPipeServer {
     let mut tries = 0;
     loop {
         match create_instance(name, first) {
@@ -103,12 +115,14 @@ async fn instance(name: &str, first: bool) -> NamedPipeServer {
                 if tries > 0 {
                     log::line(format!("the relay pipe is open again, after {tries} tries"));
                 }
+                super::opened(app);
                 return server;
             }
             Err(err) => {
                 if tries == 0 {
                     log::line(format!("cannot open the relay pipe, trying again: {err}"));
                 }
+                super::shut(app, tries, why_not(name, &err));
                 tokio::time::sleep(super::pause(tries)).await;
                 tries += 1;
             }
@@ -119,13 +133,13 @@ async fn instance(name: &str, first: bool) -> NamedPipeServer {
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let name = pipe_name();
-        let mut server = instance(&name, true).await;
+        let mut server = instance(&app, &name, true).await;
         loop {
             if let Err(err) = server.connect().await {
                 // Such an instance never connects again: another takes its place.
                 log::line(format!("the relay pipe lost an instance: {err}"));
                 tokio::time::sleep(super::pause(0)).await;
-                server = instance(&name, false).await;
+                server = instance(&app, &name, false).await;
                 continue;
             }
             // Hand the connected instance to a task and listen on a fresh one: made before
@@ -134,7 +148,7 @@ pub fn start(app: AppHandle) {
                 Ok(next) => super::accept(app.clone(), std::mem::replace(&mut server, next)),
                 Err(_) => {
                     super::accept(app.clone(), server);
-                    server = instance(&name, false).await;
+                    server = instance(&app, &name, false).await;
                 }
             }
         }

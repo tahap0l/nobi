@@ -124,7 +124,7 @@ fn page(app: &AppHandle, put: impl FnOnce(&WebviewWindow) + Send + 'static) -> V
         Err(err) => return json!({ "no window": err.to_string() }),
     };
     let (handle, shown) = (app.clone(), win.clone());
-    let _ = win.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&win, "cinema::trial::page", move || {
         settle(&handle, &shown, Site::Vimeo.least(), true);
         system::tend(&handle, &shown);
         put(&shown);

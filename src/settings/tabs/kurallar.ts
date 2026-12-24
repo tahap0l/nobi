@@ -512,7 +512,9 @@ function grantsCard(): HTMLElement {
         fk: `grant:${g.id}`,
         onClick: () =>
           void api.sessionGrantTakeBack(g.id).then((left) => {
-            grants = left ?? grants.filter((x) => x.id !== g.id);
+            // No answer: it may still hold, so what holds is asked for again.
+            if (!left) return loadGrants();
+            grants = left;
             rerender("kurallar");
           }),
       }),
@@ -1695,7 +1697,8 @@ function reasonsCard(): HTMLElement {
   const full = reasons.length >= MAX_REASONS;
   const add = (el: HTMLInputElement) => {
     const v = el.value.trim();
-    if (!v || settings().denyReasons.length >= MAX_REASONS) return;
+    if (!v) return el.focus();
+    if (settings().denyReasons.length >= MAX_REASONS) return;
     update((x) => x.denyReasons.push(v));
     el.value = "";
     rerender("kurallar");

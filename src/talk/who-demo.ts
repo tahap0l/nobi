@@ -12,7 +12,7 @@ export function pretendMinds(bridge: typeof Bridge, asks: URLSearchParams): void
   let agreed = first === null;
   let signedIn = agreed;
   const choose = (one: Mind) => { who = one; agreed = true; };
-  const called = (who: Mind) => ({ who, name: nameOf(who, { own: "localhost:1234", off: "" }) });
+  const called = (who: Mind) => ({ who, name: nameOf(who, { own: "localhost:1234", off: "" }), stays: who === "ollama" ? "here" : "" });
   bridge.mindWho = async () => ({ ...called(who), agreed });
   bridge.mindReady = async () => [...(signedIn ? ["chatgpt" as const] : []), ...here].map(called);
   bridge.mindChoose = async (one) => choose(one);

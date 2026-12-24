@@ -473,5 +473,9 @@
   "Time's up": "Waktu habis",
   "Linux needs these packages for this:": "Linux butuh paket berikut untuk ini:",
   "It hasn't started.": "Belum mulai.",
-  "Nobi points": "Nobi menunjuk"
+  "Nobi points": "Nobi menunjuk",
+  "No agent can reach Nobi.": "Tidak ada agen yang bisa menghubungi Nobi.",
+  "Another Nobi, or another program, is in its place.": "Tempatnya dipakai Nobi lain atau program lain.",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} bukan folder milikmu sendiri: itu tautan, atau milik orang lain.",
+  "Can't open {path}: {err}": "{path} tidak bisa dibuka: {err}"
 }

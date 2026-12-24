@@ -10,6 +10,160 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.2] - 2026-12-24
+
+Mendings only. Windows shows no empty box any more, your mascot moves when you want it to, a password in a question stays
+on your computer whichever way the question goes, and Nobi's windows wait for nobody.
+
+### Windows
+
+- **No more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
+  seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title
+  bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
+  is replaced by a new one. When WebView2, which draws Nobi's windows, stands still for good, Nobi ends it and starts again.
+  Whatever keeps the windows from answering is in the log now, with the program they wait for.
+- **With a terminal that runs as administrator in front, every *Allow* was refused** as if a program had pressed it.
+  Windows keeps presses from ordinary programs then. The island comes to the front, asks to hold once more, and that one
+  counts; your terminal is in front again once nothing waits. A press with a finger or a pen, which can't be
+  verified, is no longer called a program's either.
+- **Nobi's windows standing still while WebView2 made another one left nothing in the log.** It says so now, after some
+  twenty seconds. Looking which program is in front no longer waits for Nobi's own windows either.
+
+### Mascot
+
+- **The mascot stood still, and nobody said why.** Where the system is told to reduce motion, on Windows with
+  *Animation effects* off as “Adjust for best performance” leaves it, it neither strolled nor flew nor turned
+  somersaults, while *How lively* had *Normal* chosen. The choice says *Calm* there now, in *Settings → Mascot* and in
+  the mascot's menu, and *Normal* or *Lively* chosen there makes it move whatever the system says.
+- **Linux: GNOME switches animations off by itself** in a virtual machine without a graphics card and in a remote
+  session. Nobi took that for its user's wish; now it goes by the switch in GNOME's own settings.
+- **In a Wayland session the mascot can be thrown** as anywhere, with somersaults, off the sides of the screen and into
+  your hand. Windows it still doesn't sit on there, for Nobi can't see them.
+- **Windows: carried, the mascot goes along,** its wings out. With *Show window contents while dragging* off only an
+  outline did, and the mascot stood where it was until it was let go of.
+- **A mouse that lay still beside the mascot, or on it,** kept it from strolling for as long as it lay there. And a
+  stroll that was due in the middle of a trick was left out; now it comes after it.
+- The mascot fell asleep along with the island, a minute after an agent's last word and in the middle of a dance if it
+  was at one, and not after two calm minutes of its own. Asleep on its way it walked on on the spot. Sent off again
+  within a few seconds it was gone in mid-wave.
+- **What a recorder, a game bar or a colour filter lays over the whole screen** no longer counts as a film, for which
+  the mascot goes away and Nobi is quiet, nor does it keep the mascot off the windows below.
+
+### Privacy
+
+- **A password in a question stays on your computer.** What was pasted and asked as “That's my question”, or typed, went
+  out as it stood, and once more with each question after it, though the same text given for *Fix its writing* went
+  without its passwords. What Nobi recognizes as a password, a key or a card number is taken out of all that goes
+  along now, your notes too, and is back in the answer; nothing is looked up on the web for such a question.
+- **A password told in a sentence is known, too.** “My wifi password is …”, “wifi şifresi …”, “la contraseña es …”:
+  until now Nobi took it for one only behind a colon. In all 17 languages, and only where the word looks like a
+  password; what is said about passwords goes along as it is.
+- **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
+  whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
+- **A card number said out loud isn't passed on.** What you say to the mascot goes to OpenAI's voice. What that
+  hands on, to whoever answers you in the bubble, and what was said when you go on in writing, now go without
+  passwords, keys and card numbers, like all you type.
+- **No password in an address.** A message for ChatGPT, Claude or another AI on the web travels in the page's
+  address, and that stays in the browser's history. One with a password in it is now only copied, for you to paste,
+  *Search the web* leaves it out, and a page that an answer offers to open doesn't get it either.
+- **What was asked on this computer doesn't leave it later.** What you had asked Ollama, LM Studio or your firm's server
+  went along to whoever answered next, on the internet too. It stays where it was asked now, also when somebody else is
+  chosen before the answer is there, and when a cloud model of Ollama's comes after a local one.
+- **Another ChatGPT account hears nothing from before,** nor is a question asked with it that was put to the first one. One
+  that waited for you to sign in goes to nobody any more once you have called that off and closed the bubble.
+- **A question keeps to the file it was put with.** *Try again*, or choosing who answers, sent an old question with
+  whatever file lay on the line by then. Now it goes with its own, and where that has gone the question stands in the line
+  again, for you to send it with what lies there. Each question names the file it was about.
+- **Look again looks at the screen you had seen.** With two screens, and the first picture put away, it took the one
+  the mouse was on and sent that at once, unseen. A picture of another screen now waits for you to look at it and
+  ask.
+- **Nobody learns a calendar's secret address any more.** Where a calendar has moved, Nobi went on to the new place
+  and named the old address there, as browsers do with a link. Whoever has that address can read the calendar.
+- **The package check asks nobody about your firm's own packages,** also where Yarn, Bun, uv, Poetry, Pipenv or
+  Cargo is told of the firm's registry. It knew only what is written for npm and pip, and asked the public
+  registries for the others by name.
+- **On your phone no command stays behind.** A request that still waited in Telegram when you quit Nobi, or was
+  answered while there was no connection, stood in the chat for good.
+- A picture that Codex was asked about, of your screen for one, no longer stays on the disk when Nobi is quit or
+  crashes before the answer is there. One that did goes at the next start.
+- **Linux: only you can read what the island keeps of your sessions.** Their folders, names and branches lie in the
+  web view's own folder, and that was open to every account of the computer that can look into your home folder.
+- **Linux: what is read aloud isn't in the list of running programs any more,** where every account of the computer
+  could read it while it was handed over.
+- The log no longer repeats what Claude Code or Codex say about an error when that has something of your question or
+  your mail address in it.
+- The call for a talk with your own key isn't passed on when OpenAI's answer points somewhere else, like every other
+  request that carries a key.
+
+### Stability
+
+- **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
+  didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
+- **A talk through Codex that hung could keep Nobi from ending,** when Codex no longer read what it was told.
+- **All windows stood still when the settings were closed while a long history was being read,** and an agent's answer
+  waited for that as well.
+- On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
+- **Linux: on a busy computer the windows stood still for a second or two, again and again.** Every few seconds Nobi
+  looked for a compositor on the thread that all of its windows hang on. Another one looks now, and that one is only
+  sent for when a compositor has come or gone.
+- **Linux:** now and then the island, folded into the edge, didn't come any more when the pointer was there, and a strip
+  of the edge took no clicks, until an agent or the shortcut brought it.
+- **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
+  another one within half a minute.
+- A slow disk no longer holds up the windows when a plan is approved.
+- A voice that got stuck on one word could keep the mascot's bubble busy for many seconds.
+- A bubble that was wanted in the very moment its window was put away didn't come.
+
+### Times and timers
+
+- **A time with a dot is read as one with a colon.** `Montag 10.30 Besprechung` and `Pazartesi 10.30 toplantı` became a
+  note for 30 October next year; they are at half past ten on Monday. Such a number is a date only with its day first,
+  and beside a weekday or “tomorrow” only where it is that day: `24.12 Geschenke` and `Cuma 25.12 yemek` stay what they
+  were. Prices, versions and page numbers are left alone.
+- **`04.00` is four in the morning.** A nought before the hour didn't count, and it was in the afternoon.
+- **You may set a timer for up to a week, as the guide says.** `in 25 hours drink water` became a note for today without
+  a time, `1 gün 2 saat sonra ara` one for tomorrow. The first is a timer now, the second a note with its day and time,
+  and `timer 3 days` works, too. A long one says how many days are left: `2 days 1:59:59`.
+- **What you tell the mascot not to do isn't done.** `don't set a timer for 5 minutes`, `5 dk sayaç kurma` and `cancel the
+  5 minute timer` started one, and `don't remind me at 5` made a note. In all seventeen languages such a line is a
+  question first now, and said out loud nothing comes of it by itself. `don't forget the meeting at 3` and `remind me not
+  to eat at 5` are notes as before.
+- **An hour in words counts behind a part of the day, with its half:** `tomorrow morning at eight`, `yarın sabah sekiz
+  buçukta`, `jutro rano o ósmej`, `завтра в половине девятого`. They were at nine, or at no time at all.
+- **`alarm 7` rings at seven,** and not in seven minutes; `alarm 7.15` at a quarter past.
+- **Whoever wants to be woken means the morning.** `wake me at 6`, `6'da uyandır`, `um 6 wecken` and `réveil 7h15` were in
+  the evening. Say `6 in the evening` or `today at 6` for that.
+- **A day with a dot beside a time:** `meet at 10.30 on 26.12` and `buluşma 26.12 saat 10.30` are on 26 December in every
+  language. And a number is never cut in two: `at 5.5 meeting` was at five, with “.5 meeting” left over.
+- **`don't forget milk at 5` makes a note “milk”.** The words for not forgetting stay out of it.
+- **What you add to a text is for your AI:** `add a chart to my report` and `mesaja gülücük ekle` became notes.
+- **Smaller ones among them:** `31日21時` was read as Sunday, `in 2 Std. 15 Min.` as two hours, and Vietnamese lines lost
+  their `tôi`.
+
+### Other mendings
+
+- **“All is well” while no agent could reach Nobi.** When another program was in its place, or its folder was a link or
+  somebody else's, only the log said so. The island, *General* and *Agents* say it now, and why, until it is over.
+- **A shortcut that another program has** was still offered on a request's card, as `Ctrl+Alt+D` on XFCE, where it shows
+  the desktop. The card, the welcome and *Settings → Voice* name only those that reach Nobi: none on Wayland, where they
+  work in some windows only. *Settings → Shortcuts* says which are taken, as before.
+- **Settings:** closed and opened again, *Mascot* and *Voice* had no mascot any more. “You're up to date”, “Copied” or
+  an address that was refused still stood there hours later. *General* counted “0 requests” in a history that was off or
+  couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
+- **A model your ChatGPT account no longer has** still stood in *Settings → AI* as the chosen one, while another one
+  answered. The page shows the one that answers.
+- **Prompt Studio said “Copied”** of a text that had been changed since then. With the result deleted, the button wrote
+  an empty text over what was on the clipboard.
+- A question that is given up for the next one no longer goes on showing three dots, and keeps what had come of its answer.
+
+### Tested
+
+On Windows for the first time in a real desktop session, on one of GitHub's machines without a graphics card: the
+mascot's walks, throws and tricks with *Animation effects* on and off, the bubble while WebView2 stood still, and what a
+program hears of the mouse while one that runs as administrator is in front. On Linux in the same way under X11, and the
+mascot in a Wayland session with GNOME's window manager. Not tried by hand: macOS, KDE, a real graphics card, two
+displays, sound, and real accounts of ChatGPT and the others.
+
 ## [4.6.1] - 2026-12-24
 
 Only for Linux. On Windows and macOS nothing changes.
@@ -2714,7 +2868,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.1...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.2...HEAD
+[4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
 [4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1
 [4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/tahap0l/nobi/compare/v4.4.0...v4.5.0

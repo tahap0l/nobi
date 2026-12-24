@@ -49,7 +49,7 @@ pub fn start(app: &AppHandle) {
         }
     }
     // Event monitors belong to the main thread.
-    if app.run_on_main_thread(install).is_err() {
+    if crate::busy::on_main(app, "inputguard::appkit::start", install).is_err() {
         crate::log::line("input guard: main thread unavailable — guard off");
     }
 }
@@ -119,6 +119,11 @@ fn place(ev: &NSEvent) -> (f64, f64) {
     } else {
         (f64::NAN, f64::NAN)
     }
+}
+
+/// Nobody's presses are kept from us here.
+pub fn kept_from_us() -> bool {
+    false
 }
 
 pub fn arm(on: bool) {

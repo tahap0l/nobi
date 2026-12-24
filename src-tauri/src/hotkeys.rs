@@ -10,16 +10,17 @@
 // grabs them on X11 itself (`x11.rs`), since the plugin's X11 backend wakes 20
 // times a second for as long as the app runs.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::Shortcut;
 
 use crate::i18n::{pick, say};
 use crate::island::WINDOW_LABEL;
 use crate::settings::Settings;
+use crate::Shared;
 
 pub mod letters;
 #[cfg(target_os = "linux")]
@@ -35,13 +36,28 @@ pub fn take_allow_press(window: Duration) -> Option<Instant> {
     (at.elapsed() <= window).then_some(at)
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HotkeyStatus {
     pub action: &'static str,
     pub accel: String,
     pub ok: bool,
+    /// A press of it reaches Nobi, whatever window is in front: only then may a page name it.
+    pub heard: bool,
     pub error: Option<String>,
+}
+
+impl HotkeyStatus {
+    /// `everywhere`: this desktop passes the keys of every window on.
+    fn new(action: &'static str, accel: String, result: Result<(), String>, everywhere: bool) -> Self {
+        let ok = result.is_ok();
+        HotkeyStatus { heard: ok && everywhere && !accel.is_empty(), action, accel, ok, error: result.err() }
+    }
+}
+
+/// On Wayland Nobi's grabs are XWayland's, which hears the keys of X11 windows only (docs/install.md, "Wayland").
+fn everywhere() -> bool {
+    !(cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some())
 }
 
 /// What a press of a shortcut does, whichever way it was registered.
@@ -53,7 +69,9 @@ fn pressed(app: &AppHandle, action: &'static str) {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
         "assistant" => crate::talk::toggle(app),
-        "look" => crate::look::now(app, crate::look::Door::Key),
+        "look" => {
+            crate::look::now(app, crate::look::Door::Key);
+        }
         "talk" => crate::live::press(app),
         "listen" => crate::listen::press(app),
         _ => {
@@ -102,14 +120,33 @@ fn taken(detail: Option<&str>) -> String {
 /// waited for on the main thread, which Windows and macOS need for the registering itself.
 static TURN: Mutex<()> = Mutex::new(());
 
-/// Replaces every registration with the ones in `s`; reports each one's fate.
-/// The one for voice commands is taken only while they are on.
-pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    register(app, s)
+/// Does `now`, or `later` once whoever has the turn is done: nobody who asks waits for that. It may be the main
+/// thread, and they for it.
+fn in_turn(turn: &'static Mutex<()>, now: impl FnOnce(), later: impl FnOnce() + Send + 'static) {
+    let _mine = match turn.try_lock() {
+        Ok(mine) => mine,
+        Err(TryLockError::Poisoned(mine)) => mine.into_inner(),
+        Err(TryLockError::WouldBlock) => {
+            std::thread::spawn(move || {
+                let _mine = turn.lock().unwrap_or_else(PoisonError::into_inner);
+                later();
+            });
+            return;
+        }
+    };
+    now();
 }
 
-fn register(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
+/// Replaces every registration with the ones in `s`, or with what is chosen by then. The one for voice commands is
+/// taken only while they are on.
+pub fn apply(app: &AppHandle, s: &Settings) {
+    let handle = app.clone();
+    in_turn(&TURN, || register(app, s), move || register(&handle, &crate::current(&handle)));
+}
+
+/// Keeps what became of each one, and tells the windows (`hotkeys-changed`): none of them names a shortcut that
+/// another program has.
+fn register(app: &AppHandle, s: &Settings) {
     backend::clear(app);
     let (hotkeys, off) = (&s.hotkeys, String::new());
     let mut out = Vec::new();
@@ -126,31 +163,28 @@ fn register(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
         ("listen", if s.listen { &hotkeys.listen } else { &off }),
     ] {
         let accel = accel.trim().to_string();
-        if accel.is_empty() {
-            out.push(HotkeyStatus { action, accel, ok: true, error: None });
-            continue;
-        }
-        let result = match letters::typed(&accel) {
+        let result = if accel.is_empty() {
+            Ok(())
+        } else if let Some(letter) = letters::typed(&accel) {
             // Taken, nobody could type it any more, in any program.
-            Some(letter) => Err(say!(
+            Err(say!(
                 "types “{letter}” on your keyboard, so Nobi leaves it alone: choose another",
                 "klavyende “{letter}” yazıyor, Nobi bu yüzden almıyor: başka bir tane seç",
                 letter = letter
-            )),
-            None => accel
+            ))
+        } else {
+            accel
                 .parse::<Shortcut>()
                 .map_err(|e| say!("unrecognised shortcut: {err}", "tanınmayan kısayol: {err}", err = e))
-                .and_then(|sc| backend::add(app, action, sc)),
+                .and_then(|sc| backend::add(app, action, sc))
         };
-        match result {
-            Ok(()) => out.push(HotkeyStatus { action, accel, ok: true, error: None }),
-            Err(err) => {
-                crate::log::line(format!("hotkey {action} {accel}: {err}"));
-                out.push(HotkeyStatus { action, accel, ok: false, error: Some(err) });
-            }
+        if let Err(err) = &result {
+            crate::log::line(format!("hotkey {action} {accel}: {err}"));
         }
+        out.push(HotkeyStatus::new(action, accel, result, everywhere()));
     }
-    out
+    app.state::<Shared>().hotkeys.lock().unwrap().clone_from(&out);
+    let _ = app.emit("hotkeys-changed", out);
 }
 
 /// A shortcut is being recorded (`rest`). Counts up, so that the last rest's own end is told from the next one's.
@@ -201,7 +235,7 @@ mod backend {
     pub fn clear(app: &AppHandle) {
         let (done, cleared) = std::sync::mpsc::channel();
         let handle = app.clone();
-        let asked = app.run_on_main_thread(move || {
+        let asked = crate::busy::on_main(app, "hotkeys::clear", move || {
             let _ = handle.global_shortcut().unregister_all();
             let _ = done.send(());
         });
@@ -271,6 +305,25 @@ mod backend {
 mod tests {
     use super::*;
 
+    /// A settings page registers a shortcut, for which it needs the main thread, and that thread saves something, too:
+    /// each waited for the other, for good.
+    #[test]
+    fn nobody_waits_while_somebody_else_registers() {
+        static ONE: Mutex<()> = Mutex::new(());
+        let (tell, told) = std::sync::mpsc::channel();
+        let says = |word: &'static str| {
+            let tell = tell.clone();
+            move || tell.send(word).unwrap()
+        };
+        in_turn(&ONE, says("now"), says("later"));
+        assert_eq!(told.recv(), Ok("now"));
+        let theirs = ONE.lock().unwrap();
+        in_turn(&ONE, says("now"), says("later"));
+        assert!(told.recv_timeout(Duration::from_millis(50)).is_err(), "it isn't theirs yet");
+        drop(theirs);
+        assert_eq!(told.recv_timeout(Duration::from_secs(10)), Ok("later"));
+    }
+
     #[test]
     fn a_second_start_can_ask_for_what_lets_nothing_through() {
         let asks = |words: &[&str]| command(&words.iter().map(|w| w.to_string()).collect::<Vec<_>>());
@@ -283,6 +336,19 @@ mod tests {
         }
         let shortcuts = serde_json::to_value(crate::settings::Hotkeys::default()).unwrap();
         assert!(BY_COMMAND.iter().all(|word| shortcuts.get(word).is_some()));
+    }
+
+    /// The card names the key that denies: one that another program has, or that only some windows pass on, denies nothing.
+    #[test]
+    fn a_shortcut_is_named_only_where_its_press_reaches_nobi() {
+        let of = |accel: &str, result: Result<(), String>, everywhere| {
+            let status = HotkeyStatus::new("deny", accel.into(), result, everywhere);
+            (status.ok, status.heard, status.error)
+        };
+        assert_eq!(of("Ctrl+Alt+D", Ok(()), true), (true, true, None));
+        assert_eq!(of("Ctrl+Alt+D", Ok(()), false), (true, false, None), "Wayland: nothing is wrong with it");
+        assert_eq!(of("Ctrl+Alt+D", Err("taken".into()), true), (false, false, Some("taken".into())));
+        assert_eq!(of("", Ok(()), true), (true, false, None), "none is set");
     }
 
     #[test]

@@ -24,6 +24,8 @@ interface Picker {
   hears(mind: Answerer | null): void;
 }
 let pickers: Picker[] = [];
+/** The user has called the sign-in off: the question may still go to somebody else, but only while he sees it. */
+let calledOff = false;
 
 export interface Choosing {
   mind: Answerer | null;
@@ -89,6 +91,7 @@ export function chooser({ mind, settled, others, drawn, chosen }: Choosing): HTM
     },
   };
   pickers.push(picker);
+  if (chosen) calledOff = false;
   draw();
   void look().then(draw);
   return el;
@@ -104,6 +107,11 @@ export async function answererIs(mind: Answerer | null): Promise<void> {
 
 /** Whether a question waits for somebody to answer it. */
 export const waits = (): boolean => pickers.some(({ el, waits }) => waits && el.isConnected);
+
+/** The bubble has gone: a question that nobody was to answer in the end waits no longer. */
+export function outOfSight(): void {
+  if (calledOff) waitNoMore();
+}
 
 /** There is one question at a time: another one is asked now. */
 export function waitNoMore(): void {
@@ -130,7 +138,8 @@ export function signIn(view: HTMLElement, done: () => void): () => void {
   };
   const go = () => {
     const mine = ++latest;
-    view.replaceChildren(say(k("k.gpt.waits")), acts(button(k("k.cancel"), () => { leave(); again(k("k.gpt.off")); })));
+    calledOff = false;
+    view.replaceChildren(say(k("k.gpt.waits")), acts(button(k("k.cancel"), () => { leave(); calledOff = true; again(k("k.gpt.off")); })));
     Bridge.chatgptSignIn(false).then(
       () => { if (mine === latest) done(); },
       (err) => { if (mine === latest) again(String(err instanceof Error ? err.message : err) || k("k.gpt.off")); },

@@ -230,6 +230,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "buddy_dropped",
     "buddy_gone",
     "buddy_halt",
+    "buddy_let_go",
     "buddy_menu",
     "buddy_open_island",
     "buddy_ready",
@@ -271,6 +272,48 @@ fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
     found.sort();
     named.sort();
     assert_eq!(found, named);
+}
+
+/// How what may take a while is called. The parsed history is locked for as long as somebody reads the files.
+const TAKES_A_WHILE: [&str; 9] = [
+    "audit::Log>",
+    "std::fs::",
+    "Command::new",
+    ".recv()",
+    ".join()",
+    "sleep(",
+    "block_on(",
+    ".blocking_",
+    "has_its_turn",
+];
+
+/// The commands named above don't call any of it themselves.
+#[test]
+fn what_runs_on_the_main_thread_waits_for_nothing() {
+    let sources: Vec<String> = files("src-tauri/src", ".rs").iter().map(|path| read(path)).collect();
+    for name in ON_THE_MAIN_THREAD {
+        // Another module may have a function of that name: the command is the one that says so.
+        let command =
+            format!(r"(?ms)^#\[tauri::command\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?fn {name}\((.*?)\n\}}$");
+        let command = Regex::new(&command).unwrap();
+        let body = sources.iter().find_map(|source| command.captures(source)).unwrap_or_else(|| panic!("no {name}"));
+        let body = body.get(1).map_or("", |body| body.as_str());
+        let slow: Vec<&str> =
+            TAKES_A_WHILE.into_iter().filter(|call| code_lines(body).any(|line| line.contains(call))).collect();
+        assert!(slow.is_empty(), "{name} runs on the main thread and calls {slow:?}");
+    }
+}
+
+/// A dialog stands open for as long as the user likes. Waited for on one of the runtime's threads, of which there are
+/// as many as the computer has cores, it leaves no one for the agents on a small one.
+#[test]
+fn no_thread_waits_for_a_dialog() {
+    let waits = Regex::new(r"\.blocking_(?:pick|save|show)").unwrap();
+    for path in files("src-tauri/src", ".rs") {
+        let source = read(&path);
+        let found: Vec<&str> = code_lines(&source).filter(|line| waits.is_match(line)).collect();
+        assert!(found.is_empty(), "{path}: {found:?}");
+    }
 }
 
 // ── The functions the pages call them through ───────────────────────────────
@@ -853,6 +896,8 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(thoughts, crate::mind::THOUGHTS, "settings-model.ts MIND_THOUGHTS");
     let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
     assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
+    let motion = strings(&ts_value(&model, "BUDDY_MOTION", &none));
+    assert_eq!(motion, crate::hold::MOTION, "settings-model.ts BUDDY_MOTION");
     // The island's pages, any of which can be hidden.
     let pages = strings(&ts_value(&read("src/core/settings-model.ts"), "ISLAND_PAGES", &none));
     assert_eq!(pages, crate::widgets::PAGES, "settings-model.ts ISLAND_PAGES");
@@ -971,6 +1016,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         platform: crate::sys::PLATFORM,
         fullscreen_supported: false,
         call_supported: false,
+        carries: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
         accident: None,

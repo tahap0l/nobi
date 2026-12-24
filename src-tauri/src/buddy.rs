@@ -317,15 +317,10 @@ pub mod cut {
     /// What the page was last told, once it was.
     static CUTS: Mutex<Option<bool>> = Mutex::new(None);
 
-    /// Whether the window has to be cut. Under Wayland, XWayland's windows are always composited.
-    fn needed() -> bool {
-        std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true)
-    }
-
-    /// Asks again whether a compositing manager runs, and tells the page when
-    /// that is news to it (`anew`: whatever it was told before).
+    /// Whether the window has to be cut: no compositing manager runs. Tells the page when that is news to it
+    /// (`anew`: whatever it was told before).
     pub fn check(app: &AppHandle, anew: bool) -> bool {
-        let needed = needed();
+        let needed = !crate::x11::composited();
         let news = CUTS.lock().unwrap_or_else(PoisonError::into_inner).replace(needed) != Some(needed);
         if news || anew {
             let _ = app.emit_to(super::LABEL, "buddy-cut", needed);

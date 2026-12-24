@@ -10,6 +10,23 @@ use x11_dl::xlib;
 use super::{Pane, Rect};
 use crate::x11::Conn;
 
+/// Whether nobody has a window there: the mouse goes through all of it, or it is to be transparent altogether.
+fn is_veil(c: &Conn, win: c_ulong) -> bool {
+    use x11rb::protocol::shape::{ConnectionExt, SK};
+    thread_local! {
+        /// libX11 has no word for the part of a window that takes the mouse.
+        static SHAPES: Option<x11rb::rust_connection::RustConnection> = x11rb::connect(None).ok().map(|(x, _)| x);
+    }
+    let takes_none = |x: &x11rb::rust_connection::RustConnection| {
+        let part = x.shape_get_rectangles(win as u32, SK::INPUT).ok()?.reply().ok()?;
+        Some(part.rectangles.is_empty())
+    };
+    let passes = SHAPES.with(|x| x.as_ref().and_then(takes_none)).unwrap_or(false);
+    // Of 32 bits, all ones for one that hides what is behind it.
+    let alpha = c.longs(win, "_NET_WM_WINDOW_OPACITY").first().map(|&all| all as f64 / f64::from(u32::MAX));
+    super::is_veil(passes, alpha)
+}
+
 /// The windows on this workspace that show, the front one first, with the frames round them.
 pub fn panes() -> Vec<Pane> {
     let Some(c) = Conn::open() else { return Vec::new() };
@@ -30,6 +47,7 @@ pub fn panes() -> Vec<Pane> {
             || c.longs(win, "_NET_WM_PID").first() == Some(&me)
             || c.longs(win, "_NET_WM_STATE").contains(&hidden)
             || c.longs(win, "_NET_WM_WINDOW_TYPE").iter().any(|kind| none.contains(kind))
+            || is_veil(&c, win)
     };
     let mut all = c.longs(root, "_NET_CLIENT_LIST_STACKING");
     all.reverse();
@@ -171,4 +189,35 @@ pub fn watch(app: AppHandle) {
             super::changed(&app);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Wherever this runs with a screen, X itself is asked, about windows nobody gets to see.
+    #[test]
+    fn a_window_the_mouse_goes_through_is_none() {
+        use x11rb::connection::Connection;
+        use x11rb::protocol::shape::{ConnectionExt as _, SK, SO};
+        use x11rb::protocol::xproto::{
+            AtomEnum, ClipOrdering, ConnectionExt as _, CreateWindowAux, PropMode, Window, WindowClass,
+        };
+        use x11rb::wrapper::ConnectionExt as _;
+        let (Ok((x, n)), Some(c)) = (x11rb::connect(None), Conn::open()) else { return };
+        let root = x.setup().roots[n].root;
+        let window = || -> Window {
+            let (win, plain) = (x.generate_id().unwrap(), CreateWindowAux::new());
+            x.create_window(0, win, root, 0, 0, 640, 480, 0, WindowClass::INPUT_OUTPUT, 0, &plain).unwrap();
+            win
+        };
+        let opacity = x.intern_atom(false, b"_NET_WM_WINDOW_OPACITY").unwrap().reply().unwrap().atom;
+        let shines = |win, all: u32| x.change_property32(PropMode::REPLACE, win, opacity, AtomEnum::CARDINAL, &[all]);
+        let (plain, passes, faint, clear) = (window(), window(), window(), window());
+        x.shape_rectangles(SO::SET, SK::INPUT, ClipOrdering::UNSORTED, passes, 0, 0, &[]).unwrap();
+        shines(faint, 1 << 24).unwrap();
+        shines(clear, 0).unwrap();
+        x.sync().unwrap();
+        assert_eq!([plain, passes, faint, clear].map(|win| is_veil(&c, win.into())), [false, true, false, true]);
+    }
 }

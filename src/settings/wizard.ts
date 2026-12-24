@@ -11,7 +11,7 @@ import { wornNow } from "../core/outfit";
 import { onLangChange } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, type HealthReport } from "./api";
-import { cache, loadHookStatus } from "./data";
+import { cache, loadHookStatus, outOfReach, shortcut } from "./data";
 import { t, tn, type MsgKey } from "./i18n";
 import { appIcon, icon, type IconName } from "./icons";
 import { languagePicker } from "./lang";
@@ -108,6 +108,11 @@ export function openWizard(step?: number) {
 /** The window is on the screen again, with the wizard still open in it. */
 export function wizardIsBack() {
   if (w.overlay) void api.welcoming(true);
+}
+
+/** Something it shows has changed: whether the agents reach Nobi, or which shortcuts it has. */
+export function wizardNews() {
+  if (w.overlay) paint();
 }
 
 /** Leaves the wizard; either way it counts as seen. `then` opens a tab afterwards. */
@@ -271,7 +276,8 @@ function connectStatus(): HTMLElement {
       h("span", { text: t("claude.readingStatus") }),
     );
   if (!hs) return notice("warn", t("claude.statusFailed"));
-  const relay = hs.hookReady ? null : stateNotice("error", t("wz.connect.noRelay"));
+  const nobody = outOfReach();
+  const relay = !hs.hookReady ? stateNotice("error", t("wz.connect.noRelay")) : nobody ? stateNotice("error", nobody) : null;
   // Said before the install too: on this Windows profile the hooks run in Git Bash only.
   const gitBash = gitBashNote(hs);
   if (hs.installed && !hs.stale)
@@ -477,9 +483,10 @@ function tip(ic: IconName, ...content: (Node | string)[]): HTMLElement {
 }
 
 function done(): HTMLElement {
-  const toggleKey = settings().hotkeys.toggle.trim();
+  const toggleKey = shortcut("toggle");
+  const nobody = outOfReach();
   // A tick would say that all is done, and General the opposite.
-  const missing = cache.hookStatusLoaded && watchesNobody();
+  const missing = !!nobody || (cache.hookStatusLoaded && watchesNobody());
   return h(
     "div",
     { class: "wz-step wz-done" },
@@ -491,10 +498,10 @@ function done(): HTMLElement {
         "div",
         {},
         h("h2", { class: "wz-title", tabindex: "-1", text: t(missing ? "wz.done.missing" : "wz.done.title") }),
-        h("p", { class: "wz-tagline", text: t(missing ? "wz.done.missingText" : "wz.done.p") }),
+        h("p", { class: "wz-tagline", text: nobody ?? t(missing ? "wz.done.missingText" : "wz.done.p") }),
       ),
     ),
-    missing
+    missing && !nobody
       ? h(
           "div",
           { class: "btn-row" },

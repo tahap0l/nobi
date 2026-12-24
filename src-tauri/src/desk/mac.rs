@@ -81,7 +81,7 @@ pub fn ride(on: u64, _owner: u32, mut tell: impl FnMut(Option<Rect>) -> bool) {
     static HEARS: Once = Once::new();
     HEARS.call_once(|| {
         if let Some(app) = APP.get() {
-            let _ = app.run_on_main_thread(hear_presses);
+            let _ = crate::busy::on_main(app, "desk::mac::ride", hear_presses);
         }
     });
     let mut often_until = Instant::now();

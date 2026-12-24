@@ -52,6 +52,8 @@ async fn call_at(address: &str, key: &str, mut wants: Wants<'_>) -> Result<(Stri
     let client = reqwest::Client::builder()
         .connect_timeout(CONNECTS)
         .timeout(ANSWERS)
+        // What is told to OpenAI, and this computer's addresses, go nowhere on from there.
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|_| Why::new("offline", "no client"))?;
     let mut older = MODELS.into_iter().skip(1);
@@ -137,6 +139,25 @@ mod tests {
         assert_eq!(body["session"]["audio"]["output"]["voice"], "yaz");
         assert_eq!(body["session"]["delegation"]["type"], "client");
         assert_eq!(body["session"]["store"], false);
+    }
+
+    #[test]
+    fn a_turn_to_somewhere_else_is_not_followed() {
+        let other = TcpListener::bind("127.0.0.1:0").unwrap();
+        other.set_nonblocking(true).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/v1/live/sessions", listener.local_addr().unwrap());
+        let to = other.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut some = [0; 4096];
+            let _ = stream.read(&mut some);
+            let head = format!("HTTP/1.1 307 Elsewhere\r\nlocation: http://{to}/\r\nconnection: close\r\n");
+            let _ = stream.write_all(format!("{head}content-length: 0\r\n\r\n").as_bytes());
+        });
+        let answer = tauri::async_runtime::block_on(call_at(&address, "sk-test", wants("")));
+        assert_eq!(answer.unwrap_err().code, "refused:307");
+        assert!(other.accept().is_err(), "nobody came there");
     }
 
     #[test]

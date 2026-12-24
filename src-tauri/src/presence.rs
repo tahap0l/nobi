@@ -19,6 +19,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::buddy::{self, Area, LABEL};
+use crate::later::Later;
 use crate::settings::Settings;
 use crate::sys::LocalTime;
 use crate::{perch, stand, Shared};
@@ -35,8 +36,9 @@ pub const UNTIL_CALLED: i64 = -1;
 const NEWS_FOR: Duration = Duration::from_secs(7);
 const AFTER: Duration = Duration::from_secs(4);
 const CALLED_FOR: Duration = Duration::from_secs(20);
-/// The page says when it is out of sight; a page that does not is not waited for any longer.
-const GONE_BY: Duration = Duration::from_secs(4);
+/// The page says when it is out of sight; a page that does not is not waited for any longer. Back meanwhile
+/// and sent off again it has as long once more: what the last time left behind would cut its wave short.
+static GONE_BY: Later = Later::new("mascot-gone", Duration::from_secs(4), gone);
 
 #[cfg_attr(test, derive(Default))]
 struct Stage {
@@ -146,11 +148,7 @@ pub fn settle(app: &AppHandle) {
     }
     crate::stroll::end();
     let _ = app.emit_to(LABEL, "buddy-go", ());
-    let app = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(GONE_BY);
-        gone(&app);
-    });
+    GONE_BY.poke(app);
 }
 
 /// The window goes, unless the mascot has been called back meanwhile.
@@ -480,10 +478,12 @@ pub fn buddy_do(app: AppHandle, what: String) {
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
 /// "home", "here" beside the pointer, "aside", out of the island's way, or to what
 /// it is to "show" the user on the screen, and "back" from there (`point`).
-/// `still`: the system asks for no movement, so it is there at once.
+/// `less`: the system asks for less movement; keeping still for that, it is there at once.
 /// Answers with what to draw on the way.
 #[tauri::command]
-pub fn buddy_travel(app: AppHandle, place: String, still: bool) -> Option<crate::stroll::Stroll> {
+pub fn buddy_travel(app: AppHandle, place: String, less: bool) -> Option<crate::stroll::Stroll> {
+    crate::hold::asks_for_less(less);
+    let still = crate::hold::is_still(&app);
     match place.as_str() {
         "aside" => return crate::stroll::step_aside(&app, still),
         "show" => return crate::point::goes(&app, still),

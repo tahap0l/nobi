@@ -1,7 +1,7 @@
 {
   "name": "nobi",
   "private": true,
-  "version": "4.6.1",
+  "version": "4.6.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,6 +22,8 @@
     "check:invisible": "node scripts/check-invisible.mjs",
     "check:dom": "node scripts/check-dom-sinks.mjs",
     "check:card": "node scripts/check-card.mjs",
+    "check:talk": "node scripts/check-talk.mjs",
+    "check:mascot": "node scripts/check-mascot.mjs",
     "pretest": "node scripts/build-relay.mjs"
   },
   "devDependencies": {

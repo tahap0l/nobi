@@ -487,5 +487,9 @@
   "Time's up": "Se acabó el tiempo",
   "Linux needs these packages for this:": "Linux necesita estos paquetes para esto:",
   "It hasn't started.": "No ha empezado.",
-  "Nobi points": "Nobi señala"
+  "Nobi points": "Nobi señala",
+  "No agent can reach Nobi.": "Ningún agente puede llegar a Nobi.",
+  "Another Nobi, or another program, is in its place.": "En su lugar hay otro Nobi u otro programa.",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} no es una carpeta tuya: es un enlace o pertenece a otra persona.",
+  "Can't open {path}: {err}": "No se puede abrir {path}: {err}"
 }

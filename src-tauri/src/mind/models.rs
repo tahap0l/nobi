@@ -190,6 +190,7 @@ fn model(who: Who, it: &Value) -> Option<Model> {
                 model.can.efforts = Some(Vec::new());
             }
         }
+        Who::Ollama => note_where(id, it),
         _ => {}
     }
     Some(model)
@@ -248,6 +249,22 @@ fn one_of_each_kind(all: Vec<Model>) -> Vec<Model> {
     short
 }
 
+/// The models that Ollama hands on to somebody else, as far as it has said so since Nobi was started.
+static ELSEWHERE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// `said`: what Ollama tells of this model.
+pub fn note_where(model: &str, said: &Value) {
+    let mut all = ELSEWHERE.lock().unwrap_or_else(PoisonError::into_inner);
+    all.retain(|known| known != model);
+    if said["remote_host"].as_str().is_some_and(|host| !host.is_empty()) {
+        all.push(model.into());
+    }
+}
+
+pub fn runs_elsewhere(model: &str) -> bool {
+    ELSEWHERE.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|known| known == model)
+}
+
 // ── The one that answers ─────────────────────────────────────────────────────
 
 /// The kinds that suit small questions, good and quick and not dear, the best first.
@@ -262,6 +279,13 @@ fn suits(who: Who) -> &'static [&'static str] {
 
 /// Made for the hardest work, at many times the price: none of these is taken unasked.
 const DEAR: [&str; 8] = ["argon", "astra", "fable", "max", "mythos", "opus", "pro", "ultra"];
+
+/// Whether a model that the user has chosen can be asked. All that a ChatGPT account has stands in its list. The
+/// other makers' lists are made short here: one that isn't in them is asked all the same, and its maker says so if
+/// there is no such model.
+pub fn is_had(who: Who, id: &str, all: &[Model]) -> bool {
+    who != Who::ChatGpt || all.iter().any(|m| m.id == id)
+}
 
 /// The one that answers as long as the user has chosen none.
 pub fn first(who: Who, all: &[Model]) -> Option<&Model> {
@@ -393,6 +417,18 @@ mod tests {
         assert_eq!(first(Who::OpenAi, &other).unwrap().id, "gpt-9-breeze", "none of the dear ones unasked");
         assert_eq!(first(Who::OpenAi, &openai(&["gpt-9-astra"])).unwrap().id, "gpt-9-astra", "but better than none");
         assert_eq!(first(Who::OpenAi, &[]), None);
+    }
+
+    /// `ollama cp gpt-oss:120b-cloud mine`: nothing in its name says that it runs somewhere else.
+    #[test]
+    fn a_model_that_ollama_hands_on_is_not_taken_for_one_that_stays_here() {
+        let list = json!({"models": [{"name": "copied-out:latest", "remote_host": "https://ollama.com:443"}, {"name": "copied-in:latest"}]});
+        let all = listed(Who::Ollama, &list);
+        assert_eq!(ids(&all), ["copied-out:latest", "copied-in:latest"]);
+        assert_eq!(first(Who::Ollama, &all).unwrap().id, "copied-in:latest", "nor taken unasked");
+        assert!(in_the_cloud("copied-out:latest") && !in_the_cloud("copied-in:latest"));
+        note_where("copied-out:latest", &json!({"details": {}}));
+        assert!(!in_the_cloud("copied-out:latest"), "another one by that name since");
     }
 
     #[test]

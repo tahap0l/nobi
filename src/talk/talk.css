@@ -231,6 +231,16 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   user-select: text;
   -webkit-user-select: text;
 }
+/* What it is about, by its name: another thing may lie on the line by now. */
+.asked .about {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .answer {
   color: var(--text);
   white-space: pre-wrap;

@@ -302,7 +302,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     crate::revive::guard(&win);
     island::keep_from_view(&win, &crate::current(app));
     let made = win.clone();
-    win.run_on_main_thread(move || {
+    crate::busy::on_main(&win, "point::build", move || {
         island::make_non_activating(&made, Floating::Ring);
         system::let_everything_through(&made);
     })?;
@@ -439,7 +439,8 @@ fn draw(
     // Without a compositor an empty window is a black one: nothing of it is there until the ring is.
     system::cut(win, cut.then_some(((0.0, 0.0, 0.0, 0.0), 0.0, None)));
     let (moved, css) = (win.clone(), m.css);
-    let _ = win.run_on_main_thread(move || buddy::bounds(&moved, at, size, (size.0 / css, size.1 / css)));
+    let _ =
+        crate::busy::on_main(win, "point::draw", move || buddy::bounds(&moved, at, size, (size.0 / css, size.1 / css)));
     island::show(win);
     let drawn = Drawn {
         turn,

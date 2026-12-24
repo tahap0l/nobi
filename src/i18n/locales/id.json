@@ -2842,5 +2842,7 @@
   "Write to a Claude Code that waits": "Tulis ke Claude Code yang menunggumu",
   "Renew its connection once, and what you write on the island goes straight in.": "Cukup perbarui koneksinya sekali, dan yang kamu tulis di pulau langsung masuk ke sesinya.",
   "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Plugin Nobi dinonaktifkan di Claude Code: pesanmu tidak bisa langsung masuk ke sesi yang menunggu.",
-  "It's in the terminal: press Enter": "Sudah ada di terminal: tekan Enter"
+  "It's in the terminal: press Enter": "Sudah ada di terminal: tekan Enter",
+  "Hold it once more.": "Tahan sekali lagi.",
+  "Click once more.": "Klik sekali lagi."
 }

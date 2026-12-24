@@ -64,7 +64,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   (`isStrange`, `HARMLESS` in `src/core/mind.ts`). `tests/given.test.mjs` has the swindler's letter: a new act goes into `HARMLESS` only if
   it takes nothing anywhere. The page gets a number for the file and never its path; passwords in words are held back in Rust
   (`given_masked`) and put back by the page. What people call a password in a letter stands in `given/passwords.txt`, a line each: a new
-  language gets its words there.
+  language gets its words there. `given/sentences.txt` has what people say about passwords without telling one: a wider rule in `given/words.rs`
+  leaves all of it alone.
 - **The shelf holds places, not files** (`shelf.rs`, `shelf/{linux,mac,win}.rs`, `src/core/shelf.ts`): never copied, read, opened or sent. The page
   gets a number, a name and the folder's name, never the path. `given.rs` decides by where something was let go: on the island it goes on
   the shelf, on the mascot or its bubble it is asked about. Out it goes for copying only, and it leaves the shelf only when another program has
@@ -197,7 +198,11 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **Thrown, or on a window** (`fling.rs`, `perch.rs`, `ledge.rs`, `hold.rs`): where the windows are and whose comes from `desk.rs` alone; the
   button is looked at only while a hand has the mascot, and what a window does only while the mascot sits on it. The whole way of a throw is
   worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a
-  Wayland session it does neither: on some windows and not on others would look broken.
+  Wayland session it sits on none: on some windows and not on others would look broken. There and on Windows a mouse carries it without the
+  system (`hold::carries`): the page keeps the pointer, and Rust moves the window after it.
+- **The mascot moves when its user says so** (`src/core/lively.ts`). While the system asks for less movement it keeps still, *How lively* says
+  *Calm*, and *Normal* or *Lively* chosen there is the user's word against that (`buddyMotion`). Whatever moves in its window asks `still()`
+  there or `hold::is_still`, never `prefers-reduced-motion`; the island and the settings go by the system.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
 - **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
 - **What stands for an AI or an agent** (`src/ui/app-mark.ts`): a file in `src/assets/marks`, else the icon the system has for its program
