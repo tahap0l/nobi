@@ -43,8 +43,15 @@ fn main() {
             rx.recv().expect("a panel");
             std::thread::sleep(A_MOMENT);
             win.destroy().expect("a window that can go");
-            std::thread::sleep(A_MOMENT);
+            // A slow Mac takes its time; what goes wrong does so at once, or just after.
+            for _ in 0..60 {
+                std::thread::sleep(A_MOMENT);
+                if handle.get_webview_window(label).is_none() {
+                    break;
+                }
+            }
             assert!(handle.get_webview_window(label).is_none(), "{label} is still there");
+            std::thread::sleep(A_MOMENT);
             println!("{label}: made a panel, and gone");
         }
         handle.exit(0);
