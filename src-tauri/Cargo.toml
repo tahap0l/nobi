@@ -150,3 +150,6 @@ update-test = []
 # Only for .github/workflows/cinema-test.yml: opens a few videos by itself, says what became of them, and
 # quits (cinema/trial.rs). Never in a build people get.
 cinema-test = []
+# Only for .github/workflows/call-test.yml: holds a talk with a far end of its own, says what came of it, and
+# quits (live/trial.rs). Never in a build people get.
+call-test = []
