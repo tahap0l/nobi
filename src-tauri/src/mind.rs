@@ -1106,9 +1106,7 @@ mod tests {
         let says = |script: &str, who| {
             std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
-            // As long as another test's child holds the file open it can't be run.
-            let runs = || Command::new(&program).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
-            assert!((0..400).any(|_| runs() || (std::thread::sleep(Duration::from_millis(5)), false).1));
+            crate::sys::wait_until_it_can_run(&program);
             signed_out(&here, who)
         };
         let asked = r#"[ "$*" = "auth status --text" ] || exit 9;"#;
@@ -1120,6 +1118,7 @@ mod tests {
         let home = std::env::temp_dir().join(format!("nobi-signed-home-{}", std::process::id()));
         std::fs::write(&program, format!("#!/bin/sh\n{looks}'{}' ] && echo 'Not logged in'; exit 1\n", home.display()))
             .unwrap();
+        crate::sys::wait_until_it_can_run(&program);
         assert!(signed_out(&Codex { program: program.clone(), home: Some(home.clone()) }, Who::Codex));
         std::fs::remove_dir_all(&home).unwrap();
         assert!(!says("echo 'Logged in using ChatGPT' >&2", Who::Codex));

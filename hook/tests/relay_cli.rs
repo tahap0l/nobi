@@ -136,12 +136,18 @@ mod whoever_waits_for_words {
         std::fs::create_dir_all(&hooks).unwrap();
         std::fs::copy(RELAY, &program).unwrap();
         std::fs::write(hooks.join("register.js"), "").unwrap();
-        let mut waits = Command::new(&program)
-            .args(["words", "relay-cli-3"])
-            .stdout(Stdio::piped())
-            .stdin(Stdio::null())
-            .spawn()
-            .unwrap();
+        let mut start = Command::new(&program);
+        start.args(["words", "relay-cli-3"]).stdout(Stdio::piped()).stdin(Stdio::null());
+        // A child that another test starts while this copy is written has it open too, for a moment, and until
+        // then Linux doesn't run it.
+        let mut waits = None;
+        assert!(ends_within(10, || {
+            let started = start.spawn();
+            let busy = started.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::ExecutableFileBusy);
+            waits = (!busy).then(|| started.unwrap());
+            !busy
+        }));
+        let mut waits = waits.unwrap();
         std::thread::sleep(Duration::from_millis(4_000));
         assert!(waits.try_wait().unwrap().is_none(), "it is there: it goes on looking for Nobi");
         // Windows lets nobody delete a folder that a program stands in: not in the project's, for hours.

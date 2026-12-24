@@ -744,6 +744,7 @@ mod tests {
             let path = dir.join(name);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            crate::sys::wait_until_it_can_run(&path);
             path.to_string_lossy().to_string()
         };
         let d = dir.display();

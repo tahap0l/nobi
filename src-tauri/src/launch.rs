@@ -566,6 +566,7 @@ mod tests {
                 )
                 .unwrap();
                 std::fs::set_permissions(&claude, std::fs::Permissions::from_mode(0o755)).unwrap();
+                crate::sys::wait_until_it_can_run(&claude);
                 let out = root.join("out.txt");
                 Bench { root, project, out, other_shell }
             }
