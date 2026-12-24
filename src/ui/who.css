@@ -25,6 +25,21 @@
 .who-one:active { transform: scale(0.975); }
 .who-mark { display: grid; place-items: center; height: 42px; color: var(--muted); font: 600 36px/1 var(--display); letter-spacing: -0.8px; }
 .who-one.others path { stroke-width: 3; }
+
+/* The mark of a company, or the picture the system has for a program (app-mark.ts), as it is: no colour, edge or corner
+   of ours, and it stays where it is under a press. A file has clear space around it, which a program's picture brings. */
+.app-mark { display: block; width: 34px; height: 34px; object-fit: contain; }
+.app-mark.file { padding: 2px; }
+.with-logo > .app-mark { flex: none; width: 18px; height: 18px; padding: 0; }
+.act.with-logo:active,
+.who-one:has(.app-mark):active { transform: none; }
+/* Of a file with a second one for a dark ground, the one that is seen here: night is dark and day is light, but on a
+   button in the key colour it is the other way round. */
+:root, :root[data-tone="day"] :is(.act.main, .btn-primary) { --on-light: none; --on-dark: block; }
+:root[data-tone="day"], :is(.act.main, .btn-primary) { --on-light: block; --on-dark: none; }
+.app-mark.on-light { display: var(--on-light); }
+.app-mark.on-dark { display: var(--on-dark); }
+
 /* Two lines at most, in a language that needs them. */
 .who-name { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: 13.5px; font-weight: 550; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 

@@ -1,8 +1,10 @@
 // Those who can answer when an AI is asked, side by side, and the light on one of them: on the page "AI" in Settings
-// (settings/mind.ts) and in the mascot's bubble (talk/who.ts). Each is two letters, as elements have, or a drawing of
-// our own: the makers' marks aren't ours to show.
+// (settings/mind.ts) and in the mascot's bubble (talk/who.ts). Each is known by its owner's mark where there is a file
+// of it, else by the picture its program has on this computer, else by two letters (app-mark.ts); a server of one's own
+// and nobody at all by a drawing of ours.
 
 import type { Mind } from "../core/bridge";
+import { appMark } from "./app-mark";
 import { h, icon, rovingKeys } from "./dom";
 
 export type Who = Mind | "off";
@@ -54,14 +56,15 @@ export interface WhoRow {
 }
 
 export function whoRow({ label, words, first, shown, answers, all, press, others }: WhoRow): HTMLElement {
-  const tile = (key: string, name: string, mark: Node, press: () => void, how: Record<string, string | boolean | undefined>) => {
+  const tile = (key: string, name: string, mark: Node[], press: () => void, how: Record<string, string | boolean | undefined>) => {
     const el = h("button", { type: "button", class: "who-one", "data-fk": `mind-${key}`, ...how },
-      h("span", { class: "who-mark", "aria-hidden": "true" }, mark), h("span", { class: "who-name", text: name }));
+      h("span", { class: "who-mark", "aria-hidden": "true" }, ...mark), h("span", { class: "who-name", text: name }));
     el.addEventListener("click", press);
     return el;
   };
   const one = (who: Who) => {
-    const el = tile(who, nameOf(who, words), KNOWN[who] ? document.createTextNode(KNOWN[who][1]) : icon(DRAWN[who as "own" | "off"], 32), () => press(who), {
+    const name = nameOf(who, words);
+    const el = tile(who, name, KNOWN[who] ? appMark("minds", who, KNOWN[who][1], name) : [icon(DRAWN[who as "own" | "off"], 32)], () => press(who), {
       "aria-pressed": String(who === shown),
       "aria-current": who === answers ? "true" : undefined,
       hidden: !all && !first.includes(who),
@@ -74,7 +77,7 @@ export function whoRow({ label, words, first, shown, answers, all, press, others
   const row = h("div", { class: all ? "who all" : "who", role: "group", "aria-label": label, "data-fk": "mind" },
     ...first.map(one),
     ...(all === undefined ? [] : rest.map(one)),
-    folded ? tile("others", words.others, icon(DRAWN.others, 34), others, { class: "who-one others", "aria-expanded": all === false ? "false" : undefined }) : null);
+    folded ? tile("others", words.others, [icon(DRAWN.others, 34)], others, { class: "who-one others", "aria-expanded": all === false ? "false" : undefined }) : null);
   rovingKeys(row, ".who-one:not([hidden])", () => {});
   return row;
 }
