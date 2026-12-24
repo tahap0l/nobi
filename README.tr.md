@@ -390,9 +390,9 @@ ve gece**).
   şemsiyeni al*. Altında önündeki on iki saat var. Büyütülünce iki gün bir eğri olarak, hafta, başka yerler ve
   istersen hava kalitesiyle polen de gelir.
 - **Medya.** Ne çalıyorsa, kapağı ve oynatıcının kendi düğmeleriyle. Ay düğmesi müziği sonra durdurur, yer imi
-  şarkıyı günün notlarına ekler. Windows'a ve Linux'a ne çaldığını söyleyen her oynatıcıyı, macOS'ta Spotify
-  ile Müzik'i tanır. Mac'te Denetim Merkezi'nin gösterdiği de gelir: Safari'deki bir video, bir podcast. Sen
-  açana kadar kapalıdır.
+  şarkıyı günün notlarına ekler. Windows'a ve Linux'a ne çaldığını söyleyen her oynatıcıyı tanır; Mac'te
+  Denetim Merkezi ne gösteriyorsa onu, Safari'deki bir videoyu ya da bir podcast'i, yanında da Spotify ile
+  Müzik'i gösterir. Sen açana kadar kapalıdır.
 - **Çalışırken izle.** Bir YouTube, Vimeo ya da Twitch bağlantısını Medya kartına ya da balona yapıştır;
   ötekilerin üstünde duran küçük bir pencerede oynar, düğmeleri kartta da vardır. Bir istek her zaman onun
   üstünde açılır.

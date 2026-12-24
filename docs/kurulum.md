@@ -762,12 +762,11 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
   kısayoluyla açtığında alır.
 - **Tam ekranda sessizlik** Windows'taki gibi çalışır: önde tam ekran bir video, oyun ya da sunum
   varken Nobi sessiz kalır.
-- **Medya kartı** Spotify ya da Müzik açıkken onları gösterir. İlk seferde macOS, Nobi'nin o
-  uygulamayı yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik →
-  Otomasyon**). Kapalı bir oynatıcı asla başlatılmaz.
-- **Başka ne çalıyorsa,** tarayıcıdaki bir video ya da bir podcast, Denetim Merkezi'nde göründüğü gibi Medya
-  kartında da görünür. Bunun için izin gerekmez. macOS'ta sözü geçen tek bir oynatıcı vardır; iki tarayıcıdan
-  yalnızca son çalan görünür. macOS yanıt vermezse kart yalnızca Spotify ile Müzik'i bilir.
+- **Medya kartı** Denetim Merkezi ne gösteriyorsa onu gösterir: bir şarkı, tarayıcıdaki bir video, bir
+  podcast. Bunun için izin gerekmez. macOS'ta sözü geçen tek bir oynatıcı vardır; iki tarayıcıdan yalnızca son
+  çalan görünür. Spotify ile Müzik açıkken onun yanında durur; ilk seferde macOS, Nobi'nin o uygulamayı
+  yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon**). Kapalı bir oynatıcı
+  asla başlatılmaz. Bir macOS yanıt vermezse kartta yalnızca Spotify ile Müzik olur.
 - **Ekranıma bak** için ayrı bir izin gerekir. macOS onu ilk seferinde sorar (**Sistem Ayarları → Gizlilik ve
   Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi henüz bir Apple
   sertifikasıyla imzalanmadığı için macOS her güncellemeyi başka bir program sayar: anahtar hâlâ açık görünür

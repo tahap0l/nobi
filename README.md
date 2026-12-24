@@ -397,8 +397,8 @@ is or by the clock (**Settings → General → Day and night**).
   the air and its pollen, if you ask for them.
 - **Media.** What plays, with its cover and the player's own buttons. The moon stops the music later, and the
   bookmark keeps a song among the day's notes. It knows every player that tells Windows or Linux what it
-  plays, and Spotify and Music on macOS. On a Mac it also has what Control Center shows, a video in Safari or
-  a podcast. Off until you turn it on.
+  plays, and on a Mac whatever Control Center shows, a video in Safari or a podcast, with Spotify and Music
+  beside that. Off until you turn it on.
 - **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it
   plays in a small window above the others, with its buttons on the card. A request always comes up above it.
 - **Focus.** A timer of 25 minutes, or 5 to 180, with rain, wind, the sea or brown noise, if you like. While

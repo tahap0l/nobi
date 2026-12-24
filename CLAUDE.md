@@ -130,7 +130,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   and a try with the real program. Its sign-in is Codex's: look whether `auth.json` is there, never into it.
   Every Codex that Nobi starts for itself, for a talk, an answer or to ask who is signed in, is prepared by `Codex::command` in `live/own.rs`,
   and by nothing else (a test counts): no keys from the environment, no plugins (they made it ask GitHub at each start), and its notes in the
-  folder of `live/notes.rs`, because 0.160 writes every word of a talk into them. That folder never starts empty where the user has sessions:
+  folder of `live/notes.rs`, because 0.160 writes every word of a talk into them (said by `-c sqlite_home` as well: a place the user has set
+  in config.toml counts more than the environment). That folder never starts empty where the user has sessions:
   Codex would read through all of them first.
   What is asked for out loud goes through `src/core/aloud.ts`: `LINES` are the only words for what the computer does by itself, told to the
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.

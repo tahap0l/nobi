@@ -105,10 +105,10 @@ What was tried with all this, and what wasn't, stands at the end of this version
   hours one by one. Large, it has two days as a curve, the week, four other places, and the air and its pollen, if you
   ask for them. The forecast is fetched a third as often, and stands through a night without a network.
 - **The Media card has the buttons each player obeys:** shuffle, repeat, ten seconds back and forth, the speed, and a
-  time bar to drag. With several players open, choose one by its icon; on a Mac it knows Spotify and Music. There it
-  also shows whatever Control Centre shows, a video in Safari or a podcast, without a permission. The moon stops the
-  music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On Windows and
-  Linux the wheel over the cover turns that player alone up and down.
+  time bar to drag. With several players open, choose one by its icon. On a Mac it shows whatever Control Centre shows,
+  a video in Safari or a podcast, without a permission, and Spotify and Music beside that. The moon stops the music
+  after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On Windows and Linux
+  the wheel over the cover turns that player alone up and down.
 - **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it plays in a
   small window above the others. A request always comes up above it.
 - **The focus timer has a card of its own,** keeps finished work quiet and offers a break. Rain, wind, the sea or brown
@@ -253,11 +253,13 @@ stand-in that asked for the commands.
 - *A talk* was held in the app itself on Windows and macOS, in CI: in the system's web view, with a pretend microphone,
   through the real Codex 0.180.0, which Nobi had fetched from npm's registry, and with a stand-in for OpenAI at the
   other end.
-- *Videos,* in CI as well: Twitch played on all three systems, Vimeo on Windows. YouTube turns the computers of a data
-  centre away, with Nobi or without it.
+- *On a Mac,* in CI as well, Nobi saw what a test player played, in 32 to 230 ms and with its cover, and paused, skipped
+  and sought in it.
+- *Videos,* there too: Twitch and Vimeo played on all three systems, a copy-protected one of Vimeo's on Windows only.
+  YouTube turns the computers of a data centre away, in their own browsers as well.
 - *Nine minutes with everything on,* music, weather, four agents with 153 calls and the mascot about: 320 to 499 MB of
   memory in a build for developers, without growing, and no error in the log.
-- {{RUST}} tests in Rust and {{PAGE}} of the pages pass on Windows, macOS and Linux.
+- Some 1,300 tests in Rust and 1,100 of the pages pass on Windows, macOS and Linux.
 
 **Not tried:**
 
@@ -272,9 +274,9 @@ stand-in that asked for the commands.
 - A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
   pointing at the screen, on Windows and macOS; “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
-  Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
-  System card on Windows, on macOS and on Wayland; how the island looks with a real graphics card on Linux, where it
-  draws itself now; KDE; two displays.
+  Chrome, VLC and mpv, and on a Mac any real one; a video of YouTube's; a screen whose brightness can be set, a battery
+  and a Wi-Fi's name; a program ended from the System card on Windows, on macOS and on Wayland; how the island looks
+  with a real graphics card on Linux, where it draws itself now; KDE; two displays.
 
 ## [4.5.0] - 2026-12-23
 

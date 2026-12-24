@@ -742,8 +742,10 @@ The pictures of the screens are kept with the run.
 Before a release that changes a talk (`live.rs`, `live/`, `src/talk/live*`), run **Actions → Call test**: on
 Windows and macOS it downloads OpenAI's Codex from npm's registry as for somebody who has none, starts it, has
 it name the page to sign in on and deletes it again; then it holds a talk in the system's web view, with a far
-end of its own. Nobody signs in and nobody is called, so it says nothing about OpenAI's side. It also runs by
-itself on a pull request that touches a talk. The pictures of the screens are kept with the run.
+end of its own. Nobody signs in and nobody is called, so it says nothing about OpenAI's side. On Windows it
+switches Defender on first, so the seconds in its table are those of a computer where somebody looks for
+viruses. It also runs by itself on a pull request that touches a talk. The pictures of the screens are kept with
+the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with
