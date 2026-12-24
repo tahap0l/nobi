@@ -683,6 +683,7 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
+  Sistemin hareketi azaltacak biçimde ayarlıysa, orada ya da menüsünde daha fazlasını seçene kadar *Sakin*'dir.
 - **Arada bir kendiliğinden konuşur:** günaydın der, notlarını, etkinliklerini ve anılmaya değerse havayı
   söyler; yirmi dakika ya da daha uzun yokken biteni, üç dakikadır bekleyen ajanı, dışarı çıktığın saatlerden
   yarım saat önce havayı haber verir. Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir

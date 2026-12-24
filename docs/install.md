@@ -609,8 +609,12 @@ needed*.
 ### The mascot stays where it stands
 
 It strolls when it is *Normal* or *Lively* (**Settings → Mascot → How lively**) and there is nothing to do. It
-doesn't while you type, while its bubble is open, in quiet hours, behind the edge of the screen, or when your
-system is told to reduce motion. After two calm minutes it dozes off.
+doesn't while you type, while its bubble is open, in quiet hours or behind the edge of the screen. After two calm
+minutes it dozes off.
+
+Where your system is told to reduce motion (on Windows, where **Animation effects** is off) it keeps still, and
+**How lively** says *Calm*. Choose *Normal* or *Lively* there, and it strolls, flies and turns somersaults all
+the same; *Calm* follows the system again.
 
 ### The mascot never says good morning
 
@@ -625,8 +629,8 @@ of agents that wait and of the weather before you go out.
 
 It needs a title bar with room for it, a little wider than itself, and as much air over it as it is tall: not
 on a maximised window, not on one close to the upper side of the screen, and not over the buttons that close
-it. Another window in front of its place takes that away, too. When your system is told to reduce motion, it
-is put there and taken away without flying. Start Nobi again, and it stands where it last stood on the screen.
+it. Another window in front of its place takes that away, too. While it keeps still for your system, it is put
+there and taken away without flying. Start Nobi again, and it stands where it last stood on the screen.
 
 ### The mascot won't take my file
 
