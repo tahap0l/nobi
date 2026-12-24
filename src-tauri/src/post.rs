@@ -80,8 +80,8 @@ fn is_from(above: &[(u32, String)], agent: u32) -> bool {
 }
 
 /// Serves the relay that said `EVENT`, for as long as it stays: one that listens for its session, or that
-/// tells what came of a message.
-pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, String)>) {
+/// tells what came of a message. `came`: hears of the first kind, if it is to be believed.
+pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, String)>, came: impl FnOnce(&str)) {
     let session = says["session_id"].as_str().unwrap_or_default();
     if session.is_empty() || session.len() > 100 {
         return;
@@ -100,6 +100,9 @@ pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, 
     }
     let Ok(_place) = PLACES.try_acquire() else { return };
     let (number, mut words) = listen(session, above);
+    if hears(session) {
+        came(session);
+    }
     loop {
         tokio::select! {
             () = pipe::hung_up(pipe) => break,
@@ -135,8 +138,7 @@ pub fn over() {
 }
 
 /// Whether somebody listens for the session whose word counts.
-#[cfg(test)]
-fn is_heard(session: &str) -> bool {
+pub fn hears(session: &str) -> bool {
     let Some(agent) = programs::agent_of(session) else { return false };
     listeners().iter().any(|listener| listener.session == session && is_from(&listener.above, agent))
 }
@@ -213,7 +215,7 @@ mod tests {
     fn relay(session: &str, pid: u32) -> BufReader<DuplexStream> {
         let (mut app, relay) = tokio::io::duplex(1 << 16);
         let says = json!({ "hook_event_name": EVENT, "session_id": session });
-        tokio::spawn(async move { serve(&mut app, &says, above(pid)).await });
+        tokio::spawn(async move { serve(&mut app, &says, above(pid), |_| {}).await });
         BufReader::new(relay)
     }
 
@@ -226,7 +228,7 @@ mod tests {
     async fn report(session: &str, pid: u32, id: &Value, came: &str) {
         let (mut app, _relay) = tokio::io::duplex(1024);
         let says = json!({ "session_id": session, "nobi_letter": { "id": id, "came": came } });
-        serve(&mut app, &says, above(pid)).await;
+        serve(&mut app, &says, above(pid), |_| {}).await;
     }
 
     #[tokio::test]
@@ -236,7 +238,7 @@ mod tests {
         assert_eq!(say(s, "hi").await, Came::Nobody, "a session nobody knows");
         programs::runs_as(s, 4_100_000_001);
         let mut relay = relay(s, 4_100_000_001);
-        while !is_heard(s) {
+        while !hears(s) {
             tokio::task::yield_now().await;
         }
         for (word, came) in [("took", Came::Took), ("busy", Came::Busy), ("dropped", Came::Unsaid)] {
@@ -273,10 +275,10 @@ mod tests {
         programs::runs_as(s, 4_100_000_002);
         let _somebody = relay(s, 4_100_000_022);
         tokio::time::sleep(Duration::from_millis(50)).await;
-        assert!(!is_heard(s) && say(s, "secret").await == Came::Nobody);
+        assert!(!hears(s) && say(s, "secret").await == Came::Nobody);
         // The right one comes, and a stranger's coming after it changes nothing.
         let mut first = relay(s, 4_100_000_002);
-        while !is_heard(s) {
+        while !hears(s) {
             tokio::task::yield_now().await;
         }
         let _stranger = relay(s, 4_100_000_023);
@@ -296,7 +298,7 @@ mod tests {
         assert_eq!(said.await.unwrap(), Came::Took);
         // It hangs up: nobody listens, and nobody is made to wait for it.
         drop(second);
-        while is_heard(s) {
+        while hears(s) {
             tokio::task::yield_now().await;
         }
         assert_eq!(say(s, "gone").await, Came::Nobody);

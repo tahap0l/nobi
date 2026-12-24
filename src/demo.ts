@@ -908,6 +908,8 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "news":
+      // `&renew`: Claude Code's connection is from an older Nobi.
+      State.hooksOld = params.has("renew");
       sessions(island);
       island.setView("news");
       break;
@@ -1064,7 +1066,7 @@ export async function runDemo(island: Island, name: string) {
       // `&shut=<renew|reload|restart>` had a message of the user's stay outside.
       if (params.has("shut")) {
         const s = State.session("a");
-        if (s) s.shut = (["reload", "restart"] as const).find((way) => way === params.get("shut")) ?? "renew";
+        if (s) [s.over, s.shut] = [true, (["reload", "restart"] as const).find((way) => way === params.get("shut")) ?? "renew"];
       }
       // `&trap` has it read a page that gives it orders, `&circle` go in circles, `&starts` its project run something.
       if (params.has("trap")) trapped(island);

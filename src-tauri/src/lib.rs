@@ -194,6 +194,8 @@ pub struct BootInfo {
     /// Hooks were installed the last time Nobi saved its settings, but are not
     /// in ~/.claude/settings.json now (removed by hand, by an uninstall, by another tool).
     hooks_lost: bool,
+    /// They are there, and from a Nobi that couldn't do with them what this one can: to be renewed.
+    hooks_old: bool,
     /// ~/.claude/settings.json is there but couldn't be read: whether the
     /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
     hooks_unreadable: bool,
@@ -319,6 +321,7 @@ fn boot(
         settings,
         system_lang: i18n::system_lang(),
         hooks_lost,
+        hooks_old: status.installed && status.stale,
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         screen,
@@ -883,12 +886,7 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
             tell::at_work(&session);
             queued(&session, &text).map_err(String::from)
         }
-        post::Came::Unsaid => Err("not_listening".into()),
-        // The island says why, where the user can change it.
-        post::Came::Nobody => {
-            let why = tauri::async_runtime::spawn_blocking(move || claude_mod::why_not(&session)).await;
-            Err(why.ok().flatten().unwrap_or("not_listening").into())
-        }
+        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
     }
 }
 
@@ -914,6 +912,13 @@ fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
         return Ok(Told { way: "typed", id: None });
     }
     told
+}
+
+/// What has to happen for a message to go straight into a Claude Code session that waits
+/// (`claude_mod::why_not`); null when it does, or when there is nothing the user could do.
+#[tauri::command(async)]
+fn session_shut(session: String) -> Option<&'static str> {
+    (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
 /// Takes a message back that its agent hasn't read; false when it has.
@@ -2183,6 +2188,7 @@ pub fn run() {
             focus_session,
             session_tell,
             session_untell,
+            session_shut,
             session_stop,
             text_fine,
             open_location,
@@ -2684,6 +2690,7 @@ mod tests {
             | "focus_session"
             | "session_tell"
             | "session_untell"
+            | "session_shut"
             | "session_stop"
             | "text_fine"
             | "approval_ack"
@@ -2892,6 +2899,7 @@ mod tests {
             settings: Settings::default(),
             system_lang: "en",
             hooks_lost: false,
+            hooks_old: false,
             hooks_unreadable: false,
             agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },

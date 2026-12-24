@@ -137,6 +137,11 @@ impl Terminal {
     }
 }
 
+/// Whether the session's terminal takes orders.
+pub fn can(session: &str) -> bool {
+    Terminal::of(jump::place_of(session)).is_some()
+}
+
 /// What came of typing a message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Typed {

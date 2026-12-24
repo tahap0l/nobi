@@ -2324,6 +2324,7 @@ export async function createMockApi(): Promise<Api> {
       settings: clone(settings),
       systemLang,
       hooksLost: lost && !previewError,
+      hooksOld: q.get("stale") === "1",
       hooksUnreadable: previewError,
       agentsLost: [...lostAgents],
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },

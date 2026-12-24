@@ -34,6 +34,13 @@ function head(theme: MascotTheme): HTMLCanvasElement {
 }
 
 export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): ViewHost {
+  // What the new version can do with Claude Code it can only once its connection is renewed.
+  const renew = h(
+    "div",
+    { class: "news-renew", hidden: true },
+    h("div", {}, h("strong", { text: t("news.renew") }), h("span", { text: t("news.renewText") })),
+    h("button", { class: "btn btn-small btn-key", type: "button", text: t("tell.renewBtn"), onclick: () => actions.openSettings("ajanlar/claude") }),
+  );
   const el = h(
     "div",
     { class: "view view-news" },
@@ -49,6 +56,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
       { class: "news-list" },
       ...NEWS.map((line) => h("li", {}, h("strong", { text: t(line.title) }), h("span", { text: t(line.text) }))),
     ),
+    renew,
     h(
       "div",
       { class: "recap-foot" },
@@ -63,5 +71,6 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     e.preventDefault();
     actions.back();
   });
-  return { el, height: () => Math.max(200, AROUND + el.offsetHeight), sync() {} };
+  const sync = () => void (renew.hidden = !State.hooksOld);
+  return { el, height: () => Math.max(200, AROUND + el.offsetHeight), sync };
 }

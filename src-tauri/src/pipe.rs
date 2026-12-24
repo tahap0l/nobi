@@ -432,7 +432,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if event == crate::post::EVENT {
         // It stays for as long as its session does, and no request is to miss its place for that.
         drop(permit);
-        crate::post::serve(&mut pipe, &payload, parents_of(&payload)).await;
+        let came = |session: &str| {
+            let _ = app.emit_to(WINDOW_LABEL, "session-listens", session);
+        };
+        crate::post::serve(&mut pipe, &payload, parents_of(&payload), came).await;
         pipe.close().await;
         return;
     }

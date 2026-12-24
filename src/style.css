@@ -2969,6 +2969,10 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .news-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .news-list li { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .news-list strong { color: var(--strong); font-weight: 600; }
+.news-renew { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--raised); }
+.news-renew[hidden] { display: none; }
+.news-renew > div { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
+.news-renew strong { color: var(--strong); font-weight: 600; }
 
 /* ── Motion ───────────────────────────────────────────────────────────────
    Content arrives a beat after the island opens (#content waits for it below),

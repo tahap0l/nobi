@@ -3,10 +3,10 @@
 // While the agent works, a message waits for its next step and can be taken back
 // until then; it stands under the box as long as it does. Written to a session that
 // waits for its user, it is submitted there where that can be done, and goes on the
-// clipboard where it can't (island.ts `tell`), with a line here that says what would
-// open the way.
+// clipboard where it can't (island.ts `tell`). What would open the way stands under
+// the box before anything is written.
 
-import type { Session } from "../core/state";
+import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
 
@@ -15,6 +15,8 @@ export interface TellActions {
   tell(sessionId: string, text: string): Promise<boolean>;
   /** Takes back a message the agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
+  /** Looks what would keep a message from going straight in: `Session.shut`. */
+  looksForTheWay(sessionId: string): void;
   /** Opens the settings at a page. */
   openSettings(tab: string): void;
 }
@@ -65,6 +67,8 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
   let shown: Session | null = null;
   let sending = false;
   let drawn = "";
+  /** For whom the way was last looked for, and with which connections. */
+  let looked: [string, unknown] | null = null;
 
   const fit = () => {
     box.style.height = "";
@@ -116,7 +120,15 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
         box.placeholder = hint;
         box.setAttribute("aria-label", hint);
       }
-      const next = `${s.id}\u0001${s.shut}\u0001${s.told.map((note) => note.id).join()}`;
+      // Claude Code runs no hooks while it waits: whether a message gets in then depends on more.
+      const waits = !s.agent && !works && s.over;
+      if (!waits) looked = null;
+      else if (looked?.[0] !== s.id || looked[1] !== State.hooks) {
+        looked = [s.id, State.hooks];
+        actions.looksForTheWay(s.id);
+      }
+      const shut = waits ? s.shut : null;
+      const next = `${s.id}\u0001${shut}\u0001${s.told.map((note) => note.id).join()}`;
       if (next === drawn) return;
       drawn = next;
       const lines: HTMLElement[] = s.told.map((note) =>
@@ -137,7 +149,7 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
           ),
         ),
       );
-      if (s.shut) lines.unshift(opensTheWay(s.shut, () => actions.openSettings("ajanlar/claude")));
+      if (shut) lines.unshift(opensTheWay(shut, () => actions.openSettings("ajanlar/claude")));
       refocus(waiting, lines);
     },
   };

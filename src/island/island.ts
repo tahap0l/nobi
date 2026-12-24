@@ -435,6 +435,7 @@ export class Island {
       takeBack: (sessionId, id) => this.takeBack(sessionId, id),
       tell: (sessionId, text) => this.tell(sessionId, text),
       untell: (sessionId, id) => this.untell(sessionId, id),
+      looksForTheWay: (sessionId) => void this.looksForTheWay(sessionId),
       stop: (sessionId) => this.stop(sessionId),
       fine: (trapId) => this.fine(trapId),
       seen: (sessionId, what) => {
@@ -1056,7 +1057,6 @@ export class Island {
   private async tell(id: string, text: string): Promise<boolean> {
     const s = State.session(id);
     if (!s) return false;
-    s.shut = null;
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
       // Typed, it comes back as a prompt of the session's (its own event).
@@ -1066,12 +1066,10 @@ export class Island {
       State.notify();
       return true;
     } catch (err) {
-      const why = String(err);
-      if (why.includes("too_many")) {
+      if (String(err).includes("too_many")) {
         this.flash(t("tell.tooMany"), "warn");
         return false;
       }
-      s.shut = (["renew", "reload", "restart"] as const).find((way) => why.includes(way)) ?? null;
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -1080,9 +1078,19 @@ export class Island {
       return false;
     }
     this.flash(t("tell.copied"), "info");
+    await this.looksForTheWay(id);
     // With something to read on its page the island stays open above the window.
     if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && !s.shut && this.collapse());
     return true;
+  }
+
+  /** Whether a message would go straight into a Claude Code that waits, and if not what its page says to that. */
+  private async looksForTheWay(id: string) {
+    const way = await IslandBridge.sessionShut(id);
+    const s = State.session(id);
+    if (!s || way === undefined || s.shut === way) return;
+    s.shut = way;
+    State.notify();
   }
 
   private untell(id: string, note: number) {

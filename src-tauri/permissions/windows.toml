@@ -53,6 +53,7 @@ commands.allow = [
   "focus_session",
   "session_tell",
   "session_untell",
+  "session_shut",
   "session_stop",
   "text_fine",
   "open_settings_window",
