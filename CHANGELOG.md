@@ -58,7 +58,9 @@ What was tried with all this, and what wasn't, stands at the end of this version
   keys in the text stay on your computer and are back in their places in the result.
 - **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
   eye, a cactus and a mushroom, each with a face, a voice, a walk and a habit of its own.
-- {{CLOTHES}}
+- **Something to wear,** for all twenty-two: a woolly hat, a party hat, a crown, a cap, a beret, a flower, a bow or
+  sunglasses. Left to the season, which it tells by the name of your time zone, a mascot puts on the woolly hat in
+  winter, sunglasses in summer and the party hat at New Year, and goes without for most of the year.
 - **Throw it, or set it on a window.** It turns over in the air, bounces off the side of the screen and gets up a little
   dizzy; on the upper edge of a window it sits, rides along, and drops when that goes. “Come here” brings it to the
   pointer, and “dance” is a dance of seven seconds, to a beat of its own for each of them. On Wayland it can neither be
