@@ -154,6 +154,7 @@ const TRIES = {
     step("thrown, it goes on to the place that lies there");
     for (const [name, to, want] of [["right", [W * 0.62, WH * 0.4], (s) => s.cling === "right"], ["up", [W * 0.5, WH * 0.2], (s) => s.cling === "top"], ["down to the left", [W * 0.36, WH * 0.6], (s) => s.cling === "bottom"]]) {
       await carry([W / 2 - px(60), WH * 0.4]); const { now } = await carry(to, { ms: 110, rests: 0 }); say(`thrown ${name}`, want(now), brief(now));
+      await sys("move", Math.round(to[0] - px(150)), Math.round(to[1] + px(120))); await sleep(500); const after = await is(); say("   and no hand has it any more: it stays when the pointer goes", near(after.at[0], now.at[0]) && near(after.at[1], now.at[1]), brief(after));
     }
   },
   async back() {
