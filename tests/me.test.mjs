@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 
 const { thingOf, understand } = await import("../src/core/wish.ts");
 const { ME_WORDS } = await import("../src/core/me-words.ts");
+const { kName, oneTitle } = await import("../src/i18n/talk.ts");
 
 const NOW = new Date(2026, 11, 24, 10, 0);
 const first = (line, lang) => {
@@ -43,7 +44,7 @@ for (const [lang, [call, name, birthday, born]] of Object.entries(SAYS)) {
 test("every language has its words", () => {
   assert.deepEqual(Object.keys(ME_WORDS).sort(), Object.keys(SAYS).sort());
   for (const [lang, words] of Object.entries(ME_WORDS)) {
-    for (const what of ["name", "birthday"]) for (const shape of words[what].split("|")) assert.equal(shape.split("…").length, 2, `${lang}: ${shape}`);
+    for (const what of ["name", "maybe", "birthday"]) for (const shape of words[what].split("|").filter(Boolean)) assert.equal(shape.split("…").length, 2, `${lang}: ${shape}`);
     for (const all of words.things.split("; ")) for (const word of all.split("|")) assert.equal(thingOf(word, lang), all.split("|")[0], `${lang}: ${word}`);
   }
 });
@@ -59,4 +60,13 @@ test("one's mail is the mail, however it is said", () => {
   assert.deepEqual(of("tr", "mail", "mailimi", "maillerimi", "postamı", "tarayıcıyı", "takvimimi", "spotify"), ["mail", "mail", "mail", "mail", "tarayıcı", "takvim", null]);
   assert.deepEqual(of("en", "mail", "emails", "browser", "the jar"), ["mail", "mail", "browser", null]);
   assert.deepEqual(of("ru", "почту", "браузер", "телеграм"), ["почта", "браузер", null]);
+});
+
+test("one title behind a name is enough", () => {
+  // The texts bring さん and 님 along, and so does "アキラさんと呼んで".
+  for (const [text, want] of [
+    ["アキラさんさん、おはようございます", "アキラさん、おはようございます"], ["ゆいちゃんさん", "ゆいちゃん"], ["健くんさん", "健くん"], ["田中様さん", "田中様"], ["アキラさん", "アキラさん"],
+    ["지훈님님, 좋은 아침이에요", "지훈님, 좋은 아침이에요"], ["지훈씨님", "지훈씨"], ["지훈님", "지훈님"],
+  ]) assert.equal(oneTitle(text), want);
+  for (const key of ["k.me.name", "k.do.name", "k.nudge.morning", "k.nudge.birthdayOf"]) assert.match(kName(key, "Ada"), /Ada/, key);
 });

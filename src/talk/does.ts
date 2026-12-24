@@ -19,7 +19,7 @@ import { videoIn } from "../core/video";
 import { forPlayer, thingOf, type Own, type PlainWish, type Wish } from "../core/wish";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
-import { k } from "../i18n/talk";
+import { k, kName } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
 import { h } from "../ui/dom";
 import { control, offerControl } from "./controls";
@@ -60,7 +60,7 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "watch": return { icon: ICONS.watch, text: k("k.do.watch") };
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
-    case "me": return { icon: ICONS.me, text: wish.what === "name" ? k("k.do.name", { name: capital(wish.value) }) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
+    case "me": return { icon: ICONS.me, text: wish.what === "name" ? kName("k.do.name", capital(wish.value)) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
   }
@@ -240,7 +240,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     case "me": {
       const value = wish.what === "name" ? capital(wish.value) : wish.value;
       await tellMe(wish.what, value);
-      return say(wish.what === "name" ? k("k.me.name", { name: value }) : k("k.me.birthday", { day: dayOfYear(value) }));
+      return say(wish.what === "name" ? kName("k.me.name", value) : k("k.me.birthday", { day: dayOfYear(value) }));
     }
     case "search": {
       await Bridge.openSearch(wish.text);

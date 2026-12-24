@@ -19,7 +19,7 @@ export interface MeWords {
 export const ME_WORDS: Record<Lang, MeWords> = {
   en: {
     name: "my name is …|my name's …|you can call me …", maybe: "call me …|please call me …",
-    noName: "back|later|again|when|if|a|an|the|now|soon|maybe|please|up|out|crazy|on|in|at|not|no|wrong|right|spelled|misspelled|spelt|written|missing|here|there|too|so|very|really|hard|difficult|long|short|common|rare|important|unique|different|same|also|already|still|never|always|pronounced|mentioned|listed|used|taken|my|your|his|her|our|their|this|that|and|or|but|of|for|to|from|by|with|as|is|was|what|whatever|anything|something|names|old|stupid|lazy|anytime|asap|once|after|before|because|everyone|nobody|being|getting|called|everywhere|causing|known|cut|shown|displayed|changed|taxi|cab|uber|ambulance",
+    noName: "back|later|again|when|if|a|an|the|now|soon|maybe|please|up|out|crazy|on|in|at|not|no|wrong|right|spelled|misspelled|spelt|written|missing|here|there|too|so|very|really|hard|difficult|long|short|common|rare|important|unique|different|same|also|already|still|never|always|pronounced|mentioned|listed|used|taken|my|your|his|her|our|their|this|that|and|or|but|of|for|to|from|by|with|as|is|was|what|whatever|anything|something|names|old|stupid|lazy|anytime|asap|once|after|before|because|everyone|nobody|being|getting|called|everywhere|causing|known|cut|shown|displayed|changed|taxi|cab|uber|ambulance|over|new",
     birthday: "my birthday is on …|my birthday is …|my birthday's …|i was born on …", things: "mail|mails|email|emails|e-mail|inbox; browser; music; calendar; messages; photos; files; terminal; editor",
   },
   tr: {
@@ -29,7 +29,7 @@ export const ME_WORDS: Record<Lang, MeWords> = {
   },
   de: {
     name: "du kannst mich … nennen|ich heiße …|ich heisse …|mein name ist …|mein name lautet …", maybe: "nenn mich …|nenne mich …",
-    noName: "wie|nicht|bitte|später|so|nie|immer|falsch|richtig|geschrieben|auf|in|im|an|am|aus|bei|mit|der|die|das|den|ein|eine|einen|euch|dich|sie|ihn|es|kein|keine|sehr|zu|schwer|lang|kurz|selten|häufig|programm|egal|anders|auch|schon|noch|weg|unbekannt|und|oder|aber|willkommen|gut|was|wer|hier|dort",
+    noName: "wie|nicht|bitte|später|so|nie|immer|falsch|richtig|geschrieben|auf|in|im|an|am|aus|bei|mit|der|die|das|den|ein|eine|einen|euch|dich|sie|ihn|es|kein|keine|sehr|zu|schwer|lang|kurz|selten|häufig|programm|egal|anders|auch|schon|noch|weg|unbekannt|und|oder|aber|neu|willkommen|gut|was|wer|hier|dort",
     birthday: "mein geburtstag ist am …|mein geburtstag ist der …|mein geburtstag ist …|ich habe am … geburtstag|ich bin am … geboren", things: "mail|mails|e-mail|e-mails|post; browser; musik; kalender; nachrichten; fotos; dateien; terminal; editor",
   },
   es: {
@@ -39,12 +39,12 @@ export const ME_WORDS: Record<Lang, MeWords> = {
   },
   fr: {
     name: "tu peux m'appeler …|je m'appelle …|mon nom est …|mon prénom est …", maybe: "appelle-moi …",
-    noName: "plus|quand|si|dans|demain|un|une|le|la|les|mal|bien|très|pas|sur|en|à|au|aux|de|du|des|comment|mon|ma|écrit|écrite|faux|trop|long|rare|commun|important|différent|difficile|facile|aussi|ici|là|et|ou|ce|cette|ça|comme|encore|vite|après|avant|dès|quoi|pour|par|avec",
+    noName: "plus|quand|si|dans|demain|un|une|le|la|les|mal|bien|très|pas|sur|en|à|au|aux|de|du|des|comment|mon|ma|écrit|écrite|faux|trop|long|rare|commun|important|différent|difficile|facile|aussi|ici|là|et|ou|ce|cette|ça|comme|encore|vite|après|avant|dès|quoi|pour|par|avec|autrement",
     birthday: "mon anniversaire est le …|mon anniversaire, c'est le …|mon anniversaire c'est le …|mon anniversaire est …|je suis né le …|je suis née le …", things: "mail|mails|courrier|courriel; navigateur; musique; calendrier|agenda; messages; photos; fichiers; terminal; éditeur",
   },
   it: {
     name: "puoi chiamarmi …|mi chiamo …|il mio nome è …", maybe: "chiamami …",
-    noName: "dopo|quando|se|più|un|una|il|la|lo|i|gli|le|male|bene|molto|non|in|nel|nella|sulla|sul|su|di|da|del|della|con|per|al|alla|scritto|sbagliato|giusto|comune|raro|lungo|corto|difficile|facile|importante|diverso|come|cosa|che|domani|ora|subito|anche|qui|e|o|appena",
+    noName: "dopo|quando|se|più|un|una|il|la|lo|i|gli|le|male|bene|molto|non|fuori|diversamente|altrimenti|in|nel|nella|sulla|sul|su|di|da|del|della|con|per|al|alla|scritto|sbagliato|giusto|comune|raro|lungo|corto|difficile|facile|importante|diverso|come|cosa|che|domani|ora|subito|anche|qui|e|o|appena",
     birthday: "il mio compleanno è il …|il mio compleanno è …|compio gli anni il …|sono nato il …|sono nata il …", things: "posta|mail|email|e-mail; browser; musica; calendario; messaggi; foto; file; terminale; editor",
   },
   "pt-BR": {
@@ -63,12 +63,12 @@ export const ME_WORDS: Record<Lang, MeWords> = {
     birthday: "moje urodziny są …|moje urodziny to …|mam urodziny …|urodziłem się …|urodziłam się …", things: "poczta|pocztę|mail|maile|e-mail; przeglądarka|przeglądarkę; muzyka|muzykę; kalendarz; wiadomości; zdjęcia; pliki; terminal; edytor",
   },
   ru: {
-    name: "можешь звать меня …|меня зовут …|моё имя …|мое имя …", maybe: "зови меня …|называй меня …",
+    name: "можешь звать меня …|меня зовут …", maybe: "моё имя …|мое имя …|зови меня …|называй меня …",
     noName: "потом|позже|если|когда|как|на|в|во|с|со|к|за|из|от|для|по|о|об|не|нет|есть|это|написано|неправильно|правильно|указано|стоит|хочешь|хотите|угодно|сложное|простое|длинное|короткое|редкое|важно|тоже|уже|ещё|тут|здесь|там|и|или|но|что|кто|где|домой|обедать|гулять",
     birthday: "мой день рождения …|у меня день рождения …|день рождения у меня …|я родился …|я родилась …", things: "почта|почту; браузер; музыка|музыку; календарь; сообщения; фото; файлы; терминал; редактор",
   },
   uk: {
-    name: "можеш звати мене …|мене звати …|моє ім'я …", maybe: "називай мене …|клич мене …",
+    name: "можеш звати мене …|мене звати …", maybe: "моє ім'я …|називай мене …|клич мене …",
     noName: "потім|пізніше|якщо|коли|як|на|в|у|з|зі|до|за|із|від|для|по|про|не|немає|є|це|написано|неправильно|правильно|вказано|хочеш|завгодно|складне|просте|довге|коротке|рідкісне|важливо|теж|вже|ще|тут|там|і|та|або|але|що|хто|де|додому",
     birthday: "мій день народження …|у мене день народження …|день народження в мене …|я народився …|я народилася …", things: "пошта|пошту; браузер; музика|музику; календар; повідомлення; фото; файли; термінал; редактор",
   },
@@ -94,12 +94,12 @@ export const ME_WORDS: Record<Lang, MeWords> = {
   },
   "zh-Hans": {
     name: "我叫…|我的名字叫…|我的名字是…", maybe: "叫我…吧|叫我…",
-    noName: "什么|啥|谁|怎|哪|一下|起床|吃|喝|买|开|写|别|不|去|来|做|看|记|关|交|打|回|洗|睡|运动|出门|下班|上班|了|过|着|你|他|她|它|人|车|外卖|错|没|很|好|小心|小声|大声|大家|老是|马上|方便",
+    noName: "什么|啥|谁|怎|哪|一下|一声|起床|吃|喝|买|开|写|别|不|去|来|做|看|记|关|交|打|回|洗|睡|早点|晚点|加班|准备|拿|带|找|帮|给|送|接|换|收|发|背|练|读|听|付|还书|还钱|取|订|约|检查|倒|丢|扔|晒|遛|喂|浇|休息|站|走|跑|坐|停|擦|整理|提|查|问|说|讲|用|想|运动|出门|下班|上班|了|过|着|你|他|她|它|人|车|外卖|错|没|很|好|小心|小声|大声|大家|老是|马上|方便",
     birthday: "我的生日是…|我生日是…|我的生日在…|我生日在…|生日是…", things: "邮件|邮箱; 浏览器; 音乐; 日历; 消息; 照片; 文件; 终端; 编辑器",
   },
   "zh-Hant": {
     name: "我叫…|我的名字叫…|我的名字是…", maybe: "叫我…吧|叫我…",
-    noName: "什麼|啥|誰|怎|哪|一下|起床|吃|喝|買|開|寫|別|不|去|來|做|看|記|關|交|打|回|洗|睡|運動|出門|下班|上班|了|過|著|你|他|她|它|人|車|外送|錯|沒|很|好|小心|小聲|大聲|大家|老是|馬上|方便",
+    noName: "什麼|啥|誰|怎|哪|一下|一聲|起床|吃|喝|買|開|寫|別|不|去|來|做|看|記|關|交|打|回|洗|睡|早點|晚點|加班|準備|拿|帶|找|幫|給|送|接|換|收|發|背|練|讀|聽|付|還書|還錢|取|訂|約|檢查|倒|丟|扔|曬|遛|餵|澆|休息|站|走|跑|坐|停|擦|整理|提|查|問|說|講|用|想|運動|出門|下班|上班|了|過|著|你|他|她|它|人|車|外送|錯|沒|很|好|小心|小聲|大聲|大家|老是|馬上|方便",
     birthday: "我的生日是…|我生日是…|我的生日在…|我生日在…|生日是…", things: "郵件|信箱; 瀏覽器; 音樂; 日曆|行事曆; 訊息; 照片; 檔案; 終端機; 編輯器",
   },
 };
