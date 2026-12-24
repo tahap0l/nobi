@@ -219,11 +219,14 @@ export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null 
   return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
 }
 
+/** A line that is longer is told to somebody, and read anew with every key it takes too long. */
+const LONGEST = 500;
+
 /** Everything `raw` may ask for, what it most likely means first. Never empty for a line with something in it. */
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = lineOf(raw);
   if (!line) return [];
-  const found = said(raw, line, now, lang) ?? byTime(raw.trim(), line, now, lang);
+  const found = line.length > LONGEST ? [] : said(raw, line, now, lang) ?? byTime(raw.trim(), line, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];

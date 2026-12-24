@@ -132,3 +132,9 @@ test("what may be meant stands behind the question", () => {
   // A wrong name is not offered at all.
   assert.ok(!understand("my name is on the list", NOW, "en").some((w) => w.do === "me"));
 });
+
+test("a whole letter is no wish, whatever stands in it, and is not read for one", () => {
+  const letter = `remind me tomorrow at 3 to call mum ${"and tell her that all is well here ".repeat(20)}`;
+  assert.deepEqual(understand(letter, NOW, "en").map((w) => w.do), ["ask", "note", "search"]);
+  assert.equal(understand(letter.slice(0, 200), NOW, "en")[0].do, "note");
+});
