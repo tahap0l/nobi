@@ -97,6 +97,9 @@ const SHOTS = [
   { name: "card-media-watch", path: "?demo=overview&media=watch&page=media", size: ISLAND },
   { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND, site: true },
   { name: "card-system", path: "?demo=overview&media=art&page=system", size: ISLAND, site: true },
+  { name: "shelf", path: "?demo=shelf", size: ISLAND },
+  // Test yourself, on the page Safety: the first of its five made-up requests.
+  { name: "drill", path: "?demo=drill", size: { width: 760, height: 400 } },
   // The mascot's bubble: what a letter wants, who should say so, and a message on the screen that somebody has marked. Of one shape.
   { name: "bubble", path: "talk.html?give=photo&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
   { name: "who", path: "talk.html?give=photo&first=some&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
