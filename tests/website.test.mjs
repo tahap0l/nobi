@@ -78,13 +78,24 @@ test("the download buttons ask for files every release has", () => {
 
 test("the site tells of the version it is released with", () => {
   const { version } = JSON.parse(readFileSync(`${site}../package.json`, "utf8"));
+  const changelog = readFileSync(`${site}../CHANGELOG.md`, "utf8");
   const index = read("index.html");
   const told = {
-    "at the top": /<a href="#new"><b>([^<]+)<\/b>/,
     "first in the news": /id="new"[\s\S]*?<h3>([^<]+)<\/h3>/,
+    "at the top": /<a href="#new"><b>([^<]+)<\/b>/,
     "by the downloads": /class="download-latest">[\s\S]*?<b>([^<]+)<\/b>/,
   };
-  for (const [where, pattern] of Object.entries(told)) assert.equal(index.match(pattern)?.[1], version, where);
+  // While the next version is being made, its news may stand here already, in all three places at once.
+  const inWork = /^## \[Unreleased\]\s+(?!## \[)\S/m.test(changelog);
+  const news = index.match(told["first in the news"])?.[1] ?? "";
+  const isNext = inWork && news.localeCompare(version, "en", { numeric: true }) > 0;
+  for (const [where, pattern] of Object.entries(told)) assert.equal(index.match(pattern)?.[1], isNext ? news : version, where);
+  // Its day is the changelog's, once that has one.
+  const day = changelog.match(new RegExp(`^## \\[${news.replaceAll(".", "\\.")}\\] - (\\S+)`, "m"))?.[1];
+  for (const part of ['id="new"', 'class="download-latest"']) {
+    const said = index.slice(index.indexOf(part)).match(/<time datetime="([^"]+)"/)?.[1];
+    if (day) assert.equal(said, day, `the day of ${news}: ${part}`);
+  }
   // A browser keeps the old styles and scripts as long as their address stays the same.
   for (const page of PAGES) {
     const kept = [...read(page).matchAll(/\?v=([\d.]+)/g)].map((m) => m[1]);

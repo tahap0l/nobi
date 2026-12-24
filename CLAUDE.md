@@ -77,6 +77,12 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **An agent draws nothing on the island.** Its last message stands on its session's page (`src/core/answer.ts`), under its own name and gone
   with it. Cards of an agent's own were left out: they would stand in the row of the user's own things, one press away from the button that
   allows.
+- **Nobi points and never presses** (`point.rs`, `ring.html`). A place comes from the model, in the form its maker documents (one table, `mind/places.rs`: a
+  new model gets a row only with a source for its form, else it isn't asked), and is shown only as a box as large as that model may be off. Before
+  that, and four times a second while it is there, the screen is compared with the picture (`look/same.rs`); no comparison, no ring. Nothing at
+  Nobi's own windows, nothing while somebody waits for the user, and `point::makes_room` clears the island's place at once. The mascot's place
+  beside it is a pure function with tests (`point/mascot.rs`): neither it nor its bubble hides the thing. A second look goes along unseen, so it
+  is of no more of the screen than the first was (`tests/look-again.test.mjs`).
 - **The screen is looked at when the user presses for it** (`look.rs`), never by a timer, an event or an agent, and what goes along with a
   question is what the bubble shows, no more (`src/talk/look.ts`; the reckoning in `src/core/look.ts`). The picture stays in memory. Each
   system has its file in `look/`, which keeps Nobi's three floating windows out of it. On X11 a window's shape is set through `x11.rs` only:
@@ -136,6 +142,17 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   text under `LC_ALL=C`: its JSON says "(null)" for names outside ASCII.
 - **What keeps the computer awake (`awake.rs`) always has an end**: silence, a dead process and a question nobody answers all let
   go. Not `SetThreadExecutionState` on Windows: it belongs to a thread.
+- **What slows the computer down (`programs.rs`, `programs/{linux,mac,win}.rs`) is looked at only while somebody asks**, the open card
+  or a question to the mascot: the sampler ends 40 s after the last one. A program is one row under the name people know, an agent with
+  all it started another; whoever learns of a session's process says so (`works_for`, `runs_as`, `left`). What runs there stands in no
+  log, file or event, and in a talk out loud the voice isn't told it.
+- **Nothing is ended by force**: `program_quit` presses the program's own ✕, or sends what runs in a terminal a SIGTERM, for the user's
+  hand alone. What it is is looked up anew at that moment, a job by number and start time. The system's own, Nobi, an agent and whatever
+  an agent lives in (`is_nobodys_home`) are refused there, whatever the page shows; a new kind of session has to be known to it.
+- **What the computer has left (`machine.rs`)** is asked of the system and of nobody outside, without a permission: a Mac keeps the
+  Wi-Fi's name to itself. By itself Nobi looks at battery and disk every three minutes and says each once (`machine-low`), past
+  `quiet::reason`. The words to ask the mascot for all this are in `src/core/computer-words.ts`; a language without its own understands
+  the English ones.
 - The agenda (`agenda.rs`) lives in `agenda.json` next to the settings; reminders respect quiet
   hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm: it rings in quiet hours and in a call too, three times at most until somebody answers it (`timer-rings`; `ANYWAY` in `src/core/sound.ts`).
 - **Quiet has one door** (`quiet.rs`): whoever makes a noise, opens or speaks unasked asks `quiet::reason` first (`reason_at_once` on the main
@@ -149,7 +166,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   meant, once for the island and the bubble, and believes a switch only when it reads it back; "pause" is never a toggle. `lull.rs`
   stops the music later, `hush.rs` turns it down while Nobi listens and writes down what it was until it is back.
 - **What plays on a Mac** comes from `src-tauri/macos/mediaremote`: somebody else's sources, byte for byte (`tests/mediaremote.test.mjs` compares the
-  hashes), built by `scripts/mediaremote.mjs` before every bundle and run by `/usr/bin/perl` from `widgets/media/mac/remote.rs`. Only `get` and the
+  hashes), built by `scripts/mediaremote.mjs` before every bundle and run by `/usr/bin/perl` from `widgets/media/mac/remote.rs`. Perl never gets
+  the files in the app: they bear the mark of the download, and macOS may ask about them. The app writes their bytes into `mediaremote` in the data
+  folder itself, as with the relay, and compares them before each question; never `std::fs::copy`, which takes the mark along. Only `get` and the
   commands, never `stream`, never its `test`, and nothing built elsewhere is fetched. It must be able to fail silently: the scripts of
   `mac.rs` are what is left then.
 - **The window to watch in** (`cinema.rs`, label `cinema`) stands in no capability file and must stay that way: a site's script runs in its page
@@ -172,7 +191,13 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   Wayland session it does neither: on some windows and not on others would look broken.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
 - **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
-- The owl, icons and sounds are original. Do not import another project's characters, icons or sounds. Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.
+- **What stands for an AI or an agent** (`src/ui/app-mark.ts`): a file in `src/assets/marks`, else the icon the system has for its program
+  (`app_icon.rs`, one place for this and for the players on the media card), else two letters. A file is its owner's, byte for byte, with its
+  row in the `README.md` there: nobody draws, traces, recolours or optimises one. It goes in where its owner's own words let us; whoever
+  wants to be asked first (Anthropic, Google, Ollama) has none until the permission is noted in that row (`tests/app-mark.test.mjs`). A
+  program is found by its exact name in the system's own list and by nothing that sounds like it (`APPS`); a new agent gets its line in
+  `PROGRAMS` and there. Nothing is fetched, and no icon is written down.
+- The owl, icons and sounds are original. Do not import another project's characters, icons or sounds (but for the marks in `src/assets/marks`). Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.
 - **Every user-visible string exists in Turkish and English.** Front end: `defineMessages(tr, en)` from `src/i18n/core.ts` (island strings in `src/i18n/island.ts`, settings strings under `src/settings/`); Rust: `i18n::pick(en, tr)`, `say!(en, tr, name = value)` with something to fill in, `i18n::count(n, one, en, tr)` with a number. The language follows the `language` setting ("auto" = the system language). Wording that differs on a Mac or on Linux goes in a `key@mac` / `key@linux` entry next to the key. Code comments are English.
 - **The other fifteen languages are files** (`src/i18n/locales/<lang>.json`, `src-tauri/locales/<lang>.json`) that find a translation by the exact English text, so a text you add or reword shows in English there until somebody translates it: no reason to hold a change back, and never something a text no longer says. `node scripts/i18n.mjs` says how complete each one is, `node scripts/i18n.mjs <lang>` what it lacks, `--prune` drops what no text needs any more. A new way of writing texts in Rust has to be one that script reads (`tests/languages.test.mjs` checks). Don't build a sentence out of pieces: word order differs.
 - **A setting has one place and one name.** It is changed on one page of the settings window; elsewhere there is a link to it (`go("page/key")`, `openSettingsWindow("page/key")`: the page opens, unfolds what is folded and lights the row up). A new row goes into `src/settings/search.ts` too. What few need goes into a `fold`; a card that is one thing has its switch in its head and shows its rows only while it is on. Nothing on a page warns or explains at length: states and errors stay, the rest is in the documents. `tests/settings-places.test.mjs` keeps it so, and follows every path the documents name.

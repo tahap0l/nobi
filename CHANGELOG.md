@@ -10,14 +10,15 @@ and commands too.
 
 ## [Unreleased]
 
-The mascot is an assistant now: click it and type, drop a letter on it, show it your screen, or, on Windows and macOS,
-talk with it. It sets reminders and timers, changes the song and the volume, opens programs, says what a file wants from
-you, and has your own ChatGPT, Claude Code or Codex answer the rest, or an AI you have a key for. The cards under the
-sessions know more of your day: calendars you keep elsewhere, with a button that joins the meeting, the weather for the
-hours you go out, a video that plays while you work, and your computer's own controls. An agent that clicks and types on
-your computer is judged step by step, a request says in one line what it will do, and a risky one names what its agent
-has just read. While you are in a call, Nobi keeps quiet. Eight new mascots are no animals at all, all twenty-two have
-something to wear and better manners, and in the settings each thing has one place.
+The mascot is an assistant now: click it and type, drop a letter on it, show it your screen and let it point at the
+place, or, on Windows and macOS, talk with it. It sets reminders and timers, changes the song and the volume, opens
+programs, says what a file wants from you, and has your own ChatGPT, Claude Code or Codex answer the rest, or an AI you
+have a key for. The cards under the sessions know more of your day: calendars you keep elsewhere, with a button that
+joins the meeting, the weather for the hours you go out, a video that plays while you work, and your computer: what
+slows it down, and its own controls. An agent that clicks and types on your computer is judged step by step, a request
+says in one line what it will do, and a risky one names what its agent has just read. While you are in a call, Nobi
+keeps quiet. Eight new mascots are no animals at all, all twenty-two have something to wear and better manners, and in
+the settings each thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -28,19 +29,20 @@ model behind each was a stand-in that asked for the commands.
 **Not tried:**
 
 - Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
-- What a real model answers, or says out loud. OpenAI, with an account, with a key and for a talk, Anthropic, Google and
-  OpenRouter were stand-ins, built after their own documents. The talk was tried in Chrome with a pretend microphone,
-  through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded and unpacked itself, on Linux; and not in the
-  web views of Windows and macOS.
+- What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
+  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents. The talk
+  was tried in Chrome with a pretend microphone, through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded
+  and unpacked itself, on Linux; and not in the web views of Windows and macOS.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
   stores of Windows and macOS with what is new in them.
 - A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
-  “Not in shared screens” anywhere.
+  pointing at the screen, on Windows and macOS; “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
-  Chrome, VLC and mpv; a screen whose brightness can be set; what a real graphics card makes of the island on Linux,
-  which now paints itself there; KDE; two displays.
+  Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
+  System card on Windows, on macOS and on Wayland; what a real graphics card makes of the island on Linux, which now
+  paints itself there; KDE; two displays.
 
 ### Mascot and its AI
 
@@ -66,6 +68,11 @@ model behind each was a stand-in that asked for the commands.
 - **Look at my screen.** A message nobody understands, a form in another language, a button without a name: choose it in
   the mascot's menu or behind the **+** of its bubble, or give it a shortcut. The bubble shows your screen as it is at
   that moment; draw a frame round what you mean, and ask. Nothing is sent before that.
+- **It shows you where.** Ask about your screen `where do I click?` or `what do I do next?`, and the place is shown on
+  the screen itself: a ring round the thing, its name beside it, and the mascot flies there and holds out a wing.
+  Several steps come one at a time. The ring lets every click through, and when the screen has changed meanwhile the
+  bubble says so and nothing is pointed at. Claude, Gemini and GPT from 5.4 on know places; most other models answer in
+  words.
 - **Give it a file.** Drop a PDF, a photo, a letter, a table or a text on the mascot or its bubble, and press what you
   want to know: what it is, what it wants from you, what to watch out for, or the same in your language. A day in it
   comes with a button for the reminder. Whatever stands in the file is never taken for a wish of yours.
@@ -97,9 +104,10 @@ model behind each was a stand-in that asked for the commands.
   notification have a button that opens it. How early each calendar reminds you is up to you.
 - **Notes in your own words, and notes that come again:** `Call mum tomorrow at 3`, `every Monday 9:30 team sync`,
   `every other Friday 9am water the plants`, and so in all seventeen languages, in the order each of them has:
-  `Freitagnachmittag um 3 Zahnarzt`, `cuma öğleden sonra 3 gibi dişçi`, `周五下午3点开会`. What Nobi understood stands under
-  the line before you press Enter. A note can remind you up to a day early, and a star puts it first. The agenda holds
-  1,000 of them (300 before).
+  `Freitagnachmittag um 3 Zahnarzt`, `cuma öğleden sonra 3 gibi dişçi`, `周五下午3点开会`. What comes again may begin on a day,
+  `starting Monday every day at 8 run`, and `every day at 9 and 21 pills` makes a note for each of the times. What Nobi
+  understood stands under the line before you press Enter. A note can remind you up to a day early, and a star puts it
+  first. The agenda holds 1,000 of them (300 before).
 - **A reminder stays until you answer it:** done, in 10 minutes, in an hour, tomorrow. You find it on the folded island,
   on the Day card, in the bubble and, on Linux and Windows, on the notification itself. After an hour it steps back to a
   small bell. What came due while Nobi was closed waits there, without a sound.
@@ -117,6 +125,12 @@ model behind each was a stand-in that asked for the commands.
   small window above the others. A request always comes up above it.
 - **The focus timer has a card of its own,** keeps finished work quiet and offers a break. Rain, wind, the sea or brown
   noise can go with it.
+- **What slows your computer down.** The System card says it in a sentence, *Google Chrome keeps the processor busy:
+  58%*, and names whoever takes most: your programs, by the names you know, and your agents. **Show** brings one to the
+  front; **Quit** asks you, then the program, and never ends it by force. Large, the card has your disks, the battery
+  and the network as well. Or ask the mascot: `why is my computer slow`, `how much space is left`.
+- **Before an agent runs out of battery or of room,** the folded island says so, once: under 15 % without a cable, under
+  5 GB on the disk.
 - **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
   press, brightness, dark or light, lock, screenshot. The cup beside them keeps the computer awake, for a time or [while
   an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
@@ -134,6 +148,8 @@ model behind each was a stand-in that asked for the commands.
 - **Settings, tidied up.** Every setting has one place and one name, with far fewer words around it, and what few people
   need is folded away. All agents are on one page, the cards on another, and who answers you on a third, **AI**. The
   search finds a single row by the words people type and lights it up.
+- **You see who is who.** ChatGPT, OpenAI, Codex and OpenRouter have their own marks beside their names. For the other
+  AIs and agents Nobi shows the icon your system has for the program, if that is installed, or else two letters.
 - **An import lays a file over your settings:** what the file doesn't speak of stays, and what it would loosen is named
   first. An import and a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
 - {{CPU}}

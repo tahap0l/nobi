@@ -48,19 +48,22 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
   the last plan limits Claude Code and Codex reported; the last eight folders you started a session in;
   and which week's recap and which version's news you have seen.
+- **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
+  is nearly full (`machine.json`): from these the System card says in how many days there is none left.
 - **A log** of what happened, without the requests themselves (`nobi.log`), when Nobi last looked for a new
   version (`update.json`), and when it last ended by accident (`accident.txt`).
 
-To show your sessions, Nobi reads a little of what the agents write down on your computer. Of a Claude
-Code session: its title (the one you gave it with `/rename`, or the one Claude Code made), the folder it
-started in and the id of its first message, all from the start and end of its transcript, and the small
-file Claude Code keeps on each running session (its folder, name, state and times). Of a Codex session:
-the last line that says how full its context and your plan are. Nothing else from a transcript is kept
-or passed on, and a title is not written to history. The branch beside a session is read from its
-folder's `.git`. Which agents are on this computer Nobi tells by their programs and folders, and which
-sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
-something fills the screen, it asks the system which window is in front, to stay quiet if it is the
-agent's own; that is never kept.
+To show your sessions, Nobi reads a little of what the agents write down on your computer. Of a Claude Code
+session: its title (the one you gave it with `/rename`, or the one Claude Code made), the folder it started
+in and the id of its first message, all from the start and end of its transcript, and the small file Claude
+Code keeps on each running session (its folder, name, state and times). Of a Codex session: the last line
+that says how full its context and your plan are. Nothing else from a transcript is kept or passed on, and a
+title is not written to history. The branch beside a session is read from its folder's `.git`. Where Nobi
+has no mark for an AI or an agent, it asks your system for the icon of its program, if that is installed,
+and keeps it in memory only. Which agents are on this computer Nobi tells by their programs and folders, and
+which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
+something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
+own; that is never kept.
 
 So that the mascot on your desktop can go when something fills its screen, and can sit on a window and ride
 along, Nobi asks the system where the windows are and which program each belongs to, never for their titles
@@ -156,15 +159,21 @@ you to choose who answers, and the log says at most why there was no answer.
 chose.
 
 **A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
-behind the **+** of its bubble or by your shortcut, and at no other time: of the display your mouse is on,
-or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
-version 2004 they are in it). The bubble shows you the picture. When you ask, exactly what you see there
-goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
-long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
-picture in memory only, until you put it away, take another one, or the bubble has been closed for five
-minutes (an hour while the question about it waits). On Wayland the desktop takes it and hands Nobi a file,
-which Nobi deletes when it has read it. A password that stands on the screen in plain letters is in the
-picture, too.
+behind the **+** of its bubble or by your shortcut, or press **Look again**, and at no other time: of the
+display your mouse is on, or of the one you switch to. The mascot, its bubble and the island are left out
+(on Windows 10 before version 2004 they are in it). The bubble shows you the picture. When you ask, exactly
+what you see there goes along with your question: the whole screen or the part you marked, drawn anew, at
+most 2,000 pixels long, and, if you used the shortcut or clicked on a place, where in the picture that was.
+Nobi keeps the picture in memory only, until you put it away, take another one, or the bubble has been
+closed for five minutes (an hour while the question about it waits). On Wayland the desktop takes it and
+hands Nobi a file, which Nobi deletes when it has read it. A password that stands on the screen in plain
+letters is in the picture, too.
+
+**Look again** under an answer takes a new picture, of the same part of the screen, and sends it at once
+with the same question and the steps you have done. To show you a place, Nobi remembers for as long as it
+has a picture where the edges in it were, and compares that with the small piece of the screen it points at,
+before it does so and as long as the ring is there. That happens on your computer, in memory, and nothing of
+it is written down or sent.
 
 **A file or a text you give the mascot,** dropped, chosen with **+** or pasted, goes along with your
 question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
@@ -319,12 +328,18 @@ app.
 
 **Media and System** ask nobody online. The media card reads what plays, and in which player, from the
 operating system on your device, without sending or storing it. On a Mac a small helper that comes with Nobi
-asks the system: it runs for a moment, prints the answer and ends; whether this macOS answers it stands in
-`mediaremote.json`. A song you keep with its bookmark becomes a note in your agenda, like any other. While
-Nobi listens for a voice command it asks the system which player is playing and turns it down; the volume it
-had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The system card reads processor,
-memory and graphics load on your device, and how much of it each session's agent takes, only while it is on
-screen. The controls below that (sound, microphones, brightness, dark or light, the lock, a screenshot,
+asks the system: Nobi puts it into its own folder (`mediaremote`), it runs for a moment, prints the answer
+and ends; whether this macOS answers it stands in `mediaremote.json`. A song you keep with its bookmark
+becomes a note in your agenda, like any other. While Nobi listens for a voice command it asks the system
+which player is playing and turns it down; the volume it had stands in a file in Nobi's own folder
+(`hushed.json`) until it is back. The system card reads on your device how busy processor, memory and
+graphics are, which programs and which of your agents take most of that, the room on your disks, the
+battery, and the name of your network with how much goes through it. It does so only while it is on screen
+or when you ask the mascot about your computer; 40 seconds later Nobi has forgotten the programs, and which
+ones ran is written nowhere. In a talk with the mascot these answers stand in its bubble, and the voice at
+OpenAI isn't told them. By itself Nobi looks at the battery and at the room on your disk every three
+minutes, to tell you once when either runs low. Whether there is internet it asks the system, and nobody
+outside. The controls below that (sound, microphones, brightness, dark or light, the lock, a screenshot,
 staying awake) are your computer's own, on the card as in the mascot's bubble. Nobi hears and records
 nothing for them, and takes no picture itself: the screenshot is your system's own program.
 
@@ -456,16 +471,19 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
   Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; hangi haftanın özetini ve
   hangi sürümün yeniliklerini gördüğün.
+- **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
+  söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.
 - **Bir günlük:** isteklerin kendisi olmadan, neler olduğu (`nobi.log`); Nobi'nin yeni sürüme en son ne
   zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`).
 
-Oturumlarını gösterebilmek için Nobi, ajanların bilgisayarına yazdıklarından birazını okur. Bir Claude
-Code oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdiği), başladığı klasörü ve
-ilk mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude
-Code'un çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex
-oturumundan: bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey
-saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden
-okunur. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
+Oturumlarını gösterebilmek için Nobi, ajanların bilgisayarına yazdıklarından birazını okur. Bir Claude Code
+oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdiği), başladığı klasörü ve ilk
+mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude Code'un
+çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex oturumundan:
+bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey saklanmaz ya da
+aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur. Nobi'de bir
+yapay zekânın ya da ajanın logosu yoksa ve programı kuruluysa, simgesini sisteminden ister ve yalnızca
+bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
@@ -561,14 +579,19 @@ yazılır.
 Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
 
 **Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
-kısayolunla *Ekranıma bak*'ı seçince alır, başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da
-geçtiğin ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten eski sürümlerinde girer).
-Balon resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
-çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
-kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi yalnızca bellekte tutar:
-sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat) olana
-kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda açık
-harflerle duran bir parola resimde de görünür.
+kısayolunla *Ekranıma bak*'ı seçince ya da **Yeniden bak**'a basınca alır, başka hiçbir zaman almaz: farenin
+bulunduğu ekranınkini ya da geçtiğin ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten
+eski sürümlerinde girer). Balon resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün
+gider: ekranın tamamı ya da çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden
+çizilmiş olarak; kısayolu kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi
+yalnızca bellekte tutar: sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru
+bekliyorsa bir saat) olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu
+okuyunca siler. Ekranda açık harflerle duran bir parola resimde de görünür.
+
+Bir yanıtın altındaki **Yeniden bak**, ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla, yaptığın
+adımlarla birlikte hemen gönderir. Sana bir yeri gösterebilmek için Nobi, elinde resim oldukça onda
+kenarların nerede olduğunu aklında tutar ve ekranın göstereceği küçük parçasıyla karşılaştırır; göstermeden
+önce ve halka orada durdukça. Bu bilgisayarında, bellekte olur; hiçbiri yazılmaz ya da gönderilmez.
 
 **Maskota verdiğin dosya ya da metin,** bıraktığın, **+** ile seçtiğin ya da yapıştırdığın, sorunla
 birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,
@@ -718,12 +741,17 @@ tarayıcında açar. GNOME'da masaüstünün kendi takvimlerini de ekleyebilirsi
 masaüstü hizmetinden ister. Resmî tatiller uygulamanın içindeki bir tablodan gelir.
 
 **Medya ve Sistem** internete hiç sormaz. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden
-cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçük bir yardımcı sorar: bir
-anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt verip vermediği `mediaremote.json`'da durur.
-Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli komutu dinlerken hangi oynatıcının
-çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar Nobi'nin kendi klasöründe bir dosyada
-(`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının hangi
-oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses,
+cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçük bir yardımcı sorar: Nobi onu
+kendi klasörüne (`mediaremote`) koyar, bir anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt
+verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi
+sesli komutu dinlerken hangi oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar
+Nobi'nin kendi klasöründe bir dosyada (`hushed.json`) durur. Sistem kartı işlemcinin, belleğin ve ekran
+kartının ne kadar dolu olduğunu, bunun çoğunu hangi programların ve hangi ajanlarının kullandığını,
+disklerinde kalan yeri, pili, ağının adını ve ağdan ne kadar veri geçtiğini cihazda okur. Bunu yalnızca kart
+ekrandayken ya da maskota bilgisayarını sorduğunda yapar; 40 saniye sonra programları unutur, hangilerinin
+çalıştığını hiçbir yere yazmaz. Maskotla konuşurken bu yanıtlar balonunda yazar, OpenAI'deki sese söylenmez.
+Nobi kendiliğinden yalnızca üç dakikada bir pile ve diskinde kalan yere bakar, biri azalınca sana bir kez
+söylemek için. İnternet olup olmadığını sistemden öğrenir, dışarıda kimseye sormaz. Altındaki düğmeler (ses,
 mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
 balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
 resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.

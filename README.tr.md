@@ -317,6 +317,8 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   ([neleri okur](docs/kullanim.md#maskota-sorma)).
 - **Ekranını göster.** Menüsündeki ya da kendi kısayolundaki *Ekranıma bak*, farenin bulunduğu ekranı balona
   getirir. Sorduğun yeri çerçevele, yalnızca orası sorulur: bu ne, ne yapmalıyım, çevir.
+- **Yerini gösterir.** Ekranın için `nereye basacağım?` diye sor; maskot oraya uçar ve gösterir: düğmenin
+  çevresinde bir halka, yanında adı, adım adım. Kendisi tıklamaz, tıklamak sende kalır.
 - **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar.
 - **Onunla konuş,** Windows'ta ve macOS'ta. Balondaki dalgaya bas ve konuş: sesli ve kendi huyuyla yanıt
   verir, sözünü kesebilirsin, istediğini yapar: sayaç, not, müzik. OpenAI'nin ses modeliyle çalışır: **ChatGPT
@@ -371,9 +373,9 @@ ve gece**).
 - **Tek sıra kart.** Oturumların altında **Medya**, **Gün**, **Hava**, **Odak** ve **Sistem**, her biri
   söyleyeceğini bir iki sözcükle söyler. Bir basış kartı açar; işine yaramayanı kaldırabilirsin (**Ayarlar →
   Kartlar**).
-- **Gün.** Kendi sözlerinle notlar: `Yarın 15'te annemi ara`, `her pazartesi 9:30 ekip toplantısı`. Hatırlatma
-  sen yanıtlayana kadar kalır: yapıldı, 10 dakika sonra, bir saat sonra, yarın. Büyütülünce ayı, günü ve
-  ardından gelenleri gösterir.
+- **Gün.** Kendi sözlerinle notlar: `Yarın 15'te annemi ara`, `her pazartesi 9:30 ekip toplantısı`,
+  `her gün 9 ve 21'de ilaç`. Hatırlatma sen yanıtlayana kadar kalır: yapıldı, 10 dakika sonra, bir saat sonra,
+  yarın. Büyütülünce ayı, günü ve ardından gelenleri gösterir.
 - **Öteki takvimlerin.** Google, Outlook, iCloud, Proton, Fastmail ya da Nextcloud takviminin gizli adresini
   yapıştır; etkinlikler notlarının arasında durur, toplantıdan önce **Katıl** çıkar. Nobi yalnızca okur.
   GNOME'un takvimleri ve resmî tatiller adres istemez ([nasıl](docs/kullanim.md#öteki-takvimlerin)).
@@ -389,9 +391,10 @@ ve gece**).
   üstünde açılır.
 - **Odak.** 25 dakikalık ya da 5 ile 180 arası bir sayaç, istersen yağmur, rüzgâr, deniz ya da uğultuyla. O
   işlerken yalnızca sana ihtiyacı olan ses çıkarır; süre dolunca mola önerir.
-- **Sistem.** Bilgisayarı neyin, hangi ajanın yorduğu ve bilgisayarın kendi düğmeleri: ses ve hoparlör, tek
-  basışla bütün mikrofonlar, parlaklık, koyu ya da açık, kilit, ekran görüntüsü. Fincan onu uyanık tutar,
-  istersen yalnızca [ajan çalışırken](docs/kullanim.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
+- **Sistem.** Bilgisayarını neyin yavaşlattığını bir cümleyle söyler: bildiğin adlarıyla programların ya da
+  ajanların. Altında bilgisayarın kendi düğmeleri: ses ve hoparlör, tek basışla bütün mikrofonlar, parlaklık,
+  koyu ya da açık, kilit, ekran görüntüsü. Fincan onu uyanık tutar, istersen yalnızca [ajan
+  çalışırken](docs/kullanim.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
 - **Raf.** Adaya bıraktığın dosya, sana gerekene kadar orada durur: ajanının görmesi gereken ekran görüntüleri
   gibi. İstediğin pencereye sürüklersin, istersen hepsini birden. Nobi yalnızca dosyanın yerini aklında tutar,
   hiçbir şeyi kopyalamaz. Birine basınca onu maskota verirsin.
@@ -803,5 +806,6 @@ Söz değil, fikir:
 
 ## Lisans
 
-[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak; Nobi'nin derlendiği
-paketlerin lisansları uygulamayla birlikte gelir (**Ayarlar → Hakkında → Üçüncü taraf lisansları**).
+[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak; Nobi'nin derlendiği paketlerin
+lisansları uygulamayla birlikte gelir (**Ayarlar → Hakkında → Üçüncü taraf lisansları**). Nobi'nin birlikte
+çalıştığı yapay zekâların ve ajanların adları ve logoları sahiplerinindir; hiçbirinin Nobi ile bir bağı yok.

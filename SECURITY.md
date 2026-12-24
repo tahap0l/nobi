@@ -276,12 +276,16 @@ answers, do not disturb, whether the computer stays awake for agents, and the we
 answer a request, nor write to an agent or stop one. A script running in the settings window, the mascot or
 its bubble can't approve a request. The computer's own controls (sound, microphones, brightness, the lock, a
 screenshot, staying awake) answer the island and the bubble alone; no agent, rule or event reaches them
-(`src-tauri/src/controls.rs`). The island, which shows text an agent controls, changes only its own small
-preferences — do not disturb, its cards, the focus timer's length and the assistant's target — and never the
-safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings is the settings
-window's alone. No window sends events of its own; the island's word to the mascot (its mood, a reaction,
-its colour and whether the agent reads, writes, runs, searches, is on the web or has subagents at work) goes
-through a command that passes on those four and nothing else.
+(`src-tauri/src/controls.rs`). So does ending a program that slows the computer down
+(`src-tauri/src/programs.rs`): the program is asked, as its own ✕ or Ctrl+C would, never forced. Nobi
+itself, the system's own programs, an agent and the window it lives in can't be ended this way. What there
+is to end is looked up anew at that moment, a program in a terminal by its number and start time, so that
+none is hit which has taken an old number. The island, which shows text an agent controls, changes only its
+own small preferences — do not disturb, its cards, the focus timer's length and the assistant's target — and
+never the safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings is the
+settings window's alone. No window sends events of its own; the island's word to the mascot (its mood, a
+reaction, its colour and whether the agent reads, writes, runs, searches, is on the web or has subagents at
+work) goes through a command that passes on those four and nothing else.
 
 **The window a video plays in has no say.** The site's own script runs in that page. So the window stands in
 no capability file and can call none of Nobi's commands, and a Content Security Policy lets in that one site
@@ -537,7 +541,12 @@ what a command would do before anything else when something there wants you to r
 **A picture of the screen is taken when you ask for one,** in the mascot's menu, behind the **+** of its
 bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/look.rs`). Another program can
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
-see, and goes nowhere before you ask your question.
+see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
+asks the same with it, of no more of the screen than you had framed.
+
+**The mascot points, and does no more than that** (`src-tauri/src/point.rs`). Its ring takes neither the
+mouse nor the keyboard, and no part of Nobi presses anything for it. It is never drawn over the island, a
+request or another window of Nobi's, and while an agent waits for your answer there is no ring at all.
 
 **The shelf holds places, not files.** Only what you drop on the island gets there, nothing an agent, a page
 or an answer says. The page learns a number, the file's name and the name of its folder, never the way
@@ -768,8 +777,9 @@ so first. That is a model's opinion about what a stranger wrote, and it can be w
 in the letter itself before you pay.
 
 **A screen that lies well.** The mascot sees what you see: a false message that looks like the system's own
-looks so to it, too. It reads small print worse than you do and may name a button that isn't there. It
-clicks nothing: what you press is up to you.
+looks so to it, too. It reads small print worse than you do and may name a button that isn't there. What a
+page writes can make it point at the wrong button as well: the ring says “this is what the answer means”,
+not “this is right”. It clicks nothing: what you press is up to you.
 
 **Orders it doesn't recognise.** The patterns know the usual wordings, in English, Turkish and a dozen
 other languages. A new one, a picture, or a page that is simply wrong gets past them, and what Nobi says is
@@ -793,15 +803,16 @@ script written now and run later, package scripts (`npm run …`), payloads hidd
 there are many ways to make a dangerous action look ordinary. LOW means "nothing obvious", never
 "safe". Read what you approve.
 
-**Software that already runs as you.** Windows draws its security boundary between accounts, not
-between programs of the same account, and so do macOS and Linux for files in your home folder.
-Anything running as you — including something an approved command started — can edit
-`~/.claude/settings.json` (for example to allow everything so Claude Code never asks), change
-Nobi's settings or history, replace the relay in `%LOCALAPPDATA%\Nobi\bin` (Windows),
-`~/Library/Application Support/Nobi/bin` (macOS) or `~/.local/share/nobi/bin` (Linux), or
-simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL or HIGH, but it
-can't see what a program does after you approved it. An administrator can do all of that for every
-account.
+**Software that already runs as you.** Windows draws its security boundary between accounts, not between
+programs of the same account, and so do macOS and Linux for files in your home folder. Anything running as
+you — including something an approved command started — can edit `~/.claude/settings.json` (for example to
+allow everything so Claude Code never asks), change Nobi's settings or history, replace the relay in
+`%LOCALAPPDATA%\Nobi\bin` (Windows), `~/Library/Application Support/Nobi/bin` (macOS) or
+`~/.local/share/nobi/bin` (Linux), put something of its own in the place of what asks a Mac what plays
+(`mediaremote` beside that `bin`; Nobi compares it with its own before each question, and a program that is
+quick enough gets in between), or simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL
+or HIGH, but it can't see what a program does after you approved it. An administrator can do all of that for
+every account.
 
 **Decisions made somewhere else.** What an agent lets through by itself meets only the brake. Anything below
 the level you set, and everything while Nobi is paused or closed, runs without a person having seen it.

@@ -20,8 +20,8 @@ export interface LookHost {
 
 export interface LookView {
   el: HTMLElement;
-  /** The picture has come. */
-  load(picture: Blob): Promise<void>;
+  /** The picture has come. `part`: no more of it is seen than that. */
+  load(picture: Blob, part?: Part): Promise<void>;
   /** What is seen, made small; null when it can't be. */
   small(): Promise<Small | null>;
   screen(): Screen;
@@ -141,7 +141,9 @@ export function lookView(news: Look, host: LookHost): LookView {
 
   return {
     el, back,
-    async load(picture) {
+    async load(picture, part = WHOLE) {
+      shown = part;
+      draw();
       url = URL.createObjectURL(picture);
       img.src = url;
       await img.decode();

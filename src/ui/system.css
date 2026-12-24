@@ -27,7 +27,9 @@
 
 /* What slows it down. */
 .sys-why { margin: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.sys-side .sys-why { height: 28px; padding: 0 26px 0 8px; line-height: 28px; }
+.sys-side .sys-why { display: grid; align-items: center; height: 28px; padding: 0 26px 0 8px; line-height: 14px; white-space: normal; }
+/* In two lines, where a name and a number are too long for one: it has the place of a row, and no more. */
+.sys-side .sys-why > span { display: -webkit-box; overflow: hidden; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* ── Rows ─────────────────────────────────────────────────────────────────── */
 

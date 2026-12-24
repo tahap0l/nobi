@@ -257,6 +257,9 @@ button:disabled { cursor: default; }
 .row-label { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 500; }
 .row-hint { margin-top: 1px; color: var(--muted); font-size: 13px; }
 .row-ctl { flex-shrink: 0; }
+/* A switch with long words would leave the row's own a column of one word a line: it goes below them there. */
+.row:has(> .row-ctl > .seg) { flex-wrap: wrap; row-gap: 8px; }
+.row:has(> .row-ctl > .seg) > .row-text { min-width: 150px; }
 
 .fine { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; color: var(--muted); font-size: 13px; }
 .fine .ico { flex-shrink: 0; margin-top: 2px; }
@@ -1204,7 +1207,7 @@ code.path,
 .range-label { color: var(--muted); font-size: 13.5px; font-weight: 500; }
 .hist-live { display: flex; flex-direction: column; gap: 16px; transition: opacity 0.15s; }
 .hist-live.loading { opacity: 0.55; }
-.kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; padding: 4px 6px 6px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(min-content, 1fr)); gap: 18px; padding: 4px 6px 6px; }
 .kpi { display: flex; flex-direction: column; min-width: 0; }
 .kpi-label { display: flex; align-items: center; gap: 7px; order: 1; color: var(--text-2); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; hyphens: auto; }
 .kpi-key { flex: none; width: 8px; height: 8px; border-radius: 50%; }
@@ -1219,6 +1222,8 @@ code.path,
 .chart-svg .tick.today { fill: var(--text); font-weight: 600; }
 .chart-svg .col-hover { fill: rgba(var(--ink), 0.08); }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--text-2); font-size: 13px; }
+/* The chart's name stays on one line; what doesn't fit beside it goes below. */
+.card-head:has(.legend) .card-title { flex: 1 0 auto; max-width: 100%; }
 .lg-item { display: inline-flex; align-items: center; gap: 7px; }
 .lg-swatch { width: 9px; height: 9px; border-radius: 50%; }
 .mini-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -1240,7 +1245,7 @@ code.path,
 .rank { display: flex; flex-direction: column; gap: 11px; margin: 0; padding: 0; list-style: none; }
 .rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; font-size: 13.5px; }
 /* Two lines for a long name, in German say; its title has all of it. */
-.rank-name { display: -webkit-box; overflow: hidden; line-height: 1.35; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rank-name { display: -webkit-box; overflow: hidden; line-height: 1.35; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .rank-val { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .rank-track { grid-column: 1 / -1; height: 5px; border-radius: 999px; background: var(--raised); }
 .rank-fill { display: block; height: 100%; border-radius: 999px; background: rgb(var(--blue-rgb)); }
@@ -1302,7 +1307,7 @@ code.path,
 .t-mcp .t-srv { flex: 0 1000 auto; min-width: 1.5em; }
 .t-mcp .t-act { flex: 0 1 auto; white-space: pre; }
 /* Beside its dot, not under it. */
-.t-under.t-by { display: block; padding-left: 16px; line-height: 1.35; white-space: normal; }
+.t-under.t-by { display: block; padding-left: 16px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
 /* A rule moved the level: which way (the cell's title says from what). */
 .t-moved { margin-left: 6px; color: var(--muted); font-size: 13px; }
 /* History drawer: "Risk engine: HIGH" beside a rule-changed level. */

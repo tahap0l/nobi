@@ -320,6 +320,8 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **Show it your screen.** *Look at my screen*, in its menu or on a shortcut of your own, puts the display
   your mouse is on into the bubble. Drag a frame round what you mean, and only that is asked about: what is
   this, what do I do, translate it.
+- **It shows you where.** Ask `where do I click?` about your screen, and the mascot flies there and points: a
+  ring around the button, its name beside it, one step after the other. It never clicks; that stays with you.
 - **Paste a text, press a word:** fix the writing, translate, make it shorter, explain. Enter copies the
   result.
 - **Talk with it,** on Windows and macOS. Press the wave in the bubble and speak: it answers out loud and in
@@ -376,9 +378,9 @@ is or by the clock (**Settings → General → Day and night**).
 - **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each say
   in a word what they have to say. A press opens one, and the ones you don't need can be put away (**Settings
   → Cards**).
-- **Your day.** Notes in your own words: `Call mom tomorrow at 3`, `every Monday 9:30 team sync`. A reminder
-  stays until you answer it: done, in 10 minutes, in an hour, tomorrow. Opened large, the card has the month,
-  the day and what comes after it.
+- **Your day.** Notes in your own words: `Call mom tomorrow at 3`, `every Monday 9:30 team sync`,
+  `every day at 9 and 21 pills`. A reminder stays until you answer it: done, in 10 minutes, in an hour,
+  tomorrow. Opened large, the card has the month, the day and what comes after it.
 - **Your other calendars.** Paste a calendar's secret address, from Google, Outlook, iCloud, Proton, Fastmail
   or Nextcloud, and its events stand between your notes, with **Join** before a meeting. Nobi only reads.
   GNOME's calendars and public holidays need no address ([how to](docs/using.md#your-other-calendars)).
@@ -393,9 +395,10 @@ is or by the clock (**Settings → General → Day and night**).
   plays in a small window above the others, with its buttons on the card. A request always comes up above it.
 - **Focus.** A timer of 25 minutes, or 5 to 180, with rain, wind, the sea or brown noise, if you like. While
   it runs, only what needs you is heard; when it is over, it offers a break.
-- **System.** What keeps the computer busy, and which agent; and the computer's own controls: volume and
-  loudspeaker, all microphones off with one press, brightness, dark or light, lock, screenshot. The cup keeps
-  it awake, also only [while an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
+- **System.** What slows your computer down, in a sentence, and who it is: your programs, by the names you
+  know, or your agents. Below that the computer's own controls: volume and loudspeaker, all microphones off
+  with one press, brightness, dark or light, lock, screenshot. The cup keeps it awake, also only [while an
+  agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
 - **A shelf.** Drop a file on the island and it lies there until you need it, such as the screenshots your
   agent should see. Drag it out into any window, or all of them at once. Nobi only remembers where a file
   lies, and copies nothing. A press on one hands it to the mascot.
@@ -800,5 +803,6 @@ Ideas, not promises:
 
 ## License
 
-[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for third-party notices; the licenses of the packages
-Nobi is built from ship with the app (**Settings → About → Third-party licenses**).
+[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for third-party notices; the licenses of the packages Nobi is built
+from ship with the app (**Settings → About → Third-party licenses**). The names and marks of the AIs and
+agents Nobi works with belong to their owners, none of whom has anything to do with Nobi.
