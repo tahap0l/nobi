@@ -27,7 +27,7 @@ use tauri::{AppHandle, Emitter, Manager, Monitor, WebviewWindow};
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
-pub use win::{foreground, give_back};
+pub use win::{foreground, give_back, Unseen};
 
 /// Size of the full window in the page's pixels (`zoom.rs`) — room for the tallest
 /// island view (the approval card of a risky request). Everything outside the island
@@ -497,6 +497,9 @@ pub fn change_flags(win: &WebviewWindow, change: impl FnOnce(&WebviewWindow) + S
         let _ = crate::busy::on_main(win, "island::change_flags", move || {
             change(&w);
             keep_out_of_the_way(&w);
+            if let Ok(hwnd) = w.hwnd() {
+                win::may_be_seen(hwnd.0);
+            }
         });
     }
     #[cfg(not(windows))]
@@ -545,6 +548,11 @@ fn is_a_dock() -> bool {
 /// Others don't see it where the screen is shared, nor does a picture of the screen have it, the user's own
 /// neither: the systems know no difference. Linux has no such thing.
 pub fn keep_from_view(win: &WebviewWindow, s: &crate::settings::Settings) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = win.hwnd() {
+        win::keep_from_view(hwnd.0, s.not_shared);
+    }
+    #[cfg(not(windows))]
     let _ = win.set_content_protected(s.not_shared);
 }
 

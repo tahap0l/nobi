@@ -10,6 +10,14 @@ and commands too.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: an empty box, “Nobi listens”, stood in the corner of the screen** as soon as the mouse had been over the
+  desktop mascot, until somebody opened its bubble and closed it again. Nobi told Windows of the bubble's window that
+  shared screens may show it, and said so while the window was still hidden; Windows 11 draws a box in its place then.
+  That is said now when a window is shown, and only of one that had been kept out. 4.6.2 had made the box invisible
+  without knowing where it came from, and 4.6.3 brought it back.
+
 ## [4.6.3] - 2026-12-24
 
 Mendings only, found by using Nobi on three freshly installed systems. On a Mac it no longer quits by itself, and on a new
