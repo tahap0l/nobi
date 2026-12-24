@@ -22,6 +22,17 @@ let ended = () => {} // called when it is over
 let sending = false // a message is on its way in
 const seen = new Set() // the messages that were here already
 
+// Listens where somebody sits: in a terminal, in VS Code's panel, in the desktop app.
+// Under `claude -p` and in a program of somebody's own nobody waits for a message.
+async function begin($, terminal) {
+  try {
+    const app = terminal ? "" : await $.env.get("CLAUDE_CODE_ENTRYPOINT")
+    if (terminal || app === "claude-vscode" || app === "claude-desktop") await listen($)
+  } catch {
+    // Then nobody listens, and the message goes by the clipboard.
+  }
+}
+
 // Runs the relay for the id this session has now, for as long as it has it.
 async function listen($) {
   try {
@@ -125,7 +136,7 @@ async function moved($) {
 export function register(on) {
   on("session.start", async ($, e, next) => {
     const started = await next(e)
-    if (e.isInteractive) void listen($) // not under `claude -p`: nobody waits there
+    void begin($, e.isInteractive)
     return started
   })
   on("session.end", async ($, e, next) => {
