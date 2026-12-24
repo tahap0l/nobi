@@ -20,7 +20,12 @@ export interface Base {
 
 export type Piece = "day" | "time" | "repeat";
 
+/** A further time the line names: a note of its own. */
+export type Also = { date: string; time: string };
+
 export interface NoteLine extends Base {
+  /** "9 ve 21'de": the times after the first. */
+  also?: Also[];
   /** What the note says. */
   text: string;
   /** The words each piece was read from; none where it holds from before or follows from another one. */
@@ -80,7 +85,9 @@ export function readLine(raw: string, base: Base, now: Date, lang: Lang, kept: r
   const named = !!when && (when.from != null || !!said.day.length || !!when.repeat);
   const date = when && (named || moved) ? when.date : base.date;
   const repeat = when?.repeat ? ruleOf(when.repeat, date) : base.repeat && said.day.length ? { ...base.repeat, since: date } : base.repeat;
-  return { text, date, time: when?.time ?? base.time, repeat, said, moved };
+  // A day that was named or a rule has its own days for them; "here", they stay on the day of the card.
+  const also = when?.also?.map((x) => ({ ...x, date: named || moved ? x.date : base.date }));
+  return { text, date, time: when?.time ?? base.time, repeat, ...(also ? { also } : {}), said, moved };
 }
 
 /** The note as it is kept: a new one, or `was` changed. Given another time, it has not been read or put off yet. */
@@ -92,6 +99,12 @@ export function noteOf(line: NoteLine, early: number, was: AgendaItem | null, id
   if (early && line.time) note.early = early;
   const same = was && was.date === note.date && was.time === note.time && was.early === note.early;
   return same || note.done ? note : fresh(note, momentOf(now));
+}
+
+/** The notes the line becomes, one for each of its times; `was` turns into the first of them. */
+export function notesOf(line: NoteLine, early: number, was: AgendaItem | null, newId: () => string, now: Date): AgendaItem[] {
+  const more = (line.also ?? []).map((at) => ({ ...line, ...at, repeat: line.repeat && { ...line.repeat, since: at.date } }));
+  return [noteOf(line, early, was, newId(), now), ...more.map((one) => noteOf(one, early, null, newId(), now))];
 }
 
 /** Every word of `text` that would be read as something: a note that is changed keeps them as words. */

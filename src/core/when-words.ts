@@ -184,6 +184,11 @@ export interface MoreWords {
   since?: string;
   /** One to twelve o'clock, where the hour is the fifth of them and not five: "o *piątej*", "о *п'ятій*". */
   hours?: string;
+  /** Before the day on which something repeated begins, or behind it: "*starting* Monday", "pazartesiden *itibaren*". */
+  start?: string;
+  startBehind?: string;
+  /** Before two hours that are one span, and not two times: "*between* 2 and 3pm". */
+  between?: string;
   /** Names of days that Intl doesn't use, with their number: "5 礼拜五". */
   days?: string;
   /** Short ones, which count beside a time: "5 t6". */
@@ -200,74 +205,95 @@ export interface MoreWords {
 
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   en: {
+    start: "starting from|starting on|starting|beginning on|beginning|from|as of", between: "between",
     once: "once|1x|one time", nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow|1 tmrw|1 tmr|7 a week from today|7 a week from now|8 a week from tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
     quarters: "15 quarter past|15 a quarter past|-15 quarter to|-15 a quarter to",
     other: "every other #|every second #|every 2nd #|day every second day|week every second week|week every fortnight|week fortnightly|week biweekly|month every second month|year every second year",
   },
   tr: {
+    startBehind: "itibaren|başlayarak",
     once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 haftaya bugün|7 önümüzdeki hafta|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
     trail: "için|itibaren|kadar", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var",
     measures: "saat|dakika|dk|buçuk|yarım|bardak|fincan|kupa|şişe|kaşık|tane|adet|hap|tablet|kapsül|doz|damla|sayfa|bölüm|litre|kilo|paket|dilim|porsiyon|avuç|tur|set|veya|ya da",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },
   de: {
+    start: "ab dem|ab|beginnend am|beginnend mit|von", between: "zwischen",
     once: "einmal|1x|1 mal|1mal", nextWeek: "nächster Woche", halfHour: "1 halb", quarters: "15 viertel nach|-15 viertel vor",
     other: "jeden zweiten #|jeden 2. #|day jeden zweiten Tag|day jeden 2. Tag|week jede zweite Woche|week jede 2. Woche|week zweiwöchentlich|month jeden zweiten Monat|year jedes zweite Jahr",
   },
   es: {
+    start: "a partir del|a partir de|desde el|desde", between: "entre las|entre",
     once: "una vez|1 vez", near: "7 la semana que viene", onEach: "los", since: "de las|desde las", coming: "que viene|próximo|próxima", dayWord: "días|día", quarters: "15 y cuarto|-15 menos cuarto",
     other: "cada dos #|un # sí y otro no|un # sí, un # no|# por medio|day un día sí y otro no|day un día sí, un día no|day día por medio|day cada tercer día|week una semana sí y otra no|week semana por medio",
   },
   fr: {
+    start: "à partir du|à partir de|à compter du|dès le|dès", between: "entre",
     once: "une fois|1 fois", nextWeek: "en huit", onEach: "le|les", coming: "prochain|prochaine", quarters: "15 et quart|-15 moins le quart|-15 moins quart",
     other: "un # sur deux|tous les deux #|chaque deuxième #|day un jour sur deux|week une semaine sur deux|month un mois sur deux|year un an sur deux|year une année sur deux",
   },
-  id: { halfHour: "1 setengah", dayWord: "hari", trail: "ini|depan" },
+  id: {
+    start: "mulai dari|mulai hari|mulai|sejak|dari", between: "antara",
+    halfHour: "1 setengah", dayWord: "hari", trail: "ini|depan",
+  },
   it: {
+    start: "a partire da|a partire dal|dal|dalla|da", between: "tra le|fra le|tra|fra",
     once: "una volta|1 volta", onEach: "il|la", since: "dalle ore|dalle", coming: "prossimo|prossima", near: "7 la prossima settimana|7 prossima settimana", quarters: "15 e un quarto|15 e quarto|-15 meno un quarto",
     other: "un # sì e uno no|una # sì e una no|un # sì e un # no|ogni due #|ogni secondo #|day a giorni alterni|day un giorno sì e uno no|day un giorno sì e un giorno no|week a settimane alterne|week una settimana sì e una no|month a mesi alterni",
   },
   ja: {
+    startBehind: "から",
     this: "今週の|今度の", trail: "から|までに|まで|ごろに|ごろ|頃に|頃|に|の|は", near: "0 きょう|1 あした|1 あす|2 あさって",
     other: "day 隔日|day 1日おき|day 一日おき|week 隔週|week 1週間おき|week 一週間おき|month 隔月|month 1か月おき|year 隔年|year 1年おき",
   },
   ko: {
-    once: "한 번|1번|1회", trail: "에|까지", near: "7 다음주|2 내일모레|2 내일 모레", units: "month 달",
+    startBehind: "부터",
+    once: "한 번|1번|1회", trail: "에|까지|부터", near: "7 다음주|2 내일모레|2 내일 모레", units: "month 달",
     other: "day 격일|day 하루 걸러|day 이틀에 한 번|day 이틀에 한번|day 이틀마다|week 격주|week 한 주 걸러|month 격월|month 두 달에 한 번|month 두 달에 한번|year 격년",
   },
   nl: {
+    start: "met ingang van|vanaf", between: "tussen",
     once: "een keer|1 keer|1x", halfHour: "1 half", quarters: "15 kwart over|-15 kwart voor",
     other: "elke tweede #|iedere tweede #|om de #|om de andere #|day om de dag|day om de andere dag|week om de week|week om de andere week|week tweewekelijks|month om de maand|year om het jaar",
   },
   pl: {
+    start: "począwszy od|od", between: "między|pomiędzy",
     once: "raz|1 raz|1x", near: "0 dziś|1 jutra", onEach: "w|we", halfHour: "1 wpół do",
     hours: "pierwszej drugiej trzeciej czwartej piątej szóstej siódmej ósmej dziewiątej dziesiątej jedenastej dwunastej",
     other: "co drugi #|co drugą #|co drugie #|co druga #|day co drugi dzień|week co drugi tydzień|month co drugi miesiąc|year co drugi rok",
   },
   "pt-BR": {
+    start: "a partir de|a partir da|a partir do|desde", between: "entre as|entre",
     once: "uma vez|1 vez", near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos", since: "das", coming: "que vem",
     other: "# sim, # não|# sim # não|uma # sim e outra não|um # sim e outro não|a cada duas #|a cada dois #|cada duas #|day dia sim, dia não|day dia sim dia não|day um dia sim e outro não|week semana sim, semana não|week semana sim semana não|week quinzenalmente|day de dois em dois dias|day de 2 em 2 dias|week de duas em duas semanas|week de quinze em quinze dias|week de 15 em 15 dias|month de dois em dois meses",
   },
   ru: {
+    near: "1 завтрашнего дня|0 сегодняшнего дня",
+    start: "начиная с|начиная со|с|со", between: "между",
     once: "раз|1 раз|один раз",
     other: "каждый второй #|каждую вторую #|каждое второе #|day каждый второй день|week каждую вторую неделю|month каждый второй месяц|year каждый второй год",
   },
   uk: {
+    near: "1 завтрашнього дня|0 сьогоднішнього дня",
+    start: "починаючи з|починаючи зі|з|із|зі|від", between: "між",
     once: "раз|1 раз|один раз",
     hours: "першій другій третій четвертій п'ятій шостій сьомій восьмій дев'ятій десятій одинадцятій дванадцятій",
     other: "кожен другий #|кожну другу #|кожної другої #|кожного другого #|day кожен другий день|day кожного другого дня|week кожен другий тиждень|week кожного другого тижня|month кожен другий місяць",
   },
   vi: {
+    start: "bắt đầu từ|kể từ|từ", between: "giữa",
     once: "một lần|1 lần", near: "7 tuần tới|1 mai|2 ngày mốt|2 ngày kia", units: "hour tiếng", quarters: "30 rưỡi", trail: "tới|tuần này|này",
     days: "1 thứ 2|2 thứ 3|3 thứ 4|4 thứ 5|5 thứ 6|6 thứ 7", short: "1 t2|2 t3|3 t4|4 t5|5 t6|6 t7|0 cn",
     other: "day cách ngày|week cách tuần|month cách tháng",
   },
   "zh-Hans": {
+    startBehind: "开始|起",
     once: "一次|1次", nextWeek: "下下个|下下|下个|下", near: "7 下礼拜|7 下个礼拜", units: "hour 钟头",
     this: "这个|这|本|从", trail: "的|左右|之前|前", days: "1 礼拜一|2 礼拜二|3 礼拜三|4 礼拜四|5 礼拜五|6 礼拜六|0 礼拜天|0 礼拜日|0 周天|0 星期天",
     other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔周|week 每隔一周|week 每隔一个星期|month 隔月|month 每隔一个月|year 隔年",
   },
   "zh-Hant": {
+    startBehind: "開始|起",
     once: "一次|1次", nextWeek: "下下個|下下|下個|下", near: "7 下禮拜|7 下個禮拜", units: "hour 鐘頭",
     this: "這個|這|本|從", trail: "的|左右|之前|前", days: "1 禮拜一|2 禮拜二|3 禮拜三|4 禮拜四|5 禮拜五|6 禮拜六|0 禮拜天|0 禮拜日|0 週天|0 星期天",
     other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔週|week 每隔一週|week 每隔一個星期|month 隔月|month 每隔一個月|year 隔年",

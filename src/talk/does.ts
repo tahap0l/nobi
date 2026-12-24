@@ -9,6 +9,7 @@ import { Events } from "../core/events";
 import type { Act } from "../core/mind";
 import { isSong } from "../core/player";
 import { ruleOf } from "../core/repeat";
+import type { Also } from "../core/note-line";
 import { Timers, countdown, type Timer } from "../core/timers";
 import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
@@ -40,8 +41,8 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "timer": return { icon: ICONS.timer, text: wish.text ? k("k.do.timerFor", { time: spanName(wish.ms), text: wish.text }) : k("k.do.timer", { time: spanName(wish.ms) }) };
     case "note": {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
-      const { date, time, repeat } = wish.when;
-      const when = whenName({ date, time, repeat: repeat && ruleOf(repeat, date) });
+      const { date, time, repeat, also } = wish.when;
+      const when = whenName({ date, time, repeat: repeat && ruleOf(repeat, date), also });
       return { icon: ICONS.note, text: capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when })) };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
@@ -132,22 +133,29 @@ async function setTimer(text: string, ms: number): Promise<HTMLElement> {
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 
-export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null): Promise<HTMLElement> {
-  const note: AgendaItem = { id: Agenda.newId(), text, date, time, done: false };
-  const item = fresh(repeat ? { ...note, repeat: ruleOf(repeat, date) } : note, momentOf(new Date()));
+/** `also`: further times, "at 9 and 21"; each is a note of its own. */
+export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null, also: Also[] = []): Promise<HTMLElement> {
+  const items = [{ date, time }, ...also].map((at) => {
+    const note: AgendaItem = { id: Agenda.newId(), text, ...at, done: false };
+    return fresh(repeat ? { ...note, repeat: ruleOf(repeat, at.date) } : note, momentOf(new Date()));
+  });
+  const [item, ...more] = items;
+  const drop = async () => { for (const { id } of items) await Agenda.remove(id); };
   try {
-    await Agenda.put(item);
+    for (const one of items) await Agenda.put(one);
   } catch (err) {
+    // All of them or none.
+    await drop().catch(() => {});
     return trouble(err);
   }
   const said = item.seen ? k("k.note.gone")
-    : time ? k("k.note.keptAt", { when: whenName(item) })
+    : time ? k("k.note.keptAt", { when: whenName({ ...item, also: more }) })
     : item.repeat ? k("k.note.keptOn", { day: ruleName(item.repeat) })
     : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
   const box = h("div", { class: "turn-body" });
   const undo = button(k("k.undo"), async () => {
     try {
-      await Agenda.remove(item.id);
+      await drop();
       box.replaceChildren(say(k("k.undone"), "answer dim"));
     } catch (err) {
       box.append(trouble(err));
@@ -194,7 +202,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
   switch (wish.do) {
     case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
-    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat);
+    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat, wish.when?.also);
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();

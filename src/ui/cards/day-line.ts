@@ -2,10 +2,10 @@
 // stands below the field in pieces; a press on one gives its words back.
 
 import { Agenda } from "../../core/agenda";
-import { earlyName, ruleName } from "../../core/agenda-said";
+import { earlyName, ruleName, timesName } from "../../core/agenda-said";
 import { momentOf } from "../../core/agenda-rules";
 import type { AgendaItem } from "../../core/bridge";
-import { noteOf, readLine, stillThere, wordsRead, type NoteLine } from "../../core/note-line";
+import { notesOf, readLine, stillThere, wordsRead, type NoteLine } from "../../core/note-line";
 import type { Rule } from "../../core/repeat";
 import { capital, dayName } from "../../core/when-said";
 import { getLang } from "../../i18n/core";
@@ -27,8 +27,8 @@ export interface LineHooks {
   complain(why: string): void;
   /** Rust refused it: what was typed stays. */
   refused(err: unknown): void;
-  /** `was`: the note as it stood before, where one was changed. */
-  saved(note: AgendaItem, was: AgendaItem | null): void;
+  /** One note, or one for each time of the line; the first is the one that was changed, if one was. */
+  saved(notes: AgendaItem[]): void;
   /** A day was typed and nothing else. */
   go(day: string): void;
 }
@@ -118,7 +118,7 @@ export function buildDayLine(hooks: LineHooks): DayLine {
       if (line.time) {
         // "This evening" names both a day and a time.
         const words = said.time.length ? said.time : line.time === time ? [] : said.day;
-        all.push(piece(line.time, back(words, () => { time = null; })));
+        all.push(piece(timesName(line.time, line.also)!, back(words, () => { time = null; })));
         if (`${line.date} ${line.time}` > momentOf(new Date())) all.push(bell());
       }
     }
@@ -149,13 +149,19 @@ export function buildDayLine(hooks: LineHooks): DayLine {
     }
     busy = true;
     form.setAttribute("aria-busy", "true");
-    const was = editing;
-    const note = noteOf(line, early, was, Agenda.newId(), new Date());
+    const [first, ...more] = notesOf(line, early, editing, Agenda.newId, new Date());
+    const kept: AgendaItem[] = [];
     try {
-      await Agenda.put(note);
+      // The first of them last: it may be one that was changed, and only the last change can be taken back.
+      for (const note of [...more, first]) {
+        await Agenda.put(note);
+        kept.push(note);
+      }
       clear();
-      hooks.saved(note, was);
+      hooks.saved([first, ...more]);
     } catch (err) {
+      // All of them or none: what was typed stays, and Enter would make the first ones again.
+      for (const note of kept) await Agenda.remove(note.id).catch(() => {});
       hooks.refused(err);
     } finally {
       busy = false;
