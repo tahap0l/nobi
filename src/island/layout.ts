@@ -15,6 +15,8 @@ export const HIDDEN_W = 184;
 export const PILL_MIN = 192;
 export const PILL_MAX = 444;
 export const COMPACT_H = 34;
+/** What each line more adds to it, where a message of Nobi's own doesn't fit on one (#compact in style.css). */
+export const PILL_LINE = 16;
 export const EXPANDED_W = 680;
 
 export const COMPACT_CORNER = 16;
@@ -33,12 +35,12 @@ export const TALL = PANEL_H - 66;
 /** Same margin as the Rust hit test. */
 export const HIT_MARGIN = 14;
 
-export function islandSize(mode: IslandMode, view: IslandView, viewHeight: number, pill = PILL_MIN): { w: number; h: number } {
+export function islandSize(mode: IslandMode, view: IslandView, viewHeight: number, pill = PILL_MIN, lines = 1): { w: number; h: number } {
   switch (mode) {
     case "hidden":
       return { w: HIDDEN_W, h: 0 };
     case "compact":
-      return { w: pill, h: COMPACT_H };
+      return { w: pill, h: COMPACT_H + (lines - 1) * PILL_LINE };
     case "expanded":
       return { w: EXPANDED_W, h: view === "greeting" ? GREETING_H : Math.min(PANEL_H - 8, viewHeight) };
   }
@@ -109,7 +111,7 @@ function basePlacement(mode: IslandMode, view: IslandView, islandH: number): Owl
     case "hidden":
       return { cx: 26, cy: 12, size: 8, visible: false };
     case "compact":
-      return { cx: 24, cy: COMPACT_H / 2 + 1, size: 24, visible: true };
+      return { cx: 24, cy: Math.max(COMPACT_H, islandH) / 2 + 1, size: 24, visible: true };
     case "expanded":
       if (view === "greeting") return { cx: EXPANDED_W / 2, cy: 80, size: 60, visible: false };
       if (view === "approval" || view === "session" || view === "assistant") {

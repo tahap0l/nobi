@@ -4,6 +4,7 @@
 // the first such call of a turn the island says so, until the turn is over or none has come
 // for a while: whoever sees the pointer move wants to know who moves it, and how to stop it.
 
+import { quoted } from "../i18n/core";
 import type { RiskAssessment } from "./bridge";
 import { SESSION_QUIET_MS, type Session } from "./state";
 
@@ -44,7 +45,7 @@ export function saysOf(input: Record<string, unknown>): string {
   // `{action, …}` in a batch of the computer's, `{name, input}` in one of the browser's.
   const all = [input, ...steps.flatMap((step) => [step, (step as { input?: unknown } | null)?.input])].map(words).filter(Boolean);
   if (!all.length) return "";
-  return all.length > 1 ? `“${all[0]}” +${all.length - 1}` : `“${all[0]}”`;
+  return all.length > 1 ? `${quoted(all[0])} +${all.length - 1}` : quoted(all[0]);
 }
 
 /** The same of a request: of a batch, the step that makes it as risky as it is. */

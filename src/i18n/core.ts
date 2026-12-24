@@ -281,6 +281,15 @@ export function fmtUnit(n: number, unit: string, digits = 0): string {
   return numberFormat({ style: "unit", unit, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n).replace(/ /g, "\u00a0");
 }
 
+const QUOTES: Partial<Record<Lang, readonly [string, string]>> = {
+  de: ["„", "“"], pl: ["„", "”"], fr: ["«\u00a0", "\u00a0»"], es: ["«", "»"], ru: ["«", "»"], uk: ["«", "»"], ja: ["「", "」"], "zh-Hant": ["「", "」"],
+};
+/** Somebody else's words, or the user's own, between the marks the language has for that. */
+export function quoted(text: string, lang: Lang = getLang()): string {
+  const [opens, closes] = QUOTES[lang] ?? ["“", "”"];
+  return opens + text + closes;
+}
+
 /** Between a word and what is said of it. French keeps it off the word, Chinese and Japanese have one of their own. */
 export const colon = (lang = locale()): string => (lang === "fr" ? "\u00a0: " : /^(?:zh|ja)/.test(lang) ? "：" : ": ");
 

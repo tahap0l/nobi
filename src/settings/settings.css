@@ -1004,9 +1004,15 @@ code.path,
 .cg-levels { display: inline-flex; gap: 5px; margin-left: auto; }
 .cg-dot { width: 8px; height: 8px; border-radius: 50%; }
 .cat-list { display: flex; flex-direction: column; padding-bottom: 9px; }
-.cat-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 42px; padding: 6px 10px; border-radius: 13px; }
+.cat-row { display: grid; grid-template-columns: minmax(84px, max-content) minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 42px; padding: 6px 10px; border-radius: 13px; }
 .cat-row:hover { background: var(--sunk); }
 .cat-row .chip { justify-self: start; }
+/* The levels are as wide as the longest of them is in this language, in every row. */
+@supports (grid-template-columns: subgrid) {
+  .cat-list { display: grid; grid-template-columns: minmax(84px, max-content) minmax(0, 1fr) auto auto; column-gap: 14px; }
+  .cat-list > * { grid-column: 1 / -1; }
+  .cat-row { grid-template-columns: subgrid; }
+}
 .cat-label { min-width: 0; }
 .cat-id { color: var(--faint); font-size: 12px; }
 .cat-row.off .cat-label,
@@ -1244,8 +1250,7 @@ code.path,
 .rl-label { color: var(--text-2); font-weight: 500; }
 .rank { display: flex; flex-direction: column; gap: 11px; margin: 0; padding: 0; list-style: none; }
 .rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; font-size: 13.5px; }
-/* Two lines for a long name, in German say; its title has all of it. */
-.rank-name { display: -webkit-box; overflow: hidden; line-height: 1.35; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.rank-name { line-height: 1.35; overflow-wrap: anywhere; }
 .rank-val { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .rank-track { grid-column: 1 / -1; height: 5px; border-radius: 999px; background: var(--raised); }
 .rank-fill { display: block; height: 100%; border-radius: 999px; background: rgb(var(--blue-rgb)); }
@@ -1569,6 +1574,7 @@ code.path,
   .nav-badge.count,
   .nav-badge.warn { position: absolute; top: 5px; right: 6px; min-width: 0; font-size: 11px; line-height: 14px; }
   .nav-badge.warn { width: 7px; height: 7px; }
+  .nav-badge.count.news { right: 9px; }
   .side-quiet { justify-content: center; width: 44px; padding: 0; }
   .head { padding: 20px 18px 12px 24px; }
   .head-title { font-size: 26px; }

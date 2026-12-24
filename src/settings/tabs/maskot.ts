@@ -9,7 +9,7 @@ import { Me } from "../../core/me";
 import { tellMe } from "../../core/me-tell";
 import { wornNow } from "../../core/outfit";
 import { SEARCHES, type Settings } from "../../core/settings-model";
-import { dateFormat, getLang } from "../../i18n/core";
+import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
 import { api } from "../api";
@@ -249,7 +249,7 @@ export function knowsCard(): HTMLElement {
     row(t("me.name"), null, input),
     row(t("me.birthday"), null, birthdayPicker(birthday)),
     ...Object.entries(words).map(([word, program]) =>
-      row(`“${word}”`, null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
+      row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
   );
 }
 Me.subscribe(() => rerender("maskot"));

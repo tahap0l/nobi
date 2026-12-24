@@ -932,10 +932,9 @@ svg.filled { fill: currentColor; }
 .focus.running .focus-glyph,
 .focus.paused .focus-glyph { color: var(--accent); }
 .focus-main { display: grid; flex: 1; gap: 2px; min-width: 0; }
-.focus-title,
-.focus-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.focus-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
-.focus-status { min-height: 1.35em; color: var(--muted); font-size: 12.5px; }
+.focus-title { overflow: hidden; font-size: 14.5px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+/* What Enter does here is a long sentence in some languages: the card has room for a second line. */
+.focus-status { display: -webkit-box; min-height: 1.35em; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .focus-name,
 .day-input {
   width: 100%;
@@ -2315,7 +2314,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
+  height: calc(34px + (var(--lines, 1) - 1) * 16px);
   padding: 0 13px 0 46px;
   opacity: 0;
   visibility: hidden;
@@ -2364,6 +2363,9 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A message of Nobi's own that is longer than the widest pill (ui/pill.ts): PILL_LINE each. */
+.compact-text.long { white-space: normal; }
+.compact-text.long > span { display: block; line-height: 16px; text-wrap: pretty; overflow-wrap: break-word; }
 .compact-text[data-tone="ok"] { color: var(--green-ink); }
 .compact-text[data-tone="hear"] { color: var(--hear-ink); }
 .compact-text[data-tone="warn"] { color: var(--amber-ink); }

@@ -724,6 +724,7 @@
   "Island cards": "浮島卡片",
   "Media": "媒體",
   "Day": {
+    "@me.day": "日",
     "@genel.tone.day": "白天",
     "@w.tab.day": "行程",
     "@cards.day": "行程",
@@ -2907,5 +2908,37 @@
   "Talk with the mascot": "和吉祥物對話",
   "The names and logos of the AIs and agents belong to their owners, who have nothing to do with Nobi.": "各 AI 和代理的名稱與標誌屬於其擁有者，這些擁有者與 Nobi 沒有任何關係。",
   "Disk": "磁碟",
-  "Disk {size}": "磁碟 {size}"
+  "Disk {size}": "磁碟 {size}",
+  "Which program is “{name}”?": "「{name}」是哪個應用程式？",
+  "Call you {name}": "以後叫你「{name}」",
+  "Your birthday: {day}": "你的生日：{day}",
+  "All right, {name}.": "好的，{name}。",
+  "{day}. I'll remember.": "{day}，我記住了。",
+  "Good morning, {name}": "早安，{name}",
+  "Happy birthday!": "生日快樂！",
+  "Happy birthday, {name}!": "{name}，生日快樂！",
+  "While you were away": "你不在的時候",
+  "{name} has been waiting for {n} minutes.": "{name} 已經等了 {n} 分鐘。",
+  "Shall I do this every morning?": "要我每天早上都這樣說嗎？",
+  "Not this again": "別再說這個了",
+  "Yes": {
+    "@k.yes": "好",
+    "other": "是"
+  },
+  "No": {
+    "@k.no": "不用",
+    "other": "否"
+  },
+  "What it says by itself": "它會主動說什麼",
+  "Good morning, and the day": "早安問候和今天的行程",
+  "What happened while you were away": "你不在時發生的事",
+  "An agent that waits": "有代理在等你",
+  "The weather before you go out": "出門前的天氣",
+  "What it knows about you": "它對你的了解",
+  "Your name": "你的名字",
+  "Your birthday": "你的生日",
+  "Month": "月份",
+  "Forget all of it": "全部忘掉",
+  "It couldn't be deleted. Try again in a moment.": "沒能刪除。請稍後再試。",
+  "“{name}”: {app}": "「{name}」：{app}"
 }

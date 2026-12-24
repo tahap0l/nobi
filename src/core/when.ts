@@ -62,6 +62,8 @@ function han(text: string): number {
   const one = (c: string) => (c ? "一二三四五六七八九".indexOf(c.replace(/[两兩]/, "二")) + 1 : 0);
   return (text.includes("十") ? (tens ? one(tens) : 1) * 10 : 0) + one(ones);
 }
+/** "5号电池", "5号线", "5号楼" are a battery, a metro line and a house; "5号电费" and "5号线上会议" are on the fifth. */
+const NO_DAY = "|电池|電池|[线線楼樓](?![上下])|[门門](?![诊診])";
 const LETTER = /[\p{L}\p{N}]/u;
 const PART_OF_A_NUMBER = /[\d.,/]/;
 /** Behind a number with a dot: a price or a weight, and no time of day. */
@@ -350,8 +352,11 @@ function reader(lang: Lang): Reader {
   /** "Once a week" is "1x a week" as well. */
   const [once, ...figures] = extra.once ? of(extra.once) : [];
   const figured = (words: string) => of(words).flatMap((x) => [x, ...(once && x.includes(once) ? figures.map((figure) => x.replace(once, figure)) : [])]).join("|");
-  /** Behind "at 3", what makes no hour of it. In Russian "в 3 дня" is at three in the afternoon, and "в 3 раза" three times. */
-  const noHours = lang === "ru" ? `${any([...units.keys()].filter((x) => x !== "дня"))}|раза?` : unit;
+  /**
+   * Behind "at 3", what makes no hour of it: so long, or so much of something ("план на 5 км"). In Russian "в 3 дня" is at
+   * three in the afternoon, and "в 3 раза" three times.
+   */
+  const noHours = `${lang === "ru" ? `${any([...units.keys()].filter((x) => x !== "дня"))}|раза?` : unit}|km|км|kg|кг|cm|см|mb|мб|gb|гб|[€$£₺₽₴]`;
   const word = (words: string) => `${any(of(words))}${right}`;
   const quarters = new Map((extra.quarters?.split("|") ?? []).map((x): [string, number] => [f(x.slice(x.indexOf(" "))), parseInt(x, 10)]));
   const by = `(?<by>${any(quarters.keys())})${right}`;
@@ -397,7 +402,7 @@ function reader(lang: Lang): Reader {
       // "Salı ve cuma akşamları", "salı ve perşembe günleri", "화요일과 목요일마다"; "mỗi tối thứ Ba": the evenings of those days.
       dayBefore: re(`(${spaced ? "^|[^\\p{L}\\p{N}]" : ""})${day}(?:${and}${lang === "tr" ? "|\\s+" : ""})$`),
       dayBehind: re(lang === "vi" ? `^\\s*${day}${dayEnd}` : "(?!)"),
-      monthDay: re(`(?:${MONTH_DAY[lang].replace(/ /g, dense(lang) || lang === "ko" ? "\\s*" : "\\s+").replace("#", "(\\d{1,2})")})(?![\\d:]|\\.\\d)${lang === "ko" ? "" : right}`),
+      monthDay: re(`(?:${MONTH_DAY[lang].replace(/ /g, dense(lang) || lang === "ko" ? "\\s*" : "\\s+").replace("#", "(\\d{1,2})")})(?![\\d:]|\\.\\d${lang.startsWith("zh") ? NO_DAY : ""})${lang === "ko" ? "" : right}`),
       onDays: re(
         often ? `(${any(days.keys())})${often}${dayEnd}(?!-)`
         : each && extra.onEach ? `${before(extra.onEach)}(${[...days.keys()].map((n) => each(esc(n))).join("|")})${right}`
@@ -424,7 +429,8 @@ function reader(lang: Lang): Reader {
       itsName: re(`[(（]\\s*(${[...forms, ...shortForms].map(([x]) => x).join("|")}${lang.startsWith("zh") ? "|[日一二三四五六]" : ""})\\s*[)）]|${day}${dayEnd}${syllables(lang) ? "" : `|(${shortForms.map(([x]) => x).join("|")})${right}`}`),
       itsNumber: new RegExp(/^(tr|ru|uk|vi)$/.test(lang) || syllables(lang) ? "(?!)" : `^\\s+(\\d{1,2})${lang === "de" ? "\\." : ""}(?=\\s|$)(?!\\s+(?:${any([...units.keys()].filter((x) => x.length > 1))}|${clockWord}|[ap]\\.?m)${right}(?!\\s+\\d))`, "u"),
       shortDay: re(`(${any([...shortDays.keys()].filter((name) => name.length > 2 || /^(ru|uk)$/.test(lang)))})\\.?${right}`),
-      date: syllables(lang) ? /(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일号號]/gu : re(
+      // "三月五日", "十二月三十一号".
+      date: syllables(lang) ? /(\d{1,2}|[一二三四五六七八九十]{1,2})\s*[月월]\s*(\d{1,2}|[一二三四五六七八九十]{1,3})\s*[日일号號]/gu : re(
         `(?:(\\d{1,2})(?:\\.|er|º|ª|-?(?:st|nd|rd|th))?\\s*(?:de\\s+|of\\s+)?(${any(months.keys())})|(${any(monthsFirst)})\\s+(\\d{1,2})(?!:\\d)(?:st|nd|rd|th)?)\\.?${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?))?(?:\\s+gunu)?" : ""}(?:,?\\s*(?:de\\s+)?(\\d{4}))?${right}`,
       ),
       tonight: re(word(w.tonight)),
@@ -710,6 +716,8 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
       start = day.index + day[1].length;
     }
   };
+  /** "How hot is it on the sun": no Sunday has an article. */
+  const isTheSun = (x: RegExpExecArray) => lang === "en" && /\bthe\s+$/.test(folded.slice(0, x.index + x[0].indexOf(x[1])));
   /** The days whose evenings, or mornings, are meant; none: all of them. */
   const itsDays = (x: RegExpExecArray): number[] => {
     const on = lang === "tr" ? andBefore(x.index, []) : [];
@@ -901,8 +909,8 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
       take(m);
     // "3 Ara" is the third of December, "3 ara" three breaks.
     } else if ((m = find(r.re.date, (x) => ok(x) && (lang !== "tr" || x[2] !== "ara" || /\d\s*A/.test(text.slice(x.index, x.index + x[0].length)))))) {
-      const month = syllables(lang) ? Number(m[1]) - 1 : r.months.get(m[2] ?? m[3]) ?? 0;
-      const day = Number(syllables(lang) ? m[2] : m[1] ?? m[4]);
+      const month = syllables(lang) ? han(m[1]) - 1 : r.months.get(m[2] ?? m[3]) ?? 0;
+      const day = syllables(lang) ? han(m[2]) : Number(m[1] ?? m[4]);
       const year = m[5] ? Number(m[5]) : now.getFullYear();
       let at = new Date(year, month, day, 12);
       // The next one there is.
@@ -931,7 +939,7 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
     } else if (any && (m = find(r.re.nextMonth, ok))) {
       date = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate(), 12);
       take(m);
-    } else if (any && ((m = find(r.re.day, (x) => ok(x) && !isNth(x))) || (m = find(r.re.shortDay, (x) => (starting ? ok(x) : atEdge(x)))))) {
+    } else if (any && ((m = find(r.re.day, (x) => ok(x) && !isNth(x))) || (m = find(r.re.shortDay, (x) => (starting ? ok(x) : atEdge(x)) && !isTheSun(x))))) {
       const ahead = (dayOf(m[1]) - now.getDay() + 7) % 7;
       date = noonOf(now, ahead);
       take(m);

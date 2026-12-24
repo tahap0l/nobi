@@ -80,6 +80,10 @@ export function weatherHead() {
   const more = h("span", { class: "wx-line" });
   let sky = "";
   const el = h("div", { class: "wx-head" }, art, temp, h("div", { class: "wx-words" }, says, more));
+  // Each part for itself: what doesn't fit any more is left out as a whole (weather.css), the last one first.
+  const quieter = (line: string) => {
+    if (more.textContent !== line) more.replaceChildren(...line.split(" · ").map((part, i) => h("span", { text: i ? ` · ${part}` : part })));
+  };
   const show = (code: number, isDay: boolean, warm: string, text: string, line: string) => {
     if (sky !== `${code}/${isDay}`) {
       sky = `${code}/${isDay}`;
@@ -88,7 +92,7 @@ export function weatherHead() {
     put(temp, warm);
     temp.title = units() === "imperial" ? "°F" : "°C";
     put(says, text);
-    put(more, line);
+    quieter(line);
     more.title = line;
   };
   return {
@@ -99,7 +103,7 @@ export function weatherHead() {
       art.replaceChildren();
       put(temp, "—");
       put(says, text);
-      put(more, line);
+      quieter(line);
     },
     /** As it is now, at the place of that name. */
     now(w: IslandWeather, place: string, text: string) {

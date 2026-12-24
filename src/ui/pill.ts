@@ -16,7 +16,7 @@ import { queueSummary } from "../core/queue-summary";
 import { Shelf } from "../core/shelf";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
-import { PILL_MAX, PILL_MIN } from "../island/layout";
+import { PILL_LINE, PILL_MAX, PILL_MIN } from "../island/layout";
 import { awakeSays, CONTROL_ICONS } from "./cards/controls";
 import { joinName } from "./cards/day-event";
 import { BELL } from "./cards/day-line";
@@ -51,6 +51,8 @@ export interface Said {
   /** `who` has its hands on the user's computer: a stop stands beside the words. */
   hands?: boolean;
   edit?: ReturnType<typeof tickLine>;
+  /** Words of Nobi's own: where one line is too short for them they take more. What the user wrote is cut instead. */
+  whole?: boolean;
   /** It says how long ago something was: to be looked at again by the minute. */
   ages?: boolean;
   /** A meeting that can be joined from here. */
@@ -61,7 +63,7 @@ export interface Said {
 export function pillSays(now: number, calm: () => string | undefined): Said {
   const { approvals, sessions } = State;
   const flash = State.flash && State.flash.until > now ? State.flash : null;
-  const say = (text: string, tone: Said["tone"] = "", who: Session | null = null): Said => ({ text, tone, who, news: true });
+  const say = (text: string, tone: Said["tone"] = "", who: Session | null = null): Said => ({ text, tone, who, news: true, whole: true });
   // The microphone is open for a trial in Settings: that is said whatever else there is.
   if (State.trying) return say(t("vo.listening"), "hear");
   if (approvals.length) {
@@ -103,18 +105,18 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const [event] = Events.waiting(new Date(now));
   if (event) {
     const text = `${Events.title(event)} · ${spanTo(event.start, new Date(now))}`;
-    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true, join: event.meet ? event : undefined };
+    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, whole: false, ages: true, join: event.meet ? event : undefined };
   }
   const [note] = Agenda.calling(new Date(now));
   if (note) {
     const what = `${note.text} · ${sinceName(note, new Date(now))}`;
     const { length } = Agenda.waiting(new Date(now));
     const text = length > 1 ? t("cp.notes", { n: length, what }) : what;
-    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true };
+    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, whole: false, ages: true };
   }
   if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
   const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
-  if (edit) return { ...say(edit.label, "info"), edit };
+  if (edit) return { ...say(edit.label, "info"), whole: false, edit };
   // Live work only: a session silent for minutes no longer counts as working, as on its row.
   const working = sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
   if (working) return { text: t("cp.working", { w: working, n: sessions.length }), tone: "", who: null, news: false };
@@ -131,8 +133,9 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
 export interface Pill {
   el: HTMLElement;
   sync(): void;
-  /** How wide it wants to be. */
+  /** How wide it wants to be, and on how many lines. */
   width(): number;
+  lines(): number;
 }
 
 export interface PillActions {
@@ -196,6 +199,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   let shown = "";
   let ages: number | undefined;
   let wide = PILL_MIN;
+  let lines = 1;
   const put = (node: HTMLElement, said: string) => {
     if (node.textContent !== said) node.textContent = said;
   };
@@ -261,12 +265,23 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
         put(more, `+${extra}`);
         more.title = t("cp.sessions", { n: State.sessions.length });
       }
-      // The words' own width, whatever room they have now, and all that stands beside them.
+      // The words' own width on one line, whatever room they have now, and all that stands beside them.
+      box.classList.remove("long");
+      text.style.width = "";
       const beside = el.offsetWidth - box.clientWidth;
       const need = Math.ceil((beside + text.offsetWidth + SLACK) / GRID) * GRID;
       wide = Math.max(PILL_MIN, Math.min(PILL_MAX, need || 0));
+      // A message of ours that is longer than the widest pill: as many lines as it takes there.
+      const long = !!said.whole && need > PILL_MAX;
+      if (long) {
+        box.classList.add("long");
+        text.style.width = `${PILL_MAX - beside}px`;
+      }
+      lines = long ? Math.max(1, Math.round(text.offsetHeight / PILL_LINE)) : 1;
+      el.style.setProperty("--lines", String(lines));
     },
     width: () => wide,
+    lines: () => lines,
   };
   return pill;
 }

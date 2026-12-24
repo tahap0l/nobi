@@ -139,6 +139,7 @@ export class Island {
   private compact!: Pill;
   /** How wide the pill is, or goes to; and when it may shrink (see `fitPill`). */
   private pillW = PILL_MIN;
+  private pillLines = 1;
   private pillTimer: number | null = null;
 
   private header!: ViewHost;
@@ -1686,7 +1687,7 @@ export class Island {
   }
 
   private animateGeometry(shrinking: boolean) {
-    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW);
+    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines);
     const r = State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER;
     // Like a phone's island: opening, the width leads with a little overshoot
     // and the height follows a beat later; closing, the height goes first.
@@ -1708,7 +1709,8 @@ export class Island {
   snap() {
     this.syncDom();
     this.pillW = this.compact.width();
-    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW);
+    this.pillLines = this.compact.lines();
+    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines);
     this.width.jump(w);
     this.height.jump(hh);
     this.radius.jump(State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER);
@@ -1736,25 +1738,32 @@ export class Island {
 
   /** The pill takes the room its words need: at once when that is more, after a moment when it is less. */
   private fitPill() {
-    const want = this.compact.width();
+    const [want, lines] = [this.compact.width(), this.compact.lines()];
     const folded = State.mode === "compact";
-    if (want < this.pillW && folded) {
+    if (folded && lines <= this.pillLines && (want < this.pillW || lines < this.pillLines)) {
       this.pillTimer ??= window.setTimeout(() => {
         this.pillTimer = null;
-        this.takeWidth(this.compact.width());
+        this.takeRoom(this.compact.width(), this.compact.lines());
       }, SHRINK_AFTER_MS);
       return;
     }
     if (this.pillTimer != null) window.clearTimeout(this.pillTimer);
     this.pillTimer = null;
-    if (want !== this.pillW) this.takeWidth(want);
+    if (want !== this.pillW || lines !== this.pillLines) this.takeRoom(want, lines);
   }
 
-  private takeWidth(w: number) {
+  private takeRoom(w: number, lines: number) {
     this.pillW = w;
+    this.pillLines = lines;
     if (State.mode !== "compact") return;
-    if (prefersReducedMotion()) this.width.curveTowards(w, 200);
-    else this.width.springTo(w, 0.42, 0.86);
+    const { h: hh } = islandSize("compact", State.view, 0, w, lines);
+    if (prefersReducedMotion()) {
+      this.width.curveTowards(w, 200);
+      this.height.curveTowards(hh, 200);
+    } else {
+      this.width.springTo(w, 0.42, 0.86);
+      this.height.springTo(hh, 0.42, 0.86);
+    }
     this.ensureRunning();
   }
 
@@ -2184,7 +2193,8 @@ export class Island {
     this.radius.step(dt, nowMs);
     this.applyGeometry();
 
-    const place = owlPlacement(State.mode, State.view, this.height.value);
+    // The folded island's height is the one it goes to: the mascot doesn't follow it down and up again.
+    const place = owlPlacement(State.mode, State.view, State.mode === "compact" ? this.height.target : this.height.value);
     this.owlX.target = place.cx;
     this.owlY.target = place.cy;
     this.owlSize.target = place.size;
