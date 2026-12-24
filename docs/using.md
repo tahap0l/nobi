@@ -62,8 +62,9 @@ mouse is.
 **Take it and drag it.** Hold the folded island, or the open one by the empty part of its heading, and put it
 where you like, on any screen. Near an edge, a corner or the middle it is drawn there; with `Ctrl` held (`⌘`
 on a Mac) nothing draws it, and it stays exactly where you let go. Throw it, and it flies to the side you
-threw it to. Esc or the other mouse button, while you hold it, puts it back. It opens towards the side that
-has room, and a request that comes meanwhile shows its card once you have let go.
+threw it to. Esc or the other mouse button, while you hold it, puts it back. On a Mac the upper edge is the
+one below the menu bar, with a notch or without. The island opens towards the side that has room, and a
+request that comes meanwhile shows its card once you have let go.
 
 **Or choose its place.** A right click on it has eight under **Place**, and **Back to where it was**;
 **Settings → Island → Position** has the same eight.

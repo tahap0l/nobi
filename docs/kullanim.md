@@ -59,8 +59,8 @@ nerede olduğuna bakar.
 **Tut ve sürükle.** Kapalı adayı, ya da açık adayı başlığının boş yerinden tutup istediğin yere, istediğin
 ekrana koy. Kenarlara, köşelere ve ortaya yaklaşınca oraya çekilir; `Ctrl` (Mac'te `⌘`) basılıyken hiçbir şey
 çekmez, tam bıraktığın yerde kalır. Fırlatırsan attığın yöndeki kenara uçar. Elindeyken Esc'e ya da öteki fare
-düğmesine basarsan eski yerine döner. Ada, yer olan tarafa doğru açılır; sen onu taşırken gelen bir istek,
-bıraktığın anda kartını açar.
+düğmesine basarsan eski yerine döner. Mac'te üst kenar menü çubuğunun hemen altıdır, çentik olsun olmasın.
+Ada, yer olan tarafa doğru açılır; sen onu taşırken gelen bir istek, bıraktığın anda kartını açar.
 
 **Ya da yerini seç.** Adaya sağ tıklayınca **Yeri** altında sekiz yer ve **Eski yerine** vardır; **Ayarlar →
 Ada → Konum**'da da aynı sekiz yer durur.
