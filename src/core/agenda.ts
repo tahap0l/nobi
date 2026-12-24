@@ -204,7 +204,7 @@ function demoRefusal(): string {
 
 /**
  * `?agenda=` in the browser preview: "waiting" (a reminder nobody has answered), "many" (three of them),
- * "empty" (a day without anything), "full"; and see `load`.
+ * "empty" (a day without anything), "full", "few" (as many as the small card holds); and see `load`.
  */
 function demoItems(how: string | null): AgendaItem[] {
   const now = new Date();
@@ -225,7 +225,7 @@ function demoItems(how: string | null): AgendaItem[] {
   if (how === "many") waiting.push(missed("w2", L("Çamaşırı as", "Hang up the laundry"), 65), missed("w3", L("Vitamin al", "Take the vitamins"), 190));
   const full = how === "full" ? ["12:15", "13:00", "16:00", "16:30", "17:45", "21:00"].map((time, i) => note(`f${i}`, L(`Görüşme ${i + 1}`, `Interview ${i + 1}`), today, time)) : [];
   return [
-    note("d1", sync, today, "10:00", { done: true, of: "d7" }),
+    ...(how === "few" ? [] : [note("d1", sync, today, "10:00", { done: true, of: "d7" })]),
     note("d2", L("PR #27'yi incele", "Review PR #27"), today, "14:30"),
     note("d3", L("Spor salonu", "Gym"), today, "19:00"),
     note("d4", L("Annemi ara", "Call mum"), addDays(today, 1), null),
