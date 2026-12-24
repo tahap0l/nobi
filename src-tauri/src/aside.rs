@@ -166,6 +166,9 @@ fn rule_of(s: &Settings, panes: &[Pane], whole: Rect) -> Option<String> {
 
 /// The program in front on the island's display, by its file and by the name people know. Not on the main thread.
 pub fn in_front(app: &AppHandle) -> Option<(String, String)> {
+    if way::is_unseen() {
+        return None;
+    }
     let (monitor, _) = island::home(app, &crate::current(app))?;
     let (table, unit) = (island::table(&monitor), if buddy::IN_POINTS { monitor.scale_factor() } else { 1.0 });
     let (x, y, w, h) = table.whole;
