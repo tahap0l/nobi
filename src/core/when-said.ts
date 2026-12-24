@@ -29,14 +29,23 @@ export function dayName(date: string, now = new Date()): string {
   const lang = getLang();
   const days = daysOff(date, now);
   if (Math.abs(days) <= 1) return daysName(days);
+  if (days > 0 && days < 7) {
+    const name = dateFormat({ weekday: "long", day: "numeric" }, lang).format(parseDay(date));
+    // The engine has "28 Monday" and "28 星期一", as nobody writes it.
+    return lang === "en" ? name.replace(/^(\d+) (.+)$/, "$2 $1") : lang === "zh-Hant" ? name.replace(/^(\d+) ?/, "$1日") : name;
+  }
   const far = Math.abs(days) > 300;
-  return dateFormat({ weekday: days > 0 && days < 7 ? "long" : "short", day: "numeric", month: days > 0 && days < 7 ? undefined : "long", year: far ? "numeric" : undefined }, lang).format(parseDay(date));
+  return dateFormat({ weekday: "short", day: "numeric", month: "long", year: far ? "numeric" : undefined }, lang).format(parseDay(date));
 }
 
-/** A day and, if there is one, the time of day: "tomorrow, 15:00". */
-export function momentName(date: string, time: string | null, now = new Date()): string {
-  return time ? `${dayName(date, now)}, ${time}` : dayName(date, now);
-}
+/** They put nothing but a space between a day and its time: "yarın 15:00", "明日 15:00", "내일 15:00", "明天 15:00". */
+const CLOSE = /^(?:tr|ja|ko|zh-Han[st])$/;
+
+/** A day, or how often, and the time of day, if there is one: "tomorrow, 15:00", "every Monday, 09:30". */
+export const withTime = (when: string, time: string | null): string => (time ? `${when}${CLOSE.test(getLang()) ? " " : ", "}${time}` : when);
+
+/** A day and, if there is one, the time of day. */
+export const momentName = (date: string, time: string | null, now = new Date()): string => withTime(dayName(date, now), time);
 
 /** A span to be read: "4 min", "1 h 30 min", "45 sec". */
 export function spanName(ms: number): string {

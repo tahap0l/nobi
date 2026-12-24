@@ -6,7 +6,7 @@
     "linux": {
       "deb": {
         "depends": ["libxi6", "libdbus-1-3"],
-        "recommends": ["pulseaudio-utils | pipewire-bin | alsa-utils", "gstreamer1.0-libav | gstreamer1.0-plugins-bad"],
+        "recommends": ["pulseaudio-utils | pipewire-bin | alsa-utils", "gstreamer1.0-libav", "gstreamer1.0-plugins-bad"],
         "section": "devel",
         "conflicts": ["nobetci"],
         "replaces": ["nobetci"],

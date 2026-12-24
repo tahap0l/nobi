@@ -10,12 +10,18 @@ function cinema(what, words) {
   /** The site's player: how it stands (`now`), and what it can be told. */
   let player = null;
   let failed = "";
+  /** It has been there for `LATE_MS` and hasn't begun; it has begun once. */
+  let [late, begun] = [false, false];
   let said = "";
   let presses = 0;
+  /** Only the CI job wishes for anything (trial.rs). */
+  const { muted } = what.trial ?? {};
 
   /** States go by YouTube's numbers: -1 not begun, 0 over, 1 plays, 2 stands, 3 waits for more, 5 ready. */
   function say(press) {
-    const now = player ? player.now() : { state: -1 };
+    const now = player ? { ...player.now() } : { state: -1 };
+    if (now.state === 1) begun = true;
+    if (late && !begun && now.state !== 2) now.state = 5;
     const text = JSON.stringify({ ...now, ...(failed && { error: failed }), ...(press && { press, n: ++presses }) });
     if (text === said) return;
     document.title = said = text;
@@ -26,16 +32,29 @@ function cinema(what, words) {
     $("name").replaceChildren(name, by);
   }
 
-  /** It doesn't play here. `why`: the site's own word for it; "codec" and "net" are ours. */
-  function fail(why) {
+  /** The site's player is there. It may play or not: whatever it shows stays in sight, and is all there is to press. */
+  function there(it) {
+    player = it;
+    window.setTimeout(() => { late = true; if (player) say(); }, LATE_MS);
+  }
+
+  /** It doesn't play here. `why`: the site's own word for it; "codec" and "net" are ours. `more`: what else it says. */
+  function fail(why, more) {
     failed = String(why).slice(0, 40);
     player = null;
+    // The trial (trial.rs) wants to see what the site itself shows, and to read the rest.
+    if (what.trial) {
+      window.nobi.more = more;
+      return say();
+    }
     $("box").replaceChildren();
     $("box").hidden = true;
     $("sorry").hidden = false;
-    $("why").textContent = words[failed] || words.not;
-    $("lacks").hidden = failed !== "codec";
-    $("lacks").textContent = words.package;
+    // Where no package helps, there is none to name.
+    const lacks = failed === "codec" && words.package;
+    $("why").textContent = (failed === "codec" && !lacks ? "" : words[failed]) || words.not;
+    $("lacks").hidden = !lacks;
+    $("lacks").textContent = lacks || "";
     $("again").hidden = failed === "codec";
     say();
   }
@@ -48,6 +67,8 @@ function cinema(what, words) {
     document.head.append(el);
   }
 
+  /** So long a player that is there may take before it plays. */
+  const LATE_MS = 12_000;
   const round = (n) => (Number.isFinite(n) ? Math.round(n * 10) / 10 : 0);
 
   const SITES = {
@@ -58,12 +79,12 @@ function cinema(what, words) {
           // `fs`: the window is what there is; it can be pulled as large as one likes.
           playerVars: {
             autoplay: 1, playsinline: 1, rel: 0, fs: 0, hl: words.lang, origin: location.origin,
-            ...(what.at && { start: what.at }), ...(what.list && { listType: "playlist", list: what.list }),
+            ...(what.at && { start: what.at }), ...(what.list && { listType: "playlist", list: what.list }), ...(muted && { mute: 1 }),
           },
-          events: { onReady: ready, onStateChange: () => say(), onPlaybackRateChange: () => say(), onError: (e) => fail(e.data) },
+          events: { onReady: ready, onStateChange: () => say(), onPlaybackRateChange: () => say(), onError: (e) => fail(e.data, p.getVideoData?.()) },
         });
         function ready() {
-          player = {
+          there({
             now() {
               const { title = "", author = "", isLive = false } = p.getVideoData?.() ?? {};
               const [all, at] = [p.getPlaylist?.()?.length ?? 0, p.getPlaylistIndex?.() ?? -1];
@@ -80,7 +101,7 @@ function cinema(what, words) {
             previous: () => p.previousVideo(),
             loud: () => p.getVolume() / 100,
             louder: (v) => p.setVolume(v * 100),
-          };
+          });
           say();
         }
       };
@@ -92,18 +113,20 @@ function cinema(what, words) {
       const now = { state: -1, at: 0, long: 0, rate: 1, rates: false, name: "", by: "" };
       let loud = 1;
       const frame = document.createElement("iframe");
-      const how = new URLSearchParams({ autoplay: "1", playsinline: "1", dnt: "1", ...(what.key && { h: what.key }) });
+      const how = new URLSearchParams({ autoplay: "1", playsinline: "1", dnt: "1", ...(what.key && { h: what.key }), ...(muted && { muted: "1" }) });
       frame.src = `${what.host}/video/${what.id}?${how}${what.at ? `#t=${what.at}s` : ""}`;
       frame.allow = "autoplay; encrypted-media";
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       const from = new URL(what.host).origin;
       const tell = (method, value) => frame.contentWindow?.postMessage(value === undefined ? { method } : { method, value }, from);
-      const state = (n) => () => { now.state = n; };
+      // That it waits for more says nothing of whether it is on, and "play" only that it is asked to be.
+      let [on, waits] = [false, false];
+      const stands = (is) => { ({ on, waits } = { on, waits, ...is }); now.state = on ? (waits ? 3 : 1) : now.state; };
       const HEARD = {
         ready() {
           for (const event of ["play", "playing", "pause", "ended", "bufferstart", "bufferend", "timeupdate", "seeked", "playbackratechange"]) tell("addEventListener", event);
           for (const ask of ["getVideoTitle", "getDuration", "getPlaybackRate", "getVolume"]) tell(ask);
-          player = {
+          there({
             now: () => now,
             play: () => tell("play"),
             pause: () => tell("pause"),
@@ -111,10 +134,18 @@ function cinema(what, words) {
             rate: (r) => tell("setPlaybackRate", r),
             loud: () => loud,
             louder: (v) => { loud = v; tell("setVolume", v); },
-          };
+          });
         },
-        play: state(1), playing: state(1), bufferend: state(1), bufferstart: state(3), pause: state(2), ended: state(0),
-        timeupdate: (d) => { [now.at, now.long] = [round(d.seconds), round(d.duration)]; return "quietly"; },
+        play: () => stands({ on: true, waits: true }), playing: () => stands({ on: true, waits: false }),
+        bufferstart: () => stands({ waits: true }), bufferend: () => stands({ waits: false }),
+        pause: () => { stands({ on: false }); now.state = 2; },
+        ended: () => { stands({ on: false }); now.state = 0; },
+        timeupdate(d) {
+          const moves = on && waits && d.seconds > now.at;
+          [now.at, now.long] = [round(d.seconds), round(d.duration)];
+          if (!moves) return "quietly";
+          stands({ waits: false });
+        },
         seeked: (d) => { now.at = round(d.seconds); },
         playbackratechange: (d) => { now.rate = d.playbackRate; },
         getVideoTitle: (v) => { now.name = String(v ?? ""); },
@@ -122,7 +153,10 @@ function cinema(what, words) {
         // Whether it may be changed is up to who put the video there; whoever says how fast it is has the button.
         getPlaybackRate: (v) => { [now.rate, now.rates] = [Number(v) || 1, true]; },
         getVolume: (v) => { loud = Number(v); },
-        error: (d) => { if (/^(Privacy|Password|NotFound|Unplayable)/.test(d.name)) fail(d.name); },
+        error(d) {
+          if (what.trial) window.nobi.more = [window.nobi.more ?? [], d].flat();
+          if (/^(Privacy|Password|NotFound|Unplayable)/.test(d.name)) fail(d.name, d);
+        },
       };
       window.addEventListener("message", (event) => {
         if (event.source !== frame.contentWindow || event.origin !== from || failed) return;
@@ -144,7 +178,7 @@ function cinema(what, words) {
       script(what.script, () => {
         const { Player } = window.Twitch;
         const p = new Player("player", {
-          width: "100%", height: "100%", autoplay: true, parent: [location.hostname],
+          width: "100%", height: "100%", autoplay: true, ...(muted && { muted }), parent: [location.hostname],
           ...(what.channel ? { channel: what.id } : { video: what.id, time: clock(what.at) }),
         });
         let state = -1;
@@ -152,7 +186,7 @@ function cinema(what, words) {
           p.addEventListener(Player[event], () => { state = n; say(); });
         }
         p.addEventListener(Player.READY, () => {
-          player = {
+          there({
             now: () => ({
               state, at: what.channel ? 0 : round(p.getCurrentTime()), long: what.channel ? 0 : round(p.getDuration()),
               rate: 1, rates: false, name: what.channel ? what.id : "", by: "",
@@ -162,7 +196,7 @@ function cinema(what, words) {
             to: (s) => p.seek(s),
             loud: () => p.getVolume(),
             louder: (v) => p.setVolume(v),
-          };
+          });
           say();
         });
       });
@@ -212,10 +246,21 @@ function cinema(what, words) {
   // A player that isn't on the screen doesn't play (YouTube's rule, and a good one).
   document.addEventListener("visibilitychange", () => { if (document.hidden) player?.pause(); });
 
-  /** Linux hears nothing of these sites with what WebKitGTK alone brings along: no AAC, no Opus. */
-  const hears = () => ['audio/mp4; codecs="mp4a.40.2"', 'audio/webm; codecs="opus"'].some((type) => window.MediaSource?.isTypeSupported(type));
+  /**
+   * On Linux there is what is installed, and WebKitGTK alone brings along neither AAC nor H.264. Every site hands its
+   * videos over in pieces (MediaSource): that takes a parser more for H.264 and for Opus. One of its kinds of
+   * sound a site needs, and one of its kinds of picture.
+   */
+  const KINDS = {
+    aac: 'audio/mp4; codecs="mp4a.40.2"', opus: 'audio/webm; codecs="opus"',
+    h264: 'video/mp4; codecs="avc1.4d401f"', vp9: 'video/webm; codecs="vp9"', av1: 'video/mp4; codecs="av01.0.05M.08"',
+  };
+  const NEEDS = { youtube: [["aac", "opus"], ["h264", "vp9", "av1"]], vimeo: [["aac"], ["h264"]], twitch: [["aac"], ["h264"]] };
+  const takes = (kind) => !!window.MediaSource?.isTypeSupported(KINDS[kind]);
+  const can = () => NEEDS[what.site].every((kinds) => kinds.some(takes));
+  if (what.trial) window.nobi.takes = () => Object.keys(KINDS).filter(takes);
   say();
-  if (words.package && !hears()) return fail("codec");
+  if (words.package !== null && !can()) return fail("codec");
   SITES[what.site]();
   window.setTimeout(() => { if (!player && !failed) fail(navigator.onLine ? "late" : "net"); }, 25_000);
   // Where it is moves on by itself; this is for whoever drags its own bar.

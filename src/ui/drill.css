@@ -1,0 +1,92 @@
+/* The drill (drill.ts). Violet from edge to edge, with the stripes of a barrier tape: no request looks like this. */
+
+.drill { border: 1.5px solid rgba(var(--violet-rgb), 0.55); border-radius: 22px; background: var(--over); color: var(--text); font-size: 14px; line-height: 1.45; }
+/* It says so wherever one has scrolled to. */
+.drill-band {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 20px 20px 0 0;
+  background: repeating-linear-gradient(-45deg, rgba(var(--violet-rgb), 0.3) 0 11px, rgba(var(--violet-rgb), 0.16) 11px 22px) var(--over);
+  color: var(--violet-ink);
+}
+.drill-band strong { font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.drill-steps { display: flex; gap: 6px; margin-left: auto; }
+.drill-steps i { width: 9px; height: 9px; border: 1.5px solid rgba(var(--violet-rgb), 0.75); border-radius: 50%; }
+.drill-steps :is(.now, .right, .missed, .careful) { border: 0; }
+.drill-steps .now { background: rgb(var(--violet-rgb)); }
+.drill-steps .right { background: rgb(var(--low-rgb)); }
+.drill-steps .missed { background: rgb(var(--critical-rgb)); }
+.drill-steps .careful { background: rgb(var(--yellow-rgb)); }
+
+.drill-main { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 16px; padding: 18px 24px 22px 18px; }
+.drill-stage { width: 108px; height: 122px; }
+.drill-body { min-height: 252px; display: flex; flex-direction: column; }
+.drill-body[hidden] { display: none; }
+.drill-aside { align-self: center; margin: 0; color: var(--strong); font: 500 18px/1.4 var(--display); }
+
+.drill-asked { margin: 4px 0 9px; color: var(--text-2); }
+.drill-asked span { color: var(--muted); }
+.drill-command,
+.drill-inside pre { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; font: 13px/1.55 var(--mono); font-variant-ligatures: none; tab-size: 4; }
+.drill-command { padding: 12px 15px; border-radius: 14px; outline: 0; background: rgba(var(--ink), 0.07); color: var(--strong); font-weight: 500; }
+.drill-inside { margin-top: 7px; padding: 9px 15px 11px; border: 1px dashed rgba(var(--violet-rgb), 0.5); border-radius: 14px; }
+.drill-inside pre { color: var(--text-2); font-size: 12px; }
+.drill-file { color: var(--violet-ink); font-size: 12px; font-weight: 600; }
+
+/* The two are alike: neither says which is right. */
+.drill-choices { display: flex; align-items: center; justify-content: flex-end; gap: 9px; margin-top: auto; padding-top: 16px; }
+.drill-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 20px; border: 0; border-radius: 14px; background: rgba(var(--violet-rgb), 0.17); color: var(--violet-ink); font: 600 14px/1 var(--sans); cursor: pointer; transition: background-color 0.12s, transform 0.12s; }
+.drill-choices .drill-button:not(.main) { flex: 1; }
+.drill-button:hover { background: rgba(var(--violet-rgb), 0.28); }
+.drill-button:active { transform: scale(0.98); }
+.drill-button:focus-visible { outline: 2px solid var(--violet-ink); outline-offset: 2px; }
+.drill-button.main { background: var(--violet); color: var(--over); }
+.drill-button.main:hover { filter: brightness(1.07); }
+.drill-button.look { align-self: flex-start; min-height: 30px; margin-top: 8px; padding: 0 12px 0 10px; border-radius: 11px; font-size: 12.5px; }
+
+.drill-told { padding-top: 13px; animation: drill-told 0.24s cubic-bezier(0.2, 0.85, 0.25, 1); }
+@keyframes drill-told { from { opacity: 0; transform: translateY(6px); } }
+.drill-told p { margin: 0 0 5px; }
+.drill-verdict { display: flex; align-items: center; gap: 8px; color: var(--strong); font-size: 16px; }
+.drill-mark { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; }
+.drill-mark.right { background: rgba(var(--low-rgb), 0.2); color: var(--green-ink); }
+.drill-mark.missed { background: rgba(var(--critical-rgb), 0.2); color: var(--red-ink); }
+.drill-mark.careful { background: rgba(var(--yellow-rgb), 0.24); color: var(--amber-ink); }
+.drill-why { color: var(--text); }
+.drill-nobi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 13px; }
+.drill-nobi > :first-child { color: var(--muted); }
+.drill-level { padding: 2px 8px; border-radius: 8px; background: rgba(var(--at), 0.18); font-size: 11.5px; font-weight: 700; letter-spacing: 0.03em; }
+.drill-level.low { --at: var(--low-rgb); color: var(--green-ink); }
+.drill-level.medium { --at: var(--yellow-rgb); color: var(--amber-ink); }
+.drill-level.high { --at: var(--high-rgb); color: var(--orange-ink); }
+.drill-level.critical { --at: var(--critical-rgb); color: var(--red-ink); }
+
+.drill-result { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.drill-result th,
+.drill-result td { height: 31px; padding: 0; text-align: center; }
+.drill-result th { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.drill-result :is(th, td):first-child { padding-right: 14px; text-align: left; }
+.drill-result :is(th, td):not(:first-child) { width: 74px; }
+.drill-result code { display: block; overflow: hidden; font: 12.5px/1.4 var(--mono); font-variant-ligatures: none; text-overflow: ellipsis; white-space: nowrap; }
+.drill-result .drill-mark { vertical-align: middle; }
+.drill-result tfoot td { color: var(--strong); font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.drill-both { margin: 0 auto 0 0; color: var(--text-2); }
+.drill-both strong { color: var(--strong); }
+
+/* By itself on a page: the website's scene. */
+.drill-scene { position: fixed; inset: 0; display: grid; overflow: auto; padding: 14px; }
+.drill-scene .drill { width: min(640px, 100%); margin: auto; box-shadow: 0 24px 60px rgba(var(--shadow), 0.4); }
+
+@media (max-width: 520px) {
+  .drill-main { grid-template-columns: minmax(0, 1fr); }
+  .drill-stage { justify-self: center; height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drill-told { animation: none; }
+}

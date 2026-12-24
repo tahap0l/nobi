@@ -745,6 +745,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
     crate::cinema::make_way(&app);
     let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
+    tell_waits(&app);
     // The connected phone hears of it too, when nobody answers it here first.
     let phone = crate::phone::offer(
         &app,
@@ -1872,6 +1873,15 @@ fn forget(app: &AppHandle, request_id: &str) {
     if map.is_empty() {
         inputguard::arm(false);
     }
+    drop(map);
+    tell_waits(app);
+}
+
+/// Says in the settings whether a request waits. The drill there (src/ui/drill.ts), where nothing is real, steps
+/// aside for as long as one does.
+pub fn tell_waits(app: &AppHandle) {
+    let waits = !app.state::<Pending>().0.lock().unwrap().is_empty();
+    let _ = app.emit_to("settings", "request-waits", waits);
 }
 
 /// Hands `reply` to the request's wait; false when nothing waits for it any more.
@@ -1885,6 +1895,7 @@ fn send(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) -> bool {
         }
         tx
     };
+    tell_waits(app);
     match sender {
         Some(tx) => {
             let _ = tx.try_send(reply);

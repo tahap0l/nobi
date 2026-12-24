@@ -38,6 +38,7 @@ use self::heard::{Heard, Said, Source, AT_HOME};
 use self::makers::Maker;
 use self::models::Choice;
 use crate::i18n::{pick, say};
+use crate::live::own::{self, Codex};
 use crate::prompts::MAX_ANSWER_CHARS;
 use crate::settings::{self, Settings};
 use crate::{found, given, log};
@@ -50,6 +51,8 @@ pub const MOST_SAID: usize = 4 * MAX_ANSWER_CHARS;
 const PATIENCE: Duration = Duration::from_secs(120);
 /// Parts of an answer are told at most this often.
 const PACE: Duration = Duration::from_millis(60);
+/// A program says within this time whether somebody is signed in to it.
+const SAYS_SO: Duration = Duration::from_secs(12);
 
 /// A question, and what goes along with it.
 #[derive(Clone, Copy)]
@@ -171,8 +174,8 @@ struct Here {
 
 impl Here {
     fn now() -> Self {
-        let has = |name| found::program(name).is_some();
-        Here { chatgpt: crate::chatgpt::signed_in(), claude: has("claude"), codex: has("codex") }
+        let has = |who| program(who).is_some();
+        Here { chatgpt: crate::chatgpt::signed_in(), claude: has(Who::Claude), codex: has(Who::Codex) }
     }
 }
 
@@ -230,6 +233,14 @@ pub fn choose(s: &mut Settings, who: Who) {
     }
 }
 
+/// The user has signed in to Codex from the mascot, to talk with it: it answers what is written, too, if nobody does yet.
+pub fn codex_is_in(app: &AppHandle) {
+    let (s, here) = (crate::current(app), Here::now());
+    if who(&s, &here).is_some_and(|who| !agreed(&s, &here, who)) {
+        crate::presence::keep(app, |s| choose(s, Who::Codex));
+    }
+}
+
 /// Its account or its key is gone: whoever else has a yes answers, or the user is asked.
 pub fn leave(s: &mut Settings, who: Who) {
     s.mind_told.retain(|told| told != who.name());
@@ -243,7 +254,7 @@ pub fn leave(s: &mut Settings, who: Who) {
 pub struct Sorry {
     pub text: String,
     /// What helps, a button beside the words: "signin", "usage" (ChatGPT's), "key" (the page where the user
-    /// chooses who answers), or "".
+    /// chooses who answers), "other" (it can't for a while: somebody else could), or "".
     pub help: &'static str,
 }
 
@@ -343,6 +354,14 @@ impl Lent {
 impl Drop for Lent {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// The program that `who` is. A Codex may have its sign-in elsewhere (`live/own.rs`).
+fn program(who: Who) -> Option<Codex> {
+    match who {
+        Who::Codex => own::for_answers(),
+        _ => found::program(who.name()).map(|program| Codex { program, home: None }),
     }
 }
 
@@ -460,6 +479,42 @@ fn why(event: &Value) -> String {
     words.map(str::trim).find(|words| !words.is_empty()).unwrap_or_default().into()
 }
 
+/// Where it finds nothing of the user's, and as the first of its group (`end`).
+fn apart(command: &mut Command) -> std::io::Result<&mut Command> {
+    command.current_dir(nowhere()?);
+    // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
+    for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"] {
+        command.env_remove(name);
+    }
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(command, 0);
+    Ok(crate::quiet_spawn(command))
+}
+
+/// Whether the program itself says that nobody is signed in to it. One that doesn't know the question, or takes too
+/// long over it, is asked all the same: then it says so with the first question.
+fn signed_out(program: &Path, who: Who) -> bool {
+    let ask = || -> std::io::Result<std::process::Output> {
+        let mut command = command(program);
+        // An older Claude Code would take the words for a question of the user's: it stops at the switch.
+        command.args(if who == Who::Claude { ["auth", "status", "--text"].as_slice() } else { &["login", "status"] });
+        let command = apart(&mut command)?.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = command.spawn()?;
+        let until = Instant::now() + SAYS_SO;
+        while child.try_wait()?.is_none() {
+            if Instant::now() > until {
+                end(&mut child);
+            }
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        child.wait_with_output()
+    };
+    ask().is_ok_and(|said| {
+        let words = String::from_utf8_lossy(&[said.stdout, said.stderr].concat()).into_owned();
+        !said.status.success() && !knows_no_such_switch(&words) && trouble(&words) == Trouble::SignedOut
+    })
+}
+
 /// Ends the program and what it started.
 pub(crate) fn end(child: &mut Child) {
     #[cfg(unix)]
@@ -479,14 +534,8 @@ pub(crate) fn end(child: &mut Child) {
 /// Runs it to its end and tells what it says as it comes. The answer, or why there is none.
 fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<Said, String> {
     let Call { mut command, input, means, lent: _lent } = call;
-    command.current_dir(nowhere().map_err(|e| e.to_string())?);
-    // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
-    for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"] {
-        command.env_remove(name);
-    }
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    let mut child = crate::quiet_spawn(&mut command)
+    let mut child = apart(&mut command)
+        .map_err(|e| e.to_string())?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -591,15 +640,19 @@ fn knows_no_such_switch(why: &str) -> bool {
     ["unknown option", "unexpected argument", "unrecognized option", "invalid value"].iter().any(|w| low.contains(w))
 }
 
+fn not_signed_in(who: Who) -> String {
+    say!(
+        "{name} isn't signed in on this computer. Open it once in a terminal and sign in.",
+        "{name} bu bilgisayarda oturum açmamış. Bir terminalde aç ve oturum aç.",
+        name = who.called()
+    )
+}
+
 /// Why there is no answer, as the user reads it.
 fn sorry(who: Who, why: &str) -> String {
     let name = who.called();
     match trouble(why) {
-        Trouble::SignedOut => say!(
-            "{name} isn't signed in on this computer. Open it once in a terminal and sign in.",
-            "{name} bu bilgisayarda oturum açmamış. Bir terminalde aç ve oturum aç.",
-            name = name
-        ),
+        Trouble::SignedOut => not_signed_in(who),
         Trouble::Limit => say!(
             "{name} has reached your plan's limit: {why}",
             "{name}, planının sınırına ulaştı: {why}",
@@ -614,13 +667,14 @@ fn sorry(who: Who, why: &str) -> String {
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
-/// Asks whoever the user has chosen, and waits for the answer, on a thread that may: never on one of the runtime's
-/// own, where that is a panic. `told` hears it as it comes.
+/// Asks whoever the user has chosen, or `this_one`, and waits for the answer, on a thread that may: never on one of
+/// the runtime's own, where that is a panic. `told` hears it as it comes.
 fn answer(
     app: &AppHandle,
     what_you_are: &str,
     question: Question,
     thought: Option<&str>,
+    this_one: Option<Who>,
     mine: &Asked,
     mut told: impl FnMut(&str, &'static str),
 ) -> Result<Said, Sorry> {
@@ -628,10 +682,11 @@ fn answer(
     if question.text.len() > MOST_ASKED {
         return Err(Sorry::new(pick("That is too much text at once.", "Bu, tek seferde fazla uzun."), ""));
     }
-    let Some(who) = who(&s, &here) else {
+    let Some(who) = this_one.or_else(|| who(&s, &here)) else {
         return Err(Sorry::new(pick("Answers are switched off.", "Yanıtlar kapalı."), "key"));
     };
-    if !agreed(&s, &here, who) {
+    // The user has pressed a button with its name on it: that is the yes to this one question.
+    if this_one.is_none() && !agreed(&s, &here, who) {
         let nobody = pick("There is nobody to answer yet.", "Henüz yanıt verecek kimse yok.");
         return Err(Sorry::new(nobody, "key"));
     }
@@ -646,7 +701,7 @@ fn answer(
             tauri::async_runtime::block_on(asked).map_err(|trouble| Sorry::new(&trouble.words(), trouble.help()))
         }
         Who::Claude | Who::Codex => {
-            let Some(program) = found::program(who.name()) else {
+            let Some(Codex { program, home }) = program(who) else {
                 let name = who.called();
                 let gone = say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name);
                 return Err(Sorry::new(&gone, "key"));
@@ -654,7 +709,7 @@ fn answer(
             let text = places::asked(question.text, who, "");
             let question = Question { text: &text, ..question };
             let mut run = |old| {
-                let call = match who {
+                let mut call = match who {
                     Who::Claude => claude(&program, thought, what_you_are, question, old),
                     _ => {
                         let servers = old.then(crate::mcp::codex_servers);
@@ -662,12 +717,16 @@ fn answer(
                             .map_err(|e| e.to_string())?
                     }
                 };
+                if let Some(home) = &home {
+                    call.command.env("CODEX_HOME", home);
+                }
                 run(call, mine, &mut told)
             };
             let said = run(false).or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) });
             said.map_err(|why| {
                 log::line(format!("mind: no answer: {why}"));
-                Sorry::new(&if why.is_empty() { why } else { sorry(who, &why) }, "")
+                let help = if trouble(&why) == Trouble::Limit { "other" } else { "" };
+                Sorry::new(&if why.is_empty() { why } else { sorry(who, &why) }, help)
             })
         }
         _ => {
@@ -690,7 +749,7 @@ pub async fn whole(app: &AppHandle, what_you_are: &str, question: Question<'_>) 
     let mine = this.clone();
     let asked = tauri::async_runtime::spawn_blocking(move || {
         let question = Question { text: &text, attached: attached.as_ref(), web };
-        answer(&app, &what_you_are, question, None, &mine, |_, _| {})
+        answer(&app, &what_you_are, question, None, None, &mine, |_, _| {})
     });
     in_time(AT_HOME, asked, &this).await
 }
@@ -715,8 +774,6 @@ pub struct Answers {
     /// What the user calls it: a server of the user's own by where it is.
     name: String,
     agreed: bool,
-    /// Whom the user can choose from the first time; empty once one is chosen.
-    choice: Vec<Who>,
 }
 
 /// Nothing when nobody is to be asked.
@@ -724,9 +781,37 @@ pub struct Answers {
 pub fn mind_who(app: AppHandle) -> Option<Answers> {
     let (s, here) = (crate::current(&app), Here::now());
     let who = who(&s, &here)?;
-    let there = [(Who::ChatGpt, true), (Who::Claude, here.claude), (Who::Codex, here.codex)];
-    let choice = there.into_iter().filter(|(_, is)| *is && s.mind == "auto").map(|(who, _)| who).collect();
-    Some(Answers { who, name: makers::name(&s, who), agreed: agreed(&s, &here, who), choice })
+    Some(Answers { who, name: makers::name(&s, who), agreed: agreed(&s, &here, who) })
+}
+
+/// Somebody who could answer, and what the user calls it.
+#[derive(Serialize)]
+pub struct Ready {
+    who: Who,
+    name: String,
+}
+
+/// Those who could answer at once, for the pages where one of them is chosen: signed in, on this computer, with a key.
+/// First those the user has said yes to before.
+#[tauri::command(async)]
+pub fn mind_ready(app: AppHandle) -> Vec<Ready> {
+    let s = crate::current(&app);
+    let ollama = || found::program("ollama").is_some() || makers::listens(&makers::address(&s, Who::Ollama));
+    let all = ready(&s, &Here::now(), ollama).into_iter();
+    all.map(|who| Ready { who, name: makers::name(&s, who) }).collect()
+}
+
+fn ready(s: &Settings, here: &Here, ollama: impl Fn() -> bool) -> Vec<Who> {
+    let is = |who: &Who| match who {
+        Who::ChatGpt => here.chatgpt,
+        Who::Claude => here.claude,
+        Who::Codex => here.codex,
+        Who::Ollama => ollama(),
+        _ => told(s, *who),
+    };
+    let mut all: Vec<Who> = Who::ALL.into_iter().filter(is).collect();
+    all.sort_by_key(|who| !(*who == Who::ChatGpt || told(s, *who)));
+    all
 }
 
 /// The user has pressed one of those who can answer.
@@ -737,20 +822,50 @@ pub fn mind_choose(app: AppHandle, who: String) {
     }
 }
 
-/// The models one of them has for the user. Claude Code and Codex take theirs by how much thought is wanted.
+/// The models one of them has for the user, or why it can't answer. Claude Code and Codex take theirs by how much
+/// thought is wanted.
 #[tauri::command]
 pub async fn mind_models(app: AppHandle, who: String) -> Result<Choice, Sorry> {
     let who = Who::named(&who).ok_or_else(Sorry::default)?;
     let all = match who {
         Who::ChatGpt => crate::chatgpt::models(&app).await.map_err(|t| Sorry::new(&t.words(), t.help()))?,
-        Who::Claude | Who::Codex => Vec::new(),
+        Who::Claude | Who::Codex => {
+            let look = move || found::program(who.name()).is_some_and(|program| signed_out(&program, who));
+            if tauri::async_runtime::spawn_blocking(look).await.unwrap_or_default() {
+                return Err(Sorry::new(&not_signed_in(who), "key"));
+            }
+            Vec::new()
+        }
         _ => {
             let s = crate::current(&app);
+            // The page looks every few seconds while it waits for it to start: that is no line in the log each time.
+            if who == Who::Ollama && !makers::listens(&makers::address(&s, who)) {
+                return Err(makers::Trouble::Away.sorry(&s, who));
+            }
             let list = async { models::list(&Maker::of(&s, who).await?).await };
             list.await.map_err(|trouble| trouble.sorry(&s, who))?
         }
     };
     Ok(Choice::new(who, all))
+}
+
+/// Starts Ollama, as people do: its app, or where it has none, its server.
+#[tauri::command(async)]
+pub fn ollama_start() -> bool {
+    const APP: &str = "Ollama";
+    if crate::open::app_there(APP.into()).as_deref() == Some(APP) {
+        return crate::open::open_app(APP.into()).is_some();
+    }
+    let Some(program) = found::program("ollama") else { return false };
+    let mut command = command(&program);
+    command.arg("serve").current_dir(crate::sys::home());
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // It runs on when Nobi goes.
+    #[cfg(unix)]
+    let started = crate::sys::spawn_detached(std::os::unix::process::CommandExt::process_group(&mut command, 0));
+    #[cfg(windows)]
+    let started = crate::quiet_spawn(&mut command).spawn();
+    started.is_ok()
 }
 
 /// What else there is to say about a question.
@@ -765,6 +880,8 @@ pub struct How {
     given: Option<String>,
     /// How much thought goes into it, where that isn't the user's to choose: correcting a text takes little.
     thought: Option<String>,
+    /// Asked of this one, this once: the user has pressed its name.
+    who: Option<String>,
 }
 
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
@@ -775,7 +892,7 @@ pub struct How {
 pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
     std::thread::spawn(move || {
         let asking = || {
-            let How { web, attached, given, thought } = how;
+            let How { web, attached, given, thought, who } = how;
             let attached = match given.map(|number| given::attached(&number)) {
                 Some(Err(text)) => return tell(&app, &id, News { text, state: "failed", ..News::default() }),
                 Some(Ok(read)) => Some(read),
@@ -786,7 +903,8 @@ pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
             if places::are_wanted(&text) {
                 crate::point::soon(&app);
             }
-            ask(&app, &id, Question { text: &text, attached: attached.as_ref(), web }, thought.as_deref());
+            let question = Question { text: &text, attached: attached.as_ref(), web };
+            ask(&app, &id, question, thought.as_deref(), who.as_deref().and_then(Who::named));
         };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
             asked().take();
@@ -800,8 +918,8 @@ fn tell(app: &AppHandle, id: &str, news: News) {
     let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.into(), ..news });
 }
 
-/// `thought`: instead of the user's own choice in Settings.
-pub fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>) {
+/// `thought` and `this_one`: instead of the user's own choice in Settings.
+fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>, this_one: Option<Who>) {
     let mine = Asked { id: id.into(), ..Asked::default() };
     if let Some(before) = asked().replace(mine.clone()) {
         stop(&before);
@@ -809,7 +927,7 @@ pub fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>)
     let tell = |news: News| tell(app, id, news);
     crate::talk::mascot(app, "thinks");
     let mut last: Option<Instant> = None;
-    let answer = answer(app, WHAT_YOU_ARE, question, thought, &mine, |text, state| {
+    let answer = answer(app, WHAT_YOU_ARE, question, thought, this_one, &mine, |text, state| {
         // It comes in many small parts, and a model may go on and on: no more than anybody can follow.
         let is_new = last.is_none_or(|last| last.elapsed() >= PACE) && text.len() <= MAX_ANSWER_CHARS;
         if state != "thinks" || is_new {
@@ -916,6 +1034,69 @@ mod tests {
         assert_eq!((s.mind.as_str(), s.mind_told.join(",")), ("gemini", "gemini".into()), "the choice stays");
         leave(&mut s, Who::Gemini);
         assert_eq!((s.mind.as_str(), s.mind_told.len()), ("auto", 0));
+    }
+
+    #[test]
+    fn those_who_could_answer_at_once_stand_there_first_whoever_has_a_yes() {
+        let all = |yes: &[&str], there: &[&str], ollama: bool| {
+            ready(&told("auto", yes), &here(there), || ollama).into_iter().map(Who::name).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(all(&[], &[], false), "");
+        assert_eq!(all(&[], &["chatgpt", "claude", "codex"], true), "chatgpt claude codex ollama");
+        assert_eq!(
+            all(&["codex", "gemini"], &["chatgpt", "claude", "codex"], true),
+            "chatgpt codex gemini claude ollama"
+        );
+        // A yes to a program that is gone since makes nobody able to answer.
+        assert_eq!(all(&["claude", "own", "chatgpt"], &["codex"], false), "own codex");
+    }
+
+    #[test]
+    fn where_to_get_what_one_needs_is_a_page_of_its_maker() {
+        for who in Who::ALL {
+            let page = makers::page(who).map(|page| reqwest::Url::parse(page).unwrap());
+            assert_eq!(page.is_none(), matches!(who, Who::ChatGpt | Who::Own), "{who:?}");
+            assert!(page.is_none_or(|page| page.scheme() == "https" && page.query().is_none()), "{who:?}");
+        }
+    }
+
+    #[test]
+    fn a_program_on_this_computer_listens_or_it_does_not() {
+        let there = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}/api", there.local_addr().unwrap());
+        assert!(makers::listens(&at));
+        drop(there);
+        assert!(!makers::listens(&at));
+        for other in ["", "nonsense", "http://192.0.2.1:11434/api"] {
+            assert!(!makers::listens(other), "{other}: only this computer is looked at");
+        }
+    }
+
+    /// What the programs answer to `claude auth status --text` and `codex login status`.
+    #[cfg(unix)]
+    #[test]
+    fn a_program_that_nobody_is_signed_in_to_says_so_itself() {
+        use std::os::unix::fs::PermissionsExt;
+        let program = std::env::temp_dir().join(format!("nobi-signed-{}", std::process::id()));
+        let says = |script: &str, who| {
+            std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            // As long as another test's child holds the file open it can't be run.
+            let runs = || Command::new(&program).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
+            assert!((0..400).any(|_| runs() || (std::thread::sleep(Duration::from_millis(5)), false).1));
+            signed_out(&program, who)
+        };
+        let asked = r#"[ "$*" = "auth status --text" ] || exit 9;"#;
+        assert!(says(&format!("{asked} echo 'Not logged in. Run claude auth login.'; exit 1"), Who::Claude));
+        assert!(!says(&format!("{asked} echo 'Login method: Claude Pro account'"), Who::Claude));
+        assert!(says("[ \"$*\" = 'login status' ] && echo 'Not logged in' >&2; exit 1", Who::Codex));
+        assert!(!says("echo 'Logged in using ChatGPT' >&2", Who::Codex));
+        // Older ones, and one with a trouble of its own: they are asked, and say what is wrong then.
+        assert!(!says("echo \"error: unknown option '--text'\" >&2; exit 1", Who::Claude));
+        assert!(!says("echo \"error: unexpected argument 'status' found\" >&2; exit 2", Who::Codex));
+        assert!(!says("echo 'Error loading configuration' >&2; exit 1", Who::Codex));
+        std::fs::remove_file(&program).unwrap();
+        assert!(!signed_out(&program, Who::Claude), "it isn't there");
     }
 
     /// `block_on` in the wrong place is a panic, and a panic ends the app: whoever wants a whole answer waits here.

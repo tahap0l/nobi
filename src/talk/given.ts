@@ -5,7 +5,7 @@
 import "./given.css";
 import { Bridge, type Answerer, type AskHow } from "../core/bridge";
 import {
-  asksItself, canRead, cutTo, errandText, errandsFor, isMaterial, isWriting, MOST_FILE, MOST_PDF, MOST_TEXT, restore, takesPart, wordsMeant, type Errand, type GivenFile,
+  asksItself, canRead, cutTo, errandText, errandsFor, isMaterial, isWriting, MOST_FILE, MOST_PDF, MOST_TEXT, nameAndKind, restore, takesPart, wordsMeant, type Errand, type GivenFile,
 } from "../core/given";
 import { targetFor } from "../core/language";
 import type { Look } from "../core/look";
@@ -156,7 +156,7 @@ export function givenPlace(host: Host) {
 
   /** A file that was dropped or chosen. `disk`: what is read of it (the demos have none). */
   function file(given: GivenFile, disk: Disk = { text: Bridge.givenText, picture: Bridge.givenPicture }): void {
-    const [name, sheet] = split(given.name);
+    const [name, sheet] = nameAndKind(given.name);
     const next = bare(name, sheet, [given.kind === "folder" ? "" : sizeName(given.size), given.more ? k("k.given.more", { n: given.more + 1 }) : ""].filter(Boolean), errandsFor(given));
     const mind = host.mind();
     if (given.kind === "folder") [next.mark, next.trouble] = [MARKS.folder, k("k.given.folder")];
@@ -176,7 +176,7 @@ export function givenPlace(host: Host) {
   function loose(from: File): void {
     if (from.type.startsWith("image/")) return put(bare(named(from) ?? k("k.given.picture"), "", [], errandsFor({ kind: "picture", name: "" })), (it) => picture(it, from));
     const kind = from.type === "application/pdf" ? "pdf" : "text";
-    const [name, sheet] = split(from.name);
+    const [name, sheet] = nameAndKind(from.name);
     const next = bare(name, sheet, [sizeName(from.size)], errandsFor({ kind, name: from.name }));
     if (from.size > MOST_PDF) next.trouble = k("k.given.big", { size: sizeName(MOST_PDF) });
     put(next, async (it) => {
@@ -369,12 +369,6 @@ export function givenPlace(host: Host) {
 }
 
 const tidy = (text: string) => text.replace(/\r\n?/g, "\n").trim();
-
-/** "Rechnung.pdf" as "Rechnung" and "PDF", which stands on its sheet. */
-function split(name: string): [name: string, kind: string] {
-  const m = /^(.+)\.(\w{1,4})$/.exec(name);
-  return m ? [m[1], m[2].toUpperCase()] : [name, ""];
-}
 
 /** A pasted picture is called "image.png" by every browser: that says nothing. */
 const named = (file: File) => (file.name && !/^image\.\w+$/i.test(file.name) ? file.name : null);

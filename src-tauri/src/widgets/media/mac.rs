@@ -1,4 +1,6 @@
-//! macOS: Spotify and Music, through their AppleScript dictionaries.
+//! macOS: whoever plays, as the system knows it (`remote`), and beside that Spotify and Music, through their
+//! AppleScript dictionaries. What follows is about those two.
+//!
 //! An app is asked only while it is already running, so the card never starts
 //! one. The script checks that itself (`if application … is running`) right
 //! before its first word to the app: a check in a separate process could pass
@@ -21,6 +23,9 @@
 use super::{Act, Media, Repeat};
 use std::time::Duration;
 
+mod remote;
+use remote::Heard;
+
 const APPS: [&str; 2] = ["Spotify", "Music"];
 /// Field separator in the script's answer (ASCII unit separator).
 const SEP: char = '\u{1F}';
@@ -32,7 +37,7 @@ const OSASCRIPT_LIMIT: Duration = Duration::from_secs(3);
 /// The script's answer when macOS refused Nobi the Automation permission.
 const DENIED: &str = "denied";
 
-/// Neither app tells of a change in a way that needs no permission: it is asked again now and then.
+/// Nobody tells of a change in a way that needs no permission, or no program that stays: it is asked again now and then.
 pub const WATCHES: bool = false;
 pub fn watch(_on: &dyn Fn() -> bool, _changed: &dyn Fn()) {}
 
@@ -132,7 +137,7 @@ fn tell_script(app: &str, act: Act) -> Option<String> {
         Act::Repeat(Repeat::One) => return None,
         Act::Repeat(which) => format!("set {repeat} to {}", which == Repeat::All),
         Act::Show => "activate".to_string(),
-        Act::Rate(_) | Act::Pick => return None,
+        Act::Rate(_) | Act::Pick | Act::Out | Act::Louder(_) => return None,
     };
     Some(script_for(app, &format!("{command}\nreturn \"ok\"")))
 }
@@ -185,19 +190,45 @@ fn parse_answer(app: &str, answer: &str) -> Option<Media> {
     })
 }
 
+/// The one that counts for macOS, and then the two that have a script. That needs a permission: it is asked only
+/// for a player the system hasn't told of.
 pub fn players() -> Vec<Media> {
-    let ask = |app: &&str| running(app).then(|| osascript(&read_script(app))).flatten();
-    let mut all: Vec<Media> = APPS.iter().filter_map(|app| parse_answer(app, &ask(app)?)).collect();
-    all.sort_by_key(|p| !p.playing);
+    let ask = |app: &str| running(app).then(|| osascript(&read_script(app))).flatten();
+    let mut all = with_scripts(remote::who(), ask, remote::weigh);
+    all.iter_mut().for_each(remote::dress);
     all
 }
 
-/// Neither app gives its cover without fetching it.
-pub fn cover(_: &Media) -> Option<String> {
-    None
+/// `weigh`: what the system said, and whether a script hears somebody play.
+fn with_scripts(
+    heard: Option<Heard>,
+    ask: impl Fn(&str) -> Option<String>,
+    weigh: impl FnOnce(&Heard, bool),
+) -> Vec<Media> {
+    let told = |app: &str| matches!(&heard, Some(Heard::One(one)) if one.source == app);
+    let others = APPS.iter().filter(|app| !told(app));
+    let mut all: Vec<Media> = others.filter_map(|app| parse_answer(app, &ask(app)?)).collect();
+    all.sort_by_key(|p| !p.playing);
+    if let Some(heard) = &heard {
+        weigh(heard, all.iter().any(|p| p.playing));
+    }
+    if let Some(Heard::One(one)) = heard {
+        if one.source != remote::OWN {
+            all.insert(0, *one);
+        }
+    }
+    all
+}
+
+/// Neither of the two gives its cover without fetching it.
+pub fn cover(media: &Media) -> Option<String> {
+    remote::cover(media)
 }
 
 pub fn tell(media: &Media, act: Act) -> bool {
+    if remote::told_of(media) {
+        return remote::tell(media, act);
+    }
     let Some(app) = APPS.iter().find(|app| **app == media.source) else { return false };
     let Some(script) = tell_script(app, act) else { return false };
     running(app) && osascript(&script).is_some_and(|answer| answer == "ok")
@@ -298,6 +329,33 @@ mod tests {
         assert_eq!((m.title.as_str(), m.artist.as_str()), ("Music", ""));
         assert!(m.playing && m.can_toggle);
         assert_eq!((m.duration_ms, m.can_seek), (None, false));
+    }
+
+    #[test]
+    fn a_script_is_asked_only_for_whom_the_system_did_not_tell_of() {
+        let playing = |app: &str| answer(&["playing", &format!("A song of {app}'s"), "", "215000", "1"]);
+        let asked = std::cell::RefCell::new(Vec::new());
+        let ask = |app: &str| {
+            asked.borrow_mut().push(app.to_string());
+            Some(playing(app))
+        };
+        let one = |source: &str| {
+            let media = Media { source: source.into(), title: "A".into(), cover_at: "A".into(), ..Media::default() };
+            Some(Heard::One(Box::new(media)))
+        };
+        let names = |heard: Option<Heard>| -> Vec<String> {
+            asked.borrow_mut().clear();
+            with_scripts(heard, ask, |_, _| ()).into_iter().map(|p| p.source).collect()
+        };
+        assert_eq!(names(None), ["Spotify", "Music"], "without the framework all is as before");
+        assert_eq!(
+            names(one("com.apple.Safari")),
+            ["com.apple.Safari", "Spotify", "Music"],
+            "the one that counts comes first"
+        );
+        assert_eq!(names(one("Spotify")), ["Spotify", "Music"]);
+        assert_eq!(*asked.borrow(), ["Music"], "Spotify is known, and needs no permission");
+        assert_eq!(names(one(remote::OWN)), ["Spotify", "Music"], "Nobi's own window tells of itself");
     }
 
     #[test]

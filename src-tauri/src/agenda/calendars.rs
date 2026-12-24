@@ -14,7 +14,8 @@
 //! none of the user's notes, and what "Join" opens is a meeting's address and nothing else (`meeting.rs`).
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::io::ErrorKind::NotFound;
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -201,8 +202,9 @@ const AFTER: i64 = 62;
 struct Kept {
     calendars: Vec<Calendar>,
     readings: HashMap<String, Reading>,
-    /// The events that were joined, or put away.
-    over: HashSet<String>,
+    /// The events that were joined, or put away, and until when each of them could be said: a Nobi that was started
+    /// anew doesn't say them again.
+    over: HashMap<String, String>,
     /// The day, and the time zone, that the events at hand were laid out for.
     laid: Option<(Date, TimeZone)>,
 }
@@ -215,6 +217,10 @@ fn copy_path(id: &str) -> PathBuf {
     settings::config_dir().join("calendars").join(format!("{id}.ics"))
 }
 
+fn over_path() -> PathBuf {
+    settings::config_dir().join("calendars").join("over.json")
+}
+
 fn kept() -> MutexGuard<'static, Kept> {
     static KEPT: LazyLock<Mutex<Kept>> = LazyLock::new(|| {
         let calendars = match std::fs::read(list_path()) {
@@ -225,7 +231,8 @@ fn kept() -> MutexGuard<'static, Kept> {
             }),
             Err(_) => Vec::new(),
         };
-        let mut kept = Kept { calendars, ..Kept::default() };
+        let over = std::fs::read(over_path()).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        let mut kept = Kept { calendars, over: over.unwrap_or_default(), ..Kept::default() };
         kept.lay_out(today(), here());
         Mutex::new(kept)
     });
@@ -330,9 +337,24 @@ impl Kept {
             let written = || std::fs::metadata(&path).and_then(|meta| meta.modified()).ok();
             reading.read = reading.read.or_else(|| written().map(ms));
         }
-        let still: HashSet<&str> = self.readings.values().flat_map(|r| &r.events).map(|e| e.id.as_str()).collect();
-        self.over.retain(|id| still.contains(id.as_str()));
         self.laid = Some((today, zone));
+    }
+
+    /// It was joined, or put away. False when there is no such event.
+    fn put_away(&mut self, id: String) -> bool {
+        let all = self.readings.values().flat_map(|reading| &reading.events);
+        // One without a length stands as long as its reminder.
+        let until = |event: &Event| moment(minutes(&event.start) + STANDS).max(event.end.clone());
+        let Some(until) = all.filter(|event| event.id == id).map(until).max() else { return false };
+        self.over.insert(id, until);
+        true
+    }
+
+    /// Those that were put away and go on, for the file beside the copies.
+    fn still_over(&mut self, now: &str) -> &HashMap<String, String> {
+        let there: HashSet<&str> = self.readings.values().flat_map(|r| &r.events).map(|e| e.id.as_str()).collect();
+        self.over.retain(|id, until| until.as_str() > now && there.contains(id.as_str()));
+        &self.over
     }
 
     /// What the calendars have after one moment and before another, each thing once however many of them it
@@ -344,7 +366,7 @@ impl Kept {
         });
         let within = all.filter(|(_, e)| e.end.as_str() >= from && e.start.as_str() < to);
         let as_it_is =
-            |(early, e): (Option<u32>, &Event)| Event { early, over: self.over.contains(&e.id), ..e.clone() };
+            |(early, e): (Option<u32>, &Event)| Event { early, over: self.over.contains_key(&e.id), ..e.clone() };
         in_order(within.map(as_it_is).collect())
     }
 
@@ -542,14 +564,27 @@ async fn off_the_runtime<T: Send + 'static>(work: impl FnOnce() -> T + Send + 's
 }
 
 fn keep_copy(id: &str, bytes: &[u8]) {
-    let path = copy_path(id);
-    let kept = path.parent().map_or(Ok(()), settings::private_dir).and_then(|()| {
-        let fresh = path.with_extension("ics.tmp");
-        settings::write_private_quick(&fresh, bytes).and_then(|()| std::fs::rename(&fresh, &path))
-    });
-    if let Err(err) = kept {
+    if let Err(err) = keep_file(&copy_path(id), bytes) {
         crate::log::line(format!("calendars: no copy of {id} was kept: {err}"));
     }
+}
+
+fn keep_over(all: &mut Kept) {
+    let over = all.still_over(&super::now());
+    let kept = if over.is_empty() {
+        std::fs::remove_file(over_path()).or_else(|err| if err.kind() == NotFound { Ok(()) } else { Err(err) })
+    } else {
+        keep_file(&over_path(), &serde_json::to_vec(over).unwrap_or_default())
+    };
+    if let Err(err) = kept {
+        crate::log::line(format!("calendars: what was joined is forgotten by a restart: {err}"));
+    }
+}
+
+fn keep_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    path.parent().map_or(Ok(()), settings::private_dir)?;
+    let fresh = path.with_extension("tmp");
+    settings::write_private_quick(&fresh, bytes).and_then(|()| std::fs::rename(&fresh, path))
 }
 
 fn entry(id: &str) -> Option<keyring::Entry> {
@@ -720,6 +755,7 @@ pub fn calendar_remove(app: AppHandle, id: String) -> Vec<Standing> {
     let gone = all.calendars.remove(at);
     all.readings.remove(&id);
     save(&all.calendars);
+    keep_over(&mut all);
     drop(all);
     let _ = std::fs::remove_file(copy_path(&id));
     // Only a secret address is kept there.
@@ -808,7 +844,11 @@ pub fn name_of(id: &str) -> String {
 #[tauri::command(async)]
 pub fn event_over(app: AppHandle, id: String) {
     super::reminders::take_away(&app, &id);
-    kept().over.insert(id);
+    let mut all = kept();
+    if all.put_away(id) {
+        keep_over(&mut all);
+    }
+    drop(all);
     changed(&app);
 }
 
@@ -863,13 +903,30 @@ mod tests {
                 vec![event("party", "2026-12-23 20:00", "2026-12-23 23:00")],
             ),
         ]);
-        kept.over.insert("plan".into());
+        assert!(kept.put_away("plan".into()));
         let day = kept.between("2026-12-23 00:00", "2026-12-24 00:00");
         let ids: Vec<_> = day.iter().map(|e| (e.id.as_str(), e.over)).collect();
         assert_eq!(ids, [("trip", false), ("plan", true), ("party", false)]);
         assert_eq!((day[1].early, day[2].early), (Some(5), None), "each reminds as its calendar does");
         assert_eq!(kept.standing("2026-12-23 15:30").iter().map(|s| s.ahead).collect::<Vec<_>>(), [2, 1, 1]);
         assert_eq!(kept.standing("2026-12-23 16:00")[1].ahead, 0, "it is over");
+    }
+
+    #[test]
+    fn what_was_joined_is_remembered_until_it_is_over() {
+        let (plan, call) =
+            (["plan", "2026-12-23 15:00", "2026-12-23 16:00"], ["call", "2026-12-23 15:30", "2026-12-23 15:30"]);
+        let there =
+            || with(vec![(calendar("work"), [plan, call].map(|[id, start, end]| event(id, start, end)).to_vec())]);
+        let mut kept = there();
+        assert!(kept.put_away("plan".into()) && kept.put_away("call".into()) && !kept.put_away("gone".into()));
+        let file = serde_json::to_vec(kept.still_over("2026-12-23 15:32")).unwrap();
+
+        let mut anew = Kept { over: serde_json::from_slice(&file).unwrap(), ..there() };
+        assert!(anew.between("2026-12-23 00:00", "2026-12-24 00:00").iter().all(|event| event.over));
+        assert_eq!(anew.still_over("2026-12-23 15:39").len(), 2, "one without a length stands as long as its reminder");
+        assert_eq!(anew.still_over("2026-12-23 15:40").keys().collect::<Vec<_>>(), ["plan"]);
+        assert!(anew.still_over("2026-12-23 16:00").is_empty());
     }
 
     #[test]

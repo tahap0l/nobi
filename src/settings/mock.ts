@@ -96,6 +96,7 @@ import type {
   SessionGrant,
 } from "./api";
 import { validDayStarts } from "./days";
+import { mockLive } from "./mock-live";
 import { mockMind } from "./mock-mind";
 
 type Group = CategoryInfo["group"];
@@ -2040,7 +2041,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2458,6 +2459,7 @@ export async function createMockApi(): Promise<Api> {
       return text.trim().replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
     },
     ...mind.api,
+    ...mockLive(q, emit),
     phoneStatus: async () => ({ ...mockPhone }),
     phoneConnect: async (token: string) => {
       await delay(400);
@@ -2495,11 +2497,19 @@ export async function createMockApi(): Promise<Api> {
       await delay(1200);
       if (!mockGpt.signing) throw new Error("");
       Object.assign(mockGpt, { on: true, email: "deniz@example.com", signing: false });
+      await mind.api.mindChoose("chatgpt");
+      emit("chatgpt-changed", null);
       return { ...mockGpt };
     },
-    chatgptCancel: async () => void (mockGpt.signing = false),
+    chatgptCancel: async () => {
+      mockGpt.signing = false;
+      emit("chatgpt-changed", null);
+    },
     chatgptSignOut: async () => {
       mockGpt.on = false;
+      settings = sanitize({ ...settings, mind: settings.mind === "chatgpt" ? "auto" : settings.mind });
+      emit("settings-changed", settings);
+      emit("chatgpt-changed", null);
       return { ...mockGpt };
     },
     chatgptUsage: async () => true,

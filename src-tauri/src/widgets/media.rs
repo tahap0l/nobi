@@ -1,8 +1,8 @@
 //! What plays on this computer, and the players' own buttons.
 //!
-//! Every system has its own source: the media controls on Windows, every MPRIS player on Linux,
-//! Spotify and Music on macOS. It is read only while the music card is on, or when the user asks
-//! for it in words (`explicit`). A player that isn't running is never started.
+//! Every system has its own source: the media controls on Windows, every MPRIS player on Linux, on macOS
+//! the player Control Centre shows, with Spotify and Music beside it. It is read only while the music card
+//! is on, or when the user asks for it in words (`explicit`). A player that isn't running is never started.
 //!
 //! Which of them is meant is decided here, once for the island and for the mascot's bubble: the one
 //! the user picked, for as long as it runs; else the one that began to play last.
@@ -126,10 +126,13 @@ struct Face {
 }
 
 /// What came of a command, and how things stand after it.
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, Default)]
 pub struct Told {
     ok: bool,
     now: Option<Playing>,
+    /// How loud its program is now, in percent, when that was asked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    level: Option<u32>,
 }
 
 // ── What a player can be told ────────────────────────────────────────────────
@@ -145,8 +148,12 @@ pub enum Act {
     Shuffle(bool),
     Repeat(Repeat),
     Rate(f64),
+    /// By so many percent of all its program can be, or quieter: in the system's mixer (`volume`).
+    Louder(f64),
     /// Its window comes to the front.
     Show,
+    /// Nobi's own window gives way to the browser, where the same page opens.
+    Out,
     /// The card is this one's from now on. Nothing is said to the player.
     Pick,
 }
@@ -178,7 +185,9 @@ fn act(name: &str, value: Option<f64>) -> Option<Act> {
         "repeat-one" => Act::Repeat(Repeat::One),
         "repeat-all" => Act::Repeat(Repeat::All),
         "rate" => Act::Rate(value.filter(|rate| RATES.contains(rate))?),
+        "louder" => Act::Louder(value.filter(|by| (-100.0..=100.0).contains(by))?),
         "show" => Act::Show,
+        "out" => Act::Out,
         "pick" => Act::Pick,
         _ => return None,
     })
@@ -489,22 +498,32 @@ fn tell(source: Option<&str>, act: Act, others: bool) -> Told {
         Some(source) => all.iter().position(|p| p.source == source),
         None => room().meant_for(act, &all),
     };
-    let Some(player) = at.map(|at| &all[at]) else { return Told { ok: false, now: shown(&all, None, false) } };
+    let Some(player) = at.map(|at| &all[at]) else {
+        return Told { now: shown(&all, None, false), ..Told::default() };
+    };
     // A word that named nobody is answered by the player it went to; the card goes on with its own.
     let who = source.is_none().then_some(player.source.as_str());
     match act {
         Act::Pick => {
             room().pick(&player.source);
-            return Told { ok: true, now: shown(&all, None, true) };
+            return Told { ok: true, now: shown(&all, None, true), level: None };
+        }
+        // On a Mac there is no mixer for it, and Nobi's own window has the site's.
+        Act::Louder(by) => {
+            let mixed = !cfg!(target_os = "macos") && player.source != cinema::SOURCE;
+            let level = mixed.then(|| volume::louder(player, by)).flatten();
+            return Told { ok: level.is_some(), now: shown(&all, who, false), level };
         }
         // It does that already. (A page may think otherwise: what it shows can be old.)
-        Act::Play if player.playing => return Told { ok: true, now: shown(&all, who, false) },
-        Act::Pause if !player.playing => return Told { ok: source.is_some(), now: shown(&all, who, false) },
+        Act::Play if player.playing => return Told { ok: true, now: shown(&all, who, false), level: None },
+        Act::Pause if !player.playing => {
+            return Told { ok: source.is_some(), now: shown(&all, who, false), level: None };
+        }
         _ => {}
     }
     let mut ok = order(player, act);
     if !ok || act == Act::Show {
-        return Told { ok, now: shown(&all, who, false) };
+        return Told { ok, now: shown(&all, who, false), level: None };
     }
     std::thread::sleep(SETTLES);
     let mut now = look();
@@ -520,7 +539,7 @@ fn tell(source: Option<&str>, act: Act, others: bool) -> Told {
             room().deaf.insert((player.source.clone(), switch));
         }
     }
-    Told { ok, now: shown(&now, who, matches!(act, Act::Next | Act::Previous)) }
+    Told { ok, now: shown(&now, who, matches!(act, Act::Next | Act::Previous)), level: None }
 }
 
 // ── Being told ───────────────────────────────────────────────────────────────
@@ -604,11 +623,9 @@ fn is_own(id: &str, title: &str, watched: Option<&str>) -> bool {
 // ── Pictures ─────────────────────────────────────────────────────────────────
 
 /// A cover larger than this isn't shown: the card is as wide as a hand.
-#[cfg(any(target_os = "linux", windows, test))]
 const COVER_MOST: u64 = 2 * 1024 * 1024;
 
 /// A picture as a data URL; None for what isn't one, or is too large.
-#[cfg(any(target_os = "linux", windows, test))]
 fn data_url(bytes: &[u8]) -> Option<String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     if bytes.is_empty() || bytes.len() as u64 > COVER_MOST {

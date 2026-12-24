@@ -118,3 +118,9 @@ export function errandText(errand: Errand, along: Along, now: Date, names: { own
 
 /** Whether a text is longer than the part of it that such an errand takes. */
 export const takesPart = (errand: Errand, along: Along): boolean => WRITES.has(errand) && !!along.copied && cutTo(along.copied, MOST_WRITTEN).cut;
+
+/** "Rechnung.pdf" as "Rechnung" and "PDF", which stands on its sheet. */
+export function nameAndKind(name: string): [name: string, kind: string] {
+  const m = /^(.+)\.(\w{1,4})$/.exec(name);
+  return m ? [m[1], m[2].toUpperCase()] : [name, ""];
+}

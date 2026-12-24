@@ -875,6 +875,9 @@ fn the_lists_both_sides_keep_are_the_same() {
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
     assert_eq!(days, serde_json::json!(rust_days), "settings-model.ts UNDO_DAYS");
+    let silence = ts_value(&read("src/core/settings-model.ts"), "TALK_SILENCE", &none);
+    let rust_silence: Vec<f64> = settings::TALK_SILENCE.iter().map(|s| f64::from(*s)).collect();
+    assert_eq!(silence, serde_json::json!(rust_silence), "settings-model.ts TALK_SILENCE");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
@@ -932,6 +935,9 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     }
     let knitted = ts_fields(&read("src/core/pastime.ts"), "export interface Knitted");
     assert_eq!(rust_fields(&crate::knitted::Knitted::default()), knitted, "pastime.ts `Knitted`");
+    let tile = crate::shelf::Tile { id: String::new(), name: String::new(), inside: String::new(), folder: false };
+    let tiles = ts_fields(&read("src/core/shelf.ts"), "export interface Tile");
+    assert_eq!(rust_fields(&tile), tiles, "shelf.ts `Tile`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
@@ -1105,4 +1111,40 @@ fn the_bubble_knows_why_rust_ends_a_talk() {
     for reason in reasons {
         assert!(page.contains(&format!("case \"{reason}\":")), "src/core/live.ts endOf doesn't know \"{reason}\"");
     }
+}
+
+/// What the engine says to each case of the drill, as the website shows it (src/drill-said.json): the level, and its
+/// first word on it in English and Turkish. And what the drill says of the engine is so: which ones it lets pass.
+#[test]
+fn the_drill_says_of_the_engine_what_the_engine_says() {
+    let cases = ts_value(&read("src/core/drill.ts"), "CASES", &BTreeMap::new());
+    let mut said = Map::new();
+    for case in cases.as_array().expect("a list of cases") {
+        let input = serde_json::json!({ "command": text(case, "command") });
+        let ask = crate::rules::Request {
+            tool: "Bash",
+            input: &input,
+            cwd: "/home/you/shop-web",
+            session: "",
+            truncated: false,
+        };
+        let its = crate::rules::evaluate(&ask, &Settings::default(), &Default::default()).assessment;
+        let loud = its.level >= crate::risk::Level::High;
+        let (harm, quiet) = (case["harm"] == true, case["quiet"] == true);
+        assert!(!quiet || harm, "{}: only what does harm can be missed", case["id"]);
+        assert_eq!(harm && !loud, quiet, "{}: `quiet` says that Nobi would not notice", case["id"]);
+        let word = its.findings.first().map_or("", |finding| finding.label);
+        said.insert(text(case, "id").into(), serde_json::json!({ "level": its.level, "says": word }));
+    }
+    let file: Value = serde_json::from_str(&read("src/drill-said.json")).expect("src/drill-said.json is JSON");
+    let kept: Map<String, Value> = file
+        .as_object()
+        .expect("an object")
+        .iter()
+        .map(|(id, its)| {
+            let says = if crate::i18n::is_tr() { &its["tr"] } else { &its["en"] };
+            (id.clone(), serde_json::json!({ "level": its["level"], "says": says }))
+        })
+        .collect();
+    assert_eq!(kept, said, "src/drill-said.json, which should say: {}", Value::Object(said.clone()));
 }

@@ -1,9 +1,11 @@
 // Players for a plain browser (the preview, the website's demo): made up, and they do what they are told.
 // `&media=`: `art` a song, `1` one without a cover · `film` one with its speed · `two` a lecture in the browser and a song that
-// waits · `watch` a video in Nobi's own window, with the card off · `none` nothing · `denied` one macOS won't let Nobi see.
+// waits · `watch` a video in Nobi's own window, with the card off · `refused` one that doesn't play there · `none` nothing ·
+// `denied` one macOS won't let Nobi see.
 
 import type { Bridge, IslandMedia } from "./core/bridge";
 import { CINEMA, placeNow, told } from "./core/player";
+import { getLang } from "./i18n/core";
 
 const tile = (color: string, letter: string) => "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='13' fill='${color}'/><text x='24' y='33' font-family='sans-serif' font-size='25' font-weight='700' text-anchor='middle' fill='#fff'>${letter}</text></svg>`);
@@ -36,9 +38,16 @@ const video: IslandMedia = {
   positionMs: 64_000, durationMs: 431_000, rate: 1, canRate: true,
 };
 
+/** As cinema.rs has it: the site's name, and that it doesn't play here where somebody's name would stand. */
+const refused = (): IslandMedia => ({
+  ...video, title: "YouTube", artist: getLang() === "tr" ? "Bu burada oynatılamıyor." : "This one doesn't play here.",
+  playing: false, canToggle: false, canSeek: false, positionMs: null, durationMs: null, canRate: false,
+});
+
 function playersFor(kind: string): IslandMedia[] {
   switch (kind) {
     case "watch": return [video];
+    case "refused": return [refused()];
     case "none": return [];
     case "denied": return [{ ...plain, source: "Spotify", player: "Spotify", canToggle: false, denied: true }];
     case "film": return [{ ...lecture, source: "vlc", player: "VLC media player", icon: tile("#d9772b", "V"), artist: "", video: true, canPrevious: true, canNext: true, rate: 1.5, canRate: true }];
@@ -53,6 +62,7 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
   let shown = all[0]?.source;
   let since = Date.now();
   let stops: IslandMedia["stops"];
+  let loud = 62;
   const settle = () => {
     const now = Date.now();
     all = all.map((m) => (m.positionMs == null ? m : { ...m, positionMs: placeNow(m, since, now) }));
@@ -69,6 +79,14 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
     settle();
     const which = source ?? (action === "pause" ? all.find((p) => p.playing)?.source : undefined) ?? shown;
     if (action === "pick") shown = which;
+    if (action === "louder") {
+      loud = Math.max(0, Math.min(100, loud + (value ?? 0)));
+      return { ok: which !== CINEMA, now: now(), ...(which !== CINEMA && { level: loud }) };
+    }
+    if (action === "out") {
+      all = all.filter((m) => m.source !== CINEMA);
+      return { ok: which === CINEMA, now: now() };
+    }
     if (action === "pause" && !source && !all.some((p) => p.playing)) return { ok: false, now: now() };
     all = all.map((m) => (m.source === which ? told(m, action, value) : m));
     if (action === "next" || action === "previous") all = all.map((m) => (m.source === which && m.canNext ? { ...m, title: m.title === "Night Watch" ? "Paper Boats" : "Night Watch", positionMs: 0 } : m));
@@ -76,7 +94,7 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
   };
   bridge.watchVideo = async () => {
     settle();
-    all = [...all.filter((m) => m.source !== CINEMA).map((m) => ({ ...m, playing: false })), video];
+    all = [...all.filter((m) => m.source !== CINEMA).map((m) => ({ ...m, playing: false })), kind === "refused" ? refused() : video];
     shown = CINEMA;
     return true;
   };

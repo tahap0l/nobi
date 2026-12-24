@@ -19,5 +19,6 @@
 .covered::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background: rgba(0, 0, 0, 0.42); }
 .covered .tile-play { z-index: 1; }
 
+.song-main .acts { margin-top: 8px; }
 .media-button:disabled { opacity: 0.38; cursor: default; }
 .media-button:disabled:hover { background: transparent; }

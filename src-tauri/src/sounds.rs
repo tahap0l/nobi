@@ -10,9 +10,9 @@ use serde::Serialize;
 use tauri::{Emitter, Manager};
 
 /// The cues, as `sound.ts` names them (`contract.rs` keeps the two the same).
-pub const CUES: [&str; 16] = [
+pub const CUES: [&str; 17] = [
     "hoot", "peek", "open", "close", "approval", "danger", "allow", "deny", "finish", "error", "tick", "poke", "dizzy",
-    "blip", "focus", "reminder",
+    "blip", "focus", "timer", "reminder",
 ];
 
 /// The formats looked for, in this order when a cue has more than one file.

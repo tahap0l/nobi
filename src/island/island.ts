@@ -15,9 +15,11 @@ import type { LiveNews } from "../core/live";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
 import { Focus } from "../core/focus";
+import { nameAndKind } from "../core/given";
 import { Wardrobe, wornNow } from "../core/outfit";
 import { asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
+import { Shelf, type ShelfNews } from "../core/shelf";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Murmur } from "../core/murmur";
@@ -31,6 +33,7 @@ import { Update } from "../core/update";
 import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { h } from "../ui/dom";
+import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
@@ -289,9 +292,15 @@ export class Island {
       State.notify();
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
+    // A timer has run out: again and again, until somebody answers it (timers.rs).
+    void onEvent<unknown>("timer-rings", () => {
+      this.react("surprised");
+      Sound.play("timer");
+    });
     // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());
     Events.subscribe(() => State.notify());
+    Shelf.onCome((news) => this.shelved(news));
     // The user's own sound files: read now, and again when the settings window
     // says the folder was read again.
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
@@ -793,6 +802,7 @@ export class Island {
     // Music keeps it out, but doesn't fetch it: it may play all day.
     const music = State.music && State.mode !== "hidden";
     if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
+    // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
@@ -1370,13 +1380,23 @@ export class Island {
     State.notify();
   }
 
-  /** A file is held over Nobi: its mascot here opens its mouth as well, and the pill says where it can go. */
+  /** A file is held over the island: the pill, or the row under the open one, says that it can stay here. */
   reach(near: boolean) {
+    // What is on its way out was here all the while.
+    Shelf.near = near && !Shelf.carried.length;
     const here = t("fl.drop");
-    this.owl.gape = near;
-    if (near) this.flash(here, "info", 60_000);
+    if (Shelf.near && !this.showsCards) this.flash(here, "info", 60_000);
     else if (State.flash?.text === here) State.flash = null;
     State.notify();
+  }
+
+  /** Something was dropped on it, and lies on the shelf. */
+  private shelved({ tiles, came, left }: ShelfNews) {
+    const [first] = tiles;
+    const name = first ? plainly(first.folder ? first.name : nameAndKind(first.name)[0]) : "";
+    if (left) this.flash(t("shelf.full"), "warn");
+    else if (!this.showsCards) this.flash(came > 1 ? t("shelf.many", { n: came }) : t("shelf.one", { name }), "ok");
+    this.react("happy");
   }
 
   /**
@@ -1999,7 +2019,8 @@ export class Island {
    * page's own event counts there.
    */
   onLeave() {
-    this.onCursor(-OUT, -OUT);
+    // The system has the mouse while something is dragged out: that says nothing about where it is.
+    if (!Shelf.carried.length) this.onCursor(-OUT, -OUT);
   }
 
   /** Cursor in the page's coordinates (from the Rust poll). */
@@ -2026,7 +2047,11 @@ export class Island {
       if (this.fsm.state === "selam") this.greeting.hover();
       this.fsm.mouseEntered();
     }
-    if (!inIsland && this.wasInIsland) this.fsm.mouseLeft();
+    if (!inIsland && this.wasInIsland) {
+      // Something from the shelf is under the mouse: the island makes room for where that is going.
+      if (Shelf.carried.length) this.collapse();
+      this.fsm.mouseLeft();
+    }
     if (inIsland !== this.wasInIsland) {
       this.wasInIsland = inIsland;
       this.syncRest();
@@ -2039,6 +2064,9 @@ export class Island {
   /** The list of sessions is open, or what stands in its place while there is none: the row of cards is under both. */
   private get withCards(): boolean {
     return State.view === "overview" || State.view === "empty";
+  }
+  private get showsCards(): boolean {
+    return State.mode === "expanded" && this.withCards;
   }
 
   private isOwlHit(x: number, y: number): boolean {

@@ -12,7 +12,7 @@ import { spanName } from "../../core/when-said";
 import { fmtPercent } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
-import { put } from "./shared";
+import { onTurn, put } from "./shared";
 
 // Stroked 24×24 paths for `icon()`.
 export const CONTROL_ICONS = {
@@ -45,9 +45,6 @@ export function awakeSays(awake: Awake): string {
 
 /** For how long it can be asked to stay awake, in minutes. */
 export const AWAKE_FOR = [30, 60, 120] as const;
-
-/** How far a wheel turns for one percent: a notch is four to seven, by the system. */
-const TURN = 15;
 
 /** A button whose picture, name and state follow what it is about. */
 function key(cls: string, press: () => void) {
@@ -84,7 +81,6 @@ function slide(name: string, mark: HTMLElement, send: (to: number) => Promise<un
   const tell = oneAtATime(send);
   let level = 0;
   let held = false;
-  let turned = 0;
   const show = (to: number) => {
     level = to;
     fill.style.width = `${Math.min(100, to)}%`;
@@ -98,17 +94,11 @@ function slide(name: string, mark: HTMLElement, send: (to: number) => Promise<un
   range.addEventListener("pointerdown", () => { held = true; });
   for (const end of ["pointerup", "pointercancel", "change", "blur"]) range.addEventListener(end, () => { held = false; });
   range.addEventListener("input", () => change(Number(range.value)));
-  el.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    // Some mice count lines, three to a notch.
-    turned -= e.deltaMode ? e.deltaY * 34 : e.deltaY;
-    const by = Math.trunc(turned / TURN);
-    if (!by) return;
-    turned -= by * TURN;
+  onTurn(el, (by) => {
     const to = Math.max(0, Math.min(100, level + by));
     range.value = String(to);
     change(to);
-  }, { passive: false });
+  });
   return {
     el,
     /** What the system says; not while a hand is on it. */

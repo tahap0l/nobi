@@ -516,12 +516,14 @@ jobs:
           app="$mount/Nobi.app"
           test -d "$app" || { echo "Nobi.app is not in the disk image."; exit 1; }
 
-          # Inside out: the relay (a resource, which Tauri does not sign), then the app.
+          # Inside out: the relay (a resource, which Tauri does not sign), the framework that knows what
+          # plays (scripts/mediaremote.mjs signed it ad hoc), then the app.
           sign() {
             codesign --force --timestamp --options runtime --preserve-metadata=entitlements \
               --keychain "$keychain" --sign "$APPLE_SIGNING_IDENTITY" "$@"
           }
           sign "$app/Contents/Resources/nobi-hook"
+          sign "$app/Contents/Frameworks/MediaRemoteAdapter.framework"
           sign "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign --display --entitlements - "$app"
