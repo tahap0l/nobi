@@ -723,6 +723,10 @@ const M = {
     "Kendi durum satırın duruyor; limitler adada görünmez.",
     "Your own status line stays, so limits don't show on the island.",
   ],
+  "claude.modOff": [
+    "Nobi eklentisi Claude Code'da kapalı: bekleyen oturuma yazdığın doğrudan gitmez.",
+    "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.",
+  ],
   "claude.questions": ["Claude'un soruları ve planları adada açılsın", "Answer Claude's questions and plans on the island"],
   "claude.limits": ["Planının limitleri ve bağlam adada görünsün", "Show your plan's limits and context use on the island"],
   "claude.questionsNeedPreTool": ["PreToolUse olayı seçili değil.", "The PreToolUse event isn't selected."],

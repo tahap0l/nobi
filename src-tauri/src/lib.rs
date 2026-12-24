@@ -22,6 +22,7 @@ mod busy;
 mod call;
 mod chatgpt;
 mod cinema;
+mod claude_mod;
 mod codex;
 #[cfg(test)]
 mod contract;
@@ -880,7 +881,12 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
             tell::at_work(&session);
             queued(&session, &text).map_err(String::from)
         }
-        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+        post::Came::Unsaid => Err("not_listening".into()),
+        // The island says why, where the user can change it.
+        post::Came::Nobody => {
+            let why = tauri::async_runtime::spawn_blocking(move || claude_mod::why_not(&session)).await;
+            Err(why.ok().flatten().unwrap_or("not_listening").into())
+        }
     }
 }
 
@@ -2046,6 +2052,8 @@ pub fn cli() -> Option<i32> {
     }
     i18n::apply("auto");
     let code = remove_all_hooks(&mut std::io::stderr());
+    #[cfg(windows)]
+    hooks::wait_for_relays();
     log::finish();
     Some(code)
 }
@@ -2583,6 +2591,7 @@ mod tests {
             hook_ready: true,
             events: Vec::new(),
             stale: false,
+            mod_off: false,
             foreign_status_line: false,
             own_status_line: false,
             git_bash_only: false,

@@ -380,7 +380,7 @@ export function claudeCard(): HTMLElement {
     test: () => void runHealth(),
     reread: () => void refresh(),
     show: () => void api.openLocation("claude"),
-    rows: there ? [questionsRow(), limitsRow(), gitBashNote(hs)] : [gitBashNote(hs)],
+    rows: there ? [questionsRow(), limitsRow(), hs?.modOff ? stateNotice("warn", t("claude.modOff")) : null, gitBashNote(hs)] : [gitBashNote(hs)],
     details: [...(there ? [] : [questionsRow(), limitsRow()]), eventPicker()],
     news: [
       message ? notice(message.kind === "ok" ? "ok" : "error", h("span", { class: "verbatim", text: message.text() })) : null,

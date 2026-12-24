@@ -2065,6 +2065,8 @@ export async function createMockApi(): Promise<Api> {
         ALL_EVENTS.filter((e) => e !== "StatusLine" && !(q.get("eventsDiffer") === "1" && e.startsWith("Subagent"))),
     stale: q.get("stale") === "1" && !previewError,
     foreignStatusLine: foreignStatus,
+    // ?modOff=1: Nobi's plugin was switched off in Claude Code.
+    modOff: q.get("modOff") === "1" && !noneThere,
     // ?gitBash=1: a Windows profile path no hook command runs in both shells.
     gitBashOnly: q.get("gitBash") === "1" && platform === "windows",
   };

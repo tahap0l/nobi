@@ -116,8 +116,10 @@ export interface HookStatus {
   hookReady: boolean;
   /** Events that currently have a Nobi entry in ~/.claude/settings.json. */
   events: string[];
-  /** Some entry points at an old relay path. */
+  /** Some entry points at an old relay path, or one that is new is missing. */
   stale: boolean;
+  /** Nobi's mod is switched off in Claude Code: messages to a session that waits don't go in by themselves. */
+  modOff?: boolean;
   /**
    * The file is there but couldn't be read or parsed: `installed`, `events`
    * and `stale` then say nothing about it. Absent from older builds.
@@ -1328,8 +1330,9 @@ export const IslandBridge = {
   launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
-   * next step (with the id to take it back by). Rejects with `not_listening` when it
-   * can be neither, and with `too_many` while enough of them wait.
+   * next step (with the id to take it back by). Rejects with `too_many` while enough of
+   * them wait, and when it can be neither with `not_listening`, or with what would open
+   * the way: `renew` (the connection) or `restart` (the session).
    */
   sessionTell: (session: string, text: string) =>
     callOrThrow<{ way: "typed" | "queued"; id: number | null }>("session_tell", { session, text }),
