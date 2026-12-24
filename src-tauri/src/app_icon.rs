@@ -1,8 +1,11 @@
 //! The picture a program has on this computer, as the system hands it out: what the taskbar, the Dock or the start
-//! menu shows for it. Of a player, so far (`widgets/media`).
+//! menu shows for it. Of a player (`widgets/media`), and of an AI or an agent whose program is installed here.
 //!
 //! Nothing is fetched for a picture and none is written down: it is made small, kept in memory, and shown in Nobi's own
 //! windows.
+
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 
@@ -25,6 +28,31 @@ pub use here::of_program;
 const SIDE: u32 = 64;
 /// …and no longer than this, as the address a page shows it by.
 const MOST: usize = 40 * 1024;
+
+/// The AIs and agents that may be a program here, by the name the system lists it under. Whom each stands for is said
+/// in `PROGRAMS` (src/ui/app-mark.ts), which contract.rs holds to this.
+pub const APPS: [&str; 12] = [
+    "Amp",
+    "Antigravity",
+    "ChatGPT",
+    "Claude",
+    "Codex",
+    "Cursor",
+    "Gemini",
+    "GitHub Copilot",
+    "Grok",
+    "Ollama",
+    "OpenCode",
+    "Qwen",
+];
+
+/// The pictures of those that are installed, by that name. They are looked for once.
+#[tauri::command(async)]
+pub fn app_pictures() -> BTreeMap<&'static str, String> {
+    static FOUND: OnceLock<BTreeMap<&'static str, String>> = OnceLock::new();
+    let find = |app| Some((app, here::of_program(&crate::open::start_of(app)?)?));
+    FOUND.get_or_init(|| APPS.into_iter().filter_map(find).collect()).clone()
+}
 
 /// The address a page shows it by. None for one that is too large, or that has nothing in it.
 fn address(kind: &str, picture: &[u8]) -> Option<String> {
@@ -118,5 +146,14 @@ mod tests {
         let lines: Vec<u8> = bytes.chunks(read.rowstride() as usize).flat_map(|line| line[..8].to_vec()).collect();
         assert_eq!(lines, pixels);
         assert_eq!((png(0, &pixels), png(4, &pixels), png(2, &[])), (None, None, None), "half a line is none");
+    }
+
+    /// What this computer has: `cargo test -- --ignored pictures_here --nocapture`.
+    #[test]
+    #[ignore = "looks at the programs of this computer"]
+    fn the_pictures_here() {
+        for (app, address) in app_pictures() {
+            println!("{app}: {} bytes, {}…", address.len(), &address[..30]);
+        }
     }
 }

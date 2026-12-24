@@ -2287,6 +2287,7 @@ pub fn run() {
             live::signin::live_signing,
             live::signin::live_standing,
             live::signin::live_forget,
+            app_icon::app_pictures,
             open::open_app,
             open::app_there,
             open::open_site,
@@ -2658,7 +2659,9 @@ mod tests {
             "look_now" | "look_picture" | "look_allow" => TALK,
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" => SETTINGS_AND_TALK,
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
+                SETTINGS_AND_TALK
+            }
             "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
             | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.

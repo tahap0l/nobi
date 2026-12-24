@@ -273,6 +273,16 @@ fn programs(anew: bool) -> Arc<Vec<Program>> {
     }
 }
 
+/// The one the system lists under exactly this name: "Claude" is no "Claude Monitor", and no "claude" either.
+fn called<'a>(name: &str, all: &'a [Program]) -> Option<&'a Program> {
+    all.iter().find(|program| program.name == name)
+}
+
+/// What starts the program of exactly this name, as this system wants it.
+pub fn start_of(name: &str) -> Option<String> {
+    called(name, &programs(false)).map(|program| program.start.clone())
+}
+
 /// What `open_app` would open: its own name, or None. Starts nothing.
 #[tauri::command(async)]
 pub fn app_there(name: String) -> Option<String> {
@@ -362,6 +372,16 @@ mod tests {
             [Program { name: "Dosyalar".into(), also: vec!["nautilus".into(), "Files".into()], start: String::new() }];
         assert_eq!(meant("nautilus", &renamed).unwrap().name, "Dosyalar");
         assert_eq!(meant("files", &renamed).unwrap().name, "Dosyalar");
+    }
+
+    #[test]
+    fn whoever_wants_exactly_one_gets_no_other() {
+        let mut there = all(&["Claude Monitor", "claude", "Ollama", "Cursor Settings", "ChatGPT - Helper"]);
+        there.push(Program { name: "Assistant".into(), also: vec!["Codex".into()], start: String::new() });
+        assert_eq!(called("Ollama", &there).map(|program| program.name.as_str()), Some("Ollama"));
+        for not in ["Claude", "Cursor", "ChatGPT", "Codex", "ollama", ""] {
+            assert!(called(not, &there).is_none(), "{not}");
+        }
     }
 
     #[test]
