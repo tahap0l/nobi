@@ -89,7 +89,9 @@ in, which programs a project has an agent or an editor run by itself (`.claude/s
 What an agent said last in a session is shown on its page and, in short, in the notification that it
 finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start a new Claude Code
 session from the island, the first message you typed goes to Claude Code only and is neither kept nor logged
-(on a Mac it passes through a private file that removes itself).
+(on a Mac it passes through a private file that removes itself). Claude Code takes it as it is started: on
+macOS and Linux other accounts of the computer can read it in the list of running programs while that
+session runs.
 
 What a tool gave an agent (a file's text, a page, a command's output) is read by Nobi's relay on your
 computer, in the process the agent starts for it, to see whether the call failed, whether the same came
@@ -142,11 +144,14 @@ through.
   which it shows in Settings, and keeps them in `chatgpt.json` with a made-up number that stands for this
   computer at OpenAI. What keeps you signed in is in your operating system's credential store. Questions go
   to OpenAI's API (api.openai.com), and Nobi asks it not to keep them; it also asks there which models your
-  plan allows. **Sign out** deletes the access on your computer and ends it at OpenAI.
+  plan allows. **Sign out** deletes the access on your computer and ends it at OpenAI; the file stays, so
+  that the next sign-in finds the same account, until you delete it or sign in with another one.
 - **Claude Code or Codex on your computer:** The question goes to that program, which sends it to its own
-  maker on the plan you have there. When it is on show in **Settings → AI**, Nobi asks the program whether
-  you are signed in (`claude auth status`, `codex login status`) and takes nothing else from its answer.
-  What Codex writes down for itself while it answers lies in a folder of Nobi's and is deleted as it ends.
+  maker on the plan you have there. Claude Code adds its version, your system's, and the empty folder of
+  Nobi's it runs in, whose path has the name of your account on this computer in it. When it is on show in
+  **Settings → AI**, Nobi asks the program whether you are signed in (`claude auth status`, `codex login
+  status`) and takes nothing else from its answer. What Codex writes down for itself while it answers lies
+  in a folder of Nobi's and is deleted as it ends.
 - **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your
   computer to the one you chose (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com or
   openrouter.ai). Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on to
@@ -537,7 +542,8 @@ projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalışt�
 Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
 onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan yeni bir Claude Code oturumu başlattığında
 yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez (Mac'te kendini silen,
-yalnızca sana açık bir dosyadan geçer).
+yalnızca sana açık bir dosyadan geçer). Claude Code onu başlatılırken alır: macOS'ta ve Linux'ta, o
+oturum sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir.
 
 Bir aracın ajana verdiğini (bir dosyanın metni, bir sayfa, bir komutun çıktısı) Nobi'nin aktarıcısı
 bilgisayarında, ajanın bunun için başlattığı işlemde okur: çağrı başarısız mı oldu, sonuç öncekiyle aynı
@@ -587,11 +593,14 @@ kaçabilir.
   adresini öğrenir; bunları, OpenAI'de bu bilgisayarın yerine geçen uydurma bir numarayla birlikte
   `chatgpt.json`'da tutar. Oturumunu açık tutan bilgi işletim sisteminin parola kasasındadır. Sorular
   OpenAI'nin API'sine (api.openai.com) gider ve Nobi onları saklamamasını ister; planının hangi modellere
-  izin verdiğini de oraya sorar. **Çıkış yap** erişimi bilgisayarından siler ve OpenAI'de bitirir.
+  izin verdiğini de oraya sorar. **Çıkış yap** erişimi bilgisayarından siler ve OpenAI'de bitirir; dosya,
+  bir sonraki giriş aynı hesabı bulsun diye, sen onu silene ya da başka bir hesapla girene kadar kalır.
 - **Bilgisayarındaki Claude Code ya da Codex:** Soru o programa gider; program onu, oradaki planınla, kendi
-  üreticisine gönderir. **Ayarlar → Yapay zekâ**'da o gösterilirken Nobi programa oturumunun açık olup
-  olmadığını sorar (`claude auth status`, `codex login status`) ve yanıtından başka bir şey almaz. Codex'in
-  yanıtlarken kendisi için yazdıkları Nobi'nin bir klasöründe durur, o kapanınca silinir.
+  üreticisine gönderir. Claude Code buna kendi sürümünü, sisteminin sürümünü ve çalıştığı klasörü ekler:
+  Nobi'nin boş bir klasörüdür, yolunda bu bilgisayardaki hesabının adı geçer. **Ayarlar → Yapay zekâ**'da o
+  gösterilirken Nobi programa oturumunun açık olup olmadığını sorar (`claude auth status`, `codex login
+  status`) ve yanıtından başka bir şey almaz. Codex'in yanıtlarken kendisi için yazdıkları Nobi'nin bir
+  klasöründe durur, o kapanınca silinir.
 - **Kendi API anahtarınla OpenAI, Anthropic, Google Gemini ya da OpenRouter:** Bilgisayarından doğrudan
   seçtiğine gider (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com ya da
   openrouter.ai). Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
