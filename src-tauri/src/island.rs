@@ -394,13 +394,16 @@ pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed:
 /// Linux: GTK gives a window nobody can resize the size its page asks for (200 × 200 when it
 /// asks for none), and never less than the size it started with. So both are the ones wanted:
 /// the wake strip would be 240 × 200 otherwise, with nothing to be seen where no click gets
-/// through. On the main thread; in GTK's (logical) pixels.
+/// through. The window is asked for itself as well: by the box inside alone it was a matter of luck whether the
+/// window manager let it shrink, and one that stayed large woke nowhere. On the main thread; in GTK's (logical)
+/// pixels.
 #[cfg(target_os = "linux")]
 pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
     use gtk::prelude::{GtkWindowExt, WidgetExt};
     let (w, h) = (w.round() as i32, h.round() as i32);
     if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
         window.set_default_size(w, h);
+        window.set_size_request(w, h);
         around.set_size_request(w, h);
     }
 }

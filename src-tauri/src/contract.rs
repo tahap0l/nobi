@@ -230,6 +230,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "buddy_dropped",
     "buddy_gone",
     "buddy_halt",
+    "buddy_let_go",
     "buddy_menu",
     "buddy_open_island",
     "buddy_ready",
@@ -883,6 +884,8 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(thoughts, crate::mind::THOUGHTS, "settings-model.ts MIND_THOUGHTS");
     let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
     assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
+    let motion = strings(&ts_value(&model, "BUDDY_MOTION", &none));
+    assert_eq!(motion, crate::hold::MOTION, "settings-model.ts BUDDY_MOTION");
     // The island's pages, any of which can be hidden.
     let pages = strings(&ts_value(&read("src/core/settings-model.ts"), "ISLAND_PAGES", &none));
     assert_eq!(pages, crate::widgets::PAGES, "settings-model.ts ISLAND_PAGES");

@@ -158,7 +158,7 @@ pub fn put(app: &AppHandle) -> bool {
     let Some(on) = edge.on else { return false };
     presence::in_the_open(app);
     let to = (foot.0.clamp(edge.x0, edge.x1), edge.y);
-    if hold::is_still() {
+    if hold::is_still(app) {
         sit(app, on, to, false);
     } else if edge.y > foot.1 + 2.0 {
         fling::fling(app, (0.0, 0.0), true);

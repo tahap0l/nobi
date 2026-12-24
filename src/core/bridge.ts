@@ -76,6 +76,8 @@ export interface BootInfo {
   fullscreenSupported: boolean;
   /** Whether this computer can tell that somebody is in a call. */
   callSupported: boolean;
+  /** Rust moves the mascot's window itself while a mouse carries it, and its page goes on hearing of that (hold.rs). */
+  carries: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
@@ -884,19 +886,25 @@ export const Bridge = {
   buddyHalt: () => call<void>("buddy_halt"),
   /** Where the mouse is from its face, in its own widths (right and up are +), and whether somebody types. */
   buddyCursor: () => call<[number, number, boolean]>("buddy_cursor"),
-  /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. */
-  buddyMenu: () => call<void>("buddy_menu"),
+  /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. `less`: the system asks for less movement (motion.ts). */
+  buddyMenu: (less: boolean) => call<void>("buddy_menu", { less }),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
   buddyGone: () => call<void>("buddy_gone"),
-  /** The user carries it: the system moves its window from now on. True: the page hears of the end (`buddy-dropped`, `buddy-flies`); else it has to find out by itself, and say `buddyDropped`. */
-  buddyLift: (still: boolean) => call<boolean>("buddy_lift", { still }),
+  /**
+   * The user carries it: its window goes with the pointer from now on. True: the page hears of the end (`buddy-dropped`,
+   * `buddy-flies`); else it has to find out by itself, and say `buddyDropped`. `less` as for its menu; `grip`: where the
+   * mouse has hold of it, in shares of its window; null: it is no mouse, but a finger or a pen.
+   */
+  buddyLift: (less: boolean, grip: readonly [number, number] | null) => call<boolean>("buddy_lift", { less, grip }),
+  /** The page has seen the button come up that carries it. The system doesn't always say so (hold.rs). */
+  buddyLetGo: () => call<void>("buddy_let_go"),
   /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", still: boolean) =>
-    call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
+  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once if it keeps still (`less` as for its menu). Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", less: boolean) =>
+    call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, less }),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
   talkToggle: () => call<void>("talk_toggle"),

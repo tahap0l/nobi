@@ -4,7 +4,8 @@
 // pose and shared by every row that shows it.
 
 import type { MascotTheme } from "../core/mascot-theme";
-import { OwlEngine, prefersReducedMotion, type OwlMood } from "./owl";
+import { prefersReducedMotion } from "../core/motion";
+import { OwlEngine, type OwlMood } from "./owl";
 
 interface Posed {
   engine: OwlEngine;

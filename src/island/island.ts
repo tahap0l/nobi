@@ -2,7 +2,7 @@
 // frame loop. The loop only runs while something is moving, and never while the
 // island is hidden — a sleeping Nobi costs no CPU.
 
-import { OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
+import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
 import { cone } from "../baykus/lantern";
 import { safely } from "../baykus/safely";
@@ -12,12 +12,13 @@ import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
+import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
 import { Wardrobe, wornNow } from "../core/outfit";
-import { asWord, knits, type Pastime } from "../core/pastime";
+import { asTold, asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
 import { Shelf, type ShelfNews } from "../core/shelf";
 import { lastWeek, recapDue, weekId } from "../core/recap";
@@ -333,7 +334,7 @@ export class Island {
     void onEvent<number>("mascot-size", (percent) => this.trySize(percent));
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
-      void Bridge.toBuddy("buddy-mood", this.toldMood || State.mood);
+      void Bridge.toBuddy("buddy-mood", this.toldMood || asTold(State.mood, State.onWatch));
       void Bridge.toBuddy("buddy-accent", this.lastAccent);
       void Bridge.toBuddy("buddy-activity", this.toldDoing);
       void Bridge.toBuddy("buddy-pastime", this.toldPastime);
@@ -1997,7 +1998,7 @@ export class Island {
       // A right click on the mascot, or anywhere on the pill, brings up the
       // mascot's menu: the way back for one that was sent off the desktop.
       if (e.button === 2 && (State.mode !== "expanded" || this.isOwlHit(e.clientX, e.clientY))) {
-        void Bridge.buddyMenu();
+        void Bridge.buddyMenu(prefersReducedMotion());
         return;
       }
       // Only the main button opens the pill or pokes the mascot.
@@ -2567,6 +2568,7 @@ export class Island {
     if (State.mode !== "hidden") syncMinis();
 
     const mood = this.moodNow;
+    const wakes = this.lastMood === "sleeping" && mood !== "sleeping";
     if (mood !== this.lastMood) {
       this.lastMood = mood;
       this.owl.setMood(mood);
@@ -2576,8 +2578,9 @@ export class Island {
       this.lastDoing = doing;
       this.owl.setActivity(doing);
     }
-    const shared = this.pageSession ? this.moodOfAll : mood;
-    if (shared !== this.toldMood) {
+    const shared = asTold(this.pageSession ? this.moodOfAll : mood, State.onWatch);
+    // Somebody is at the island again: the mascot wakes with it.
+    if (shared !== this.toldMood || wakes) {
       this.toldMood = shared;
       void Bridge.toBuddy("buddy-mood", shared);
     }

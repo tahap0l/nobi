@@ -191,7 +191,7 @@ pub fn fling(app: &AppHandle, v: Pair, lives: bool) {
             stroll::was_put(&handle);
         }
     };
-    if hold::is_still() {
+    if hold::is_still(app) {
         stroll::end();
         if let Some(corner) = stand::over(end) {
             stand::put(app, corner, s.buddy_size, "");

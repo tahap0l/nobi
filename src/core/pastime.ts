@@ -43,6 +43,13 @@ export function knits(mood: OwlMood, hushes: boolean): OwlMood {
   return calm ? "idle" : mood;
 }
 
+/**
+ * The island's mood as the mascot on the desktop is told it. The island nods off once nobody has been at it for a while,
+ * a minute after the last word of an agent. The mascot has two calm minutes of its own, and may be at a dance somebody
+ * has just asked it for: it is told to sleep only when nobody is `onWatch`, for Nobi is paused or not to disturb.
+ */
+export const asTold = (mood: OwlMood, onWatch: boolean): OwlMood => (mood === "sleeping" && onWatch ? "idle" : mood);
+
 /** As the island tells it to the mascot on the desktop, a page of its own: "umbrella", "knit 1766500000000 1766501500000 3". */
 export const asWord = (p: Pastime | null): string | null => (p === null || p === "umbrella" ? p : `knit ${p.from} ${p.until} ${p.yarn}`);
 
