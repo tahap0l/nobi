@@ -1113,7 +1113,7 @@ test("what comes again begins where the line says so, and may have several times
 test("numbers beside each other are no times where nothing says so", () => {
   for (const [line, lang] of [["items 9 and 10", "en"], ["Ada and Bob, 2 and 3", "en"], ["5 ve 6 numaralı evler", "tr"], ["Punkte 9 und 10", "de"], ["第9和10条", "zh-Hans"]]) assert.equal(readWhen(line, NOW, lang), null, line);
   // One time is one time still.
-  for (const [line, lang] of [["madde 2 ve 3'te hata", "tr"], ["call Ada and Bob at 9", "en"], ["Friday evening at 8 and dinner", "en"]]) assert.equal(readWhen(line, NOW, lang).also, undefined, line);
+  for (const [line, lang] of [["madde 2 ve 3'te hata", "tr"], ["yarın sabah öğle yemeği hazırla", "tr"], ["cuma öğleden sonra akşam yemeği için alışveriş", "tr"], ["call Ada and Bob at 9", "en"], ["Friday evening at 8 and dinner", "en"]]) assert.equal(readWhen(line, NOW, lang).also, undefined, line);
 });
 
 test("the lines Nobi gives as examples are read as they are meant, whoever translated them", () => {

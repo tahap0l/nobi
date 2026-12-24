@@ -365,8 +365,9 @@ function reader(lang: Lang): Reader {
         `(?<a>\\d{1,2})(?<am>[:.]\\d{2}|\\.)?(?<aw>\\s*${mark})?(?:\\s*[-–—~〜～]\\s*|${spaced && lang !== "ko" ? `\\s+${any(of(w.until))}\\s+` : `\\s*${any(of(w.until))}\\s*`})`
         + `(?:${before(w.at)})?(?<b>\\d{1,2})(?<bm>[:.]\\d{2}|\\.)?(?<bw>\\s*(?:${mark}|(?:de\\s+|of\\s+)?${any(months.keys())}${right}|${unit}${syllables(lang) ? "" : "\\p{L}{0,3}"}${right}))?(?<rest>${{ ja: "(?:まで)?", ko: "(?:까지)?", tr: "(?:\\s+aras(?:i|inda)(?!\\p{L}))?" }[lang as string] ?? ""})(?![\\d:/-]|\\.\\d)`,
       ),
-      // "9 ve 21'de", "at 9am and 9pm", "早上8点和晚上8点"; "sabah ve akşam". Where a language needs no "and", none: "sabah 9 akşam 9".
-      times: re(`${oneOf}(?:(?:${andToo}${/^(tr|ja|ko|zh-Han[st])$/.test(lang) ? `|\\s*(?=${aPart}\\s*\\d)` : ""})${oneOf})+(?![\\d:/-]|\\.\\d)|${aPart}(?:(?:${andToo}${lang === "tr" ? "|\\s+" : ""})${aPart})+${right}`),
+      // "9 ve 21'de", "at 9am and 9pm", "早上8点和晚上8点"; "sabah ve akşam". Where a language needs no "and", none: "sabah 9 akşam 9";
+      // but "sabah öğle yemeği hazırla" is lunch, made in the morning.
+      times: re(`${oneOf}(?:(?:${andToo}${/^(tr|ja|ko|zh-Han[st])$/.test(lang) ? `|\\s*(?=${aPart}\\s*\\d)` : ""})${oneOf})+(?![\\d:/-]|\\.\\d)|${aPart}(?:(?:${andToo}${lang === "tr" ? "|\\s+" : ""})${aPart})+${right}${lang === "tr" ? "(?!\\s+yeme)" : ""}`),
       clock: re(`${hourOne}|(?<only>${aPart})`),
       // "24.12 prezenty", "05.01 врач", "24-12 cadeaus": these languages write their dates so, with or without a last dot.
       dayMonth: re(/^(tr|de|pl|ru|uk)$/.test(lang) ? "(\\d{1,2})\\.(\\d{2})(?!['\\d.:])" : /^(nl|id)$/.test(lang) ? "(\\d{1,2})-(\\d{2})(?![\\d.:-])" : "(?!)"),
