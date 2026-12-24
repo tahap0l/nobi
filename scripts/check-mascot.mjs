@@ -142,6 +142,17 @@ const TRIALS = [
     await p.rust("ahead(45000)");
     await p.asks("buddy_stroll", "it doesn't stroll");
   }],
+  ["…nor does one that came to lie on it right after somebody had typed", async (p) => {
+    await p.start();
+    await p.rust("mouse[2] = true");
+    await sleep(600);
+    await p.mouse("mouseMoved");
+    await sleep(300);
+    await p.rust("mouse[2] = false");
+    await sleep(600);
+    await p.rust("ahead(45000)");
+    await p.asks("buddy_stroll", "it still believes that somebody types");
+  }],
   ["…but a mouse that moves there does", async (p, wants) => {
     await p.start();
     await p.run("setInterval(() => rust.mouse.splice(0, 2, 0.8 + 0.2 * Math.random(), -0.4), 60)");
@@ -152,6 +163,16 @@ const TRIALS = [
     }
     wants((await p.rust("times('buddy_stroll')")) === 0, "it walks away from under a hand");
   }],
+  ["a stroll that is due in the middle of a trick comes after it", async (p, wants) => {
+    await p.start();
+    await p.rust("emit('buddy-do', 'trick')");
+    await sleep(500);
+    await p.rust("ahead(45000)");
+    await sleep(1000);
+    wants((await p.rust("times('buddy_stroll')")) === 0, "it leaves in the middle of it");
+    await sleep(8000);
+    wants((await p.rust("times('buddy_stroll')")) === 1, "it has forgotten about it");
+  }],
   ["a mouse has hold of it where it was pressed, and carries it with its wings out", async (p, wants) => {
     await p.start();
     await p.mouse("mousePressed");
@@ -161,8 +182,9 @@ const TRIALS = [
     const { args } = await p.asks("buddy_lift", "it isn't carried");
     const off = Math.hypot(args.grip[0] - BODY[0] / 124, args.grip[1] - BODY[1] / 156);
     wants(off < 0.01, "it is held somewhere else", JSON.stringify(args));
-    await p.rust("emit('tauri://move', { x: 30, y: 10 })");
+    await sleep(200);
     wants(await p.rust("carried()"), "its wings aren't out");
+    await p.rust("emit('tauri://move', { x: 30, y: 10 })");
     await p.mouse("mouseMoved", 300, 10);
     await p.mouse("mouseReleased", 300, 10);
     await p.rust("emit('buddy-dropped', { edge: '', past: 0 })");
