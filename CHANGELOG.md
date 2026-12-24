@@ -12,7 +12,6 @@ and commands too.
 
 ### Fixed
 
-<<<<<<< HEAD
 - **Windows: no more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
   seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title
   bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
