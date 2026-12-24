@@ -49,6 +49,10 @@ and commands too.
   of the edge took no clicks, until an agent or the shortcut brought it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
+- **A password told in a sentence is known, too.** “My wifi password is …”, “wifi şifresi …”, “la contraseña es …”:
+  until now Nobi took it for one only behind a colon. In all 17 languages, and only where the word looks like a
+  password; what is said about passwords goes along as it is.
+- A ChatGPT question that has to be asked once more isn't asked with another account that signed in meanwhile.
 - **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
   whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
 - **What was asked on this computer doesn't leave it later.** Only what Ollama was asked stayed with it, and not
