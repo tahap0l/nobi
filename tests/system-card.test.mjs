@@ -206,6 +206,8 @@ test("large: a full disk, a cable, no internet, no network", async () => {
 test("amounts as this system's own windows say them", () => {
   assert.deepEqual([memory(3.14 * GB), memory(0.42 * GB), memory(31.9 * GB)], ["3.1\u00a0GB", "430\u00a0MB", "32\u00a0GB"]);
   assert.deepEqual([room(84 * GB), room(500e6)], ["84\u00a0GB", "477\u00a0MB"]);
+  assert.deepEqual([999, 1000, 1009].map((mb) => memory(mb * 1024 ** 2)), ["999\u00a0MB", "1.0\u00a0GB", "1.0\u00a0GB"], "not 1,009 MB");
+  assert.equal(room(1009 * 1024 ** 2), "1\u00a0GB");
   setPlatform("macos");
   assert.deepEqual([room(84e9), room(1.2e12), room(3.1e9)], ["84\u00a0GB", "1.2\u00a0TB", "3.1\u00a0GB"]);
   assert.deepEqual([speed(2_140_000), speed(96_400), speed(0)], ["2.1\u00a0MB/s", "96\u00a0KB/s", "0\u00a0KB/s"]);
