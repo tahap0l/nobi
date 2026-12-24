@@ -6,7 +6,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
 
 ## Contents
 
-- [The island](#the-island): [what the island shows of a session](#what-the-island-shows-of-a-session)
+- [The island](#the-island): [where the island is](#where-the-island-is), [what the island shows of a
+  session](#what-the-island-shows-of-a-session)
 - [Requests](#requests): [the approval card](#the-approval-card), [questions, plans and
   batches](#questions-plans-and-batches), [risk levels](#risk-levels), [rules, project trust and the
   ceiling](#rules-project-trust-and-the-ceiling), [rules Nobi suggests](#rules-nobi-suggests), [approvals on
@@ -33,8 +34,9 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/overview-day.webp"><img src="media/en/overview.webp" width="760" alt="The open island: three Claude Code sessions, a finished one in a single line and two at work, each with its state and its last step; under them the row of cards, and beside them the owl writes code on its laptop"></picture>
 </p>
 
-- **Hidden** — a thin, invisible strip along the island's edge (the top, unless you chose the bottom),
-  where it steps back when nothing goes on. Move the mouse there to wake it.
+- **Hidden** — when nothing goes on it steps back into its edge, and every click there is your window's. Let the
+  mouse rest there, in the middle of where the island was, and half a second later it is back; over the bare
+  desktop it comes at once.
 - **Folded** — a small pill with one line of status ("2/3 working", "shop-web needs approval") and a small
   mascot for the sessions it is about. Click it to open.
 - **Expanded** — your sessions, a session's detail, the assistant, or the approval card. It folds
@@ -52,7 +54,36 @@ window, `S` stops it and `/` searches. None of these allows a request.
 The tray icon (the menu bar icon on a Mac) has **Open the island**, **Weekly recap**, **Stop every agent**,
 **Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop mascot** and
 **Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
-timeline. A hidden island costs next to nothing: the animation loop stops and the cursor poll parks.
+timeline. A hidden island costs next to nothing: nothing is drawn, and Nobi only looks now and then where the
+mouse is.
+
+### Where the island is
+
+**Take it and drag it.** Hold the folded island, or the open one by the empty part of its heading, and put it
+where you like, on any screen. Near an edge, a corner or the middle it is drawn there; with `Ctrl` held (`⌘`
+on a Mac) nothing draws it, and it stays exactly where you let go. Throw it, and it flies to the side you
+threw it to. Esc or the other mouse button, while you hold it, puts it back. It opens towards the side that
+has room, and a request that comes meanwhile shows its card once you have let go.
+
+**Or choose its place.** A right click on it has eight under **Place**, and **Back to where it was**;
+**Settings → Island → Position** has the same eight.
+
+**It keeps out of your way.** While an agent works, the folded island is only a thin line at the edge where it
+would cover a window's tabs, title or buttons, and a small one, a mascot's head and a number, over the inside
+of a window; under the mouse it is whole again. Away from the edges it leaves a dot. The line lights up when
+an agent is done. **What waits for you is always in sight:** a request brings its card as ever, and folded it
+is never less than the small island.
+
+- **Settings → Island → Over other windows** says how far this goes. *Always* keeps the island whole, whatever
+  lies below, as before 4.6.5; *Unless in the way* is how it is at first; with *Only when needed* you see it
+  when something waits for you or an agent has just finished.
+- **In certain apps**, on the same page, is for a program where it should be otherwise: always there, small,
+  or hidden. For the program in front of you the island's right-click menu has it too.
+- **Out of the way**, in that menu, or a turn of the mouse wheel over a folded island that lies on a window,
+  sends it off until you call it or it has something to say.
+
+In a Wayland session the island isn't dragged but goes to the place you choose, and it makes room [only for
+some windows](install.md#wayland).
 
 ### What the island shows of a session
 

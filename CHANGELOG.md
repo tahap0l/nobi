@@ -10,6 +10,36 @@ and commands too.
 
 ## [Unreleased]
 
+The island goes where you want it, and out of your way by itself: it no longer lies on the tabs of your browser.
+
+### The island's place
+
+- **Drag it anywhere, on any screen.** Take the folded island, or the open one by its heading. Edges, corners and the
+  middle draw it softly; with `Ctrl` held (`⌘` on a Mac) it stays exactly where you let go. Throw it, and it flies to
+  the side you threw it to. Esc or the other mouse button puts it back while you hold it.
+- **Eight places instead of six,** the left and the right side among them, in **Settings → Island → Position** and in
+  a menu of the island's own: a right click on it. The same menu has **Back to where it was**, a rule for the program
+  in front, and the mascot's menu.
+- **It opens towards the side that has room,** and comes back to the screen you put it on, also after that was
+  unplugged for a while. A request that comes while you carry it shows its card once you let go.
+
+### Out of your way
+
+- **Over tabs, a title or buttons the folded island is only a thin line** at the edge while an agent works, over the
+  inside of a window a small one, and whole again under the mouse. In the open it leaves a dot. The line lights up
+  when an agent is done. What waits for you is always in sight. **Settings → Island → Over other windows** has
+  *Always* for whoever wants it as it was, and *Only when needed*; **In certain apps** says otherwise for a single
+  program.
+- **Out of the way** in its menu, or a turn of the mouse wheel over a folded island that lies on a window, sends it
+  off until you call it or it has something to say.
+- **A hidden island no longer takes a click.** What it left at the edge used to take those meant for a tab. Now they
+  go to the window below, and the island comes when the mouse rests there for half a second; over the bare desktop it
+  comes at once.
+
+[The guide](docs/using.md#where-the-island-is) has it all. In a Wayland session the island goes to the place you
+choose without being dragged, gives way only to the windows it can see, and may still take a click in the very moment
+the mouse arrives ([more](docs/install.md#wayland)).
+
 ## [4.6.3] - 2026-12-24
 
 Mendings only, found by using Nobi on three freshly installed systems. On a Mac it no longer quits by itself, and on a new

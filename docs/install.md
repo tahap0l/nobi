@@ -530,8 +530,10 @@ which your computer's voice says.
 
 ### The island is on the wrong screen or covers something
 
-In **Settings → Island**, **Position** is a small screen with the six places the island can have, at the top
-and at the bottom, and **Display** says on which screen: the main one, or the one with the pointer.
+Drag it to where it should be, or choose one of the eight places on the small screen beside **Settings →
+Island → Position**; **Display** says on which screen: the main one, the one with the pointer, or the one you
+put it on. [How it keeps out of the way](using.md#where-the-island-is) of a program can be set there, too, for
+one program or for all.
 
 ### Cursor asks about every command, or blocks every command
 
@@ -1031,6 +1033,10 @@ on XWayland and sees only what X11 shows it:
 - **Quiet in full screen** doesn't notice native Wayland apps in full screen, and the mascot stays on the
   screen with them. For a presentation, switch Do not disturb on and hide the mascot for a while. That you
   type it knows only as far as the desktop tells X11 programs.
+- **The island** can't be dragged there: choose its place in its right-click menu or in **Settings → Island →
+  Position**. It gives way to the windows of X11 programs alone, as it sees no others, and stays as it is over
+  all the rest; for a program it doesn't see, [a rule](using.md#where-the-island-is) can't hold either. A
+  click in the very moment the mouse reaches a hidden island is still the island's.
 - **The mascot** can't sit on windows: in such a session no program is told where the others' windows are. It
   strolls, flies and is thrown as anywhere, and lands on the floor of the screen.
 - **Look at my screen** goes through the desktop, which asks you once whether Nobi may. Say no, and GNOME
