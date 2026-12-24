@@ -896,8 +896,8 @@ export const Bridge = {
    * mouse has hold of it, in shares of its window; null: it is no mouse, but a finger or a pen.
    */
   buddyLift: (less: boolean, grip: readonly [number, number] | null) => call<boolean>("buddy_lift", { less, grip }),
-  /** The page has seen the button come up that carries it. The system doesn't always say so (hold.rs). */
-  buddyLetGo: () => call<void>("buddy_let_go"),
+  /** The page has seen the button come up that carries it, and how fast the mouse went then (a second). The system doesn't always say so (hold.rs). */
+  buddyLetGo: (speed: readonly [number, number]) => call<void>("buddy_let_go", { speed }),
   /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */

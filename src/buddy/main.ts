@@ -37,6 +37,7 @@ import { DANCE_MS, Spring } from "../core/anim";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { COMES, GOES, behind, ducking, glancing, landings, rising, tuckFor, tumbling, type Flight } from "./scenes";
 import { FINE, Solid } from "./solid";
+import { Trail } from "./trail";
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_SLOP = 4;
@@ -823,11 +824,14 @@ function letGo(lands = true): boolean {
   return was;
 }
 
-/** Rust carries it, and the button is up. The system doesn't always say so (hold.rs). */
+const trail = new Trail();
+let upAt = 0;
+
+/** Rust carries it, and the button is up. A quick throw is over before Rust has begun to look, and the system doesn't always say so (hold.rs). */
 function isUp() {
-  if (holdsOn && dragging) void Bridge.buddyLetGo();
+  if (holdsOn && dragging) void Bridge.buddyLetGo(trail.speed(upAt));
 }
-// Comes with every end there is: the button is up, or something else has taken the mouse.
+// Whatever else has taken the mouse: that is an end, too.
 canvas.addEventListener("lostpointercapture", isUp);
 
 /** The pointer is in the window, but beside the mascot: it is there for something else. */
@@ -862,6 +866,7 @@ canvas.addEventListener("pointermove", (e) => {
     owl.triggerEmote("love");
     says("hoot");
   }
+  if (down) trail.moved((upAt = e.timeStamp), e.screenX, e.screenY);
   // The page sees the pointer again with no button: a drag ended.
   if ((e.buttons & 1) === 0) {
     isUp();
@@ -902,6 +907,7 @@ function press(e: MouseEvent) {
   if (hears) letGo();
   else dragOver();
   down = { x: e.clientX, y: e.clientY };
+  trail.pressed(e.timeStamp, e.screenX, e.screenY);
   draggedBefore = dragged;
   dragged = false;
   if (caught) {
@@ -919,8 +925,10 @@ canvas.addEventListener("mousedown", (e) => {
   if (!down) press(e);
 });
 
-canvas.addEventListener("pointerup", () => {
+canvas.addEventListener("pointerup", (e) => {
   down = null;
+  trail.moved((upAt = e.timeStamp), e.screenX, e.screenY);
+  isUp();
   if (moved) dragOver();
   if (caught && !dragged) void Bridge.buddyFall();
   stir();

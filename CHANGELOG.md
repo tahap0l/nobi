@@ -12,6 +12,22 @@ and commands too.
 
 ### Fixed
 
+- **The mascot stood still, and nobody said why.** Where the system is told to reduce motion, on Windows with
+  *Animation effects* off as “Adjust for best performance” leaves it, it neither strolled nor flew nor turned
+  somersaults, while *How lively* had *Normal* chosen. The choice says *Calm* there now, in *Settings → Mascot* and in
+  the mascot's menu, and *Normal* or *Lively* chosen there makes it move whatever the system says.
+- **Linux: GNOME switches animations off by itself** in a virtual machine without a graphics card and in a remote
+  session. Nobi took that for its user's wish; now it goes by the switch in GNOME's own settings.
+- **In a Wayland session the mascot can be thrown** as anywhere, with somersaults, off the sides of the screen and into
+  your hand. Windows it still doesn't sit on there, for Nobi can't see them.
+- **Windows: carried, the mascot goes along,** its wings out. With *Show window contents while dragging* off only an
+  outline did, and the mascot stood where it was until it was let go of.
+- **A mouse that lay still beside the mascot, or on it,** kept it from strolling for as long as it lay there.
+- The mascot fell asleep along with the island, a minute after an agent's last word and in the middle of a dance if it
+  was at one, and not after two calm minutes of its own. Asleep on its way it walked on on the spot. Sent off again
+  within a few seconds it was gone in mid-wave.
+- **What a recorder, a game bar or a colour filter lays over the whole screen** no longer counts as a film, for which
+  the mascot goes away and Nobi is quiet, nor does it keep the mascot off the windows below.
 - **Windows: no more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
   seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title
   bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
