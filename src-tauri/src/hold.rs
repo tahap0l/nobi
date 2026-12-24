@@ -40,6 +40,8 @@ const LONGEST: Duration = Duration::from_secs(600);
 
 #[cfg(target_os = "linux")]
 mod system {
+    use std::cell::Cell;
+
     use crate::buddy::Pair;
     use crate::x11::Conn;
 
@@ -47,12 +49,22 @@ mod system {
         std::env::var_os("WAYLAND_DISPLAY").is_some()
     }
 
-    pub struct Asks(Conn);
+    /// The second says whether this one is told of presses already.
+    pub struct Asks(Conn, Cell<bool>);
 
     impl Asks {
         /// `ours`: Nobi carries it.
         pub fn new(ours: bool) -> Option<Asks> {
-            Conn::open().filter(|_| ours || !is_wayland()).map(Asks)
+            Conn::open().filter(|_| ours || !is_wayland()).map(|conn| Asks(conn, Cell::new(false)))
+        }
+
+        /// Whether a mouse button went down since this was asked last, however briefly. The first time nobody knows.
+        pub fn clicks(&self) -> bool {
+            if self.1.get() {
+                return self.0.presses();
+            }
+            self.1.set(self.0.hears_presses());
+            false
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {
@@ -69,7 +81,9 @@ mod system {
 #[cfg(windows)]
 mod system {
     use windows::Win32::Foundation::POINT;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON,
+    };
     use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_SWAPBUTTON};
 
     use crate::buddy::Pair;
@@ -79,6 +93,15 @@ mod system {
     impl Asks {
         pub fn new(_ours: bool) -> Option<Asks> {
             Some(Asks)
+        }
+
+        /// Whether a mouse button went down since this was asked last, however briefly. The system says it to the
+        /// first who asks, whichever program that is: a no isn't sure.
+        pub fn clicks(&self) -> bool {
+            [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON]
+                .into_iter()
+                // SAFETY: a question about one button.
+                .fold(false, |any, button| any | (unsafe { GetAsyncKeyState(i32::from(button.0)) } & 1 != 0))
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {
@@ -102,6 +125,7 @@ mod system {
 
 #[cfg(target_os = "macos")]
 mod system {
+    use std::cell::Cell;
     use std::ffi::c_void;
 
     use objc2_foundation::NSPoint;
@@ -112,6 +136,7 @@ mod system {
     extern "C" {
         fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
         fn CGEventSourceFlagsState(state: i32) -> u64;
+        fn CGEventSourceCounterForEventType(state: i32, event: u32) -> u32;
         fn CGEventCreate(source: *const c_void) -> *const c_void;
         fn CGEventGetLocation(event: *const c_void) -> NSPoint;
     }
@@ -126,11 +151,22 @@ mod system {
         unsafe { CGEventSourceButtonState(0, 0) }
     }
 
-    pub struct Asks;
+    /// How many presses there had been when it was asked last.
+    pub struct Asks(Cell<Option<u32>>);
 
     impl Asks {
         pub fn new(_ours: bool) -> Option<Asks> {
-            Some(Asks)
+            Some(Asks(Cell::new(None)))
+        }
+
+        /// Whether a mouse button went down since this was asked last, however briefly. The first time nobody knows.
+        pub fn clicks(&self) -> bool {
+            /// kCGEventLeftMouseDown, kCGEventRightMouseDown and kCGEventOtherMouseDown.
+            const DOWN: [u32; 3] = [1, 3, 25];
+            // SAFETY: questions without pointers.
+            let count = |event| unsafe { CGEventSourceCounterForEventType(0, event) };
+            let all = DOWN.into_iter().map(count).fold(0, u32::wrapping_add);
+            self.0.replace(Some(all)).is_some_and(|before| before != all)
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {

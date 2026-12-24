@@ -2144,14 +2144,12 @@ export class Island {
       if (document.visibilityState === "visible" && State.mode !== "hidden") void this.refreshQuiet();
     });
 
-    // At the edge other programs have their tabs: Rust lets the clicks there through, and says when the
-    // pointer has come for the island. In a browser there is nobody to say so. A finger is there and
-    // presses in one, and means the island.
+    // At the edge other programs have their tabs: the mouse goes through what lies there, and Rust says when the
+    // pointer has come for the island. In a browser there is nobody to say so. Where a finger is heard there at all
+    // (Wayland), it is there and presses in one, and means the island.
     this.wakeStrip.addEventListener("mouseenter", () => {
       Sound.resume();
-      if (State.mode !== "hidden") return;
-      if (IS_TAURI) void Bridge.stripEntered();
-      else this.called();
+      if (!IS_TAURI && State.mode === "hidden") this.called();
     });
     this.wakeStrip.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "mouse") this.called();

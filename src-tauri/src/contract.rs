@@ -254,7 +254,6 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "set_island_rect",
     "settings_visible",
     "show_island",
-    "strip_entered",
     "talk_close",
     "talk_fit",
     "talk_toggle",

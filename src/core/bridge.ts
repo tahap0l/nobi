@@ -1167,8 +1167,6 @@ export const Bridge = {
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
-  /** The pointer is at that strip. Rust lets its clicks through and tells when it calls the island (strip.rs). */
-  stripEntered: () => call<void>("strip_entered"),
   // ── The island in a hand (src/island/carry.ts, src-tauri/src/carry.rs): `island-at` says where it is ──
   /** It is picked up, held so far from its middle and its upper edge. False where it can't be carried. */
   islandLift: (grip: readonly [number, number], finger: boolean, less: boolean) => call<boolean>("island_lift", { grip, finger, less }),
