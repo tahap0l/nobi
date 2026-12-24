@@ -165,6 +165,8 @@ async function loadAll(withProjects = true) {
     st.page = page;
     st.loading = false;
     for (const e of page?.entries ?? []) if (e.project) knownProjects.add(e.project);
+    // Something has come in since.
+    if (page?.total && st.exportMsg?.key === "hist.cleared") st.exportMsg = null;
   }
   rerender("gecmis");
   maybeDevDetail();

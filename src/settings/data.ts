@@ -17,15 +17,15 @@ export const cache: {
   /** No agent can reach Nobi, however well they are connected; null: they can. */
   outOfReach: OutOfReach | null;
   /** What became of the shortcuts, as last told; null: not known yet. */
-  hotkeys: HotkeyStatus[] | null;
+  shortcuts: HotkeyStatus[] | null;
   categories: CategoryInfo[] | null;
   /** Rules the history suggests, as last read. */
   suggestions: RuleSuggestion[];
-} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, outOfReach: null, hotkeys: null, categories: null, suggestions: [] };
+} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, outOfReach: null, shortcuts: null, categories: null, suggestions: [] };
 
 /** The shortcut for `action`; "" when there is none, or its press wouldn't reach Nobi: another program has it. */
 export function shortcut(action: keyof Hotkeys): string {
-  const status = cache.hotkeys?.find((it) => it.action === action);
+  const status = cache.shortcuts?.find((it) => it.action === action);
   return status && !status.heard ? "" : settings().hotkeys[action].trim();
 }
 

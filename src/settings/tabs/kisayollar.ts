@@ -24,9 +24,9 @@ let hotkeysSaveFailed = false;
 let hotkeysAsked = false;
 
 async function loadStatuses() {
-  const was = cache.hotkeys;
-  cache.hotkeys = await api.hotkeysStatus();
-  if (hotkeysAsked || !same(was, cache.hotkeys)) rerenderSoon("kisayollar");
+  const was = cache.shortcuts;
+  cache.shortcuts = await api.hotkeysStatus();
+  if (hotkeysAsked || !same(was, cache.shortcuts)) rerenderSoon("kisayollar");
   hotkeysAsked = false;
 }
 
@@ -322,7 +322,7 @@ export function usedEverywhere(accel: string): boolean {
 /** Why Nobi hasn't got the shortcut that is set for `action`; null as long as it has. */
 export function refused(action: keyof Hotkeys): HTMLElement | null {
   const accel = settings().hotkeys[action].trim();
-  const st = cache.hotkeys?.find((s) => s.action === action);
+  const st = cache.shortcuts?.find((s) => s.action === action);
   if (!accel || !st || st.ok || st.accel.toLowerCase() !== accel.toLowerCase()) return null;
   const why = st.error ?? t("hk.failed");
   return h("span", { class: "hk-status bad", title: why }, icon("warn", 13), h("span", { class: "verbatim", text: why }));
@@ -332,7 +332,7 @@ export function refused(action: keyof Hotkeys): HTMLElement | null {
 function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   const { hotkeys: hk, listen } = settings();
   const accel = hk[action].trim();
-  const st = cache.hotkeys?.find((s) => s.action === action);
+  const st = cache.shortcuts?.find((s) => s.action === action);
   const dup = accel && HOTKEYS.find((o) => o !== action && hk[o].trim().toLowerCase() === accel.toLowerCase());
   let status: HTMLElement | null = null;
   if (dup) status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.same", { name: hotkeyLabel(dup) }));
@@ -427,6 +427,6 @@ export const kisayollarTab: Tab = {
   onHide: () => stopRecording?.(),
   // Registration errors are Rust's text: fetch them again in the new language.
   onLang: () => {
-    cache.hotkeys = null;
+    cache.shortcuts = null;
   },
 };

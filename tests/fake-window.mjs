@@ -6,10 +6,17 @@ import "./fake-dom.mjs";
 globalThis.CSS ??= { escape: String };
 globalThis.location ??= { search: "", protocol: "http:" };
 globalThis.addEventListener ??= () => {};
+// A page may wait for midnight: the test doesn't.
+const wait = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...more) => {
+  const timer = wait(fn, ms, ...more);
+  return ms > 60_000 ? timer.unref() : timer;
+};
 globalThis.requestAnimationFrame ??= () => 0;
 globalThis.cancelAnimationFrame ??= () => {};
 globalThis.getComputedStyle ??= () => ({});
 document.querySelector ??= () => null;
+document.querySelectorAll ??= () => [];
 document.addEventListener ??= () => {};
 document.removeEventListener ??= () => {};
 globalThis.HTMLElement ??= document.documentElement.constructor;

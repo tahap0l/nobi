@@ -27,7 +27,7 @@ const statuses = (taken = [], everywhere = true) =>
 beforeEach(() => {
   setLang("en");
   initSettings({ ...DEFAULT_SETTINGS, hotkeys: KEYS, listen: true });
-  cache.hotkeys = null;
+  cache.shortcuts = null;
   State.settings = { ...State.settings, hotkeys: KEYS };
   State.hotkeys = null;
   State.touch("s1", "/w/app", "app");
@@ -57,7 +57,7 @@ test("a request's card names the keys that answer it, and none that another prog
 
 test("the pages name a shortcut as long as its press reaches Nobi", () => {
   assert.equal(shortcut("toggle"), "Ctrl+Alt+N", "not known yet");
-  cache.hotkeys = statuses(["toggle"]);
+  cache.shortcuts = statuses(["toggle"]);
   assert.equal(shortcut("toggle"), "");
   assert.equal(shortcut("deny"), "Ctrl+Alt+D");
   assert.equal(shortcut("mascot"), "", "none is set");
@@ -65,11 +65,11 @@ test("the pages name a shortcut as long as its press reaches Nobi", () => {
 
 test("Shortcuts says of each one that isn't Nobi's why", () => {
   const says = () => kisayollarTab.render().byClass("hk-status").map((status) => status.textContent);
-  cache.hotkeys = statuses();
+  cache.shortcuts = statuses();
   assert.deepEqual(says(), []);
-  cache.hotkeys = statuses(["deny"]);
+  cache.shortcuts = statuses(["deny"]);
   assert.deepEqual(says(), [TAKEN]);
-  cache.hotkeys = statuses([], false);
+  cache.shortcuts = statuses([], false);
   assert.deepEqual(says(), [], "on Wayland the card's own line says what to do");
 });
 
@@ -83,9 +83,9 @@ test("Voice asks for no shortcut that does nothing, and says what is wrong with 
   api.liveStanding = api.liveSigning = async () => null;
   sesliTab.onShow();
   await new Promise((done) => setImmediate(done));
-  cache.hotkeys = statuses();
+  cache.shortcuts = statuses();
   assert.deepEqual(says(), [true, []]);
-  cache.hotkeys = statuses(["listen"]);
+  cache.shortcuts = statuses(["listen"]);
   assert.deepEqual(says(), [false, [TAKEN]]);
   initSettings({ ...DEFAULT_SETTINGS, hotkeys: { ...KEYS, listen: "" }, listen: true });
   assert.deepEqual(says(), [false, []], "none is set");

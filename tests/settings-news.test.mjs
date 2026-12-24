@@ -14,12 +14,12 @@ const { cache } = await import("../src/settings/data.ts");
 const { initSettings, applyIncoming, settings, update } = await import("../src/settings/store.ts");
 const { copyButton } = await import("../src/settings/ui.ts");
 const { followUpdate, hakkindaTab } = await import("../src/settings/tabs/hakkinda.ts");
-const { loadPhone } = await import("../src/settings/phone.ts");
 const { guvenlikTab } = await import("../src/settings/tabs/guvenlik.ts");
 const { kartlarTab } = await import("../src/settings/tabs/kartlar.ts");
 const { bildirimlerTab } = await import("../src/settings/tabs/bildirimler.ts");
 const { followListening, sesliTab } = await import("../src/settings/tabs/sesli.ts");
-const { kurallarTab, loadGrants } = await import("../src/settings/tabs/kurallar.ts");
+const { kurallarTab } = await import("../src/settings/tabs/kurallar.ts");
+const { gecmisTab, historyChanged } = await import("../src/settings/tabs/gecmis.ts");
 const { genelTab } = await import("../src/settings/tabs/genel.ts");
 const { ajanlarTab } = await import("../src/settings/tabs/ajanlar.ts");
 
@@ -27,10 +27,9 @@ let page;
 let focused;
 const heard = {};
 const settled = (ms = 0) => new Promise((done) => setTimeout(done, ms));
-/** Opens a page. `load` does what its onShow would, where that asks for Vite's switches as well. */
-const show = (tab, load = () => tab.onShow?.()) => {
+const show = (tab) => {
   page = tab;
-  load();
+  tab.onShow?.();
   return settled(60);
 };
 const at = (fk, el = page.render()) => [...el.descendants()].find((e) => e.getAttribute("data-fk") === fk);
@@ -84,7 +83,7 @@ test("About: that this is the newest is no news when the window comes back, that
 });
 
 test("the phone and the calendars: what a try came to follows the language, and goes with the window", async () => {
-  await show(guvenlikTab, loadPhone);
+  await show(guvenlikTab);
   await press("phone-open");
   api.phoneConnect = async () => Promise.reject("shape");
   await typeAndPress("phone-token", "nonsense", "phone-connect");
@@ -160,7 +159,7 @@ test("that a notification wasn't shown because it is quiet goes once that is cha
 
 test("a session's permission that couldn't be taken back is still on the page", async () => {
   api.sessionGrants = async () => [{ id: "g1", project: "shop", tool: "Bash", target: "npm test", session: "s1", cwd: "/w/shop", at: 0 }];
-  await show(kurallarTab, loadGrants);
+  await show(kurallarTab);
   api.sessionGrantTakeBack = async () => null;
   await press("grant:g1");
   await settled(60);
@@ -171,7 +170,7 @@ test("a session's permission that couldn't be taken back is still on the page", 
 });
 
 test("a reason to deny: Add with nothing typed leads to the field", async () => {
-  await show(kurallarTab, loadGrants);
+  await show(kurallarTab);
   const many = settings().denyReasons.length;
   const el = page.render();
   fire(at("reason:new", el).parentNode.byTag("button")[0], "click");
@@ -200,12 +199,45 @@ test("General counts no requests where the history is off or can't be read", asy
   assert.match(week(), /Recording is off/);
 });
 
+test("Safety: what the tester says of a request follows the ceiling", async () => {
+  await show(guvenlikTab);
+  const asked = [];
+  api.rulesTest = async (_tool, _input, _cwd, s) => (asked.push(s.autoAllowMax), null);
+  const el = page.render();
+  at("testerTarget", el).value = "npm test";
+  fire(at("testerTarget", el), "input");
+  await settled(300);
+  fire(at("autoAllowMax:none", el), "click");
+  await settled(300);
+  assert.deepEqual(asked, ["low", "none"]);
+});
+
+test("that the history is deleted is said until something is in it again", async () => {
+  let total = 0;
+  api.auditStats = async () => null;
+  api.auditProjects = async () => [];
+  api.auditClear = async () => {};
+  api.undoList = async () => [];
+  api.auditQuery = async () => ({ entries: [], total, unreadable: null, writeError: null });
+  await show(gecmisTab);
+  const clear = at("hist:clear").parentNode;
+  fire(clear.byTag("button")[0], "click");
+  fire(clear.byTag("button")[0], "click");
+  await settled(20);
+  assert.match(says(), /History cleared/);
+  total = 1;
+  document.visibilityState = "visible";
+  historyChanged();
+  await settled(500);
+  assert.doesNotMatch(says(), /History cleared/);
+});
+
 test("Claude Code's health check says when it brought no answer, and speaks of the events it checked", async () => {
   const status = { installed: true, hookReady: true, stale: false, events: [...DEFAULT_SETTINGS.hookEvents], settingsPath: "/x", hookPath: "/x" };
   cache.hookStatusLoaded = true;
   api.hooksStatus = async () => (cache.hookStatus = status);
   api.saveSettings = async (s) => s;
-  await show(ajanlarTab, () => api.hooksStatus());
+  await show(ajanlarTab);
   api.hooksHealth = async () => null;
   await press("agent:claude:health");
   assert.match(says(), /The connection test returned no result/);

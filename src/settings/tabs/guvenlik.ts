@@ -92,6 +92,8 @@ function ceilingCard(): HTMLElement {
       (v) => {
         update((x) => (x.autoAllowMax = v));
         paintLadder();
+        // What the tester says of a request depends on it.
+        runTester();
       },
       { fk: "autoAllowMax", label: t("guv.ceilingTitle"), cls: "seg-wide" },
     ),

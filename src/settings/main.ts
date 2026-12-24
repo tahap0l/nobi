@@ -951,8 +951,8 @@ function reachIs(now: OutOfReach | null) {
 
 /** What became of the shortcuts, as Rust says it. */
 function hotkeysAre(now: HotkeyStatus[] | null) {
-  if (same(cache.hotkeys, now)) return;
-  cache.hotkeys = now;
+  if (same(cache.shortcuts, now)) return;
+  cache.shortcuts = now;
   rerenderSoon("kisayollar");
   rerenderSoon("sesli");
   wizardNews();
