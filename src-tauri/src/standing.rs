@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use sysinfo::{Pid, ProcessesToUpdate, System, UpdateKind};
 use tauri::AppHandle;
 
-use crate::{jump, pulse, surroundings};
+use crate::{jump, programs, pulse, surroundings};
 
 /// More files than anybody has sessions: those of crashed ones stay behind.
 const MOST: usize = 400;
@@ -87,8 +87,11 @@ pub fn sessions_standing(app: AppHandle, known: Vec<Known>) -> Standing {
     }
     let Ok(mut system) = System::new() else { return nothing };
     system.refresh_processes_specifics(ProcessesToUpdate::All, true, surroundings::names());
-    let alive =
-        known.into_iter().filter(|k| k.pid > 1 && still(&system, k.pid, k.at)).map(|k| k.id).collect::<Vec<_>>();
+    let alive: Vec<Known> = known.into_iter().filter(|k| k.pid > 1 && still(&system, k.pid, k.at)).collect();
+    for k in &alive {
+        programs::runs_as(&k.id, k.pid);
+    }
+    let alive = alive.into_iter().map(|k| k.id).collect::<Vec<_>>();
     let theirs: Vec<Pid> = files.iter().map(|(_, pid)| Pid::from_u32(*pid)).collect();
     let closer = surroundings::names().with_environ(UpdateKind::Always);
     system.refresh_processes_specifics(ProcessesToUpdate::Some(&theirs), false, closer);
@@ -104,7 +107,9 @@ pub fn sessions_standing(app: AppHandle, known: Vec<Known>) -> Standing {
             let mut around = surroundings::of(&system, process);
             let place = around.remove("nobi_place");
             fields.extend(around);
-            jump::note(fields["session_id"].as_str().unwrap_or_default(), place.as_ref());
+            let id = fields["session_id"].as_str().unwrap_or_default();
+            jump::note(id, place.as_ref());
+            programs::runs_as(id, pid);
         }
         pulse::note(&app, &mut session);
         sessions.push(session);

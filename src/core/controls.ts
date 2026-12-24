@@ -16,8 +16,9 @@ export function after(c: Controls, deed: ControlDeed, now = Date.now()): Control
     case "dark": return { ...c, dark: deed.on };
     case "awake":
       // Whether an agent works just now is Rust's to say.
-      if (deed.wish === "agents") return c;
-      return { ...c, awake: deed.wish === "off" ? null : { until: typeof deed.wish === "object" ? now + deed.wish.for * 60_000 : null, agents: false } };
+      if (deed.wish === "agents") return { ...c, whileAgents: true };
+      if (deed.wish === "off") return { ...c, whileAgents: false, awake: null };
+      return { ...c, awake: { until: typeof deed.wish === "object" ? now + deed.wish.for * 60_000 : null, agents: false } };
     default: return c;
   }
 }

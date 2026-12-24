@@ -2,7 +2,6 @@
 
 import { Bridge, type Controls } from "./core/bridge";
 import { after, Computer } from "./core/controls";
-import { State } from "./core/state";
 
 /**
  * `&controls=<all|desk|none>`: a laptop, a desktop computer without a light of its own, or one that
@@ -22,17 +21,14 @@ export function pretendControls(params: URLSearchParams): void {
     shot: true,
     cup: true,
     awake: awake ? { until: Number(awake) ? Date.now() + Number(awake) * 60_000 : null, agents: awake === "agents" } : null,
+    whileAgents: awake === "agents",
   };
-  State.settings.awakeAgents = awake === "agents";
   if (has !== "all") now.brightness = null;
   if (has === "none") now = { ...now, sound: null, outputs: [], micOff: null, dark: null, shot: false };
   Bridge.controls = async () => now;
   Bridge.control = async (deed) => {
     now = after(now, deed);
-    if (deed.do === "awake" && typeof deed.wish === "string" && deed.wish !== "always") {
-      State.settings.awakeAgents = deed.wish === "agents";
-      now.awake = deed.wish === "agents" ? { until: null, agents: true } : null;
-    }
+    if (deed.do === "awake" && deed.wish === "agents") now.awake = { until: null, agents: true };
     return true;
   };
   void Computer.read();

@@ -5,7 +5,6 @@
 import { Bridge, type ControlDeed, type Controls } from "../core/bridge";
 import { Computer, louder, quieter } from "../core/controls";
 import { spanName } from "../core/when-said";
-import { State } from "../core/state";
 import type { Deed, PlayerDeed, Wish } from "../core/wish";
 import { fmtPercent } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -74,7 +73,7 @@ function told(deed: ControlDeed, now: Controls): [text: string, ...ways: Way[]] 
     case "awake": {
       if (deed.wish === "off") return [k("k.awake.over")];
       const mode = deed.wish === "agents";
-      const agents: Way[] = mode || State.settings.awakeAgents ? [] : [[t("w.ctl.whileAgents"), { do: "awake", wish: "agents" }]];
+      const agents: Way[] = mode || now.whileAgents ? [] : [[t("w.ctl.whileAgents"), { do: "awake", wish: "agents" }]];
       const always: Way[] = deed.wish === "always" ? [] : [[t("w.ctl.noEnd"), { do: "awake", wish: "always" }]];
       return [awakeSays((!mode && now.awake) || { until: null, agents: mode }), ...agents, ...always, [t("w.ctl.maySleep"), { do: "awake", wish: "off" }]];
     }

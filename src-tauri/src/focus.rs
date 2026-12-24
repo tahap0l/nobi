@@ -12,7 +12,7 @@
 #[cfg(target_os = "macos")]
 pub use mac::{focus_chain, in_front};
 #[cfg(windows)]
-pub use win::{focus_chain, in_front};
+pub use win::{close_windows, focus_chain, in_front, window_owners};
 
 /// The program a process runs, when it may be known: which terminal this is.
 pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
@@ -40,14 +40,14 @@ pub fn in_front(pids: &[u32]) -> bool {
 #[cfg(windows)]
 mod win {
     use windows::core::BOOL;
-    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_MENU,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetForegroundWindow, GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowThreadProcessId,
-        IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE,
-        WS_EX_TOOLWINDOW,
+        IsIconic, IsWindowVisible, PostMessageW, SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE,
+        WM_CLOSE, WS_EX_TOOLWINDOW,
     };
 
     /// Executable path of a process this user may ask about.
@@ -97,6 +97,22 @@ mod win {
             let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
         }
         list
+    }
+
+    /// The processes that have such a window.
+    pub fn window_owners() -> Vec<u32> {
+        app_windows().into_iter().map(|(_, pid)| pid).collect()
+    }
+
+    /// Asks the windows of `pids` to close, as their own ✕ does: a program may ask back. False when none
+    /// could be asked.
+    pub fn close_windows(pids: &[u32]) -> bool {
+        let mut asked = false;
+        for (hwnd, _) in app_windows().into_iter().filter(|(_, pid)| pids.contains(pid)) {
+            // SAFETY: a message without anything in it; a window that has gone refuses it.
+            asked |= unsafe { PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) }.is_ok();
+        }
+        asked
     }
 
     /// Whether the window in front belongs to the nearest process in `chain` that has one
@@ -182,7 +198,7 @@ mod mac {
 /// (".../Visual Studio Code.app/Contents/Frameworks/Code Helper.app/..."), and the
 /// app to bring forward is the one the user started.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn app_bundle(path: &str) -> Option<&str> {
+pub(crate) fn app_bundle(path: &str) -> Option<&str> {
     let end = path.find(".app/")?;
     Some(&path[..end + 4])
 }
