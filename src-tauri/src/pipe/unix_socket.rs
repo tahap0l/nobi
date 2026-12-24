@@ -20,7 +20,7 @@
 use std::ffi::{CStr, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 #[cfg(target_os = "macos")]
 use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
@@ -281,6 +281,16 @@ async fn open(app: &AppHandle) -> UnixListener {
     }
 }
 
+/// Whether the relay, which takes no link for the socket, comes to this process at `path`. The
+/// file's number alone doesn't say it: on some file systems that changes.
+async fn leads_here(path: &Path) -> bool {
+    if !std::fs::symlink_metadata(path).is_ok_and(|it| it.file_type().is_socket()) {
+        return false;
+    }
+    let there = UnixStream::connect(path).await.and_then(|stream| stream.peer_cred());
+    there.is_ok_and(|peer| peer.pid().is_some_and(|pid| pid.unsigned_abs() == std::process::id()))
+}
+
 /// How often it is looked at whether the socket still lies where the relay looks for it.
 const STILL_THERE: Duration = Duration::from_secs(30);
 
@@ -296,8 +306,15 @@ pub fn start(app: AppHandle) {
                 }
                 // Nobody has come. Nobody can, once somebody has cleared the folder.
                 Err(_) => {
-                    if ours().is_none() {
+                    let is_there = ours().is_some()
+                        || match socket_path() {
+                            Some(path) => leads_here(&path).await,
+                            None => false,
+                        };
+                    if !is_there {
                         log::line("the relay socket is gone: opening another");
+                        // First: whoever answers there after that is another.
+                        drop(listener);
                         listener = open(&app).await;
                     }
                     continue;
@@ -426,7 +443,12 @@ mod tests {
         assert_eq!(mode(&scratch.0), 0o700);
         // Something answers there: no second Nobi serves on top of it.
         assert_eq!(bind(&path).unwrap_err().kind(), io::ErrorKind::AddrInUse);
+        assert!(runtime.block_on(leads_here(&path)), "and that is this one");
+        let link = scratch.0.join("link.sock");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        assert!(!runtime.block_on(leads_here(&link)), "the relay takes no link");
         drop(first);
+        assert!(!runtime.block_on(leads_here(&path)), "nobody answers any more");
         // A socket file outlives its process; nobody answers it, so the next start takes its place.
         assert!(std::fs::symlink_metadata(&path).is_ok());
         let next = bind(&path).unwrap();
