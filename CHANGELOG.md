@@ -14,6 +14,8 @@ and commands too.
 
 - **Prompt Studio said “Copied”** of a text that had been changed since then. With the result deleted, the button wrote
   an empty text over what was on the clipboard.
+- **A model your ChatGPT account no longer has** still stood in *Settings → AI* as the chosen one, while another one
+  answered. The page shows the one that answers.
 
 ## [4.6.1] - 2026-12-24
 

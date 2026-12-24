@@ -56,7 +56,13 @@ export function mockMind(q: URLSearchParams, settings: () => Settings, change: (
       mindWho: async () => (settings().mind === "off" ? null : who()),
       mindReady: async () => (Object.keys(NAMES) as Mind[]).filter(isReady).map((one) => ({ who: one, name: nameOf(one) })),
       mindChoose: async (one: Mind) => choose(one),
-      mindModels: async (one: Mind) => (await wait(80), modelsOf(one)),
+      mindModels: async (one: Mind) => {
+        await wait(80);
+        const { chatgpt, ...others } = settings().mindModels;
+        // As mind.rs `let_go` does it.
+        if (one === "chatgpt" && chatgpt && !MODELS.chatgpt!.some(([id]) => id === chatgpt)) change({ mindModels: others });
+        return modelsOf(one);
+      },
       ollamaStart: async () => {
         await wait(900);
         off = false;

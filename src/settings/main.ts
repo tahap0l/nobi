@@ -34,6 +34,7 @@ import {
   onLocalChange,
   onSaved,
   onSaveState,
+  same,
   saveError,
   settings,
   type SaveState,
@@ -1023,10 +1024,10 @@ async function start() {
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
 
   void api.onEvent<Settings>("settings-changed", (s) => {
-    const { dnd: before, mind } = settings();
+    const { dnd: before, mind, mindModels } = settings();
     applyIncoming(s);
-    // Somebody else was chosen in the mascot's bubble.
-    if (settings().mind !== mind) otherMind();
+    // Somebody else was chosen in the mascot's bubble, or another model came with settings from elsewhere.
+    if (settings().mind !== mind || !same(settings().mindModels, mindModels)) otherMind();
     // DND from the island, the tray or a hotkey: the footer follows at once.
     if (settings().dnd !== before) {
       dnd = settings().dnd;
