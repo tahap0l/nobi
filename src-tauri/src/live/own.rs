@@ -4,6 +4,7 @@
 //! way, does Nobi's talk get a sign-in of its own, in a folder of Nobi's. Where there is no Codex, or one that can't
 //! start, there may be the one that Nobi has fetched (fetch.rs).
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, PoisonError};
@@ -51,6 +52,11 @@ impl Codex {
         }
         // It tells its makers how it is used, and looks on GitHub for plugins at each start, unless told not to.
         command.args(what).args(["-c", "analytics.enabled=false", "-c", "features.plugins=false"]);
+        // Who has given it a place for its databases in config.toml: that counts more than the environment, and less
+        // than this.
+        let mut place = OsString::from("sqlite_home=");
+        place.push(notes.folder());
+        command.arg("-c").arg(place);
         Ok((command, notes))
     }
 }
@@ -190,8 +196,9 @@ mod tests {
             }
             let args: Vec<_> = command.get_args().map(|arg| arg.to_string_lossy()).collect();
             assert_eq!(args[..what.len()], *what);
-            for off in ["features.plugins=false", "analytics.enabled=false"] {
-                assert!(args.windows(2).any(|two| two == ["-c", off]), "{what:?}: {off}");
+            let place = format!("sqlite_home={}", folder.display());
+            for set in ["features.plugins=false", "analytics.enabled=false", &place] {
+                assert!(args.windows(2).any(|two| two == ["-c", set]), "{what:?}: {set}");
             }
             assert!(folder.is_dir() && folder.read_dir().unwrap().next().is_none());
             drop(notes);
@@ -209,7 +216,7 @@ mod tests {
         let started = |file: &str| code(file).matches(".command(&[").count();
         assert_eq!((started("live/codex.rs"), started("mind.rs")), (1, 2), "a talk; an answer, and whether it could");
         for file in ["live.rs", "live/codex.rs", "live/signin.rs", "live/notes.rs", "live/fetch.rs", "mind.rs"] {
-            for only_here in ["CODEX_HOME", "CODEX_SQLITE_HOME", "analytics.enabled"] {
+            for only_here in ["CODEX_HOME", "CODEX_SQLITE_HOME", "sqlite_home", "analytics.enabled"] {
                 assert!(!code(file).contains(only_here), "{file}: {only_here}");
             }
         }

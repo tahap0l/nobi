@@ -16,6 +16,7 @@ use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::AppHandle;
 
 use super::codex::Server;
+use super::notes::Notes;
 use super::{fetch, own, press, signin, talk, Why};
 use crate::settings;
 
@@ -66,6 +67,13 @@ fn codex(app: &AppHandle) -> Value {
         out["page"] = json!(page.split('?').next());
         out["called off"] = json!(how.err().map(|why| why.code));
         server.end();
+        // As for somebody with sessions of their own: it finds its databases there, copied (notes.rs).
+        let (theirs, then) = (own::Codex { home: None, ..one }, Instant::now());
+        let ahead = Notes::of(&theirs, true, &nowhere)?;
+        out["ahead"] = json!({"seconds": since(then), "files": names(ahead.folder())});
+        let then = Instant::now();
+        Server::start(&theirs, &nowhere)?.end();
+        out["ahead"]["starting"] = json!(since(then));
         Ok(())
     });
     if let Err(why) = begun {

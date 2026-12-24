@@ -22,8 +22,9 @@ use super::notes::Notes;
 use super::own::{self, Codex};
 use super::Why;
 
-/// It is there in half a second, but for the first time after an update, when a virus scanner reads it first.
-const STARTS: Duration = Duration::from_secs(20);
+/// It is there in half a second, but for the first time after it was fetched or updated, when a virus scanner reads all
+/// of its 400 MB first.
+const STARTS: Duration = Duration::from_secs(60);
 /// What it can say without a network.
 const SAYS: Duration = Duration::from_secs(10);
 /// What it has to ask OpenAI for. Without a network Codex gives up after 12 to 14 seconds.
@@ -118,6 +119,11 @@ const ITS_WORDS: [(&str, &str); 5] = [
     ("at capacity", "refused:503"),
 ];
 
+/// What it says when it can't reach OpenAI, or not any more: "stream disconnected before completion: failed to connect
+/// realtime websocket: IO error: Connection refused (os error 111)".
+const NO_LINE: [&str; 6] =
+    ["sending request", "connection failed", "timed out", "stream disconnected", "failed to connect", "io error"];
+
 /// What it means that there is no talk, from Codex's words: "unexpected status 401 Unauthorized: {…}",
 /// "exceeded retry limit, last status: 429 Too Many Requests", "Connection failed: error sending request".
 fn refused(said: &str) -> Why {
@@ -135,9 +141,7 @@ fn refused(said: &str) -> Why {
         (Some(status), sent, _) => Why::refused(status, &sent.unwrap_or_default(), said),
         (_, Some(sent), _) if sent["error"].is_object() => Why::refused(400, &sent, said),
         (_, _, Some((_, code))) => Why::new(*code, said),
-        _ if ["sending request", "connection failed", "timed out"].iter().any(|w| low.contains(w)) => {
-            Why::new("offline", said)
-        }
+        _ if NO_LINE.iter().any(|words| low.contains(words)) => Why::new("offline", said),
         _ => Why::new("codex-failed", said),
     }
 }
@@ -206,9 +210,9 @@ impl Line {
             let _ = answer.send(Err(why));
             return;
         }
-        // The talk was on: it isn't that Codex couldn't begin one.
+        // The talk was on: it isn't that Codex couldn't begin one, or that there is no line at all.
         match why.code.as_str() {
-            "codex-gone" => why.code = "cut:codex".into(),
+            "codex-gone" | "offline" => why.code = "cut:codex".into(),
             "codex-failed" => why.code = "ended:codex".into(),
             _ => {}
         }
@@ -302,6 +306,7 @@ pub struct Server {
 impl Server {
     /// Starts it in the empty folder `nowhere`, and waits until it listens.
     pub fn start(codex: &Codex, nowhere: &Path) -> Result<Server, Why> {
+        let begun = Instant::now();
         let (mut command, notes) = codex.command(&["app-server"], nowhere)?;
         // Over a home of Nobi's nobody stumbles (notes.rs has it start with an empty one first): then it is the program
         // that is no good, and not what the user has set in their own.
@@ -310,7 +315,6 @@ impl Server {
                 own::cannot_start(&codex.program);
             }
         };
-        let begun = Instant::now();
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
         let mut child = crate::quiet_spawn(&mut command)
@@ -341,7 +345,9 @@ impl Server {
             // It would ask us to vouch for this computer.
             "capabilities": {"experimentalApi": true, "requestAttestation": false},
         });
-        match server.line.ask("initialize", hello, STARTS) {
+        // It may have been started once already (notes.rs): one that hangs isn't waited for twice as long.
+        let (waits, asked) = (STARTS.saturating_sub(begun.elapsed()).max(SAYS), Instant::now());
+        match server.line.ask("initialize", hello, waits) {
             Ok(about) => {
                 // "nobi/0.180.0 (Ubuntu 24.4.0; x86_64) …"
                 let agent = word(&about["userAgent"]);
@@ -352,7 +358,7 @@ impl Server {
             }
             Err(mut why) => {
                 // Not one that is only slow: it has ended by itself.
-                if why.code == "codex-gone" && begun.elapsed() < STARTS {
+                if why.code == "codex-gone" && asked.elapsed() < waits {
                     is_no_good();
                 }
                 server.end();
@@ -444,7 +450,7 @@ impl Server {
                     "notify": [],
                 },
             }),
-            STARTS,
+            ANSWERS,
         )?;
         let thread = word(&reply["thread"]["id"]);
         if thread.is_empty() {
@@ -544,6 +550,9 @@ mod tests {
         }
     }
 
+    /// As 0.180 says it when the network has gone in the middle of a talk.
+    const CUT: &str = "stream disconnected before completion: failed to connect realtime websocket: IO error: Connection refused (os error 111)";
+
     #[test]
     fn a_refusal_says_what_it_was() {
         let code = |said: &str| refused(said).code;
@@ -560,6 +569,7 @@ mod tests {
         assert_eq!(code("Selected model is at capacity. Please try a different model."), "refused:503");
         assert_eq!(code("{\"error\": {\"code\": \"invalid_value\", \"message\": \"x\"}}"), "refused:400:invalid_value");
         assert_eq!(code("Connection failed: error sending request"), "offline");
+        assert_eq!(code(CUT), "offline");
         assert_eq!(code("the status is unclear"), "codex-failed");
     }
 
@@ -736,13 +746,16 @@ echo ended >> heard
 
     #[cfg(unix)]
     #[test]
-    fn a_program_that_dies_during_a_talk_has_cut_the_line() {
+    fn a_program_that_dies_during_a_talk_has_cut_the_line_and_so_has_a_network_that_goes() {
         let dies = LIKE_CODEX.replace("*turn/interrupt*)", "*turn/interrupt*) exit 1 ;;\n    *never*)");
-        let stand_in = StandIn::new("dies", &dies);
-        let server = stand_in.start().unwrap();
-        let (tx, over) = mpsc::channel();
-        server.call(&stand_in.0, "v=0", "", move |why| tx.send(why).unwrap()).unwrap();
-        assert_eq!(over.recv_timeout(Duration::from_secs(5)).unwrap().code, "cut:codex");
+        for (name, script) in [("dies", dies), ("no-line", LIKE_CODEX.replace("what is this", CUT))] {
+            let stand_in = StandIn::new(name, &script);
+            let server = stand_in.start().unwrap();
+            let (tx, over) = mpsc::channel();
+            server.call(&stand_in.0, "v=0", "", move |why| tx.send(why).unwrap()).unwrap();
+            assert_eq!(over.recv_timeout(Duration::from_secs(5)).unwrap().code, "cut:codex", "{name}");
+            server.end();
+        }
     }
 
     #[cfg(unix)]

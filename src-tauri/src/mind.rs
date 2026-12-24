@@ -554,6 +554,10 @@ fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> R
         .map_err(|e| e.to_string())?;
     let (stdin, stdout, stderr) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
     *asked.child.lock().unwrap_or_else(PoisonError::into_inner) = Some(child);
+    // Called off while there was nobody to end yet: the first time a Codex takes a while to get ready (live/notes.rs).
+    if asked.stopped.load(Ordering::SeqCst) {
+        stop(asked);
+    }
     // A picture is longer than a pipe is wide: written while the answer is read.
     std::thread::spawn(move || stdin.map(|mut to| to.write_all(&input)));
     let complaints = std::thread::spawn(move || {
@@ -914,8 +918,7 @@ pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
             ask(&app, &id, question, thought.as_deref(), who.as_deref().and_then(Who::named));
         };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
-            asked().take();
-            crate::talk::mascot(&app, if crate::talk::is_open() { "open" } else { "" });
+            is_over(&app, &id);
             tell(&app, &id, News { state: "failed", ..News::default() });
         }
     });
@@ -942,11 +945,7 @@ fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>, thi
             tell(News { text: text.into(), state, ..News::default() });
         }
     });
-    let over = asked().as_ref().is_some_and(|a| a.id == id);
-    if over {
-        asked().take();
-        crate::talk::mascot(app, if crate::talk::is_open() { "open" } else { "" });
-    }
+    is_over(app, id);
     if mine.stopped.load(Ordering::SeqCst) {
         return tell(News { state: "stopped", ..News::default() });
     }
@@ -966,11 +965,29 @@ fn stop(asked: &Asked) {
     }
 }
 
-/// The user has read enough.
+/// Nobi ends: whoever is still answering would do it for nobody.
+pub fn finish() {
+    let asked = asked().take();
+    if let Some(asked) = asked {
+        stop(&asked);
+    }
+}
+
+/// The mascot thinks no more about this one, unless it does about the next one already. Gives it, if it was still on.
+fn is_over(app: &AppHandle, id: &str) -> Option<Asked> {
+    let mut asked = asked();
+    let this = asked.take_if(|asked| asked.id == id)?;
+    // The next one has to wait until this is said, or the mascot would stop thinking about that.
+    crate::talk::mascot(app, if crate::talk::is_open() { "open" } else { "" });
+    Some(this)
+}
+
+/// The user has read enough. The page hears it at once, and not when whoever is still getting ready has noticed.
 #[tauri::command(async)]
-pub fn mind_stop(id: String) {
-    if let Some(asked) = asked().as_ref().filter(|a| a.id == id) {
-        stop(asked);
+pub fn mind_stop(app: AppHandle, id: String) {
+    if let Some(asked) = is_over(&app, &id) {
+        stop(&asked);
+        tell(&app, &id, News { state: "stopped", ..News::default() });
     }
 }
 
@@ -1334,6 +1351,13 @@ mod tests {
         assert_eq!(run(program("sleep 30 & sleep 30"), &long, |_, _| ()), Err(String::new()));
         assert!(begun.elapsed() < Duration::from_secs(5), "it and what it started are gone");
         stopper.join().unwrap();
+
+        // Called off before there was anybody to end.
+        let early = mine();
+        stop(&early);
+        let begun = Instant::now();
+        assert_eq!(run(program("sleep 30"), &early, |_, _| ()), Err(String::new()));
+        assert!(begun.elapsed() < Duration::from_secs(5), "nobody is asked any more");
     }
 
     #[test]
