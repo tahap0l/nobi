@@ -2315,7 +2315,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
+  height: calc(34px + (var(--lines, 1) - 1) * 16px);
   padding: 0 13px 0 46px;
   opacity: 0;
   visibility: hidden;
@@ -2364,6 +2364,9 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A message of Nobi's own that is longer than the widest pill (ui/pill.ts): PILL_LINE each. */
+.compact-text.long { white-space: normal; }
+.compact-text.long > span { display: block; line-height: 16px; text-wrap: pretty; overflow-wrap: break-word; }
 .compact-text[data-tone="ok"] { color: var(--green-ink); }
 .compact-text[data-tone="hear"] { color: var(--hear-ink); }
 .compact-text[data-tone="warn"] { color: var(--amber-ink); }

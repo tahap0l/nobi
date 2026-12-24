@@ -3,7 +3,7 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 
-const { fitRows, HEADER_H, owlPlacement, setMascotScale } = await import("../src/island/layout.ts");
+const { fitRows, HEADER_H, islandSize, owlPlacement, PILL_LINE, PILL_MAX, setMascotScale } = await import("../src/island/layout.ts");
 
 afterEach(() => setMascotScale(100));
 
@@ -24,6 +24,13 @@ test("where there is room it is as big as the user made it", () => {
   assert.equal(owlPlacement("expanded", "overview", 310).size, Math.round(108 * 1.3));
   setMascotScale(80);
   assert.equal(owlPlacement("expanded", "listen", 186).size, Math.round(108 * 0.8));
+});
+
+test("the folded island is a line high, and grows by what each line more takes", () => {
+  const { h: one } = islandSize("compact", "overview", 0, PILL_MAX);
+  assert.deepEqual(islandSize("compact", "overview", 0, PILL_MAX, 3), { w: PILL_MAX, h: one + 2 * PILL_LINE });
+  assert.equal(owlPlacement("compact", "overview", one).cy + PILL_LINE, owlPlacement("compact", "overview", one + 2 * PILL_LINE).cy, "the mascot stays in its middle");
+  assert.ok(owlPlacement("compact", "overview", 0).cy > 0, "also while it comes out of the edge");
 });
 
 test("a list shows whole rows, and keeps room for the line that counts the rest", () => {
