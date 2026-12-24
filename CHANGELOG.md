@@ -47,6 +47,8 @@ and commands too.
   couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
+- **A new bubble in place of an empty one never came:** it was asked for while the old one still had its name. It waits
+  until that one is gone, which also goes for a bubble that is wanted in the very moment its window is put away.
 
 ## [4.6.1] - 2026-12-24
 

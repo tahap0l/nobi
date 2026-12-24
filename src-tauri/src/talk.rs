@@ -9,7 +9,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
@@ -42,6 +42,8 @@ const CORNER: f64 = 34.0;
 /// A page that hasn't said by then that it is up never will: the next wish makes it anew. Until it has, there is
 /// nothing to see of its window, which would take the mouse and hear nothing of what it is opened for.
 const UP_BY: Duration = Duration::from_secs(40);
+/// A window that was told to go is gone by then, unless the main thread stands still.
+const GONE_BY: Duration = Duration::from_secs(10);
 /// Left alone for so long, its window goes, and the memory its page needs with it.
 static REST: Later = Later::new("talk-rest", Duration::from_secs(600), rest);
 
@@ -102,6 +104,8 @@ enum Page {
 }
 
 static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
+/// How often its window has been made: whoever waits for one doesn't take the next for it.
+static MADE: AtomicU64 = AtomicU64::new(0);
 static OPEN: AtomicBool = AtomicBool::new(false);
 /// It hangs from the island though there is a mascot (`Wish::by_island`).
 static BY_ISLAND: AtomicBool = AtomicBool::new(false);
@@ -537,16 +541,17 @@ fn ready(app: &AppHandle, wish: Option<&Wish>) -> bool {
         }
         page => *page = Page::Coming(wish.cloned()),
     }
+    let this = MADE.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
     std::thread::spawn(move || {
-        if let Err(err) = build(&app) {
+        if let Err(err) = in_its_place(|| window(&app).is_some(), GONE_BY, || build(&app)) {
             log::line(format!("the mascot's bubble can't be opened: {err}"));
             *page() = Page::Missing;
             return;
         }
         std::thread::sleep(UP_BY);
         let mut page = page();
-        if matches!(*page, Page::Coming(_)) {
+        if matches!(*page, Page::Coming(_)) && MADE.load(Ordering::SeqCst) == this {
             log::line("the mascot's bubble: its page doesn't come up");
             *page = Page::Missing;
             if let Some(win) = window(&app) {
@@ -555,6 +560,17 @@ fn ready(app: &AppHandle, wish: Option<&Wish>) -> bool {
         }
     });
     false
+}
+
+/// Makes another window in the place of one that was told to go. That one keeps its name until the main thread has
+/// seen to it, and nothing can be made under the same name before. One that is still there after `by` is no reason
+/// to wait for good: `make` says what is wrong then.
+fn in_its_place<T>(is_there: impl Fn() -> bool, by: Duration, make: impl FnOnce() -> T) -> T {
+    let asked = Instant::now();
+    while is_there() && asked.elapsed() < by {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    make()
 }
 
 /// It has not been used for a while: the next one makes it anew.
@@ -798,6 +814,23 @@ mod tests {
     use super::*;
 
     const SCREEN: Rect = (0.0, 0.0, 1920.0, 1040.0);
+
+    /// Asked for at once, there was none: the name of the empty one it was to replace was still taken.
+    #[test]
+    fn another_bubble_is_made_once_the_one_before_it_has_gone() {
+        let taken = AtomicBool::new(true);
+        let make = || if taken.load(Ordering::SeqCst) { Err("already exists") } else { Ok(()) };
+        std::thread::scope(|all| {
+            all.spawn(|| {
+                std::thread::sleep(Duration::from_millis(60));
+                taken.store(false, Ordering::SeqCst);
+            });
+            assert_eq!(in_its_place(|| taken.load(Ordering::SeqCst), GONE_BY, make), Ok(()));
+        });
+        // One that never goes keeps nobody waiting for good.
+        taken.store(true, Ordering::SeqCst);
+        assert_eq!(in_its_place(|| true, Duration::from_millis(30), make), Err("already exists"));
+    }
 
     fn tall(height: f64) -> Size {
         Size { height, wide: false }
