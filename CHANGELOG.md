@@ -10,6 +10,10 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.4] - 2026-12-25
+
+One mending, for Windows: the empty box “Nobi listens” is gone, and this time where it came from.
+
 ### Fixed
 
 - **Windows: an empty box, “Nobi listens”, stood in the corner of the screen** as soon as the mouse had been over the
@@ -2904,7 +2908,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.3...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.4...HEAD
+[4.6.4]: https://github.com/tahap0l/nobi/compare/v4.6.3...v4.6.4
 [4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
 [4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
 [4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1

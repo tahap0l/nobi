@@ -24,10 +24,10 @@
     <link rel="icon" type="image/png" sizes="128x128" href="/assets/owl.png" />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geologica-latin.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/onest-latin.woff2" crossorigin />
-    <link rel="stylesheet" href="/tones.css?v=4.6.3" />
-    <link rel="stylesheet" href="/styles.css?v=4.6.3" />
+    <link rel="stylesheet" href="/tones.css?v=4.6.4" />
+    <link rel="stylesheet" href="/styles.css?v=4.6.4" />
     <title>Kod imzalama politikası — Nobi</title>
-    <script src="/i18n.js?v=4.6.3"></script>
+    <script src="/i18n.js?v=4.6.4"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">İçeriğe atla</a>
@@ -96,7 +96,7 @@
           <h2 id="imzayi-kontrol-etmek">İmzayı kontrol etmek</h2>
           <p>Windows'ta dosyaya sağ tıkla → <strong>Özellikler → Dijital İmzalar</strong>, ya da PowerShell'de şunu çalıştır:</p>
           <pre><code>Get-AuthenticodeSignature .\Nobi-&lt;sürüm&gt;-setup.exe | Format-List Status, SignerCertificate</code></pre>
-          <p>İmzasız bir sürümde durum <code>NotSigned</code> görünür. O zaman dosyayı sürümdeki <code>SHA256SUMS.txt</code> ile doğrula: <code>Get-FileHash .\Nobi-&lt;sürüm&gt;-setup.exe -Algorithm SHA256</code> komutunun verdiği değer orada yazanla aynı olmalı. 4.6.3'dan itibaren <a href="https://cli.github.com" target="_blank" rel="noreferrer">GitHub'ın komut satırı</a> da bir dosyanın, hangi sistem için olursa olsun, bu deponun yayın iş akışında derlenip derlenmediğini söyler:</p>
+          <p>İmzasız bir sürümde durum <code>NotSigned</code> görünür. O zaman dosyayı sürümdeki <code>SHA256SUMS.txt</code> ile doğrula: <code>Get-FileHash .\Nobi-&lt;sürüm&gt;-setup.exe -Algorithm SHA256</code> komutunun verdiği değer orada yazanla aynı olmalı. 4.6.4'dan itibaren <a href="https://cli.github.com" target="_blank" rel="noreferrer">GitHub'ın komut satırı</a> da bir dosyanın, hangi sistem için olursa olsun, bu deponun yayın iş akışında derlenip derlenmediğini söyler:</p>
           <pre><code>gh attestation verify Nobi-setup.exe --repo tahap0l/nobi</code></pre>
           <p>Bu politikayla imzalanmış ama bu depodan derlenmemiş bir dosya ya da başka bir tuhaflık görürsen <a href="https://github.com/tahap0l/nobi/blob/main/SECURITY.md" target="_blank" rel="noreferrer">SECURITY.md</a>'de anlatıldığı gibi gizli olarak bildir.</p>
         </article>
@@ -145,7 +145,7 @@
           <h2 id="checking-a-signature">Checking a signature</h2>
           <p>On Windows, right-click the file → <strong>Properties → Digital Signatures</strong>, or run this in PowerShell:</p>
           <pre><code>Get-AuthenticodeSignature .\Nobi-&lt;version&gt;-setup.exe | Format-List Status, SignerCertificate</code></pre>
-          <p>An unsigned release shows <code>NotSigned</code>. Check it against the release's <code>SHA256SUMS.txt</code> instead: the value from <code>Get-FileHash .\Nobi-&lt;version&gt;-setup.exe -Algorithm SHA256</code> must be the one listed there. From 4.6.3 on, <a href="https://cli.github.com" target="_blank" rel="noreferrer">GitHub's command line</a> also tells whether a file, for any system, was built by this repository's release workflow:</p>
+          <p>An unsigned release shows <code>NotSigned</code>. Check it against the release's <code>SHA256SUMS.txt</code> instead: the value from <code>Get-FileHash .\Nobi-&lt;version&gt;-setup.exe -Algorithm SHA256</code> must be the one listed there. From 4.6.4 on, <a href="https://cli.github.com" target="_blank" rel="noreferrer">GitHub's command line</a> also tells whether a file, for any system, was built by this repository's release workflow:</p>
           <pre><code>gh attestation verify Nobi-setup.exe --repo tahap0l/nobi</code></pre>
           <p>If you find a file signed under this policy that was not built from this repository, or anything else that looks wrong, report it privately as described in <a href="https://github.com/tahap0l/nobi/blob/main/SECURITY.md" target="_blank" rel="noreferrer">SECURITY.md</a>.</p>
         </article>
@@ -159,8 +159,8 @@
         </div>
       </footer>
     </div>
-    <script src="/site.js?v=4.6.3" defer></script>
-    <script type="module" src="/mascot-engine.js?v=4.6.3"></script>
-    <script src="/mascots.js?v=4.6.3" defer></script>
+    <script src="/site.js?v=4.6.4" defer></script>
+    <script type="module" src="/mascot-engine.js?v=4.6.4"></script>
+    <script src="/mascots.js?v=4.6.4" defer></script>
   </body>
 </html>
