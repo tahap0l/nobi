@@ -58,6 +58,7 @@ export function install(setup) {
   const find = ["Nobi", "Programs\\Nobi"].map((d) => join(LOCALAPPDATA, d, "nobi.exe")).find((f) => fs.existsSync(f));
   if (!find) throw new Error("nobi.exe isn't there after the setup");
   exe = find;
+  if (process.env.NOBI_EXE) fs.copyFileSync(process.env.NOBI_EXE, exe);
   for (const root of ["HKLM", "HKCU"]) execFileSync("reg", ["add", `${root}\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments`, "/v", "nobi.exe", "/t", "REG_SZ", "/d", `--remote-debugging-port=${port} --remote-allow-origins=*`, "/f"], { stdio: "ignore" });
 }
 /** As one press of "Update" does it: 4.5.0 is there and has run, and the new setup starts the app by itself. */
@@ -80,7 +81,7 @@ export async function start(settings) {
   const app = spawn(exe, [], { stdio: ["ignore", "ignore", "pipe"], detached: true, env: { ...process.env, NOBI_BUSY: "1" } });
   createInterface({ input: app.stderr }).on("line", (line) => stalls.push([Date.now(), line]) && heardStall?.(line));
   pid = app.pid;
-  app.on("exit", (code) => console.log(`!! Nobi ended (${code})`));
+  app.on("exit", (code) => console.log(`${new Date().toISOString().slice(11, 23)} !! Nobi ended (${code})`));
   for (let i = 0; i < 60 && !log().includes("input guard"); i++) await sleep(500);
   await sleep(6000);
 }
@@ -110,4 +111,5 @@ export function watch() {
     }
   }, 100);
 }
+export const again = (id) => { pid = id; };
 export function end(code) { ps.kill(); process.exit(code); }

@@ -9,9 +9,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        how: ["behind"]
+        how: ["still"]
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -19,10 +22,21 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Get the published Nobis
+      - run: npm ci --ignore-scripts
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: probe
+      - name: Get the published Nobi
         shell: pwsh
+        run: Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.1/Nobi-setup.exe -OutFile Nobi-setup.exe
+      - name: Build
         run: |
-          Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.0/Nobi-setup.exe -OutFile Nobi-setup.exe
-          Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.5.0/Nobi-setup.exe -OutFile Nobi-450.exe
+          cargo build --release --locked -p nobi-hook
+          npx tauri build --no-bundle
+      - name: The watch's own tests
+        run: cargo test --release --locked -p nobi --lib -- busy
       - name: Look
-        run: node probe/behind.mjs .\Nobi-setup.exe
+        if: always()
+        env:
+          NOBI_EXE: target\release\nobi.exe
+        run: node probe/still.mjs .\Nobi-setup.exe
