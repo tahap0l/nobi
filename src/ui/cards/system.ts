@@ -18,7 +18,8 @@ const ROWS = 3;
 
 export function buildSystem(show: (sessionId: string) => void): Card {
   const meters = buildMeters(true);
-  const why = h("p", { class: "sys-why", hidden: true });
+  const says = h("span");
+  const why = h("p", { class: "sys-why", hidden: true }, says);
   const list = takerList(() => (why.hidden ? ROWS : ROWS - 1), sessionRow(show));
   const none = h("p", { class: "sys-none" });
   const readings = h("div", { class: "sys-top" }, meters.el, h("div", { class: "sys-side" }, why, list.el, none));
@@ -32,7 +33,7 @@ export function buildSystem(show: (sessionId: string) => void): Card {
         const load = known();
         const [cause] = load ? whySlow(load, Left.value?.disks[0]) : [];
         why.hidden = !cause;
-        if (cause) put(why, saysWhy(cause, true));
+        if (cause) put(says, saysWhy(cause, true));
       }
       none.hidden = list.draw(Programs.shown, shown) > 0;
       if (!none.hidden) put(none, t("w.sys.reading"));
