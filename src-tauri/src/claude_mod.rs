@@ -186,21 +186,24 @@ pub fn is_loaded_here() -> bool {
     is_loaded(|| found::program("claude"))
 }
 
-/// Its sessions say which version they are, its installer keeps one file per version, npm a package.json.
+/// Its sessions say which version they are, its installer keeps one file per version, Homebrew one folder, npm a
+/// package.json.
 fn is_loaded(program: impl FnOnce() -> Option<PathBuf>) -> bool {
     let names = |folder: PathBuf| std::fs::read_dir(folder).into_iter().flatten().flatten().take(400);
     let is_new = |says: &Value| says["version"].as_str().is_some_and(loads_mods);
+    let named = |path: &Path| path.file_name().and_then(|name| name.to_str()).is_some_and(loads_mods);
     let session = |path: PathBuf| pulse::pid_of(&path).and_then(|_| pulse::file(&path));
-    let mut sessions = names(sessions()).filter_map(|entry| session(entry.path()));
-    let mut versions = names(sys::home().join(".local/share/claude/versions"));
+    if names(sessions()).filter_map(|entry| session(entry.path())).any(|says| is_new(&says))
+        || names(sys::home().join(".local/share/claude/versions")).any(|entry| named(&entry.path()))
+    {
+        return true;
+    }
+    let Some(program) = program().and_then(|path| std::fs::canonicalize(path).ok()) else { return false };
     let package =
         |dir: &Path| pulse::file(&dir.join("package.json")).filter(|p| p["name"] == "@anthropic-ai/claude-code");
-    sessions.any(|says| is_new(&says))
-        || versions.any(|entry| entry.file_name().to_str().is_some_and(loads_mods))
-        || program()
-            .and_then(|path| std::fs::canonicalize(path).ok())
-            .and_then(|path| path.ancestors().skip(1).take(4).find_map(package))
-            .is_some_and(|package| is_new(&package))
+    // Not further up: Node's own version is in the path of what npm installed.
+    program.ancestors().take(2).any(named)
+        || program.ancestors().skip(1).take(4).find_map(package).is_some_and(|package| is_new(&package))
 }
 
 /// Where Claude Code keeps a file for each session that runs (`pulse.rs`).
@@ -221,8 +224,13 @@ pub fn why_not(session: &str) -> Option<&'static str> {
         Stands::In => {
             let since = std::fs::metadata(folder().join(MARKET)).and_then(|meta| meta.modified()).ok()?;
             let since = since.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
+            let what = match says["entrypoint"].as_str()? {
+                "cli" => "reload",
+                // There is no prompt for a command. Under any other program the mod doesn't listen.
+                "claude-vscode" | "claude-desktop" => "restart",
+                _ => return None,
+            };
             // An organisation can forbid mods: a session that began since then would have ours.
-            let what = if says["entrypoint"] == "cli" { "reload" } else { "restart" };
             (says["startedAt"].as_u64()? < since).then_some(what)
         }
         Stands::Off | Stands::Taken => None,
@@ -397,6 +405,8 @@ mod tests {
         assert!(!is_loaded(|| Some(program.clone())), "somebody else's package");
         std::fs::write(&package, r#"{ "name": "@anthropic-ai/claude-code", "version": "2.1.357" }"#).unwrap();
         assert!(is_loaded(|| Some(program)));
+        assert!(!is_loaded(|| Some(put("node/24.1.0/lib/bin/claude", ""))), "Node's version isn't Claude Code's");
+        assert!(is_loaded(|| Some(put("Caskroom/claude-code/2.1.357/claude", ""))), "Homebrew's");
         put(".local/share/claude/versions/2.1.300", "");
         assert!(is_loaded(|| None), "the installer's own");
     }
@@ -424,9 +434,13 @@ mod tests {
         connect(&settings(IN));
         session("2.1.357", now - 60_000);
         assert_eq!(why_not(s), Some("reload"));
-        let elsewhere = json!({ "sessionId": s, "version": "2.1.357", "startedAt": 1, "entrypoint": "claude-vscode" });
-        std::fs::write(claude.join("sessions/4100000077.json"), elsewhere.to_string()).unwrap();
-        assert_eq!(why_not(s), Some("restart"), "there is no terminal to type into");
+        for (entrypoint, way) in
+            [("claude-vscode", Some("restart")), ("claude-desktop", Some("restart")), ("sdk-ts", None)]
+        {
+            let says = json!({ "sessionId": s, "version": "2.1.357", "startedAt": 1, "entrypoint": entrypoint });
+            std::fs::write(claude.join("sessions/4100000077.json"), says.to_string()).unwrap();
+            assert_eq!(why_not(s), way, "{entrypoint}");
+        }
         session("2.1.357", now + 60_000);
         assert_eq!(why_not(s), None, "it was started since: something else keeps the mod out");
         connect(&settings(&IN.replace("true", "false")));
