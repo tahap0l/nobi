@@ -24,8 +24,8 @@ export async function start(settings) {
   await look.start({ language: "en", ...settings });
 }
 /** "Animation effects", and "Show window contents while dragging": what they are now. */
-export async function switches(animations, contents) {
-  ready(); await hands.ask("animations", animations); await hands.ask("contents", contents); const f = await hands.ask("facts");
+export async function switches(animations, contents, before) {
+  ready(); const was = await hands.ask("facts"); before?.([was.animationEffects, was.windowsShownWhileDragged]); await hands.ask("animations", animations); await hands.ask("contents", contents); const f = await hands.ask("facts");
   return [f.animationEffects, f.windowsShownWhileDragged];
 }
 /** From its next start on Nobi has the rights of an ordinary program, and this script those of an administrator. */
