@@ -412,8 +412,11 @@ export const hakkindaTab: Tab = {
   icon: "hakkinda",
   render,
   onAway: () => {
-    const had = !!message;
+    // That there was nothing newer an hour ago is no news either; that there is something newer stays true.
+    const looked = !!update.found && update.found.status !== "newer";
+    const had = !!message || looked;
     message = null;
+    if (looked) update.found = null;
     return had;
   },
 };

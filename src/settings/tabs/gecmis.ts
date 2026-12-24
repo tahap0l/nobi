@@ -22,6 +22,7 @@ import { kindLabel } from "../tester";
 import {
   button,
   card,
+  copyButton,
   debounce,
   fmtDuration,
   fmtNum,
@@ -164,6 +165,8 @@ async function loadAll(withProjects = true) {
     st.page = page;
     st.loading = false;
     for (const e of page?.entries ?? []) if (e.project) knownProjects.add(e.project);
+    // Something has come in since.
+    if (page?.total && st.exportMsg?.key === "hist.cleared") st.exportMsg = null;
   }
   rerender("gecmis");
   maybeDevDetail();
@@ -319,23 +322,6 @@ function openDetail(index: number) {
   if (!e) return;
   closeDrawer?.();
 
-  const copyBtn = button(t("hist.copy"), {
-    kind: "subtle",
-    small: true,
-    icon: "copy",
-    // No target (a request too large to read, or one sent with no arguments):
-    // nothing to copy.
-    disabled: !e.target,
-    onClick: async () => {
-      try {
-        await navigator.clipboard.writeText(e.target);
-        copyBtn.querySelector("span")!.textContent = t("hist.copied");
-      } catch {
-        copyBtn.querySelector("span")!.textContent = t("hist.copyFailed");
-      }
-    },
-  });
-
   const facts = h("dl", { class: "kv" });
   const fact = (k: string, v: string | Node | null | undefined, mono = false) => {
     if (v == null || v === "") return;
@@ -417,7 +403,7 @@ function openDetail(index: number) {
         decisionChip(e.decision),
         h("span", { class: "muted", text: byLabel(e.by) }),
       ),
-      h("div", { class: "target-head" }, h("span", { class: "field-label", text: t("hist.targetFull") }), copyBtn),
+      h("div", { class: "target-head" }, h("span", { class: "field-label", text: t("hist.targetFull") }), copyButton(e.target)),
       // The drawer body scrolls; the full target, the point of the drawer, is
       // never the part that gives way (.target-full does not shrink).
       revealedPre(e.target || "—"),

@@ -263,6 +263,13 @@ fn suits(who: Who) -> &'static [&'static str] {
 /// Made for the hardest work, at many times the price: none of these is taken unasked.
 const DEAR: [&str; 8] = ["argon", "astra", "fable", "max", "mythos", "opus", "pro", "ultra"];
 
+/// Whether a model that the user has chosen can be asked. All that a ChatGPT account has stands in its list. The
+/// other makers' lists are made short here: one that isn't in them is asked all the same, and its maker says so if
+/// there is no such model.
+pub fn is_had(who: Who, id: &str, all: &[Model]) -> bool {
+    who != Who::ChatGpt || all.iter().any(|m| m.id == id)
+}
+
 /// The one that answers as long as the user has chosen none.
 pub fn first(who: Who, all: &[Model]) -> Option<&Model> {
     let suiting = suits(who).iter().find_map(|kind| all.iter().find(|m| m.kind == *kind));

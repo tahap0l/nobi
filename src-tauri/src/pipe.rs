@@ -219,6 +219,101 @@ pub struct Health {
     pub ping: Mutex<Option<String>>,
     /// The last event of every agent, by the first word of its name.
     pub heard: Mutex<HashMap<String, AgentActivity>>,
+    /// Why nothing can come in, once that is more than a moment's trouble.
+    shut: Mutex<Option<Shut>>,
+}
+
+/// So many tries to open the way in fail before anybody is told: a Nobi that is just ending, or has just been
+/// updated, lets go of its place within the three seconds they take.
+const TOLD_FROM: u32 = 4;
+
+impl Health {
+    /// The way in couldn't be opened, and `tries` failed before. Whether that is news to the windows.
+    fn shuts(&self, tries: u32, why: Shut) -> bool {
+        let mut shut = self.shut.lock().unwrap_or_else(PoisonError::into_inner);
+        let is_news = tries >= TOLD_FROM && shut.as_ref() != Some(&why);
+        if is_news {
+            *shut = Some(why);
+        }
+        is_news
+    }
+
+    /// It is open. Whether that is news to the windows.
+    fn opens(&self) -> bool {
+        self.shut.lock().unwrap_or_else(PoisonError::into_inner).take().is_some()
+    }
+}
+
+/// Why the relay finds no way in.
+#[derive(Clone, Debug, PartialEq)]
+enum Shut {
+    /// Another Nobi, or another program, answers in its place.
+    Held,
+    /// The folder of the socket is a link, or somebody else's.
+    #[cfg_attr(windows, allow(dead_code))]
+    NotOurs(String),
+    /// What the system says to opening it.
+    Refused(String, String),
+}
+
+impl Shut {
+    fn why(&self) -> String {
+        match self {
+            Shut::Held => pick(
+                "Another Nobi, or another program, is in its place.",
+                "Yerinde başka bir Nobi ya da başka bir program var.",
+            )
+            .into(),
+            Shut::NotOurs(folder) => say!(
+                "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.",
+                "{folder} sana ait bir klasör değil: ya sembolik bir bağlantı ya da başkasının.",
+                folder = folder
+            ),
+            Shut::Refused(path, err) => {
+                say!("Can't open {path}: {err}", "{path} açılamıyor: {err}", path = path, err = err)
+            }
+        }
+    }
+}
+
+/// That no agent can reach Nobi, and why: two sentences, as the windows show them.
+#[derive(Clone, Serialize)]
+pub struct OutOfReach {
+    says: String,
+    why: String,
+}
+
+impl std::fmt::Display for OutOfReach {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} {}", self.says, self.why)
+    }
+}
+
+/// Nothing as long as the agents reach Nobi.
+#[tauri::command(async)]
+pub fn out_of_reach(app: AppHandle) -> Option<OutOfReach> {
+    let shut = app.state::<Health>().shut.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let says = pick("No agent can reach Nobi.", "Hiçbir ajan Nobi'ye ulaşamıyor.").into();
+    shut.map(|shut| OutOfReach { says, why: shut.why() })
+}
+
+/// Tells every window whether the agents reach Nobi, in the user's language.
+pub fn tell_reach(app: &AppHandle) {
+    let _ = app.emit("out-of-reach", out_of_reach(app.clone()));
+}
+
+/// For the ways in: it couldn't be opened, and `tries` failed before.
+fn shut(app: &AppHandle, tries: u32, why: Shut) {
+    if app.state::<Health>().shuts(tries, why) {
+        tell_reach(app);
+    }
+}
+
+/// For the ways in: it is open.
+fn opened(app: &AppHandle) {
+    if app.state::<Health>().opens() {
+        tell_reach(app);
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -2592,6 +2687,21 @@ mod tests {
             { "question": "Which framework?", "header": "Framework", "options": [{ "label": "React" }, { "label": "Vue" }] },
             { "question": "Tests?", "header": "Tests", "options": [{ "label": "Yes" }, { "label": "No" }], "multiSelect": true },
         ] })
+    }
+
+    #[test]
+    fn a_way_in_that_stays_shut_is_told_once_and_that_it_is_open_as_well() {
+        let health = Health::default();
+        for tries in 0..TOLD_FROM {
+            assert!(!health.shuts(tries, Shut::Held), "{tries}: a Nobi that is just ending lets go of it");
+        }
+        assert_eq!((0..TOLD_FROM).map(pause).sum::<Duration>(), Duration::from_secs(3));
+        assert!(!health.opens(), "nobody has heard of it, so nobody has to hear that it is over");
+        assert!(health.shuts(TOLD_FROM, Shut::Held));
+        assert!(!health.shuts(TOLD_FROM + 1, Shut::Held), "once");
+        assert!(health.shuts(TOLD_FROM + 2, Shut::NotOurs("/x".into())), "for another reason now");
+        assert!(health.opens());
+        assert!(!health.opens(), "once");
     }
 
     #[test]

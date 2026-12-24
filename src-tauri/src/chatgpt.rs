@@ -717,17 +717,28 @@ fn models_in(said: &Value) -> Vec<Model> {
     .collect()
 }
 
+/// Those the account has now. What the user had chosen from another list, and isn't in this one, is let go of.
 pub async fn models(app: &AppHandle) -> Result<Vec<Model>, Trouble> {
-    if let Some(all) = models::known(Who::ChatGpt.name()) {
-        return Ok(all);
+    let all = match models::known(Who::ChatGpt.name()) {
+        Some(all) => all,
+        None => {
+            let token = access(app).await?;
+            let ask = client()?.get(format!("{}/models", api())).bearer_auth(token).timeout(Duration::from_secs(20));
+            let all = models_in(&json_of(ask.send().await.map_err(away)?).await?);
+            if all.is_empty() {
+                return Err(Trouble::Other("no_models".into()));
+            }
+            models::remember(Who::ChatGpt.name(), &all);
+            // The page may still show an older list, and by that the one that answers.
+            changed(app);
+            all
+        }
+    };
+    if mind::let_go(&mut crate::current(app), Who::ChatGpt, &all) {
+        presence::keep(app, |s| {
+            mind::let_go(s, Who::ChatGpt, &all);
+        });
     }
-    let token = access(app).await?;
-    let ask = client()?.get(format!("{}/models", api())).bearer_auth(token).timeout(Duration::from_secs(20));
-    let all = models_in(&json_of(ask.send().await.map_err(away)?).await?);
-    if all.is_empty() {
-        return Err(Trouble::Other("no_models".into()));
-    }
-    models::remember(Who::ChatGpt.name(), &all);
     Ok(all)
 }
 
@@ -742,9 +753,10 @@ pub async fn answer(
     stopped: &AtomicBool,
     told: impl FnMut(&str, &'static str),
 ) -> Result<Said, Trouble> {
-    let s = crate::current(app);
     let all = models(app).await?;
-    let model = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt)).unwrap_or(&all[0]);
+    let s = crate::current(app);
+    let chosen = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt));
+    let model = chosen.or_else(|| models::first(Who::ChatGpt, &all)).ok_or(Trouble::Other("no_models".into()))?;
     let effort = models::effort(model.can.efforts.as_deref(), thought);
     let text = mind::places::asked(question.text, Who::ChatGpt, &model.id);
     let question = Question { text: &text, ..question };
