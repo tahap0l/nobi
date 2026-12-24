@@ -3,6 +3,7 @@
 // there makes sense only the user can tell. So the card names it. It is a fact and no finding: it raises no
 // level, and where there is none the card says nothing, for that proves nothing. Names only, a few, in memory.
 
+import { quoted } from "../i18n/core";
 import { pathKey } from "./file-overlap";
 
 /** Something it read, and how many messages of the user's ago. */
@@ -92,7 +93,7 @@ export function sourcesOf(tool: string, input: Record<string, unknown> | undefin
   const found = (): string[] => {
     // Gemini CLI writes the addresses into a sentence.
     if (tool === "WebFetch") return is("url") ? [site(is("url"))] : (is("prompt").match(ADDRESS) ?? []).map(site);
-    if (tool === "WebSearch") return is("query") ? [`“${is("query").slice(0, LETTERS - 2)}”`] : [];
+    if (tool === "WebSearch") return is("query") ? [quoted(is("query").slice(0, LETTERS - 2))] : [];
     if (tool === "Read") return folders[0] ? [elsewhere(is("file_path"), folders)] : [];
     const [, server, name] = /^mcp__(.+?)__(.+)$/.exec(tool) ?? [];
     if (server) return /^https?:/i.test(is("url")) ? [site(is("url"))] : READS.test(name) ? [server] : [];

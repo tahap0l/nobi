@@ -17,7 +17,7 @@ import { fold, type Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
 import { videoIn } from "../core/video";
 import { forPlayer, thingOf, type Own, type PlainWish, type Wish } from "../core/wish";
-import { dateFormat, getLang } from "../i18n/core";
+import { dateFormat, getLang, quoted } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
@@ -244,7 +244,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     }
     case "search": {
       await Bridge.openSearch(wish.text);
-      return say(k("k.site.opened", { url: `“${wish.text}”` }), "answer dim");
+      return say(k("k.site.opened", { url: quoted(wish.text) }), "answer dim");
     }
   }
 }

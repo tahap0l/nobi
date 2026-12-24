@@ -3,7 +3,7 @@
 
 import type { Evaluation } from "../../core/bridge";
 import { newRule, type ProjectPolicy, type RuleAction, type RuleMode, type UserRule } from "../../core/settings-model";
-import { getPlatform } from "../../i18n/core";
+import { getPlatform, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText, type RuleSuggestion, type SessionGrant } from "../api";
 import { cache, ceilingLabel, loadSuggestions } from "../data";
@@ -187,7 +187,7 @@ function summary(r: UserRule): HTMLElement {
   const pattern = r.pattern.trim();
   const long = pattern.length > LONG_PATTERN;
   // A long pattern gets a line of its own, cut after two (.rs-pat-long).
-  const pat = h("code", { class: `rs-pat mono${long ? " rs-pat-long" : ""}`, text: `“${pattern}”`, title: pattern });
+  const pat = h("code", { class: `rs-pat mono${long ? " rs-pat-long" : ""}`, text: quoted(pattern), title: pattern });
   // Where the pattern stands in the sentence is the language's business.
   const mode = (word: string) => h("span", { class: "rs-mode", text: word });
   const [before, after] = (knownMode(r.mode) ? t(`rules.says.${r.mode}`, { p: "\n" }) : `${String(r.mode)} \n`).split("\n");
