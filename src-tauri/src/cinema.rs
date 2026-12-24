@@ -444,7 +444,9 @@ fn elsewhere(url: &Url) {
 
 /// The page is ours, or none yet.
 fn is_home(url: &Url) -> bool {
-    url.scheme() == "about" || url.as_str().starts_with(&home())
+    // The trial looks at a page of this computer's own as well (trial.rs).
+    let tried = cfg!(feature = "cinema-test") && url.host_str() == Some("localhost");
+    tried || url.scheme() == "about" || url.as_str().starts_with(&home())
 }
 
 // ── What it is told ──────────────────────────────────────────────────────────
@@ -557,6 +559,8 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
                 std::thread::spawn(move || close(&app));
             }
         });
+    #[cfg(feature = "cinema-test")]
+    let builder = trial::dress(builder);
     let win = system::dress(builder).build()?;
     let handle = app.clone();
     win.on_window_event(move |event| match event {

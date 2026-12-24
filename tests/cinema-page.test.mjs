@@ -232,6 +232,42 @@ test("Vimeo's player talks by messages, and nobody else is heard", () => {
   assert.equal(it.says().error, "PasswordError");
 });
 
+test("a video Vimeo's player gives up on says so, unless it finds another way", () => {
+  const vimeo = () => {
+    const it = open({ site: "vimeo", script: "", host: "https://player.vimeo.com", id: "76979871", list: "", key: "", channel: false, at: 0 }, { words: { site: "Vimeo" } });
+    const [frame] = it.parts.box.children;
+    frame.contentWindow = { postMessage() {} };
+    const hear = (event, data = {}) => it.world.hears.message({ source: frame.contentWindow, origin: "https://player.vimeo.com", data: { event, data } });
+    hear("ready");
+    return { ...it, hear };
+  };
+  const hurt = { name: "PlaybackError", message: "An error occurred during playback." };
+  const lost = vimeo();
+  lost.hear("error", hurt);
+  assert.deepEqual([lost.says().state, lost.says().error, lost.parts.sorry.hidden], [-1, undefined, true], "it may find another way");
+  lost.after(5000);
+  assert.equal(lost.says().error, "PlaybackError");
+  assert.deepEqual([lost.parts.why.textContent, lost.parts.sorry.hidden, lost.parts.site.textContent, lost.parts.lacks.hidden], ["Not here", false, "Open in the browser", true]);
+
+  const found = vimeo();
+  found.hear("error", hurt);
+  found.hear("play");
+  found.hear("playing");
+  found.after(5000);
+  assert.deepEqual([found.says().state, found.says().error], [1, undefined]);
+  found.hear("error", hurt);
+  found.after(5000);
+  assert.equal(found.says().error, undefined, "what has begun has its own words for it");
+
+  const late = vimeo();
+  late.after(12000);
+  assert.equal(late.says().state, 5);
+  late.world.nobi.play();
+  late.hear("error", hurt);
+  late.after(5000);
+  assert.equal(late.says().error, "PlaybackError", "told to play, it says that it can't");
+});
+
 test("Twitch is told the page's host, and where to begin", () => {
   const twitch = (what) => {
     const it = open({ site: "twitch", script: "https://player.twitch.tv/js/embed/v1.js", host: "https://player.twitch.tv", list: "", key: "", channel: false, at: 0, ...what });

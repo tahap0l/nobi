@@ -2,8 +2,11 @@
 //! `NOBI_CINEMA_TRY`, one after the other, writes a line into `NOBI_CINEMA_SAID` with what the page's title said
 //! of each, and quits. None of the sites can be reached from where Nobi is written, and what YouTube says to a
 //! player nobody has announced (Error 153) shows only there. A video that doesn't play is left as the site shows
-//! it (page.js), and the page is asked for all it was told. Last come videos of our own (trial/own.html): is it the
-//! window, the site, or a computer without a sound device?
+//! it (page.js), and the page is asked for all it was told.
+//!
+//! Then come videos of our own (trial/own.html). And where one of Vimeo's didn't play it is tried once more, with
+//! somebody who listens to its <video> (trial/spy.js), and in a page as anybody would make one (`NOBI_CINEMA_PLAIN`):
+//! is it the site, our page, the window, or the computer?
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,7 +16,7 @@ use std::time::{Duration, Instant};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder, Wry};
 
 use super::{build, call, close, open, settle, system, window, Report, Site, Video};
 
@@ -24,7 +27,19 @@ const FAR: f64 = 3.0;
 /// It stays on the screen for so long after that: somebody takes a picture (`scripts/cinema-test.mjs`).
 const SHOWN: Duration = Duration::from_secs(5);
 
-/// One of the things to try. Of several videos the first that is on the air counts.
+/// Whether trial/spy.js stands in every frame of the windows that are made. Not from the start: it gets in between a site
+/// and its <video>, and what is tried is the window as people have it.
+static SPIES: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn dress<M: Manager<Wry>>(builder: WebviewWindowBuilder<'_, Wry, M>) -> WebviewWindowBuilder<'_, Wry, M> {
+    if SPIES.load(Ordering::Relaxed) {
+        builder.initialization_script_for_all_frames(include_str!("trial/spy.js"))
+    } else {
+        builder
+    }
+}
+
+/// One of the things to try. Of several videos the first that is on the air, or there at all, counts.
 #[derive(Deserialize)]
 struct Try {
     videos: Vec<Video>,
@@ -57,21 +72,37 @@ pub fn begin(app: &AppHandle) {
         let tries: Vec<Try> = serde_json::from_str(&named).unwrap_or_default();
         // The app has its start behind it, as when somebody pastes a link.
         std::thread::sleep(Duration::from_secs(8));
+        let mut lost = None;
         for one in tries {
             MUTED.store(one.muted, Ordering::Relaxed);
             let mut line = Value::Null;
             for video in one.videos {
                 leave(&app);
-                line = watch(&app, video);
-                if line["off"] != true {
+                line = watch(&app, video.clone());
+                if video.site == Site::Vimeo && line["plays"] != true {
+                    lost.get_or_insert(video);
+                }
+                if line["off"] != true && line["last"]["error"] != "NotFoundError" {
                     break;
                 }
             }
             write(&line);
             std::thread::sleep(SHOWN);
         }
-        leave(&app);
-        write(&json!({ "own": own(&app) }));
+        let own = include_str!("trial/own.html")
+            .replace("{SOUND}", &STANDARD.encode(include_bytes!("trial/sound.mp4")))
+            .replace("{STILL}", &STANDARD.encode(include_bytes!("trial/still.mp4")))
+            .replace("{AV1}", &STANDARD.encode(include_bytes!("trial/av1.mp4")))
+            .replace("{HEVC}", &STANDARD.encode(include_bytes!("trial/hevc.mp4")));
+        write(&json!({ "own": page(&app, move |win| system::put(win, own)) }));
+        if let Some(video) = lost {
+            SPIES.store(true, Ordering::Relaxed);
+            leave(&app);
+            write(&json!({ "again": watch(&app, video) }));
+            if let Some(plain) = std::env::var("NOBI_CINEMA_PLAIN").ok().and_then(|at| Url::parse(&at).ok()) {
+                write(&json!({ "plain": page(&app, move |win| drop(win.navigate(plain))) }));
+            }
+        }
         std::thread::sleep(SHOWN);
         app.exit(0);
     });
@@ -91,11 +122,9 @@ fn leave(app: &AppHandle) {
     }
 }
 
-/// Where videos of our own come to in the same window.
-fn own(app: &AppHandle) -> Value {
-    let page = include_str!("trial/own.html")
-        .replace("{SOUND}", &STANDARD.encode(include_bytes!("trial/sound.mp4")))
-        .replace("{STILL}", &STANDARD.encode(include_bytes!("trial/still.mp4")));
+/// Another page in the same window, and what it has to say in the end.
+fn page(app: &AppHandle, put: impl FnOnce(&WebviewWindow) + Send + 'static) -> Value {
+    leave(app);
     let win = match build(app) {
         Ok(win) => win,
         Err(err) => return json!({ "no window": err.to_string() }),
@@ -104,14 +133,14 @@ fn own(app: &AppHandle) -> Value {
     let _ = win.run_on_main_thread(move || {
         settle(&handle, &shown, Site::Vimeo.least(), true);
         system::tend(&handle, &shown);
-        system::put(&shown, page);
+        put(&shown);
         let _ = shown.show();
     });
     let began = Instant::now();
     loop {
         std::thread::sleep(Duration::from_secs(1));
-        let said = more(app)["more"].take();
-        if !said.is_null() || began.elapsed() > PATIENCE {
+        let said = more(app);
+        if !said["more"].is_null() || began.elapsed() > PATIENCE {
             return said;
         }
     }
@@ -120,7 +149,7 @@ fn own(app: &AppHandle) -> Value {
 /// What the page knows besides its title: all that the site said when it refused, and what the web view takes.
 fn more(app: &AppHandle) -> Value {
     let (told, heard) = mpsc::channel();
-    let ask = "({ more: window.nobi?.more ?? null, takes: window.nobi?.takes?.() ?? null })";
+    let ask = "({ more: window.nobi?.more ?? null, takes: window.nobi?.takes?.() ?? null, spied: window.nobiSpied })";
     let asked = window(app).is_some_and(|win| win.eval_with_callback(ask, move |said| drop(told.send(said))).is_ok());
     let said = asked.then(|| heard.recv_timeout(Duration::from_secs(5)).ok()).flatten();
     said.and_then(|said| serde_json::from_str(&said).ok()).unwrap_or(Value::Null)
