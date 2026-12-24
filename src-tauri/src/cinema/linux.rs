@@ -26,7 +26,7 @@ pub fn packages() -> Option<&'static str> {
 
 /// The corners of its strip are round where something draws what lies behind them.
 fn is_round() -> bool {
-    std::env::var_os("WAYLAND_DISPLAY").is_some() || crate::x11::compositing().unwrap_or(true)
+    crate::x11::composited()
 }
 
 pub fn look() -> &'static str {

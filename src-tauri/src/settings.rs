@@ -263,6 +263,9 @@ pub struct Settings {
     /// How far the desktop mascot goes on its own (`stroll::ROAM`): "still", a few
     /// steps "near" where it was left, or "far", over the whole screen and back.
     pub buddy_roam: String,
+    /// Whether the desktop mascot moves (`hold::MOTION`): "auto", unless the system asks for less movement, or
+    /// "on", whatever that asks. The user's choice, made under *How lively* while the system did.
+    pub buddy_motion: String,
     /// When the desktop mascot is there (`presence::WHEN`): "always", or only when
     /// something is "needed" of the user, or has just finished.
     pub buddy_when: String,
@@ -458,6 +461,7 @@ impl Default for Settings {
             buddy_pos: None,
             buddy_size: 100,
             buddy_roam: "near".into(),
+            buddy_motion: "auto".into(),
             buddy_when: "always".into(),
             buddy_click: "talk".into(),
             buddy_away: 0,
@@ -553,6 +557,9 @@ impl Settings {
         }
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
+        }
+        if !crate::hold::MOTION.contains(&self.buddy_motion.as_str()) {
+            self.buddy_motion = "auto".into();
         }
         if !crate::presence::WHEN.contains(&self.buddy_when.as_str()) {
             self.buddy_when = "always".into();
@@ -2601,6 +2608,16 @@ mod tests {
             let s = load_from(&file).settings;
             assert_eq!((s.says_morning.as_str(), s.says_back, s.says_waits), ("ask", says, says), "{text}");
         }
+        // Whether it moves is the system's to say as before, whatever had been chosen while nobody could choose that.
+        for (text, motion) in [
+            (r#"{"buddyRoam":"far"}"#, "auto"),
+            (r#"{"buddyMotion":"on"}"#, "on"),
+            (r#"{"buddyMotion":"always"}"#, "auto"),
+            ("", "auto"),
+        ] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(load_from(&file).settings.buddy_motion, motion, "{text}");
+        }
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");
     }
@@ -2609,13 +2626,14 @@ mod tests {
     fn an_export_is_marked_and_imports_back() {
         let s = Settings {
             hold_ms: 1700,
+            buddy_motion: "on".into(),
             rules: vec![UserRule { id: "r1".into(), action: "deny".into(), ..UserRule::default() }],
             ..Settings::default()
         };
         let text = export_json(&s).unwrap();
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
         let back = parse_import(text.as_bytes(), &Settings::default()).unwrap();
-        assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
+        assert_eq!((back.hold_ms, back.buddy_motion.as_str(), &back.rules), (1700, "on", &s.rules));
         // With a BOM, as Notepad would save an edited copy.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(text.as_bytes());

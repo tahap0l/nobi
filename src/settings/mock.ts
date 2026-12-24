@@ -2356,6 +2356,7 @@ export async function createMockApi(): Promise<Api> {
       platform,
       fullscreenSupported: true,
       callSupported: true,
+      carries: false,
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",

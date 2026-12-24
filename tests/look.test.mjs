@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { between, closer, grown, inside, isWhole, lies, screenPart, WHOLE, fitting } = await import("../src/core/look.ts");
+const { between, closer, grown, inside, isSameDisplay, isWhole, lies, screenPart, WHOLE, fitting } = await import("../src/core/look.ts");
 const { errandsFor, errandText } = await import("../src/core/given.ts");
 const { mayLookUp, question, readAnswer } = await import("../src/core/mind.ts");
 const { understand } = await import("../src/core/wish.ts");
@@ -119,4 +119,10 @@ test("a picture goes along as large as everybody looks at it unchanged", () => {
     assert.ok(Math.abs(a / b / (w / h) - 1) < 0.013, "the same shape");
     assert.ok(a === w || Math.max(a, b) > 1990 || squares > 2350, `no smaller than it has to be: ${a} ${b}`);
   }
+});
+
+test("a second look is known to be of the same display, or not", () => {
+  const seen = { display: 1, displays: 2, size: [2560, 1440] };
+  assert.ok(isSameDisplay(seen, { ...seen, id: 7 }));
+  for (const other of [{ display: 0 }, { displays: 1 }, { size: [1440, 2560] }]) assert.ok(!isSameDisplay(seen, { ...seen, ...other }), JSON.stringify(other));
 });

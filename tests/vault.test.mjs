@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const { Bridge } = await import("../src/core/bridge.ts");
 const { Vault } = await import("../src/talk/vault.ts");
-const { heardBy, KEPT_BACK, question } = await import("../src/core/mind.ts");
+const { heardBy, KEPT_BACK, question, withKept } = await import("../src/core/mind.ts");
 
 const NOW = new Date(2026, 11, 24, 13, 0);
 /** As Rust does it: a word behind "Password:" is one. */
@@ -31,6 +31,26 @@ test("where nobody can look for passwords, the text goes nowhere", async () => {
   await assert.rejects(new Vault().hold("Password: one"));
 });
 
+test("what was said out loud is held back as well, and what stands round it looked up nowhere", async () => {
+  const vault = new Vault();
+  assert.deepEqual(await vault.held([{ asked: "Password: one", answer: "It is short." }, { asked: "And this?", answer: "Password: one again" }, { asked: "Thanks", answer: "" }]), [
+    { asked: "Password: {{key-1}}", answer: "It is short.", own: true },
+    { asked: "And this?", answer: "Password: {{key-1}} again", own: true },
+    { asked: "Thanks", answer: "", own: false },
+  ]);
+});
+
+test("what an answer offers has it back where it stays here, and an address never", () => {
+  const back = (text) => text.replaceAll("{{key-1}}", 'o"ne');
+  const note = { do: "note", text: "Password: {{key-1}}", date: "2026-12-25", time: null };
+  assert.deepEqual(withKept([note, { do: "copy", text: "{{key-1}}" }, { do: "timer", text: "tea", ms: 60_000 }, { do: "open", name: "mail" }], back), [
+    { ...note, text: 'Password: o"ne' }, { do: "copy", text: 'o"ne' }, { do: "timer", text: "tea", ms: 60_000 }, { do: "open", name: "mail" },
+  ]);
+  const site = (url) => ({ do: "site", url: new URL(url).href });
+  const plain = site("https://example.com/key-1");
+  assert.deepEqual(withKept([site("https://example.com/?q={{key-1}}"), site("https://example.com/{{key-1}}/x"), site("https://example.com/#{{key-1}}"), plain], back), [plain]);
+});
+
 test("whoever answers is told what a mark stands for, and only where there is one", () => {
   const ask = (asked, before = [], along = {}) => question(asked, before, NOW, "en", along).includes(KEPT_BACK);
   assert.ok(!ask("What is this?"));
@@ -39,10 +59,14 @@ test("whoever answers is told what a mark stands for, and only where there is on
   assert.ok(ask("What is this?", [], { copied: "Password: {{key-1}}" }));
 });
 
-test("what a model on this computer was asked goes to nobody on the internet", () => {
-  const local = { asked: "a", answer: "b", who: "ollama" };
-  const other = { asked: "c", answer: "d", who: "chatgpt" };
-  assert.deepEqual(heardBy("chatgpt", [local, other]), [other]);
-  assert.deepEqual(heardBy("claude", [local, other]), [other]);
-  assert.deepEqual(heardBy("ollama", [local, other]), [local, other], "the other way round nothing leaves");
+test("what stays on this computer goes to nobody on the internet, and what a server of the user's was asked to no other", () => {
+  const here = { asked: "a", answer: "b", stays: "here" };
+  const firm = { asked: "c", answer: "d", stays: "llm.firm.example" };
+  const out = { asked: "e", answer: "f", stays: "" };
+  const loud = { asked: "g", answer: "h" };
+  const all = [here, firm, out, loud];
+  assert.deepEqual(heardBy("", all), [out, loud]);
+  assert.deepEqual(heardBy("llm.firm.example", all), [firm, out, loud]);
+  assert.deepEqual(heardBy("Groq", all), [out, loud], "another server is another");
+  assert.deepEqual(heardBy("here", all), all, "the other way round nothing leaves");
 });

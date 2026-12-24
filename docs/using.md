@@ -668,10 +668,12 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   you can catch it on the way. Each falls as it is built: the robot like a stone, the ghost like a feather,
   and the penguin slides on.
 - **Put it on the upper edge of a window,** and it sits there, rides along when you move that, and drops when
-  the window goes. Set to *Lively*, it visits windows by itself and goes home again.
+  the window goes. Set to *Lively*, it visits windows by itself and goes home again. Not so in a Wayland
+  session, where Nobi doesn't see [the others' windows](install.md#wayland).
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
-- **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*.
+- **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
+  to reduce motion it is *Calm*, until you choose more there or in its menu.
 - **It says something by itself**, rarely: good morning, with your notes, your events and the weather if that
   is worth a word; what ended while you were away for twenty minutes or more; an agent that has been waiting
   for three; the weather half an hour before the times you go out. Three times a day at most, with three

@@ -201,7 +201,7 @@ fn looks_after(app: &AppHandle, at: Option<Pair>) -> bool {
     let put = island::put_at();
     let by_itself = put.is_some_and(|at| at.elapsed() < COMES);
     let below = what_lies_below(app, origin);
-    let Some(hand) = hold::Hand::new() else {
+    let Some(hand) = hold::Hand::new(false) else {
         // Nobody can say where it is: the strip takes the mouse again after its slice, and hears of it anew.
         let zoom = crate::zoom::island();
         let at = at.map_or((0.0, 0.0), |at| (at.0 / zoom - STRIP_W / 2.0, at.1 / zoom));

@@ -45,8 +45,54 @@ and commands too.
 - **Settings:** closed and opened again, *Mascot* and *Voice* had no mascot any more. “You're up to date”, “Copied” or
   an address that was refused still stood there hours later. *General* counted “0 requests” in a history that was off or
   couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
+- **Linux:** now and then the island, folded into the edge, didn't come any more when the pointer was there, and a strip
+  of the edge took no clicks, until an agent or the shortcut brought it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
+- **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
+  whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
+- **What was asked on this computer doesn't leave it later.** Only what Ollama was asked stayed with it, and not
+  always: a question to LM Studio or to your firm's server went along to whoever answered next, and so did one to
+  Ollama when somebody else was chosen before the answer came, or a cloud model of Ollama's after it. An answer that
+  came after another ChatGPT account had signed in was told on to that one, too.
+- **Look again looks at the screen you had seen.** With two screens, and the first picture put away, it took the one
+  the mouse was on and sent that at once, unseen. A picture of another screen now waits for you to look at it and
+  ask.
+- **A card number said out loud isn't passed on.** What you say to the mascot goes to OpenAI's voice. What that
+  hands on, to whoever answers you in the bubble, and what was said when you go on in writing, now go without
+  passwords, keys and card numbers, like all you type.
+- **No password in an address.** A message for ChatGPT, Claude or another AI on the web travels in the page's
+  address, and that stays in the browser's history. One with a password in it is now only copied, for you to paste,
+  *Search the web* leaves it out, and a page that an answer offers to open doesn't get it either.
+- **Nobody learns a calendar's secret address any more.** Where a calendar has moved, Nobi went on to the new place
+  and named the old address there, as browsers do with a link. Whoever has that address can read the calendar.
+- A picture that Codex was asked about, of your screen for one, no longer stays on the disk when Nobi is quit or
+  crashes before the answer is there. One that did goes at the next start.
+- **Linux: only you can read what the island keeps of your sessions.** Their folders, names and branches lie in the
+  web view's own folder, and that was open to every account of the computer that can look into your home folder.
+- **On your phone no command stays behind.** A request that still waited in Telegram when you quit Nobi, or was
+  answered while there was no connection, stood in the chat for good.
+- **The package check asks nobody about your firm's own packages,** also where Yarn, Bun, uv, Poetry, Pipenv or
+  Cargo is told of the firm's registry. It knew only what is written for npm and pip, and asked the public
+  registries for the others by name.
+- **Linux: what is read aloud isn't in the list of running programs any more,** where every account of the computer
+  could read it while it was handed over.
+- The log no longer repeats what Claude Code or Codex say about an error when that has something of your question or
+  your mail address in it.
+- The call for a talk with your own key isn't passed on when OpenAI's answer points somewhere else, like every other
+  request that carries a key.
+- A bubble that was wanted in the very moment its window was put away didn't come.
+- **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
+  didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
+- **A talk through Codex that hung could keep Nobi from ending,** when Codex no longer read what it was told.
+- **Linux: on a busy computer the windows stood still for a second or two, again and again.** Every few seconds Nobi
+  looked for a compositor on the thread that all of its windows hang on. Another one looks now, and that one is only
+  sent for when a compositor has come or gone.
+- **All windows stood still when the settings were closed while a long history was being read,** and an agent's answer
+  waited for that as well.
+- On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
+- A slow disk no longer holds up the windows when a plan is approved.
+- A voice that got stuck on one word could keep the mascot's bubble busy for many seconds.
 
 ## [4.6.1] - 2026-12-24
 
