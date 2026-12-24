@@ -84,7 +84,7 @@ test("in every case", () => {
     // The more lies below, the less there is of it.
     if (f.below !== "end") assert.ok(size.indexOf(form({ ...f, below: "end" })) <= size.indexOf(is), `more below makes it larger, ${what}`);
     if (!f.film) assert.ok(size.indexOf(form({ ...f, film: true })) <= size.indexOf(is), `a film makes it larger, ${what}`);
-    // Always in front, it is as it was before 4.6.5.
+    // Always in front, it is as it was before 4.6.4.
     if (f.over === "front" && !f.rule && !f.free && !f.sent) assert.equal(is, f.called || f.waits || f.news || f.busy || !f.rests ? "pill" : "none", what);
   }
 });

@@ -18,7 +18,7 @@ pub enum Below {
 
 /// A program that draws through Wayland is in front, or none: its window is seen by nobody. That is no reason to give
 /// way. An island that has done so has to hear the pointer rest on it, and leave it, and over such a window it hears of
-/// neither for certain (tried with mutter 46.2). So it stays out there, and comes at a touch, as before 4.6.5.
+/// neither for certain (tried with mutter 46.2). So it stays out there, and comes at a touch, as before 4.6.4.
 pub fn is_unseen() -> bool {
     #[cfg(target_os = "linux")]
     return is_wayland() && crate::x11::active_window().is_none();

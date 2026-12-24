@@ -11,22 +11,22 @@ const titles = (version, seen) => newsFor(version, seen).map((line) => line.titl
 
 test("each island hears of what is new to it, once", () => {
   // As 4.6.0 to 4.6.2 kept it: without the last number.
-  assert.deepEqual(titles("4.6.5", "4.6"), ["news.place", "news.tabs"]);
+  assert.deepEqual(titles("4.6.4", "4.6"), ["news.place", "news.tabs"]);
   assert.deepEqual(titles("4.6.9", "4.6"), ["news.place", "news.tabs"], "whoever leaves a version out misses nothing");
-  assert.deepEqual(titles("4.6.5", "4.5"), ["news.talk", "news.place", "news.tabs"], "what changes under one's hands comes first");
-  assert.deepEqual(titles("4.6.5", null), titles("4.6.5", "4.5"));
-  assert.equal(newsDue("4.6.5", NEWS_OF), false);
+  assert.deepEqual(titles("4.6.4", "4.5"), ["news.talk", "news.place", "news.tabs"], "what changes under one's hands comes first");
+  assert.deepEqual(titles("4.6.4", null), titles("4.6.4", "4.5"));
+  assert.equal(newsDue("4.6.4", NEWS_OF), false);
   assert.equal(newsDue("4.6.9", NEWS_OF), false);
 });
 
-test("the hotfixes between have none of it", () => {
-  for (const version of ["4.6.3", "4.6.4"]) assert.equal(newsDue(version, "4.6"), false, version);
+test("the hotfix between has none of it", () => {
+  assert.equal(newsDue("4.6.3", "4.6"), false);
 });
 
 test("in a Wayland session nobody is told of what the island can't do there", () => {
-  const lines = newsFor("4.6.5", "4.6", true);
+  const lines = newsFor("4.6.4", "4.6", true);
   assert.deepEqual(lines.map((line) => [line.title, line.text, line.asks]), [["news.place", "news.placeMenu", undefined]]);
-  assert.deepEqual(newsFor("4.6.5", null, true).map((line) => line.title), ["news.talk", "news.day", "news.place"]);
+  assert.deepEqual(newsFor("4.6.4", null, true).map((line) => line.title), ["news.talk", "news.day", "news.place"]);
 });
 
 test("nobody hears of what is not there yet, or of what another version brings", () => {
@@ -38,8 +38,8 @@ test("nobody hears of what is not there yet, or of what another version brings",
 });
 
 test("the mascots are introduced to whoever hasn't met them", () => {
-  assert.equal(meetsNewcomers(newsFor("4.6.5", null)), true);
-  assert.equal(meetsNewcomers(newsFor("4.6.5", "4.6")), false);
+  assert.equal(meetsNewcomers(newsFor("4.6.4", null)), true);
+  assert.equal(meetsNewcomers(newsFor("4.6.4", "4.6")), false);
   for (const theme of NEWCOMERS) assert.ok(theme in MASCOT_THEMES, theme);
 });
 

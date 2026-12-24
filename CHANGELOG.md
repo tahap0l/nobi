@@ -10,7 +10,10 @@ and commands too.
 
 ## [Unreleased]
 
-The island goes where you want it, and out of your way by itself: it no longer lies on the tabs of your browser.
+## [4.6.4] - 2026-12-25
+
+The island goes where you want it, and out of your way by itself: it no longer lies on the tabs of your browser. And on
+Windows the empty box “Nobi listens” is gone, this time where it came from.
 
 ### The island's place
 
@@ -40,10 +43,6 @@ The island goes where you want it, and out of your way by itself: it no longer l
 choose without being dragged, gives way only to the windows it can see, and may still take a click in the very moment
 the mouse arrives ([more](docs/install.md#wayland)).
 
-## [4.6.4] - 2026-12-25
-
-One mending, for Windows: the empty box “Nobi listens” is gone, and this time where it came from.
-
 ### Fixed
 
 - **Windows: an empty box, “Nobi listens”, stood in the corner of the screen** as soon as the mouse had been over the
@@ -51,6 +50,8 @@ One mending, for Windows: the empty box “Nobi listens” is gone, and this tim
   shared screens may show it, and said so while the window was still hidden; Windows 11 draws a box in its place then.
   That is said now when a window is shown, and only of one that had been kept out. 4.6.2 had made the box invisible
   without knowing where it came from, and 4.6.3 brought it back.
+- **Windows: on a slow computer a mascot that was thrown quickly could still stay** where it was let go of. Its page
+  has seen the whole throw, and says now how fast it went.
 
 ## [4.6.3] - 2026-12-24
 

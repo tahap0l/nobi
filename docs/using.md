@@ -76,7 +76,7 @@ an agent is done. **What waits for you is always in sight:** a request brings it
 is never less than the small island.
 
 - **Settings → Island → Over other windows** says how far this goes. *Always* keeps the island whole, whatever
-  lies below, as before 4.6.5; *Unless in the way* is how it is at first; with *Only when needed* you see it
+  lies below, as before 4.6.4; *Unless in the way* is how it is at first; with *Only when needed* you see it
   when something waits for you or an agent has just finished.
 - **In certain apps**, on the same page, is for a program where it should be otherwise: always there, small,
   or hidden. For the program in front of you the island's right-click menu has it too.

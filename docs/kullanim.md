@@ -72,7 +72,7 @@ bitince çizgi ışıldar. **Seni bekleyen her zaman görünür:** bir istek kar
 da küçük adadan daha azı kalmaz.
 
 - **Ayarlar → Ada → Diğer pencerelerin üstünde** bunun ne kadar olacağını söyler. *Hep*, altında ne olursa
-  olsun adayı bütün tutar, 4.6.5'ten önceki gibi; *Engel olmadıkça* baştaki hâlidir; *Yalnızca gerekince*
+  olsun adayı bütün tutar, 4.6.4'ten önceki gibi; *Engel olmadıkça* baştaki hâlidir; *Yalnızca gerekince*
   seçiliyse adayı bir şey seni beklerken ya da bir ajan işini yeni bitirmişken görürsün.
 - Aynı sayfadaki **Bazı uygulamalarda**, başka türlü olmasını istediğin bir program içindir: hep görünür,
   küçük kalır ya da gizlenir. O an öndeki program için adanın sağ tık menüsünde de vardır.

@@ -87,7 +87,7 @@ pub type Size = (f64, f64);
 pub type Panel = Rect;
 
 /// The eight places that have a name: three above, the two sides, three below. The six with the names the settings
-/// have for them (`position`, `edge`) are the ones there were before 4.6.5.
+/// have for them (`position`, `edge`) are the ones there were before 4.6.4.
 pub const NAMED: [(&str, Place); 8] = [
     ("top-left", named(Some(Side::Top), From::Start, From::Start)),
     ("top-center", named(Some(Side::Top), From::Center, From::Start)),
@@ -338,7 +338,7 @@ pub struct Table {
     pub whole: Rect,
     /// Without the taskbar, the Dock and the menu bar.
     pub work: Rect,
-    /// Where a window begins that hangs from the upper edge as it did before 4.6.5 (`island.rs`).
+    /// Where a window begins that hangs from the upper edge as it did before 4.6.4 (`island.rs`).
     pub top: f64,
     /// Its pixels to one of the page's, and to a logical one.
     pub per_page: f64,

@@ -6,7 +6,7 @@ import type { MascotTheme } from "./mascot-theme";
 import type { MsgKey } from "../i18n/island";
 
 /** The newest version with something to say. */
-export const NEWS_OF = "4.6.5";
+export const NEWS_OF = "4.6.4";
 
 /** Drawn above the lines of the version that brought them. */
 export const NEWCOMERS: readonly MascotTheme[] = ["robot", "ghost", "astronaut", "lantern", "nazar", "cactus", "mushroom", "cloud"];
@@ -28,8 +28,8 @@ export const NEWS: readonly NewsLine[] = [
   { of: "4.6.0", title: "news.talk", text: "news.talkText" },
   { of: "4.6.0", title: "news.day", text: "news.dayText" },
   { of: "4.6.0", title: "news.cards", text: "news.cardsText" },
-  { of: "4.6.5", title: "news.place", text: "news.placeText", wayland: "news.placeMenu" },
-  { of: "4.6.5", title: "news.tabs", text: "news.tabsText", asks: "over", wayland: null },
+  { of: "4.6.4", title: "news.place", text: "news.placeText", wayland: "news.placeMenu" },
+  { of: "4.6.4", title: "news.tabs", text: "news.tabsText", asks: "over", wayland: null },
 ];
 /** So many beside each other can be read. */
 const MOST = 3;
