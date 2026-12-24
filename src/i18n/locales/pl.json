@@ -3321,5 +3321,12 @@
   "Month": "Miesiąc",
   "Forget all of it": "Zapomnij wszystko",
   "It couldn't be deleted. Try again in a moment.": "Nie udało się usunąć. Spróbuj ponownie za chwilę.",
-  "“{name}”: {app}": "„{name}”: {app}"
+  "“{name}”: {app}": "„{name}”: {app}",
+  "Renew the connection and messages go straight in": "Odnów połączenie, a wiadomości trafią prosto do sesji",
+  "Renew": "Odnów",
+  "Type /reload-plugins there and messages go straight in": "Wpisz /reload-plugins w terminalu, a wiadomości trafią prosto do sesji",
+  "Restart this session and messages go straight in": "Uruchom tę sesję ponownie, a wiadomości trafią prosto do niej",
+  "Write to a Claude Code that waits": "Pisz do Claude Code, gdy na ciebie czeka",
+  "Renew its connection once, and what you write on the island goes straight in.": "Wystarczy raz odnowić połączenie, a to, co napiszesz na wyspie, trafi prosto do sesji.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Wtyczka Nobi jest wyłączona w Claude Code: wiadomości do czekającej sesji nie trafiają prosto do niej."
 }

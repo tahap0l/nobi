@@ -2834,5 +2834,12 @@
   "Your birthday": "Ulang tahunmu",
   "Month": "Bulan",
   "Forget all of it": "Lupakan semuanya",
-  "It couldn't be deleted. Try again in a moment.": "Tidak bisa dihapus. Coba beberapa saat lagi."
+  "It couldn't be deleted. Try again in a moment.": "Tidak bisa dihapus. Coba beberapa saat lagi.",
+  "Renew the connection and messages go straight in": "Perbarui koneksi agar pesanmu langsung masuk ke sesi ini",
+  "Renew": "Perbarui",
+  "Type /reload-plugins there and messages go straight in": "Ketik /reload-plugins di terminal agar pesanmu langsung masuk ke sesi ini",
+  "Restart this session and messages go straight in": "Mulai ulang sesi ini agar pesanmu langsung masuk",
+  "Write to a Claude Code that waits": "Tulis ke Claude Code yang menunggumu",
+  "Renew its connection once, and what you write on the island goes straight in.": "Cukup perbarui koneksinya sekali, dan yang kamu tulis di pulau langsung masuk ke sesinya.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Plugin Nobi dinonaktifkan di Claude Code: pesanmu tidak bisa langsung masuk ke sesi yang menunggu."
 }

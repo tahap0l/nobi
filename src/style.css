@@ -2969,8 +2969,11 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .news-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .news-list li { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .news-list strong { color: var(--strong); font-weight: 600; }
-.news-renew { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--raised); }
-.news-renew[hidden] { display: none; }
+.news-renew { display: none; align-items: center; gap: 16px; margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--raised); }
+.asks .news-renew { display: flex; }
+.asks .news-who, .asks .recap-foot .btn-primary { display: none; }
+.asks .news-list { margin-top: 16px; }
+.asks .recap-foot { position: absolute; top: 6px; right: 14px; margin: 0; }
 .news-renew > div { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
 .news-renew strong { color: var(--strong); font-weight: 600; }
 

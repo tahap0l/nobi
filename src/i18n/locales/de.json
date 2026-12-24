@@ -179,7 +179,7 @@
   "{n} file": "{n} Datei",
   "{n} deleted": "{n} gelöscht",
   "Write to {agent}…": "An {agent} schreiben…",
-  "Write to {agent}: it reads it at its next step…": "An {agent} schreiben, beim nächsten Schritt wird es gelesen…",
+  "Write to {agent}: it reads it at its next step…": "An {agent} schreiben: liest es beim nächsten Schritt…",
   "Send (Enter)": "Senden (Eingabe)",
   "Waiting": "Wartet",
   "Take it back: it hasn't read it yet": "Zurücknehmen: noch nicht gelesen",
@@ -2930,5 +2930,12 @@
   "Your birthday": "Dein Geburtstag",
   "Month": "Monat",
   "Forget all of it": "Alles vergessen",
-  "It couldn't be deleted. Try again in a moment.": "Es ließ sich nicht löschen. Versuch es gleich noch einmal."
+  "It couldn't be deleted. Try again in a moment.": "Es ließ sich nicht löschen. Versuch es gleich noch einmal.",
+  "Renew the connection and messages go straight in": "Verbindung erneuern, dann kommen Nachrichten direkt an",
+  "Renew": "Erneuern",
+  "Type /reload-plugins there and messages go straight in": "Nach /reload-plugins im Terminal kommen Nachrichten direkt an",
+  "Restart this session and messages go straight in": "Diese Sitzung neu starten, dann kommen Nachrichten direkt an",
+  "Write to a Claude Code that waits": "Schreib Claude Code, wenn es wartet",
+  "Renew its connection once, and what you write on the island goes straight in.": "Erneuere einmal die Verbindung, dann kommt direkt an, was du auf der Insel schreibst.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Das Nobi-Plugin ist in Claude Code ausgeschaltet: Nachrichten an eine wartende Sitzung kommen nicht direkt an."
 }

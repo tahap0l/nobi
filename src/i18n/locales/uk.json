@@ -3316,5 +3316,12 @@
   "Month": "Місяць",
   "Forget all of it": "Забути все",
   "It couldn't be deleted. Try again in a moment.": "Не вдалося видалити. Спробуйте ще раз трохи згодом.",
-  "“{name}”: {app}": "«{name}»: {app}"
+  "“{name}”: {app}": "«{name}»: {app}",
+  "Renew the connection and messages go straight in": "Оновіть підключення, і повідомлення підуть прямо в сеанс",
+  "Renew": "Оновити",
+  "Type /reload-plugins there and messages go straight in": "Введіть /reload-plugins у терміналі, і повідомлення підуть прямо в сеанс",
+  "Restart this session and messages go straight in": "Перезапустіть цей сеанс, і повідомлення підуть прямо в нього",
+  "Write to a Claude Code that waits": "Пишіть Claude Code, коли він на вас чекає",
+  "Renew its connection once, and what you write on the island goes straight in.": "Один раз оновіть підключення, і все, що ви напишете на острівці, піде прямо в сеанс.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Плагін Nobi в Claude Code вимкнено: повідомлення не йдуть прямо в сеанс, який на вас чекає."
 }

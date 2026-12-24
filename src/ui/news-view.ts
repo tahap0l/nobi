@@ -37,7 +37,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
   // What the new version can do with Claude Code it can only once its connection is renewed.
   const renew = h(
     "div",
-    { class: "news-renew", hidden: true },
+    { class: "news-renew" },
     h("div", {}, h("strong", { text: t("news.renew") }), h("span", { text: t("news.renewText") })),
     h("button", { class: "btn btn-small btn-key", type: "button", text: t("tell.renewBtn"), onclick: () => actions.openSettings("ajanlar/claude") }),
   );
@@ -71,6 +71,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     e.preventDefault();
     actions.back();
   });
-  const sync = () => void (renew.hidden = !State.hooksOld);
+  // That takes the place of the names and of the last row, so the card stays as tall as the island can be.
+  const sync = () => void el.classList.toggle("asks", State.hooksOld);
   return { el, height: () => Math.max(200, AROUND + el.offsetHeight), sync };
 }

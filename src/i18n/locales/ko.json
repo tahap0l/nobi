@@ -2927,5 +2927,12 @@
   "Your birthday": "생일",
   "Month": "월",
   "Forget all of it": "모두 잊기",
-  "It couldn't be deleted. Try again in a moment.": "삭제하지 못했습니다. 잠시 후 다시 시도하세요."
+  "It couldn't be deleted. Try again in a moment.": "삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
+  "Renew the connection and messages go straight in": "연결을 갱신하면 메시지가 바로 전달됩니다",
+  "Renew": "갱신",
+  "Type /reload-plugins there and messages go straight in": "터미널에 /reload-plugins를 입력하면 메시지가 바로 전달됩니다",
+  "Restart this session and messages go straight in": "이 세션을 다시 시작하면 메시지가 바로 전달됩니다",
+  "Write to a Claude Code that waits": "기다리는 Claude Code에 바로 쓰기",
+  "Renew its connection once, and what you write on the island goes straight in.": "연결을 한 번만 갱신하면, 아일랜드에 쓴 내용이 세션에 바로 전달됩니다.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Claude Code에서 Nobi 플러그인이 꺼져 있습니다. 기다리는 세션에 보내는 메시지가 바로 전달되지 않습니다."
 }

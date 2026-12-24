@@ -173,7 +173,7 @@
   "{n} file": "{n} bestand",
   "{n} deleted": "{n} verwijderd",
   "Write to {agent}…": "Schrijf aan {agent}…",
-  "Write to {agent}: it reads it at its next step…": "Schrijf aan {agent}: bij de volgende stap wordt het gelezen…",
+  "Write to {agent}: it reads it at its next step…": "Schrijf aan {agent}, die leest het bij de volgende stap…",
   "Send (Enter)": "Versturen (Enter)",
   "Waiting": "Wacht",
   "Take it back: it hasn't read it yet": "Terugnemen: nog niet gelezen",
@@ -2909,5 +2909,12 @@
   "Your birthday": "Je verjaardag",
   "Month": "Maand",
   "Forget all of it": "Alles vergeten",
-  "It couldn't be deleted. Try again in a moment.": "Verwijderen lukte niet. Probeer het zo nog eens."
+  "It couldn't be deleted. Try again in a moment.": "Verwijderen lukte niet. Probeer het zo nog eens.",
+  "Renew the connection and messages go straight in": "Vernieuw de verbinding, dan komen berichten direct aan",
+  "Renew": "Vernieuwen",
+  "Type /reload-plugins there and messages go straight in": "Na /reload-plugins in de terminal komen berichten direct aan",
+  "Restart this session and messages go straight in": "Start deze sessie opnieuw, dan komen berichten direct aan",
+  "Write to a Claude Code that waits": "Schrijf aan een Claude Code die wacht",
+  "Renew its connection once, and what you write on the island goes straight in.": "Vernieuw één keer de verbinding, dan komt wat je op het eiland schrijft direct aan.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "De plug-in Nobi staat uit in Claude Code: berichten aan een wachtende sessie komen niet direct aan."
 }

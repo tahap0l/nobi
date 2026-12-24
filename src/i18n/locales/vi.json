@@ -2902,5 +2902,12 @@
   "Your birthday": "Sinh nhật của bạn",
   "Month": "Tháng",
   "Forget all of it": "Quên hết",
-  "It couldn't be deleted. Try again in a moment.": "Không xóa được. Hãy thử lại sau giây lát."
+  "It couldn't be deleted. Try again in a moment.": "Không xóa được. Hãy thử lại sau giây lát.",
+  "Renew the connection and messages go straight in": "Làm mới kết nối để tin nhắn vào thẳng phiên",
+  "Renew": "Làm mới",
+  "Type /reload-plugins there and messages go straight in": "Gõ /reload-plugins trong terminal để tin nhắn vào thẳng",
+  "Restart this session and messages go straight in": "Khởi động lại phiên này để tin nhắn vào thẳng",
+  "Write to a Claude Code that waits": "Viết cho Claude Code đang chờ",
+  "Renew its connection once, and what you write on the island goes straight in.": "Chỉ cần làm mới kết nối một lần, những gì bạn viết trên đảo sẽ vào thẳng phiên.",
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Plugin của Nobi đang tắt trong Claude Code: tin nhắn gửi đến phiên đang chờ không vào thẳng được."
 }
