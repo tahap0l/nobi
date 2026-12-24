@@ -32,6 +32,12 @@ test("every way of writing markup is caught", () => {
   assert.deepEqual(sinks("const a = 1;\n\nel.innerHTML = a;\n", false), [{ line: 3, what: "innerHTML / outerHTML" }]);
 });
 
+test("a style attribute is caught, for a built app's settings would leave it out", () => {
+  assert.deepEqual(found('el.setAttribute("style", "width:1px");'), ['setAttribute("style")']);
+  assert.deepEqual(found('<p style="color:red">x</p>', true), ["a style attribute"]);
+  for (const code of ['el.style.cssText = "width:1px";', 'h("i", { style: `width:${n}%` });', "<style>p { color: red }</style>"]) assert.deepEqual(found(code), [], code);
+});
+
 test("comments may name a sink; strings and regular expressions stay code", () => {
   for (const code of [
     "// Text nodes only, never innerHTML.",

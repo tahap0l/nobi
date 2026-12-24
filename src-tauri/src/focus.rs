@@ -17,11 +17,22 @@ pub use win::{close_windows, focus_chain, in_front, window_owners};
 /// The program a process runs, when it may be known: which terminal this is.
 pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
     #[cfg(target_os = "linux")]
-    return std::fs::read_link(format!("/proc/{pid}/exe")).ok();
+    return std::fs::read_link(format!("/proc/{pid}/exe")).ok().map(without_deleted);
     #[cfg(target_os = "macos")]
     return mac::pid_path(pid).map(Into::into);
     #[cfg(windows)]
     return win::pid_path(pid).map(Into::into);
+}
+
+/// A program that was updated while it runs is `/usr/bin/gnome-shell (deleted)` to Linux: its old file is gone. It is the
+/// same program to everyone else.
+#[cfg(target_os = "linux")]
+fn without_deleted(file: std::path::PathBuf) -> std::path::PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    match file.as_os_str().as_bytes().strip_suffix(b" (deleted)") {
+        Some(name) => std::ffi::OsString::from_vec(name.to_vec()).into(),
+        None => file,
+    }
 }
 
 /// Linux: the window manager raises the first window owned by the chain.
@@ -220,5 +231,15 @@ mod tests {
         );
         assert_eq!(app_bundle("/bin/zsh"), None);
         assert_eq!(app_bundle("/usr/bin/login"), None);
+    }
+
+    /// The desktop itself stood on the System card as "gnome-shell (deleted)" after an update.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_program_updated_while_it_runs_keeps_its_name() {
+        let of = |file: &str| super::without_deleted(file.into());
+        assert_eq!(of("/usr/bin/gnome-shell (deleted)"), std::path::Path::new("/usr/bin/gnome-shell"));
+        assert_eq!(of("/usr/bin/gnome-shell"), std::path::Path::new("/usr/bin/gnome-shell"));
+        assert_eq!(super::program_of(std::process::id()), std::env::current_exe().ok());
     }
 }

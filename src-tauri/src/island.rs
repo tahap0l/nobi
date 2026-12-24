@@ -543,22 +543,9 @@ fn ex_style(ex: isize, typing: bool) -> isize {
     want
 }
 
-// Win32 style bits, spelled out like those above.
-#[cfg_attr(not(windows), allow(dead_code))]
-const WS_POPUP: isize = 0x8000_0000;
-/// A title bar, its menu and its buttons, and an edge to size it by.
-#[cfg_attr(not(windows), allow(dead_code))]
-const WS_FRAME: isize = 0x00C0_0000 | 0x0008_0000 | 0x0004_0000 | 0x0002_0000 | 0x0001_0000;
-
-/// The style a floating window keeps. tao gives every window a title bar and only paints over it, by saying that
-/// all of the window is its inside. Whoever else draws the window, Windows itself above all, goes by the style:
-/// without the title bar there is none to be seen, whatever happens.
-#[cfg_attr(not(windows), allow(dead_code))]
-fn style(now: isize) -> isize {
-    (now | WS_POPUP) & !WS_FRAME
-}
-
-/// Puts the styles back the way `style` and `ex_style` want them.
+/// Puts the extended style back the way `ex_style` wants it.
+/// The other one is tao's: every window has a title bar in it, for which tao says there is no room. Taken away here it
+/// was back with tao's next change, and at each of these Windows painted one over the island and the mascot (4.6.2).
 #[cfg(windows)]
 fn keep_out_of_the_way(w: &WebviewWindow) {
     if let Ok(hwnd) = w.hwnd() {
@@ -1381,18 +1368,6 @@ mod tests {
         });
         assert!(!gate.nap(Duration::from_secs(5), seen));
         park.join().unwrap();
-    }
-
-    #[test]
-    fn windows_floating_windows_have_no_title_bar_to_show() {
-        // What tao writes for a window without decorations: visible, clipped, and with a title bar, its menu, its
-        // buttons and an edge all the same.
-        let rewritten = 0x14CF_0000;
-        let kept = style(rewritten);
-        assert_eq!(kept & WS_FRAME, 0);
-        assert_eq!(kept & 0x1400_0000, 0x1400_0000, "other bits are left alone");
-        assert_ne!(kept & WS_POPUP, 0, "without this one Windows takes it for a window with a title bar");
-        assert_eq!(style(kept), kept);
     }
 
     #[test]

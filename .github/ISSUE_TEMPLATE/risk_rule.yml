@@ -104,6 +104,6 @@ body:
     attributes:
       label: Nobi version
       description: Shown in Settings → About.
-      placeholder: "4.6.2"
+      placeholder: "4.6.3"
     validations:
       required: true

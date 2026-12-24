@@ -56,8 +56,10 @@ mod log;
 mod look;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
+/// Seen from outside by its test alone (tests/mac_panel.rs).
 #[cfg(target_os = "macos")]
-mod mac_panel;
+#[doc(hidden)]
+pub mod mac_panel;
 #[cfg(target_os = "macos")]
 mod mac_track;
 mod machine;
@@ -1799,6 +1801,12 @@ fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bo
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
+/// GNOME's notices come down from the middle of the top edge, and stay while nobody moves: over the head of a card that
+/// hangs there, which says how much there is at stake.
+fn notices_cover(s: &Settings, on_gnome: bool) -> bool {
+    on_gnome && s.edge != "bottom" && s.position == "center"
+}
+
 /// A body of 160 UTF-16 units or more is read as possibly cut in the middle of
 /// a secret: the island used to cut a command or a question there. It now
 /// sends them whole, up to 4000 code points (`src/island/hooks.ts`), so this
@@ -1829,10 +1837,15 @@ fn notification_body(body: &str) -> String {
 /// A desktop notification for `kind` (approval, finished, error, waiting, or
 /// focus), if the settings want one right now. Returns whether it was shown.
 /// Off the main thread: on Linux the first one asks the notification server
-/// what it reads.
+/// what it reads. `card_opens`: the island opens on it now.
 #[tauri::command(async)]
-fn notify(app: AppHandle, kind: String, title: String, body: String, island_visible: bool) -> bool {
+fn notify(app: AppHandle, kind: String, title: String, body: String, island_visible: bool, card_opens: bool) -> bool {
     let s = current(&app);
+    #[cfg(target_os = "linux")]
+    let on_gnome = motion::on_gnome();
+    #[cfg(not(target_os = "linux"))]
+    let on_gnome = false;
+    let island_visible = island_visible || card_opens && notices_cover(&s, on_gnome);
     if !notification_wanted(&s, &kind, island_visible, quiet::reason(&s).is_some()) {
         return false;
     }
@@ -1902,6 +1915,8 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         .min_inner_size(760.0, 520.0)
         .resizable(true)
         .visible(false)
+        // Made while the island is open: on Windows a web view takes the keyboard for itself as it is made, seen or not.
+        .focused(false)
         .center()
         .build()
         .inspect_err(|err| log::line(format!("settings window failed: {err}")))?;
@@ -1919,12 +1934,12 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         // the screen — right where a centred window keeps its title bar and
         // close button. Whenever the settings window is in use, the island
         // folds away (unless a request is waiting on it).
-        tauri::WindowEvent::Focused(true) => {
+        tauri::WindowEvent::Focused(true) if hidden.is_visible().unwrap_or(true) => {
             let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
             stroll::settings_moved(&handle);
         }
         // The mascot stands somewhere else than on it.
-        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(false) => {
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_) => {
             stroll::settings_moved(&handle);
         }
         _ => {}
@@ -3134,6 +3149,17 @@ mod tests {
             assert!(!notification_wanted(&off, kind, false, false), "{kind}: notifications off");
             let always = Settings { toast_only_when_hidden: false, ..Settings::default() };
             assert!(notification_wanted(&always, kind, true, false), "{kind}: wanted even when shown");
+        }
+    }
+
+    #[test]
+    fn a_notice_does_not_hide_the_card_it_tells_of() {
+        let s = Settings::default();
+        assert!(notices_cover(&s, true));
+        assert!(!notices_cover(&s, false), "elsewhere they come up in a corner");
+        for (edge, position) in [("bottom", "center"), ("top", "left"), ("top", "right")] {
+            let elsewhere = Settings { edge: edge.into(), position: position.into(), ..Settings::default() };
+            assert!(!notices_cover(&elsewhere, true), "{edge} {position}");
         }
     }
 

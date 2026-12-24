@@ -7,7 +7,7 @@
 // sinks, code may not. Run: `npm run check:dom` (CI runs it too).
 //
 // Scanned: every tracked .ts, .js, .mjs and .html file under src/, and the
-// three window pages. The website (website/) is a static page with no
+// windows' pages. The website (website/) is a static page with no
 // approvals, and is left out. A guard against slips, not a sandbox: a name
 // built at run time (`el["inner" + "HTML"]`) gets past it.
 
@@ -26,6 +26,10 @@ const SINKS = [
   [/\bcreateContextualFragment\b/, "createContextualFragment"],
   [/\b(?:setHTMLUnsafe|parseHTMLUnsafe)\b/, "setHTMLUnsafe / parseHTMLUnsafe"],
   [/\bDOMParser\b/, "DOMParser"],
+  // No markup, but refused by a built app's policy where the page has a `<style>` of its own (src/ui/dom.ts): it shows in
+  // the development build and is missing in the one people install.
+  [/\bsetAttribute\(\s*["'`]style["'`]/, 'setAttribute("style")'],
+  [/<[^>]*\sstyle\s*=\s*["']/, "a style attribute"],
 ];
 
 /** Where a `/` starts a regular expression rather than a division: after one of these. */
@@ -100,7 +104,7 @@ export function sinks(text, isHtml) {
   return found;
 }
 
-const SCANNED = /^(?:src\/.*\.(?:ts|js|mjs|html)|(?:index|settings|buddy)\.html)$/;
+const SCANNED = /^(?:src\/.*\.(?:ts|js|mjs|html)|[\w-]+\.html)$/;
 
 function main() {
   const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
@@ -120,7 +124,7 @@ function main() {
     read++;
     for (const { line, what } of sinks(text, file.endsWith(".html"))) {
       problems++;
-      console.error(`${file}:${line}  ${what}: build nodes with h() and text nodes instead`);
+      console.error(`${file}:${line}  ${what}: build nodes with h() and text nodes instead, and style them by script`);
     }
   }
   if (problems) {

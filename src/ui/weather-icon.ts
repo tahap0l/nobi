@@ -39,7 +39,10 @@ const NS = "http://www.w3.org/2000/svg";
 
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const node = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") node.style.cssText = String(v);
+    else node.setAttribute(k, String(v));
+  }
   return node;
 }
 
@@ -104,7 +107,7 @@ export function weatherIcon(code: number, isDay: boolean, size: number): SVGSVGE
     const g = el("g", { class: cls });
     [24, 33, 42].forEach((x, i) => {
       const drop = make(x);
-      drop.setAttribute("style", `animation-delay:${i * 0.28}s`);
+      drop.style.animationDelay = `${i * 0.28}s`;
       g.append(drop);
     });
     svg.append(g);

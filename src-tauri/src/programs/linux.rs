@@ -158,15 +158,15 @@ struct Seen<'a> {
 
 fn kind_of(pid: u32, parent: u32) -> Kind {
     let says = |pid: u32, what: &str| std::fs::read_to_string(format!("/proc/{pid}/{what}")).unwrap_or_default();
-    let file = std::fs::read_link(format!("/proc/{pid}/exe")).ok();
+    let file = crate::focus::program_of(pid);
     let owner = std::fs::metadata(format!("/proc/{pid}")).map(|about| about.uid());
-    let me = std::env::current_exe().ok();
+    let me = crate::focus::program_of(std::process::id());
     let named = file.as_deref().and_then(Path::file_name);
     if file.is_some() && file == me || named.is_some_and(|name| name == "nobi" || name == "nobi-hook") {
         return Kind::Nobi;
     }
     let (name, cgroup, above) = (says(pid, "comm"), says(pid, "cgroup"), says(parent, "cgroup"));
-    let above_file = std::fs::read_link(format!("/proc/{parent}/exe")).ok();
+    let above_file = crate::focus::program_of(parent);
     let seen = Seen {
         name: name.trim_end(),
         file: file.as_deref(),

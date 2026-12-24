@@ -10,6 +10,34 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.3] - 2026-12-24
+
+Mendings only, found by using Nobi on three freshly installed systems. On a Mac it no longer quits by itself, and on a new
+Windows the agents reach it.
+
+### Fixed
+
+- **macOS: Nobi quit by itself, ten minutes after the mascot's bubble was last used**, and three minutes after
+  it had pointed at something. The window goes then to give its memory back, and WebKit could not let go of a window that
+  had been made a panel under its feet. A test on a real Mac makes such windows and has them go again.
+- **Windows: no agent reached the island on a computer without the Visual C++ runtime**, which a new Windows doesn't have.
+  The relay needed its `vcruntime140.dll`, didn't start, and could not even say so. It brings along what it needs now,
+  as the app always did.
+- **Windows: a white strip with “Nobi” or “Nobi maskotu” on it lay over the island and the mascot** after a click on
+  either. 4.6.2 had taken a title bar away from these windows that nobody saw, and Windows painted one instead.
+- **Windows: the island folded by itself a second and a half after it was first opened.** The settings are made ready
+  out of sight then, and their window took the keyboard for itself: to the island, someone had gone on to the settings.
+- **Colours were missing in the settings of the app people install**, on all three systems: the marks for Allowed,
+  Denied and Unanswered in History, a calendar's colour, how far a download is. The page's own policy refused them, though
+  not in a build made to work on Nobi. A check keeps such styles out.
+- **Windows: a mascot that was pulled away with a jerk stayed where it was**, when the mouse was out of its small window
+  before it had moved for the first time, as on a slow computer.
+- **GNOME: the notice of a request came down over the head of the request's own card**, which says how much is at
+  stake. With the island in the middle of the top edge the card alone tells of it, unless you want every notification.
+- **The scroll bar of a long talk with the mascot** ran into the round corners of its card.
+- **Linux: a program that was updated while it runs is “gnome-shell” on the System card**, and no longer
+  “gnome-shell (deleted)”.
+
 ## [4.6.2] - 2026-12-24
 
 Mendings only. Windows shows no empty box any more, your mascot moves when you want it to, a password in a question stays
@@ -2868,7 +2896,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.2...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.3...HEAD
+[4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
 [4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
 [4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1
 [4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0

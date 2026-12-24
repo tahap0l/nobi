@@ -192,6 +192,20 @@ const TRIALS = [
     wants(!(await p.rust("carried()")), "it isn't let go of");
     wants((await p.rust("times('talk_toggle')")) === 0, "the end of it counts as a click");
   }],
+  ["a quick hand is out of its small window with the first move, and has it all the same", async (p, wants) => {
+    await p.start();
+    await p.mouse("mousePressed");
+    await p.mouse("mouseMoved", 40, -300);
+    await p.asks("buddy_lift", "it stays where it is");
+    await p.mouse("mouseReleased", 40, -300);
+    await p.asks("buddy_let_go", "it isn't let go of");
+    await p.rust("emit('buddy-dropped', { edge: '', past: 0 })");
+    await sleep(200);
+    wants((await p.rust("times('talk_toggle')")) === 0, "the end of it counts as a click");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "the click after it isn't heard");
+  }],
   ["Rust can't always see that the button is up, and hears it from the page: also when it was up before Rust looked", async (p, wants) => {
     await p.start();
     await p.mouse("mousePressed");

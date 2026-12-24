@@ -29,6 +29,9 @@ windows = { version = "0.62", features = [
 # The relay's version resource (product name and version), read by code signing.
 [target.'cfg(windows)'.build-dependencies]
 tauri-winres = "0.3"
+# What a program built with Visual C++ needs of `vcruntime140.dll` goes into the relay itself, as into the app
+# (tauri-build does the same): a new Windows doesn't have that file.
+static_vcruntime = "3"
 
 # macOS and Linux: who is on the other end of the socket, and the parent-process chain.
 [target.'cfg(unix)'.dependencies]

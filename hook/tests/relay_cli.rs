@@ -20,6 +20,18 @@ fn relay(args: &[&str], stdin: &[u8]) -> (Vec<u8>, i32) {
     (out.stdout, out.status.code().unwrap_or(-1))
 }
 
+/// A new Windows has no `vcruntime140.dll`: a relay that asks for it doesn't start there, and says nothing (build.rs).
+#[cfg(windows)]
+#[test]
+fn it_brings_all_that_a_new_windows_does_not_have() {
+    let program = std::fs::read(env!("CARGO_BIN_EXE_nobi-hook")).unwrap();
+    let asks_for = |name: &str| program.windows(name.len()).any(|some| some.eq_ignore_ascii_case(name.as_bytes()));
+    assert!(asks_for("kernel32.dll"), "that is how the names stand in it");
+    for name in ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"] {
+        assert!(!asks_for(name), "{name}");
+    }
+}
+
 fn json_line(stdout: &[u8]) -> serde_json::Value {
     let text = std::str::from_utf8(stdout).unwrap();
     assert!(text.ends_with('\n') && text.trim_end().lines().count() == 1, "one line: {text:?}");
