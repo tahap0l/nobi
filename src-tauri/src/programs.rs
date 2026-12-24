@@ -263,9 +263,24 @@ const RUNS_OTHERS: [&str; 9] = ["node", "nodejs", "python", "java", "ruby", "per
 /// Files that are called the same everywhere.
 const NO_NAMES: [&str; 8] = ["index", "main", "cli", "app", "server", "start", "__main__", "manage"];
 
+/// What npm was asked for: "vite" for `npm exec vite --port 1420`, "npm run dev" for itself.
+fn npm<'a>(asked: impl Iterator<Item = &'a str>) -> Option<String> {
+    let asked: Vec<&str> = asked.take_while(|word| !word.starts_with('-')).take(2).collect();
+    match asked[..] {
+        [] | ["exec" | "x"] => None,
+        ["exec" | "x", what] => Some(what.to_string()),
+        _ => Some(format!("npm {}", asked.join(" "))),
+    }
+    .filter(|name| name.chars().count() <= 40 && !name.chars().any(char::is_control))
+}
+
 /// "vite" for `node …/node_modules/.bin/vite --port 1420`, "build.sh" for `bash build.sh`: the name of what
 /// such a program runs.
 fn runs(name: &str, args: &[String]) -> Option<String> {
+    // npm writes its whole line over its own name, and of that the system tells the beginning.
+    if let Some(asked) = args.first().and_then(|line| line.strip_prefix("npm ")) {
+        return npm(asked.split_whitespace());
+    }
     let plain = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.').to_ascii_lowercase();
     if !RUNS_OTHERS.contains(&plain.as_str()) && !SHELLS.contains(&plain.as_str()) {
         return None;
@@ -283,6 +298,11 @@ fn runs(name: &str, args: &[String]) -> Option<String> {
     let file = file.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next()?;
     let bare = ["js", "mjs", "cjs", "ts"].iter().find_map(|end| file.strip_suffix(&format!(".{end}")));
     let bare = bare.unwrap_or(file);
+    match bare {
+        "npm" | "npm-cli" => return npm(args).or(Some("npm".into())),
+        "npx" | "npx-cli" => return npm(std::iter::once("exec").chain(args)).or(Some("npx".into())),
+        _ => {}
+    }
     let says_nothing = NO_NAMES.contains(&bare.split('.').next().unwrap_or_default());
     let fine = !bare.is_empty() && bare.chars().count() <= 40 && !bare.chars().any(char::is_control);
     (fine && !says_nothing).then(|| bare.to_string())
@@ -899,6 +919,16 @@ mod tests {
         assert_eq!(of("node", "node dist/index.js"), "", "that says nothing: node");
         assert_eq!(of("node", "node"), "");
         assert_eq!(of("make", "make -j8 all"), "", "a program with a name of its own");
+        // npm, whose line is one word to the system, and where it isn't.
+        let titled = |line: &str| runs(&line[..line.len().min(15)], &[line.into()]).unwrap_or_default();
+        assert_eq!(titled("npm exec vite --port 1430 --strictPort"), "vite");
+        assert_eq!(titled("npm run dev"), "npm run dev");
+        assert_eq!(titled("npm run build --silent -- --mode x"), "npm run build");
+        assert_eq!(titled("npm install"), "npm install");
+        assert_eq!(titled("npm exec -- x"), "", "npm's own name will do");
+        assert_eq!(of("node", "node C:\\nodejs\\node_modules\\npm\\bin\\npx-cli.js vitest --run"), "vitest");
+        assert_eq!(of("node", "node /usr/lib/node_modules/npm/bin/npm-cli.js run dev"), "npm run dev");
+        assert_eq!(of("node", "node /usr/bin/npm"), "npm");
     }
 
     #[test]
