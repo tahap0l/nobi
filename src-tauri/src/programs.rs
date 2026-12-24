@@ -330,6 +330,11 @@ fn agents() -> MutexGuard<'static, Vec<(String, u32, Option<u64>)>> {
     AGENTS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// A look at the programs forgets every session whose process isn't there, and the numbers in the tests are
+/// nobody's: whoever looks and whoever needs a session known go one after the other.
+#[cfg(test)]
+pub static ONE_BY_ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The process that is this session's agent, as its events have said.
 pub fn agent_of(session: &str) -> Option<u32> {
     agents().iter().find(|(known, ..)| known == session).map(|(_, pid, _)| *pid)
@@ -942,6 +947,7 @@ mod tests {
 
     #[test]
     fn a_session_is_known_by_its_process_for_as_long_as_that_is_the_same() {
+        let _alone = ONE_BY_ONE.blocking_lock();
         let session = "programs-test";
         works_for(session, &[(4_000_000_001, "sh".into()), (4_000_000_002, "claude".into())]);
         let one = |began: u64| vec![Process { began, ..process(4_000_000_002, 1, tool("claude")) }];
@@ -954,6 +960,7 @@ mod tests {
 
     #[test]
     fn this_computer_has_programs_and_this_one_is_nobi() {
+        let _alone = ONE_BY_ONE.blocking_lock();
         let mut sampler = Sampler::new().unwrap();
         assert_eq!(sampler.look().seconds, 0.0);
         std::thread::sleep(AT_ONCE + Duration::from_millis(50));
@@ -994,6 +1001,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn one_is_asked_to_end_and_ends() {
+        let _alone = ONE_BY_ONE.blocking_lock();
         let it = in_the_background("exec sleep 300");
         assert_eq!(it.kind, tool("sleep"));
         let id = number_of(&Row::Job { pid: it.pid, began: it.began });

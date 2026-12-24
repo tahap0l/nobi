@@ -887,8 +887,9 @@ fn one_of_many(tool: &str, eval: &rules::Evaluation) -> bool {
         && crate::risk::works_the_screen(tool)
 }
 
-/// How long a look at the file a Write names may take: it may be on a drive far away.
-const FATE_WITHIN: Duration = Duration::from_millis(300);
+/// How long a look at the file a Write names may take: it may be on a drive far away. A test waits for the
+/// computer instead, however busy the others keep it.
+const FATE_WITHIN: Duration = Duration::from_millis(if cfg!(test) { 30_000 } else { 300 });
 /// The lines of a larger one aren't counted.
 const FATE_MOST: u64 = 4 * 1024 * 1024;
 
@@ -2988,7 +2989,7 @@ mod tests {
 
     #[test]
     fn a_write_says_how_much_stands_there_now() {
-        let file = std::env::temp_dir().join(format!("nobi-fate-{}", std::process::id()));
+        let file = std::env::temp_dir().join(format!("nobi-fate-file-{}", std::process::id()));
         let _ = std::fs::remove_file(&file);
         assert_eq!(written_over(&file), Some((None,)));
         for (text, lines) in [("", 0), ("a", 1), ("a\n", 1), ("a\nb", 2)] {

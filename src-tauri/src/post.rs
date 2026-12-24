@@ -234,14 +234,12 @@ fn is_same(text: &str, prompt: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use programs::ONE_BY_ONE;
     use tokio::io::{AsyncBufReadExt, BufReader, DuplexStream};
 
     impl Conn for DuplexStream {
         async fn close(&mut self) {}
     }
-
-    /// The places are the same for all of these.
-    static ONE_BY_ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     fn above(pid: u32) -> Vec<(u32, String)> {
         vec![(pid, "claude".into()), (3, "zsh".into())]

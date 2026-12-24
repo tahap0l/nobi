@@ -414,6 +414,7 @@ mod tests {
     #[test]
     fn what_kept_a_message_outside_is_said_where_it_can_be_changed() {
         let home = hooks::TempHome::new("mod-why");
+        let _alone = programs::ONE_BY_ONE.blocking_lock();
         let claude = home.dir.join(".claude");
         std::fs::create_dir_all(claude.join("sessions")).unwrap();
         let s = "mod-why-1";
