@@ -84,27 +84,31 @@ fn chain(thread: u32) -> Vec<Link> {
     if !told {
         return Vec::new();
     }
-    let link = |node: &WAITCHAIN_NODE_INFO| match node.ObjectType {
+    let link = |node: &WAITCHAIN_NODE_INFO| {
+        if node.ObjectType != WctThreadType {
+            return Link::Thing(node.ObjectType);
+        }
         // SAFETY: a node of this type holds this member.
-        WctThreadType => Link::Thread { process: unsafe { node.Anonymous.ThreadObject.ProcessId } },
-        thing => Link::Thing(thing),
+        Link::Thread { process: unsafe { node.Anonymous.ThreadObject.ProcessId } }
     };
     nodes.iter().take(count as usize).map(link).collect()
 }
 
+const NAMES: [(WCT_OBJECT_TYPE, &str); 10] = [
+    (WctCriticalSectionType, "a lock"),
+    (WctSendMessageType, "a message to a window"),
+    (WctMutexType, "a mutex"),
+    (WctAlpcType, "a call to another program"),
+    (WctComType, "COM"),
+    (WctComActivationType, "COM"),
+    (WctThreadWaitType, "a thread"),
+    (WctProcessWaitType, "a process"),
+    (WctSocketIoType, "the network"),
+    (WctSmbIoType, "a network drive"),
+];
+
 fn name(thing: WCT_OBJECT_TYPE) -> &'static str {
-    match thing {
-        WctCriticalSectionType => "a lock",
-        WctSendMessageType => "a message to a window",
-        WctMutexType => "a mutex",
-        WctAlpcType => "a call to another program",
-        WctComType | WctComActivationType => "COM",
-        WctThreadWaitType => "a thread",
-        WctProcessWaitType => "a process",
-        WctSocketIoType => "the network",
-        WctSmbIoType => "a network drive",
-        _ => "something",
-    }
+    NAMES.iter().find(|(kind, _)| *kind == thing).map_or("something", |(_, name)| name)
 }
 
 fn program(process: u32) -> String {
