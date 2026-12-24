@@ -112,7 +112,7 @@ fn main() {
         return;
     }
     if first == "statusline" {
-        status_line(args.next().as_deref() == Some("--pass"));
+        status_line();
         return;
     }
     let provider = if let Some(name) = agent_flag(&first, &mut args) {
@@ -1559,14 +1559,9 @@ fn file_change(map: &serde_json::Map<String, serde_json::Value>) -> Option<serde
 /// `nobi-hook statusline`: Claude Code's status line command. It hands us the
 /// session's context use, cost and plan limits on stdin; we pass them to the
 /// island (never waiting for it) and print a short line for Claude Code to show.
-///
-/// `pass`: a line of the user's own comes after this one in the pipe (`reads_along`,
-/// src-tauri/src/hooks.rs). It gets what came in, as it came, before anything else.
-fn status_line(pass: bool) {
+/// Beside a line of the user's own nobody sees that one (`reads_along`, src-tauri/src/hooks.rs).
+fn status_line() {
     let raw = read_input().unwrap_or_default();
-    if pass {
-        hand_on(&raw);
-    }
     let raw = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&raw);
     let data: serde_json::Value = serde_json::from_slice(raw).unwrap_or(serde_json::Value::Null);
     if let Some(line) = status_payload(&data, &Context::from_env().entrypoint) {
@@ -1578,24 +1573,9 @@ fn status_line(pass: bool) {
         // The status line redraws while we run: never hold it up for long.
         let _ = rx.recv_timeout(Duration::from_millis(400));
     }
-    if pass {
-        return;
-    }
     let mut out = std::io::stdout();
     let _ = writeln!(out, "{}", status_text(&data, app_words()));
     let _ = out.flush();
-}
-
-/// Writes `raw` for the next in the pipe, and closes it: that one waits for the end, not for Nobi.
-fn hand_on(raw: &[u8]) {
-    let mut out = std::io::stdout();
-    let _ = out.write_all(raw).and_then(|()| out.flush());
-    #[cfg(unix)]
-    {
-        use std::os::fd::FromRawFd;
-        // SAFETY: nothing is written to standard output after this (`status_line` returns).
-        drop(unsafe { std::fs::File::from_raw_fd(1) });
-    }
 }
 
 /// The few fields of the status line input the island uses, as a hook event.
