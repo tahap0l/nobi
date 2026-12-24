@@ -591,7 +591,7 @@ pub fn show(win: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
         let w = win.clone();
-        let _ = crate::busy::on_main(&win, "island::show", move || crate::mac_panel::order_front(&w));
+        let _ = crate::busy::on_main(win, "island::show", move || crate::mac_panel::order_front(&w));
     }
     #[cfg(not(target_os = "macos"))]
     change_flags(win, |w| {
@@ -886,7 +886,7 @@ fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
 #[cfg(not(target_os = "linux"))]
 fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     let (handle, gate) = (app.clone(), gate.clone());
-    let _ = crate::busy::on_main(&app, "island::set_click_through", move || {
+    let _ = crate::busy::on_main(app, "island::set_click_through", move || {
         let ignore = click_through(ignore, gate.is_active(), gate.collapsed.load(Ordering::Relaxed));
         if let Some(win) = window(&handle) {
             change_flags(&win, move |w| {
