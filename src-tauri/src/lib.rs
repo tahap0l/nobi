@@ -1872,11 +1872,7 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = hidden.hide();
-            let _ = handle.emit_to("settings", "settings-visible", false);
-            presence::welcome(&handle, false);
-            hotkeys::end_rest(&handle);
-            handle.state::<audit::Log>().forget();
-            stroll::settings_moved(&handle);
+            settings_are_closed(&handle);
         }
         // The island is always on top and, open, covers the top-centre of
         // the screen — right where a centred window keeps its title bar and
@@ -2038,12 +2034,19 @@ fn close_settings_window(app: AppHandle) {
     if let Some(win) = settings_window(&app) {
         let _ = win.hide();
     }
+    settings_are_closed(&app);
+}
+
+/// Nobody sees the settings window any more.
+fn settings_are_closed(app: &AppHandle) {
     let _ = app.emit_to("settings", "settings-visible", false);
-    presence::welcome(&app, false);
-    hotkeys::end_rest(&app);
-    // The History tab is the only reader of the parsed history.
-    app.state::<audit::Log>().forget();
-    stroll::settings_moved(&app);
+    presence::welcome(app, false);
+    hotkeys::end_rest(app);
+    // The History tab is the only reader of the parsed history. Beside the main thread: whoever reads a long one just
+    // now has it until all of it is read.
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || handle.state::<audit::Log>().forget());
+    stroll::settings_moved(app);
 }
 
 /// Command-line jobs that run instead of the app. Returns an exit code when one ran.

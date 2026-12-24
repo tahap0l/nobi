@@ -55,6 +55,8 @@ and commands too.
 - **Linux: on a busy computer the windows stood still for a second or two, again and again.** Every few seconds Nobi
   looked for a compositor on the thread that all of its windows hang on. Another one looks now, and that one is only
   sent for when a compositor has come or gone.
+- **All windows stood still when the settings were closed while a long history was being read,** and an agent's answer
+  waited for that as well.
 
 ## [4.6.1] - 2026-12-24
 
