@@ -178,7 +178,8 @@ const TRIALS = [
     await sleep(200);
     wants((await p.rust("times('buddy_let_go')")) === 0, "it hears that while the button is down");
     await p.mouse("mouseReleased", 30, 0);
-    await p.asks("buddy_let_go", "it doesn't hear it");
+    const { args } = await p.asks("buddy_let_go", "it doesn't hear it");
+    wants(args.speed?.length === 2 && args.speed.every(Number.isFinite), "it isn't told how fast that was", JSON.stringify(args));
     await p.rust("emit('buddy-dropped', { edge: '', past: 0 })");
     await p.rust("slow = 600");
     await p.mouse("mousePressed");
