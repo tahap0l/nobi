@@ -10,6 +10,11 @@ repository.workspace = true
 [lib]
 name = "nobi_lib"
 
+# It needs the main thread (AppKit).
+[[test]]
+name = "mac_panel"
+harness = false
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -128,6 +133,10 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
   "NSWorkspace",
 ] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGImage"] }
+
+# An app with nothing in it, for tests/mac_panel.rs.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 
 # Linux: the relay socket and process info come from libc; X11 (loaded at run
 # time) answers the click guard, "go to window" and full-screen quiet; D-Bus

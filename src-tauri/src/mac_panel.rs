@@ -14,9 +14,14 @@
 //   * NobiIslandPanel may become the key window (so text fields work), never
 //     the main window;
 //   * NobiMascotPanel never becomes either: the mascot only shows.
+//
+// The web view watches its window from the moment it is in it, and the system keeps who watches with the window's
+// class. After a switch it can't take its watcher back: an exception, and the end of Nobi, the moment such a window goes
+// (the mascot's bubble, ten minutes after it was last used). So the web view is out of the window while that changes.
 
 use std::sync::OnceLock;
 
+use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
 use objc2::{msg_send, sel};
 use tauri::WebviewWindow;
@@ -157,7 +162,14 @@ pub fn make_panel(win: &WebviewWindow, keyboard: bool) {
             let none: *mut AnyObject = std::ptr::null_mut();
             let _: () = msg_send![window, orderOut: none];
         }
+        let page: Option<Retained<AnyObject>> = msg_send![window, contentView];
+        let has_keys: Option<Retained<AnyObject>> = msg_send![window, firstResponder];
+        let _: () = msg_send![window, setContentView: None::<&AnyObject>];
         AnyObject::set_class(window, panel);
+        let _: () = msg_send![window, setContentView: page.as_deref()];
+        if let Some(view) = has_keys.as_deref().filter(|view| !std::ptr::eq(*view, window)) {
+            let _: Bool = msg_send![window, makeFirstResponder: view];
+        }
         let mask: usize = msg_send![window, styleMask];
         let _: () = msg_send![window, setStyleMask: mask | NONACTIVATING_PANEL];
         // Take the keyboard only when a text field asks for it.
