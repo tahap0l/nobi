@@ -11,12 +11,14 @@ import { fmtPercent, getLang, getPlatform, LANGS, type Lang } from "../../i18n/c
 import { t as islandText } from "../../i18n/island";
 import { h } from "../../ui/dom";
 import { api, type ListenStanding } from "../api";
+import { shortcut } from "../data";
 import { t, type MsgKey } from "../i18n";
 import { followLive, liveCard, loadLive } from "../live";
 import { go, rerender, rerenderSoon, type Tab } from "../nav";
 import { same, settings, update } from "../store";
 import { button, card, fmtNum, fold, inlineConfirm, kbd, notice, row, select, toggle } from "../ui";
 import { voicesHere } from "../voices";
+import { refused } from "./kisayollar";
 
 let standing: ListenStanding | null = null;
 /** What can be said, in the language it is said in. */
@@ -203,6 +205,9 @@ function heroCard(s: Settings): HTMLElement {
   const wave = h("div", { class: "listen-wave", "aria-hidden": "true" }, ...bars);
   wave.hidden = !busy;
   const lit = now?.ready && s.listen;
+  // Only while the commands are on is their shortcut Nobi's, and its fate known.
+  const held = s.listen ? shortcut("listen") : s.hotkeys.listen.trim();
+  const text = came ? came.text : held ? t("listen.heroText") : "";
   return h(
     "section",
     { class: `card now-card listen-card${live ? " live" : ""}${busy && !live ? " thinking" : ""}${lit || busy ? "" : " resting"}` },
@@ -212,7 +217,7 @@ function heroCard(s: Settings): HTMLElement {
       "div",
       { class: "now-text" },
       h("h2", { class: "card-title now-title", "aria-live": "polite", text: came?.title ?? t("listen.hero") }),
-      came && !came.text ? null : h("p", { class: "now-sub", text: came ? came.text : t("listen.heroText") }),
+      text ? h("p", { class: "now-sub", text }) : null,
       wave,
       !now
         ? null
@@ -254,6 +259,7 @@ function commandsCard(s: Settings): HTMLElement {
       h(
         "div",
         { class: "btn-row" },
+        refused("listen"),
         keys ? kbd(keys) : h("span", { class: "muted", text: t("hk.notSet") }),
         button(t("common.change"), { kind: "subtle", small: true, fk: "listen:key", onClick: () => go("kisayollar/hk:listen") }),
       ),
@@ -378,6 +384,12 @@ export const sesliTab: Tab = {
     trial = null;
     ear?.mascot?.destroy();
     ear = null;
+  },
+  // What was said to try it, and what came of that, was for whoever sat there then.
+  onAway: () => {
+    const had = !!trial;
+    trial = null;
+    return had;
   },
   onLang: () => {
     phrases = null;

@@ -486,5 +486,9 @@
   "Normal": "Normale",
   "Linux needs these packages for this:": "A Linux servono questi pacchetti per farlo:",
   "It hasn't started.": "Non è partito.",
-  "Nobi points": "Nobi indica"
+  "Nobi points": "Nobi indica",
+  "No agent can reach Nobi.": "Nessun agente riesce a raggiungere Nobi.",
+  "Another Nobi, or another program, is in its place.": "Al suo posto c'è un altro Nobi, o un altro programma.",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} non è una cartella tua: è un collegamento, o appartiene a qualcun altro.",
+  "Can't open {path}: {err}": "Impossibile aprire {path}: {err}"
 }

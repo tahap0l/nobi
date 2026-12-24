@@ -4,6 +4,7 @@
 
 import { appMark } from "../ui/app-mark";
 import { h } from "../ui/dom";
+import { cache } from "./data";
 import { t, type MsgKey } from "./i18n";
 import type { IconName } from "./icons";
 import { button, card, notice, pill, stateNotice, type BtnOpts } from "./ui";
@@ -65,6 +66,7 @@ function connectionPill({ loaded, status: s, differs }: AgentFace): HTMLElement 
   if (s.readError) return pill("bad", t("agents.statusUnreadable"), "warn");
   if (!s.installed) return pill("muted", t(nowhere(s) ? "agents.pill.nowhere" : "agents.statusMissing"));
   if (!s.hookReady) return pill("bad", t("agents.relayMissing"), "cross");
+  if (cache.outOfReach) return pill("bad", t("agents.health.attention"), "warn");
   return s.stale || differs ? pill("warn", t("agents.pill.old"), "warn") : pill("ok", t("agents.statusOwned"), "check");
 }
 

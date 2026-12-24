@@ -6,7 +6,7 @@ import { cityName, OWN_PLACE, WEATHER_CITIES } from "../../core/island-widgets";
 import { ISLAND_PAGES, type IslandPage, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api } from "../api";
-import { calendarRows, loadCalendars } from "../calendars";
+import { calendarRows, forgetCalendars, loadCalendars } from "../calendars";
 import { t } from "../i18n";
 import type { IconName } from "../icons";
 import { rerender, type Tab } from "../nav";
@@ -31,7 +31,7 @@ function placeRow(s: Settings): HTMLElement | null {
   });
   const find = async () => {
     const name = field.value.trim();
-    if (name.length < 2) return;
+    if (name.length < 2) return field.focus();
     const mine = (looking = { for: name, found: null, state: "asked" as const });
     rerender("kartlar");
     const found = await api.weatherFind(name);
@@ -164,4 +164,10 @@ export const kartlarTab: Tab = {
   icon: "widgets",
   render,
   onShow: () => void loadCalendars(),
+  // A place that was looked for and not chosen: the weather is still the old one's.
+  onHide: () => {
+    elsewhere = false;
+    looking = null;
+  },
+  onAway: forgetCalendars,
 };

@@ -39,7 +39,7 @@ type Offer = { address: string; name: string };
 /** Those that need no secret address, the desktop's own and each country's holidays: asked for when the field opens. */
 let offered: Offer[] = [];
 let reading = false;
-/** What the last try said. */
+/** What the last try came to, in Rust's word for it (`troubleText`). */
 let problem = "";
 
 function show(next: CalendarStanding[] | null, soon = false): void {
@@ -52,9 +52,17 @@ export async function loadCalendars(): Promise<void> {
   show(await api.calendars(), true);
 }
 
+/** The window was hidden: what a try came to is no news any more. True: there was something. */
+export function forgetCalendars(): boolean {
+  const had = !!problem;
+  problem = "";
+  return had;
+}
+
 function change(c: CalendarStanding, what: Partial<Pick<CalendarStanding, "name" | "color" | "early">>): void {
   const { name, color, early } = { ...c, ...what };
-  void api.calendarChange(c.id, name, color, early).then((next) => show(next), () => void loadCalendars());
+  // Drawn anew whatever comes back: Rust keeps the old name rather than an empty one.
+  void api.calendarChange(c.id, name, color, early).then((next) => { all = next ?? all; rerender("kartlar"); }, () => void loadCalendars());
 }
 
 /** Where the keyboard goes on from. */
@@ -72,8 +80,9 @@ function open(): void {
 }
 
 async function add(from = typed): Promise<void> {
-  if (reading || !from.trim()) return;
+  if (reading) return;
   handTo("cal:address"); // Pressed with the button, which is off while it reads: the keyboard would go on to a link.
+  if (!from.trim()) return;
   reading = true;
   problem = "";
   rerender("kartlar");
@@ -82,7 +91,7 @@ async function add(from = typed): Promise<void> {
     typed = "";
     adding = false;
   } catch (err) {
-    problem = troubleText(errText(err));
+    problem = errText(err);
   }
   reading = false;
   rerender("kartlar");
@@ -141,11 +150,11 @@ function addLine(): HTMLElement {
   const holidays = countries();
   return h("div", { class: "row row-stack" },
     h("div", { class: "field-row" }, address, button(t(reading ? "cal.reading" : "common.add"), { fk: "cal:read", disabled: reading, onClick: () => void add() })),
-    problem ? h("div", { class: "field-hint bad", role: "alert", text: problem }) : null,
+    problem ? h("div", { class: "field-hint bad", role: "alert", text: troubleText(problem) }) : null,
     own.length ? h("div", { class: "cal-where" }, h("span", { text: t("cal.here") }), ...own.map((one) =>
       button(one.name, { small: true, fk: `cal:own:${one.address}`, disabled: reading, onClick: () => void add(one.address) }))) : null,
     holidays.length ? h("div", { class: "cal-where" }, h("span", { text: t("cal.holidays") }),
-      select<string>([["", t("cal.country")], ...holidays], "", (country) => void add(country), { label: t("cal.holidays"), fk: "cal:holidays", cls: "select-sm" })) : null,
+      select<string>([["", t("cal.country")], ...holidays], "", (country) => country && void add(country), { label: t("cal.holidays"), fk: "cal:holidays", cls: "select-sm" })) : null,
     h("div", { class: "cal-where" }, h("span", { text: t("cal.where") }), ...PROVIDERS.map((name) =>
       h("button", { type: "button", class: "cal-provider", "data-fk": `cal:help:${name}`, text: name, onclick: () => void api.openLocation(`calendar-${name.toLowerCase()}`) }))));
 }

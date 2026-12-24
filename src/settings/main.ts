@@ -7,7 +7,7 @@ import "../ui/who.css";
 import "../ui/drill.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
-import { IS_TAURI, type QuietReason } from "../core/bridge";
+import { IS_TAURI, type HotkeyStatus, type OutOfReach, type QuietReason } from "../core/bridge";
 import { wornNow } from "../core/outfit";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
@@ -34,6 +34,7 @@ import {
   onLocalChange,
   onSaved,
   onSaveState,
+  same,
   saveError,
   settings,
   type SaveState,
@@ -49,12 +50,12 @@ import { kartlarTab } from "./tabs/kartlar";
 import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
-import { promptsTab } from "./tabs/prompts";
+import { promptsTab, rewriterChanged } from "./tabs/prompts";
 import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
-import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
+import { openWizard, wizardIsBack, wizardNews, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
@@ -145,11 +146,15 @@ const closeBtn = h(
   closeText,
 );
 
+/** The window was closed over the open tab, which has let go of what it had on show since: its mascot, a shortcut being recorded. */
+let leftOpen = false;
+
 function closeWindow() {
   // The window is only hidden: what the visible tab holds open (a folder path
   // being typed, a shortcut being recorded) is settled first, so the save
-  // below takes it along. Shown again, the tab's onShow runs as usual.
+  // below takes it along. Shown again, it is drawn anew, and its onShow runs as usual.
   TABS[active].onHide?.();
+  leftOpen = true;
   void flush();
   void api.closeSettingsWindow();
   if (api.mock) toast(t("shell.previewClose"), "info");
@@ -919,7 +924,10 @@ function setShown(next: boolean) {
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
   void agentsRead();
+  void api.outOfReach().then(reachIs);
   void loadSuggestions().then(paintBadges);
+  if (leftOpen) rerenderActive();
+  leftOpen = false;
   TABS[active].onShow?.();
 }
 
@@ -929,6 +937,31 @@ async function agentsRead() {
   await loadAgentStatuses();
   paintBadges();
   if (JSON.stringify(cache.agentStatus) !== was) rerenderSoon("genel");
+}
+
+/** Whether the agents reach Nobi, as Rust says it. */
+function reachIs(now: OutOfReach | null) {
+  if (same(cache.outOfReach, now)) return;
+  cache.outOfReach = now;
+  paintBadges();
+  rerenderSoon("genel");
+  rerenderSoon("ajanlar");
+  wizardNews();
+}
+
+/** What became of the shortcuts, as Rust says it. */
+function hotkeysAre(now: HotkeyStatus[] | null) {
+  if (same(cache.shortcuts, now)) return;
+  cache.shortcuts = now;
+  rerenderSoon("kisayollar");
+  rerenderSoon("sesli");
+  wizardNews();
+}
+
+/** Who answers, or an account, was changed elsewhere: two pages name the one. */
+function otherMind() {
+  mindChanged();
+  rewriterChanged();
 }
 
 async function start() {
@@ -1011,16 +1044,19 @@ async function start() {
   paintAlerts();
   void loadHookStatus().then(paintBadges);
   void agentsRead();
+  // Asked once this page would hear of a change.
+  void api.onEvent<OutOfReach | null>("out-of-reach", reachIs).then(() => api.outOfReach()).then(reachIs);
+  void api.onEvent<HotkeyStatus[]>("hotkeys-changed", hotkeysAre).then(() => api.hotkeysStatus()).then(hotkeysAre);
   void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
 
   void api.onEvent<Settings>("settings-changed", (s) => {
-    const { dnd: before, mind } = settings();
+    const { dnd: before, mind, mindModels } = settings();
     applyIncoming(s);
-    // Somebody else was chosen in the mascot's bubble.
-    if (settings().mind !== mind) mindChanged();
+    // Somebody else was chosen in the mascot's bubble, or another model came with settings from elsewhere.
+    if (settings().mind !== mind || !same(settings().mindModels, mindModels)) otherMind();
     // DND from the island, the tray or a hotkey: the footer follows at once.
     if (settings().dnd !== before) {
       dnd = settings().dnd;
@@ -1038,7 +1074,7 @@ async function start() {
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void api.onEvent<null>("calendars-changed", () => void loadCalendars());
-  void api.onEvent<null>("chatgpt-changed", () => mindChanged());
+  void api.onEvent<null>("chatgpt-changed", () => otherMind());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.

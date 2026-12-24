@@ -244,7 +244,8 @@ function modelRow(who: Mind, { models, names }: Known): HTMLElement {
   const best = listed.find(({ id }) => id === models?.first)?.name ?? "";
   const options = [["", best ? t("mind.model.autoIs", { model: best }) : t("mind.model.auto")] as const, ...listed.map(({ id, name }) => [id, name] as const)];
   if (chosen && !listed.some(({ id }) => id === chosen)) options.push([chosen, chosen]);
-  options.push([OTHER, t("mind.model.other")]);
+  // What isn't in ChatGPT's list the account hasn't got (mind.rs `let_go`); the others' lists are made short.
+  if (who !== "chatgpt") options.push([OTHER, t("mind.model.other")]);
   const other = () => {
     if (known) known.names = true;
     rerender("yapayzeka");
