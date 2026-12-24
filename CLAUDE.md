@@ -77,6 +77,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **An agent draws nothing on the island.** Its last message stands on its session's page (`src/core/answer.ts`), under its own name and gone
   with it. Cards of an agent's own were left out: they would stand in the row of the user's own things, one press away from the button that
   allows.
+- **What the mascot says by itself goes through `nudge.rs`** (the moment) and `src/island/nudges.ts` (the words): never past `quiet::reason`, never into typing, three times a
+  day at most, each reason with a switch in Settings and **Not this again** in the bubble. What the user has set themselves, a timer, a note, a meeting,
+  isn't one of these. What it knows about the user (`me.rs`, `me.json`) it was told by them: nothing is found out, nothing of it goes along with a
+  question or into an export, and Settings shows every word of it.
 - **Nobi points and never presses** (`point.rs`, `ring.html`). A place comes from the model, in the form its maker documents (one table, `mind/places.rs`: a
   new model gets a row only with a source for its form, else it isn't asked), and is shown only as a box as large as that model may be off. Before
   that, and four times a second while it is there, the screen is compared with the picture (`look/same.rs`); no comparison, no ring. Nothing at

@@ -420,10 +420,10 @@ there can send Nobi anywhere else. A file that is longer than it should be, or a
 before anything is taken out of it. Out of the archive Nobi takes the one program it knows by its whole
 name; no name in there says where something goes. The archive is summed up once more while that is read, so
 another program can't put a file of its own in its place meanwhile. The program lies in Nobi's own folder,
-which only you can read, and not on your `PATH`; your own Codex, if you have one, always comes first. It
-stays the version that was tried with this Nobi, and a later Nobi that wants another clears it away. When it
-is started Nobi looks at its length only, as 400 MB would take too long to read each time: a program that
-already runs as you can change it, as it can any other program of yours.
+which only you can read, and not on your `PATH`; your own Codex, if you have one that starts, always comes
+first. It stays the version that was tried with this Nobi, and a later Nobi that wants another clears it
+away. When it is started Nobi looks at its length only, as 400 MB would take too long to read each time: a
+program that already runs as you can change it, as it can any other program of yours.
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program

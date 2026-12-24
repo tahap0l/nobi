@@ -337,6 +337,7 @@ src-tauri/src/
                        ledge.rs what there is to stand on
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
+  me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs · mind/      who answers when the user asks an AI, and with what: nobody before a yes. makers.rs those with a
                        key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent

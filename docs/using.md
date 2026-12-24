@@ -651,9 +651,9 @@ Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xt
 
 ### The mascot on your desktop
 
-Put it where you like; it stays there, and steps aside while the island is open at its place. Let go of it
-past a side of the screen, and it hides there with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the
-wheel make it larger or smaller.
+Put it where you like; it stays there, and steps aside while the island or Nobi's settings are open at its
+place, unless you put it on the settings yourself. Let go of it past a side of the screen, and it hides there
+with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it larger or smaller.
 
 - **A click** opens its bubble, **a double click** the island. **A right click** opens its menu: what is on
   today, how lively it is, what it wears, and away with it for 15 minutes, for an hour, until the morning or
@@ -666,6 +666,17 @@ wheel make it larger or smaller.
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*.
+- **It says something by itself**, rarely: good morning, with your notes, your events and the weather if that
+  is worth a word; what ended while you were away for twenty minutes or more; an agent that has been waiting
+  for three; the weather half an hour before the times you go out. Three times a day at most, with three
+  quarters of an hour between, and only in a pause: not while you type, not in a call, in quiet hours or in
+  front of a film. The first morning it asks whether it should every morning. **Not this again** ends one of
+  them, and so does **Settings → Mascot → What it says by itself**; one you leave unread twice in a row rests
+  for a week.
+- **It knows what you tell it.** `call me Ada`, and it greets you by name; `my birthday is 5 May`, and it
+  wears a party hat on that day, if it dresses by the season; `open my mail`, and it asks once which program
+  you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
+  it along.
 
 ### Asking the mascot
 
@@ -788,9 +799,8 @@ Shortcuts**, off until you set one.
 - **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
   is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.
 - **Nothing said in a talk allows a request,** answers or stops an agent, or pauses Nobi.
-- **It doesn't work?** The bubble says why, with a short code below it, such as `codex refused:404`. That code
-  and the last line in Nobi's log that begins with `live:` (**Settings → About**) are what we need to help.
-  Neither holds a word of what was said.
+- **It doesn't work?** The bubble says why. What we need to help are the last lines in Nobi's log that begin
+  with `live:` (**Settings → About**). They hold no word of what was said.
 - **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
 
 ### Voice commands

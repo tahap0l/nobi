@@ -27,6 +27,11 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   of one that comes again after 7. **Timers** (`timers.json`) go when they are over. Copies made of the
   settings before an import or a reset, and of an agent's settings before Nobi changes them, stay until you
   delete them.
+- **What the mascot knows about you** (`me.json`), because you told it: what to call you, your birthday
+  without the year, and which program a word of yours means. Beside that, while the mascot is on your
+  desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
+  when and how often it has said something by itself. No question to an AI takes any of it along, and an
+  export of your settings leaves it out. **Forget all of it** in **Settings → Mascot** empties the file.
 - **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
   belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
@@ -72,8 +77,8 @@ Nobi that a mouse button went down in another program, and Nobi takes nothing fr
 Where the pointer is Nobi looks up while the island or the mascot is on the screen, so that a click lands
 where it should and the mascot can look at it, and while you carry the mascot also whether the button is
 still down, to know how fast you let go. So that it keeps still while you type, it asks how long ago the
-keyboard or the mouse was last touched, never which key, nor in which program. None of this is written down
-or sent.
+keyboard or the mouse was last touched, never which key, nor in which program. None of this is sent, and
+none of it is written down but when you last touched either (`me.json`, above).
 
 About a request Nobi may look at your files too: how many lines a file has that is to be written over,
 whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
@@ -135,6 +140,7 @@ question about your day.
 - **Claude Code or Codex on your computer:** The question goes to that program, which sends it to its own
   maker on the plan you have there. When it is on show in **Settings → AI**, Nobi asks the program whether
   you are signed in (`claude auth status`, `codex login status`) and takes nothing else from its answer.
+  What Codex writes down for itself while it answers lies in a folder of Nobi's and is deleted as it ends.
 - **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your
   computer to the one you chose (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com or
   openrouter.ai). Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on to
@@ -455,6 +461,11 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
   gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
+- **Maskotun senin hakkında bildikleri** (`me.json`), sen söylediğin için: sana ne diyeceği, yılı olmadan
+  doğum günün ve bir sözünle hangi uygulamayı kastettiğin. Bir de, maskot masaüstündeyken, klavyeye ya da
+  fareye en son ne zaman dokunduğun, sabahı bir moladan ayırabilsin diye, ve kendiliğinden ne zaman, kaç kez
+  konuştuğu. Hiçbiri yapay zekâya giden bir soruyla gitmez, ayarlarını dışa aktarınca dosyaya yazılmaz.
+  **Ayarlar → Maskot**'taki **Hepsini unut** dosyayı boşaltır.
 - **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
   söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
   de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden
@@ -500,7 +511,8 @@ Nobi'ye başka bir programda fare düğmesine basıldığını da haber verir; N
 alır. İmlecin yerine, ada ya da maskot ekrandayken, tıklaman yerini bulsun ve maskot ona bakabilsin diye
 bakar; maskotu taşırken, ne hızla bıraktığını bilmek için düğmenin hâlâ basılı olup olmadığına da. Sen
 yazarken maskot kıpırdamasın diye klavyeye ya da fareye en son ne kadar önce dokunulduğunu sorar; hangi tuşa
-ya da hangi programda basıldığını hiç sormaz. Bunların hiçbiri ne yazılır ne gönderilir.
+ya da hangi programda basıldığını hiç sormaz. Bunların hiçbiri gönderilmez; yazılan da yalnızca en son ne
+zaman dokunduğundur (yukarıdaki `me.json`).
 
 Bir istek için dosyalarına da bakabilir: üzerine yazılacak dosyanın kaç satır olduğuna, silinecek
 klasörün bir `.gitignore`'da geçip geçmediğine, Claude Code'un, Codex'in ve Cursor'un ayar dosyalarında
@@ -559,7 +571,8 @@ yalnızca gününle ilgili bir soruyla gider.
   izin verdiğini de oraya sorar. **Çıkış yap** erişimi bilgisayarından siler ve OpenAI'de bitirir.
 - **Bilgisayarındaki Claude Code ya da Codex:** Soru o programa gider; program onu, oradaki planınla, kendi
   üreticisine gönderir. **Ayarlar → Yapay zekâ**'da o gösterilirken Nobi programa oturumunun açık olup
-  olmadığını sorar (`claude auth status`, `codex login status`) ve yanıtından başka bir şey almaz.
+  olmadığını sorar (`claude auth status`, `codex login status`) ve yanıtından başka bir şey almaz. Codex'in
+  yanıtlarken kendisi için yazdıkları Nobi'nin bir klasöründe durur, o kapanınca silinir.
 - **Kendi API anahtarınla OpenAI, Anthropic, Google Gemini ya da OpenRouter:** Bilgisayarından doğrudan
   seçtiğine gider (api.openai.com, api.anthropic.com, generativelanguage.googleapis.com ya da
   openrouter.ai). Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
