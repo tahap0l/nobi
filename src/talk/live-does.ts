@@ -47,6 +47,7 @@ const PATIENCE_MS = 60_000;
 const CLICK = "That isn't to be had out loud: what an agent asks for, stopping or pausing, messages to agents and settings take a click on the island. Say so.";
 const NOBODY = "There is nobody here to look that up with. Say that you don't know.";
 const NO_PROGRAM = "There is no program of that name on this computer.";
+const IN_THE_BUBBLE = "The answer stands in the bubble for the user to read. You can't see it: say that it is there.";
 
 /** The words of an element, for somebody who can't see it: without its buttons. */
 export function wordsOf(node: Node): string {
@@ -156,6 +157,8 @@ export class Doer {
     // Nobody has typed it: one sees what was heard.
     if (wish.do === "note" && !failed(came)) came.prepend(say(capital(wish.text), "answer about"));
     this.place.show(came, icon);
+    // Which programs run here, and what the network is called, is nobody's business elsewhere.
+    if (wish.do === "computer" && !failed(came)) return IN_THE_BUBBLE;
     return cameOf(came, reads(wish) ? "" : `Done: ${text}. `);
   }
 

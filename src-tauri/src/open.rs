@@ -184,7 +184,7 @@ mod system {
     }
 
     /// The name Finder shows, in the user's language: "Takvim" for Calendar.app.
-    fn shown(path: &std::path::Path) -> Option<String> {
+    pub(crate) fn shown(path: &std::path::Path) -> Option<String> {
         use objc2_foundation::{NSFileManager, NSString};
         let path = NSString::from_str(path.to_str()?);
         let name = NSFileManager::defaultManager().displayNameAtPath(&path).to_string();
@@ -283,6 +283,54 @@ pub fn start_of(name: &str) -> Option<String> {
     called(name, &programs(false)).map(|program| program.start.clone())
 }
 
+/// They run others' files: which program it is they don't tell.
+#[cfg(target_os = "linux")]
+const RUN_OTHERS: [&str; 16] = [
+    "bash",
+    "electron",
+    "env",
+    "flatpak",
+    "gapplication",
+    "gjs",
+    "java",
+    "node",
+    "perl",
+    "pkexec",
+    "ruby",
+    "sh",
+    "snap",
+    "steam",
+    "wine",
+    "xdg-open",
+];
+
+/// The installed program whose .desktop file is `id`, or without one that which starts `file`: that
+/// file's whole name, and its own.
+#[cfg(target_os = "linux")]
+pub(crate) fn installed(id: Option<&str>, file: &str) -> Option<(String, String)> {
+    installed_in(&programs(false), id, file)
+}
+
+#[cfg(target_os = "linux")]
+fn installed_in(all: &[Program], id: Option<&str>, file: &str) -> Option<(String, String)> {
+    let is = |p: &&Program, id: &str| p.start.strip_suffix(".desktop") == Some(id);
+    let found = match id {
+        Some(id) => all.iter().find(|p| is(p, id)),
+        None if RUN_OTHERS.contains(&file) || file.starts_with("python") => None,
+        // Several start the same file, each with something else to do: then the one that is named after it.
+        None => {
+            let start_it: Vec<&Program> = all.iter().filter(|p| p.also.iter().any(|name| name == file)).collect();
+            let named = start_it.iter().copied().find(|p| is(p, file) || plain(&p.name) == plain(file));
+            named.or(start_it.first().copied().filter(|_| start_it.len() == 1))
+        }
+    }?;
+    Some((found.start.clone(), found.name.clone()))
+}
+
+/// The name Finder shows for an app.
+#[cfg(target_os = "macos")]
+pub(crate) use system::shown as shown_name;
+
 /// What `open_app` would open: its own name, or None. Starts nothing.
 #[tauri::command(async)]
 pub fn app_there(name: String) -> Option<String> {
@@ -329,6 +377,34 @@ mod tests {
 
     fn all(names: &[&str]) -> Vec<Program> {
         names.iter().map(|n| Program { name: n.to_string(), also: Vec::new(), start: String::new() }).collect()
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_program_is_found_by_the_file_it_runs() {
+        let entry = |id: &str, name: &str, file: &str| Program {
+            name: name.into(),
+            also: vec![name.into(), file.into()],
+            start: format!("{id}.desktop"),
+        };
+        let all = [
+            entry("google-chrome", "Google Chrome", "google-chrome-stable"),
+            entry("org.gnome.TextEditor", "Metin D\u{fc}zenleyici", "gnome-text-editor"),
+            entry("steam", "Steam", "steam"),
+            entry("Portal 2", "Portal 2", "steam"),
+            entry("org.gimp.GIMP", "GIMP", "gimp-3.0"),
+            entry("libreoffice-writer", "LibreOffice Writer", "libreoffice"),
+            entry("libreoffice-calc", "LibreOffice Calc", "libreoffice"),
+            entry("idle", "IDLE", "python3"),
+        ];
+        let of = |id: Option<&str>, file: &str| installed_in(&all, id, file).map(|(_, name)| name);
+        assert_eq!(of(Some("google-chrome"), "chrome").as_deref(), Some("Google Chrome"));
+        assert_eq!(of(Some("obs"), "gimp-3.0"), None, "a unit nobody lists isn't somebody else");
+        assert_eq!(of(None, "gnome-text-editor").as_deref(), Some("Metin D\u{fc}zenleyici"));
+        assert_eq!(of(None, "gimp-3.0").as_deref(), Some("GIMP"));
+        assert_eq!(of(None, "libreoffice"), None, "Writer or Calc: nobody knows");
+        assert_eq!(of(None, "python3"), None, "whose program that runs it doesn't say");
+        assert_eq!(of(None, "make"), None);
     }
 
     #[test]

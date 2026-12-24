@@ -210,18 +210,46 @@ pub fn activate_pid(pids: &[u32]) -> bool {
     true
 }
 
+/// The processes that have a window the window manager looks after.
+pub fn owners() -> Vec<u32> {
+    let Some(c) = Conn::open() else { return Vec::new() };
+    let clients = c.longs(c.root(), "_NET_CLIENT_LIST");
+    clients.into_iter().filter_map(|win| c.longs(win, "_NET_WM_PID").first().map(|&pid| pid as u32)).collect()
+}
+
+/// Asks the windows of `pids` to close, as their own ✕ does: a program may ask back. False when they
+/// have none.
+pub fn close(pids: &[u32]) -> bool {
+    let Some(c) = Conn::open() else { return false };
+    let mut asked = false;
+    for win in c.longs(c.root(), "_NET_CLIENT_LIST") {
+        if c.longs(win, "_NET_WM_PID").first().is_some_and(|&pid| pids.contains(&(pid as u32))) {
+            ask(&c, win, "_NET_CLOSE_WINDOW", [xlib::CurrentTime as i64, PAGER]);
+            asked = true;
+        }
+    }
+    asked
+}
+
+/// The request comes from the user, not from the program itself.
+const PAGER: i64 = 2;
+
 /// Asks the window manager to make `win`, one of its client windows, the
 /// active one (`_NET_ACTIVE_WINDOW`): raised, and given the keyboard.
 fn activate(c: &Conn, win: c_ulong) {
+    ask(c, win, "_NET_ACTIVE_WINDOW", [PAGER, xlib::CurrentTime as i64]);
+}
+
+/// Asks the window manager for something about one of its client windows.
+fn ask(c: &Conn, win: c_ulong, what: &str, how: [i64; 2]) {
     let mut event: xlib::XEvent = unsafe { std::mem::zeroed() };
     let msg = unsafe { &mut event.client_message };
     msg.type_ = xlib::ClientMessage;
     msg.window = win;
-    msg.message_type = c.atom("_NET_ACTIVE_WINDOW");
+    msg.message_type = c.atom(what);
     msg.format = 32;
-    // 2 = a pager: the request comes from the user, not from the app itself.
-    msg.data.set_long(0, 2);
-    msg.data.set_long(1, xlib::CurrentTime as i64);
+    msg.data.set_long(0, how[0]);
+    msg.data.set_long(1, how[1]);
     unsafe {
         (c.x.XSendEvent)(
             c.dpy,
