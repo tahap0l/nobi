@@ -363,7 +363,7 @@ function questionsRow(): HTMLElement {
 
 /** Nobi's plugin was switched off in Claude Code. That is no setting of Nobi's, so the search doesn't know this row. */
 function pluginOff(): HTMLElement {
-  return row(h("span", { text: t("claude.direct") }), t("claude.modOff"), null);
+  return row(h("span", { text: t("claude.modOff") }), null, null);
 }
 
 export function claudeCard(): HTMLElement {
