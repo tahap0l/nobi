@@ -59,6 +59,8 @@ and commands too.
   could read it while it was handed over.
 - The log no longer repeats what Claude Code or Codex say about an error when that has something of your question or
   your mail address in it.
+- The call for a talk with your own key isn't passed on when OpenAI's answer points somewhere else, like every other
+  request that carries a key.
 
 ## [4.6.1] - 2026-12-24
 
