@@ -1,8 +1,10 @@
 // Written by Nobi (Settings > Agents). What you write to this session on Nobi's
 // island arrives here as your own message while the session waits for you, in any
-// terminal. It reads no file, no setting and nothing of the conversation, shows
-// nothing and opens no connection: it runs Nobi's relay, which prints a line when
-// there is a message, and tells the relay what became of it. With Nobi closed or
+// terminal, in VS Code's panel and in the desktop app. It reads no file, no setting
+// and nothing of the conversation, and opens no connection: it runs Nobi's relay,
+// which prints a line when there is a message, and tells the relay what became of
+// it. After Escape Claude Code begins nothing by itself: then the message stands in
+// the box where you type, if that is empty, for you to send. With Nobi closed or
 // gone, Claude Code goes on as if this file weren't here. Nobi rewrites it when it
 // updates the connection; remove it from Nobi's settings.
 //
@@ -17,9 +19,7 @@ const PAUSES = [5, 30, 120, 600]
 
 let session // the id the relay listens for
 let relay // what that relay prints
-let turn // the turn of the conversation that is running
-let ended = () => {} // called when it is over
-let sending = false // a message is on its way in
+let last = Promise.resolve() // done when the message before this one is
 const seen = new Set() // the messages that were here already
 
 // Listens where somebody sits: in a terminal, in VS Code's panel, in the desktop app.
@@ -39,7 +39,6 @@ async function listen($) {
     const id = await $.session.id()
     if (!id || id === session) return
     session = id
-    turn = undefined
     relay?.return?.().catch?.(() => {}) // ends the one for the id before
     for (let tries = 0; ; tries++) {
       const began = Date.now()
@@ -85,7 +84,10 @@ async function take($, id, line) {
     seen.add(key)
     if (seen.size > 100) seen.delete(seen.values().next().value)
     const told = (word) => $.process.run([RELAY, "words", id, String(number), word], { timeoutMs: 5000 })
-    await told(await submit($, say, until, () => told("dropped")))
+    // One by one, in the order they were written.
+    const word = last.then(() => submit($, say, until, () => told("dropped")))
+    last = word
+    await told(await word)
   } catch {
     // An empty line, or a relay that is gone.
   }
@@ -94,18 +96,15 @@ async function take($, id, line) {
 // Gives the text to Claude Code as the user's words, and says what became of it.
 // `lost` is called when it still comes to nothing after that.
 async function submit($, text, until, lost) {
-  if (sending) return "busy"
-  // Would run as a command. Claude Code refuses it too.
-  if (/^\s*\//.test(text)) return "dropped"
-  sending = true
   try {
-    // Nobi hears that a turn is over a moment before Claude Code is done with it.
-    if (turn) await Promise.race([new Promise((resolve) => (ended = resolve)), $.clock.sleep(1000)])
-    if (turn) return "busy"
+    // Would run as a command. Claude Code refuses it too.
+    if (/^\s*\//.test(text)) return "dropped"
     const left = until - Date.now()
     if (!(left > 0)) return "dropped"
-    // Should a turn begin in this very moment, `wait: false` brings the message into
-    // it, not after it.
+    // Nobi writes to a session that waits, as far as it knows. Its turn may still be
+    // ending, for as long as a Stop hook of the user's own runs, or a new one begin in
+    // this very moment: `wait: false` interrupts neither, and brings the message in at
+    // the next chance there is.
     const sent = $.prompt.submit({ text, asUser: true, wait: false }).then((got) => got?.drop ?? "", () => "refused")
     const drop = await Promise.race([sent, $.clock.sleep(left)])
     if (drop === "") return "took"
@@ -117,8 +116,6 @@ async function submit($, text, until, lost) {
     return "took"
   } catch {
     return "dropped"
-  } finally {
-    sending = false
   }
 }
 
@@ -153,17 +150,5 @@ export function register(on) {
     const over = await next(e)
     if (session && (e.reason === "clear" || e.reason === "resume")) void moved($)
     return over
-  })
-  // A subagent's turn names the agent; the session waits or works by its own turn.
-  on("turn.start", ($, e, next) => {
-    if (e.agentId === undefined) turn = e.turnId
-    return next(e)
-  })
-  on("turn.complete", ($, e, next) => {
-    if (e.agentId === undefined) {
-      turn = undefined
-      ended()
-    }
-    return next(e)
   })
 }
