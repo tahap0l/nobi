@@ -39,6 +39,9 @@ jobs:
       fail-fast: false
       matrix:
         how: ["moves", "still", "monkey"]
+        include:
+          - how: monkey
+            args: busy 0 20 5
     runs-on: windows-latest
     timeout-minutes: 55
     steps:
@@ -58,4 +61,4 @@ jobs:
       - name: Look
         env:
           NOBI_EXE: built\nobi.exe
-        run: node probe/${{ matrix.how }}.mjs .\Nobi-setup.exe
+        run: node probe/${{ matrix.how }}.mjs .\Nobi-setup.exe ${{ matrix.args }}
