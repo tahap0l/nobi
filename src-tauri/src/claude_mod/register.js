@@ -1,0 +1,143 @@
+// Written by Nobi (Settings > Agents). What you write to this session on Nobi's
+// island arrives here as your own message while the session waits for you, in any
+// terminal. It reads no file, no setting and nothing of the conversation, shows
+// nothing and opens no connection: it runs Nobi's relay, which prints a line when
+// there is a message, and tells the relay what became of it. With Nobi closed or
+// gone, Claude Code goes on as if this file weren't here. Nobi rewrites it when it
+// updates the connection; remove it from Nobi's settings.
+//
+// Claude Code checks this file before it runs it, and an event it doesn't know keeps
+// the whole of it out: name only what 2.1.287, the first version with mods, knows
+// (`session.state`, `session.stop` and `session.load` came later).
+const RELAY = "NOBI_RELAY"
+
+// How long to wait, in seconds, before a relay that isn't there or was ended by
+// somebody else is started again. After the last one it is left alone.
+const PAUSES = [5, 30, 120, 600]
+
+let session // the id the relay listens for
+let relay // what that relay prints
+let turn // the turn of the conversation that is running
+let ended = () => {} // called when it is over
+let sending = false // a message is on its way in
+const seen = new Set() // the messages that were here already
+
+// Runs the relay for the id this session has now, for as long as it has it.
+async function listen($) {
+  try {
+    const id = await $.session.id()
+    if (!id || id === session) return
+    session = id
+    turn = undefined
+    relay?.return?.().catch?.(() => {}) // ends the one for the id before
+    for (let tries = 0; ; tries++) {
+      const began = Date.now()
+      if (await hear($, id)) return
+      if (Date.now() - began > 60_000) tries = 0
+      if (tries >= PAUSES.length) return
+      await $.clock.sleep(PAUSES[tries] * 1000)
+      if (session !== id) return
+    }
+  } catch {
+    // Nothing here is worth a word in somebody's session.
+  }
+}
+
+// Hears one relay out. True when that was all: it said so itself (exit code 0), or
+// the session goes by another id.
+async function hear($, id) {
+  try {
+    const mine = $.process.spawn({ argv: [RELAY, "words", id] })
+    relay = mine
+    let rest = ""
+    while (session === id) {
+      const { done, value } = await mine.next()
+      if (done) return value?.code === 0 || session !== id
+      if (value.stream !== "stdout") continue
+      const lines = (rest + value.text).split("\n")
+      rest = lines.pop()
+      for (const line of lines) void take($, id, line)
+    }
+    await mine.return()
+    return true
+  } catch {
+    return session !== id
+  }
+}
+
+// One line of the relay's: {"say": "…", "id": 7, "until": <ms since 1970>}.
+async function take($, id, line) {
+  try {
+    const { say, id: number, until } = JSON.parse(line)
+    const key = `${number} ${until}`
+    if (typeof say !== "string" || !Number.isInteger(number) || seen.has(key)) return
+    seen.add(key)
+    if (seen.size > 100) seen.delete(seen.values().next().value)
+    const word = await submit($, say, until)
+    await $.process.run([RELAY, "words", id, String(number), word], { timeoutMs: 5000 })
+  } catch {
+    // An empty line, or a relay that is gone.
+  }
+}
+
+// Gives the text to Claude Code as the user's words, and says what became of it.
+async function submit($, text, until) {
+  if (sending) return "busy"
+  // Would run as a command. Claude Code refuses it too.
+  if (/^\s*\//.test(text)) return "dropped"
+  sending = true
+  try {
+    // Nobi hears that a turn is over a moment before Claude Code is done with it.
+    if (turn) await Promise.race([new Promise((resolve) => (ended = resolve)), $.clock.sleep(1000)])
+    if (turn) return "busy"
+    const left = until - Date.now()
+    if (!(left > 0)) return "dropped"
+    // Should a turn begin in this very moment, `wait: false` brings the message into
+    // it, not after it. Out of the queue it can't be taken again: it counts as taken.
+    const sent = $.prompt.submit({ text, asUser: true, wait: false })
+    const got = await Promise.race([sent, $.clock.sleep(left)])
+    return got?.drop === undefined ? "took" : "dropped"
+  } catch {
+    return "dropped"
+  } finally {
+    sending = false
+  }
+}
+
+// /clear, /resume and /branch go on in the same process under another id, which is
+// there a moment after this one has ended.
+async function moved($) {
+  try {
+    for (let i = 0; i < 40; i++) {
+      await $.clock.sleep(100)
+      if ((await $.session.id()) !== session) return void listen($)
+    }
+  } catch {
+    // Claude Code is closing.
+  }
+}
+
+export function register(on) {
+  on("session.start", async ($, e, next) => {
+    const started = await next(e)
+    if (e.isInteractive) void listen($) // not under `claude -p`: nobody waits there
+    return started
+  })
+  on("session.end", async ($, e, next) => {
+    const over = await next(e)
+    if (session && (e.reason === "clear" || e.reason === "resume")) void moved($)
+    return over
+  })
+  // A subagent's turn names the agent; the session waits or works by its own turn.
+  on("turn.start", ($, e, next) => {
+    if (e.agentId === undefined) turn = e.turnId
+    return next(e)
+  })
+  on("turn.complete", ($, e, next) => {
+    if (e.agentId === undefined) {
+      turn = undefined
+      ended()
+    }
+    return next(e)
+  })
+}
