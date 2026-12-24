@@ -46,8 +46,8 @@ The file is all that Nobi needs:
 - **Dark ground:** if it can't be seen on one, its owner's file for that goes beside it as `NAME-dark.svg` or
   `NAME-dark.png`. `NAME` is then for a light ground only. Without a `-dark` the one file is shown on both.
 
-It is built and shown with that alone. The tests (`tests/app-mark.test.mjs`) then ask for what nobody should have to
-wonder about later:
+It is built and shown with that alone, and nothing waits for more. The tests (`tests/app-mark.test.mjs`) then remind of
+what nobody should have to wonder about later, without failing:
 
 - its row in the first table, out of the second;
 - for claude, anthropic, gemini, antigravity and ollama the permission, in the last column of that row, with the day and

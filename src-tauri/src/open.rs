@@ -273,16 +273,6 @@ fn programs(anew: bool) -> Arc<Vec<Program>> {
     }
 }
 
-/// The one the system lists under exactly this name: "Claude" is no "Claude Monitor", and no "claude" either.
-fn called<'a>(name: &str, all: &'a [Program]) -> Option<&'a Program> {
-    all.iter().find(|program| program.name == name)
-}
-
-/// What starts the program of exactly this name, as this system wants it.
-pub fn start_of(name: &str) -> Option<String> {
-    called(name, &programs(false)).map(|program| program.start.clone())
-}
-
 /// They run others' files: which program it is they don't tell.
 #[cfg(target_os = "linux")]
 const RUN_OTHERS: [&str; 16] = [
@@ -330,6 +320,16 @@ fn installed_in(all: &[Program], id: Option<&str>, file: &str) -> Option<(String
 /// The name Finder shows for an app.
 #[cfg(target_os = "macos")]
 pub(crate) use system::shown as shown_name;
+
+/// The one the system lists under exactly this name: "Claude" is no "Claude Monitor", and no "claude" either.
+fn called<'a>(name: &str, all: &'a [Program]) -> Option<&'a Program> {
+    all.iter().find(|program| program.name == name)
+}
+
+/// What starts the program of exactly this name, as this system wants it.
+pub fn start_of(name: &str) -> Option<String> {
+    called(name, &programs(false)).map(|program| program.start.clone())
+}
 
 /// What `open_app` would open: its own name, or None. Starts nothing.
 #[tauri::command(async)]

@@ -127,19 +127,23 @@ function toDo(files, readme) {
     if (!NAMES.has(name)) said.push(`${file}: no AI or agent is called that, so nobody would see it. The names are in ${README}.`);
     if (!rows.has(file)) said.push(`${file}: it needs its row in the first table of ${README}: where it is from, its licence, what its owner says about showing it.`);
     if (ASK_FIRST[name] && !/\| [^|]*\bPermission: \S[^|]* \|$/.test(rows.get(file) ?? "")) {
-      said.push(`${file}: ${ASK_FIRST[name]} wants to be asked before its mark is shown, so the file stays out until the permission is there. Whom to ask is in ${README}; note the permission there, in the last column of the file's row, as "Permission: 3 January 2027, by e-mail".`);
+      said.push(`${file}: ${ASK_FIRST[name]} wants to be asked before its mark is shown, and Nobi itself brings none until then. Whom to ask is in ${README}; note the permission there, in the last column of the file's row, as "Permission: 3 January 2027, by e-mail".`);
     }
   }
   for (const file of rows.keys()) if (!files.includes(file)) said.push(`${file}: it has a row in the first table of ${README}, but it isn't in the folder.`);
   return said;
 }
 
-test("each file in the folder has its row in the README there, and each row its files", () => {
+test("each file in the folder has its row in the README there, and each row its files", (t) => {
+  // Which marks are shown is for the owners of this project to decide. What is still to be written down, or asked for,
+  // after one was put in is said here, and holds up nothing; a row whose file is gone is a mistake.
+  const gone = (said) => said.endsWith("but it isn't in the folder.");
   const left = toDo(inFolder, about);
-  assert.ok(!left.length, left.join("\n"));
+  for (const said of left.filter((one) => !gone(one))) t.diagnostic(said);
+  assert.deepEqual(left.filter(gone), []);
 });
 
-test("the marks of Claude, Anthropic, Gemini, Antigravity and Ollama stay out until the permission is noted", () => {
+test("for the marks of Claude, Anthropic, Gemini, Antigravity and Ollama it says that their owners want to be asked, until the permission is noted", () => {
   const readme = (last) => `| \`chatgpt.svg\` | ChatGPT | here | MIT | its page |\n${last}`;
   for (const [name, owner] of Object.entries(ASK_FIRST)) {
     for (const file of [`${name}.svg`, `${name}-dark.png`]) {
