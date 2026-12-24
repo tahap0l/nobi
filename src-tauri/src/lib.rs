@@ -2810,11 +2810,9 @@ mod tests {
             "out_of_reach" => &["island", "settings"],
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
-                SETTINGS_AND_TALK
-            }
-            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
-            | "key_there" => SETTINGS,
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_account" | "chatgpt_usage" | "mind_choose"
+            | "mind_ready" | "app_pictures" => SETTINGS_AND_TALK,
+            "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget" | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
