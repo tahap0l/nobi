@@ -6,6 +6,7 @@ install(process.argv[2]);
 const medium = process.argv[3] !== "high";
 if (medium) console.log(execFileSync("icacls", [exeOf(), "/setintegritylevel", "M"], { encoding: "utf8" }).trim());
 await start({ buddy: false, inputGuard: true });
+console.log("LOG at the start:\n" + log());
 console.log("this script:", await sys("level", process.pid), "Nobi:", await sys("level", pid));
 const hook = join(dirname(exeOf()), "nobi-hook.exe");
 const ask = (id, command) => {

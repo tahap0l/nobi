@@ -79,7 +79,7 @@ export async function start(settings) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(join(dir, "settings.json"), JSON.stringify({ onboarded: true, language: "tr", soundEnabled: false, buddy: true, ...settings }));
   const app = spawn(exe, [], { stdio: ["ignore", "ignore", "pipe"], detached: true, env: { ...process.env, NOBI_BUSY: "1" } });
-  createInterface({ input: app.stderr }).on("line", (line) => stalls.push([Date.now(), line]) && heardStall?.(line));
+  createInterface({ input: app.stderr }).on("line", (line) => { if (/panick|error/i.test(line)) console.log("STDERR", line); stalls.push([Date.now(), line]) && heardStall?.(line); });
   pid = app.pid;
   app.on("exit", (code) => console.log(`${new Date().toISOString().slice(11, 23)} !! Nobi ended (${code})`));
   for (let i = 0; i < 60 && !log().includes("input guard"); i++) await sleep(500);
