@@ -187,7 +187,8 @@ impl Video {
         let what = serde_json::json!({
             "site": self.site.word(), "script": script, "host": host,
             "id": self.id, "list": self.list, "key": self.key, "channel": self.channel, "at": self.at,
-            "trial": trial(),
+            // In the CI job the site's own words stay in sight (trial.rs).
+            "trial": cfg!(feature = "cinema-test"),
         });
         let words = serde_json::json!({
             "lang": i18n::current(),
@@ -214,14 +215,6 @@ impl Video {
         let page = include_str!("cinema/page.html").replace("{CODE}", include_str!("cinema/page.js"));
         parts.iter().fold(page, |page, (name, value)| page.replace(name, value))
     }
-}
-
-/// What the page does otherwise in the CI job (trial.rs): nothing, in every app that is shipped.
-fn trial() -> serde_json::Value {
-    #[cfg(feature = "cinema-test")]
-    return trial::wishes();
-    #[cfg(not(feature = "cinema-test"))]
-    serde_json::Value::Null
 }
 
 fn not_here() -> &'static str {

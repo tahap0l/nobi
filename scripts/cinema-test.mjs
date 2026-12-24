@@ -6,7 +6,7 @@
 // says nothing at all. Anything else is a warning: YouTube may ask a computer of a data centre to sign in. Whether
 // it is that, or Nobi, is told by what stands beside it:
 //   - all that the player says of its error; for Vimeo's, tried once more, what its <video> was given and what became
-//     of that (cinema/trial/spy.js), also when the web view goes by another name,
+//     of that (cinema/trial/spy.js),
 //   - videos of our own in the same window, as a file and in pieces, with sound and without,
 //   - the same video in a page as anybody would make one: in Nobi's window, and without Nobi in a browser of this
 //     computer; for Vimeo in one with the engine of that window (Safari, WebKitGTK's own), which is driven from outside,
@@ -93,33 +93,30 @@ const PAGES = {
 /** What the page at a path shows, and who waits for what it has to say. */
 const [shows, waits] = [new Map(), new Map()];
 const server = createServer((req, res) => {
-  if (req.method !== "POST") return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(shows.get(req.url) ?? "");
+  if (req.method !== "POST") return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(shows.get(req.url)?.() ?? "");
   let body = "";
   req.on("data", (some) => { body += some; }).on("end", () => { res.end(); waits.get(req.url)?.(JSON.parse(body)); });
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const address = (path) => `http://localhost:${server.address().port}${path}`;
-shows.set("/vimeo", PAGES.vimeo(VIDEOS.find(({ name }) => name === "Vimeo").video[0]));
-
-/** Other names for the same web view: without a word of Safari where it isn't (Linux) and with it where it is, and Chrome's. */
-const system = mac ? "Macintosh; Intel Mac OS X 10_15_7" : "X11; Linux x86_64";
-const AGENTS = win ? [] : [
-  `Mozilla/5.0 (${system}) AppleWebKit/605.1.15 (KHTML, like Gecko)${mac ? " Version/26.0 Safari/605.1.15" : ""}`,
-  `Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36`,
-];
+shows.set("/vimeo", () => {
+  // The one that didn't play: those before it may be gone.
+  const [all, lost] = [VIDEOS.find(({ name }) => name === "Vimeo").video, answers().find((line) => line.again && !line.guarded)?.again.address ?? ""];
+  return PAGES.vimeo(all.find(({ id }) => lost.includes(id)) ?? all[0]);
+});
 
 const app = spawn(join(root, "target", "debug", win ? "nobi.exe" : "nobi"), [], {
   stdio: "inherit",
   env: {
-    ...process.env, ...at, NOBI_CINEMA_SAID: said, NOBI_CINEMA_PLAIN: address("/vimeo"), NOBI_CINEMA_AGENTS: JSON.stringify(AGENTS),
-    NOBI_CINEMA_TRY: JSON.stringify(VIDEOS.map(({ video, muted, guarded }) => ({ videos: [video].flat(), muted, guarded }))),
+    ...process.env, ...at, NOBI_CINEMA_SAID: said, NOBI_CINEMA_PLAIN: address("/vimeo"),
+    NOBI_CINEMA_TRY: JSON.stringify(VIDEOS.map(({ video, guarded }) => ({ videos: [video].flat(), guarded }))),
   },
 });
 let over = false;
 app.on("exit", () => { over = true; });
 /** What it has written so far, as far as the lines are whole. */
 const answers = () => (fs.existsSync(said) ? fs.readFileSync(said, "utf8").split("\n").slice(0, -1).map((line) => JSON.parse(line)) : []);
-const until = Date.now() + (VIDEOS.length * 90 + 420) * 1000;
+const until = Date.now() + (VIDEOS.length * 90 + 300) * 1000;
 for (let shot = 0; !over && Date.now() < until; await sleep(400)) {
   if (answers().length > shot) picture(join(work, `${++shot}.png`));
 }
@@ -145,7 +142,7 @@ function words(file) {
 async function without(video) {
   const [browser, path] = [findBrowser(), "/youtube"];
   if (!browser) return { says: "no browser here" };
-  shows.set(path, PAGES.youtube(video));
+  shows.set(path, () => PAGES.youtube(video));
   const heard = new Promise((done) => { waits.set(path, done); });
   const flags = [`--user-data-dir=${join(work, "browser")}`, "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--window-position=0,0", "--do-not-de-elevate", "--use-mock-keychain", "--password-store=basic"];
   if (process.getuid?.() === 0) flags.push("--no-sandbox");
@@ -186,7 +183,8 @@ async function driven(url) {
     await ask("POST", `${session}/frame`, { id: 0 });
     const script = `const v = document.querySelector("video"); return { at: v ? v.currentTime : -1, ready: v?.readyState, network: v?.networkState, paused: v?.paused,
       error: v?.error?.message, from: v?.currentSrc.slice(0, 60), words: document.body.innerText.slice(0, 200), agent: navigator.userAgent };`;
-    return { browser: `${capabilities.browserName} ${capabilities.browserVersion}`, ...(await ask("POST", `${session}/execute/sync`, { script, args: [] })) };
+    const came = await ask("POST", `${session}/execute/sync`, { script, args: [] });
+    return { browser: `${capabilities.browserName} ${capabilities.browserVersion}`, ...came, ...(came.at < 0 && { failed: "there is no <video> in it" }) };
   } catch (err) {
     return { browser: program, failed: failed || err.message };
   } finally {
@@ -215,18 +213,17 @@ const own = more.find((line) => line.own)?.own;
 /** What a <video> was asked for and given, and how it went on. */
 const spied = (page) => page?.spied?.map((line) => `\n  ${line}`).join("") || " nothing was heard of it";
 const moves = (page) => page?.spied?.some((line) => / now: at (?:[2-9]|\d\d)/.test(line)) ?? false;
-const name = (agent) => (agent ? `as "${agent}"` : "as the web view calls itself");
-for (const { again: came, agent, guarded } of more.filter((line) => line.again)) {
-  console.log(`\n${came.address}${guarded ? ", protected against copying," : ""} once more, ${name(agent)}: ${came.plays ? "it plays" : came.last.error || "it never began"} (${came.states.join(" → ")}, ${came.last.at} s)\nwhat its <video> was given:${spied(came.page)}`);
+const again = more.filter((line) => line.again);
+for (const { again: came, guarded } of again) {
+  console.log(`\n${came.address}${guarded ? ", protected against copying," : ""} once more: ${came.plays ? "it plays" : came.last.error || "it never began"} (${came.states.join(" → ")}, ${came.last.at} s)\nwhat its <video> was given:${spied(came.page)}`);
 }
-for (const { besides: came } of more.filter((line) => line.besides)) console.log(`by that name ${came.address}: ${came.plays ? "plays" : came.last.error || "never began"}`);
 const plain = more.find((line) => line.plain)?.plain;
 if (plain) {
   console.log(`\nVimeo's in a page as anybody would make one, in Nobi's window: ${moves(plain) ? "it plays" : "it doesn't play"}\nwhat its <video> was given:${spied(plain)}`);
   const other = win ? { failed: "Windows needs none" } : await driven(address("/vimeo"));
   console.log(`\nThe same page in a browser with the same engine, without Nobi: ${JSON.stringify(other, null, 1)}`);
-  const hit = more.find(({ again: came, guarded }) => came?.plays && !guarded);
-  const verdict = hit ? (hit.agent ? `it is the name the web view goes by: ${name(hit.agent)} it plays` : "it isn't always so: the second time it played")
+  const hit = again.some(({ again: came, guarded }) => came.plays && !guarded);
+  const verdict = hit ? "it isn't always so: the second time it played"
     : moves(plain) ? "it is our page: another one plays it in the same window"
       : other.failed ? `it isn't our page; whether it is the window nobody could tell (${other.failed})`
         : other.at > 2 ? `it is our window: ${other.browser} plays the same page` : `it is the engine of this computer: ${other.browser} doesn't play it either`;
