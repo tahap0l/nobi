@@ -10,6 +10,11 @@ and commands too.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Prompt Studio said “Copied”** of a text that had been changed since then. With the result deleted, the button wrote
+  an empty text over what was on the clipboard.
+
 ## [4.6.1] - 2026-12-24
 
 Only for Linux. On Windows and macOS nothing changes.

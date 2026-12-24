@@ -49,7 +49,7 @@ import { kartlarTab } from "./tabs/kartlar";
 import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
-import { promptsTab } from "./tabs/prompts";
+import { promptsTab, rewriterChanged } from "./tabs/prompts";
 import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
@@ -931,6 +931,12 @@ async function agentsRead() {
   if (JSON.stringify(cache.agentStatus) !== was) rerenderSoon("genel");
 }
 
+/** Who answers, or an account, was changed elsewhere: two pages name the one. */
+function otherMind() {
+  mindChanged();
+  rewriterChanged();
+}
+
 async function start() {
   await initApi();
   // Made hidden, and possibly shown before this page listened: ask, before
@@ -1020,7 +1026,7 @@ async function start() {
     const { dnd: before, mind } = settings();
     applyIncoming(s);
     // Somebody else was chosen in the mascot's bubble.
-    if (settings().mind !== mind) mindChanged();
+    if (settings().mind !== mind) otherMind();
     // DND from the island, the tray or a hotkey: the footer follows at once.
     if (settings().dnd !== before) {
       dnd = settings().dnd;
@@ -1038,7 +1044,7 @@ async function start() {
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void api.onEvent<null>("calendars-changed", () => void loadCalendars());
-  void api.onEvent<null>("chatgpt-changed", () => mindChanged());
+  void api.onEvent<null>("chatgpt-changed", () => otherMind());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.

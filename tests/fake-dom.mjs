@@ -158,6 +158,13 @@ class FakeElement extends FakeNode {
     if (value) this.attributes.set("hidden", "");
     else this.attributes.delete("hidden");
   }
+  get disabled() {
+    return this.attributes.has("disabled");
+  }
+  set disabled(value) {
+    if (value) this.attributes.set("disabled", "");
+    else this.attributes.delete("disabled");
+  }
   get parentElement() {
     return this.parentNode instanceof FakeElement ? this.parentNode : null;
   }
@@ -184,6 +191,7 @@ class FakeElement extends FakeNode {
     this.listeners.get(type).push(fn);
   }
   focus() {}
+  scrollIntoView() {}
   /** Nothing to paint on, as in a browser that has run out of it. */
   getContext() {
     return null;
