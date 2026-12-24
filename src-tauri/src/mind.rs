@@ -37,6 +37,7 @@ use self::heard::{Heard, Said, Source, AT_HOME};
 use self::makers::Maker;
 use self::models::Choice;
 use crate::i18n::{pick, say};
+use crate::live::notes::Notes;
 use crate::live::own::{self, Codex};
 use crate::prompts::MAX_ANSWER_CHARS;
 use crate::settings::{self, Settings};
@@ -306,6 +307,8 @@ struct Call {
     means: fn(&Value) -> Vec<Heard>,
     /// The picture it looks at, there for as long as it runs.
     lent: Option<Lent>,
+    /// What a Codex writes down meanwhile.
+    notes: Option<Notes>,
 }
 
 /// An empty folder of Nobi's own: what the program finds where it starts is part of what it is told.
@@ -401,7 +404,7 @@ fn claude(program: &Path, thought: &str, what_you_are: &str, question: Question,
     content.push(json!({"type": "text", "text": text}));
     let mut input = json!({"type": "user", "message": {"role": "user", "content": content}}).to_string().into_bytes();
     input.push(b'\n');
-    Call { command, input, means: heard_from_claude, lent: None }
+    Call { command, input, means: heard_from_claude, lent: None, notes: None }
 }
 
 fn heard_from_claude(event: &Value) -> Vec<Heard> {
@@ -422,20 +425,21 @@ fn heard_from_claude(event: &Value) -> Vec<Heard> {
 /// `old`: for a Codex whose switches had other names. It has to be told the user's servers, one by one
 /// (`mcp::codex_servers`).
 fn codex(
-    program: &Path,
+    codex: &Codex,
     thought: &str,
     what_you_are: &str,
     question: Question,
     old: Option<&[String]>,
 ) -> std::io::Result<Call> {
-    let mut command = command(program);
+    let cant = |why: crate::live::Why| std::io::Error::other(why.said);
+    let (mut command, notes) = codex.command(&["exec"], &nowhere()?).map_err(cant)?;
     let effort = match thought {
         "quick" => "low",
         "thorough" => "high",
         _ => "medium",
     };
     let web = if question.web { "live" } else { "disabled" };
-    command.args(["exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"]);
+    command.args(["--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"]);
     command.args(["-c", "approval_policy=never"]);
     // None of the user's hooks (Nobi would take its own question for a session), servers or rules, and no shell.
     if let Some(servers) = old {
@@ -448,7 +452,7 @@ fn codex(
         command.arg("-c").arg(format!("model_reasoning_effort={effort}"));
     } else {
         command.args(["--ignore-user-config", "--ignore-rules", "--disable", "hooks", "--disable", "shell_tool"]);
-        command.args(["--disable", "apps", "--disable", "plugins", "-c", "include_environment_context=false"]);
+        command.args(["--disable", "apps", "-c", "include_environment_context=false"]);
         command.args(["--web-search", web, "--effort", effort]);
     }
     let lent = question.attached.map(Lent::new).transpose()?;
@@ -458,7 +462,7 @@ fn codex(
     }
     command.arg("-");
     let input = format!("{what_you_are}\n\n{}", question.text).into_bytes();
-    Ok(Call { command, input, means: heard_from_codex, lent })
+    Ok(Call { command, input, means: heard_from_codex, lent, notes: Some(notes) })
 }
 
 fn heard_from_codex(event: &Value) -> Vec<Heard> {
@@ -492,11 +496,18 @@ fn apart(command: &mut Command) -> std::io::Result<&mut Command> {
 
 /// Whether the program itself says that nobody is signed in to it. One that doesn't know the question, or takes too
 /// long over it, is asked all the same: then it says so with the first question.
-fn signed_out(program: &Path, who: Who) -> bool {
+fn signed_out(one: &Codex, who: Who) -> bool {
     let ask = || -> std::io::Result<std::process::Output> {
-        let mut command = command(program);
-        // An older Claude Code would take the words for a question of the user's: it stops at the switch.
-        command.args(if who == Who::Claude { ["auth", "status", "--text"].as_slice() } else { &["login", "status"] });
+        let (mut command, _notes) = if who == Who::Claude {
+            let mut command = command(&one.program);
+            // An older one would take the words for a question of the user's: it stops at the switch.
+            command.args(["auth", "status", "--text"]);
+            (command, None)
+        } else {
+            let (command, notes) =
+                one.command(&["login", "status"], &nowhere()?).map_err(|_| std::io::ErrorKind::Other)?;
+            (command, Some(notes))
+        };
         let command = apart(&mut command)?.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = command.spawn()?;
         let until = Instant::now() + SAYS_SO;
@@ -532,7 +543,7 @@ pub(crate) fn end(child: &mut Child) {
 
 /// Runs it to its end and tells what it says as it comes. The answer, or why there is none.
 fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<String, String> {
-    let Call { mut command, input, means, lent: _lent } = call;
+    let Call { mut command, input, means, lent: _lent, notes: _notes } = call;
     let mut child = apart(&mut command)
         .map_err(|e| e.to_string())?
         .stdin(Stdio::piped())
@@ -694,23 +705,19 @@ fn answer(
             tauri::async_runtime::block_on(asked).map_err(|trouble| Sorry::new(&trouble.words(), trouble.help()))
         }
         Who::Claude | Who::Codex => {
-            let Some(Codex { program, home }) = program(who) else {
+            let Some(one) = program(who) else {
                 let name = who.called();
                 let gone = say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name);
                 return Err(Sorry::new(&gone, "key"));
             };
             let mut run = |old| {
-                let mut call = match who {
-                    Who::Claude => claude(&program, thought, what_you_are, question, old),
+                let call = match who {
+                    Who::Claude => claude(&one.program, thought, what_you_are, question, old),
                     _ => {
                         let servers = old.then(crate::mcp::codex_servers);
-                        codex(&program, thought, what_you_are, question, servers.as_deref())
-                            .map_err(|e| e.to_string())?
+                        codex(&one, thought, what_you_are, question, servers.as_deref()).map_err(|e| e.to_string())?
                     }
                 };
-                if let Some(home) = &home {
-                    call.command.env("CODEX_HOME", home);
-                }
                 run(call, mine, &mut told)
             };
             let said = run(false).or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) });
@@ -820,7 +827,7 @@ pub async fn mind_models(app: AppHandle, who: String) -> Result<Choice, Sorry> {
     let all = match who {
         Who::ChatGpt => crate::chatgpt::models(&app).await.map_err(|t| Sorry::new(&t.words(), t.help()))?,
         Who::Claude | Who::Codex => {
-            let look = move || found::program(who.name()).is_some_and(|program| signed_out(&program, who));
+            let look = move || program(who).is_some_and(|one| signed_out(&one, who));
             if tauri::async_runtime::spawn_blocking(look).await.unwrap_or_default() {
                 return Err(Sorry::new(&not_signed_in(who), "key"));
             }
@@ -1065,25 +1072,33 @@ mod tests {
     fn a_program_that_nobody_is_signed_in_to_says_so_itself() {
         use std::os::unix::fs::PermissionsExt;
         let program = std::env::temp_dir().join(format!("nobi-signed-{}", std::process::id()));
+        let here = Codex { program: program.clone(), home: None };
         let says = |script: &str, who| {
             std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
             // As long as another test's child holds the file open it can't be run.
             let runs = || Command::new(&program).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
             assert!((0..400).any(|_| runs() || (std::thread::sleep(Duration::from_millis(5)), false).1));
-            signed_out(&program, who)
+            signed_out(&here, who)
         };
         let asked = r#"[ "$*" = "auth status --text" ] || exit 9;"#;
         assert!(says(&format!("{asked} echo 'Not logged in. Run claude auth login.'; exit 1"), Who::Claude));
         assert!(!says(&format!("{asked} echo 'Login method: Claude Pro account'"), Who::Claude));
-        assert!(says("[ \"$*\" = 'login status' ] && echo 'Not logged in' >&2; exit 1", Who::Codex));
+        assert!(says("[ \"$1 $2\" = 'login status' ] && echo 'Not logged in' >&2; exit 1", Who::Codex));
+        // It is asked where its sign-in lies, and leaves nothing behind.
+        let looks = "[ -d \"$CODEX_SQLITE_HOME\" ] && [ -z \"$CODEX_API_KEY\" ] && [ \"$CODEX_HOME\" = ";
+        let home = std::env::temp_dir().join(format!("nobi-signed-home-{}", std::process::id()));
+        std::fs::write(&program, format!("#!/bin/sh\n{looks}'{}' ] && echo 'Not logged in'; exit 1\n", home.display()))
+            .unwrap();
+        assert!(signed_out(&Codex { program: program.clone(), home: Some(home.clone()) }, Who::Codex));
+        std::fs::remove_dir_all(&home).unwrap();
         assert!(!says("echo 'Logged in using ChatGPT' >&2", Who::Codex));
         // Older ones, and one with a trouble of its own: they are asked, and say what is wrong then.
         assert!(!says("echo \"error: unknown option '--text'\" >&2; exit 1", Who::Claude));
         assert!(!says("echo \"error: unexpected argument 'status' found\" >&2; exit 2", Who::Codex));
         assert!(!says("echo 'Error loading configuration' >&2; exit 1", Who::Codex));
         std::fs::remove_file(&program).unwrap();
-        assert!(!signed_out(&program, Who::Claude), "it isn't there");
+        assert!(!signed_out(&here, Who::Claude), "it isn't there");
     }
 
     /// `block_on` in the wrong place is a panic, and a panic ends the app: whoever wants a whole answer waits here.
@@ -1169,7 +1184,7 @@ mod tests {
     #[test]
     fn the_question_goes_in_by_the_standard_input() {
         let nasty = Question { text: "50% \"off\" & more\nnext line", attached: None, web: true };
-        let (one, other) = (Path::new("claude"), Path::new("codex"));
+        let (one, other) = (Path::new("claude"), &made_up());
         for call in [
             claude(one, "quick", WHAT_YOU_ARE, nasty, false),
             claude(one, "quick", WHAT_YOU_ARE, nasty, true),
@@ -1206,6 +1221,11 @@ mod tests {
         }
     }
 
+    /// A Codex that needn't be there: with a home of Nobi's own nothing is asked of it beforehand (live/notes.rs).
+    fn made_up() -> Codex {
+        Codex { program: "codex".into(), home: Some(nowhere().unwrap()) }
+    }
+
     fn attached(mime: &str) -> Attached {
         Attached { mime: mime.into(), base64: "aGVsbG8=".into() }
     }
@@ -1229,7 +1249,7 @@ mod tests {
     fn codex_gets_a_picture_as_a_file_that_goes_with_it() {
         let picture = attached("image/png");
         let question = Question { text: "?", attached: Some(&picture), web: false };
-        let call = codex(Path::new("codex"), "", WHAT_YOU_ARE, question, None).unwrap();
+        let call = codex(&made_up(), "", WHAT_YOU_ARE, question, None).unwrap();
         let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         let [.., switch, name, end, input] = args.as_slice() else { panic!("{args:?}") };
         assert_eq!((switch.as_str(), end.as_str(), input.as_str()), ("-i", "--", "-"));
@@ -1241,8 +1261,20 @@ mod tests {
         std::fs::write(&left, b"old").unwrap();
         drop(Lent::new(&picture).unwrap());
         assert_eq!((std::fs::read(&file).unwrap(), left.exists()), (b"hello".to_vec(), false));
-        drop(call);
-        assert!(!file.exists(), "nothing of it stays");
+        // What it writes down while it answers lies in a folder that goes with it, in an older one as well.
+        let old =
+            codex(&made_up(), "", WHAT_YOU_ARE, Question { text: "?", attached: None, web: false }, Some(&[])).unwrap();
+        for call in [&call, &old] {
+            let notes = call.notes.as_ref().unwrap().folder();
+            assert!(call
+                .command
+                .get_envs()
+                .any(|(name, at)| name == "CODEX_SQLITE_HOME" && at == Some(notes.as_os_str())));
+            assert!(notes.is_dir());
+        }
+        let notes = [&call, &old].map(|call| call.notes.as_ref().unwrap().folder().to_path_buf());
+        drop((call, old));
+        assert!(!file.exists() && !notes.iter().any(|at| at.exists()), "nothing of it stays");
         assert!(Lent::new(&Attached { mime: "image/png".into(), base64: "?".into() }).is_err());
     }
 
@@ -1269,7 +1301,7 @@ mod tests {
         let program = |script: &str| {
             let mut command = Command::new("/bin/sh");
             command.args(["-c", script]);
-            Call { command, input: b"question\n".to_vec(), means: heard_from_claude, lent: None }
+            Call { command, input: b"question\n".to_vec(), means: heard_from_claude, lent: None, notes: None }
         };
         let mine = Asked::default;
         let mut told = Vec::new();
