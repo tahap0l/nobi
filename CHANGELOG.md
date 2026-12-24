@@ -49,6 +49,8 @@ and commands too.
   another one within half a minute.
 - **A new bubble in place of an empty one never came:** it was asked for while the old one still had its name. It waits
   until that one is gone, which also goes for a bubble that is wanted in the very moment its window is put away.
+- **Nobi couldn't be quit, and answered no question any more,** when a Claude Code or Codex that had given its answer
+  didn't end. It is given three seconds and then ended; on Windows nobody waits longer than that for *taskkill* either.
 
 ## [4.6.1] - 2026-12-24
 
