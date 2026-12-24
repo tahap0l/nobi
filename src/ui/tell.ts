@@ -2,8 +2,9 @@
 //
 // While the agent works, a message waits for its next step and can be taken back
 // until then; it stands under the box as long as it does. Written to a session that
-// waits for its user, it is typed into the terminal where that can be done, and goes
-// on the clipboard where it can't (island.ts `tell`).
+// waits for its user, it is submitted there where that can be done, and goes on the
+// clipboard where it can't (island.ts `tell`), with a line here that says what would
+// open the way.
 
 import type { Session } from "../core/state";
 import { t } from "../i18n/island";
@@ -14,6 +15,8 @@ export interface TellActions {
   tell(sessionId: string, text: string): Promise<boolean>;
   /** Takes back a message the agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
+  /** Opens the settings at a page. */
+  openSettings(tab: string): void;
 }
 
 /** The longest message Rust passes on (tell.rs `MAX_TEXT`). */
@@ -41,6 +44,12 @@ export function canTell(s: Session): boolean {
 /** Whether a turn runs that can be stopped from here. */
 export function canStopNow(s: Session): boolean {
   return s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");
+}
+
+/** What has to happen for a message to go in by itself, and the way there. */
+function opensTheWay(what: "renew" | "restart", renew: () => void): HTMLElement {
+  const button = what === "renew" && h("button", { class: "btn btn-small", type: "button", text: t("tell.renewBtn"), onclick: renew });
+  return h("div", { class: "tell-shut" }, h("span", { text: t(`tell.${what}`) }), button || null);
 }
 
 export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Session): void } {
@@ -107,30 +116,29 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
         box.placeholder = hint;
         box.setAttribute("aria-label", hint);
       }
-      const next = `${s.id}\u0001${s.told.map((note) => note.id).join()}`;
+      const next = `${s.id}\u0001${s.shut}\u0001${s.told.map((note) => note.id).join()}`;
       if (next === drawn) return;
       drawn = next;
-      refocus(
-        waiting,
-        s.told.map((note) =>
+      const lines: HTMLElement[] = s.told.map((note) =>
+        h(
+          "div",
+          { class: "tell-note" },
+          icon(CLOCK, 12),
+          h("span", { class: "tell-when", text: t("tell.waits") }),
+          h("span", { class: "tell-text", text: note.text, title: note.text }),
           h(
-            "div",
-            { class: "tell-note" },
-            icon(CLOCK, 12),
-            h("span", { class: "tell-when", text: t("tell.waits") }),
-            h("span", { class: "tell-text", text: note.text, title: note.text }),
-            h(
-              "button",
-              {
-                class: "tell-back", type: "button", "data-key": String(note.id),
-                title: t("tell.takeBack"), "aria-label": t("tell.takeBack"),
-                onclick: () => actions.untell(s.id, note.id),
-              },
-              icon(CLOSE, 11),
-            ),
+            "button",
+            {
+              class: "tell-back", type: "button", "data-key": String(note.id),
+              title: t("tell.takeBack"), "aria-label": t("tell.takeBack"),
+              onclick: () => actions.untell(s.id, note.id),
+            },
+            icon(CLOSE, 11),
           ),
         ),
       );
+      if (s.shut) lines.unshift(opensTheWay(s.shut, () => actions.openSettings("ajanlar/claude")));
+      refocus(waiting, lines);
     },
   };
 }

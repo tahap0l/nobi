@@ -137,6 +137,8 @@ async function main() {
   // A connection changed (Settings connected or removed an agent's hooks).
   await onEvent<HookConnections>("hooks-changed", (hooks) => {
     State.hooks = hooks;
+    // What was said about a message that stayed outside may no longer be so.
+    for (const s of State.sessions) s.shut = null;
     State.notify();
   });
 

@@ -1048,13 +1048,15 @@ export class Island {
   }
 
   /**
-   * Hands what was written on a session's page to its agent. Where neither its
-   * terminal nor its hooks take it, it goes on the clipboard and the session's
-   * window comes up, a paste away. False: it went nowhere, and stays in the box.
+   * Hands what was written on a session's page to its agent. Where nothing of it
+   * takes that, it goes on the clipboard and the session's window comes up, a paste
+   * away, while its page says what would open the way. False: it went nowhere, and
+   * stays in the box.
    */
   private async tell(id: string, text: string): Promise<boolean> {
     const s = State.session(id);
     if (!s) return false;
+    s.shut = null;
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
       // Typed, it comes back as a prompt of the session's (its own event).
@@ -1064,10 +1066,12 @@ export class Island {
       State.notify();
       return true;
     } catch (err) {
-      if (String(err).includes("too_many")) {
+      const why = String(err);
+      if (why.includes("too_many")) {
         this.flash(t("tell.tooMany"), "warn");
         return false;
       }
+      s.shut = why.includes("renew") ? "renew" : why.includes("restart") ? "restart" : null;
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -1076,7 +1080,8 @@ export class Island {
       return false;
     }
     this.flash(t("tell.copied"), "info");
-    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && this.collapse());
+    // With something to read on its page the island stays open above the window.
+    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && !s.shut && this.collapse());
     return true;
   }
 

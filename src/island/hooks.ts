@@ -695,6 +695,7 @@ function handle(island: Island, p: HookPayload) {
       // Also sent on resume, /clear and auto-compaction: only a new session is news.
       // One that is resumed stands at an empty prompt, whatever it was last seen doing.
       if (known) {
+        s.shut = null;
         if (p.source && p.source !== "compact" && !s.over) {
           releaseApprovals(s.id);
           turnIsOver(s);

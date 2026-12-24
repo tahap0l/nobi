@@ -2609,6 +2609,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .tell-back:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .tell-waiting { display: flex; flex-direction: column; gap: 2px; }
 .tell-waiting:not(:empty) { margin-top: 6px; }
+.tell-shut { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 0 0 16px; color: var(--muted); font-size: 12.5px; }
+.tell-shut > span { flex: 1; min-width: 0; }
 .tell-note { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 5px 0 16px; color: var(--muted); font-size: 12.5px; }
 .tell-note > svg { flex: none; color: var(--violet-ink); }
 .tell-when { flex: none; color: var(--violet-ink); }

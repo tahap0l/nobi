@@ -1061,6 +1061,11 @@ export async function runDemo(island: Island, name: string) {
         const s = State.session("a");
         s?.told.push({ id: 1, text: L("npm yerine pnpm kullan", "use pnpm instead of npm") });
       }
+      // `&shut=<renew|restart>` had a message of the user's stay outside.
+      if (params.has("shut")) {
+        const s = State.session("a");
+        if (s) s.shut = params.get("shut") === "restart" ? "restart" : "renew";
+      }
       // `&trap` has it read a page that gives it orders, `&circle` go in circles, `&starts` its project run something.
       if (params.has("trap")) trapped(island);
       if (params.has("starts")) selfStarting(island);

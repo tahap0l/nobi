@@ -161,6 +161,8 @@ export interface Session {
   told: { id: number; text: string }[];
   /** What stands in the box on its page. */
   draft: string;
+  /** Why its last message had to be pasted, where the user can change that (claude_mod.rs `why_not`). */
+  shut: "renew" | "restart" | null;
   /** The user stopped it, and it hasn't stopped yet. */
   stopping: boolean;
   /** Its last turn was ended from here: the agent's own word that it ended is no news. */
@@ -595,6 +597,7 @@ class AppState {
         hears: false,
         told: [],
         draft: "",
+        shut: null,
         stopping: false,
         stopped: false,
         traps: [],
