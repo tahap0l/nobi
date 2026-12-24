@@ -66,6 +66,8 @@ async function still(ms = 4000) { const from = Date.now(); let was = await is(),
 
 // ── The hand ──
 let W = 0, H = 0, WH = 0, K = 1;
+/** Where the upper edge is for the island: below the menu bar, on a Mac. */
+let T = 0;
 const px = (v) => Math.round(v * K);
 const middle = (s) => [s.at[0] + Math.round(s.at[2] / 2), s.at[1] + Math.round(s.at[3] / 2)];
 async function goes(from, to, ms) { const n = Math.max(3, Math.round(ms / 16)), t0 = Date.now(); for (let i = 1; i <= n; i++) { await sys("move", Math.round(from[0] + (to[0] - from[0]) * i / n), Math.round(from[1] + (to[1] - from[1]) * i / n)); await sleep(Math.max(0, t0 + i * 16 - Date.now())); } }
@@ -117,9 +119,9 @@ async function under() {
 
 // ── What is tried ──
 const EIGHT = () => {
-  const [l, c, r, t, m, b] = [px(100), W / 2, W - px(100), px(18), WH / 2, WH - px(18)], gap = 12;
+  const [l, c, r, t, m, b] = [px(100), W / 2, W - px(100), T + px(18), (T + WH) / 2, WH - px(18)], gap = 12;
   const left = (s) => near(s.at[0], px(gap)), right = (s) => near(s.at[0] + s.at[2], W - px(gap)), mid = (s) => near(s.at[0] + s.at[2] / 2, W / 2);
-  const top = (s) => near(s.at[1], 0), foot = (s) => near(s.at[1] + s.at[3], WH), half = (s) => near(s.at[1] + s.at[3] / 2, WH / 2);
+  const top = (s) => near(s.at[1], T), foot = (s) => near(s.at[1] + s.at[3], WH), half = (s) => near(s.at[1] + s.at[3] / 2, (T + WH) / 2);
   return [
     ["bottom-left", [l, b], "bottom", (s) => left(s) && foot(s)], ["left", [px(96), m], "left", (s) => near(s.at[0], 0) && half(s)], ["top-left", [l, t], "top", (s) => left(s) && top(s)],
     ["top-right", [r, t], "top", (s) => right(s) && top(s)], ["right", [W - px(96), m], "right", (s) => near(s.at[0] + s.at[2], W) && half(s)], ["bottom-right", [r, b], "bottom", (s) => right(s) && foot(s)],
@@ -130,7 +132,7 @@ const TRIES = {
   async places() {
     step("carried to each of the eight places, a few pixels beside it");
     for (const [name, [x, y], cling, there] of EIGHT()) {
-      const { during, now } = await carry([x + (x < W / 2 ? px(7) : -px(7)), y + (y < WH / 2 ? px(6) : -px(6))]);
+      const { during, now } = await carry([x + (x < W / 2 ? px(7) : -px(7)), y + (y < (T + WH) / 2 ? px(6) : -px(6))]);
       say(name, !!now && there(now) && now.cling === cling && during?.held === true, `${during?.held ? "" : "the page didn't see it carried; "}${brief(now)}`);
       const inside = now.w[0] >= -1 && now.w[1] >= -1 && now.w[0] + now.w[2] <= W + 1 && now.w[1] + now.w[3] <= H + 1;
       say(`   its window is wholly on the display`, inside, `${now.w}`);
@@ -186,16 +188,15 @@ const TRIES = {
   },
   async tabs() {
     step("at the top, over a maximised window: a line, and the tabs hear every click");
-    const top = (await carry([W / 2, px(18)])).now; say("it is at the top, in the middle", top.cling === "top" && near(spotOf(top)[0], W / 2), brief(top)); await away();
+    const top = (await carry([W / 2, T + px(18)])).now; say("it is at the top, in the middle", top.cling === "top" && near(spotOf(top)[0], W / 2), brief(top)); await away();
     const u = await under(); let s = await show("over the tabs"); say("a line is left", s.form === "line" && s.w[3] < 20 * s.k, brief(s));
     for (const y of [0, 2, 5, 14, 30]) for (const wait of [0, 40, 120, 300]) {
-      const n = u.heard(); await sys("move", W / 2, Math.round(WH / 2)); await sleep(450); await sys("move", Math.round(W / 2) + 9, y); await sleep(wait); await sys("click"); await sleep(400);
-      const there = await extra("at", Math.round(W / 2) + 9, y);
-      // On a Mac the menu bar lies there, which doesn't tell: enough that the island isn't what a press would meet.
-      say(`pressed at y ${y}, ${wait} ms after arriving`, wait < 40 ? null : u.heard() > n || (look.mac && !/nobi/i.test(there)), u.heard() > n ? "the window heard it" : `the window didn't hear it; there is ${there}`);
+      const n = u.heard(); await sys("move", W / 2, Math.round(WH / 2)); await sleep(450); await sys("move", Math.round(W / 2) + 9, T + y); await sleep(wait); await sys("click"); await sleep(400);
+      const there = await extra("at", Math.round(W / 2) + 9, T + y);
+      say(`pressed at y ${y}, ${wait} ms after arriving`, wait < 40 ? null : u.heard() > n, u.heard() > n ? "the window heard it" : `the window didn't hear it; there is ${there}`);
     }
-    await away(600); await goes([W * 0.3, 2], [W * 0.7, 2], 700); await sleep(250); s = await is(); say("sliding along the tabs calls nothing", s.w[3] < 20 * s.k, brief(s));
-    await away(700); await sys("move", Math.round(W / 2) + 5, 2); const t0 = Date.now(); s = await until("it comes", (s) => s.w[3] > 100 * s.k, 3000); const took = Date.now() - t0; say("half a second of rest calls it", s.w[3] > 100 * s.k && took > 380 && took < 1500, `${took} ms`);
+    await away(600); await goes([W * 0.3, T + 2], [W * 0.7, T + 2], 700); await sleep(250); s = await is(); say("sliding along the tabs calls nothing", s.w[3] < 20 * s.k, brief(s));
+    await away(700); await sys("move", Math.round(W / 2) + 5, T + 2); const t0 = Date.now(); s = await until("it comes", (s) => s.w[3] > 100 * s.k, 3000); const took = Date.now() - t0; say("half a second of rest calls it", s.w[3] > 100 * s.k && took > 380 && took < 1500, `${took} ms`);
     await away(2600); s = await is(); say("left alone it goes again", s.form === "line", brief(s));
     hook("Stop", {}); s = await until("the line lights up", (s) => s.news === "ok", 3000); say("the agent is done: the line lights up", s.news === "ok", brief(s)); await sleep(7000);
     hook("UserPromptSubmit", { prompt: "and now" }); await sleep(1500); const asks = hook("PermissionRequest", { tool_name: "Bash", tool_use_id: "t2", tool_input: { command: "npm test" } });
@@ -225,12 +226,14 @@ const TRIES = {
 install(process.argv[2]);
 if (look.mac) { console.log("trusted", await look.ask("trusted")); console.log("screen", await look.ask("screen")); console.log("there:", (await look.ask("everything")).join(" | ")); }
 console.log("scale", await sys("scale", process.argv[3] ?? "0")); await sleep(3000);
-[W, H, , WH] = await sys("screen"); console.log("screen", W, H, "above the taskbar", WH);
+[W, H, , WH, T = 0] = await sys("screen"); console.log("screen", W, H, "above the taskbar", WH);
 watch();
 for (pass of passes) {
   console.log(`\n################ animation effects ${pass}: ${await effects(pass === "on")}`);
   await anew(); await clears(); await works(); await sleep(6000);
   if (look.mac) { console.log("windows", JSON.stringify(await look.wins())); console.log("the page:", await on("index", "document.title + ' ' + devicePixelRatio")); await look.see("the top of the screen", [0, 0, W, 120]); }
+  // What is new, told after an update, is put away as somebody would.
+  if ((await is())?.mode === "expanded") { console.log("      a card was open:", await on("index", "document.getElementById('island').innerText.slice(0, 80)")); await sys("keys", "1B"); await sleep(1500); }
   const s = await show("the pill"); K = s?.k ?? 1; say("the page has heard of the effects", s?.less === (pass === "off"), `less movement: ${s?.less}`);
   for (const [name, act] of Object.entries(TRIES)) if (wants(name)) { try { await act(); } catch (e) { say(name, false, `ended with ${e.stack?.split("\n").slice(0, 2).join(" ") ?? e}`); await sys("press", "up"); fs.writeFileSync("under.stop", ""); } }
   console.log(told(await win("Nobi")));
