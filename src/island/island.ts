@@ -1970,7 +1970,9 @@ export class Island {
     const w = onTheWay(this.width.value, this.width.animating, 2);
     const hh = onTheWay(this.height.value, this.height.animating);
     const r = onTheWay(this.radius.value, this.radius.animating);
-    const { x, y } = sitsAt(this.seat, w, hh);
+    // Put down by a hand it is anywhere, also between two pixels, and there its flares would stand a pixel off.
+    const sits = sitsAt(this.seat, w, hh);
+    const [x, y] = [onTheWay(sits.x, true), onTheWay(sits.y, true)];
     const { cling } = this.seat;
     const shape = `${x}|${y}|${w}|${hh}|${r}|${cling}|${this.near}`;
     if (shape !== this.shape) {
