@@ -62,6 +62,8 @@ and commands too.
 - On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
 - A slow disk no longer holds up the windows when a plan is approved.
 - A voice that got stuck on one word could keep the mascot's bubble busy for many seconds.
+- **Windows: windows that stood still while WebView2 made another one left nothing in the log.** They do now, after some
+  twenty seconds. Looking which program is in front no longer waits for Nobi's own windows either.
 
 ## [4.6.1] - 2026-12-24
 

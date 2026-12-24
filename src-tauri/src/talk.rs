@@ -380,7 +380,7 @@ fn set_bounds(win: &WebviewWindow, (x, y, w, h): Rect, k: f64) {
 }
 
 /// Linux without a compositing manager: only the bubble itself is there, no black frame round it.
-/// Asked about as it opens, and not at every step of a mascot that is carried.
+/// Looked at as it opens, and not at every step of a mascot that is carried.
 static CUT: AtomicBool = AtomicBool::new(false);
 
 #[cfg(target_os = "linux")]
