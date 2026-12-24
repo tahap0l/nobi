@@ -151,8 +151,9 @@ button:disabled { cursor: default; }
 .search-hit:hover,
 .search-hit.on { background: var(--raised); color: var(--text); }
 .search-hit-text { display: flex; flex-direction: column; min-width: 0; }
+/* What was found, and where, to the end: the longest take three lines beside the pages. */
 .search-hit-main,
-.search-hit-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hit-path { display: -webkit-box; overflow: hidden; line-height: 1.35; overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .search-hit-main { font-size: 13.5px; font-weight: 500; }
 .search-hit-path { color: var(--faint); font-size: 12px; }
 .search-none { margin: 4px 12px; color: var(--muted); font-size: 13px; }
@@ -256,10 +257,14 @@ button:disabled { cursor: default; }
 .row-text { flex: 1; min-width: 0; }
 .row-label { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 500; }
 .row-hint { margin-top: 1px; color: var(--muted); font-size: 13px; }
-.row-ctl { flex-shrink: 0; }
+.row-ctl { flex-shrink: 0; max-width: 100%; }
 /* A switch with long words would leave the row's own a column of one word a line: it goes below them there. */
 .row:has(> .row-ctl > .seg) { flex-wrap: wrap; row-gap: 8px; }
 .row:has(> .row-ctl > .seg) > .row-text { min-width: 150px; }
+/* So does a question that has taken the place of a button. */
+.row:has(> .row-ctl .confirm-q) { flex-wrap: wrap; row-gap: 8px; }
+.row:has(> .row-ctl .confirm-q) > .row-text { min-width: min(260px, 100%); }
+.row:has(> .row-ctl .confirm-q) > .row-ctl { margin-left: auto; }
 
 .fine { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; color: var(--muted); font-size: 13px; }
 .fine .ico { flex-shrink: 0; margin-top: 2px; }
@@ -445,8 +450,8 @@ textarea.input { height: auto; padding: 11px 14px; line-height: 1.5; resize: ver
 .cal-row .row-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; min-width: 0; margin-left: auto; }
 .input.cal-name { height: 26px; margin-left: -8px; padding: 0 8px; border-color: transparent; background: transparent; font-size: 14.5px; font-weight: 600; }
 .input.cal-name:hover { background: var(--raised); }
-.cal-stands { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
-.cal-stands.bad { color: var(--red-ink); white-space: normal; }
+.cal-stands { color: var(--muted); font-size: 12.5px; }
+.cal-stands.bad { color: var(--red-ink); }
 .cal-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 12.5px; }
 .cal-provider,
 .link { padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
@@ -648,7 +653,7 @@ code.path,
 .modal-title { margin: 0; color: var(--strong); font: 500 21px/1.25 var(--display); letter-spacing: -0.2px; }
 .modal-sub { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
 .modal-body { flex: 1; min-height: 0; padding: 4px 26px 22px; overflow: auto; }
-.modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 22px 22px 26px; }
+.modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 22px 22px 26px; }
 /* What went wrong in a dialog stays in view: between the scrolling body and the
    buttons, never below the fold. */
 .modal-status { flex: none; padding: 0 26px; }
@@ -1111,8 +1116,10 @@ code.path,
 .rule-test { position: sticky; top: 0; padding: 18px; border-radius: 20px; background: var(--sunk); }
 .rt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 11px; }
 .rt-head .muted { font-size: 13px; }
-.rt-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+/* One below the other: what the folder is for and an example of one take a whole line. */
+.rt-inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .rt-inputs > :first-child { grid-column: 1 / -1; }
+.rt-inputs .input::placeholder { font: 12.5px var(--sans); }
 .rule-test-out { margin-top: 12px; }
 .rule-test-res { display: flex; flex-direction: column; gap: 9px; }
 .rule-test-res .notice { margin-top: 0; }
@@ -1181,8 +1188,8 @@ code.path,
 .hk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; padding: 14px 0; border-top: 1px solid var(--line); }
 .hk-row:first-child { padding-top: 4px; border-top: 0; }
 .hk-ctl { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.rec-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 340px; }
-.recorder { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 206px; height: 40px; padding: 0 13px; border: 0; border-radius: 13px; background: var(--raised); transition: background-color 0.12s, box-shadow 0.12s; }
+.rec-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 400px; }
+.recorder { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 206px; min-height: 40px; padding: 4px 13px; border: 0; border-radius: 13px; background: var(--raised); transition: background-color 0.12s, box-shadow 0.12s; }
 .recorder:hover { background: var(--raised-hover); }
 .recorder .rec-edit { display: inline-flex; color: var(--faint); }
 .recorder.recording { box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -1304,6 +1311,8 @@ code.path,
 .t-under { display: flex; gap: 9px; color: var(--muted); font-size: 12.5px; }
 .t-under > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .t-tool { flex: 0 1 auto; max-width: 62%; }
+/* Whose it was is short, and says more than the end of a folder's name. */
+.t-under > .t-agent { flex: none; }
 .t-proj::before { content: "·"; margin-right: 9px; }
 .t-proj:first-child::before { content: none; }
 /* An MCP tool: "server › tool", the server's name the first to give way. */
@@ -1440,6 +1449,7 @@ code.path,
 .phone-steps { display: grid; gap: 6px; margin: 0 0 14px; padding-inline-start: 20px; }
 .phone-pairing { display: grid; justify-items: start; gap: 9px; }
 .phone-who { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
+.phone-who .pill { flex: none; white-space: nowrap; }
 .phone-code { font-size: 30px; letter-spacing: 0.08em; user-select: all; }
 
 /* ── First-run wizard ─────────────────────────────────────────────────────── */
@@ -1590,6 +1600,7 @@ code.path,
   .tester-grid,
   .rule-editor { grid-template-columns: minmax(0, 1fr); }
   .rule-test { position: static; }
+  .rt-inputs { grid-template-columns: minmax(130px, max-content) minmax(0, 1fr); }
   .filter-selects:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .row { flex-wrap: wrap; }
   .now-card { grid-template-columns: 158px minmax(0, 1fr); column-gap: 16px; padding: 0 20px 0 12px; }
