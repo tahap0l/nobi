@@ -265,10 +265,11 @@ address.
 Nobi calls OpenAI in one of two ways:
 
 - **Through Codex,** OpenAI's own program, signed in with ChatGPT. Nobi starts it for the talk and ends it
-  afterwards; while it runs it asks OpenAI (chatgpt.com) for what it needs. The sign-in stays with Codex:
-  Nobi asks it whether somebody is signed in with ChatGPT and on which plan, and reads neither its files nor
-  its tokens. The talk counts towards your ChatGPT plan, under the terms and data settings of your ChatGPT
-  account.
+  afterwards; also for a moment to sign in or out, and when you open **Settings → Voice**, to see who would
+  take the call. While it runs it asks OpenAI (chatgpt.com, and auth.openai.com for the sign-in) for what it
+  needs. The sign-in stays with Codex: Nobi asks it whether somebody is signed in with ChatGPT and on which
+  plan, and reads neither its files nor its tokens. The talk counts towards your ChatGPT plan, under the
+  terms and data settings of your ChatGPT account.
 - **With your own OpenAI API key** (api.openai.com, and the servers its answer names for the sound), if
   there is one in your operating system's credential store and no such Codex. The talk is billed to that
   key, under OpenAI's terms for its API, and Nobi asks OpenAI not to store it.
@@ -279,15 +280,19 @@ in Codex's own folder (`.codex` in your home), for every program that uses that;
 nor this folder, or if somebody is signed in there with a key, it lies in Nobi's. From then on Codex also
 answers what you type to the mascot, if you have chosen nobody yet.
 
-If there is no Codex on this computer, the same press first downloads OpenAI's own from npm's registry
-(registry.npmjs.org), once; the button says how large it is. The registry receives your connection's IP
-address, as with any download. The program lies in Nobi's folder. On the card *Talking* in **Settings →
-Voice**, **Delete** takes it off your computer again, and **Sign out** ends a sign-in that lies in Nobi's
-folder, here and at OpenAI.
+If there is no Codex on this computer, or one that can't start, the same press first downloads OpenAI's own
+from npm's registry (registry.npmjs.org), once, and anew when a later Nobi knows a newer one; the button
+says how large it is. The registry receives your connection's IP address, as with any download, and learns
+that it is Nobi that asks, and for which system. The program lies in Nobi's folder. On the card *Talking* in
+**Settings → Voice**, **Sign out** deletes a sign-in that lies in Nobi's folder and has Codex end it at
+OpenAI, if Codex is still there and OpenAI can be reached. **Delete** takes the program off your computer,
+and that sign-in with it.
 
 Nobi makes no recording. What was said stands in the bubble until that has been closed for five minutes, and
-is written down nowhere. Nobi's log has one line for a talk: which way it went, how many seconds it took and
-why it ended, with the message of OpenAI or Codex if they refused it.
+is kept nowhere. Codex keeps a log of its own while it runs, and an older one writes what is said into it.
+Nobi has it keep that in a folder of Nobi's that only you can open, and deletes it as soon as Codex has
+ended; after a crash, the next time Nobi starts. Nobi's own log has one line for a talk: which way it went,
+how many seconds it took and why it ended, with the message of OpenAI or Codex if they refused it.
 
 A talk ends when you hang up, with the same button, with Escape or with a goodbye. It ends by itself after a
 minute in which nobody said anything, or as long as you set instead, when the screen is locked, the computer
@@ -681,10 +686,11 @@ görür.
 Nobi OpenAI'yi iki yoldan biriyle arar:
 
 - **Codex ile,** OpenAI'nin kendi programı, ChatGPT ile oturum açılmış olarak. Nobi onu konuşma için
-  başlatır, bitince kapatır; çalışırken kendisine gerekeni OpenAI'ye (chatgpt.com) sorar. Oturum Codex'te
-  kalır: Nobi ona yalnızca ChatGPT ile oturum açılıp açılmadığını ve hangi planda olduğunu sorar;
-  dosyalarını da anahtarlarını da okumaz. Konuşma ChatGPT planından sayılır ve ChatGPT hesabının
-  koşullarıyla veri ayarları geçerlidir.
+  başlatır, bitince kapatır; giriş ve çıkış yaparken, bir de **Ayarlar → Konuşma**'yı açtığında aramayı
+  kimin alacağına bakmak için kısa bir an çalıştırır. Codex çalışırken kendisine gerekeni OpenAI'ye sorar
+  (chatgpt.com, oturum için auth.openai.com). Oturum Codex'te kalır: Nobi ona yalnızca ChatGPT ile oturum
+  açılıp açılmadığını ve hangi planda olduğunu sorar; dosyalarını da anahtarlarını da okumaz. Konuşma
+  ChatGPT planından sayılır ve ChatGPT hesabının koşullarıyla veri ayarları geçerlidir.
 - **Kendi OpenAI API anahtarınla** (api.openai.com ve yanıtının ses için adını verdiği sunucular), işletim
   sisteminin parola kasasında bir anahtar varsa ve böyle bir Codex yoksa. Ücret o anahtara yazılır,
   OpenAI'nin API koşulları geçerlidir ve Nobi OpenAI'den konuşmayı saklamamasını ister.
@@ -695,14 +701,19 @@ klasöründe `.codex`), onu kullanan her program için durur; sende Codex de bu 
 anahtarla oturum açıksa Nobi'nin klasöründe. Ondan sonra, daha kimseyi seçmediysen, maskota yazdıklarını da
 Codex yanıtlar.
 
-Bu bilgisayarda Codex yoksa aynı düğme önce OpenAI'nin kendi Codex'ini npm'in kaydından (registry.npmjs.org)
-bir kez indirir; ne kadar olduğu düğmede yazar. Kayıt, her indirmede olduğu gibi, bağlantının IP adresini
-alır. Program Nobi'nin klasöründe durur. **Ayarlar → Konuşma**'daki *Sohbet* kartında **Sil** onu
-bilgisayarından kaldırır; **Çıkış yap**, Nobi'nin klasöründe duran oturumu hem burada hem OpenAI'de kapatır.
+Bu bilgisayarda Codex yoksa ya da olan başlamıyorsa aynı düğme önce OpenAI'nin kendi Codex'ini npm'in
+kaydından (registry.npmjs.org) bir kez indirir, sonraki bir Nobi daha yenisini bilirse bir kez daha; ne
+kadar olduğu düğmede yazar. Kayıt, her indirmede olduğu gibi, bağlantının IP adresini alır; soranın Nobi
+olduğunu ve hangi sistem için sorduğunu da öğrenir. Program Nobi'nin klasöründe durur. **Ayarlar →
+Konuşma**'daki *Sohbet* kartında **Çıkış yap**, Nobi'nin klasöründe duran oturumu siler; Codex hâlâ
+yerindeyse ve OpenAI'ye ulaşılabiliyorsa oturumu orada da kapattırır. **Sil**, programı da bu oturumu da
+bilgisayarından kaldırır.
 
-Nobi ses kaydı yapmaz. Konuşulanlar, balon kapanalı beş dakika olana kadar balonda durur ve hiçbir yere
-yazılmaz. Nobi'nin günlüğünde bir konuşma için tek satır bulunur: hangi yoldan gittiği, kaç saniye sürdüğü
-ve neden bittiği; OpenAI ya da Codex reddettiyse onların iletisi de.
+Nobi ses kaydı yapmaz. Konuşulanlar, balon kapanalı beş dakika olana kadar balonda durur ve hiçbir yerde
+saklanmaz. Codex çalışırken kendine bir günlük tutar, eski sürümleri konuşulanları da ona yazar. Nobi bu
+günlüğü kendi klasöründe, yalnızca senin açabildiğin bir yerde tutturur ve Codex kapanır kapanmaz siler;
+Nobi çökerse bir sonraki açılışında. Nobi'nin kendi günlüğünde bir konuşma için tek satır bulunur: hangi
+yoldan gittiği, kaç saniye sürdüğü ve neden bittiği; OpenAI ya da Codex reddettiyse onların iletisi de.
 
 Konuşma sen kapatınca biter: aynı düğmeyle, Escape ile ya da vedalaşarak. Bir dakika, ya da onun yerine
 belirlediğin süre, kimse konuşmazsa, ekran kilitlenirse, bilgisayar uyursa, bağlantı koparsa ve bir saat

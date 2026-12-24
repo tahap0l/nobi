@@ -381,6 +381,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
 | The file for voice commands, once downloaded | `%LOCALAPPDATA%\Nobi\voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `%LOCALAPPDATA%\Nobi\codex` |
+| What a Codex writes down while it runs for Nobi, until it ends | `%LOCALAPPDATA%\Nobi\codex-notes` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json`, `self-starts.json` |
 | When Nobi last looked for a new version, and when it last ended by accident | `%LOCALAPPDATA%\Nobi\update.json`, `accident.txt` |
@@ -815,6 +816,7 @@ fail-closed — blocks every shell and MCP command.
 | What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
 | The file for voice commands, once downloaded | `~/Library/Application Support/Nobi/voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `~/Library/Application Support/Nobi/codex` |
+| What a Codex writes down while it runs for Nobi, until it ends | `~/Library/Application Support/Nobi/codex-notes` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json` and `self-starts.json` in the same folder |
 | When Nobi last looked for a new version, and when it last ended by accident | `update.json` and `accident.txt` in the same folder |
@@ -1022,7 +1024,7 @@ command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

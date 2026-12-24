@@ -49,7 +49,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
     the install.
   - On a press alone: the day's exchange rates (`rates.rs`: Frankfurter, all of them at once), a video in Nobi's own window (`cinema.rs`:
     YouTube, Vimeo, Twitch), the model for voice commands (`listen.rs`), once, and OpenAI's Codex from npm's registry where nobody has one to
-    talk through (`live/fetch.rs`), once.
+    talk through (`live/fetch.rs`), once for each version.
   - The assistant's other targets only open a fixed `https://` address from `assistant.rs`'s table through `sys::open_url` (http(s) only);
     Nobi itself sends nothing.
 - **What answers the mascot has no hands, and nobody is asked before a yes** (`mind.rs`). `agreed` keeps the second: signing in to
@@ -124,6 +124,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   version, held to the size and the SHA-512 in the source for each system. A new version needs those five lines from the registry
   (`npm view @openai/codex@<version>-win32-x64 dist`, the program's length from the unpacked package), its version in `live/codex-licence.txt`,
   and a try with the real program. Its sign-in is Codex's: look whether `auth.json` is there, never into it.
+  Every Codex that Nobi starts for itself, for a talk, an answer or to ask who is signed in, is prepared by `Codex::command` in `live/own.rs`,
+  and by nothing else (a test counts): no keys from the environment, no plugins (they made it ask GitHub at each start), and its notes in the
+  folder of `live/notes.rs`, because 0.160 writes every word of a talk into them. That folder never starts empty where the user has sessions:
+  Codex would read through all of them first.
   What is asked for out loud goes through `src/core/aloud.ts`: `LINES` are the only words for what the computer does by itself, told to the
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.
   `src/talk/live-does.ts` does it, and only as a button once the web was looked at for it. What a mascot is like when it speaks (character,
