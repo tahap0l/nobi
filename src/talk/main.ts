@@ -130,8 +130,12 @@ const live = canTalk() ? talking({
   },
   there: () => open && !quiet,
   before: () => heardBy("", turns),
-  over: (said) => void turns.push(...said),
-  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
+  over: (said) => {
+    const among = turns;
+    // Where nobody can look for what stays here, none of it is told on.
+    vault.held(said).then((said) => among.push(...said), () => {});
+  },
+  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled(), vault }),
 }, (tells) => opens(tells)) : null;
 if (live) box.after(live.bar, live.button);
 

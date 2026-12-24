@@ -14,6 +14,7 @@ import { planView } from "../ui/plan";
 import { actButton, button, fulfil, offerOf, ownDeed, programOf, say, timerView } from "./does";
 import { ICONS } from "./icons";
 import { sourcesRow } from "./sources";
+import type { Vault } from "./vault";
 import { chooser } from "./who";
 
 /** What is asked for: in the voice's own words, if it has any, and in the user's; and what was said before. */
@@ -39,6 +40,8 @@ export interface Around extends Place {
   mind(): Answerer | null;
   /** Somebody else answers from now on. */
   settled(): void;
+  /** What stays on this computer, of what is said as of what is typed. */
+  vault: Pick<Vault, "hold" | "held" | "restore">;
 }
 
 /** Nobody waits longer than that for an answer in a talk. */
@@ -170,27 +173,37 @@ export class Doer {
       this.place.show(choose);
       return "The user has to choose who answers such questions: there are buttons for it in the bubble. Ask for a press, and to say it again after that.";
     }
-    const talk = this.kept(before);
+    const { vault } = this.place;
+    const talk = await vault.held(this.kept(before));
     // Once the voice has read something of the user's own out, its words may carry that: then his alone go.
     const words = this.own === Infinity ? [text, said !== text && text ? `(In the user's own words: “${said}”)` : said].filter(Boolean).join("\n") : said || text;
-    const { news, searched } = await this.answer(question(words, talk, new Date(), getLang(), {}, LINES), mayLookUp(talk, {}));
+    const goes = await vault.hold(words);
+    const { news, searched } = await this.answer(question(goes, talk, new Date(), getLang(), {}, LINES), mayLookUp(talk, {}) && goes === words);
     if (news.state !== "done") {
       if (news.state === "failed") this.place.show(h("div", { class: "answers" }, say(news.text || k("k.failed"), "answer failed")));
       return `That couldn't be answered. ${news.text}`;
     }
     const { lines, rest } = readLines(news.text);
+    // What was kept back is back in what the bubble shows. The voice is told the answer as it came.
     const { text: answer, acts } = readAnswer(rest);
     const told = answer ? [answer] : [];
-    if (isToSee(answer)) this.place.show(planView(answer));
+    if (isToSee(answer)) this.place.show(planView(vault.restore(answer)));
     const pages = sourcesRow(news.sources);
     if (pages) this.place.show(pages);
     // Whoever has read the web may have found the line there: then it takes a press.
     for (const line of lines) {
-      const order = orderIn(line, new Date(), "en", getLang());
+      const order = this.orderOf(line);
       told.push((order && (await this.carryOut(order, before.length, searched))) ?? NO_PROGRAM);
     }
     for (const act of acts) told.push(this.lay(act));
-    return told.join("\n") || "There was no answer.";
+    return (await vault.hold(told.join("\n"))) || "There was no answer.";
+  }
+
+  /** What was kept back is back in what is done here, a note for one. An address and a search leave without it. */
+  private orderOf(line: string): Order | null {
+    const read = (line: string) => orderIn(line, new Date(), "en", getLang());
+    const order = read(line);
+    return order?.do === "wish" && (order.wish.do === "site" || order.wish.do === "search") ? order : read(this.place.vault.restore(line));
   }
 
   private lay(act: Act): string {

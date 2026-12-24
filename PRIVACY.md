@@ -268,9 +268,11 @@ OpenAI receives the sound of your microphone and a short text that says who the 
 Nobi speaks, what day and time it is and what you two wrote in the bubble just before, without what was
 about your notes or a file. When you ask for something, it also gets what came of that, as the voice has to
 say it: that a timer is set, what plays, the weather in your town, or your notes and calendars for a day
-when you ask for them. Nothing of your files, your projects or your agents goes along. What the voice can't
-tell by itself is asked of whoever answers you in the bubble, with what was said before in the talk; once
-your notes or calendars were read out, what the voice says from then on is left out of that.
+when you ask for them. Nothing of your files, your projects or your agents goes along. A password, a key or
+a card number that you say reaches OpenAI as you say it. What the voice can't tell by itself is asked of
+whoever answers you in the bubble, with what was said before in the talk, and there Nobi takes them out as
+it does with what you type; once your notes or calendars were read out, what the voice says from then on is
+left out of that.
 
 With the call goes what such a connection needs, the addresses your computer has in its own networks, and as
 the sound travels directly between your computer and OpenAI's servers, they see your connection's IP
@@ -704,9 +706,10 @@ OpenAI, mikrofonunun sesini ve kısa bir metin alır: maskotun kim olduğunu, No
 günü ve saati, bir de hemen önce balonda yazıştıklarınızı söyler; notlarınla ya da bir dosyayla ilgili
 olanlar bunun dışındadır. Bir şey istediğinde, ses söyleyebilsin diye bundan ne çıktığı da gider: sayacın
 kurulduğu, ne çaldığı, şehrinin havası ya da sorarsan bir günün notları ve takvimleri. Dosyalarından,
-projelerinden ya da ajanlarından hiçbir şey gitmez. Sesin kendisinin bilemediği, balonda sana kim yanıt
-veriyorsa ona, konuşmada daha önce söylenenlerle birlikte sorulur; notların ya da takvimlerin bir kez
-okunduysa sesin ondan sonra söyledikleri buna katılmaz.
+projelerinden ya da ajanlarından hiçbir şey gitmez. Söylediğin bir parola, anahtar ya da kart numarası
+OpenAI'ye söylediğin gibi ulaşır. Sesin kendisinin bilemediği, balonda sana kim yanıt veriyorsa ona,
+konuşmada daha önce söylenenlerle birlikte sorulur; Nobi bunları orada, yazdıklarında olduğu gibi çıkarır;
+notların ya da takvimlerin bir kez okunduysa sesin ondan sonra söyledikleri buna katılmaz.
 
 Aramayla birlikte böyle bir bağlantının gerektirdiği de gider: bilgisayarının kendi ağlarındaki adresleri.
 Ses, bilgisayarınla OpenAI'nin sunucuları arasında doğrudan taşındığı için onlar bağlantının IP adresini de

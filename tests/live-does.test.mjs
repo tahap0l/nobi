@@ -12,6 +12,7 @@ const { Bridge } = await import("../src/core/bridge.ts");
 const { Timers } = await import("../src/core/timers.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 const { Doer, heard } = await import("../src/talk/live-does.ts");
+const { Vault } = await import("../src/talk/vault.ts");
 await setLang("en");
 
 /** What was asked of Rust, and what the bubble shows. */
@@ -43,6 +44,12 @@ beforeEach(() => {
     if (said.searched) heard({ id, text: "", state: "searches", help: "", sources: [] });
     heard({ id, text: said.text, state: said.state ?? "done", help: "", sources: said.sources ?? [] });
   };
+  // As Rust does it: a word behind "password:" is one.
+  Bridge.givenMasked = async (text) => {
+    const kept = [];
+    const without = text.replace(/(password: )(\S+)/gi, (_, before, secret) => `${before}{{key-${kept.push(secret)}}}`);
+    return kept.length ? { text: without, kept } : null;
+  };
   Agenda.put = async (item) => void asked.push(`note ${item.date} ${item.time} ${item.text}`);
   Agenda.on = () => [];
   Agenda.comingOn = () => [];
@@ -51,7 +58,7 @@ beforeEach(() => {
   Timers.all = () => runs;
   doer = new Doer({
     show: (el, picture) => shown.push({ el, picture }), mute: () => asked.push("mute"),
-    leave: (then) => (asked.push("the bubble goes"), then()), mind: () => mind, settled: () => asked.push("settled"),
+    leave: (then) => (asked.push("the bubble goes"), then()), mind: () => mind, settled: () => asked.push("settled"), vault: new Vault(),
   });
 });
 
@@ -191,4 +198,20 @@ test("one question goes out after the other, and none stays when the talk is ove
   await two;
   doer.stop();
   assert.equal(asked.length, 3);
+});
+
+test("a password said out loud goes to nobody who answers, and is back in what stands or is done here", async () => {
+  answers = () => ({ text: 'One way:\n- keep {{key-1}}\n::do {"line":"note: the password: {{key-1}}"}\n::do {"copy":"it is {{key-1}}"}' });
+  const before = [{ asked: "My password: kedi1234", answer: "Fine." }, { asked: "Is it good?", answer: "" }];
+  const told = await does("Is the password: kedi1234 good?", "Is it good?", before);
+  assert.ok(!Bridge.question.includes("kedi1234"), Bridge.question);
+  assert.ok(Bridge.question.includes("User: My password: {{key-1}}") && Bridge.question.includes("Is the password: {{key-1}} good?"));
+  assert.equal(asked[0], 'ask {"web":false,"thought":"quick"}', "nor is the web asked beside it");
+  assert.match(asked[1], /^note .* the password: kedi1234$/);
+  assert.match(shown[0].el.textContent, /keep kedi1234/);
+  assert.ok(!told.includes("kedi1234"), told);
+  Bridge.givenMasked = async () => { throw new Error("gone"); };
+  asked.length = 0;
+  await assert.rejects(does("Is the password: kedi1234 good?"));
+  assert.deepEqual(asked, [], "where nobody can look for it, nobody is asked");
 });

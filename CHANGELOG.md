@@ -38,6 +38,9 @@ and commands too.
 - **Look again looks at the screen you had seen.** With two screens, and the first picture put away, it took the one
   the mouse was on and sent that at once, unseen. A picture of another screen now waits for you to look at it and
   ask.
+- **A card number said out loud isn't passed on.** What you say to the mascot goes to OpenAI's voice. What that
+  hands on, to whoever answers you in the bubble, and what was said when you go on in writing, now go without
+  passwords, keys and card numbers, like all you type.
 
 ## [4.6.1] - 2026-12-24
 

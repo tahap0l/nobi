@@ -31,6 +31,15 @@ test("where nobody can look for passwords, the text goes nowhere", async () => {
   await assert.rejects(new Vault().hold("Password: one"));
 });
 
+test("what was said out loud is held back as well, and what stands round it looked up nowhere", async () => {
+  const vault = new Vault();
+  assert.deepEqual(await vault.held([{ asked: "Password: one", answer: "It is short." }, { asked: "And this?", answer: "Password: one again" }, { asked: "Thanks", answer: "" }]), [
+    { asked: "Password: {{key-1}}", answer: "It is short.", own: true },
+    { asked: "And this?", answer: "Password: {{key-1}} again", own: true },
+    { asked: "Thanks", answer: "", own: false },
+  ]);
+});
+
 test("whoever answers is told what a mark stands for, and only where there is one", () => {
   const ask = (asked, before = [], along = {}) => question(asked, before, NOW, "en", along).includes(KEPT_BACK);
   assert.ok(!ask("What is this?"));

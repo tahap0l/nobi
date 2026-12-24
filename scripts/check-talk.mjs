@@ -317,6 +317,22 @@ const TRIALS = [
     await sleep(500);
     wants((await p.do("asked.length")) === 1, "it went out by itself");
   }],
+  ["a password said out loud stays here, too: in what is handed on and in the next question", async (p, wants) => {
+    await p.do("press('Talk')");
+    await until(p, "talks()", "the talk doesn't begin");
+    await p.do("hears('Password: OnlyATrial is that a good one?', 100)");
+    await p.do("wants()");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("{{key-1}}") && !first.text.includes("OnlyATrial"), "whoever answers gets it", first.text);
+    wants(first.web === false, "beside a password the web is asked");
+    await p.do("says('done', 'No, {{key-1}} is short.')");
+    await until(p, "told.some((message) => message.includes('is short'))", "the voice hears no answer");
+    wants(!(await p.do("told.join()")).includes("OnlyATrial"), "the voice is told it once more");
+    await p.do("press('End the talk (Esc)')");
+    await p.ask("and a longer one");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("is that a good one") && !second.text.includes("OnlyATrial"), "the next question carries it", second.text);
+  }],
 ];
 
 /** The second of two displays was looked at, and there is a step to do on it. */
