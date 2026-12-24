@@ -17,6 +17,10 @@ and commands too.
   bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
   is replaced by a new one. When WebView2, which draws Nobi's windows, stands still for good, Nobi ends it and starts again.
   Whatever keeps the windows from answering is in the log now, with the program they wait for.
+- **Windows: with a terminal that runs as administrator in front, every *Allow* was refused** as if a program had pressed
+  it. Windows keeps presses from ordinary programs then. The island comes to the front, asks to hold once more, and that
+  one counts; your terminal is in front again once nothing waits. A press with a finger or a pen, which can't be
+  verified, is no longer called a program's either.
 - **A password in a question stays on your computer.** What was pasted and asked as “That's my question”, or typed, went
   out as it stood, and once more with each question after it, though the same text given for *Fix its writing* went
   without its passwords. What Nobi recognizes as a password, a key or a card number is taken out of all that goes

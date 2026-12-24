@@ -496,6 +496,10 @@ line saying *a press without a device handle counts as synthetic*. If it is ther
 mouse, or switch the guard off as above. Please also open an issue with your laptop model, so the
 guard can learn to recognise it.
 
+**With a terminal that runs as administrator** (Windows): while its window is in front, Windows tells no other
+program of presses, not even of those on the island. Nobi notices, comes to the front itself and says *"Hold it
+once more"*. That one counts, and your terminal is in front again once nothing waits.
+
 **After a remote-control or automation tool stopped in the middle of a click:** Nobi keeps
 refusing clicks until no request is waiting. Answer the waiting ones with **Deny** or **Hand to
 terminal**, and the next request starts afresh.

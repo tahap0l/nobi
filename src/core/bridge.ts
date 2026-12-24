@@ -1033,6 +1033,8 @@ export const Bridge = {
   /** Answered by whoever answers (`mindWho`), in one piece. Rejects with a `Sorry`. */
   assistantAsk: (text: string) => callOrThrow<string>("assistant_ask", { text }),
   islandKeyboard: (on: boolean) => call<void>("island_keyboard", { on }),
+  /** A press on a button that allows. False: the system kept it from the click guard, and the next one will be seen (pipe.rs). */
+  pressBegins: () => call<boolean>("press_begins"),
   setAssistantTarget: (target: string) => call<void>("set_assistant_target", { target }),
   /** Grows (positive) or shrinks the desktop mascot by `step` percent. */
   buddyResizeBy: (step: number) => call<void>("buddy_resize_by", { step }),

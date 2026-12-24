@@ -490,6 +490,8 @@ class AppState {
   cardHeld = false;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
+  /** What the last press on a card was made with (`PointerEvent.pointerType`). */
+  pressedWith = "";
 
   settings: Settings = { ...DEFAULT_SETTINGS };
   version = "";

@@ -3324,5 +3324,7 @@
   "Write to a Claude Code that waits": "Пишіть Claude Code, коли він на вас чекає",
   "Renew its connection once, and what you write on the island goes straight in.": "Один раз оновіть підключення, і все, що ви напишете на острівці, піде прямо в сеанс.",
   "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Плагін Nobi в Claude Code вимкнено: повідомлення не йдуть прямо в сеанс, який на вас чекає.",
-  "It's in the terminal: press Enter": "Текст уже в терміналі: натисніть Enter"
+  "It's in the terminal: press Enter": "Текст уже в терміналі: натисніть Enter",
+  "Hold it once more.": "Утримуйте ще раз.",
+  "Click once more.": "Натисніть ще раз."
 }

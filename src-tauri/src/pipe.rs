@@ -2002,7 +2002,41 @@ fn forget(app: &AppHandle, request_id: &str) {
 /// aside for as long as one does.
 pub fn tell_waits(app: &AppHandle) {
     let waits = !app.state::<Pending>().0.lock().unwrap().is_empty();
+    if !waits {
+        crate::island::steps_back(app);
+    }
     let _ = app.emit_to("settings", "request-waits", waits);
+}
+
+/// A press has begun on a button of the card that allows. False: the system keeps it from the click guard, so it
+/// can't stand behind anything, and the island has come to the front for the next one.
+#[tauri::command(async)]
+pub fn press_begins(app: AppHandle) -> bool {
+    // The page may hear of a press first.
+    for _ in 0..5 {
+        if inputguard::has_seen_one(Duration::from_millis(400)) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    !unseen_press(&app)
+}
+
+/// Whether nobody could see the last press on the island, and the next one will be seen.
+fn unseen_press(app: &AppHandle) -> bool {
+    // The press has two that ask about it: the page as it begins, and the click that comes of it.
+    if crate::island::has_just_come() {
+        return true;
+    }
+    if !app.state::<Pending>().is_waiting() || !inputguard::is_blind() {
+        return false;
+    }
+    log::line(
+        "a press on the island wasn't seen: a program with an administrator's rights is in front, and Windows keeps \
+         presses from everybody else then. The island comes to the front for the next one",
+    );
+    crate::island::comes_forward(app);
+    true
 }
 
 /// Hands `reply` to the request's wait; false when nothing waits for it any more.
@@ -2286,18 +2320,19 @@ fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> 
         Backing::Click { guard: false, .. } => Ok(()),
         // The press began once the island took presses (`ARMED_AFTER`).
         Backing::Click { hold, anchor, .. } => {
-            inputguard::check_and_consume(hold, since + ARMED_AFTER, anchor_rect(app, anchor)).inspect_err(|why| {
-                if *why == "too_soon" {
-                    log::line(format!("{what}: a click meant for the card before — ignored"));
-                } else {
-                    log::line(format!("SUSPICIOUS: {what} without a physical click ({why}) — refused"));
-                }
+            let checked = inputguard::check_and_consume(hold, since + ARMED_AFTER, anchor_rect(app, anchor));
+            let checked =
+                checked.map_err(|why| if why == "no_click" && unseen_press(app) { "press_again" } else { why });
+            checked.inspect_err(|why| match *why {
+                "too_soon" => log::line(format!("{what}: a click meant for the card before — ignored")),
+                "press_again" => log::line(format!("{what}: its press wasn't seen — refused")),
+                _ => log::line(format!("SUSPICIOUS: {what} without a physical click ({why}) — refused")),
             })
         }
     };
     result.map_err(|why| {
         match why {
-            "too_soon" | "no_hotkey" | "hold_incomplete" | "guard_unavailable" | "terminal_only" => why,
+            "too_soon" | "no_hotkey" | "hold_incomplete" | "guard_unavailable" | "terminal_only" | "press_again" => why,
             _ => "input_not_physical",
         }
         .to_string()

@@ -2315,6 +2315,7 @@ pub fn run() {
             agenda::calendars::event_over,
             assistant::assistant_dictate,
             assistant::island_keyboard,
+            pipe::press_begins,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
             beside::window_parts,
@@ -2709,6 +2710,7 @@ mod tests {
             | "approval_allow_low"
             | "approval_decline"
             | "island_keyboard"
+            | "press_begins"
             | "island_stats"
             | "island_recap"
             | "island_recap_save"

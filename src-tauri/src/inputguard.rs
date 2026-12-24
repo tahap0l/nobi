@@ -203,6 +203,16 @@ pub fn vouches_for_holds() -> bool {
     imp::VOUCHES_FOR_HOLDS
 }
 
+/// Whether the system keeps presses from the guard right now, whoever makes them (Windows, `raw_input::kept_from_us`).
+pub fn is_blind() -> bool {
+    available() && imp::kept_from_us()
+}
+
+/// Whether a press has been seen within `lately`.
+pub fn has_seen_one(lately: Duration) -> bool {
+    GUARD.presses.lock().unwrap().last.is_some_and(|press| press.at.elapsed() <= lately)
+}
+
 /// Starts the platform listener (idle until `arm(true)`).
 pub fn start(app: &AppHandle) {
     imp::start(app);

@@ -502,6 +502,10 @@ Nobi onu reddeder. Dokunmatik yüzeyle yaptığın tıklama reddediliyorsa
 synthetic* diye başlayan bir satır ara. Varsa bir fareyle onayla ya da korumayı yukarıdaki gibi
 kapat. Korumanın bu aygıtı tanımayı öğrenebilmesi için dizüstünün modeliyle bir issue da aç.
 
+**Yönetici olarak açılmış bir terminalde** (Windows): penceresi önde dururken Windows, fare basışlarını başka hiçbir
+programa bildirmez; adanın üstündekileri bile. Nobi bunu fark eder, kendisi öne gelir ve *"Bir kez daha basılı
+tut"* der. O basış geçerlidir; bekleyen istek kalmayınca terminalin yeniden öne gelir.
+
 **Bir uzaktan kontrol ya da otomasyon aracı bir tıklamanın ortasında durduysa:** bekleyen istek
 kalmayana kadar Nobi tıklamaları reddetmeye devam eder. Bekleyenleri **Reddet** ya da **Terminale
 bırak** ile yanıtla; sonraki istek temiz başlar.

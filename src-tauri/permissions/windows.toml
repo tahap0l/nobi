@@ -69,6 +69,7 @@ commands.allow = [
   "approval_allow_low",
   "approval_decline",
   "island_keyboard",
+  "press_begins",
   "island_media",
   "island_media_control",
   "island_media_stop",

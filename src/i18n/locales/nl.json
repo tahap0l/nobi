@@ -2917,5 +2917,7 @@
   "Write to a Claude Code that waits": "Schrijf aan een Claude Code die wacht",
   "Renew its connection once, and what you write on the island goes straight in.": "Vernieuw één keer de verbinding, dan komt wat je op het eiland schrijft direct aan.",
   "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "De plug-in Nobi staat uit in Claude Code: berichten aan een wachtende sessie komen niet direct aan.",
-  "It's in the terminal: press Enter": "Staat klaar in de terminal: druk op Enter"
+  "It's in the terminal: press Enter": "Staat klaar in de terminal: druk op Enter",
+  "Hold it once more.": "Houd nog een keer ingedrukt.",
+  "Click once more.": "Klik nog een keer."
 }
