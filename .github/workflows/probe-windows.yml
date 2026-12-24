@@ -41,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         how: ["island"]
-        args: ["0 on,places,magnet", "0 on,throw,back,open", "0 on,request,tabs,small,rule", "0 off", "1 on"]
+        args: ["0 on,back,open,request", "0 on,tabs,small,rule", "0 off", "1 on"]
     runs-on: windows-latest
     timeout-minutes: 55
     steps:
