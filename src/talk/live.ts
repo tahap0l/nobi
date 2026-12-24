@@ -11,7 +11,7 @@ import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, pro
 import type { Turn } from "../core/mind";
 import { State } from "../core/state";
 import { spanName } from "../core/when-said";
-import { getLang } from "../i18n/core";
+import { getLang, onLangChange } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { ICONS } from "./icons";
@@ -349,6 +349,8 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
   button.addEventListener("click", () => (talk ? talk.end("user") : begin()));
   mute.addEventListener("click", () => void talk?.mute());
   draw();
+  // The button is there before the bubble knows its language.
+  onLangChange(draw);
   return {
     button,
     bar,

@@ -33,7 +33,7 @@ tint, an edge or a movement of its own.
 | cursor | Cursor / Grok Build | [Its page](https://cursor.com/brand) hands files out and doesn't say who may show them: ask. |
 | copilot | GitHub Copilot CLI | [Its page](https://brand.github.com/brand-identity/copilot) doesn't say: ask GitHub. |
 | amp | Amp | [Its page](https://ampcode.com/press-kit) hands files out and doesn't say who may show them: amp-devs@ampcode.com |
-| opencode | OpenCode | Nothing, as long as it is shown by the rules on [its page](https://opencode.ai/brand), which hands files out |
+| opencode | OpenCode | Nothing: [its page](https://opencode.ai/brand) hands files out. But its rules (16 × 20 pixels at the least in steps of 4 × 5, clear space of half its width all round, no words beside it) don't fit the square and the name beside it here. |
 | qwen | Qwen Code | no page found |
 
 ## Putting one in

@@ -62,6 +62,9 @@
 /* What makes the card large stands beside the week: the corner is the end of the line to type in. */
 .card[data-card="day"]:not(.large) .card-size { top: 11px; right: auto; left: 264px; opacity: 1; }
 .day-top .day-form { margin-left: 24px; }
+/* The example of what can be typed is a whole sentence, and there is little room beside the week. */
+.day-top .day-input { padding-right: 0; }
+.day-top .day-input::placeholder { font-size: 12px; letter-spacing: -0.01em; }
 
 /* Opened large: a month at the left, the line, the day and what follows it at the right. */
 .day-wide { flex-direction: row; gap: 12px; padding: 9px 8px 0 12px; }
@@ -83,6 +86,8 @@
 .day-beside { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 /* The corner is the button's that makes the card small again. */
 .day-beside .day-form { flex: none; margin-right: 28px; }
+.day-beside .day-head { flex-wrap: wrap; row-gap: 0; }
+.day-beside .day-says { white-space: normal; }
 .day-beside .agenda-list { padding-bottom: 10px; }
 .agenda-day { display: flex; align-items: baseline; flex: none; gap: 8px; padding: 11px 9px 3px; font-size: 12px; line-height: 17px; }
 .agenda-day:first-child { padding-top: 7px; }

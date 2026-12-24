@@ -71,6 +71,10 @@ test("the pill holds a reminder, in plain colour while it is quiet, and a reques
   const says = () => pillSays(NOW.getTime(), () => "Wed, Dec 23");
   await only(note("call the bank", { time: "15:00" }));
   assert.deepEqual([says().text, says().tone, says().news], ["call the bank · 20 min. ago", "warn", true]);
+  assert.equal(says().whole, false, "what the user wrote is cut where it is long");
+  State.flash = { text: "This setting couldn't be saved", tone: "error", until: NOW.getTime() + 1 };
+  assert.equal(says().whole, true, "a message of Nobi's own is said to its end");
+  State.flash = null;
   await Agenda.put(note("hang up the laundry", { time: "14:00" }));
   assert.equal(says().text, "2 notes waiting · call the bank · 20 min. ago");
   State.quiet = "hours";
