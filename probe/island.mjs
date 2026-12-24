@@ -2,6 +2,7 @@
 //   node probe/island.mjs SETUP.exe [STEPS OF SCALE: 0 = 100 %, 1 = the next one up …] [PARTS]
 // Everything twice: with "Animation effects" on, and off. PARTS, to have only some: any of
 //   places magnet throw back open request tabs small rule      (e.g. "places,tabs"; "on" or "off" for one of the two)
+// Other programs' windows are minimised first (hand.ps1 `desk`): below the island they would have it step aside.
 // Prints ok or WRONG for each thing, and at the end how many were wrong.
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
@@ -31,7 +32,8 @@ const spot = () => settings().islandSpot ?? null;
 /** Nobi anew, with these settings. */
 async function anew(more) {
   if (windows) { await new Promise((done) => spawn("taskkill", ["/F", "/IM", "nobi.exe", "/T"], { stdio: "ignore" }).on("exit", done)); await sleep(1500); fs.rmSync(look.LOG, { force: true }); }
-  await look.start({ language: "en", buddy: false, quietFullscreen: false, islandOver: "aside", ...more }); await attach();
+  // Without the system card Nobi says nothing by itself: word of a full disk, three minutes after the start, would bring the pill out.
+  await look.start({ language: "en", buddy: false, quietFullscreen: false, islandOver: "aside", islandHidden: ["system"], ...more }); await attach();
 }
 const hook = (event, json) => {
   const body = { session_id: "p", cwd: windows ? "C:\\shop" : "/root/shop", hook_event_name: event, ...json };
@@ -39,6 +41,8 @@ const hook = (event, json) => {
   const p = spawn(join(process.env.LOCALAPPDATA, "Nobi", "bin", "nobi-hook.exe"), [event], { stdio: ["pipe", "ignore", "ignore"] });
   p.on("error", (e) => console.log("hook:", e.message)); p.stdin.end(JSON.stringify(body)); return p;
 };
+/** Nothing of other programs below the island: what a runner has open there would have it step aside. */
+const clears = async () => console.log(`      put away: ${await extra("desk", look.pid)}`);
 const works = async () => { hook("SessionStart", { source: "startup" }); await sleep(900); hook("UserPromptSubmit", { prompt: "tidy up" }); await sleep(1200); };
 
 // ── What there is to see ──
@@ -55,32 +59,59 @@ async function show(what) { const s = await is(); console.log(`      ${what}: ${
 async function until(what, so, ms = 6000) { const from = Date.now(); let s; do { s = await is(); if (s && so(s)) return s; await sleep(120); } while (Date.now() - from < ms); console.log(`      (${what}: not within ${ms} ms)`); return s; }
 const pill = (s) => s.mode === "compact" && !s.held && s.at[3] >= 30 * s.k && s.at[3] < 90 * s.k;
 const near = (a, b, by = 2) => Math.abs(a - b) <= by;
+/** Where its middle is, and its upper edge: that stays, whether it is whole or small over somebody's window. */
+const spotOf = (s) => [s.at[0] + s.at[2] / 2, s.at[1]];
+/** Until it stands still: while a card folds, its middle is somewhere else at every look. */
+async function still(ms = 4000) { const from = Date.now(); let was = await is(), same = 0; while (Date.now() - from < ms && same < 2) { await sleep(110); const s = await is(); same = s && was && s.mode === was.mode && String(s.at) === String(was.at) ? same + 1 : 0; was = s; } return was; }
 
 // ── The hand ──
 let W = 0, H = 0, WH = 0, K = 1;
 const px = (v) => Math.round(v * K);
 const middle = (s) => [s.at[0] + Math.round(s.at[2] / 2), s.at[1] + Math.round(s.at[3] / 2)];
 async function goes(from, to, ms) { const n = Math.max(3, Math.round(ms / 16)), t0 = Date.now(); for (let i = 1; i <= n; i++) { await sys("move", Math.round(from[0] + (to[0] - from[0]) * i / n), Math.round(from[1] + (to[1] - from[1]) * i / n)); await sleep(Math.max(0, t0 + i * 16 - Date.now())); } }
-/** Where the pill is out and the pointer is on it. */
-async function ready() { let s = await is(); if (!pill(s)) { const [x, y] = middle({ at: s.w }); await sys("move", x, y); s = await until("the pill comes", pill); } await sys("move", ...middle(s)); await sleep(350); return is(); }
+/** Whether the pointer is on it at `[x, y]`. */
+const on_it = (s, [x, y]) => x > s.at[0] + 2 && x < s.at[0] + s.at[2] - 2 && y > s.at[1] + 1 && y < s.at[1] + s.at[3] - 1;
+/** The pill is out, whole, stands still, and the pointer is on its middle: where that is. */
+async function ready() {
+  let s = await still();
+  for (let i = 0; i < 4; i++) {
+    // Hidden, it is called where its line is.
+    const at = pill(s) ? middle(s) : middle({ at: s.w }); await sys("move", ...at); await sleep(pill(s) ? 250 : 900); s = await still();
+    if (pill(s) && !s.small && on_it(s, at)) { const to = middle(s); await sys("move", ...to); await sleep(200); return to; }
+  }
+  console.log(`      (no pill to take hold of: ${brief(s)})`); return middle(s);
+}
 /** A hand takes it at its middle and lets go of it with that at `to`. `rests`: so long it holds still before. */
 async function carry(to, { ms = 600, rests = 220, then } = {}) {
-  const from = middle(await ready()); to = to.map(Math.round);
+  const from = await ready(); to = to.map(Math.round);
   // It is there: so short a way would be a click, and open it.
   if (Math.hypot(to[0] - from[0], to[1] - from[1]) < px(12)) return { during: null, now: await is() };
+  const whose = await extra("at", ...from);
   await sys("press", "down"); await sleep(70); await goes(from, to, ms); if (rests) await sleep(rests);
   // Asked in between, the page would take the time in which a hand that throws lets go.
-  const during = rests ? await is() : null; if (then) await then(during); await sys("press", "up"); await sleep(1500);
-  return { during, now: await is() };
+  const during = rests ? await is() : null; if (during && !during.held) say("the press took hold of it", false, `pressed at ${from}, on ${whose}; ${brief(during)}`);
+  if (then) await then(during); await sys("press", "up"); await sleep(1200);
+  return { during, now: await still() };
 }
-const away = async (ms = 1200) => { await sys("move", Math.round(W * 0.12), Math.round(WH * 0.72)); await sleep(ms); };
+/** The pointer where nothing of the island is: the farthest of four places. */
+async function away(ms = 1200) {
+  const { at } = await is(), out = ([x, y]) => Math.max(at[0] - x, x - at[0] - at[2], at[1] - y, y - at[1] - at[3]);
+  const [to] = [[0.1, 0.25], [0.9, 0.25], [0.1, 0.85], [0.9, 0.85]].map(([x, y]) => [Math.round(W * x), Math.round(WH * y)]).sort((a, b) => out(b) - out(a));
+  await sys("move", ...to); await sleep(ms);
+}
+/** Folds the open card with its own button, as somebody would, and leaves it. */
+async function folds() {
+  const s = await still(); if (s.mode === "expanded") { await sys("move", s.at[0] + s.at[2] - px(28), s.at[1] + px(22)); await sleep(250); await sys("click"); }
+  await away(300); const f = await until("it folds", (s) => s.mode !== "expanded", 22000); say("it folds", f.mode !== "expanded", brief(f)); return still();
+}
 
 /** A window over the whole display, as a browser is one: it writes down every press it hears. */
 async function under() {
   for (const f of ["under.stop", "under.log"]) fs.rmSync(f, { force: true });
   if (windows) spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "probe/under.ps1"], { stdio: "inherit" }); else look.under();
-  for (let i = 0; i < 80 && !fs.existsSync("under.log"); i++) await sleep(250);
+  for (let i = 0; i < 120 && !fs.existsSync("under.log"); i++) await sleep(250);
   await sleep(2500);
+  const there = [await extra("at", Math.round(W / 2), px(60)), await extra("at", Math.round(W * 0.3), 12)]; console.log(`      the window: ${fs.existsSync("under.log") ? fs.readFileSync("under.log", "utf8").split("\n")[0] : "never came"}; below the middle ${there[0]}, on its tabs ${there[1]}`);
   return { heard: () => (fs.readFileSync("under.log", "utf8").match(/^press/gm) ?? []).length, close: async () => { fs.writeFileSync("under.stop", ""); await sleep(3000); } };
 }
 
@@ -109,7 +140,7 @@ const TRIES = {
   async magnet() {
     step("the magnet: takes what comes near, leaves what doesn't, and nothing at all with Ctrl");
     const at = async (what, to, want, options) => { const { now } = await carry(to, options); say(what, want(now), brief(now)); };
-    const w = (await ready()).at[2] / 2;
+    await ready(); const w = (await is()).at[2] / 2;
     await at("10 px from the left side it goes to it", [w + px(10), WH * 0.36], (s) => near(s.at[0], 0) && s.cling === "left");
     await at("45 px from it it stays free", [w + px(45), WH * 0.36], (s) => near(s.at[0], px(45), px(3)) && s.cling === "");
     await at("8 px beside the middle line it goes to that", [W / 2 + px(8), WH * 0.36], (s) => near(s.at[0] + s.at[2] / 2, W / 2));
@@ -127,20 +158,21 @@ const TRIES = {
     step("Escape and the other button bring it back to where it was picked up");
     const was = (await carry([W * 0.4, WH * 0.5])).now;
     for (const [name, act] of [["Escape", () => sys("keys", "1B")], ["the other button", () => sys("click", "right")]]) {
-      const { now } = await carry([W * 0.7, WH * 0.25], { then: async () => { await act(); await sleep(900); } }); say(name, near(now.at[0], was.at[0]) && near(now.at[1], was.at[1]), brief(now));
+      const { now } = await carry([W * 0.7, WH * 0.25], { then: async () => { await act(); await sleep(900); } }); say(name, near(spotOf(now)[0], spotOf(was)[0]) && near(spotOf(now)[1], spotOf(was)[1]), `${brief(now)}; picked up at ${was.at}`);
       await sleep(700); if (name !== "Escape") await sys("keys", "1B");
     }
   },
   async open() {
     step("a click opens it where it is, and it can be carried open by its heading");
-    for (const [name, to] of [["in the open", [W * 0.42, WH * 0.35]], ["at the right side", [W - px(96), WH * 0.5]], ["at the foot", [W * 0.5, WH - px(18)]]]) {
-      await carry(to); await ready(); await sys("click"); const s = await until("it opens", (s) => s.mode === "expanded" && s.at[2] > 600 * s.k && s.at[3] > 120 * s.k); await sleep(600); const o = await is();
-      say(`${name} the card is wholly on the display`, s?.mode === "expanded" && o.at[0] >= -1 && o.at[1] >= -1 && o.at[0] + o.at[2] <= W + 1 && o.at[1] + o.at[3] <= WH + 1, brief(o));
+    const whole = (o) => o.at[0] >= -1 && o.at[1] >= -1 && o.at[0] + o.at[2] <= W + 1 && o.at[1] + o.at[3] <= WH + 1;
+    for (const [name, to, there] of [["in the open", [W * 0.42, WH * 0.35], (o) => o.cling === ""], ["at the right side", [W - px(96), WH * 0.5], (o) => o.cling === "right" && near(o.at[0] + o.at[2], W)], ["at the foot", [W * 0.5, WH - px(18)], (o) => o.cling === "bottom" && near(o.at[1] + o.at[3], WH)]]) {
+      await carry(to); await sys("move", ...(await ready())); await sys("click"); await until("it opens", (s) => s.mode === "expanded" && s.at[2] > 600 * s.k && s.at[3] > 120 * s.k); let o = await still();
+      say(`${name} the card opens there`, o.mode === "expanded" && there(o), brief(o)); say(`   and is wholly on the display`, whole(o), `${o.at}`);
       if (name === "in the open") {
-        const from = [o.at[0] + px(250), o.at[1] + px(22)], to = [from[0] + px(70), from[1] + px(60)]; await sys("move", ...from); await sleep(250); await sys("press", "down"); await sleep(70); await goes(from, to, 500); await sleep(200); await sys("press", "up"); await sleep(1500);
-        const n = await is(); say("carried by its heading", near(n.at[0] - o.at[0], px(70), px(26)) && near(n.at[1] - o.at[1], px(60), px(26)) && n.mode === "expanded", brief(n));
+        const from = [o.at[0] + px(250), o.at[1] + px(22)], to = [from[0] + px(70), from[1] + px(60)]; await sys("move", ...from); await sleep(250); await sys("press", "down"); await sleep(70); await goes(from, to, 500); await sleep(200); await sys("press", "up"); await sleep(1200);
+        const n = await still(); say("carried by its heading", near(n.at[0] - o.at[0], px(70), px(26)) && near(n.at[1] - o.at[1], px(60), px(26)) && n.mode === "expanded", brief(n));
       }
-      await away(300); await sys("keys", "1B"); await on("index", `document.querySelector("#header button[data-act=close], #header .hdr-close")?.click()`); await until("it folds", (s) => s.mode !== "expanded", 20000);
+      await folds();
     }
   },
   async request() {
@@ -149,15 +181,16 @@ const TRIES = {
       asks = hook("PermissionRequest", { tool_name: "Bash", tool_use_id: "t1", tool_input: { command: "npm test" } }); await sleep(2500);
       const s = await is(); say("in the hand it stays a pill", s.at[3] < 90 * s.k && s.held, brief(s));
     } });
-    const s = now.at[3] > 180 * now.k ? now : await until("the card opens", (s) => s.at[3] > 180 * s.k); say("let go of, its card opens there", s.at[3] > 180 * s.k && s.at[0] < W * 0.36 && s.at[0] + s.at[2] > W * 0.36, brief(s));
-    asks?.kill(); await sleep(1500); hook("PostToolUse", { tool_name: "Bash", tool_use_id: "t1", tool_input: { command: "npm test" }, tool_response: "ok" }); await away(); await until("it folds", (s) => s.mode !== "expanded", 25000);
+    await until("the card opens", (s) => s.at[3] > 180 * s.k); const s = await still(); say("let go of, its card opens there", s.at[3] > 180 * s.k && s.at[0] < W * 0.36 && s.at[0] + s.at[2] > W * 0.36, brief(s));
+    asks?.kill(); await sleep(1500); hook("PostToolUse", { tool_name: "Bash", tool_use_id: "t1", tool_input: { command: "npm test" }, tool_response: "ok" }); await sleep(800); await folds();
   },
   async tabs() {
     step("at the top, over a maximised window: a line, and the tabs hear every click");
-    await carry([W / 2, px(18)]); await away(); const u = await under(); let s = await show("over the tabs"); say("a line is left", s.form === "line" && s.w[3] < 20 * s.k, brief(s));
+    const top = (await carry([W / 2, px(18)])).now; say("it is at the top, in the middle", top.cling === "top" && near(spotOf(top)[0], W / 2), brief(top)); await away();
+    const u = await under(); let s = await show("over the tabs"); say("a line is left", s.form === "line" && s.w[3] < 20 * s.k, brief(s));
     for (const y of [0, 2, 5, 14, 30]) for (const wait of [0, 40, 120, 300]) {
       const n = u.heard(); await sys("move", W / 2, Math.round(WH / 2)); await sleep(450); await sys("move", Math.round(W / 2) + 9, y); await sleep(wait); await sys("click"); await sleep(400);
-      say(`pressed at y ${y}, ${wait} ms after arriving`, wait < 40 ? null : u.heard() > n, u.heard() > n ? "the window heard it" : "NOBODY heard it");
+      say(`pressed at y ${y}, ${wait} ms after arriving`, wait < 40 ? null : u.heard() > n, u.heard() > n ? "the window heard it" : `NOBODY heard it; there is ${await extra("at", Math.round(W / 2) + 9, y)}`);
     }
     await away(600); await goes([W * 0.3, 2], [W * 0.7, 2], 700); await sleep(250); s = await is(); say("sliding along the tabs calls nothing", s.w[3] < 20 * s.k, brief(s));
     await away(700); await sys("move", Math.round(W / 2) + 5, 2); const t0 = Date.now(); s = await until("it comes", (s) => s.w[3] > 100 * s.k, 3000); const took = Date.now() - t0; say("half a second of rest calls it", s.w[3] > 100 * s.k && took > 380 && took < 1500, `${took} ms`);
@@ -170,7 +203,7 @@ const TRIES = {
   },
   async small() {
     step("in the open, over a page: small, and whole under the pointer");
-    await carry([W * 0.42, WH * 0.45]); await away(); const u = await under(); let s = await show("over the page"); say("small", s.small === true && near(s.at[2], px(64), px(6)), brief(s));
+    await carry([W * 0.42, WH * 0.5]); await away(); const u = await under(); let s = await show("over the page"); say("small", s.small === true && near(s.at[2], px(64), px(6)), brief(s));
     await sys("move", ...middle(s)); s = await until("it grows", (s) => !s.small && s.at[2] > 150 * s.k, 2500); say("whole under the pointer", !s.small && s.at[2] > 150 * s.k, brief(s));
     await extra("wheel", "-120"); s = await until("it goes", (s) => s.form === "dot", 2500); say("the wheel turned over it: a dot is left", s.form === "dot", brief(s));
     const n = u.heard(); await sleep(400); await sys("click"); await sleep(400); say("and the page hears the next click", u.heard() > n);
@@ -178,7 +211,7 @@ const TRIES = {
   },
   async rule() {
     step("a rule for the program in front");
-    const app = windows ? "powershell.exe" : look.program, how = async (word) => { await anew({ islandOver: "aside", islandApps: [{ app, name: "The program", how: word }] }); await works(); await away(1500); };
+    const app = windows ? "powershell.exe" : look.program, how = async (word) => { await anew({ islandOver: "aside", islandApps: [{ app, name: "The program", how: word }] }); await clears(); await works(); await away(1500); };
     for (const [word, want] of [["stay", (s) => pill(s) && !s.small], ["small", (s) => s.form === "line" && s.mode === "hidden"], ["hide", (s) => s.mode === "hidden" && s.form === "none"]]) {
       await how(word); const u = await under(); let s = await until(word, want, 4000); say(`"${word}" over its tabs`, want(s), brief(s));
       if (word === "hide") { const asks = hook("PermissionRequest", { tool_name: "Bash", tool_use_id: "t3", tool_input: { command: "npm test" } }); s = await until("the request", (s) => s.small, 5000); say("hidden, a request is still in sight: small", s.small === true && s.mode === "compact", brief(s)); asks?.kill(); }
@@ -193,7 +226,7 @@ console.log("scale", await sys("scale", process.argv[3] ?? "0")); await sleep(30
 watch();
 for (pass of passes) {
   console.log(`\n################ animation effects ${pass}: ${await effects(pass === "on")}`);
-  await anew(); await works(); await sleep(6000);
+  await anew(); await clears(); await works(); await sleep(6000);
   const s = await show("the pill"); K = s?.k ?? 1; say("the page has heard of the effects", s?.less === (pass === "off"), `less movement: ${s?.less}`);
   for (const [name, act] of Object.entries(TRIES)) if (wants(name)) { try { await act(); } catch (e) { say(name, false, `ended with ${e.stack?.split("\n").slice(0, 2).join(" ") ?? e}`); await sys("press", "up"); fs.writeFileSync("under.stop", ""); } }
   console.log(told(await win("Nobi")));
