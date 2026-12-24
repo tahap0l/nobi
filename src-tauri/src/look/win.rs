@@ -6,13 +6,9 @@ use std::ffi::c_void;
 use std::time::Duration;
 
 use tauri::WebviewWindow;
-use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush, GetDC, ReleaseDC, SelectObject,
     BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, HDC, SRCCOPY,
-};
-use windows::Win32::UI::WindowsAndMessaging::{
-    GetWindowDisplayAffinity, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WINDOW_DISPLAY_AFFINITY,
 };
 
 use super::{Image, Pixels, Trouble};
@@ -22,7 +18,7 @@ use crate::buddy::Area;
 const NEXT_FRAMES: Duration = Duration::from_millis(60);
 
 pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
-    let _unseen = Unseen::new(ours);
+    let _unseen = crate::island::Unseen::new(ours.iter().filter_map(|win| win.hwnd().ok()).map(|hwnd| hwnd.0));
     std::thread::sleep(NEXT_FRAMES);
     pixels(of).map(Image::Pixels).ok_or(Trouble::Failed)
 }
@@ -30,36 +26,6 @@ pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
 /// What is on the screen there just now, Nobi's own windows and all.
 pub fn glance(of: &Area) -> Option<Pixels> {
     pixels(of)
-}
-
-/// Nobi's windows, out of every picture for as long as this lives.
-struct Unseen(Vec<HWND>);
-
-impl Unseen {
-    /// One that is kept out anyway ("Not in shared screens", `island::keep_from_view`) stays as it is, afterwards, too.
-    fn new(ours: &[WebviewWindow]) -> Unseen {
-        let windows = ours.iter().filter_map(|win| win.hwnd().ok()).map(|hwnd| HWND(hwnd.0));
-        Unseen(windows.filter(|&hwnd| !is_unseen(hwnd) && affinity(hwnd, WDA_EXCLUDEFROMCAPTURE)).collect())
-    }
-}
-
-impl Drop for Unseen {
-    fn drop(&mut self) {
-        for &hwnd in &self.0 {
-            affinity(hwnd, WDA_NONE);
-        }
-    }
-}
-
-fn is_unseen(hwnd: HWND) -> bool {
-    let mut now = WDA_NONE.0;
-    // SAFETY: a window of this process, and `now` is written to only during the call.
-    unsafe { GetWindowDisplayAffinity(hwnd, &mut now) }.is_ok() && now != WDA_NONE.0
-}
-
-fn affinity(hwnd: HWND, to: WINDOW_DISPLAY_AFFINITY) -> bool {
-    // SAFETY: a window of this process; one that is gone is an error, and no more.
-    unsafe { SetWindowDisplayAffinity(hwnd, to) }.is_ok()
 }
 
 /// What is on the screen there.
