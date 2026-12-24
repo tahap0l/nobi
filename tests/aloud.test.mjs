@@ -54,6 +54,14 @@ test("what somebody has to think about is nothing for the computer", () => {
   assert.equal(order("The dentist at 3 was nice"), null);
 });
 
+// Whoever writes down what is said may get stuck on a word and write it hundreds of times: the page stood still over it.
+test("what goes on and on is no wish, and costs no time", () => {
+  const begun = performance.now();
+  assert.equal(orderIn("bugün".repeat(400), NOW, "en", "tr"), null);
+  assert.equal(orderIn(`note: ${"the key is under the mat ".repeat(80)}`, NOW, "en", "tr"), null);
+  assert.ok(performance.now() - begun < 2000);
+});
+
 test("an agent's request, Nobi's watch and messages are not to be had for a voice, in no language", () => {
   for (const lang of Object.keys(LANGS)) {
     for (const what of ["stop", "stopAll", "deny", "allow", "resume", "write"]) {

@@ -61,6 +61,7 @@ and commands too.
   waited for that as well.
 - On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
 - A slow disk no longer holds up the windows when a plan is approved.
+- A voice that got stuck on one word could keep the mascot's bubble busy for many seconds.
 
 ## [4.6.1] - 2026-12-24
 
