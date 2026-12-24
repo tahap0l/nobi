@@ -89,7 +89,7 @@ fn int(dict: CFDictionaryRef, key: CFStringRef) -> Option<i32> {
     (said != 0).then_some(out)
 }
 
-/// Whether it is there without anybody seeing it: all of it is transparent.
+/// Whether nobody has a window there (`desk::is_veil`). That the mouse goes through one, a Mac tells nobody.
 fn is_unseen(window: CFDictionaryRef) -> bool {
     let mut alpha = 1f64;
     // SAFETY: a look into a dictionary the caller holds, and a number written to here.
@@ -97,7 +97,7 @@ fn is_unseen(window: CFDictionaryRef) -> bool {
         let value = CFDictionaryGetValue(window, kCGWindowAlpha);
         !value.is_null() && CFNumberGetValue(value, NUMBER_FLOAT64, &mut alpha as *mut f64 as *mut c_void) != 0
     };
-    told && alpha <= 0.0
+    crate::desk::is_veil(false, told.then_some(alpha))
 }
 
 /// The two rectangles cover the same pixels, give or take rounding.

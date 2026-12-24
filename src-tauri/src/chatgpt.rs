@@ -292,10 +292,19 @@ fn drop_kept() {
 
 /// The open access. Held while it is renewed: what renews it is good for one time only.
 struct Open {
+    /// Whose it is (`Known::account`).
+    account: String,
     renew: String,
     token: String,
     until: u64,
 }
+
+impl Open {
+    fn access(&self) -> Access {
+        Access { account: self.account.clone(), token: self.token.clone() }
+    }
+}
+
 static OPEN: tokio::sync::Mutex<Option<Open>> = tokio::sync::Mutex::const_new(None);
 
 /// Whether somebody is signed in, as far as this computer knows. Without a credential store that lives only
@@ -377,20 +386,26 @@ fn until(tokens: &Tokens) -> u64 {
     now() + tokens.expires_in.clamp(0.0, 86_400.0) as u64
 }
 
-/// An access that is good now.
-async fn access(app: &AppHandle) -> Result<String, Trouble> {
+/// The access as a request takes it, and whose it is.
+struct Access {
+    account: String,
+    token: String,
+}
+
+/// One that is good now.
+async fn access(app: &AppHandle) -> Result<Access, Trouble> {
     let mut open = OPEN.lock().await;
     if open.is_none() {
         let known = known();
         let kept = if known.on { tauri::async_runtime::spawn_blocking(kept).await.unwrap_or(None) } else { None };
-        *open = kept.map(|renew| Open { renew, token: String::new(), until: 0 });
+        *open = kept.map(|renew| Open { account: known.account, renew, token: String::new(), until: 0 });
     }
     let Some(this) = open.as_mut() else {
         signed_out(app);
         return Err(Trouble::SignedOut);
     };
     if this.until > now() + MARGIN {
-        return Ok(this.token.clone());
+        return Ok(this.access());
     }
     let client = client()?;
     let token = doors(&client).await?.token;
@@ -410,7 +425,7 @@ async fn access(app: &AppHandle) -> Result<String, Trouble> {
                 this.renew = renew.clone();
                 let _ = tauri::async_runtime::spawn_blocking(move || keep(&renew)).await;
             }
-            Ok(this.token.clone())
+            Ok(this.access())
         }
         Err(Trouble::SignedOut) => {
             *open = None;
@@ -695,7 +710,8 @@ async fn finish(
         log::line("chatgpt: there is no credential store; signed in until Nobi closes");
         known.on = false;
     }
-    *OPEN.lock().await = Some(Open { renew, until: until(&got), token: got.access_token });
+    *OPEN.lock().await =
+        Some(Open { account: known.account.clone(), renew, until: until(&got), token: got.access_token });
     remember(&known);
     models::forget(Who::ChatGpt.name());
     Ok(())
@@ -722,7 +738,7 @@ pub async fn models(app: &AppHandle) -> Result<Vec<Model>, Trouble> {
     let all = match models::known(Who::ChatGpt.name()) {
         Some(all) => all,
         None => {
-            let token = access(app).await?;
+            let Access { token, .. } = access(app).await?;
             let ask = client()?.get(format!("{}/models", api())).bearer_auth(token).timeout(Duration::from_secs(20));
             let all = models_in(&json_of(ask.send().await.map_err(away)?).await?);
             if all.is_empty() {
@@ -744,31 +760,26 @@ pub async fn models(app: &AppHandle) -> Result<Vec<Model>, Trouble> {
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
-/// The answer, told as it comes.
-pub async fn answer(
-    app: &AppHandle,
-    what_you_are: &str,
-    question: Question<'_>,
-    thought: &str,
+/// Puts a question, and once more where that helps: to the account that it was put to first, and to no other.
+async fn put(
+    door: &str,
+    body: &mut Value,
     stopped: &AtomicBool,
-    told: impl FnMut(&str, &'static str),
-) -> Result<Said, Trouble> {
-    let all = models(app).await?;
-    let s = crate::current(app);
-    let chosen = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt));
-    let model = chosen.or_else(|| models::first(Who::ChatGpt, &all)).ok_or(Trouble::Other("no_models".into()))?;
-    let effort = models::effort(model.can.efforts.as_deref(), thought);
-    let text = mind::places::asked(question.text, Who::ChatGpt, &model.id);
-    let question = Question { text: &text, ..question };
-    let mut body = responses::body(&model.id, effort, what_you_are, &question, json!({"type": "web_search"}));
+    access: impl AsyncFn() -> Result<Access, Trouble>,
+) -> Result<reqwest::Response, Trouble> {
     let mut again = 2;
-    let answer = loop {
-        let token = access(app).await?;
-        let ask = client()?.post(format!("{}/responses", api())).bearer_auth(token).json(&body);
+    let mut whose: Option<String> = None;
+    loop {
+        let Access { account, token } = access().await?;
+        // Somebody else has signed in since: it wasn't put to that account.
+        if *whose.get_or_insert_with(|| account.clone()) != account {
+            return Err(Trouble::Stopped);
+        }
+        let ask = client()?.post(door).bearer_auth(token).json(&body);
         let sent = tokio::time::timeout(SILENCE, unless_stopped(stopped, ask.send())).await;
         let answer = sent.map_err(|_| Trouble::Slow)?.ok_or(Trouble::Stopped)?.map_err(away)?;
         if answer.status().is_success() {
-            break answer;
+            return Ok(answer);
         }
         let status = answer.status().as_u16();
         let said: Value = serde_json::from_slice(&answer.bytes().await.map_err(away)?).unwrap_or(Value::Null);
@@ -788,7 +799,27 @@ pub async fn answer(
             }
             other => return Err(other),
         }
-    };
+    }
+}
+
+/// The answer, told as it comes.
+pub async fn answer(
+    app: &AppHandle,
+    what_you_are: &str,
+    question: Question<'_>,
+    thought: &str,
+    stopped: &AtomicBool,
+    told: impl FnMut(&str, &'static str),
+) -> Result<Said, Trouble> {
+    let all = models(app).await?;
+    let s = crate::current(app);
+    let chosen = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt));
+    let model = chosen.or_else(|| models::first(Who::ChatGpt, &all)).ok_or(Trouble::Other("no_models".into()))?;
+    let effort = models::effort(model.can.efforts.as_deref(), thought);
+    let text = mind::places::asked(question.text, Who::ChatGpt, &model.id);
+    let question = Question { text: &text, ..question };
+    let mut body = responses::body(&model.id, effort, what_you_are, &question, json!({"type": "web_search"}));
+    let answer = put(&format!("{}/responses", api()), &mut body, stopped, async || access(app).await).await?;
     let ear = Ear { means: responses::means, patience: SILENCE, loosely: false };
     let said = heard::read(answer, ear, stopped, mind::MOST_SAID, told).await.map_err(|ended| match ended {
         Ended::Stopped => Trouble::Stopped,
@@ -903,6 +934,31 @@ mod tests {
     use aws_lc_rs::rand::SystemRandom;
     use aws_lc_rs::rsa::{KeyPair, KeySize};
     use aws_lc_rs::signature::{KeyPair as _, RSA_PKCS1_SHA256};
+
+    /// The first answer says that its access is over. Meanwhile somebody else may have signed in.
+    #[test]
+    fn a_question_is_put_once_more_to_the_same_account_and_to_no_other() {
+        use crate::mind::server::{events, json, Server};
+        let ask = |then: &'static str| {
+            tauri::async_runtime::block_on(async move {
+                let over = || json(401, json!({"error": {"code": "invalid_token"}}));
+                let server = Server::new(vec![over(), events(&[])]).await;
+                let times = std::cell::Cell::new(0);
+                let access = async || {
+                    times.set(times.get() + 1);
+                    let account = if times.get() == 1 { "ada" } else { then };
+                    Ok(Access { account: account.into(), token: format!("{account}-{}", times.get()) })
+                };
+                let mut body = json!({"input": "for Ada's account"});
+                let came = put(&format!("{}/responses", server.at), &mut body, &AtomicBool::new(false), access).await;
+                let asked = server.asked();
+                let whose = asked.iter().map(|one| one.header("authorization").unwrap_or_default().to_string());
+                (came.map(|answer| answer.status().as_u16()), whose.collect::<Vec<_>>())
+            })
+        };
+        assert_eq!(ask("ada"), (Ok(200), vec!["Bearer ada-1".into(), "Bearer ada-2".into()]));
+        assert_eq!(ask("bob"), (Err(Trouble::Stopped), vec!["Bearer ada-1".into()]), "Bob's account never hears it");
+    }
 
     /// A signature of a stand-in for OpenAI, and the key to check it with, as it would be published.
     fn signed(key: &KeyPair, head: Value, claims: Value) -> String {

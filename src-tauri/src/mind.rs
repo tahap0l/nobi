@@ -19,7 +19,7 @@ pub mod models;
 pub mod places;
 pub mod responses;
 #[cfg(test)]
-mod server;
+pub(crate) mod server;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};

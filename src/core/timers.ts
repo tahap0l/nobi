@@ -1,6 +1,7 @@
 // The timers that run (src-tauri/src/timers.rs), for whoever shows them. In the browser
 // preview they live here.
 
+import { getLang, numberFormat } from "../i18n/core";
 import { Bridge, IS_TAURI, onEvent } from "./bridge";
 
 export interface Timer {
@@ -59,11 +60,16 @@ export const Timers = {
   },
 };
 
-/** What is left, as a clock counts it: "4:00", "1:30:00". Rounded up: a new timer begins with what was asked. */
+/**
+ * What is left, as a clock counts it: "4:00", "1:30:00", and "2 days 1:59:59", as nobody reads 49 hours. Rounded up: a new timer begins
+ * with what was asked.
+ */
 export function countdown(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const pad = (n: number) => String(n).padStart(2, "0");
-  const hours = Math.floor(s / 3600);
+  const days = Math.floor(s / 86_400);
+  const hours = Math.floor((s % 86_400) / 3600);
   const minutes = Math.floor((s % 3600) / 60);
-  return hours ? `${hours}:${pad(minutes)}:${pad(s % 60)}` : `${minutes}:${pad(s % 60)}`;
+  const clock = days || hours ? `${hours}:${pad(minutes)}:${pad(s % 60)}` : `${minutes}:${pad(s % 60)}`;
+  return days ? `${numberFormat({ style: "unit", unit: "day", unitDisplay: "long" }, getLang()).format(days)} ${clock}` : clock;
 }

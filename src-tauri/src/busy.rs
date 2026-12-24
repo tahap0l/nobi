@@ -32,6 +32,10 @@ const LINES: u32 = 40;
 const EVERY: Duration = Duration::from_secs(3);
 /// So long it may take to say so. Windows calls a window hung after five seconds.
 const STANDS: Duration = Duration::from_secs(3);
+/// It gives no answer, and yet it doesn't hang: a menu is open, the computer has slept, or a window is being made, and
+/// WebView2 has it look for messages meanwhile. It is looked at so often then, and so many times without a hand on it
+/// are no menu any more.
+const LOOKS: (Duration, u32) = (Duration::from_secs(2), 10);
 
 static LOGGED: AtomicU32 = AtomicU32::new(0);
 /// What the main thread is doing, the innermost last.
@@ -142,15 +146,13 @@ pub fn watch(app: &AppHandle) {
             Err(RecvTimeoutError::Disconnected) => return,
             Err(RecvTimeoutError::Timeout) => {}
         }
-        // The computer slept meanwhile, or a menu is open.
         let slept = asked.elapsed() > STANDS + Duration::from_secs(1);
         #[cfg(windows)]
         let hangs = !slept && win::hangs(main, &answer);
         #[cfg(not(windows))]
         let hangs = !slept && BY_HAND.load(Ordering::SeqCst) == 0;
-        if !hangs {
-            // Whether there is a main thread any more shows when it is asked the next time.
-            let _ = answer.recv();
+        // Whether there is a main thread any more shows when it is asked the next time.
+        if !hangs && !stays_away(&answer, || BY_HAND.load(Ordering::SeqCst) > 0, LOOKS) {
             continue;
         }
         let what = inside();
@@ -175,6 +177,18 @@ pub fn watch(app: &AppHandle) {
     if let Err(err) = std::thread::Builder::new().name("nobi-watch".into()).spawn(watches) {
         log::line(format!("nobody watches over the windows: {err}"));
     }
+}
+
+/// Waits for the answer. True when there is none after `most` looks in a row that found nobody's hand on the thread.
+fn stays_away(answer: &Receiver<()>, by_hand: impl Fn() -> bool, (every, most): (Duration, u32)) -> bool {
+    let mut looks = 0;
+    while looks < most {
+        match answer.recv_timeout(every) {
+            Err(RecvTimeoutError::Timeout) => looks = if by_hand() { 0 } else { looks + 1 },
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// Waits until the main thread has done what lay before it, however long that takes. False: there is none any
@@ -225,6 +239,23 @@ mod tests {
         assert_eq!(*doing(), ["talk_toggle"]);
         drop(outer);
         assert!(doing().is_empty());
+    }
+
+    /// A thread that waits in a loop of WebView2's own doesn't hang, as Windows sees it. Nobody heard of it, for good.
+    #[test]
+    fn whoever_stays_away_without_a_hand_on_it_is_told_in_the_end() {
+        let looks = (Duration::from_millis(10), 5);
+        let (tell, answer) = std::sync::mpsc::channel();
+        assert!(stays_away(&answer, || false, looks));
+        // A menu may stay open for as long as its user likes.
+        let left = std::cell::Cell::new(20);
+        let by_hand = || left.replace(left.get() - 1) > 0;
+        let begun = Instant::now();
+        assert!(stays_away(&answer, by_hand, looks) && begun.elapsed() >= Duration::from_millis(240));
+        tell.send(()).unwrap();
+        assert!(!stays_away(&answer, || false, looks), "it is back");
+        drop(tell);
+        assert!(!stays_away(&answer, || false, looks), "there is no thread any more");
     }
 
     #[test]

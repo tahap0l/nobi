@@ -41,6 +41,7 @@ pub fn in_front(pids: &[u32]) -> bool {
 mod win {
     use windows::core::BOOL;
     use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::System::Threading::GetCurrentProcessId;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_MENU,
     };
@@ -69,23 +70,22 @@ mod win {
     }
 
     /// Visible, titled, unowned, not a tool window: what Alt-Tab would show.
-    unsafe fn is_app_window(hwnd: HWND) -> bool {
+    unsafe fn is_app_window(hwnd: HWND, pid: u32) -> bool {
         unsafe {
-            if !IsWindowVisible(hwnd).as_bool() || GetWindowTextLengthW(hwnd) == 0 {
-                return false;
-            }
-            if GetWindow(hwnd, GW_OWNER).map(|o| !o.is_invalid()).unwrap_or(false) {
-                return false;
-            }
-            GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as isize == 0
+            IsWindowVisible(hwnd).as_bool()
+                && !GetWindow(hwnd, GW_OWNER).is_ok_and(|owner| !owner.is_invalid())
+                && GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW.0 as isize == 0
+                // A window of our own is sent a message for this, and whoever asks waits for the main thread. All
+                // of those have a title.
+                && (pid == GetCurrentProcessId() || GetWindowTextLengthW(hwnd) != 0)
         }
     }
 
     unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
         let list = unsafe { &mut *(lparam.0 as *mut Vec<(HWND, u32)>) };
-        if unsafe { is_app_window(hwnd) } {
-            let mut pid = 0u32;
-            unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+        if unsafe { is_app_window(hwnd, pid) } {
             list.push((hwnd, pid));
         }
         true.into()

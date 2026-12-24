@@ -47,7 +47,7 @@ pub struct Pane {
 /// Whether nobody has a window there: the mouse goes through all of it (`passes`), as through what a recorder,
 /// a game bar or a colour filter lays over the whole screen, or all of it is transparent (`alpha`, 0..1, where
 /// the system says). That is no film, and in nobody's way: `panes` leaves it out.
-fn is_veil(passes: bool, alpha: Option<f64>) -> bool {
+pub fn is_veil(passes: bool, alpha: Option<f64>) -> bool {
     passes || alpha.is_some_and(|alpha| alpha <= 0.0)
 }
 
