@@ -128,6 +128,28 @@ mod whoever_waits_for_words {
     }
 
     #[test]
+    fn ends_when_its_mod_is_gone_by_the_time_it_looks_for_nobi_again() {
+        // As it stands in Nobi's folder: the program in one, the mod in another beside it.
+        let root = std::env::temp_dir().join(format!("nobi-relay-mod-{}", std::process::id()));
+        let (program, hooks) = (root.join("bin/nobi-hook"), root.join("claude-mod/nobi/hooks"));
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(&hooks).unwrap();
+        std::fs::copy(RELAY, &program).unwrap();
+        std::fs::write(hooks.join("register.js"), "").unwrap();
+        let mut waits = Command::new(&program)
+            .args(["words", "relay-cli-3"])
+            .stdout(Stdio::piped())
+            .stdin(Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(4_000));
+        assert!(waits.try_wait().unwrap().is_none(), "it is there: it goes on looking for Nobi");
+        std::fs::remove_dir_all(root.join("claude-mod")).unwrap();
+        assert!(ends_within(5, || waits.try_wait().unwrap().is_some_and(|how| how.success())));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn takes_no_word_it_does_not_know() {
         for args in [&["words"][..], &["words", "../x"], &["words", "a", "1", "maybe"], &["words", "a", "x", "took"]] {
             assert_eq!(relay(args, b""), (Vec::new(), 0), "{args:?}");

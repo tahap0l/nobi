@@ -7,9 +7,11 @@
 //!
 //! It goes with whoever started it. A session that is closed, killed or loaded anew leaves nothing behind: one
 //! thread looks after that (`until_alone`) while the other waits for Nobi. With Nobi closed it looks every few
-//! seconds whether it is there again, and says nothing.
+//! seconds whether it is there again, and says nothing; it ends if the mod is gone by then, as it is when Nobi
+//! was uninstalled.
 
 use std::io::Write;
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -69,6 +71,7 @@ fn listen(session: &str) {
         std::process::exit(0);
     });
     let hello = letter(session, &os::ancestors(12), None);
+    let started_by = the_mod();
     loop {
         let mut goes_on = true;
         if let Some(pipe) = os::connect() {
@@ -81,11 +84,18 @@ fn listen(session: &str) {
                 goes_on
             });
         }
-        if !goes_on {
+        if !goes_on || started_by.as_ref().is_some_and(|file| !file.exists()) {
             return;
         }
         std::thread::sleep(AGAIN);
     }
+}
+
+/// The mod this belongs to, in the folder beside this program's own (`src-tauri/src/claude_mod.rs`), if it is there.
+fn the_mod() -> Option<PathBuf> {
+    let program = std::env::current_exe().ok()?;
+    let file = program.parent()?.parent()?.join("claude-mod/nobi/hooks/register.js");
+    file.is_file().then_some(file)
 }
 
 #[derive(Debug, PartialEq)]
