@@ -1332,6 +1332,9 @@ fn approval_ack(app: AppHandle, request_id: String) -> bool {
 #[tauri::command]
 fn approval_shown(app: AppHandle, request_id: String) {
     pipe::shown(&app, &request_id);
+    if let Some(win) = island::window(&app) {
+        island::to_the_front(&win);
+    }
 }
 
 /// Every request still waiting, as its `hook` event carried it — for an island
