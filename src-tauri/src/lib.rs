@@ -1501,7 +1501,7 @@ async fn island_recap_save(app: AppHandle, week: String, png: String) -> Result<
         .set_title(pick("Save the weekly recap", "Haftalık özeti kaydet"))
         .set_file_name(name)
         .add_filter("PNG", &["png"]);
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
@@ -1518,6 +1518,18 @@ fn audit_clear(app: AppHandle, log: State<audit::Log>) -> Result<(), String> {
     log::line("history cleared");
     let _ = app.emit("history-changed", ());
     Ok(())
+}
+
+/// What the user chooses in a file dialog. It stands open for as long as they like, and no thread waits for that: a
+/// small computer has one or two for everything, what the agents ask among it.
+pub(crate) fn chosen(
+    ask: impl FnOnce(Box<dyn FnOnce(Option<tauri_plugin_dialog::FilePath>) + Send>),
+) -> impl std::future::Future<Output = Option<std::path::PathBuf>> {
+    let (tell, told) = tokio::sync::oneshot::channel();
+    ask(Box::new(move |path| {
+        let _ = tell.send(path);
+    }));
+    async move { told.await.ok().flatten()?.into_path().ok() }
 }
 
 fn settings_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
@@ -1558,7 +1570,7 @@ async fn audit_export(
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     let sep = audit::separator(separator.as_deref());
     audit::write_export(&path, &entries, if json { "json" } else { "csv" }, tz_offset_min, sep)
         .map_err(|e| e.to_string())?;
@@ -1575,7 +1587,7 @@ async fn pick_folder(app: AppHandle, start: Option<String>) -> Option<String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    dialog.blocking_pick_folder().and_then(|p| p.into_path().ok()).map(|p| p.to_string_lossy().to_string())
+    chosen(|then| dialog.pick_folder(then)).await.map(|p| p.to_string_lossy().to_string())
 }
 
 // ── Settings file ─────────────────────────────────────────────────────────────
@@ -1591,7 +1603,7 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     // Marked as Nobi's, so an import can tell it from other JSON.
     let body = settings::export_json(&current(&app))?;
     // As private as the settings file it copies (0600 on Unix when new).
@@ -1615,7 +1627,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.pick_file(then)).await else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
     let imported = settings::parse_import(&bytes, &current(&app))?;
     let (looser, _) = settings::looser(&current(&app), &imported);
@@ -1691,7 +1703,7 @@ async fn rules_export(app: AppHandle) -> Result<Option<String>, String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     let body = settings::export_rules_json(&current(&app).rules)?;
     settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
@@ -1708,7 +1720,7 @@ async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRu
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.pick_file(then)).await else { return Ok(None) };
     // A rule set is small; anything larger is not one.
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > 2 * 1024 * 1024 {
         return Err(settings::NOT_RULES.into());

@@ -57,6 +57,7 @@ and commands too.
   sent for when a compositor has come or gone.
 - **All windows stood still when the settings were closed while a long history was being read,** and an agent's answer
   waited for that as well.
+- On a computer with one or two cores **no agent got through while a file dialog of Nobi's stood open.**
 
 ## [4.6.1] - 2026-12-24
 
