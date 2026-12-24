@@ -9,11 +9,16 @@ use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
 
 use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter};
 
 use crate::i18n::pick;
+use crate::island::WINDOW_LABEL;
 use crate::settings::{self, Settings};
 
 static SESSION: Mutex<Option<String>> = Mutex::new(None);
+
+/// Tells the island that it is over, by its session: the setup goes on behind it, and it folds (src/island/trial.ts).
+pub const OVER_EVENT: &str = "practice-over";
 
 /// Whether `session` is the one practised with just now.
 pub fn is(session: &str) -> bool {
@@ -32,7 +37,7 @@ pub fn harmless(mut s: Settings) -> Settings {
 /// Asks for something harmless, or, with `risky`, for something that isn't. Answers with what
 /// the agent would have heard: "allow", "deny", or "none" when it would ask in its own window.
 #[tauri::command(async)]
-pub fn practice(risky: bool) -> Result<&'static str, String> {
+pub fn practice(app: AppHandle, risky: bool) -> Result<&'static str, String> {
     let mut bytes = [0u8; 12];
     getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
     let session = format!("nobi-practice-{}", bytes.map(|b| format!("{b:02x}")).concat());
@@ -44,6 +49,7 @@ pub fn practice(risky: bool) -> Result<&'static str, String> {
         *now = Some(session.clone());
     }
     let answer = ask(&session, risky);
+    let _ = app.emit_to(WINDOW_LABEL, OVER_EVENT, &session);
     // Its row goes with it, and what it was allowed until its end.
     let _ = tell("SessionEnd", &json!({ "hook_event_name": "SessionEnd", "session_id": session }));
     *SESSION.lock().unwrap_or_else(PoisonError::into_inner) = None;

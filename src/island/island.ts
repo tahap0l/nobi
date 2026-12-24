@@ -48,6 +48,7 @@ import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
   OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, TALL, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
 } from "./layout";
+import { Trial } from "./trial";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
 
@@ -272,6 +273,8 @@ export class Island {
   readonly listening = new Listening(this);
   /** The mascot shows off, whatever is going on: until this timer. */
   private playTimer: number | null = null;
+  /** The setup's trial request. */
+  private readonly trial = new Trial();
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -348,6 +351,15 @@ export class Island {
     void onEvent<{ requestId?: string; decision?: string }>("approval-answered", (p) => {
       if (typeof p?.requestId === "string") this.answeredOnPhone(p.requestId, p.decision !== "allow");
     });
+    void onEvent<string>("practice-over", (session) => {
+      this.trial.ended(session);
+      if (this.trial.leaves(State.approvals)) this.clearSetup();
+    });
+  }
+
+  /** The setup goes on, and stands behind the open island. */
+  private clearSetup() {
+    if (State.mode === "expanded" && !this.keyboardOn) this.collapse();
   }
 
   /**
@@ -1313,6 +1325,8 @@ export class Island {
    * `answeredHere`: the last card was answered on the island, with a click.
    */
   afterApprovalChange(answeredHere = false) {
+    // Asked in any case: with another card waiting, the trial has no part in what comes after that one.
+    const trialLeft = this.trial.leaves(State.approvals);
     if (State.approvals.length) {
       if (State.view !== "approval") this.showApprovals();
       return;
@@ -1337,6 +1351,7 @@ export class Island {
       // Nothing left to decide: fold back unless the mouse is on the island.
       if (!this.wasInIsland) this.fsm.mouseLeft();
     }
+    if (trialLeft) this.clearSetup();
   }
 
   /**
