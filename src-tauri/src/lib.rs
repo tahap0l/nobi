@@ -52,8 +52,10 @@ mod log;
 mod look;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
+/// Seen from outside by its test alone (tests/mac_panel.rs).
 #[cfg(target_os = "macos")]
-mod mac_panel;
+#[doc(hidden)]
+pub mod mac_panel;
 #[cfg(target_os = "macos")]
 mod mac_track;
 mod machine;
