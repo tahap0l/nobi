@@ -245,7 +245,7 @@ pub struct Settings {
     pub position: String,
     /// The edge of the screen the island hangs from: "top" or "bottom".
     pub edge: String,
-    /// Where the user has put the island (`place.rs`); null: where `position` and `edge` say, as before 4.6.3. Those
+    /// Where the user has put the island (`place.rs`); null: where `position` and `edge` say, as before 4.6.5. Those
     /// two then name the nearest place an older Nobi knows. Kept by Rust, like the mascot's place.
     pub island_spot: Option<crate::place::Spot>,
     /// Seconds before an open island folds back once the mouse leaves.
@@ -301,7 +301,7 @@ pub struct Settings {
     /// back into the screen's edge, or what it shows there. A settings file from before 4.6
     /// keeps the turns it took then (`as_it_was`).
     pub island_idle: String,
-    /// What it does over other windows (`ISLAND_OVER`). A file from before 4.6.3 has the new habit too: that the
+    /// What it does over other windows (`ISLAND_OVER`). A file from before 4.6.5 has the new habit too: that the
     /// island lies on the browser's tabs was nobody's choice.
     pub island_over: String,
     /// The programs it behaves otherwise for while they are in front.

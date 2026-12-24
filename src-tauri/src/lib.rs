@@ -229,6 +229,8 @@ pub struct BootInfo {
     call_supported: bool,
     /// Whether Nobi moves the mascot's window itself while a mouse carries it (`hold::carries`).
     carries: bool,
+    /// A Wayland session: what the island can't do there isn't offered (`way::is_wayland`).
+    wayland: bool,
     /// settings.json was there but could not be used at start: what happened and
     /// what to do. Defaults (or every value that could be read) are in use, and
     /// nothing is saved over the file until Nobi restarts. Null otherwise.
@@ -352,6 +354,7 @@ fn boot(
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
         call_supported: call::can_tell(),
         carries: hold::carries(&window),
+        wayland: way::is_wayland(),
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
         // The island tells the user; the settings window asks for the same facts later.
@@ -3025,6 +3028,7 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             call_supported: true,
             carries: true,
+            wayland: false,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
             accident: None,

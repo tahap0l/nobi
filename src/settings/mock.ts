@@ -2381,6 +2381,7 @@ export async function createMockApi(): Promise<Api> {
       fullscreenSupported: true,
       callSupported: true,
       carries: false,
+      wayland: q.has("wayland"),
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",

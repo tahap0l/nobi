@@ -2,7 +2,8 @@
 
 import { ISLAND_PLACES, placeOf, shareOf } from "../../core/place";
 import { APP_HOW, ISLAND_IDLE, ISLAND_OVER, ISLAND_SIZE, type AppRule, type IslandSpot, type Settings } from "../../core/settings-model";
-import { getLang, getPlatform } from "../../i18n/core";
+import { hasSay } from "../../island/way";
+import { getLang, getPlatform, isWayland } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t } from "../i18n";
@@ -149,20 +150,22 @@ function render(): HTMLElement {
     ),
     card(
       { title: t("ada.behaviour"), icon: "sessions" },
-      row(
-        t("ada.over"),
-        null,
-        segmented(
-          ISLAND_OVER.map((over) => [over, t(`ada.over.${over}`)] as const),
-          s.islandOver,
-          (v) => {
-            update((x) => (x.islandOver = v));
-            // The next row is for whoever has the island there while nothing goes on.
-            rerender("ada");
-          },
-          { fk: "islandOver", label: t("ada.over") },
-        ),
-      ),
+      hasSay(s.islandOver, isWayland())
+        ? row(
+            t("ada.over"),
+            null,
+            segmented(
+              ISLAND_OVER.map((over) => [over, t(`ada.over.${over}`)] as const),
+              s.islandOver,
+              (v) => {
+                update((x) => (x.islandOver = v));
+                // The next row is for whoever has the island there while nothing goes on.
+                rerender("ada");
+              },
+              { fk: "islandOver", label: t("ada.over") },
+            ),
+          )
+        : null,
       s.islandOver === "needed"
         ? null
         : row(

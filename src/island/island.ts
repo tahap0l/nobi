@@ -32,7 +32,7 @@ import { needsHold,
   State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
 type Approval } from "../core/state";
 import { Update } from "../core/update";
-import { getLang } from "../i18n/core";
+import { getLang, isWayland } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { h } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
@@ -1039,7 +1039,7 @@ export class Island {
 
   /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
   showNews(): boolean {
-    const lines = newsFor(State.version, seenNews());
+    const lines = newsFor(State.version, seenNews(), isWayland());
     if (!lines.length || !this.freeForRecap()) return false;
     State.news = lines;
     markNewsSeen();

@@ -80,6 +80,7 @@ let system: Lang = browserLang();
 /** The last language asked for: a slow file never overrides a later choice. */
 let wanted: Lang = current;
 let platform: Platform = detectPlatform();
+let wayland = false;
 const listeners = new Set<() => void>();
 markPlatform();
 
@@ -92,11 +93,15 @@ function markPlatform() {
   if (typeof document !== "undefined") document.documentElement.dataset.platform = platform;
 }
 
-/** Rust says which OS this is; the user agent is only the first guess. */
-export function setPlatform(p: Platform) {
+/** Rust says which OS this is; the user agent is only the first guess. `inWayland`: and that it is such a session. */
+export function setPlatform(p: Platform, inWayland = false) {
   platform = p;
+  wayland = inWayland;
   markPlatform();
 }
+
+/** Some of what the island does it can't do in a Wayland session, and nobody is offered that there. */
+export const isWayland = (): boolean => wayland;
 
 export function getPlatform(): Platform {
   return platform;
