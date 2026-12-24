@@ -4,6 +4,7 @@
 
 import { Bridge } from "../core/bridge";
 import { restore } from "../core/given";
+import type { Turn } from "../core/mind";
 
 /** Those of one talk. Each has the same number all along, as what was said before goes along with the next question. */
 export class Vault {
@@ -18,6 +19,14 @@ export class Vault {
       return at < 0 ? this.kept.push(secret) : at + 1;
     });
     return held.text.replace(/\{\{key-(\d+)\}\}/g, (all, n) => (numbers[Number(n) - 1] ? `{{key-${numbers[Number(n) - 1]}}}` : all));
+  }
+
+  /** The same of what was said out loud. What stands round one is looked up nowhere, as beside anything of the user's own. */
+  async held(turns: readonly Turn[]): Promise<Turn[]> {
+    return Promise.all(turns.map(async (turn) => {
+      const [asked, answer] = await Promise.all([this.hold(turn.asked), this.hold(turn.answer)]);
+      return { ...turn, asked, answer, own: turn.own || asked !== turn.asked || answer !== turn.answer };
+    }));
   }
 
   /** With them back in their places. */

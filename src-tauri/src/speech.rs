@@ -87,14 +87,18 @@ mod dispatcher {
         let voices = voices(lang);
         let Some(voice) = voices.iter().find(|v| v.name == voice).or(voices.first()) else { return };
         let mut cmd = crate::sys::command("spd-say");
-        cmd.args(["--application-name", "Nobi", "--priority", "notification"]);
         cmd.args(["--language", &voice.lang, "--synthesis-voice", &voice.name]);
         cmd.args(["--pitch", &around(pitch, 100.0), "--rate", &around(rate, 100.0)]);
         cmd.args(["--volume", &around(volume * 2.0, 100.0)]);
-        // A sentence starts with a session's name, which may start with a dash.
-        cmd.args(["--", text]);
-        cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
-        let _ = crate::sys::spawn_detached(&mut cmd);
+        hand_over(cmd, text);
+    }
+
+    /// The sentence goes in on the standard input: it may name a note or a session, and as an argument every user of
+    /// the computer could read it in the list of processes.
+    pub fn hand_over(mut cmd: std::process::Command, text: &str) {
+        cmd.args(["--application-name", "Nobi", "--priority", "notification", "--pipe-mode"]);
+        // A line that begins with "!-!" is an order to Speech Dispatcher.
+        let _ = crate::widgets::output_of(cmd, Some(format!(" {text}\n").as_bytes()), PATIENCE);
     }
 }
 
@@ -166,5 +170,21 @@ Chinese (Mandarin, latin as English)                      cmn                   
         assert_eq!(around(0.6, 100.0), "-40");
         assert_eq!(around(9.0, 100.0), "100");
         assert_eq!(around(f64::NAN, 100.0), "0");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn what_is_read_aloud_stands_in_no_list_of_processes() {
+        let at = std::env::temp_dir().join(format!("nobi-spoken-{}", std::process::id()));
+        // In the place of `spd-say`: what it was started with, and what it was told.
+        let script = "{ tr '\\0' ' ' < /proc/$$/cmdline; echo; cat; } > \"$AT\"";
+        let mut cmd = std::process::Command::new("/bin/sh");
+        cmd.args(["-c", script, "spd-say"]).env("AT", &at);
+        dispatcher::hand_over(cmd, "!-!SET self PITCH 50: call the notary");
+        let said = std::fs::read_to_string(&at).unwrap();
+        std::fs::remove_file(&at).unwrap();
+        let (listed, spoken) = said.split_once('\n').unwrap();
+        assert!(listed.contains("--pipe-mode") && !listed.contains("notary"), "{listed}");
+        assert_eq!(spoken, " !-!SET self PITCH 50: call the notary\n", "and it is no order to Speech Dispatcher");
     }
 }

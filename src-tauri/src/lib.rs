@@ -1506,7 +1506,7 @@ async fn island_recap_save(app: AppHandle, week: String, png: String) -> Result<
         .set_title(pick("Save the weekly recap", "Haftalık özeti kaydet"))
         .set_file_name(name)
         .add_filter("PNG", &["png"]);
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
@@ -1523,6 +1523,18 @@ fn audit_clear(app: AppHandle, log: State<audit::Log>) -> Result<(), String> {
     log::line("history cleared");
     let _ = app.emit("history-changed", ());
     Ok(())
+}
+
+/// What the user chooses in a file dialog. It stands open for as long as they like, and no thread waits for that: a
+/// small computer has one or two for everything, what the agents ask among it.
+pub(crate) fn chosen(
+    ask: impl FnOnce(Box<dyn FnOnce(Option<tauri_plugin_dialog::FilePath>) + Send>),
+) -> impl std::future::Future<Output = Option<std::path::PathBuf>> {
+    let (tell, told) = tokio::sync::oneshot::channel();
+    ask(Box::new(move |path| {
+        let _ = tell.send(path);
+    }));
+    async move { told.await.ok().flatten()?.into_path().ok() }
 }
 
 fn settings_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
@@ -1563,7 +1575,7 @@ async fn audit_export(
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     let sep = audit::separator(separator.as_deref());
     audit::write_export(&path, &entries, if json { "json" } else { "csv" }, tz_offset_min, sep)
         .map_err(|e| e.to_string())?;
@@ -1580,7 +1592,7 @@ async fn pick_folder(app: AppHandle, start: Option<String>) -> Option<String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    dialog.blocking_pick_folder().and_then(|p| p.into_path().ok()).map(|p| p.to_string_lossy().to_string())
+    chosen(|then| dialog.pick_folder(then)).await.map(|p| p.to_string_lossy().to_string())
 }
 
 // ── Settings file ─────────────────────────────────────────────────────────────
@@ -1596,7 +1608,7 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     // Marked as Nobi's, so an import can tell it from other JSON.
     let body = settings::export_json(&current(&app))?;
     // As private as the settings file it copies (0600 on Unix when new).
@@ -1620,7 +1632,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.pick_file(then)).await else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
     let imported = settings::parse_import(&bytes, &current(&app))?;
     let (looser, _) = settings::looser(&current(&app), &imported);
@@ -1696,7 +1708,7 @@ async fn rules_export(app: AppHandle) -> Result<Option<String>, String> {
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
     let body = settings::export_rules_json(&current(&app).rules)?;
     settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
@@ -1713,7 +1725,7 @@ async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRu
     if let Some(win) = settings_window(&app) {
         dialog = dialog.set_parent(&win);
     }
-    let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let Some(path) = chosen(|then| dialog.pick_file(then)).await else { return Ok(None) };
     // A rule set is small; anything larger is not one.
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > 2 * 1024 * 1024 {
         return Err(settings::NOT_RULES.into());
@@ -1877,11 +1889,7 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = hidden.hide();
-            let _ = handle.emit_to("settings", "settings-visible", false);
-            presence::welcome(&handle, false);
-            hotkeys::end_rest(&handle);
-            handle.state::<audit::Log>().forget();
-            stroll::settings_moved(&handle);
+            settings_are_closed(&handle);
         }
         // The island is always on top and, open, covers the top-centre of
         // the screen — right where a centred window keeps its title bar and
@@ -2043,12 +2051,19 @@ fn close_settings_window(app: AppHandle) {
     if let Some(win) = settings_window(&app) {
         let _ = win.hide();
     }
+    settings_are_closed(&app);
+}
+
+/// Nobody sees the settings window any more.
+fn settings_are_closed(app: &AppHandle) {
     let _ = app.emit_to("settings", "settings-visible", false);
-    presence::welcome(&app, false);
-    hotkeys::end_rest(&app);
-    // The History tab is the only reader of the parsed history.
-    app.state::<audit::Log>().forget();
-    stroll::settings_moved(&app);
+    presence::welcome(app, false);
+    hotkeys::end_rest(app);
+    // The History tab is the only reader of the parsed history. Beside the main thread: whoever reads a long one just
+    // now has it until all of it is read.
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || handle.state::<audit::Log>().forget());
+    stroll::settings_moved(app);
 }
 
 /// Command-line jobs that run instead of the app. Returns an exit code when one ran.
@@ -2142,6 +2157,11 @@ pub fn run() {
     let hotkey_letters = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
+    let context = context();
+    #[cfg(target_os = "linux")]
+    if let Err(err) = settings::private_dir(&pages_folder(&context.config().identifier)) {
+        log::line(format!("the pages' folder can't be made: {err}"));
+    }
 
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -2480,6 +2500,7 @@ pub fn run() {
                 listen::tidy();
                 live::fetch::tidy();
                 live::notes::tidy();
+                mind::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
@@ -2543,7 +2564,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .build(context())
+        .build(context)
         .expect("error while building Nobi")
         .run(on_run_event);
 }
@@ -2565,12 +2586,21 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     }
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
+        let phone = phone::finish(app);
         pipe::left_behind(app);
         mind::finish();
         live::finish();
         keeper::finish(app);
+        phone();
         log::finish();
     }
+}
+
+/// Where the web view keeps what the pages do: the sessions the island had last, the plan limits. WebKit makes the
+/// folder as every program makes one, for others to look into: so it is there before, for the user alone.
+#[cfg(target_os = "linux")]
+fn pages_folder(identifier: &str) -> std::path::PathBuf {
+    settings::local_dir().with_file_name(identifier)
 }
 
 /// The app's configuration, assets and ACL. Expanded in this one place: on
@@ -2780,11 +2810,9 @@ mod tests {
             "out_of_reach" => &["island", "settings"],
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
-                SETTINGS_AND_TALK
-            }
-            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
-            | "key_there" => SETTINGS,
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_account" | "chatgpt_usage" | "mind_choose"
+            | "mind_ready" | "app_pictures" => SETTINGS_AND_TALK,
+            "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget" | "key_there" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
@@ -2949,6 +2977,23 @@ mod tests {
                 "copilot": false, "antigravity": false, "amp": false, "opencode": false
             })
         );
+    }
+
+    /// The last sessions with their folders and names lie in there (`src/island/standing.ts`).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn what_the_pages_keep_is_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = pages_folder(&context().config().identifier);
+        assert_eq!(folder.file_name().unwrap(), "io.github.tahap0l.nobi");
+        assert_eq!(folder.parent(), settings::local_dir().parent(), "beside Nobi's own");
+        // As WebKit has made it for whoever has Nobi already.
+        let there = std::env::temp_dir().join(format!("nobi-pages-{}", std::process::id()));
+        std::fs::create_dir(&there).unwrap();
+        std::fs::set_permissions(&there, std::fs::Permissions::from_mode(0o755)).unwrap();
+        settings::private_dir(&there).unwrap();
+        assert_eq!(there.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+        std::fs::remove_dir(&there).unwrap();
     }
 
     #[test]

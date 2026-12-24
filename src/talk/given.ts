@@ -48,7 +48,8 @@ export interface Enclosed {
   rest: string;
   /** Shows on the screen itself what the answer says of a place in it. */
   point?: (spot: Spot) => Promise<Pointing>;
-  /** What was seen of the screen. */
+  /** The user's screen as it was seen, and which part of it. */
+  screen?: Look;
   part?: Part;
 }
 
@@ -311,6 +312,7 @@ export function givenPlace(host: Host) {
       text: errand && errandText(errand, along, now, { own: LANGS[lang], to: languageName(into.to, "en"), other: languageName(into.other, "en") }),
       writes,
       point,
+      screen: thing.screen,
       part: thing.view?.part(),
       rest: errand && takesPart(errand, along) ? "\n\n[…]" : "",
     };
@@ -358,8 +360,6 @@ export function givenPlace(host: Host) {
 
   return {
     el, view, file, screen, paste, pasteNow, rows, enclosed, finished, away,
-    /** Looks at the screen once more, at the same display. */
-    again: () => void Bridge.lookNow(thing?.screen?.display),
     /** Out of the part that was marked; false when there is nothing to go back from. */
     back: () => !view.hidden && !!thing?.view?.back(),
     /** Something is asked: it steps back, and still goes along. What can't be read goes. */

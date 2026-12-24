@@ -101,9 +101,21 @@ fn may_turn(turns: usize, to: &Url) -> bool {
 }
 
 fn client() -> Option<Client> {
-    let turn = |to: redirect::Attempt| if may_turn(to.previous().len(), to.url()) { to.follow() } else { to.stop() };
+    that_turns(may_turn)
+}
+
+fn that_turns(may_turn: fn(usize, &Url) -> bool) -> Option<Client> {
+    let turn = move |to: redirect::Attempt| {
+        if may_turn(to.previous().len(), to.url()) {
+            to.follow()
+        } else {
+            to.stop()
+        }
+    };
     Client::builder()
         .user_agent("Nobi")
+        // Whoever a calendar has moved to isn't told where it was: that address is a password.
+        .referer(false)
         .connect_timeout(PATIENCE)
         .timeout(IN_ALL)
         // The next question is half an hour away.
@@ -206,6 +218,19 @@ mod tests {
         assert!(may_turn(1, &to("https://p42-caldav.icloud.com/published/2/x")));
         assert!(!may_turn(6, &to("https://p42-caldav.icloud.com/published/2/x")));
         assert!(!may_turn(1, &to("http://p42-caldav.icloud.com/published/2/x")));
+    }
+
+    #[tokio::test]
+    async fn where_a_calendar_has_moved_to_nobody_hears_of_the_address_it_had() {
+        let (new, asked) = server(says("200 OK", "", FILE.as_bytes())).await;
+        let new = new.replace("private-secret", "moved");
+        let (old, _) = server(says("301 Moved Permanently", &format!("location: {new}\r\n"), b"")).await;
+        // On this computer they speak without https, where nothing is followed otherwise.
+        let answer = that_turns(|_, _| true).unwrap().get(&old).send().await.unwrap();
+        assert_eq!(answer.bytes().await.unwrap(), FILE.as_bytes());
+        let asked = asked.lock().unwrap().clone();
+        assert!(asked.starts_with("get /moved/") && asked.contains("user-agent: nobi"), "{asked}");
+        assert!(!asked.contains("private-secret") && !asked.contains("referer"), "{asked}");
     }
 
     #[tokio::test]

@@ -10,7 +10,7 @@
 // grabs them on X11 itself (`x11.rs`), since the plugin's X11 backend wakes 20
 // times a second for as long as the app runs.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -69,7 +69,9 @@ fn pressed(app: &AppHandle, action: &'static str) {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
         "assistant" => crate::talk::toggle(app),
-        "look" => crate::look::now(app, crate::look::Door::Key),
+        "look" => {
+            crate::look::now(app, crate::look::Door::Key);
+        }
         "talk" => crate::live::press(app),
         "listen" => crate::listen::press(app),
         _ => {
@@ -118,10 +120,28 @@ fn taken(detail: Option<&str>) -> String {
 /// waited for on the main thread, which Windows and macOS need for the registering itself.
 static TURN: Mutex<()> = Mutex::new(());
 
-/// Replaces every registration with the ones in `s`. The one for voice commands is taken only while they are on.
+/// Does `now`, or `later` once whoever has the turn is done: nobody who asks waits for that. It may be the main
+/// thread, and they for it.
+fn in_turn(turn: &'static Mutex<()>, now: impl FnOnce(), later: impl FnOnce() + Send + 'static) {
+    let _mine = match turn.try_lock() {
+        Ok(mine) => mine,
+        Err(TryLockError::Poisoned(mine)) => mine.into_inner(),
+        Err(TryLockError::WouldBlock) => {
+            std::thread::spawn(move || {
+                let _mine = turn.lock().unwrap_or_else(PoisonError::into_inner);
+                later();
+            });
+            return;
+        }
+    };
+    now();
+}
+
+/// Replaces every registration with the ones in `s`, or with what is chosen by then. The one for voice commands is
+/// taken only while they are on.
 pub fn apply(app: &AppHandle, s: &Settings) {
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    register(app, s);
+    let handle = app.clone();
+    in_turn(&TURN, || register(app, s), move || register(&handle, &crate::current(&handle)));
 }
 
 /// Keeps what became of each one, and tells the windows (`hotkeys-changed`): none of them names a shortcut that
@@ -284,6 +304,25 @@ mod backend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A settings page registers a shortcut, for which it needs the main thread, and that thread saves something, too:
+    /// each waited for the other, for good.
+    #[test]
+    fn nobody_waits_while_somebody_else_registers() {
+        static ONE: Mutex<()> = Mutex::new(());
+        let (tell, told) = std::sync::mpsc::channel();
+        let says = |word: &'static str| {
+            let tell = tell.clone();
+            move || tell.send(word).unwrap()
+        };
+        in_turn(&ONE, says("now"), says("later"));
+        assert_eq!(told.recv(), Ok("now"));
+        let theirs = ONE.lock().unwrap();
+        in_turn(&ONE, says("now"), says("later"));
+        assert!(told.recv_timeout(Duration::from_millis(50)).is_err(), "it isn't theirs yet");
+        drop(theirs);
+        assert_eq!(told.recv_timeout(Duration::from_secs(10)), Ok("later"));
+    }
 
     #[test]
     fn a_second_start_can_ask_for_what_lets_nothing_through() {

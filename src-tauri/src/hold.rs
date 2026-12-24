@@ -16,7 +16,7 @@
 //! that once its window has not moved for a while, and it can't be thrown.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, WebviewWindow};
@@ -31,6 +31,8 @@ const LOOK: Duration = Duration::from_millis(10);
 const LATELY: Duration = Duration::from_millis(90);
 /// Faster than this, in logical pixels a second, it is thrown.
 const THROWN: f64 = 600.0;
+/// The page hears that the button is up this long after the system knows it, at most.
+const SAID_BY: Duration = Duration::from_millis(200);
 /// The window manager puts its hands off the window a moment after the user.
 const SETTLES: Duration = Duration::from_millis(15);
 /// Nobody carries it for longer; whoever looks doesn't stay for ever.
@@ -151,13 +153,26 @@ fn speed(trail: &[(Instant, Pair)]) -> Pair {
     ((last.0 - first.0) / took, (last.1 - first.1) / took)
 }
 
-/// The page has seen the button come up.
-static LET_GO: AtomicBool = AtomicBool::new(false);
+/// The page has seen the button come up, and how fast the pointer went then, in logical pixels a second.
+static LET_GO: Mutex<Option<Pair>> = Mutex::new(None);
+
+fn let_go_at() -> Option<Pair> {
+    *LET_GO.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// The mascot's page: the button that carried it is up, as it has just heard.
 #[tauri::command]
-pub fn buddy_let_go() {
-    LET_GO.store(true, Ordering::SeqCst);
+pub fn buddy_let_go(speed: Pair) {
+    *LET_GO.lock().unwrap_or_else(PoisonError::into_inner) = Some(speed).filter(|v| v.0.is_finite() && v.1.is_finite());
+}
+
+/// What the page says of the speed, whose word may still be on its way.
+fn said() -> Option<Pair> {
+    let start = Instant::now();
+    while let_go_at().is_none() && start.elapsed() < SAID_BY {
+        std::thread::sleep(LOOK);
+    }
+    let_go_at()
 }
 
 /// Whether a hand still has it. `down`: what the system says of the button; `seen`: it has said once that it is down;
@@ -167,7 +182,8 @@ fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
 }
 
 /// Looks until the button is up: how fast it went then, and where that was. None where the system stops saying.
-/// `page_tells`: the page hears of the button as well.
+/// `page_tells`: the page hears of the button as well, and of all that went before the first look. A quick throw is
+/// over by then.
 fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
     let start = Instant::now();
     let (mut trail, mut seen): (Vec<(Instant, Pair)>, bool) = (Vec::new(), false);
@@ -177,9 +193,12 @@ fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
         trail.retain(|(at, _)| now.duration_since(*at) < 2 * LATELY);
         trail.push((now, at));
         seen |= down;
-        let page = page_tells.then(|| LET_GO.load(Ordering::SeqCst));
+        // X always says how the button stands.
+        let page = (page_tells && cfg!(windows)).then(|| let_go_at().is_some());
         if !holds(down, seen, page) || now.duration_since(start) > LONGEST {
-            return Some((speed(&trail), at));
+            let late = page_tells && now.duration_since(start) < LATELY;
+            let told = late.then(said).flatten().map(|v| (v.0 * stand::scale(), v.1 * stand::scale()));
+            return Some((told.unwrap_or_else(|| speed(&trail)), at));
         }
         std::thread::sleep(LOOK);
     }
@@ -305,7 +324,7 @@ pub fn has_it() -> bool {
 /// button nobody can ask for, and the system carries it.
 #[tauri::command(async)]
 pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Option<Pair>) -> bool {
-    LET_GO.store(false, Ordering::SeqCst);
+    *LET_GO.lock().unwrap_or_else(PoisonError::into_inner) = None;
     asks_for_less(less);
     stroll::end();
     let put = perch::rise();

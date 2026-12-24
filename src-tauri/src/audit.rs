@@ -528,9 +528,11 @@ impl Log {
         }
         file.write_all(line.as_bytes())?;
         drop(file);
-        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
-        if cache.used.is_some_and(|t| t.elapsed() > CACHE_IDLE) {
-            *cache = Cache::default();
+        // Whoever has it now reads it: an agent's decision doesn't wait for that.
+        if let Ok(mut cache) = self.cache.try_lock() {
+            if cache.used.is_some_and(|t| t.elapsed() > CACHE_IDLE) {
+                *cache = Cache::default();
+            }
         }
         Ok(())
     }
@@ -1700,6 +1702,30 @@ mod tests {
         log.append(entry(30, "low", "allow", "user", "appended"), 10).unwrap();
         assert_eq!(targets(&log)[0], "appended");
         assert_eq!(log.cache.lock().unwrap().read_to, std::fs::metadata(log.current()).unwrap().len());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A long history takes seconds to read, and an agent waits until its answer is written down.
+    #[test]
+    fn a_decision_is_written_while_somebody_reads_the_history() {
+        let dir = tmp("read-and-write");
+        let log = Log::new(&dir);
+        log.append(entry(1, "low", "allow", "user", "x"), 10).unwrap();
+        let (reads, reading) = std::sync::mpsc::channel();
+        let (written, is_written) = std::sync::mpsc::channel();
+        std::thread::scope(|all| {
+            let log = &log;
+            all.spawn(move || {
+                log.with(|_| {
+                    reads.send(()).unwrap();
+                    is_written.recv_timeout(Duration::from_secs(20)).expect("the decision waits for the reader");
+                })
+            });
+            reading.recv().unwrap();
+            log.append(entry(2, "low", "allow", "user", "y"), 10).unwrap();
+            let _ = written.send(());
+        });
+        assert_eq!(log.query(&Filter::default()).total, 2);
         let _ = std::fs::remove_dir_all(dir);
     }
 

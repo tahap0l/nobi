@@ -365,10 +365,14 @@ pub const SEARCHES: [(&str, &str); 6] = [
 /// Looks for `text` on the web, where the user looks for things.
 #[tauri::command(async)]
 pub fn open_search(app: AppHandle, text: String) -> bool {
-    let wanted = crate::current(&app).search;
+    search_address(&crate::current(&app).search, &text).is_some_and(|address| crate::sys::open_url(&address))
+}
+
+/// Where `text` is looked for. A password in it stands in no address. None: there is nothing to look for.
+fn search_address(wanted: &str, text: &str) -> Option<String> {
     let place = SEARCHES.iter().find(|(id, _)| *id == wanted).unwrap_or(&SEARCHES[0]).1;
-    let text: String = text.trim().chars().take(500).collect();
-    !text.is_empty() && crate::sys::open_url(&format!("{place}{}", crate::assistant::encode(&text)))
+    let text: String = crate::given::without_secrets(text).trim().chars().take(500).collect();
+    (!text.is_empty()).then(|| format!("{place}{}", crate::assistant::encode(&text)))
 }
 
 #[cfg(test)]
@@ -466,6 +470,10 @@ mod tests {
             assert!(!open_site(bad.into()), "{bad}");
         }
         assert!(SEARCHES.iter().all(|(_, url)| url.starts_with("https://") && url.ends_with('=')));
+        let at = |text: &str| search_address("duckduckgo", text);
+        assert_eq!(at(" owl ü ").as_deref(), Some("https://duckduckgo.com/?q=owl%20%C3%BC"));
+        assert_eq!(at("password: kedi1234 safe?").as_deref(), Some("https://duckduckgo.com/?q=password%3A%20safe%3F"));
+        assert_eq!((at("  "), at("ghp_abcdefghijklmnopqrstuvwxyz0123456789")), (None, None));
     }
 
     /// The lists of this computer: `cargo test -- --ignored programs_here --nocapture`.

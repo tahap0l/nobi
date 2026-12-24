@@ -34,7 +34,7 @@ const ASK_WORDS: Record<Lang, AskWords> = {
   "pt-BR": { asks: "por que|quem|qual|quais|quanto|quantos|quantas|o que é", first: "o que|que|como|onde|quando|é|devo|posso|tem", work: "escreva|escreve|traduza|traduz|explique|explica|resuma|me dê|me dá|me diga|faça|planeje|compare|corrija|melhore|me ajude a|converta|sugira|mostre|crie|encurte" },
   ru: { asks: "почему|зачем|какой|какая|какие|какое|сколько|можно ли|нужно ли", first: "что|чем|чего|как|кто|где|куда|когда|чей", work: "напиши|переведи|объясни|перескажи|дай мне|расскажи|скажи мне|сделай|составь|спланируй|сравни|исправь|улучши|помоги|преобразуй|предложи|покажи|создай|сократи" },
   uk: { asks: "чому|навіщо|який|яка|які|яке|скільки", first: "що|чим|чого|як|хто|де|куди|коли|чий|чи", work: "напиши|переклади|поясни|перекажи|дай мені|розкажи|скажи мені|зроби|склади|сплануй|порівняй|виправ|покращ|допоможи|перетвори|запропонуй|покажи|створи|скороти" },
-  vi: { asks: "gì|tại sao|vì sao|thế nào|như thế nào|bao nhiêu|có nên|ở đâu", first: "ai|sao|nào|mấy|khi nào", work: "viết|dịch|giải thích|tóm tắt|cho tôi|kể|làm một|lập|so sánh|sửa|giúp tôi viết|chuyển|gợi ý|tạo|rút gọn" },
+  vi: { asks: "gì|mấy giờ|tại sao|vì sao|thế nào|như thế nào|bao nhiêu|có nên|ở đâu", first: "ai|sao|nào|mấy|khi nào", work: "viết|dịch|giải thích|tóm tắt|cho tôi|kể|làm một|lập|so sánh|sửa|giúp tôi viết|chuyển|gợi ý|tạo|rút gọn" },
   "zh-Hans": { asks: "什么|怎么|怎样|为什么|谁|哪|多少|几个|吗|呢|如何|翻译成|译成", first: "", work: "写|翻译|解释|总结|给我|告诉我|帮我写|做一个|计划|比较|修改|改写|转换|推荐|列出|用法语|用英语" },
   "zh-Hant": { asks: "什麼|怎麼|怎樣|為什麼|誰|哪|多少|幾個|嗎|呢|如何|翻譯成|譯成", first: "", work: "寫|翻譯|解釋|總結|給我|告訴我|幫我寫|做一個|計劃|比較|修改|改寫|轉換|推薦|列出|用法語|用英語" },
 };
@@ -69,7 +69,8 @@ const own = (text: string, lang: Lang) => text.toLocaleLowerCase(lang).replace(/
 
 /** A question: by its sign, or by its words. */
 export function asksSomething(line: string, lang: Lang): boolean {
-  const said = own(line.trim(), lang).replace(/^[¿¡]+/, "");
+  // "Do not forget the dentist" asks nothing.
+  const said = own(line.trim(), lang).replace(lang === "en" ? /^do not\s/ : /^[¿¡]+/, "");
   return /[?？]\s*$/.test(line) || rules(lang).question.test(said) || rules(lang).question.test(fold(said, lang));
 }
 
@@ -78,7 +79,9 @@ export function isTold(line: string, lang: Lang): boolean {
   const said = fold(line.trim(), lang);
   // In Vietnamese the marks make the word: "đêm qua" is last night, "đem quà" brings a present.
   const { past } = rules(lang);
-  const { ends } = TOLD_WORDS[lang];
+  const { ends, yet } = TOLD_WORDS[lang];
+  // "Kom morgen niet te laat" is said before it, "de trein was 10 minuten te laat" after.
+  if (yet?.test(said)) return false;
   return past.test(lang === "vi" ? own(line.trim(), lang) : said) || !!ends && (ends.test(said) || ends.test(own(line.trim(), lang)));
 }
 

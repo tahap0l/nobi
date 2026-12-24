@@ -8,8 +8,9 @@
 //! itself would ask gets the package's name (registry.npmjs.org, pypi.org or
 //! crates.io), and api.osv.dev gets the names those registries know, with
 //! their versions. Nothing about the command, the project or this computer
-//! goes along. A command, an .npmrc or a pip.conf that names a registry of its
-//! own is left alone: its packages' names are nobody else's business.
+//! goes along. A command that names a registry of its own is left alone, and so
+//! is a project whose settings do (`private`): its packages' names are nobody
+//! else's business.
 //!
 //! What is found is added to the engine's findings and can only raise the
 //! level. When nobody answers in time the card says so and the request is
@@ -130,17 +131,31 @@ fn installed(name: &str, cwd: &Path) -> bool {
     })
 }
 
-/// Whether the package comes from a registry of the user's own, as their
-/// .npmrc or pip.conf says. Then nobody else is told its name.
+/// Whether the package comes from a registry of the user's own, as the
+/// settings of whoever installs it say: npm's and pnpm's .npmrc, Yarn's, Bun's,
+/// pip's, uv's, Poetry's, Pipenv's and Cargo's. Then nobody else is told its name.
 fn private(w: &Wanted, cwd: &Path, home: &Path) -> bool {
     let read = |path: std::path::PathBuf| {
         let small = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= 64 * 1024);
         small.then(|| std::fs::read_to_string(&path).ok()).flatten().unwrap_or_default()
     };
+    // From the project upwards, and the user's own.
+    let says = |name: &str, away: &dyn Fn(&str) -> bool| {
+        cwd.ancestors().take(16).chain([home]).any(|folder| away(&read(folder.join(name))))
+    };
     match w.registry {
         Registry::Npm => {
-            let files = cwd.ancestors().take(16).map(|d| d.join(".npmrc")).chain([home.join(".npmrc")]);
-            files.map(read).any(|text| npmrc_points_away(&text, &w.name))
+            says(".npmrc", &|text| npmrc_points_away(text, &w.name))
+                || [".yarnrc.yml", ".yarnrc", "bunfig.toml"]
+                    .iter()
+                    .any(|name| says(name, &|text| npm_away(text, &w.name)))
+        }
+        Registry::PyPi
+            if ["uv.toml", ".config/uv/uv.toml", "pyproject.toml", "Pipfile"]
+                .iter()
+                .any(|name| says(name, &pypi_away)) =>
+        {
+            true
         }
         Registry::PyPi => {
             let mut files = vec![
@@ -152,8 +167,78 @@ fn private(w: &Wanted, cwd: &Path, home: &Path) -> bool {
             files.extend(std::env::var_os("APPDATA").map(|d| Path::new(&d).join("pip").join("pip.ini")));
             files.into_iter().map(read).any(|text| setting(&text, "index-url").is_some_and(|v| !v.contains("pypi.org")))
         }
-        Registry::Crates => false,
+        Registry::Crates => [".cargo/config.toml", ".cargo/config"].iter().any(|name| says(name, &crates_away)),
     }
+}
+
+/// A line of a settings file: the section it stands in, whether it stands
+/// at the margin, what it sets and to what.
+struct Set<'a> {
+    section: &'a str,
+    outmost: bool,
+    key: &'a str,
+    value: &'a str,
+}
+
+/// The lines of a TOML file, of Yarn's YAML and of its older file (`key "value"`).
+fn sets(text: &str) -> impl Iterator<Item = Set<'_>> {
+    let mut section = "";
+    text.lines().filter_map(move |line| {
+        let bare = line.trim();
+        if bare.starts_with('[') {
+            section = bare.trim_matches(['[', ']', ' ']);
+            return None;
+        }
+        // "@scope:registry" has a colon of its own.
+        let (key, value) = match bare.strip_prefix('"').and_then(|rest| rest.split_once('"')) {
+            Some((key, rest)) => (key, rest),
+            None => bare.split_at(bare.find([' ', '=', ':'])?),
+        };
+        let value = value.trim_start_matches([' ', '=', ':']);
+        (!bare.starts_with('#')).then_some(Set { section, outmost: !line.starts_with([' ', '\t']), key, value })
+    })
+}
+
+/// Whether it is an address, and none of `public`.
+fn elsewhere(value: &str, public: &[&str]) -> bool {
+    value.contains("://") && !public.iter().any(|host| value.contains(host))
+}
+
+/// Yarn's and Bun's: a registry for every package, or for this one's scope.
+fn npm_away(text: &str, name: &str) -> bool {
+    let scope = name.strip_prefix('@').and_then(|rest| rest.split_once('/')).map(|(scope, _)| scope);
+    let own = |set: &Set| {
+        let key = set.key.trim_start_matches('@');
+        match scope {
+            // Yarn's stands below the scope's name: whose it is needn't be told apart.
+            Some(scope) if !set.outmost => key == "npmRegistryServer" || key == scope,
+            Some(scope) => key == scope || key.strip_suffix(":registry") == Some(scope),
+            None => false,
+        }
+    };
+    let all = |set: &Set| set.outmost && matches!(set.key, "registry" | "npmRegistryServer");
+    sets(text)
+        .any(|set| (all(&set) || own(&set)) && elsewhere(set.value, &["registry.npmjs.org", "registry.yarnpkg.com"]))
+}
+
+/// uv's, Poetry's, PDM's and Pipenv's: any index beside PyPI may be the one that has it.
+fn pypi_away(text: &str) -> bool {
+    let places = |section: &str| ["index", "source"].contains(&section.rsplit('.').next().unwrap_or_default().trim());
+    let mut sets = sets(text);
+    sets.any(|set| {
+        let says = matches!(set.key, "index-url" | "extra-index-url" | "default-index")
+            || set.key == "url" && places(set.section);
+        says && elsewhere(set.value, &["pypi.org", "files.pythonhosted.org"])
+    })
+}
+
+/// Cargo's: another registry in the place of crates.io, or before it.
+fn crates_away(text: &str) -> bool {
+    sets(text).any(|set| match (set.section, set.key) {
+        ("source.crates-io", "replace-with") => true,
+        ("registry", "default") => !set.value.contains("crates-io"),
+        _ => false,
+    })
 }
 
 /// `registry=` for every package, or `@scope:registry=` for this one's scope,
@@ -1143,6 +1228,52 @@ mod tests {
         assert!(details[1].starts_with('3'), "{details:?}");
         assert!(details[2].contains('e') && details[2].contains('2'), "{details:?}");
         assert!(found.iter().all(|f| f.level == Level::Low));
+    }
+
+    /// Whoever installs with something else than npm and pip writes it elsewhere.
+    #[test]
+    fn a_registry_of_one_s_own_is_known_from_everybody_s_settings() {
+        let at = std::env::temp_dir().join(format!("nobi-registries-{}", std::process::id()));
+        let (cwd, home) = (at.join("work/project/packages/ui"), at.join("home"));
+        let asks = |registry: Registry, name: &str, file: &str, text: &str| {
+            let _ = std::fs::remove_dir_all(&at);
+            std::fs::create_dir_all(&cwd).unwrap();
+            // Above the folder the agent works in, or in the home folder.
+            let file = if file.starts_with("~/") { home.join(&file[2..]) } else { at.join("work/project").join(file) };
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+            !private(&wants(registry, name), &cwd, &home)
+        };
+        use Registry::{Crates, Npm, PyPi};
+        for (registry, name, file, text) in [
+            (Npm, "billing", ".npmrc", "registry=https://npm.firm.example/\n"),
+            (Npm, "billing", ".yarnrc.yml", "nodeLinker: node-modules\nnpmRegistryServer: \"https://npm.firm.example\"\n"),
+            (Npm, "@firm/ui", ".yarnrc.yml", "npmScopes:\n  firm:\n    npmRegistryServer: \"https://npm.firm.example\"\n"),
+            (Npm, "billing", ".yarnrc", "# old\nregistry \"https://npm.firm.example\"\n"),
+            (Npm, "@firm/ui", ".yarnrc", "\"@firm:registry\" \"https://npm.firm.example\"\n"),
+            (Npm, "billing", "bunfig.toml", "[install]\nregistry = { url = \"https://npm.firm.example\", token = \"$T\" }\n"),
+            (Npm, "@firm/ui", "bunfig.toml", "[install.scopes]\n\"@firm\" = \"https://npm.firm.example\"\n"),
+            (PyPi, "billing", "uv.toml", "index-url = \"https://pypi.firm.example/simple\"\n"),
+            (PyPi, "billing", "~/.config/uv/uv.toml", "[[index]]\nurl = \"https://pypi.firm.example/simple\"\n"),
+            (PyPi, "billing", "pyproject.toml", "[[tool.uv.index]]\nname = \"firm\"\nurl = \"https://pypi.firm.example/simple\"\n"),
+            (PyPi, "billing", "pyproject.toml", "[[tool.poetry.source]]\nname = \"firm\"\nurl = \"https://pypi.firm.example/simple\"\n"),
+            (PyPi, "billing", "Pipfile", "[[source]]\nurl = \"https://pypi.org/simple\"\n\n[[source]]\nurl = \"https://pypi.firm.example/simple\"\n"),
+            (Crates, "billing", ".cargo/config.toml", "[registry]\ndefault = \"firm\"\n"),
+            (Crates, "billing", "~/.cargo/config.toml", "[source.crates-io]\nreplace-with = \"firm\"\n"),
+        ] {
+            assert!(!asks(registry, name, file, text), "{file}: {text}");
+        }
+        for (registry, name, file, text) in [
+            (Npm, "react", ".yarnrc.yml", "npmRegistryServer: \"https://registry.yarnpkg.com\"\nyarnPath: .yarn/releases/yarn.cjs\n"),
+            (Npm, "react", ".yarnrc.yml", "npmScopes:\n  firm:\n    npmRegistryServer: \"https://npm.firm.example\"\n"),
+            (Npm, "@other/ui", "bunfig.toml", "[install.scopes]\nfirm = \"https://npm.firm.example\"\n"),
+            (PyPi, "flask", "Pipfile", "[[source]]\nurl = \"https://pypi.org/simple\"\n"),
+            (PyPi, "flask", "pyproject.toml", "[project.urls]\nurl = \"https://firm.example\"\n[tool.uv.sources]\nx = { git = \"https://github.com/x/y\" }\n"),
+            (Crates, "serde", ".cargo/config.toml", "[build]\ntarget-dir = \"x\"\n[registries.firm]\nindex = \"https://firm.example\"\n"),
+        ] {
+            assert!(asks(registry, name, file, text), "{file}: {text}");
+        }
+        std::fs::remove_dir_all(&at).unwrap();
     }
 
     #[test]

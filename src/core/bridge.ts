@@ -450,6 +450,11 @@ export interface Answerer {
   name: string;
   /** The user has said yes to it. */
   agreed: boolean;
+  /**
+   * Where what it is asked stays: "here", on this computer; else a server of the user's own, by where it is. "" for those
+   * who are out on the internet: what one of them was asked the next one may hear.
+   */
+  stays: string;
 }
 
 /** The models one of them has for the user (mind/models.rs `Choice`). */
@@ -896,8 +901,8 @@ export const Bridge = {
    * mouse has hold of it, in shares of its window; null: it is no mouse, but a finger or a pen.
    */
   buddyLift: (less: boolean, grip: readonly [number, number] | null) => call<boolean>("buddy_lift", { less, grip }),
-  /** The page has seen the button come up that carries it. The system doesn't always say so (hold.rs). */
-  buddyLetGo: () => call<void>("buddy_let_go"),
+  /** The page has seen the button come up that carries it, and how fast the mouse went then (a second). The system doesn't always say so (hold.rs). */
+  buddyLetGo: (speed: readonly [number, number]) => call<void>("buddy_let_go", { speed }),
   /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
@@ -920,7 +925,7 @@ export const Bridge = {
   /** Who answers when an AI is asked, and whether the user has said yes to that; null: nobody. */
   mindWho: () => call<Answerer>("mind_who"),
   /** Those who could answer at once: signed in, on this computer, with a key. Whoever has a yes stands first. */
-  mindReady: () => call<Pick<Answerer, "who" | "name">[]>("mind_ready"),
+  mindReady: () => call<Omit<Answerer, "agreed">[]>("mind_ready"),
   /** The pictures the system has for the AIs' and agents' programs that are installed here, by the program's name. */
   appPictures: () => call<Record<string, string>>("app_pictures"),
   /** The user has pressed one of them: it answers from now on. */
@@ -982,7 +987,7 @@ export const Bridge = {
   givenForget: () => call<void>("given_forget"),
   // "Look at my screen" (src-tauri/src/look.rs). What was taken opens the bubble ("talk-open", "look": core/look.ts `Look`).
   /** Takes a picture of the display the mouse is on, or of that one. */
-  lookNow: (display?: number) => call<void>("look_now", { display }),
+  lookNow: (display?: number) => call<boolean>("look_now", { display }),
   /** The picture itself. Rejects when another one has taken its place. */
   lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
   /** macOS: opens the page where the user allows it. */

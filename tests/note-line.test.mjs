@@ -115,3 +115,13 @@ test("a note that is changed keeps what nobody touched", () => {
   const once = noteOf(read("sync", { base: { date: "2026-12-28", time: null, repeat: null } }), 0, { ...was, repeat: { every: "day", since: "2026-12-01" } }, "n", NOW);
   assert.equal("repeat" in once, false, "taken off, it comes once");
 });
+
+test("days and hours are a day and its time, whichever day the card shows", () => {
+  const now = new Date(2026, 11, 24, 13, 0);
+  for (const date of ["2026-12-24", "2026-12-28"]) {
+    const line = readLine("in 2 days and 4 hours return the car", { date, time: null, repeat: null }, now, "en");
+    assert.deepEqual([line.text, line.date, line.time, line.said.day], ["return the car", "2026-12-26", "17:00", ["in 2 days and 4 hours"]]);
+  }
+  const line = readLine("Pazartesi 10.30 toplantı", { date: "2026-12-24", time: null, repeat: null }, now, "tr");
+  assert.deepEqual([line.text, line.date, line.time, line.said.day, line.said.time], ["toplantı", "2026-12-28", "10:30", ["Pazartesi"], ["10.30"]]);
+});
