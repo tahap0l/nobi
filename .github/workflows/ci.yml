@@ -222,6 +222,9 @@ jobs:
       - name: What leaves with a question to the mascot
         run: npm run check:talk
 
+      - name: When the mascot moves, and what a hand on it does
+        run: npm run check:mascot
+
       - name: Build the relay
         run: cargo build --release --locked -p nobi-hook
 

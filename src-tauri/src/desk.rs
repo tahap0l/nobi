@@ -44,6 +44,13 @@ pub struct Pane {
     pub framed: bool,
 }
 
+/// Whether nobody has a window there: the mouse goes through all of it (`passes`), as through what a recorder,
+/// a game bar or a colour filter lays over the whole screen, or all of it is transparent (`alpha`, 0..1, where
+/// the system says). That is no film, and in nobody's way: `panes` leaves it out.
+fn is_veil(passes: bool, alpha: Option<f64>) -> bool {
+    passes || alpha.is_some_and(|alpha| alpha <= 0.0)
+}
+
 /// Rounding, and games that are a pixel larger than the screen so as not to have it for themselves.
 const CLOSE: f64 = 1.5;
 /// A window that only reaches over from the next display isn't on this one.
@@ -166,6 +173,16 @@ mod tests {
         let mail = pane(3, 2000.0, 100.0, 900.0, 700.0);
         assert_eq!(filled_by(&[mail, film], LEFT), Some(7), "whoever writes a mail on the other one still watches it");
         assert_eq!(filled_by(&[pane(9, -1.0, -1.0, 1922.0, 1082.0)], LEFT), Some(9), "a game a pixel larger");
+    }
+
+    #[test]
+    fn what_nobody_sees_or_touches_is_no_window() {
+        assert!(is_veil(true, None), "the mouse goes through it");
+        assert!(is_veil(true, Some(1.0)), "a colour filter is seen, and still in nobody's way");
+        assert!(is_veil(false, Some(0.0)), "wholly transparent");
+        for alpha in [None, Some(1.0), Some(0.004)] {
+            assert!(!is_veil(false, alpha), "{alpha:?}");
+        }
     }
 
     #[test]

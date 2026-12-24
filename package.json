@@ -23,6 +23,7 @@
     "check:dom": "node scripts/check-dom-sinks.mjs",
     "check:card": "node scripts/check-card.mjs",
     "check:talk": "node scripts/check-talk.mjs",
+    "check:mascot": "node scripts/check-mascot.mjs",
     "pretest": "node scripts/build-relay.mjs"
   },
   "devDependencies": {

@@ -63,7 +63,7 @@ const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
 const COMMANDS = { setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
 
 /** One choice that makes several settings of itself: src/core/lively.ts. */
-const CHOICES = { beLively: ["buddyWhen", "buddyRoam"] };
+const CHOICES = { beLively: ["buddyWhen", "buddyRoam", "buddyMotion"] };
 
 /** The settings a file of src/settings/ changes: `x.dnd = on`, `x.rules.push(…)`, `api.setDnd(…)`, `beLively(x, how)`. */
 function changes(text) {
