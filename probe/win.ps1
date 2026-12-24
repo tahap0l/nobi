@@ -49,9 +49,6 @@ public static class W {
   [DllImport("user32")] static extern uint GetDpiForSystem();
   public static string Scale(int steps) { bool ok = SystemParametersInfo(0x9F, (uint)steps, IntPtr.Zero, 1); return ok ? "true" : "false"; }
   public static void Press(bool down) { mouse_event(down ? 2u : 4u, 0, 0, 0, IntPtr.Zero); }
-  [DllImport("user32")] static extern IntPtr GetForegroundWindow();
-  [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
-  [DllImport("kernel32")] static extern IntPtr OpenProcess(uint a, bool i, uint p);
   [DllImport("advapi32")] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t);
   [DllImport("advapi32")] static extern bool GetTokenInformation(IntPtr t, int c, IntPtr b, int n, out int r);
   [DllImport("advapi32")] static extern IntPtr GetSidSubAuthority(IntPtr s, uint n);

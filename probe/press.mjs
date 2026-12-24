@@ -14,7 +14,7 @@ const ask = (id, command) => {
   relay.stdin.end(JSON.stringify({ hook_event_name: "PermissionRequest", session_id: id, transcript_path: "", cwd: "C:\\work", permission_mode: "default", tool_name: "Bash", tool_input: { command } }));
   return relay;
 };
-const allow = () => on("index", `(() => { const b = [...document.querySelectorAll("button")].find((b) => /İzin ver|Allow/.test(b.textContent) && b.offsetParent); if (!b) return null; const r = b.getBoundingClientRect(); return [b.textContent, r.left + r.width / 2, r.top + r.height / 2, devicePixelRatio]; })()`);
+const allow = () => on("index", `(() => { const b = [...document.querySelectorAll("button.btn-allow[data-decision=allow]")].find((b) => b.getBoundingClientRect().width > 20); if (!b) return null; const r = b.getBoundingClientRect(); return [b.textContent, r.left + r.width / 2, r.top + r.height / 2, devicePixelRatio]; })()`);
 const card = () => on("index", `document.querySelector("#island")?.innerText.slice(0, 700)`);
 async function round(name, front) {
   console.log(`\n######## ${name}`);
@@ -32,5 +32,5 @@ const pad = spawn("notepad.exe", [], { stdio: "ignore" }); await sleep(3000);
 const clickPad = async () => { const all = await sys("list", pad.pid); const n = Array.isArray(all) && all.find((w) => w.visible && w.title); if (n) { await sys("move", n.rect[0] + 200, n.rect[1] + Math.round(n.rect[3] * 0.8)); await sys("click"); } else console.log("no notepad", JSON.stringify(all)); };
 await round("A an administrator's window in front", clickPad);
 await sleep(61000);
-await round("B Nobi's own settings in front", async () => { await on("index", `window.__TAURI_INTERNALS__.invoke("open_settings", { tab: null }).catch((e) => String(e))`); await sleep(3000); const s = (await wins()).find((w) => /Ayarlar/.test(w.title) && w.visible); console.log("   settings:", told(s)); if (s) { await sys("move", s.rect[0] + s.rect[2] - 60, s.rect[1] + s.rect[3] - 30); await sys("click"); } });
+await round("B Nobi's own settings in front", async () => { await on("index", `window.__TAURI_INTERNALS__.invoke("open_settings_window", { tab: null }).catch((e) => String(e))`); await sleep(3000); const s = (await wins()).find((w) => /Ayarlar/.test(w.title) && w.visible); console.log("   settings:", told(s)); if (s) { await sys("move", s.rect[0] + s.rect[2] - 60, s.rect[1] + s.rect[3] - 30); await sys("click"); } });
 end(0);
