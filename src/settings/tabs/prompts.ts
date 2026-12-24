@@ -5,7 +5,7 @@ import { sorryOf, type Answerer } from "../../core/bridge";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
-import { go, rerender, rerenderSoon, type Tab } from "../nav";
+import { currentTab, go, rerender, rerenderSoon, type Tab } from "../nav";
 import { same } from "../store";
 import { button, card, field, notice, select } from "../ui";
 
@@ -48,19 +48,30 @@ function fromError(err: unknown): Feedback {
   return text ? { kind: "error", text: () => text, rust: true, toMind: !!help } : own("error", "prompts.errFailed");
 }
 
+/** What came of "Copy text", next to it. It is about one text: with every edit there is another one. */
+function sayCopied(came: Feedback | null) {
+  copyFeedback = came;
+  copyPanel?.classList.toggle("bad", came?.kind === "error");
+  copyPanel?.replaceChildren(...(came ? [came.text()] : []));
+}
+
 function clearResult() {
   revisedText = "";
   rewriteFeedback = null;
-  copyFeedback = null;
+  sayCopied(null);
   if (resultPanel) resultPanel.hidden = true;
   rewritePanel?.replaceChildren();
-  copyPanel?.replaceChildren();
 }
 
 async function whoWillDoIt(): Promise<void> {
   const was = mind;
   mind = await api.mindWho();
   if (!same(was, mind)) rerenderSoon("prompts");
+}
+
+/** Who answers, or an account, was changed elsewhere. */
+export function rewriterChanged(): void {
+  if (currentTab() === "prompts") void whoWillDoIt();
 }
 
 const toMind = (fk: string) => button(t("prompts.change"), { kind: "ghost", small: true, fk, onClick: () => go("yapayzeka") });
@@ -116,25 +127,29 @@ function render(): HTMLElement {
 
   const output = textarea(revisedText, t("prompts.result"), t("prompts.emptyResult"), "prompt-revised", (value) => {
     revisedText = value;
+    sayCopied(null);
+    copyButton.disabled = !value.trim();
   });
   output.readOnly = busy;
   rewritePanel = h("div", { class: "prompt-feedback", "aria-live": "polite" }, feedbackView(rewriteFeedback));
   copyPanel = h("span", { class: "copy-feedback", "aria-live": "polite" });
-  if (copyFeedback) copyPanel.append(copyFeedback.text());
+  sayCopied(copyFeedback);
   const copyButton = button(t("prompts.copy"), {
     icon: "copy",
     small: true,
     disabled: busy || !revisedText.trim(),
     fk: "prompt-copy",
     onClick: async () => {
+      const text = revisedText;
+      // An empty text would only take away what is on the clipboard.
+      if (!text.trim()) return;
+      let came = own("ok", "prompts.copied");
       try {
-        await navigator.clipboard.writeText(revisedText);
-        copyFeedback = own("ok", "prompts.copied");
+        await navigator.clipboard.writeText(text);
       } catch {
-        copyFeedback = own("error", "prompts.copyFailed");
+        came = own("error", "prompts.copyFailed");
       }
-      copyPanel?.classList.toggle("bad", copyFeedback.kind === "error");
-      copyPanel?.replaceChildren(copyFeedback.text());
+      if (text === revisedText) sayCopied(came);
     },
   });
   const outputCard = card(
@@ -222,6 +237,13 @@ export const promptsTab: Tab = {
   icon: "prompts",
   render,
   onShow: () => void whoWillDoIt(),
+  // What is on the clipboard by the time somebody comes back, nobody here knows.
+  onHide: () => sayCopied(null),
+  onAway: () => {
+    const had = !!copyFeedback || !!rewriteFeedback;
+    copyFeedback = rewriteFeedback = null;
+    return had;
+  },
   // Our messages follow the language; whatever Rust or whoever answers wrote does not, so it goes.
   onLang: () => {
     if (rewriteFeedback?.rust) rewriteFeedback = null;

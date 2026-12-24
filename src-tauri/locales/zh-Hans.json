@@ -479,5 +479,9 @@
   "Normal": "普通",
   "Linux needs these packages for this:": "在 Linux 上需要这些软件包：",
   "It hasn't started.": "还没有开始播放。",
-  "Nobi points": "Nobi 正在指给你看"
+  "Nobi points": "Nobi 正在指给你看",
+  "No agent can reach Nobi.": "没有代理能连接到 Nobi。",
+  "Another Nobi, or another program, is in its place.": "它的位置被另一个 Nobi 或其他程序占用了。",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} 不是你自己的文件夹：它是一个链接，或者属于其他人。",
+  "Can't open {path}: {err}": "无法打开 {path}：{err}"
 }

@@ -18,7 +18,7 @@ import { openDrill } from "../drill";
 import { t, tn } from "../i18n";
 import { icon } from "../icons";
 import { app, devParam, go, rerender, rerenderSoon, type Tab } from "../nav";
-import { loadPhone, phoneCard } from "../phone";
+import { forgetPhone, loadPhone, phoneCard } from "../phone";
 import { settings, update } from "../store";
 import { TESTER_TOOLS, buildInput, evaluationView, toolHint, type TesterTool } from "../tester";
 import {
@@ -92,6 +92,8 @@ function ceilingCard(): HTMLElement {
       (v) => {
         update((x) => (x.autoAllowMax = v));
         paintLadder();
+        // What the tester says of a request depends on it.
+        runTester();
       },
       { fk: "autoAllowMax", label: t("guv.ceilingTitle"), cls: "seg-wide" },
     ),
@@ -642,6 +644,7 @@ export const guvenlikTab: Tab = {
     // Settings (or the language) may have changed; re-evaluate what is in the box.
     if (tester.target.trim()) runTester();
   },
+  onAway: forgetPhone,
   onLang: () => {
     tester.result = null;
   },

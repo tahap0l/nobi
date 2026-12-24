@@ -485,5 +485,9 @@
   "Normal": "標準",
   "Linux needs these packages for this:": "Linux では、次のパッケージが必要です:",
   "It hasn't started.": "まだ始まっていません。",
-  "Nobi points": "Nobi が指しています"
+  "Nobi points": "Nobi が指しています",
+  "No agent can reach Nobi.": "どのエージェントも Nobi に接続できません。",
+  "Another Nobi, or another program, is in its place.": "別の Nobi か別のプログラムが、その場所を使っています。",
+  "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.": "{folder} は自分のフォルダーではありません。リンクであるか、ほかの人のものです。",
+  "Can't open {path}: {err}": "{path} を開けません: {err}"
 }

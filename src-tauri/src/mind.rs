@@ -211,6 +211,17 @@ fn stays(s: &Settings, who: Who) -> String {
     }
 }
 
+/// Lets go of a chosen model that can't be asked any more, or not with this account. The page shows the one that is
+/// saved: that has to be the one that answers. True when there was one to let go of.
+pub fn let_go(s: &mut Settings, who: Who, all: &[models::Model]) -> bool {
+    let chosen = model(s, who);
+    let gone = !chosen.is_empty() && !models::is_had(who, chosen, all);
+    if gone {
+        s.mind_models.remove(who.name());
+    }
+    gone
+}
+
 /// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud". A copy of one may be called
 /// anything: of that it says so itself.
 fn in_the_cloud(model: &str) -> bool {
@@ -1110,6 +1121,26 @@ mod tests {
             assert_eq!(agreed(&s, &out, Who::Ollama), stays, "{model}");
             choose(&mut s, Who::Ollama);
             assert!(agreed(&s, &out, Who::Ollama), "{model}");
+        }
+    }
+
+    /// The page shows the model that is saved: whoever answers can't be another one.
+    #[test]
+    fn a_chosen_model_that_chatgpt_no_longer_has_is_let_go_of_and_the_others_are_asked_for_theirs() {
+        let list = |all: &[&str]| all.iter().map(|id| models::Model::new(id, id)).collect::<Vec<_>>();
+        let chosen = |who: Who, id: &str| Settings {
+            mind_models: [(who.name().into(), id.into()), ("else".into(), "stays".into())].into(),
+            ..Settings::default()
+        };
+        for who in Who::ALL {
+            let mut s = chosen(who, "a");
+            assert!(!let_go(&mut s, who, &list(&["b", "a"])), "{who:?}");
+            assert_eq!(model(&s, who), "a", "{who:?}: it is there");
+            let is_gone = who == Who::ChatGpt;
+            assert_eq!(let_go(&mut s, who, &list(&["b", "c"])), is_gone, "{who:?}");
+            assert_eq!(model(&s, who), if is_gone { "" } else { "a" }, "{who:?}: its maker says so if it isn't there");
+            assert_eq!(s.mind_models["else"], "stays");
+            assert!(!let_go(&mut s, who, &list(&["b", "c"])), "{who:?}: once is enough");
         }
     }
 

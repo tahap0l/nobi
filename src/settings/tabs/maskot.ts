@@ -7,6 +7,7 @@ import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
 import { Me } from "../../core/me";
 import { tellMe } from "../../core/me-tell";
+import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
 import { SEARCHES, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
@@ -161,8 +162,8 @@ function deskCard(s: Settings): HTMLElement {
       null,
       segmented(
         LIVELY.map((how) => [how, t(`genel.buddy.lively.${how}`)] as const),
-        livelyOf(s),
-        (how) => update((x) => beLively(x, how)),
+        livelyOf(s, prefersReducedMotion()),
+        (how) => update((x) => beLively(x, how, prefersReducedMotion())),
         { label: t("genel.buddy.lively"), fk: "buddyLively" },
       ),
     ),
@@ -253,6 +254,8 @@ export function knowsCard(): HTMLElement {
   );
 }
 Me.subscribe(() => rerender("maskot"));
+// How lively it is hangs on the system, too.
+onReducedMotion(() => rerender("maskot"));
 
 function render(): HTMLElement {
   const s = settings();

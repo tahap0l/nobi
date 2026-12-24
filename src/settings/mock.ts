@@ -12,7 +12,10 @@
 // mock reports), ?fresh=1 (not onboarded yet: the wizard opens),
 // ?platform=macos|linux (the wording of another OS; on Linux the island also
 // approves no hold). Failure switches, to see every error path without a
-// broken machine: ?relay=missing, ?previewError=1 (settings.json and the
+// broken machine: ?relay=missing, ?reach=held|link (no agent can reach Nobi:
+// another one is in its place, or the socket's folder is a link; from the
+// console: __mockReach("held"), and __mockReach("") when it is over),
+// ?previewError=1 (settings.json and the
 // agents' files are not valid JSON: the status says it can't tell whether the
 // hooks are there, as Rust's does, the island says so at start, and a preview
 // is refused), ?noFile=1 (no settings.json yet, so no backup), ?foreignStatus=1
@@ -40,6 +43,7 @@
 // ?ioError=1: exporting or clearing the history and exporting or importing the
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
+// ?taken=Ctrl+Alt+D,Ctrl+Alt+N: other programs have these shortcuts (Ctrl+Alt+M always is).
 // ?calendars=1: three calendars, one of them no longer shared; an address that is added here answers by its words
 // ("page", "gone", "away", "known"), anything else is a calendar. Two of the desktop's own can be added as well.
 // ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
@@ -62,6 +66,7 @@ import type {
   Evaluation,
   HotkeyStatus,
   Looser,
+  OutOfReach,
   PhoneStatus,
   RiskAssessment,
   RiskFinding,
@@ -1703,6 +1708,17 @@ export async function createMockApi(): Promise<Api> {
   const U = (p: Pair) => ofRust(p[0], p[1], lang0);
   // Failure switches (see the header).
   const relayMissing = q.get("relay") === "missing";
+  let shut = q.get("reach") ?? "";
+  const outOfReach = (): OutOfReach | null => {
+    const why = {
+      held: L(["Yerinde başka bir Nobi ya da başka bir program var.", "Another Nobi, or another program, is in its place."]),
+      link: L([
+        "{folder} sana ait bir klasör değil: ya sembolik bir bağlantı ya da başkasının.",
+        "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.",
+      ]).replace("{folder}", "/home/dev/.local/state/nobi"),
+    }[shut];
+    return why ? { says: L(["Hiçbir ajan Nobi'ye ulaşamıyor.", "No agent can reach Nobi."]), why } : null;
+  };
   const previewError = q.get("previewError") === "1";
   let noFile = q.get("noFile") === "1";
   const foreignStatus = q.get("foreignStatus") === "1";
@@ -2074,18 +2090,24 @@ export async function createMockApi(): Promise<Api> {
   const emit = (name: string, payload: unknown) => {
     window.setTimeout(() => listeners.get(name)?.forEach((fn) => fn(clone(payload))), 0);
   };
+  const unreached = () => {
+    const it = outOfReach();
+    return it && `${it.says} ${it.why}`;
+  };
   const mind = mockMind(q, () => settings, (what) => {
     settings = sanitize({ ...settings, ...what });
     emit("settings-changed", settings);
   }, () => mockGpt.on, L);
+  const others = ["ctrl+alt+m", ...(q.get("taken") ?? "").toLowerCase().replace(/ /g, "+").split(",")];
   const hotkeys = (): HotkeyStatus[] =>
-    (["toggle", "deny", "allow", "dnd", "assistant"] as const).map((action) => {
-      const accel = settings.hotkeys[action];
-      const taken = accel.toLowerCase() === "ctrl+alt+m";
+    (Object.keys(settings.hotkeys) as HotkeyStatus["action"][]).map((action) => {
+      const accel = action === "listen" && !settings.listen ? "" : settings.hotkeys[action];
+      const taken = !!accel && others.includes(accel.toLowerCase());
       return {
         action,
         accel,
         ok: !taken,
+        heard: !!accel && !taken,
         error: taken
           ? L([
               "başka bir uygulama kullanıyor olabilir",
@@ -2300,6 +2322,7 @@ export async function createMockApi(): Promise<Api> {
       return clone(grants);
     },
     watchPaused: async () => paused,
+    outOfReach: async () => outOfReach(),
     watchPause: async (on: boolean) => {
       paused = on;
       emit("paused", on);
@@ -2333,6 +2356,7 @@ export async function createMockApi(): Promise<Api> {
       platform,
       fullscreenSupported: true,
       callSupported: true,
+      carries: false,
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
@@ -2343,6 +2367,7 @@ export async function createMockApi(): Promise<Api> {
       // As lib.rs apply_settings: the settings take effect and every window is
       // told before the file is written; a failed write rejects after that.
       settings = sanitize(s);
+      emit("hotkeys-changed", hotkeys());
       emit("settings-changed", settings);
       if (autostartChanged && autostartFail) {
         emit("settings-warning", {
@@ -2493,7 +2518,7 @@ export async function createMockApi(): Promise<Api> {
       mockCalendars = [...mockCalendars, { id: `n${color}`, name: L(["Yeni takvim", "New calendar"]), color, host: new URL(address.replace(/^webcal/, "https")).host, early: 5, read: Date.now(), trouble: null, ahead: 5 }];
       return mockCalendars;
     },
-    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name, color, early } : c))),
+    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name: name.trim() || c.name, color, early } : c))),
     calendarRemove: async (id: string) => (mockCalendars = mockCalendars.filter((c) => c.id !== id)),
     chatgptAccount: async () => ({ ...mockGpt }),
     chatgptSignIn: async () => {
@@ -2554,10 +2579,10 @@ export async function createMockApi(): Promise<Api> {
           eventsInstalled: [...status.events],
           eventsMissing: AGENT_EVENTS[provider].filter((e) => !status.events.includes(e)),
           stale: status.stale,
-          roundtripMs: relayMissing ? null : 23,
+          roundtripMs: relayMissing || shut ? null : 23,
           lastEvent: null,
           inputGuard: q.get("noguard") !== "1",
-          error: null,
+          error: unreached(),
         };
       }
       const statusLine: StatusLineOwner = foreignStatus
@@ -2576,10 +2601,10 @@ export async function createMockApi(): Promise<Api> {
         eventsInstalled: [...hookStatus.events],
         eventsMissing: missing,
         stale: hookStatus.stale,
-        roundtripMs: relayMissing ? null : 23,
+        roundtripMs: relayMissing || shut ? null : 23,
         lastEvent: provider === "codex" ? null : { event: "Stop", at: Date.now() - 90_000 },
         inputGuard: q.get("noguard") !== "1",
-        error: null,
+        error: unreached(),
         statusLine,
       };
     },
@@ -2721,6 +2746,7 @@ export async function createMockApi(): Promise<Api> {
   const w = window as unknown as {
     __mockDnd: (on: boolean) => void;
     __mockEmit: (name: string, payload: unknown) => void;
+    __mockReach: (now: string) => void;
     __mockStale: () => void;
     __mockSettings: (patch: Partial<Settings>) => void;
     __mockState: () => Settings;
@@ -2731,6 +2757,10 @@ export async function createMockApi(): Promise<Api> {
     emit("settings-changed", settings);
   };
   w.__mockEmit = emit;
+  w.__mockReach = (now: string) => {
+    shut = now;
+    emit("out-of-reach", outOfReach());
+  };
   w.__mockStale = () => {
     staleNext = true;
   };

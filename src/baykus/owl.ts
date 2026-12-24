@@ -16,6 +16,7 @@
 
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
+import { prefersReducedMotion } from "../core/motion";
 import type { Outfit } from "../core/outfit";
 import { doneOf, type Pastime, type Piece } from "../core/pastime";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
@@ -92,20 +93,6 @@ function smooth(t: number, a: number, b: number): number {
 /** An angle brought into (−π, π]: the same direction, without the whole turns. */
 function wrapAngle(a: number): number {
   return a - TAU * Math.round(a / TAU);
-}
-
-let motionQuery: MediaQueryList | null | undefined;
-
-/** The system's "reduce motion" setting; false where there is no window to ask. */
-export function prefersReducedMotion(): boolean {
-  if (motionQuery === undefined) {
-    try {
-      motionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
-    } catch {
-      motionQuery = null;
-    }
-  }
-  return motionQuery?.matches ?? false;
 }
 
 // Iris colours are quantised to a small grid so tint blends never allocate

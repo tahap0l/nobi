@@ -77,6 +77,8 @@ export interface Asks {
 export interface ViewActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
+  /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
+  pressBegins(): Promise<boolean | null>;
   handToTerminal(requestId: string): void;
   /** Brings up the card that waits for the user to pause in what they write. */
   showCard(): void;
@@ -1089,7 +1091,8 @@ function buildEmpty(actions: ViewActions): ViewHost {
   const dock = buildDock("empty", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   });
-  const status = h("div", { class: "empty-status" }, h("h2", { class: "empty-title", text: t("empty.title") }), h("div", { class: "empty-line" }, hint, setup, start));
+  const title = h("h2", { class: "empty-title" });
+  const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, start));
   const el = h("div", { class: "view view-empty" }, status, dock.el);
   return {
     el,
@@ -1097,11 +1100,12 @@ function buildEmpty(actions: ViewActions): ViewHost {
     tick: dock.refresh,
     sync() {
       dock.refresh();
-      const hooked = State.hooked;
-      hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
-      setup.style.display = hooked ? "none" : "";
+      const { hooked, outOfReach } = State;
+      title.textContent = outOfReach?.says ?? t("empty.title");
+      hint.textContent = outOfReach?.why ?? t(hooked ? "empty.hooked" : "empty.unhooked");
+      setup.style.display = hooked || outOfReach ? "none" : "";
       // A session started from here shows up only through the hooks.
-      start.style.display = hooked ? "" : "none";
+      start.style.display = hooked && !outOfReach ? "" : "none";
     },
   };
 }
@@ -1671,6 +1675,13 @@ function buildApproval(actions: ViewActions): ViewHost {
       press = shown && control && e.button === 0 && ready(control)
         ? { id: shown.requestId, el: control, at: performance.now(), key: false }
         : null;
+      State.pressedWith = e.pointerType;
+      if (press && control?.dataset.decision === "allow") void actions.pressBegins().then((seen) => {
+        // Nothing would come of this hold: the next press is seen.
+        if (seen !== false || !holdStart) return;
+        holdReset();
+        setNote(t("ap.holdAgain"), "warn", 5000);
+      });
     },
     true,
   );
@@ -2194,18 +2205,18 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     if (a.kind === "plan") return [];
     const r = a.risk;
-    const keys = State.settings.hotkeys;
+    const [deny, allow] = [State.shortcut("deny"), State.shortcut("allow")];
     const hints: (string | [string, string])[] = [];
     // Decided elsewhere: the note above says where; no hold to explain.
     if (terminalOnly(a)) {
-      if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
+      if (deny) hints.push([accelText(deny, true), t("ap.keyDeny")]);
       return hints;
     }
     if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
-    if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
+    if (deny) hints.push([accelText(deny, true), t("ap.keyDeny")]);
     // The allow hotkey only ever covers what is low by every count.
-    if (keys.allow && isPlainLow(a)) hints.push([accelText(keys.allow, true), t("ap.keyAllow")]);
+    if (allow && isPlainLow(a)) hints.push([accelText(allow, true), t("ap.keyAllow")]);
     return hints;
   };
 

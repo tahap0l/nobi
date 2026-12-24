@@ -468,6 +468,18 @@ klasör kullanılamazsa `/tmp/nobi-<uid>/`). Nobi'nin çalıştığından emin o
 `~/Library/Application Support/Nobi/nobi.log` ya da `~/.local/share/nobi/nobi.log` dosyasının
 son satırlarına bak: Nobi soketi neden açamadığını oraya yazar.
 
+### Hiçbir ajan Nobi'ye ulaşamıyor
+
+Nobi pipe'ını ya da soketini açamazsa ada ve **Ayarlar → Genel** bunu nedeniyle birlikte söyler:
+
+- *Yerinde başka bir Nobi ya da başka bir program var:* öbürünü kapat. Aynı bilgisayarda başka
+  bir oturumunda çalışıyor olabilir.
+- *… sana ait bir klasör değil* (macOS ve Linux): yerine sana ait gerçek bir klasör koy. Nobi orada
+  bağlantı kabul etmez: arkasındaki klasör başkasının olabilir.
+- *… açılamıyor:* ardından gelen, sistemin kendi açıklaması.
+
+Nobi birkaç saniyede bir yeniden dener; ileti kendiliğinden gider.
+
 ### Onay reddedildi: fiziksel tıklama değil
 
 Kartta *"Onay fiziksel bir tıklamadan gelmedi ve reddedildi"* yazıyor ama sen tıkladın.
@@ -490,6 +502,10 @@ Nobi onu reddeder. Dokunmatik yüzeyle yaptığın tıklama reddediliyorsa
 synthetic* diye başlayan bir satır ara. Varsa bir fareyle onayla ya da korumayı yukarıdaki gibi
 kapat. Korumanın bu aygıtı tanımayı öğrenebilmesi için dizüstünün modeliyle bir issue da aç.
 
+**Yönetici olarak açılmış bir terminalde** (Windows): penceresi önde dururken Windows, fare basışlarını başka hiçbir
+programa bildirmez; adanın üstündekileri bile. Nobi bunu fark eder, kendisi öne gelir ve *"Bir kez daha basılı
+tut"* der. O basış geçerlidir; bekleyen istek kalmayınca terminalin yeniden öne gelir.
+
 **Bir uzaktan kontrol ya da otomasyon aracı bir tıklamanın ortasında durduysa:** bekleyen istek
 kalmayana kadar Nobi tıklamaları reddetmeye devam eder. Bekleyenleri **Reddet** ya da **Terminale
 bırak** ile yanıtla; sonraki istek temiz başlar.
@@ -504,7 +520,8 @@ düğmelerini yer değiştirdiysen (solak kullanım) koruma seçtiğin birincil 
 ### Kısayollar çalışmıyor
 
 **Ayarlar → Kısayollar** her kısayolun durumunu gösterir. "Başka bir uygulama kullanıyor olabilir" yazıyorsa o
-tuşlar dolu; farklı bir kombinasyon seç.
+tuşlar dolu; örneğin `Ctrl+Alt+D` XFCE'de masaüstünü gösterir. Farklı bir kombinasyon seç. İstek kartı bir kısayolu
+yalnız Nobi onu alabildiyse yazar.
 
 ### Ses ya da bildirim gelmiyor
 
@@ -616,8 +633,12 @@ masaüstünde** geri getirir) ya da **Ayarlar → Maskot**'taki **Ne kadar harek
 ### Maskot yerinden kıpırdamıyor
 
 *Normal* ya da *Hareketli* iken (**Ayarlar → Maskot → Ne kadar hareketli**) ve yapacak bir şey yokken gezinir.
-Sen yazarken, balonu açıkken, sessiz saatlerde, ekranın kenarında saklanırken ve sistemin hareketi azaltacak
-biçimde ayarlıyken gezinmez. İki dakika sakin geçince uyuklar.
+Sen yazarken, balonu açıkken, sessiz saatlerde ve ekranın kenarında saklanırken gezinmez. İki dakika sakin
+geçince uyuklar.
+
+Sistemin hareketi azaltacak biçimde ayarlıysa (Windows'ta **Animasyon efektleri** kapalıysa) kıpırdamaz, **Ne
+kadar hareketli** de *Sakin*'i gösterir. Orada *Normal* ya da *Hareketli*'yi seçersen yine de gezinir, uçar,
+takla atar; *Sakin* yeniden sisteme uyar.
 
 ### Maskot hiç günaydın demiyor
 
@@ -632,8 +653,8 @@ döndüğünü yalnızca GNOME bildirir; oradaki öteki masaüstlerinde maskot y
 
 Kendisinden biraz geniş bir başlık çubuğu, üstünde de boyu kadar boşluk ister: büyütülmüş bir pencerede,
 ekranın üst kenarına çok yakın bir pencerede ve pencereyi kapatan düğmelerin üstünde durmaz. Yerinin önüne
-başka bir pencere gelirse düşer. Sistemin hareketi azaltacak biçimde ayarlıyken uçmadan konur ve kalkar. Nobi
-yeniden başlayınca ekranda en son nerede durduysa oradadır.
+başka bir pencere gelirse düşer. Sisteme uyup kıpırdamazken uçmadan konur ve kalkar. Nobi yeniden başlayınca
+ekranda en son nerede durduysa oradadır.
 
 ### Maskot dosyamı almıyor
 
@@ -1016,9 +1037,8 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Tam ekranda sessizlik**, tam ekrandaki yerel Wayland uygulamalarını fark etmez; maskot da onlar varken
   ekranda kalır. Sunumda Rahatsız etme'yi aç ve maskotu bir süreliğine gizle. Senin yazdığını da, masaüstü X11
   programlarına ne kadarını söylüyorsa o kadar bilir.
-- **Maskot** fırlatılamaz, pencerelere oturamaz: böyle bir oturumda hiçbir programa ötekilerin pencerelerinin
-  nerede olduğu ve düğmenin ne zaman bırakıldığı söylenmez. Taşımak, kenara gizlemek ve çağırmak her zamanki
-  gibidir.
+- **Maskot** pencerelere oturamaz: böyle bir oturumda hiçbir programa ötekilerin pencerelerinin nerede olduğu
+  söylenmez. Her yerdeki gibi gezinir, uçar, fırlatılır; ekranın zeminine düşer.
 - **Ekranıma bak** masaüstünden geçer; o da Nobi'ye izin verip vermediğini bir kez sorar. Hayır dersen GNOME
   bunu hatırlar ve bir daha sormaz: o zaman ekran görüntüsünü kendin alıp balona yapıştır ya da şu komutla
   GNOME'un bütün programlara yeniden sormasını sağla: `busctl --user call

@@ -20,24 +20,36 @@
 // handle. Those count as synthetic like SendInput's — the decision does not
 // change here — but the log says when such a press arrives, so a refused
 // touchpad click can be recognised (see the troubleshooting notes).
+//
+// While a window of a program with more rights is in front, a terminal that was
+// started as administrator above all, Windows keeps raw input from us: a press on
+// the island reaches its page, and the guard hears nothing of it. Nothing backs
+// such a press. The island then comes to the front itself, where raw input
+// reaches it again, and the next press counts (`pipe::press_begins`).
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, WebviewWindow};
-use windows::core::w;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::core::{w, Owned};
+use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, HANDLE, HWND, LPARAM, LRESULT, POINT, WIN32_ERROR, WPARAM};
+use windows::Win32::Security::{
+    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel, TOKEN_MANDATORY_LABEL,
+    TOKEN_QUERY,
+};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::System::Threading::{
+    GetCurrentProcessId, GetCurrentThreadId, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 use windows::Win32::UI::Input::{
     GetRawInputData, RegisterRawInputDevices, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK,
     RIDEV_REMOVE, RID_INPUT, RIM_TYPEMOUSE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetMessageW, GetSystemMetrics, PostThreadMessageW,
-    RegisterClassW, TranslateMessage, HWND_MESSAGE, MSG, SM_SWAPBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP,
-    WM_INPUT, WNDCLASSW,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetForegroundWindow, GetMessageW,
+    GetSystemMetrics, GetWindowThreadProcessId, PostThreadMessageW, RegisterClassW, TranslateMessage, HWND_MESSAGE,
+    MSG, SM_SWAPBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_INPUT, WNDCLASSW,
 };
 
 use super::Rect;
@@ -236,6 +248,47 @@ fn note_press_without_device() {
     }
 }
 
+/// Whether the window in front belongs to a program with more rights than Nobi has: raw input goes to such a one
+/// alone (UIPI).
+pub fn kept_from_us() -> bool {
+    let mut front = 0;
+    // SAFETY: a window that is gone by now leaves 0 there.
+    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut front)) };
+    // SAFETY: always succeeds.
+    let own = unsafe { GetCurrentProcessId() };
+    front != 0 && front != own && is_above(rights(front), rights(own))
+}
+
+/// Whether raw input is kept from a program with `own` rights while one with those of `front` is there. One that
+/// doesn't let us look has more of them.
+fn is_above(front: Result<u32, WIN32_ERROR>, own: Result<u32, WIN32_ERROR>) -> bool {
+    match (front, own) {
+        (Ok(front), Ok(own)) => front > own,
+        (Err(why), Ok(_)) => why == ERROR_ACCESS_DENIED,
+        _ => false,
+    }
+}
+
+/// How far a program is trusted (its integrity level): 0x2000 an ordinary one, 0x3000 an administrator's.
+fn rights(process: u32) -> Result<u32, WIN32_ERROR> {
+    let why = |err: windows::core::Error| WIN32_ERROR::from_error(&err).unwrap_or(ERROR_ACCESS_DENIED);
+    // SAFETY: both handles are closed by their owners; the buffer is as large as said, aligned for the structure
+    // that comes back in it, and outlives the pointers into it.
+    unsafe {
+        let process = Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).map_err(why)?);
+        let mut token = HANDLE::default();
+        OpenProcessToken(*process, TOKEN_QUERY, &mut token).map_err(why)?;
+        let token = Owned::new(token);
+        let (mut room, mut size) = ([0u64; 16], 0);
+        let most = std::mem::size_of_val(&room) as u32;
+        GetTokenInformation(*token, TokenIntegrityLevel, Some(room.as_mut_ptr().cast()), most, &mut size)
+            .map_err(why)?;
+        let label = &*room.as_ptr().cast::<TOKEN_MANDATORY_LABEL>();
+        let last = u32::from(*GetSidSubAuthorityCount(label.Label.Sid)).saturating_sub(1);
+        Ok(*GetSidSubAuthority(label.Label.Sid, last))
+    }
+}
+
 /// Starts the listener thread (idle until `arm(true)`).
 pub fn start(_app: &AppHandle) {
     std::thread::spawn(|| unsafe {
@@ -313,6 +366,18 @@ pub fn island_rect(win: &WebviewWindow, x: f64, y: f64, w: f64, h: f64) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn presses_are_kept_from_whoever_has_fewer_rights_than_the_window_in_front() {
+        let (ordinary, admin) = (Ok(0x2000), Ok(0x3000));
+        assert!(is_above(admin, ordinary));
+        assert!(!is_above(ordinary, ordinary));
+        assert!(!is_above(ordinary, admin), "Nobi itself was started as administrator");
+        assert!(is_above(Err(ERROR_ACCESS_DENIED), ordinary), "who doesn't let us look has more of them");
+        assert!(!is_above(Err(WIN32_ERROR(87)), ordinary), "one that is gone by now");
+        let own = rights(unsafe { GetCurrentProcessId() }).unwrap();
+        assert!((0x1000..0x5000).contains(&own), "{own:#x}");
+    }
 
     #[test]
     fn an_arm_before_the_listener_runs_is_kept() {

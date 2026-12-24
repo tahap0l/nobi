@@ -144,6 +144,11 @@ fn island_on_wayland(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// Nobody's presses are kept from us here.
+pub fn kept_from_us() -> bool {
+    false
+}
+
 pub fn arm(on: bool) {
     ARMED.store(on, Ordering::Release);
 }

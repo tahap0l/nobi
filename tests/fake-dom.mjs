@@ -111,7 +111,7 @@ class FakeElement extends FakeNode {
     this.nodeType = 1;
     this.tagName = tag.toUpperCase();
     this.attributes = new Map();
-    this.style = {};
+    this.style = Object.defineProperty({}, "setProperty", { value(name, value) { this[name] = value; } });
     this.listeners = new Map();
     this.value = "";
     const el = this;
@@ -158,11 +158,24 @@ class FakeElement extends FakeNode {
     if (value) this.attributes.set("hidden", "");
     else this.attributes.delete("hidden");
   }
+  get disabled() {
+    return this.attributes.has("disabled");
+  }
+  set disabled(value) {
+    if (value) this.attributes.set("disabled", "");
+    else this.attributes.delete("disabled");
+  }
   get parentElement() {
     return this.parentNode instanceof FakeElement ? this.parentNode : null;
   }
   get children() {
     return this.childNodes.filter((c) => c instanceof FakeElement);
+  }
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
   }
   get childElementCount() {
     return this.children.length;
@@ -184,6 +197,7 @@ class FakeElement extends FakeNode {
     this.listeners.get(type).push(fn);
   }
   focus() {}
+  scrollIntoView() {}
   /** Nothing to paint on, as in a browser that has run out of it. */
   getContext() {
     return null;

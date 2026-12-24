@@ -12,11 +12,12 @@ use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, EnumWindows, GetForegroundWindow, GetMessageW, GetShellWindow, GetWindowLongPtrW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, MsgWaitForMultipleObjects, PeekMessageW,
-    EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
-    GWL_EXSTYLE, GWL_STYLE, MSG, OBJID_WINDOW, PM_REMOVE, QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
-    WS_CAPTION, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+    DispatchMessageW, EnumWindows, GetForegroundWindow, GetLayeredWindowAttributes, GetMessageW, GetShellWindow,
+    GetWindowLongPtrW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, MsgWaitForMultipleObjects,
+    PeekMessageW, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
+    EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, GWL_STYLE, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, OBJID_WINDOW,
+    PM_REMOVE, QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_LAYERED,
+    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_THICKFRAME,
 };
 
 use super::{Pane, Rect};
@@ -49,7 +50,22 @@ fn place(win: HWND) -> Option<Rect> {
     Some((f64::from(r.left), f64::from(r.top), f64::from(r.right - r.left), f64::from(r.bottom - r.top)))
 }
 
-/// The windows that can be seen, the front one first. None of ours, no taskbar and no tooltip.
+/// Whether nobody has a window there. Only one that is layered can be so: with the second style the mouse goes
+/// through all of it, and its program may have made all of it transparent at once.
+fn is_veil(win: HWND, more: isize) -> bool {
+    let has = |bits: u32| more & bits as isize != 0;
+    if !has(WS_EX_LAYERED.0) {
+        return false;
+    }
+    let (mut alpha, mut how) = (0u8, LAYERED_WINDOW_ATTRIBUTES_FLAGS(0));
+    // SAFETY: a question about a window; the answers are written to the two above. It has none for a window
+    // whose every point has a transparency of its own.
+    let told = unsafe { GetLayeredWindowAttributes(win, None, Some(&mut alpha), Some(&mut how)) };
+    let whole = (told.is_ok() && how.0 & LWA_ALPHA.0 != 0).then(|| f64::from(alpha) / 255.0);
+    super::is_veil(has(WS_EX_TRANSPARENT.0), whole)
+}
+
+/// The windows that can be seen, the front one first. None of ours, no taskbar, no tooltip and no overlay.
 pub fn panes() -> Vec<Pane> {
     unsafe extern "system" fn collect(win: HWND, all: LPARAM) -> BOOL {
         // SAFETY: the list below, alive as long as the enumeration.
@@ -74,7 +90,11 @@ pub fn panes() -> Vec<Pane> {
             let owner = process_of(win);
             // The shell's own: the desktop behind everything, the taskbar, and what it draws over all to
             // switch windows; but the File Explorer's windows are its, too, and those have a frame.
-            if more & WS_EX_TOOLWINDOW.0 as isize != 0 || owner == me || (owner == shell && !framed) {
+            if more & WS_EX_TOOLWINDOW.0 as isize != 0
+                || owner == me
+                || (owner == shell && !framed)
+                || is_veil(win, more)
+            {
                 return None;
             }
             // Full screen has neither a title bar nor a border to pull at, whatever it was before.
@@ -206,5 +226,41 @@ pub fn ride(on: u64, owner: u32, mut tell: impl FnMut(Option<Rect>) -> bool) {
         if !hook.is_invalid() {
             let _ = UnhookWinEvent(hook);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::core::w;
+    use windows::Win32::Foundation::COLORREF;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, SetLayeredWindowAttributes, WINDOW_EX_STYLE, WS_OVERLAPPED,
+    };
+
+    /// The system itself is asked, about windows nobody gets to see.
+    #[test]
+    fn a_window_the_mouse_goes_through_is_none() {
+        let is_veil_with = |style: WINDOW_EX_STYLE, alpha: Option<u8>| {
+            // SAFETY: a window of the system's own kind, without a parent, gone again below.
+            unsafe {
+                let win =
+                    CreateWindowExW(style, w!("STATIC"), w!(""), WS_OVERLAPPED, 0, 0, 640, 480, None, None, None, None)
+                        .expect("a window");
+                if let Some(alpha) = alpha {
+                    SetLayeredWindowAttributes(win, COLORREF(0), alpha, LWA_ALPHA).expect("a transparency");
+                }
+                let is = is_veil(win, GetWindowLongPtrW(win, GWL_EXSTYLE));
+                let _ = DestroyWindow(win);
+                is
+            }
+        };
+        assert!(!is_veil_with(WINDOW_EX_STYLE(0), None), "a plain one");
+        assert!(!is_veil_with(WS_EX_TRANSPARENT, None), "that alone only says when it is painted");
+        assert!(!is_veil_with(WS_EX_LAYERED, None), "every point of it may have a transparency of its own");
+        assert!(!is_veil_with(WS_EX_LAYERED, Some(1)), "hardly to be seen, but it takes the mouse");
+        assert!(is_veil_with(WS_EX_LAYERED, Some(0)), "wholly transparent");
+        assert!(is_veil_with(WS_EX_LAYERED | WS_EX_TRANSPARENT, Some(255)), "the mouse goes through it");
+        assert!(is_veil_with(WS_EX_LAYERED | WS_EX_TRANSPARENT, None));
     }
 }

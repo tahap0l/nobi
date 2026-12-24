@@ -11,7 +11,7 @@ import "./ui/cards/controls.css";
 import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
-import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
+import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
@@ -141,6 +141,19 @@ async function main() {
     // Renewed, or taken out: a session's page asks anew what is in the way of a message.
     State.hooksOld = false;
     for (const s of State.sessions) s.shut = null;
+    State.notify();
+  });
+
+  // Whether any agent can reach Nobi at all.
+  await follow("out-of-reach", Bridge.outOfReach, (now) => {
+    const was = State.outOfReach;
+    State.outOfReach = now;
+    if (now && !was) island.flash(`${now.says} ${now.why}`, "error", 12_000);
+    State.notify();
+  });
+  // Which shortcuts Nobi has: a card names no other.
+  await follow("hotkeys-changed", Bridge.hotkeysStatus, (now) => {
+    State.hotkeys = now;
     State.notify();
   });
 

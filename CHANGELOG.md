@@ -13,10 +13,14 @@ and commands too.
 ### Fixed
 
 - **Windows: no more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
-  seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title bar any more that
-  could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty is replaced by a
-  new one by itself. When WebView2, which draws Nobi's windows, stands still for good, Nobi ends it and starts again.
+  seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title
+  bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
+  is replaced by a new one. When WebView2, which draws Nobi's windows, stands still for good, Nobi ends it and starts again.
   Whatever keeps the windows from answering is in the log now, with the program they wait for.
+- **Windows: with a terminal that runs as administrator in front, every *Allow* was refused** as if a program had pressed
+  it. Windows keeps presses from ordinary programs then. The island comes to the front, asks to hold once more, and that
+  one counts; your terminal is in front again once nothing waits. A press with a finger or a pen, which can't be
+  verified, is no longer called a program's either.
 - **A password in a question stays on your computer.** What was pasted and asked as “That's my question”, or typed, went
   out as it stood, and once more with each question after it, though the same text given for *Fix its writing* went
   without its passwords. What Nobi recognizes as a password, a key or a card number is taken out of all that goes
@@ -29,6 +33,22 @@ and commands too.
 - A question that is given up for the next one no longer goes on showing three dots, and keeps what had come of its answer.
 - A question that waited for you to sign in goes to nobody else any more once you have called that off and closed the
   bubble.
+- **Prompt Studio said “Copied”** of a text that had been changed since then. With the result deleted, the button wrote
+  an empty text over what was on the clipboard.
+- **A model your ChatGPT account no longer has** still stood in *Settings → AI* as the chosen one, while another one
+  answered. The page shows the one that answers.
+- **“All is well” while no agent could reach Nobi.** When another program was in its place, or its folder was a link or
+  somebody else's, only the log said so. The island, *General* and *Agents* say it now, and why, until it is over.
+- **A shortcut that another program has** was still offered on a request's card, as `Ctrl+Alt+D` on XFCE, where it shows
+  the desktop. The card, the welcome and *Settings → Voice* name only those that reach Nobi: none on Wayland, where they
+  work in some windows only. *Settings → Shortcuts* says which are taken, as before.
+- **Settings:** closed and opened again, *Mascot* and *Voice* had no mascot any more. “You're up to date”, “Copied” or
+  an address that was refused still stood there hours later. *General* counted “0 requests” in a history that was off or
+  couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
+- **Linux:** now and then the island, folded into the edge, didn't come any more when the pointer was there, and a strip
+  of the edge took no clicks, until an agent or the shortcut brought it.
+- **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
+  another one within half a minute.
 - **Ask here and Prompt Studio keep passwords back, too.** Both sent what you wrote as it stood. As in the bubble,
   whoever answers now gets a mark in the place of a password, and the result on your computer has it back.
 - **What was asked on this computer doesn't leave it later.** Only what Ollama was asked stayed with it, and not

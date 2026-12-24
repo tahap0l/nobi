@@ -11,10 +11,10 @@ import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { DeletedFiles, HookConnections, HotkeyStatus, KeptNote, OutOfReach, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
-import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
+import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { Hearing } from "./listen";
@@ -490,6 +490,8 @@ class AppState {
   cardHeld = false;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
+  /** What the last press on a card was made with (`PointerEvent.pointerType`). */
+  pressedWith = "";
 
   settings: Settings = { ...DEFAULT_SETTINGS };
   version = "";
@@ -507,6 +509,17 @@ class AppState {
   hooks: HookConnections | null = null;
   /** Claude Code's connection was made by an older Nobi, and has to be renewed once. */
   hooksOld = false;
+  /** No agent can reach Nobi, and why, in Rust's words (`out-of-reach`); null: they can. */
+  outOfReach: OutOfReach | null = null;
+
+  /** What became of the shortcuts (`hotkeys-changed`); null where nobody says, in the browser preview. */
+  hotkeys: HotkeyStatus[] | null = null;
+
+  /** The shortcut for `action`; "" when there is none, or its press wouldn't reach Nobi: another program has it. */
+  shortcut(action: keyof Hotkeys): string {
+    const status = this.hotkeys?.find((it) => it.action === action);
+    return status && !status.heard ? "" : this.settings.hotkeys[action];
+  }
 
   /**
    * Whether any agent is connected, so a session can show up here. The stored
@@ -740,6 +753,11 @@ class AppState {
     if (this.sessions.some((s) => s.state === "thinking" && live(s))) return "thinking";
     if (this.settings.dnd) return "sleeping";
     return this.awakeFor(now) > 0 ? "idle" : "sleeping";
+  }
+
+  /** Not paused, and not told to leave the user alone. */
+  get onWatch(): boolean {
+    return !this.paused && !this.settings.dnd;
   }
 
   /** How long the mascot stays awake if nothing else happens, ms; 0 and less: it sleeps. */

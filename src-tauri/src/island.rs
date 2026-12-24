@@ -394,13 +394,16 @@ pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed:
 /// Linux: GTK gives a window nobody can resize the size its page asks for (200 × 200 when it
 /// asks for none), and never less than the size it started with. So both are the ones wanted:
 /// the wake strip would be 240 × 200 otherwise, with nothing to be seen where no click gets
-/// through. On the main thread; in GTK's (logical) pixels.
+/// through. The window is asked for itself as well: by the box inside alone it was a matter of luck whether the
+/// window manager let it shrink, and one that stayed large woke nowhere. On the main thread; in GTK's (logical)
+/// pixels.
 #[cfg(target_os = "linux")]
 pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
     use gtk::prelude::{GtkWindowExt, WidgetExt};
     let (w, h) = (w.round() as i32, h.round() as i32);
     if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
         window.set_default_size(w, h);
+        window.set_size_request(w, h);
         around.set_size_request(w, h);
     }
 }
@@ -669,6 +672,36 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
             win::give_back(BEFORE.swap(0, Ordering::Relaxed), island);
         }
     });
+}
+
+/// When the island came to the front so that the next press on it is seen (`comes_forward`).
+static CAME: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// The system keeps the presses on the island from the click guard while the window in front stays there
+/// (`inputguard::is_blind`): the island takes its place, until no request waits any more. Another press then.
+pub fn comes_forward(app: &AppHandle) {
+    let Some(win) = window(app) else { return };
+    *CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
+    set_typing(&win, true);
+}
+
+/// Whether that was a moment ago: a press from before it was seen by nobody.
+pub fn has_just_come() -> bool {
+    let came = *CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    came.is_some_and(|at| at.elapsed() < Duration::from_secs(3))
+}
+
+/// No request waits any more: whoever was in front before is there again.
+pub fn steps_back(app: &AppHandle) {
+    let came = CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    if let Some(win) = window(app).filter(|_| came.is_some()) {
+        set_typing(&win, false);
+    }
+}
+
+/// The user types into the island now, or has done so: that goes by the page, and not by any request.
+pub fn typing_is_the_page_s() {
+    CAME.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
 }
 
 /// macOS: the panel becomes the key window without activating the app, and
