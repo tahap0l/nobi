@@ -371,9 +371,9 @@ ve gece**).
 - **Tek sıra kart.** Oturumların altında **Medya**, **Gün**, **Hava**, **Odak** ve **Sistem**, her biri
   söyleyeceğini bir iki sözcükle söyler. Bir basış kartı açar; işine yaramayanı kaldırabilirsin (**Ayarlar →
   Kartlar**).
-- **Gün.** Kendi sözlerinle notlar: `Yarın 15'te annemi ara`, `her pazartesi 9:30 ekip toplantısı`. Hatırlatma
-  sen yanıtlayana kadar kalır: yapıldı, 10 dakika sonra, bir saat sonra, yarın. Büyütülünce ayı, günü ve
-  ardından gelenleri gösterir.
+- **Gün.** Kendi sözlerinle notlar: `Yarın 15'te annemi ara`, `her pazartesi 9:30 ekip toplantısı`,
+  `her gün 9 ve 21'de ilaç`. Hatırlatma sen yanıtlayana kadar kalır: yapıldı, 10 dakika sonra, bir saat sonra,
+  yarın. Büyütülünce ayı, günü ve ardından gelenleri gösterir.
 - **Öteki takvimlerin.** Google, Outlook, iCloud, Proton, Fastmail ya da Nextcloud takviminin gizli adresini
   yapıştır; etkinlikler notlarının arasında durur, toplantıdan önce **Katıl** çıkar. Nobi yalnızca okur.
   GNOME'un takvimleri ve resmî tatiller adres istemez ([nasıl](docs/kullanim.md#öteki-takvimlerin)).

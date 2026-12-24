@@ -841,9 +841,11 @@ which ones are there.
   second; a video that can't play here opens there with *Open in the browser*. Its buttons are on the Media
   card, too, and a request always comes up above it.
 - **Day** takes notes in your own words and shows under the line what it understood; an × gives a piece of it
-  back. A reminder nobody answers steps back to a small bell on the folded island after an hour, and waits at
-  the top of the card. What an earlier day left undone moves to today with one press. The arrows beside the
-  week open the card large: a month with dots, the day, and what comes after it, with how far off it is.
+  back. What comes again can begin on a day, `starting Monday every day at 8 run`; two times a day,
+  `every day at 9 and 21 pills`, are two notes. A reminder nobody answers steps back to a small bell on the
+  folded island after an hour, and waits at the top of the card. What an earlier day left undone moves to
+  today with one press. The arrows beside the week open the card large: a month with dots, the day, and what
+  comes after it, with how far off it is.
 - **Weather** is for any town you name, in °C or °F. Opened large, it takes up to four times you go out, to
   work, with the dog, by bike, and says what awaits you at each; up to four other places; and, with **Show
   it**, the air and its pollen. While it rains in your town, the mascot holds an umbrella.

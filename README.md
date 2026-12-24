@@ -376,9 +376,9 @@ is or by the clock (**Settings → General → Day and night**).
 - **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each say
   in a word what they have to say. A press opens one, and the ones you don't need can be put away (**Settings
   → Cards**).
-- **Your day.** Notes in your own words: `Call mom tomorrow at 3`, `every Monday 9:30 team sync`. A reminder
-  stays until you answer it: done, in 10 minutes, in an hour, tomorrow. Opened large, the card has the month,
-  the day and what comes after it.
+- **Your day.** Notes in your own words: `Call mom tomorrow at 3`, `every Monday 9:30 team sync`,
+  `every day at 9 and 21 pills`. A reminder stays until you answer it: done, in 10 minutes, in an hour,
+  tomorrow. Opened large, the card has the month, the day and what comes after it.
 - **Your other calendars.** Paste a calendar's secret address, from Google, Outlook, iCloud, Proton, Fastmail
   or Nextcloud, and its events stand between your notes, with **Join** before a meeting. Nobi only reads.
   GNOME's calendars and public holidays need no address ([how to](docs/using.md#your-other-calendars)).

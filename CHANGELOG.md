@@ -98,9 +98,10 @@ model behind each was a stand-in that asked for the commands.
   notification have a button that opens it. How early each calendar reminds you is up to you.
 - **Notes in your own words, and notes that come again:** `Call mum tomorrow at 3`, `every Monday 9:30 team sync`,
   `every other Friday 9am water the plants`, and so in all seventeen languages, in the order each of them has:
-  `Freitagnachmittag um 3 Zahnarzt`, `cuma öğleden sonra 3 gibi dişçi`, `周五下午3点开会`. What Nobi understood stands under
-  the line before you press Enter. A note can remind you up to a day early, and a star puts it first. The agenda holds
-  1,000 of them (300 before).
+  `Freitagnachmittag um 3 Zahnarzt`, `cuma öğleden sonra 3 gibi dişçi`, `周五下午3点开会`. What comes again may begin on a day,
+  `starting Monday every day at 8 run`, and `every day at 9 and 21 pills` makes a note for each of the times. What Nobi
+  understood stands under the line before you press Enter. A note can remind you up to a day early, and a star puts it
+  first. The agenda holds 1,000 of them (300 before).
 - **A reminder stays until you answer it:** done, in 10 minutes, in an hour, tomorrow. You find it on the folded island,
   on the Day card, in the bubble and, on Linux and Windows, on the notification itself. After an hour it steps back to a
   small bell. What came due while Nobi was closed waits there, without a sound.

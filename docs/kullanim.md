@@ -850,9 +850,10 @@ Kartlar** söyler.
   videoyu *Tarayıcıda aç* orada açar. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde
   açılır.
 - **Gün** kendi sözlerinle yazdığın notları alır, ne anladığını satırın altında gösterir; × bir parçasını geri
-  verir. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada küçük bir zile çekilir ve kartın en üstünde
-  bekler. Önceki günden açık kalanı tek basışla bugüne taşırsın. Haftanın yanındaki oklar kartı büyütür:
-  noktalarıyla bir ay, gün ve ardından gelenler, ne kadar kaldığıyla.
+  verir. Tekrar eden bir not bir günden başlayabilir, `pazartesiden itibaren her sabah 8'de koşu`; günde iki
+  saat, `her gün 9 ve 21'de ilaç`, iki not olur. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada
+  küçük bir zile çekilir ve kartın en üstünde bekler. Önceki günden açık kalanı tek basışla bugüne taşırsın.
+  Haftanın yanındaki oklar kartı büyütür: noktalarıyla bir ay, gün ve ardından gelenler, ne kadar kaldığıyla.
 - **Hava** adını yazdığın her yer için çalışır, °C ya da °F ile. Büyütülünce dışarı çıktığın dört saate kadar
   alır, işe, köpekle, bisikletle, ve her birinde seni neyin beklediğini söyler; dört başka yere kadar da;
   **Göster** ile hava kalitesi ve polen de gelir. Şehrinde yağmur yağarken maskot şemsiyesini açar.
