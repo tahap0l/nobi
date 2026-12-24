@@ -9,7 +9,7 @@ use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Emitter};
 
-use super::{holds, meet};
+use super::{grown, holds, meet};
 use crate::buddy::{self, Pair};
 use crate::look::Rect;
 use crate::stroll::{self, Stroll};
@@ -45,6 +45,8 @@ const REACH: f64 = 0.13;
 const LOWER: f64 = 0.1;
 /// Where that place is taken, it is so much higher or lower.
 const STEP: f64 = 0.18;
+/// Between the ring and the bubble, in logical pixels.
+const AIR: f64 = 8.0;
 /// Its wing's tip is meant for a point so far inside the thing.
 const INSIDE: f64 = 0.1;
 
@@ -79,7 +81,7 @@ fn is_free(to: Pair, looks: Looks, scene: &Scene, hangs: Option<&Hangs>) -> bool
     let body = talk::body_in(to, looks.size, looks.hat);
     // Its feet may stand on the floor, below which its window goes on.
     let stands = (to.0, to.1, looks.size.0, body.1 + body.3 - to.1);
-    let ours = [Some(body), hangs.map(|hangs| hangs.from(body, scene.taken()))];
+    let ours = [Some(body), hangs.map(|hangs| hangs.from(body, scene.aired()))];
     let theirs = [Some(scene.ring), scene.name, scene.island];
     let hides = |ours: Rect| theirs.into_iter().flatten().any(|theirs| meet(ours, theirs));
     holds(scene.room, stands) && !ours.into_iter().flatten().any(hides)
@@ -91,6 +93,11 @@ impl Scene {
         let (a, Some(b)) = (self.ring, self.name) else { return self.ring };
         let (x, y) = (a.0.min(b.0), a.1.min(b.1));
         (x, y, (a.0 + a.2).max(b.0 + b.2) - x, (a.1 + a.3).max(b.1 + b.3) - y)
+    }
+
+    /// What the bubble keeps clear of.
+    fn aired(&self) -> Rect {
+        grown(self.taken(), (AIR * self.k, AIR * self.k))
     }
 }
 
@@ -130,7 +137,7 @@ fn ask(app: &AppHandle, what: &str) {
 
 /// The ring number `turn` is on the screen: it looks there, and goes there if it may.
 pub fn shows(app: &AppHandle, turn: u32, scene: &Scene) {
-    talk::keep_clear(app, Some(scene.taken()));
+    talk::keep_clear(app, Some(scene.aired()));
     let Some((at, size)) = stand::mascot().filter(|_| presence::is_out()) else { return };
     if let Some(aim) = aim(scene.ring, at, size) {
         tell(app, Some((aim, false)));
@@ -141,7 +148,7 @@ pub fn shows(app: &AppHandle, turn: u32, scene: &Scene) {
     let hangs = Hangs::now(scene.room, scene.k);
     let body = talk::body_in(at, size, looks.hat);
     let hidden = |ours: Rect| meet(ours, scene.ring);
-    let covers = hidden(body) || hangs.is_some_and(|hangs| hidden(hangs.from(body, scene.taken())));
+    let covers = hidden(body) || hangs.is_some_and(|hangs| hidden(hangs.from(body, scene.aired())));
     let to = spot(at, looks, scene, hangs.as_ref()).filter(|_| covers || s.buddy_roam != "still");
     let Some(to) = to else { return };
     *GOES.lock().unwrap_or_else(PoisonError::into_inner) = Some((to, looks.size, scene.ring, turn));
