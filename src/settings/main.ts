@@ -13,6 +13,7 @@ import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
+import "../ui/marks";
 import { api, initApi, type SettingsWarning } from "./api";
 import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";

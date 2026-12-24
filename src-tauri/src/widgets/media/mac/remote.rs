@@ -330,24 +330,15 @@ fn bundle(source: &str) -> Option<&str> {
 
 #[cfg(target_os = "macos")]
 fn face(bundle: &str) -> Option<(String, Option<String>)> {
-    use objc2::{rc::autoreleasepool, AllocAnyThread};
-    use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
-    use objc2_foundation::{NSDictionary, NSFileManager, NSPoint, NSRect, NSSize, NSString};
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSFileManager, NSString};
 
-    autoreleasepool(|_| {
+    objc2::rc::autoreleasepool(|_| {
         let workspace = NSWorkspace::sharedWorkspace();
         let path = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle))?.path()?;
         let name = NSFileManager::defaultManager().displayNameAtPath(&path).to_string();
-        let mut size = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(64.0, 64.0));
-        // SAFETY: the rectangle outlives the call, and there are no hints that could be of a wrong type.
-        let drawn = unsafe { workspace.iconForFile(&path).CGImageForProposedRect_context_hints(&mut size, None, None) };
-        let png = drawn.and_then(|drawn| {
-            let pixels = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &drawn);
-            // SAFETY: nothing in an empty dictionary is of a wrong type.
-            unsafe { pixels.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }
-        });
         // Whoever has the Finder show every ending sees "Safari.app".
-        Some((name.trim_end_matches(".app").into(), png.and_then(|png| data_url(&png.to_vec()))))
+        Some((name.trim_end_matches(".app").into(), crate::app_icon::of_program(&path.to_string())))
     })
 }
 #[cfg(not(target_os = "macos"))]

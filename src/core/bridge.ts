@@ -866,6 +866,8 @@ export const Bridge = {
   mindWho: () => call<Answerer>("mind_who"),
   /** Those who could answer at once: signed in, on this computer, with a key. Whoever has a yes stands first. */
   mindReady: () => call<Pick<Answerer, "who" | "name">[]>("mind_ready"),
+  /** The pictures the system has for the AIs' and agents' programs that are installed here, by the program's name. */
+  appPictures: () => call<Record<string, string>>("app_pictures"),
   /** The user has pressed one of them: it answers from now on. */
   mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
   /** The models it has for the user. Rejects with a `Sorry`. */

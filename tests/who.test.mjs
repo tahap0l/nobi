@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 
 const { fire } = await import("./fake-dom.mjs");
 globalThis.window ??= globalThis;
-window.__TAURI_INTERNALS__ = { invoke: async (name) => assert.fail(`${name} was called`), transformCallback: () => 0 };
+// No program is installed here whose picture could stand for anybody.
+window.__TAURI_INTERNALS__ = { invoke: async (name) => (name === "app_pictures" ? {} : assert.fail(`${name} was called`)), transformCallback: () => 0 };
 const { Bridge } = await import("../src/core/bridge.ts");
 const { MINDS } = await import("../src/core/settings-model.ts");
 const { setLang } = await import("../src/i18n/core.ts");
