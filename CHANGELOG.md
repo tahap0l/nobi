@@ -48,6 +48,8 @@ and commands too.
   and named the old address there, as browsers do with a link. Whoever has that address can read the calendar.
 - A picture that Codex was asked about, of your screen for one, no longer stays on the disk when Nobi is quit or
   crashes before the answer is there. One that did goes at the next start.
+- **Linux: only you can read what the island keeps of your sessions.** Their folders, names and branches lie in the
+  web view's own folder, and that was open to every account of the computer that can look into your home folder.
 
 ## [4.6.1] - 2026-12-24
 
