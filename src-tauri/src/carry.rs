@@ -194,6 +194,13 @@ pub fn island_drawn(step: u64) {
     }
 }
 
+/// A Wayland session shows a move of the window sooner than what is drawn in it. Filmed in one of GNOME's window
+/// manager the island was more than ten pixels beside its path in every fifth picture, whenever the page said its
+/// word. There it is not carried, and what is sent somewhere is there at once.
+fn trembles() -> bool {
+    cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some()
+}
+
 /// What the island is like as it is picked up.
 struct Start {
     /// The displays there are, and the one it is on.
@@ -237,15 +244,14 @@ fn start(app: &AppHandle, win: &WebviewWindow) -> Option<Start> {
 
 /// The user has begun to carry it: the page has seen the press go further than a click does. `grip`: how far from
 /// the island's middle and from its upper edge. `finger`: its place comes from the page (`island_goes`). `less`: the
-/// system asks for less movement. False where it can't be carried: a Wayland session shows a move of the window sooner
-/// than what is drawn in it, and the island trembled in the hand there. The menu and the settings put it anywhere.
+/// system asks for less movement. False where it can't be carried (`trembles`): the menu and the settings put it to
+/// its places there.
 #[tauri::command(async)]
 pub fn island_lift(app: AppHandle, window: WebviewWindow, grip: Pair, finger: bool, less: bool) -> bool {
     if window.label() != island::WINDOW_LABEL || !grip.0.is_finite() || !grip.1.is_finite() {
         return false;
     }
-    #[cfg(target_os = "linux")]
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+    if trembles() {
         return false;
     }
     let Some(start) = start(&app, &window) else { return false };
@@ -612,7 +618,7 @@ fn goes_there(app: &AppHandle, now: Settings, next: Settings, less: bool) {
     let win = island::window(app);
     let from = win.as_ref().and_then(|win| start(app, win));
     let to = island::home(app, &next);
-    let (Some(win), Some(from), Some((monitor, stand)), false) = (win, from, to, less) else {
+    let (Some(win), Some(from), Some((monitor, stand)), false) = (win, from, to, less || trembles()) else {
         settles(app);
         return stands_there(app);
     };
