@@ -93,6 +93,13 @@ test("nothing is opened and nobody is called before the wave is pressed", async 
   assert.deepEqual([talk.on(), talk.bar.hidden, status(), talk.button.title], [true, false, "Listening", "End the talk (Esc)"]);
 });
 
+test("the wave's name is in the language the bubble has by now", async () => {
+  await setLang("tr");
+  assert.deepEqual([talk.button.title, talk.button.getAttribute("aria-label")], ["Konuş", "Konuş"]);
+  await setLang("en");
+  assert.equal(talk.button.title, "Talk");
+});
+
 test("Rust hears every few seconds that the talk is on", async () => {
   await begun();
   asked.length = 0;

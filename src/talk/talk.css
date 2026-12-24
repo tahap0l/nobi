@@ -176,8 +176,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .tile-words { min-width: 0; display: flex; flex-direction: column; }
 .tile strong { color: var(--strong); font: 600 15px/1.25 var(--display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile span { color: var(--muted); font-size: 12px; line-height: 1.32; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* What the weather has to say may take a second line. */
-.tile.sky .tile-words > span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* What the weather has to say, and what a tile offers, may take a second line. */
+.tile.sky .tile-words > span,
+.tile-art.glyph + .tile-words > span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* A sheet of the calendar with today's number on it. */
 .leaf { width: 32px; height: 34px; border-radius: 9px; background: var(--raised); display: grid; grid-template-rows: 9px 1fr; place-items: center; overflow: hidden; }
 .leaf::before { content: ""; justify-self: stretch; height: 9px; background: rgb(var(--accent-rgb)); }
