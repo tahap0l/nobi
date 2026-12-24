@@ -331,6 +331,11 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **What an answer offers is a button,** and happens when you press it. An agent's request is never answered
   here, only on its card.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/bubble-day.webp"><img src="docs/media/en/bubble.webp" width="49%" alt="The mascot's bubble above the owl. “What is this?” was asked about the photo of a letter: the electricity bill for November, €84.20 wanted by December 17. Below the answer stand a button for a reminder on December 14 and one that copies"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/look-day.webp"><img src="docs/media/en/look.webp" width="49%" alt="The mascot's bubble above the fox, with what was marked on the screen in it: a message that says “The update couldn't be installed”. Below it four questions wait for a press: What is this?, What do I do?, Write out its text and Translate"></picture>
+</p>
+
 ### 🦉 Mascots
 
 - **Twenty-two mascots.** Fourteen animals, from the owl and the fox to a Kangal dog and a small dragon, and
@@ -364,7 +369,7 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   means. It greets you by name and wears a party hat on the day. **Settings → Mascot** shows all of it, and
   forgets it.
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, and the gallery of mascots to choose from, the animals first and the others below them"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, the gallery of mascots to choose from, the animals first and the others below them, and a row of clothes"></picture></p>
 
 - **It only shows.** Approve, and it beams under a green tick; deny, and it frowns under a red cross. The
   decision itself is always made on the island's card.
@@ -414,8 +419,8 @@ is or by the clock (**Settings → General → Day and night**).
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-day-day.webp"><img src="docs/media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-focus-day.webp"><img src="docs/media/en/card-focus.webp" width="49%" alt="The Focus card: a ring with 25:00 in it, a box for what the time is for, buttons for a shorter or longer run, and Start"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="49%" alt="The Weather card: 18° and “Rain from 15:00”, what it feels like and the wind, four points of the next twelve hours, and tomorrow"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System card: bars for processor, memory and graphics, and the agent that uses most of them, with the program it runs"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="49%" alt="The Weather card: 8° and “Rain at 18:00, take an umbrella”, the next twelve hours one by one with a blue line under the wet ones, and two times to go out: “Home 18:00, Rain 70%” and “Work 08:15, Ice is possible”"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System card: “Google Chrome keeps the processor busy: 58%”, under it Chrome and Visual Studio Code with what each takes, bars for processor, memory and graphics beside them, and below them the computer's own controls: volume, headphones, microphone, the cup that keeps it awake, dark or light, brightness, lock and screenshot"></picture>
 </p>
 
 - **An assistant for other AIs.** Press ✦, write, and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot,
@@ -601,7 +606,7 @@ the guide says [what holds on Wayland, and why the one that allows is off](docs/
 What it adds is visibility, friction for dangerous actions, and reasons you can read.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-security-day.webp"><img src="docs/media/en/settings-security.webp" width="760" alt="The Safety page in Settings: the auto mode brake, set to HIGH and CRITICAL while Claude Code decides by itself and to only CRITICAL when it was told never to ask, and below it the auto-allow ceiling with what each risk level needs"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-security-day.webp"><img src="docs/media/en/settings-security.webp" width="760" alt="The Safety page in Settings: Auto-allow, set to LOW only, with what each risk level needs, and below it the brake, set to HIGH and CRITICAL while an agent decides by itself and to only CRITICAL when it was told never to ask"></picture>
 </p>
 
 What it takes care of: the card shows exactly what will run; HIGH and CRITICAL approvals need a hold that

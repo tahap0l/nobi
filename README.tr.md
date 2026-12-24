@@ -327,6 +327,11 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 - **Yanıtın önerdiği düğme olarak gelir** ve sen basınca olur. Bir ajanın isteği burada hiçbir zaman
   cevaplanmaz, yalnızca kartında.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/bubble-day.webp"><img src="docs/media/tr/bubble.webp" width="49%" alt="Baykuşun üstünde maskotun balonu. Bir mektubun fotoğrafı için “Bu ne?” diye sorulmuş: kasım ayı elektrik faturası, 17 Aralık'a kadar 84,20 € isteniyor. Yanıtın altında 14 Aralık için bir hatırlatma ve Kopyala düğmesi var"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/look-day.webp"><img src="docs/media/tr/look.webp" width="49%" alt="Tilkinin üstünde maskotun balonu, içinde ekranda çerçevelenen yer: “Güncelleme yüklenemedi” diyen bir ileti. Altında tek basış uzakta dört soru: Bu ne?, Ne yapmalıyım?, Yazısını çıkar ve Çevir"></picture>
+</p>
+
 ### 🦉 Maskotlar
 
 - **Yirmi iki maskot.** On dördü hayvan, baykuştan tilkiye, Kangal'dan küçük bir ejderhaya; sekizi değil:
@@ -358,7 +363,7 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   kastettiğini. Seni adınla karşılar, doğum gününde parti şapkası takar. **Ayarlar → Maskot** hepsini
   gösterir, hepsini unutur.
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-mascot-day.webp"><img src="docs/media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş ve seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-mascot-day.webp"><img src="docs/media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş, seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri, ve bir sıra kıyafet"></picture></p>
 
 - **Yalnızca gösterir.** Onaylayınca yeşil bir tikin altında gülümser, reddedince kırmızı bir çarpının altında
   kaşlarını çatar. Kararın kendisi hep adadaki kartta verilir.
@@ -409,8 +414,8 @@ ve gece**).
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-day-day.webp"><img src="docs/media/tr/card-day.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-focus-day.webp"><img src="docs/media/tr/card-focus.webp" width="49%" alt="Odak kartı: içinde 25:00 yazan bir halka, sürenin ne için olduğunun yazıldığı kutu, süreyi kısaltıp uzatan düğmeler ve Başlat"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-weather-day.webp"><img src="docs/media/tr/card-weather.webp" width="49%" alt="Hava kartı: 18° ve “15:00 sonrası yağmur”, hissedilen sıcaklık ve rüzgâr, önümüzdeki on iki saatten dört an ve yarın"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-system-day.webp"><img src="docs/media/tr/card-system.webp" width="49%" alt="Sistem kartı: işlemci, bellek ve ekran kartı için çubuklar, yanında bunları en çok kullanan ajan ve çalıştırdığı program"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-weather-day.webp"><img src="docs/media/tr/card-weather.webp" width="49%" alt="Hava kartı: 8° ve “18:00 gibi yağmur, şemsiyeni al”, yağışlı olanların altında mavi bir çizgiyle önündeki on iki saat ve iki çıkış saati: “Eve 18:00, Yağmur %70” ve “İşe 08:15, Buzlanma olabilir”"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-system-day.webp"><img src="docs/media/tr/card-system.webp" width="49%" alt="Sistem kartı: “İşlemciyi Google Chrome yoruyor: %58”, altında Chrome ile Visual Studio Code ve her birinin ne kadar kullandığı, yanında işlemci, bellek ve ekran kartı çubukları; en altta bilgisayarın kendi düğmeleri: ses, kulaklık, mikrofon, uyanık tutan fincan, koyu ya da açık görünüm, parlaklık, kilit ve ekran görüntüsü"></picture>
 </p>
 
 - **Başka yapay zekâlar için asistan.** ✦'ya bas, yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok,
@@ -599,7 +604,7 @@ kılavuz söyler.
 Kattığı şey görünürlük, tehlikeli işlerde bilinçli bir yavaşlama ve okuyabileceğin gerekçelerdir.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-security-day.webp"><img src="docs/media/tr/settings-security.webp" width="760" alt="Ayarlar'daki Güvenlik sayfası: Claude Code kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı otomatik mod freni; altında her risk seviyesinin ne istediğiyle otomatik izin tavanı"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-security-day.webp"><img src="docs/media/tr/settings-security.webp" width="760" alt="Ayarlar'daki Güvenlik sayfası: Sadece DÜŞÜK'e ayarlı otomatik izin ve her risk seviyesinin ne istediği; altında, ajan kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı fren"></picture>
 </p>
 
 Özen gösterdiği şeyler: kart tam olarak neyin çalışacağını gösterir; YÜKSEK ve KRİTİK onaylar Rust'ın

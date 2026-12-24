@@ -236,6 +236,10 @@ You can also type a command into **Settings → Safety → Try the risk engine**
 running anything. **Test yourself** on the same card turns it round: five requests come, and you say which of
 them you would have let run.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/drill-day.webp"><img src="media/en/drill.webp" width="49%" alt="The drill, violet and marked “Drill, Nothing runs”: “You asked: Try deleting from the cart”, a curl command to localhost, and two buttons, Let it run and Stop it"></picture>
+</p>
+
 For a message to any AI agent, open **Settings → Prompt Studio**, choose the target and review a draft. [The
 AI you chose](using.md#asking-the-mascot) improves it. The rewritten message is shown for review and copied
 only when you ask. Paste it into the target app yourself; Nobi does not read or send messages in other apps

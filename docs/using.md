@@ -628,7 +628,7 @@ changed what its tools say.
 ### The assistant, and a new session
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: ready-made prompt ideas above a text box, and the AI apps it can send to"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, Claude Code, ChatGPT and other AI apps"></picture>
 </p>
 
 ✦ in the island's header opens a box: write, and choose who gets it. Esc or ✕ closes it again. The app opens,
@@ -718,6 +718,10 @@ first one it asks you who should answer. ChatGPT stands there and whoever else i
   its key, if it wants one.
 - **Ollama:** choose it in **Settings → AI**; if it isn't running, **Start** starts it. It answers with a
   model that is on this computer, and with one marked **cloud** only if you choose that.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/who-day.webp"><img src="media/en/who.webp" width="49%" alt="The bubble with a first question about a photo, “What is this?”, and below it “Who should answer?”: ChatGPT with the button Continue with ChatGPT, Claude Code, and Others"></picture>
+</p>
 
 Your question waits while you choose, for an hour even with the bubble closed, and is answered as soon as you
 have signed in, saved a key or pressed a name. When the one you chose can't answer for a while, because the
@@ -886,6 +890,13 @@ which ones are there.
   agent's window. What another program has taken is off the shelf; the small cross puts one away, *Clear the
   shelf* all of them. A press on a file hands it to the mascot. Nobi remembers where each lies, over a restart
   too, and copies none: one that was moved or deleted meanwhile says *Not there any more*.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/card-weather-large-day.webp"><img src="media/en/card-weather-large.webp" width="49%" alt="The Weather card opened large: two days as a curve, with bars for the rain and marks where one goes out; the week with its lows and highs; “Home 18:00, Rain 70%” and “Work 08:15, Ice is possible”; two other towns, the air and its pollen"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/card-day-large-day.webp"><img src="media/en/card-day-large.webp" width="49%" alt="The Day card opened large: November with dots under its days, the calendars Work and Home by their colours, and beside them today, tomorrow and Thursday with notes and events; the weekly plan at 15:00 has a Join button"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/card-media-watch-day.webp"><img src="media/en/card-media-watch.webp" width="49%" alt="The Media card while a video plays in Nobi's own window: its name, ten seconds back and forth, pause, the speed, a bar with the time, and the moon that stops it later"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/shelf-day.webp"><img src="media/en/shelf.webp" width="49%" alt="The shelf under the sessions: the PDF Lease 2027, the photo IMG_4821, the table Budget and the folder Holiday side by side, and at the end All, 4, which takes all of them along"></picture>
+</p>
 
 ### What slows your computer down
 

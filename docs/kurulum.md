@@ -239,6 +239,10 @@ bulursun.
 çalıştırmadan görebilirsin. Aynı karttaki **Kendini dene** işi tersine çevirir: beş istek gelir, hangisini
 çalıştıracağını sen söylersin.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/drill-day.webp"><img src="media/tr/drill.webp" width="49%" alt="Mor renkli, üstünde “Tatbikat, Hiçbir şey çalışmaz” yazan deneme: “İstediğin: Sepetten silmeyi dene”, localhost'a giden bir curl komutu ve iki düğme, Çalışsın ve Durdur"></picture>
+</p>
+
 Herhangi bir yapay zekâ ajanına göndereceğin mesaj için **Ayarlar → Mesaj Atölyesi**'ni açıp hedefi seç ve
 taslağını incele. Onu [seçtiğin yapay zekâ](kullanim.md#maskota-sorma) düzeltir. Düzenlenmiş mesajı gözden
 geçirip kopyalayabilirsin; hedef uygulamaya kendin yapıştırıp gönderirsin. Nobi diğer uygulamaların

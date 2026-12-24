@@ -640,7 +640,7 @@ değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi gör
 ### Asistan ve yeni oturum
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusunun üstünde hazır prompt fikirleri ve mesajın gönderilebileceği yapay zekâ uygulamaları"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, Claude Code, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
 </p>
 
 Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. Esc ya da ✕ onu kapatır. Claude, ChatGPT,
@@ -728,6 +728,10 @@ bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
   isterse anahtarını yaz.
 - **Ollama:** **Ayarlar → Yapay zekâ**'da seç; çalışmıyorsa **Başlat** onu başlatır. Bu bilgisayardaki bir
   modelle yanıtlar; **cloud** etiketli biriyle ancak onu sen seçersen.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/who-day.webp"><img src="media/tr/who.webp" width="49%" alt="Balonda bir fotoğraf için ilk soru, “Bu ne?”, altında “Kim yanıtlasın?”: ChatGPT ile devam et düğmesiyle ChatGPT, Claude Code ve Diğerleri"></picture>
+</p>
 
 Sen seçerken sorun bekler, balon kapalıyken bile bir saat; giriş yapınca, bir anahtar kaydedince ya da bir ada
 basınca yanıtlanır. Seçtiğin, planının sınırına ulaşıldığı ya da hesabında kredi kalmadığı için bir süre yanıt
@@ -891,6 +895,13 @@ Kartlar** söyler.
   bir programın aldığı raftan iner; küçük çarpı birini, *Rafı boşalt* hepsini kaldırır. Bir dosyaya basınca
   onu maskota verirsin. Nobi her birinin yerini aklında tutar, yeniden başlayınca da, ama hiçbirini
   kopyalamaz: bu arada taşınmış ya da silinmiş olan *Artık yerinde değil* der.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-weather-large-day.webp"><img src="media/tr/card-weather-large.webp" width="49%" alt="Büyütülmüş Hava kartı: yağmur çubukları ve dışarı çıkılan saatlerin işaretleriyle iki gün bir eğri olarak; en düşük ve en yüksek sıcaklıklarıyla hafta; “Eve 18:00, Yağmur %70” ve “İşe 08:15, Buzlanma olabilir”; iki başka şehir, hava kalitesi ve polen"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-day-large-day.webp"><img src="media/tr/card-day-large.webp" width="49%" alt="Büyütülmüş Gün kartı: günlerinin altında noktalarla kasım, renkleriyle İş ve Ev takvimleri; yanında notları ve etkinlikleriyle bugün, yarın ve perşembe; 15:00'teki haftalık planın yanında Katıl düğmesi"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-media-watch-day.webp"><img src="media/tr/card-media-watch.webp" width="49%" alt="Nobi'nin penceresinde bir video oynarken Medya kartı: adı, on saniye geri ve ileri, duraklat, hız, süre çubuğu ve onu sonra durduran ay düğmesi"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/shelf-day.webp"><img src="media/tr/shelf.webp" width="49%" alt="Oturumların altındaki raf: Kira 2027 adlı PDF, IMG_4821 adlı fotoğraf, Bütçe tablosu ve Tatil klasörü yan yana; en sonda dördünü birden götüren Hepsi"></picture>
+</p>
 
 ### Bilgisayarını ne yavaşlatıyor
 
