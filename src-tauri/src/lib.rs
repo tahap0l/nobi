@@ -160,7 +160,7 @@ fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
     #[cfg(target_os = "linux")]
     {
         let (handle, s) = (app.clone(), s.clone());
-        let _ = app.run_on_main_thread(move || {
+        let _ = crate::busy::on_main(app, "apply_geometry", move || {
             island::apply_geometry(&handle, &s, collapsed);
             fit_to_island(&handle, &handle.state::<Shared>().gate);
         });
@@ -449,7 +449,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
 /// main thread gets to it, so of two changes at once the later is the last word.
 fn tell_settings(app: &AppHandle) {
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "tell_settings", move || {
         let _ = handle.emit("settings-changed", current(&handle));
     });
 }
@@ -1951,7 +1951,7 @@ fn settings_page_is_up(app: &AppHandle) {
     };
     if let SettingsPage::Coming(Some(tab)) = waited {
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || show_settings_window(&handle, tab.as_deref()));
+        let _ = crate::busy::on_main(app, "settings_page_is_up", move || show_settings_window(&handle, tab.as_deref()));
     }
 }
 
@@ -1986,7 +1986,7 @@ pub fn buddy_window_again(app: &AppHandle) {
         AT_IT.store(false, Ordering::Relaxed);
         if let Some(win) = built {
             let handle = app.clone();
-            let _ = app.run_on_main_thread(move || {
+            let _ = crate::busy::on_main(&app, "buddy_window_again", move || {
                 buddy::settle(&handle, &win, &crate::current(&handle));
                 buddy::show(&handle);
             });
@@ -2123,6 +2123,8 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     x11::xlib();
     accident::watch();
+    #[cfg(windows)]
+    busy::no_stand_ins();
 
     // Language first: default settings (deny reasons) depend on it.
     i18n::apply("auto");
@@ -2507,7 +2509,9 @@ pub fn run() {
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
                     let app = tab.clone();
-                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("ajanlar/claude")));
+                    let _ = crate::busy::on_main(&tab, "run: the settings window", move || {
+                        show_settings_window(&app, Some("ajanlar/claude"))
+                    });
                 });
             }
             if !loaded.onboarded || unreadable {
@@ -2515,7 +2519,7 @@ pub fn run() {
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
                     let app = welcome.clone();
-                    let _ = welcome.run_on_main_thread(move || {
+                    let _ = crate::busy::on_main(&welcome, "run: the first start", move || {
                         if unreadable {
                             show_settings_window(&app, None);
                         } else if !current(&app).onboarded {

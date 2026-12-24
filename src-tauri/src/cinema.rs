@@ -508,7 +508,7 @@ fn open(app: &AppHandle, video: Video) -> bool {
         Some(Watched { video, report: Report { state: -1, rate: 1.0, ..Report::default() }, heard: Instant::now() });
     let handle = app.clone();
     let shown = win.clone();
-    let _ = win.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&win, "cinema::open", move || {
         settle(&handle, &shown, least, new);
         if new {
             system::tend(&handle, &shown);
@@ -591,7 +591,7 @@ pub fn make_way(app: &AppHandle) {
     }
     let own = [buddy::LABEL, crate::talk::LABEL, crate::island::WINDOW_LABEL];
     let own: Vec<WebviewWindow> = own.iter().filter_map(|label| app.get_webview_window(label)).collect();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "cinema::make_way", move || {
         for win in own.iter().filter(|win| win.is_visible().unwrap_or(false)) {
             system::raise(win);
         }
@@ -623,7 +623,7 @@ fn stands(win: &WebviewWindow) -> Option<Kept> {
 fn keep(app: &AppHandle) {
     let Some(win) = window(app) else { return };
     let asked = win.clone();
-    let _ = win.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&win, "cinema::keep", move || {
         let Some(kept) = stands(&asked) else { return };
         std::thread::spawn(move || {
             if let Ok(bytes) = serde_json::to_vec(&kept) {

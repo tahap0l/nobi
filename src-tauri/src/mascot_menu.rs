@@ -181,7 +181,8 @@ fn astray(app: &AppHandle, s: &Settings) -> bool {
 #[tauri::command]
 pub fn buddy_menu(app: AppHandle, window: WebviewWindow) {
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(&app, "mascot_menu::buddy_menu", move || {
+        let _open = crate::busy::ByHand::begin();
         let s = crate::current(&handle);
         let entries = entries(&s, presence::is_out(), astray(&handle, &s));
         native::show(&handle, &window, entries);

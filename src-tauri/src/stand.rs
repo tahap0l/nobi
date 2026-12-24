@@ -172,7 +172,7 @@ fn now() -> Option<Stand> {
 /// place a moment later is seen to jump.
 fn on_main(app: &AppHandle, what: impl FnOnce(&AppHandle, &WebviewWindow) + Send + 'static) {
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let _ = crate::busy::on_main(app, "stand::on_main", move || {
         if let Some(win) = buddy::window(&handle) {
             what(&handle, &win);
         }

@@ -184,7 +184,7 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, still: bool) -> bool {
         let v = carried(&asks).unwrap_or_default();
         std::thread::sleep(SETTLES);
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || let_go(&handle, v, put));
+        let _ = crate::busy::on_main(&app, "hold::buddy_lift", move || let_go(&handle, v, put));
     });
     started.is_ok() && hears.recv().unwrap_or(false)
 }

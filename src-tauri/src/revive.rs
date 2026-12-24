@@ -57,7 +57,7 @@ fn gone(app: &AppHandle, label: &str, why: &str) {
         #[cfg(target_os = "linux")]
         {
             let handle = app.clone();
-            let _ = app.run_on_main_thread(move || {
+            let _ = crate::busy::on_main(app, "revive::gone", move || {
                 crate::fit_to_island(&handle, &handle.state::<crate::Shared>().gate);
             });
         }
@@ -147,6 +147,10 @@ pub fn guard(win: &WebviewWindow) {
             let mut token = 0;
             if let Ok(page) = view.controller().CoreWebView2() {
                 let _ = page.add_ProcessFailed(&handler, &mut token);
+                let mut process = 0;
+                if page.BrowserProcessId(&mut process).is_ok() {
+                    BROWSER.store(process, Ordering::Relaxed);
+                }
             }
         }
     });
@@ -166,6 +170,15 @@ pub fn on_macos(webview: &tauri::Webview) {
         return crate::cinema::close(webview.app_handle());
     }
     gone(webview.app_handle(), webview.label(), "web content process");
+}
+
+/// WebView2's main process, which draws all of our windows.
+#[cfg(windows)]
+static BROWSER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+#[cfg(windows)]
+pub fn browser() -> Option<u32> {
+    Some(BROWSER.load(Ordering::Relaxed)).filter(|&process| process != 0)
 }
 
 /// When the first window was watched: as good as when Nobi started.
@@ -212,7 +225,7 @@ pub fn unseen(app: &AppHandle) {
         if SIGNS.load(Ordering::Relaxed) == before {
             log::line("island: its page doesn't answer");
             let again = app.clone();
-            let _ = app.run_on_main_thread(move || end_hung(&again));
+            let _ = crate::busy::on_main(&app, "revive::unseen", move || end_hung(&again));
         }
         *ASKING.lock().unwrap_or_else(PoisonError::into_inner) = false;
     });
