@@ -8,7 +8,7 @@
 import type { Awake, ControlDeed } from "../../core/bridge";
 import { Computer, oneAtATime } from "../../core/controls";
 import { spanName } from "../../core/when-said";
-import { fmtPercent } from "../../i18n/core";
+import { colon, fmtPercent } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
 import { onTurn, put } from "./shared";
@@ -189,7 +189,7 @@ export function buildControls(redraw: () => void): ControlRow {
         }
         const chosen = outputs.find((o) => o.chosen);
         output.el.hidden = outputs.length < 2;
-        output.set(CONTROL_ICONS.output, chosen ? `${t("w.ctl.output")}: ${chosen.name}` : t("w.ctl.output"));
+        output.set(CONTROL_ICONS.output, chosen ? t("w.ctl.output") + colon() + chosen.name : t("w.ctl.output"));
         output.el.setAttribute("aria-expanded", String(asks === "output"));
         mic.el.hidden = micOff == null;
         mic.set(CONTROL_ICONS[micOff ? "micOff" : "mic"], t(micOff ? "w.ctl.micOn" : "w.ctl.micOff"), micOff === true);

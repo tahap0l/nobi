@@ -14,7 +14,7 @@ const { Lows } = await import("../src/core/low.ts");
 const { State } = await import("../src/core/state.ts");
 const { buildSystem } = await import("../src/ui/cards/system.ts");
 const { lasts, memory, room, speed } = await import("../src/ui/cards/system-parts.ts");
-const { setLang, setPlatform } = await import("../src/i18n/core.ts");
+const { colon, setLang, setPlatform } = await import("../src/i18n/core.ts");
 await setLang("en");
 
 const GB = 1024 ** 3;
@@ -185,7 +185,7 @@ test("large: the sentence, six rows, and what the computer has left", async () =
   const card = await large();
   assert.deepEqual([words(card.el.byClass("sys-why")[0]), words(card.el.byClass("sys-also")[0])], ["Nothing slows it down just now", "Over the last half minute"]);
   assert.equal(card.rows().length, 6);
-  assert.deepEqual(card.el.byClass("sys-tile").map(words), ["Disk84 GB freeof 512 GB", "Battery62%3 hr 5 min left", "Wi-FiEv 5G↓ 2.1 MB/s ↑ 96 KB/s"]);
+  assert.deepEqual(card.el.byClass("sys-tile").map(words), ["Disk84 GB freeof 512 GB", "Battery62%3 hr 5 min left", "Wi-FiEv 5G↓ 2.1 MB/s ↑ 96 kB/s"]);
   Object.assign(load, { short: true, hot: true });
   await card.look();
   assert.deepEqual([words(card.el.byClass("sys-why")[0]), words(card.el.byClass("sys-also")[0])], ["Memory is short. Most of it: Chrome, 3.1 GB", "It is hot and slowed itself down"]);
@@ -203,6 +203,18 @@ test("large: a full disk, a cable, no internet, no network", async () => {
   assert.equal(tiles().at(-1), "NetworkNot connected !");
 });
 
+test("amounts and colons as each language writes them", async () => {
+  const says = {};
+  for (const lang of ["fr", "ru", "tr", "ja"]) {
+    await setLang(lang);
+    says[lang] = [memory(3.14 * GB), speed(2_140_000), `Nobi${colon()}2`];
+  }
+  await setLang("en");
+  assert.match(says.fr.join(" "), /^3,1[\u00a0\u202f]Go 2,1[\u00a0\u202f]Mo\/s Nobi\u00a0: 2$/);
+  assert.match(says.ru.join(" "), /^3,1\u00a0ГБ 2,1\u00a0МБ\/\S+ Nobi: 2$/);
+  assert.deepEqual([says.tr[0], says.ja[2]], ["3,1\u00a0GB", "Nobi：2"]);
+});
+
 test("amounts as this system's own windows say them", () => {
   assert.deepEqual([memory(3.14 * GB), memory(0.42 * GB), memory(31.9 * GB)], ["3.1\u00a0GB", "430\u00a0MB", "32\u00a0GB"]);
   assert.deepEqual([room(84 * GB), room(500e6)], ["84\u00a0GB", "477\u00a0MB"]);
@@ -210,7 +222,7 @@ test("amounts as this system's own windows say them", () => {
   assert.equal(room(1009 * 1024 ** 2), "1\u00a0GB");
   setPlatform("macos");
   assert.deepEqual([room(84e9), room(1.2e12), room(3.1e9)], ["84\u00a0GB", "1.2\u00a0TB", "3.1\u00a0GB"]);
-  assert.deepEqual([speed(2_140_000), speed(96_400), speed(0)], ["2.1\u00a0MB/s", "96\u00a0KB/s", "0\u00a0KB/s"]);
+  assert.deepEqual([speed(2_140_000), speed(96_400), speed(0)], ["2.1\u00a0MB/s", "96\u00a0kB/s", "0\u00a0kB/s"]);
   const battery = (level, plugged, minutes) => lasts({ level, plugged, minutes });
   assert.deepEqual([battery(62, false, 185), battery(62, false, null), battery(62, true, 40), battery(62, true, null), battery(100, true, null)], ["3 hr 5 min left", "", "Full in 40 min", "Charging", ""]);
 });

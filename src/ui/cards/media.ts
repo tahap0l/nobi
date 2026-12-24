@@ -11,7 +11,7 @@ import { Music } from "../../core/readings";
 import { State } from "../../core/state";
 import { videoIn } from "../../core/video";
 import { spanName } from "../../core/when-said";
-import { dateFormat, fmtPercent, getLang, numberFormat } from "../../i18n/core";
+import { colon, dateFormat, fmtPercent, getLang, numberFormat } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon, refocus } from "../dom";
 import { LINE_ICONS, mediaIcon, onTurn, put, toggle, type Card, type MediaIcon } from "./shared";
@@ -311,7 +311,7 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
     call(ahead, t("w.media.ahead"));
     rate.hidden = !talk || !track.canRate;
     put(rate, `${numberFormat({ maximumFractionDigits: 2 }, getLang()).format(track.rate ?? 1)}×`);
-    call(rate, `${t("w.media.rate")}: ${rate.textContent}`);
+    call(rate, t("w.media.rate") + colon() + rate.textContent);
 
     const { stops } = track;
     const left = stopsIn(track, Date.now());
@@ -330,7 +330,7 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
     put(moonText, !says ? "" : left < 60_000 ? clock(left + 999) : spanName(Math.ceil(left / 60_000) * 60_000));
     moon.classList.toggle("says", says);
     const at = stops?.at ? dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(stops.at) : stops ? t("w.media.lullSong") : "";
-    call(moon, [t("w.media.lull"), at].filter(Boolean).join(": "));
+    call(moon, [t("w.media.lull"), at].filter(Boolean).join(colon()));
     const inNotes = !!kept(track);
     // A film or a stream is no song, also where nobody says how long it is.
     keep.hidden = talk || !!track.video || choosing;

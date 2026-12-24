@@ -5,7 +5,7 @@ import { Bridge, type End, type Load, type Machine } from "../../core/bridge";
 import { takers, type Cause, type Taker } from "../../core/slow";
 import { State } from "../../core/state";
 import { spanName } from "../../core/when-said";
-import { fmtNum, fmtPercent, getPlatform } from "../../i18n/core";
+import { colon, fmtNum, fmtPercent, fmtUnit, getPlatform } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { put } from "./shared";
@@ -15,25 +15,25 @@ import { put } from "./shared";
 const GIB = 1024 ** 3;
 /** From here on it is a gigabyte: nobody writes 1,009 MB. */
 const NEARLY = 0.976;
+const digits = (bytes: number) => (bytes >= 10 * GIB ? 0 : 1);
 /** "3.1", "12": a gigabyte of memory is 1024³ everywhere. */
-export const gib = (bytes: number) => fmtNum(bytes / GIB, bytes >= 10 * GIB ? 0 : 1);
-/** A number and what it counts stay on one line. */
-const of = (number: string, unit: string) => `${number}\u00a0${unit}`;
-export const memory = (bytes: number) => (bytes < NEARLY * GIB ? of(fmtNum(Math.max(1, Math.round(bytes / 1024 ** 2))), "MB") : of(gib(bytes), "GB"));
+export const gib = (bytes: number) => fmtNum(bytes / GIB, digits(bytes));
+export const memory = (bytes: number) =>
+  bytes < NEARLY * GIB ? fmtUnit(Math.max(1, Math.round(bytes / 1024 ** 2)), "megabyte") : fmtUnit(bytes / GIB, "gigabyte", digits(bytes));
 
 /** Room on a disk as this system's own windows say it: of a gigabyte, Windows alone thinks as 1024³. */
 export function room(bytes: number): string {
   const k = getPlatform() === "windows" ? 1024 : 1000;
   const gb = bytes / k ** 3;
-  if (gb < NEARLY) return of(fmtNum(bytes / k ** 2), "MB");
-  const [n, unit] = gb < 1000 ? [gb, "GB"] : [gb / k, "TB"];
+  if (gb < NEARLY) return fmtUnit(bytes / k ** 2, "megabyte");
+  const [n, unit] = gb < 1000 ? [gb, "gigabyte"] : [gb / k, "terabyte"];
   // "3.1", and "3" rather than "3.0".
-  return of(fmtNum(n, n < 10 && Math.round(n * 10) % 10 ? 1 : 0), unit);
+  return fmtUnit(n, unit, n < 10 && Math.round(n * 10) % 10 ? 1 : 0);
 }
 
 /** "2.1 MB/s"; under a kilobyte it is nothing. */
 export function speed(bytes: number): string {
-  return bytes >= 1e6 ? of(fmtNum(bytes / 1e6, bytes < 1e7 ? 1 : 0), "MB/s") : of(fmtNum(bytes / 1e3), "KB/s");
+  return bytes >= 1e6 ? fmtUnit(bytes / 1e6, "megabyte-per-second", bytes < 1e7 ? 1 : 0) : fmtUnit(bytes / 1e3, "kilobyte-per-second");
 }
 
 export type Battery = NonNullable<Machine["battery"]>;
@@ -104,7 +104,7 @@ function programRow(id: number, name: string): Row {
   const busiest = h("span", { class: "sys-busy" });
   const uses = amounts();
   const key = (cls: string, text: string, press: () => void) =>
-    h("button", { type: "button", class: `sys-key ${cls}`, text, title: `${text}: ${name}`, "aria-label": `${text}: ${name}`, onclick: press });
+    h("button", { type: "button", class: `sys-key ${cls}`, text, title: text + colon() + name, "aria-label": text + colon() + name, onclick: press });
   const see = key("", t("w.sys.show"), () => void Bridge.programShow(id));
   const quit = key("", t("w.sys.quit"), () => ask());
   const keys = h("span", { class: "sys-keys" }, see, quit);
