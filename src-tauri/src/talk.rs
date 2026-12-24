@@ -112,8 +112,10 @@ const SMALLEST: Size = Size { height: LEAST, wide: false };
 
 /// What it stands beside, on which side, and its size.
 static STANDS: Mutex<Option<(Anchor, Side, Size)>> = Mutex::new(None);
-/// What the page was told last of where it stands, and the window's rectangle.
+/// What the page was told last of where it stands, and the bubble's rectangle, with its margin.
 static TOLD: Mutex<Option<(Place, Rect)>> = Mutex::new(None);
+/// The window's own (`frame`).
+static FRAME: Mutex<Option<Rect>> = Mutex::new(None);
 /// What it must not cover: something on the screen that the answer in it points at (`point.rs`).
 static CLEAR: Mutex<Option<Rect>> = Mutex::new(None);
 
@@ -212,6 +214,21 @@ fn place(a: &Anchor, side: Side, size: Size) -> (Rect, Place) {
     };
     let tail = within((middle - from) / a.k, CORNER, length / a.k - CORNER).round();
     ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor(), square: false })
+}
+
+/// The window for a bubble that is at `rect` just now and may become `most` tall. X11 has no call to move and size a
+/// window at once, and its page draws anew a moment later: until then the top of the bubble was missing, or all of it
+/// stood at the wrong end. So there the window is as tall as the bubble may become from the beginning, the bubble grows
+/// inside it, and what isn't drawn lets the mouse past (`beside`). `was`: one that is carried about keeps its size.
+fn frame((x, y, w, h): Rect, a: &Anchor, side: Side, most: f64, was: Option<Rect>) -> Rect {
+    if !cfg!(target_os = "linux") {
+        return (x, y, w, h);
+    }
+    let up = side != Side::Below;
+    let room = if up { y + h - a.room.1 } else { a.room.1 + a.room.3 - y };
+    let most = (most * a.k).min(room).round().max(h);
+    let tall = was.map(|was| was.3).filter(|tall| (h..=most).contains(tall)).unwrap_or(most);
+    (x, if up { y + h - tall } else { y }, w, tall)
 }
 
 /// The same place, but as far to the side as it has to be to cover nothing of `thing`: on the screen still, and with
@@ -376,7 +393,7 @@ fn look_for_a_compositor() {
 }
 
 #[cfg(target_os = "linux")]
-fn cut(app: &AppHandle, rect: Rect, k: f64) {
+fn cut(app: &AppHandle, rect: Rect, frame: Rect, k: f64) {
     if !CUT.load(Ordering::Relaxed) {
         return;
     }
@@ -385,7 +402,8 @@ fn cut(app: &AppHandle, rect: Rect, k: f64) {
     };
     let margin = (MARGIN * k).round() as i32;
     let inner = |v: f64| (v as i32 - 2 * margin).max(1) as u32;
-    crate::x11::set_shape(xid, Some((margin, margin, inner(rect.2), inner(rect.3))));
+    let (x, y) = ((rect.0 - frame.0) as i32 + margin, (rect.1 - frame.1) as i32 + margin);
+    crate::x11::set_shape(xid, Some((x, y, inner(rect.2), inner(rect.3))));
 }
 
 // ── Opening and closing ──────────────────────────────────────────────────────
@@ -530,6 +548,7 @@ fn show(app: &AppHandle, wish: &Wish) {
     if !was_open {
         // Whatever the window manager made of it while it was away.
         TOLD.lock().unwrap_or_else(PoisonError::into_inner).take();
+        FRAME.lock().unwrap_or_else(PoisonError::into_inner).take();
         #[cfg(target_os = "linux")]
         look_for_a_compositor();
     }
@@ -595,16 +614,20 @@ fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, size: 
     let (rect, place) = clear.map_or(there, |thing| clear_of(thing, anchor, there));
     let place = Place { square: CUT.load(Ordering::Relaxed), ..place };
     let told = TOLD.lock().unwrap_or_else(PoisonError::into_inner).replace((place, rect));
-    match told {
-        Some((_, was)) if (was.2, was.3) == (rect.2, rect.3) => {
-            let _ = win.set_position(buddy::position((rect.0, rect.1)));
+    let (was, now) = {
+        let mut known = FRAME.lock().unwrap_or_else(PoisonError::into_inner);
+        let now = frame(rect, anchor, side, place.most, *known);
+        (known.replace(now), now)
+    };
+    match was {
+        Some(was) if was == now => {}
+        Some(was) if (was.2, was.3) == (now.2, now.3) => {
+            let _ = win.set_position(buddy::position((now.0, now.1)));
         }
-        _ => {
-            set_bounds(win, rect, anchor.k);
-            #[cfg(target_os = "linux")]
-            cut(app, rect, anchor.k);
-        }
+        _ => set_bounds(win, now, anchor.k),
     }
+    #[cfg(target_os = "linux")]
+    cut(app, rect, now, anchor.k);
     if told.is_none_or(|(was, _)| was != place) {
         let _ = app.emit_to(LABEL, "talk-place", place);
     }
@@ -671,6 +694,35 @@ mod tests {
 
     fn mascot(x: f64, y: f64) -> Anchor {
         Anchor { beside: body_in((x, y), (124.0, 156.0), false), room: SCREEN, k: 1.0, mascot: true }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn on_x11_the_window_is_there_before_the_bubble_needs_it() {
+        // The mascot in the lower right corner of a screen, a bubble above it that grows.
+        let a = Anchor { beside: (1042.0, 744.0, 96.0, 96.0), room: (0.0, 0.0, 1180.0, 900.0), k: 1.0, mascot: true };
+        let at = |height: f64, was| {
+            let (rect, told) = place(&a, Side::Above, Size { height, wide: false });
+            (rect, frame(rect, &a, Side::Above, told.most, was))
+        };
+        let (small, first) = at(LEAST, None);
+        assert_eq!(
+            (first.3, first.1 + first.3),
+            (MOST, small.1 + small.3),
+            "as tall as it may become, and it ends where the bubble does"
+        );
+        for height in [100.0, 260.0, MOST, 900.0] {
+            assert_eq!(at(height, Some(first)).1, first, "{height}: nothing of the window moves");
+        }
+        // Carried up, there is less room above it: the same size as long as that fits, and never over the edge.
+        let up = Anchor { beside: (1042.0, 300.0, 96.0, 96.0), ..a };
+        let (rect, told) = place(&up, Side::Above, SMALLEST);
+        let near = frame(rect, &up, Side::Above, told.most, Some(first));
+        assert!(near.1 >= 0.0 && near.3 < first.3 && near.1 + near.3 == rect.1 + rect.3, "{near:?}");
+        // Below it, it grows downwards.
+        let (rect, told) = place(&up, Side::Below, SMALLEST);
+        let below = frame(rect, &up, Side::Below, told.most, None);
+        assert_eq!((below.1, below.3), (rect.1, MOST));
     }
 
     #[test]
