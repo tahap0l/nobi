@@ -11,6 +11,7 @@ import { Timers, countdown, type Timer } from "../core/timers";
 import { capital, dayName, spanName } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { k } from "../i18n/talk";
+import { timerLine } from "../ui/cards/timers";
 import { units, weatherSentence } from "../ui/cards/weather-parts";
 import { h, icon, refocus } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
@@ -94,12 +95,14 @@ function timerTile(timer: Timer | undefined, does: Does): HTMLElement {
   }
   const circle = (cls: string, more = {}): [string, Record<string, string>] => ["circle", { class: cls, cx: "17", cy: "17", r: "14", ...more }];
   const ring = svg("ring", "0 0 34 34", circle("way"), circle("left", { "stroke-dasharray": String(ROUND) }));
-  const el = tile(ring, countdown(timer.at - Date.now()), timer.text ? capital(timer.text) : k("k.tile.runs"), () => void Timers.stop(timer.id));
+  // Beside days there is no room for the seconds.
+  const clock = (left: number) => (left > 86_400_000 ? timerLine(timer) : countdown(left));
+  const el = tile(ring, clock(timer.at - Date.now()), timer.text ? capital(timer.text) : k("k.tile.runs"), () => void Timers.stop(timer.id));
   el.title = k("k.stop");
   const tick = () => {
     const left = timer.at - Date.now();
     if (left <= 0) return;
-    el.querySelector("strong")!.textContent = countdown(left);
+    el.querySelector("strong")!.textContent = clock(left);
     ring.lastElementChild!.setAttribute("stroke-dashoffset", String(ROUND * (1 - left / timer.length)));
     window.setTimeout(() => el.isConnected && tick(), 1000 - ((Date.now() - timer.at) % 1000 + 1000) % 1000 + 15);
   };

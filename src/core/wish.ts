@@ -15,7 +15,7 @@ import { saysNot } from "./not";
 import { workOut, type Worked } from "./sum";
 import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
-import { dense, fold, readWhen, withoutLength, type When } from "./when";
+import { dense, fold, lengthOf, readWhen, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
@@ -70,6 +70,10 @@ const SHORT = 7;
 const BESIDES = 4;
 /** A program's name has so many words at most: "open questions about the design" opens none. */
 const NAME = 3;
+/** The computer is kept awake for a day at most (`LONGEST` in src-tauri/src/awake.rs): no more is offered. */
+const AWAKE = 24 * 3_600_000;
+/** What rings at an hour. */
+const RINGS = /alarm|wecker|wekker|budzik|despertador|sveglia|reveil|будильник|bao thuc|アラーム|알람|闹钟|鬧鐘/;
 
 interface Shape {
   before: string;
@@ -316,7 +320,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
 
   const when = readWhen(plain, now, lang);
   // "Stay awake for two hours": the words of a deed, and how long.
-  if (when?.from != null && whole.get(fold(when.text, lang)) === "awake") return [{ do: "deed", deed: "awake", ms: when.from }];
+  if (when?.from != null && whole.get(fold(when.text, lang)) === "awake") return [{ do: "deed", deed: "awake", ms: Math.min(when.from, AWAKE) }];
   /** Something to be told, at its time if it has one. */
   const told = (text: string, at = readWhen(text, now, lang), rest = at?.text ?? text): Wish => {
     // "in 20 minutes to check the oven", "yarın bana bankayı aramayı"
@@ -347,8 +351,15 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     const bare = readWhen(timer, now, lang);
     if (bare?.from) return [told(timer, bare)];
     if (when?.from) return [{ do: "timer", ms: when.from, text: "" }];
-    const at = bare?.time ? bare : when?.time ? when : null;
+    // "10'a kadar say" only counts: the whole line has no hour in it.
+    const at = when?.time ? (bare?.time ? bare : when) : null;
     if (at) return [{ do: "note", text: bare?.text || when?.text || plain, when: at }];
+    // "Alarm 7", "set an alarm for 8 tomorrow": it rings at an hour, where "timer 7" is seven minutes.
+    const hour = RINGS.test(folded) ? readWhen(plain.replace(/(^|\D)(?=\d{1,2}(?![\d.:]))/, "$1@"), now, lang) : null;
+    if (hour?.time) return [{ do: "note", text: hour.text || plain, when: hour }];
+    // "Timer 3 days", "3 günlük sayaç kur": by themselves days are no time.
+    const long = lengthOf(timer, lang);
+    if (long) return [{ do: "timer", ms: long, text: "" }];
     if (/^\d{1,3}$/.test(timer)) return [{ do: "timer", ms: Number(timer) * 60_000, text: "" }];
   }
   const work = isWork(line, lang);
@@ -447,10 +458,10 @@ export function thingOf(name: string, lang: Lang): string | null {
   return shapesOf(lang).things.find(({ word }) => besides(folded, word, lang) === "")?.thing ?? null;
 }
 
-/** "24 hours in Paris", "24時間営業": a day or more at the beginning, and no word that says "in" so long. */
+/** "24 hours in Paris", "24時間営業": a day or more at the beginning, and no word that says "in" so long. "1 gün 11 saat sonra" may end at midnight. */
 const isTitle = ({ from, time }: When, line: string) =>
-  (from != null ? from >= 86_400_000 : time === "00:00") && /^\d+\s*\p{L}{2,}/u.test(line)
-  && !/^\d+\s*(?:\p{L}*[後后후뒤]|\p{L}+\s+(?:후|뒤|sonra|içinde|later|from now|später|después|dopo|depois|plus tard|nữa|sau|lagi|później|спустя|потому))/u.test(line);
+  (from != null ? from >= 86_400_000 : time === "00:00") && /^\d+\s*(?:\p{L}{2,}|h(?!\p{L}))/iu.test(line)
+  && !/^(?:\d+\s*\p{L}+[\s,]*(?:\p{L}{1,3}\s+(?=\d))?)+?(?:[後后후뒤]|(?:sonra|içinde|later|from now|später|después|más tarde|dopo|più tardi|depois|mais tarde|plus tard|nữa|sau|lagi|później|спустя|потому|потім)(?!\p{L}))/iu.test(line);
 
 /** What a time in `line` makes of it. */
 function byTime(raw: string, line: string, now: Date, lang: Lang): Wish[] {
