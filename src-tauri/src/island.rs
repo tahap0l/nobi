@@ -105,8 +105,9 @@ pub struct PollGate {
     /// Bumped on every new rect: a sleeping poll wakes for it.
     rect_version: AtomicU64,
     /// Mirrors the window flag so we only call into the OS when it changes.
+    #[cfg(not(target_os = "linux"))]
     ignoring: AtomicBool,
-    /// The wake strip lets the mouse through, because the pointer is there (`strip.rs`).
+    /// The strip of the hidden island lets the mouse through (`strip.rs`).
     through: AtomicBool,
     /// How the island sits in its window, and how large the strip is that it leaves (`apply_geometry`).
     stands: Mutex<(Seat, Size)>,
@@ -132,6 +133,7 @@ impl PollGate {
             collapsed: AtomicBool::new(true),
             rect: Mutex::new(IslandRect::default()),
             rect_version: AtomicU64::new(0),
+            #[cfg(not(target_os = "linux"))]
             ignoring: AtomicBool::new(false),
             through: AtomicBool::new(false),
             stands: Mutex::new((Seat::as_it_was("center", "top", PANEL_H), place::strip_size(Some(Side::Top)))),
@@ -181,15 +183,30 @@ impl PollGate {
         (*self.rect.lock().unwrap(), version)
     }
 
-    /// Forces the next poll tick to re-apply the flag (after a window resize).
-    pub fn forget_ignore_state(&self) {
-        self.ignoring.store(false, Ordering::Relaxed);
+    /// The window lets the mouse through now, hidden or just come out: the next tick of the poll takes that back where
+    /// the pointer is on the island.
+    #[cfg(not(target_os = "linux"))]
+    pub fn ignores(&self) {
+        self.ignoring.store(true, Ordering::Relaxed);
     }
 
-    /// The island comes out or goes behind the edge: what the strip was told before is over.
-    pub fn collapse(&self, collapsed: bool) {
+    /// The island comes out or goes behind the edge. What it leaves there is in nobody's way from the first moment on,
+    /// where somebody else can say that the pointer has come (`hears`: only its own window can).
+    pub fn collapse(&self, collapsed: bool, hears: bool) {
         self.collapsed.store(collapsed, Ordering::SeqCst);
-        self.through.store(false, Ordering::SeqCst);
+        self.through.store(collapsed && !hears, Ordering::SeqCst);
+    }
+
+    /// Waits for as long as the island is out.
+    pub fn wait_until_hidden(&self) {
+        let guard = self.active.lock().unwrap();
+        drop(self.cv.wait_while(guard, |active| *active).unwrap());
+    }
+
+    /// Waits for so long, or until the island comes out: whether it is still hidden.
+    pub fn stays_hidden(&self, wait: Duration) -> bool {
+        let guard = self.active.lock().unwrap();
+        !*self.cv.wait_timeout_while(guard, wait, |active| !*active).unwrap().0
     }
 
     pub fn is_collapsed(&self) -> bool {
@@ -214,11 +231,6 @@ impl PollGate {
                 guard = self.active.lock().unwrap();
             }
         }
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    fn is_active(&self) -> bool {
-        *self.active.lock().unwrap()
     }
 
     /// Sleeps until the next tick: `wait`, or less when the island changed
@@ -596,8 +608,7 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     crate::mac_panel::make_panel(win, !matches!(kind, Floating::Mascot | Floating::Ring));
     match kind {
         Floating::Mascot | Floating::Talk => crate::mac_track::follow(win),
-        Floating::Island => crate::mac_track::follow_strip(win),
-        Floating::Ring => {}
+        Floating::Island | Floating::Ring => {}
     }
 }
 
@@ -643,14 +654,14 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let w = win.clone();
     let _ = crate::busy::on_main(win, "island::make_non_activating", move || {
         let_go_of_the_pointer(&w);
-        if kind == Floating::Island {
+        if kind == Floating::Island && crate::way::is_wayland() {
             tells_of_the_pointer(&w);
         }
     });
 }
 
-/// Linux: the pointer has come to the island's window. The strip has to be out of its way at once
-/// (`strip.rs`), so it doesn't wait for the page to say so.
+/// Linux: the pointer has come to the island's window. In a Wayland session nobody else can say so (`strip.rs`), and
+/// the strip has to be out of its way at once.
 #[cfg(target_os = "linux")]
 fn tells_of_the_pointer(win: &WebviewWindow) {
     use gtk::gdk;
@@ -661,7 +672,7 @@ fn tells_of_the_pointer(win: &WebviewWindow) {
         let app = win.app_handle().clone();
         view.add_events(gdk::EventMask::ENTER_NOTIFY_MASK);
         view.connect_enter_notify_event(move |_, event: &gdk::EventCrossing| {
-            crate::strip::arrived(&app, Some(event.position()));
+            crate::strip::arrived(&app, event.position());
             Propagation::Proceed
         });
     }
@@ -1014,22 +1025,21 @@ pub fn fit_input(app: &AppHandle, gate: &PollGate) {
     gtk_window.input_shape_combine_region(Some(&region));
 }
 
-/// Whether the window ignores the mouse, given what the poll asked for: never
-/// while the island is folded into the wake strip or the poll is parked — the
-/// strip is how a hidden island wakes up.
+/// Whether the window ignores the mouse, given what the poll asked for: always while the island is hidden. What is
+/// left of it at the edge lies over somebody's tabs, and `strip.rs` looks for the pointer itself.
 #[cfg(any(not(target_os = "linux"), test))]
-fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
-    requested && active && !collapsed
+fn click_through(requested: bool, collapsed: bool) -> bool {
+    requested || collapsed
 }
 
 /// Turns click-through on or off from the poll thread. Applied on the main
-/// thread, where `set_collapsed` runs too: if the island folded into the wake
-/// strip after this tick decided, the strip keeps taking the mouse.
+/// thread, where `set_collapsed` runs too: if the island went behind the edge
+/// after this tick decided, the strip goes on letting the mouse through.
 #[cfg(not(target_os = "linux"))]
 fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     let (handle, gate) = (app.clone(), gate.clone());
     let _ = crate::busy::on_main(app, "island::set_click_through", move || {
-        let ignore = click_through(ignore, gate.is_active(), gate.collapsed.load(Ordering::Relaxed));
+        let ignore = click_through(ignore, gate.collapsed.load(Ordering::Relaxed));
         if let Some(win) = window(&handle) {
             change_flags(&win, move |w| {
                 let _ = w.set_ignore_cursor_events(ignore);
@@ -1155,8 +1165,8 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
     });
 }
 
-/// The wake strip lets the mouse through while the pointer is there, or takes it again (`strip.rs`). On the main
-/// thread; once the island has come out its own rules hold.
+/// The strip of the hidden island lets the mouse through, or takes it (`strip.rs`). On the main thread; once the
+/// island has come out its own rules hold.
 pub fn strip_lets_through(app: &AppHandle, gate: &PollGate, on: bool) {
     if !gate.is_collapsed() || gate.through.swap(on, Ordering::SeqCst) == on {
         return;
@@ -1294,9 +1304,9 @@ mod tests {
         let shown = |island, zoom| input_area(false, false, STRIP, island, zoom);
         assert_eq!(shown(PILL, 1.0), (210, 0, 300, 34));
         assert_eq!(shown(PILL, 1.5), (315, 0, 450, 51), "a page pixel is larger with large text");
-        assert_eq!(input_area(true, false, STRIP, PILL, 1.0), (0, 0, 240, 6), "the wake strip, and nothing below it");
+        assert_eq!(input_area(true, false, STRIP, PILL, 1.0), (0, 0, 240, 6), "for a drag, and nothing below it");
         assert_eq!(input_area(true, false, STRIP, PILL, 1.5), (0, 0, 360, 9));
-        assert_eq!(input_area(true, true, STRIP, PILL, 1.0), (0, 0, 0, 0), "nothing while the pointer is there");
+        assert_eq!(input_area(true, true, STRIP, PILL, 1.0), (0, 0, 0, 0), "nothing else");
         assert_eq!(input_area(false, true, STRIP, PILL, 1.0), (210, 0, 300, 34), "that is the strip's alone");
         // Slid away, or the page has not said where the island is: nothing is in the way.
         assert_eq!(shown(IslandRect { h: 0.0, ..PILL }, 1.0), (0, 0, 0, 0));
@@ -1307,13 +1317,22 @@ mod tests {
     }
 
     #[test]
-    fn the_wake_strip_always_takes_the_mouse() {
-        assert!(click_through(true, true, false));
-        assert!(!click_through(false, true, false));
-        // A tick that decided just before the island folded into the strip.
-        assert!(!click_through(true, true, true));
-        // Or before the poll was parked.
-        assert!(!click_through(true, false, false));
+    fn what_a_hidden_island_leaves_never_takes_a_press() {
+        // Out it takes what is on it, as the poll says.
+        assert!(click_through(true, false));
+        assert!(!click_through(false, false));
+        // A tick that found the pointer on the island just before that went behind the edge.
+        assert!(click_through(false, true));
+        // From the moment it is hidden, before anybody has looked for the pointer.
+        let gate = PollGate::new();
+        gate.collapse(true, false);
+        let area = |gate: &PollGate| input_area(true, gate.through.load(Ordering::SeqCst), gate.strip(), PILL, 1.0);
+        assert_eq!(area(&gate), (0, 0, 0, 0));
+        // In a Wayland session its own window is the only one that can say that the pointer has come.
+        gate.collapse(true, true);
+        assert_eq!(area(&gate), (0, 0, 240, 6));
+        gate.collapse(false, false);
+        assert!(!gate.through.load(Ordering::SeqCst), "that is the strip's alone");
     }
 
     #[test]

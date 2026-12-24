@@ -45,7 +45,6 @@ commands.allow = [
   "buddy_do",
   "log_line",
   "set_collapsed",
-  "strip_entered",
   "island_lift",
   "island_goes",
   "island_drawn",
