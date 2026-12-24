@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 24, 2026**
+**Last updated: December 25, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
 for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
@@ -22,11 +22,12 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 
 - **The request history** (`audit.jsonl`): what was asked, how risky it was, what became of it and when, in
   which project's folder and by which agent. It stays until you clear it; past 10 MB, the oldest part goes.
-- **Your settings** (`settings.json`), among them the places whose weather you look at and the times you go
-  out, and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after its date, a tick
-  of one that comes again after 7. **Timers** (`timers.json`) go when they are over. Copies made of the
-  settings before an import or a reset, and of an agent's settings before Nobi changes them, stay until you
-  delete them.
+- **Your settings** (`settings.json`), among them the places whose weather you look at, the times you go out,
+  the programs in front of which you want the island otherwise, and, instead of its name, a number made of the
+  screen you put it on; and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after
+  its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over. Copies
+  made of the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
+  until you delete them.
 - **What the mascot knows about you** (`me.json`), because you told it: what to call you, your birthday
   without the year, and which program a word of yours means. Beside that, while the mascot is on your
   desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
@@ -70,15 +71,18 @@ which sessions still run, and in which terminal, by the list of running programs
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
 own; that is never kept.
 
-So that the mascot on your desktop can go when something fills its screen, and can sit on a window and ride
-along, Nobi asks the system where the windows are and which program each belongs to, never for their titles
-or for what is in them. On a Mac, from the first time it sits on one until Nobi ends, the system also tells
-Nobi that a mouse button went down in another program, and Nobi takes nothing from that but that it did.
-Where the pointer is Nobi looks up while the island or the mascot is on the screen, so that a click lands
-where it should and the mascot can look at it, and while you carry the mascot also whether the button is
-still down, to know how fast you let go. So that it keeps still while you type, it asks how long ago the
-keyboard or the mouse was last touched, never which key, nor in which program. None of this is sent, and
-none of it is written down but when you last touched either (`me.json`, above).
+So that the island doesn't lie on what you work with, and the mascot on your desktop can go when something
+fills its screen, and can sit on a window and ride along, Nobi asks the system where the windows are and which
+program each belongs to, never for their titles or for what is in them. On a Mac, from the first time the
+mascot sits on one until Nobi ends, the system also tells Nobi that a mouse button went down in another
+program, and Nobi takes nothing from that but that it did. Where the pointer is Nobi looks up while the island
+or the mascot is on the screen, so that a click lands where it should and the mascot can look at it, and while
+the island is hidden now and then, more often as the mouse comes near, so that it can come when you rest the
+mouse at its edge; and with it whether a mouse button is down or has just been, as such a press is meant for
+the window there. While you carry the island or the mascot it looks at the same, to know when and how fast you
+let go, and for the island at `Ctrl` or `⌘` as well. So that the mascot keeps still while you type, it asks
+how long ago the keyboard or the mouse was last touched, never which key, nor in which program. None of this
+is sent, and none of it is written down but when you last touched either (`me.json`, above).
 
 About a request Nobi may look at your files too: how many lines a file has that is to be written over,
 whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
@@ -456,7 +460,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 24 Aralık 2026**
+**Son güncelleme: 25 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
 hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.
@@ -476,7 +480,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **İstek geçmişi** (`audit.jsonl`): ne istendiği, ne kadar riskli olduğu, ne zaman ne karar verildiği,
   hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; 10 MB'ı aşınca en eski bölümü
   gider.
-- **Ayarların** (`settings.json`), havasına baktığın yerler ve dışarı çıktığın saatler de içinde, ve
+- **Ayarların** (`settings.json`); havasına baktığın yerler, dışarı çıktığın saatler, önündeyken adayı başka
+  türlü istediğin programlar ve adayı koyduğun ekranın adı yerine ondan üretilen bir sayı da içinde; ve
   **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
   gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
@@ -523,12 +528,15 @@ oturumların sürdüğünü ve hangi terminalde olduklarını çalışan program
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
 
-Masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir pencereye oturup onunla gezebilsin diye
-Nobi sisteme pencerelerin nerede durduğunu ve hangi programın olduklarını sorar; başlıklarını ve içlerinde
-ne olduğunu hiç sormaz. Mac'te, maskot ilk kez bir pencereye oturduktan sonra Nobi kapanana kadar, sistem
-Nobi'ye başka bir programda fare düğmesine basıldığını da haber verir; Nobi bundan yalnızca basıldığını
-alır. İmlecin yerine, ada ya da maskot ekrandayken, tıklaman yerini bulsun ve maskot ona bakabilsin diye
-bakar; maskotu taşırken, ne hızla bıraktığını bilmek için düğmenin hâlâ basılı olup olmadığına da. Sen
+Ada üstünde çalıştığın şeyi kapatmasın, masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir
+pencereye oturup onunla gezebilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
+olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Mac'te, maskot ilk kez bir pencereye
+oturduktan sonra Nobi kapanana kadar, sistem Nobi'ye başka bir programda fare düğmesine basıldığını da haber
+verir; Nobi bundan yalnızca basıldığını alır. İmlecin yerine, ada ya da maskot ekrandayken, tıklaman yerini
+bulsun ve maskot ona bakabilsin diye bakar; ada gizliyken de arada bir, fare yaklaşınca daha sık, fareyi
+kenarında beklettiğinde gelebilsin diye. Bununla birlikte bir fare düğmesinin basılı olup olmadığına ya da az
+önce basılıp basılmadığına bakar; çünkü oradaki bir basış alttaki pencere içindir. Adayı ya da maskotu taşırken,
+ne zaman ve ne hızla bıraktığını bilmek için aynı şeylere bakar, adada `Ctrl` ya da `⌘` tuşuna da. Sen
 yazarken maskot kıpırdamasın diye klavyeye ya da fareye en son ne kadar önce dokunulduğunu sorar; hangi tuşa
 ya da hangi programda basıldığını hiç sormaz. Bunların hiçbiri gönderilmez; yazılan da yalnızca en son ne
 zaman dokunduğundur (yukarıdaki `me.json`).

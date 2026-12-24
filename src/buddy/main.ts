@@ -37,7 +37,7 @@ import { DANCE_MS, Spring } from "../core/anim";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { COMES, GOES, behind, ducking, glancing, landings, rising, tuckFor, tumbling, type Flight } from "./scenes";
 import { FINE, Solid } from "./solid";
-import { Trail } from "./trail";
+import { Trail } from "../core/trail";
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_SLOP = 4;

@@ -203,7 +203,20 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **The mascot moves when its user says so** (`src/core/lively.ts`). While the system asks for less movement it keeps still, *How lively* says
   *Calm*, and *Normal* or *Lively* chosen there is the user's word against that (`buddyMotion`). Whatever moves in its window asks `still()`
   there or `hold::is_still`, never `prefers-reduced-motion`; the island and the settings go by the system.
-- 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
+- **Next to no CPU while hidden**: the frame loop stops, the cursor poll parks, and only `strip::watch` looks where the pointer is: twice a second
+  once nobody has moved it for a minute, 60 times while it moves close by (0.0 to 0.6 % of a core).
+- **What a hidden island leaves at the edge never takes a press** (`strip.rs`): the window lets the mouse through from the first moment, and what calls
+  the island is told from the pointer's place alone, never by the window hearing it. Over somebody's window that is half a second of rest in the
+  middle, and a press there calls nothing. It takes the mouse only while a button is held that went down elsewhere: a file on its way. In a Wayland
+  session its own window is the only one that hears of the pointer, so there it is solid until that has come (`strip/wayland.rs`).
+- **The island's place** (`place.rs`: what is kept, and the window that follows from it; `pull.rs`: magnet and throw; both sums alone). `carry.rs` moves
+  it, with the page drawing its share of a step first (`island_drawn`): a page that draws and a window that goes by themselves tremble against each other.
+  Whatever ends a hand gives the island back (`Turn`), and a request that comes meanwhile opens once it is let go of. A quick throw may be over
+  before Rust has heard of the lift: the page says how fast it went and how far (`Went`), and says it again once the lift is answered, or the
+  island would hang on a hand that has let go. In a Wayland session it isn't dragged; attempts trembled.
+- **It gives way** (`way.rs`, `aside.rs` say what lies below; `src/island/way.ts` is the one place where that is weighed): a line over tabs and buttons,
+  small over a page, whole over nothing. What waits for the user is never less than the small form, whatever lies below and whatever a rule says. What
+  is *in* a window nobody looks at. Over programs that draw through Wayland it stays as it is: it can't see them.
 - **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
 - **What stands for an AI or an agent** (`src/ui/app-mark.ts`): a file in `src/assets/marks`, else the icon the system has for its program
   (`app_icon.rs`, one place for this and for the players on the media card), else two letters. A file is its owner's, byte for byte, with its

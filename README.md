@@ -183,7 +183,7 @@ exactly the same.
 Nobi moves that decision to one place you can always see. It reads each request the way a
 careful reviewer would, tells you what stands out and why, and makes the dangerous ones take a
 deliberate press-and-hold instead of a click (on Linux, an answer in the terminal). When nothing
-needs you, it folds away into the top edge of the screen (or the bottom one, if you put it there).
+needs you, it folds away into the edge of the screen, wherever you put it, and lets your clicks through.
 
 ## Features
 
@@ -386,9 +386,11 @@ is or by the clock (**Settings → General → Day and night**).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/idle-island-day.webp"><img src="docs/media/en/idle-island.webp" width="760" alt="The open island with the wolf mascot: a finished session with a dot on top, two at work below it, and under the list a row of cards: the song that plays, the next note, the weather, the focus timer and the computer"></picture></p>
 
-- **The island your way.** On the top or the bottom edge, in the middle or in a corner, at 80 to 160 % of its
-  size. While nothing goes on it steps back into the edge, or shows the time, the weather or your next note.
-  On Windows and macOS it can stay out of a screen you share.
+- **The island your way.** Drag it anywhere, on any screen, or throw it to a side: it clings to the edges and
+  the middle, at 80 to 160 % of its size. It [keeps out of the way](docs/using.md#where-the-island-is) of tabs
+  and buttons, and what waits for you is always in sight. While nothing goes on it steps back into the edge,
+  or shows the time, the weather or your next note. On Windows and macOS it can stay out of a screen you
+  share.
 - **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each say
   in a word what they have to say. A press opens one, and the ones you don't need can be put away (**Settings
   → Cards**).

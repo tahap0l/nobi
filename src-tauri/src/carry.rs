@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, WebviewWindow};
 
 use crate::place::{self, Along, Panel, Place, Seat, Size, Spot, Table};
@@ -47,11 +47,26 @@ pub fn tell(win: &WebviewWindow, seat: &Seat) {
     let _ = win.emit_to(island::WINDOW_LABEL, "island-at", At { seat: *seat, near, step: 0, held: false });
 }
 
+/// How it was let go of, as the page saw it, which has heard of the pointer since the press: in logical pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct Went {
+    /// A second, and at the end.
+    speed: Pair,
+    /// So far from the press.
+    by: Pair,
+}
+
+impl Went {
+    fn is_real(&self) -> bool {
+        [self.speed.0, self.speed.1, self.by.0, self.by.1].iter().all(|v| v.is_finite())
+    }
+}
+
 /// What the page has said of the hand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Word {
-    /// The button is up, or the finger off.
-    LetGo,
+    /// The button is up, or the finger off. None: the system has taken the press away, and nobody knows more.
+    LetGo(Option<Went>),
     /// Escape, or the other button: back to where it was.
     Back,
 }
@@ -234,11 +249,12 @@ pub fn island_back() {
     back();
 }
 
-/// The page: the button is up, the finger off, or the system has taken the press away.
+/// The page: the button is up, the finger off, or the system has taken the press away. Said again once the page has
+/// heard of the lift: a quick throw is over before that has begun, and nobody was there to hear it.
 #[tauri::command]
-pub fn island_let_go() {
+pub fn island_let_go(went: Option<Went>) {
     if let Some(carried) = NOW.now() {
-        lock(&carried.word).get_or_insert(Word::LetGo);
+        lock(&carried.word).get_or_insert(Word::LetGo(went.filter(Went::is_real)));
     }
 }
 
@@ -375,6 +391,23 @@ struct Hand {
     from: Pair,
 }
 
+/// What the page says of the end, where it knows better than whoever has looked: of a mouse that nobody has looked at
+/// closely enough or that nobody has seen the button of (`seen`), and of a finger. None where it knows nothing either.
+fn told(trail: &[(Instant, Pair)], seen: bool, word: impl Fn() -> Option<Option<Went>>) -> Option<Went> {
+    if seen && hold::covers(trail) {
+        return None;
+    }
+    hold::said(word).flatten()
+}
+
+/// Where a hand has it: on which display, where that would have its corner, and where it is shown.
+struct Held {
+    on: usize,
+    table: Table,
+    want: Pair,
+    shown: Shown,
+}
+
 /// A hand has it, and Escape is its (`hotkeys::takes_escape`).
 static HOLDS: AtomicBool = AtomicBool::new(false);
 
@@ -385,13 +418,10 @@ pub fn holds() -> bool {
 impl Hand {
     /// Where it is now, in the pointer's units, and whether it still holds. None: nobody can say any more.
     fn look(&mut self, carried: &Carried, table: &Table) -> Option<(Pair, bool)> {
-        let let_go = *lock(&carried.word) == Some(Word::LetGo);
+        let let_go = matches!(*lock(&carried.word), Some(Word::LetGo(_)));
         let (at, down) = match &self.asks {
             Some(asks) => asks.hand()?,
-            None => {
-                let ((x, y), k) = (*lock(&carried.finger), table.scale / unit(table));
-                ((self.from.0 + x * k, self.from.1 + y * k), !let_go)
-            }
+            None => (self.gone(*lock(&carried.finger), table), !let_go),
         };
         self.seen |= down;
         let now = Instant::now();
@@ -399,6 +429,27 @@ impl Hand {
         self.trail.push((now, at));
         // The page hears of the button wherever the system doesn't say how it stands (`hold.rs`).
         Some((at, !let_go && hold::holds(down, self.seen, Some(let_go))))
+    }
+
+    /// Where it is, so far from where it took hold: in logical pixels, as the page counts.
+    fn gone(&self, (x, y): Pair, table: &Table) -> Pair {
+        let k = table.scale / unit(table);
+        (self.from.0 + x * k, self.from.1 + y * k)
+    }
+
+    /// How fast it went at the end, in the pointer's units, and where that was if the page had to say so.
+    fn end(&self, carried: &Carried, table: &Table) -> (Pair, Option<Pair>) {
+        let word = || match *lock(&carried.word) {
+            Some(Word::LetGo(went)) => Some(went),
+            _ => None,
+        };
+        match told(&self.trail, self.asks.is_some() && self.seen, word) {
+            Some(Went { speed, by }) => {
+                let k = table.scale / unit(table);
+                ((speed.0 * k, speed.1 * k), Some(self.gone(by, table)))
+            }
+            None => (hold::speed(&self.trail), None),
+        }
     }
 
     fn frees(&self) -> bool {
@@ -420,46 +471,40 @@ impl Carried {
         let app = self.app.clone();
         let _ = std::thread::Builder::new().spawn(move || hotkeys::takes_escape(&app, true));
         let began = Instant::now();
-        let Start { monitors, mut on, mut table, rect } = start;
-        let (home, first) = ((on, rect), table);
-        let mut shown = Shown { rect, ..pull::held((rect.0, rect.1), (rect.2, rect.3), table.room(), true) };
-        let mut want = (rect.0, rect.1);
+        let Start { monitors, on, table, rect } = start;
+        let shown = Shown { rect, ..pull::held((rect.0, rect.1), (rect.2, rect.3), table.room(), true) };
+        let mut held = Held { on, table, want: (rect.0, rect.1), shown };
         let end = loop {
             if *lock(&self.word) == Some(Word::Back) || began.elapsed() > LONGEST {
                 break None;
             }
-            let Some((at, holds)) = hand.look(self, &table) else { break None };
+            let Some((at, holds)) = hand.look(self, &held.table) else { break None };
             if !holds {
-                break Some(());
+                let (speed, at) = hand.end(self, &held.table);
+                // Nobody has seen it go there: a throw that was over at once, or a hand the looks came too late for.
+                if let Some(at) = at {
+                    self.follows(&mut held, &monitors, &hand, at);
+                }
+                break Some(speed);
             }
-            // It changes over when the pointer does.
-            let tables: Vec<Table> = monitors.iter().map(island::table).collect();
-            if let Some(other) = tables.iter().position(|t| t.has(pixels(at, t))).filter(|other| *other != on) {
-                on = other;
-                table = self.changes_over(&monitors[on]).unwrap_or(tables[on]);
-            }
-            let size = self.size();
-            let (x, y) = table.at(pixels(at, &table));
-            want = (x - hand.grip.0 - size.0 / 2.0, y - hand.grip.1);
-            shown = pull::held(want, size, table.room(), !hand.frees());
-            self.shows(&shown, &table);
+            self.follows(&mut held, &monitors, &hand, at);
             hold::next_picture();
         };
         HOLDS.store(false, Ordering::SeqCst);
         hotkeys::takes_escape(&self.app, false);
-        if end.is_none() {
+        let Held { on: now, table: last, want, shown } = held;
+        let Some((vx, vy)) = end else {
             // Back to where it was picked up; the settings have never heard of anything else.
-            if home.0 != on {
-                self.changes_over(&monitors[home.0]);
-                table = first;
+            if now != on {
+                self.changes_over(&monitors[on]);
             }
-            let from = if home.0 == on { shown.rect } else { rect };
+            let from = if now == on { shown.rect } else { rect };
             self.goes(if less { Way::lands(from, rect, (0.0, 0.0), true) } else { Way::goes(from, rect) }, &table);
             return None;
-        }
-        let ((vx, vy), k) = (hold::speed(&hand.trail), unit(&table) / table.per_page);
+        };
+        let k = unit(&last) / last.per_page;
         let v = (vx * k, vy * k);
-        let (size, room) = (self.size(), table.room());
+        let (size, room) = (self.size(), last.room());
         let to = match pull::thrown(shown.rect, v, room) {
             Some(place) => {
                 let (corner, seat) = place::seat(&place, room);
@@ -468,9 +513,24 @@ impl Carried {
             }
             None => pull::let_go(want, size, room, !hand.frees()),
         };
-        self.goes(Way::lands(shown.rect, to.0, v, less), &table);
-        let place = place::place_of(to.0, to.1, room).times(table.per_page / table.scale);
-        Some((place, display::names(&monitors)[on].clone(), monitors[on].clone()))
+        self.goes(Way::lands(shown.rect, to.0, v, less), &last);
+        let place = place::place_of(to.0, to.1, room).times(last.per_page / last.scale);
+        Some((place, display::names(&monitors)[now].clone(), monitors[now].clone()))
+    }
+
+    /// The hand is there, and it goes along.
+    fn follows(self: &Arc<Self>, held: &mut Held, monitors: &[Monitor], hand: &Hand, at: Pair) {
+        // It changes over when the pointer does.
+        let tables: Vec<Table> = monitors.iter().map(island::table).collect();
+        if let Some(other) = tables.iter().position(|t| t.has(pixels(at, t))).filter(|other| *other != held.on) {
+            held.on = other;
+            held.table = self.changes_over(&monitors[other]).unwrap_or(tables[other]);
+        }
+        let (table, size) = (&held.table, self.size());
+        let (x, y) = table.at(pixels(at, table));
+        held.want = (x - hand.grip.0 - size.0 / 2.0, y - hand.grip.1);
+        held.shown = pull::held(held.want, size, table.room(), !hand.frees());
+        self.shows(&held.shown, table);
     }
 
     /// Another display, perhaps with another scale: the page and the window take its size there.
@@ -747,6 +807,32 @@ mod tests {
         fn falls(self: &Arc<Self>) {
             self.1.fetch_add(1, Ordering::SeqCst);
         }
+    }
+
+    /// Looks every 16 ms, 40 pixels further each time.
+    fn looks(n: u16) -> Vec<(Instant, Pair)> {
+        let start = Instant::now();
+        (0..n).map(|i| (start + Duration::from_millis(16 * u64::from(i)), (f64::from(i) * 40.0, 0.0))).collect()
+    }
+
+    #[test]
+    fn a_throw_that_was_over_before_anybody_looked_goes_by_the_page_s_word() {
+        let went = Went { speed: (2600.0, 0.0), by: (290.0, 0.0) };
+        let says = || Some(Some(went));
+        // Up already at the first look, or a few looks before it was.
+        assert_eq!((told(&looks(1), true, says), told(&looks(4), true, says)), (Some(went), Some(went)));
+        assert_eq!(told(&looks(12), true, says), None, "seen all the way, it needs nobody's word");
+        // A finger; or a mouse whose button was up before the first look, and which has gone on since.
+        assert_eq!(told(&looks(12), false, says), Some(went));
+        assert_eq!(told(&looks(1), true, || Some(None)), None, "the system took the press away");
+        assert_eq!(told(&looks(1), true, || None), None, "a page that says nothing");
+    }
+
+    #[test]
+    fn the_page_tells_it_as_rust_reads_it() {
+        let went: Went = serde_json::from_str(r#"{"speed":[2600.5,-3],"by":[290,0]}"#).unwrap();
+        assert_eq!(went, Went { speed: (2600.5, -3.0), by: (290.0, 0.0) });
+        assert!(went.is_real() && !Went { by: (f64::NAN, 0.0), ..went }.is_real());
     }
 
     #[test]
