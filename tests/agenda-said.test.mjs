@@ -36,6 +36,24 @@ test("when a note is, once or again and again", async () => {
   assert.equal(whenName(note({ time: null, repeat: { every: "month", since } }), NOW), "every month");
 });
 
+test("a day and its time stand together as that language writes them", async () => {
+  const say = {
+    en: ["tomorrow, 15:00", "Monday 28, 15:00"], de: ["morgen, 15:00", "Montag, 28., 15:00"], es: ["mañana, 15:00", "lunes 28, 15:00"],
+    fr: ["demain, 15:00", "lundi 28, 15:00"], it: ["domani, 15:00", "lunedì 28, 15:00"], nl: ["morgen, 15:00", "maandag 28, 15:00"],
+    pl: ["jutro, 15:00", "poniedziałek, 28, 15:00"], "pt-BR": ["amanhã, 15:00", "segunda-feira, 28, 15:00"], ru: ["завтра, 15:00", "понедельник, 28, 15:00"],
+    uk: ["завтра, 15:00", "понеділок, 28, 15:00"], vi: ["Ngày mai, 15:00", "Thứ Hai, ngày 28, 15:00"], id: ["besok, 15:00", "Senin, 28, 15:00"],
+    // No comma of ours where nobody writes one.
+    tr: ["yarın 15:00", "28 Pazartesi 15:00"], ja: ["明日 15:00", "28日月曜日 15:00"], ko: ["내일 15:00", "28일 월요일 15:00"],
+    "zh-Hans": ["明天 15:00", "28日星期一 15:00"], "zh-Hant": ["明天 15:00", "28日星期一 15:00"],
+  };
+  for (const [lang, names] of Object.entries(say)) {
+    await setLang(lang);
+    assert.deepEqual(["2026-12-24", "2026-12-28"].map((date) => whenName(note({ date }), NOW)), names, lang);
+  }
+  await setLang("tr");
+  assert.equal(whenName(note({ date: "2026-12-28", time: "09:30", repeat: { every: "week", on: [1], since } }), NOW), "her pazartesi 09:30");
+});
+
 test("how long a reminder has waited is counted from the thing itself", async () => {
   await setLang("en");
   assert.equal(sinceName(note(), NOW), "20 min. ago");
