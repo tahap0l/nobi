@@ -190,8 +190,9 @@ const TRIES = {
     const u = await under(); let s = await show("over the tabs"); say("a line is left", s.form === "line" && s.w[3] < 20 * s.k, brief(s));
     for (const y of [0, 2, 5, 14, 30]) for (const wait of [0, 40, 120, 300]) {
       const n = u.heard(); await sys("move", W / 2, Math.round(WH / 2)); await sleep(450); await sys("move", Math.round(W / 2) + 9, y); await sleep(wait); await sys("click"); await sleep(400);
-      say(`pressed at y ${y}, ${wait} ms after arriving`, wait < 40 ? null : u.heard() > n, u.heard() > n ? "the window heard it" : `NOBODY heard it; there is ${await extra("at", Math.round(W / 2) + 9, y)}`);
+      say(`pressed at y ${y}, ${wait} ms after arriving`, u.heard() > n, u.heard() > n ? "the window heard it" : `NOBODY heard it; there is ${await extra("at", Math.round(W / 2) + 9, y)}`);
     }
+    for (const wait of [0, 150]) { await away(600); await sys("move", Math.round(W / 2) + 9, 2); await sleep(wait); await sys("click"); await sleep(1500); s = await is(); say(`left lying on the tab it has pressed after ${wait} ms, the pointer calls nothing`, s.w[3] < 20 * s.k, brief(s)); }
     await away(600); await goes([W * 0.3, 2], [W * 0.7, 2], 700); await sleep(250); s = await is(); say("sliding along the tabs calls nothing", s.w[3] < 20 * s.k, brief(s));
     await away(700); await sys("move", Math.round(W / 2) + 5, 2); const t0 = Date.now(); s = await until("it comes", (s) => s.w[3] > 100 * s.k, 3000); const took = Date.now() - t0; say("half a second of rest calls it", s.w[3] > 100 * s.k && took > 380 && took < 1500, `${took} ms`);
     await away(2600); s = await is(); say("left alone it goes again", s.form === "line", brief(s));
