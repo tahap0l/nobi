@@ -1257,10 +1257,11 @@ code.path,
 .filter-line { display: flex; align-items: center; gap: 8px; }
 .filter-line .search { flex: 1; min-width: 0; }
 .filter-line .btn { flex-shrink: 0; }
-/* On one line, the agents' too, where more than one asked; in a narrow window that makes two. */
+/* On one line, the agents' too, where more than one asked; in a narrow window that makes two. Five of them share it by what
+   each says: "Entscheidung" and "プロジェクト" need more than a fifth. */
 .filter-selects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.filter-selects:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.filter-selects .select { text-overflow: ellipsis; }
+.filter-selects:has(> :nth-child(5)) { grid-template-columns: repeat(5, auto); gap: 8px 6px; }
+.filter-selects .select { field-sizing: content; text-overflow: ellipsis; }
 .table-wrap { margin: 0 -10px; overflow-x: auto; }
 /* What was asked for, with the tool and the project under it, takes what the
    level, the decision with who made it, and the time leave. Fixed, so nothing
