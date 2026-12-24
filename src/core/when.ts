@@ -350,8 +350,11 @@ function reader(lang: Lang): Reader {
   /** "Once a week" is "1x a week" as well. */
   const [once, ...figures] = extra.once ? of(extra.once) : [];
   const figured = (words: string) => of(words).flatMap((x) => [x, ...(once && x.includes(once) ? figures.map((figure) => x.replace(once, figure)) : [])]).join("|");
-  /** Behind "at 3", what makes no hour of it. In Russian "в 3 дня" is at three in the afternoon, and "в 3 раза" three times. */
-  const noHours = lang === "ru" ? `${any([...units.keys()].filter((x) => x !== "дня"))}|раза?` : unit;
+  /**
+   * Behind "at 3", what makes no hour of it: so long, or so much of something ("план на 5 км"). In Russian "в 3 дня" is at
+   * three in the afternoon, and "в 3 раза" three times.
+   */
+  const noHours = `${lang === "ru" ? `${any([...units.keys()].filter((x) => x !== "дня"))}|раза?` : unit}|km|км|kg|кг|cm|см|mb|мб|gb|гб|[€$£₺₽₴]`;
   const word = (words: string) => `${any(of(words))}${right}`;
   const quarters = new Map((extra.quarters?.split("|") ?? []).map((x): [string, number] => [f(x.slice(x.indexOf(" "))), parseInt(x, 10)]));
   const by = `(?<by>${any(quarters.keys())})${right}`;
