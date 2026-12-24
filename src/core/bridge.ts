@@ -833,8 +833,8 @@ export const Bridge = {
   liveSigning: () => call<LiveSigning>("live_signing"),
   /** Who takes a call as things stand. Takes a moment: a Codex is started for it. */
   liveStanding: () => call<LiveStanding>("live_standing"),
-  /** Signs out of what is Nobi's own. `program`: and the Codex that Nobi has fetched goes. */
-  liveForget: (program: boolean) => call<void>("live_forget", { program }),
+  /** Signs out of what is Nobi's own. `program`: and the Codex that Nobi has fetched goes. False: it couldn't. */
+  liveForget: (program: boolean) => call<boolean>("live_forget", { program }),
   /** The bubble opens, and the talk begins. */
   liveBegin: () => call<void>("live_begin"),
   /** Starts the program the user means; its own name, or null when there is none like it. */

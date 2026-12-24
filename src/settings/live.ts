@@ -18,17 +18,23 @@ import { button, card, fmtDuration, fmtNum, inlineConfirm, notice, pill, row, se
 /** Null until Rust has said how things stand. */
 let standing: LiveStanding | null = null;
 let signing: LiveSigning | null = null;
+/** What was to go and didn't: the sign-in, or the program with it. */
+let stayed: "" | "signIn" | "program" = "";
 
 async function look(): Promise<void> {
   const now = await api.liveStanding();
-  if (now && !same(standing, now)) {
-    standing = now;
-    rerenderSoon("sesli");
-  }
+  if (!now) return;
+  // One that has turned out not to start is as good as none: then there is one to fetch, and the button says so.
+  const how = await api.liveSigning();
+  if (same(standing, now) && (!how || same(signing, how))) return;
+  standing = now;
+  signing = how ?? signing;
+  rerenderSoon("sesli");
 }
 
 export function loadLive(): void {
   if (!canTalk()) return;
+  stayed = "";
   void look();
   void api.liveSigning().then((now) => now && signingNews(now));
 }
@@ -75,23 +81,23 @@ function account(): (HTMLElement | null)[] {
   }
   if (!standing) return [is(h("span", { class: "muted", text: "…" }))];
   const { way, plan, ours, why } = standing;
-  if (way === "codex") {
-    const out = button(t("gpt.out"), { kind: "subtle", fk: "live:out", onClick: () => void forget(false) });
-    return [is(pill("ok", `ChatGPT ${PLANS[plan] ?? ""}`.trim()), ours ? out : null)];
-  }
+  // Whoever takes the calls: a sign-in that lies in Nobi's folder can always go.
+  const out = ours ? button(t("gpt.out"), { kind: "subtle", fk: "live:out", onClick: () => void forget(false) }) : null;
+  if (way === "codex") return [is(pill("ok", `ChatGPT ${PLANS[plan] ?? ""}`.trim()), out)];
   const end = way ? "" : endOf(why, "codex");
   if (end && !signsIn(end)) {
     const again = button(t("listen.tryAgain"), { fk: "live:again", onClick: () => { standing = null; rerender("sesli"); void look(); } });
-    return [is(again), notice("error", whyNoCall(why))];
+    return [is(again, out), notice("error", whyNoCall(why))];
   }
   const signIn = button(signInName(signing?.size ?? 0), { kind: way ? "ghost" : "primary", fk: "live:in", onClick: () => void api.liveSignIn(false) });
   const withKey = button(t("live.withKey"), { kind: "ghost", fk: "live:key", onClick: () => go("yapayzeka") });
-  return [way ? is(pill("ok", t("live.key")), signIn) : is(signIn, withKey), signing?.why ? notice("error", whyNoCall(signing.why)) : null];
+  return [way ? is(pill("ok", t("live.key")), signIn, out) : is(signIn, withKey, out), signing?.why ? notice("error", whyNoCall(signing.why)) : null];
 }
 
 async function forget(program: boolean): Promise<void> {
-  await api.liveForget(program);
-  signing = await api.liveSigning();
+  const gone = await api.liveForget(program);
+  stayed = gone === false ? (program ? "program" : "signIn") : "";
+  rerenderSoon("sesli");
   await look();
 }
 
@@ -120,6 +126,7 @@ export function liveCard(s: Settings): HTMLElement | null {
   return card(
     { title: t("live.card"), icon: "wave", actions: standing?.way ? [begin] : undefined },
     ...account(),
+    stayed ? notice("error", stayed === "program" ? t("live.stayed") : whyNoCall("broken")) : null,
     // Through ChatGPT it is the one the user has chosen there.
     standing?.way === "key" ? voiceRow(s) : null,
     row(
