@@ -10,6 +10,11 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.2] - 2026-12-24
+
+Mendings only. Windows shows no empty box any more, your mascot moves when you want it to, a password in a question stays
+on your computer whichever way the question goes, and Nobi's windows wait for nobody.
+
 ### Windows
 
 - **No more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
@@ -2862,7 +2867,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.1...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.2...HEAD
+[4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
 [4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1
 [4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/tahap0l/nobi/compare/v4.4.0...v4.5.0
