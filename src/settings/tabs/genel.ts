@@ -9,7 +9,7 @@ import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
 import { AGENT_PROVIDERS } from "../agent-state";
 import { api } from "../api";
-import { agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, loadCategories, loadHookStatus, watchesNobody } from "../data";
+import { agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, claudeDiffers, loadCategories, loadHookStatus, watchesNobody } from "../data";
 import { localDayStarts } from "../days";
 import { t, tn } from "../i18n";
 import { icon, type IconName } from "../icons";
@@ -64,7 +64,7 @@ function needs(): Need[] {
       all.push({ icon: "claude", text, action: t("now.show"), run: () => go("ajanlar/claude"), bad: true });
     if (hs.readError) claude(t("now.claudeUnreadable"));
     else if (!hs.hookReady) claude(t("now.claudeRelay"));
-    else if (hs.stale) claude(t("now.claudeOld"));
+    else if (hs.stale || claudeDiffers()) claude(t("now.claudeOld"));
     else if (!hs.installed && app.hooksLost) claude(t("now.claudeLost"));
   }
   const old = AGENT_PROVIDERS.filter(agentNeedsAttention);
@@ -84,7 +84,7 @@ function needs(): Need[] {
 /** Whose connection works, in a sentence; what is wrong with the others stands below it. */
 function company(): string | null {
   const hs = cache.hookStatus;
-  const claude = !!hs && hs.installed && hs.hookReady && !hs.stale && !hs.readError;
+  const claude = !!hs && hs.installed && hs.hookReady && !hs.stale && !claudeDiffers() && !hs.readError;
   const others = connected().filter((p) => !agentNeedsAttention(p)).length;
   if (!claude && !others) return null;
   if (claude) return others ? tn(others, "now.claudeAndOne", "now.claudeAndOther") : t("now.claude");

@@ -2,10 +2,12 @@
 // come from Rust (outcome, who decided, policy, decision).
 
 import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
+import { ALL_EVENTS } from "../core/settings-model";
 import { AGENT_PROVIDERS, needsAttention } from "./agent-state";
 import { api, type HookStatus, type RuleSuggestion } from "./api";
 import { t, type MsgKey } from "./i18n";
 import { app } from "./nav";
+import { settings } from "./store";
 
 export const cache: {
   hookStatus: HookStatus | null;
@@ -40,10 +42,18 @@ export function agentNeedsAttention(provider: AgentProvider): boolean {
   return needsAttention(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
 
+/** The events chosen for Claude Code aren't the ones in its settings.json. A status line Nobi can't share is no such event. */
+export function claudeDiffers(): boolean {
+  const hs = cache.hookStatus;
+  if (!hs?.installed) return false;
+  const { hookEvents } = settings();
+  return ALL_EVENTS.some((e) => !(hs.foreignStatusLine && e === "StatusLine") && hs.events.includes(e) !== hookEvents.includes(e));
+}
+
 /** Any connection does, Claude Code's among them: the mark in the sidebar. */
 export function agentsNeedAttention(): boolean {
   const claude = cache.hookStatus;
-  return needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || AGENT_PROVIDERS.some(agentNeedsAttention);
+  return needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || AGENT_PROVIDERS.some(agentNeedsAttention);
 }
 
 /** All of them were looked at, and none is connected: Nobi has nobody to watch. */
