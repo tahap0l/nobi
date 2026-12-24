@@ -4,7 +4,7 @@
 
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
 import { atOnce, LINES, orderIn, reads, type Order } from "../core/aloud";
-import { mayLookUp, question, readAnswer, readLines, today, type Act, type Turn } from "../core/mind";
+import { mayLookUp, question, readAnswer, readLines, today, withKept, type Act, type Turn } from "../core/mind";
 import { Timers } from "../core/timers";
 import { capital } from "../core/when-said";
 import { getLang } from "../i18n/core";
@@ -207,9 +207,10 @@ export class Doer {
   }
 
   private lay(act: Act): string {
-    const el = actButton(act);
-    this.place.show(el);
-    return laid(el.textContent ?? "");
+    const [kept] = withKept([act], (text) => this.place.vault.restore(text));
+    if (!kept) return "An address with a password in it isn't opened from here.";
+    this.place.show(actButton(kept));
+    return laid(actButton(act).textContent ?? "");
   }
 
   private answer(asked: string, web: boolean): Promise<{ news: MindNews; searched: boolean }> {

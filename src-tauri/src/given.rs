@@ -359,6 +359,14 @@ pub fn held(text: &str) -> Option<Held> {
     (masked != text).then(|| hold_back(text, &masked).unwrap_or(Held { text: masked, kept: Vec::new() }))
 }
 
+/// `text` for an address, which a browser writes down and hands on: without them.
+pub fn without_secrets(text: &str) -> String {
+    match held(text) {
+        Some(_) => words::masked(&redact(text)).replace(MASK, " ").split_whitespace().collect::<Vec<_>>().join(" "),
+        None => text.into(),
+    }
+}
+
 #[tauri::command(async)]
 pub fn given_masked(text: String) -> Option<Held> {
     held(&text)

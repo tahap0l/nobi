@@ -134,7 +134,8 @@ computer goes to nobody outside it, what you asked a server of your own to no ot
 in with another ChatGPT account, nothing from before goes along. Your notes of the days to come, and what your
 other calendars have in the next two weeks (when, what and where), go along only with a question about your
 day. What Nobi recognizes in any of this as a password, a key or a card number is taken out first and put back
-into the answer on your computer; an unusual one can slip through.
+into the answer on your computer, but not into an address the answer offers to open; an unusual one can slip
+through.
 
 - **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
   Nobi sees neither your password nor your chats. It learns your account's number and your email address,
@@ -167,7 +168,7 @@ question nor answer: they are forgotten once the bubble has been closed for five
 a question still waits for you to choose who answers, and the log says at most why there was no answer.
 
 **Search the web** in the bubble opens your browser with your words in the address of the search engine you
-chose.
+chose, without what Nobi recognizes in them as a password, a key or a card number.
 
 **A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
 behind the **+** of its bubble or by your shortcut, or press **Look again**, and at no other time: of the
@@ -397,7 +398,8 @@ goes from there depends on what you picked:
   the app may send it as soon as it opens.
 - **The Claude desktop app:** The message goes into the app's text box; sending is up to you.
 - **Gemini, DeepSeek, Mistral and the Copilot app:** The page or app opens without the message; you paste it
-  from the clipboard and send it yourself. The same goes for a message too long for an address.
+  from the clipboard and send it yourself. The same goes for a message too long for an address, and for one
+  in which Nobi recognizes a password, a key or a card number.
 
 **Ask here** is answered by the one you chose in **Settings → AI**. Dictation into a text box (Windows and
 macOS) is your operating system's own; Nobi hears nothing of it.
@@ -575,7 +577,8 @@ söylenenler gider; ama bu bilgisayardaki bir modele sorduğun dışarıdaki kim
 başka bir yere geçmez; başka bir ChatGPT hesabıyla giriş yapılınca öncekilerden hiçbir şey gitmez. Önündeki
 günlerin notları ve öteki takvimlerindeki iki hafta (ne zaman, ne, nerede) yalnızca gününle ilgili bir soruyla
 gider. Nobi'nin bunların içinde parola, anahtar ya da kart numarası olarak tanıdıkları önce çıkarılır, yanıtta
-bilgisayarında yerine konur; alışılmadık biri gözden kaçabilir.
+bilgisayarında yerine konur, yanıtın açmayı önerdiği bir adreste ise konmaz; alışılmadık biri gözden
+kaçabilir.
 
 - **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
   verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta
@@ -608,7 +611,8 @@ aranmaz. Her servis aldığını kendi koşullarına göre işler. Nobi soruyu d
 beş dakika, bir soru kimin yanıtlayacağını seçmeni bekliyorsa bir saat olunca unutulurlar; günlüğe en fazla
 neden yanıt gelmediği yazılır.
 
-Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
+Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar; Nobi'nin onların
+içinde parola, anahtar ya da kart numarası olarak tanıdıkları adrese yazılmaz.
 
 **Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
 kısayolunla *Ekranıma bak*'ı seçince ya da **Yeniden bak**'a basınca alır, başka hiçbir zaman almaz: farenin
@@ -833,7 +837,8 @@ yere bağlıdır:
 - **Claude masaüstü uygulaması:** Mesaj uygulamanın yazı kutusuna gelir; göndermeye sen karar
   verirsin.
 - **Gemini, DeepSeek, Mistral ve Copilot uygulaması:** Sayfa ya da uygulama mesajsız açılır; mesajı
-  panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de böyledir.
+  panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de, Nobi'nin
+  içinde parola, anahtar ya da kart numarası tanıdığı bir mesaj için de böyledir.
 
 **Burada sor**'u, **Ayarlar → Yapay zekâ**'da seçtiğin yapay zekâ yanıtlar. Bir yazı kutusuna sesle yazma
 (Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ondan hiçbir şey duymaz.

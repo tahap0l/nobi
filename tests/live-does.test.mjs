@@ -201,7 +201,7 @@ test("one question goes out after the other, and none stays when the talk is ove
 });
 
 test("a password said out loud goes to nobody who answers, and is back in what stands or is done here", async () => {
-  answers = () => ({ text: 'One way:\n- keep {{key-1}}\n::do {"line":"note: the password: {{key-1}}"}\n::do {"copy":"it is {{key-1}}"}' });
+  answers = () => ({ text: 'One way:\n- keep {{key-1}}\n::do {"line":"note: the password: {{key-1}}"}\n::do {"copy":"it is {{key-1}}"}\n::do {"site":"https://a.example/?q={{key-1}}"}' });
   const before = [{ asked: "My password: kedi1234", answer: "Fine." }, { asked: "Is it good?", answer: "" }];
   const told = await does("Is the password: kedi1234 good?", "Is it good?", before);
   assert.ok(!Bridge.question.includes("kedi1234"), Bridge.question);
@@ -210,6 +210,8 @@ test("a password said out loud goes to nobody who answers, and is back in what s
   assert.match(asked[1], /^note .* the password: kedi1234$/);
   assert.match(shown[0].el.textContent, /keep kedi1234/);
   assert.ok(!told.includes("kedi1234"), told);
+  assert.match(told, /isn't opened from here/);
+  assert.ok(!buttons().some((text) => text.includes("a.example")));
   Bridge.givenMasked = async () => { throw new Error("gone"); };
   asked.length = 0;
   await assert.rejects(does("Is the password: kedi1234 good?"));

@@ -23,7 +23,7 @@ import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
 import { isSameDisplay, type Look, type Part } from "../core/look";
-import { heardBy, isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
+import { heardBy, isStrange, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
@@ -397,7 +397,8 @@ function heard(news: MindNews): void {
     const half = readAnswer(came, true, strange).text;
     const kept = half ? [words(half)] : [];
     if (news.state === "done") {
-      const { text, acts } = readAnswer(heardText, false, strange);
+      const { text } = readAnswer(heardText, false, strange);
+      const acts = withKept(readAnswer(news.text, false, strange).acts, (text) => vault.restore(text));
       among.push({ asked: sent, answer: news.text, own, strange, stays: at });
       if (enclosed?.writes) gift.finished(text);
       const pages = strange ? null : sourcesRow(news.sources);

@@ -41,6 +41,9 @@ and commands too.
 - **A card number said out loud isn't passed on.** What you say to the mascot goes to OpenAI's voice. What that
   hands on, to whoever answers you in the bubble, and what was said when you go on in writing, now go without
   passwords, keys and card numbers, like all you type.
+- **No password in an address.** A message for ChatGPT, Claude or another AI on the web travels in the page's
+  address, and that stays in the browser's history. One with a password in it is now only copied, for you to paste,
+  *Search the web* leaves it out, and a page that an answer offers to open doesn't get it either.
 
 ## [4.6.1] - 2026-12-24
 

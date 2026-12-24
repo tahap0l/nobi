@@ -123,6 +123,15 @@ const TRIALS = [
     const [, second] = await p.asked(2);
     wants(second.text.includes("{{key-1}}") && !second.text.includes("OnlyATrial"), "what was said before carries it", second.text);
   }],
+  ["…also when the answer offers a page with it in its address, but not in a text to copy", async (p, wants) => {
+    await p.ask("Password: OnlyATrial is it known");
+    await p.asked(1);
+    await p.do(`says('done', 'Look there.\\n::do {"site":"https://example.com/?q={{key-1}}"}\\n::do {"site":"https://example.com/"}\\n::do {"copy":"it is {{key-1}}"}')`);
+    wants((await p.do("all('Copy')")) === 1, "there is no button for the text");
+    await p.do("all('Open example.com')");
+    const opened = await p.do("opened.join()");
+    wants(opened === "https://example.com/", "it is in the address", opened);
+  }],
   ["…and in one that is typed", async (p, wants) => {
     await p.ask("Is Password: OnlyATrial a good one");
     const [first] = await p.asked(1);

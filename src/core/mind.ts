@@ -116,7 +116,17 @@ export function saidBefore(before: readonly Turn[], most = MOST_BEFORE): string 
 
 /** Said to whoever answers where something stayed on the computer (src/talk/vault.ts). */
 export const KEPT_BACK = "What looks like {{key-1}} stands for something that is kept back: leave it as it is.";
-const isKeptBack = (text: string) => /\{\{key-\d+\}\}/.test(text);
+const isKeptBack = (text: string) => /(?:\{|%7B){2}key-\d+(?:\}|%7D){2}/i.test(text);
+
+/**
+ * What an answer offers, with that back in it where it stays on the computer: a note, a timer, a text to copy. An address
+ * leaves with everything that is in it: one that wants something of that is not offered.
+ */
+export const withKept = (acts: readonly Act[], restore: (text: string) => string): Act[] =>
+  acts.flatMap((act): Act[] => {
+    if (act.do === "site") return isKeptBack(act.url) ? [] : [act];
+    return [act.do === "open" ? act : { ...act, text: restore(act.text) }];
+  });
 
 /** What whoever answers for the mascot's voice is told (src/talk/aloud.ts). `lines`: what the computer does by itself (`LINES`). */
 const aloud = (lang: Lang, now: Date, lines: readonly string[], looksUp: boolean) => [
