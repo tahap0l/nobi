@@ -12,7 +12,10 @@
 // mock reports), ?fresh=1 (not onboarded yet: the wizard opens),
 // ?platform=macos|linux (the wording of another OS; on Linux the island also
 // approves no hold). Failure switches, to see every error path without a
-// broken machine: ?relay=missing, ?previewError=1 (settings.json and the
+// broken machine: ?relay=missing, ?reach=held|link (no agent can reach Nobi:
+// another one is in its place, or the socket's folder is a link; from the
+// console: __mockReach("held"), and __mockReach("") when it is over),
+// ?previewError=1 (settings.json and the
 // agents' files are not valid JSON: the status says it can't tell whether the
 // hooks are there, as Rust's does, the island says so at start, and a preview
 // is refused), ?noFile=1 (no settings.json yet, so no backup), ?foreignStatus=1
@@ -62,6 +65,7 @@ import type {
   Evaluation,
   HotkeyStatus,
   Looser,
+  OutOfReach,
   PhoneStatus,
   RiskAssessment,
   RiskFinding,
@@ -1703,6 +1707,17 @@ export async function createMockApi(): Promise<Api> {
   const U = (p: Pair) => ofRust(p[0], p[1], lang0);
   // Failure switches (see the header).
   const relayMissing = q.get("relay") === "missing";
+  let shut = q.get("reach") ?? "";
+  const outOfReach = (): OutOfReach | null => {
+    const why = {
+      held: L(["Yerinde başka bir Nobi ya da başka bir program var.", "Another Nobi, or another program, is in its place."]),
+      link: L([
+        "{folder} sana ait bir klasör değil: ya sembolik bir bağlantı ya da başkasının.",
+        "{folder} isn't a folder of your own: it is a link, or belongs to somebody else.",
+      ]).replace("{folder}", "/home/dev/.local/state/nobi"),
+    }[shut];
+    return why ? { says: L(["Hiçbir ajan Nobi'ye ulaşamıyor.", "No agent can reach Nobi."]), why } : null;
+  };
   const previewError = q.get("previewError") === "1";
   let noFile = q.get("noFile") === "1";
   const foreignStatus = q.get("foreignStatus") === "1";
@@ -2074,6 +2089,10 @@ export async function createMockApi(): Promise<Api> {
   const emit = (name: string, payload: unknown) => {
     window.setTimeout(() => listeners.get(name)?.forEach((fn) => fn(clone(payload))), 0);
   };
+  const unreached = () => {
+    const it = outOfReach();
+    return it && `${it.says} ${it.why}`;
+  };
   const mind = mockMind(q, () => settings, (what) => {
     settings = sanitize({ ...settings, ...what });
     emit("settings-changed", settings);
@@ -2300,6 +2319,7 @@ export async function createMockApi(): Promise<Api> {
       return clone(grants);
     },
     watchPaused: async () => paused,
+    outOfReach: async () => outOfReach(),
     watchPause: async (on: boolean) => {
       paused = on;
       emit("paused", on);
@@ -2554,10 +2574,10 @@ export async function createMockApi(): Promise<Api> {
           eventsInstalled: [...status.events],
           eventsMissing: AGENT_EVENTS[provider].filter((e) => !status.events.includes(e)),
           stale: status.stale,
-          roundtripMs: relayMissing ? null : 23,
+          roundtripMs: relayMissing || shut ? null : 23,
           lastEvent: null,
           inputGuard: q.get("noguard") !== "1",
-          error: null,
+          error: unreached(),
         };
       }
       const statusLine: StatusLineOwner = foreignStatus
@@ -2576,10 +2596,10 @@ export async function createMockApi(): Promise<Api> {
         eventsInstalled: [...hookStatus.events],
         eventsMissing: missing,
         stale: hookStatus.stale,
-        roundtripMs: relayMissing ? null : 23,
+        roundtripMs: relayMissing || shut ? null : 23,
         lastEvent: provider === "codex" ? null : { event: "Stop", at: Date.now() - 90_000 },
         inputGuard: q.get("noguard") !== "1",
-        error: null,
+        error: unreached(),
         statusLine,
       };
     },
@@ -2721,6 +2741,7 @@ export async function createMockApi(): Promise<Api> {
   const w = window as unknown as {
     __mockDnd: (on: boolean) => void;
     __mockEmit: (name: string, payload: unknown) => void;
+    __mockReach: (now: string) => void;
     __mockStale: () => void;
     __mockSettings: (patch: Partial<Settings>) => void;
     __mockState: () => Settings;
@@ -2731,6 +2752,10 @@ export async function createMockApi(): Promise<Api> {
     emit("settings-changed", settings);
   };
   w.__mockEmit = emit;
+  w.__mockReach = (now: string) => {
+    shut = now;
+    emit("out-of-reach", outOfReach());
+  };
   w.__mockStale = () => {
     staleNext = true;
   };

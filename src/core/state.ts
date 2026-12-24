@@ -11,7 +11,7 @@ import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { DeletedFiles, HookConnections, KeptNote, OutOfReach, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
@@ -507,6 +507,8 @@ class AppState {
   hooks: HookConnections | null = null;
   /** Claude Code's connection was made by an older Nobi, and has to be renewed once. */
   hooksOld = false;
+  /** No agent can reach Nobi, and why, in Rust's words (`out-of-reach`); null: they can. */
+  outOfReach: OutOfReach | null = null;
 
   /**
    * Whether any agent is connected, so a session can show up here. The stored

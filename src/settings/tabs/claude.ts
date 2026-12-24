@@ -243,14 +243,17 @@ export function healthView(r: HealthReport): HTMLElement {
           ? t("claude.health.missing", { list: r.eventsMissing.join(", ") })
           : t("claude.health.allEvents"),
       ),
-      line(
-        ok(routes),
-        gaps.permission
-          ? t("claude.health.noPermission")
-          : gaps.preTool
-            ? t("claude.health.noPreTool")
-            : t("claude.health.routesOk"),
-      ),
+      // The chosen events let them through; that anything arrives, only the ping can say.
+      routes && r.roundtripMs == null
+        ? null
+        : line(
+            ok(routes),
+            gaps.permission
+              ? t("claude.health.noPermission")
+              : gaps.preTool
+                ? t("claude.health.noPreTool")
+                : t("claude.health.routesOk"),
+          ),
       r.statusLine === "ours"
         ? line("ok", t("claude.health.statusLineOurs"))
         : r.statusLine === "shared"

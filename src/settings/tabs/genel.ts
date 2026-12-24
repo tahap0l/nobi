@@ -9,7 +9,9 @@ import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
 import { AGENT_PROVIDERS } from "../agent-state";
 import { api } from "../api";
-import { agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, claudeDiffers, loadCategories, loadHookStatus, watchesNobody } from "../data";
+import {
+  agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, claudeDiffers, loadCategories, loadHookStatus, outOfReach, watchesNobody,
+} from "../data";
 import { localDayStarts } from "../days";
 import { t, tn } from "../i18n";
 import { icon, type IconName } from "../icons";
@@ -44,12 +46,11 @@ export function watchChanged(now: boolean) {
 
 // ── How it stands ─────────────────────────────────────────────────────────────
 
-/** Something that needs the user, and the way to it. */
+/** Something that needs the user, and the way to it, where there is one in Nobi. */
 interface Need {
   icon: IconName;
   text: string;
-  action: string;
-  run: () => void;
+  to?: { action: string; run: () => void };
   bad?: boolean;
 }
 
@@ -58,10 +59,12 @@ const connected = () => AGENT_PROVIDERS.filter((p) => cache.agentStatus[p]?.inst
 
 function needs(): Need[] {
   const all: Need[] = [];
+  const nobody = outOfReach();
+  if (nobody) all.push({ icon: "agents", text: nobody, bad: true });
   const hs = cache.hookStatus;
   if (cache.hookStatusLoaded && hs) {
     const claude = (text: string) =>
-      all.push({ icon: "claude", text, action: t("now.show"), run: () => go("ajanlar/claude"), bad: true });
+      all.push({ icon: "claude", text, to: { action: t("now.show"), run: () => go("ajanlar/claude") }, bad: true });
     if (hs.readError) claude(t("now.claudeUnreadable"));
     else if (!hs.hookReady) claude(t("now.claudeRelay"));
     else if (hs.stale || claudeDiffers()) claude(t("now.claudeOld"));
@@ -72,17 +75,17 @@ function needs(): Need[] {
     all.push({
       icon: "agents",
       text: old.length === 1 ? t("now.agentOld", { agent: providerTitle(old[0]) }) : tn(old.length, "now.agentsOldOne", "now.agentsOldOther"),
-      action: t("now.show"),
-      run: () => go(`ajanlar/${old[0]}`),
+      to: { action: t("now.show"), run: () => go(`ajanlar/${old[0]}`) },
       bad: true,
     });
   const v = updateOffered();
-  if (v) all.push({ icon: "download", text: t("now.update", { v }), action: t("now.updateShow"), run: () => go("hakkinda") });
+  if (v) all.push({ icon: "download", text: t("now.update", { v }), to: { action: t("now.updateShow"), run: () => go("hakkinda") } });
   return all;
 }
 
 /** Whose connection works, in a sentence; what is wrong with the others stands below it. */
 function company(): string | null {
+  if (cache.outOfReach) return null;
   const hs = cache.hookStatus;
   const claude = !!hs && hs.installed && hs.hookReady && !hs.stale && !claudeDiffers() && !hs.readError;
   const others = connected().filter((p) => !agentNeedsAttention(p)).length;
@@ -203,7 +206,7 @@ function nowCard(s: Settings): HTMLElement {
               { class: need.bad ? "bad" : undefined },
               h("span", { class: "now-ic" }, icon(need.icon, 17)),
               h("span", { class: "now-need", text: need.text }),
-              button(need.action, { small: true, fk: `need:${i}`, onClick: need.run }),
+              need.to ? button(need.to.action, { small: true, fk: `need:${i}`, onClick: need.to.run }) : null,
             )),
         )
       : null,
@@ -237,7 +240,7 @@ function agentsTile(): HTMLElement {
   return tile({
     ic: "agents",
     label: t("agents.title"),
-    value: !read ? "…" : there.length ? tn(there.length, "now.tileOne", "now.tileOther") : t("agents.statusMissing"),
+    value: !read ? "…" : cache.outOfReach ? t("agents.health.attention") : there.length ? tn(there.length, "now.tileOne", "now.tileOther") : t("agents.statusMissing"),
     sub: read ? there.join(", ") : t("genel.glance.checking"),
     tone: agentsNeedAttention() ? "warn" : there.length ? "ok" : undefined,
     to: "ajanlar",

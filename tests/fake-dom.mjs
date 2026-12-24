@@ -171,6 +171,9 @@ class FakeElement extends FakeNode {
   get children() {
     return this.childNodes.filter((c) => c instanceof FakeElement);
   }
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
   get childElementCount() {
     return this.children.length;
   }

@@ -31,7 +31,7 @@ use std::time::Duration;
 use tauri::AppHandle;
 use tokio::net::{UnixListener, UnixStream};
 
-use super::Conn;
+use super::{Conn, Shut};
 use crate::log;
 
 impl Conn for UnixStream {
@@ -172,23 +172,30 @@ fn remember(path: &Path) {
     BOUND.store(c_path.into_raw(), Ordering::SeqCst);
 }
 
+/// The path of the socket we bound, as long as the file there is still that one.
+/// Safe to run in a signal handler: atomics and lstat only.
+fn ours() -> Option<*const libc::c_char> {
+    let path = BOUND.load(Ordering::SeqCst).cast_const();
+    if path.is_null() {
+        return None;
+    }
+    // SAFETY: `path` is a NUL-terminated string that lives for the process;
+    // lstat is async-signal-safe.
+    let is_it = unsafe {
+        let mut st: libc::stat = std::mem::zeroed();
+        libc::lstat(path, &mut st) == 0
+            && st.st_dev as u64 == BOUND_DEV.load(Ordering::SeqCst)
+            && st.st_ino as u64 == BOUND_INO.load(Ordering::SeqCst)
+    };
+    is_it.then_some(path)
+}
+
 /// Removes the socket we bound, if the file there is still that one. Safe to
 /// run in a signal handler: atomics, lstat and unlink only.
 fn remove_ours() {
-    let path = BOUND.load(Ordering::SeqCst);
-    if path.is_null() {
-        return;
-    }
-    // SAFETY: `path` is a NUL-terminated string that lives for the process;
-    // lstat and unlink are async-signal-safe.
-    unsafe {
-        let mut st: libc::stat = std::mem::zeroed();
-        if libc::lstat(path, &mut st) == 0
-            && st.st_dev as u64 == BOUND_DEV.load(Ordering::SeqCst)
-            && st.st_ino as u64 == BOUND_INO.load(Ordering::SeqCst)
-        {
-            libc::unlink(path);
-        }
+    if let Some(path) = ours() {
+        // SAFETY: as in `ours`; unlink is async-signal-safe.
+        unsafe { libc::unlink(path) };
     }
 }
 
@@ -230,36 +237,69 @@ fn remove_at_end(path: &Path) {
     });
 }
 
+/// Why the socket at `path` couldn't be opened, as far as that says what to do.
+fn why_not(path: &Path, err: &io::Error) -> Shut {
+    let dir = path.parent().unwrap_or(path);
+    let is_another_s =
+        std::fs::symlink_metadata(dir).is_ok_and(|it| it.is_symlink() || it.is_dir() && it.uid() != me());
+    if err.kind() == io::ErrorKind::AddrInUse {
+        Shut::Held
+    } else if is_another_s {
+        Shut::NotOurs(dir.display().to_string())
+    } else {
+        Shut::Refused(path.display().to_string(), err.to_string())
+    }
+}
+
+/// The socket to listen on, whatever it takes: without it Nobi stands on the screen and
+/// hears nothing. A home folder may not be there yet when Nobi starts with the session.
+async fn open(app: &AppHandle) -> UnixListener {
+    let mut tries = 0;
+    let mut said = String::new();
+    loop {
+        let (why, words) = match socket_path() {
+            Some(path) => match bind(&path) {
+                Ok(listener) => {
+                    if tries > 0 {
+                        log::line(format!("the relay socket is open, after {tries} tries"));
+                    }
+                    remove_at_end(&path);
+                    super::opened(app);
+                    return listener;
+                }
+                Err(err) => (why_not(&path, &err), format!("{}, trying again: {err}", path.display())),
+            },
+            None => (Shut::Refused("~".into(), "no home folder".into()), "without a home folder".into()),
+        };
+        if words != said {
+            log::line(format!("cannot open the relay socket {words}"));
+            said = words;
+        }
+        super::shut(app, tries, why);
+        tokio::time::sleep(super::pause(tries)).await;
+        tries += 1;
+    }
+}
+
+/// How often it is looked at whether the socket still lies where the relay looks for it.
+const STILL_THERE: Duration = Duration::from_secs(30);
+
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let Some(path) = socket_path() else {
-            log::line("cannot open the relay socket: no home folder");
-            return;
-        };
-        // Whatever it takes: without it Nobi stands on the screen and hears nothing. A home
-        // folder may not be there yet when Nobi starts with the session.
-        let mut tries = 0;
-        let listener = loop {
-            match bind(&path) {
-                Ok(listener) => break listener,
-                Err(err) => {
-                    if tries == 0 {
-                        log::line(format!("cannot open the relay socket {}, trying again: {err}", path.display()));
-                    }
-                    tokio::time::sleep(super::pause(tries)).await;
-                    tries += 1;
-                }
-            }
-        };
-        if tries > 0 {
-            log::line(format!("the relay socket is open, after {tries} tries"));
-        }
-        remove_at_end(&path);
+        let mut listener = open(&app).await;
         loop {
-            let stream = match listener.accept().await {
-                Ok((stream, _)) => stream,
-                Err(_) => {
+            let stream = match tokio::time::timeout(STILL_THERE, listener.accept()).await {
+                Ok(Ok((stream, _))) => stream,
+                Ok(Err(_)) => {
                     tokio::time::sleep(Duration::from_millis(200)).await;
+                    continue;
+                }
+                // Nobody has come. Nobody can, once somebody has cleared the folder.
+                Err(_) => {
+                    if ours().is_none() {
+                        log::line("the relay socket is gone: opening another");
+                        listener = open(&app).await;
+                    }
                     continue;
                 }
             };
@@ -291,16 +331,19 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("nobi.sock");
         remove_ours(); // nothing bound yet: nothing happens
-        let ours = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let bound = std::os::unix::net::UnixListener::bind(&path).unwrap();
         remember(&path);
+        assert!(ours().is_some(), "the relay finds it");
         remove_ours();
         assert!(std::fs::symlink_metadata(&path).is_err(), "the socket we bound is gone");
+        assert!(ours().is_none(), "and has to be opened again, whoever took it away");
         // Another socket in its place — another Nobi that started after this
         // one lost its file, say — is not ours to remove.
         let theirs = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        assert!(ours().is_none(), "another's is not ours");
         remove_ours();
         assert!(std::fs::symlink_metadata(&path).is_ok(), "another's socket stays");
-        drop((ours, theirs));
+        drop((bound, theirs));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -341,6 +384,34 @@ mod tests {
         std::os::unix::fs::symlink(&elsewhere, &link).unwrap();
         assert_eq!(private_dir(&link).unwrap_err().kind(), io::ErrorKind::PermissionDenied);
         assert_eq!(mode(&elsewhere), 0o755);
+    }
+
+    #[test]
+    fn what_keeps_the_socket_shut_is_told_apart() {
+        let scratch = Scratch::new("socket-why");
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_io().build().unwrap();
+        let _inside = runtime.enter();
+        let why = |path: &Path| why_not(path, &bind(path).unwrap_err());
+        let of = |dir: &str| scratch.0.join(dir).join("nobi.sock");
+        let first = bind(&of("own")).unwrap();
+        assert_eq!(why(&of("own")), Shut::Held);
+        drop(first);
+        // A link, to a folder of the user's own or to nothing.
+        for (link, to) in [("link", "own"), ("broken", "nowhere")] {
+            std::os::unix::fs::symlink(scratch.0.join(to), scratch.0.join(link)).unwrap();
+            assert_eq!(why(&of(link)), Shut::NotOurs(scratch.0.join(link).display().to_string()));
+        }
+        // Somebody else's: root's, for whoever isn't.
+        if me() != 0 {
+            assert_eq!(why(Path::new("/usr/nobi.sock")), Shut::NotOurs("/usr".into()));
+        }
+        // A file where the folder should be, and a folder where the socket should be: the system's own words.
+        std::fs::write(scratch.0.join("file"), "").unwrap();
+        std::fs::create_dir_all(of("full").join("x")).unwrap();
+        for dir in ["file", "full"] {
+            let at = of(dir).display().to_string();
+            assert!(matches!(why(&of(dir)), Shut::Refused(path, err) if path == at && !err.is_empty()), "{dir}");
+        }
     }
 
     #[test]

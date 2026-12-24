@@ -1089,7 +1089,8 @@ function buildEmpty(actions: ViewActions): ViewHost {
   const dock = buildDock("empty", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   });
-  const status = h("div", { class: "empty-status" }, h("h2", { class: "empty-title", text: t("empty.title") }), h("div", { class: "empty-line" }, hint, setup, start));
+  const title = h("h2", { class: "empty-title" });
+  const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, start));
   const el = h("div", { class: "view view-empty" }, status, dock.el);
   return {
     el,
@@ -1097,11 +1098,12 @@ function buildEmpty(actions: ViewActions): ViewHost {
     tick: dock.refresh,
     sync() {
       dock.refresh();
-      const hooked = State.hooked;
-      hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
-      setup.style.display = hooked ? "none" : "";
+      const { hooked, outOfReach } = State;
+      title.textContent = outOfReach?.says ?? t("empty.title");
+      hint.textContent = outOfReach?.why ?? t(hooked ? "empty.hooked" : "empty.unhooked");
+      setup.style.display = hooked || outOfReach ? "none" : "";
       // A session started from here shows up only through the hooks.
-      start.style.display = hooked ? "" : "none";
+      start.style.display = hooked && !outOfReach ? "" : "none";
     },
   };
 }

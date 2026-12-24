@@ -16,6 +16,10 @@ and commands too.
   an empty text over what was on the clipboard.
 - **A model your ChatGPT account no longer has** still stood in *Settings → AI* as the chosen one, while another one
   answered. The page shows the one that answers.
+- **“All is well” while no agent could reach Nobi.** When another program was in its place, or its folder was a link or
+  somebody else's, only the log said so. The island, *General* and *Agents* say it now, and why, until it is over.
+- **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
+  another one within half a minute.
 
 ## [4.6.1] - 2026-12-24
 

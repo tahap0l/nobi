@@ -7,7 +7,7 @@ import "../ui/who.css";
 import "../ui/drill.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
-import { IS_TAURI, type QuietReason } from "../core/bridge";
+import { IS_TAURI, type OutOfReach, type QuietReason } from "../core/bridge";
 import { wornNow } from "../core/outfit";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
@@ -55,7 +55,7 @@ import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
-import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
+import { openWizard, wizardIsBack, wizardOpen, wizardReach } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
@@ -920,6 +920,7 @@ function setShown(next: boolean) {
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
   void agentsRead();
+  void api.outOfReach().then(reachIs);
   void loadSuggestions().then(paintBadges);
   TABS[active].onShow?.();
 }
@@ -930,6 +931,16 @@ async function agentsRead() {
   await loadAgentStatuses();
   paintBadges();
   if (JSON.stringify(cache.agentStatus) !== was) rerenderSoon("genel");
+}
+
+/** Whether the agents reach Nobi, as Rust says it. */
+function reachIs(now: OutOfReach | null) {
+  if (same(cache.outOfReach, now)) return;
+  cache.outOfReach = now;
+  paintBadges();
+  rerenderSoon("genel");
+  rerenderSoon("ajanlar");
+  wizardReach();
 }
 
 /** Who answers, or an account, was changed elsewhere: two pages name the one. */
@@ -1018,6 +1029,8 @@ async function start() {
   paintAlerts();
   void loadHookStatus().then(paintBadges);
   void agentsRead();
+  // Asked once this page would hear of a change.
+  void api.onEvent<OutOfReach | null>("out-of-reach", reachIs).then(() => api.outOfReach()).then(reachIs);
   void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 

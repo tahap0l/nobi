@@ -9,12 +9,12 @@ import { h } from "../../ui/dom";
 import { agentCard, agentMark, agentRow, nowhere, type AgentFace, type Answered } from "../agent-card";
 import { AGENT_PROVIDERS, lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
-import { cache } from "../data";
+import { cache, outOfReach } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { reviewDialog } from "../review";
-import { button, card, fold, notice, pill } from "../ui";
+import { button, card, fold, notice, pill, stateNotice } from "../ui";
 import { claudeCard, claudeLang, claudeShown, forgetClaude } from "./claude";
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
@@ -335,9 +335,11 @@ function render(): HTMLElement {
   const all = inOrder();
   const here = all.filter((s) => !elsewhere(s));
   const rest = all.filter(elsewhere);
+  const nobody = outOfReach();
   return h(
     "div",
     { class: "tab-body" },
+    nobody ? stateNotice("error", nobody) : null,
     h("div", { class: "agent-grid" }, claudeCard(), ...here.map((s) => agentCard(faceOf(s))), chatGptWebCard()),
     card(
       { cls: "folds" },

@@ -1,7 +1,7 @@
 // Small shared caches for data several tabs show, and the labels for values that
 // come from Rust (outcome, who decided, policy, decision).
 
-import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
+import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation, OutOfReach } from "../core/bridge";
 import { ALL_EVENTS } from "../core/settings-model";
 import { AGENT_PROVIDERS, needsAttention } from "./agent-state";
 import { api, type HookStatus, type RuleSuggestion } from "./api";
@@ -14,10 +14,18 @@ export const cache: {
   hookStatusLoaded: boolean;
   /** Codex's, Cursor's, Gemini CLI's and Qwen Code's connections as last read; absent until read, null when the read failed. */
   agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
+  /** No agent can reach Nobi, however well they are connected; null: they can. */
+  outOfReach: OutOfReach | null;
   categories: CategoryInfo[] | null;
   /** Rules the history suggests, as last read. */
   suggestions: RuleSuggestion[];
-} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null, suggestions: [] };
+} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, outOfReach: null, categories: null, suggestions: [] };
+
+/** That no agent can reach Nobi, and why, in Rust's words. */
+export function outOfReach(): string | null {
+  const it = cache.outOfReach;
+  return it && `${it.says} ${it.why}`;
+}
 
 export async function loadSuggestions(): Promise<void> {
   cache.suggestions = (await api.ruleSuggestions()) ?? [];
@@ -53,7 +61,7 @@ export function claudeDiffers(): boolean {
 /** Any connection does, Claude Code's among them: the mark in the sidebar. */
 export function agentsNeedAttention(): boolean {
   const claude = cache.hookStatus;
-  return needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || AGENT_PROVIDERS.some(agentNeedsAttention);
+  return !!cache.outOfReach || needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || AGENT_PROVIDERS.some(agentNeedsAttention);
 }
 
 /** All of them were looked at, and none is connected: Nobi has nobody to watch. */

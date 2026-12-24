@@ -111,6 +111,12 @@ export interface HookConnections {
   opencode: boolean;
 }
 
+/** That no agent can reach Nobi, and why (pipe.rs): two sentences in the user's language. */
+export interface OutOfReach {
+  says: string;
+  why: string;
+}
+
 export interface HookStatus {
   installed: boolean;
   settingsPath: string;
@@ -1180,6 +1186,8 @@ export const Bridge = {
     callOrThrow<string>("hooks_apply", { install, fingerprint }),
   /** End-to-end check: settings.json entries, relay on disk, and a real ping. */
   hooksHealth: (provider?: AgentProvider) => call<HealthReport>("hooks_health", provider ? { provider } : undefined),
+  /** Null as long as the agents reach Nobi; a change is told with the `out-of-reach` event. */
+  outOfReach: () => call<OutOfReach>("out_of_reach"),
   agentHooksStatus: (provider: AgentProvider) => call<AgentHookStatus>("agent_hooks_status", { provider }),
   agentHooksPreview: (provider: AgentProvider, install: boolean) =>
     callOrThrow<AgentHookPreview>("agent_hooks_preview", { provider, install }),

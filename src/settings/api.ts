@@ -284,6 +284,7 @@ type BridgeUsed = Pick<
   | "tryMascotSize"
   | "auditClear"
   | "agentHooksStatus"
+  | "outOfReach"
   | "undoRestore"
 >;
 

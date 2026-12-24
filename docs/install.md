@@ -463,6 +463,18 @@ Linux (`/tmp/nobi-<uid>/` when that folder can't be used). Make sure Nobi is run
 at the last lines of `~/Library/Application Support/Nobi/nobi.log` or
 `~/.local/share/nobi/nobi.log`: Nobi notes there why it could not open the socket.
 
+### No agent can reach Nobi
+
+The island and **Settings → General** say so when Nobi can't open its pipe or socket, and why:
+
+- *Another Nobi, or another program, is in its place:* quit the other one. It may run in another
+  session of yours on the same computer.
+- *… isn't a folder of your own* (macOS and Linux): put a real folder that belongs to you in its
+  place. Nobi takes no link there: the folder behind it could be somebody else's.
+- *Can't open …:* what follows is the system's own word for it.
+
+Nobi tries again every few seconds, and the message goes by itself.
+
 ### Approval refused: not a physical click
 
 The card says *"That approval didn't come from a physical click and was refused"*. The physical

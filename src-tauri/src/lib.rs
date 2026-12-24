@@ -412,6 +412,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         if let Some(win) = settings_window(app) {
             let _ = win.set_title(pick("Nobi — Settings", "Nobi — Ayarlar"));
         }
+        pipe::tell_reach(app);
     }
     if prev.hotkeys != next.hotkeys || prev.listen != next.listen || prev.language != next.language {
         let status = hotkeys::apply(app, &next);
@@ -1234,8 +1235,9 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             }
             let _ = child.wait();
             if report.roundtrip_ms.is_none() {
-                // A named pipe on Windows, a Unix socket elsewhere.
-                report.error = Some(
+                // Why, where that is known. A named pipe on Windows, a Unix socket elsewhere.
+                let known = pipe::out_of_reach(app.clone()).map(|it| it.to_string());
+                report.error = known.or(Some(
                     if cfg!(windows) {
                         pick(
                             "The relay ran, but the ping never reached the pipe.",
@@ -1248,7 +1250,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
                         )
                     }
                     .into(),
-                );
+                ));
             }
         }
         Err(err) => {
@@ -2181,6 +2183,7 @@ pub fn run() {
             set_island_rect,
             page_scale,
             standing::sessions_standing,
+            pipe::out_of_reach,
             reposition,
             open_folder,
             open_changed_file,
@@ -2758,6 +2761,8 @@ mod tests {
             "ring_ready" => &["ring"],
             // What became of a word of the mascot's own, and "Not this again".
             "nudge_heard" | "nudge_set" => TALK,
+            // Whoever says that Nobi is on watch has to know when nothing can come in.
+            "out_of_reach" => &["island", "settings"],
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
