@@ -92,6 +92,57 @@ test("a note for another day says when it will remind, and can be taken back", a
   assert.equal(says(), "");
 });
 
+test("two times a day are two notes: the preview shows both, and one press takes both back", async () => {
+  type("pills every day at 9 and 21");
+  assert.deepEqual(pieces().slice(0, 2), ["every day", "09:00 and 21:00"]);
+  await enter();
+  const daily = (since) => ({ every: "day", since });
+  assert.deepEqual(kept(), [
+    { text: "pills", date: TODAY, time: "21:00", done: false, repeat: daily(TODAY) },
+    { text: "pills", date: "2026-12-24", time: "09:00", done: false, repeat: daily("2026-12-24") },
+  ], "each begins with the next time it has: it is twenty past two");
+  assert.equal(says(), "I'll remind you: every day, 09:00 and 21:00");
+  await press(act(card, "Undo"));
+  assert.deepEqual(Agenda.all(), []);
+  // Given back, the words are words again, both times of them.
+  type("pills every day at 9 and 21");
+  await press(piece("09:00 and 21:00"));
+  assert.deepEqual(pieces(), ["every day"]);
+  await enter();
+  assert.deepEqual(kept().map((n) => [n.text, n.time]), [["pills at 9 and 21", null]]);
+});
+
+test("a note that is changed into two is one of them, and comes back whole", async () => {
+  await only(note("pills", { date: "2026-12-25", time: "08:00" }));
+  await press([...card.descendants()].find((el) => el.className?.includes?.("cal-day") && words(el).includes("25")));
+  await press(card.byClass("agenda-text")[0]);
+  type("pills friday at 9 and 21");
+  await enter();
+  assert.deepEqual(Agenda.all().map((n) => [n.id === "pills", n.date, n.time]), [[true, "2026-12-25", "09:00"], [false, "2026-12-25", "21:00"]]);
+});
+
+test("where one of them can't be kept, none is, and what was typed stays", async () => {
+  const put = Agenda.put;
+  let asked = 0;
+  Agenda.put = (item) => (++asked === 2 ? Promise.reject(new Error("agenda_full")) : put(item));
+  try {
+    type("pills every day at 9 and 21");
+    await enter();
+    await soon();
+  } finally {
+    Agenda.put = put;
+  }
+  assert.deepEqual([asked, Agenda.all().length, input.value], [2, 0, "pills every day at 9 and 21"]);
+});
+
+test("what comes again begins on the day the line names, and says so", async () => {
+  type("starting monday every day at 8 run");
+  assert.deepEqual(pieces().slice(0, 3), ["every day", "Monday 28", "08:00"]);
+  await enter();
+  assert.deepEqual(kept(), [{ text: "run", date: "2026-12-28", time: "08:00", done: false, repeat: { every: "day", since: "2026-12-28" } }]);
+  assert.equal(says(), "I'll remind you: Monday 28 · every day, 08:00");
+});
+
 test("a day and nothing else is where somebody wants to go", async () => {
   await only(note("dentist", { date: "2026-12-25" }));
   type("friday");

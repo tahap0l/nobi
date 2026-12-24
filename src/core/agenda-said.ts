@@ -5,8 +5,9 @@ import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { minutesOf, momentOf, ownMoment, rings } from "./agenda-rules";
 import type { AgendaItem } from "./bridge";
-import type { Rule } from "./repeat";
-import { momentName, spanName } from "./when-said";
+import { dayKey } from "./agenda";
+import { nextAfter, type Rule } from "./repeat";
+import { dayName, spanName, withTime } from "./when-said";
 
 /** "Monday, Wednesday and Friday"; with commas alone where the engine knows no better (macOS 11). */
 function listed(names: string[]): string {
@@ -32,10 +33,18 @@ export function ruleName(rule: Rule): string {
   return n === 1 ? t("rep.on", { days }) : t("rep.weeksOn", { n, days });
 }
 
-/** When a note is: "tomorrow, 15:00", or how often: "every Monday, 9:30". */
-export function whenName(note: { date: string; time: string | null; repeat?: Rule | null }, now = new Date()): string {
-  if (!note.repeat) return momentName(note.date, note.time, now);
-  return note.time ? `${ruleName(note.repeat)}, ${note.time}` : ruleName(note.repeat);
+/** "09:00 and 21:00". */
+export const timesName = (time: string | null, also: readonly { time: string | null }[] = []): string | null =>
+  (time ? listed([time, ...also.flatMap((x) => x.time ?? [])]) : null);
+
+/** When a note is: "tomorrow, 15:00", or how often: "every Monday, 9:30". `also`: the notes for its further times. */
+export function whenName(note: { date: string; time: string | null; repeat?: Rule | null; also?: readonly { time: string | null }[] }, now = new Date()): string {
+  const time = timesName(note.time, note.also);
+  if (!note.repeat) return withTime(dayName(note.date, now), time);
+  const often = withTime(ruleName(note.repeat), time);
+  // "Monday 28 · every day, 08:00": it begins later than it might.
+  const next = nextAfter({ ...note.repeat, since: dayKey(now) }, dayKey(now));
+  return next && note.date > next ? `${dayName(note.date, now)} · ${often}` : often;
 }
 
 const relative = new Map<string, Intl.RelativeTimeFormat>();

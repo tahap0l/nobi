@@ -7,7 +7,6 @@
 
 import type { Awake, ControlDeed } from "../../core/bridge";
 import { Computer, oneAtATime } from "../../core/controls";
-import { State } from "../../core/state";
 import { spanName } from "../../core/when-said";
 import { fmtPercent } from "../../i18n/core";
 import { t } from "../../i18n/island";
@@ -156,8 +155,9 @@ export function buildControls(redraw: () => void): ControlRow {
   /** The answers are made once for each question, and again when they are others. */
   function drawChoice() {
     const now = Computer.now();
-    const { awakeAgents } = State.settings;
-    const key = asks === "output" ? JSON.stringify(now?.outputs) : asks ? `${asks}|${awakeAgents}` : "";
+    // As it is in force: on a battery it isn't until it has been pressed there.
+    const agents = now?.whileAgents === true;
+    const key = asks === "output" ? JSON.stringify(now?.outputs) : asks ? `${asks}|${agents}` : "";
     if (key === drawn) return;
     drawn = key;
     const name = asks ? t(asks === "output" ? "w.ctl.output" : "w.ctl.awake") : "";
@@ -167,7 +167,7 @@ export function buildControls(redraw: () => void): ControlRow {
       ? (now?.outputs ?? []).map((o) => answer(o.name, { do: "output", id: o.id }, o.chosen))
       : asks ? [
         ...AWAKE_FOR.map((minutes) => answer(spanName(minutes * 60_000), { do: "awake", wish: { for: minutes } })),
-        answer(t("w.ctl.whileAgents"), { do: "awake", wish: awakeAgents ? "off" : "agents" }, awakeAgents),
+        answer(t("w.ctl.whileAgents"), { do: "awake", wish: agents ? "off" : "agents" }, agents),
         answer(t("w.ctl.noEnd"), { do: "awake", wish: "always" }),
       ] : []));
   }

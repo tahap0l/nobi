@@ -141,7 +141,7 @@ test("an ordinary sentence gets no answer it didn't ask for", () => {
     const lines = Object.entries(said).filter(([en]) => !workOut(filled(en), "en")).flatMap(([, v]) => texts(v));
     for (const line of lines.join("\n").split("\n")) all.push([filled(line), file.replace(".json", "")]);
   }
-  for (const [file, lang] of [["CHANGELOG.md", "en"], ["README.md", "en"], ["CONTRIBUTING.md", "en"], ["README.tr.md", "tr"]]) {
+  for (const [file, lang] of [["CHANGELOG.md", "en"], ["README.md", "en"], ["CONTRIBUTING.md", "en"], ["README.tr.md", "tr"], ["docs/using.md", "en"], ["docs/kullanim.md", "tr"]]) {
     for (const line of readFileSync(new URL(`../${file}`, import.meta.url), "utf8").split("\n")) all.push([line, lang]);
   }
   assert.ok(all.length > 20_000, "a pile worth the name");

@@ -42,6 +42,24 @@ it is trained further. It does not come with Nobi: it is downloaded from this
 repository's `voice-1` release when voice commands are switched on, where its
 licence stands beside it.
 
+## mediaremote-adapter
+
+`src-tauri/macos/mediaremote` holds sources of mediaremote-adapter 0.9.1
+(<https://github.com/ungive/mediaremote-adapter>), unchanged, Copyright (c) 2025,
+Jonas van den Berg and contributors, released under the BSD 3-Clause License
+(`LICENSE` in that folder). With them the macOS app asks the system what plays.
+`ORIGIN.md` there says which files, from which commit, and what was left out.
+
+## OpenAI's Codex
+
+A talk with the mascot on somebody's ChatGPT plan goes through OpenAI's Codex
+(<https://github.com/openai/codex>), Copyright 2025 OpenAI, released under the
+Apache License 2.0. It does not come with Nobi. Where there is none, Nobi
+downloads it at the user's press from the package OpenAI publishes on npm
+(`@openai/codex`, version 0.180.0) and keeps the program itself, unchanged. Its
+licence and notice, which that package lacks, are laid beside it
+(`src-tauri/src/live/codex-licence.txt`).
+
 ## The names of time zones
 
 What Windows calls a time zone, and the name the rest of the world has for it
