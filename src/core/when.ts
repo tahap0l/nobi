@@ -527,11 +527,14 @@ function apart(folded: string, r: Reader, lang: Lang): [string, number, number, 
   r.re.times.lastIndex = 0;
   for (let m = r.re.times.exec(folded); m; m = r.re.times.exec(folded)) {
     const ahead = folded.slice(0, m.index);
-    // Where it is none, one may begin at the next sign: "дня" in "щодня о 9 і 21".
-    r.re.times.lastIndex = m.index + 1;
     const all = [...m[0].matchAll(r.re.clock)].map((x) => ({ said: x[0], ...x.groups }) as Record<"said" | "p" | "at" | "h" | "m" | "t" | "q" | "only", string | undefined>);
     const [first, last] = [all[0], all[all.length - 1]];
-    if (/[\d.,:/-]$/.test(ahead) || (r.spaced && LETTER.test(ahead.slice(-1))) || all.some((x) => Number(x.h ?? 0) > 24 || Number(x.m ?? 0) > 59)) continue;
+    // In the middle of a word or a number: one may begin at the next sign ("дня" in "щодня о 9 і 21").
+    if (/[\d.,:/-]$/.test(ahead) || (r.spaced && LETTER.test(ahead.slice(-1)))) {
+      r.re.times.lastIndex = m.index + 1;
+      continue;
+    }
+    if (all.some((x) => Number(x.h ?? 0) > 24 || Number(x.m ?? 0) > 59)) continue;
     const between = r.between.exec(ahead);
     // "Items 9 and 10": only what says so makes times of them.
     if (first.h && !first.at && !between && !r.re.led.test(ahead) && !all.some((x) => x.t || x.p || x.q || (x.m && x.said!.includes(":")))) continue;
