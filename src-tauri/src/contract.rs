@@ -1021,7 +1021,6 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hold_approvals: false,
         accident: None,
         hotkey_letters: Vec::new(),
-        carries: true,
         hooks: crate::HookConnections::default(),
     };
     let mut page_fields = ts_fields(&bridge, "export interface BootInfo");
