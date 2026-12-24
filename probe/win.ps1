@@ -39,6 +39,10 @@ public static class W {
       return true; }, IntPtr.Zero);
     return "[" + string.Join(",", all) + "]";
   }
+  [DllImport("ntdll")] static extern int NtSuspendProcess(IntPtr p); [DllImport("ntdll")] static extern int NtResumeProcess(IntPtr p);
+  public static string Hang(int pid, bool on) { var p = System.Diagnostics.Process.GetProcessById(pid).Handle; return (on ? NtSuspendProcess(p) : NtResumeProcess(p)).ToString(); }
+  public static string Ghosts() { var all = new List<string>(); EnumWindows((h, l) => { if (Class(h) != "Ghost") return true; R r, c; GetWindowRect(h, out r); GetClientRect(h, out c); var p = new P(); ClientToScreen(h, ref p);
+      all.Add("{\"title\":" + Q(Text(h)) + ",\"visible\":" + (IsWindowVisible(h) ? 1 : 0) + ",\"style\":\"" + Long(h, -16).ToInt64().ToString("x") + "\",\"ex\":\"" + Long(h, -20).ToInt64().ToString("x") + "\",\"rect\":[" + r.L + "," + r.T + "," + (r.Rt - r.L) + "," + (r.B - r.T) + "],\"client\":[" + (p.X - r.L) + "," + (p.Y - r.T) + "," + c.Rt + "," + c.B + "]}"); return true; }, IntPtr.Zero); return "[" + string.Join(",", all) + "]"; }
   public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(1, 1, 0, 0, IntPtr.Zero); mouse_event(1, -1, 0, 0, IntPtr.Zero); }
   public static void Click(bool right) { mouse_event(right ? 8u : 2u, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(right ? 16u : 4u, 0, 0, 0, IntPtr.Zero); }
   [DllImport("user32")] static extern bool SystemParametersInfo(uint a, uint p, IntPtr v, uint f);
@@ -65,6 +69,8 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'move' { [W]::Move([int]$a[1], [int]$a[2]); $out = 'true' }
       'click' { [W]::Click($a[1] -eq 'right'); $out = 'true' }
       'scale' { $out = [W]::Scale([int]$a[1]) }
+      'hang' { $out = [W]::Hang([int]$a[1], $a[2] -eq 'on') }
+      'ghosts' { $out = [W]::Ghosts() }
       'press' { [W]::Press($a[1] -eq 'down'); $out = 'true' }
       'keys' { [W]::Keys([byte[]]($a[1..($a.Length - 1)] | ForEach-Object { [Convert]::ToByte($_, 16) })); $out = 'true' }
       'type' { [Windows.Forms.SendKeys]::SendWait($line.Substring(5)); $out = 'true' }
