@@ -8,7 +8,7 @@ export interface TimeWords {
   at: string;
   /** After its number: "15 Uhr". With one group: minutes after it ("15h30"). */
   oclock: string;
-  /** Before or after a span that is counted from now: "in 10 min", "10 dk sonra". */
+  /** Before or after a span that is counted from now: "in 10 min", "10 dk sonra". After it where `MoreWords.later` has no other word. */
   from: string;
   /** "one hour", "half an hour". */
   one: string;
@@ -110,7 +110,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     and: "en|&", until: "tot en met|t/m|tot",
   },
   pl: {
-    at: "o godzinie|o godz.|o|około|@", oclock: "h", from: "za|po", one: "jedną|jeden", half: "pół", every: "w każdy|w każdą|każdy|każdą|każde|co|raz na",
+    at: "o godzinie|o godz.|godz.|godz|godzina|o|około|@", oclock: "h", from: "za|po", one: "jedną|jeden", half: "pół", every: "w każdy|w każdą|każdy|każdą|każde|co|raz na",
     daily: "codziennie|każdego dnia|co dzień|raz dziennie|raz na dzień", weekly: "co tydzień|każdego tygodnia|raz w tygodniu|raz na tydzień", monthly: "co miesiąc|każdego miesiąca|w każdym miesiącu|raz w miesiącu|raz na miesiąc", yearly: "co rok|co roku|każdego roku|raz w roku|raz na rok", workdays: "w dni robocze|dni robocze|od poniedziałku do piątku|pon-pt|pn-pt",
     morning: "rano", noon: "w południe|południe", afternoon: "po południu", evening: "wieczorem", night: "w nocy",
     tonight: "dziś wieczorem|dzisiaj wieczorem", loose: "w|we|na|od|do|w ten|w tę|w przyszły|w przyszłą|najbliższy|najbliższą",
@@ -168,10 +168,16 @@ export interface MoreWords {
   near?: string;
   /** Units by names Intl doesn't use: "hour tiếng". */
   units?: string;
+  /** Behind a length that is counted from now, where that is another word than before it: "36 hours *later*". "48 hours in Lisbon" is a journey. */
+  later?: string;
   /** Before an hour, "3:30" by its half: "0 half past" 3, "1 halb" 4, which counts from the hour to come. */
   halfHour?: string;
+  /** One to twelve, as they stand behind a half or a quarter where they look different there: "в половине *девятого*", "za kwadrans *dziewiąta*". */
+  halfOf?: string;
   /** So many minutes past an hour or before it: said before the hour ("*quarter past* 3"), or behind it ("a las tres *y cuarto*", "3 *rưỡi*"). */
   quarters?: string;
+  /** Between any minutes and their hour, past it and to it: "ten *past* eight … ten *to* nine", "dez *para as* nove". */
+  past?: string;
   /** Before a weekday: every one of them ("los lunes", "w piątki", "le mardi"). English, German and Turkish say it at its end. */
   onEach?: string;
   /** Behind a weekday, the coming one and nothing more: "lunes *que viene*", "lundi *prochain*". */
@@ -182,8 +188,12 @@ export interface MoreWords {
   trail?: string;
   /** Before the first of two hours, and nothing else: "*dalle* 14 alle 15". */
   since?: string;
-  /** One to twelve o'clock, where the hour is the fifth of them and not five: "o *piątej*", "о *п'ятій*". */
+  /** One to twenty-four o'clock, where the hour is the fifth of them and not five: "o *piątej*", "о *п'ятій*"; "_" is a space in one. */
   hours?: string;
+  /** What begins at an hour and isn't counted, so that a bare number before it is one: "yarın sabah 8 *kahvaltı*", but 8 eggs. */
+  begins?: string;
+  /** What one does with so many of a thing, behind it: "yarın sabah 8 yumurta *al*". English says it by the plural. */
+  counts?: string;
   /** Before the day on which something repeated begins, or behind it: "*starting* Monday", "pazartesiden *itibaren*". */
   start?: string;
   startBehind?: string;
@@ -192,7 +202,7 @@ export interface MoreWords {
   betweenBehind?: string;
   /** What stands before two bare numbers and between them, where they are hours: "*from* 9 *to* 5". */
   span?: string;
-  /** But of these the numbers count something else: "*pages* from 9 to 17", "*sayfa* 14'ten 15'e". */
+  /** But of these the numbers count something else: "*pages* from 9 to 17", "*sayfa* 14'ten 15'e", "*version* 3.12". */
   numbered?: string;
   /** Names of days that Intl doesn't use, with their number: "5 礼拜五". */
   days?: string;
@@ -211,51 +221,61 @@ export interface MoreWords {
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   en: {
     span: "from … to|until|till",
-    numbered: "page|pages|chapter|chapters|question|questions|line|lines|row|rows|step|steps|level|levels|room|rooms|size|sizes|age|ages|aged|scale|count|rate|number|numbers|version",
+    numbered: "page|pages|chapter|chapters|question|questions|line|lines|row|rows|step|steps|level|levels|room|rooms|size|sizes|age|ages|aged|scale|count|rate|number|numbers|version|versions|release|build",
+    begins: "breakfast|brunch|lunch|dinner|supper|film|movie|cinema|concert|theatre|theater|show|party|game|match|meeting|call|stand-up|standup|class|lesson|course|lecture|exam|school|work|shift|gym|yoga|pilates|training|practice|run|swim|walk|jog|doctor|dentist|physio|hairdresser|haircut|appointment|interview|flight|train|bus|church|mass|choir",
     start: "starting from|starting on|starting|beginning on|beginning|from|as of", between: "between",
-    once: "once|1x|one time", nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow|1 tmrw|1 tmr|7 a week from today|7 a week from now|8 a week from tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
-    quarters: "15 quarter past|15 a quarter past|-15 quarter to|-15 a quarter to",
+    once: "once|1x|one time", nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow|1 tmrw|1 tmr|7 a week from today|7 a week from now|8 a week from tomorrow", units: "second secs|minute mins|hour hrs", later: "from now|later", halfHour: "0 half past",
+    quarters: "15 quarter past|15 a quarter past|-15 quarter to|-15 a quarter to", past: "past|after … to|before|till",
     other: "every other #|every second #|every 2nd #|day every second day|week every second week|week every fortnight|week fortnightly|week biweekly|month every second month|year every second year",
   },
   tr: {
     betweenBehind: "arası|arasında",
-    numbered: "sayfa|sayfalar|sayfaları|bölüm|bölümler|madde|soru|sorular|satır|satırlar|adım|kat|oda|numara|no|sıra|ünite|yaş|puan|derece|fiyat|sürüm",
+    numbered: "sayfa|sayfalar|sayfaları|bölüm|bölümler|madde|soru|sorular|satır|satırlar|adım|kat|oda|numara|no|sıra|ünite|yaş|puan|derece|fiyat|sürüm|sürümü|versiyon",
+    begins: "kahvaltı|yemek|akşam yemeği|öğle yemeği|brunch|film|sinema|konser|tiyatro|maç|parti|düğün|toplantı|görüşme|ders|kurs|sınav|okul|iş|mesai|nöbet|spor|yoga|pilates|antrenman|koşu|yürüyüş|yüzme|doktor|dişçi|kuaför|berber|randevu|muayene|mülakat|uçuş|uçak|tren|otobüs|vapur",
+    counts: "al|satın al|getir|götür|sipariş et|ısmarla|haşla|pişir|ye|iç|yaz|yazdır|gönder|at|bas",
     startBehind: "itibaren|başlayarak",
     once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 haftaya bugün|7 önümüzdeki hafta|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
-    trail: "için|itibaren|kadar", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var",
+    trail: "için|itibaren|kadar", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var|5 beş geçe|-5 beş kala|-5 beş var|10 on geçe|-10 on kala|-10 on var|20 yirmi geçe|-20 yirmi kala|-20 yirmi var|25 yirmi beş geçe|-25 yirmi beş kala",
     measures: "saat|dakika|dk|buçuk|yarım|bardak|fincan|kupa|şişe|kaşık|tane|adet|hap|tablet|kapsül|doz|damla|sayfa|bölüm|litre|kilo|paket|dilim|porsiyon|avuç|tur|set|veya|ya da",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },
   de: {
     span: "von … bis",
-    numbered: "Seite|Seiten|Kapitel|Frage|Fragen|Zeile|Zeilen|Aufgabe|Aufgaben|Zimmer|Nummer|Nummern|Skala|Alter|zähle",
+    numbered: "Seite|Seiten|Kapitel|Frage|Fragen|Zeile|Zeilen|Aufgabe|Aufgaben|Zimmer|Nummer|Nummern|Skala|Alter|zähle|Version|Release",
+    begins: "Frühstück|Brunch|Mittagessen|Abendessen|Essen|Film|Kino|Konzert|Theater|Party|Feier|Spiel|Training|Sport|Yoga|Laufen|Joggen|Schwimmen|Meeting|Besprechung|Termin|Arzt|Zahnarzt|Friseur|Unterricht|Kurs|Vorlesung|Prüfung|Schule|Arbeit|Schicht|Flug|Zug|Bus|Chor|Gottesdienst",
+    counts: "kaufen|besorgen|holen|mitbringen|bestellen|kochen|backen|essen|trinken|schreiben|schicken|drucken",
     start: "ab dem|ab|beginnend am|beginnend mit|von", between: "zwischen",
-    once: "einmal|1x|1 mal|1mal", nextWeek: "nächster Woche", halfHour: "1 halb", quarters: "15 viertel nach|-15 viertel vor",
+    once: "einmal|1x|1 mal|1mal", nextWeek: "nächster Woche", later: "später", halfHour: "1 halb", quarters: "15 viertel nach|-15 viertel vor", past: "nach … vor",
     other: "jeden zweiten #|jeden 2. #|day jeden zweiten Tag|day jeden 2. Tag|week jede zweite Woche|week jede 2. Woche|week zweiwöchentlich|month jeden zweiten Monat|year jedes zweite Jahr",
   },
   es: {
     span: "de|desde … a|hasta",
-    numbered: "página|páginas|capítulo|capítulos|pregunta|preguntas|línea|líneas|ejercicio|ejercicios|escala|edad|edades|cuenta|contar",
+    numbered: "página|páginas|capítulo|capítulos|pregunta|preguntas|línea|líneas|ejercicio|ejercicios|escala|edad|edades|cuenta|contar|versión",
+    begins: "desayuno|almuerzo|comida|cena|brunch|película|cine|concierto|teatro|fiesta|partido|reunión|clase|curso|examen|colegio|trabajo|turno|gimnasio|yoga|correr|natación|entrenamiento|médico|dentista|peluquería|cita|entrevista|vuelo|tren|autobús|misa",
     start: "a partir del|a partir de|desde el|desde", between: "entre las|entre",
-    once: "una vez|1 vez", near: "7 la semana que viene", onEach: "los", since: "de las|desde las", coming: "que viene|próximo|próxima", dayWord: "días|día", quarters: "15 y cuarto|-15 menos cuarto",
+    once: "una vez|1 vez", near: "7 la semana que viene", later: "después|más tarde", onEach: "los", since: "de las|desde las", coming: "que viene|próximo|próxima", dayWord: "días|día", quarters: "15 y cuarto|-15 menos cuarto|5 y cinco|-5 menos cinco|-10 menos diez|-20 menos veinte|-25 menos veinticinco",
     other: "cada dos #|un # sí y otro no|un # sí, un # no|# por medio|day un día sí y otro no|day un día sí, un día no|day día por medio|day cada tercer día|week una semana sí y otra no|week semana por medio",
   },
   fr: {
     span: "de … à",
-    numbered: "page|pages|chapitre|chapitres|question|questions|ligne|lignes|exercice|exercices|échelle|âge|compte|compter",
+    numbered: "page|pages|chapitre|chapitres|question|questions|ligne|lignes|exercice|exercices|échelle|âge|compte|compter|version",
+    begins: "petit-déjeuner|petit déjeuner|déjeuner|dîner|brunch|film|ciné|cinéma|concert|théâtre|fête|soirée|match|réunion|cours|examen|école|travail|sport|gym|yoga|course|footing|natation|entraînement|médecin|dentiste|kiné|coiffeur|rendez-vous|rdv|entretien|vol|train|bus|messe",
     start: "à partir du|à partir de|à compter du|dès le|dès", between: "entre",
-    once: "une fois|1 fois", nextWeek: "en huit", onEach: "le|les", coming: "prochain|prochaine", quarters: "15 et quart|-15 moins le quart|-15 moins quart",
+    once: "une fois|1 fois", nextWeek: "en huit", later: "plus tard", onEach: "le|les", coming: "prochain|prochaine", quarters: "15 et quart|-15 moins le quart|-15 moins quart|-5 moins cinq|-10 moins dix|-20 moins vingt|-25 moins vingt-cinq",
     other: "un # sur deux|tous les deux #|chaque deuxième #|day un jour sur deux|week une semaine sur deux|month un mois sur deux|year un an sur deux|year une année sur deux",
   },
   id: {
     span: "dari … sampai|hingga",
-    numbered: "halaman|bab|soal|nomor|baris|lantai|kamar|umur|skala|hitung",
+    numbered: "halaman|bab|soal|nomor|baris|lantai|kamar|umur|skala|hitung|versi",
+    begins: "sarapan|makan|makan siang|makan malam|film|nonton|bioskop|konser|pesta|pertandingan|rapat|kelas|les|kursus|ujian|sekolah|kerja|gym|olahraga|yoga|lari|renang|latihan|dokter|dokter gigi|potong rambut|janji|wawancara|terbang|kereta|bus",
     start: "mulai dari|mulai hari|mulai|sejak|dari", between: "antara",
+    quarters: "15 lewat seperempat|15 lebih seperempat|-15 kurang seperempat|5 lewat lima|-5 kurang lima|10 lewat sepuluh|-10 kurang sepuluh|15 lewat lima belas|-15 kurang lima belas|20 lewat dua puluh|-20 kurang dua puluh",
     halfHour: "1 setengah", dayWord: "hari", trail: "ini|depan",
   },
   it: {
-    start: "a partire da|a partire dal|dal|dalla|da", between: "tra le|fra le|tra|fra",
-    once: "una volta|1 volta", onEach: "il|la", since: "dalle ore|dalle", coming: "prossimo|prossima", near: "7 la prossima settimana|7 prossima settimana", quarters: "15 e un quarto|15 e quarto|-15 meno un quarto",
+    start: "a partire da|a partire dal|dal|dalla|da", between: "tra le|fra le|tra|fra", numbered: "pagina|pagine|capitolo|capitoli|domanda|domande|riga|righe|esercizio|esercizi|scala|età|conta|contare|versione",
+    begins: "colazione|pranzo|cena|brunch|film|cinema|concerto|teatro|festa|partita|riunione|lezione|corso|esame|scuola|lavoro|turno|palestra|yoga|corsa|nuoto|allenamento|medico|dentista|parrucchiere|appuntamento|colloquio|volo|treno|autobus|messa",
+    once: "una volta|1 volta", onEach: "il|la", later: "dopo|più tardi", since: "dalle ore|dalle", coming: "prossimo|prossima", near: "7 la prossima settimana|7 prossima settimana", quarters: "15 e un quarto|15 e quarto|-15 meno un quarto|5 e cinque|-5 meno cinque|-10 meno dieci|-20 meno venti|-25 meno venticinque",
     other: "un # sì e uno no|una # sì e una no|un # sì e un # no|ogni due #|ogni secondo #|day a giorni alterni|day un giorno sì e uno no|day un giorno sì e un giorno no|week a settimane alterne|week una settimana sì e una no|month a mesi alterni",
   },
   ja: {
@@ -267,34 +287,42 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   ko: {
     betweenBehind: "사이에|사이",
     startBehind: "부터",
-    once: "한 번|1번|1회", trail: "에|까지|부터", near: "7 다음주|2 내일모레|2 내일 모레", units: "month 달",
+    once: "한 번|1번|1회", trail: "에|까지|부터", near: "7 다음주|2 내일모레|2 내일 모레|1 하루 뒤|1 하루 후|2 이틀 뒤|2 이틀 후|3 사흘 뒤|3 사흘 후|7 일주일 뒤|7 일주일 후", units: "month 달",
     other: "day 격일|day 하루 걸러|day 이틀에 한 번|day 이틀에 한번|day 이틀마다|week 격주|week 한 주 걸러|month 격월|month 두 달에 한 번|month 두 달에 한번|year 격년",
   },
   nl: {
     span: "van … tot",
-    numbered: "pagina|pagina's|hoofdstuk|vraag|vragen|regel|regels|opgave|schaal|leeftijd|tel",
+    numbered: "pagina|pagina's|hoofdstuk|vraag|vragen|regel|regels|opgave|schaal|leeftijd|tel|versie",
+    begins: "ontbijt|brunch|lunch|diner|avondeten|eten|film|bioscoop|concert|theater|feest|wedstrijd|vergadering|overleg|les|cursus|examen|school|werk|dienst|sporten|sport|yoga|hardlopen|zwemmen|training|dokter|huisarts|tandarts|kapper|afspraak|sollicitatie|vlucht|trein|bus|koor",
+    counts: "kopen|halen|meenemen|bestellen|koken|bakken|eten|drinken|schrijven|sturen",
     start: "met ingang van|vanaf", between: "tussen",
-    once: "een keer|1 keer|1x", halfHour: "1 half", quarters: "15 kwart over|-15 kwart voor",
+    once: "een keer|1 keer|1x", halfHour: "1 half", later: "later", quarters: "15 kwart over|-15 kwart voor", past: "over … voor",
     other: "elke tweede #|iedere tweede #|om de #|om de andere #|day om de dag|day om de andere dag|week om de week|week om de andere week|week tweewekelijks|month om de maand|year om het jaar",
   },
   pl: {
     span: "od … do",
-    numbered: "strona|strony|stron|rozdział|rozdziały|pytanie|pytania|zadanie|zadania|wiersze|skala|skali|wiek|policz",
+    numbered: "strona|strony|stron|rozdział|rozdziały|pytanie|pytania|zadanie|zadania|wiersze|skala|skali|wiek|policz|wersja|wersji|wersję",
+    begins: "śniadanie|obiad|kolacja|lunch|film|kino|koncert|teatr|impreza|mecz|spotkanie|zebranie|lekcja|lekcje|kurs|egzamin|szkoła|praca|dyżur|siłownia|joga|basen|bieganie|trening|lekarz|dentysta|fryzjer|wizyta|rozmowa|lot|samolot|pociąg|autobus|msza",
     start: "począwszy od|od", between: "między|pomiędzy",
-    once: "raz|1 raz|1x", near: "0 dziś|1 jutra", onEach: "w|we", halfHour: "1 wpół do",
-    hours: "pierwszej drugiej trzeciej czwartej piątej szóstej siódmej ósmej dziewiątej dziesiątej jedenastej dwunastej",
+    once: "raz|1 raz|1x", near: "0 dziś|1 jutra", later: "później", onEach: "w|we", halfHour: "1 wpół do", quarters: "15 kwadrans po|-15 za kwadrans|5 pięć po|-5 za pięć|10 dziesięć po|-10 za dziesięć|20 dwadzieścia po|-20 za dwadzieścia",
+    halfOf: "pierwsza druga trzecia czwarta piąta szósta siódma ósma dziewiąta dziesiąta jedenasta dwunasta",
+    hours: "pierwszej drugiej trzeciej czwartej piątej szóstej siódmej ósmej dziewiątej dziesiątej jedenastej dwunastej trzynastej czternastej piętnastej szesnastej siedemnastej osiemnastej dziewiętnastej dwudziestej dwudziestej_pierwszej dwudziestej_drugiej dwudziestej_trzeciej dwudziestej_czwartej",
     other: "co drugi #|co drugą #|co drugie #|co druga #|day co drugi dzień|week co drugi tydzień|month co drugi miesiąc|year co drugi rok",
   },
   "pt-BR": {
     span: "de … a|até",
-    numbered: "página|páginas|capítulo|capítulos|pergunta|perguntas|linha|linhas|exercício|exercícios|escala|idade|conte|contar",
-    start: "a partir de|a partir da|a partir do|desde", between: "entre as|entre",
-    once: "uma vez|1 vez", near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos", since: "das", coming: "que vem",
+    numbered: "página|páginas|capítulo|capítulos|pergunta|perguntas|linha|linhas|exercício|exercícios|escala|idade|conte|contar|versão",
+    begins: "café da manhã|almoço|jantar|brunch|filme|cinema|show|teatro|festa|jogo|reunião|aula|curso|prova|escola|trabalho|plantão|academia|ioga|yoga|corrida|natação|treino|médico|dentista|cabeleireiro|consulta|entrevista|voo|trem|ônibus|missa",
+    start: "a partir de|a partir da|a partir do|desde", between: "entre as|entre", past: "… para as|para às|para a|para à|pras",
+    once: "uma vez|1 vez", near: "7 a semana que vem|7 semana que vem", later: "depois|mais tarde", onEach: "às|nas|aos|nos", since: "das", coming: "que vem",
     other: "# sim, # não|# sim # não|uma # sim e outra não|um # sim e outro não|a cada duas #|a cada dois #|cada duas #|day dia sim, dia não|day dia sim dia não|day um dia sim e outro não|week semana sim, semana não|week semana sim semana não|week quinzenalmente|day de dois em dois dias|day de 2 em 2 dias|week de duas em duas semanas|week de quinze em quinze dias|week de 15 em 15 dias|month de dois em dois meses",
   },
   ru: {
     span: "с|со … до",
-    numbered: "страница|страницы|страниц|глава|главы|вопрос|вопросы|строки|задание|задания|шкала|шкале|возраст|посчитай",
+    numbered: "страница|страницы|страниц|глава|главы|вопрос|вопросы|строки|задание|задания|шкала|шкале|возраст|посчитай|версия|версии|версию",
+    begins: "завтрак|обед|ужин|фильм|кино|концерт|театр|вечеринка|матч|встреча|совещание|планёрка|собрание|урок|занятие|курс|экзамен|школа|работа|смена|спортзал|тренировка|йога|бассейн|пробежка|врач|стоматолог|парикмахер|приём|собеседование|рейс|поезд|автобус",
+    quarters: "-5 без пяти|-10 без десяти|-15 без четверти|-15 без пятнадцати|-20 без двадцати|-25 без двадцати пяти|-45 четверть",
+    halfHour: "1 половине|половина|половину|пол", halfOf: "первого второго третьего четвёртого пятого шестого седьмого восьмого девятого десятого одиннадцатого двенадцатого",
     near: "1 завтрашнего дня|0 сегодняшнего дня",
     start: "начиная с|начиная со|с|со", between: "между",
     once: "раз|1 раз|один раз",
@@ -302,18 +330,22 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   },
   uk: {
     span: "з|із|зі|від … до",
-    numbered: "сторінка|сторінки|розділ|розділи|питання|рядки|завдання|шкала|шкалі|вік|порахуй",
+    numbered: "сторінка|сторінки|розділ|розділи|питання|рядки|завдання|шкала|шкалі|вік|порахуй|версія|версії|версію",
+    begins: "сніданок|обід|вечеря|фільм|кіно|концерт|театр|вечірка|матч|зустріч|нарада|збори|урок|заняття|курс|іспит|школа|робота|зміна|спортзал|тренування|йога|басейн|пробіжка|лікар|стоматолог|перукар|прийом|співбесіда|рейс|потяг|поїзд|автобус",
+    quarters: "-5 за п'ять|-10 за десять|-15 за чверть|-15 за п'ятнадцять|-20 за двадцять|-45 чверть на|15 чверть по|10 десять по",
+    halfHour: "1 пів на|пів до|пів|половині", halfOf: "перша|першу|першої друга|другу|другої третя|третю|третьої четверта|четверту|четвертої п'ята|п'яту|п'ятої шоста|шосту|шостої сьома|сьому|сьомої восьма|восьму|восьмої дев'ята|дев'яту|дев'ятої десята|десяту|десятої одинадцята|одинадцяту|одинадцятої дванадцята|дванадцяту|дванадцятої",
     near: "1 завтрашнього дня|0 сьогоднішнього дня",
     start: "починаючи з|починаючи зі|з|із|зі|від", between: "між",
     once: "раз|1 раз|один раз",
-    hours: "першій другій третій четвертій п'ятій шостій сьомій восьмій дев'ятій десятій одинадцятій дванадцятій",
+    hours: "першій другій третій четвертій п'ятій шостій сьомій восьмій дев'ятій десятій одинадцятій дванадцятій тринадцятій чотирнадцятій п'ятнадцятій шістнадцятій сімнадцятій вісімнадцятій дев'ятнадцятій двадцятій двадцять_першій двадцять_другій двадцять_третій двадцять_четвертій",
     other: "кожен другий #|кожну другу #|кожної другої #|кожного другого #|day кожен другий день|day кожного другого дня|week кожен другий тиждень|week кожного другого тижня|month кожен другий місяць",
   },
   vi: {
     span: "từ … đến|tới",
-    numbered: "trang|chương|câu|bài|dòng|tầng|phòng|tuổi|đếm",
+    numbered: "trang|chương|câu|bài|dòng|tầng|phòng|tuổi|đếm|phiên bản",
+    begins: "ăn|xem|họp|học|thi|đi|làm việc|tập|chạy bộ|bơi|khám|gặp|cắt tóc|hẹn|phỏng vấn|bay",
     start: "bắt đầu từ|kể từ|từ", between: "giữa",
-    once: "một lần|1 lần", near: "7 tuần tới|1 mai|2 ngày mốt|2 ngày kia", units: "hour tiếng", quarters: "30 rưỡi", trail: "tới|tuần này|này",
+    once: "một lần|1 lần", near: "7 tuần tới|1 mai|2 ngày mốt|2 ngày kia", units: "hour tiếng", quarters: "30 rưỡi|-5 kém năm|-5 kém 5|-10 kém mười|-10 kém 10|-15 kém mười lăm|-15 kém 15|-20 kém hai mươi|-20 kém 20", trail: "tới|tuần này|này",
     days: "1 thứ 2|2 thứ 3|3 thứ 4|4 thứ 5|5 thứ 6|6 thứ 7", short: "1 t2|2 t3|3 t4|4 t5|5 t6|6 t7|0 cn",
     other: "day cách ngày|week cách tuần|month cách tháng",
   },
@@ -410,8 +442,8 @@ export const DAY_PARTS: Record<Lang, DayParts> = {
   "zh-Hant": { every: "morning 每早|evening 每晚", today: "morning 今早", tomorrow: "morning 明早|evening 明晚", alone: "morning 早上|morning 上午|noon 中午|afternoon 下午|evening 晚上" },
 };
 
-/** The numbers somebody says a length with, in the order `LengthWords.numbers` has them. */
-export const COUNTED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20, 25, 30, 40, 45, 50, 60, 90];
+/** The numbers somebody says a length with, or an hour, in the order `LengthWords.numbers` has them: every one up to 24, and then the round ones. */
+export const COUNTED = [...Array.from({ length: 24 }, (_, i) => i + 1), 25, 30, 40, 45, 50, 60, 90];
 
 /** A length said in words: "two hours", "bir buçuk saat", "una hora y media". */
 export interface LengthWords {
@@ -426,60 +458,60 @@ export interface LengthWords {
 
 export const LENGTH_WORDS: Record<Lang, LengthWords> = {
   en: {
-    numbers: "one two three four five six seven eight nine ten eleven twelve fifteen twenty twenty-five|twenty_five thirty forty forty-five|forty_five fifty sixty ninety",
+    numbers: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one|twenty_one twenty-two|twenty_two twenty-three|twenty_three twenty-four|twenty_four twenty-five|twenty_five thirty forty forty-five|forty_five fifty sixty ninety",
     halfBefore: "and a half", halfAfter: "and a half", named: "15 a quarter of an hour|15 quarter of an hour|45 three quarters of an hour|30 a half hour|30 half hour",
   },
   tr: {
-    numbers: "bir iki üç dört beş altı yedi sekiz dokuz on on_bir|onbir on_iki|oniki on_beş|onbeş yirmi yirmi_beş|yirmibeş otuz kırk kırk_beş|kırkbeş elli altmış doksan",
+    numbers: "bir iki üç dört beş altı yedi sekiz dokuz on on_bir|onbir on_iki|oniki on_üç|onüç on_dört|ondört on_beş|onbeş on_altı|onaltı on_yedi|onyedi on_sekiz|onsekiz on_dokuz|ondokuz yirmi yirmi_bir|yirmibir yirmi_iki|yirmiiki yirmi_üç|yirmiüç yirmi_dört|yirmidört yirmi_beş|yirmibeş otuz kırk kırk_beş|kırkbeş elli altmış doksan",
     halfBefore: "buçuk", named: "15 çeyrek saat",
   },
   de: {
-    numbers: "ein|eine|einer|einem zwei drei vier fünf sechs sieben acht neun zehn elf zwölf fünfzehn zwanzig fünfundzwanzig dreißig|dreissig vierzig fünfundvierzig fünfzig sechzig neunzig",
+    numbers: "ein|eins|eine|einer|einem zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanzig einundzwanzig zweiundzwanzig dreiundzwanzig vierundzwanzig fünfundzwanzig dreißig|dreissig vierzig fünfundvierzig fünfzig sechzig neunzig",
     named: "15 einer Viertelstunde|15 eine Viertelstunde|15 Viertelstunde|45 einer Dreiviertelstunde|45 Dreiviertelstunde|90 anderthalb Stunden|90 eineinhalb Stunden|150 zweieinhalb Stunden",
   },
   es: {
-    numbers: "un|una dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte veinticinco treinta cuarenta cuarenta_y_cinco cincuenta sesenta noventa",
+    numbers: "un|una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno|veintiún|veintiuna veintidós veintitrés veinticuatro veinticinco treinta cuarenta cuarenta_y_cinco cincuenta sesenta noventa",
     halfAfter: "y media", named: "15 un cuarto de hora|45 tres cuartos de hora",
   },
   fr: {
-    numbers: "un|une deux trois quatre cinq six sept huit neuf dix onze douze quinze vingt vingt-cinq trente quarante quarante-cinq cinquante soixante quatre-vingt-dix",
+    numbers: "un|une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept|dix_sept dix-huit|dix_huit dix-neuf|dix_neuf vingt vingt-et-un|vingt_et_un|vingt-et-une|vingt_et_une vingt-deux|vingt_deux vingt-trois|vingt_trois vingt-quatre|vingt_quatre vingt-cinq trente quarante quarante-cinq cinquante soixante quatre-vingt-dix",
     halfAfter: "et demie|et demi", named: "15 un quart d'heure|45 trois quarts d'heure",
   },
   id: {
-    numbers: "satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas dua_belas lima_belas dua_puluh dua_puluh_lima tiga_puluh empat_puluh empat_puluh_lima lima_puluh enam_puluh sembilan_puluh",
+    numbers: "satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas dua_belas tiga_belas empat_belas lima_belas enam_belas tujuh_belas delapan_belas sembilan_belas dua_puluh dua_puluh_satu dua_puluh_dua dua_puluh_tiga dua_puluh_empat dua_puluh_lima tiga_puluh empat_puluh empat_puluh_lima lima_puluh enam_puluh sembilan_puluh",
     halfBefore: "setengah", named: "60 sejam|1 semenit|15 seperempat jam",
   },
   it: {
-    numbers: "un|una due tre quattro cinque sei sette otto nove dieci undici dodici quindici venti venticinque trenta quaranta quarantacinque cinquanta sessanta novanta",
+    numbers: "un|una due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti ventuno|ventun ventidue ventitré ventiquattro venticinque trenta quaranta quarantacinque cinquanta sessanta novanta",
     halfAfter: "e mezza|e mezzo", named: "15 un quarto d'ora|45 tre quarti d'ora",
   },
   ja: { halfAfter: "半" },
   ko: {
-    numbers: "한 두 세 네 다섯 여섯 일곱 여덟 아홉 열|십 열한|십일 열두|십이 열다섯|십오 스무|이십 스물다섯|이십오 서른|삼십 마흔|사십 마흔다섯|사십오 쉰|오십 육십 구십",
+    numbers: "한 두 세 네 다섯 여섯 일곱 여덟 아홉 열|십 열한|십일 열두|십이 열세|십삼 열네|십사 열다섯|십오 열여섯|십육 열일곱|십칠 열여덟|십팔 열아홉|십구 스무|이십 스물한|이십일 스물두|이십이 스물세|이십삼 스물네|이십사 스물다섯|이십오 서른|삼십 마흔|사십 마흔다섯|사십오 쉰|오십 육십 구십",
     halfAfter: "반",
   },
   nl: {
-    numbers: "een twee drie vier vijf zes zeven acht negen tien elf twaalf vijftien twintig vijfentwintig dertig veertig vijfenveertig vijftig zestig negentig",
+    numbers: "een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig eenentwintig tweeëntwintig drieëntwintig vierentwintig vijfentwintig dertig veertig vijfenveertig vijftig zestig negentig",
     halfBefore: "en een half|en een halve", named: "15 een kwartier|15 kwartier|45 drie kwartier|90 anderhalf uur|150 tweeënhalf uur",
   },
   pl: {
-    numbers: "jeden|jedną|jedna dwa|dwie trzy cztery pięć sześć siedem osiem dziewięć dziesięć jedenaście dwanaście piętnaście dwadzieścia dwadzieścia_pięć trzydzieści czterdzieści czterdzieści_pięć pięćdziesiąt sześćdziesiąt dziewięćdziesiąt",
+    numbers: "jeden|jedną|jedna dwa|dwie trzy cztery pięć sześć siedem osiem dziewięć dziesięć jedenaście dwanaście trzynaście czternaście piętnaście szesnaście siedemnaście osiemnaście dziewiętnaście dwadzieścia dwadzieścia_jeden dwadzieścia_dwa|dwadzieścia_dwie dwadzieścia_trzy dwadzieścia_cztery dwadzieścia_pięć trzydzieści czterdzieści czterdzieści_pięć pięćdziesiąt sześćdziesiąt dziewięćdziesiąt",
     halfBefore: "i pół", named: "15 kwadrans|90 półtorej godziny",
   },
   "pt-BR": {
-    numbers: "um|uma dois|duas três quatro cinco seis sete oito nove dez onze doze quinze vinte vinte_e_cinco trinta quarenta quarenta_e_cinco cinquenta sessenta noventa",
+    numbers: "um|uma dois|duas três quatro cinco seis sete oito nove dez onze doze treze quatorze|catorze quinze dezesseis dezessete dezoito dezenove vinte vinte_e_um|vinte_e_uma vinte_e_dois|vinte_e_duas vinte_e_três vinte_e_quatro vinte_e_cinco trinta quarenta quarenta_e_cinco cinquenta sessenta noventa",
     halfAfter: "e meia", named: "15 um quarto de hora",
   },
   ru: {
-    numbers: "один|одну|одна два|две три четыре пять шесть семь восемь девять десять одиннадцать двенадцать пятнадцать двадцать двадцать_пять тридцать сорок сорок_пять пятьдесят шестьдесят девяносто",
+    numbers: "один|одну|одна два|две три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать двадцать двадцать_один|двадцать_одну|двадцать_одна двадцать_два|двадцать_две двадцать_три двадцать_четыре двадцать_пять тридцать сорок сорок_пять пятьдесят шестьдесят девяносто",
     halfBefore: "с половиной", named: "15 четверть часа|90 полтора часа",
   },
   uk: {
-    numbers: "один|одну|одна два|дві три чотири п'ять шість сім вісім дев'ять десять одинадцять дванадцять п'ятнадцять двадцять двадцять_п'ять тридцять сорок сорок_п'ять п'ятдесят шістдесят дев'яносто",
+    numbers: "один|одну|одна два|дві три чотири п'ять шість сім вісім дев'ять десять одинадцять дванадцять тринадцять чотирнадцять п'ятнадцять шістнадцять сімнадцять вісімнадцять дев'ятнадцять двадцять двадцять_один|двадцять_одну|двадцять_одна двадцять_два|двадцять_дві двадцять_три двадцять_чотири двадцять_п'ять тридцять сорок сорок_п'ять п'ятдесят шістдесят дев'яносто",
     halfBefore: "з половиною", named: "15 чверть години|90 півтори години",
   },
   vi: {
-    numbers: "một hai ba bốn năm sáu bảy tám chín mười mười_một mười_hai mười_lăm hai_mươi hai_mươi_lăm|hai_lăm ba_mươi bốn_mươi bốn_mươi_lăm năm_mươi sáu_mươi chín_mươi",
+    numbers: "một hai ba bốn năm sáu bảy tám chín mười mười_một mười_hai mười_ba mười_bốn mười_lăm mười_sáu mười_bảy mười_tám mười_chín hai_mươi hai_mươi_mốt hai_mươi_hai hai_mươi_ba hai_mươi_tư|hai_mươi_bốn hai_mươi_lăm|hai_lăm ba_mươi bốn_mươi bốn_mươi_lăm năm_mươi sáu_mươi chín_mươi",
     halfAfter: "rưỡi",
   },
   "zh-Hans": { halfBefore: "半", halfAfter: "半", named: "15 一刻钟" },
