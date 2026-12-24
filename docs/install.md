@@ -510,7 +510,8 @@ mouse buttons (left-handed), the guard follows the primary button you chose.
 ### Shortcuts don't work
 
 **Settings → Shortcuts** shows the state of each one. "Another app may be using it" under one means those keys
-are taken: pick a different combination.
+are taken, as `Ctrl+Alt+D` is on XFCE, where it shows the desktop: pick a different combination. A request's card
+names a shortcut only while Nobi has it.
 
 ### No sounds or notifications
 

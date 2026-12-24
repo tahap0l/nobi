@@ -4,11 +4,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 
 const { fire } = await import("./fake-dom.mjs");
-globalThis.CSS ??= { escape: String };
-document.querySelector ??= () => null;
-document.addEventListener ??= () => {};
-document.removeEventListener ??= () => {};
-globalThis.addEventListener ??= () => {};
+await import("./fake-window.mjs");
 const { api } = await import("../src/settings/api.ts");
 const { DEFAULT_SETTINGS } = await import("../src/core/settings-model.ts");
 const { setLang } = await import("../src/i18n/core.ts");

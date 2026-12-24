@@ -1,8 +1,8 @@
 // Small shared caches for data several tabs show, and the labels for values that
 // come from Rust (outcome, who decided, policy, decision).
 
-import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation, OutOfReach } from "../core/bridge";
-import { ALL_EVENTS } from "../core/settings-model";
+import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation, HotkeyStatus, OutOfReach } from "../core/bridge";
+import { ALL_EVENTS, type Hotkeys } from "../core/settings-model";
 import { AGENT_PROVIDERS, needsAttention } from "./agent-state";
 import { api, type HookStatus, type RuleSuggestion } from "./api";
 import { t, type MsgKey } from "./i18n";
@@ -16,10 +16,18 @@ export const cache: {
   agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
   /** No agent can reach Nobi, however well they are connected; null: they can. */
   outOfReach: OutOfReach | null;
+  /** What became of the shortcuts, as last told; null: not known yet. */
+  hotkeys: HotkeyStatus[] | null;
   categories: CategoryInfo[] | null;
   /** Rules the history suggests, as last read. */
   suggestions: RuleSuggestion[];
-} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, outOfReach: null, categories: null, suggestions: [] };
+} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, outOfReach: null, hotkeys: null, categories: null, suggestions: [] };
+
+/** The shortcut for `action`; "" when there is none, or its press wouldn't reach Nobi: another program has it. */
+export function shortcut(action: keyof Hotkeys): string {
+  const status = cache.hotkeys?.find((it) => it.action === action);
+  return status && !status.heard ? "" : settings().hotkeys[action].trim();
+}
 
 /** That no agent can reach Nobi, and why, in Rust's words. */
 export function outOfReach(): string | null {

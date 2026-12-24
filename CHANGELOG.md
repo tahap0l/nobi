@@ -18,6 +18,9 @@ and commands too.
   answered. The page shows the one that answers.
 - **“All is well” while no agent could reach Nobi.** When another program was in its place, or its folder was a link or
   somebody else's, only the log said so. The island, *General* and *Agents* say it now, and why, until it is over.
+- **A shortcut that another program has** was still offered on a request's card, as `Ctrl+Alt+D` on XFCE, where it shows
+  the desktop. The card, the welcome and *Settings → Voice* name only those that reach Nobi: none on Wayland, where they
+  work in some windows only. *Settings → Shortcuts* says which are taken, as before.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
 

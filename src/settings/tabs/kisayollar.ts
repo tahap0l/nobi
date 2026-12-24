@@ -1,12 +1,12 @@
 // Kısayollar: the shortcuts that work in any window, recorded from the keyboard,
 // and the keys and gestures Nobi's own windows know.
 
-import type { HotkeyStatus } from "../../core/bridge";
 import type { Hotkeys } from "../../core/settings-model";
 import { getPlatform, type Platform } from "../../i18n/core";
 import { canTalk } from "../../talk/live-line";
 import { h } from "../../ui/dom";
 import { api } from "../api";
+import { cache } from "../data";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { rerender, rerenderSoon, type Tab } from "../nav";
@@ -17,7 +17,6 @@ const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "talk", "deny
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
-let statuses: HotkeyStatus[] | null = null;
 let hotkeysDirty = false;
 /** The last save with a shortcut edit in it failed. */
 let hotkeysSaveFailed = false;
@@ -25,9 +24,9 @@ let hotkeysSaveFailed = false;
 let hotkeysAsked = false;
 
 async function loadStatuses() {
-  const was = statuses;
-  statuses = await api.hotkeysStatus();
-  if (hotkeysAsked || !same(was, statuses)) rerenderSoon("kisayollar");
+  const was = cache.hotkeys;
+  cache.hotkeys = await api.hotkeysStatus();
+  if (hotkeysAsked || !same(was, cache.hotkeys)) rerenderSoon("kisayollar");
   hotkeysAsked = false;
 }
 
@@ -320,19 +319,26 @@ export function usedEverywhere(accel: string): boolean {
   return /^(?:(?:Ctrl|Cmd|Super|CmdOrCtrl)\+[A-Z0-9]|F(?:[1-9]|1[0-2]))$/i.test(accel.trim());
 }
 
+/** Why Nobi hasn't got the shortcut that is set for `action`; null as long as it has. */
+export function refused(action: keyof Hotkeys): HTMLElement | null {
+  const accel = settings().hotkeys[action].trim();
+  const st = cache.hotkeys?.find((s) => s.action === action);
+  if (!accel || !st || st.ok || st.accel.toLowerCase() !== accel.toLowerCase()) return null;
+  const why = st.error ?? t("hk.failed");
+  return h("span", { class: "hk-status bad", title: why }, icon("warn", 13), h("span", { class: "verbatim", text: why }));
+}
+
 /** What records a shortcut, and, where something is wrong with it, what. */
 function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   const { hotkeys: hk, listen } = settings();
   const accel = hk[action].trim();
-  const st = statuses?.find((s) => s.action === action);
+  const st = cache.hotkeys?.find((s) => s.action === action);
   const dup = accel && HOTKEYS.find((o) => o !== action && hk[o].trim().toLowerCase() === accel.toLowerCase());
   let status: HTMLElement | null = null;
   if (dup) status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.same", { name: hotkeyLabel(dup) }));
   else if (action === "listen" && !listen) status = accel ? h("span", { class: "hk-status muted" }, t("hk.listenOff")) : null;
-  else if (st && st.accel.toLowerCase() === accel.toLowerCase() && accel) {
-    const why = st.ok ? null : (st.error ?? t("hk.failed"));
-    if (why) status = h("span", { class: "hk-status bad", title: why }, icon("warn", 13), h("span", { class: "verbatim", text: why }));
-  } else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
+  else if (st && st.accel.toLowerCase() === accel.toLowerCase() && accel) status = refused(action);
+  else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
   else if (accel && hotkeysSaveFailed)
     status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("common.saveFailed"));
   const everywhere = accel && !dup && usedEverywhere(accel) ? h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.everywhere")) : null;
@@ -421,6 +427,6 @@ export const kisayollarTab: Tab = {
   onHide: () => stopRecording?.(),
   // Registration errors are Rust's text: fetch them again in the new language.
   onLang: () => {
-    statuses = null;
+    cache.hotkeys = null;
   },
 };

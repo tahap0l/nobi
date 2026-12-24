@@ -7,7 +7,7 @@ import "../ui/who.css";
 import "../ui/drill.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
-import { IS_TAURI, type OutOfReach, type QuietReason } from "../core/bridge";
+import { IS_TAURI, type HotkeyStatus, type OutOfReach, type QuietReason } from "../core/bridge";
 import { wornNow } from "../core/outfit";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
@@ -55,7 +55,7 @@ import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
-import { openWizard, wizardIsBack, wizardOpen, wizardReach } from "./wizard";
+import { openWizard, wizardIsBack, wizardNews, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
@@ -940,7 +940,16 @@ function reachIs(now: OutOfReach | null) {
   paintBadges();
   rerenderSoon("genel");
   rerenderSoon("ajanlar");
-  wizardReach();
+  wizardNews();
+}
+
+/** What became of the shortcuts, as Rust says it. */
+function hotkeysAre(now: HotkeyStatus[] | null) {
+  if (same(cache.hotkeys, now)) return;
+  cache.hotkeys = now;
+  rerenderSoon("kisayollar");
+  rerenderSoon("sesli");
+  wizardNews();
 }
 
 /** Who answers, or an account, was changed elsewhere: two pages name the one. */
@@ -1031,6 +1040,7 @@ async function start() {
   void agentsRead();
   // Asked once this page would hear of a change.
   void api.onEvent<OutOfReach | null>("out-of-reach", reachIs).then(() => api.outOfReach()).then(reachIs);
+  void api.onEvent<HotkeyStatus[]>("hotkeys-changed", hotkeysAre).then(() => api.hotkeysStatus()).then(hotkeysAre);
   void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 

@@ -516,7 +516,8 @@ düğmelerini yer değiştirdiysen (solak kullanım) koruma seçtiğin birincil 
 ### Kısayollar çalışmıyor
 
 **Ayarlar → Kısayollar** her kısayolun durumunu gösterir. "Başka bir uygulama kullanıyor olabilir" yazıyorsa o
-tuşlar dolu; farklı bir kombinasyon seç.
+tuşlar dolu; örneğin `Ctrl+Alt+D` XFCE'de masaüstünü gösterir. Farklı bir kombinasyon seç. İstek kartı bir kısayolu
+yalnız Nobi onu alabildiyse yazar.
 
 ### Ses ya da bildirim gelmiyor
 

@@ -415,8 +415,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         pipe::tell_reach(app);
     }
     if prev.hotkeys != next.hotkeys || prev.listen != next.listen || prev.language != next.language {
-        let status = hotkeys::apply(app, &next);
-        *shared.hotkeys.lock().unwrap() = status;
+        hotkeys::apply(app, &next);
     }
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
@@ -2460,7 +2459,7 @@ pub fn run() {
                 log::line(format!("moved, as letters here: {letters:?}"));
                 keeper::changed(&handle);
             }
-            *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
+            hotkeys::apply(&handle, &loaded);
             // A copy of a few megabytes: the windows don't wait for it.
             let relay = handle.clone();
             std::thread::spawn(move || {
@@ -2778,8 +2777,9 @@ mod tests {
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
             "open_location" | "me_tell" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
-            "hotkeys_status"
-            | "undo_list"
+            // Whoever names a shortcut has to know whether Nobi has it.
+            "hotkeys_status" => &["island", "settings"],
+            "undo_list"
             | "undo_forget"
             | "update_check"
             | "pick_folder"

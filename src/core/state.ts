@@ -11,10 +11,10 @@ import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { DeletedFiles, HookConnections, KeptNote, OutOfReach, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { DeletedFiles, HookConnections, HotkeyStatus, KeptNote, OutOfReach, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
-import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
+import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { Hearing } from "./listen";
@@ -509,6 +509,15 @@ class AppState {
   hooksOld = false;
   /** No agent can reach Nobi, and why, in Rust's words (`out-of-reach`); null: they can. */
   outOfReach: OutOfReach | null = null;
+
+  /** What became of the shortcuts (`hotkeys-changed`); null where nobody says, in the browser preview. */
+  hotkeys: HotkeyStatus[] | null = null;
+
+  /** The shortcut for `action`; "" when there is none, or its press wouldn't reach Nobi: another program has it. */
+  shortcut(action: keyof Hotkeys): string {
+    const status = this.hotkeys?.find((it) => it.action === action);
+    return status && !status.heard ? "" : this.settings.hotkeys[action];
+  }
 
   /**
    * Whether any agent is connected, so a session can show up here. The stored

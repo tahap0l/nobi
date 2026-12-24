@@ -11,7 +11,7 @@ import "./ui/cards/controls.css";
 import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
-import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections, type OutOfReach } from "./core/bridge";
+import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
@@ -144,20 +144,17 @@ async function main() {
     State.notify();
   });
 
-  // Whether any agent can reach Nobi at all. Asked once this page hears of a change, and what it hears is newer.
-  let reachTold = false;
-  const reach = (now: OutOfReach | null) => {
+  // Whether any agent can reach Nobi at all.
+  await follow("out-of-reach", Bridge.outOfReach, (now) => {
     const was = State.outOfReach;
     State.outOfReach = now;
     if (now && !was) island.flash(`${now.says} ${now.why}`, "error", 12_000);
     State.notify();
-  };
-  await onEvent<OutOfReach | null>("out-of-reach", (now) => {
-    reachTold = true;
-    reach(now);
   });
-  void Bridge.outOfReach().then((now) => {
-    if (!reachTold) reach(now);
+  // Which shortcuts Nobi has: a card names no other.
+  await follow("hotkeys-changed", Bridge.hotkeysStatus, (now) => {
+    State.hotkeys = now;
+    State.notify();
   });
 
   // Claude Code has loaded Nobi's mod in this session: what is written to it goes straight in.

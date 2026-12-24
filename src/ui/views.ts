@@ -2196,18 +2196,18 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     if (a.kind === "plan") return [];
     const r = a.risk;
-    const keys = State.settings.hotkeys;
+    const [deny, allow] = [State.shortcut("deny"), State.shortcut("allow")];
     const hints: (string | [string, string])[] = [];
     // Decided elsewhere: the note above says where; no hold to explain.
     if (terminalOnly(a)) {
-      if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
+      if (deny) hints.push([accelText(deny, true), t("ap.keyDeny")]);
       return hints;
     }
     if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
-    if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
+    if (deny) hints.push([accelText(deny, true), t("ap.keyDeny")]);
     // The allow hotkey only ever covers what is low by every count.
-    if (keys.allow && isPlainLow(a)) hints.push([accelText(keys.allow, true), t("ap.keyAllow")]);
+    if (allow && isPlainLow(a)) hints.push([accelText(allow, true), t("ap.keyAllow")]);
     return hints;
   };
 

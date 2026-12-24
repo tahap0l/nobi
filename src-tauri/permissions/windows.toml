@@ -24,6 +24,7 @@ commands.allow = [
   "set_island_card",
   "sessions_standing",
   "out_of_reach",
+  "hotkeys_status",
   "island_paused",
   "buddy_tell",
   "hat_done",

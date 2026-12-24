@@ -3,15 +3,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 
-await import("./fake-dom.mjs");
-globalThis.CSS ??= { escape: String };
-document.querySelector ??= () => null;
-document.addEventListener ??= () => {};
-document.removeEventListener ??= () => {};
-globalThis.addEventListener ??= () => {};
-globalThis.location ??= { search: "", protocol: "http:" };
-globalThis.HTMLElement ??= document.documentElement.constructor;
-HTMLElement.prototype.closest ??= () => null;
+await import("./fake-window.mjs");
 const { State } = await import("../src/core/state.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 const { pillSays } = await import("../src/ui/pill.ts");

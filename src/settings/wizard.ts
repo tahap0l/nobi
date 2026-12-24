@@ -11,7 +11,7 @@ import { wornNow } from "../core/outfit";
 import { onLangChange } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, type HealthReport } from "./api";
-import { cache, loadHookStatus, outOfReach } from "./data";
+import { cache, loadHookStatus, outOfReach, shortcut } from "./data";
 import { t, tn, type MsgKey } from "./i18n";
 import { appIcon, icon, type IconName } from "./icons";
 import { languagePicker } from "./lang";
@@ -110,8 +110,8 @@ export function wizardIsBack() {
   if (w.overlay) void api.welcoming(true);
 }
 
-/** Whether the agents reach Nobi has changed. */
-export function wizardReach() {
+/** Something it shows has changed: whether the agents reach Nobi, or which shortcuts it has. */
+export function wizardNews() {
   if (w.overlay) paint();
 }
 
@@ -483,7 +483,7 @@ function tip(ic: IconName, ...content: (Node | string)[]): HTMLElement {
 }
 
 function done(): HTMLElement {
-  const toggleKey = settings().hotkeys.toggle.trim();
+  const toggleKey = shortcut("toggle");
   const nobody = outOfReach();
   // A tick would say that all is done, and General the opposite.
   const missing = !!nobody || (cache.hookStatusLoaded && watchesNobody());

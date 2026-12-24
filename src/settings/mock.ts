@@ -43,6 +43,7 @@
 // ?ioError=1: exporting or clearing the history and exporting or importing the
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
+// ?taken=Ctrl+Alt+D,Ctrl+Alt+N: other programs have these shortcuts (Ctrl+Alt+M always is).
 // ?calendars=1: three calendars, one of them no longer shared; an address that is added here answers by its words
 // ("page", "gone", "away", "known"), anything else is a calendar. Two of the desktop's own can be added as well.
 // ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
@@ -2097,14 +2098,16 @@ export async function createMockApi(): Promise<Api> {
     settings = sanitize({ ...settings, ...what });
     emit("settings-changed", settings);
   }, () => mockGpt.on, L);
+  const others = ["ctrl+alt+m", ...(q.get("taken") ?? "").toLowerCase().replace(/ /g, "+").split(",")];
   const hotkeys = (): HotkeyStatus[] =>
-    (["toggle", "deny", "allow", "dnd", "assistant"] as const).map((action) => {
-      const accel = settings.hotkeys[action];
-      const taken = accel.toLowerCase() === "ctrl+alt+m";
+    (Object.keys(settings.hotkeys) as HotkeyStatus["action"][]).map((action) => {
+      const accel = action === "listen" && !settings.listen ? "" : settings.hotkeys[action];
+      const taken = !!accel && others.includes(accel.toLowerCase());
       return {
         action,
         accel,
         ok: !taken,
+        heard: !!accel && !taken,
         error: taken
           ? L([
               "başka bir uygulama kullanıyor olabilir",
@@ -2363,6 +2366,7 @@ export async function createMockApi(): Promise<Api> {
       // As lib.rs apply_settings: the settings take effect and every window is
       // told before the file is written; a failed write rejects after that.
       settings = sanitize(s);
+      emit("hotkeys-changed", hotkeys());
       emit("settings-changed", settings);
       if (autostartChanged && autostartFail) {
         emit("settings-warning", {

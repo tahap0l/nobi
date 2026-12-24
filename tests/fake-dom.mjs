@@ -111,7 +111,7 @@ class FakeElement extends FakeNode {
     this.nodeType = 1;
     this.tagName = tag.toUpperCase();
     this.attributes = new Map();
-    this.style = {};
+    this.style = Object.defineProperty({}, "setProperty", { value(name, value) { this[name] = value; } });
     this.listeners = new Map();
     this.value = "";
     const el = this;
