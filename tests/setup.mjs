@@ -9,6 +9,7 @@
 // - a language's file is imported as Vite reads it (`import("./de.json")`),
 //   while Node wants to be told that it is JSON;
 // - a picture is imported for its address, as Vite gives it;
+// - a style sheet is imported for its effect, and has none here;
 // - the island reaches its timers through `window`, which is the global object
 //   here.
 //
@@ -26,6 +27,7 @@ registerHooks({
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+    if (url.endsWith(".css")) return { format: "module", source: "", shortCircuit: true };
     if (url.endsWith(".png")) return { format: "module", source: `export default ${JSON.stringify(url)};`, shortCircuit: true };
     return nextLoad(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context);
   },

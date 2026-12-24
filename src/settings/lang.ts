@@ -2,13 +2,11 @@
 // against the system's language Rust reports at boot. In dev, `?lang=de`
 // forces one (for screenshots) until the setting is changed here.
 
-import { h } from "../ui/dom";
-import { getLang, isLang, LANGS, resolveLang, setLang, setSystemLang, type Lang, type LangPref } from "../i18n/core";
-import { api } from "./api";
+import { isLang, LANGS, resolveLang, setLang, setSystemLang, type Lang, type LangPref } from "../i18n/core";
 import { t } from "./i18n";
 import { app, devParam } from "./nav";
 import { flush, settings, update } from "./store";
-import { button, select } from "./ui";
+import { select } from "./ui";
 
 let forced: Lang | null = null;
 
@@ -43,16 +41,5 @@ export function languagePicker(fk: string): HTMLElement {
     settings().language,
     (v) => void setLanguagePref(v),
     { fk, label: t("genel.langTitle"), cls: "select-lang" },
-  );
-}
-
-/** How this language came to be, and where to put a mistake right; nothing for the two Nobi is written in. */
-export function languageNote(): HTMLElement | null {
-  if (getLang() === "tr" || getLang() === "en") return null;
-  return h(
-    "p",
-    { class: "row-hint lang-note" },
-    h("span", { text: t("genel.langNote") }),
-    button(t("genel.langReport"), { kind: "ghost", small: true, icon: "external", fk: "lang:report", onClick: () => void api.openLocation("issues") }),
   );
 }

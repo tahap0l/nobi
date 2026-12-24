@@ -2,8 +2,8 @@
 # `version` and `sha256` from its SHA256SUMS.txt. Nobi has updated itself with
 # one click since 4.4.0, so `brew upgrade` leaves it to that (auto_updates).
 cask "nobi" do
-  version "4.4.0"
-  sha256 "e26f6a5cea29060316ce36c5334c5ea388f8cb4069a6f70f45bb24d9d9a613f4"
+  version "4.5.0"
+  sha256 "b685150f0ca085a59deaac94f7530f7eb3efc1e3c2b05f0fa717bfd2590fc00b"
 
   url "https://github.com/tahap0l/nobi/releases/download/v#{version}/Nobi-#{version}-macos-universal.dmg"
   name "Nobi"

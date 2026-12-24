@@ -5,7 +5,8 @@
 // reactions (`buddy-mood`, `buddy-emote`); a double click opens the island, where
 // every decision is still taken, a single click pokes it and a right click opens
 // its menu. Dragging spreads its wings, letting go lands it; let go past a side
-// of the screen it slips behind that and peeks.
+// of the screen it slips behind that and peeks. Thrown it flies, on a window it
+// sits: where to is worked out in Rust (`fling.rs`, `perch.rs`), and drawn here.
 //
 // Whether it is there at all is Rust's to say (`presence.rs`: `buddy-come`,
 // `buddy-go`); how it comes and goes is drawn here (`scenes.ts`).
@@ -18,20 +19,26 @@
 // hides its window, and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { GROUND, HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
+import { Stroke } from "../baykus/stroke";
+import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
+import { livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
+import { Wardrobe } from "../core/outfit";
+import { ofWord, type Pastime } from "../core/pastime";
+import { tellScale, watchScale } from "../core/page-scale";
 import type { Settings } from "../core/settings-model";
-import { Sound } from "../core/sound";
+import { Sound, type SoundName } from "../core/sound";
 import { guardWebview } from "../core/webview";
-import { watchScale } from "../ui/dom";
-import { Spring } from "../core/anim";
+import { DANCE_MS, Spring } from "../core/anim";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
-import { COMES, GOES, behind, ducking, glancing, rising, tuckFor } from "./scenes";
+import { COMES, GOES, behind, ducking, glancing, landings, rising, tuckFor, tumbling, type Flight } from "./scenes";
+import { FINE, Solid } from "./solid";
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_SLOP = 4;
-/** No moves for this long and the mascot lands: the hand rests, or the drag is over. */
+/** Where nobody says when a drag is over (`Bridge.buddyLift`): no moves for this long and the mascot lands, the hand rests at least. */
 const LANDING_MS = 180;
 /**
  * No move for this long: the button is up. An OS drag sends the page no pointer
@@ -91,6 +98,9 @@ let islandMood: OwlMood = "idle";
 let lastStir = performance.now();
 let running = false;
 let last = 0;
+/** How long the next drawing may wait (ms), and what brings it while the loop sleeps until then. */
+let pause = 0;
+let hurry = () => {};
 let carried = false;
 let landing: number | null = null;
 let dozeTimer: number | null = null;
@@ -214,6 +224,16 @@ function cut(now: number) {
   if (!same) void Bridge.buddyShape(rectsOf(next));
 }
 
+/** Which part of its window it fills: the mouse goes past the rest, to what lies below. */
+const solid = new Solid(WIDE, TALL, (parts) => void Bridge.windowParts(parts));
+
+/** `soon`: it is the last drawing for a while. */
+function fill(now: number, soon = false) {
+  // In a hand, on its way or changing its size it would be told of too late; without a compositor `cut` does it.
+  if (cuts || gone || waiting || carried || dragging || down || moving()) solid.whole();
+  else solid.look(now, canvas.getBoundingClientRect(), (small) => paint(small, FINE), soon);
+}
+
 // ── Coming, going, hiding ───────────────────────────────────────────────────
 
 /** Out of sight, with nothing to draw, until Rust says "buddy-come" (in a plain browser it is simply there). */
@@ -230,6 +250,10 @@ let outUntil = -Infinity;
 const OUT_MS = 3500;
 /** Told to sleep: only a click, a request or a second word wakes it. */
 let napping = false;
+/** What it shows the user on the screen: where that is from its face, in its window's widths, and whether it holds out a wing to it (`point/mascot.rs`). */
+let shows: [number, number, boolean] | null = null;
+/** For that it isn't at home. */
+let away = false;
 
 /** Something the user has to see: it comes out from behind the edge for it, and wakes up. */
 function calls(mood: OwlMood): boolean {
@@ -239,7 +263,7 @@ function calls(mood: OwlMood): boolean {
 function tuckedTo(): number {
   if (!edge) return 0;
   if (scene?.kind === "go" || gone) return 2;
-  if (dragging || carried || stroll || calls(islandMood) || performance.now() < outUntil) return 0;
+  if (dragging || carried || stroll || thrown || talks || away || calls(islandMood) || performance.now() < outUntil) return 0;
   return hovered ? 0.6 : 1;
 }
 
@@ -269,6 +293,7 @@ function come() {
 function go() {
   if (gone) return void Bridge.buddyGone();
   halt();
+  stopsShort();
   if (prefersReducedMotion()) {
     // No movement: it fades.
     canvas.style.transition = "opacity 0.22s";
@@ -295,6 +320,11 @@ function leave() {
 
 /** One step of whatever it is in the middle of. */
 function act(now: number, dt: number) {
+  if (thrown) fly(thrown, now);
+  if (riddenAt > 0 && now - riddenAt > RIDE_MS) {
+    riddenAt = 0;
+    owl.pull(0, 0);
+  }
   if (scene) {
     const t = Math.max(0, now - scene.at) / 1000;
     if (scene.kind === "come") {
@@ -325,30 +355,98 @@ function act(now: number, dt: number) {
 
 /** Something moves that has to be drawn at every frame. */
 function moving(): boolean {
-  return scene !== null || ![tuck, zoom, footX, footY].every((spring) => spring.settled);
+  return scene !== null || thrown !== null || riddenAt > 0 || ![tuck, zoom, footX, footY].every((spring) => spring.settled);
 }
 
-/** The user let go of it: past a side of the screen it hides behind that. */
-function dropped() {
-  void Bridge.buddyDropped().then((at) => {
-    if (!at) return;
-    const was = edge;
-    edge = at.edge;
-    // Rust has just moved the window back onto the screen: the drawing goes on from where it was.
-    if (edge) tuck.set(tuckFor((at.past * ROOM.width) / BODY));
-    else if (was) tuck.set(0);
-    outUntil = -Infinity;
-    stir(true);
-  });
+/** Where it came to stand when the user let go of it, past a side of the screen or in the open. */
+interface Dropped {
+  edge: Settings["buddyEdge"];
+  past: number;
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, or its trick. */
+/** Past a side of the screen it hides behind that. */
+function dropped(at: Dropped | null) {
+  if (!at) return;
+  const was = edge;
+  edge = at.edge;
+  // Rust has just moved the window back onto the screen: the drawing goes on from where it was.
+  if (edge) tuck.set(tuckFor((at.past * ROOM.width) / BODY));
+  else if (was) tuck.set(0);
+  outUntil = -Infinity;
+  stir(true);
+}
+
+// ── In the air, and on a window ─────────────────────────────────────────────
+
+/** Thrown, or falling: since when, and how much of that has been drawn (ms). */
+let thrown: { flight: Flight; at: number; drawn: number } | null = null;
+/** Caught in the air, and still in the hand: the click that ends in is none. */
+let caught = false;
+/** When the window it sits on was last heard to move; 0: it stands still. */
+let riddenAt = 0;
+const RIDE_MS = 90;
+/** Its window is gone from under it, and it knows. */
+let aghast = false;
+
+/** Off it goes. */
+function flies(flight: Flight) {
+  letGo(false);
+  if (edge) tuck.set(0);
+  edge = "";
+  halfway(false);
+  stroll = null;
+  owl.walk = 0;
+  riddenAt = 0;
+  owl.pull(0, 0);
+  thrown = { flight, at: performance.now(), drawn: 0 };
+  stir(true);
+}
+
+function fly(way: NonNullable<typeof thrown>, now: number) {
+  const { flight, drawn } = way;
+  const ms = Math.max(0, now - way.at);
+  owl.tumble = tumbling(flight, ms);
+  for (const hard of landings(flight, drawn, ms)) owl.land(hard);
+  way.drawn = ms;
+  if (ms < flight.ms) return;
+  if (flight.dizzy) owl.giddy();
+  thrown = null;
+}
+
+/** Its flight is over, wherever it is. */
+function stopsShort() {
+  if (!thrown) return;
+  thrown = null;
+  owl.tumble = 0;
+  void Bridge.buddyHalt();
+}
+
+/** The window it sits on goes along so fast, in its own widths and heights a second. */
+function rides([x, y]: [number, number]) {
+  riddenAt = performance.now();
+  owl.pull(x, y);
+  wake();
+}
+
+/** There is nothing under it any more: it looks down, and then it falls. */
+function halfway(there: boolean) {
+  if (there === aghast) return;
+  aghast = there;
+  owl.gape = there;
+  owl.lookX = 0;
+  owl.lookY = there ? -1 : 0;
+  stir(true);
+}
+
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. */
 function told(what: string) {
-  if (what === "trick") {
+  if (what === "trick" || what === "dance") {
     halt();
     islandMood = "idle";
     stir(true);
-    owl.play("own");
+    const seconds = owl.perform(what === "trick" ? "own" : "dance");
+    // From behind the edge it comes out for it.
+    outUntil = Math.max(outUntil, performance.now() + 1000 * seconds);
     return;
   }
   if (what === "nap") {
@@ -357,11 +455,21 @@ function told(what: string) {
     else stir(true);
     return;
   }
-  if (what !== "edge" && what !== "home") return;
+  // Not out of somebody's hand.
+  if (carried || dragging || down) return;
+  if (what === "fall") return void Bridge.buddyFall();
+  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back") return;
+  // It moves out of the island's way once it has come down.
+  if (what === "aside" && thrown) return;
   halt();
-  napping = false;
-  void Bridge.buddyTravel(what, prefersReducedMotion()).then((way) => {
+  stopsShort();
+  if (what !== "aside") {
+    napping = false;
+    away = what === "show";
+  }
+  void Bridge.buddyTravel(what === "come" ? "here" : what, prefersReducedMotion()).then((way) => {
     if (way) stroll = { until: performance.now() + way.ms, flies: way.flies };
+    else if (what === "come") owl.triggerEmote("happy");
     stir(true);
   });
 }
@@ -378,6 +486,8 @@ let hovered = false;
 let mouse: readonly [number, number] | null = null;
 let mouseMovedAt = -Infinity;
 let lookedAt = -Infinity;
+/** Somebody types: nothing hops about beside their words. */
+let typing = false;
 
 function planStroll() {
   strollAt = performance.now() + STROLL_MS[0] + Math.random() * STROLL_MS[1];
@@ -403,13 +513,14 @@ function wander(now: number) {
   }
   if (now < strollAt) return;
   planStroll();
-  if (edge || scene) return;
+  if (edge || scene || thrown) return;
   const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
-  if (roam === "still" || islandMood !== "idle" || carried || down || hovered || near || owl.playing || prefersReducedMotion()) return;
+  // The island may be asleep while somebody has just woken this one.
+  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
-    if (carried || down || islandMood !== "idle") {
-      void Bridge.buddyHalt();
+    if (carried || down || thrown || moodNow() !== "idle") {
+      if (!thrown) void Bridge.buddyHalt();
       return;
     }
     stroll = { until: performance.now() + way.ms, flies: way.flies };
@@ -418,15 +529,31 @@ function wander(now: number) {
   });
 }
 
+/** What it shows now, or nothing any more. */
+function showing(what: typeof shows) {
+  shows = what;
+  const [x, y, wing] = what ?? [0, 0, false];
+  owl.points = wing ? [(x * ROOM.width) / BODY, (y * ROOM.width) / BODY] : null;
+  owl.lookX = Math.tanh(2.5 * x);
+  owl.lookY = Math.tanh(2.5 * y);
+  occupy();
+  stir(true);
+}
+
 /** Its eyes follow the mouse over the whole screen, while the mouse has something to do. */
 function follow(now: number) {
-  if (!IS_TAURI || hovered || scene || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
+  if (shows) return;
+  // Talked with, it looks at the user.
+  if (owl.voice !== null && !hovered && !aghast) owl.lookX = owl.lookY = 0;
+  if (!IS_TAURI || hovered || scene || thrown || aghast || owl.voice !== null || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
   lookedAt = now;
   void Bridge.buddyCursor().then((at) => {
-    if (!at || hovered) return;
+    typing = !!at?.[2];
+    owl.hushed = typing;
+    if (!at || hovered || thrown || aghast) return;
     // On a stroll it is the mascot that moves.
     if (!stroll && mouse && Math.hypot(at[0] - mouse[0], at[1] - mouse[1]) > 0.02) mouseMovedAt = performance.now();
-    mouse = at;
+    mouse = [at[0], at[1]];
     const interested = performance.now() - mouseMovedAt < LOOK_FOR_MS;
     owl.lookX = interested ? Math.tanh(at[0] / 2.4) : 0;
     owl.lookY = interested ? Math.tanh(at[1] / 2.4) : 0;
@@ -439,7 +566,32 @@ function stir(loud = false) {
   napping = false;
   lastStir = performance.now();
   asleep = false;
-  owl.setMood(islandMood === "sleeping" ? "idle" : islandMood);
+  owl.setMood(moodNow());
+  wake();
+}
+
+/** What is going on; while nothing is, its own thoughts. To show something it puts down its work. */
+function moodNow(): OwlMood {
+  const mood = islandMood === "sleeping" || (shows && !calls(islandMood)) ? "idle" : islandMood;
+  return talks === "thinks" && (mood === "idle" || mood === "listening") ? "thinking" : mood;
+}
+
+/** Until then it nods to a new song (performance.now()). */
+let danceUntil = 0;
+/** Woken by a song, it looks round for so long before it sleeps on. */
+const AFTER_SONG_MS = 8_000;
+
+/** A new song: headphones on, for some bars. Out of its sleep too, but only for them; one told to nap sleeps through it. */
+function dance() {
+  if (napping || gone) return;
+  const now = performance.now();
+  danceUntil = now + DANCE_MS;
+  owl.setMusic(true);
+  lastStir = Math.max(lastStir, now + DANCE_MS + AFTER_SONG_MS - DOZE_MS);
+  if (asleep) {
+    asleep = false;
+    owl.setMood(moodNow());
+  }
   wake();
 }
 
@@ -448,7 +600,7 @@ function stir(loud = false) {
  * covers a frame whose time stamp is a little older than this call.)
  */
 function doze() {
-  if (asleep || carried) return;
+  if (asleep || carried || (inUse() && !napping)) return;
   lastStir = Math.min(lastStir, performance.now() - DOZE_MS - 1_000);
   wake();
 }
@@ -458,16 +610,50 @@ function wake() {
     window.clearTimeout(dozeTimer);
     dozeTimer = null;
   }
-  if (running || document.hidden || gone) return;
+  if (running) {
+    // Asleep until the next drawing is due: something may want one sooner.
+    if (due() >= pause) return;
+    pause = due();
+    hurry();
+    return;
+  }
+  if (document.hidden || gone) return;
   running = true;
+  pause = 0;
   // The first frame's time stamp may be older than now (an event handled in
   // that frame woke it): it takes one frame's step instead of a negative one.
   last = 0;
   requestAnimationFrame(frame);
 }
 
-/** Waiting requests and work keep it awake; plain idling does not. */
+/** How long the next drawing may wait: none while the window or the mascot travels, else as long as the mascot can. */
+function due(): number {
+  return carried || moving() ? 0 : owl.pause(body);
+}
+
+/** What it does with its own hands while it is calm, as the island tells it. */
+let pastime: Pastime | null = null;
+const knits = () => pastime !== null && pastime !== "umbrella";
+
+/** While its bubble is open it keeps no umbrella over it: that is where the bubble hangs. And it needs its hands to show something. */
+function occupy() {
+  owl.setPastime(shows || (pastime === "umbrella" && talks) ? null : pastime);
+}
+
+function atHand(word: string | null) {
+  pastime = ofWord(word);
+  occupy();
+  stir();
+}
+
+/** A video plays in Nobi's own window. */
+let watches = false;
+/** Somebody has it in use: its bubble is open or thinks, it is talked with, or they watch something with it. */
+const inUse = () => !!talks || owl.voice !== null || watches;
+
+/** Waiting requests, work, a hat on the needles and whoever uses it keep it awake; plain idling does not. */
 function mayDoze(): boolean {
+  if (knits() || inUse()) return false;
   return islandMood === "idle" || islandMood === "finished" || islandMood === "sleeping";
 }
 
@@ -490,12 +676,16 @@ function frame(now: number) {
     running = false;
     return;
   }
-  if (last && !carried && !owl.brisk && !moving() && now - last < HALF_RATE_MS) {
+  if (last && now - last < pause - 4) {
     requestAnimationFrame(frame);
     return;
   }
-  const dt = last ? Math.min(0.05, Math.max(0, now - last) / 1000) : 1 / 60;
+  const dt = last ? Math.min(Math.max(50, pause + 30), Math.max(0, now - last)) / 1000 : 1 / 60;
   last = now;
+  if (danceUntil && now >= danceUntil) {
+    danceUntil = 0;
+    owl.setMusic(false);
+  }
   if (!asleep && (napping || mayDoze()) && !carried && now - lastStir > DOZE_MS) {
     asleep = true;
     owl.setMood("sleeping");
@@ -510,14 +700,19 @@ function frame(now: number) {
     running = false;
     return;
   }
-  owl.flight += ((carried || stroll?.flies ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
+  // Until it hits something it flaps.
+  const wings = carried || stroll?.flies || (thrown && thrown.drawn < (thrown.flight.hits[0]?.[0] ?? 0));
+  owl.flight += ((wings ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
   if (owl.flight < 0.01) owl.flight = 0;
-  owl.update(dt);
+  // The engine takes no more than a twentieth of a second at once.
+  for (let left = dt; left > 1e-6; left -= 0.05) owl.update(Math.min(left, 0.05));
 
   draw(now);
-  if ((owl.busy || moving()) && !document.hidden) requestAnimationFrame(frame);
+  pause = due();
+  if ((owl.busy || moving()) && !document.hidden) hurry = nextFrame(frame, pause);
   else {
     running = false;
+    fill(now, true);
     if (!document.hidden) scheduleDoze();
   }
 }
@@ -527,21 +722,28 @@ function draw(now: number) {
   // Dragged to a display with another scale: that changes no CSS size and fires no resize.
   if (ratio !== ratioNow()) size();
   stand();
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.clearRect(0, 0, WIDE, TALL);
   body = (BODY * zoom.value) / 100;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  paint(ctx, ratio);
+  cut(now);
+  fill(now);
+}
+
+/** The mascot where it stands, on a canvas with `fine` pixels to one of the page's. */
+function paint(on: CanvasRenderingContext2D, fine: number) {
+  on.setTransform(fine, 0, 0, fine, 0, 0);
   // Its feet on the floor, room above the head for badges.
   const height = body * (1 + OVERHANG_SHARE);
-  ctx.translate((WIDE - body) / 2, FLOOR - height / 2 - (GROUND * body) / 100 + below * 1.42 * body);
+  on.translate((WIDE - body) / 2, FLOOR - height / 2 - (GROUND * body) / 100 + below * 1.42 * body);
   if (Math.abs(tuck.value) > 0.002) {
     const outwards = edge === "left" || (!edge && tuckedAt === "left") ? -1 : 1;
     const { out, lean } = behind(tuck.value);
-    ctx.translate(outwards * out * body + body / 2, height);
-    ctx.rotate(-outwards * lean);
-    ctx.translate(-body / 2, -height);
+    on.translate(outwards * out * body + body / 2, height);
+    on.rotate(-outwards * lean);
+    on.translate(-body / 2, -height);
   }
-  owl.draw(ctx, body, height);
-  cut(now);
+  owl.draw(on, body, height);
 }
 
 // ── Pointer: look, poke, drag, open ─────────────────────────────────────────
@@ -558,6 +760,20 @@ let dragged = false;
 let dragging = false;
 let moved = false;
 let rest: number | null = null;
+/** Rust says when it is over (`Bridge.buddyLift`). */
+let hears = false;
+const stroke = new Stroke();
+
+/** What a click does (`Settings.buddyClick`). */
+let click: Settings["buddyClick"] = "talk";
+/** Its bubble (src/talk/): not there, there, or waiting for an answer in it. */
+let talks: "" | "open" | "thinks" = "";
+
+/** Its voice, and then the sound of this page rests again. */
+function says(cue: SoundName) {
+  Sound.play(cue);
+  if (Sound.enabled) Sound.idle(Sound.length(cue));
+}
 
 /** Ends the drag when nothing moves for a while. */
 function untilRest() {
@@ -566,49 +782,89 @@ function untilRest() {
 }
 
 function dragOver() {
+  if (hears) return;
+  if (letGo()) void Bridge.buddyDropped().then(dropped);
+}
+
+/** The hand is off it, however that became known, and it `lands`. Whether it had been moved. */
+function letGo(lands = true): boolean {
   if (rest != null) window.clearTimeout(rest);
   rest = null;
   down = null;
-  if (carried) landed();
-  dragging = false;
-  if (!moved) return;
-  moved = false;
-  dropped();
+  if (carried) landed(lands ? 1.2 : 0);
+  const was = moved;
+  dragging = moved = hears = false;
+  return was;
+}
+
+/** The pointer is in the window, but beside the mascot: it is there for something else. */
+const isBeside = (e: MouseEvent) => !down && !carried && solid.isBeside(e.clientX, e.clientY);
+// First of all listeners: a press beside it that still came here is nobody's.
+for (const kind of ["pointerdown", "mousedown", "click", "dblclick", "contextmenu"] as const) {
+  canvas.addEventListener(kind, (e) => { if (isBeside(e)) e.stopImmediatePropagation(); }, true);
 }
 
 canvas.addEventListener("pointermove", (e) => {
+  if (isBeside(e)) {
+    if (hovered) lookAway();
+    return pointerIsBeside();
+  }
+  if (!hovered) {
+    owl.blink();
+    if (click === "talk") void Bridge.talkSoon();
+  }
   hovered = true;
   const box = canvas.getBoundingClientRect();
   const cx = box.left + WIDE / 2;
   const cy = box.top + FLOOR - body * 0.4;
-  owl.lookX = Math.tanh((e.clientX - cx) / 50);
-  owl.lookY = -Math.tanh((e.clientY - cy) / 50);
+  if (!shows) {
+    owl.lookX = Math.tanh((e.clientX - cx) / 50);
+    owl.lookY = -Math.tanh((e.clientY - cy) / 50);
+  }
+  if (down || carried) stroke.leave();
+  else if (stroke.move(e.clientX, body, performance.now(), islandMood)) {
+    owl.triggerEmote("love");
+    says("hoot");
+  }
   // The page sees the pointer again with no button: a drag ended.
   if (moved && (e.buttons & 1) === 0) dragOver();
   if (down && !dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP) {
     dragged = true;
     dragging = true;
-    untilRest();
-    if (IS_TAURI) void getCurrentWindow().startDragging();
+    hears = true;
+    void Bridge.buddyLift(prefersReducedMotion()).then((will) => {
+      if (will || !hears) return;
+      hears = false;
+      untilRest();
+    });
   }
   stir();
 });
 
-// The eyes come back to the front without waking a sleeping mascot.
-canvas.addEventListener("pointerleave", () => {
+/** The eyes come back to the front without waking a sleeping mascot. */
+function lookAway() {
   hovered = false;
-  owl.lookX = 0;
-  owl.lookY = 0;
+  stroke.leave();
+  if (!shows) owl.lookX = owl.lookY = 0;
   wake();
-});
+}
+canvas.addEventListener("pointerleave", lookAway);
 
 function press(e: MouseEvent) {
   if (e.button !== 0) return;
+  caught = thrown !== null;
   halt();
-  dragOver();
+  // A second press: whatever became of the word that the last one is over, it is.
+  if (hears) letGo();
+  else dragOver();
   down = { x: e.clientX, y: e.clientY };
   dragged = false;
-  stir();
+  if (caught) {
+    stopsShort();
+    owl.triggerEmote("happy");
+  }
+  // Whatever it was told before, a hand on it wakes it.
+  stir(true);
 }
 canvas.addEventListener("pointerdown", press);
 // After a drag WebKitGTK never saw the button go up (the window manager had the
@@ -621,6 +877,7 @@ canvas.addEventListener("mousedown", (e) => {
 canvas.addEventListener("pointerup", () => {
   down = null;
   if (moved) dragOver();
+  if (caught && !dragged) void Bridge.buddyFall();
   stir();
 });
 
@@ -630,8 +887,9 @@ canvas.addEventListener("contextmenu", (e) => {
   void Bridge.buddyMenu();
 });
 
-// A click that was not a drag pokes the mascot, unless it was half of a double
-// click: the poke waits a moment and a second click cancels it.
+// A click that was not a drag opens its bubble at once; a double click takes that back and
+// opens the island. Where the user would rather have it so, a click only pokes it: that waits
+// a moment, and a second click cancels it.
 let pokeTimer: number | null = null;
 /** When the last poke played (performance.now()), to take its frown back. */
 let pokedAt = -Infinity;
@@ -641,9 +899,17 @@ function cancelPoke() {
   pokeTimer = null;
 }
 canvas.addEventListener("click", (e) => {
-  if (dragged || e.button !== 0) return;
+  if (dragged || caught || e.button !== 0) return;
   cancelPoke();
   if (e.detail > 1) return; // the second (or third) press of a double click
+  if (click === "talk") {
+    // Behind the edge it comes out to hear.
+    outUntil = performance.now() + OUT_MS;
+    window.setTimeout(wake, OUT_MS + 20);
+    stir(true);
+    void Bridge.talkToggle();
+    return;
+  }
   pokeTimer = window.setTimeout(() => {
     pokeTimer = null;
     pokedAt = performance.now();
@@ -651,8 +917,7 @@ canvas.addEventListener("click", (e) => {
     outUntil = pokedAt + OUT_MS;
     window.setTimeout(wake, OUT_MS + 20);
     owl.poke();
-    Sound.play("poke");
-    if (Sound.enabled) Sound.idle(Sound.length("poke"));
+    says("poke");
     stir(true);
   }, POKE_DELAY_MS);
 });
@@ -685,13 +950,14 @@ canvas.addEventListener("dblclick", () => {
   }
   owl.wave();
   stir();
+  if (click === "talk") void Bridge.talkClose();
   void Bridge.buddyOpenIsland();
 });
 
 /**
- * The window moves while it is carried; when the moves stop, it lands. The
- * button may still be down (a hand resting mid-drag): moves within RELEASE_MS
- * lift it again.
+ * The window moves while it is carried. Where nobody says when that is over, it
+ * lands when the moves stop. The button may still be down (a hand resting
+ * mid-drag): moves within RELEASE_MS lift it again.
  */
 function carriedAlong() {
   if (!carried) {
@@ -700,18 +966,19 @@ function carriedAlong() {
   }
   dragging = true;
   moved = true;
-  untilRest();
   stir(true);
+  if (hears) return;
+  untilRest();
   if (landing != null) window.clearTimeout(landing);
-  landing = window.setTimeout(landed, LANDING_MS);
+  landing = window.setTimeout(landed, LANDING_MS, 1.2);
 }
 
-function landed() {
+function landed(hard: number) {
   if (landing != null) window.clearTimeout(landing);
   landing = null;
   carried = false;
   canvas.classList.remove("dragging");
-  owl.land(1.2);
+  owl.land(hard);
   stir();
 }
 
@@ -719,16 +986,22 @@ function landed() {
 
 /** The theme last applied, to tell a new look from any other save. */
 let theme: string | null = null;
+const wardrobe = new Wardrobe((outfit, yarn) => {
+  owl.setOutfit(outfit, yarn);
+  wake();
+});
 
 /**
  * Settings are saved for many reasons (a rule, quiet hours, a tray toggle): only
- * a new theme is drawn, in the pose it is in, and a new place behind an edge.
+ * a new theme and other clothes are drawn, in the pose it is in, and a new place behind an edge.
  * Anything else draws nothing, so a sleeping or paused mascot sleeps on.
  */
 function applySettings(s: Settings) {
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
+  wardrobe.choose(s.mascotOutfit, s.knitted);
+  click = s.buddyClick;
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
   Sound.setEnabled(s.soundEnabled);
   Sound.setVolume(s.soundVolume);
@@ -738,6 +1011,7 @@ function applySettings(s: Settings) {
     roam = s.buddyRoam;
     planStroll();
   }
+  owl.setRests(RESTS[livelyOf(s)]);
   if (s.buddyEdge !== edge) {
     if (edge) tuckedAt = edge;
     edge = s.buddyEdge;
@@ -778,7 +1052,11 @@ function islandSays(mood: OwlMood) {
 
 async function main() {
   // No webview context menu or reload keys in the app window.
-  if (IS_TAURI) guardWebview();
+  if (IS_TAURI) {
+    guardWebview();
+    // The system's text size enlarges a page; the mascot has a size of its own.
+    tellScale();
+  }
   canvas.style.width = `${WIDE}px`;
   canvas.style.height = `${TALL}px`;
   size();
@@ -803,9 +1081,10 @@ async function main() {
   }
   await onEvent<Settings>("settings-changed", applySettings);
   await onEvent<OwlMood>("buddy-mood", islandSays);
-  // A voice command is being said, and this loudly.
-  await onEvent<number>("buddy-loud", (level) => {
-    owl.loud = level;
+  // A voice command is being said, and this loudly. Or it is talked with: so loud are the user and its own voice, until that is over (null).
+  await onEvent<number | [number, number] | null>("buddy-loud", (level) => {
+    if (typeof level === "number") owl.loud = level;
+    else [owl.loud, owl.voice] = level ?? [0, null];
     wake();
   });
   await onEvent<boolean>("buddy-cut", (on) => {
@@ -816,19 +1095,54 @@ async function main() {
   await onEvent<null>("buddy-come", come);
   await onEvent<null>("buddy-go", go);
   await onEvent<string>("buddy-do", told);
+  await onEvent<typeof shows>("buddy-shows", showing);
+  await onEvent<Dropped>("buddy-dropped", (at) => {
+    letGo();
+    dropped(at);
+  });
+  await onEvent<Flight>("buddy-flies", flies);
+  await onEvent<[number, number]>("buddy-ride", rides);
+  await onEvent<boolean>("buddy-air", halfway);
+  await onEvent<boolean>("buddy-watches", (on) => {
+    if (on === watches) return;
+    watches = on;
+    stir();
+  });
+  await onEvent<typeof talks>("buddy-talks", (now) => {
+    if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
+    talks = now;
+    occupy();
+    stir(true);
+  });
+  // A file is held over Nobi: whatever it was doing, that is more interesting. Then it is gone, or eaten (given.rs).
+  await onEvent<boolean>("file-near", (near) => {
+    if (near) {
+      halt();
+      outUntil = performance.now() + OUT_MS;
+    }
+    owl.gape = near;
+    stir(true);
+  });
+  await onEvent<null>("file-taken", () => {
+    owl.swallow();
+    stir(true);
+  });
   await onEvent<Stand>("buddy-stand", standsSo);
   await onEvent<null>("buddy-there", () => {
     changed = true;
     lookAround();
   });
-  await onEvent<OwlEmote>("buddy-emote", (emote) => {
+  await onEvent<OwlNews>("buddy-emote", (news) => {
+    if (news === "dance") return dance();
     stir();
-    owl.triggerEmote(emote);
+    if (news === "yawn") owl.yawn();
+    else owl.triggerEmote(news);
   });
   await onEvent<Activity | null>("buddy-activity", (activity) => {
     owl.setActivity(activity);
     stir();
   });
+  await onEvent<string | null>("buddy-pastime", atHand);
   await onEvent<string | null>("buddy-accent", (accent) => {
     owl.accent = accent;
     stir();
@@ -851,6 +1165,10 @@ async function main() {
       come,
       go,
       told,
+      flies,
+      rides,
+      halfway,
+      showing,
       hide: (behindOf: Settings["buddyEdge"]) => {
         if (edge) tuckedAt = edge;
         edge = behindOf;
@@ -858,6 +1176,11 @@ async function main() {
       },
       grow: (percent: number) => standsSo({ percent, x: footX.target, y: footY.target, width: 0, height: 0, was: [footX.target, footY.target], hush: false }),
       mood: islandSays,
+      pastime: atHand,
+      gape: (on: boolean) => { owl.gape = on; stir(true); },
+      dance,
+      /** `nobiBuddy.talk(0, 0.8)`: how loud the user is and how loud it is itself; without, the talk is over. */
+      talk: (user = 0, own: number | null = null) => { [owl.loud, owl.voice] = [user, own]; wake(); },
       emote: (e: OwlEmote) => {
         stir();
         owl.triggerEmote(e);

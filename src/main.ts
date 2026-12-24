@@ -1,17 +1,33 @@
 // Entry point: boot the bridge, wire the island, start the greeting.
 
 import "./tones.css";
+import "./ui/plan.css";
+import "./ui/media.css";
+import "./ui/weather-icon.css";
+import "./ui/talk-sign.css";
 import "./style.css";
-import { Bridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
+import "./ui/system.css";
+import "./ui/cards/controls.css";
+import "./ui/weather.css";
+import "./ui/day.css";
+import "./ui/shelf.css";
+import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
+import type { LiveNews } from "./core/live";
+import { Lows } from "./core/low";
+import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
+import { Murmur } from "./core/murmur";
 import { Sound } from "./core/sound";
+import { markNewsSeen } from "./core/news";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
-import { getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
+import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import { Island } from "./island/island";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
+import { restoreSessions } from "./island/standing";
+import { room } from "./ui/cards/system-parts";
 
 async function main() {
   const root = document.getElementById("root");
@@ -34,6 +50,8 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
     State.version = boot.version;
+    // Whoever meets Nobi for the first time has no news to be told.
+    if (!boot.settings.onboarded) markNewsSeen();
     setSystemLang(boot.systemLang);
     setPlatform(boot.platform);
     // Where the click guard cannot vouch for a hold (Linux), HIGH and
@@ -41,6 +59,7 @@ async function main() {
     // that does not say goes by the platform.
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
+    State.hooksOld = boot.hooksOld;
     // A page that loads anew is on watch, whatever the one before it was.
     void Bridge.islandPaused(State.paused);
   }
@@ -49,11 +68,32 @@ async function main() {
   // Without Rust (the browser preview, the website's demo) the deny reasons are
   // the built-in ones, in the page's language as Rust would pick them.
   if (!boot) State.settings.denyReasons = [...DEFAULT_DENY_REASONS[getLang() === "tr" ? "tr" : "en"]];
+  // The system's text size enlarges the page: the window has to grow with it.
+  tellScale();
   // Quiet hours or a full-screen app may already be on: ask before the greeting's hoot.
   await island.refreshQuiet();
   island.applySettings();
 
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
+  if (boot?.platform === "linux") document.documentElement.addEventListener("mouseleave", () => island.onLeave());
+
+  await onEvent("alive", () => void IslandBridge.alive());
+
+  if (boot?.accident) {
+    const time = dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(boot.accident);
+    window.setTimeout(() => island.flash(t("fl.accident", { time }), "warn", 12_000), 1_500);
+  }
+  await onEvent<null>("settings-not-kept", () => island.flash(t("fl.notKept"), "error"));
+  // Said once the greeting is over: the shortcut the user knows does something else now, or nothing.
+  const letters = boot?.hotkeyLetters ?? [];
+  if (letters.length) {
+    const [was, now, letter] = letters[0];
+    const text =
+      letters.length > 1 ? t("fl.hotkeysLetters", { list: letters.map(([was]) => was).join(", ") })
+      : now ? t("fl.hotkeyMoved", { was, now, letter })
+      : t("fl.hotkeyLetter", { was, letter });
+    window.setTimeout(() => island.flash(text, letters.every(([, now]) => now) ? "info" : "warn", 12_000), 9_000);
+  }
 
   await onEvent<string>("tray", (what) => {
     switch (what) {
@@ -75,10 +115,14 @@ async function main() {
     }
   });
 
+  // A file is held over Nobi, or has come: the bubble has it now (given.rs).
+  await onEvent<boolean>("file-near", (near) => island.reach(near));
+  await onEvent<null>("file-taken", () => island.collapse());
+
   await onEvent<null>("screen-changed", () => void Bridge.reposition());
 
   // The settings window is in use: fold away so its title bar is reachable.
-  await onEvent<null>("settings-focused", () => island.yieldToSettings());
+  await onEvent<null>("settings-focused", () => island.settingsFocused());
 
   // The settings window writes preferences; apply them here without a restart.
   await onEvent<Settings>("settings-changed", (s) => {
@@ -94,19 +138,46 @@ async function main() {
   // A connection changed (Settings connected or removed an agent's hooks).
   await onEvent<HookConnections>("hooks-changed", (hooks) => {
     State.hooks = hooks;
+    // Renewed, or taken out: a session's page asks anew what is in the way of a message.
+    State.hooksOld = false;
+    for (const s of State.sessions) s.shut = null;
     State.notify();
   });
+
+  // Claude Code has loaded Nobi's mod in this session: what is written to it goes straight in.
+  await onEvent<string>("session-listens", (id) => {
+    const s = State.session(id);
+    if (!s?.shut) return;
+    s.shut = null;
+    State.notify();
+  });
+
+  // Claude Code had taken a message in, and threw it out after all.
+  await onEvent<{ session: string; text: string }>("session-lost", ({ session, text }) => island.lost(session, text));
 
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
 
+  // An agent is about to run out of battery, or out of room (machine.rs): said once.
+  await Lows.load(() => island.flash(Lows.says(room, false), "warn", 12_000));
+
   // Voice commands: the microphone is open, and what was said (listen.rs).
   await onEvent<ListenNews>("listen", (news) => island.listening.news(news));
+  // "Try it" in Settings: what it understood is shown there, that the microphone is open here as well.
+  await onEvent<ListenNews>("listen-trial", ({ state }) => island.tries(state === "opening" || state === "listening"));
+
+  // Somebody talks with the mascot out loud: its microphone is open (live.rs).
+  await onEvent<LiveNews>("live", (news) => island.talks(news));
+  // The sounds to concentrate by: quieter under news, and over when the music was to stop by itself.
+  Sound.onNews = (seconds) => Murmur.under(seconds);
+  await onEvent("media-lulled", () => Murmur.rest());
+  await onEvent<[number, number]>("live-loud", (loud) => island.talkLoud(loud));
 
   // The plan limits Claude Code last reported, until it reports again: a restart
   // of Nobi does not blank them for the hours they still hold.
   if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
+  if (IS_TAURI) void restoreSessions();
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
   if (boot?.hooksLost) window.setTimeout(() => island.flash(t("fl.hooksLost"), "warn"), 4500);

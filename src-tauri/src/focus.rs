@@ -5,10 +5,14 @@
 // that chain that owns a normal top-level window is raised; on macOS, the first
 // one that lives inside an app bundle is activated.
 
+//
+// The same chain tells whether the user is looking at that window right now
+// (`in_front`): what they have just read there nobody needs to be told.
+
 #[cfg(target_os = "macos")]
-pub use mac::focus_chain;
+pub use mac::{focus_chain, in_front};
 #[cfg(windows)]
-pub use win::focus_chain;
+pub use win::{close_windows, focus_chain, in_front, window_owners};
 
 /// The program a process runs, when it may be known: which terminal this is.
 pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
@@ -26,17 +30,24 @@ pub fn focus_chain(pids: &[u32]) -> bool {
     crate::x11::activate_pid(pids)
 }
 
+/// Whether the window in front is the one the session runs in. Its program's, that is: which
+/// of its tabs is up nobody says. Never of a Wayland window, which X11 knows nothing of.
+#[cfg(target_os = "linux")]
+pub fn in_front(pids: &[u32]) -> bool {
+    crate::x11::is_active(pids)
+}
+
 #[cfg(windows)]
 mod win {
     use windows::core::BOOL;
-    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_MENU,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetForegroundWindow, GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowThreadProcessId,
-        IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE,
-        WS_EX_TOOLWINDOW,
+        IsIconic, IsWindowVisible, PostMessageW, SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE,
+        WM_CLOSE, WS_EX_TOOLWINDOW,
     };
 
     /// Executable path of a process this user may ask about.
@@ -88,6 +99,32 @@ mod win {
         list
     }
 
+    /// The processes that have such a window.
+    pub fn window_owners() -> Vec<u32> {
+        app_windows().into_iter().map(|(_, pid)| pid).collect()
+    }
+
+    /// Asks the windows of `pids` to close, as their own ✕ does: a program may ask back. False when none
+    /// could be asked.
+    pub fn close_windows(pids: &[u32]) -> bool {
+        let mut asked = false;
+        for (hwnd, _) in app_windows().into_iter().filter(|(_, pid)| pids.contains(pid)) {
+            // SAFETY: a message without anything in it; a window that has gone refuses it.
+            asked |= unsafe { PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) }.is_ok();
+        }
+        asked
+    }
+
+    /// Whether the window in front belongs to the nearest process in `chain` that has one
+    /// (further up there is the desktop itself, which has windows too).
+    pub fn in_front(chain: &[u32]) -> bool {
+        let windows = app_windows();
+        let Some(owner) = chain.iter().find(|pid| windows.iter().any(|(_, p)| p == *pid)) else { return false };
+        let mut front = 0u32;
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut front)) };
+        front == *owner
+    }
+
     /// Raises the window of the nearest process in `chain` that has one.
     pub fn focus_chain(chain: &[u32]) -> bool {
         let windows = app_windows();
@@ -136,6 +173,14 @@ mod mac {
         String::from_utf8(buf).ok()
     }
 
+    /// Whether the app in front is the one the nearest process in `chain` that belongs to an app
+    /// belongs to.
+    pub fn in_front(chain: &[u32]) -> bool {
+        let app = |pid: u32| pid_path(pid).and_then(|path| super::app_bundle(&path).map(String::from));
+        let Some(home) = chain.iter().find_map(|pid| app(*pid)) else { return false };
+        crate::mac_fullscreen::front_pid().and_then(|pid| app(pid as u32)) == Some(home)
+    }
+
     /// Activates the app of the nearest process in `chain` that belongs to one.
     pub fn focus_chain(chain: &[u32]) -> bool {
         let Some(bundle) =
@@ -153,7 +198,7 @@ mod mac {
 /// (".../Visual Studio Code.app/Contents/Frameworks/Code Helper.app/..."), and the
 /// app to bring forward is the one the user started.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn app_bundle(path: &str) -> Option<&str> {
+pub(crate) fn app_bundle(path: &str) -> Option<&str> {
     let end = path.find(".app/")?;
     Some(&path[..end + 4])
 }

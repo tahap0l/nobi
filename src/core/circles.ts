@@ -91,11 +91,24 @@ function waits({ tool, input }: Ended): boolean {
   return WAITS.test(tool) || ((tool === "Bash" || tool === "PowerShell") && WAITING.test(text(input.command)));
 }
 
+/** A text itself, or, of a long one, its length and 64 bits made of it: a turn may hold thousands of edits, each with two texts. */
+function brief(text: string): string {
+  if (text.length <= 160) return text;
+  let [a, b] = [0x811c9dc5, 0x2f6b3a91];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul((b << 5) ^ (b >>> 27) ^ c, 0x5bd1e995);
+  }
+  return `${text.length}:${(a >>> 0).toString(36)}:${(b >>> 0).toString(36)}`;
+}
+
 /** Notes a call that ended, and says whether it closes a circle worth telling. */
 export function ended(rounds: Rounds, call: Ended): Circle | null {
   const what = target(call);
-  const id = `${call.tool}\u0000${what || JSON.stringify(call.input)}`;
-  const whole = `${call.tool}\u0000${JSON.stringify(call.input)}`;
+  const input = brief(JSON.stringify(call.input));
+  const id = `${call.tool}\u0000${what ? brief(what) : input}`;
+  const whole = `${call.tool}\u0000${input}`;
 
   if (call.failed) {
     rounds.row++;

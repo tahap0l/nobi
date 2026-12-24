@@ -1,0 +1,24 @@
+/* The song's tile: its picture is the button that plays and pauses, its words open the player (song.ts). */
+
+.tile.of-song { cursor: default; }
+.of-song .tile-words { flex: 1 1 auto; align-self: stretch; justify-content: center; text-align: left; }
+.of-song .tile-art { position: relative; }
+.tile-play {
+  position: absolute;
+  /* The whole corner of the tile, not only the picture. */
+  inset: -13px -5px -13px -11px;
+  display: grid;
+  place-items: center;
+  padding-left: 6px;
+  color: inherit;
+}
+.tile-play svg { width: 16px; height: 16px; fill: currentColor; transition: transform 0.12s ease; }
+.tile-play:hover svg { transform: scale(1.18); }
+.tile-play:focus-visible { border-radius: 14px; outline-offset: -4px; }
+.tile-art.covered { color: #fff; }
+.covered::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background: rgba(0, 0, 0, 0.42); }
+.covered .tile-play { z-index: 1; }
+
+.song-main .acts { margin-top: 8px; }
+.media-button:disabled { opacity: 0.38; cursor: default; }
+.media-button:disabled:hover { background: transparent; }

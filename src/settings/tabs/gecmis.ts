@@ -12,12 +12,12 @@ import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } 
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
 import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, loadCategories } from "../data";
 import { countedFrom, localDayStarts } from "../days";
-import { deletesCard, loadDeletes } from "../deletes";
+import { deletesCard, forgetOutcome, loadDeletes } from "../deletes";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
 import { REVEAL_WORDS, revealed } from "../revealed";
-import { settings, update } from "../store";
+import { ifChanged, settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
   button,
@@ -29,6 +29,7 @@ import {
   fmtClock,
   fmtDay,
   fmtWhen,
+  fold,
   iconButton,
   inlineConfirm,
   levelChip,
@@ -43,7 +44,7 @@ import {
   toggle,
 } from "../ui";
 
-const PAGE = 25;
+const PAGE = 15;
 
 type Range = "7" | "30" | "90" | "365";
 /** The widest range: as far back as the stats can count (audit.rs keeps 366 days). */
@@ -73,6 +74,7 @@ const st = {
     decision: "" as "" | "allow" | "deny" | "none" | "ran",
     by: "",
     project: "",
+    agent: "",
   },
   offset: 0,
   showTable: false,
@@ -112,12 +114,12 @@ function rangeBounds(): { starts: number[]; since: number } {
 
 function filterActive(): boolean {
   const f = st.filter;
-  return !!(f.text.trim() || f.level || f.decision || f.by || f.project);
+  return !!(f.text.trim() || f.level || f.decision || f.by || f.project || f.agent);
 }
 
 function currentFilter(since = rangeBounds().since): AuditFilter {
   const f = st.filter;
-  return { text: f.text.trim(), level: f.level, decision: f.decision, by: f.by, project: f.project, since };
+  return { text: f.text.trim(), level: f.level, decision: f.decision, by: f.by, project: f.project, agent: f.agent, since };
 }
 
 /** An empty page with no filter: is the history empty, or only this range? */
@@ -343,6 +345,7 @@ function openDetail(index: number) {
     );
   };
   fact(t("hist.f.time"), fullWhen(e.ts));
+  fact(t("hist.f.agent"), e.agent);
   fact(t("hist.f.project"), e.project);
   fact(t("hist.f.folder"), e.cwd, true);
   fact(t("hist.f.tool"), e.tool, true);
@@ -365,8 +368,13 @@ function openDetail(index: number) {
   if (!names.length) labels.append(h("li", { class: "f-none" }, h("span", { text: t("hist.noFindings") })));
   const engine = engineOf(e);
 
-  const prev = iconButton("left", t("hist.prev"), () => openDetail(index - 1), { disabled: index === 0 });
-  const next = iconButton("right", t("hist.next"), () => openDetail(index + 1), {
+  // In the list as it is when it is pressed: every new decision has moved it on by one.
+  const beside = (step: number) => {
+    const at = (st.page?.entries ?? []).findIndex((x) => x.id === e.id && x.ts === e.ts);
+    openDetail((at < 0 ? index : at) + step);
+  };
+  const prev = iconButton("left", t("hist.prev"), () => beside(-1), { disabled: index === 0 });
+  const next = iconButton("right", t("hist.next"), () => beside(1), {
     disabled: index >= entries.length - 1,
   });
 
@@ -485,20 +493,18 @@ function kpis(s: AuditStats | null): HTMLElement {
 /** What the brake did, and what ran with nobody asked; nothing when there is neither. */
 function brakeLine(s: AuditStats | null): HTMLElement | null {
   if (!s || !(s.stopped || s.ran)) return null;
-  return notice(
-    s.ran ? "warn" : "info",
-    h("span", {
-      text: [
-        s.stopped ? tn(s.stopped, "hist.brake.stoppedOne", "hist.brake.stoppedOther") : "",
-        s.ran ? tn(s.ran, "hist.brake.ranOne", "hist.brake.ranOther") : "",
-      ]
-        .filter(Boolean)
-        .join(" "),
-    }),
+  const said = [
+    s.stopped ? tn(s.stopped, "hist.brake.stoppedOne", "hist.brake.stoppedOther") : "",
+    s.ran ? tn(s.ran, "hist.brake.ranOne", "hist.brake.ranOther") : "",
+  ];
+  return h(
+    "div",
+    { class: "brake-line" },
+    h("span", { text: said.filter(Boolean).join(" ") }),
     s.ran
       ? h(
-          "span",
-          { class: "notice-actions" },
+          "div",
+          { class: "btn-row" },
           button(t("hist.brake.show"), {
             kind: "subtle",
             small: true,
@@ -506,14 +512,18 @@ function brakeLine(s: AuditStats | null): HTMLElement | null {
             onClick: () => {
               st.filter.decision = "ran";
               st.offset = 0;
+              // The list is far below the button.
+              st.scrollToEntries = true;
               void loadPage();
             },
           }),
-          button(t("hist.brake.set"), { kind: "subtle", small: true, fk: "hist:brake", onClick: () => go("guvenlik") }),
+          button(t("hist.brake.set"), { kind: "subtle", small: true, fk: "hist:brake", onClick: () => go("guvenlik/brake") }),
         )
       : null,
   );
 }
+
+const ranked = (title: string, list: HTMLElement) => h("div", {}, h("h3", { class: "stat-title", text: title }), list);
 
 function statsSection(): HTMLElement {
   const s = st.stats;
@@ -546,16 +556,21 @@ function statsSection(): HTMLElement {
             ? dailyTable(s.days)
             : chartHost,
     ),
-    h(
-      "div",
-      { class: "stat-grid" },
-      card(
-        { title: t("hist.riskMix"), icon: "guvenlik", cls: "span-all" },
-        s ? riskBar(s) : h("p", { class: "muted", text: "…" }),
+    card(
+      { title: t("hist.riskMix"), icon: "guvenlik" },
+      s ? riskBar(s) : h("p", { class: "muted", text: "…" }),
+      fold(
+        "ranks",
+        t("hist.ranks"),
+        null,
+        h(
+          "div",
+          { class: "stat-grid" },
+          ranked(t("hist.projects"), rankList(s?.topProjects ?? [], t("hist.noRecords"))),
+          ranked(t("hist.topFindings"), rankList(topFindings(s), t("hist.noFindings"))),
+          ranked(t("hist.tools"), rankList(s?.topTools ?? [], t("hist.noRecords"), true)),
+        ),
       ),
-      card({ title: t("hist.projects"), icon: "folder" }, rankList(s?.topProjects ?? [], t("hist.noRecords"))),
-      card({ title: t("hist.topFindings"), icon: "warn" }, rankList(topFindings(s), t("hist.noFindings"))),
-      card({ title: t("hist.tools"), icon: "claude" }, rankList(s?.topTools ?? [], t("hist.noRecords"), true)),
     ),
   );
 }
@@ -585,11 +600,25 @@ function filterBar(): HTMLElement {
     ? allProjects.map(([p, n]) => [p, `${p} (${fmtNum(n)})`] as const)
     : [...knownProjects].sort((a, b) => a.localeCompare(b, locale())).map((p) => [p, p] as const);
   if (f.project && !projects.some(([p]) => p === f.project)) projects.unshift([f.project, f.project]);
-  const active = !!(f.text || f.level || f.decision || f.by || f.project);
+  // Which agent asked is a question only where more than one did.
+  const agents: (readonly [string, string])[] = (st.stats?.agents ?? []).map(([name, n]) => [name, `${name} (${fmtNum(n)})`] as const);
+  if (f.agent && !agents.some(([name]) => name === f.agent)) agents.unshift([f.agent, f.agent]);
+  const active = !!(f.text || f.level || f.decision || f.by || f.project || f.agent);
+  const reset = active
+    ? button(t("hist.reset"), {
+        kind: "subtle",
+        small: true,
+        icon: "reset",
+        onClick: () => {
+          st.filter = { text: "", level: "", decision: "", by: "", project: "", agent: "" };
+          refilter();
+        },
+      })
+    : null;
   return h(
     "div",
     { class: "filter-bar" },
-    search,
+    h("div", { class: "filter-line" }, search, reset),
     h(
       "div",
       { class: "filter-selects" },
@@ -597,7 +626,7 @@ function filterBar(): HTMLElement {
       Object.assign(
         select(
           [
-            ["", t("hist.anyLevel")],
+            ["", t("hist.col.risk")],
             ["medium", t("hist.minMedium")],
             ["high", t("hist.minHigh")],
             ["critical", t("hist.onlyCritical")],
@@ -610,7 +639,7 @@ function filterBar(): HTMLElement {
       ),
       select(
         [
-          ["", t("hist.anyDecision")],
+          ["", t("hist.col.decision")],
           ["allow", decisionLabel("allow")],
           ["deny", decisionLabel("deny")],
           ["none", decisionLabel("none")],
@@ -626,19 +655,14 @@ function filterBar(): HTMLElement {
         (v) => ((f.by = v), refilter()),
         { fk: "fBy", label: t("hist.byAria") },
       ),
-      select([["", t("hist.anyProject")] as const, ...projects], f.project, (v) => ((f.project = v), refilter()), {
+      select([["", t("hist.projectAria")] as const, ...projects], f.project, (v) => ((f.project = v), refilter()), {
         fk: "fProject",
         label: t("hist.projectAria"),
       }),
-      active
-        ? button(t("hist.reset"), {
-            kind: "subtle",
-            small: true,
-            icon: "reset",
-            onClick: () => {
-              st.filter = { text: "", level: "", decision: "", by: "", project: "" };
-              refilter();
-            },
+      agents.length > 1 || f.agent
+        ? select([["", t("hist.f.agent")] as const, ...agents], f.agent, (v) => ((f.agent = v), refilter()), {
+            fk: "fAgent",
+            label: t("hist.f.agent"),
           })
         : null,
     ),
@@ -724,6 +748,7 @@ function table(): HTMLElement {
           { class: "t-line t-under" },
           e.tool ? toolChip(e.tool) : null,
           e.project ? h("span", { class: "t-proj", title: e.cwd, text: e.project }) : null,
+          e.agent && e.agent !== "Claude Code" ? h("span", { class: "t-proj t-agent", text: e.agent }) : null,
         ),
       ),
       // A rule moved the level: an arrow says which way, the title from what.
@@ -844,7 +869,6 @@ function entriesCard(): HTMLElement {
     {
       title: t("hist.entries"),
       icon: "gecmis",
-      desc: t("hist.entriesDesc"),
       actions: [
         sep,
         button(t("hist.exportCsv"), {
@@ -894,51 +918,58 @@ function sayMsg(m: Msg | null) {
   if (m && m.kind !== "error" && m.key) announce(t(m.key, m.vars));
 }
 
-function render(): HTMLElement {
-  const s = settings();
-  return h(
+const rangeBar = () =>
+  h(
     "div",
-    { class: "tab-body" },
-    // First: whoever looks for a lost file is in a hurry.
-    deletesCard(),
-    card(
-      {
-        title: t("hist.recording"),
-        icon: "file",
-        desc: t("hist.recordingDesc"),
-        actions: [
-          button(t("hist.showFile"), {
-            kind: "subtle",
-            small: true,
-            icon: "folder",
-            onClick: () => void api.openLocation("audit"),
-          }),
-        ],
+    { class: "range-bar" },
+    h("span", { class: "range-label", text: t("hist.range") }),
+    segmented(
+      [
+        ["7", t("hist.range7")],
+        ["30", t("hist.range30")],
+        ["90", t("hist.range90")],
+        ["365", t("hist.range365")],
+      ] as const,
+      st.range,
+      (v) => {
+        st.range = v;
+        st.offset = 0;
+        void loadAll();
       },
-      row(
-        t("hist.keep"),
-        s.auditEnabled ? null : t("hist.keepOff"),
-        toggle(
-          s.auditEnabled,
-          (v) => {
-            update((x) => (x.auditEnabled = v));
-            rerender("gecmis");
-          },
-          { label: t("hist.keep"), fk: "auditEnabled" },
-        ),
+      { fk: "range", label: t("hist.range") },
+    ),
+  );
+
+/** Whether any of this is written down, and the way to be rid of what is. */
+function keptCard(): HTMLElement {
+  const s = settings();
+  return card(
+    {
+      title: t("hist.kept"),
+      icon: "file",
+      actions: [button(t("hist.showFile"), { kind: "subtle", small: true, icon: "folder", fk: "hist:file", onClick: () => void api.openLocation("audit") })],
+    },
+    row(
+      t("hist.keep"),
+      s.auditEnabled ? null : t("hist.keepOff"),
+      toggle(
+        s.auditEnabled,
+        (v) => {
+          update((x) => (x.auditEnabled = v));
+          rerender("gecmis");
+        },
+        { label: t("hist.keep"), fk: "auditEnabled" },
       ),
-      row(
-        t("hist.recap"),
-        t(s.auditEnabled ? "hist.recapHint" : "hist.recapNeedsHistory"),
-        toggle(s.recapEnabled, (v) => update((x) => (x.recapEnabled = v)), {
-          label: t("hist.recap"),
-          fk: "recapEnabled",
-          disabled: !s.auditEnabled,
-        }),
-      ),
+    ),
+    row(
+      t("hist.recap"),
+      s.auditEnabled ? null : t("hist.recapNeedsHistory"),
+      toggle(s.recapEnabled, (v) => update((x) => (x.recapEnabled = v)), { label: t("hist.recap"), fk: "recapEnabled", disabled: !s.auditEnabled }),
+    ),
+    ifChanged("auditMaxMb", () =>
       row(
         t("hist.maxSize"),
-        t("hist.maxSizeHint"),
+        null,
         slider({
           value: s.auditMaxMb,
           min: 1,
@@ -952,41 +983,13 @@ function render(): HTMLElement {
         }),
       ),
     ),
-    h(
-      "div",
-      { class: "range-bar" },
-      h("span", { class: "range-label", text: t("hist.range") }),
-      segmented(
-        [
-          ["7", t("hist.range7")],
-          ["30", t("hist.range30")],
-          ["90", t("hist.range90")],
-          ["365", t("hist.range365")],
-        ] as const,
-        st.range,
-        (v) => {
-          st.range = v;
-          st.offset = 0;
-          void loadAll();
-        },
-        { fk: "range", label: t("hist.range") },
-      ),
-      h("span", { class: "range-note muted", text: t("hist.rangeNote") }),
-    ),
-    statsSection(),
-    entriesCard(),
-    h(
-      "div",
-      { class: "danger-zone" },
-      h(
-        "div",
-        { class: "row-text" },
-        h("div", { class: "row-label", text: t("hist.clear") }),
-        h("div", { class: "row-hint", text: t("hist.clearHint") }),
-      ),
+    row(
+      t("hist.clear"),
+      null,
       inlineConfirm({
         label: t("hist.clearBtn"),
         icon: "trash",
+        small: true,
         disabled: st.historyEmpty === true,
         question: t("hist.clearQ"),
         confirmLabel: t("hist.clearYes"),
@@ -1012,6 +1015,11 @@ function render(): HTMLElement {
   );
 }
 
+function render(): HTMLElement {
+  // Deleted files first: whoever looks for one is in a hurry.
+  return h("div", { class: "tab-body" }, deletesCard(), rangeBar(), statsSection(), entriesCard(), keptCard());
+}
+
 export function historyChanged() {
   if (currentTab() === "gecmis" && document.visibilityState === "visible") reloadSoon();
   else st.stale = true;
@@ -1030,6 +1038,11 @@ export const gecmisTab: Tab = {
     void loadDeletes();
   },
   onHide: () => closeDrawer?.(),
+  onAway: () => {
+    const had = forgetOutcome() || !!st.exportMsg || !!st.clearMsg;
+    st.exportMsg = st.clearMsg = null;
+    return had;
+  },
   onLang: () => {
     st.stale = true;
     closeDrawer?.();

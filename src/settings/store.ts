@@ -49,6 +49,14 @@ export function settings(): Settings {
   return local;
 }
 
+/**
+ * A setting that isn't worth a row of its own: its default fits, or it is changed where it is
+ * used. Whoever has changed it still finds the row, and with it the way back.
+ */
+export function ifChanged<T>(key: Key, draw: () => T): T | null {
+  return same(local[key], DEFAULT_SETTINGS[key]) ? null : draw();
+}
+
 export function initSettings(s: Settings) {
   local = clone({ ...DEFAULT_SETTINGS, ...s });
   base = clone(local);

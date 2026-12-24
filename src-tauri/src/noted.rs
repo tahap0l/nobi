@@ -12,6 +12,8 @@ const MOST: usize = 500;
 
 /// Texts that give agents orders and that the user called fine (trap.rs).
 pub const FINE_TEXTS: &str = "fine-texts.json";
+/// Sessions that read such a text, and which (trap.rs).
+pub const WARY_SESSIONS: &str = "wary-sessions.json";
 /// Suggested rules the user doesn't want (suggest.rs).
 pub const UNWANTED_RULES: &str = "unwanted-rules.json";
 
@@ -42,6 +44,19 @@ pub fn add(list: &Path, print: &str) {
     }
 }
 
+/// The user thought better of it.
+pub fn remove(list: &Path, print: &str) {
+    let mut known = read(list);
+    let had = known.len();
+    known.retain(|p| p != print);
+    if known.len() == had {
+        return;
+    }
+    if let Err(err) = settings::replace_private(list, &serde_json::to_vec(&known).unwrap_or_default()) {
+        crate::log::line(format!("{} could not be written: {err}", list.display()));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,6 +70,9 @@ mod tests {
         add(&list, &print_of("a"));
         add(&list, &print_of("b"));
         assert_eq!(read(&list), [print_of("a"), print_of("b")]);
+        remove(&list, &print_of("a"));
+        remove(&list, "never there");
+        assert_eq!(read(&list), [print_of("b")]);
         std::fs::write(&list, serde_json::to_string(&(0..MOST).map(|i| i.to_string()).collect::<Vec<_>>()).unwrap())
             .unwrap();
         add(&list, "new");

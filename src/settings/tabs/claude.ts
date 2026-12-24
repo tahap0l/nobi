@@ -1,18 +1,18 @@
-// Claude Code: hook status, an end-to-end health check, which events to listen
-// to, and install / update / removal — always through a reviewed diff. The
-// preview flow and the health view are shared with the first-run wizard.
+// Claude Code's card on the page "Agents": its connection, a check of the whole way,
+// whether its questions come to the island, and which events it reports, always written
+// through a reviewed diff. The preview and the health check are shared with the wizard.
 
 import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
+import { agentCard } from "../agent-card";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
-import { AGENT_PROVIDERS, agentLostInMove, cache, loadAgentStatuses, loadHookStatus } from "../data";
+import { cache, claudeDiffers, loadHookStatus } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { app, devParam, go, refreshBadges, rerender, type Tab } from "../nav";
+import { app, devParam, refreshBadges, rerender } from "../nav";
 import { reviewDialog } from "../review";
 import { flush, onExternalChange, onLocalChange, same, settings, update } from "../store";
-import { button, card, checkbox, notice, pill, row, stateNotice, toggle } from "../ui";
-import { AGENT_TAB, agentTabTitle, providerIcon, providerTitle } from "./ajanlar";
+import { button, checkbox, notice, row, stateNotice, toggle } from "../ui";
 
 let health: HealthReport | null = null;
 let healthRunning = false;
@@ -34,11 +34,9 @@ function dropStale() {
 }
 
 async function refresh() {
-  // The agents too, while the move from 2.x has taken one out: this tab
-  // opens after the move and points at them (agentsLostNotice).
-  await Promise.all([loadHookStatus(), app.agentsLost.length ? loadAgentStatuses() : null]);
+  await loadHookStatus();
   refreshBadges();
-  rerender("claude");
+  rerender("ajanlar");
 }
 
 /** Runs the end-to-end check (after saving, since Rust compares with the saved events). */
@@ -53,10 +51,10 @@ export async function checkHealth(): Promise<HealthReport | null> {
 async function runHealth() {
   healthRunning = true;
   health = null;
-  rerender("claude");
+  rerender("ajanlar");
   health = await checkHealth();
   healthRunning = false;
-  rerender("claude");
+  rerender("ajanlar");
 }
 
 /** A preview or write error as a message: codes in the UI language, Rust's own text as is. */
@@ -69,12 +67,12 @@ function errorMessage(err: unknown): NonNullable<typeof message> {
 export interface PreviewHooks {
   /** After the write landed and the status was reread. */
   onApplied?: () => void;
-  /** The preview could not be made; without it the error shows on the Claude Code tab. */
+  /** The preview could not be made; without it the error shows on the card. */
   onError?: (text: string) => void;
 }
 
 /**
- * Preview → diff → "Onayla ve yaz". Nothing is written without that click, and
+ * Preview → diff → "Onayla ve bağla". Nothing is written without that click, and
  * Rust writes exactly what was previewed, refusing if settings.json changed.
  */
 export async function openPreview(install: boolean, hooks: PreviewHooks = {}): Promise<void> {
@@ -91,7 +89,7 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
     if (hooks.onError) hooks.onError(m.text());
     else {
       message = m;
-      rerender("claude");
+      rerender("ajanlar");
     }
     return;
   }
@@ -99,23 +97,16 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
   // The diff was made from the saved event selection: if that changes while the
   // dialog is up (another window, an import), the diff is no longer the change.
   const previewed = [...settings().hookEvents];
+  const change = install && !!cache.hookStatus?.installed;
   reviewDialog({
-    title: install ? t("claude.reviewInstall") : t("claude.reviewRemove"),
-    intro: install ? t("claude.reviewInstallText", { path: p.settingsPath }) : t("claude.reviewRemoveText"),
-    noChange: install ? t("claude.noChange") : t("claude.noChangeRemove"),
+    title: t(!install ? "agents.reviewRemove" : change ? "agents.reviewUpdate" : "agents.reviewInstall"),
+    noChange: t(install ? "agents.noChange" : "agents.noChangeRemove"),
     preview: p,
-    confirmLabel: install ? t("claude.approveWrite") : t("claude.approveRemove"),
+    confirmLabel: t(!install ? "agents.confirmRemove" : change ? "agents.confirmUpdate" : "agents.confirmInstall"),
     danger: !install,
     apply: (fingerprint) => api.hooksApply(install, fingerprint),
-    onApplied: async (backup) => {
-      const key: MsgKey = install
-        ? backup
-          ? "claude.written"
-          : "claude.writtenNoBackup"
-        : backup
-          ? "claude.removed"
-          : "claude.removedNoBackup";
-      message = { kind: "ok", text: () => t(key, { backup: backup ?? "" }), installed: install };
+    onApplied: async () => {
+      message = { kind: "ok", text: () => t(install ? "agents.written" : "agents.removed"), installed: install };
       // The old report described the hooks as they were.
       health = null;
       if (install) app.hooksLost = false;
@@ -141,7 +132,7 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
 
 /**
  * Hooks were installed once but someone rewrote settings.json without them.
- * A file that can't be read says nothing either way (statusBlock says so).
+ * A file that can't be read says nothing either way (the card says so).
  */
 export function hooksLost(): boolean {
   return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed && !cache.hookStatus?.readError;
@@ -156,107 +147,6 @@ export function claudeSettingsPath(): string {
   return cache.hookStatus?.settingsPath ?? "~/.claude/settings.json";
 }
 
-/** The relay is not where the hooks would point: installing would only write dead entries. */
-function relayMissing(): boolean {
-  return cache.hookStatusLoaded && !!cache.hookStatus && !cache.hookStatus.hookReady;
-}
-
-function lostWarning(): HTMLElement | null {
-  if (!hooksLost()) return null;
-  return h(
-    "div",
-    { class: "lost" },
-    stateNotice("error", t("claude.lost", { path: claudeSettingsPath() })),
-    h(
-      "div",
-      { class: "btn-row" },
-      button(t("claude.btn.reinstall"), {
-        kind: "primary",
-        icon: "reset",
-        fk: "hooks:reinstall-lost",
-        disabled: relayMissing(),
-        onClick: () => void openPreview(true),
-      }),
-    ),
-  );
-}
-
-/**
- * Moving from 2.x took out Codex's or Cursor's connection too (on Windows
- * 3.0.0's installer ran the old uninstaller as a full uninstall, which
- * removes every agent's entries; later ones run it as an update, which leaves
- * them). This tab is the one that opens after the move, so it says so, with
- * a way to each tab; connecting again is the reviewed diff there, as always.
- */
-function agentsLostNotice(): HTMLElement | null {
-  const lost = AGENT_PROVIDERS.filter(agentLostInMove);
-  if (!lost.length) return null;
-  return h(
-    "div",
-    { class: "lost" },
-    notice("warn", t("claude.agentsLost", { n: lost.length })),
-    h(
-      "div",
-      { class: "btn-row" },
-      ...lost.map((provider) =>
-        button(providerTitle(provider), {
-          kind: "ghost",
-          icon: providerIcon(provider),
-          title: t("claude.agentsLostGo", { tab: agentTabTitle(provider) }),
-          fk: `agents-lost:${provider}`,
-          onClick: () => go(AGENT_TAB[provider]),
-        }),
-      ),
-    ),
-  );
-}
-
-function statusBlock(): HTMLElement {
-  const s = cache.hookStatus;
-  if (!cache.hookStatusLoaded) return h("div", { class: "muted", text: t("claude.readingStatus") });
-  if (!s) return notice("warn", t("claude.statusFailed"));
-  // A file that can't be read says nothing about the hooks: neither "installed"
-  // nor "not installed", and no "no entries" under it.
-  const unreadable = !!s.readError;
-  const pills = h(
-    "div",
-    { class: "pill-row" },
-    unreadable
-      ? pill("bad", t("claude.pill.unreadable"), "warn")
-      : s.installed
-        ? pill("ok", t("claude.pill.installed"), "check")
-        : pill("warn", t("claude.pill.notInstalled"), "warn"),
-    s.hookReady
-      ? pill("ok", t("claude.pill.relayReady"), "check")
-      : pill("bad", t("claude.pill.relayMissing"), "cross"),
-    s.stale ? pill("bad", t("claude.pill.stale"), "warn") : null,
-  );
-  const chips = h("div", { class: "event-chips" });
-  if (s.events.length) for (const e of s.events) chips.append(h("span", { class: "ev-chip mono", text: e }));
-  else chips.append(h("span", { class: "muted", text: unreadable ? "—" : t("claude.noEntries") }));
-
-  return h(
-    "div",
-    { class: "status-block" },
-    pills,
-    h(
-      "dl",
-      { class: "kv" },
-      h("dt", { text: t("claude.kv.settings") }),
-      h("dd", {}, h("code", { class: "mono path", text: s.settingsPath })),
-      h("dt", { text: t("claude.kv.relay") }),
-      h("dd", {}, h("code", { class: "mono path", text: s.hookPath })),
-      h("dt", { text: t("claude.kv.events") }),
-      h("dd", {}, chips),
-    ),
-    s.readError
-      ? stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: s.readError }))
-      : null,
-    s.hookReady ? null : stateNotice("error", t("err.relayMissing")),
-    gitBashNote(s),
-  );
-}
-
 /**
  * Windows: no spelling of the relay's path runs in both Git Bash and PowerShell,
  * so the hooks are quoted for Git Bash, and a hook Claude Code runs in
@@ -264,7 +154,7 @@ function statusBlock(): HTMLElement {
  */
 export function gitBashNote(s: HookStatus | null): HTMLElement | null {
   if (!s?.gitBashOnly) return null;
-  return notice("warn", h("strong", { text: t("claude.gitBashOnly") }), " ", t("claude.gitBashOnlyText"));
+  return stateNotice("warn", t("claude.gitBashOnly"));
 }
 
 export function healthRunningView(): HTMLElement {
@@ -363,9 +253,11 @@ export function healthView(r: HealthReport): HTMLElement {
       ),
       r.statusLine === "ours"
         ? line("ok", t("claude.health.statusLineOurs"))
-        : r.statusLine === "foreign"
-          ? line("note", t("claude.health.statusLineForeign"))
-          : null,
+        : r.statusLine === "shared"
+          ? line("ok", t("claude.health.statusLineShared"))
+          : r.statusLine === "foreign"
+            ? line("note", t("claude.health.statusLineForeign"))
+            : null,
       line(ok(!r.stale), r.stale ? t("claude.pill.stale") : t("claude.health.noStale")),
       line(
         ok(r.roundtripMs != null),
@@ -386,207 +278,146 @@ function healthBlock(): HTMLElement | null {
   return health ? healthView(health) : null;
 }
 
-function eventsCard(): HTMLElement {
-  const s = settings();
-  const hs = cache.hookStatus;
-  const chosen = new Set(s.hookEvents);
-  const grid = h("div", { class: "event-grid" });
-  for (const ev of ALL_EVENTS) {
-    const tag =
-      ev === "PermissionRequest"
-        ? t("claude.required")
-        : ev === "PreToolUse"
-          ? t("claude.requiredPreTool")
-          : null;
-    grid.append(
-      checkbox(
-        chosen.has(ev),
-        h("span", { class: "mono", text: ev }),
-        (on) => {
-          update((x) => {
-            const set = new Set(x.hookEvents);
-            if (on) set.add(ev);
-            else set.delete(ev);
-            x.hookEvents = ALL_EVENTS.filter((e) => set.has(e));
-          });
-          rerender("claude");
-        },
-        {
-          desc: t(`claude.ev.${ev}` as MsgKey),
-          fk: `ev:${ev}`,
-          tag: tag ? h("span", { class: "tag tag-accent", text: tag }) : null,
-        },
-      ),
-    );
-  }
-  // Someone else's status line stays theirs, so ticking ours changes nothing there.
-  const foreign = !!hs?.foreignStatusLine;
-  const counted = (e: string) => !(foreign && e === "StatusLine");
-  const installedSorted = hs ? ALL_EVENTS.filter((e) => hs.events.includes(e) && counted(e)) : [];
-  const differs =
-    !!hs?.installed &&
-    !same(
-      installedSorted,
-      ALL_EVENTS.filter((e) => chosen.has(e) && counted(e)),
-    );
-  return card(
-    {
-      title: t("claude.eventsTitle"),
-      icon: "pulse",
-      desc: t("claude.eventsDesc"),
-      actions: [
-        button(t("claude.selectAll"), {
-          kind: "subtle",
-          small: true,
-          fk: "claude:selectAll",
-          disabled: chosen.size === ALL_EVENTS.length,
-          onClick: () => {
-            update((x) => (x.hookEvents = [...ALL_EVENTS]));
-            rerender("claude");
+/** Its hooks; the status line, which isn't one, has a row of its own. */
+const HOOKS = ALL_EVENTS.filter((e) => e !== "StatusLine");
+
+function choose(events: Set<string>) {
+  update((x) => (x.hookEvents = ALL_EVENTS.filter((e) => events.has(e))));
+  rerender("ajanlar");
+}
+
+/** Which moments of Claude Code's come to Nobi. */
+function eventPicker(): HTMLElement {
+  const chosen = new Set(settings().hookEvents);
+  const needed: Partial<Record<string, MsgKey>> = { PermissionRequest: "claude.required", PreToolUse: "claude.requiredPreTool" };
+  return h(
+    "div",
+    { class: "events" },
+    h(
+      "div",
+      { class: "sub-head", "data-fk": "claude:events" },
+      h("h3", { text: t("claude.eventsTitle") }),
+      button(t("claude.selectAll"), {
+        kind: "subtle",
+        small: true,
+        fk: "claude:selectAll",
+        disabled: HOOKS.every((e) => chosen.has(e)),
+        onClick: () => choose(new Set([...HOOKS, ...chosen])),
+      }),
+    ),
+    h(
+      "div",
+      { class: "event-grid" },
+      ...HOOKS.map((ev) => {
+        const tag = needed[ev];
+        return checkbox(
+          chosen.has(ev),
+          h("span", { class: "mono", text: ev }),
+          (on) => {
+            if (on) chosen.add(ev);
+            else chosen.delete(ev);
+            choose(chosen);
           },
-        }),
-      ],
-    },
-    !chosen.has("PermissionRequest")
-      ? notice("warn", h("strong", { text: t("claude.noPermission") }), t("claude.noPermissionText"))
-      : null,
-    !chosen.has("PreToolUse")
-      ? notice("warn", h("strong", { text: t("claude.noPreTool") }), t("claude.noPreToolText"))
-      : null,
-    grid,
-    foreign && chosen.has("StatusLine") ? notice("info", t("claude.statusLineTaken")) : null,
-    differs
-      ? h(
-          "div",
-          { class: "update-prompt" },
-          icon("warn", 16),
-          h("span", { text: t("claude.differs") }),
-          button(t("claude.btn.update"), {
-            kind: "primary",
-            small: true,
-            disabled: relayMissing(),
-            onClick: () => void openPreview(true),
-          }),
-        )
-      : !hs?.installed
-        ? h("p", { class: "fine", text: t("claude.onlySelected") })
-        : null,
+          { desc: t(`claude.ev.${ev}` as MsgKey), fk: `ev:${ev}`, tag: tag ? h("span", { class: "tag tag-accent", text: t(tag) }) : null },
+        );
+      }),
+    ),
   );
 }
 
-function render(): HTMLElement {
+/** How full the context is and what is left of the plan come with one more entry in its file: written, as all of them, once it was looked at. */
+function limitsRow(): HTMLElement {
+  const events = new Set(settings().hookEvents);
+  const on = events.has("StatusLine");
+  return row(
+    t("claude.limits"),
+    on && cache.hookStatus?.foreignStatusLine ? t("claude.statusLineTaken") : null,
+    toggle(
+      on,
+      (v) => {
+        if (v) events.add("StatusLine");
+        else events.delete("StatusLine");
+        choose(events);
+        if (claudeDiffers()) void openPreview(true);
+      },
+      { label: t("claude.limits"), fk: "limits" },
+    ),
+  );
+}
+
+function questionsRow(): HTMLElement {
+  const s = settings();
+  return row(
+    t("claude.questions"),
+    s.islandQuestions && !s.hookEvents.includes("PreToolUse") ? t("claude.questionsNeedPreTool") : null,
+    toggle(
+      s.islandQuestions,
+      (v) => {
+        update((x) => (x.islandQuestions = v));
+        rerender("ajanlar");
+      },
+      { label: t("claude.questions"), fk: "islandQuestions" },
+    ),
+  );
+}
+
+/** Nobi's plugin was switched off in Claude Code. That is no setting of Nobi's, so the search doesn't know this row. */
+function pluginOff(): HTMLElement {
+  return row(h("span", { text: t("claude.modOff") }), null, null);
+}
+
+export function claudeCard(): HTMLElement {
   dropStale();
   const hs = cache.hookStatus;
-  const installed = !!hs?.installed;
-  const noRelay = relayMissing();
-  const actions = h(
-    "div",
-    { class: "btn-row" },
-    installed
-      ? button(hs?.stale ? t("claude.btn.reinstall") : t("claude.btn.update"), {
-          kind: "primary",
-          icon: "reset",
-          disabled: noRelay,
-          onClick: () => void openPreview(true),
-          fk: "hooks:update",
-        })
-      : hooksLost()
-        ? null // the warning above carries the reinstall button
-        : hs?.readError
-          ? // An install would only be refused for the same reason; fix the file, then read it again.
-            button(t("claude.btn.recheck"), {
-              kind: "primary",
-              icon: "reset",
-              onClick: () => void refresh(),
-              fk: "hooks:recheck",
-            })
-          : button(t("claude.btn.install"), {
-            kind: "primary",
-            icon: "download",
-            disabled: noRelay,
-            onClick: () => void openPreview(true),
-            fk: "hooks:install",
-          }),
-    button(t("claude.btn.health"), {
-      kind: "ghost",
-      icon: "pulse",
-      onClick: () => void runHealth(),
-      busy: healthRunning,
-      fk: "hooks:health",
-    }),
-    button(t("claude.btn.show"), {
-      kind: "ghost",
-      icon: "folder",
-      onClick: () => void api.openLocation("claude"),
-      fk: "hooks:show",
-    }),
-    h("span", { class: "spacer" }),
-    installed
-      ? button(t("claude.btn.remove"), {
-          kind: "subtle",
-          icon: "trash",
-          onClick: () => void openPreview(false),
-          fk: "hooks:remove",
-        })
-      : null,
-  );
-  const s = settings();
-  return h(
-    "div",
-    { class: "tab-body" },
-    card(
-      { title: t("claude.connection"), icon: "claude", desc: t("claude.connectionDesc") },
-      lostWarning(),
-      agentsLostNotice(),
-      statusBlock(),
-      actions,
-      message
-        ? notice(message.kind === "ok" ? "ok" : "error", h("span", { class: "verbatim", text: message.text() }))
-        : null,
+  const there = !!hs?.installed;
+  return agentCard({
+    id: "claude",
+    title: t("claude.title"),
+    mark: "Cl",
+    loaded: cache.hookStatusLoaded,
+    status: hs,
+    answered: "island",
+    differs: claudeDiffers(),
+    lost: hooksLost() ? t("claude.lost", { path: claudeSettingsPath() }) : null,
+    busy,
+    testing: healthRunning,
+    change: (install) => void openPreview(install),
+    test: () => void runHealth(),
+    reread: () => void refresh(),
+    show: () => void api.openLocation("claude"),
+    rows: there ? [questionsRow(), limitsRow(), hs?.modOff ? pluginOff() : null, gitBashNote(hs)] : [gitBashNote(hs)],
+    details: [...(there ? [] : [questionsRow(), limitsRow()]), eventPicker()],
+    news: [
+      message ? notice(message.kind === "ok" ? "ok" : "error", h("span", { class: "verbatim", text: message.text() })) : null,
       healthBlock(),
-      h("p", { class: "fine" }, icon("lock", 13), h("span", { text: t("claude.never") })),
-    ),
-    card(
-      { title: t("claude.interactive"), icon: "question" },
-      row(
-        t("claude.questions"),
-        t("claude.questionsHint"),
-        toggle(s.islandQuestions, (v) => {
-          update((x) => (x.islandQuestions = v));
-          rerender("claude");
-        }, {
-          label: t("claude.questions"),
-          fk: "islandQuestions",
-        }),
-      ),
-      s.islandQuestions && !s.hookEvents.includes("PreToolUse")
-        ? notice("warn", t("claude.questionsNeedPreTool"))
-        : null,
-    ),
-    eventsCard(),
-  );
+    ],
+  });
 }
 
 let devDone = false;
 
-export const claudeTab: Tab = {
-  id: "claude",
-  title: () => t("claude.title"),
-  subtitle: () => t("claude.subtitle"),
-  icon: "claude",
-  render,
-  onShow: () => {
-    void refresh();
-    if (!devDone) {
-      devDone = true;
-      if (devParam("preview")) window.setTimeout(() => void openPreview(true), 200);
-      if (devParam("health")) void runHealth();
-    }
-  },
-  // The report's error line and Rust-worded messages are in the old language:
-  // drop them (run the check again when wanted); our own messages re-translate.
-  onLang: () => {
-    health = null;
-    if (message?.rust) message = null;
-  },
-};
+/** The page is shown: what it says of Claude Code may be old. */
+export function claudeShown() {
+  void refresh();
+  if (devDone) return;
+  devDone = true;
+  if (devParam("preview")) window.setTimeout(() => void openPreview(true), 200);
+  if (devParam("health")) void runHealth();
+}
+
+/** The window was hidden: what a button came to is no news any more. True: there was some. */
+export function forgetClaude(): boolean {
+  const had = !!health || !!message;
+  health = null;
+  message = null;
+  return had;
+}
+
+/**
+ * The report's error line and Rust-worded messages are in the old language:
+ * they go (run the check again when wanted); our own messages re-translate.
+ */
+export function claudeLang() {
+  health = null;
+  if (message?.rust) message = null;
+}

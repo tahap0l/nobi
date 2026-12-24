@@ -38,7 +38,19 @@ globalThis.nobiSpawn = (command, args) => {
 const source = readFileSync(new URL("../src-tauri/plugins/opencode.js", import.meta.url), "utf8")
   .replace("__RELAY__", '"/nobi-hook"')
   .replace('import { spawn } from "node:child_process"', "const spawn = globalThis.nobiSpawn");
-const { Nobi } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+/** The file as an OpenCode with these variables loads it. */
+async function loaded(env) {
+  const was = [process.env.OPENCODE, process.env.OPENCODE_PID];
+  for (const name of ["OPENCODE", "OPENCODE_PID"]) {
+    if (env[name] === undefined) delete process.env[name];
+    else process.env[name] = env[name];
+  }
+  const all = await import(`data:text/javascript,${encodeURIComponent(`${source}// ${JSON.stringify(env)}`)}`);
+  ["OPENCODE", "OPENCODE_PID"].forEach((name, i) => was[i] === undefined ? delete process.env[name] : (process.env[name] = was[i]));
+  return all;
+}
+const one = await loaded({ OPENCODE: "1", OPENCODE_PID: String(process.pid) });
+const second = await loaded({});
 
 const note = (what) => async (options) => (done.push([what, options]), { data: null });
 const client = {
@@ -53,7 +65,7 @@ const client = {
   },
   postSessionIdPermissionsPermissionId: note("old reply"),
 };
-const plugin = await Nobi({ client, directory: "/w/app" });
+const plugin = await one.default({ client, directory: "/w/app" });
 let n = 0;
 let callID;
 const before = (tool, args) => plugin["tool.execute.before"]({ tool, sessionID: "s", callID }, { args });
@@ -168,4 +180,97 @@ test("a client that can't take a message still gets the answer", async () => {
   await event("permission.asked", { id: "p5", sessionID: "s", permission: "bash" });
   client._client.post = post;
   assert.deepEqual(done, [["old reply", { path: { id: "s", permissionID: "p5" }, body: { response: "reject" } }]]);
+});
+
+// ── OpenCode 2 ────────────────────────────────────────────────────────────────
+
+/** What version 2 hands a plugin, as the real one (0.0.0-beta-19271) does. */
+const hooks = {};
+const hook = (domain) => async (name, callback) => void (hooks[`${domain} ${name}`] = callback);
+let deliver;
+const events = [];
+const two = {
+  location: { directory: "/w/app" },
+  mcp: { list: async () => [{ name: "my.db" }] },
+  tool: { hook: hook("tool") },
+  permission: { hook: hook("permission"), reply: note("reply 2") },
+  session: { interrupt: note("interrupt"), prompt: note("prompt 2"), get: async ({ sessionID }) => ({ location: { directory: sessionID === "far" ? "/w/other" : "/w/app" } }) },
+  event: {
+    async *subscribe({ signal }) {
+      while (!signal.aborted) {
+        while (events.length) yield events.shift();
+        await new Promise((resolve) => (deliver = resolve));
+      }
+    },
+  },
+};
+const stop = await second.default.setup(two);
+const event2 = async (type, data, location = { directory: "/w/app" }) => {
+  events.push({ type, data, location });
+  deliver();
+  await moment(20);
+};
+
+test("one file serves both versions, each with the one export it can take", async () => {
+  // Before 1.3, OpenCode calls every export, and doesn't start when one is no function.
+  assert.deepEqual([Object.keys(one), typeof one.default], [["default"], "function"]);
+  assert.equal(typeof (await loaded({ OPENCODE: "1" })).default, "function", "1.0 says no more than that");
+  assert.deepEqual([Object.keys(second), second.default.id, typeof second.default.setup], [["default"], "nobi", "function"]);
+  // Version 2, started by an agent of version 1.
+  assert.equal(typeof (await loaded({ OPENCODE: "1", OPENCODE_PID: "7" })).default, "object");
+});
+
+test("version 2: a call is told in the words of version 1, and can be made to ask", async () => {
+  const input = { command: "rm -rf ~/x" };
+  const call = { tool: "shell", sessionID: "s", id: callID, input };
+  words = { "tool.execute.before": { behavior: "ask", message: "Nobi: HIGH" } };
+  await hooks["tool execute.before"](call);
+  assert.deepEqual([told[0].properties, told[0].asks], [{ sessionID: "s", callID, tool: "bash", args: input }, true]);
+  const asks = (id, effect) => {
+    const request = { action: "shell", source: { type: "tool", id }, effect };
+    hooks["permission evaluate"](request);
+    return [request.effect, request.message];
+  };
+  assert.deepEqual(asks(callID, "allow"), ["ask", "Nobi: HIGH"]);
+  assert.deepEqual(asks(callID, "deny"), ["deny", undefined], "what it refuses stays refused");
+  assert.deepEqual(asks("another", "allow"), ["allow", undefined]);
+  words = { "tool.execute.before": { behavior: "deny", message: "Not that one.", stop: true } };
+  await assert.rejects(hooks["tool execute.before"]({ ...call, id: "c2" }), /Not that one\./);
+  assert.deepEqual(done, [["interrupt", { sessionID: "s" }]]);
+});
+
+test("version 2: what came of a call, and a warning below it", async () => {
+  words = { "message.part.updated": { note: "Nobi: careful." } };
+  const content = [{ type: "text", text: "hi" }, { type: "text", text: "Command exited with code 3." }];
+  const over = { tool: "shell", sessionID: "s", id: callID, input: { command: "x" }, status: "completed", result: { content, metadata: { exit: 3 } } };
+  await hooks["tool execute.after"](over);
+  assert.deepEqual(told[0].properties.part.state, { status: "completed", input: { command: "x" }, output: "hi\nCommand exited with code 3.", exit: 3 });
+  assert.deepEqual(over.result.content.at(-1), { type: "text", text: "Nobi: careful." });
+  await hooks["tool execute.after"]({ tool: "read", sessionID: "s", id: "c3", input: {}, status: "error", error: { message: "no such file" } });
+  assert.deepEqual(told[1].properties.part.state, { status: "error", input: {}, output: "no such file" });
+});
+
+test("version 2: turns, requests and what the user wrote; another folder's sessions are its own plugin's", async () => {
+  await event2("session.created", { sessionID: "s9" });
+  await event2("session.execution.started", { sessionID: "s9" }, undefined);
+  await event2("session.execution.started", { sessionID: "far" }, undefined);
+  words = { "session.status": { context: "Use pnpm." } };
+  await event2("session.execution.succeeded", { sessionID: "s9" }, undefined);
+  assert.deepEqual(told.map((t) => [t.args[1], t.properties.status?.type]), [["session.created", undefined], ["session.status", "busy"], ["session.status", "idle"]]);
+  assert.deepEqual(done, [["prompt 2", { sessionID: "s9", text: "Use pnpm." }]]);
+  words = { "permission.asked": { behavior: "deny", message: "No." } };
+  await event2("permission.asked", { id: "p1", sessionID: "s9", action: "shell", resources: ["ls"], source: { type: "tool", id: "cx" } });
+  assert.deepEqual([told[3].properties.permission, told[3].properties.metadata], ["bash", { command: "ls" }]);
+  assert.deepEqual(done[1], ["reply 2", { sessionID: "s9", requestID: "p1", reply: "reject", decision: "reject", message: "No." }]);
+  words = { "permission.asked": { behavior: "allow" } };
+  await event2("permission.asked", { id: "p3", sessionID: "s9", action: "shell", resources: ["ls"] });
+  assert.deepEqual(Object.keys(done[2][1]), ["sessionID", "requestID", "reply", "decision"], "no empty message: it would be refused");
+  words = { "permission.asked": "waits" };
+  await event2("permission.asked", { id: "p2", sessionID: "s9", action: "edit", resources: ["a.ts"] });
+  let gone = false;
+  children.at(-1).on("close", () => (gone = true));
+  await event2("permission.replied", { sessionID: "s9", requestID: "p2", reply: "once" });
+  assert.ok(gone);
+  stop();
+  deliver();
 });

@@ -10,12 +10,14 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use crate::i18n::{fill, say};
+use crate::mind::{self, Who};
 
 /// Folder name under %APPDATA% and %LOCALAPPDATA% (Windows) or Application
 /// Support (macOS). ASCII on purpose: the hook path lands in
@@ -116,6 +118,10 @@ pub struct Hotkeys {
     pub dnd: String,
     /// Open the assistant (and hand it the keyboard).
     pub assistant: String,
+    /// The same with a picture of the screen (`look`).
+    pub look: String,
+    /// Begin a talk with the mascot out loud, or end it (`live`).
+    pub talk: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -133,6 +139,8 @@ impl Default for Hotkeys {
             allow: String::new(),
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
+            look: String::new(),
+            talk: String::new(),
             stop: String::new(),
             mascot: String::new(),
             listen: "Ctrl+Alt+V".into(),
@@ -143,12 +151,21 @@ impl Default for Hotkeys {
 /// When the windows are light and when dark (`src/ui/tone.ts` TONES).
 pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
 
+/// What the mascot wears (`src/core/outfit.ts` OUTFIT_PREFS): nothing, what the season asks for, or one piece.
+pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"];
+
 /// The focus timer's length in minutes, lowest and highest: the island's − / +,
 /// the settings slider and the assistant's /focus keep to it as well.
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
+/// After how many seconds of silence a talk with the mascot may end (settings-model.ts TALK_SILENCE).
+pub const TALK_SILENCE: &[u32] = &[30, 60, 180, 300];
 /// The desktop mascot's size, percent of the default, lowest and highest: the
 /// settings slider and Ctrl + wheel on the mascot keep to it.
 pub const BUDDY_SIZE: (u32, u32) = (60, 200);
+/// …and the island's (`island_size`).
+pub const ISLAND_SIZE: (u32, u32) = (80, 160);
+/// What the folded island does while nothing goes on (`island_idle`).
+pub const ISLAND_IDLE: &[&str] = &["edge", "turns", "time", "date", "weather", "next", "limits"];
 /// The mascot's size inside the island, percent, lowest and highest.
 pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// How long Allow is held for a HIGH request, ms, lowest and highest. A
@@ -179,6 +196,14 @@ pub const MASCOT_THEMES: &[&str] = &[
     "penguin",
     "dragon",
     "chameleon",
+    "robot",
+    "ghost",
+    "astronaut",
+    "cloud",
+    "lantern",
+    "nazar",
+    "cactus",
+    "mushroom",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -188,12 +213,23 @@ pub struct Settings {
     /// "auto" follows the system's language; one of `i18n::codes` forces it.
     pub language: String,
     pub mascot_theme: String,
+    /// What it wears (`OUTFITS`).
+    pub mascot_outfit: String,
+    /// What it knitted, which it wears for the day.
+    pub knitted: crate::knitted::Knitted,
     /// Light by day, dark by night: "system", "clock", or always "day" or "night" (`TONES`).
     pub tone: String,
     pub island_media: bool,
     pub island_weather_city: String,
+    /// The place the user looked for, when none of the list's cities is theirs
+    /// (`island_weather_city` is then `widgets::OWN_PLACE`).
+    pub island_weather_place: Option<crate::widgets::Place>,
     /// The first-run welcome has been completed or skipped.
     pub onboarded: bool,
+    /// Reminders stay in sight until they are answered. A file from before they did doesn't say so: what was due
+    /// by then is taken as read, once (agenda.rs `read_by_now`).
+    #[serde(default = "bool::default")]
+    pub agenda_stays: bool,
     pub autostart: bool,
     /// "primary" = the main display, "cursor" = whichever display the mouse is on.
     pub screen: String,
@@ -203,8 +239,16 @@ pub struct Settings {
     pub edge: String,
     /// Seconds before an open island folds back once the mouse leaves.
     pub auto_close_interval: f64,
+    /// How large the island is, percent of the default (80–160), on top of the
+    /// system's text size (`zoom.rs`).
+    pub island_size: u32,
     /// Minutes of silence before a session drops off the list.
     pub stale_minutes: u32,
+    /// The island, the mascot and its bubble are left out of a shared screen, and of pictures of it (Windows, macOS).
+    pub not_shared: bool,
+    /// A turn that ended in the window in front makes no sound and sends no notification:
+    /// the user has just read it.
+    pub quiet_when_seen: bool,
     /// Open the island when a session finishes (otherwise just a compact flash).
     pub expand_on_finish: bool,
     /// The folded island names each file a session edits, with its line counts, for a moment.
@@ -222,27 +266,65 @@ pub struct Settings {
     /// When the desktop mascot is there (`presence::WHEN`): "always", or only when
     /// something is "needed" of the user, or has just finished.
     pub buddy_when: String,
+    /// What a click on it does: "talk" opens its bubble (`talk`), "poke" only pokes it.
+    pub buddy_click: String,
     /// Sent away for now: 0 = no, `presence::UNTIL_CALLED`, or the Unix second it
     /// comes back at. Kept by Rust, like its place.
     pub buddy_away: i64,
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
-    /// The pages of the island's dashboard the user does not want to see (`widgets::PAGES`).
+    /// What the mascot says by itself (`nudge.rs`): the day, every morning (`nudge::MORNING`: "ask", it asks whether
+    /// it should), what happened while nobody was there, who waits, and the rain when they go out.
+    pub says_morning: String,
+    pub says_back: bool,
+    pub says_waits: bool,
+    pub says_rain: bool,
+    /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
+    /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
+    pub island_page: String,
+    /// What the folded island does while nothing goes on (`ISLAND_IDLE`): "edge", it steps
+    /// back into the screen's edge, or what it shows there. A settings file from before 4.6
+    /// keeps the turns it took then (`as_it_was`).
+    pub island_idle: String,
+    /// The island opens when the mouse rests on it, without a click.
+    pub island_hover: bool,
+    /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
+    pub weather_units: String,
+    /// When the user is outside, up to four times: the weather card says what awaits them then.
+    pub weather_times: Vec<crate::widgets::weather::Outing>,
+    /// Other places than the city, for the weather card when it is large.
+    pub weather_places: Vec<crate::widgets::Place>,
+    /// The air and its pollen as well, from a second address of the same service.
+    pub weather_air: bool,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
     pub assistant_use_apps: bool,
     /// Length of the island's focus timer, in minutes.
     pub focus_minutes: u32,
+    /// While it runs, only what needs the user is told: no word of what is finished.
+    pub focus_hush: bool,
+    /// The computer stays awake while an agent works (`awake`). Kept as it is pressed, on the
+    /// system card or in the mascot's bubble.
+    pub awake_agents: bool,
     /// Size of the mascot inside the island, in percent.
     pub island_mascot_size: u32,
 
-    // ── Prompt review ────────────────────────────────────────────────────────
-    /// "ollama" (local) or "openai" (only used after an explicit review click).
-    pub prompt_provider: String,
-    pub ollama_model: String,
-    pub openai_model: String,
+    // ── The mascot as an assistant ───────────────────────────────────────────
+    /// Who answers when an AI is asked, whoever asks (`mind::MINDS`).
+    pub mind: String,
+    /// Those the user has said yes to. Kept by Rust (`mind::choose`); neither a settings window nor
+    /// imported settings can add to it.
+    pub mind_told: Vec<String>,
+    /// The model that answers, by who has it (`mind::Who`); the first that suits where none stands.
+    pub mind_models: BTreeMap<String, String>,
+    /// Where the user's own server is. Kept by Rust with the key that goes there (`mind::keys`).
+    pub mind_address: String,
+    /// How much thought goes into it (`mind::THOUGHTS`).
+    pub mind_thought: String,
+    /// Where the web is searched (`open::SEARCHES`).
+    pub search: String,
 
     // ── Claude Code ───────────────────────────────────────────────────────────
     pub hooks_installed: bool,
@@ -305,18 +387,26 @@ pub struct Settings {
     pub listen: bool,
     /// The language they are said in; "" = the one Nobi speaks.
     pub listen_lang: String,
+    /// A talk with the mascot ends when nobody has said anything for so many seconds.
+    pub talk_silence: u32,
+    /// Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own.
+    pub talk_voice: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
     /// Only notify when the island is not already showing it.
     pub toast_only_when_hidden: bool,
     pub dnd: bool,
+    /// When that ends by itself, in seconds since 1970; 0: when it is switched off.
+    pub dnd_until: i64,
     pub quiet_enabled: bool,
     /// "HH:MM", local time; may wrap past midnight.
     pub quiet_from: String,
     pub quiet_to: String,
     /// Quiet while a full-screen app, game or presentation is in front.
     pub quiet_fullscreen: bool,
+    /// Quiet while a program listens to the microphone (`call.rs`).
+    pub quiet_call: bool,
     pub hotkeys: Hotkeys,
 
     // ── History ───────────────────────────────────────────────────────────────
@@ -345,16 +435,23 @@ impl Default for Settings {
         Self {
             language: "auto".into(),
             mascot_theme: "owl".into(),
+            mascot_outfit: "season".into(),
+            knitted: Default::default(),
             tone: "system".into(),
             island_media: false,
             island_weather_city: String::new(),
+            island_weather_place: None,
             onboarded: false,
+            agenda_stays: true,
             autostart: false,
             screen: "primary".into(),
             position: "center".into(),
             edge: "top".into(),
             auto_close_interval: 15.0,
+            island_size: 100,
+            quiet_when_seen: true,
             stale_minutes: 45,
+            not_shared: false,
             expand_on_finish: false,
             edit_ticker: true,
             buddy: true,
@@ -362,17 +459,34 @@ impl Default for Settings {
             buddy_size: 100,
             buddy_roam: "near".into(),
             buddy_when: "always".into(),
+            buddy_click: "talk".into(),
             buddy_away: 0,
             buddy_edge: String::new(),
+            says_morning: "ask".into(),
+            says_back: true,
+            says_waits: true,
+            says_rain: true,
             island_hidden: Vec::new(),
+            island_page: String::new(),
+            island_idle: "edge".into(),
+            island_hover: false,
+            weather_units: "auto".into(),
+            weather_times: Vec::new(),
+            weather_places: Vec::new(),
+            weather_air: false,
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
+            focus_hush: true,
+            awake_agents: false,
             island_mascot_size: 100,
 
-            prompt_provider: "ollama".into(),
-            ollama_model: "gemma4".into(),
-            openai_model: "gpt-6-luna".into(),
+            mind: "auto".into(),
+            mind_told: Vec::new(),
+            mind_models: BTreeMap::new(),
+            mind_address: String::new(),
+            mind_thought: "balanced".into(),
+            search: "google".into(),
 
             hooks_installed: false,
             hook_events: default_events(),
@@ -402,14 +516,18 @@ impl Default for Settings {
             speak_voice: String::new(),
             listen: false,
             listen_lang: String::new(),
+            talk_silence: 60,
+            talk_voice: String::new(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
             dnd: false,
+            dnd_until: 0,
             quiet_enabled: false,
             quiet_from: "23:00".into(),
             quiet_to: "08:00".into(),
             quiet_fullscreen: true,
+            quiet_call: true,
             hotkeys: Hotkeys::default(),
 
             audit_enabled: true,
@@ -429,21 +547,47 @@ impl Settings {
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
         self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
+        self.island_size = self.island_size.clamp(ISLAND_SIZE.0, ISLAND_SIZE.1);
+        if !ISLAND_IDLE.contains(&self.island_idle.as_str()) {
+            self.island_idle = ISLAND_IDLE[0].into();
+        }
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
         }
         if !crate::presence::WHEN.contains(&self.buddy_when.as_str()) {
             self.buddy_when = "always".into();
         }
+        if !["talk", "poke"].contains(&self.buddy_click.as_str()) {
+            self.buddy_click = "talk".into();
+        }
+        if !crate::nudge::MORNING.contains(&self.says_morning.as_str()) {
+            self.says_morning = "ask".into();
+        }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
+        self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };
         if !crate::presence::EDGES.contains(&self.buddy_edge.as_str()) {
             self.buddy_edge = String::new();
         }
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
+        if !TALK_SILENCE.contains(&self.talk_silence) {
+            self.talk_silence = 60;
+        }
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
+        // Agenda and calendar are one card since 4.6: away only for who had put both away.
+        let away = |card: &str| self.island_hidden.iter().any(|page| page == card);
+        if away("agenda") && away("calendar") && !away("day") {
+            self.island_hidden.push("day".into());
+        }
+        let is_card = |page: &str| crate::widgets::PAGES.contains(&page);
+        self.island_hidden.retain(|page| is_card(page));
         self.island_hidden.sort();
         self.island_hidden.dedup();
-        self.island_hidden.retain(|page| crate::widgets::PAGES.contains(&page.as_str()));
+        if !is_card(&self.island_page) || self.island_hidden.contains(&self.island_page) {
+            self.island_page.clear();
+        }
+        if !["auto", "metric", "imperial"].contains(&self.weather_units.as_str()) {
+            self.weather_units = "auto".into();
+        }
         if !crate::assistant::is_target(&self.assistant_target) {
             self.assistant_target = "chatgpt".into();
         }
@@ -475,12 +619,22 @@ impl Settings {
         if !MASCOT_THEMES.contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
         }
+        if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
+            self.mascot_outfit = d.mascot_outfit;
+        }
         if !TONES.contains(&self.tone.as_str()) {
             self.tone = d.tone;
         }
-        if crate::widgets::city(&self.island_weather_city).is_none() {
+        if self.island_weather_place.as_ref().is_some_and(|place| !place.real()) {
+            self.island_weather_place = None;
+        }
+        let own = self.island_weather_city == crate::widgets::OWN_PLACE && self.island_weather_place.is_some();
+        if !own && crate::widgets::city(&self.island_weather_city).is_none() {
             self.island_weather_city.clear();
         }
+        self.weather_times = crate::widgets::weather::real_outings(std::mem::take(&mut self.weather_times));
+        self.weather_places.retain(crate::widgets::Place::real);
+        self.weather_places.truncate(crate::widgets::weather::MOST);
         if self.language != "auto" && !crate::i18n::codes().any(|code| code == self.language) {
             self.language = d.language;
         }
@@ -497,11 +651,24 @@ impl Settings {
         self.stale_minutes = self.stale_minutes.clamp(5, 24 * 60);
         self.sound_volume = self.sound_volume.clamp(0.0, 1.0);
         self.audit_max_mb = self.audit_max_mb.clamp(1, 200);
-        if !["ollama", "openai"].contains(&self.prompt_provider.as_str()) {
-            self.prompt_provider = d.prompt_provider;
+        if !mind::MINDS.contains(&self.mind.as_str()) {
+            self.mind = d.mind;
         }
-        self.ollama_model = clean_model(&self.ollama_model, &d.ollama_model);
-        self.openai_model = clean_model(&self.openai_model, &d.openai_model);
+        self.mind_told.retain(|who| Who::named(who).is_some());
+        self.mind_told.sort();
+        self.mind_told.dedup();
+        self.mind_models.retain(|who, model| {
+            *model = model.trim().to_string();
+            let is_one = (1..=200).contains(&model.len()) && !model.chars().any(char::is_control);
+            is_one && Who::named(who).is_some()
+        });
+        self.mind_address = mind::keys::an_address(&self.mind_address).unwrap_or_default();
+        if !mind::THOUGHTS.contains(&self.mind_thought.as_str()) {
+            self.mind_thought = d.mind_thought;
+        }
+        if !crate::open::SEARCHES.iter().any(|(id, _)| *id == self.search) {
+            self.search = d.search;
+        }
         self.hook_events.retain(|e| ALL_EVENTS.contains(&e.as_str()));
         // The off list as the engine reads it: an id from before 3.0 under its
         // name since, no locked category (it can't be switched off, and the
@@ -582,15 +749,6 @@ fn clean_path(raw: &str) -> String {
             (Some(open @ ('"' | '\'')), Some(close)) if open == close => path = chars.as_str().trim_matches(blank),
             _ => return path.to_string(),
         }
-    }
-}
-
-fn clean_model(model: &str, default: &str) -> String {
-    let clean = model.trim();
-    if clean.is_empty() || clean.chars().count() > 120 || clean.chars().any(char::is_control) {
-        default.into()
-    } else {
-        clean.into()
     }
 }
 
@@ -804,6 +962,66 @@ impl LoadProblem {
     }
 }
 
+/// A new habit of the island's or the mascot's is a new install's: whoever has a file from before it
+/// keeps what they are used to until they choose otherwise. The mornings ask anybody.
+fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
+    if !file.contains_key("islandIdle") {
+        settings.island_idle = "turns".into();
+    }
+    if !file.contains_key("saysBack") {
+        (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
+    }
+    if file.contains_key("promptProvider") {
+        one_who_answers(&mut settings, file);
+    }
+    settings
+}
+
+/// Until 4.6 Prompt Studio had somebody of its own to ask, and so had the island's "Here": OpenAI with the
+/// user's key, or Ollama. Whoever used one of them has them for everything now, with the same model.
+/// The other one's model comes along, where the user had chosen it.
+fn one_who_answers(settings: &mut Settings, file: &Map<String, Value>) {
+    // Written since: the old words are there for who goes back (`for_older_ones`).
+    if file.contains_key("mind") {
+        return;
+    }
+    let said = |name: &str| file.get(name).and_then(Value::as_str).unwrap_or_default();
+    // Both had a model from the beginning: one that the user has never touched says nothing.
+    let (openai, ollama) = (said("openaiModel"), said("ollamaModel"));
+    let used = match said("promptProvider") {
+        "openai" => Some(Who::OpenAi),
+        "ollama" if ollama != OLLAMA_THEN || said("assistantTarget") == "here" => Some(Who::Ollama),
+        _ => None,
+    };
+    for (who, model, then) in [(Who::OpenAi, openai, OPENAI_THEN), (Who::Ollama, ollama, OLLAMA_THEN)] {
+        if used == Some(who) || !["", then].contains(&model) {
+            settings.mind_models.insert(who.name().into(), model.into());
+        }
+    }
+    if let Some(who) = used {
+        mind::choose(settings, who);
+    }
+}
+
+/// The models Prompt Studio had from the beginning until 4.6.
+const OPENAI_THEN: &str = "gpt-6-luna";
+const OLLAMA_THEN: &str = "gemma4";
+
+/// The settings as the file has them: with the words 4.5 and older look for. Who goes back to one of
+/// those finds Prompt Studio as it was, and what is put away now put away there.
+fn for_older_ones(settings: &Settings) -> serde_json::Result<Value> {
+    let mut file = serde_json::to_value(settings)?;
+    let model = |who: Who, then: &str| settings.mind_models.get(who.name()).cloned().unwrap_or_else(|| then.into());
+    let asks_openai = settings.mind == Who::OpenAi.name();
+    file["promptProvider"] = if asks_openai { "openai" } else { "ollama" }.into();
+    file["openaiModel"] = model(Who::OpenAi, OPENAI_THEN).into();
+    file["ollamaModel"] = model(Who::Ollama, OLLAMA_THEN).into();
+    if let Some(away) = file["islandHidden"].as_array_mut().filter(|away| away.iter().any(|page| page == "day")) {
+        away.extend(["agenda", "calendar"].map(Value::from));
+    }
+    Ok(file)
+}
+
 /// Reads the preferences at `path`; defaults when there is no file yet (or
 /// an empty one: there is nothing in it to lose).
 ///
@@ -859,9 +1077,10 @@ fn load_from(path: &Path) -> Loaded {
         Err(err) => return unreadable(err.to_string()),
     };
     match serde_json::from_value::<Settings>(Value::Object(map.clone())) {
-        Ok(settings) => Loaded { settings: settings.sanitized(), problem: None },
+        Ok(settings) => Loaded { settings: as_it_was(settings, &map).sanitized(), problem: None },
         Err(err) => {
-            let (mut settings, defaulted, held) = salvage(&map);
+            let (settings, defaulted, held) = salvage(&map);
+            let mut settings = as_it_was(settings, &map);
             // Somebody who has a settings file has met the welcome already.
             settings.onboarded = true;
             Loaded {
@@ -1124,8 +1343,8 @@ fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         private_dir(dir)?;
     }
-    let mut json =
-        serde_json::to_vec_pretty(settings).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    let json = for_older_ones(settings).and_then(|file| serde_json::to_vec_pretty(&file));
+    let mut json = json.map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     json.push(b'\n');
     let target = real_path(path);
     let temp = temp_beside(&target, "tmp");
@@ -1141,8 +1360,165 @@ fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
 pub fn keep_copy() -> Option<PathBuf> {
     let path = settings_path();
     let bytes = std::fs::read(&path).ok()?;
-    write_new_private(&path.with_file_name(format!("settings.json.bak-{}", crate::sys::local_time().compact())), &bytes)
+    // Ending in ".json", it is one of the files the import offers.
+    write_new_private(&path.with_file_name(format!("settings.bak-{}.json", crate::sys::local_time().compact())), &bytes)
         .ok()
+}
+
+// ── What an import would let through ──────────────────────────────────────────
+
+/// Something other settings guard less than the present ones do.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Looser {
+    /// "brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "lost", "trusted", "strict",
+    /// "undo", "allowKey", "packages", "phone", "events" or "history".
+    pub what: &'static str,
+    /// Which ones: the categories, the rules, the folders, the events; the new ceiling, the days,
+    /// the shortcut. Nothing where the word says it all.
+    pub names: Vec<String>,
+}
+
+/// A rule as what it fits, behind the name it goes by: a file may call one that allows
+/// everything “Deny force push”.
+fn called(rule: &UserRule) -> String {
+    let or_all = |what: &str| if what.trim().is_empty() { "*".to_string() } else { what.trim().to_string() };
+    let fits = format!("{} · {}", or_all(&rule.tool), or_all(&rule.pattern));
+    if rule.name.trim().is_empty() {
+        fits
+    } else {
+        format!("{} ({fits})", rule.name.trim())
+    }
+}
+
+/// The settings `next` where they guard less than `now`, and as they are with that left out:
+/// switches stay, rules that allow come switched off, folders untrusted, and what denies or asks
+/// now, and the strict folders, are kept.
+pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
+    // As they would be in force: a value nobody knows is another one then ("Medium", 3 days).
+    let next = &next.clone().sanitized();
+    let mut kept = next.clone();
+    let mut found = Vec::new();
+    let mut say = |what: &'static str, names: Vec<String>| found.push(Looser { what, names });
+    let strictness = |word: &str| BRAKE.iter().position(|b| *b == word).unwrap_or(BRAKE.len());
+    if strictness(&next.brake) > strictness(&now.brake) {
+        say("brake", Vec::new());
+        kept.brake.clone_from(&now.brake);
+    }
+    if strictness(&next.brake_bypass) > strictness(&now.brake_bypass) {
+        say("bypass", Vec::new());
+        kept.brake_bypass.clone_from(&now.brake_bypass);
+    }
+    if now.input_guard && !next.input_guard {
+        say("guard", Vec::new());
+        kept.input_guard = true;
+    }
+    if next.hold_ms < now.hold_ms || next.hold_critical_ms < now.hold_critical_ms {
+        say("hold", Vec::new());
+        kept.hold_ms = next.hold_ms.max(now.hold_ms);
+        kept.hold_critical_ms = next.hold_critical_ms.max(now.hold_critical_ms);
+    }
+    let height = |word: &str| ["none", "low", "medium"].iter().position(|c| *c == word).unwrap_or(0);
+    if height(&next.auto_allow_max) > height(&now.auto_allow_max) {
+        say("ceiling", vec![next.auto_allow_max.clone()]);
+        kept.auto_allow_max.clone_from(&now.auto_allow_max);
+    }
+    let off: Vec<String> =
+        next.disabled_categories.iter().filter(|c| !now.disabled_categories.contains(c)).cloned().collect();
+    if !off.is_empty() {
+        let label = |id: &String| {
+            let known = crate::risk::categories().into_iter().find(|c| c.id == id);
+            known.map_or_else(|| id.clone(), |c| c.label.to_string())
+        };
+        say("categories", off.iter().map(label).collect());
+        kept.disabled_categories.retain(|c| !off.contains(c));
+    }
+    let alike = |a: &UserRule, b: &UserRule| {
+        (&a.tool, &a.pattern, &a.mode, &a.project, &a.action) == (&b.tool, &b.pattern, &b.mode, &b.project, &b.action)
+    };
+    let same = |a: &UserRule, b: &UserRule| a.enabled && alike(a, b);
+    let mut allows = Vec::new();
+    for rule in kept.rules.iter_mut().filter(|rule| rule.enabled && loosens(&rule.action)) {
+        if !now.rules.iter().any(|had| same(had, rule)) {
+            allows.push(called(rule));
+            rule.enabled = false;
+        }
+    }
+    if !allows.is_empty() {
+        say("rules", allows);
+    }
+    // The first rule that fits decides: one of these is lost, too, where a milder one that wasn't
+    // before it comes before it.
+    let strictly = |rule: &UserRule| match rule.action.trim().to_ascii_lowercase().as_str() {
+        "deny" => 3,
+        "critical" | "high" => 2,
+        "ask" => 1,
+        _ => 0,
+    };
+    let holds = |(at, had): &(usize, &UserRule)| {
+        let Some(then) = next.rules.iter().position(|rule| same(rule, had)) else { return false };
+        next.rules[..then]
+            .iter()
+            .filter(|rule| rule.enabled && strictly(rule) < strictly(had))
+            .all(|milder| now.rules[..*at].iter().any(|before| same(before, milder)))
+    };
+    let guards = now.rules.iter().enumerate().filter(|(_, rule)| rule.enabled && !loosens(&rule.action));
+    let lost: Vec<&UserRule> = guards.filter(|had| !holds(had)).map(|(_, had)| had).collect();
+    if !lost.is_empty() {
+        say("lost", lost.iter().map(|rule| called(rule)).collect());
+        // The first rule that fits decides: they come before the others, as they stood.
+        kept.rules.retain(|rule| !lost.iter().any(|had| alike(rule, had)));
+        kept.rules.splice(..0, lost.into_iter().cloned());
+    }
+    let mut trusted = Vec::new();
+    for project in kept.projects.iter_mut().filter(|p| p.mode == "trusted") {
+        if !now.projects.iter().any(|had| had.mode == "trusted" && had.path == project.path) {
+            trusted.push(project.path.clone());
+            project.mode = "normal".into();
+        }
+    }
+    if !trusted.is_empty() {
+        say("trusted", trusted);
+    }
+    let mut unbound = Vec::new();
+    for had in now.projects.iter().filter(|p| p.mode == "strict") {
+        if !next.projects.iter().any(|p| p.mode == "strict" && p.path == had.path) {
+            unbound.push(had.path.clone());
+            kept.projects.retain(|p| p.path != had.path);
+            kept.projects.push(had.clone());
+        }
+    }
+    if !unbound.is_empty() {
+        say("strict", unbound);
+    }
+    if next.undo_days < now.undo_days {
+        say("undo", vec![next.undo_days.to_string()]);
+        kept.undo_days = now.undo_days;
+    }
+    if !next.hotkeys.allow.is_empty() && next.hotkeys.allow != now.hotkeys.allow {
+        say("allowKey", vec![next.hotkeys.allow.clone()]);
+        kept.hotkeys.allow.clone_from(&now.hotkeys.allow);
+    }
+    if now.package_check && !next.package_check {
+        say("packages", Vec::new());
+        kept.package_check = true;
+    }
+    if !now.phone_approvals && next.phone_approvals {
+        say("phone", Vec::new());
+        kept.phone_approvals = false;
+    }
+    // Without these two, the next update of the hooks leaves the island and the brake deaf.
+    let has = |s: &Settings, event: &str| s.hook_events.iter().any(|e| e == event);
+    let deaf = ["PermissionRequest", "PreToolUse"].into_iter().filter(|e| has(now, e) && !has(next, e));
+    let deaf: Vec<String> = deaf.map(String::from).collect();
+    if !deaf.is_empty() {
+        kept.hook_events.extend(deaf.iter().cloned());
+        say("events", deaf);
+    }
+    if now.audit_enabled && !next.audit_enabled {
+        say("history", Vec::new());
+        kept.audit_enabled = true;
+    }
+    (found, kept)
 }
 
 // ── Import and export ─────────────────────────────────────────────────────────
@@ -1168,21 +1544,43 @@ pub fn export_json(settings: &Settings) -> Result<String, String> {
     Ok(text)
 }
 
-/// Reads a file picked for import. Only Nobi's own settings are accepted:
-/// a file with the export marker, or at least three of Nobi's keys, and in
-/// either case none of Claude Code's (`not_nobi_settings` otherwise). A BOM,
-/// or UTF-16, is fine, as it is for settings.json itself.
-pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
-    let invalid = |err: String| {
-        say!("Not a valid Nobi settings file: {err}", "Geçerli bir Nobi ayar dosyası değil: {err}", err = err)
-    };
+fn invalid(err: String) -> String {
+    say!("Not a valid Nobi settings file: {err}", "Geçerli bir Nobi ayar dosyası değil: {err}", err = err)
+}
+
+/// What a file of settings says. Only Nobi's own are accepted: a file with the export marker, or
+/// at least three of Nobi's keys, and in either case none of Claude Code's (`not_nobi_settings`
+/// otherwise). A BOM, or UTF-16, is fine, as it is for settings.json itself.
+fn read_import(bytes: &[u8]) -> Result<Map<String, Value>, String> {
     let text = json_bytes(bytes).map_err(invalid)?;
     let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
-    let Value::Object(map) = value else { return Err("not_nobi_settings".into()) };
-    if !is_nobi_settings(&map) {
-        return Err("not_nobi_settings".into());
+    match value {
+        Value::Object(map) if is_nobi_settings(&map) => Ok(map),
+        _ => Err("not_nobi_settings".into()),
     }
-    serde_json::from_value::<Settings>(Value::Object(map)).map_err(|e| invalid(e.to_string()))
+}
+
+/// A copy of earlier settings, whole: what it doesn't say is as it was then.
+pub fn parse_copy(bytes: &[u8]) -> Result<Settings, String> {
+    let map = read_import(bytes)?;
+    let settings = serde_json::from_value(Value::Object(map.clone())).map_err(|e| invalid(e.to_string()))?;
+    Ok(as_it_was(settings, &map))
+}
+
+/// A file picked for import, on top of the settings `now`: what it doesn't say stays as it is.
+/// Somebody's file with a tone in it, or one from an older Nobi, takes nobody's rules away.
+pub fn parse_import(bytes: &[u8], now: &Settings) -> Result<Settings, String> {
+    let file = read_import(bytes)?;
+    let Ok(Value::Object(mut all)) = serde_json::to_value(now) else { return Err(invalid(String::new())) };
+    for (key, value) in file {
+        match (all.get_mut(&key), value) {
+            (Some(Value::Object(mine)), Value::Object(theirs)) => mine.extend(theirs),
+            (_, value) => {
+                all.insert(key, value);
+            }
+        }
+    }
+    serde_json::from_value(Value::Object(all)).map_err(|e| invalid(e.to_string()))
 }
 
 // ── A rule set on its own ─────────────────────────────────────────────────────
@@ -1508,7 +1906,10 @@ mod tests {
         assert_eq!(s.buddy_pos, None, "and starts in its corner");
         let placed: Settings = serde_json::from_str(r#"{"buddyPos":[1530,812]}"#).unwrap();
         assert_eq!(placed.sanitized().buddy_pos, Some([1530, 812]));
-        assert_eq!(s.buddy_size, 100);
+        assert_eq!((s.buddy_size, s.island_size), (100, 100));
+        assert!(!s.agenda_stays && Settings::default().agenda_stays, "a new install has nothing to catch up on");
+        let odd: Settings = serde_json::from_str(r#"{"islandSize":7}"#).unwrap();
+        assert_eq!(odd.sanitized().island_size, ISLAND_SIZE.0);
         assert_eq!((s.focus_minutes, s.island_mascot_size), (25, 100));
         assert!(s.assistant_use_apps);
         let huge: Settings = serde_json::from_str(r#"{"buddySize":900}"#).unwrap();
@@ -1526,9 +1927,11 @@ mod tests {
             hook_events: vec!["Stop".into(), "Bogus".into()],
             quiet_from: "25:30".into(),
             quiet_to: "7:5".into(),
+            talk_silence: 7,
             ..Settings::default()
         }
         .sanitized();
+        assert_eq!(s.talk_silence, 60);
         // A time that can't be read is that end's default; one that can keeps its meaning.
         assert_eq!((s.quiet_from.as_str(), s.quiet_to.as_str()), ("23:00", "07:05"));
         let midnight =
@@ -2076,6 +2479,132 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// Whoever used Prompt Studio or the island's "Here" goes on with the same one, and has it for everything.
+    #[test]
+    fn who_answered_there_answers_everywhere_after_an_update() {
+        let after = |name: &str, text: &str| {
+            let s = load_text(name, text).settings;
+            let models: Vec<String> = s.mind_models.iter().map(|(who, model)| format!("{who}: {model}")).collect();
+            (s.mind, s.mind_told.join(","), models.join(","))
+        };
+        let is = |who: &str, model: &str| (who.to_string(), who.to_string(), format!("{who}: {model}"));
+        let and_ollama =
+            |(who, told, models): (String, String, String)| (who, told, format!("ollama: llama3.2:3b,{models}"));
+        // OpenAI with a key and a model, be it the one that stood there from the beginning.
+        for model in ["gpt-5.4-mini", "gpt-6-luna"] {
+            let text = format!(r#"{{"promptProvider":"openai","openaiModel":"{model}","ollamaModel":"llama3.2:3b"}}"#);
+            assert_eq!(after("mind-openai", &text), and_ollama(is("openai", model)), "the other one's model, too");
+        }
+        // Ollama, with a model of the user's own choosing or used on the island.
+        let ollama = r#"{"promptProvider":"ollama","ollamaModel":" llama3.2:3b ","openaiModel":"gpt-6-luna"}"#;
+        assert_eq!(after("mind-ollama", ollama), is("ollama", "llama3.2:3b"));
+        let here = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","assistantTarget":"here"}"#;
+        assert_eq!(after("mind-here", here), is("ollama", "gemma4"));
+        // Nobody has touched any of it: that is no yes.
+        let nobody = ("auto".to_string(), String::new(), String::new());
+        let untouched = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","openaiModel":"gpt-6-luna","assistantTarget":"chatgpt"}"#;
+        assert_eq!(after("mind-untouched", untouched), nobody);
+        assert_eq!(after("mind-old", r#"{"language":"en"}"#), nobody);
+        let chosen = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","openaiModel":"gpt-5.4-mini"}"#;
+        assert_eq!(after("mind-chosen", chosen), ("auto".into(), String::new(), "openai: gpt-5.4-mini".into()));
+        // What the user has chosen since stands, whatever else is still in the file.
+        let since = r#"{"mind":"claude","mindTold":["claude"],"promptProvider":"openai","openaiModel":"gpt-6-luna"}"#;
+        assert_eq!(after("mind-since", since), ("claude".into(), "claude".into(), String::new()));
+        // Read once: saved, the old words are gone.
+        let saved = serde_json::to_string(&load_text("mind-saved", here).settings).unwrap();
+        assert!(!saved.contains("promptProvider") && !saved.contains("ollamaModel"), "{saved}");
+        assert_eq!(after("mind-again", &saved), is("ollama", "gemma4"));
+        // Somebody else's file says nothing of who answers here.
+        let file = br#"{"nobiSettings":1,"promptProvider":"openai","openaiModel":"gpt-5.4-mini"}"#;
+        assert_eq!(parse_import(file, &Settings::default()).unwrap().mind, "auto");
+    }
+
+    /// 4.5 knows its own words alone and falls back to its defaults without them.
+    #[test]
+    fn who_goes_back_to_an_older_one_finds_what_it_knew() {
+        use serde_json::json;
+        let dir = scratch("back-to-older");
+        let path = dir.join("settings.json");
+        let written = |settings: &Settings| -> Value {
+            save_to(&path, settings).unwrap();
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap()
+        };
+        let had = r#"{"promptProvider":"openai","openaiModel":"gpt-5.4-mini","ollamaModel":"qwen3:8b","islandHidden":["agenda","calendar","media"]}"#;
+        let now = load_text("back-had", had).settings;
+        assert_eq!((now.mind.as_str(), now.island_hidden.as_slice()), ("openai", &["day".into(), "media".into()][..]));
+        let file = written(&now);
+        assert_eq!(
+            (&file["promptProvider"], &file["openaiModel"], &file["ollamaModel"], &file["islandHidden"]),
+            (
+                &json!("openai"),
+                &json!("gpt-5.4-mini"),
+                &json!("qwen3:8b"),
+                &json!(["day", "media", "agenda", "calendar"])
+            )
+        );
+        // Read again it is what it was, and what is chosen here since stays chosen.
+        let same = |settings: &Settings| assert_eq!(json!(load_from(&path).settings), json!(settings));
+        same(&now);
+        let mut since = now;
+        (since.mind, since.assistant_target) = ("claude".into(), "here".into());
+        since.mind_models.clear();
+        since.island_hidden.retain(|page| page != "day");
+        let file = written(&since);
+        assert_eq!((&file["promptProvider"], &file["ollamaModel"]), (&json!("ollama"), &json!("gemma4")));
+        assert_eq!(file["islandHidden"], json!(["media"]));
+        same(&since);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_model_and_an_address_that_make_no_sense_are_dropped() {
+        let s: Settings = serde_json::from_str(
+            r#"{"mind":"somebody","mindModels":{"gemini":" gemini-4 ","openai":"  ","nobody":"x","claude":"a\nb"},"mindAddress":"ftp://a.example"}"#,
+        )
+        .unwrap();
+        let s = s.sanitized();
+        assert_eq!((s.mind.as_str(), s.mind_address.as_str()), ("auto", ""));
+        assert_eq!(s.mind_models.into_iter().collect::<Vec<_>>(), [("gemini".to_string(), "gemini-4".to_string())]);
+    }
+
+    #[test]
+    fn the_island_goes_on_as_it_was_after_an_update() {
+        // Agenda and calendar became one card: away only for who had put away both.
+        for (before, now) in [
+            (r#"["agenda","calendar","system"]"#, vec!["day", "system"]),
+            (r#"["agenda"]"#, vec![]),
+            (r#"["calendar","media"]"#, vec!["media"]),
+        ] {
+            let s: Settings = serde_json::from_str(&format!(r#"{{"islandHidden":{before}}}"#)).unwrap();
+            assert_eq!(s.sanitized().island_hidden, now, "{before}");
+        }
+        let s: Settings =
+            serde_json::from_str(r#"{"islandPage":"day","islandHidden":["day"],"weatherUnits":"stone"}"#).unwrap();
+        let s = s.sanitized();
+        assert_eq!((s.island_page.as_str(), s.weather_units.as_str()), ("", "auto"));
+        // Stepping back while nothing goes on is a new habit: a file from before keeps the old one.
+        let dir = std::env::temp_dir().join(format!("nobi-idle-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        for (text, idle) in [
+            (r#"{"language":"en"}"#, "turns"),
+            (r#"{"islandIdle":"edge"}"#, "edge"),
+            (r#"{"islandIdle":"time"}"#, "time"),
+            (r#"{"islandIdle":"a parade"}"#, "edge"),
+        ] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(load_from(&file).settings.island_idle, idle, "{text}");
+        }
+        // Nor does the mascot begin to speak up by itself, but for the question whether it should.
+        for (text, says) in [(r#"{"language":"en"}"#, false), (r#"{"saysBack":true}"#, true), ("", true)] {
+            std::fs::write(&file, text).unwrap();
+            let s = load_from(&file).settings;
+            assert_eq!((s.says_morning.as_str(), s.says_back, s.says_waits), ("ask", says, says), "{text}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");
+    }
+
     #[test]
     fn an_export_is_marked_and_imports_back() {
         let s = Settings {
@@ -2085,22 +2614,25 @@ mod tests {
         };
         let text = export_json(&s).unwrap();
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
-        let back = parse_import(text.as_bytes()).unwrap();
+        let back = parse_import(text.as_bytes(), &Settings::default()).unwrap();
         assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
         // With a BOM, as Notepad would save an edited copy.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(text.as_bytes());
-        assert_eq!(parse_import(&bom).unwrap().hold_ms, 1700);
+        assert_eq!(parse_import(&bom, &Settings::default()).unwrap().hold_ms, 1700);
         // As Windows PowerShell 5 saves it with Out-File: UTF-16LE.
         let mut utf16 = vec![0xFF, 0xFE];
         utf16.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-        let back = parse_import(&utf16).unwrap();
+        let back = parse_import(&utf16, &Settings::default()).unwrap();
         assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
         // Nobi's own settings.json (no marker) has every key.
         let plain = serde_json::to_string(&s).unwrap();
-        assert_eq!(parse_import(plain.as_bytes()).unwrap().hold_ms, 1700);
+        assert_eq!(parse_import(plain.as_bytes(), &Settings::default()).unwrap().hold_ms, 1700);
         // An older or hand-made file with a few of Nobi's keys.
-        assert_eq!(parse_import(br#"{"holdMs":900,"inputGuard":true,"language":"tr"}"#).unwrap().hold_ms, 900);
+        assert_eq!(
+            parse_import(br#"{"holdMs":900,"inputGuard":true,"language":"tr"}"#, &Settings::default()).unwrap().hold_ms,
+            900
+        );
     }
 
     #[test]
@@ -2131,6 +2663,132 @@ mod tests {
         // A whole settings export gives its rules too.
         let whole = export_json(&Settings { rules, ..Settings::default() }).unwrap();
         assert_eq!(parse_rules_import(whole.as_bytes()).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn what_another_state_lets_through_is_named_and_can_be_left_out() {
+        let now = Settings::default();
+        assert_eq!(looser(&now, &now).0, []);
+        let rule = |pattern: &str, action: &str| UserRule {
+            tool: "Bash".into(),
+            pattern: pattern.into(),
+            action: action.into(),
+            ..UserRule::default()
+        };
+        let folder =
+            |path: &str, mode: &str| ProjectPolicy { path: path.into(), mode: mode.into(), note: String::new() };
+        let next = Settings {
+            brake: "off".into(),
+            brake_bypass: "off".into(),
+            input_guard: false,
+            hold_ms: HOLD_MS.0,
+            auto_allow_max: "medium".into(),
+            disabled_categories: vec!["force_push".into()],
+            rules: vec![rule("", "allow"), rule("git push", "deny")],
+            projects: vec![folder("/home/ada", "trusted"), folder("/srv", "strict")],
+            audit_enabled: false,
+            tone: "day".into(),
+            ..now.clone()
+        };
+        let (found, kept) = looser(&now, &next);
+        let whats: Vec<&str> = found.iter().map(|l| l.what).collect();
+        assert_eq!(whats, ["brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "trusted", "history"]);
+        assert_eq!((found[4].names[0].as_str(), found[7].names[0].as_str()), ("medium", "/home/ada"));
+        assert_eq!(looser(&now, &kept).0, [], "nothing is left of it");
+        assert_eq!((kept.tone.as_str(), kept.rules.len(), kept.projects.len()), ("day", 2, 2), "the rest comes along");
+        assert!(!kept.rules[0].enabled && kept.rules[1].enabled);
+        assert_eq!(looser(&next, &next).0, [], "its own copy");
+        // The other way round only what denied, and the strict folder, is missing.
+        let (found, kept) = looser(&next, &now);
+        assert_eq!(
+            found.iter().map(|l| (l.what, l.names.join(", "))).collect::<Vec<_>>(),
+            [("lost", "Bash · git push".to_string()), ("strict", "/srv".to_string())]
+        );
+        assert_eq!(looser(&next, &kept).0, []);
+    }
+
+    #[test]
+    fn a_rule_that_denies_is_lost_too_where_a_milder_one_comes_to_stand_before_it() {
+        let rule = |pattern: &str, action: &str| UserRule {
+            tool: "Bash".into(),
+            pattern: pattern.into(),
+            action: action.into(),
+            ..UserRule::default()
+        };
+        let (prod, run, ask) = (rule("prod", "deny"), rule("npm run", "allow"), rule("deploy", "ask"));
+        let with = |rules: &[&UserRule]| Settings {
+            rules: rules.iter().map(|rule| (*rule).clone()).collect(),
+            ..Settings::default()
+        };
+        let named = |now: &Settings, next: &Settings| {
+            let (found, kept) = looser(now, next);
+            assert_eq!(looser(now, &kept).0, [], "nothing is left of it");
+            (found.iter().filter(|l| l.what == "lost").flat_map(|l| l.names.clone()).collect::<Vec<_>>(), kept)
+        };
+        let now = with(&[&prod, &run]);
+        // The same two, turned round; one that only asks before them.
+        for next in [with(&[&run, &prod]), with(&[&ask, &prod, &run])] {
+            let (lost, kept) = named(&now, &next);
+            assert_eq!(lost, ["Bash · prod"]);
+            assert_eq!(kept.rules[0], prod);
+        }
+        // It stood before it already, is switched off, or is as strict.
+        assert_eq!(named(&with(&[&run, &prod]), &with(&[&run, &prod])).0, [""; 0]);
+        let off = UserRule { enabled: false, ..ask.clone() };
+        assert_eq!(named(&now, &with(&[&off, &prod, &run])).0, [""; 0]);
+        assert_eq!(named(&now, &with(&[&rule("rm", "deny"), &prod, &run])).0, [""; 0]);
+    }
+
+    #[test]
+    fn a_file_takes_away_no_rule_folder_or_copy_without_a_word() {
+        let deny =
+            UserRule { name: "mine".into(), pattern: "terraform".into(), action: "deny".into(), ..UserRule::default() };
+        let ask = UserRule { pattern: "ssh".into(), action: "ask".into(), ..UserRule::default() };
+        let strict = ProjectPolicy { path: "/srv/bank".into(), mode: "strict".into(), note: String::new() };
+        let now = Settings {
+            rules: vec![deny.clone(), ask.clone()],
+            projects: vec![strict],
+            package_check: true,
+            ..Settings::default()
+        };
+        let named = |file: &str| {
+            let next = parse_import(file.as_bytes(), &now).unwrap();
+            let (found, kept) = looser(&now, &next);
+            assert_eq!(looser(&now, &kept).0, [], "{file}: nothing is left of it");
+            (found.into_iter().map(|l| format!("{} {}", l.what, l.names.join(", "))).collect::<Vec<_>>(), kept)
+        };
+        // What it doesn't speak of stays.
+        let (found, kept) = named(r#"{"nobiSettings":1,"tone":"day"}"#);
+        assert_eq!((found.len(), kept.tone.as_str(), kept.rules.len(), kept.package_check), (0, "day", 2, true));
+        let (found, kept) = named(r#"{"nobiSettings":1,"hotkeys":{"deny":"Ctrl+Alt+K"}}"#);
+        assert_eq!((found.len(), kept.hotkeys.deny.as_str()), (0, "Ctrl+Alt+K"));
+        assert_eq!(kept.hotkeys.toggle, now.hotkeys.toggle);
+        // What it takes away is named, and what a value nobody knows would come to.
+        assert_eq!(named(r#"{"nobiSettings":1,"autoAllowMax":"Medium"}"#).0, ["ceiling medium"]);
+        assert_eq!(named(r#"{"nobiSettings":1,"undoDays":0}"#).0, ["undo 0"]);
+        assert_eq!(named(r#"{"nobiSettings":1,"hotkeys":{"allow":"Ctrl+Alt+A"}}"#).0, ["allowKey Ctrl+Alt+A"]);
+        assert_eq!(
+            named(r#"{"nobiSettings":1,"packageCheck":false,"phoneApprovals":true}"#).0,
+            ["packages ", "phone "]
+        );
+        assert_eq!(named(r#"{"nobiSettings":1,"hookEvents":["Stop"]}"#).0, ["events PermissionRequest, PreToolUse"]);
+        let (found, kept) = named(
+            r#"{"nobiSettings":1,"projects":[{"path":"/srv/bank","mode":"trusted"}],
+                "rules":[{"name":"Deny force push","tool":"*","pattern":"","action":"allow"},
+                         {"tool":"*","pattern":"ssh","action":"ask","enabled":false}]}"#,
+        );
+        assert_eq!(
+            found,
+            [
+                "rules Deny force push (* · *)",
+                "lost mine (* · terraform), * · ssh",
+                "trusted /srv/bank",
+                "strict /srv/bank"
+            ]
+        );
+        let on: Vec<&str> = kept.rules.iter().filter(|r| r.enabled).map(|r| r.pattern.as_str()).collect();
+        assert_eq!((on, kept.rules.len()), (vec!["terraform", "ssh"], 3), "in front of all others");
+        assert_eq!((kept.projects.len(), kept.projects[0].mode.as_str()), (1, "strict"));
     }
 
     #[test]
@@ -2195,13 +2853,18 @@ mod tests {
             b"[1,2,3]",
             b"\"settings\"",
         ] {
-            assert_eq!(parse_import(foreign).unwrap_err(), "not_nobi_settings", "{}", String::from_utf8_lossy(foreign));
+            assert_eq!(
+                parse_import(foreign, &Settings::default()).unwrap_err(),
+                "not_nobi_settings",
+                "{}",
+                String::from_utf8_lossy(foreign)
+            );
         }
         // A Nobi file with a broken value: Rust's own words, not a silent default.
-        let err = parse_import(br#"{"nobiSettings":1,"holdMs":"slow"}"#).unwrap_err();
+        let err = parse_import(br#"{"nobiSettings":1,"holdMs":"slow"}"#, &Settings::default()).unwrap_err();
         assert!(err.contains("holdMs") || err.contains("invalid type"), "{err}");
         assert!(err.starts_with("Not a valid Nobi settings file") || err.starts_with("Geçerli bir Nobi"), "{err}");
-        let err = parse_import(b"{ not json").unwrap_err();
+        let err = parse_import(b"{ not json", &Settings::default()).unwrap_err();
         assert!(err.contains("Nobi"), "{err}");
     }
 

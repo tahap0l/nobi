@@ -63,34 +63,37 @@ export function ear(
 
 const PAW = sym([0, 42.6], [6, 42.6], [9, 46], [8.2, 50.4], [3, 51.4], [0, 51.4]);
 
-export function paws(s: Stage, C: Palette, x = 11, wide = 1): void {
-  const { ctx } = s;
+export function paws(s: Stage, C: Palette, x = 11, wide = 1, more?: () => void): void {
   for (let side = -1; side <= 1; side += 2) {
-    ctx.save();
-    ctx.translate(side * x, 0);
-    ctx.scale(wide, 1);
-    s.fill(PAW, C.feet);
-    s.solid("paw", 0, 46, 8, C.shadow, 0.55, 0);
-    s.fade(s.d1 * s.d2, () =>
-      s.strokes(C.crease, 0.9, (c) => {
-        for (let k = -1; k <= 1; k += 2) {
-          c.moveTo(k * 2.7, 46.6);
-          c.quadraticCurveTo(k * 2.9, 48.6, k * 2.5, 50.2);
-        }
-      }),
-    );
-    ctx.restore();
+    s.foot(side * x, () => {
+      s.ctx.save();
+      s.ctx.scale(wide, 1);
+      s.fill(PAW, C.feet);
+      s.solid("paw", 0, 46, 8, C.shadow, 0.55, 0);
+      s.fade(s.d1 * s.d2, () =>
+        s.strokes(C.crease, 0.9, (c) => {
+          for (let k = -1; k <= 1; k += 2) {
+            c.moveTo(k * 2.7, 46.6);
+            c.quadraticCurveTo(k * 2.9, 48.6, k * 2.5, 50.2);
+          }
+        }),
+      );
+      s.ctx.restore();
+      more?.();
+    });
   }
 }
 
 /** A bird's feet: three toes forward, with claws on a big mascot. */
 export function talons(s: Stage, C: Palette, x = 10, claws = true): void {
   for (let side = -1; side <= 1; side += 2) {
-    for (let k = -1; k <= 1; k++) {
-      const cx = side * x + k * 3.9;
-      s.dot(cx, GROUND - 0.4 + (k === 0 ? 0.7 : 0), 2.5, 2.9, C.feet, k * -0.18);
-      if (claws && s.d2 > 0.01) s.fade(s.d2, () => s.dot(cx + k * 0.3, GROUND + 2 + (k === 0 ? 0.7 : 0), 1.1, 1.2, C.claw));
-    }
+    s.foot(side * x, () => {
+      for (let k = -1; k <= 1; k++) {
+        const cx = k * 3.9;
+        s.dot(cx, GROUND - 0.4 + (k === 0 ? 0.7 : 0), 2.5, 2.9, C.feet, k * -0.18);
+        if (claws && s.d2 > 0.01) s.fade(s.d2, () => s.dot(cx + k * 0.3, GROUND + 2 + (k === 0 ? 0.7 : 0), 1.1, 1.2, C.claw));
+      }
+    });
   }
 }
 
@@ -154,6 +157,21 @@ export function nose(s: Stage, C: Palette, y: number, k = 1): void {
   s.fill(NOSE, C.nose);
   s.fade(s.d1 * 0.65, () => s.dot(-1.2, -1.5, 1.3, 0.7, "#FFFFFF", -0.35));
   ctx.restore();
+}
+
+/** What a dizzy eye of radius `r` shows, turning its own way on each side. */
+export function spiral(s: Stage, r: number, side: number, color: string): void {
+  const turns = 1.6 + 0.8 * s.d1;
+  const rot = s.still ? 0 : s.t * 7 * side;
+  s.strokes(color, Math.max(1.6, 0.7 * s.px), (c) => {
+    for (let i = 0; i <= 36; i++) {
+      const u = i / 36;
+      const a = u * turns * Math.PI * 2 + rot;
+      const far = (0.12 + 0.76 * u) * r;
+      if (i === 0) c.moveTo(Math.cos(a) * far, Math.sin(a) * far);
+      else c.lineTo(Math.cos(a) * far, Math.sin(a) * far);
+    }
+  });
 }
 
 /** The line from the nose and a small smile, or the mouth when it opens. */

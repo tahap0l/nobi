@@ -8,25 +8,25 @@ import type { IconName } from "./icons";
 export type TabId =
   | "genel"
   | "maskot"
-  | "ada"
+  | "yapayzeka"
   | "sesli"
-  | "claude"
-  | "chatgpt"
+  | "ada"
+  | "kartlar"
+  | "bildirimler"
+  | "kisayollar"
   | "ajanlar"
-  | "prompts"
   | "guvenlik"
   | "kurallar"
   | "gecmis"
-  | "bildirimler"
-  | "kisayollar"
+  | "prompts"
   | "hakkinda";
 
-/** The side menu, top to bottom; a space between one group and the next. */
+/** The side menu, top to bottom: Nobi itself, what it shows, the agents; a space between one group and the next. */
 export const TAB_GROUPS: readonly (readonly TabId[])[] = [
-  ["genel", "maskot", "ada", "sesli"],
-  ["claude", "chatgpt", "ajanlar", "prompts"],
-  ["guvenlik", "kurallar", "gecmis"],
-  ["bildirimler", "kisayollar", "hakkinda"],
+  ["genel", "maskot", "yapayzeka", "sesli"],
+  ["ada", "kartlar", "bildirimler", "kisayollar"],
+  ["ajanlar", "guvenlik", "kurallar", "gecmis", "prompts"],
+  ["hakkinda"],
 ];
 
 export const TAB_IDS: readonly TabId[] = TAB_GROUPS.flat();
@@ -34,16 +34,43 @@ export const TAB_IDS: readonly TabId[] = TAB_GROUPS.flat();
 /** Not a tab: `settings-tab` / `?tab=` with this id opens the first-run wizard. */
 export const WIZARD_ID = "hosgeldin";
 
+/** A page, or one thing on it by its `data-fk`: "ada", "kartlar/islandWeatherCity". */
+export type Address = TabId | `${TabId}/${string}`;
+
+export interface Place {
+  tab: TabId;
+  fk?: string;
+}
+
+/** Pages that are gone, and where what they held stands now: the documents and older versions still name them. */
+const MOVED: ReadonlyMap<string, Address> = new Map([
+  ["claude", "ajanlar/claude"],
+  ["chatgpt", "ajanlar/codex"],
+]);
+
+/** Where an address leads (`?tab=`, `settings-tab`, the page that was open last); null: nowhere. */
+export function placeOf(address: string | null): Place | null {
+  const [tab, ...fk] = (MOVED.get(address ?? "") ?? address ?? "").split("/");
+  const id = TAB_IDS.find((id) => id === tab);
+  return id ? { tab: id, ...(fk.length ? { fk: fk.join("/") } : {}) } : null;
+}
+
 export interface Tab {
   id: TabId;
   /** Evaluated on every render, so they follow the UI language. */
   title: () => string;
   subtitle: () => string;
   icon: IconName;
+  /** What isn't drawn all the time, and the control that leads to it then, both by their `data-fk`. */
+  instead?: Readonly<Record<string, string>>;
+  /** An address leads to this (`data-fk`): time to put it on show, where that isn't so anyway. */
+  meant?: (fk: string) => void;
   render: () => HTMLElement;
   /** The tab became visible (or the window was shown again). */
   onShow?: () => void;
   onHide?: () => void;
+  /** The window was hidden: what came of a button is no news when it comes back. True: something was forgotten. */
+  onAway?: () => boolean;
   /** The UI language changed: drop anything Rust localised (it is refetched on show). */
   onLang?: () => void;
 }
@@ -57,6 +84,7 @@ export const app = {
   /** Codex and Cursor connections the move from 2.x took out (agent-state.ts `lostInMove`). */
   agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
+  callSupported: true,
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
    * program's fake click can't be told from a real one: there those requests
@@ -67,7 +95,7 @@ export const app = {
 
 let impl = {
   rerender: () => {},
-  go: (_tab: TabId) => {},
+  go: (_place: Place) => {},
   current: (): TabId => "genel",
   badges: () => {},
   focusPage: () => {},
@@ -99,8 +127,10 @@ export function rerenderSoon(only: TabId) {
   }, NEWS_MS);
 }
 
-export function go(tab: TabId) {
-  impl.go(tab);
+/** Opens a page; with more than its name, what is meant on it lights up. */
+export function go(to: Address) {
+  const place = placeOf(to);
+  if (place) impl.go(place);
 }
 
 export function currentTab(): TabId {

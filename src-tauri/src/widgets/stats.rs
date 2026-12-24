@@ -1,12 +1,14 @@
-//! The island's system card: processor, memory and graphics load.
+//! The island's system card: processor, memory and graphics load. Whose it is, `programs.rs` says.
 //!
 //! Read only while the card is on screen (the front end asks every two seconds
 //! while it shows the card, never while the island is hidden). CPU and memory
-//! come from `sysinfo`; the GPU from what each OS offers without a driver SDK:
-//! the "GPU Engine" performance counters on Windows, the IOAccelerator
-//! statistics on macOS, and the amdgpu sysfs file or `nvidia-smi` on Linux.
+//! come from `sysinfo`, and on macOS the GPU, too; elsewhere that is what the OS
+//! offers without a driver SDK: the "GPU Engine" performance counters on Windows,
+//! and the amdgpu sysfs file or `nvidia-smi` on Linux.
 
 use serde::Serialize;
+#[cfg(any(windows, test))]
+use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 
@@ -33,7 +35,7 @@ fn system() -> &'static Mutex<Option<System>> {
     })
 }
 
-pub fn read() -> Stats {
+fn read() -> Stats {
     let (cpu, cores, cpu_name, mem_used, mem_total) = {
         let Ok(mut guard) = system().lock() else { return Stats::default() };
         let Some(sys) = guard.as_mut() else { return Stats::default() };
@@ -53,6 +55,20 @@ pub async fn island_stats() -> Stats {
 }
 
 // ── GPU ──────────────────────────────────────────────────────────────────────
+
+/// The load of the engine that has most to do, as the Task Manager shows it. A graphics card has
+/// several engines (3D, compute, video …), and a counter for each process on each of them, named
+/// "pid_1234_luid_0x0_0xD3B5_phys_0_eng_0_engtype_3D". A model that computes and a film that is
+/// decoded never touch the 3D one.
+#[cfg(any(windows, test))]
+fn busiest_engine(counters: impl Iterator<Item = (String, f64)>) -> f64 {
+    let mut engines: HashMap<String, f64> = HashMap::new();
+    for (name, load) in counters.filter(|(_, load)| load.is_finite() && *load > 0.0) {
+        let engine = name.split_once("_luid_").map_or(name.as_str(), |(_, engine)| engine);
+        *engines.entry(engine.to_string()).or_default() += load;
+    }
+    engines.into_values().fold(0.0, f64::max)
+}
 
 #[cfg(windows)]
 fn gpu() -> Option<f32> {
@@ -77,7 +93,7 @@ fn gpu() -> Option<f32> {
             return None;
         }
         let mut counter = PDH_HCOUNTER::default();
-        if PdhAddEnglishCounterW(query, w!("\\GPU Engine(*engtype_3D)\\Utilization Percentage"), 0, &mut counter) != 0 {
+        if PdhAddEnglishCounterW(query, w!("\\GPU Engine(*)\\Utilization Percentage"), 0, &mut counter) != 0 {
             return None;
         }
         let _ = PdhCollectQueryData(query);
@@ -102,41 +118,26 @@ fn gpu() -> Option<f32> {
         if PdhGetFormattedCounterArrayW(pdh.counter, PDH_FMT_DOUBLE, &mut size, &mut count, Some(items)) != 0 {
             return None;
         }
-        // One instance per process and engine: their sum is the 3D engine's load.
-        let total: f64 = (0..count as usize)
-            .map(|i| (*items.add(i)).FmtValue.Anonymous.doubleValue)
-            .filter(|v| v.is_finite() && *v > 0.0)
-            .sum();
-        Some(total.min(100.0) as f32)
+        let counters = (0..count as usize).map(|i| {
+            let item = &*items.add(i);
+            (item.szName.to_string().unwrap_or_default(), item.FmtValue.Anonymous.doubleValue)
+        });
+        Some(busiest_engine(counters).min(100.0) as f32)
     }
 }
 
-/// How long a helper program may take to report the graphics load. nvidia-smi
-/// needs a second or two when the driver is not kept loaded; one that hangs
-/// is stopped, so the card's two-second poll cannot pile them up.
-#[cfg(unix)]
-const GPU_PROGRAM_LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
-
 #[cfg(target_os = "macos")]
 fn gpu() -> Option<f32> {
-    // "Device Utilization %" from the graphics driver's statistics.
-    let mut ioreg = crate::sys::command("/usr/sbin/ioreg");
-    ioreg.args(["-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"]);
-    let out = super::output_within(ioreg, GPU_PROGRAM_LIMIT)?;
-    parse_ioreg(&String::from_utf8_lossy(&out.stdout))
+    // "Device Utilization %" from the graphics driver's statistics; of two chips, the busier one's.
+    let gpus = sysinfo::Gpus::new_with_refreshed_list().ok()?;
+    gpus.iter().filter_map(|gpu| gpu.usage()).reduce(f32::max)
 }
 
-#[cfg(any(target_os = "macos", test))]
-fn parse_ioreg(text: &str) -> Option<f32> {
-    let key = "\"Device Utilization %\"=";
-    text.match_indices(key)
-        .filter_map(|(at, _)| {
-            let rest = &text[at + key.len()..];
-            let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
-            rest[..end].parse::<f32>().ok()
-        })
-        .reduce(f32::max)
-}
+/// How long nvidia-smi may take to report the graphics load. It needs a second or two when
+/// the driver is not kept loaded; one that hangs is stopped, so the card's two-second poll
+/// cannot pile them up.
+#[cfg(target_os = "linux")]
+const GPU_PROGRAM_LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 #[cfg(target_os = "linux")]
 fn gpu() -> Option<f32> {
@@ -195,10 +196,17 @@ mod tests {
     }
 
     #[test]
-    fn ioreg_utilization_is_found() {
-        let text = r#"| "PerformanceStatistics" = {"In use system memory"=123,"Device Utilization %"=37,"Renderer Utilization %"=30}
-| "PerformanceStatistics" = {"Device Utilization %"=4}"#;
-        assert_eq!(parse_ioreg(text), Some(37.0));
-        assert_eq!(parse_ioreg("nothing here"), None);
+    fn the_graphics_load_is_that_of_the_busiest_engine() {
+        let on = |pid: u32, engine: u32, kind: &str, load: f64| {
+            (format!("pid_{pid}_luid_0x00000000_0x0000D3B5_phys_0_eng_{engine}_engtype_{kind}"), load)
+        };
+        let desktop = [on(8, 0, "3D", 3.0), on(9, 0, "3D", 2.5), on(9, 5, "VideoDecode", 0.0)];
+        assert_eq!(busiest_engine(desktop.into_iter()), 5.5, "one engine, shared by two programs");
+        let model = [on(8, 0, "3D", 3.0), on(77, 1, "Compute_0", 96.0), on(8, 9, "Copy", f64::NAN)];
+        assert_eq!(busiest_engine(model.into_iter()), 96.0, "a model of the user's own computes");
+        // Two cards with an engine of the same number each.
+        let other = "pid_5_luid_0x00000000_0x0001F00D_phys_0_eng_0_engtype_3D".to_string();
+        assert_eq!(busiest_engine([on(8, 0, "3D", 60.0), (other, 70.0)].into_iter()), 70.0);
+        assert_eq!(busiest_engine(std::iter::empty()), 0.0);
     }
 }

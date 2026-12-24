@@ -27,8 +27,8 @@ enum Entry {
 }
 
 /// The mascots, by the names their files have (`MASCOT_THEMES`), as the menu calls them.
-fn names() -> [(&'static str, &'static str); 14] {
-    [
+fn names() -> Vec<(&'static str, &'static str)> {
+    vec![
         ("owl", pick("Owl", "Baykuş")),
         ("wolf", pick("Wolf", "Kurt")),
         ("hawk", pick("Hawk", "Şahin")),
@@ -43,23 +43,71 @@ fn names() -> [(&'static str, &'static str); 14] {
         ("penguin", pick("Penguin", "Penguen")),
         ("dragon", pick("Dragon", "Ejderha")),
         ("chameleon", pick("Chameleon", "Bukalemun")),
+        ("robot", pick("Robot", "Robot")),
+        ("ghost", pick("Ghost", "Hayalet")),
+        ("astronaut", pick("Astronaut", "Astronot")),
+        ("cloud", pick("Cloud", "Bulut")),
+        ("lantern", pick("Lantern", "Fener")),
+        ("nazar", pick("Evil eye bead", "Nazar boncuğu")),
+        ("cactus", pick("Cactus", "Kaktüs")),
+        ("mushroom", pick("Mushroom", "Mantar")),
+    ]
+}
+
+/// What it can wear, by the names in `settings::OUTFITS`.
+fn clothes() -> [(&'static str, &'static str); 10] {
+    [
+        ("none", pick("Nothing", "Hiçbiri")),
+        ("season", pick("By the season", "Mevsime göre")),
+        ("beanie", pick("Knitted hat", "Yün bere")),
+        ("party", pick("Party hat", "Parti şapkası")),
+        ("crown", pick("Crown", "Taç")),
+        ("cap", pick("Cap", "Kasket")),
+        ("beret", pick("Beret", "Ressam beresi")),
+        ("flower", pick("Flower", "Çiçek")),
+        ("bow", pick("Bow", "Fiyonk")),
+        ("shades", pick("Sunglasses", "Güneş gözlüğü")),
     ]
 }
 
 /// The sizes offered by name; the slider in Settings has all of them.
 const SIZES: [u32; 4] = [75, 100, 140, 200];
 
+/// How lively it is (`src/core/lively.ts`): what each choice makes of `buddy_when` and `buddy_roam`.
+const LIVELY: [(&str, &str, Option<&str>); 4] = [
+    ("needed", "needed", None),
+    ("calm", "always", Some("still")),
+    ("normal", "always", Some("near")),
+    ("lively", "always", Some("far")),
+];
+
+fn is_so_lively(s: &Settings, (_, when, roam): (&str, &str, Option<&str>)) -> bool {
+    s.buddy_when == when && roam.is_none_or(|roam| s.buddy_roam == roam)
+}
+
 /// The menu for how things stand: whether the mascot is `out`, and `astray`,
-/// away from where it lives.
+/// away from where it lives. Short on purpose: what is set once and left is in Settings.
 fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
     let item = |id: &str, text| Entry::Item(format!("{OURS}{id}"), text);
     let check = |id: &str, text, on| Entry::Check(format!("{OURS}{id}"), text, on);
-    let mut menu = vec![item("open", pick("Open Nobi", "Nobi'yi aç"))];
-    if s.listen {
-        menu.push(item("listen", pick("Say a command…", "Sesli komut ver…")));
+    let mut menu = vec![
+        item("talk", pick("Ask me something…", "Bana bir şey sor…")),
+        item("look", pick("Look at my screen", "Ekranıma bak")),
+        item("today", pick("What's on today", "Bugün ne var")),
+        Entry::Line,
+    ];
+    // Talking with it out loud (live.rs), where the web view can: Linux' can't.
+    if cfg!(not(target_os = "linux")) {
+        let on = crate::live::is_on();
+        let (id, text) = if on {
+            ("hang-up", pick("End the talk", "Konuşmayı bitir"))
+        } else {
+            ("live", pick("Talk to me…", "Konuşalım…"))
+        };
+        menu.insert(1, item(id, text));
     }
-    menu.push(Entry::Line);
     if out {
+        let hidden = !s.buddy_edge.is_empty();
         menu.push(Entry::More(
             pick("Hide", "Gizle"),
             vec![
@@ -67,52 +115,55 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
                 item("away:60", pick("For an hour", "1 saat")),
                 item("away:morning", pick("Until the morning", "Sabaha kadar")),
                 item("away:called", pick("Until I call it", "Ben çağırana kadar")),
+                Entry::Line,
+                check(if hidden { "do:home" } else { "do:edge" }, pick("Behind the edge", "Kenarın arkasına"), hidden),
             ],
         ));
-        let hidden = !s.buddy_edge.is_empty();
-        menu.push(check(
-            if hidden { "do:home" } else { "do:edge" },
-            pick("Hide behind the edge", "Kenara saklansın"),
-            hidden,
-        ));
+        menu.push(item("do:nap", pick("Take a nap", "Biraz uyusun")));
         if astray && !hidden {
             menu.push(item("do:home", pick("Back to its place", "Yerine dönsün")));
         }
-        menu.push(item("do:nap", pick("Take a nap", "Biraz uyusun")));
     } else {
         menu.push(item("back", pick("Call the mascot back", "Maskotu geri çağır")));
     }
-    menu.push(check("needed", pick("Come only when needed", "Yalnızca gerekince gelsin"), s.buddy_when == "needed"));
-    menu.push(Entry::Line);
+    let lively = [
+        pick("Only when needed", "Yalnızca gerekince"),
+        pick("Calm", "Sakin"),
+        pick("Normal", "Normal"),
+        pick("Lively", "Hareketli"),
+    ];
     menu.push(Entry::More(
-        pick("Mascot", "Maskot"),
-        names()
+        pick("How lively", "Ne kadar hareketli"),
+        LIVELY
             .into_iter()
-            .map(|(theme, name)| check(&format!("theme:{theme}"), name, s.mascot_theme == theme))
+            .zip(lively)
+            .map(|(how, name)| check(&format!("lively:{}", how.0), name, is_so_lively(s, how)))
             .collect(),
     ));
     let sizes = [pick("Small", "Küçük"), pick("Medium", "Orta"), pick("Large", "Büyük"), pick("Huge", "Kocaman")];
-    menu.push(Entry::More(
-        pick("Size", "Boyut"),
-        SIZES
-            .into_iter()
-            .zip(sizes)
-            .map(|(percent, name)| check(&format!("size:{percent}"), name, s.buddy_size == percent))
-            .collect(),
-    ));
-    menu.push(Entry::More(
-        pick("Moving about", "Gezinme"),
-        [
-            ("still", pick("Stay put", "Yerinde dursun")),
-            ("near", pick("A few steps", "Birkaç adım")),
-            ("far", pick("Whole screen", "Bütün ekran")),
-        ]
+    let mascots = names()
         .into_iter()
-        .map(|(roam, name)| check(&format!("roam:{roam}"), name, s.buddy_roam == roam))
-        .collect(),
+        .map(|(theme, name)| check(&format!("theme:{theme}"), name, s.mascot_theme == theme))
+        .collect();
+    let outfits = clothes()
+        .into_iter()
+        .map(|(outfit, name)| check(&format!("outfit:{outfit}"), name, s.mascot_outfit == outfit))
+        .collect();
+    let sizes = SIZES
+        .into_iter()
+        .zip(sizes)
+        .map(|(percent, name)| check(&format!("size:{percent}"), name, s.buddy_size == percent))
+        .collect();
+    menu.push(Entry::More(
+        pick("Looks", "Görünüş"),
+        vec![
+            Entry::More(pick("Mascot", "Maskot"), mascots),
+            Entry::More(pick("Clothes", "Kıyafet"), outfits),
+            Entry::More(pick("Size", "Boyut"), sizes),
+        ],
     ));
-    menu.push(check("sound", pick("Sound", "Ses"), s.sound_enabled));
     menu.push(Entry::Line);
+    menu.push(item("open", pick("Open the island", "Adayı aç")));
     menu.push(item("settings", pick("Settings…", "Ayarlar…")));
     if s.buddy {
         menu.push(item("off", pick("Turn the desktop mascot off", "Masaüstü maskotunu kapat")));
@@ -151,16 +202,27 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         Some(("theme", theme)) => change(&|s| s.mascot_theme = theme.into()),
+        Some(("outfit", outfit)) => change(&|s| {
+            s.mascot_outfit = outfit.into();
+            s.knitted = s.knitted.taken_off();
+        }),
         Some(("size", percent)) => change(&|s| s.buddy_size = percent.parse().unwrap_or(s.buddy_size)),
-        Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
-        _ => match what {
-            "open" => buddy::buddy_open_island(app.clone()),
-            "listen" => crate::listen::tap(app),
-            "back" => presence::call(app),
-            "needed" => {
-                change(&|s| s.buddy_when = if s.buddy_when == "needed" { "always" } else { "needed" }.into());
+        Some(("lively", how)) => {
+            if let Some((_, when, roam)) = LIVELY.into_iter().find(|(id, ..)| *id == how) {
+                change(&|s| {
+                    s.buddy_when = when.into();
+                    s.buddy_roam = roam.unwrap_or(&s.buddy_roam).into();
+                });
             }
-            "sound" => change(&|s| s.sound_enabled = !s.sound_enabled),
+        }
+        _ => match what {
+            "talk" => crate::talk::toggle(app),
+            "look" => crate::look::now(app, crate::look::Door::Menu),
+            "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), ..Default::default() }),
+            "live" => crate::talk::say(app, "talk", ""),
+            "hang-up" => crate::live::end(app, "user"),
+            "open" => buddy::buddy_open_island(app.clone()),
+            "back" => presence::call(app),
             "settings" => crate::show_settings_window(app, Some("maskot")),
             "off" => change(&|s| s.buddy = false),
             _ => {}
@@ -370,14 +432,24 @@ mod tests {
     fn it_has_what_there_is_to_do() {
         let s = Settings { buddy_edge: String::new(), ..Settings::default() };
         let out = entries(&s, true, false);
-        for id in ["open", "away:15", "away:60", "away:morning", "away:called", "do:nap", "settings", "off"] {
+        for id in [
+            "talk",
+            "look",
+            "today",
+            "open",
+            "away:15",
+            "away:60",
+            "away:morning",
+            "away:called",
+            "do:nap",
+            "settings",
+            "off",
+        ] {
             assert_eq!(has(&out, id), Some(None), "{id}");
         }
         assert_eq!(has(&out, "do:edge"), Some(Some(false)));
         assert_eq!(has(&out, "do:home"), None, "it is where it lives");
         assert_eq!(has(&out, "back"), None);
-        assert_eq!(has(&out, "listen"), None, "nobody has asked it to listen");
-        assert_eq!(has(&entries(&Settings { listen: true, ..s.clone() }, true, false), "listen"), Some(None));
         assert_eq!(has(&entries(&s, true, true), "do:home"), Some(None), "it has strolled off");
 
         let hidden = Settings { buddy_edge: "left".into(), ..s.clone() };
@@ -396,15 +468,41 @@ mod tests {
     fn the_marks_are_where_the_settings_are() {
         let s = Settings {
             mascot_theme: "fox".into(),
+            mascot_outfit: "crown".into(),
             buddy_size: 140,
             buddy_roam: "far".into(),
-            buddy_when: "needed".into(),
-            sound_enabled: false,
             ..Settings::default()
         };
         let on: Vec<String> =
             ids(&entries(&s, true, false)).into_iter().filter(|(_, on)| *on == Some(true)).map(|(id, _)| id).collect();
-        assert_eq!(on, ["mascot:needed", "mascot:theme:fox", "mascot:size:140", "mascot:roam:far"]);
+        assert_eq!(on, ["mascot:lively:lively", "mascot:theme:fox", "mascot:outfit:crown", "mascot:size:140"]);
+    }
+
+    #[test]
+    fn it_is_as_lively_as_one_choice_says() {
+        let marked = |when: &str, roam: &str| {
+            let s = Settings { buddy_when: when.into(), buddy_roam: roam.into(), ..Settings::default() };
+            LIVELY.into_iter().filter(|how| is_so_lively(&s, *how)).map(|(id, ..)| id).collect::<Vec<_>>()
+        };
+        assert_eq!(marked("always", "still"), ["calm"]);
+        assert_eq!(marked("always", "near"), ["normal"]);
+        assert_eq!(marked("always", "far"), ["lively"]);
+        for roam in crate::stroll::ROAM {
+            assert_eq!(marked("needed", roam), ["needed"], "how far it went before is kept for later");
+        }
+        let s = Settings::default();
+        assert_eq!(marked(&s.buddy_when, &s.buddy_roam), ["normal"], "as it comes");
+    }
+
+    #[test]
+    fn it_stays_short() {
+        let lines = |out, astray| {
+            let all = entries(&Settings::default(), out, astray);
+            all.iter().filter(|entry| !matches!(entry, Entry::Line)).count()
+        };
+        // Talking out loud is one line more, where that can be done.
+        let more = usize::from(cfg!(not(target_os = "linux")));
+        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (10 + more, 11 + more, 9 + more));
     }
 
     #[test]
@@ -414,7 +512,11 @@ mod tests {
             all.iter().filter_map(|(id, _)| id.strip_prefix(&format!("{OURS}{kind}:")).map(String::from)).collect()
         };
         assert_eq!(of("theme"), crate::settings::MASCOT_THEMES, "every mascot can be chosen");
-        assert_eq!(of("roam"), crate::stroll::ROAM);
+        assert_eq!(of("outfit"), crate::settings::OUTFITS, "and everything it can wear");
+        assert_eq!(of("lively"), LIVELY.map(|(id, ..)| id));
+        assert!(LIVELY.iter().all(|(_, when, roam)| {
+            presence::WHEN.contains(when) && roam.is_none_or(|roam| crate::stroll::ROAM.contains(&roam))
+        }));
         let (least, most) = crate::settings::BUDDY_SIZE;
         assert!(SIZES.iter().all(|percent| (least..=most).contains(percent)));
         // The tray's own menu has other ids.

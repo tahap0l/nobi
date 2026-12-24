@@ -15,6 +15,7 @@ const LOWEST = 186;
 
 /** What the listening is at, in one line. */
 export function hearingLine(now: Hearing): string {
+  if (now.phase === "opening") return t("vo.opening");
   if (now.phase === "listening") return t("vo.listening");
   if (now.phase === "thinking") return t("vo.thinking");
   return [now.said && t("vo.said", { what: now.said }), now.answer].filter(Boolean).join(" ");
@@ -52,7 +53,8 @@ export function buildListen(actions: Pick<ViewActions, "dropListening">): ViewHo
       el.dataset.phase = now.phase;
       el.dataset.tone = now.tone;
       title.textContent =
-        live ? t("vo.listening")
+        now.phase === "opening" ? t("vo.opening")
+        : live ? t("vo.listening")
         : now.phase === "thinking" ? t("vo.thinking")
         : now.said ? t("vo.said", { what: now.said })
         : now.answer;

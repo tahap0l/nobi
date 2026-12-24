@@ -1,0 +1,75 @@
+/* Those who can answer when an AI is asked (who.ts), in Settings and in the mascot's bubble. */
+
+.who { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+.who.all { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 720px) { .who.all { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } }
+.who-one {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 126px;
+  padding: 16px 8px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--sunk);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color 0.12s, transform 0.16s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+.who-one[hidden] { display: none; }
+.who-one:hover { background-color: var(--raised-hover); }
+.who-one:active { transform: scale(0.975); }
+.who-mark { display: grid; place-items: center; height: 42px; color: var(--muted); font: 600 36px/1 var(--display); letter-spacing: -0.8px; }
+.who-one.others path { stroke-width: 3; }
+
+/* The mark of a company, or the picture the system has for a program (app-mark.ts), as it is: no colour, edge or corner
+   of ours, and it stays where it is under a press. A file has clear space around it, which a program's picture brings. */
+.app-mark { display: block; width: 34px; height: 34px; object-fit: contain; }
+.app-mark.file { padding: 2px; }
+.with-logo > .app-mark { flex: none; width: 18px; height: 18px; padding: 0; }
+.act.with-logo:active,
+.who-one:has(.app-mark):active { transform: none; }
+/* Of a file with a second one for a dark ground, the one that is seen here: night is dark and day is light, but on a
+   button in the key colour it is the other way round. */
+:root, :root[data-tone="day"] :is(.act.main, .btn-primary) { --on-light: none; --on-dark: block; }
+:root[data-tone="day"], :is(.act.main, .btn-primary) { --on-light: block; --on-dark: none; }
+.app-mark.on-light { display: var(--on-light); }
+.app-mark.on-dark { display: var(--on-dark); }
+
+/* Two lines at most, in a language that needs them. */
+.who-name { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: 13.5px; font-weight: 550; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* The one on show stands in the mascot's light, as the bubble's line does where the mascot is. */
+.who-one[aria-pressed="true"] {
+  background-image: radial-gradient(72% 74% at 50% 0, rgba(var(--accent-rgb), calc(var(--beam) * 0.5)), rgba(var(--accent-rgb), calc(var(--beam) * 0.13)) 70%, transparent);
+  color: var(--strong);
+}
+.who-one[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: radial-gradient(90% 90% at 50% 0, rgb(var(--accent-rgb)), rgba(var(--accent-rgb), 0.45) 60%, rgba(var(--accent-rgb), 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.who-one[aria-pressed="true"] .who-mark { color: var(--accent); }
+/* Who answers now, by more than its light. */
+.who-now { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgb(var(--accent-rgb)); color: var(--on-accent); }
+.who-now path { stroke-width: 3.2; }
+
+@media (prefers-reduced-motion: reduce) { .who-one { transition: none; } }
+/* Contrast themes drop every light: the lines say it then. */
+@media (forced-colors: active) {
+  .who-one { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .who-one[aria-pressed="true"] { outline: 3px solid Highlight; }
+  .who-now { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

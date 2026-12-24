@@ -303,6 +303,18 @@ fn servers(places: &Places, cwd: &Path, agent: &str) -> Vec<Server> {
     found
 }
 
+/// The names of the servers in the user's own settings of Codex. Others than these characters it doesn't start.
+pub fn codex_servers() -> Vec<String> {
+    let all = read(&crate::agent_hooks::codex_home().join("config.toml")).unwrap_or(Value::Null);
+    named_plainly(&all["mcpServers"])
+}
+
+fn named_plainly(servers: &Value) -> Vec<String> {
+    let plain =
+        |name: &&String| !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    servers.as_object().into_iter().flat_map(|all| all.keys()).filter(plain).cloned().collect()
+}
+
 /// A path with one kind of slash and none at its end: Claude Code writes
 /// `C:/Users/x` where Windows has `C:\Users\x`.
 fn slashes(path: &str) -> String {
@@ -355,11 +367,10 @@ fn read(path: &Path) -> Option<Value> {
     Some(value)
 }
 
-/// Variables whose value decides what runs or where it connects: another
-/// value is another server. The rest — tokens, mostly — count by name.
-fn telling(name: &str) -> bool {
-    let name = name.to_ascii_uppercase();
-    const RUNS: &[&str] = &[
+/// Variables whose value decides which code runs: programs are found by them, or load
+/// something first that they name.
+pub(crate) fn loads_code(name: &str) -> bool {
+    const LOADS: &[&str] = &[
         "PATH",
         "NODE_OPTIONS",
         "NODE_PATH",
@@ -375,12 +386,17 @@ fn telling(name: &str) -> bool {
         "PERL5OPT",
         "RUBYOPT",
         "JAVA_TOOL_OPTIONS",
-        "HTTP_PROXY",
-        "HTTPS_PROXY",
-        "ALL_PROXY",
-        "NODE_TLS_REJECT_UNAUTHORIZED",
     ];
-    RUNS.contains(&name.as_str())
+    LOADS.iter().any(|known| name.eq_ignore_ascii_case(known))
+}
+
+/// Variables whose value decides what runs or where it connects: another
+/// value is another server. The rest — tokens, mostly — count by name.
+fn telling(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    const LEADS: &[&str] = &["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NODE_TLS_REJECT_UNAUTHORIZED"];
+    loads_code(&name)
+        || LEADS.contains(&name.as_str())
         || ["URL", "HOST", "ENDPOINT", "REGISTRY"].iter().any(|end| name.ends_with(end))
         || name.contains("CONFIG_REGISTRY")
 }
@@ -618,6 +634,9 @@ mod tests {
         assert_eq!(of("Cursor").as_deref(), Some("cursor-server"));
         assert_eq!(of("Codex").as_deref(), Some("codex-server -y"));
         assert_eq!(of("aider"), None);
+        // By their names an old Codex is told to do without them; one that it wouldn't start is none.
+        assert_eq!(named_plainly(&read(&d.places.codex.join("config.toml")).unwrap()["mcpServers"]), ["a"]);
+        assert_eq!(named_plainly(&json!({"b-2": {}, "a b": {}, "": {}, "x\"y": {}})), ["b-2"]);
         // Cursor hands the server's name on as it is written.
         d.write(&d.project.join(".cursor/mcp.json"), json!({ "mcpServers": { "My db": { "command": "db" } } }));
         let seen = look_in(&d.places, "mcp__My db__query", &d.project.to_string_lossy(), "Cursor").now;

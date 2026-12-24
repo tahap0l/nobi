@@ -10,7 +10,7 @@
 // grabs them on X11 itself (`x11.rs`), since the plugin's X11 backend wakes 20
 // times a second for as long as the app runs.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -21,6 +21,7 @@ use crate::i18n::{pick, say};
 use crate::island::WINDOW_LABEL;
 use crate::settings::Settings;
 
+pub mod letters;
 #[cfg(target_os = "linux")]
 mod x11;
 
@@ -51,8 +52,12 @@ fn pressed(app: &AppHandle, action: &'static str) {
     match action {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
+        "assistant" => crate::talk::toggle(app),
+        "look" => crate::look::now(app, crate::look::Door::Key),
+        "talk" => crate::live::press(app),
         "listen" => crate::listen::press(app),
         _ => {
+            crate::revive::wanted(app, WINDOW_LABEL);
             let _ = app.emit_to(WINDOW_LABEL, "hotkey", action);
         }
     }
@@ -65,22 +70,46 @@ fn released(action: &'static str) {
     }
 }
 
-/// The message for a shortcut the OS would not register, with the reason it
-/// gave, if any.
-fn taken(detail: Option<&str>) -> String {
-    let head = pick(
-        "couldn't register (another app may be using it)",
-        "kaydedilemedi (başka bir uygulama kullanıyor olabilir)",
-    );
-    match detail {
-        Some(detail) => format!("{head}: {detail}"),
-        None => head.to_string(),
-    }
+/// What starting Nobi once more may ask of the one that runs, named like the shortcut that
+/// does it: `nobi listen`. For keys bound in the desktop's own settings, as on Wayland, where
+/// Nobi's shortcuts are heard in X11 windows only. Nothing here lets a request through, quiets
+/// Nobi or lowers the watch: any program can start this one.
+const BY_COMMAND: [&str; 7] = ["toggle", "deny", "stop", "assistant", "look", "listen", "mascot"];
+
+fn command(argv: &[String]) -> Option<&'static str> {
+    BY_COMMAND.into_iter().find(|word| argv.get(1).is_some_and(|arg| arg == word))
 }
+
+/// Does what a second start asks for; false when it asked for nothing.
+pub fn asked_by_command(app: &AppHandle, argv: &[String]) -> bool {
+    let Some(action) = command(argv).filter(|a| *a != "listen" || crate::current(app).listen) else { return false };
+    pressed(app, action);
+    // Tapped, not held: listening goes on until the user is done.
+    released(action);
+    true
+}
+
+/// The message for a shortcut the OS would not register. The reason it gave, if any, is
+/// English and for programmers: it goes into the log.
+fn taken(detail: Option<&str>) -> String {
+    if let Some(detail) = detail {
+        crate::log::line(format!("a shortcut was refused: {detail}"));
+    }
+    pick("another app may be using it", "başka bir uygulama kullanıyor olabilir").to_string()
+}
+
+/// One after the other: a recorder that ends, one that begins and a save come together. Never
+/// waited for on the main thread, which Windows and macOS need for the registering itself.
+static TURN: Mutex<()> = Mutex::new(());
 
 /// Replaces every registration with the ones in `s`; reports each one's fate.
 /// The one for voice commands is taken only while they are on.
 pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    register(app, s)
+}
+
+fn register(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
     backend::clear(app);
     let (hotkeys, off) = (&s.hotkeys, String::new());
     let mut out = Vec::new();
@@ -90,6 +119,8 @@ pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
         ("allow", &hotkeys.allow),
         ("dnd", &hotkeys.dnd),
         ("assistant", &hotkeys.assistant),
+        ("look", &hotkeys.look),
+        ("talk", &hotkeys.talk),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
         ("listen", if s.listen { &hotkeys.listen } else { &off }),
@@ -99,10 +130,18 @@ pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
             out.push(HotkeyStatus { action, accel, ok: true, error: None });
             continue;
         }
-        let result = accel
-            .parse::<Shortcut>()
-            .map_err(|e| say!("unrecognised shortcut: {err}", "tanınmayan kısayol: {err}", err = e))
-            .and_then(|sc| backend::add(app, action, sc));
+        let result = match letters::typed(&accel) {
+            // Taken, nobody could type it any more, in any program.
+            Some(letter) => Err(say!(
+                "types “{letter}” on your keyboard, so Nobi leaves it alone: choose another",
+                "klavyende “{letter}” yazıyor, Nobi bu yüzden almıyor: başka bir tane seç",
+                letter = letter
+            )),
+            None => accel
+                .parse::<Shortcut>()
+                .map_err(|e| say!("unrecognised shortcut: {err}", "tanınmayan kısayol: {err}", err = e))
+                .and_then(|sc| backend::add(app, action, sc)),
+        };
         match result {
             Ok(()) => out.push(HotkeyStatus { action, accel, ok: true, error: None }),
             Err(err) => {
@@ -114,14 +153,61 @@ pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
     out
 }
 
+/// A shortcut is being recorded (`rest`). Counts up, so that the last rest's own end is told from the next one's.
+static RESTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// However the recording ends, the shortcuts are back after this.
+const LONGEST_REST: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// The window with the recorder went: they are taken again, from any thread.
+pub fn end_rest(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || rest(&app, false));
+}
+
+/// Lets go of every shortcut while one is recorded, and takes them again. Not on the main
+/// thread (`TURN`).
+pub fn rest(app: &AppHandle, on: bool) {
+    use std::sync::atomic::Ordering::SeqCst;
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    // Odd: they rest.
+    let was = RESTS.load(SeqCst);
+    if (was % 2 == 1) == on {
+        return;
+    }
+    RESTS.store(was + 1, SeqCst);
+    if !on {
+        register(app, &crate::current(app));
+        return;
+    }
+    backend::clear(app);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LONGEST_REST);
+        if RESTS.load(SeqCst) == was + 1 {
+            rest(&app, false);
+        }
+    });
+}
+
 /// Windows and macOS: Tauri's global-shortcut plugin.
 #[cfg(not(target_os = "linux"))]
 mod backend {
     use tauri::AppHandle;
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+    /// All of it on the main thread, where a press is heard: the plugin keeps its list locked while it
+    /// waits for that thread. A shortcut pressed just then would wait there for the list, and Nobi with it
+    /// for ever.
     pub fn clear(app: &AppHandle) {
-        let _ = app.global_shortcut().unregister_all();
+        let (done, cleared) = std::sync::mpsc::channel();
+        let handle = app.clone();
+        let asked = app.run_on_main_thread(move || {
+            let _ = handle.global_shortcut().unregister_all();
+            let _ = done.send(());
+        });
+        if asked.is_ok() {
+            let _ = cleared.recv();
+        }
     }
 
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {
@@ -184,6 +270,20 @@ mod backend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_start_can_ask_for_what_lets_nothing_through() {
+        let asks = |words: &[&str]| command(&words.iter().map(|w| w.to_string()).collect::<Vec<_>>());
+        assert_eq!(asks(&["nobi", "listen"]), Some("listen"));
+        assert_eq!(asks(&["/usr/bin/nobi", "toggle", "x"]), Some("toggle"));
+        for none in
+            [&["nobi"][..], &[], &["nobi", "allow"], &["nobi", "dnd"], &["nobi", "pause"], &["nobi", "--listen"]]
+        {
+            assert_eq!(asks(none), None, "{none:?}");
+        }
+        let shortcuts = serde_json::to_value(crate::settings::Hotkeys::default()).unwrap();
+        assert!(BY_COMMAND.iter().all(|word| shortcuts.get(word).is_some()));
+    }
 
     #[test]
     fn an_allow_press_backs_one_approval_shortly_after() {

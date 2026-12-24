@@ -36,6 +36,7 @@ const island = {
   tick() {},
   showSession() {},
   showRecap: async () => {},
+  showNews: () => false,
 };
 
 const request = (id, extra = {}) => ({

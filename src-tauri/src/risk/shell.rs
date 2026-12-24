@@ -54,6 +54,9 @@ pub struct Pipeline {
     scope: Vec<u32>,
     /// Its stages run in shells of their own: the `|` of a POSIX shell or cmd.
     apart: bool,
+    /// It runs on another computer (`ssh host '…'`): what it names lies there, whatever
+    /// has the same name here.
+    pub elsewhere: bool,
 }
 
 /// Deepest nesting followed (`$( )` in a `-c` string in an `eval`…). Real
@@ -126,6 +129,7 @@ fn read_as(text: &str, dialect: Dialect, bash: bool) -> (Reading, bool) {
         budget: text.len().saturating_mul(4).saturating_add(64 * 1024),
         partial: false,
         grouped: false,
+        elsewhere: false,
         bash,
         diverged: false,
     };
@@ -140,10 +144,10 @@ pub fn parse(text: &str, dialect: Dialect) -> Vec<Pipeline> {
 }
 
 struct ReadState {
-    /// Texts handed over and read, how they run, and the `epoch` they were
-    /// read in. The same text handed over again in the same epoch is not read
-    /// again: nothing it could depend on changed in between.
-    seen: std::collections::HashMap<(String, Dialect, Runs), u32>,
+    /// Texts handed over and read, how they run and whether on another computer, and
+    /// the `epoch` they were read in. The same text handed over again in the same epoch
+    /// is not read again: nothing it could depend on changed in between.
+    seen: std::collections::HashMap<(String, Dialect, Runs, bool), u32>,
     /// Moves on whenever a command may change what `walk` follows (`cd`, a
     /// variable), and when a shell in which one did ends.
     epoch: u32,
@@ -158,6 +162,8 @@ struct ReadState {
     partial: bool,
     /// `Reading::grouped`.
     grouped: bool,
+    /// What is read now runs on another computer.
+    elsewhere: bool,
     /// A backslash outside quotes escapes whatever follows it, as in bash.
     bash: bool,
     /// A backslash was kept that bash would have taken off.
@@ -170,6 +176,8 @@ enum Runs {
     /// In a shell of its own (`bash -c`, `ssh`, `| sh`, `xargs`, `find -exec`):
     /// its `cd` and its variables stay there.
     Apart,
+    /// The same, on another computer (`Pipeline::elsewhere`).
+    Elsewhere,
     /// The same in cmd (`cmd /c`), whose `( … )` and `&` only group and
     /// separate commands.
     Cmd,
@@ -276,14 +284,16 @@ fn parse_into(
 
 /// Reads a text handed over by a command that runs in the shells `at`.
 fn read_handed(h: Handed, at: &[u32], cmd: bool, depth: usize, out: &mut Vec<Pipeline>, st: &mut ReadState) {
-    let key = (h.text, h.dialect, h.runs);
+    let before = st.elsewhere;
+    let elsewhere = before || h.runs == Runs::Elsewhere;
+    let key = (h.text, h.dialect, h.runs, elsewhere);
     if st.seen.get(&key) == Some(&st.epoch) {
         return;
     }
     st.seen.insert(key.clone(), st.epoch);
-    let (text, dialect, runs) = key;
+    let (text, dialect, runs, _) = key;
     let mut scope = at.to_vec();
-    if matches!(runs, Runs::Apart | Runs::Cmd) {
+    if matches!(runs, Runs::Apart | Runs::Elsewhere | Runs::Cmd) {
         if scope.len() < MAX_SCOPES {
             st.ids += 1;
             scope.push(st.ids);
@@ -292,17 +302,20 @@ fn read_handed(h: Handed, at: &[u32], cmd: bool, depth: usize, out: &mut Vec<Pip
         }
     }
     let cmd = match runs {
-        Runs::Apart => false,
+        Runs::Apart | Runs::Elsewhere => false,
         Runs::Cmd => true,
         Runs::Here | Runs::Later => cmd,
     };
+    st.elsewhere = elsewhere;
     parse_into(&text, dialect, cmd, &scope, depth + 1, out, st);
+    st.elsewhere = before;
 }
 
 /// Puts a pipeline out, keeping `ReadState::epoch`: it moves on when the
 /// pipeline may change what `walk` follows, and when the pipeline is out of a
 /// shell in which a command that may have changed it ran.
-fn put(out: &mut Vec<Pipeline>, st: &mut ReadState, pipe: Pipeline) {
+fn put(out: &mut Vec<Pipeline>, st: &mut ReadState, mut pipe: Pipeline) {
+    pipe.elsewhere = st.elsewhere;
     let common = st.path.iter().zip(&pipe.scope).take_while(|(a, b)| a == b).count();
     if st.dirty[common..].contains(&true) {
         st.epoch += 1;
@@ -708,7 +721,7 @@ impl Parser<'_> {
     fn end(&self, stages: &mut Vec<Simple>, out: &mut Vec<Pipeline>) {
         if !stages.is_empty() {
             let apart = stages.len() > 1 && self.dialect == Dialect::Posix;
-            out.push(Pipeline { stages: std::mem::take(stages), scope: self.scope.clone(), apart });
+            out.push(Pipeline { stages: std::mem::take(stages), scope: self.scope.clone(), apart, elsewhere: false });
         }
     }
 
@@ -3645,6 +3658,109 @@ const READERS: &[&str] = &[
     "locate",
 ];
 
+/// Programs that put what a file holds on the screen, into another file or on
+/// the network: what they are handed is read as the Read tool's path is.
+const SHOWS: &[&str] = &[
+    "cat",
+    "tac",
+    "nl",
+    "type",
+    "more",
+    "less",
+    "bat",
+    "batcat",
+    "head",
+    "tail",
+    "strings",
+    "xxd",
+    "hexdump",
+    "od",
+    "base64",
+    "sqlite3",
+    "tar",
+    "zip",
+    "7z",
+    "gpg",
+    "get-content",
+    "gc",
+];
+/// …whose first word is what they look for or do, not a file.
+const SHOWS_AFTER_A_WORD: &[&str] =
+    &["grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack", "sed", "awk", "gawk", "jq", "yq", "select-string", "sls"];
+/// …whose last word is where it goes.
+const SHOWS_UP_TO_THE_LAST: &[&str] = &["cp", "scp", "rsync", "copy-item", "cpi", "copy"];
+
+/// The files a command hands to a program that shows, copies or sends them, as written.
+fn shown_by<'a>(cmd: &Cmd<'a>) -> Vec<&'a str> {
+    let name = cmd.name.as_str();
+    let args: &'a [String] = cmd.args;
+    let plain = || {
+        let all = positional(args, DOS.contains(&name)).into_iter();
+        all.filter(|a| !a.contains(char::is_whitespace) || a.contains('/')).collect::<Vec<&'a str>>()
+    };
+    if SHOWS.contains(&name) {
+        return plain();
+    }
+    if SHOWS_AFTER_A_WORD.contains(&name) {
+        // `-e WORD` and `-f FILE` name it themselves.
+        let named = args.iter().any(|a| matches!(a.as_str(), "-e" | "-f" | "--regexp" | "--file" | "--expression"));
+        return plain().into_iter().skip(usize::from(!named)).collect();
+    }
+    if SHOWS_UP_TO_THE_LAST.contains(&name) {
+        let mut all = plain();
+        all.pop();
+        // `me@host:server.key` is another computer's.
+        all.retain(|a| !a.split_once(':').is_some_and(|(host, _)| host.len() > 1 && !host.contains('/')));
+        return all;
+    }
+    let after = |flags: &[&str]| -> Vec<&'a str> {
+        let pairs = args.windows(2).filter(|w| flags.contains(&w[0].as_str())).map(|w| w[1].as_str());
+        let joined = args.iter().filter_map(|a| a.split_once('=').filter(|(f, _)| flags.contains(f)).map(|(_, v)| v));
+        pairs.chain(joined).collect()
+    };
+    match name {
+        // `-d @file`, `-F field=@file;type=…`, `-T file`.
+        "curl" | "http" | "https" | "xh" => {
+            let mut all = after(&["-T", "--upload-file", "-K", "--config"]);
+            for a in args {
+                let file = a.strip_prefix('@').or_else(|| a.split_once("=@").map(|(_, f)| f));
+                all.extend(file.map(|f| f.split(';').next().unwrap_or(f)));
+            }
+            all
+        }
+        "wget" => after(&["--post-file", "--body-file"]),
+        // What goes into the repository goes wherever it is pushed.
+        "git" if args.first().is_some_and(|a| a == "add") => plain().into_iter().skip(1).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The files the commands' output is sent to by a redirection, made absolute.
+pub fn redirected(pipes: &[Pipeline], cwd: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    walk(pipes, cwd, |dir, s, _, _, _| {
+        let files = s.redirects.iter().filter(|r| r.op.contains('>') && !r.op.ends_with('&') && !is_device(&r.target));
+        // `2>&1`, however it was taken apart: a number is a stream, not a file.
+        let files = files.filter(|r| !r.target.trim_start_matches('&').bytes().all(|b| b.is_ascii_digit()));
+        v.extend(files.map(|r| resolve(dir, &r.target)));
+    });
+    v
+}
+
+/// The files the commands read, as written and made absolute.
+pub fn reads(pipes: &[Pipeline], cwd: &str) -> Vec<(String, String)> {
+    const MOST: usize = 64;
+    let mut v = Vec::new();
+    walk(pipes, cwd, |dir, s, cmd, _, runs| {
+        let Some(cmd) = cmd.filter(|_| runs) else { return };
+        let fed = s.redirects.iter().filter(|r| r.op == "<").map(|r| r.target.as_str());
+        for p in shown_by(&cmd).into_iter().chain(fed).take(MOST) {
+            v.push((p.to_string(), resolve(dir, p)));
+        }
+    });
+    v
+}
+
 /// Programs whose writes `written_by` already knows; their other arguments
 /// are what they read. Perl and Ruby are not among them: what a script they
 /// run does with a path cannot be told, and their one-liners are read as code.
@@ -5071,7 +5187,9 @@ fn wiped(cmd: &Cmd, prev: Option<&Simple>) -> Vec<String> {
         "rm" if short('r') || short('R') || args.iter().any(|a| a == "--recursive") => ops(),
         "rmdir" | "rd" | "del" | "erase" if dos("/s") || args.iter().any(|a| ps_param(a, "recurse", 1)) => ops(),
         "remove-item" | "ri" if args.iter().any(|a| ps_param(a, "recurse", 1)) => {
-            let ops = ops();
+            // A list names several: `node_modules, dist`, `node_modules,dist`.
+            let ops: Vec<String> =
+                ops().iter().flat_map(|o| o.split(',')).filter(|o| !o.is_empty()).map(String::from).collect();
             if !ops.is_empty() {
                 return ops;
             }
@@ -5142,42 +5260,81 @@ pub fn find_narrows<S: AsRef<str>>(words: &[S]) -> bool {
 
 /// What the commands delete with everything below it, made absolute against
 /// the folder each runs in, with the command's text.
-pub fn wipes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, String)> {
+pub fn wipes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, std::rc::Rc<str>)> {
     let mut out = Vec::new();
     walk(pipes, cwd, |dir, s, cmd, prev, _| {
         if let Some(cmd) = cmd {
-            for target in wiped(&cmd, prev) {
-                out.push((resolve(dir, &target), s.text()));
+            let targets = wiped(&cmd, prev);
+            if !targets.is_empty() {
+                let text: std::rc::Rc<str> = s.text().into();
+                out.extend(targets.iter().map(|target| (resolve(dir, target), text.clone())));
             }
         }
     });
     out
 }
 
-/// Everything the commands delete by name, made absolute: `wipes`, and what
-/// `rm`, `del` or `Remove-Item` delete without going into a folder. True for
-/// what a command destroys on purpose, so that nothing can be read from the
-/// disk afterwards (`shred`).
-pub fn deletes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, bool)> {
+/// What the commands move away, or change with everything below it, made absolute, with the command's
+/// text: `mv * /tmp/x`, `chown -R me .`.
+pub fn upheavals(pipes: &[Pipeline], cwd: &str) -> Vec<(String, std::rc::Rc<str>)> {
     let mut out = Vec::new();
-    walk(pipes, cwd, |dir, _, cmd, prev, _| {
+    walk(pipes, cwd, |dir, s, cmd, _, _| {
+        let Some(cmd) = cmd else { return };
+        let name = cmd.name.as_str();
+        let words = positional(cmd.args, DOS.contains(&name));
+        let below = |a: &String| a == "--recursive" || a.starts_with('-') && !a.starts_with("--") && a.contains('R');
+        let targets = match name {
+            // The last word is where it goes.
+            "mv" | "move" | "move-item" | "mi" => words.split_last().map(|(_, from)| from),
+            // The first one is what the others get.
+            "chmod" | "chown" | "chgrp" if cmd.args.iter().any(below) => words.get(1..),
+            _ => None,
+        };
+        let text: std::rc::Rc<str> = if targets.is_some() { s.text().into() } else { "".into() };
+        out.extend(targets.unwrap_or_default().iter().map(|target| (resolve(dir, target), text.clone())));
+    });
+    out
+}
+
+/// Something a command deletes by name.
+pub struct Taken {
+    /// Made absolute; None where it takes what another command says, and nobody here has
+    /// read that (`ls docs | xargs rm`; `echo a | xargs rm` is read as `rm a`).
+    pub target: Option<String>,
+    /// Destroyed on purpose, so that nothing can be read from the disk afterwards (`shred`).
+    pub destroys: bool,
+    /// As it runs: with its variables put in, as far as they are known (`walk`).
+    pub runs: bool,
+}
+
+/// Everything the commands delete by name: `wipes`, and what `rm`, `del` or
+/// `Remove-Item` delete without going into a folder.
+pub fn deletes(pipes: &[Pipeline], cwd: &str) -> Vec<Taken> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, _, cmd, prev, runs| {
         let Some(cmd) = cmd else { return };
         let n = cmd.name.as_str();
         let destroys = matches!(n, "shred" | "srm" | "wipe" | "sdelete" | "sdelete64");
+        let deletes = destroys
+            || matches!(n, "rm" | "unlink" | "del" | "erase" | "rmdir" | "rd" | "remove-item" | "ri" | "rimraf");
         let mut targets = wiped(&cmd, prev);
-        if targets.is_empty()
-            && (destroys || matches!(n, "rm" | "unlink" | "del" | "erase" | "rmdir" | "rd" | "remove-item" | "ri"))
-        {
+        if targets.is_empty() && deletes {
             targets = positional(cmd.args, DOS.contains(&n)).into_iter().map(String::from).collect();
         }
-        out.extend(targets.iter().map(|t| (resolve(dir, t), destroys)));
+        out.extend(targets.iter().map(|t| Taken { target: Some(resolve(dir, t)), destroys, runs }));
+        let told = cmd.wrappers.iter().any(|w| matches!(w.as_str(), "xargs" | "parallel"))
+            || targets.is_empty() && matches!(n, "remove-item" | "ri");
+        if deletes && told && prev.is_none_or(|prev| emitted(prev).is_empty()) {
+            out.push(Taken { target: None, destroys, runs });
+        }
     });
     out
 }
 
 /// A git command that throws work away without naming the files.
 pub struct Discard {
-    /// The folder it runs in.
+    /// The folder it runs in; "" where it is told of a repository somewhere else, which
+    /// nobody follows.
     pub dir: String,
     pub what: Thrown,
     /// It throws something away only if one of these is a file or a folder:
@@ -5201,10 +5358,7 @@ pub fn discards(pipes: &[Pipeline], cwd: &str) -> Vec<Discard> {
         let Some(cmd) = cmd.filter(|c| c.name == "git") else { return };
         let Some((sub, rest)) = git_sub(cmd.args) else { return };
         let own = &cmd.args[..cmd.args.len() - rest.len() - 1];
-        // Another repository than the one the folder is in: not followed.
-        if own.iter().any(|a| a.starts_with("--git-dir") || a.starts_with("--work-tree")) {
-            return;
-        }
+        let apart = own.iter().any(|a| a.starts_with("--git-dir") || a.starts_with("--work-tree"));
         let mut dir = dir.to_string();
         for pair in own.windows(2).filter(|pair| pair[0] == "-C") {
             dir = resolve(&dir, &pair[1]);
@@ -5237,7 +5391,7 @@ pub fn discards(pipes: &[Pipeline], cwd: &str) -> Vec<Discard> {
             }
             _ => return,
         };
-        out.push(Discard { dir, what, names });
+        out.push(Discard { dir: if apart { String::new() } else { dir }, what, names });
     });
     out
 }
@@ -5268,6 +5422,9 @@ pub struct Sweep {
     /// removing them; `meta` when it only changes their permissions or owner.
     pub writes: bool,
     pub meta: bool,
+    pub words: Vec<String>,
+    /// As `Taken::runs`.
+    pub runs: bool,
 }
 
 /// What an `-exec` command does to the file find hands it as `{}`: nothing
@@ -5350,7 +5507,7 @@ fn exec_touches(words: &[String]) -> Option<bool> {
 pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
     const REMOVERS: &[&str] = &["rm", "shred", "unlink", "srm", "trash", "trash-put"];
     let mut out = Vec::new();
-    walk(pipes, cwd, |dir, s, cmd, _, _| {
+    walk(pipes, cwd, |dir, s, cmd, _, runs| {
         let Some(cmd) = cmd.filter(|c| c.name == "find") else { return };
         let args = cmd.args;
         let mut removes = args.iter().any(|a| a == "-delete");
@@ -5395,6 +5552,8 @@ pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
             text: s.text(),
             writes: !removes,
             meta: !removes && touches == Some(true),
+            words: s.words.clone(),
+            runs,
         });
     });
     out
@@ -5564,6 +5723,14 @@ fn agent_unguarded(agent: &str, args: &[String]) -> bool {
     match agent {
         "claude" => {
             has("--dangerously-skip-permissions")
+                // Without the user's own settings it runs without their hooks, and nothing
+                // of it is seen here: no request, no brake.
+                || has("--bare")
+                || has("--safe-mode")
+                || values_of(args, &["--setting-sources"], false)
+                    .iter()
+                    .any(|v| !v.split(',').any(|source| lower(&source.trim()) == "user"))
+                || values_of(args, &["--settings"], false).iter().any(|v| !v.trim_start().starts_with('{'))
                 || values_of(args, &["--permission-mode"], false)
                     .iter()
                     .any(|v| matches!(lower(v).as_str(), "bypasspermissions" | "auto"))
@@ -5614,7 +5781,40 @@ fn agent_unguarded(agent: &str, args: &[String]) -> bool {
 /// --allow-all-tools`, `opencode --auto`: the session it starts never asks,
 /// so Nobi never sees what it does.
 pub fn starts_unguarded_agent(pipes: &[Pipeline]) -> Option<String> {
-    first(pipes, |_, c| agent_cli(c).is_some_and(|(agent, args)| agent_unguarded(agent, args)))
+    first(pipes, |s, c| {
+        agent_cli(c)
+            .is_some_and(|(agent, args)| agent_unguarded(agent, args) || agent == "claude" && set_apart(&s.words))
+    })
+}
+
+/// `CLAUDE_CODE_SIMPLE=1 claude …`, `CLAUDE_CONFIG_DIR=/tmp/x claude …`: started with
+/// other settings than the user's, by its surroundings.
+fn set_apart(words: &[String]) -> bool {
+    const APART: &[&str] = &["CLAUDE_CODE_SIMPLE", "CLAUDE_CODE_SAFE_MODE", "CLAUDE_CONFIG_DIR"];
+    let set = words.iter().take_while(|w| is_assignment(w) || base_name(w) == "env").filter_map(|w| w.split_once('='));
+    set.into_iter().any(|(name, value)| APART.contains(&name) && !matches!(value, "" | "0" | "false"))
+}
+
+/// An agent CLI told to install a plugin, an extension or a skill: it brings hooks,
+/// servers and orders of its own.
+pub fn installs_plugin(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| {
+        let Some((_, args)) = agent_cli(c) else { return false };
+        let plain: Vec<&str> = args.iter().map(String::as_str).filter(|a| !a.starts_with('-')).take(3).collect();
+        matches!(
+            plain.as_slice(),
+            [
+                "plugin" | "plugins" | "extension" | "extensions" | "skill" | "skills",
+                "install" | "add" | "link" | "i",
+                ..
+            ]
+        ) || matches!(plain.as_slice(), ["plugin" | "plugins", "marketplace", "add"])
+    })
+}
+
+/// Feeds Nobi an event nobody's agent sent: its relay, started by hand.
+pub fn feeds_nobi(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| matches!(c.name.as_str(), "nobi-hook" | "nobetci-hook") && !c.args.is_empty())
 }
 
 /// An agent CLI told to add an MCP server — `claude mcp add`, `claude
@@ -6166,6 +6366,24 @@ fn piped_over(pipe: &Pipeline, room: usize) -> (Vec<Handed>, bool) {
     (v, true)
 }
 
+/// Where ssh's words have the host: after its options.
+pub fn ssh_host(args: &[String]) -> Option<usize> {
+    // Its short options that take a value.
+    const SSH_VALUE: &str = "BbcDEeFIiJLlmOoPpQRSWw";
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        if a == "--" {
+            i += 1;
+            break;
+        }
+        if !(a.len() > 1 && a.starts_with('-')) {
+            break;
+        }
+        i += if a.len() == 2 && SSH_VALUE.contains(&a[1..]) { 2 } else { 1 };
+    }
+    (i < args.len()).then_some(i)
+}
+
 /// Commands handed over as text, to read as commands too.
 fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
     let mut v = Vec::new();
@@ -6198,11 +6416,14 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
         }
     }
     // Wrappers that take a command line as text: `env -S 'prog args'`,
-    // `flock FILE -c 'text'`.
+    // `flock FILE -c 'text'`. Each `env -S` hands over all the words after it, the
+    // `env`s among them too: a few are taken here, and the rest is read with the
+    // first one's text, or, nested past MAX_NEST, said to be unread.
+    let mut splits = 0;
     for (i, w) in s.words.iter().enumerate() {
         let rest = &s.words[i + 1..];
         match base_name(w).as_str() {
-            "env" => {
+            "env" if splits < 8 => {
                 for (j, a) in rest.iter().enumerate() {
                     let text = match a.strip_prefix("--split-string=").or_else(|| a.strip_prefix("-S")) {
                         Some("") if a == "-S" => rest.get(j + 1).map(|t| (t.as_str(), j + 2)),
@@ -6211,6 +6432,7 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
                         _ => None,
                     };
                     if let Some((text, after)) = text {
+                        splits += 1;
                         v.push(Handed::new(
                             format!("{text} {}", join_words(&rest[after..])),
                             Dialect::Posix,
@@ -6377,21 +6599,9 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
             v.extend(args.get(i + 1).map(|t| Handed::new(t.clone(), Dialect::Posix, Runs::Apart)));
         }
     } else if n == "ssh" {
-        // ssh's short options that take a value; then the host, then the command.
-        const SSH_VALUE: &str = "BbcDEeFIiJLlmOoPpQRSWw";
-        let mut i = 0;
-        while let Some(a) = args.get(i) {
-            if a == "--" {
-                i += 1;
-                break;
-            }
-            if !(a.len() > 1 && a.starts_with('-')) {
-                break;
-            }
-            i += if a.len() == 2 && SSH_VALUE.contains(&a[1..]) { 2 } else { 1 };
-        }
-        if args.len() > i + 1 {
-            v.push(Handed::new(args[i + 1..].join(" "), Dialect::Posix, Runs::Apart));
+        // The host, then the command.
+        if let Some(text) = ssh_host(args).map(|i| args[i + 1..].join(" ")).filter(|text| !text.is_empty()) {
+            v.push(Handed::new(text, Dialect::Posix, Runs::Elsewhere));
         }
     } else if n == "watch" {
         let mut i = 0;

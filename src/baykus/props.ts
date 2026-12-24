@@ -110,8 +110,8 @@ export function book(s: Stage, w: number): void {
   });
 }
 
-/** Round reading glasses, on whatever eyes the character has; drawn in the head's frame. */
-export function glasses(s: Stage, w: number, x: number, y: number, r: number): void {
+/** Round reading glasses, on whatever eyes the character has; drawn in the head's frame. `frame` is light on a dark face. */
+export function glasses(s: Stage, w: number, x: number, y: number, r: number, frame = "#2B2F42"): void {
   const { ctx } = s;
   if (w <= 0.02 || s.d1 <= 0.01) return;
   s.fade(Math.min(1, w * 1.6) * s.d1, () => {
@@ -127,7 +127,7 @@ export function glasses(s: Stage, w: number, x: number, y: number, r: number): v
     ctx.fill();
     ctx.moveTo(l + rim * fl, y + drop - 1);
     ctx.quadraticCurveTo((l + q) / 2, y + drop - 4, q - rim * fq, y + drop - 1);
-    ctx.strokeStyle = "#2B2F42";
+    ctx.strokeStyle = frame;
     ctx.lineWidth = Math.max(2, 0.9 * s.px);
     ctx.stroke();
     s.strokes("#FFFFFFcc", 1.2, (c) => {
@@ -135,6 +135,37 @@ export function glasses(s: Stage, w: number, x: number, y: number, r: number): v
         c.moveTo(cx - rim * 0.62 * f, y + drop - rim * 0.34);
         c.quadraticCurveTo(cx - rim * 0.46 * f, y + drop - rim * 0.62, cx - rim * 0.16 * f, y + drop - rim * 0.7);
       }
+    });
+  });
+}
+
+/** For one great eye: a single glass with a golden rim, on the chain it would hang by. */
+export function monocle(s: Stage, w: number, y: number, r: number): void {
+  const { ctx } = s;
+  if (w <= 0.02 || s.d1 <= 0.01) return;
+  const [x, f] = [s.at(0), s.facing(0)];
+  const top = y + (1 - w) * -8;
+  const rim = r + 2.4;
+  s.fade(Math.min(1, w * 1.6) * s.d1, () => {
+    s.strokes("#E0AE4C", 1.4, (c) => {
+      c.moveTo(x + rim * 0.86 * f, top + rim * 0.5);
+      c.bezierCurveTo(x + rim * 1.5, top + rim * 0.9, x + rim * 1.02, top + rim * 1.2, x + rim * 1.12, top + rim * 1.62);
+    });
+    ctx.beginPath();
+    ctx.ellipse(x, top, rim * f, rim, 0, 0, TAU);
+    ctx.fillStyle = "#E4F2FF1f";
+    ctx.fill();
+    ctx.strokeStyle = s.grad("monocle", (c) => {
+      const g = c.createLinearGradient(-24, -44, 24, 8);
+      g.addColorStop(0, "#FFE9B0");
+      g.addColorStop(1, "#B97A2A");
+      return g;
+    });
+    ctx.lineWidth = Math.max(3, 1.1 * s.px);
+    ctx.stroke();
+    s.strokes("#FFFFFFcc", 1.8, (c) => {
+      c.moveTo(x - rim * 0.74 * f, top - rim * 0.26);
+      c.quadraticCurveTo(x - rim * 0.58 * f, top - rim * 0.62, x - rim * 0.24 * f, top - rim * 0.76);
     });
   });
 }
@@ -250,15 +281,26 @@ export function helpers(s: Stage, w: number): void {
 
 // ── The headphones ──────────────────────────────────────────────────────────
 
-/** On the head while music plays; `top` and `a` are the head's own measures. */
-export function headphones(s: Stage, w: number, a: number, top: number, y: number): void {
+/**
+ * On the head while music plays; `top` and `a` are the head's own measures, and
+ * `corner` how round the band goes over it: a half circle, unless the head is a box.
+ */
+export function headphones(s: Stage, w: number, a: number, top: number, y: number, corner?: number): void {
   if (w <= 0.02 || s.d1 <= 0.01) return;
   const { ctx } = s;
   const k = Math.max(0.55, s.c0);
   s.fade(Math.min(1, w * 1.6) * s.d1, () => {
     const lift = (1 - w) * -12;
     ctx.beginPath();
-    ctx.ellipse(0, y + lift, (a + 1.6) * k, y - top + 3.4, 0, Math.PI, TAU);
+    if (corner === undefined) {
+      ctx.ellipse(0, y + lift, (a + 1.6) * k, y - top + 3.4, 0, Math.PI, TAU);
+    } else {
+      const [wide, up] = [(a + 1.6) * k, top - 2.6 + lift];
+      ctx.moveTo(-wide, y + lift);
+      ctx.bezierCurveTo(-wide, up + corner * 0.4, -wide + corner * 0.4, up, -wide + corner, up);
+      ctx.lineTo(wide - corner, up);
+      ctx.bezierCurveTo(wide - corner * 0.4, up, wide, up + corner * 0.4, wide, y + lift);
+    }
     ctx.strokeStyle = "#2A2F45";
     ctx.lineWidth = 5;
     ctx.stroke();

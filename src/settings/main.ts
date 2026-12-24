@@ -3,22 +3,29 @@
 // first-run wizard and event sync with Rust.
 
 import "../tones.css";
+import "../ui/who.css";
+import "../ui/drill.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
+import { wornNow } from "../core/outfit";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
+import "../ui/marks";
 import { api, initApi, type SettingsWarning } from "./api";
-import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions } from "./data";
+import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
+import { drillWaits } from "./drill";
+import { loadCalendars } from "./calendars";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
+import { mindChanged } from "./mind";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
-import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, rerenderSoon, setNav, type Tab, type TabId } from "./nav";
-import { searchSettings, type Hit, type TabText } from "./search";
+import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
+import { SEARCH_INDEX, searchSettings, type Hit, type Named, type TabText } from "./search";
 import {
   applyIncoming,
   flush,
@@ -29,32 +36,32 @@ import {
   onSaveState,
   saveError,
   settings,
-  update,
   type SaveState,
 } from "./store";
 import { adaTab } from "./tabs/ada";
-import { AGENT_TAB, ajanlarTab, chatgptTab } from "./tabs/ajanlar";
+import { ajanlarTab } from "./tabs/ajanlar";
 import { bildirimlerTab } from "./tabs/bildirimler";
-import { claudeTab } from "./tabs/claude";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab, watchChanged } from "./tabs/genel";
 import { guvenlikTab } from "./tabs/guvenlik";
 import { followUpdate, hakkindaTab } from "./tabs/hakkinda";
+import { kartlarTab } from "./tabs/kartlar";
 import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
+import { yapayzekaTab } from "./tabs/yapayzeka";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
-import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
-import { openWizard, wizardOpen } from "./wizard";
+import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
+import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
   maskot: maskotTab,
+  yapayzeka: yapayzekaTab,
   ada: adaTab,
-  claude: claudeTab,
-  chatgpt: chatgptTab,
+  kartlar: kartlarTab,
   ajanlar: ajanlarTab,
   prompts: promptsTab,
   guvenlik: guvenlikTab,
@@ -68,14 +75,11 @@ const TABS: Record<TabId, Tab> = {
 
 const LAST_TAB_KEY = "nobi.settings.tab";
 
-function isTab(v: string | null): v is TabId {
-  return !!v && (TAB_IDS as readonly string[]).includes(v);
-}
-
-function storedTab(): TabId | null {
+/** The page that was open last, whatever it is called today. */
+function storedTab(): Place | null {
   try {
-    const v = localStorage.getItem(LAST_TAB_KEY);
-    return isTab(v) ? v : null;
+    const last = placeOf(localStorage.getItem(LAST_TAB_KEY));
+    return last && { tab: last.tab };
   } catch {
     return null;
   }
@@ -92,8 +96,8 @@ function rememberTab(id: TabId) {
 /** `?tab=` as the page was opened (go() rewrites the URL afterwards). */
 const OPENED_WITH = new URLSearchParams(location.search).get("tab");
 
-function initialTab(): TabId {
-  return isTab(OPENED_WITH) ? OPENED_WITH : (storedTab() ?? "genel");
+function initialPlace(): Place {
+  return placeOf(OPENED_WITH) ?? storedTab() ?? { tab: "genel" };
 }
 
 // ── Shell ─────────────────────────────────────────────────────────────────────
@@ -151,7 +155,23 @@ function closeWindow() {
   if (api.mock) toast(t("shell.previewClose"), "info");
 }
 
+/** From this width down the navigation is its icons alone (settings.css): only there a name has to appear by itself. */
+const narrow = matchMedia("(max-width: 920px)");
+
+function nameNav() {
+  for (const { btn, label } of navButtons.values()) {
+    if (narrow.matches) {
+      btn.title = label.textContent ?? "";
+      btn.setAttribute("aria-label", btn.title);
+    } else {
+      btn.removeAttribute("title");
+      btn.removeAttribute("aria-label");
+    }
+  }
+}
+
 function buildShell() {
+  narrow.addEventListener("change", nameNav);
   for (const group of TAB_GROUPS) {
     for (const id of group) {
       const tab = TABS[id];
@@ -223,46 +243,31 @@ function paintShellTexts() {
   closeBtn.title = t("shell.closeTitle");
   closeBtn.setAttribute("aria-label", t("shell.closeAria"));
   closeText.textContent = t("common.close");
-  for (const [id, { btn, label }] of navButtons) {
-    const title = TABS[id].title();
-    label.textContent = title;
-    btn.title = title;
-  }
+  for (const [id, { label }] of navButtons) label.textContent = TABS[id].title();
+  nameNav();
   const tab = TABS[active];
   titleEl.textContent = tab.title();
   subEl.textContent = tab.subtitle();
   document.title = t("shell.windowTitle", { tab: tab.title() });
 }
 
-// ── Sidebar footer: quick DND + quiet state ───────────────────────────────────
+// ── Sidebar footer: the mascot, and whether Nobi keeps quiet now ──────────────
 
 /** What Rust last said about quiet (hours / full screen); DND itself is read from the settings. */
 let quiet: QuietReason = null;
 
 function quietNow(): QuietReason {
   // DND is a setting, so it is known here at once — wherever it was switched
-  // (this footer, the Notifications tab, the island, the tray, a hotkey).
+  // (the Notifications page, the island, the tray, a hotkey).
   if (settings().dnd) return "dnd";
   return quiet === "dnd" ? null : quiet;
 }
 
-/**
- * The sidebar's do-not-disturb row, built once and painted in place: a switch
- * built anew on every paint (each save, every 30 s) sent the keyboard on it to
- * the top of the page. The onLocalChange listener in start() paints it.
- */
-const dndSwitch = toggle(
-  false,
-  (v) => {
-    update((x) => (x.dnd = v));
-    if (active === "bildirimler" || active === "genel") rerenderActive();
-  },
-  { fk: "side-dnd" },
-);
-const dndText = h("span", { class: "dnd-text" });
-const dndRow = h("div", { class: "dnd-quick" }, h("span", { class: "dnd-ic" }, icon("moon", 16)), dndText, dndSwitch);
+/** Why it is quiet, while it is, and the way to the page that says when. */
+const quietLine = h("button", { type: "button", class: "side-quiet", "data-fk": "side-quiet", hidden: true });
+quietLine.addEventListener("click", () => go("bildirimler"));
 const sideMeta = h("div", { class: "side-meta" });
-/** The mascot sits on the do-not-disturb row, and sleeps while it is on. */
+/** The mascot sleeps while Nobi keeps quiet. */
 const sideMascot = h("div", { class: "side-mascot", "aria-hidden": "true" });
 let companion: EmbeddedMascot | null = null;
 
@@ -276,24 +281,18 @@ function paintCompanion() {
     return; // no canvas (a very old webview): the row does without it
   }
   companion.setTheme(settings().mascotTheme);
+  companion.setOutfit(wornNow(settings().mascotOutfit));
   companion.setMood(quietNow() ? "sleeping" : "idle");
 }
 sideMascot.addEventListener("click", () => companion?.poke());
 
 function paintSideFoot() {
-  const s = settings();
-  if (!sideFoot.firstChild) sideFoot.append(sideMascot, dndRow, sideMeta);
+  if (!sideFoot.firstChild) sideFoot.append(sideMascot, quietLine, sideMeta);
   paintCompanion();
-  dndRow.classList.toggle("on", s.dnd);
-  dndSwitch.classList.toggle("on", s.dnd);
-  dndSwitch.setAttribute("aria-checked", String(s.dnd));
-  dndSwitch.setAttribute("aria-label", t("shell.dnd"));
-  dndText.textContent = t("shell.dnd");
   const now = quietNow();
-  const meta: HTMLElement[] = [];
-  if (now) meta.push(h("span", { class: "quiet-now", text: t(`shell.quiet.${now}`) }));
-  if (app.version) meta.push(h("span", { text: `v${app.version}` }));
-  sideMeta.replaceChildren(...meta);
+  quietLine.hidden = !now;
+  if (now) quietLine.replaceChildren(icon("moon", 16), h("span", { text: t(`shell.quiet.${now}`) }));
+  sideMeta.textContent = app.version ? `v${app.version}` : "";
 }
 
 /** The quiet-related settings Rust last answered for. */
@@ -301,7 +300,7 @@ let quietAsked = "";
 
 function quietKey(): string {
   const s = settings();
-  return JSON.stringify([s.dnd, s.quietEnabled, s.quietFrom, s.quietTo, s.quietFullscreen]);
+  return JSON.stringify([s.dnd, s.quietEnabled, s.quietFrom, s.quietTo, s.quietFullscreen, s.quietCall]);
 }
 
 async function refreshQuiet() {
@@ -323,27 +322,9 @@ function paintBadges() {
     kb.className = `nav-badge${rules ? " count" : ""}${found ? " news" : ""}`;
     kb.title = found ? tn(found, "sug.badgeOne", "sug.badgeOther") : "";
   }
-  const cb = navButtons.get("claude")?.badge;
-  if (cb) {
-    const hs = cache.hookStatus;
-    const warn = cache.hookStatusLoaded && (!hs || !hs.installed || hs.stale || !hs.hookReady);
-    cb.textContent = "";
-    cb.className = `nav-badge${warn ? " warn" : ""}`;
-    cb.title = warn ? t("shell.hookWarn") : "";
-  }
-  // Codex, Cursor, Gemini CLI and Qwen Code: a connection that is there and needs the user
-  // (after a move from 2.x its entries still run the old relay until
-  // updated), or one the move took out (the old uninstaller, which 3.0.0's
-  // Windows installer ran). One badge per tab, for any agent on it.
-  const tabsWarn = new Map<TabId, boolean>();
-  for (const provider of AGENT_PROVIDERS) {
-    const tab = AGENT_TAB[provider];
-    tabsWarn.set(tab, (tabsWarn.get(tab) ?? false) || agentNeedsAttention(provider));
-  }
-  for (const [tab, warn] of tabsWarn) {
-    const ab = navButtons.get(tab)?.badge;
-    if (!ab) continue;
-    ab.textContent = "";
+  const ab = navButtons.get("ajanlar")?.badge;
+  if (ab) {
+    const warn = watchesNobody() || agentsNeedAttention();
     ab.className = `nav-badge${warn ? " warn" : ""}`;
     ab.title = warn ? t("shell.hookWarn") : "";
   }
@@ -408,6 +389,7 @@ function paintAlerts() {
         " ",
         t("shell.loadErrorText"),
         h("span", { class: "verbatim alert-detail", text: loadError }),
+        button(t("shell.loadErrorOpen"), { small: true, icon: "folder", fk: "alert:folder", onClick: () => void api.openLocation("settings") }),
       ),
     );
   }
@@ -444,6 +426,15 @@ function tabTexts(): TabText[] {
   return TAB_IDS.map((id) => ({ id, title: TABS[id].title(), subtitle: TABS[id].subtitle() }));
 }
 
+/** The risk categories, each with its id for another word: "docker", "force push". */
+function categoryNames(): Named[] {
+  return (cache.categories ?? []).map(({ id, label }) => ({
+    label,
+    fk: `cat:${id}`,
+    words: `${id.replace(/_/g, " ")}${id === "recursive_delete" ? "; rm -rf" : ""}`,
+  }));
+}
+
 function paintSearch() {
   const query = searchIn.value;
   const on = query.trim().length > 0;
@@ -453,7 +444,7 @@ function paintSearch() {
   resultsEl.hidden = !on;
   searchIn.setAttribute("aria-expanded", String(on));
   searchIn.removeAttribute("aria-activedescendant");
-  hits = on ? searchSettings(query, tabTexts()) : [];
+  hits = on ? searchSettings(query, tabTexts(), SEARCH_INDEX, { "guv.catTitle": categoryNames() }) : [];
   picked = Math.min(picked, Math.max(0, hits.length - 1));
   if (!on) {
     resultsEl.replaceChildren();
@@ -467,7 +458,7 @@ function paintSearch() {
     ...hits.map((hit, i) => {
       const main = hit.row ?? hit.card ?? hit.tabTitle;
       const path =
-        hit.kind === "tab" ? TABS[hit.tab].subtitle() : hit.kind === "card" ? hit.tabTitle : `${hit.tabTitle} › ${hit.card}`;
+        hit.kind === "tab" ? TABS[hit.tab].subtitle() : hit.kind === "card" || !hit.card ? hit.tabTitle : `${hit.tabTitle} › ${hit.card}`;
       const b = h(
         "button",
         { type: "button", class: "search-hit", role: "option", id: `search-hit-${i}`, tabindex: "-1", title: `${main} — ${path}` },
@@ -515,23 +506,43 @@ function onSearchKey(e: KeyboardEvent) {
   }
 }
 
+/** What is looked for on a page: a control or a card by its key, or either by its words. */
+type Spot = Pick<Hit, "kind" | "tab" | "card" | "row" | "fk">;
+
+/** The row around a control or a label. */
+const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .mascot-kind";
+/** What a name or a control belongs to: its row, or the button it is on where that stands by itself. */
+const around = (el: HTMLElement) => el.closest<HTMLElement>(ROWS) ?? el.closest<HTMLElement>("button");
+
+/** The control a result names; while that isn't drawn, the one that leads to it (`Tab.instead`). */
+function controlOf(hit: Spot): HTMLElement | null {
+  for (let fk = hit.fk; fk; fk = TABS[hit.tab].instead?.[fk]) {
+    const el = inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`);
+    if (el) return el;
+  }
+  return null;
+}
+
 /** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
-function findTarget(hit: Hit): HTMLElement | null {
-  if (!hit.card) return null;
-  const card = [...inner.querySelectorAll<HTMLElement>("section.card")].find(
-    (c) => c.querySelector(".card-title")?.textContent?.trim() === hit.card,
-  );
+function findTarget(hit: Spot): HTMLElement | null {
+  const named = controlOf(hit);
+  if (named) return around(named) ?? named;
+  const titled = (c: HTMLElement) => (c.dataset.title ?? c.querySelector(".card-title")?.textContent)?.trim() === hit.card;
+  const card = hit.card ? [...inner.querySelectorAll<HTMLElement>("section.card")].find(titled) : hit.row ? inner : null;
   if (!card || !hit.row) return card ?? null;
+  // A picture to choose, a mascot, says its name to screen readers only.
+  const picture = [...card.querySelectorAll<HTMLElement>(".mascot-choice")].find((el) => el.getAttribute("aria-label") === hit.row);
+  if (picture) return picture;
   // The innermost element that says exactly the row's label, and the row around it.
   const says = (el: Element) => el.textContent?.trim() === hit.row;
   const label = [...card.querySelectorAll<HTMLElement>("*")].find((el) => says(el) && ![...el.children].some(says));
-  return label?.closest<HTMLElement>(".row, .hk-row, .sound-row, .check, .field, .promise, button") ?? label ?? card;
+  return (label && around(label)) ?? label ?? card;
 }
 
 /** How long a result's card or row stays lit (`.search-glow`). */
 const GLOW_MS = 1800;
-/** What a result lit up, and when: a redraw of the tab (its data came in) lights it again where it was. */
-let glow: { hit: Hit; at: number } | null = null;
+/** What was led to last, when, and where that put the keyboard: a redraw of the tab (its data came in) finds it again. */
+let jump: { hit: Spot; at: number; on: Element | null } | null = null;
 
 /** Lights `target`, `elapsed` ms into the glow (a redrawn copy carries on, not over). */
 function light(target: HTMLElement, elapsed: number) {
@@ -542,44 +553,73 @@ function light(target: HTMLElement, elapsed: number) {
   window.setTimeout(() => target.classList.remove("search-glow"), Math.max(0, GLOW_MS - elapsed));
 }
 
+/** Puts what a result names in the middle of the window; a mascot together with the stage that shows it. */
+function centre(target: HTMLElement) {
+  const stage = target.closest<HTMLElement>(".stage-card");
+  stage?.scrollIntoView({ block: "center" });
+  target.scrollIntoView({ block: stage ? "nearest" : "center" });
+}
+
 /** After a redraw of the visible tab: the glow, if one is still going, moves to the new copy. */
 function relight() {
-  if (!glow) return;
-  const elapsed = performance.now() - glow.at;
-  if (elapsed >= GLOW_MS || active !== glow.hit.tab) {
-    glow = null;
-    return;
-  }
-  const target = findTarget(glow.hit);
+  if (jump && active !== jump.hit.tab) jump = null;
+  const elapsed = jump ? performance.now() - jump.at : GLOW_MS;
+  const target = jump && elapsed < GLOW_MS ? findTarget(jump.hit) : null;
   if (!target) return;
-  // Just jumped to: what came in may have moved it, so it goes back in the middle.
-  if (elapsed < 1000) target.scrollIntoView({ block: "center" });
+  // Just jumped to: what came in may have moved it, or folded it away, so it goes back in the middle.
+  if (elapsed < 1000) {
+    unwrap(target);
+    centre(target);
+  }
   light(target, elapsed);
 }
 
-/** How long to keep looking for a card that a tab draws once its data is in (History). */
-const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
-
-/** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
-function pointAt(hit: Hit, attempt = 0) {
-  if (active !== hit.tab) return;
-  unfoldNow();
-  const target = findTarget(hit);
-  if (!target) {
-    const next = POINT_TRIES_MS[attempt + 1];
-    if (next != null) window.setTimeout(() => pointAt(hit, attempt + 1), next);
-    return;
-  }
-  // At once, not smoothly: a tab that redraws once its data is in would stop a
-  // smooth scroll half way (relight puts it back in the middle instead).
-  target.scrollIntoView({ block: "center" });
-  glow = { hit, at: performance.now() };
-  light(target, 0);
-  // A row's own control takes the keyboard; for a card, its title does.
-  const control = hit.kind === "row" ? (target.matches("button") ? target : focusables(target)[0]) : null;
+/** The keyboard goes to what a result names: a row's own control (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title. */
+function keyboardTo(hit: Spot, target: HTMLElement) {
+  const own = controlOf(hit);
+  const control =
+    own && own.tabIndex >= 0 ? own
+    : target.tagName === "SECTION" ? null
+    : hit.kind === "row"
+      ? target.matches("button") ? target : (target.querySelector<HTMLElement>('[aria-pressed="true"]') ?? focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
+      : null;
   const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
   if (!control) focus.tabIndex = -1;
   focus.focus({ preventScroll: true });
+}
+
+/** How long to keep looking for what a tab draws, or can open, once its data is in (History, an agent's details). */
+const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
+
+/** Opens what `target` is folded in, if anything. (In a closed `details` it has a size all the same.) */
+function unwrap(target: HTMLElement) {
+  const fold = target.closest<HTMLDetailsElement>("details:not([open])");
+  if (fold) fold.open = true;
+  // To be led to "Others" is to see them.
+  else if (target.matches('.who-one[aria-expanded="false"]')) target.click();
+  else if (!target.getClientRects().length) target.closest<HTMLElement>(".cat-group, .agent-card, .who")?.querySelector<HTMLElement>('[aria-expanded="false"]')?.click();
+}
+
+/** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
+function pointAt(hit: Spot, attempt = 0) {
+  if (active !== hit.tab) return;
+  unfoldNow();
+  const found = findTarget(hit);
+  if (found) unwrap(found);
+  const next = POINT_TRIES_MS[attempt + 1];
+  if (next != null && !found?.getClientRects().length) {
+    window.setTimeout(() => pointAt(hit, attempt + 1), next);
+    return;
+  }
+  // Something that can't be shown now: the card it is on.
+  const target = found?.getClientRects().length ? found : found?.closest<HTMLElement>("section.card");
+  if (!target) return;
+  // At once, not smoothly: a tab that redraws once its data is in would stop a
+  // smooth scroll half way (relight puts it back in the middle instead).
+  centre(target);
+  light(target, 0);
+  keyboardTo(hit, target);
+  jump = { hit, at: performance.now(), on: document.activeElement };
 }
 
 function openHit(hit: Hit) {
@@ -648,6 +688,8 @@ function rerenderActive() {
   const inside = !!focused && focused !== inner && inner.contains(focused);
   const index = inside ? focusables(inner).indexOf(focused) : -1;
   const fk = inside ? focused.getAttribute("data-fk") : null;
+  // It hasn't moved since a result put it there.
+  const jumped = inside && jump?.on === focused;
   let sel: [number | null, number | null] | null = null;
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     try {
@@ -656,7 +698,7 @@ function rerenderActive() {
       sel = null;
     }
   }
-  inner.replaceChildren(TABS[active].render());
+  inner.replaceChildren(pageOf(active));
   // Further down, the cards above have to have their heights for the place to be the same.
   if (scroll === 0 && !inside) unfold();
   else later = [];
@@ -677,11 +719,27 @@ function rerenderActive() {
   }
   if (inside && !inner.contains(document.activeElement)) {
     // The control is gone, has no key, or can't take the keyboard now (a
-    // button that disabled itself): whatever stands in its place does.
-    const all = focusables(inner);
-    all[Math.min(Math.max(index, 0), all.length - 1)]?.focus({ preventScroll: true });
+    // button that disabled itself): whatever stands in its place does. Never the
+    // page's first control for want of a place: a press of Space would switch it.
+    const target = jumped && jump ? findTarget(jump.hit) : null;
+    if (target) keyboardTo(jump!.hit, target);
+    else if (index >= 0) {
+      const all = focusables(inner);
+      all[Math.min(index, all.length - 1)]?.focus({ preventScroll: true });
+    }
   }
+  if (jumped && jump) jump.on = document.activeElement;
   paintBadges();
+}
+
+/** One page that can't be drawn says why in its own place; the others, and the window itself, go on. */
+function pageOf(id: TabId): HTMLElement {
+  try {
+    return TABS[id].render();
+  } catch (err) {
+    console.error(`settings: ${id}`, err);
+    return h("div", { class: "tab-body" }, notice("warn", h("span", { text: err instanceof Error ? err.message : String(err) })));
+  }
 }
 
 /** The cards of the tab that are not laid out yet, first one next. */
@@ -749,7 +807,7 @@ function go(id: TabId) {
   } catch {
     /* not critical */
   }
-  inner.replaceChildren(TABS[id].render());
+  inner.replaceChildren(pageOf(id));
   unfold();
   content.scrollTop = 0;
   enter();
@@ -757,13 +815,24 @@ function go(id: TabId) {
   TABS[id].onShow?.();
 }
 
-/** `settings-tab` payloads and `?tab=`: a tab id, or the wizard. */
+/** A page, and what is meant on it. */
+function goTo({ tab, fk }: Place) {
+  go(tab);
+  if (!fk) return;
+  TABS[tab].meant?.(fk);
+  pointAt({ kind: "row", tab, fk });
+}
+
+/** `settings-tab` payloads: where to go (`placeOf`), or the wizard. */
 function openTarget(target: string) {
   if (target === WIZARD_ID) {
     // Rust's first-run nudge comes a few seconds after start: by then the wizard
     // may be open already (leave it on its step) or done with (don't bring it back).
     if (!wizardOpen() && !settings().onboarded) openWizard();
-  } else if (isTab(target)) go(target);
+    return;
+  }
+  const place = placeOf(target);
+  if (place) goTo(place);
 }
 
 // ── Keys ──────────────────────────────────────────────────────────────────────
@@ -841,9 +910,12 @@ function setShown(next: boolean) {
     // minimising to look up the rest of the path must not trust "C:\Users\".
     // Esc and the Close button (closeWindow) do settle it.
     void flush();
+    const forgotten = TAB_IDS.filter((id) => TABS[id].onAway?.());
+    if (forgotten.includes(active)) rerenderActive();
     return;
   }
   // The window is hidden, not closed: refresh what may have changed meanwhile.
+  wizardIsBack();
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
   void agentsRead();
@@ -861,8 +933,8 @@ async function agentsRead() {
 
 async function start() {
   await initApi();
-  // Created hidden at launch, and possibly shown before this page listened:
-  // ask, before anything animates.
+  // Made hidden, and possibly shown before this page listened: ask, before
+  // anything animates.
   let told = false;
   await api.onEvent<boolean>("settings-visible", (visible) => {
     told = true;
@@ -882,6 +954,7 @@ async function start() {
   app.hooksLost = boot?.hooksLost ?? false;
   app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
+  app.callSupported = boot?.callSupported ?? true;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
   // Rust says whether the island may approve a hold; a build that doesn't say
@@ -892,7 +965,7 @@ async function start() {
   installKeyboardTraps();
   setNav({
     rerender: rerenderActive,
-    go,
+    go: goTo,
     current: () => active,
     badges: paintBadges,
     focusPage: () => navButtons.get(active)?.btn.focus({ preventScroll: true }),
@@ -934,7 +1007,7 @@ async function start() {
     TABS[active].onShow?.();
   });
 
-  go(initialTab());
+  goTo(initialPlace());
   paintAlerts();
   void loadHookStatus().then(paintBadges);
   void agentsRead();
@@ -944,8 +1017,10 @@ async function start() {
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
 
   void api.onEvent<Settings>("settings-changed", (s) => {
-    const before = settings().dnd;
+    const { dnd: before, mind } = settings();
     applyIncoming(s);
+    // Somebody else was chosen in the mascot's bubble.
+    if (settings().mind !== mind) mindChanged();
     // DND from the island, the tray or a hotkey: the footer follows at once.
     if (settings().dnd !== before) {
       dnd = settings().dnd;
@@ -957,13 +1032,19 @@ async function start() {
   void api.onEvent<null>("history-changed", () => historyChanged());
   void api.onEvent<null>("undo-changed", () => void loadDeletes());
   void api.onEvent<null>("grants-changed", () => void loadGrants());
+  // A real request waits on the island: the drill steps aside for it.
+  void api.onEvent<boolean>("request-waits", drillWaits);
   void api.onEvent<boolean>("paused", watchChanged);
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
+  void api.onEvent<null>("calendars-changed", () => void loadCalendars());
+  void api.onEvent<null>("chatgpt-changed", () => mindChanged());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
-  void api.onEvent<string>("settings-tab", (target) => openTarget(target));
+  await api.onEvent<string>("settings-tab", (target) => openTarget(target));
+  // A window that was made because somebody wants to see it is shown now.
+  void api.settingsReady();
 
   document.addEventListener("visibilitychange", () => setShown(document.visibilityState === "visible"));
   window.setInterval(() => {

@@ -14,8 +14,7 @@
 //! says "allow": whatever it lets go on still meets the mode's own checks.
 //!
 //! It goes by what can't be taken back. A delete of what the next install or
-//! build writes anew is HIGH on a card, where a person is looking anyway, and no
-//! reason to stop an agent for (`risk::only_remade`).
+//! build writes anew is no reason to stop an agent for (`risk::assess_here`).
 //!
 //! What ran unasked is worth knowing too, so each call is remembered from its
 //! `PreToolUse` to its result: one that no request came for in between ran
@@ -30,7 +29,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use serde_json::{json, Value};
 
 use crate::i18n::{pick, say};
-use crate::risk::{self, Assessment, Kind, Level};
+use crate::risk::{Assessment, Kind, Level};
 use crate::rules::{self, Evaluation, Outcome};
 use crate::settings::Settings;
 
@@ -112,10 +111,9 @@ pub enum Word {
     Deny,
 }
 
-/// Whether a call is one a person should know of: HIGH or CRITICAL, and not
-/// only for a delete of what is made again.
-pub fn serious(req: &rules::Request, eval: &Evaluation, settings: &Settings) -> bool {
-    !STARTS_OTHERS.contains(&req.tool) && eval.assessment.level >= Level::High && !made_again(req, eval, settings)
+/// Whether a call is one a person should know of: HIGH or CRITICAL.
+pub fn serious(req: &rules::Request, eval: &Evaluation) -> bool {
+    !STARTS_OTHERS.contains(&req.tool) && eval.assessment.level >= Level::High
 }
 
 /// The word on a call `eval` judged. The level goes by the brake's setting; the
@@ -139,19 +137,6 @@ pub fn word(req: &rules::Request, eval: &Evaluation, serious: bool, settings: &S
     } else {
         Word::Go
     }
-}
-
-/// Whether all that makes this one HIGH is a delete of what is made again. In a
-/// strict project everything counts one level higher, this too.
-fn made_again(req: &rules::Request, eval: &Evaluation, settings: &Settings) -> bool {
-    let a = &eval.assessment;
-    let high = |level: Level| level >= Level::High;
-    let mut serious = a.findings.iter().filter(|f| high(f.level)).peekable();
-    a.level == Level::High
-        && eval.policy != "strict"
-        && serious.peek().is_some()
-        && serious.all(|f| f.category == "recursive_delete")
-        && risk::only_remade(req.tool, req.input, req.cwd, &settings.disabled_categories)
 }
 
 /// What the agent shows with its prompt: "Nobi: HIGH · Recursive delete".
@@ -217,6 +202,8 @@ pub struct Call {
     pub engine_level: Level,
     pub kind: Kind,
     pub target: String,
+    /// A step on the screen, as its agent says it (`Assessment::in_words`).
+    says: Option<String>,
     pub labels: Vec<&'static str>,
     pub categories: Vec<&'static str>,
     /// `serious`: worth a line in the history when it ran unasked.
@@ -279,12 +266,13 @@ fn calls() -> MutexGuard<'static, VecDeque<Call>> {
     CALLS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Remembers a call that is about to run. Reads and the agent's own tools are left
-/// out below HIGH: nobody expects to be asked about them.
+/// Remembers a call that is about to run. Reads, the agent's own tools and its clicks on
+/// the screen are left out below HIGH: nobody expects to be asked about them.
 pub fn starts(id: &str, agent: &str, req: &rules::Request, eval: &Evaluation, mode: Mode, how: (bool, Stopped)) {
     let (serious, stopped) = how;
     let a = &eval.assessment;
-    let everyday = matches!(a.kind, Kind::Read | Kind::Other) && !serious;
+    let one_click = a.level == Level::Low && crate::risk::works_the_screen(req.tool);
+    let everyday = (matches!(a.kind, Kind::Read | Kind::Other) || one_click) && !serious;
     if everyday || STARTS_OTHERS.contains(&req.tool) {
         return;
     }
@@ -300,6 +288,7 @@ pub fn starts(id: &str, agent: &str, req: &rules::Request, eval: &Evaluation, mo
         engine_level: eval.engine_level,
         kind: a.kind,
         target: a.target.clone(),
+        says: a.in_words().map(str::to_string),
         labels: a.findings.iter().map(|f| f.label).collect(),
         categories: a.findings.iter().map(|f| f.category).collect(),
         serious,
@@ -365,6 +354,12 @@ pub fn already_allowed(about: &About) -> bool {
     let mut calls = calls();
     let Some(at) = about.find(&calls, |c| c.allowed && c.print == print) else { return false };
     std::mem::take(&mut calls[at].allowed)
+}
+
+/// A turn is over, or the next one begins: an answer whose request never came is no answer to
+/// the same command another time. (Escape ends a call without a word from some agents.)
+pub fn forget_answers(session: &str) {
+    calls().iter_mut().filter(|c| c.session == session).for_each(|c| c.allowed = false);
 }
 
 /// The agent is asking about this call itself after all, in its own window.
@@ -435,12 +430,18 @@ pub fn is_known_to_ask(session: &str) -> bool {
 }
 
 /// What the island hears about a call that ran unasked. It speaks up from HIGH
-/// on, so what is made again is no more than MEDIUM to it.
+/// on, so what is made again is no more than MEDIUM to it. Only then does it say what
+/// ran, on the pill, for whoever looks at the screen: no password in it.
 pub fn told(call: &Call) -> Value {
+    let target = match &call.says {
+        _ if !call.serious => String::new(),
+        Some(says) => crate::redact::redact(says),
+        None => crate::redact::redact_target(&call.target),
+    };
     json!({
         "level": if call.serious { call.level } else { call.level.min(Level::Medium) },
         "label": call.labels.first().copied().unwrap_or(""),
-        "target": call.target.chars().take(200).collect::<String>(),
+        "target": target.chars().take(200).collect::<String>(),
         "mode": call.mode.word(),
     })
 }
@@ -456,7 +457,7 @@ mod tests {
     fn judge(settings: &Settings, tool: &str, input: Value, mode: Mode) -> Word {
         let req = Request { tool, input: &input, cwd: CWD, session: "s1", truncated: false };
         let eval = evaluate(&req, settings, &SessionGrants::default());
-        word(&req, &eval, serious(&req, &eval, settings), settings, mode)
+        word(&req, &eval, serious(&req, &eval), settings, mode)
     }
 
     fn bash(settings: &Settings, cmd: &str, mode: Mode) -> Word {
@@ -620,7 +621,7 @@ mod tests {
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session, truncated: false };
         let settings = Settings::default();
         let eval = evaluate(&req, &settings, &SessionGrants::default());
-        starts(id, "", &req, &eval, Mode::Auto, (serious(&req, &eval, &settings), stopped));
+        starts(id, "", &req, &eval, Mode::Auto, (serious(&req, &eval), stopped));
     }
 
     fn over_id(session: &str, id: &str) -> Option<Call> {
@@ -643,7 +644,7 @@ mod tests {
         // Made again: it counts as unasked, and is no news.
         start(session, "t0", "rm -rf node_modules", Stopped::No);
         let call = over_id(session, "t0").unwrap();
-        assert!(!call.serious && call.level == Level::High && told(&call)["level"] == "medium");
+        assert!(!call.serious && call.level == Level::Medium && told(&call)["level"] == "medium");
         // A request in between: somebody was asked, whatever they said.
         start(session, "t2", "git push --force", Stopped::Asked);
         assert_eq!(asked_for(session, "git push --force"), Some((Mode::Auto, Stopped::Asked)), "stopped by the brake");
@@ -657,6 +658,35 @@ mod tests {
         assert_eq!(asked_for("brake-else", "npm run x"), None);
         assert!(over_id("brake-else", "t4").is_none());
         assert!(over_id(session, "t4").is_some());
+    }
+
+    /// Computer use: dozens of clicks a minute, and now and then one that sends something.
+    #[test]
+    fn a_click_is_everyday_and_one_that_sends_something_is_asked_about() {
+        let session = "brake-screen";
+        let settings = Settings::default();
+        let tool = "mcp__computer-use__left_click";
+        let click = |says: &str| json!({ "coordinate": [8, 4], "action_summary": says });
+        let (opens, sends) = (click("Opens the Filters menu"), click("Sends the reply to Anna"));
+        assert_eq!(judge(&settings, tool, opens.clone(), Mode::Auto), Word::Go);
+        assert!(stops(&judge(&settings, tool, sends.clone(), Mode::Auto)));
+        assert_eq!(judge(&settings, tool, sends.clone(), Mode::Never), Word::Go, "only CRITICAL there, by default");
+
+        let ran = |id: &str, tool: &str, input: &Value| {
+            let req = Request { tool, input, cwd: CWD, session, truncated: false };
+            let eval = evaluate(&req, &settings, &SessionGrants::default());
+            starts(id, "", &req, &eval, Mode::Auto, (serious(&req, &eval), Stopped::No));
+            over(&About { session, id, tool, input })
+        };
+        assert!(ran("s1", tool, &opens).is_none(), "nobody expects to be asked about it");
+        assert!(ran("s2", tool, &sends).is_some_and(|call| call.serious));
+        // What the island says of it, on the pill, has no password in it.
+        let typed = json!({ "text": "hunter2", "action_summary": "Types the password" });
+        let call = ran("s3", "mcp__computer-use__type", &typed).expect("it ran unasked");
+        assert_eq!(told(&call)["target"], "“Types the password”");
+        let key = json!({ "text": "ghp_0123456789abcdefghijABCDEFGHIJ" });
+        let call = ran("s4", "mcp__computer-use__type", &key).expect("it ran unasked");
+        assert_eq!(told(&call)["target"], r#"{"text":"•••"}"#);
     }
 
     #[test]
@@ -692,6 +722,11 @@ mod tests {
         assert!(!already_allowed(&About { input: &more, ..about }));
         assert!(!already_allowed(&About { session: "brake-allowed-2", ..about }));
         assert!(already_allowed(&about) && !already_allowed(&about), "once");
+        // Its request never came, and the turn went by.
+        allowed(&about);
+        forget_answers("brake-allowed-2");
+        forget_answers("brake-allowed");
+        assert!(!already_allowed(&about), "not another time");
         // Nobody answered, and the agent asks in its own window: its request is that
         // window's, and gets no card.
         start(session, "q2", "git push --force origin x", Stopped::Asked);

@@ -1,56 +1,101 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to the explicit prompt-review provider call, the
-// opt-in weather card (widgets.rs) and the update check the user clicks (update.rs). Optional API credentials use the OS vault.
+// Network access is limited to what Settings → About lists: whoever answers for an AI (chatgpt.rs,
+// mind/makers.rs) or talks out loud (live.rs), the opt-in weather card (widgets/weather.rs), the calendars the
+// user has added (agenda/calendars.rs), the exchange rates (rates.rs), the update check (update.rs), the file for
+// voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
+// Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
 
+mod accident;
 mod agenda;
 mod agent_hooks;
 mod agents;
+mod app_icon;
 mod assistant;
 mod audit;
+mod awake;
+mod beside;
 mod brake;
 mod buddy;
 mod busy;
+mod call;
+mod chatgpt;
+mod cinema;
+mod claude_mod;
+mod codex;
 #[cfg(test)]
 mod contract;
+mod controls;
+mod desk;
+mod fling;
 mod focus;
+mod found;
+mod given;
+mod hands;
+mod hold;
 mod hooks;
 mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod jsonc;
 mod jump;
 mod keeper;
+mod knitted;
 mod later;
 mod launch;
+mod ledge;
 mod listen;
+mod live;
 mod log;
+mod look;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
 mod mac_panel;
+#[cfg(target_os = "macos")]
+mod mac_track;
+mod machine;
 mod mascot_menu;
 mod mcp;
+mod me;
 mod migrate;
+mod mind;
 mod noted;
+mod nudge;
+mod open;
 mod packages;
+mod perch;
 mod phone;
 mod pipe;
+mod point;
+mod post;
+mod practice;
 mod presence;
+mod programs;
 mod prompts;
+mod pulse;
 mod quiet;
+mod rates;
 mod redact;
+mod revive;
 mod risk;
 mod rules;
+mod selfstart;
 mod settings;
+mod shelf;
 mod sounds;
 mod speech;
 mod stand;
+mod standing;
 mod stroll;
 mod suggest;
+mod surroundings;
 mod sys;
+mod talk;
 mod tell;
+mod timers;
 mod trap;
 mod tray;
 mod typing;
@@ -62,13 +107,14 @@ mod win_user;
 mod worktree;
 #[cfg(target_os = "linux")]
 mod x11;
+mod zoom;
 
 use std::io::Write;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
-use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
@@ -98,6 +144,9 @@ pub struct Shared {
     pub settings: Mutex<Settings>,
     pub gate: Arc<PollGate>,
     pub hotkeys: Mutex<Vec<HotkeyStatus>>,
+    /// Shortcuts that turned out to be letters at this start (`hotkeys::letters`): what each was,
+    /// what it is now (empty: the user's own, which does nothing), and the letter.
+    pub hotkey_letters: Vec<(String, String, String)>,
 }
 
 fn current(app: &AppHandle) -> Settings {
@@ -105,7 +154,36 @@ fn current(app: &AppHandle) -> Settings {
 }
 
 fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
-    island::apply_geometry(app, &s.screen, &s.position, &s.edge, collapsed);
+    #[cfg(not(target_os = "linux"))]
+    island::apply_geometry(app, s, collapsed);
+    // GTK is for the main thread alone, and settings are saved on another.
+    #[cfg(target_os = "linux")]
+    {
+        let (handle, s) = (app.clone(), s.clone());
+        let _ = app.run_on_main_thread(move || {
+            island::apply_geometry(&handle, &s, collapsed);
+            fit_to_island(&handle, &handle.state::<Shared>().gate);
+        });
+    }
+}
+
+/// Linux: which part of the island's window is drawn, and which takes the mouse. On the main thread.
+/// Whether the window is cut to the island, and has to hear of every step it makes.
+#[cfg(target_os = "linux")]
+pub(crate) fn fit_to_island(app: &AppHandle, gate: &island::PollGate) -> bool {
+    debug_assert!(gtk::is_initialized_main_thread());
+    let cut = island::fit_shape(app, gate);
+    island::fit_input(app, gate);
+    cut
+}
+
+/// A page says how large its pixels are: the system's text size is in it (zoom.rs).
+#[tauri::command]
+fn page_scale(window: tauri::WebviewWindow, shared: State<Shared>, ratio: f64) {
+    if zoom::heard(&window, ratio) {
+        let s = shared.settings.lock().unwrap().clone();
+        apply_geometry(window.app_handle(), &s, shared.gate.collapsed.load(Ordering::Relaxed));
+    }
 }
 
 #[derive(Serialize)]
@@ -116,6 +194,8 @@ pub struct BootInfo {
     /// Hooks were installed the last time Nobi saved its settings, but are not
     /// in ~/.claude/settings.json now (removed by hand, by an uninstall, by another tool).
     hooks_lost: bool,
+    /// They are there, and from a Nobi that couldn't do with them what this one can: to be renewed.
+    hooks_old: bool,
     /// ~/.claude/settings.json is there but couldn't be read: whether the
     /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
     hooks_unreadable: bool,
@@ -130,6 +210,8 @@ pub struct BootInfo {
     platform: &'static str,
     /// Whether "quiet in full screen" can work on this OS.
     fullscreen_supported: bool,
+    /// Whether this computer can tell that somebody is in a call.
+    call_supported: bool,
     /// settings.json was there but could not be used at start: what happened and
     /// what to do. Defaults (or every value that could be read) are in use, and
     /// nothing is saved over the file until Nobi restarts. Null otherwise.
@@ -139,6 +221,10 @@ pub struct BootInfo {
     /// from a real one: there such requests are decided in the terminal, and
     /// Rust refuses an island approval with `terminal_only`.
     hold_approvals: bool,
+    /// When Nobi ended by accident a moment before this start (`accident::news`), in ms.
+    accident: Option<u64>,
+    /// Shortcuts that are letters on this keyboard (`Shared::hotkey_letters`).
+    hotkey_letters: Vec<(String, String, String)>,
     /// Which agents' hooks are in their files now. The island's empty view goes
     /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
     /// brings it again after a connection changes.
@@ -217,7 +303,12 @@ fn hooks_lost(status: &hooks::HookStatus, recorded: bool) -> bool {
 }
 
 #[tauri::command(async)]
-fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -> BootInfo {
+fn boot(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    shared: State<Shared>,
+    agents_lost: State<AgentsLost>,
+) -> BootInfo {
     let mut settings = shared.settings.lock().unwrap().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored —
     // when it can be read.
@@ -230,6 +321,7 @@ fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -
         settings,
         system_lang: i18n::system_lang(),
         hooks_lost,
+        hooks_old: status.installed && status.stale,
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         screen,
@@ -237,8 +329,12 @@ fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         platform: sys::PLATFORM,
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+        call_supported: call::can_tell(),
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
+        // The island tells the user; the settings window asks for the same facts later.
+        accident: (window.label() == island::WINDOW_LABEL).then(accident::news).flatten(),
+        hotkey_letters: app.state::<Shared>().hotkey_letters.clone(),
         hooks,
     }
 }
@@ -276,6 +372,19 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // The hat it knitted it wears until the user chooses clothes, or the same ones once more.
+        let still_on = next.knitted.day != 0 && next.mascot_outfit == cur.mascot_outfit;
+        next.knitted = if still_on { cur.knitted } else { cur.knitted.taken_off() };
+        // A yes to asking somebody is given by a press of its own, and so is the way to the user's server.
+        next.mind_told = cur.mind_told.clone();
+        next.mind_address = cur.mind_address.clone();
+        // The ready-made reasons are Nobi's words, as long as nobody has changed them.
+        if next.language != cur.language {
+            let ready = |pref: &str| settings::default_deny_reasons(i18n::of(pref));
+            if next.deny_reasons == ready(&cur.language) {
+                next.deny_reasons = ready(&next.language);
+            }
+        }
         std::mem::replace(&mut *cur, next.clone())
     };
     keeper::changed(app);
@@ -286,10 +395,12 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         buddy::go_home(app);
     }
     // The tray's check marks, wherever the change came from.
-    if prev.dnd != next.dnd || prev.buddy != next.buddy {
+    if (prev.dnd, prev.dnd_until, prev.buddy) != (next.dnd, next.dnd_until, next.buddy) {
         tray::sync(&next);
     }
-    if prev.screen != next.screen || prev.position != next.position || prev.edge != next.edge {
+    if (&prev.screen, &prev.position, &prev.edge, prev.island_size)
+        != (&next.screen, &next.position, &next.edge, next.island_size)
+    {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &current(app), collapsed);
     }
@@ -310,7 +421,20 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         let days = next.undo_days;
         std::thread::spawn(move || undo::tidy(days));
     }
+    if prev.awake_agents != next.awake_agents {
+        awake::look_again();
+    }
+    if prev.not_shared != next.not_shared {
+        for label in [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL] {
+            if let Some(win) = app.get_webview_window(label) {
+                island::keep_from_view(&win, &next);
+            }
+        }
+    }
     tell_settings(app);
+    if prev.quiet_fullscreen != next.quiet_fullscreen {
+        desk::changed(app);
+    }
     // After the page has heard: it comes in the look and the voice just chosen.
     if prev.buddy != next.buddy || prev.buddy_when != next.buddy_when {
         presence::settle(app);
@@ -432,18 +556,25 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, String>
 
 /// Flips do-not-disturb (island button, tray, or its hotkey).
 pub fn toggle_dnd(app: &AppHandle) {
+    set_dnd_for(app, !current(app).dnd, None);
+}
+
+/// Do not disturb, for so many minutes or until the "morning"; without `long`, until it is
+/// switched off.
+pub fn set_dnd_for(app: &AppHandle, on: bool, long: Option<&str>) {
     let mut s = current(app);
-    s.dnd = !s.dnd;
-    store(app, s);
+    let until = long.filter(|_| on).and_then(|long| presence::until(long, presence::unix(), sys::local_time()));
+    // What the mascot's "until called" is for the mascot is 0 here.
+    let until = until.unwrap_or(0).max(0);
+    if (s.dnd, s.dnd_until) != (on, until) {
+        (s.dnd, s.dnd_until) = (on, until);
+        store(app, s);
+    }
 }
 
 #[tauri::command]
-fn set_dnd(app: AppHandle, on: bool) {
-    let mut s = current(&app);
-    if s.dnd != on {
-        s.dnd = on;
-        store(&app, s);
-    }
+fn set_dnd(app: AppHandle, on: bool, long: Option<String>) {
+    set_dnd_for(&app, on, long.as_deref());
 }
 
 /// The island was paused, or is on watch again: while it is paused the brake
@@ -508,13 +639,49 @@ fn set_focus_minutes(app: AppHandle, minutes: u32) {
     }
 }
 
+/// What the island changes about its own cards: which one is open, one the user puts
+/// away, the music card switched on by its own button. Small preferences too, one at
+/// a time, and nothing of what the settings window alone decides.
+#[tauri::command]
+fn set_island_card(app: AppHandle, open: Option<String>, hide: Option<String>, media: Option<bool>) {
+    let s = current(&app);
+    let next = with_island_card(s.clone(), open, hide, media);
+    if (&next.island_page, &next.island_hidden, next.island_media) != (&s.island_page, &s.island_hidden, s.island_media)
+    {
+        store(&app, next);
+    }
+}
+
+/// `s` with only its cards changed; a name that is none of theirs changes nothing.
+fn with_island_card(mut s: Settings, open: Option<String>, hide: Option<String>, media: Option<bool>) -> Settings {
+    let is_card = |name: &String| widgets::PAGES.contains(&name.as_str());
+    if let Some(card) = hide.filter(is_card) {
+        if s.island_page == card {
+            s.island_page.clear();
+        }
+        if !s.island_hidden.contains(&card) {
+            s.island_hidden.push(card);
+            s.island_hidden.sort();
+        }
+    }
+    if let Some(card) = open.filter(|name| name.is_empty() || is_card(name)) {
+        if !s.island_hidden.contains(&card) {
+            s.island_page = card;
+        }
+    }
+    if let Some(on) = media {
+        s.island_media = on;
+    }
+    s
+}
+
 /// `s` with only its focus length changed, kept to 5–180 minutes.
 fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
     s.focus_minutes = minutes.clamp(settings::FOCUS_MINUTES.0, settings::FOCUS_MINUTES.1);
     s
 }
 
-/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
+/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen", "call" or null.
 #[tauri::command(async)]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
     quiet::reason(&current(&app))
@@ -530,21 +697,22 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     // The wake strip must always take the mouse, and a resize invalidates the
     // flag. A last poll tick that decided otherwise checks `collapsed` again on
     // this thread before it applies anything (`island::set_click_through`).
+    #[cfg(not(target_os = "linux"))]
     island::set_ignore_cursor(&app, false);
     shared.gate.forget_ignore_state();
     shared.gate.set_active(!collapsed);
-    #[cfg(target_os = "linux")]
-    island::fit_shape(&app, &shared.gate);
+    stroll::make_room(&app);
 }
 
 /// The front end pushes the island shape; Rust decides click-through from it.
 #[tauri::command]
-fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width: f64, height: f64) {
+fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width: f64, height: f64) -> bool {
     shared.gate.set_rect(island::IslandRect { x, y, w: width, h: height });
+    stroll::make_room(&app);
     #[cfg(target_os = "linux")]
-    island::fit_shape(&app, &shared.gate);
+    return fit_to_island(&app, &shared.gate);
     #[cfg(not(target_os = "linux"))]
-    let _ = app;
+    false
 }
 
 #[tauri::command]
@@ -685,8 +853,8 @@ fn focus_session(session: String, pids: Vec<u32>) -> bool {
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Told {
-    /// "typed" into the session's terminal and sent there, or "queued" for its
-    /// agent's next result.
+    /// "typed" into the session's terminal and sent there, "queued" for its agent's
+    /// next result, or "filled" into its box, where the user has to send it.
     way: &'static str,
     /// The queued message's, to take it back with.
     id: Option<u64>,
@@ -694,19 +862,64 @@ struct Told {
 
 /// Hands the user's message to a session's agent: typed where they would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
-/// the agent's hooks are asked (`tell`). Beside the main thread: a terminal takes a
-/// moment to answer.
-#[tauri::command(async)]
-fn session_tell(session: String, text: String) -> Result<Told, String> {
+/// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
+/// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+#[tauri::command]
+async fn session_tell(session: String, text: String) -> Result<Told, String> {
     let text = tell::clean(&text);
     if text.is_empty() {
         return Err("empty".into());
     }
-    if tell::agent_of(&session).is_some_and(|agent| agent.is_empty()) && typing::send(&session, &text) {
+    let (to, what) = (session.clone(), text.clone());
+    // A terminal takes a moment to answer, and nobody's events are to wait for that.
+    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
+    match told.unwrap_or(Err("not_listening")) {
+        Err("not_listening") => {}
+        // It may be in the terminal by now: nobody says it a second time.
+        Err("unsure") => return Err("not_listening".into()),
+        told => return told.map_err(String::from),
+    }
+    match post::say(&session, &text).await {
+        post::Came::Took => Ok(Told { way: "typed", id: None }),
+        post::Came::Filled => Ok(Told { way: "filled", id: None }),
+        // It is at work after all: its hooks will be asked.
+        post::Came::Busy => {
+            tell::at_work(&session);
+            queued(&session, &text).map_err(String::from)
+        }
+        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+    }
+}
+
+fn queued(session: &str, text: &str) -> Result<Told, &'static str> {
+    tell::tell(session, text).map(|note| Told { way: "queued", id: Some(note.id) })
+}
+
+fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
+    let agent = tell::agent_of(session);
+    if agent.as_deref() == Some("") {
+        match typing::send(session, text) {
+            typing::Typed::Sent => return Ok(Told { way: "typed", id: None }),
+            typing::Typed::Unsure => return Err("unsure"),
+            typing::Typed::Nothing => {}
+        }
+        // Escape ends a turn, and no hook hears of it; Claude Code's own word does.
+        if pulse::says(session) == Some(pulse::Says::Idle) {
+            tell::rests(session);
+        }
+    }
+    let told = queued(session, text);
+    if agent.as_deref() == Some("Codex") && matches!(told, Err("not_listening")) && codex::queue(session, text) {
         return Ok(Told { way: "typed", id: None });
     }
-    let note = tell::tell(&session, &text)?;
-    Ok(Told { way: "queued", id: Some(note.id) })
+    told
+}
+
+/// What has to happen for a message to go straight into a Claude Code session that waits
+/// (`claude_mod::why_not`); null when it does, or when there is nothing the user could do.
+#[tauri::command(async)]
+fn session_shut(session: String) -> Option<&'static str> {
+    (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
 /// Takes a message back that its agent hasn't read; false when it has.
@@ -753,12 +966,33 @@ fn find_on_path(stem: &str) -> Option<std::path::PathBuf> {
 const SITE: &str = "https://tahap0l.github.io/nobi/";
 const SOURCE: &str = "https://github.com/tahap0l/nobi";
 
-/// How Nobi is installed and used, written out.
+/// How Nobi is used, written out.
 fn guide(turkish: bool) -> &'static str {
+    if turkish {
+        "https://github.com/tahap0l/nobi/blob/main/docs/kullanim.md"
+    } else {
+        "https://github.com/tahap0l/nobi/blob/main/docs/using.md"
+    }
+}
+
+/// How it is installed, and taken off again.
+fn install_guide(turkish: bool) -> &'static str {
     if turkish {
         "https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md"
     } else {
         "https://github.com/tahap0l/nobi/blob/main/docs/install.md"
+    }
+}
+
+/// The heading of that one's part on this system about taking Nobi off again.
+fn uninstall_part(turkish: bool) -> &'static str {
+    match (cfg!(windows), cfg!(target_os = "macos"), turkish) {
+        (true, _, false) => "9-uninstall",
+        (true, _, true) => "9-kald%C4%B1rma",
+        (_, true, false) => "uninstall",
+        (_, true, true) => "kald%C4%B1rma",
+        (_, _, false) => "uninstall-1",
+        (_, _, true) => "kald%C4%B1rma-1",
     }
 }
 
@@ -779,10 +1013,18 @@ fn open_location(what: String) -> bool {
         "site" => return sys::open_url(SITE),
         "guide" => return sys::open_url(guide(is_tr())),
         "source" => return sys::open_url(SOURCE),
+        "privacy" => return sys::open_url(&format!("{SOURCE}/blob/main/PRIVACY.md")),
         "microphone" => return sys::microphone_settings(),
+        "notifications" => return sys::notification_settings(),
+        // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
+        "remove" => return sys::open_url(&format!("{}#{}", install_guide(is_tr()), uninstall_part(is_tr()))),
         // Where a wrong translation is put right.
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
+    }
+    let who = what.strip_prefix("mind-").and_then(mind::Who::named);
+    if let Some(page) = agenda::calendars::help_page(&what).or_else(|| who.and_then(mind::makers::page)) {
+        return sys::open_url(page);
     }
     let (path, select) = match what.as_str() {
         "log" => (settings::local_dir().join("nobi.log"), true),
@@ -860,6 +1102,9 @@ fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Opt
     // What the file holds now, not the button that was pressed: an update with
     // every event unticked removed them all.
     let status = hooks::status();
+    if !status.installed {
+        post::over();
+    }
     let mut s = current(&app);
     s.hooks_installed = hooks_installed_now(&status, s.hooks_installed);
     let connections = hook_connections(&status, s.hooks_installed);
@@ -881,12 +1126,14 @@ struct HealthReport {
     stale: bool,
     /// Time for a ping through the real relay and pipe; null when it never arrived.
     roundtrip_ms: Option<u64>,
-    codex_activity: Option<pipe::AgentActivity>,
+    /// The last event that came from the agent since Nobi started.
+    last_event: Option<pipe::AgentActivity>,
     /// The physical-click guard could register for raw mouse input.
     input_guard: bool,
     error: Option<String>,
-    /// Claude Code only: whose status line settings.json has, "ours", "foreign"
-    /// or "none". A foreign one is never counted as missing: Nobi leaves it be.
+    /// Claude Code only: whose status line settings.json has, "ours", "shared" (the
+    /// user's own, with Nobi reading along), "foreign" or "none". A foreign one is
+    /// never counted as missing: Nobi leaves it be.
     #[serde(skip_serializing_if = "Option::is_none")]
     status_line: Option<&'static str>,
 }
@@ -905,6 +1152,8 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             let ours = status.events.iter().any(|e| e == hooks::STATUS_LINE);
             let line = if status.foreign_status_line {
                 "foreign"
+            } else if ours && status.own_status_line {
+                "shared"
             } else if ours {
                 "ours"
             } else {
@@ -934,7 +1183,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
         events_missing,
         stale,
         roundtrip_ms: None,
-        codex_activity: None,
+        last_event: None,
         input_guard: inputguard::available(),
         error: None,
         status_line,
@@ -1006,9 +1255,8 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             report.error = Some(say!("Couldn't start the relay: {err}", "Relay başlatılamadı: {err}", err = err));
         }
     }
-    if provider == Some(agent_hooks::Provider::Codex) {
-        report.codex_activity = app.state::<Health>().codex_activity.lock().unwrap().clone();
-    }
+    let agent = provider.map_or("claude", agent_hooks::Provider::name);
+    report.last_event = app.state::<Health>().heard.lock().unwrap().get(agent).cloned();
     with_read_error(report)
 }
 
@@ -1083,9 +1331,17 @@ fn approval_decision(
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 enum ResponseIn {
-    Answers { answers: serde_json::Map<String, Value> },
-    ApprovePlan,
-    Revise { feedback: String },
+    Answers {
+        answers: serde_json::Map<String, Value>,
+    },
+    /// `edits`: and its session may edit the project's files without asking (`rules::may_edit`).
+    ApprovePlan {
+        #[serde(default)]
+        edits: bool,
+    },
+    Revise {
+        feedback: String,
+    },
 }
 
 #[tauri::command]
@@ -1094,13 +1350,14 @@ fn approval_respond(
     request_id: String,
     response: ResponseIn,
     anchor: Option<pipe::Anchor>,
+    said: Option<bool>,
 ) -> Result<(), String> {
     let response = match response {
         ResponseIn::Answers { answers } => pipe::Response::Answers(answers),
-        ResponseIn::ApprovePlan => pipe::Response::ApprovePlan,
+        ResponseIn::ApprovePlan { edits } => pipe::Response::ApprovePlan { edits },
         ResponseIn::Revise { feedback } => pipe::Response::Revise(feedback),
     };
-    pipe::respond(&app, &request_id, response, anchor)
+    pipe::respond(&app, &request_id, response, anchor, said == Some(true))
 }
 
 /// Allows, with one click, the low-risk requests the island listed in its batch
@@ -1123,6 +1380,9 @@ fn approval_ack(app: AppHandle, request_id: String) -> bool {
 #[tauri::command]
 fn approval_shown(app: AppHandle, request_id: String) {
     pipe::shown(&app, &request_id);
+    if let Some(win) = island::window(&app) {
+        island::to_the_front(&win);
+    }
 }
 
 /// Every request still waiting, as its `hook` event carried it — for an island
@@ -1175,7 +1435,21 @@ fn rule_suggestion_drop(id: String) {
     noted::add(&noted::file(noted::UNWANTED_RULES), &id);
 }
 
-#[tauri::command]
+/// …and taken back: it may be suggested again.
+#[tauri::command(async)]
+fn rule_suggestion_keep(id: String) {
+    noted::remove(&noted::file(noted::UNWANTED_RULES), &id);
+}
+
+/// While a shortcut is recorded Nobi lets go of its own, or the one that is pressed would
+/// never reach the page: the system hands it to Nobi instead.
+#[tauri::command(async)]
+fn hotkeys_rest(app: AppHandle, on: bool) {
+    hotkeys::rest(&app, on);
+}
+
+/// The first look at the rules takes a moment: off the main thread.
+#[tauri::command(async)]
 fn risk_categories() -> Vec<risk::CategoryInfo> {
     risk::categories()
 }
@@ -1324,15 +1598,17 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
-/// Loads preferences from a file. Only Nobi's own settings are accepted
-/// (`not_nobi_settings` for Claude Code's settings.json and any other JSON),
-/// and everything is re-validated — except that a rule keeps an action or a
-/// match Nobi doesn't know, which then matches nothing (`rules::known_rule`)
-/// and is flagged in Settings until fixed. Whether hooks are installed always comes
-/// from ~/.claude/settings.json, never from the file, and an import never brings
-/// the welcome wizard back. The settings it replaces are kept in a dated copy.
+/// Loads preferences from a file the user picks. Only Nobi's own settings are accepted
+/// (`not_nobi_settings` for Claude Code's settings.json and any other JSON), and everything
+/// is re-validated, except that a rule keeps an action or a match Nobi doesn't know, which
+/// then matches nothing (`rules::known_rule`) and is flagged in Settings until fixed.
+/// Whether hooks are installed always comes from ~/.claude/settings.json, never from the
+/// file, and an import never brings the welcome wizard back.
+///
+/// What the file guards less than the present settings do is named first
+/// (`settings::looser`), and nothing is changed until the user has said how.
 #[tauri::command]
-async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
+async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
     let mut dialog =
         app.dialog().file().set_title(pick("Import settings", "Ayarları içe aktar")).add_filter("JSON", &["json"]);
     if let Some(win) = settings_window(&app) {
@@ -1340,17 +1616,65 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
     }
     let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-    let mut imported = settings::parse_import(&bytes)?;
-    imported.hooks_installed = hooks_installed_now(&hooks::status(), current(&app).hooks_installed);
-    imported.onboarded |= current(&app).onboarded;
-    if let Some(copy) = settings::keep_copy() {
-        log::line(format!(
-            "settings imported from {}; the previous ones are kept as {}",
-            path.display(),
-            copy.display()
-        ));
+    let imported = settings::parse_import(&bytes, &current(&app))?;
+    let (looser, _) = settings::looser(&current(&app), &imported);
+    log::line(format!("settings read from {}: {} looser", path.display(), looser.len()));
+    if !looser.is_empty() {
+        *IMPORT.lock().unwrap() = Some(imported);
+        return Ok(Some(Imported::Asks { looser }));
     }
-    try_store(&app, imported).map(Some)
+    replace(&app, imported).map(|done| Some(Imported::Done(Box::new(done))))
+}
+
+/// The file that was read last and waits for the user's word.
+static IMPORT: Mutex<Option<Settings>> = Mutex::new(None);
+
+/// The user's word on it: all of it, or without what guards less.
+#[tauri::command(async)]
+fn settings_import_go(app: AppHandle, all: bool) -> Result<Replaced, String> {
+    let imported = IMPORT.lock().unwrap().take().ok_or("stale_preview")?;
+    let kept = if all { imported } else { settings::looser(&current(&app), &imported).1 };
+    replace(&app, kept)
+}
+
+/// What became of a file that was picked.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Imported {
+    Asks { looser: Vec<settings::Looser> },
+    Done(Box<Replaced>),
+}
+
+/// Other settings are in force, and what they were before lies in `copy` (its name).
+#[derive(Serialize)]
+struct Replaced {
+    settings: Settings,
+    copy: Option<String>,
+}
+
+/// The copy made last: what "Undo" brings back.
+static LAST_COPY: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+/// Puts `next` in force and keeps what was there as a copy. What is so on this computer
+/// (the hooks, the welcome) stays.
+fn replace(app: &AppHandle, mut next: Settings) -> Result<Replaced, String> {
+    next.hooks_installed = hooks_installed_now(&hooks::status(), current(app).hooks_installed);
+    next.onboarded |= current(app).onboarded;
+    let copy = settings::keep_copy();
+    if let Some(copy) = &copy {
+        log::line(format!("other settings; the previous ones are kept as {}", copy.display()));
+    }
+    let name = copy.as_deref().and_then(std::path::Path::file_name).map(|name| name.to_string_lossy().into_owned());
+    *LAST_COPY.lock().unwrap() = copy;
+    Ok(Replaced { settings: try_store(app, next)?, copy: name })
+}
+
+/// Back to the settings before the last import or reset; those of now are kept in turn.
+#[tauri::command(async)]
+fn settings_back(app: AppHandle) -> Result<Replaced, String> {
+    let copy = LAST_COPY.lock().unwrap().clone().ok_or("undo_gone")?;
+    let bytes = std::fs::read(&copy).map_err(|e| e.to_string())?;
+    replace(&app, settings::parse_copy(&bytes)?)
 }
 
 /// Saves the rules as a file of their own (no ids, no folders): something to
@@ -1397,16 +1721,13 @@ async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRu
 /// reset must not bring the first-run wizard back). The settings it replaces
 /// are kept in a dated copy.
 #[tauri::command(async)]
-fn settings_reset(app: AppHandle) -> Result<Settings, String> {
+fn settings_reset(app: AppHandle) -> Result<Replaced, String> {
     let fresh = reset_settings(
         current(&app).onboarded,
         hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
         i18n::system_lang(),
     );
-    if let Some(copy) = settings::keep_copy() {
-        log::line(format!("settings reset; the previous ones are kept as {}", copy.display()));
-    }
-    try_store(&app, fresh)
+    replace(&app, fresh)
 }
 
 /// What a reset leaves: the defaults, `onboarded` kept (a reset never brings
@@ -1510,24 +1831,29 @@ const BROWSER_ARGS: &str =
 
 /// In a dev build the pages are served by Vite, so the second window needs the
 /// absolute dev URL; a bundled build resolves it inside the app bundle.
-fn page_url(app: &AppHandle, page: &str) -> WebviewUrl {
+fn page_url(app: &AppHandle, page: &str, query: Option<&str>) -> WebviewUrl {
     #[cfg(dev)]
     if let Some(mut base) = app.config().build.dev_url.clone() {
         base.set_path(&format!("/{page}"));
+        base.set_query(query);
         return WebviewUrl::External(base);
     }
     let _ = app;
-    WebviewUrl::App(page.into())
+    WebviewUrl::App(query.map_or_else(|| page.into(), |query| format!("{page}?{query}").into()))
 }
 
-/// The settings window is created hidden at launch and only ever shown and
-/// hidden afterwards. It comes after the island's webview, which Tauri creates
-/// first from tauri.conf.json; what keeps it from coming up blank on Windows
-/// is asking for the island's exact browser arguments (`BROWSER_ARGS`), not
-/// the order.
-fn create_settings_window(app: &AppHandle) {
-    let url = page_url(app, "settings.html");
-    match WebviewWindowBuilder::new(app, "settings", url)
+/// A page of the settings, or one thing on it: "ada", "kartlar/islandWeatherCity" (nav.ts `placeOf`).
+fn is_address(tab: &str) -> bool {
+    tab.bytes().all(|b| b.is_ascii_alphanumeric() || b"/:-".contains(&b))
+}
+
+/// The settings window is created hidden once somebody wants it or may soon, and only
+/// ever shown and hidden afterwards. What keeps it from coming up blank on Windows
+/// is asking for the island's exact browser arguments (`BROWSER_ARGS`), whenever it
+/// is made.
+fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
+    let tab = tab.filter(|tab| is_address(tab)).map(|tab| format!("tab={tab}"));
+    let win = WebviewWindowBuilder::new(app, "settings", page_url(app, "settings.html", tab.as_deref()))
         .additional_browser_args(BROWSER_ARGS)
         .title(pick("Nobi — Settings", "Nobi — Ayarlar"))
         .inner_size(1000.0, 740.0)
@@ -1536,47 +1862,158 @@ fn create_settings_window(app: &AppHandle) {
         .visible(false)
         .center()
         .build()
-    {
-        Ok(win) => {
-            let hidden = win.clone();
-            let handle = app.clone();
-            win.on_window_event(move |event| match event {
-                // Closing it must only hide it, or it could never be reopened.
-                tauri::WindowEvent::CloseRequested { api, .. } => {
-                    api.prevent_close();
-                    let _ = hidden.hide();
-                    let _ = handle.emit_to("settings", "settings-visible", false);
-                    handle.state::<audit::Log>().forget();
-                }
-                // The island is always on top and, open, covers the top-centre of
-                // the screen — right where a centred window keeps its title bar and
-                // close button. Whenever the settings window is in use, the island
-                // folds away (unless a request is waiting on it).
-                tauri::WindowEvent::Focused(true) => {
-                    let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
-                }
-                _ => {}
-            });
+        .inspect_err(|err| log::line(format!("settings window failed: {err}")))?;
+    revive::guard(&win);
+    let hidden = win.clone();
+    let handle = app.clone();
+    win.on_window_event(move |event| match event {
+        // Closing it must only hide it, or it could never be reopened.
+        tauri::WindowEvent::CloseRequested { api, .. } => {
+            api.prevent_close();
+            let _ = hidden.hide();
+            let _ = handle.emit_to("settings", "settings-visible", false);
+            presence::welcome(&handle, false);
+            hotkeys::end_rest(&handle);
+            handle.state::<audit::Log>().forget();
+            stroll::settings_moved(&handle);
         }
-        Err(err) => log::line(format!("settings window failed: {err}")),
+        // The island is always on top and, open, covers the top-centre of
+        // the screen — right where a centred window keeps its title bar and
+        // close button. Whenever the settings window is in use, the island
+        // folds away (unless a request is waiting on it).
+        tauri::WindowEvent::Focused(true) => {
+            let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
+            stroll::settings_moved(&handle);
+        }
+        // The mascot stands somewhere else than on it.
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(false) => {
+            stroll::settings_moved(&handle);
+        }
+        _ => {}
+    });
+    Ok(())
+}
+
+/// The settings window's page.
+enum SettingsPage {
+    /// Never made, or that failed (WebView2 on a busy machine now and then): the next wish tries again.
+    Missing,
+    /// On its way, and whether somebody waits to see it, on which tab.
+    Coming(Option<Option<String>>),
+    Up,
+}
+
+static SETTINGS_PAGE: Mutex<SettingsPage> = Mutex::new(SettingsPage::Missing);
+/// A page that hasn't said by then that it is up is shown as it is.
+const SETTINGS_BY: Duration = Duration::from_secs(5);
+
+fn settings_page() -> std::sync::MutexGuard<'static, SettingsPage> {
+    SETTINGS_PAGE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Makes the settings window, hidden, if there is none; `wish`: somebody wants to see it, on this
+/// tab. Not on this thread: the main one has to go on while a window is made.
+fn make_settings_window(app: &AppHandle, wish: Option<Option<String>>) {
+    let tab = wish.clone().flatten();
+    match &mut *settings_page() {
+        SettingsPage::Up => return,
+        SettingsPage::Coming(waits) => {
+            if wish.is_some() {
+                *waits = wish;
+            }
+            return;
+        }
+        page => *page = SettingsPage::Coming(wish),
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(err) = create_settings_window(&app, tab.as_deref()) {
+            let waited = std::mem::replace(&mut *settings_page(), SettingsPage::Missing);
+            if matches!(waited, SettingsPage::Coming(Some(_))) {
+                let says = pick("The settings window can't be opened: {why}", "Ayarlar penceresi açılamıyor: {why}");
+                app.dialog().message(says.replace("{why}", &err.to_string())).title("Nobi").show(|_| {});
+            }
+            return;
+        }
+        std::thread::sleep(SETTINGS_BY);
+        settings_page_is_up(&app);
+    });
+}
+
+/// There is something to see in the settings window now, for whoever has been waiting.
+fn settings_page_is_up(app: &AppHandle) {
+    let waited = {
+        let mut page = settings_page();
+        if !matches!(*page, SettingsPage::Coming(_)) {
+            return;
+        }
+        std::mem::replace(&mut *page, SettingsPage::Up)
+    };
+    if let SettingsPage::Coming(Some(tab)) = waited {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || show_settings_window(&handle, tab.as_deref()));
     }
 }
 
-/// Shows the settings window, optionally on a given tab (genel, claude, guvenlik,
-/// kurallar, bildirimler, gecmis, hakkinda).
-pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
-    let Some(win) = settings_window(app) else {
-        log::line("settings window missing");
+/// The settings page has drawn itself, and hears what it is told.
+#[tauri::command(async)]
+fn settings_ready(app: AppHandle) {
+    settings_page_is_up(&app);
+    pipe::tell_waits(&app);
+}
+
+/// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
+/// has wanted yet takes no memory, and no time from the start. Where little is left it comes when it is asked for.
+#[tauri::command(async)]
+fn settings_soon(app: AppHandle) {
+    /// The page takes a third of it.
+    const ROOM: u64 = 500 * 1024 * 1024;
+    if machine::has_room(ROOM) {
+        make_settings_window(&app, None);
+    }
+}
+
+/// The mascot's window: switched on now, or it could not be made at launch.
+pub fn buddy_window_again(app: &AppHandle) {
+    static AT_IT: AtomicBool = AtomicBool::new(false);
+    if AT_IT.swap(true, Ordering::Relaxed) {
         return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let url = page_url(&app, "buddy.html", None);
+        let built = buddy::build(&app, url, BROWSER_ARGS, crate::current(&app).buddy_size);
+        AT_IT.store(false, Ordering::Relaxed);
+        if let Some(win) = built {
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                buddy::settle(&handle, &win, &crate::current(&handle));
+                buddy::show(&handle);
+            });
+        }
+    });
+}
+
+/// Shows the settings window, optionally on a page or at one thing on it (`is_address`).
+pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
+    revive::wanted(app, "settings");
+    let up = matches!(*settings_page(), SettingsPage::Up);
+    let Some(win) = settings_window(app).filter(|_| up) else {
+        return make_settings_window(app, Some(tab.map(String::from)));
     };
     if let Some(tab) = tab {
         let _ = app.emit_to("settings", "settings-tab", tab.to_string());
     }
+    bring_up(app, &win);
+}
+
+fn bring_up(app: &AppHandle, win: &tauri::WebviewWindow) {
     let _ = app.emit_to(island::WINDOW_LABEL, "settings-focused", ());
     let _ = win.unminimize();
     let _ = win.show();
     let _ = win.set_focus();
     let _ = app.emit_to("settings", "settings-visible", true);
+    stroll::settings_moved(app);
 }
 
 /// Whether the settings window is on screen. Its page asks once at start (the
@@ -1601,8 +2038,11 @@ fn close_settings_window(app: AppHandle) {
         let _ = win.hide();
     }
     let _ = app.emit_to("settings", "settings-visible", false);
+    presence::welcome(&app, false);
+    hotkeys::end_rest(&app);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
+    stroll::settings_moved(&app);
 }
 
 /// Command-line jobs that run instead of the app. Returns an exit code when one ran.
@@ -1628,6 +2068,8 @@ pub fn cli() -> Option<i32> {
     }
     i18n::apply("auto");
     let code = remove_all_hooks(&mut std::io::stderr());
+    #[cfg(windows)]
+    hooks::wait_for_relays();
     log::finish();
     Some(code)
 }
@@ -1677,18 +2119,28 @@ pub fn run() {
     // starts keep the desktop's own choice (`sys::command`).
     #[cfg(target_os = "linux")]
     sys::use_x11();
+    // Before the window toolkit does: from here on several threads may talk to the display.
+    #[cfg(target_os = "linux")]
+    x11::xlib();
+    accident::watch();
 
     // Language first: default settings (deny reasons) depend on it.
     i18n::apply("auto");
     // Before the first read: the data of an install from before 3.0 comes over once.
     let migrated = migrate::run().copied > 0;
     let agents_lost = agents_lost_in_move(migrated);
-    let loaded = settings::load();
+    let mut loaded = settings::load();
+    // A shortcut nobody chose must not take a letter from the keyboard (Windows).
+    let hotkey_letters = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
 
     let builder = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| open_island(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if !hotkeys::asked_by_command(app, &argv) {
+                open_island(app);
+            }
+        }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1697,8 +2149,16 @@ pub fn run() {
     // backend for it wakes 20 times a second, Nobi's own X11 grabs (hotkeys.rs).
     #[cfg(not(target_os = "linux"))]
     let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(revive::on_macos);
+    let builder = builder.on_permission_request(|webview, what| live::may(webview.label(), what));
     builder
-        .manage(Shared { settings: Mutex::new(loaded.clone()), gate: gate.clone(), hotkeys: Mutex::new(Vec::new()) })
+        .manage(Shared {
+            settings: Mutex::new(loaded.clone()),
+            gate: gate.clone(),
+            hotkeys: Mutex::new(Vec::new()),
+            hotkey_letters,
+        })
         .manage(Pending::default())
         .manage(Health::default())
         .manage(AgentsLost(agents_lost.clone()))
@@ -1709,6 +2169,7 @@ pub fn run() {
             save_settings,
             set_dnd,
             set_focus_minutes,
+            set_island_card,
             island_paused,
             watch_paused,
             watch_pause,
@@ -1718,6 +2179,8 @@ pub fn run() {
             quiet_state,
             set_collapsed,
             set_island_rect,
+            page_scale,
+            standing::sessions_standing,
             reposition,
             open_folder,
             open_changed_file,
@@ -1726,6 +2189,7 @@ pub fn run() {
             focus_session,
             session_tell,
             session_untell,
+            session_shut,
             session_stop,
             text_fine,
             open_location,
@@ -1744,26 +2208,32 @@ pub fn run() {
             listen::listen_forget,
             listen::listen_start,
             listen::listen_drop,
+            listen::listen_options,
+            practice::practice,
             quit_app,
             hooks_status,
             hooks_preview,
             hooks_apply,
             hooks_health,
             agent_hooks_status,
-            widgets::island_weather,
+            widgets::weather::island_weather,
+            widgets::weather::weather_find,
+            widgets::weather::weather_source,
+            widgets::weather::weather_air,
+            widgets::weather::weather_keep,
             widgets::stats::island_stats,
-            widgets::island_media,
-            widgets::island_media_control,
+            widgets::media::island_media,
+            widgets::media::island_media_control,
+            widgets::media::lull::island_media_stop,
+            cinema::cinema_open,
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
-            prompts::openai_api_key_status,
-            prompts::set_openai_api_key,
-            prompts::delete_openai_api_key,
             approval_decision,
             approval_ack,
             approval_shown,
             approval_pending,
+            revive::alive,
             approval_decline,
             approval_respond,
             approval_allow_low,
@@ -1771,6 +2241,8 @@ pub fn run() {
             rule_pattern_check,
             rule_suggestions,
             rule_suggestion_drop,
+            rule_suggestion_keep,
+            hotkeys_rest,
             risk_categories,
             audit_query,
             audit_stats,
@@ -1782,6 +2254,8 @@ pub fn run() {
             pick_folder,
             settings_export,
             settings_import,
+            settings_import_go,
+            settings_back,
             rules_export,
             rules_import_read,
             settings_reset,
@@ -1791,16 +2265,21 @@ pub fn run() {
             open_settings_window,
             close_settings_window,
             settings_visible,
+            settings_ready,
+            settings_soon,
             buddy::buddy_reset_position,
             buddy::buddy_resize_by,
             buddy::try_mascot_size,
             buddy::buddy_ready,
             presence::buddy_gone,
             mascot_menu::buddy_menu,
+            hold::buddy_lift,
+            fling::buddy_fall,
             presence::buddy_dropped,
             presence::buddy_travel,
             presence::buddy_away,
             presence::buddy_do,
+            presence::welcoming,
             buddy::buddy_shape,
             stroll::buddy_stroll,
             stroll::buddy_halt,
@@ -1818,14 +2297,105 @@ pub fn run() {
             agenda::agenda_delete,
             agenda::agenda_notice,
             agenda::agenda_notice_dismiss,
+            agenda::agenda_answer,
+            agenda::agenda_carry,
+            agenda::agenda_undo,
+            // The calendars the user keeps elsewhere.
+            agenda::calendars::calendars,
+            agenda::calendars::calendars_offered,
+            agenda::calendars::calendar_add,
+            agenda::calendars::calendar_change,
+            agenda::calendars::calendar_remove,
+            agenda::calendars::calendar_days,
+            agenda::calendars::event_join,
+            agenda::calendars::event_over,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
+            beside::window_parts,
+            beside::window_beside,
             buddy::buddy_tell,
+            knitted::hat_done,
+            me::me_read,
+            me::me_tell,
+            me::me_forget,
+            nudge::nudge_say,
+            nudge::nudge_waits,
+            nudge::nudge_heard,
+            nudge::nudge_set,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
+            talk::talk_ready,
+            talk::talk_fit,
+            talk::talk_close,
+            talk::talk_type,
+            talk::talk_toggle,
+            talk::talk_soon,
+            timers::timers,
+            timers::timer_set,
+            timers::timer_stop,
+            timers::timer_over,
+            chatgpt::chatgpt_account,
+            chatgpt::chatgpt_sign_in,
+            chatgpt::chatgpt_cancel,
+            chatgpt::chatgpt_sign_out,
+            chatgpt::chatgpt_usage,
+            mind::mind_who,
+            mind::mind_ready,
+            mind::mind_choose,
+            mind::mind_models,
+            mind::ollama_start,
+            mind::mind_ask,
+            mind::mind_stop,
+            mind::keys::key_save,
+            mind::keys::key_forget,
+            mind::keys::key_there,
+            live::live_open,
+            live::live_call,
+            live::live_stands,
+            live::live_loud,
+            live::live_end,
+            live::live_begin,
+            live::signin::live_sign_in,
+            live::signin::live_sign_in_stop,
+            live::signin::live_signing,
+            live::signin::live_standing,
+            live::signin::live_forget,
+            app_icon::app_pictures,
+            open::open_app,
+            open::app_there,
+            open::open_site,
+            open::open_search,
+            controls::controls,
+            controls::control,
+            awake::awake,
+            programs::programs,
+            programs::program_show,
+            programs::program_quit,
+            machine::machine,
+            machine::machine_low,
+            rates::rates,
+            given::given_pick,
+            given::given_paste,
+            given::given_text,
+            given::given_words,
+            given::given_picture,
+            given::given_masked,
+            given::given_forget,
+            shelf::shelf_tiles,
+            shelf::shelf_gone,
+            shelf::shelf_put_away,
+            shelf::shelf_ask,
+            shelf::shelf_drag,
+            look::look_now,
+            look::look_picture,
+            look::look_allow,
+            look::look_away,
+            point::point_at,
+            point::point_away,
+            point::ring_ready,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -1843,37 +2413,74 @@ pub fn run() {
                 ));
             }
 
+            // Before the first request can come: some sessions count one level higher.
+            trap::load();
+
             let handle = app.handle().clone();
             busy::watch(&handle);
+            std::thread::spawn(risk::warm_up);
             app.manage(phone::Phone::new(handle.clone()));
             tray::build(&handle)?;
-            // The island's webview exists already (tauri.conf.json); these two
-            // ask for its browser arguments: see create_settings_window.
-            create_settings_window(&handle);
-            buddy::create(&handle, page_url(&handle, "buddy.html"), BROWSER_ARGS, &loaded);
+            // The island's webview exists already (tauri.conf.json). The settings window comes when
+            // somebody wants it or has opened the island (make_settings_window), and the mascot's,
+            // where it is switched off, with the switch (buddy::show): a page each, that would only
+            // take memory till then.
+            if !loaded.onboarded && settings::load_problem().is_none() {
+                presence::welcome(&handle, true);
+            }
+            if loaded.buddy {
+                let mascot =
+                    buddy::build(&handle, page_url(&handle, "buddy.html", None), BROWSER_ARGS, loaded.buddy_size);
+                if let Some(win) = mascot {
+                    buddy::settle(&handle, &win, &loaded);
+                }
+            }
 
             gate.collapsed.store(false, Ordering::Relaxed);
             if let Some(win) = island::window(&handle) {
+                revive::guard(&win);
+                given::watch(&win);
+                island::keep_from_view(&win, &loaded);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
-                // Linux without a compositor: nothing drawn until the page says
-                // where the island is, instead of a black box.
+                // Linux: until the page says where the island is nothing takes the
+                // mouse, and without a compositor nothing is drawn (no black box).
                 #[cfg(target_os = "linux")]
-                island::fit_shape(&handle, &gate);
+                fit_to_island(&handle, &gate);
             }
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
+            let letters = &handle.state::<Shared>().hotkey_letters;
+            if letters.iter().any(|(_, now, _)| !now.is_empty()) {
+                log::line(format!("moved, as letters here: {letters:?}"));
+                keeper::changed(&handle);
+            }
             *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
             // A copy of a few megabytes: the windows don't wait for it.
             let relay = handle.clone();
-            std::thread::spawn(move || hooks::ensure_hook_exe(&relay));
+            std::thread::spawn(move || {
+                hooks::ensure_hook_exe(&relay);
+                listen::tidy();
+                live::fetch::tidy();
+                live::notes::tidy();
+                widgets::media::hush::mend_at_start();
+            });
             inputguard::start(&handle);
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
+            timers::spawn(handle.clone());
+            desk::watch(&handle);
+            awake::spawn(handle.clone());
+            machine::spawn(handle.clone());
+            call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            #[cfg(feature = "cinema-test")]
+            cinema::trial::begin(&handle);
+            #[cfg(feature = "call-test")]
+            live::trial::begin(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
@@ -1894,13 +2501,13 @@ pub fn run() {
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
                 // Moved from 2.x: its hooks still run the old relay and show
-                // as out of date on the Claude tab, one reviewed click away (or,
-                // moved by 3.0.0 on Windows, the tab says they were taken out).
+                // as out of date on Claude Code's card, one reviewed click away (or,
+                // moved by 3.0.0 on Windows, the card says they were taken out).
                 let tab = handle.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
                     let app = tab.clone();
-                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("claude")));
+                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("ajanlar/claude")));
                 });
             }
             if !loaded.onboarded || unreadable {
@@ -1925,7 +2532,8 @@ pub fn run() {
 }
 
 /// Opens the island as the tray's Open does: what launching Nobi again does.
-fn open_island(app: &AppHandle) {
+pub(crate) fn open_island(app: &AppHandle) {
+    revive::wanted(app, island::WINDOW_LABEL);
     let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
 }
 
@@ -1940,6 +2548,9 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     }
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
+        pipe::left_behind(app);
+        mind::finish();
+        live::finish();
         keeper::finish(app);
         log::finish();
     }
@@ -1948,13 +2559,31 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
 /// The app's configuration, assets and ACL. Expanded in this one place: on
 /// macOS the macro embeds Info.plist under a fixed symbol, so a second
 /// expansion (the ACL test) would not link.
+#[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
 fn context() -> tauri::Context<tauri::Wry> {
-    tauri::generate_context!()
+    let mut context = tauri::generate_context!();
+    // On the screen before it has its place and before anything can be drawn in it, the island's window is
+    // a black bar for a moment. `setup` shows it.
+    #[cfg(target_os = "linux")]
+    for window in &mut context.config_mut().app.windows {
+        window.visible = false;
+    }
+    context
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_of_the_settings_and_a_row_on_it_have_an_address() {
+        for address in ["ada", "ajanlar/claude", "kartlar/islandWeatherCity", "guvenlik/cat:rm-rf"] {
+            assert!(is_address(address), "{address}");
+        }
+        for other in ["ada&lang=de", "ada?x", "a b", "a%20b", "a#b", "ayarlar/şehir"] {
+            assert!(!is_address(other), "{other}");
+        }
+    }
 
     #[test]
     fn a_reset_speaks_the_language_it_switches_to() {
@@ -1979,8 +2608,11 @@ mod tests {
             hook_ready: true,
             events: Vec::new(),
             stale: false,
+            mod_off: false,
             foreign_status_line: false,
+            own_status_line: false,
             git_bash_only: false,
+            found: true,
             read_error: read_error.map(String::from),
         };
         // Readable: the file wins over the record.
@@ -2009,7 +2641,7 @@ mod tests {
             .collect()
     }
 
-    const WINDOWS: [&str; 3] = ["island", "settings", "buddy"];
+    const WINDOWS: [&str; 5] = ["island", "settings", "buddy", "talk", "ring"];
 
     /// Who may call each registered command. Every command must be
     /// listed here: a new one fails this test until it is given a window.
@@ -2018,21 +2650,36 @@ mod tests {
         const SETTINGS: &[&str] = &["settings"];
         const BUDDY: &[&str] = &["buddy"];
         const ISLAND_AND_SETTINGS: &[&str] = &["island", "settings"];
-        const ALL: &[&str] = &["island", "settings", "buddy"];
+        const ISLAND_AND_BUDDY: &[&str] = &["island", "buddy"];
+        const TALK: &[&str] = &["talk"];
+        const ISLAND_AND_TALK: &[&str] = &["island", "talk"];
+        const SETTINGS_AND_TALK: &[&str] = &["settings", "talk"];
+        const ALL: &[&str] = &["island", "settings", "buddy", "talk"];
         const NOBODY: &[&str] = &[];
         Some(match command {
-            "boot" => ALL,
+            "boot" | "me_read" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
+            "listen_options" | "settings_soon" | "machine_low" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
-            "buddy_do" => ISLAND_AND_SETTINGS,
+            "practice" => SETTINGS,
+            "weather_find" => &["island", "settings", "talk"],
+            "weather_air" => ISLAND,
+            // "Come here", "be quiet", "go away", typed to the mascot.
+            "buddy_do" => ISLAND_AND_TALK,
+            "set_dnd" => &["island", "settings", "talk"],
+            "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
-            "set_dnd"
+            "sessions_standing"
             | "set_focus_minutes"
+            | "set_island_card"
             | "island_paused"
             | "buddy_tell"
+            | "hat_done"
+            | "nudge_say"
+            | "nudge_waits"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -2044,21 +2691,19 @@ mod tests {
             | "focus_session"
             | "session_tell"
             | "session_untell"
+            | "session_shut"
             | "session_stop"
             | "text_fine"
-            | "open_settings_window"
             | "approval_ack"
             | "approval_shown"
             | "approval_pending"
+            | "alive"
             | "approval_decision"
             | "approval_respond"
             | "approval_allow_low"
             | "approval_decline"
             | "island_keyboard"
-            | "island_media"
-            | "island_media_control"
             | "island_stats"
-            | "island_weather"
             | "island_recap"
             | "island_recap_save"
             | "assistant_open"
@@ -2066,22 +2711,79 @@ mod tests {
             | "assistant_apps"
             | "assistant_dictate"
             | "set_assistant_target"
+            | "island_media_stop"
+            | "shelf_tiles"
+            | "shelf_gone"
+            | "shelf_put_away"
+            | "shelf_ask"
+            | "shelf_drag"
+            | "update_put_away" => ISLAND,
+            "open_settings_window"
+            | "island_media"
+            | "island_media_control"
+            | "cinema_open"
+            | "island_weather"
+            | "weather_source"
+            | "weather_keep"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
             | "agenda_notice_dismiss"
-            | "update_put_away" => ISLAND,
+            | "agenda_answer"
+            | "agenda_carry"
+            | "agenda_undo"
+            | "calendar_days"
+            | "event_join"
+            | "event_over"
+            | "timers"
+            | "timer_set"
+            | "timer_stop"
+            | "timer_over"
+            | "controls"
+            | "control"
+            | "awake"
+            | "programs"
+            | "program_show"
+            | "program_quit"
+            | "machine" => ISLAND_AND_TALK,
+            "talk_close" => &["buddy", "talk"],
+            "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
+            | "open_site" | "open_search" => TALK,
+            // What the user gives the mascot, and what money is worth.
+            "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
+            | "given_forget" | "rates" => TALK,
+            "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
+            // The ring says that it stands, and can do nothing else.
+            "ring_ready" => &["ring"],
+            // What became of a word of the mascot's own, and "Not this again".
+            "nudge_heard" | "nudge_set" => TALK,
+            // Whoever asks for an answer shows who will give it.
+            "mind_who" => &["island", "settings", "talk"],
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" | "mind_ready" | "app_pictures" => {
+                SETTINGS_AND_TALK
+            }
+            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget"
+            | "key_there" => SETTINGS,
+            // Only the bubble can begin a talk; the island, which says that one is on, can end it.
+            "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
+            "live_end" => ISLAND_AND_TALK,
+            // "Continue with ChatGPT", to talk: where it is needed, and on its page.
+            "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
+            "live_standing" | "live_forget" | "live_begin" => SETTINGS,
+            "open_location" | "me_tell" => SETTINGS_AND_TALK,
+            "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
-            | "open_location"
             | "undo_list"
             | "undo_forget"
             | "update_check"
             | "pick_folder"
             | "close_settings_window"
+            | "settings_ready"
             | "settings_visible"
             | "buddy_reset_position"
             | "buddy_away"
+            | "welcoming"
             | "try_mascot_size"
             | "watch_paused"
             | "watch_pause"
@@ -2099,6 +2801,8 @@ mod tests {
             | "rule_pattern_check"
             | "rule_suggestions"
             | "rule_suggestion_drop"
+            | "rule_suggestion_keep"
+            | "hotkeys_rest"
             | "risk_categories"
             | "audit_query"
             | "audit_stats"
@@ -2107,22 +2811,28 @@ mod tests {
             | "audit_export"
             | "settings_export"
             | "settings_import"
+            | "settings_import_go"
+            | "settings_back"
             | "rules_export"
             | "rules_import_read"
             | "settings_reset"
             | "rewrite_prompt"
-            | "openai_api_key_status"
-            | "set_openai_api_key"
-            | "delete_openai_api_key"
             | "phone_status"
             | "phone_connect"
             | "phone_cancel"
             | "phone_disconnect"
             | "phone_test"
+            | "calendars"
+            | "calendars_offered"
+            | "calendar_add"
+            | "calendar_change"
+            | "calendar_remove"
+            | "me_forget"
             | "save_settings" => SETTINGS,
-            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.
@@ -2163,6 +2873,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_island_changes_only_its_cards() {
+        let s = Settings { auto_allow_max: "none".into(), island_page: "day".into(), ..Settings::default() };
+        let after = |open: Option<&str>, hide: Option<&str>, media: Option<bool>| {
+            let next = with_island_card(s.clone(), open.map(String::from), hide.map(String::from), media);
+            let (mut a, mut b) = (serde_json::to_value(&next).unwrap(), serde_json::to_value(&s).unwrap());
+            for key in ["islandPage", "islandHidden", "islandMedia"] {
+                a.as_object_mut().unwrap().remove(key);
+                b.as_object_mut().unwrap().remove(key);
+            }
+            assert_eq!(a, b, "only its cards change");
+            (next.island_page, next.island_hidden.join(","), next.island_media)
+        };
+        assert_eq!(after(Some("weather"), None, None), ("weather".into(), String::new(), false));
+        assert_eq!(after(Some(""), None, Some(true)), (String::new(), String::new(), true));
+        assert_eq!(after(None, Some("day"), None), (String::new(), "day".into(), false), "put away, it is closed too");
+        assert_eq!(after(Some("autoAllowMax"), Some("rules"), None), ("day".into(), String::new(), false));
+    }
+
     /// The island learns at boot whether it may approve a request that
     /// needs a hold — never on Linux.
     #[test]
@@ -2171,6 +2900,7 @@ mod tests {
             settings: Settings::default(),
             system_lang: "en",
             hooks_lost: false,
+            hooks_old: false,
             hooks_unreadable: false,
             agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
@@ -2178,8 +2908,11 @@ mod tests {
             hook_path: String::new(),
             platform: sys::PLATFORM,
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+            call_supported: true,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
+            accident: None,
+            hotkey_letters: Vec::new(),
             hooks: HookConnections { codex: true, ..Default::default() },
         };
         let sent = serde_json::to_value(&info).unwrap();
@@ -2214,12 +2947,20 @@ mod tests {
         // Answering a request is the island's alone (and no page can claim a
         // hotkey press: that is checked in Rust).
         for command in ["approval_decision", "approval_respond", "approval_allow_low", "approval_shown"] {
-            assert!(!can("buddy", command) && !can("settings", command), "{command}");
+            assert!(!can("buddy", command) && !can("settings", command) && !can("talk", command), "{command}");
         }
         // A window that is not one of ours gets nothing.
         assert!(!can("intruder", "boot"));
+        // Nor does the one to watch in: a stranger's script runs there, whatever address its page has.
+        let there = tauri::ipc::Origin::Remote { url: "https://io.github.tahap0l.nobi/".parse().unwrap() };
+        let own = registered_commands();
+        for command in own.iter().map(String::as_str).chain(["plugin:event|listen", "plugin:window|start_dragging"]) {
+            for from in [&tauri::ipc::Origin::Local, &there] {
+                assert!(acl.resolve_access(command, cinema::LABEL, cinema::LABEL, from).is_none(), "{command}");
+            }
+        }
 
-        // Tauri's own commands: events for all three, sending events only from
+        // Tauri's own commands: events for all of them, sending events only from
         // the island (the mascot's mood; the mascot says it is ready through
         // buddy_ready, so a script in its page cannot forge a card or any other
         // event), dragging only for the mascot, and nothing that builds windows,
@@ -2233,6 +2974,8 @@ mod tests {
                 "plugin:window|set_ignore_cursor_events",
                 "plugin:window|set_focus",
                 "plugin:window|set_position",
+                // The mascot is carried by `buddy_lift`.
+                "plugin:window|start_dragging",
                 "plugin:window|close",
                 "plugin:image|from_path",
                 "plugin:tray|new",
@@ -2248,16 +2991,14 @@ mod tests {
             }
         }
         // No page sends events: the island's word to the mascot goes through
-        // `buddy_tell`, which passes on its four events and nothing else.
+        // `buddy_tell`, which passes on its five events and nothing else.
         for w in WINDOWS {
             assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
         }
         // The island shows text an agent controls: a script there must not
         // rewrite the safety settings (click guard, ceiling, rules).
         assert!(!can("island", "save_settings") && !can("island", "settings_import"));
-        assert!(!can("buddy", "save_settings"));
-        assert!(can("buddy", "plugin:window|start_dragging"));
-        assert!(!can("island", "plugin:window|start_dragging") && !can("settings", "plugin:window|start_dragging"));
+        assert!(!can("buddy", "save_settings") && !can("talk", "save_settings"));
         // Plugins are driven from Rust only.
         for w in WINDOWS {
             for command in ["plugin:dialog|open", "plugin:notification|notify", "plugin:autostart|enable"] {
@@ -2338,6 +3079,15 @@ mod tests {
         // The pages they show are in the tree.
         assert!(repo.join("integrations/chatgpt-web/README.tr.md").is_file());
         assert!(repo.join("integrations/chatgpt-web/README.md").is_file());
+    }
+
+    #[test]
+    fn the_guides_that_open_in_the_browser_are_in_the_tree() {
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for url in [guide(true), guide(false), install_guide(true), install_guide(false)] {
+            let file = url.strip_prefix(SOURCE).and_then(|rest| rest.strip_prefix("/blob/main/")).unwrap();
+            assert!(repo.join(file).is_file(), "{url}");
+        }
     }
 
     #[test]

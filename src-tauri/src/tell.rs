@@ -4,8 +4,9 @@
 //! their hooks may say after a call and as a turn ends (`hook/src/words.rs`), and
 //! that is where a message goes: written while the agent works, it is read with the
 //! next result, or as the turn would have ended, and the agent goes on with it. A
-//! session that is not working runs no hooks. There a message can only be typed
-//! into its terminal (`typing.rs`), or waits on the clipboard.
+//! session that is not working runs no hooks. There a message is typed into its
+//! terminal (`typing.rs`), or submitted by the mod that Claude Code has loaded
+//! (`post.rs`), or waits on the clipboard.
 //!
 //! A stop goes the same way: the call that runs is finished, and the turn ends with
 //! it. Where a hook can't end a turn the agent is told to, with that call's result,
@@ -109,6 +110,19 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
         _ => {}
     }
     Vec::new()
+}
+
+/// The session says itself that its turn is over, and no event has: the user ended it with Escape.
+pub fn rests(session: &str) {
+    if let Some(ear) = ears().get_mut(session) {
+        ear.busy = false;
+    }
+}
+
+/// The session says itself that it is at work, and no event has: Nobi was started meanwhile.
+pub fn at_work(session: &str) {
+    let known = ears().contains_key(session);
+    heard(session, "", "PreToolUse", !known);
 }
 
 /// The agent of a session Nobi has heard of.
@@ -327,6 +341,19 @@ mod tests {
         assert_eq!(heard(s, "SessionEnd", false).len(), 1, "said to be unread");
         assert!(!listens(s));
         assert!(tell("", "x").is_err() && heard("", "UserPromptSubmit", true).is_empty());
+    }
+
+    #[test]
+    fn a_session_s_own_word_that_it_works_is_as_good_as_an_event() {
+        let (new, deaf) = ("tell-works-1", "tell-works-2");
+        at_work(new);
+        assert!(tell(new, "hi").is_ok(), "Nobi was started in the middle of its turn");
+        rests(new);
+        assert_eq!(tell(new, "hi"), Err("not_listening"), "Escape: nothing runs that would read it");
+        // One whose hooks were heard, and take no word, doesn't begin to for that.
+        heard(deaf, "Stop", false);
+        at_work(deaf);
+        assert_eq!(tell(deaf, "hi"), Err("not_listening"));
     }
 
     #[test]

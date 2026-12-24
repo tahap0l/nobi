@@ -3,7 +3,7 @@
 // plan.
 
 import { t } from "../i18n/island";
-import { appendRevealed, type RevealMode, type RevealWords } from "./reveal";
+import { appendRevealed, revealedText, type RevealMode, type RevealWords } from "./reveal";
 
 /** The island's words for revealed characters. */
 const WORDS: RevealWords = {
@@ -27,6 +27,9 @@ const WORDS: RevealWords = {
 export function reveal(parent: Node, text: string, mode: RevealMode = "code"): void {
   appendRevealed(parent, text, WORDS, mode);
 }
+
+/** `text`, revealed, where only a string will do. */
+export const plainly = (text: string): string => revealedText(text, WORDS, "prose");
 
 /** `text`, revealed, as a fragment to append anywhere. */
 export function revealed(text: string, mode: RevealMode = "code"): DocumentFragment {

@@ -322,6 +322,7 @@ mod system {
 #[cfg(target_os = "linux")]
 mod system {
     use std::io::Read as _;
+    use std::os::unix::process::CommandExt;
     use std::process::{Child, Command, Stdio};
     use std::sync::mpsc;
 
@@ -333,8 +334,9 @@ mod system {
         ("pw-record", &["--raw", "--format=s16", "--rate=16000", "--channels=1", "-"]),
         ("arecord", &["-q", "-t", "raw", "-f", "S16_LE", "-r", "16000", "-c", "1", "-"]),
     ];
-    /// A recorder that has said nothing for so long has nothing to listen to.
-    const PATIENCE: Duration = Duration::from_millis(1500);
+    /// A recorder that has said nothing for so long has nothing to listen to. A headset
+    /// that goes over from music to its microphone may take two seconds to say a word.
+    const PATIENCE: Duration = Duration::from_secs(4);
 
     /// Gone with whoever holds it, however that ends.
     struct Recorder(Child);
@@ -363,6 +365,14 @@ mod system {
 
     fn with(mut command: Command, args: &[&str], stop: &Stop, hear: &mut dyn FnMut(&[i16])) -> Result<(), Fault> {
         command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+        // Should Nobi be killed while it listens, the system takes the recorder with it.
+        // SAFETY: between fork and exec only this one call is made, which is allowed there.
+        unsafe {
+            command.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                Ok(())
+            });
+        }
         let child = command.spawn().map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => Fault::NoRecorder,
             _ => Fault::Other(e.to_string()),

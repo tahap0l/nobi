@@ -3,8 +3,9 @@
 //! The user can send it away for a while and call it back (its own menu, the
 //! tray, a shortcut, Settings), have it come only when something needs them, or
 //! let it peek from behind a side of the screen: dropped against one, it slips
-//! behind it. None of this keeps a request from the user: the island shows
-//! those either way.
+//! behind it. It goes by itself while a film, a game or a talk fills the display
+//! it is on (`desk.rs`). None of this keeps a request from the user: the
+//! island shows those either way.
 //!
 //! The page draws the coming and the going (`src/buddy/main.ts`); the window is
 //! shown before it comes and hidden once it has gone. How long it stays away,
@@ -20,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::buddy::{self, Area, LABEL};
 use crate::settings::Settings;
 use crate::sys::LocalTime;
-use crate::{stand, Shared};
+use crate::{perch, stand, Shared};
 
 /// `buddy_when`: always there, or only when something is needed of the user.
 pub const WHEN: [&str; 2] = ["always", "needed"];
@@ -37,6 +38,7 @@ const CALLED_FOR: Duration = Duration::from_secs(20);
 /// The page says when it is out of sight; a page that does not is not waited for any longer.
 const GONE_BY: Duration = Duration::from_secs(4);
 
+#[cfg_attr(test, derive(Default))]
 struct Stage {
     /// It is out on the screen, or on its way there.
     out: bool,
@@ -44,9 +46,17 @@ struct Stage {
     mood: String,
     /// In "needed": there at least until then.
     until: Option<Instant>,
+    /// The welcome is on the screen, whose last step introduces it: it would stand on the
+    /// button to press, and nobody has said yet who that is.
+    welcome: bool,
+    /// A film, a game or a talk fills the display it lives on.
+    filled: bool,
+    /// The user called it: there until then, film or not.
+    called: Option<Instant>,
 }
 
-static STAGE: Mutex<Stage> = Mutex::new(Stage { out: false, mood: String::new(), until: None });
+static STAGE: Mutex<Stage> =
+    Mutex::new(Stage { out: false, mood: String::new(), until: None, welcome: false, filled: false, called: None });
 
 fn stage() -> std::sync::MutexGuard<'static, Stage> {
     STAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -62,7 +72,7 @@ fn news(mood: &str) -> bool {
     matches!(mood, "finished" | "error")
 }
 
-fn unix() -> i64 {
+pub fn unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
@@ -76,9 +86,43 @@ pub fn is_away_now(s: &Settings) -> bool {
 }
 
 fn wanted(s: &Settings, stage: &Stage, unix: i64, now: Instant) -> bool {
+    let still = |until: Option<Instant>| until.is_some_and(|until| until > now);
     s.buddy
+        && !stage.welcome
         && !is_away(s, unix)
-        && (s.buddy_when != "needed" || waits(&stage.mood) || stage.until.is_some_and(|until| until > now))
+        && (!stage.filled || still(stage.called))
+        && (s.buddy_when != "needed" || waits(&stage.mood) || still(stage.until))
+}
+
+/// What fills the display it lives on came, or went (`desk.rs`).
+pub fn filled(app: &AppHandle, on: bool) {
+    let was = std::mem::replace(&mut stage().filled, on);
+    if was != on {
+        settle(app);
+    }
+}
+
+/// Whether it would be out if nothing filled its display.
+#[cfg(target_os = "macos")]
+pub fn would_be_out(app: &AppHandle) -> bool {
+    let s = crate::current(app);
+    let stage = stage();
+    let free = Stage { mood: stage.mood.clone(), filled: false, ..*stage };
+    wanted(&s, &free, unix(), Instant::now())
+}
+
+/// The welcome opens, or is over.
+pub fn welcome(app: &AppHandle, on: bool) {
+    let was = std::mem::replace(&mut stage().welcome, on);
+    if was != on {
+        settle(app);
+    }
+}
+
+/// The settings page: its welcome is open, or no longer.
+#[tauri::command(async)]
+pub fn welcoming(app: AppHandle, on: bool) {
+    welcome(&app, on);
 }
 
 /// Brings it out or sends it off, whichever is due.
@@ -163,14 +207,18 @@ pub fn tick(app: &AppHandle) {
     #[cfg(target_os = "linux")]
     buddy::cut::check(app, false);
     let s = crate::current(app);
+    if s.dnd && s.dnd_until > 0 && s.dnd_until <= unix() {
+        crate::set_dnd_for(app, false, None);
+    }
     if s.buddy_away > 0 && !is_away(&s, unix()) {
         keep(app, |s| s.buddy_away = 0);
         settle(app);
     }
+    crate::nudge::tick(app);
 }
 
-/// Changes what only Rust keeps of the mascot: in memory, on disk, in every window.
-fn keep(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
+/// Changes what only Rust keeps: in memory, on disk, in every window.
+pub(crate) fn keep(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
     let next = {
         let shared = app.state::<Shared>();
         let mut s = shared.settings.lock().unwrap();
@@ -182,12 +230,21 @@ fn keep(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
     crate::tell_settings(app);
 }
 
+/// It has come out from behind the edge, wherever it goes from there.
+pub fn in_the_open(app: &AppHandle) {
+    if !crate::current(app).buddy_edge.is_empty() {
+        keep(app, |s| s.buddy_edge.clear());
+    }
+}
+
 /// It lives at `corner` from now on (the top-left of a window that fits it), behind `edge` or in the open.
 pub fn lives_at(app: &AppHandle, corner: (f64, f64), edge: &str) {
     keep(app, |s| {
         s.buddy_pos = Some(buddy::whole(corner));
         s.buddy_edge = edge.into();
     });
+    // That may be another display.
+    crate::desk::changed(app);
 }
 
 /// Seconds to the next seven in the morning that a night's sleep comes before.
@@ -203,7 +260,7 @@ fn to_morning(t: LocalTime) -> i64 {
 }
 
 /// What `buddy_away` becomes for a choice: minutes, "morning" or "called".
-fn until(choice: &str, unix: i64, at: LocalTime) -> Option<i64> {
+pub fn until(choice: &str, unix: i64, at: LocalTime) -> Option<i64> {
     match choice {
         "called" => Some(UNTIL_CALLED),
         "morning" => Some(unix + to_morning(at)),
@@ -216,17 +273,31 @@ pub fn is_out() -> bool {
     stage().out
 }
 
+/// Whether something waits for the user's answer.
+pub fn is_asked() -> bool {
+    waits(&stage().mood)
+}
+
 /// Sends it away: for so many minutes, until the "morning", or until it is "called".
 pub fn send_away(app: &AppHandle, choice: &str) {
     let Some(until) = until(choice, unix(), crate::sys::local_time()) else { return };
-    stage().until = None;
+    {
+        let mut stage = stage();
+        (stage.until, stage.called) = (None, None);
+    }
     keep(app, |s| s.buddy_away = until);
     settle(app);
 }
 
 /// Calls it back, or onto the desktop in the first place.
 pub fn call(app: &AppHandle) {
-    stage().until = Some(Instant::now() + CALLED_FOR);
+    crate::revive::wanted(app, crate::buddy::LABEL);
+    let for_a_while = {
+        let mut stage = stage();
+        let until = Some(Instant::now() + CALLED_FOR);
+        (stage.until, stage.called) = (until, until);
+        stage.filled
+    };
     if crate::current(app).buddy {
         keep(app, |s| s.buddy_away = 0);
     } else {
@@ -236,7 +307,7 @@ pub fn call(app: &AppHandle) {
         crate::store(app, s);
     }
     settle(app);
-    if crate::current(app).buddy_when == "needed" {
+    if for_a_while || crate::current(app).buddy_when == "needed" {
         settle_in(app, CALLED_FOR);
     }
 }
@@ -345,20 +416,46 @@ pub struct Dropped {
     pub past: f64,
 }
 
-/// The user let go of the mascot. Past a side of the screen it slips behind it;
-/// anywhere else it stands in the open.
+/// A hand has carried it, and let go of it: where, and how large it is. `put`: that hand had put it where it
+/// was, on a window.
+fn carried(app: &AppHandle, put: bool) -> Option<((f64, f64), (f64, f64))> {
+    let (at, size) = stand::reported(app)?;
+    if let Some((was, _)) = stand::mascot() {
+        crate::stroll::carried_off(app, was, at, size, put);
+    }
+    Some((at, size))
+}
+
+/// It was thrown: it stands where it left the hand, for the moment. On the main thread.
+pub fn thrown(app: &AppHandle, put: bool) -> bool {
+    carried(app, put).is_some() && stand::taken(app)
+}
+
+/// It was put down. Past a side of the screen it slips behind it, on the upper edge of a window it sits, and
+/// anywhere else it stands in the open. On the main thread.
+pub fn dropped(app: &AppHandle, put: bool) -> Dropped {
+    let open = Dropped { edge: "", past: 0.0 };
+    let Some((at, size)) = carried(app, put) else { return open };
+    let slips = slips(at, size, &buddy::displays(app));
+    if slips.is_none() && stand::taken(app) && perch::put(app) {
+        return open;
+    }
+    let (edge, to, past) = slips.unwrap_or(("", at, 0.0));
+    stand::put(app, to, crate::current(app).buddy_size, edge);
+    lives_at(app, to, edge);
+    crate::stroll::set_down(app, to, size);
+    Dropped { edge, past }
+}
+
+/// The page has found out by itself that the user let go of it, where the system doesn't say (`hold.rs`).
 #[tauri::command]
 pub fn buddy_dropped(app: AppHandle) -> Dropped {
-    let open = Dropped { edge: "", past: 0.0 };
-    let Some((at, size)) = stand::reported(&app) else { return open };
-    let (edge, to, past) = slips(at, size, &buddy::displays(&app)).unwrap_or(("", at, 0.0));
-    stand::put(&app, to, crate::current(&app).buddy_size, edge);
-    lives_at(&app, to, edge);
-    Dropped { edge, past }
+    dropped(&app, false)
 }
 
 /// Settings: it lives in the corner again, in the open.
 pub fn to_the_corner(app: &AppHandle) {
+    perch::rise();
     keep(app, |s| {
         s.buddy_pos = None;
         s.buddy_edge.clear();
@@ -367,13 +464,13 @@ pub fn to_the_corner(app: &AppHandle) {
 
 /// Something is asked of the mascot. The settings window: what its menu offers
 /// too, "edge", "home" or "nap". A voice command: "hide", until it is called,
-/// "come", or its "trick".
+/// "come", which brings one that is there to the pointer, its "trick", or a "dance".
 #[tauri::command]
 pub fn buddy_do(app: AppHandle, what: String) {
     match what.as_str() {
         "hide" if stage().out => send_away(&app, "called"),
-        "come" => call(&app),
-        "edge" | "home" | "nap" | "trick" => {
+        "come" if !stage().out => call(&app),
+        "edge" | "home" | "nap" | "trick" | "dance" | "come" => {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         _ => {}
@@ -381,10 +478,18 @@ pub fn buddy_do(app: AppHandle, what: String) {
 }
 
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
-/// "home". `still`: the system asks for no movement, so it is there at once.
+/// "home", "here" beside the pointer, "aside", out of the island's way, or to what
+/// it is to "show" the user on the screen, and "back" from there (`point`).
+/// `still`: the system asks for no movement, so it is there at once.
 /// Answers with what to draw on the way.
 #[tauri::command]
 pub fn buddy_travel(app: AppHandle, place: String, still: bool) -> Option<crate::stroll::Stroll> {
+    match place.as_str() {
+        "aside" => return crate::stroll::step_aside(&app, still),
+        "show" => return crate::point::goes(&app, still),
+        "back" => return crate::point::goes_back(&app, still),
+        _ => {}
+    }
     let (at, size) = stand::mascot()?;
     let s = crate::current(&app);
     let to = match place.as_str() {
@@ -401,8 +506,14 @@ pub fn buddy_travel(app: AppHandle, place: String, still: bool) -> Option<crate:
             to
         }
         "home" => buddy::home(&app, &s)?,
+        "here" => {
+            let to = crate::stroll::to_the_pointer(&app)?;
+            lives_at(&app, to, "");
+            to
+        }
         _ => return None,
     };
+    perch::rise();
     crate::stroll::fly(&app, at, to, size.0, still)
 }
 
@@ -428,12 +539,20 @@ mod tests {
     #[test]
     fn it_is_there_when_it_should_be() {
         let now = Instant::now();
-        let calm = Stage { out: false, mood: "working".into(), until: None };
-        let asked = Stage { out: false, mood: "danger".into(), until: None };
-        let lately = Stage { out: true, mood: "idle".into(), until: Some(now + Duration::from_secs(2)) };
+        let calm = Stage { mood: "working".into(), ..Stage::default() };
+        let asked = Stage { mood: "danger".into(), ..Stage::default() };
+        let soon = Some(now + Duration::from_secs(2));
+        let lately = Stage { out: true, mood: "idle".into(), until: soon, ..Stage::default() };
         let always = Settings::default();
         assert!(wanted(&always, &calm, 1000, now));
         assert!(!wanted(&Settings { buddy: false, ..always.clone() }, &asked, 1000, now), "switched off");
+        let greeted = Stage { mood: "danger".into(), welcome: true, ..Stage::default() };
+        assert!(!wanted(&always, &greeted, 1000, now), "the welcome has a button where it stands");
+        for mood in ["idle", "danger", "finished"] {
+            let film = Stage { mood: mood.into(), until: soon, filled: true, ..Stage::default() };
+            assert!(!wanted(&always, &film, 1000, now), "{mood}: nobody wants an owl in a film; the island asks");
+            assert!(wanted(&always, &Stage { called: soon, ..film }, 1000, now), "called, it comes");
+        }
         let needed = Settings { buddy_when: "needed".into(), ..always.clone() };
         assert!(!wanted(&needed, &calm, 1000, now), "nobody needs to see it work");
         assert!(wanted(&needed, &asked, 1000, now));
@@ -469,6 +588,14 @@ mod tests {
         assert_eq!(slips((-50.0, 1010.0), SIZE, &one), Some(("left", (0.0, 920.0), 0.5)));
         assert_eq!(slips((-50.0, -60.0), SIZE, &one), Some(("left", (0.0, 0.0), 0.5)));
         assert_eq!(slips((5000.0, 500.0), SIZE, &one), None, "on no display at all");
+    }
+
+    #[test]
+    fn one_whose_display_is_gone_hides_behind_the_same_edge_of_the_one_that_is_left() {
+        let (one, corner) = ([display(0.0, 0.0, 1920.0, 1080.0)], (1792.0, 892.0));
+        assert_eq!(hug("left", corner, SIZE, false, &one), (0.0, 892.0));
+        assert_eq!(hug("right", corner, SIZE, false, &one), (1820.0, 892.0));
+        assert_eq!(hug("", corner, SIZE, false, &one), corner, "in the open it stands in the corner");
     }
 
     #[test]

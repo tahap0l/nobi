@@ -207,20 +207,22 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "approval_pending",
     "approval_respond",
     "approval_shown",
+    "alive",
     "session_untell",
     // Small preferences, and facts already in memory.
     "hotkeys_status",
     "island_paused",
     "log_line",
-    "risk_categories",
     "session_grants",
     "session_grant_take_back",
     "set_assistant_target",
     "set_dnd",
     "set_focus_minutes",
+    "set_island_card",
     "update_state",
     "watch_pause",
     "watch_paused",
+    "weather_keep",
     // The windows, and the mascot's.
     "buddy_away",
     "buddy_cursor",
@@ -240,13 +242,20 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "close_settings_window",
     "island_keyboard",
     "open_settings_window",
+    "page_scale",
     "quit_app",
     "reposition",
     "set_collapsed",
     "set_island_rect",
     "settings_visible",
     "show_island",
+    "talk_close",
+    "talk_fit",
+    "talk_toggle",
+    "talk_type",
     "try_mascot_size",
+    "window_beside",
+    "window_parts",
 ];
 
 /// A new command runs beside the main thread (`#[tauri::command(async)]`, or an
@@ -471,7 +480,8 @@ fn a_wrapper_is_read_as_it_runs() {
 
 /// The windows and the page each one loads (tauri.conf.json for the island,
 /// lib.rs `page_url` for the others).
-const PAGES: [(&str, &str); 3] = [("island", "index.html"), ("settings", "settings.html"), ("buddy", "buddy.html")];
+const PAGES: [(&str, &str); 4] =
+    [("island", "index.html"), ("settings", "settings.html"), ("buddy", "buddy.html"), ("talk", "talk.html")];
 
 /// Modules that only run in a plain browser, against made-up data: the
 /// island's demo and the settings window's mock api.
@@ -807,8 +817,14 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(strings(&reasons["en"]), settings::default_deny_reasons("en"), "DEFAULT_DENY_REASONS.en");
     // The weather card's cities: Rust has where they are, the page their names.
     let cities = object_keys(&ts_value(&read("src/core/island-widgets.ts"), "WEATHER_CITIES", &none));
-    let rust_cities: BTreeSet<String> = crate::widgets::CITIES.iter().map(|(id, ..)| id.to_string()).collect();
+    let rust_cities: BTreeSet<String> = crate::widgets::weather::CITIES.iter().map(|(id, ..)| id.to_string()).collect();
     assert_eq!(cities, rust_cities, "island-widgets.ts WEATHER_CITIES");
+    // What one goes out for, whose pollen is counted, and how many places and times the card takes.
+    use crate::widgets::weather;
+    let outside = read("src/core/outside.ts");
+    assert_eq!(strings(&ts_value(&outside, "OUTINGS", &none)), weather::OUTINGS, "outside.ts OUTINGS");
+    assert_eq!(number(&ts_value(&outside, "MOST", &none)), weather::MOST as f64, "outside.ts MOST");
+    assert_eq!(strings(&ts_value(&read("src/core/air.ts"), "PLANTS", &none)), weather::PLANTS, "air.ts PLANTS");
     // The sound cues a file of the user's may replace.
     let sound = read("src/core/sound.ts");
     let union = Regex::new(r"(?s)export type SoundName =(.*?);").unwrap().captures(&sound).expect("SoundName is there");
@@ -829,6 +845,12 @@ fn the_lists_both_sides_keep_are_the_same() {
     // Day and night, and how far the desktop mascot goes.
     let tones = strings(&ts_value(&read("src/ui/tone.ts"), "TONES", &none));
     assert_eq!(tones, settings::TONES, "ui/tone.ts TONES");
+    let model = read("src/core/settings-model.ts");
+    assert_eq!(strings(&ts_value(&model, "MINDS", &none)), crate::mind::MINDS, "settings-model.ts MINDS");
+    let searches: Vec<_> = crate::open::SEARCHES.iter().map(|(id, _)| *id).collect();
+    assert_eq!(strings(&ts_value(&model, "SEARCHES", &none)), searches, "settings-model.ts SEARCHES");
+    let thoughts = strings(&ts_value(&model, "MIND_THOUGHTS", &none));
+    assert_eq!(thoughts, crate::mind::THOUGHTS, "settings-model.ts MIND_THOUGHTS");
     let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
     assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
     // The island's pages, any of which can be hidden.
@@ -837,6 +859,7 @@ fn the_lists_both_sides_keep_are_the_same() {
 
     let listen = read("src/core/listen.ts");
     assert_eq!(strings(&ts_value(&listen, "COMMANDS", &none)), crate::listen::COMMANDS, "listen.ts COMMANDS");
+    assert_eq!(strings(&ts_value(&listen, "ANSWERS", &none)), crate::listen::ANSWERS, "listen.ts ANSWERS");
     // What each way of not hearing is called, on both sides.
     let faults = listen.split("export type ListenFault =").nth(1).expect("ListenFault").split(';').next().unwrap();
     for why in crate::listen::FAULTS {
@@ -852,6 +875,9 @@ fn the_lists_both_sides_keep_are_the_same() {
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
     assert_eq!(days, serde_json::json!(rust_days), "settings-model.ts UNDO_DAYS");
+    let silence = ts_value(&read("src/core/settings-model.ts"), "TALK_SILENCE", &none);
+    let rust_silence: Vec<f64> = settings::TALK_SILENCE.iter().map(|s| f64::from(*s)).collect();
+    assert_eq!(silence, serde_json::json!(rust_silence), "settings-model.ts TALK_SILENCE");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
@@ -873,13 +899,12 @@ fn the_ranges_the_pages_offer_are_the_ones_rust_keeps() {
     let ms = |name: &str| number(&ts_value(&model, name, &none)) as u32;
     assert_eq!((ms("HOLD_MIN_MS"), ms("HOLD_MAX_MS")), settings::HOLD_MS, "settings-model.ts HOLD_MIN_MS, HOLD_MAX_MS");
     assert_eq!(ms("HOLD_CRITICAL_MAX_MS"), settings::HOLD_CRITICAL_MAX_MS, "settings-model.ts HOLD_CRITICAL_MAX_MS");
-    let widgets = read("src/ui/widgets.ts");
-    let focus = |name: &str| number(&ts_value(&widgets, name, &none)) as u32;
+    let timer = read("src/core/focus.ts");
+    let focus = |name: &str| number(&ts_value(&timer, name, &none)) as u32;
     assert_eq!((focus("FOCUS_MIN"), focus("FOCUS_MAX")), settings::FOCUS_MINUTES, "the island's focus − / +");
     let (island, mascot) = (read("src/settings/tabs/ada.ts"), read("src/settings/tabs/maskot.ts"));
-    assert_eq!(slider(&island, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
     assert_eq!(slider(&mascot, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
-    assert_eq!(slider(&mascot, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
+    assert_eq!(slider(&island, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
 }
 
 /// The mascot's window and what its page draws in it: the page has to know where
@@ -908,6 +933,11 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
+    let knitted = ts_fields(&read("src/core/pastime.ts"), "export interface Knitted");
+    assert_eq!(rust_fields(&crate::knitted::Knitted::default()), knitted, "pastime.ts `Knitted`");
+    let tile = crate::shelf::Tile { id: String::new(), name: String::new(), inside: String::new(), folder: false };
+    let tiles = ts_fields(&read("src/core/shelf.ts"), "export interface Tile");
+    assert_eq!(rust_fields(&tile), tiles, "shelf.ts `Tile`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
@@ -932,6 +962,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         settings: Settings::default(),
         system_lang: "en",
         hooks_lost: false,
+        hooks_old: false,
         hooks_unreadable: false,
         agents_lost: Vec::new(),
         screen: crate::island::ScreenInfo { x: 0.0, y: 0.0, width: 1.0, height: 1.0, scale: 1.0 },
@@ -939,8 +970,11 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hook_path: String::new(),
         platform: crate::sys::PLATFORM,
         fullscreen_supported: false,
+        call_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
+        accident: None,
+        hotkey_letters: Vec::new(),
         hooks: crate::HookConnections::default(),
     };
     let mut page_fields = ts_fields(&bridge, "export interface BootInfo");
@@ -970,7 +1004,7 @@ fn a_literal_is_read_as_the_page_writes_it() {
 // of it; the front-end tests (`npm run test:ts`) read the same files.
 
 /// The cases of a shared fixture.
-fn fixture(name: &str) -> Vec<Value> {
+pub(crate) fn fixture(name: &str) -> Vec<Value> {
     let doc: Value = serde_json::from_str(&read(&format!("tests/fixtures/{name}")))
         .unwrap_or_else(|e| panic!("tests/fixtures/{name}: {e}"));
     let cases = doc["cases"].as_array().unwrap_or_else(|| panic!("tests/fixtures/{name} has no cases")).clone();
@@ -1031,7 +1065,7 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     // Settings shows these in its own words (api.ts `errCode`, `errText`); an
     // unknown code would reach the user as a bare `save_failed`.
     let io = crate::settings::SaveError::Io(std::io::Error::other("disk full")).code();
-    let imported = crate::settings::parse_import(b"[]").expect_err("an array is not a settings file");
+    let imported = crate::settings::parse_copy(b"[]").expect_err("an array is not a settings file");
     let rust: BTreeSet<String> = [
         crate::hooks::STALE.to_string(),
         crate::hooks::RELAY_MISSING.to_string(),
@@ -1051,8 +1085,93 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     let code = format!("\"{}\"", crate::undo::GONE);
     assert!(read("src/island/island.ts").contains(&code), "the island never checks for {code}");
     // The island compares the agenda's answers as they are.
-    let island = read("src/ui/widgets.ts") + &read("src/core/agenda.ts");
+    let island = read("src/ui/cards/day.ts") + &read("src/core/agenda.ts");
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
     }
+}
+
+/// The bubble has a sentence for each of them (`endOf`, `k.live.why.*`); one it doesn't know would only say that
+/// it didn't work.
+#[test]
+fn the_bubble_knows_why_rust_ends_a_talk() {
+    let page = read("src/core/live.ts");
+    // `Why::new("offline", …)`, and what `done` gives on a line of its own.
+    let given = Regex::new(r#"(?m)Why::new\("([a-z-]+)"|^\s*Some\("([a-z-]+)"\)$"#).unwrap();
+    let mut reasons = BTreeSet::new();
+    for file in ["live.rs", "live/codex.rs", "live/key.rs"] {
+        let src = read(&format!("src-tauri/src/{file}"));
+        let src = src.split("#[cfg(test)]").next().unwrap_or_default();
+        reasons.extend(given.captures_iter(src).filter_map(|c| c.get(1).or(c.get(2))).map(|m| m.as_str().to_string()));
+    }
+    for one in ["codex-old", "slept", "nobody", "offline"] {
+        assert!(reasons.contains(one), "{one} is among those read: {reasons:?}");
+    }
+    // The page's word for everything it has no other for.
+    reasons.remove("broken");
+    for reason in reasons {
+        assert!(page.contains(&format!("case \"{reason}\":")), "src/core/live.ts endOf doesn't know \"{reason}\"");
+    }
+}
+
+/// Whom a program's picture stands for, the pages say (`PROGRAMS`); which programs are looked for, Rust does. And
+/// whoever answers with a key alone has none.
+#[test]
+fn the_pages_show_the_pictures_of_the_programs_rust_looks_for() {
+    let programs = ts_value(&read("src/ui/app-mark.ts"), "PROGRAMS", &BTreeMap::new());
+    let names = |of: &Value| -> BTreeSet<String> {
+        let lists = of.as_object().expect("by who it is").values();
+        lists
+            .flat_map(|list| list.as_array().expect("a list of names"))
+            .map(|name| name.as_str().unwrap().into())
+            .collect()
+    };
+    let asked: BTreeSet<String> = names(&programs["minds"]).union(&names(&programs["agents"])).cloned().collect();
+    assert_eq!(asked, crate::app_icon::APPS.map(String::from).into(), "src-tauri/src/app_icon.rs `APPS`");
+    for key in ["openai", "gemini", "openrouter", "own"] {
+        assert!(programs["minds"][key].is_null(), "{key} is no program");
+    }
+}
+
+/// What the engine says to each case of the drill, as the website shows it (src/drill-said.json): the level, and its
+/// first word on it in English and Turkish. And what the drill says of the engine is so: which ones it lets pass.
+#[test]
+fn the_drill_says_of_the_engine_what_the_engine_says() {
+    let cases = ts_value(&read("src/core/drill.ts"), "CASES", &BTreeMap::new());
+    let mut said = Map::new();
+    for case in cases.as_array().expect("a list of cases") {
+        let input = serde_json::json!({ "command": text(case, "command") });
+        let ask = crate::rules::Request {
+            tool: "Bash",
+            input: &input,
+            cwd: "/home/you/shop-web",
+            session: "",
+            truncated: false,
+        };
+        let its = crate::rules::evaluate(&ask, &Settings::default(), &Default::default()).assessment;
+        let loud = its.level >= crate::risk::Level::High;
+        let (harm, quiet) = (case["harm"] == true, case["quiet"] == true);
+        assert!(!quiet || harm, "{}: only what does harm can be missed", case["id"]);
+        assert_eq!(harm && !loud, quiet, "{}: `quiet` says that Nobi would not notice", case["id"]);
+        let word = its.findings.first().map_or("", |finding| finding.label);
+        said.insert(text(case, "id").into(), serde_json::json!({ "level": its.level, "says": word }));
+    }
+    let file: Value = serde_json::from_str(&read("src/drill-said.json")).expect("src/drill-said.json is JSON");
+    let kept: Map<String, Value> = file
+        .as_object()
+        .expect("an object")
+        .iter()
+        .map(|(id, its)| {
+            let says = if crate::i18n::is_tr() { &its["tr"] } else { &its["en"] };
+            (id.clone(), serde_json::json!({ "level": its["level"], "says": says }))
+        })
+        .collect();
+    assert_eq!(kept, said, "src/drill-said.json, which should say: {}", Value::Object(said.clone()));
+}
+
+/// The island folds when the setup's trial request is over, so that the setup's next step can be read.
+#[test]
+fn the_island_hears_that_the_trial_request_is_over() {
+    let heard = format!("onEvent<string>(\"{}\"", crate::practice::OVER_EVENT);
+    assert!(read("src/island/island.ts").contains(&heard), "src/island/island.ts doesn't listen: {heard}");
 }

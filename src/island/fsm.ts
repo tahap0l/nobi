@@ -17,8 +17,14 @@ export class IslandStateMachine {
   greetHoverCollapseDelay = 10;
   /** An alert waiting for an answer stays open, even when the mouse leaves. */
   pinned = false;
+  /** The mouse resting on the folded island for this long opens it, in ms; null: only a click does. */
+  hoverOpens: number | null = null;
+
+  /** The open island folds in so many seconds unless the mouse comes back; null: not any more. */
+  onFolding: ((seconds: number | null) => void) | null = null;
 
   private homeCollapse: number | null = null;
+  private hoverOpen: number | null = null;
   private greetCollapse: number | null = null;
 
   // ── Inputs ──────────────────────────────────────────────────────────────────
@@ -33,8 +39,10 @@ export class IslandStateMachine {
       case "hidden":
         this.cancelTimers();
         this.transition("petit");
+        this.scheduleHoverOpen();
         break;
       case "petit":
+        this.scheduleHoverOpen();
         break;
       case "home":
         this.clear("homeCollapse");
@@ -50,6 +58,7 @@ export class IslandStateMachine {
       case "hidden":
         break;
       case "petit":
+        this.clear("hoverOpen");
         break;
       case "home":
         this.scheduleHomeCollapse();
@@ -99,11 +108,22 @@ export class IslandStateMachine {
 
   // ── Timers ──────────────────────────────────────────────────────────────────
 
+  private scheduleHoverOpen() {
+    this.clear("hoverOpen");
+    if (this.hoverOpens == null) return;
+    this.hoverOpen = window.setTimeout(() => {
+      this.hoverOpen = null;
+      this.click();
+    }, this.hoverOpens);
+  }
+
   private scheduleHomeCollapse() {
     this.clear("homeCollapse");
     if (this.pinned) return;
+    this.onFolding?.(this.homeToPetitDelay);
     this.homeCollapse = window.setTimeout(() => {
       this.homeCollapse = null;
+      this.onFolding?.(null);
       // Pinned since the mouse left (a card arrived, the keyboard came back): stay.
       if (this.state === "home" && !this.pinned) this.transition("petit");
     }, this.homeToPetitDelay * 1000);
@@ -117,15 +137,18 @@ export class IslandStateMachine {
     }, delay * 1000);
   }
 
-  private clear(which: "homeCollapse" | "greetCollapse") {
+  private clear(which: "homeCollapse" | "greetCollapse" | "hoverOpen") {
     const id = this[which];
-    if (id != null) window.clearTimeout(id);
+    if (id == null) return;
+    window.clearTimeout(id);
     this[which] = null;
+    if (which === "homeCollapse") this.onFolding?.(null);
   }
 
   cancelTimers() {
     this.clear("homeCollapse");
     this.clear("greetCollapse");
+    this.clear("hoverOpen");
   }
 
   private transition(next: FsmState) {

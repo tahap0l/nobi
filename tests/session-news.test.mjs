@@ -11,6 +11,7 @@ const { injectHook, onRuleSuggested } = await import("../src/island/hooks.ts");
 const { alertLine, buildAlerts } = await import("../src/ui/alerts.ts");
 const { canStopNow, canTell } = await import("../src/ui/tell.ts");
 const { setLang } = await import("../src/i18n/core.ts");
+const { Speech } = await import("../src/core/speech.ts");
 
 await setLang("en");
 const notified = [];
@@ -21,6 +22,7 @@ const island = {
   flash: (text, tone) => void flashed.push([text, tone]),
   react() {}, showApprovals() {}, dropApproval() {}, afterApprovalChange() {}, tick() {}, showSession() {},
   showRecap: async () => {},
+  showNews: () => false,
 };
 
 const send = (event, extra = {}) =>
@@ -99,7 +101,11 @@ test("an agent that says it waits the moment its turn ends says nothing new", ()
   assert.equal(s1().state, "finished");
   mock.timers.tick(60_000);
   send("Notification", { notification_type: "idle_prompt", message: "waiting for your input" });
-  assert.deepEqual([s1().state, notified.length], ["question", 1], "a minute later it is");
+  assert.deepEqual([s1().state, notified.length], ["finished", 1], "a minute later it reminds of it");
+  // Once its user has looked at it there is nothing to remind of.
+  s1().fresh = false;
+  send("Notification", { notification_type: "idle_prompt", message: "waiting for your input" });
+  assert.equal(notified.length, 1);
 });
 
 test("a text that gives orders is told once and stays until it is called fine", () => {
@@ -133,8 +139,56 @@ test("a text that gives orders is told once and stays until it is called fine", 
   assert.equal(alertLine(s1()), null);
 });
 
+test("what a session read before Nobi was started still counts, and can be called fine", () => {
+  send("UserPromptSubmit", { nobi_wary: { at: 1_766_400_000, texts: [{ id: "a", kind: "orders" }, { id: "b", kind: "hidden" }] } });
+  assert.deepEqual([flashed, notified], [[], []], "it is no news");
+  assert.deepEqual(s1().traps.map((trap) => [trap.id, trap.kind]), [["a", "orders"], ["b", "hidden"]]);
+  const fine = [];
+  const page = buildAlerts({ fine: (id) => fine.push(id), seen() {} });
+  page.sync(s1());
+  assert.match(page.el.textContent, /Read on \w+day/);
+  fire(page.el.byTag("button")[0], "click");
+  assert.deepEqual(fine, ["a"]);
+  // Said again, it is still the same two.
+  send("UserPromptSubmit", { nobi_wary: { at: 1, texts: [{ id: "a", kind: "orders" }] } });
+  assert.equal(s1().traps.length, 2);
+});
+
+test("a turn that ends before the user's eyes calls nobody", () => {
+  send("UserPromptSubmit");
+  send("Stop", { nobi_seen: true });
+  assert.deepEqual([s1().state, s1().fresh, notified], ["finished", true, []]);
+  assert.equal(flashed.length, 1, "the island says it, without a sound");
+  send("UserPromptSubmit");
+  send("StopFailure", { error: "server_error", nobi_seen: true });
+  assert.deepEqual([s1().state, notified], ["error", []]);
+  // The window is somewhere behind again.
+  send("UserPromptSubmit");
+  send("Stop");
+  assert.equal(notified.length, 1);
+});
+
+test("a focus timer holds back what is finished, not what has stopped", async () => {
+  const { Focus } = await import("../src/core/focus.ts");
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000_000 });
+  Focus.start(25);
+  send("UserPromptSubmit");
+  send("Stop");
+  assert.deepEqual([s1().state, s1().fresh, notified, flashed], ["finished", true, [], []], "its row has the mark");
+  send("UserPromptSubmit");
+  send("StopFailure", { error: "server_error" });
+  assert.equal(notified.length, 1);
+  State.settings.focusHush = false;
+  send("UserPromptSubmit");
+  send("Stop");
+  assert.equal(notified.length, 2);
+  State.settings.focusHush = true;
+  Focus.stop();
+});
+
 test("while quiet, trouble is on the page and makes no noise", () => {
   State.quiet = "dnd";
+  send("SessionStart", { nobi_quiet: "dnd" });
   send("PostToolUse", { tool_name: "Read", tool_input: { file_path: "/w/a.md" }, nobi_trap: { id: "a", kind: "hidden", excerpt: "x" }, nobi_quiet: "dnd" });
   assert.deepEqual(flashed, []);
   assert.match(alertLine(s1()), /hidden text/);
@@ -194,4 +248,23 @@ test("a habit is told on the session it formed in", () => {
   State.quiet = "dnd";
   onRuleSuggested(island, { sessionId: "s1", cwd: "/w/app", what: "npm test" });
   assert.equal(flashed.length, 1);
+});
+
+test("no news of a session is told the room by its title", () => {
+  const said = [];
+  const was = Speech.say;
+  Speech.say = (line) => void said.push(line);
+  try {
+    const title = "Tell Ayse about the layoffs";
+    const cwd = "/w/clinic";
+    send("SessionStart", { cwd, nobi_title: title });
+    send("PostToolUse", { cwd, tool_name: "Read", tool_input: { file_path: "/w/a.md" }, nobi_trap: { id: "a", kind: "orders", excerpt: "x" } });
+    for (let i = 0; i < 12; i++) ran("npm test", { failed: true, same: "same", on: { cwd } });
+    send("Stop", { cwd });
+    assert.ok(flashed.some(([text]) => text.includes(title)), "the island shows it");
+    assert.ok(said.length >= 3, said.join("|"));
+    for (const line of said) assert.ok(line.includes("clinic") && !line.includes("Ayse"), line);
+  } finally {
+    Speech.say = was;
+  }
 });

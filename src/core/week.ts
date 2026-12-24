@@ -1,4 +1,4 @@
-// The calendar card's week (src/ui/widgets.ts): which seven days it shows and
+// The day card's week (src/ui/cards/day.ts): which seven days it shows and
 // what its caption calls them. No DOM, so the tests walk it across months,
 // years and clock changes.
 
@@ -35,6 +35,19 @@ export function weekDays(today: Date, firstDay: number, offset = 0): Date[] {
   const m = today.getMonth();
   const d = today.getDate() - back + offset * 7;
   return Array.from({ length: 7 }, (_, i) => new Date(y, m, d + i, 12));
+}
+
+/** The six weeks a month is shown in, each day at noon: some of the month before and of the one after stand there. */
+export function monthDays(month: Date, firstDay: number): Date[] {
+  const [year, at] = [month.getFullYear(), month.getMonth()];
+  const [start] = weekDays(new Date(year, at, 1, 12), firstDay);
+  return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12));
+}
+
+/** How many weeks the one that holds `to` is from the one that holds `today`: the `offset` that shows it. */
+export function weeksTo(today: Date, to: Date, firstDay: number): number {
+  const [a, b] = [weekDays(today, firstDay)[0], weekDays(to, firstDay)[0]];
+  return Math.round((b.getTime() - a.getTime()) / (7 * 86_400_000));
 }
 
 /**

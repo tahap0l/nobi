@@ -1,0 +1,66 @@
+// Whoever Nobi speaks to on the network stands in the privacy policy, in both languages and by the exact host.
+//
+// A test here that fails has found a new address. PRIVACY.md then needs, in both halves, the host, when it is
+// asked and what goes along, and SECURITY.md a line in its list.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const text = (file) => readFileSync(join(root, file), "utf8");
+const rust = readdirSync(join(root, "src-tauri/src"), { recursive: true })
+  .map((file) => String(file).replaceAll("\\", "/"))
+  .filter((file) => /\.(?:rs|js|html)$/.test(file) && statSync(join(root, "src-tauri/src", file)).isFile());
+
+/** What these name is opened in the user's browser, on a press, and never asked for by Nobi. */
+const OPENS = ["assistant.rs", "open.rs", "agenda/calendars.rs", "lib.rs"];
+/** The same, one by one. */
+const OPENED = {
+  "www.google.com": "mind/makers.rs: the search an answer of Google's rests on",
+  "chatgpt.com": "chatgpt.rs: what is left of the plan",
+  // mind/makers.rs `page`: where a key is come by, or the program ("Get a key", "Install").
+  "platform.openai.com": "mind/makers.rs: a key for OpenAI",
+  "platform.claude.com": "mind/makers.rs: a key for Anthropic",
+  "aistudio.google.com": "mind/makers.rs: a key for Google Gemini",
+  "code.claude.com": "mind/makers.rs: how Claude Code is installed",
+  "developers.openai.com": "mind/makers.rs: how Codex is installed",
+  "ollama.com": "mind/makers.rs: the download of Ollama",
+  "vimeo.com": "cinema.rs: a video's own page",
+  "www.twitch.tv": "cinema.rs: a video's own page",
+};
+/** Tests, and examples in the texts of rules: nobody is asked. */
+const NOT_ASKED = /^(?:contract|risk|risk\/.*|redact|rules)\.rs$/;
+
+/** The code of a file, without its tests and its comments. */
+const codeOf = (file) =>
+  text(`src-tauri/src/${file}`)
+    .split(/^#\[cfg\(test\)\]\r?\n(?:#\[.*\r?\n)*mod \w+ \{/m)[0]
+    .split("\n")
+    .filter((line) => !/^\s*(?:\/\/|\/?\*)/.test(line))
+    .join("\n");
+
+test("every host Nobi speaks to stands in both halves of the privacy policy", () => {
+  const [english, turkish] = text("PRIVACY.md").split(/^# Nobi Gizlilik Politikası\r?$/m);
+  assert.ok(turkish, "the policy has two halves");
+  const asked = new Map();
+  for (const file of rust) {
+    if (OPENS.includes(file) || NOT_ASKED.test(file)) continue;
+    for (const [, host] of codeOf(file).matchAll(/https:\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/gi)) asked.set(host.toLowerCase(), file);
+  }
+  assert.ok(asked.size > 15, `only ${asked.size} hosts found: the code has moved`);
+  for (const [host, file] of asked) {
+    if (host in OPENED) continue;
+    assert.ok(english.includes(host), `${host} (${file}) isn't in the English half of PRIVACY.md`);
+    assert.ok(turkish.includes(host), `${host} (${file}) isn't in the Turkish half of PRIVACY.md`);
+  }
+  for (const host of Object.keys(OPENED)) assert.ok(asked.has(host), `${host} isn't in the code any more: take it out here`);
+});
+
+test("no page asks the network by itself", () => {
+  const { csp } = JSON.parse(text("src-tauri/tauri.conf.json")).app.security;
+  const [connect] = csp.split(";").map((rule) => rule.trim()).filter((rule) => rule.startsWith("connect-src "));
+  assert.equal(connect, "connect-src 'self' ipc: http://ipc.localhost");
+});

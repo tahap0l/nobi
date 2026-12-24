@@ -31,6 +31,14 @@ pub const LONGEST: usize = 6;
 /// What can be said, as JSON: language → command → its phrases, the one to show first.
 pub const PHRASES: &str = include_str!("../phrases.json");
 
+/// Other ways people say the same, which Settings doesn't list, and as "none" what is
+/// no command and sounds like one: "don't stop". By language and command, too.
+pub const ALSO: &str = include_str!("../also.json");
+
+/// For a question on the island, by language: how the first four of a list are called
+/// ("nth"), and how the answer is sent off ("send").
+pub const ANSWERS: &str = include_str!("../answers.json");
+
 /// What each of those phrases is worth to the model with nothing said at all, by
 /// language: worked out once, by examples/silence.rs, and the same everywhere.
 const SILENCE: &str = include_str!("../silence.json");
@@ -81,15 +89,22 @@ mod token {
 const HABIT: f32 = 0.7;
 /// What every word piece makes up for: a long phrase has more to get wrong.
 const PIECE: f32 = 0.3;
+/// A phrase has to end where the sentence does. "Stop" fits the beginning of "stop raining"
+/// as well as it fits "stop"; but there the model expects another word after it, not an end.
+/// One said command in eighty has an end so much less likely than the likeliest word (a
+/// logarithm), of sentences that only sound like one two in three (synthetic voices, 17
+/// languages); what is beyond it counts `ON` times against the phrase.
+const OVER: f32 = 1.0;
+const ON: f32 = 2.0;
 /// Only so many phrases are scored to the end: those whose first piece fits best.
-const FINALISTS: usize = 28;
+const FINALISTS: usize = 36;
 /// The decoder's layers, each with a memory of its own.
 const LAYERS: usize = 6;
 
 /// A phrase the way the model writes it: Mandarin in simplified characters, wherever
 /// it is spoken. Knows the characters that phrases.json has.
 fn written(language: &str, phrase: &str) -> String {
-    const SIMPLER: &str = "來来絕绝許许麼么樣样現现況况誰谁嗎吗開开啟启島岛諾诺關关閉闭靜静點点擾扰聲声說说話话暫暂繼继續续裡里過过寫写給给訴诉訊讯個个問问題题設设計计時时專专";
+    const SIMPLER: &str = "來来絕绝許许麼么樣样現现況况誰谁嗎吗開开啟启島岛諾诺關关閉闭靜静點点擾扰聲声說说話话暫暂繼继續续裡里過过寫写給给訴诉訊讯個个問问題题設设計计時时專专別别沒没確确認认幹干進进顯显發发謝谢傳传";
     if language != "zh-Hant" {
         return phrase.to_string();
     }
@@ -202,6 +217,23 @@ struct Memory {
     tables: Vec<Vec<f32>>,
 }
 
+/// How well a phrase fits a sound, in logarithms.
+struct Fit {
+    /// Its first piece.
+    first: f32,
+    /// All of it, with an end after it.
+    all: f32,
+    /// How much less likely that end is than the likeliest word in its place; 0: it is the likeliest.
+    end: f32,
+}
+
+impl Fit {
+    /// What it counts, beside a phrase that is worth `silent` in silence and written in so many `pieces`.
+    fn worth(&self, silent: f32, pieces: usize) -> f32 {
+        self.all - HABIT * silent + PIECE * pieces as f32 + ON * (self.end + OVER).min(0.0)
+    }
+}
+
 impl Ears {
     pub fn open(path: &Path) -> Result<Self, String> {
         let parts = take_apart(path)?;
@@ -234,11 +266,15 @@ impl Ears {
             Some((two[0].as_f64()? as f32, two[1].as_f64()? as f32))
         };
         let Some(mut phrases) = self.spelled(language, list) else { return Ok(None) };
-        phrases.silent = match list.iter().map(|(_, phrase)| worth(phrase)).collect() {
-            Some(all) => all,
-            // A phrase of somebody's own.
-            None => self.in_silence(&phrases)?,
+        let all: Vec<Option<(f32, f32)>> = list.iter().map(|(_, phrase)| worth(phrase)).collect();
+        // The words of a question's options are nobody's to know beforehand: they are looked at here.
+        let new: Vec<(usize, String)> =
+            list.iter().zip(&all).filter(|(_, worth)| worth.is_none()).map(|(phrase, _)| phrase.clone()).collect();
+        let mut looked = match self.spelled(language, &new).filter(|_| !new.is_empty()) {
+            Some(new) => self.in_silence(&new)?.into_iter(),
+            None => Vec::new().into_iter(),
         };
+        phrases.silent = all.into_iter().map(|worth| worth.or_else(|| looked.next()).unwrap_or_default()).collect();
         Ok(Some(phrases))
     }
 
@@ -264,7 +300,8 @@ impl Ears {
                 ((seed >> 16) as f32 / 32_768.0 - 1.0) * 1.7e-3
             })
             .collect();
-        self.score(&self.listen(&hiss)?, phrases, usize::MAX)
+        let fits = self.score(&self.listen(&hiss)?, phrases, usize::MAX)?;
+        Ok(fits.into_iter().map(|fit| (fit.first, fit.all)).collect())
     }
 
     /// The meanings by how well they fit `sound` (16 000 samples a second, −1 to 1),
@@ -273,8 +310,8 @@ impl Ears {
         let sound = self.listen(sound)?;
         let scores = self.score(&sound, phrases, FINALISTS)?;
         let mut ranking: Vec<(usize, f32)> = Vec::new();
-        for (((what, pieces), (_, score)), (_, silent)) in phrases.list.iter().zip(&scores).zip(&phrases.silent) {
-            let worth = score - HABIT * silent + PIECE * pieces.len() as f32;
+        for (((what, pieces), fit), (_, silent)) in phrases.list.iter().zip(&scores).zip(&phrases.silent) {
+            let worth = fit.worth(*silent, pieces.len());
             match ranking.iter_mut().find(|(other, _)| other == what) {
                 Some((_, most)) => *most = most.max(worth),
                 None => ranking.push((*what, worth)),
@@ -345,7 +382,8 @@ impl Ears {
     }
 
     /// How likely the words `wanted` are after each of `after` (rows of `width`), as
-    /// logarithms, a list for each: what that takes is a look at every word there is.
+    /// logarithms, a list for each, and last how likely the likeliest word of all is:
+    /// what that takes is a look at every word there is.
     fn likely(&self, after: &[Vec<f32>], wanted: &[i32]) -> Vec<Vec<f32>> {
         /// So many rows of the word table are gone through at a time.
         const BLOCK: usize = 512;
@@ -381,14 +419,13 @@ impl Ears {
                 let (fit, levels) = &blocks[word / BLOCK];
                 fit[i * (fit.len() / levels.len()) + word % BLOCK]
             };
-            wanted.iter().map(|word| of(*word as usize) - level).collect()
+            wanted.iter().map(|word| of(*word as usize) - level).chain([top - level]).collect()
         };
         (0..after.len() / width).map(row).collect()
     }
 
-    /// The logarithms of how likely each phrase's first piece is, and all of it with
-    /// an end after it; only the `finalists` most promising are looked at to the end.
-    fn score(&self, sound: &Sound, phrases: &Phrases, finalists: usize) -> Result<Vec<(f32, f32)>, String> {
+    /// How well each phrase fits; only the `finalists` most promising are looked at to the end.
+    fn score(&self, sound: &Sound, phrases: &Phrases, finalists: usize) -> Result<Vec<Fit>, String> {
         let opening = [token::START, phrases.language, token::WRITE, token::NO_TIMES];
         let nothing = Memory { words: 0, tables: vec![Vec::new(); 2 * LAYERS] };
         let (out, memory) = self.decode(sound, &[&opening], &nothing)?;
@@ -399,15 +436,15 @@ impl Ears {
         pieces.dedup();
         let place = |piece: i32| pieces.binary_search(&piece).unwrap_or(0);
         let first = self.likely(&[out.slice((0, opening.len() - 1)).to_vec()], &pieces).remove(0);
-        let mut scores: Vec<(f32, f32)> = phrases
+        let mut scores: Vec<Fit> = phrases
             .list
             .iter()
             .map(|(_, pieces)| pieces.first().map_or(f32::NEG_INFINITY, |p| first[place(*p)]))
-            // Left out: worth no more than its first piece, less than any that is looked at.
-            .map(|begin| (begin, begin - 60.0))
+            // Left out: worth nothing. (`worth` adds what a phrase is worth in silence, which is a lot for a long one.)
+            .map(|first| Fit { first, all: f32::NEG_INFINITY, end: 0.0 })
             .collect();
         let mut order: Vec<usize> = (0..phrases.list.len()).filter(|i| !phrases.list[*i].1.is_empty()).collect();
-        let promise = |i: usize| scores[i].0 - HABIT * phrases.silent.get(i).map_or(0.0, |s| s.0);
+        let promise = |i: usize| scores[i].first - HABIT * phrases.silent.get(i).map_or(0.0, |s| s.0);
         order.sort_by(|a, b| promise(*b).total_cmp(&promise(*a)));
         order.truncate(finalists);
         // Short ones go together, so that none is filled up to a long one's length.
@@ -440,7 +477,8 @@ impl Ears {
             let sum: f32 = (1..text.len()).map(|at| after(at)[place(text[at])]).sum();
             let last = after(text.len());
             let ends = token::STOPS.iter().chain([&token::END]).map(|t| last[place(*t)]).fold(f32::MIN, f32::max);
-            scores[i].1 = scores[i].0 + sum + ends;
+            scores[i].all = scores[i].first + sum + ends;
+            scores[i].end = ends - last[pieces.len()];
         }
         Ok(scores)
     }
@@ -675,13 +713,22 @@ mod tests {
     }
 
     #[test]
+    fn a_phrase_counts_for_less_where_the_sentence_goes_on() {
+        let worth = |end: f32| Fit { first: -2.0, all: -5.0, end }.worth(-10.0, 3);
+        assert_eq!(worth(0.0), worth(-OVER), "an end is nearly as likely as anything");
+        assert!((worth(0.0) - worth(-OVER - 2.0) - 2.0 * ON).abs() < 1e-4, "another word is far likelier");
+    }
+
+    #[test]
     fn what_silence_makes_of_every_phrase_is_known() {
-        let said: serde_json::Value = serde_json::from_str(PHRASES).unwrap();
         let silence: serde_json::Value = serde_json::from_str(SILENCE).unwrap();
-        for (language, commands) in said.as_object().unwrap() {
-            for phrase in commands.as_object().unwrap().values().flat_map(|p| p.as_array().unwrap()) {
-                let two = &silence[language][phrase.as_str().unwrap()];
-                assert!(two[0].is_f64() && two[1].is_f64(), "{language}: {phrase}: run examples/silence.rs again");
+        for list in [PHRASES, ALSO] {
+            let said: serde_json::Value = serde_json::from_str(list).unwrap();
+            for (language, commands) in said.as_object().unwrap() {
+                for phrase in commands.as_object().unwrap().values().flat_map(|p| p.as_array().unwrap()) {
+                    let two = &silence[language][phrase.as_str().unwrap()];
+                    assert!(two[0].is_f64() && two[1].is_f64(), "{language}: {phrase}: run examples/silence.rs again");
+                }
             }
         }
     }
@@ -690,9 +737,9 @@ mod tests {
     fn mandarin_is_spelled_in_the_characters_the_model_writes() {
         assert_eq!(written("zh-Hant", "開啟設定"), "开启设定");
         assert_eq!(written("ja", "設定を開いて"), "設定を開いて", "Japanese has characters of its own");
-        let all: serde_json::Value = serde_json::from_str(PHRASES).unwrap();
         let phrases = |language: &str| -> Vec<String> {
-            let commands = all[language].as_object().unwrap().values();
+            let lists = [PHRASES, ALSO].map(|list| serde_json::from_str::<serde_json::Value>(list).unwrap());
+            let commands = lists.iter().flat_map(|all| all[language].as_object().unwrap().values());
             commands.flat_map(|p| p.as_array().unwrap()).map(|p| p.as_str().unwrap().to_string()).collect()
         };
         // A character the mainland's phrases don't have has another form there, or is one of these.

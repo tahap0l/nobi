@@ -74,9 +74,15 @@ its license text. The file is generated, not checked in. A build stops when a cr
 the script can find; `npm run dev` only warns, and writes a stub when cargo can't list the crates.
 
 A custom `CARGO_TARGET_DIR` (or a `target-dir` in a cargo config) works: the relay still goes to
-`<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the
-bundles wherever cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the
-disk image's background first, so a fresh clone can run `npm run tauri build` directly.
+`<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the bundles wherever
+cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the disk image's background first,
+so a fresh clone can run `npm run tauri build` directly.
+
+On a Mac every bundle also builds the framework that asks macOS what plays (`scripts/mediaremote.mjs`, one line
+for clang); `cargo build` alone makes an app without it, which knows Spotify and Music only.
+`node scripts/mediaremote-test.mjs <Nobi.app>` starts a small player and checks that Nobi sees it and is heard
+by it, out of a copy of the app that bears the mark of a download, as the macOS job of CI does. Without an app
+it asks by hand, in seconds, whether macOS answers at all; the job does that first.
 
 `cargo build --release` on its own makes a *development* build of the app: without Tauri's
 `custom-protocol` feature the app loads its pages from the dev server at `http://localhost:1420`,
@@ -99,17 +105,18 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npx vite` | The same browser preview without building the relay: no Rust involved. |
 | `npm run tauri dev` | The real app (debug build) with live reload. |
 | `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… It also holds the approval card's marker list (`src/ui/reveal.ts`) and the repository scan to every character the engine scores, and reads the pages' sources against Rust (`contract.rs`): command names and argument keys, which window calls what, the values both sides keep a copy of, the error codes Settings puts in words, and the formats in `tests/fixtures/` (the reviewed diff, the rule tester's inputs, the history's day boundaries). |
-| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, which call a result belongs to, the cards a reload brings back, the agenda's dates and the calendar's week across clock changes, the assistant's commands in either case, the history's day boundaries — the card's plan and question views on a small stand-in DOM (`tests/fake-dom.mjs`), and check that every message exists in Turkish and English with the same placeholders, and that nothing is wrong with a translation the other languages have. The cases in `tests/fixtures/` are read by both sides: Rust's output there is checked by `contract.rs`, the pages' reading of it here. |
+| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, which call a result belongs to, the cards a reload brings back, whose turn it is first, the agenda's dates and week across clock changes, the assistant's commands in either case, the history's day boundaries — the card's plan and question views on a small stand-in DOM (`tests/fake-dom.mjs`), and check that every message exists in Turkish and English with the same placeholders, and that nothing is wrong with a translation the other languages have. The cases in `tests/fixtures/` are read by both sides: Rust's output there is checked by `contract.rs`, the pages' reading of it here. |
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
 | `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |
 | `npm run check:dom` | Fails if the front end (`src/` and the three window pages) writes markup into a page — `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`, `createContextualFragment`, `setHTMLUnsafe` or `DOMParser` — outside a comment. |
+| `npm run check:card` | The approval card in a real browser, under a real mouse and keyboard: which request a press answers while cards come and go under it, that a hold is held to its end, that keys never approve, what “Allow all” takes along. Starts its own dev server; about a minute. Needs Edge, Chrome or Chromium (`NOBI_EDGE` names one that isn't found). |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
 | `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
 | `npm run pack:linux` | Linux: builds the `.deb` and the AppImage into `release/`. |
 | `npm run icons` | Draws the app's icons (`src/baykus/app-icon.ts`) with a headless browser from a running dev server and packs them into `src-tauri/icons`, and the browser extension's. |
-| `npm run screenshots` | Renders the README images into `docs/media/<lang>/` (see below). |
+| `npm run screenshots` | Renders the pictures of the documents into `docs/media/<lang>/` (see below). |
 
 Before you open a pull request, run what CI runs:
 
@@ -138,33 +145,57 @@ yanked.
 
 **In the browser** (`npm run dev`, or `npx vite` without Rust):
 
-- `/?demo=critical` shows the island with fake sessions and requests. The other demos are `low`,
-  `medium` (a MEDIUM card that a rule wanted to allow), `package` (what the package check says), `mcp`
-  (a server that is not the one it was), `phone` (answered from the phone after a moment), `delete` (a
-  delete whose files are kept; `&much` one too large for that), `reset` (changes git throws away), `write`,
-  `hidden` (whitespace obfuscation),
-  `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
-  another session just changed: the one to try by hand), `question`, `plan`, `overview`, `agent`,
-  `recap`, `session` (`&turn` ends the turn, so the detail shows its summary; `&deleted` has it list what
-  can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle` has
-  it going in circles), `assistant`, `launch`,
-  `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
-  side), `activities` (what the agent does, in their hands), `reactions`, `languages`, `social` (the
-  website's link preview), and
-  `app-icon` and `installer-art` (the icons and the installers' pictures, which
-  `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other
-  mascot) picks the mascot, `&media=1` fills the media card (`&media=art` with artwork),
-  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does),
-  `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead
-  of held), and `&still=1` holds the scene still for screenshots.
-- `/settings.html?tab=kurallar` opens Settings with mock data. Tabs: `genel`, `claude`, `chatgpt`,
-  `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`, `gecmis`, `hakkinda`, plus
-  `hosgeldin` for the welcome wizard. The mock in `src/settings/mock.ts` takes extra switches to
-  show error and edge states (`?relay=missing`, `?loadError=1`, `?phone=on|pairing|blocked`,
-  `?deletes=none|there`, `?suggest=0`…); look for
-  `devParam()` calls and the list at the top of that file.
-- Add `&lang=en`, `&lang=tr` or another language's code to either. In Settings, `&platform=macos` or `&platform=linux` shows
-  the Mac or Linux wording; the island follows the browser's own system.
+- `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things, which
+  the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow), `package`
+  (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from the phone
+  after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part` one of which
+  only a part is), `reset` (changes git throws away), `click` (a step on the screen; `&hands=computer` or
+  `browser` with `overview`, `compact` or `session` has an agent at work there), `write`, `edit` (`&tray` with
+  small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
+  request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
+  `question` and `plan`, `listen` (a voice command; `&at=` says how far it is, on `question` too:
+  `&at=option1`), `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
+  `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
+  Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
+  `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
+  what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+  has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
+  `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit` runs the live edit ticker), `empty`,
+  `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `pastimes`
+  (what they knit; `&rain` with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so
+  many, `&near` while one is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*;
+  `&waits` while a real request waits), `reactions`, `languages`, `social` (the website's link preview), and
+  `app-icon` and `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
+  `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
+  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
+  `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
+  times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
+  `&calendar=day` puts a day's events on the day card (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a
+  card with all the room there is, `&slow=program` (`agents`, `memory`, `disk`, `system`, `hot`, `saving`) what
+  slows the computer down, `&end=asks` (`stays`, `no`) what comes of **Quit**, `&net=off` (`page`, `nameless`)
+  its network, `&low=battery` or `disk` that there is little of it, `&desk` a computer without a battery,
+  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0`
+  shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds
+  the scene still for screenshots.
+- `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
+  `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
+  `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
+  The mock in `src/settings/mock.ts` takes extra switches to show error and edge states (`?relay=missing`,
+  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
+  `?call`…); look for `devParam()` calls and the list at the top of that file.
+- `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
+  `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
+  screen that nobody has, `&point=changed` (`not`) has the place its answer speaks of not shown, `&first=all`
+  asks who should answer, `&live=on` (`opens`, `muted`, `silence`, `refused:404`…) talks with nobody at the
+  other end, and `&wishes=weather|timer 10 minutes tea` is what the voice hands on there. `&press=1` presses the
+  first of the offers above the line, so that `&give=` and `&look=` have their answer, and `&under=fox` stands
+  that mascot below the bubble. The others are listed at `demo` in `src/talk/main.ts`.
+- `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
+  in for the island, and `nobiBuddy.talk(0, 0.8)` makes it speak.
+- `/tests/murmurs.html` plays the sounds to concentrate by.
+- Add `&lang=en`, `&lang=tr` or another language's code to any of them. In Settings, `&platform=macos` or
+  `&platform=linux` shows the Mac or Linux wording; the island follows the browser's own system.
 - In the console, `nobi.inject({ … })` feeds the island a fake hook event.
 
 **Against the real app**, pipe an event into the relay, exactly as Claude Code would. A
@@ -199,17 +230,27 @@ echo '{"conversation_id":"demo","command":"git push --force origin main","worksp
   | ~/.local/share/nobi/bin/nobi-hook cursor beforeShellExecution
 ```
 
+**Without the services.** A debug build can be told to ask a stand-in on your own computer,
+`http://127.0.0.1:<port>`, in place of the real thing; what is released doesn't know these names:
+
+| Set before Nobi starts | Stands in for |
+| --- | --- |
+| `NOBI_OPENAI` | OpenAI's sign-in and its API on a ChatGPT plan |
+| `NOBI_MAKERS` | Everybody who answers with a key (`…/openai/responses`, `…/anthropic/messages`…); keys then lie in memory |
+| `NOBI_WEATHER` | Open-Meteo |
+| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture; Vimeo's `500` gives up, as it does where a web view can't take what it is handed, and its `501` is copy-protected and waits for a key that isn't there) |
+
 If you use Claude Code to work on Nobi: its sandboxed Bash tool may not reach the pipe or
 socket (the relay's same-user check refuses it there), so run these from a normal terminal.
 
 ### Screenshots
 
-`npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every
-README image, in English and Turkish, by night and by day, into `docs/media/en/` and
+`npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every picture of
+the README and the guides, in English and Turkish, by night and by day, into `docs/media/en/` and
 `docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
-`website/public/shots/` too. The README and the website show the one that fits the reader's own
-light or dark. On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520
-pixels wide, twice what the README shows them at.
+`website/public/shots/` too. The README and the website show the one that fits the reader's own light or dark.
+On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520 pixels wide, twice what
+the README shows them at.
 
 Each image is taken once its page is ready, not after a fixed time: the script talks to the browser
 through its DevTools pipe (`--remote-debugging-pipe`, no extra packages), waits for the load event,
@@ -221,7 +262,7 @@ loaded and stops 3.5 s later, `Math.random` is seeded, and the text caret is hid
 
 ```powershell
 npm run dev                                  # terminal 1
-npm run screenshots                          # terminal 2: every README image
+npm run screenshots                          # terminal 2: every picture
 node scripts/screenshots.mjs tr day critical # just some languages, tones and images
 node scripts/screenshots.mjs social          # the website's link preview, website/public/social.jpg
 ```
@@ -237,6 +278,7 @@ images of the same shape in the README, put the day's picture in a `<source>` fo
 hook/src/main.rs       the relay: reads a hook event, forwards it, prints the answer to a permission request
 hook/src/agents.rs     the other agents' events, tools and arguments in Claude Code's words
 hook/src/words.rs      what the app says before a call, after it and as a turn ends, in each agent's own words
+hook/src/post.rs       waits beside a Claude Code session for what the user writes to it, and says what came of it
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
@@ -251,12 +293,17 @@ src-tauri/src/
   risk/packages.rs     which packages a command installs, from which registry
   risk/deletes.rs      which files a command deletes, empties or has git throw away
   risk/remade.rs       what the next install or build makes again: no loss when it goes
+  risk/screen.rs       computer use: what a step on the screen does, told by what stands beside it
   risk/regression.rs   the audit's cases, each pinned to the level it must get
   rules.rs             user rules, project trust, session grants, the auto-allow ceiling
   brake.rs             what an agent would run unasked: ask about it, or let it go
   agents.rs            what each agent can be made to do, and for how long it waits
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
-  trap.rs              a session that read orders: stricter until the user calls the text fine
+  post.rs              a message for a Claude Code that waits, handed to the relay beside it
+  claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
+  trap.rs              a session that read orders: stricter until the user calls the text fine, over a restart too
+  selfstart.rs         what a project has an agent or an editor run by itself: said once, never run
+  practice.rs          the made-up request of the first run
   suggest.rs           rules made from what the user answers the same way every time
   noted.rs             lists of fingerprints: what the user said once and need not say again
   undo.rs              what a command deletes, kept so that the user can restore it
@@ -271,38 +318,89 @@ src-tauri/src/
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
   redact.rs            secret masking for the history and notifications
+  quiet.rs · call.rs   when nothing may pop up, sound or speak: do not disturb, quiet hours, a full screen, a call
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
                        (the last two through a plugin of ours, src-tauri/plugins/)
+  jsonc.rs             JSON with comments: read, and changed without touching them
+  found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            a new Claude Code session in the user's own terminal
-  jump.rs              the tab or pane a session runs in
+  jump.rs · surroundings.rs  the tab or pane a session runs in
+  pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
+  codex.rs             where a Codex session really runs, and a message to one that waits
   update.rs            looking for a new version and installing it, only when asked
   settings.rs          preferences, defaults and the limits they're clamped to
   migrate.rs           what an install from before 3.0 left, brought over once
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
-  widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
+  widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
+  widgets/media/mac/remote.rs  what plays on a Mac, whoever plays it, through macos/mediaremote (Jonas van den Berg's)
+  cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
+  hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
+                       ledge.rs what there is to stand on
+  desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
+  me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself
+  talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
+  mind.rs · mind/      who answers when the user asks an AI, and with what: nobody before a yes. makers.rs those with a
+                       key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
+                       and what comes back, places.rs how each family of models says where something is
+  chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
+  live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
+                       OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
+  given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
+                       people write a password behind (passwords.txt, a line for each language's words)
+  look.rs · look/      "Look at my screen": a picture of one display, taken on a press; same.rs whether it still is that one
+  point.rs · point/    the place an answer speaks of, shown on the screen: the ring, and the mascot beside it
+  rates.rs             what money is worth today
+  open.rs              a program, a page or a search the user named
+  timers.rs            the timers set in the bubble
+  controls.rs · controls/  the computer's own controls: sound, microphones, brightness, the lock…
+  awake.rs             what keeps the computer awake, and when it ends
+  programs.rs · programs/  what slows the computer down: who takes how much; machine.rs what it has left
+  app_icon.rs · app_icon/  the picture the system has for a program
+  hotkeys.rs           the shortcuts, and what `nobi toggle` and its like ask of the Nobi that runs;
+                       hotkeys/letters.rs those that type a letter on somebody's keyboard
   keeper.rs · log.rs   settings.json and the log, written by threads of their own
+  accident.rs · revive.rs  Nobi starts again after an accident; a window whose page died gets it back
   busy.rs              what holds up the thread that draws every window (NOBI_BUSY=1 prints it)
-  agenda.rs · assistant.rs · prompts.rs · sounds.rs · speech.rs
-  island.rs · quiet.rs · focus.rs · hotkeys.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
+  agenda.rs · agenda/  notes: those that come again, reminders and their answers; calendars.rs · calendars/ those kept
+                       elsewhere: fetch.rs asks for them, ics.rs · rules.rs · zones.rs read them, meeting.rs says what
+                       may be joined, holidays.txt the public holidays
+  knitted.rs           what the mascot has knitted this month
+  assistant.rs · prompts.rs · sounds.rs · speech.rs
+  island.rs · zoom.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
 ears/                  what understands a voice command on this computer: the microphone, Whisper, the phrases
+                       (phrases.json, also.json and answers.json, each with every language)
 src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
+  ui/pill.ts           the folded island
+  ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
+  ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
-  island/              state machine, hook event handling, geometry; listening.ts does what a voice command says
+  island/              state machine, hook event handling, geometry; listening.ts does what a voice command says,
+                       standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
-                       birds.ts · beasts.ts · others.ts draw them, props.ts what they hold, tricks.ts what
-                       each does when left alone; lantern.ts draws their light
+                       birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
+                       clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
+                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
+                       stroked; lantern.ts draws their light
   buddy/               the desktop mascot
+  talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
-                       circles.ts (an agent going in circles)
+                       attention.ts (who needs the user first), headline.ts (what a request comes to),
+                       review.ts (what to look at first in a change), circles.ts (an agent going in circles),
+                       heard-from.ts (what one read from outside its project), limits.ts, focus.ts, murmur.ts
+                       (sounds to concentrate by), outfit.ts (clothes by the season), pastime.ts · rain.ts (when it
+                       knits, when it opens its umbrella), forecast.ts (the weather hour by hour), video.ts (a video by
+                       its link), news.ts (the card after an update), wish.ts · when.ts · sum.ts (what a line typed to
+                       the mascot asks for), aloud.ts (what of that may be had out loud), character.ts (how each
+                       speaks), mind.ts (what goes along with a question, and what an answer may offer)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
@@ -318,20 +416,22 @@ A mascot is a drawing, not an animation: the engine (`src/baykus/owl.ts`) gives 
 same springs, moods, reactions and things to hold.
 
 1. Draw it as a `Character` (`src/baykus/cast.ts` explains the parts) in `birds.ts`, `beasts.ts` or
-   `others.ts`, and add it to `CAST`. Your own design, please: no character from a film, a game or
-   another app.
-2. Give it a name and its panel and accent colors in `src/core/mascot-theme.ts`, and its id in
-   `MASCOT_THEMES` in `src-tauri/src/settings.rs`. `npm run test:ts` checks that text stays readable
-   on its colors.
-3. Give it a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a voice
-   (`src/core/voice.ts`), tricks of its own (`src/baykus/tricks.ts`) and a pose for
-   `?demo=mascots` (`src/demo.ts`). The colours of the island, the settings and the website follow
-   from its accent, by day and by night.
-4. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick
-   clicks make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs`
-   serves a page with every mood at three sizes, slow motion and a timer for the drawing at
-   `http://127.0.0.1:1430/dev/baykus.html?skin=<id>` (`&bench`). `npm run test:ts` draws it in every pose, with
-   the canvas calls Safari 14 knows and no others.
+   `others.ts`, or in `figures.ts` or `things.ts` when it is no animal, and add it to `CAST`. Your own
+   design, please: no character from a film, a game or another app.
+2. Give it a name and its panel and accent colors in `src/core/mascot-theme.ts`, its id in
+   `MASCOT_THEMES` in `src-tauri/src/settings.rs`, and its name again in `src-tauri/src/mascot_menu.rs`.
+   `npm run test:ts` checks that text stays readable on its colors.
+3. Give it a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a voice (`src/core/voice.ts` for its
+   calls, `src/core/character.ts` for when it speaks; its mouth moves by `Stage.mouth`), tricks of its own
+   (`src/baykus/tricks.ts`) and a pose for `?demo=mascots` (`src/demo.ts`). The colours of the island, the
+   settings and the website follow from its accent, by day and by night.
+4. Dress it: every piece of `src/core/outfit.ts` has to sit on its head without hiding what is its own.
+   Where one doesn't, say where it would rather have it (`wears`; `src/baykus/clothes.ts` explains).
+5. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick clicks
+   make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs` serves a
+   page with every mood at three sizes, slow motion and a timer for the drawing at
+   `http://127.0.0.1:1430/dev/baykus.html?skin=<id>` (`&bench`). `npm run test:ts` draws it in every pose,
+   with the canvas calls Safari 14 knows and no others.
 
 ## The ground rules
 
@@ -373,16 +473,17 @@ it starts once per event.
 
 ### 2. Never write `~/.claude/settings.json` without a reviewed diff
 
-The file belongs to the user and may hold other tools' hooks. Any write takes a dated backup,
-merges without touching anything that isn't Nobi's, shows the diff, happens only after an
-explicit click, writes exactly what the preview showed, and is refused if the file changed since
-the preview. A file that can't be read or parsed is never overwritten. Codex's and Cursor's
-`hooks.json` get the same treatment (`agent_hooks.rs`). The only exception is
-`nobi --remove-hooks` — the Windows uninstaller runs it, and people run it by hand on macOS
-and Linux — which removes nothing but Nobi's own hook commands (never a foreign hook that
-shares a matcher group), keeps the file's key order, writes through a symlink, still keeps a dated
-backup, and exits non-zero if anything is left. The risk engine scores any command that runs it as
-CRITICAL. The tests in `hooks.rs` and `agent_hooks.rs` guard this; extend them when you touch it.
+The file belongs to the user and may hold other tools' hooks. Any write takes a dated backup, merges
+without touching anything that isn't Nobi's, shows the diff, happens only after an explicit click, writes
+exactly what the preview showed, and is refused if the file changed since the preview. A file that can't
+be read or parsed is never overwritten, and one with comments keeps them (`jsonc.rs`). A status line of
+the user's own stays the one that shows. The files of the other agents get the same treatment
+(`agent_hooks.rs`). The only write without all that is
+`nobi --remove-hooks` — the Windows uninstaller runs it, and people run it by hand on macOS and Linux —
+which removes nothing but Nobi's own hook commands (never a foreign hook that shares a matcher group),
+keeps the file's key order, writes through a symlink, still keeps a dated backup, and exits non-zero if
+anything is left. The risk engine scores any command that runs it as CRITICAL. The tests in `hooks.rs` and
+`agent_hooks.rs` guard this; extend them when you touch it.
 
 ### 3. HIGH and CRITICAL always need a person
 
@@ -391,6 +492,8 @@ CRITICAL. The tests in `hooks.rs` and `agent_hooks.rs` guard this; extend them w
 - Nothing HIGH or CRITICAL is approved automatically: rules, trusted projects and session grants
   are capped in `rules.rs`, and `auto_allow_max` can't go above `medium` (`settings.rs` sanitises
   it). The cap looks at the engine's own level too. Rules may always deny.
+- A plan may bring leave to edit files along (`rules::may_edit`): LOW ones, in its project, until its
+  session ends, and nothing more.
 - Approvals from the island must be backed by a physical click (`inputguard.rs`, checked in
   `pipe::answer`) that began after the card was shown; a card accepts nothing in its first 350 ms
   (`approval_shown`). Keep those checks.
@@ -398,6 +501,10 @@ CRITICAL. The tests in `hooks.rs` and `agent_hooks.rs` guard this; extend them w
   Rust accepts it only right after a real press of the shortcut. Batch approval covers LOW only,
   the same way, only the requests the island listed, with one physical click
   (`pipe::allow_low`); never medium or above, never a question or a plan.
+- No voice command, and no word a second start hands over (`nobi stop`, `BY_COMMAND` in `hotkeys.rs`), may
+  allow a request, pause Nobi or lower the watch: anybody in the room can say the one, any program start the
+  other. The only thing a voice may send is the answer to a question, and only when `listen.rs` has just heard
+  it itself (`listen::sends`).
 - The phone (`phone.rs`, `pipe::answer_from_phone`) is the one approval without a press on this
   computer. It allows LOW and MEDIUM only, by the engine's own level as well as the current one,
   only the paired person's press counts, and only on a message that shows the whole request. Don't
@@ -417,11 +524,11 @@ whitespace are made visible on the card; keep it that way.
 
 ### 6. Every decision is recorded, safely
 
-Every permission request outcome is written to the history (`audit.rs`), including timeouts,
-requests handed to the terminal, questions and plans handed straight back, requests too large for
-the channel, and answers that never reached the relay. Text that outlives the card — the history
-and desktop notifications — goes through `redact::redact`; the card itself always shows the
-request in full. The CSV export must stay formula-safe.
+Every permission request outcome is written to the history (`audit.rs`), including timeouts, requests
+handed to the terminal, questions and plans handed straight back, requests too large for the channel, and
+answers that never reached the relay. Only the made-up request of the first run is not (`practice.rs`).
+Text that outlives the card — the history and desktop notifications — goes through `redact::redact`; the
+card itself always shows the request in full. The CSV export must stay formula-safe.
 
 ### 7. One place knows Claude Code's format
 
@@ -434,15 +541,22 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 ### 8. No telemetry; network only when the user switches it on
 
-No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after
-switching that on, and installs one only on a click. Prompt Studio may use local Ollama or the OpenAI
-API only after the user selects a provider and asks for a rewrite (the island assistant's **Ask
-here** uses the same provider); the weather card asks Open-Meteo only once a city is picked; the
-package check (`packages.rs`) asks the registries and OSV only when it is on, by package name and
-nothing else; the phone (`phone.rs`) reaches `api.telegram.org` only once one is connected and only
-while a request waits. The assistant's other targets only open a fixed `https://` address from
-`assistant.rs`. Nothing listens on a port. Keep drafts out of logs, settings and history; keep the
-optional OpenAI key and the bot's token in the OS credential store.
+No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after switching
+that on, and installs one only on a click. What the user asks an AI, in the bubble, with **Ask here** or in
+Prompt Studio, goes to the one the user chose, and to nobody before a yes (`mind.rs`, `agreed`); a talk with the
+mascot goes to OpenAI, from the press of the wave to its end (`live.rs`); the exchange rates are fetched when it
+is asked what money is worth (`rates.rs`), all of them at once. The weather card asks Open-Meteo only once a
+place is picked, for the air there only once the user has asked to see it, and for a town by name only when the
+user presses **Find**; other calendars are read from the addresses the user gave (`agenda/calendars/fetch.rs`),
+a video comes from its site in the window the user opened for it (`cinema.rs`); the file for voice commands is
+fetched once, on the click that switches them on; the package check (`packages.rs`) asks the registries and OSV
+only when it is on, by package name and nothing else; the phone (`phone.rs`) reaches `api.telegram.org` only
+once one is connected and only while a request waits. The assistant's other targets only open a fixed `https://`
+address from `assistant.rs`. Nothing listens on a port, but for `127.0.0.1` while the user signs in to ChatGPT.
+Keep drafts, questions and answers out of logs, settings and history; keep API keys, what renews the ChatGPT
+access and the bot's token in the OS credential store, and a calendar's address with them. Whatever is new here
+gets its line in the privacy policy, in both languages: the exact host, when it is asked and what goes along
+(`tests/what-goes-online.test.mjs` looks for the hosts).
 
 ### 9. Idle means idle
 
@@ -475,9 +589,9 @@ The other fifteen languages are two files each, `src/i18n/locales/<lang>.json` f
 `src-tauri/locales/<lang>.json` for what Rust writes. They find a translation by the exact English
 text, and what they lack shows in English, so you don't have to translate what you add or reword.
 
-**Correcting a translation, or adding one, is one of the easiest ways to help.** The files were
-written by AI, and most have not been read by anyone who grew up with the language. Change the text
-on the right of the colon and leave the English on the left and the `{…}` as they are:
+**Correcting a translation, or adding one, is one of the easiest ways to help.** Most of the files have
+not been read yet by anyone who grew up with the language. Change the text on the right of the colon and
+leave the English on the left and the `{…}` as they are:
 
 | Command | What it does |
 | --- | --- |
@@ -491,11 +605,12 @@ it under that message's key (`{"other": …, "@hist.kpi.denied": …}`). To see 
 browser preview with `&lang=de`. A language Nobi doesn't have yet also needs its line in `LANGS`
 (`src/i18n/core.ts`, `src-tauri/src/i18n.rs`), `WORDS` (`hook/src/main.rs`), the installer
 (`src-tauri/nsis/languages.nsh`, `tauri.conf.json`) and `src-tauri/macos/`; the tests name what is
-missing. Languages written from right to left need more than that, as the windows are laid out from
+missing. Voice commands take their phrases from `ears/` (`phrases.json`, `also.json`, `answers.json`).
+Languages written from right to left need more than that, as the windows are laid out from
 left to right.
 
-The documentation follows the same rule where people read it to use the app: the README, the
-installation guide, the privacy and code signing policies exist in both languages.
+The documentation follows the same rule where people read it to use the app: the README, the installation guide,
+the user guide, the privacy and code signing policies exist in both languages.
 
 If you don't speak Turkish, write the English and say so in the pull request; a maintainer will
 help with the Turkish.
@@ -559,8 +674,10 @@ To send a pull request instead:
   would notice. Leave version numbers alone; they change at release time.
 - CI must be green on Windows, macOS and Linux: invisible characters, typecheck, rustfmt, clippy
   with warnings as errors, tests and the package builds.
-- If you change what a user does or sees, update the README, the installation guide and, where it
-  applies, `SECURITY.md` and `PRIVACY.md` — in both languages where the document has both.
+- If you change what a user does or sees, the documents follow, in both languages where they have both. Each
+  thing stands in one of them: what Nobi is in the README, how it gets on and off a computer in
+  `docs/install.md`, how it is used in `docs/using.md`, what it keeps and sends in `PRIVACY.md`, what it guards
+  against in `SECURITY.md`.
 
 By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE),
 like the rest of the project.
@@ -572,8 +689,10 @@ like the rest of the project.
    `src-tauri/tauri.conf.json`. Run `cargo check` so `Cargo.lock` follows.
 2. Move the **Unreleased** entries in `CHANGELOG.md` into a new `## [x.y.z] - YYYY-MM-DD` section
    and update the comparison links at the bottom. Say what is new in both readmes (the note under the
-   first picture) and on the website (`website/index.html`, `website/public/i18n.js`, the `?v=` of its
-   files). If the privacy policy changed, `PRIVACY.md` and
+   first picture), on the website (`website/index.html`, `website/public/i18n.js`, the `?v=` of its
+   files) and on the island: `src/core/news.ts` holds what its card says once after an update. For a version
+   with news, put its first two numbers into `NEWS_OF` and write the lines (`news.…` in `src/i18n/island.ts`);
+   leave it as it is, and the new version says nothing. If the privacy policy changed, `PRIVACY.md` and
    `website/privacy.html` say the same, with the same date; once a release is code-signed, the
    signing-status notes in `README.md`, `README.tr.md`, `CODE_SIGNING_POLICY.md` and
    `website/code-signing.html` say from which version.
@@ -583,17 +702,23 @@ like the rest of the project.
    the only release path — it is the one the [code signing policy](CODE_SIGNING_POLICY.md)
    describes, and SignPath signs only for `main`.
 
-The [release workflow](.github/workflows/release.yml) checks that the tag matches all three
-versions, builds and tests everything on Windows, macOS and Linux, has the Windows programs and
-then the installer signed (once SignPath is switched on) and the macOS app signed and notarized
-(once there is an Apple Developer ID), writes `SHA256SUMS.txt`, and publishes a GitHub release
-with that version's CHANGELOG section as its notes. The notes also say whether the release's
-files are signed and notarized. Every file is published twice: with the version in its name, and
-without it (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`,
-`Nobi-linux-amd64.AppImage`), so a page can link to the newest one through
-`releases/latest/download/<name>`. A tag with a `-` in it (for example `v0.3.0-beta.1`) becomes a
-pre-release; its notes may come from **Unreleased**. A run from another branch builds and tests
-everything but publishes nothing.
+The [release workflow](.github/workflows/release.yml) checks that the tag matches all three versions,
+builds and tests everything on Windows, macOS and Linux from the sources alone, has the Windows programs
+and then the installer signed (once SignPath is switched on) and the macOS app signed and notarized (once
+there is an Apple Developer ID), writes `SHA256SUMS.txt`, leaves a signed record in a public log of the
+repository, workflow and commit every file in that list was built from, and publishes a GitHub release
+with that version's CHANGELOG section as its notes. The notes also say whether the release's files are
+signed and notarized. Every file is published twice: with the version in its name, and without it
+(`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), so a
+page can link to the newest one through `releases/latest/download/<name>`. A tag with a `-` in it (for
+example `v0.3.0-beta.1`) becomes a pre-release; its notes may come from **Unreleased**. A run from another
+branch builds and tests everything but publishes nothing.
+
+**From the sources alone** means that a release restores no cache, for npm or for cargo: one that everyday CI
+has written could bring something along that nobody has read. Nor does any npm package run an install script
+there or in CI (`npm ci --ignore-scripts`). That takes some minutes more. Keep it so when you touch the
+workflow, and pin every action to a commit. Afterwards, `gh attestation verify Nobi-setup.exe --repo
+tahap0l/nobi` on a downloaded file shows whether its record is there.
 
 When GitHub has no Apple silicon runner free, the macOS job ends after 15 minutes as "not acquired by
 Runner". **Re-run failed jobs** tries again and keeps what the other systems built; a new run (CI's or the
@@ -607,6 +732,26 @@ replaces there. Those two are for Nobi itself; people download the other files.
 Before a release that changes anything an update passes through (`update.rs`, the installer, the
 bundler's settings), run **Actions → Update test**: on Windows, macOS and Linux it installs a test
 build, lets it update itself and checks what is installed afterwards.
+
+Before a release that changes the window a video plays in, run **Actions → Cinema test**: on Windows, macOS and
+Linux it opens a few public videos and prints what their players said. It fails when YouTube says 152 or 153,
+which means that nobody told it who frames its player, and when a page says nothing at all; anything else is a
+warning. YouTube often refuses a data centre's computer (150): then the run also prints all that its player says
+of it, and what the computer's own browser gets for the same video without Nobi. Of Vimeo's it opens one that
+anybody may copy and one that is protected, which plays only where the web view has a key to it (Windows);
+elsewhere the window has to say that it doesn't play. What didn't play is tried once more with somebody
+listening to its `<video>` (`cinema/trial/spy.js`), and the unprotected one also in a plain page in the same
+window and in a browser with the same engine; the log says whether it is this computer, the window or our page.
+It runs by itself, too, when a pull request that touches the window is opened or becomes ready for review, but
+not with every push to it. The pictures of the screens are kept with the run.
+
+Before a release that changes a talk (`live.rs`, `live/`, `src/talk/live*`), run **Actions → Call test**: on
+Windows and macOS it downloads OpenAI's Codex from npm's registry as for somebody who has none, starts it, has
+it name the page to sign in on and deletes it again; then it holds a talk in the system's web view, with a far
+end of its own. Nobody signs in and nobody is called, so it says nothing about OpenAI's side. On Windows it
+switches Defender on first, so the seconds in its table are those of a computer where somebody looks for
+viruses. It, too, runs by itself when a pull request that touches a talk is opened or becomes ready for review,
+and not with every push. The pictures of the screens are kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with

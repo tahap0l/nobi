@@ -1,16 +1,17 @@
-// Hakkında: version, privacy, files, the setup wizard, settings backup / restore /
-// reset, licence.
+// Hakkında: version and updates, help, the settings as a file and back, the licence.
 
 import { h } from "../../ui/dom";
-import { NO_UPDATE, type UpdateCheck, type UpdateState } from "../../core/bridge";
+import { accelText } from "../../ui/keys";
+import { NO_UPDATE, type Looser, type Replaced, type UpdateCheck, type UpdateState } from "../../core/bridge";
 import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
 import { fmtPercent, getPlatform } from "../../i18n/core";
-import { t, type MsgKey } from "../i18n";
-import { appIcon, icon, type IconName } from "../icons";
+import { t, tn, type MsgKey } from "../i18n";
+import { appIcon, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
+import { revealed } from "../revealed";
 import { flush, replaceAll, settings, update as change } from "../store";
-import { button, card, inlineConfirm, notice, row, toggle } from "../ui";
+import { button, card, inlineConfirm, modal, notice, row, toggle } from "../ui";
 import { openWizard } from "../wizard";
 
 /**
@@ -18,7 +19,7 @@ import { openWizard } from "../wizard";
  * isn't Nobi's settings, say); Rust's own wording is shown as it came. With
  * both a key and an error, the key's sentence carries the error's text as {why}.
  */
-let message: { kind: "ok" | "error" | "info" | "warn"; key?: MsgKey; path?: string; err?: unknown } | null = null;
+let message: { kind: "ok" | "error" | "info" | "warn"; key?: MsgKey; path?: string; err?: unknown; back?: boolean } | null = null;
 
 /**
  * A reset or an import whose save failed is still in effect: Rust applies the
@@ -152,7 +153,7 @@ function updateCard(): HTMLElement {
   const here = !!v && s.here && !running;
   const page = !running && (!!v || update.found?.status === "unreachable");
   return card(
-    { title: t("about.update"), icon: "download", desc: t("about.updateDesc") },
+    { title: t("about.update"), icon: "download" },
     updateView(),
     h(
       "div",
@@ -177,11 +178,10 @@ function updateCard(): HTMLElement {
         ? button(t(here ? "about.updateNotes" : "about.updateOpen"), { kind: v && !here ? "primary" : "ghost", icon: "external", onClick: () => void api.updateOpen() })
         : null,
     ),
-    here ? h("p", { class: "row-hint update-how", text: t("about.updateHow") }) : null,
     v && !s.here && !running && getPlatform() === "windows" ? h("p", { class: "row-hint update-how", text: t("about.updateStore") }) : null,
     row(
       t("about.updateNotify"),
-      t("about.updateNotifyHint"),
+      null,
       toggle(
         settings().updateNotify,
         (on) => {
@@ -200,40 +200,6 @@ function appliedButUnsaved(err: unknown): boolean {
   return code === "save_failed" || code === "settings_unreadable";
 }
 
-function promise(ic: IconName, title: string, text: string): HTMLElement {
-  return h(
-    "div",
-    { class: "promise" },
-    h("span", { class: "promise-ic" }, icon(ic, 18)),
-    h("div", {}, h("strong", { text: title }), h("span", { text })),
-  );
-}
-
-/** Everything that can go online: what for, where to, and whether it is on now. */
-function connections(): HTMLElement {
-  const s = settings();
-  /** `on`: null for what goes out only when it is asked to. */
-  const row = (ic: IconName, name: MsgKey, where: MsgKey, what: MsgKey, on: boolean | null) =>
-    h(
-      "li",
-      { class: `net-row${on ? " on" : ""}` },
-      icon(ic, 18),
-      h("span", { class: "net-name" }, t(name), h("code", { text: t(where) })),
-      h("span", { class: "net-state", text: t(on === null ? "about.net.asked" : on ? "about.net.on" : "about.net.off") }),
-      h("span", { class: "net-what", text: t(what) }),
-    );
-  return h(
-    "ul",
-    { class: "net-list" },
-    row("prompts", "about.net.ask", "about.net.ask.where", "about.net.ask.what", null),
-    row("download", "about.net.update", "about.net.update.where", "about.net.update.what", s.updateNotify || null),
-    row("mic", "about.net.listen", "about.net.listen.where", "about.net.listen.what", null),
-    row("globe", "about.net.weather", "about.net.weather.where", "about.net.weather.what", !!s.islandWeatherCity),
-    row("guvenlik", "about.net.package", "about.net.package.where", "about.net.package.what", s.packageCheck),
-    row("bildirimler", "about.net.phone", "about.net.phone.where", "about.net.phone.what", s.phoneApprovals),
-  );
-}
-
 function messageText(m: NonNullable<typeof message>): string {
   const why = m.err === undefined ? "" : errText(m.err);
   return m.key ? t(m.key, { path: m.path ?? "", why }) : why;
@@ -241,7 +207,101 @@ function messageText(m: NonNullable<typeof message>): string {
 
 function messageView(): HTMLElement | null {
   if (!message) return null;
-  return notice(message.kind, h("span", { class: "verbatim", text: messageText(message) }));
+  return notice(
+    message.kind,
+    h("span", { class: "verbatim", text: messageText(message) }),
+    message.back
+      ? h(
+          "div",
+          { class: "notice-actions" },
+          button(t("about.back"), {
+            small: true,
+            icon: "undo",
+            fk: "about:back",
+            onClick: () => void others("about.backDone", "about.importUnsaved", "about.importFailed", api.settingsBack),
+          }),
+        )
+      : null,
+  );
+}
+
+/** Puts other settings in force with `bring`, and says what came of it and where the old ones are. */
+async function others(done: MsgKey, unsaved: MsgKey, failed: MsgKey, bring: () => Promise<Replaced>) {
+  try {
+    const { settings: next, copy } = await bring();
+    replaceAll(next);
+    refreshBadges();
+    message = { kind: "ok", key: done, path: copy ?? "", back: !!copy };
+  } catch (err) {
+    // In effect but not saved: Rust applies first, and the settings-changed it sent has
+    // already put them on screen. Anything else changed nothing.
+    message = appliedButUnsaved(err) ? { kind: "warn", key: unsaved, err } : { kind: "error", key: failed, err };
+  }
+  showMessage();
+}
+
+async function importSettings() {
+  const take = (bring: () => Promise<Replaced>) => others("about.imported", "about.importUnsaved", "about.importFailed", bring);
+  await flush();
+  let read: Awaited<ReturnType<typeof api.settingsImport>>;
+  try {
+    read = await api.settingsImport();
+  } catch (err) {
+    return take(() => Promise.reject(err));
+  }
+  if (!read) {
+    message = { kind: "info", key: "about.importCancelled" };
+    return showMessage();
+  }
+  if ("done" in read) {
+    const { done } = read;
+    return take(async () => done);
+  }
+  const { looser } = read.asks;
+  const go = (all: boolean) => {
+    m.close();
+    void take(() => api.settingsImportGo(all));
+  };
+  const m = modal({
+    title: t("about.looserTitle"),
+    subtitle: t("about.looserText"),
+    body: [h("ul", { class: "looser" }, ...looser.map(looserLine))],
+    foot: [
+      button(t("common.cancel"), { kind: "subtle", onClick: () => m.close(), fk: "looser:cancel" }),
+      h("span", { class: "spacer" }),
+      button(t("about.looserAll"), { kind: "ghost", onClick: () => go(true), fk: "looser:all" }),
+      button(t("about.looserWithout"), { kind: "primary", icon: "guvenlik", onClick: () => go(false), fk: "looser:without" }),
+    ],
+  });
+}
+
+/** One thing the file guards less, in the words of the page it stands on. */
+function looserLine({ what, names }: Looser): HTMLElement {
+  const words: Record<Looser["what"], string> = {
+    brake: t("about.looser.brake"),
+    bypass: t("about.looser.bypass"),
+    guard: t("about.looser.guard"),
+    hold: t("about.looser.hold"),
+    ceiling: t("about.looser.ceiling", { level: names[0] === "medium" ? t("lvl.medium") : t("lvl.low") }),
+    categories: tn(names.length, "about.looser.catOne", "about.looser.catOther"),
+    rules: tn(names.length, "about.looser.ruleOne", "about.looser.ruleOther"),
+    lost: tn(names.length, "about.looser.lostOne", "about.looser.lostOther"),
+    trusted: tn(names.length, "about.looser.trustOne", "about.looser.trustOther"),
+    strict: tn(names.length, "about.looser.strictOne", "about.looser.strictOther"),
+    undo: names[0] === "0" ? t("about.looser.undoOff") : tn(Number(names[0]), "about.looser.undoOne", "about.looser.undoOther"),
+    allowKey: t("about.looser.allowKey", { keys: accelText(names[0] ?? "") }),
+    packages: t("about.looser.packages"),
+    phone: t("about.looser.phone"),
+    events: t("about.looser.events"),
+    history: t("about.looser.history"),
+  };
+  const listed = ["categories", "rules", "lost", "trusted", "strict", "events"].includes(what);
+  return h(
+    "li",
+    {},
+    h("strong", { text: words[what] }),
+    listed ? revealed(h("span", { class: "muted looser-names" }), names.slice(0, 8).join(", ") + (names.length > 8 ? " …" : "")) : null,
+  );
 }
 
 /** Redraws the tab with `message`, said aloud unless it is an error (an alert already). */
@@ -271,145 +331,77 @@ function render(): HTMLElement {
       ),
     ),
     updateCard(),
-    card(
-      { title: t("about.privacy"), icon: "lock" },
-      h(
-        "div",
-        { class: "promise-grid" },
-        promise("eye", t("about.noTelemetry"), t("about.noTelemetryText")),
-        promise("key", t("about.noSecrets"), t("about.noSecretsText")),
-      ),
-      h("p", { class: "net-intro" }, h("strong", { text: t("about.noNet") }), ` ${t("about.noNetText")}`),
-      connections(),
-    ),
-    card(
-      { title: t("about.setup"), icon: "sparkle", desc: t("about.setupDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("about.reopenWizard"), {
-          kind: "ghost",
-          icon: "sparkle",
-          fk: "wizard:open",
-          onClick: () => openWizard(),
-        }),
-      ),
-    ),
-    card(
-      { title: t("about.help"), icon: "question", desc: t("about.helpDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        ...(
-          [
-            ["about.help.guide", "file", () => api.openLocation("guide")],
-            ["about.help.news", "sparkle", () => api.updateOpen()],
-            ["about.help.issue", "edit", () => api.openLocation("issues")],
-            ["about.help.site", "globe", () => api.openLocation("site")],
-            ["about.help.source", "claude", () => api.openLocation("source")],
-          ] as const
-        ).map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() })),
-      ),
-    ),
-    card(
-      { title: t("about.files"), icon: "folder", desc: t("about.filesDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("about.log"), { kind: "ghost", icon: "file", onClick: () => void api.openLocation("log") }),
-        button(t("about.data"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("data") }),
-        button(t("about.settingsFile"), {
-          kind: "ghost",
-          icon: "genel",
-          onClick: () => void api.openLocation("settings"),
-        }),
-      ),
-    ),
-    card(
-      { title: t("about.backup"), icon: "copy", desc: t("about.backupDesc") },
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("about.export"), {
-          kind: "ghost",
-          fk: "about:export",
-          icon: "download",
-          onClick: async () => {
-            try {
-              await flush();
-              const path = await api.settingsExport();
-              message = path
-                ? { kind: "ok", key: "common.savedPath", path }
-                : { kind: "info", key: "about.exportCancelled" };
-            } catch (err) {
-              message = { kind: "error", key: "about.exportFailed", err };
-            }
-            showMessage();
-          },
-        }),
-        button(t("about.import"), {
-          kind: "ghost",
-          fk: "about:import",
-          icon: "upload",
-          onClick: async () => {
-            try {
-              await flush();
-              const s = await api.settingsImport();
-              if (s) {
-                replaceAll(s);
-                refreshBadges();
-                message = { kind: "ok", key: "about.imported" };
-              } else message = { kind: "info", key: "about.importCancelled" };
-            } catch (err) {
-              // In effect but not saved: the settings-changed Rust sent first has
-              // already put them on screen.
-              message = appliedButUnsaved(err)
-                ? { kind: "warn", key: "about.importUnsaved", err }
-                : { kind: "error", key: "about.importFailed", err };
-            }
-            showMessage();
-          },
-        }),
-        h("span", { class: "spacer" }),
-        inlineConfirm({
-          label: t("about.reset"),
-          icon: "reset",
-          question: t("about.resetQ"),
-          confirmLabel: t("about.resetYes"),
-          fk: "about:reset",
-          onConfirm: async () => {
-            await flush();
-            try {
-              replaceAll(await api.settingsReset());
-              refreshBadges();
-              message = { kind: "ok", key: "about.resetDone" };
-            } catch (err) {
-              // A failed save still leaves the defaults in effect (Rust applies
-              // first); anything else reset nothing.
-              message = appliedButUnsaved(err)
-                ? { kind: "warn", key: "about.resetUnsaved", err }
-                : { kind: "error", key: "about.resetFailed", err };
-            }
-            showMessage();
-          },
-        }),
-      ),
-      messageView(),
-    ),
-    card(
-      { title: t("about.license"), icon: "file" },
-      h("p", { class: "prose", text: t("about.lic1") }),
-      h("p", { class: "prose", text: t("about.lic2") }),
-      h("p", { class: "prose", text: t("about.noticesDesc") }),
-      button(notices.open ? t("about.noticesHide") : t("about.notices"), {
-        icon: "file",
-        small: true,
-        fk: "about:notices",
-        onClick: () => void toggleNotices(),
+    helpCard(),
+    filesCard(),
+    licenseCard(),
+  );
+}
+
+function helpCard(): HTMLElement {
+  const ways: readonly (readonly [MsgKey, IconName, () => unknown])[] = [
+    ["about.help.guide", "file", () => api.openLocation("guide")],
+    ["about.reopenWizard", "sparkle", () => openWizard()],
+    ["about.help.news", "download", () => api.updateOpen()],
+    ["about.help.issue", "edit", () => api.openLocation("issues")],
+    ["about.help.privacy", "lock", () => api.openLocation("privacy")],
+    ["about.help.site", "globe", () => api.openLocation("site")],
+    ["about.help.source", "claude", () => api.openLocation("source")],
+    ["about.help.remove", "trash", () => api.openLocation("remove")],
+  ];
+  return card(
+    { title: t("about.help"), icon: "question" },
+    h("div", { class: "btn-row" }, ...ways.map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() }))),
+  );
+}
+
+async function exportSettings() {
+  try {
+    await flush();
+    const path = await api.settingsExport();
+    message = path ? { kind: "ok", key: "common.savedPath", path } : { kind: "info", key: "about.exportCancelled" };
+  } catch (err) {
+    message = { kind: "error", key: "about.exportFailed", err };
+  }
+  showMessage();
+}
+
+/** The settings as one file, there and back, and what else Nobi has written on this computer. */
+function filesCard(): HTMLElement {
+  return card(
+    { title: t("about.files"), icon: "folder" },
+    h(
+      "div",
+      { class: "btn-row" },
+      button(t("about.export"), { kind: "ghost", fk: "about:export", icon: "download", onClick: () => void exportSettings() }),
+      button(t("about.import"), { kind: "ghost", fk: "about:import", icon: "upload", onClick: () => void importSettings() }),
+      inlineConfirm({
+        label: t("about.reset"),
+        icon: "reset",
+        question: t("about.resetQ"),
+        confirmLabel: t("about.resetYes"),
+        fk: "about:reset",
+        onConfirm: async () => {
+          await flush();
+          await others("about.resetDone", "about.resetUnsaved", "about.resetFailed", api.settingsReset);
+        },
       }),
-      noticesView(),
-      h("p", { class: "fine", text: t("about.heuristic") }),
     ),
+    messageView(),
+    h(
+      "div",
+      { class: "btn-row" },
+      button(t("about.settingsFile"), { kind: "ghost", icon: "genel", onClick: () => void api.openLocation("settings") }),
+      button(t("about.log"), { kind: "ghost", icon: "file", onClick: () => void api.openLocation("log") }),
+      button(t("about.data"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("data") }),
+    ),
+  );
+}
+
+function licenseCard(): HTMLElement {
+  return card(
+    { title: t("about.license"), icon: "file", desc: `${t("about.lic1")} ${t("about.marks")}` },
+    button(t(notices.open ? "about.noticesHide" : "about.notices"), { kind: "ghost", small: true, fk: "about:notices", onClick: () => void toggleNotices() }),
+    noticesView(),
   );
 }
 
@@ -419,4 +411,9 @@ export const hakkindaTab: Tab = {
   subtitle: () => t("about.subtitle"),
   icon: "hakkinda",
   render,
+  onAway: () => {
+    const had = !!message;
+    message = null;
+    return had;
+  },
 };

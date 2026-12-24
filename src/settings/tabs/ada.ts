@@ -1,84 +1,87 @@
-// Ada: where the island lives and how it behaves, the pages it shows while
-// nothing waits, the assistant, and the list of sessions.
+// Ada: where the island lives, how large it is and how it behaves.
 
-import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
-import { ISLAND_PAGES, type Settings } from "../../core/settings-model";
-import { t as islandText } from "../../i18n/island";
+import { ISLAND_IDLE, ISLAND_SIZE, type Settings } from "../../core/settings-model";
+import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
-import { ASSISTANT_TARGETS } from "../../ui/assistant-targets";
+import { api } from "../api";
 import { t } from "../i18n";
-import { icon } from "../icons";
-import { rerender, type Tab } from "../nav";
-import { settings, update } from "../store";
-import { card, fmtMinutes, row, segmented, select, slider, toggle } from "../ui";
+import type { Tab } from "../nav";
+import { ifChanged, settings, update } from "../store";
+import { card, fmtMinutes, fmtPct, rovingRadios, row, segmented, select, slider, toggle } from "../ui";
 
-function previewClass(pos: Settings["position"], edge: Settings["edge"]): string {
-  return `screen-preview pos-${pos} edge-${edge}`;
-}
-
-function screenPreview(pos: Settings["position"], edge: Settings["edge"]): HTMLElement {
-  return h(
-    "div",
-    { class: previewClass(pos, edge), "aria-hidden": "true" },
-    h("span", { class: "sp-island" }),
-    h("span", { class: "sp-bar" }),
+/** The six places it can have, on a small screen; the one it has is lit. */
+function placePicker(s: Settings): HTMLElement {
+  const wrap = h("div", { class: "spots", role: "radiogroup", "aria-label": t("genel.position") });
+  const spots = (["top", "bottom"] as const).flatMap((edge) =>
+    (["left", "center", "right"] as const).map((position) => {
+      const name = `${t(`genel.edge.${edge}`)} · ${t(`genel.pos.${position}`)}`;
+      const on = s.edge === edge && s.position === position;
+      const spot = h(
+        "button",
+        { type: "button", class: `spot ${edge} ${position}`, role: "radio", "aria-checked": String(on), "aria-label": name, title: name, "data-fk": `spot:${edge}:${position}` },
+        h("span"),
+      );
+      spot.addEventListener("click", () => {
+        for (const other of spots) other.setAttribute("aria-checked", String(other === spot));
+        roving.stops();
+        update((x) => {
+          x.edge = edge;
+          x.position = position;
+        });
+      });
+      return spot;
+    }),
   );
-}
-
-/** The pages of the island's dashboard: each shown, or not. */
-function pagesRow(s: Settings): HTMLElement {
-  const label = t("ada.pages");
-  return h(
-    "div",
-    { class: "row row-stack" },
-    h("div", { class: "row-text" }, h("div", { class: "row-label", text: label }), h("div", { class: "row-hint", text: t("ada.pagesHint") })),
-    h(
-      "div",
-      { class: "pick-row", role: "group", "aria-label": label },
-      ...ISLAND_PAGES.map((page) => {
-        const on = !s.islandHidden.includes(page);
-        return h(
-          "button",
-          {
-            type: "button",
-            class: `pick${on ? " on" : ""}`,
-            role: "switch",
-            "aria-checked": String(on),
-            "data-fk": `page:${page}`,
-            onclick: () => {
-              update((x) => (x.islandHidden = on ? [...x.islandHidden, page] : x.islandHidden.filter((p) => p !== page)));
-              rerender("ada");
-            },
-          },
-          h("span", { class: "pick-mark" }, icon("check", 13)),
-          islandText(`w.tab.${page}`),
-        );
-      }),
-    ),
-  );
+  wrap.append(...spots);
+  const roving = rovingRadios(wrap, spots);
+  return wrap;
 }
 
 function render(): HTMLElement {
   const s = settings();
-  const preview = screenPreview(s.position, s.edge);
-  const weather = select<string>(
-    [
-      ["", t("genel.widgets.off")],
-      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id)]),
-    ],
-    s.islandWeatherCity,
-    (v) => update((x) => (x.islandWeatherCity = v)),
-    { label: t("genel.widgets.weather"), fk: "islandWeatherCity", cls: "select-weather" },
-  );
-
   return h(
     "div",
     { class: "tab-body" },
     card(
-      { title: t("ada.place"), icon: "island", desc: t("genel.islandDesc") },
+      { title: t("ada.place"), icon: "island" },
+      row(t("genel.position"), null, placePicker(s)),
+      row(
+        t("ada.size"),
+        null,
+        slider({
+          value: s.islandSize,
+          ...ISLAND_SIZE,
+          step: 5,
+          format: (v) => fmtPct(v, 100),
+          onChange: (v) => update((x) => (x.islandSize = v)),
+          fk: "islandSize",
+          label: t("ada.size"),
+          ends: true,
+        }),
+      ),
+      ifChanged("islandMascotSize", () =>
+        row(
+          t("genel.islandMascot"),
+          null,
+          slider({
+            value: s.islandMascotSize,
+            min: 80,
+            max: 130,
+            step: 5,
+            format: (v) => fmtPct(v, 100),
+            onChange: (v) => {
+              void api.tryMascotSize("island", v);
+              update((x) => (x.islandMascotSize = v));
+            },
+            fk: "islandMascotSize",
+            label: t("genel.islandMascot"),
+            ends: true,
+          }),
+        ),
+      ),
       row(
         t("genel.screen"),
-        t("genel.screenHint"),
+        null,
         segmented(
           [
             ["primary", t("genel.screen.primary")],
@@ -89,47 +92,27 @@ function render(): HTMLElement {
           { fk: "screen", label: t("genel.screen") },
         ),
       ),
+    ),
+    card(
+      { title: t("ada.behaviour"), icon: "sessions" },
       row(
-        t("genel.position"),
-        t("genel.positionHint"),
-        h(
-          "div",
-          { class: "pos-ctl" },
-          preview,
-          segmented(
-            [
-              ["left", t("genel.pos.left")],
-              ["center", t("genel.pos.center")],
-              ["right", t("genel.pos.right")],
-            ] as const,
-            s.position,
-            (v) => {
-              preview.className = previewClass(v, settings().edge);
-              update((x) => (x.position = v));
-            },
-            { fk: "position", label: t("genel.position") },
-          ),
+        t("ada.idle"),
+        null,
+        select<Settings["islandIdle"]>(
+          ISLAND_IDLE.map((id) => [id, t(`ada.idle.${id}`)] as const),
+          s.islandIdle,
+          (v) => update((x) => (x.islandIdle = v)),
+          { label: t("ada.idle"), fk: "islandIdle", cls: "select-weather" },
         ),
       ),
       row(
-        t("genel.edge"),
-        t("genel.edgeHint"),
-        segmented(
-          [
-            ["top", t("genel.edge.top")],
-            ["bottom", t("genel.edge.bottom")],
-          ] as const,
-          s.edge,
-          (v) => {
-            preview.className = previewClass(settings().position, v);
-            update((x) => (x.edge = v));
-          },
-          { fk: "edge", label: t("genel.edge") },
-        ),
+        t("ada.hover"),
+        null,
+        toggle(s.islandHover, (v) => update((x) => (x.islandHover = v)), { label: t("ada.hover"), fk: "islandHover" }),
       ),
       row(
         t("genel.autoClose"),
-        t("genel.autoCloseHint"),
+        null,
         slider({
           value: s.autoCloseInterval,
           min: 3,
@@ -146,76 +129,17 @@ function render(): HTMLElement {
       ),
       row(
         t("genel.expandOnFinish"),
-        t("genel.expandOnFinishHint"),
-        toggle(s.expandOnFinish, (v) => update((x) => (x.expandOnFinish = v)), {
-          label: t("genel.expandOnFinish"),
-          fk: "expandOnFinish",
-        }),
+        null,
+        toggle(s.expandOnFinish, (v) => update((x) => (x.expandOnFinish = v)), { label: t("genel.expandOnFinish"), fk: "expandOnFinish" }),
       ),
       row(
         t("genel.editTicker"),
-        t("genel.editTickerHint"),
-        toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), {
-          label: t("genel.editTicker"),
-          fk: "editTicker",
-        }),
+        null,
+        toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), { label: t("genel.editTicker"), fk: "editTicker" }),
       ),
-    ),
-    card(
-      { title: t("genel.widgets.title"), icon: "widgets" },
-      pagesRow(s),
-      row(
-        t("genel.widgets.media"),
-        t("genel.widgets.mediaHint"),
-        toggle(s.islandMedia, (v) => update((x) => (x.islandMedia = v)), {
-          label: t("genel.widgets.media"),
-          fk: "islandMedia",
-        }),
-      ),
-      row(t("genel.widgets.weather"), t("genel.widgets.weatherHint"), weather),
-      row(
-        t("genel.widgets.focus"),
-        t("genel.widgets.focusHint"),
-        slider({
-          value: s.focusMinutes,
-          // The island's − / + go up to 180 and Rust keeps 5–180: the same range here.
-          min: 5,
-          max: 180,
-          step: 5,
-          format: (v) => fmtMinutes(v),
-          onChange: (v) => update((x) => (x.focusMinutes = v)),
-          fk: "focusMinutes",
-          label: t("genel.widgets.focus"),
-          ends: true,
-        }),
-      ),
-    ),
-    card(
-      { title: t("genel.assistant.title"), icon: "assistant", desc: t("ada.assistantDesc") },
-      row(
-        t("ada.assistantTo"),
-        t("ada.assistantToHint"),
-        select<string>(
-          ASSISTANT_TARGETS.map(({ id, label }) => [id, label || islandText("as.here")] as const),
-          s.assistantTarget,
-          (v) => update((x) => (x.assistantTarget = v)),
-          { label: t("ada.assistantTo"), fk: "assistantTarget", cls: "select-weather" },
-        ),
-      ),
-      row(
-        t("genel.assistant.apps"),
-        t("genel.assistant.appsHint"),
-        toggle(s.assistantUseApps, (v) => update((x) => (x.assistantUseApps = v)), {
-          label: t("genel.assistant.apps"),
-          fk: "assistantUseApps",
-        }),
-      ),
-    ),
-    card(
-      { title: t("genel.sessions"), icon: "sessions" },
       row(
         t("genel.stale"),
-        t("genel.staleHint"),
+        null,
         slider({
           value: s.staleMinutes,
           min: 5,
@@ -228,6 +152,16 @@ function render(): HTMLElement {
           label: t("genel.stale"),
           ends: true,
         }),
+      ),
+      getPlatform() === "linux"
+        ? null
+        : row(t("ada.notShared"), t("ada.notSharedHint"), toggle(s.notShared, (v) => update((x) => (x.notShared = v)), { label: t("ada.notShared"), fk: "notShared" })),
+      ifChanged("assistantUseApps", () =>
+        row(
+          t("genel.assistant.apps"),
+          null,
+          toggle(s.assistantUseApps, (v) => update((x) => (x.assistantUseApps = v)), { label: t("genel.assistant.apps"), fk: "assistantUseApps" }),
+        ),
       ),
     ),
   );

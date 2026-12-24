@@ -1,0 +1,59 @@
+// What the island says about a plan's limits: how much of a window is used, whose plan
+// it is, and when the window starts anew.
+
+import { PILL_FROM, nearestOf, tone, type LimitWindow, type PlanName, type Plans, type WindowKey } from "../core/limits";
+import { dateFormat, getLang } from "../i18n/core";
+import { t } from "../i18n/island";
+
+export function hm(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/**
+ * When a plan window resets: the clock time today, "tomorrow 17:14", the
+ * weekday within a week ("Tue 17:14"), else the date — a weekly window can be
+ * days away.
+ */
+export function resetNote(ms: number, now = new Date()): string {
+  const at = hm(ms);
+  const d = new Date(ms);
+  const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((midnight(d) - midnight(now)) / 86_400_000);
+  if (days <= 0) return t("use.resets", { at });
+  if (days === 1) return t("use.resetsOn", { day: t("use.tomorrow"), at });
+  const day = dateFormat(days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }, getLang()).format(d);
+  return t("use.resetsOn", { day, at });
+}
+
+/** "5-hour limit 82%"; Codex's plan by its name, Claude's without. */
+export function limitText({ plan, key, window }: { plan: PlanName; key: WindowKey; window: LimitWindow }): string {
+  const text = t(key === "fiveHour" ? "use.shortFive" : "use.shortWeek", { pct: Math.round(window.used) });
+  return plan === "codex" ? `Codex · ${text}` : text;
+}
+
+/**
+ * The header's short form: the running window nearest its cap, named — a week
+ * at 92 % says more than a fresh 5-hour window at 10 %.
+ */
+export function limitSummary(plans: Plans, now = Date.now()): string {
+  const near = nearestOf(plans, now);
+  return near ? limitText(near) : "";
+}
+
+/**
+ * The compact island's chip: the window nearest its cap once it is
+ * `PILL_FROM` % used, with when it resets on hover. Null below that.
+ */
+export function limitChip(plans: Plans, now = Date.now()): { text: string; title: string; tone: string } | null {
+  const near = nearestOf(plans, now);
+  if (!near || near.window.used < PILL_FROM) return null;
+  const pct = Math.round(near.window.used);
+  const reset = near.window.resetsAt ? resetNote(near.window.resetsAt) : "";
+  const named = limitText(near);
+  return {
+    text: t(near.key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct }),
+    title: reset ? `${named} · ${reset}` : named,
+    tone: tone(pct),
+  };
+}

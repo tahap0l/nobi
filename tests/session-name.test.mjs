@@ -26,3 +26,12 @@ test("a path's last part, whichever slashes it uses", () => {
   assert.equal(lastPathComponent("plain"), "plain");
   assert.equal(lastPathComponent(""), "");
 });
+
+test("others hear a session's folder, not what was written to it", async () => {
+  const { aloud } = await import("../src/core/state.ts");
+  const s = { title: "Fix the salary export for HR", name: "Fix the salary export for HR", cwd: "/home/ada/payroll" };
+  assert.equal(aloud(s), "payroll");
+  assert.equal(aloud({ ...s, cwd: "" }), s.name, "nothing else is known");
+  assert.equal(aloud({ title: "", name: "Codex · payroll", cwd: "/home/ada/payroll/src" }), "Codex · payroll");
+  assert.equal(aloud({ title: "", name: "x".repeat(200), cwd: "" }).length, 60);
+});

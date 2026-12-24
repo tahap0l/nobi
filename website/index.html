@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#0a0a0a" />
     <meta name="color-scheme" content="dark light" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta name="description" content="Nobi, Claude Code'un izin isteklerini ekranının üstündeki bir adada gösterir: komutu ve riskini gör, kararı sen ver. Codex ve Cursor'u da izler. Asistan, ajanda, müzik, hava ve sistem kartlarıyla. Windows, macOS ve Linux için ücretsiz." />
+    <meta name="description" content="Nobi, kod ajanının izin isteklerini ekranının üstündeki bir adada gösterir: komutu ve riskini gör, kararı sen ver. Claude Code, Codex, Cursor ve başka ajanlarla çalışır. Asistan, ajanda, müzik, hava ve sistem kartlarıyla. Windows, macOS ve Linux için ücretsiz." />
     <meta name="nobi-base" content="/" />
     <link rel="canonical" href="https://tahap0l.github.io/nobi/" />
     <meta property="og:type" content="website" />
@@ -33,10 +33,10 @@
     <link rel="icon" type="image/png" sizes="128x128" href="/assets/owl.png" />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geologica-latin.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/onest-latin.woff2" crossorigin />
-    <link rel="stylesheet" href="/tones.css?v=4.5.0" />
-    <link rel="stylesheet" href="/styles.css?v=4.5.0" />
+    <link rel="stylesheet" href="/tones.css?v=4.6.0" />
+    <link rel="stylesheet" href="/styles.css?v=4.6.0" />
     <title>Nobi — AI agent guard · Son karar sende</title>
-    <script src="/i18n.js?v=4.5.0"></script>
+    <script src="/i18n.js?v=4.6.0"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">İçeriğe atla</a>
@@ -74,7 +74,7 @@
               <a class="button button-key" href="#download"><span data-os-label data-i18n="download">Ücretsiz indir</span></a>
               <a class="button" href="#demo"><span data-i18n="tryDemo">Canlı demoyu dene</span></a>
             </div>
-            <p class="hero-meta"><span data-i18n="heroMeta">Ücretsiz ve açık kaynak. Hesap yok, telemetri yok. Windows, macOS ve Linux'ta, 17 dilde.</span> <a href="#new"><b>4.5.0</b> <span data-i18n="pill">Söyle, yapsın: Nobi'nin kulağı da var, sesi de</span></a></p>
+            <p class="hero-meta"><span data-i18n="heroMeta">Ücretsiz ve açık kaynak. Hesap yok, telemetri yok. Windows, macOS ve Linux'ta, 17 dilde.</span> <a href="#new"><b>4.6.0</b> <span data-i18n="pill">Maskotuna sor, ekranını göster, onunla konuş</span></a></p>
           </div>
           <div class="holder" data-holder hidden>
             <h2 class="holder-title" id="holder-title" data-i18n="holder">Işığı kim tutsun?</h2>
@@ -105,7 +105,7 @@
           <h2 class="visually-hidden" data-i18n="howTitle">Gör, anla, karar ver.</h2>
           <ol class="steps">
             <li><h3 data-i18n="s1">İstek ekrana gelir</h3><p data-i18n="s1t">Claude Code bir işlem için izin istediğinde ada açılır ve isteği önüne getirir.</p></li>
-            <li><h3 data-i18n="s2">Neyi çalıştıracağını incele</h3><p data-i18n="s2t">Komutun tamamı, risk seviyesi, nedenleri ve şüpheli parçalar tek kartta.</p></li>
+            <li><h3 data-i18n="s2">Neyi çalıştıracağını incele</h3><p data-i18n="s2t">Kartın ilk satırı neyle karşılaştığını söyler. Altında komutun tamamı, risk seviyesi, nedenleri ve şüpheli parçalar var.</p></li>
             <li><h3 data-i18n="s3">Kararını ver</h3><p data-i18n="s3t">İzin ver, reddet ya da terminale bırak. Nobi kapalıysa ajan hiç beklemeden çalışmaya devam eder.</p></li>
           </ol>
         </section>
@@ -142,7 +142,7 @@
             <details class="topic" name="read">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fpTitle">Paketi kurulmadan önce tanı</h3></summary>
               <div class="topic-text">
-                <p data-i18n="fpText">Yapay zekâ bazen olmayan paket adları uydurur, saldırganlar da o adları kaydeder. Paket denetimini açtığında kart, ajanın kurmak istediği paketi tanıtır: gerçekten var mı, ne kadar yeni, bilinen bir zararlı mı? Güvendiğin bir MCP sunucusunun arkasındaki komut değiştiyse onu da söyler.</p>
+                <p data-i18n="fpText">Yapay zekâ bazen olmayan paket adları uydurur, saldırganlar da o adları kaydeder. Paket denetimini açtığında kart, ajanın kurmak istediği paketi tanıtır: gerçekten var mı, ne kadar yeni, bilinen bir zararlı mı? Güvendiğin bir MCP sunucusunun arkasındaki komut değiştiyse ya da bir proje kendiliğinden program çalıştırıyorsa Nobi onu da söyler.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/package.webp" data-shot="package" alt="Yeni bir paket kurmak isteyen komut için yüksek riskli onay kartı: paketin ilk sürümü 2 gün önce çıkmış" data-i18n-alt="altPackage" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
@@ -167,10 +167,10 @@
               <div class="topic-text">
                 <p data-i18n="f2Text">Terminal, VS Code ya da Claude masaüstü uygulaması: hangisinde çalışırsa çalışsın, her oturumun durumu ve son adımı adada.</p>
                 <ul>
-                  <li data-i18n="f2a">Çalışıyor, düşünüyor, onay bekliyor, bitti</li>
+                  <li data-i18n="f2a">Seni bekleyen en üstte, dinlenenler birer satırda</li>
                   <li data-i18n="f2b">Değişen dosyalar ve farkları</li>
                   <li data-i18n="f2e">Ajanın son söylediği ve bulunduğu git dalı</li>
-                  <li data-i18n="f2c">Bağlam ve plan limitleri (isteğe bağlı)</li>
+                  <li data-i18n="f2c">Claude Code'un ve Codex'in bağlamı ve plan limitleri</li>
                   <li data-i18n="f2d">Tek tıkla oturumun penceresine, sekmesine git</li>
                 </ul>
               </div>
@@ -179,28 +179,28 @@
             <details class="topic" name="run">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fwTitle">Ona yaz ya da durdur</h3></summary>
               <div class="topic-text">
-                <p data-i18n="fwText">Ajan yanlış yola mı girdi? Oturumun kutusuna yaz, mesajını bir sonraki adımında okuyup işine onunla devam etsin. Tek tıkla durdur; istersen çalışan hepsini birden. Aynı adımı atıp duruyor ya da art arda hata alıyorsa ada bunu kendisi söyler.</p>
+                <p data-i18n="fwText">Ajan yanlış yola mı girdi? Oturumun kutusuna yaz, mesajını bir sonraki adımında okuyup işine onunla devam etsin. Seni bekleyen Claude Code ise hangi terminalde olursa olsun hemen alır. Tek tıkla durdur; istersen çalışan hepsini birden. Aynı adımı atıp duruyor ya da art arda hata alıyorsa ada bunu kendisi söyler.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/told.webp" data-shot="told" alt="Çalışan bir oturumun ayrıntısı: adada yazılan mesaj ajanın sonraki adımını bekliyor, üstte Durdur düğmesi var" data-i18n-alt="altTold" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
             <details class="topic" name="run">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fvTitle">Söyle, yapsın</h3></summary>
               <div class="topic-text">
-                <p data-i18n="fvText">Bir kısayola basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de. Nobi söylediğini bilgisayarında, 17 dilde anlar; ses kaydedilmez, yazıya dökülmez, internete gitmez. Sesle izin verilemez, çünkü ses bir videodan da gelebilir. Sen açana kadar kapalıdır.</p>
+                <p data-i18n="fvText">Bir kısayola basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de. Ajan sana bir soru sorarsa cevabını da söyleyebilirsin. Nobi söylediğini bilgisayarında, 17 dilde anlar; ses kaydedilmez, yazıya dökülmez, internete gitmez. Sesle izin verilemez, çünkü ses bir videodan da gelebilir. Sen açana kadar kapalıdır.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/listen.webp" data-shot="listen" alt="Ada ve masaüstü maskotu dinliyor: aslan patisini kulağına götürmüş; sesin dalgası ve söylenebilecek üç söz görünüyor" data-i18n-alt="altListen" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
             <details class="topic" name="run">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fuTitle">Sildiğini geri al</h3></summary>
               <div class="topic-text">
-                <p data-i18n="fuText">Bir komut dosya silmeden ya da git'e değişikliklerini attırmadan önce Nobi onları saklar. Tek tıkla eski yerlerine dönerler; oraya sonradan gelen bir şeyin üstüne asla yazılmaz. 7 gün durur ve bilgisayarından hiç çıkmazlar.</p>
+                <p data-i18n="fuText">Bir komut dosya silmeden ya da git'e değişikliklerini attırmadan önce Nobi onları saklar. Tek tıkla eski yerlerine dönerler. Orada artık başka bir dosya varsa üstüne asla yazılmaz; eskisini yanına koydurabilirsin. 7 gün durur ve bilgisayarından hiç çıkmazlar.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/restore.webp" data-shot="restore" alt="Bir oturumun ayrıntısı: ajanın son cevabı ve geri alınabilecek silinmiş dosyalar, her birinin yanında Geri al düğmesi" data-i18n-alt="altUndo" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
             <details class="topic" name="run">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fqTitle">Sorusuna, planına cevap ver</h3></summary>
               <div class="topic-text">
-                <p data-i18n="fqText">Claude çoktan seçmeli bir soru sorduğunda ya da planını onaya sunduğunda kart onu gösterir: cevabı seç ya da kendin yaz, planı onayla ya da notla geri gönder. Birkaç düşük riskli istek bekliyorsa hepsine tek tıkla izin verirsin; orta ve üstü buna hiç girmez.</p>
+                <p data-i18n="fqText">Claude çoktan seçmeli bir soru sorduğunda ya da planını onaya sunduğunda kart onu gösterir. Cevabı tıklayarak, tuşla ya da sesle seç, ya da kendin yaz; planı onayla, istersen dosya düzenlemeleriyle birlikte, ya da notla geri gönder. Birkaç düşük riskli istek bekliyorsa hepsine tek tıkla izin verirsin; orta ve üstü buna hiç girmez.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/question.webp" data-shot="question" alt="Claude'un iki sorusunu seçenekleriyle gösteren soru kartı" data-i18n-alt="altQuestion" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
@@ -229,40 +229,61 @@
         <section class="section container chapter">
           <div class="section-heading">
             <h2 data-i18n="c3Title">Arada da işine yarar.</h2>
-            <p data-i18n="c3Text">Bekleyen bir şey yokken ada gününü, müziğini ve havayı gösterir.</p>
+            <p data-i18n="c3Text">Ajanın çalışırken maskotuna sor, gününe bak, müziğini değiştir.</p>
           </div>
           <div class="topics" data-topics>
             <details class="topic" name="between" open>
+              <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="fkTitle">Maskotuna sor</h3></summary>
+              <div class="topic-text">
+                <p data-i18n="fkText">Maskota tıkla ya da <span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">Space</span> ile çağır ve yaz: sayaç, hatırlatma, sonraki şarkı, bir hesap hemen olur. Kalanını seçtiğin yanıtlar: ChatGPT planın, Claude Code, Codex, Ollama ya da kendi anahtarın.</p>
+                <ul>
+                  <li data-i18n="fka">Ekranını göster: ne olduğunu söyler, basacağın yeri halkayla gösterir</li>
+                  <li data-i18n="fkb">Bir mektubu ya da faturayı üstüne bırak</li>
+                  <li data-i18n="fkc">Windows'ta ve macOS'ta onunla konuş</li>
+                </ul>
+              </div>
+              <figure class="topic-figure topic-demo">
+                <div class="ask-demo">
+                  <p class="ask-you" data-i18n="fkYou1">çay 4 dk</p>
+                  <p data-i18n="fkIt1">Sayaç: 4 dakika, çay</p>
+                  <p class="ask-you" data-i18n="fkYou2">cuma 15'te annemi ara</p>
+                  <p data-i18n="fkIt2">Cuma 15:00, annemi ara</p>
+                  <p class="ask-you"><small data-i18n="fkFile">mektup.jpg</small> <span data-i18n="fkYou3">Bu ne?</span></p>
+                  <p data-i18n="fkIt3">Kasım ayı elektrik faturası. 17 Aralık'a kadar 84,20 € istiyorlar.</p>
+                </div>
+              </figure>
+            </details>
+            <details class="topic" name="between">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f4Title">Beş kart, tek ada</h3></summary>
               <div class="topic-text">
-                <p data-i18n="f4Text">Müzik ve odak sayacı, ajanda, takvim, animasyonlu hava durumu ve canlı işlemci, bellek, ekran kartı. Kartlar yalnızca ekrandayken çalışır.</p>
+                <p data-i18n="f4Text">Müzik, öteki takvimlerinle günün, molalı odak sayacı, çıkacağın saatin havası, bilgisayarının yükü ve düğmeleri. Hepsi listenin altında, bir tık uzakta. Adaya bıraktığın dosya da orada, rafta bekler.</p>
                 <div class="chips" data-carousel-tabs>
                   <button type="button" class="chip" aria-pressed="true" data-i18n="cWeather">Hava</button>
-                  <button type="button" class="chip" aria-pressed="false" data-i18n="cAgenda">Ajanda</button>
-                  <button type="button" class="chip" aria-pressed="false" data-i18n="cCalendar">Takvim</button>
+                  <button type="button" class="chip" aria-pressed="false" data-i18n="cDay">Gün</button>
+                  <button type="button" class="chip" aria-pressed="false" data-i18n="cFocus">Odak</button>
                   <button type="button" class="chip" aria-pressed="false" data-i18n="cSystem">Sistem</button>
                 </div>
               </div>
               <figure class="topic-figure">
                 <div class="carousel" data-carousel>
                   <img class="on" src="/shots/tr/card-weather.webp" data-shot="card-weather" alt="Hava durumu kartı" data-i18n-alt="altWeather" width="1520" height="1000" loading="lazy" decoding="async" />
-                  <img src="/shots/tr/card-agenda.webp" data-shot="card-agenda" alt="Ajanda kartı" data-i18n-alt="altAgenda" width="1520" height="1000" loading="lazy" decoding="async" />
-                  <img src="/shots/tr/card-calendar.webp" data-shot="card-calendar" alt="Takvim kartı" data-i18n-alt="altCalendar" width="1520" height="1000" loading="lazy" decoding="async" />
+                  <img src="/shots/tr/card-day.webp" data-shot="card-day" alt="Gün kartı: hafta, bugünün notları ve yenisi için bir satır" data-i18n-alt="altDay" width="1520" height="1000" loading="lazy" decoding="async" />
+                  <img src="/shots/tr/card-focus.webp" data-shot="card-focus" alt="Odak kartı: 25 dakikalık bir sayaç ve başlatma düğmesi" data-i18n-alt="altFocus" width="1520" height="1000" loading="lazy" decoding="async" />
                   <img src="/shots/tr/card-system.webp" data-shot="card-system" alt="Sistem kartı" data-i18n-alt="altSystem" width="1520" height="1000" loading="lazy" decoding="async" />
                 </div>
               </figure>
             </details>
             <details class="topic" name="between">
-              <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f3Title">Adada bir asistan</h3></summary>
+              <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f3Title">Başka bir yapay zekâya gönder</h3></summary>
               <div class="topic-text">
-                <p data-i18n="f3Text"><span class="kbd">Ctrl</span> <span class="kbd">Alt</span> <span class="kbd">Space</span> ile yaz ya da mikrofonla konuş (Windows ve macOS); mesajın ChatGPT, Claude, Gemini, Perplexity ve diğerlerinde açılsın. Uygulama yüklüyse doğrudan orada. Ne soracağını bilmiyorsan hazır promptlar yol gösterir.</p>
+                <p data-i18n="f3Text">Adada ✦'ye bas, yaz ya da mikrofona söyle (Windows ve macOS); mesajın ChatGPT, Claude, Gemini, Perplexity ve diğerlerinde açılsın. Uygulama yüklüyse doğrudan orada. Ne soracağını bilmiyorsan hazır promptlar yol gösterir.</p>
               </div>
               <figure class="topic-figure"><img src="/shots/tr/assistant.webp" data-shot="assistant" alt="Hazır prompt kütüphanesi açık asistan" data-i18n-alt="altAssistant" width="1520" height="1000" loading="lazy" decoding="async" /></figure>
             </details>
             <details class="topic" name="between">
               <summary><span class="lamp" aria-hidden="true"></span><h3 data-i18n="f5Title">Mesaj Atölyesi</h3></summary>
               <div class="topic-text">
-                <p data-i18n="f5Text">Ajana göndermeden önce mesajını düzelt ve netleştir. Yerel Ollama ya da seçersen OpenAI; sonucu inceleyip kendin kopyalarsın.</p>
+                <p data-i18n="f5Text">Ajana göndermeden önce mesajını düzelt ve netleştir. Seçtiğin yapay zekâ yapar; sonucu inceleyip kendin kopyalarsın.</p>
               </div>
               <figure class="topic-figure topic-demo">
                 <div class="prompt-demo">
@@ -278,10 +299,10 @@
         <!-- Filled by mascots.js; without the engine the picture stays. -->
         <section class="section container mascots" id="mascots">
           <div class="section-heading">
-            <h2 data-i18n="f6Title">14 maskot, hepsi işinin başında</h2>
-            <p data-i18n="f6Text">Ajan dosya okurken kitabını açar, kod yazarken dizüstüne geçer, alt ajanlar çalışırken onları havada çevirir. Onaylayınca sevinir, yüksek riskte gözleri kızarır. Hepsinin kendi sesi ve kendi numaraları var; istersen masaüstünde de gezer.</p>
+            <h2 data-i18n="f6Title">22 maskot, hepsi işinin başında</h2>
+            <p data-i18n="f6Text">Ajan dosya okurken kitabını açar, kod yazarken dizüstüne geçer, alt ajanlar çalışırken onları havada çevirir. Onaylayınca sevinir, yüksek riskte gözleri kızarır. Hepsinin kendi sesi ve kendi numaraları var; istersen mevsime göre giyinir, masaüstünde gezer, pencerelerinin üstüne oturur.</p>
           </div>
-          <div class="show" data-mascot-show><img src="/shots/tr/mascots.webp" data-shot="mascots" alt="14 maskot iki sırada, her biri farklı bir ruh hâlinde" data-i18n-alt="altMascots" width="1520" height="676" loading="lazy" decoding="async" /></div>
+          <div class="show" data-mascot-show><img src="/shots/tr/mascots.webp" data-shot="mascots" alt="22 maskot üç sırada, her biri farklı bir ruh hâlinde" data-i18n-alt="altMascots" width="1520" height="1040" loading="lazy" decoding="async" /></div>
         </section>
 
         <section class="section container" id="agents">
@@ -292,7 +313,7 @@
           <dl class="agents">
             <div class="agents-row">
               <dt data-i18n="ag1">İzni adada cevaplarsın</dt>
-              <dd><ul><li>Claude Code</li><li>Codex</li><li>Cursor</li><li>Qwen Code</li><li>Copilot CLI</li><li>OpenCode</li></ul><p data-i18n="ag1n">Claude Code terminalde, VS Code'da ve Claude masaüstü uygulamasında</p></dd>
+              <dd><ul><li>Claude Code</li><li>Codex</li><li>Cursor / Grok Build</li><li>Qwen Code</li><li>Copilot CLI</li><li>OpenCode</li></ul><p data-i18n="ag1n">Claude Code terminalde, VS Code'da ve Claude masaüstü uygulamasında</p></dd>
             </div>
             <div class="agents-row">
               <dt data-i18n="ag2">Kendi penceresinde sorar</dt>
@@ -315,6 +336,19 @@
           </div>
           <div class="releases">
             <article class="release">
+              <header><h3>4.6.0</h3><time datetime="2026-12-24" data-i18n="d460">24 Aralık 2026</time></header>
+              <ul>
+                <li data-i18n="n460a">Maskotuna yaz, yapsın: “çay 4 dk”, “cuma 15'te annemi ara”, “sonraki şarkı”. Sorduklarını kendi ChatGPT'n, Claude Code'un ya da Codex'in yanıtlıyor</li>
+                <li data-i18n="n460b">Ekranını göster: ne olduğunu söylüyor, basacağın yeri halkayla gösteriyor. Bir mektubu üstüne bırak ya da, Windows'ta ve Mac'te, onunla konuş</li>
+                <li data-i18n="n460f">Seni bekleyen Claude Code'a adadan yaz: hangi terminalde olursa olsun hemen alıyor, yanıtını adada okuyorsun</li>
+                <li data-i18n="n460c">Kartlarda öteki takvimlerin, toplantıya katılma düğmesi, çıkacağın saatin havası, çalışırken izlediğin video ve bilgisayarını neyin yavaşlattığı</li>
+                <li data-i18n="n460d">Ajan bilgisayarını kullanırken de riskli adımı soruyor; kart önce ne olacağını söylüyor</li>
+                <li data-i18n="n460e">Hayvan olmayan sekiz yeni maskot; hepsi giyiniyor, dans ediyor, pencerelere oturuyor</li>
+              </ul>
+            </article>
+            <details class="older">
+              <summary data-i18n="newOlder">Önceki sürümler</summary>
+            <article class="release">
               <header><h3>4.5.0</h3><time datetime="2026-12-23" data-i18n="d450">23 Aralık 2026</time></header>
               <ul>
                 <li data-i18n="n450a">Söyle, yapsın: “durdur”, “ne yapıyor”, “reddet”. Söylediğin bilgisayarından çıkmıyor</li>
@@ -323,8 +357,6 @@
                 <li data-i18n="n450d">Maskotun, adanın, sesli komutun ve kısayolların ayarlarda kendi sayfası var; ayarlar artık donmuyor</li>
               </ul>
             </article>
-            <details class="older">
-              <summary data-i18n="newOlder">Önceki sürümler</summary>
             <article class="release">
               <header><h3>4.4.0</h3><time datetime="2026-12-22" data-i18n="d440">22 Aralık 2026</time></header>
               <ul>
@@ -396,36 +428,40 @@
           <div class="section-heading">
             <h2 data-i18n="dlTitle">Nobi'yi indir</h2>
             <p data-i18n="dlIntro">Kurulum sihirbazıyla ajanına bağla, ilk izin isteğinde kararını ver.</p>
-            <p class="download-latest"><span data-i18n="dlLatest">Son sürüm</span> <b>4.5.0</b>, <time datetime="2026-12-23" data-i18n="d450">23 Aralık 2026</time>. <a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></p>
+            <p class="download-latest"><span data-i18n="dlLatest">Son sürüm</span> <b>4.6.0</b>, <time datetime="2026-12-24" data-i18n="d460">24 Aralık 2026</time>. <a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></p>
           </div>
           <div class="downloads">
-            <a class="os-card" data-os="windows" href="https://github.com/tahap0l/nobi/releases/latest" target="_blank" rel="noreferrer">
+            <article class="os-card" data-os="windows">
               <svg class="os-logo" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
               <span class="yours" data-i18n="yours">Senin sistemin</span>
               <h3>Windows</h3>
               <p data-i18n="winReq">Windows 10 ve 11, 64 bit. Kurulum sihirbazı her şeyi ayarlar.</p>
+              <p class="next" data-i18n="winNext">SmartScreen ilk açılışta durdurursa: <strong>Ek bilgi → Yine de çalıştır</strong>. <a href="https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#3-kurulum" target="_blank" rel="noreferrer">Adım adım</a></p>
               <span class="files">setup.exe, x64</span>
-              <span class="go" data-i18n="get">İndir</span>
-            </a>
-            <a class="os-card" data-os="mac" href="https://github.com/tahap0l/nobi/releases/latest" target="_blank" rel="noreferrer">
+              <div class="go-row"><a class="go" href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe" data-i18n="getWin">Windows için indir</a></div>
+            </article>
+            <article class="os-card" data-os="mac">
               <svg class="os-logo" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.3 5.6 8.1 4.8 9.5c-1.7 2.9-.4 7.2 1.2 9.6.8 1.2 1.7 2.4 2.9 2.4s1.6-.8 3-.8 1.8.8 3 .7c1.3 0 2.1-1.2 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7 0 0-2.6-1-2.6-3.8zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
               <span class="yours" data-i18n="yours">Senin sistemin</span>
               <h3>macOS</h3>
               <p data-i18n="macReq">macOS 11 ve üstü, Apple Silicon ve Intel tek pakette.</p>
+              <p class="next" data-i18n="macNext">macOS ilk açılışta durdurur: <strong>Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç</strong>. <a href="https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#macos" target="_blank" rel="noreferrer">Adım adım</a></p>
               <span class="files">.dmg, Universal</span>
-              <span class="go" data-i18n="get">İndir</span>
-            </a>
-            <a class="os-card" data-os="linux" href="https://github.com/tahap0l/nobi/releases/latest" target="_blank" rel="noreferrer">
+              <div class="go-row"><a class="go" href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg" data-i18n="getMac">macOS için indir</a></div>
+            </article>
+            <article class="os-card" data-os="linux">
               <svg class="os-logo" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.2 0-3.2 1.8-3.2 4 0 1.6-.6 2.7-1.6 4.2C6 13 5 15 5.6 17c.4 1.4 1.8 2.4 3 2.6M12 3c2.2 0 3.2 1.8 3.2 4 0 1.6.6 2.7 1.6 4.2 1.2 1.8 2.2 3.8 1.6 5.8-.4 1.4-1.8 2.4-3 2.6M9 20.5c1 .6 2 .8 3 .8s2-.2 3-.8M10.5 7.5h.01M13.5 7.5h.01M10.8 9.6s.6.6 1.2.6 1.2-.6 1.2-.6"/></svg>
               <span class="yours" data-i18n="yours">Senin sistemin</span>
               <h3>Linux</h3>
               <p data-i18n="linuxReq">x86-64; X11 ya da XWayland üzerinden Wayland, pencere bileşikleştiricisi açık. Debian ve Ubuntu için .deb, her dağıtım için AppImage. Yüksek ve kritik istekler terminalde onaylanır.</p>
+              <p class="next" data-i18n="linuxNext">Paketi <code>sudo apt install</code> ile kur ya da AppImage'ı çalıştırılabilir yapıp aç. <a href="https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#linux" target="_blank" rel="noreferrer">Adım adım</a></p>
               <span class="files">.deb, .AppImage, x86-64</span>
-              <span class="go" data-i18n="get">İndir</span>
-            </a>
+              <div class="go-row"><a class="go" href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb" data-i18n="getDeb">.deb indir</a><a class="go" href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage" data-i18n="getAppImage">AppImage indir</a></div>
+            </article>
           </div>
-          <p class="download-note" data-i18n="dlNote">Her sürümün yanında SHA256SUMS.txt var; indirdiğini doğrulayabilirsin. Kaynak kod MIT lisanslı.</p>
-          <p class="download-note"><span data-i18n="dlUnsigned">Windows sürümleri henüz kod imzalı değil (SignPath Foundation'ın ücretsiz imzalama programına başvurduk), bu yüzden SmartScreen uyarı gösterebilir.</span> <a href="/code-signing.html" data-i18n="dlSigning">Kod imzalama politikası</a></p>
+          <p class="download-note" data-i18n="dlNote">Her dosyanın sağlama toplamı SHA256SUMS.txt'de. 4.6.0'dan itibaren herkese açık bir kayıt, nerede derlendiğini de söyler. <a href="https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama" target="_blank" rel="noreferrer">İndirdiğini nasıl doğrularsın</a></p>
+          <p class="download-note"><span data-i18n="dlUnsigned">Uyarıların nedeni: Nobi henüz kod imzalı değil (SignPath Foundation'ın ücretsiz imzalama programına başvurduk), macOS sürümünü de Apple onaylamadı.</span> <a href="/code-signing.html" data-i18n="dlSigning">Kod imzalama politikası</a></p>
+          <p class="download-note"><a href="https://github.com/tahap0l/nobi/releases/latest" target="_blank" rel="noreferrer" data-i18n="dlAll">Bütün dosyalar ve sürüm notu</a></p>
         </section>
 
         <section class="section container" id="faq">
@@ -434,11 +470,11 @@
           </div>
           <div class="faq">
             <details><summary data-i18n="q1">Nobi kapalıysa ajanım takılır mı?</summary><p data-i18n="a1">Hayır. Uygulama kapalıysa köprü hiçbir şey yapmadan çıkar ve Claude Code her zamanki gibi terminalde sorar. Açıkken bile bir isteğe yalnızca belirli bir süre bekler.</p></details>
-            <details><summary data-i18n="q2">Verilerim bir yere gönderiliyor mu?</summary><p data-i18n="a2">Hayır. Hesap, telemetri ya da analiz yok. Ağa yalnızca senin açtığın şeyler çıkar: Mesaj Atölyesi'nde ya da asistanın Burada sor seçeneğinde seçtiğin sağlayıcı, şehir seçtiysen hava durumu, açtıysan paket denetiminin sorduğu paket adları ve telefon bağladıysan cevaplanmayan istekler (Telegram üzerinden, gizli değerler çıkarılarak). Asistan bir web uygulamasını ya da bağlantısıyla bir masaüstü uygulamasını açtığında mesajın, adresin içinde o servise gider ve hemen cevaplanabilir.</p></details>
-            <details><summary data-i18n="q7">Nobi beni dinliyor mu?</summary><p data-i18n="a7">Yalnızca sesli komutu açtıysan ve yalnızca sen bir komut söylerken. Mikrofon kısayola basınca açılır, söz bitince kapanır; ada bunu hep gösterir. Söylediğin bilgisayarında anlaşılır, ses hiçbir zaman kaydedilmez ya da gönderilmez.</p></details>
+            <details><summary data-i18n="q2">Verilerim bir yere gönderiliyor mu?</summary><p data-i18n="a2">Hayır. Hesap, telemetri ya da analiz yok. Ağa yalnızca senin açtığın şeyler çıkar: soruların için seçtiğin yapay zekâ, maskotla konuşursan OpenAI; bir paranın kaç ettiğini sorarsan günün kurları; şehir seçtiysen hava durumu; eklediysen öteki takvimlerin; Nobi'nin penceresinde bir video açarsan YouTube, Vimeo ya da Twitch; açtıysan paket denetiminin sorduğu paket adları ve yeni sürüm sorusu; sesli komutu açınca bir kez inen dosya; ChatGPT planınla konuşursan ve sende yoksa, yine bir kez, OpenAI'nin Codex'i; telefon bağladıysan cevaplanmayan istekler (Telegram üzerinden, gizli değerler çıkarılarak). Asistan bir web uygulamasını ya da bağlantısıyla bir masaüstü uygulamasını açtığında mesajın, adresin içinde o servise gider ve hemen cevaplanabilir.</p></details>
+            <details><summary data-i18n="q7">Nobi beni dinliyor mu?</summary><p data-i18n="a7">Yalnızca sen bir sesli komut söylerken ya da maskotla konuşurken. Mikrofon kısayola ya da düğmesine basınca açılır, söz bitince kapanır; ada bunu hep gösterir. Komut bilgisayarında anlaşılır, sesi hiçbir zaman kaydedilmez ya da gönderilmez; maskotla konuşurken ses, sana yanıt veren OpenAI'ye gider.</p></details>
             <details><summary data-i18n="q3">Yüksek riskli bir komut kendiliğinden onaylanabilir mi?</summary><p data-i18n="a3">Hayır. Kurallar, güvenilen projeler ve oturum izinleri en fazla orta riske kadar otomatik izin verebilir. Yüksek ve kritik istekler her zaman basılı tutmayla, gerçek bir tıklamayla onaylanır; Linux'ta ise, bir programın sahte tıklaması gerçeğinden ayırt edilemediği için, adada değil terminalde onaylanır.</p></details>
             <details><summary data-i18n="q4">Claude masaüstü uygulamasıyla da çalışıyor mu?</summary><p data-i18n="a4">Evet. Uygulamanın Code sekmesindeki Claude Code oturumları terminaldekiler gibi izlenir, izin istekleri de adaya gelir; ada her oturumun nerede çalıştığını yazar. Normal sohbet bölümü izlenmez.</p></details>
-            <details><summary data-i18n="q6">Claude Code dışında hangi ajanlarla çalışıyor?</summary><p data-i18n="a6">Ayarlardan bağladığında Codex, Cursor, Qwen Code, Copilot CLI ve OpenCode'un izin isteklerini de adada cevaplarsın. Gemini CLI kendi penceresinde sorar, Nobi'nin durdurduğu riskli komutları da orada sorar. Antigravity, Amp ve bağladığın başka araçlar yalnızca görünür. Ne kadarının mümkün olduğu her ajanın hook'larına bağlı; kurulum kılavuzunda tek tek yazıyor.</p></details>
+            <details><summary data-i18n="q6">Claude Code dışında hangi ajanlarla çalışıyor?</summary><p data-i18n="a6">Ayarlardan bağladığında Codex, Cursor (ajanının adı artık Grok Build), Qwen Code, Copilot CLI ve OpenCode'un izin isteklerini de adada cevaplarsın. Gemini CLI kendi penceresinde sorar, Nobi'nin durdurduğu riskli komutları da orada sorar. Antigravity, Amp ve bağladığın başka araçlar yalnızca görünür. Ne kadarının mümkün olduğu her ajanın hook'larına bağlı; kurulum kılavuzunda tek tek yazıyor.</p></details>
             <details><summary data-i18n="q5">Ücretli mi?</summary><p data-i18n="a5">Hayır. Nobi ücretsiz ve MIT lisanslı açık kaynak bir projedir.</p></details>
           </div>
         </section>
@@ -462,9 +498,9 @@
 
     <!-- The mascot stands here once the page has gone past the big one (mascots.js); without the engine it never shows. -->
     <button class="companion is-away" type="button" hidden><span class="companion-hint" data-i18n="companionHint">Tıkla, sesini duy</span></button>
-    <script src="/site.js?v=4.5.0" defer></script>
-    <script type="module" src="/mascot-engine.js?v=4.5.0"></script>
-    <script src="/mascots.js?v=4.5.0" defer></script>
-    <script src="/live-demo.js?v=4.5.0" defer></script>
+    <script src="/site.js?v=4.6.0" defer></script>
+    <script type="module" src="/mascot-engine.js?v=4.6.0"></script>
+    <script src="/mascots.js?v=4.6.0" defer></script>
+    <script src="/live-demo.js?v=4.6.0" defer></script>
   </body>
 </html>

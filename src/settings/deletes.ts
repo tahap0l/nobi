@@ -22,8 +22,15 @@ let list: DeletedFiles[] | null = null;
 let all = false;
 /** The one Rust is at. */
 let busy = "";
-/** What came of the last one, in the language of the moment. */
-let said: { kind: "ok" | "warn" | "error"; text: () => string } | null = null;
+/** What came of the last one, in the language of the moment; `left`: whose files something else stands in for. */
+let said: { kind: "ok" | "warn" | "error"; text: () => string; left?: string } | null = null;
+
+/** What came of the last one is no news any more. */
+export function forgetOutcome(): boolean {
+  const had = !!said;
+  said = null;
+  return had;
+}
 
 export async function loadDeletes(): Promise<void> {
   const now = (await api.undoList()) ?? [];
@@ -44,22 +51,28 @@ function countOf(d: DeletedFiles): string {
     : tn(d.files, "del.filesOne", "del.filesOther");
 }
 
-async function takeBack(d: DeletedFiles) {
+async function takeBack(d: DeletedFiles, beside = false) {
   if (busy) return;
   busy = d.id;
   rerender("gecmis");
   try {
-    const { files, left } = await api.undoRestore(d.id);
+    const { files, left, beside: names = [] } = await api.undoRestore(d.id, beside);
     const name = nameOf(d);
-    said = left
-      ? { kind: "warn", text: () => tn(left, "del.partOne", "del.partOther", { back: fmtNum(files) }) }
-      : { kind: "ok", text: () => tn(files, "del.backOne", "del.backOther", { name }) };
+    if (left) said = { kind: "warn", text: () => tn(left, "del.partOne", "del.partOther", { back: fmtNum(files) }), left: beside ? undefined : d.id };
+    else if (names.length) said = { kind: "ok", text: () => t("del.beside", { names: names.join(", ") }) };
+    else said = { kind: "ok", text: () => tn(files, "del.backOne", "del.backOther", { name }) };
     announce(said.text());
   } catch (err) {
     said = { kind: "error", text: () => t("del.failed", { why: errText(err) }) };
   }
+  await over();
+}
+
+/** Drawn anew whatever came of it: the list may be as it was, and the button waits. */
+async function over() {
   busy = "";
   await loadDeletes();
+  rerender("gecmis");
 }
 
 async function forget(id: string | null) {
@@ -69,7 +82,7 @@ async function forget(id: string | null) {
   } catch (err) {
     said = { kind: "error", text: () => errText(err) };
   }
-  await loadDeletes();
+  await over();
 }
 
 function deleteRow(d: DeletedFiles): HTMLElement {
@@ -99,6 +112,25 @@ function deleteRow(d: DeletedFiles): HTMLElement {
   );
 }
 
+/** What came of the last one, with the other way where that one was shut. */
+function outcome(): HTMLElement | null {
+  if (!said) return null;
+  const text = h("span", { class: "verbatim", text: said.text() });
+  const still = said.left ? list?.find((d) => d.id === said?.left) : undefined;
+  if (!still) return notice(said.kind, text);
+  return notice(
+    said.kind,
+    text,
+    button(t("del.putBeside"), {
+      small: true,
+      title: t("del.putBesideTitle"),
+      busy: busy === still.id,
+      fk: "del:beside",
+      onClick: () => void takeBack(still, true),
+    }),
+  );
+}
+
 export function deletesCard(): HTMLElement {
   const s = settings();
   const kept = list ?? [];
@@ -124,7 +156,7 @@ export function deletesCard(): HTMLElement {
     },
     row(
       t("del.days"),
-      t(s.undoDays ? "del.daysHint" : "del.daysOff"),
+      s.undoDays ? null : t("del.daysOff"),
       segmented(
         UNDO_DAYS.map((n) => [String(n), n ? tn(n, "del.forOne", "del.forOther") : t("del.off")] as const),
         String(s.undoDays),
@@ -135,7 +167,7 @@ export function deletesCard(): HTMLElement {
         { fk: "undoDays", label: t("del.days") },
       ),
     ),
-    said ? notice(said.kind, h("span", { class: "verbatim", text: said.text() })) : null,
+    outcome(),
     list === null
       ? h("p", { class: "muted empty-line", text: t("common.loading") })
       : kept.length

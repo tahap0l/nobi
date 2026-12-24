@@ -21,16 +21,17 @@ use crate::i18n::pick;
 use crate::island::Floating;
 use crate::presence::{self, Display};
 use crate::settings::Settings;
-use crate::{log, stand};
+use crate::{log, perch, stand};
 
 pub const LABEL: &str = "buddy";
 
 /// Logical size of the window at 100 %: the mascot plus room for its badges and
 /// sparkles. The `buddy_size` setting scales both.
-const W: f64 = 124.0;
+pub const W: f64 = 124.0;
 const H: f64 = 156.0;
-/// So far above the window's bottom edge it stands, at 100 %.
+/// So far above the window's bottom edge it stands, at 100 %, and so wide it is itself.
 pub const GROUND: f64 = 32.0;
+pub const BODY: f64 = 96.0;
 
 /// The window's logical size for a `buddy_size` percentage.
 pub fn size_for(percent: u32) -> Pair {
@@ -129,9 +130,8 @@ pub fn reported(win: &WebviewWindow) -> Option<Pair> {
 }
 
 /// The display that shows most of a mascot of `percent` whose window is at
-/// `at`, or else the first one: its area without the taskbar, and what a
-/// logical pixel is long on it, both in the saved unit.
-pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)> {
+/// `at`, or else the first one, and what a logical pixel is long on it.
+pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Display, f64)> {
     let k = |a: &Area| if IN_POINTS { 1.0 } else { a.scale };
     let shown = |d: &Display| {
         let (a, (w, h)) = (d.whole, size_for(percent));
@@ -143,14 +143,14 @@ pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)>
     let displays = displays(app);
     let best = displays.iter().filter(|d| shown(d) > 0.0).max_by(|a, b| shown(a).total_cmp(&shown(b)));
     let best = best.or(displays.first())?;
-    Some((best.work, k(&best.whole)))
+    Some((*best, k(&best.whole)))
 }
 
 /// Gives the window its place and its size (in the saved unit; `logical`: the
 /// size in logical pixels). On the main thread, so both are there at once.
 pub fn bounds(win: &WebviewWindow, at: Pair, size: Pair, logical: Pair) {
     #[cfg(target_os = "linux")]
-    hold_size(win, logical);
+    crate::island::hold_size(win, logical);
     if IN_POINTS {
         let _ = win.set_size(tauri::LogicalSize::new(logical.0, logical.1));
     } else {
@@ -159,25 +159,13 @@ pub fn bounds(win: &WebviewWindow, at: Pair, size: Pair, logical: Pair) {
     let _ = win.set_position(position(at));
 }
 
-/// Linux: GTK gives a window nobody can resize the size its page asks for (200 ×
-/// 200 when it asks for none), and never less than the size it started with: so
-/// both are the mascot's.
-#[cfg(target_os = "linux")]
-fn hold_size(win: &WebviewWindow, (w, h): Pair) {
-    use gtk::prelude::{GtkWindowExt, WidgetExt};
-    if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
-        window.set_default_size(w as i32, h as i32);
-        around.set_size_request(w as i32, h as i32);
-    }
-}
-
 /// Where the mascot lives: the saved spot when a display still covers it,
-/// otherwise the bottom-right corner of the primary display's work area. The
-/// top-left of a window that fits it. A stroll (`stroll`) goes out from there.
+/// otherwise the bottom-right corner of the primary display's work area, or,
+/// for one that hides behind an edge, the same edge there. The top-left of a
+/// window that fits it. A stroll (`stroll`) goes out from there.
 pub fn home(app: &AppHandle, s: &Settings) -> Option<Pair> {
-    let size = size_for(s.buddy_size);
+    let (size, displays) = (size_for(s.buddy_size), displays(app));
     if let Some(pos) = s.buddy_pos {
-        let displays = displays(app);
         let areas: Vec<Area> = displays.iter().map(|d| d.whole).collect();
         if on_a_display(&areas, pos, size, IN_POINTS) {
             // Behind an edge it stands right at it, whatever the screen's size and its own are by now.
@@ -200,14 +188,16 @@ pub fn home(app: &AppHandle, s: &Settings) -> Option<Pair> {
     // The margin and the mascot are logical sizes: points on macOS, pixels at
     // the display's scale elsewhere.
     let k = if IN_POINTS { 1.0 } else { scale };
-    Some(((a.x + a.w - (size.0 + MARGIN) * k).round(), (a.y + a.h - (size.1 + MARGIN) * k).round()))
+    let corner = ((a.x + a.w - (size.0 + MARGIN) * k).round(), (a.y + a.h - (size.1 + MARGIN) * k).round());
+    // Drawn behind an edge it doesn't stand at, it would be out of its own window.
+    Some(presence::hug(&s.buddy_edge, corner, size, IN_POINTS, &displays))
 }
 
 /// Created hidden at launch, next to the settings window and with the same
 /// browser arguments (see `create_settings_window` for why), then only shown and
 /// hidden.
-pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings) {
-    let (w, h) = size_for(s.buddy_size);
+pub fn build(app: &AppHandle, url: WebviewUrl, browser_args: &str, size: u32) -> Option<WebviewWindow> {
+    let (w, h) = size_for(size);
     let builder = WebviewWindowBuilder::new(app, LABEL, url)
         .additional_browser_args(browser_args)
         .title(pick("Nobi mascot", "Nobi maskotu"))
@@ -231,34 +221,40 @@ pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings
         .focusable(false)
         .visible(false)
         .build();
-    let win = match built {
-        Ok(win) => win,
-        Err(err) => {
-            log::line(format!("desktop mascot window failed: {err}"));
-            return;
-        }
-    };
-    crate::island::make_non_activating(&win, Floating::Mascot);
+    built.inspect_err(|err| log::line(format!("desktop mascot window failed: {err}"))).ok()
+}
+
+/// What makes the new window the mascot's: on the main thread.
+pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
+    crate::revive::guard(win);
+    crate::given::watch(win);
+    crate::island::keep_from_view(win, s);
+    crate::island::make_non_activating(win, Floating::Mascot);
     if let Some(at) = home(app, s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
 
     let handle = app.clone();
     win.on_window_event(move |event| match event {
-        tauri::WindowEvent::Moved(_) => stand::moved(&handle),
+        tauri::WindowEvent::Moved(_) => {
+            stand::moved(&handle);
+            crate::talk::follow(&handle);
+        }
         // Only ever hidden, like the settings window: it is switched off in Settings.
         tauri::WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
         _ => {}
     });
 }
 
-/// Back to where it lives, at once: it may not stroll any more, or it lives somewhere else now.
+/// Back to where it belongs, at once: onto its window, if it has one, or else to where it lives. It may not
+/// stroll any more, or it lives somewhere else now.
 pub fn go_home(app: &AppHandle) {
     crate::stroll::end();
     let s = crate::current(app);
-    if let Some(at) = home(app, &s) {
+    if let Some(at) = home(app, &s).filter(|_| !perch::again(app)) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
+    crate::stroll::was_put(app);
 }
 
 /// What the island tells the mascot: its mood, a reaction or its colour — a
@@ -276,24 +272,24 @@ pub fn buddy_tell(app: AppHandle, event: String, payload: serde_json::Value) {
     let _ = tauri::Emitter::emit_to(&app, LABEL, &event, payload);
 }
 
-/// One of the mascot's four events, with a payload it can take.
+/// One of the mascot's five events, with a payload it can take.
 fn tellable(event: &str, payload: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (event, payload) {
-        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", Value::String(word)) => {
+        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", Value::String(word)) => {
             word.len() <= 64 && !word.chars().any(char::is_control)
         }
-        ("buddy-accent" | "buddy-activity", Value::Null) => true,
+        ("buddy-accent" | "buddy-activity" | "buddy-pastime", Value::Null) => true,
         _ => false,
     }
 }
 
 pub fn show(app: &AppHandle) {
-    let Some(win) = window(app) else { return };
+    let Some(win) = window(app) else { return crate::buddy_window_again(app) };
     crate::stroll::end();
-    // The display it was on may be gone since it was hidden.
+    // The window it sat on or the display it was on may be gone since it was hidden.
     let s = crate::current(app);
-    if let Some(at) = home(app, &s) {
+    if let Some(at) = home(app, &s).filter(|_| !perch::again(app)) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
     // Its panel can never become the key window on macOS, so tao's own show
@@ -302,6 +298,8 @@ pub fn show(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_always_on_top(true);
     });
+    stand::shown(app);
+    crate::stroll::was_put(app);
 }
 
 /// Linux without a compositing manager, where a window's transparent pixels
@@ -376,6 +374,7 @@ pub fn show_empty(app: &AppHandle) {
 
 pub fn hide(app: &AppHandle) {
     crate::stroll::end();
+    perch::leaves();
     if let Some(win) = window(app) {
         let _ = win.hide();
     }
@@ -391,8 +390,7 @@ pub fn buddy_reset_position(app: AppHandle) {
 /// A click on the mascot: open the island (on the card, if a request waits).
 #[tauri::command]
 pub fn buddy_open_island(app: AppHandle) {
-    use tauri::Emitter;
-    let _ = app.emit_to(crate::island::WINDOW_LABEL, "tray", "open".to_string());
+    crate::open_island(&app);
 }
 
 /// The mascot's page is listening: the island sends it its mood and colour.
@@ -448,6 +446,7 @@ mod tests {
         assert!(tellable("buddy-accent", &json!(null)));
         assert!(tellable("buddy-activity", &json!("read")));
         assert!(tellable("buddy-activity", &json!(null)), "nothing in its hands");
+        assert!(tellable("buddy-pastime", &json!("knit 1766500000000 1766501500000 3")));
         assert!(!tellable("buddy-mood", &json!(null)), "a mood is never none");
         assert!(!tellable("settings-changed", &json!("x")), "no other event");
         assert!(!tellable("hook", &json!({ "tool_name": "Bash" })));

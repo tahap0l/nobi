@@ -40,22 +40,28 @@
 // ?ioError=1: exporting or clearing the history and exporting or importing the
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
+// ?calendars=1: three calendars, one of them no longer shared; an address that is added here answers by its words
+// ("page", "gone", "away", "known"), anything else is a calendar. Two of the desktop's own can be added as well.
 // ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
 // fetched); ?heard=<a command>|unsure|unknown|nothing|refused|noMicrophone…: what comes
 // of trying one.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
+import ANSWERED from "../../ears/answers.json";
 import PHRASES from "../../ears/phrases.json";
 import type {
   AuditFilter,
   AuditStats,
   AgentHookStatus,
   AgentProvider,
+  CalendarStanding,
   CategoryInfo,
+  ChatGptAccount,
   DeletedFiles,
   Evaluation,
   HotkeyStatus,
+  Looser,
   PhoneStatus,
   RiskAssessment,
   RiskFinding,
@@ -90,6 +96,8 @@ import type {
   SessionGrant,
 } from "./api";
 import { validDayStarts } from "./days";
+import { mockLive } from "./mock-live";
+import { mockMind } from "./mock-mind";
 
 type Group = CategoryInfo["group"];
 type Tag = "" | "secret" | "exfil";
@@ -215,8 +223,8 @@ const COMMAND: MockRule[] = [
   r(
     "recursive_delete",
     "high",
-    "Özyinelemeli silme",
-    "Recursive delete",
+    "Bir klasörü içindekilerle birlikte siliyor",
+    "Deletes a folder and everything in it",
     /\brm\s+(-\w+\s+)*-\w*r\w*|\brm\s+[^\n]*--recursive|remove-item\b[^\n]*\s-r(ecurse)?\b|\b(rmdir|rd)\s+[^\n]*\/s\b|\brimraf\b|shutil\.rmtree/i,
   ),
   r(
@@ -229,8 +237,8 @@ const COMMAND: MockRule[] = [
   r(
     "git_destructive",
     "high",
-    "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
-    "Irreversible git operation (local changes may be lost)",
+    "Git'in geri getiremeyeceği değişiklikleri atıyor",
+    "Throws away changes git can't bring back",
     /git\s+reset\b[^\n]*--hard|git\s+clean\b[^\n]*\s-\w*f|git\s+stash\s+(drop|clear)/i,
   ),
   r(
@@ -250,15 +258,15 @@ const COMMAND: MockRule[] = [
   r(
     "persistence",
     "high",
-    "Kalıcılık: açılışta otomatik çalışacak bir şey kuruyor",
-    "Persistence: installs something that runs at startup",
+    "Açılışta kendiliğinden çalışacak bir şey kuruyor",
+    "Installs something that runs at startup",
     /schtasks(\.exe)?\s+\/create|register-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|systemctl\s+enable|\bnet(\.exe)?\s+(user|localgroup)\s[^\n;&|]*\/add\b|\bnew-localuser\b|\buseradd\s+[^\n;&|]*\w|\bgh\s+ssh-key\s+add\b|\bnpm\s+owner\s+add\b/i,
   ),
   r(
     "git_hooks",
     "high",
-    "Git hook veya git ayarı (otomatik çalışan kod)",
-    "Git hook or git config (code that runs automatically)",
+    "Git hook'una ya da git ayarına dokunuyor (kendiliğinden çalışan kod)",
+    "Touches a git hook or git's settings (code that runs by itself)",
     /core\.(hookspath|fsmonitor|sshcommand|askpass)(\s*=\s*|\s+)[^\s-]|\balias\.\S+(\s*=\s*|\s+)["']?!/i,
   ),
   r(
@@ -271,8 +279,8 @@ const COMMAND: MockRule[] = [
   r(
     "lolbin",
     "high",
-    "Şüpheli Windows aracı (LOLBin)",
-    "Suspicious built-in Windows tool (LOLBin)",
+    "Kötü amaçlı yazılımların sevdiği bir Windows aracını çalıştırıyor",
+    "Runs a Windows tool that malware likes to use",
     /\bmshta\b|\bcertutil\b[^\n]*(-urlcache|-decode)|\bbitsadmin\b[^\n]*\/transfer|\bregsvr32\b[^\n]*(\/i:|scrobj)/i,
   ),
   r(
@@ -293,8 +301,8 @@ const COMMAND: MockRule[] = [
   r(
     "exfil_known",
     "high",
-    "Bilinen veri sızdırma servisine gönderiyor",
-    "Sends to a known data-exfiltration service",
+    "Veri sızdırmakla bilinen bir siteye gönderiyor",
+    "Sends to a site known for leaking data",
     /pastebin\.com|transfer\.sh|webhook\.site|requestbin|ngrok\.(io|app)|pipedream\.net|discord(app)?\.com\/api\/webhooks|api\.telegram\.org/i,
     "exfil",
   ),
@@ -322,8 +330,8 @@ const COMMAND: MockRule[] = [
   r(
     "docker",
     "high",
-    "Tehlikeli Docker işlemi",
-    "Dangerous Docker operation",
+    "Bir konteynerin bu bilgisayara erişmesine izin veriyor",
+    "Lets a container reach into this computer",
     /\b(docker|podman|nerdctl)\b[^\n;&|]*\b(run|create|exec)\b[^\n;&|]*(--privileged\b|\s(-v|--volume)[\s=]+["']?(\/|~|\$home)["']?:|docker\.sock|--(pid|userns)[= ]host|--cap-add[= ]\S*(all|sys_admin))|docker\s+system\s+prune\b[^\n]*\s-a|\bdocker(\s+|-)compose\b[^\n;&|]*\sdown\b[^\n;&|]*\s(-v|--volumes)\b/i,
   ),
   r(
@@ -344,8 +352,8 @@ const COMMAND: MockRule[] = [
   r(
     "gh_api_delete",
     "high",
-    "GitHub API ile silme",
-    "Deletes through the GitHub API",
+    "GitHub API üzerinden bir şey siliyor",
+    "Deletes something through the GitHub API",
     /gh\s+api\b[^\n]*(-X|--method)\s+delete/i,
   ),
   // risk.rs reads these from the parsed command (`shell::fakes_input`): --help
@@ -375,8 +383,8 @@ const COMMAND: MockRule[] = [
   r(
     "ws_obfuscation",
     "high",
-    "Boş satır veya uzun boşlukla gizlenmiş içerik",
-    "Content hidden behind blank lines or long whitespace",
+    "İçeriği boş satırların ya da uzun boşlukların arkasına gizliyor",
+    "Hides content behind blank lines or long whitespace",
     // A dozen blank lines, or a long run of blanks (no-break and wide spaces too), before more text.
     /((\r\n|[\n\r\v\f\u0085\u2028\u2029])[ \t\u00a0\u3000]*){12,}\S|[ \t\u00a0\u3000]{120,}\S/,
   ),
@@ -414,8 +422,8 @@ const COMMAND: MockRule[] = [
   r(
     "package_install",
     "medium",
-    "Paket kuruyor veya indirip çalıştırıyor (tedarik zinciri)",
-    "Installs, or downloads and runs, a package (supply chain)",
+    "İnternetten paket kuruyor ya da çalıştırıyor",
+    "Installs or runs a package from the internet",
     /\b(npm|pnpm|yarn|bun)\s+(i|install|add)\b\s+[^\s-]|\bpip3?\s+install\b|\bcargo\s+install\b|\bnpx\s+(-y\s+)?[a-z@]|\bwinget\s+install\b|\bchoco\s+install\b/i,
   ),
   // risk.rs reads these three from the commands (`detour.rs`).
@@ -465,8 +473,8 @@ const COMMAND: MockRule[] = [
   r(
     "network",
     "low",
-    "Ağ erişimi",
-    "Network access",
+    "İnternete bağlanıyor",
+    "Goes to the internet",
     /\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|ssh|scp|ftp|nc|ncat)\b/i,
   ),
   r(
@@ -507,7 +515,7 @@ const WRITE_PATH: MockRule[] = [
     "Changes a coding agent's hook, plugin or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
-  r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
+  r("ssh", "critical", "SSH anahtarlarına ya da kimlerin girebileceğine dokunuyor", "Touches SSH keys, or who may log in", /[\\/]\.ssh[\\/]|authorized_keys/i),
   r(
     "claude_hooks",
     "high",
@@ -518,52 +526,52 @@ const WRITE_PATH: MockRule[] = [
   r(
     "mcp_config",
     "high",
-    "MCP sunucu yapılandırması (komut çalıştırır)",
-    "MCP server configuration (runs commands)",
+    "MCP sunucularının listesine dokunuyor (içindekiler komut çalıştırır)",
+    "Touches the list of MCP servers (its entries run commands)",
     /(^|[\\/])\.mcp\.json$/i,
   ),
   r(
     "git_hooks",
     "high",
-    "Git hook veya git ayarı (otomatik çalışan kod)",
-    "Git hook or git config (code that runs automatically)",
+    "Git hook'una ya da git ayarına dokunuyor (kendiliğinden çalışan kod)",
+    "Touches a git hook or git's settings (code that runs by itself)",
     /[\\/]\.git[\\/](hooks[\\/]|config$)|(^|[\\/])\.gitconfig$/i,
   ),
   r(
     "shell_profile",
     "high",
-    "Kabuk profili / başlangıç dosyası (her açılışta çalışır)",
-    "Shell profile or startup file (runs every time)",
+    "Her terminalle ya da oturumla çalışan bir dosyaya dokunuyor",
+    "Touches a file that runs with every terminal or login",
     /(^|[\\/])(\.bashrc|\.bash_profile|\.zshrc|\.profile)$|profile\.ps1$/i,
   ),
   r(
     "system_files",
     "high",
-    "Sistem dosyası",
-    "System file",
+    "Bir sistem dosyasına dokunuyor",
+    "Touches a system file",
     /^[a-z]:[\\/]windows[\\/]|[\\/]drivers[\\/]etc[\\/]hosts$/i,
   ),
   r(
     "secrets",
     "high",
-    "Gizli bilgi dosyası",
-    "Secrets file",
+    "Gizli bilgi içeren bir dosyaya dokunuyor",
+    "Touches a file with secrets",
     /(^|[\\/])\.env(\.[\w-]+)?$|credentials(\.json)?$|\.npmrc$/i,
     "secret",
   ),
   r(
     "ci",
     "medium",
-    "CI iş akışı (depo sırlarıyla çalışır)",
-    "CI workflow (runs with repository secrets)",
+    "Bir CI iş akışına dokunuyor (depo sırlarıyla çalışır)",
+    "Touches a CI workflow (it runs with the repository's secrets)",
     /[\\/]\.github[\\/]workflows[\\/]|\.gitlab-ci\.yml$/i,
   ),
   r("claude_md", "medium", "Claude talimat dosyası", "Claude instructions file", /(^|[\\/])claude(\.local)?\.md$/i),
   r(
     "build_files",
     "low",
-    "Build/kurulum dosyası (komut çalıştırabilir)",
-    "Build or install file (can run commands)",
+    "Bir derleme ya da kurulum dosyasına dokunuyor (komut çalıştırabilir)",
+    "Touches a build or install file (it can run commands)",
     /(^|[\\/])(package\.json|build\.rs|makefile|setup\.py|cargo\.toml|vite\.config\.\w+)$/i,
   ),
 ];
@@ -609,8 +617,8 @@ const WEB: MockRule[] = [
   r(
     "exfil_known",
     "high",
-    "Bilinen veri sızdırma servisine gidiyor",
-    "Goes to a known data-exfiltration service",
+    "Veri sızdırmakla bilinen bir siteye gidiyor",
+    "Goes to a site known for leaking data",
     /pastebin\.com|transfer\.sh|webhook\.site|requestbin|ngrok\.(io|app)|pipedream\.net/i,
     "exfil",
   ),
@@ -629,7 +637,7 @@ const WEB: MockRule[] = [
     /\?[^#\s]{200,}/,
     "exfil",
   ),
-  r("plain_http", "low", "Şifresiz HTTP bağlantısı", "Unencrypted HTTP connection", /^http:\/\//i),
+  r("plain_http", "low", "Şifresiz bağlanıyor (HTTP)", "Connects without encryption (HTTP)", /^http:\/\//i),
 ];
 
 const SYNTHETIC: [string, RiskLevel, Pair][] = [
@@ -643,6 +651,19 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     ],
   ],
   ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
+  [
+    "screen_act",
+    "high",
+    [
+      "Bilgisayar kullanımı: bir şey gönderen, ödeyen, silen ya da imzalayan adım",
+      "Computer use: a step that sends, pays, deletes or signs something",
+    ],
+  ],
+  [
+    "screen_secret",
+    "high",
+    ["Bilgisayar kullanımı: parola, kod ya da kart bilgisi geçen adım", "Computer use: a step with a password, a code or a card"],
+  ],
   [
     "mcp_changed",
     "high",
@@ -821,7 +842,7 @@ function assessRaw(tool: string, input: Record<string, unknown>, cwd: string, of
       synth("mcp", "medium", ["Dış serviste değişiklik yapıyor", "Changes something in an external service"]);
     else
       found.push({
-        f: { category: "mcp_info", level: "low", label: ["Harici MCP aracı", "External MCP tool"], excerpt: "" },
+        f: { category: "mcp_info", level: "low", label: ["Harici bir MCP aracı kullanıyor", "Uses an external MCP tool"], excerpt: "" },
         tag: "",
       });
     target = JSON.stringify(input).slice(0, 600);
@@ -1296,6 +1317,7 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       ts,
       id: `req-${(i + 1).toString().padStart(4, "0")}`,
       session: pick(sessions),
+      agent: ["Claude Code", "Claude Code", "Codex", "Claude Code", "Cursor"][i % 5],
       project: cwd.split("\\").pop() ?? "",
       cwd,
       tool,
@@ -1422,8 +1444,8 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       target: "git reset --hard origin/main",
       labels: [
         ofRust(
-          "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
-          "Irreversible git operation (local changes may be lost)",
+          "Git'in geri getiremeyeceği değişiklikleri atıyor",
+          "Throws away changes git can't bring back",
           lang,
         ),
       ],
@@ -1459,7 +1481,8 @@ function effectiveRank(e: HistoryEntry): number {
 function fold(s: string): string {
   return s
     .toLowerCase()
-    .replace(/\u0307/g, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/\u0131/g, "i");
 }
 
@@ -1475,6 +1498,12 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
   const project = (f.project ?? "").trim().toLowerCase();
   // A finding is found by its name in the UI language too (audit.rs).
   const named = new Map(categories().map((c) => [c.id, fold(c.label)] as const));
+  const words = text.split(/\s+/).filter(Boolean);
+  const saysAll = (e: HistoryEntry) => {
+    const own = [e.target, e.project, e.tool, e.rule, e.agent ?? "", e.message, ...e.labels].map(fold);
+    const fields = [...own, ...(e.categories ?? []).map((id) => named.get(id) ?? "")];
+    return words.every((word) => fields.some((field) => field.includes(word)));
+  };
   return all
     .filter(
       (e) =>
@@ -1484,13 +1513,8 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
         (!f.decision || e.decision === f.decision) &&
         (!f.by || e.by === f.by) &&
         (!project || e.project.toLowerCase() === project) &&
-        (!text ||
-          fold(e.target).includes(text) ||
-          fold(e.project).includes(text) ||
-          fold(e.tool).includes(text) ||
-          fold(e.rule).includes(text) ||
-          e.labels.some((l) => fold(l).includes(text)) ||
-          (e.categories ?? []).some((id) => named.get(id)?.includes(text))),
+        (!f.agent || e.agent === f.agent) &&
+        saysAll(e),
     )
     .reverse();
 }
@@ -1541,6 +1565,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
   const projects = new Map<string, number>();
   const tools = new Map<string, number>();
   const labels = new Map<string, number>();
+  const agents = new Map<string, number>();
   const waits: number[] = [];
   for (const e of all) {
     const idx = bucket(e.ts);
@@ -1565,6 +1590,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
     if (["rule", "trusted", "session"].includes(e.by)) s.automatic++;
     if (["user", "hotkey", "batch"].includes(e.by)) waits.push(e.ms);
     projects.set(e.project, (projects.get(e.project) ?? 0) + 1);
+    if (e.agent) agents.set(e.agent, (agents.get(e.agent) ?? 0) + 1);
     tools.set(e.tool, (tools.get(e.tool) ?? 0) + 1);
     // Each finding once per entry, by id only when there is one per label (audit.rs findings_now).
     const ids = e.categories && e.categories.length === e.labels.length ? e.categories : null;
@@ -1584,6 +1610,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
   s.topProjects = top(projects);
   s.topTools = top(tools);
   s.topLabels = top(labels);
+  s.agents = top(agents);
   waits.sort((a, b) => a - b);
   s.medianMs = waits[Math.floor(waits.length / 2)] ?? 0;
   return s;
@@ -1623,11 +1650,7 @@ function sanitize(x: Settings): Settings {
   s.soundVolume = Math.min(1, Math.max(0, s.soundVolume));
   s.auditMaxMb = Math.min(200, Math.max(1, s.auditMaxMb));
   s.focusMinutes = Math.min(180, Math.max(5, Math.round(s.focusMinutes)));
-  if (s.promptProvider !== "ollama" && s.promptProvider !== "openai") s.promptProvider = DEFAULT_SETTINGS.promptProvider;
-  for (const key of ["ollamaModel", "openaiModel"] as const) {
-    const model = s[key].trim();
-    s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
-  }
+  s.mindModels = Object.fromEntries(Object.entries(s.mindModels).filter(([, model]) => model?.trim()));
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
   // As Rust: no locked category, each id once.
   s.disabledCategories = [...new Set(s.disabledCategories.filter((id) => !LOCKED.includes(id)))];
@@ -1689,8 +1712,9 @@ export async function createMockApi(): Promise<Api> {
   let paused = q.get("paused") === "1";
   /** What sessions may do unasked; `?grants=none` for a list with nothing in it. */
   let grants: SessionGrant[] = q.get("grants") === "none" ? [] : [
-    { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
-    { id: "g2", tool: "Edit", target: "C:\\Users\\dev\\src\\nobi\\src\\main.ts", folder: "", level: "medium", unsandboxed: false, at: Date.now() - 48 * 60_000 },
+    { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", edits: false, level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
+    { id: "g3", tool: "", target: "", folder: "C:\\Users\\dev\\src\\web-shop", edits: true, level: "low", unsandboxed: false, at: Date.now() - 21 * 60_000 },
+    { id: "g2", tool: "Edit", target: "C:\\Users\\dev\\src\\nobi\\src\\main.ts", folder: "", edits: false, level: "medium", unsandboxed: false, at: Date.now() - 48 * 60_000 },
   ];
   const histError = q.get("histError");
   const histUnreadable = histError === "read" ? `${HOME}\\AppData\\Roaming\\Nobi\\audit.jsonl: Access is denied. (os error 5)` : undefined;
@@ -1760,7 +1784,14 @@ export async function createMockApi(): Promise<Api> {
       .filter(Boolean)
       .join(" ");
   };
-  let mockOpenAiKeyStored = false;
+  const mockOffered = q.has("calendars") ? [{ address: "gnome:system-calendar", name: L(["Kişisel", "Personal"]) }, { address: "gnome:birthdays", name: L(["Doğum günleri", "Birthdays"]) }, ...[["TR", "Türkiye"], ["DE", "Deutschland"], ["JP", "日本"], ["US", "United States"]].map(([code, name]) => ({ address: `holidays:${code}`, name }))] : [];
+  let mockCalendars: CalendarStanding[] = q.has("calendars")
+    ? [
+        { id: "a", name: L(["İş", "Work"]), color: 0, host: "calendar.google.com", early: 5, read: Date.now() - 4 * 60_000, trouble: null, ahead: 14 },
+        { id: "b", name: L(["Aile", "Family"]), color: 3, host: "p42-caldav.icloud.com", early: null, read: Date.now() - 26 * 3_600_000, trouble: "gone", ahead: 2 },
+        { id: "c", name: "deniz@example.com", color: 1, host: "outlook.live.com", early: 15, read: Date.now() - 9 * 60_000, trouble: null, ahead: 1 },
+      ]
+    : [];
   /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
   const phoneParam = q.get("phone");
   const mockPhone: PhoneStatus = {
@@ -1769,6 +1800,9 @@ export async function createMockApi(): Promise<Api> {
     pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
     trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
   };
+  /** ?gpt=on: signed in to ChatGPT; ?gpt=signing: the user is in the browser; ?gpt=out: signed out again. */
+  const gptParam = q.get("gpt");
+  const mockGpt: ChatGptAccount = { on: gptParam === "on", email: gptParam && gptParam !== "signing" ? "deniz@example.com" : "", signing: gptParam === "signing" };
   /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run an old relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
   /** ?agentsLost=codex,cursor: the move from 2.x took these connections out. */
@@ -1799,6 +1833,7 @@ export async function createMockApi(): Promise<Api> {
       hookReady: !relayMissing,
       events: legacy ? [...AGENT_EVENTS[provider]] : [],
       stale: legacy,
+      found: ["codex", "cursor", "opencode"].includes(provider),
     };
     agentStatuses.set(provider, status);
     return status;
@@ -2006,7 +2041,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2026,9 +2061,12 @@ export async function createMockApi(): Promise<Api> {
     hookReady: !relayMissing,
     events: noneThere
       ? []
-      : ALL_EVENTS.filter((e) => !["StopFailure", "SubagentStart", "SubagentStop", "StatusLine"].includes(e)),
+      : // ?eventsDiffer=1: other events were chosen here than settings.json has.
+        ALL_EVENTS.filter((e) => e !== "StatusLine" && !(q.get("eventsDiffer") === "1" && e.startsWith("Subagent"))),
     stale: q.get("stale") === "1" && !previewError,
     foreignStatusLine: foreignStatus,
+    // ?modOff=1: Nobi's plugin was switched off in Claude Code.
+    modOff: q.get("modOff") === "1" && !noneThere,
     // ?gitBash=1: a Windows profile path no hook command runs in both shells.
     gitBashOnly: q.get("gitBash") === "1" && platform === "windows",
   };
@@ -2036,6 +2074,10 @@ export async function createMockApi(): Promise<Api> {
   const emit = (name: string, payload: unknown) => {
     window.setTimeout(() => listeners.get(name)?.forEach((fn) => fn(clone(payload))), 0);
   };
+  const mind = mockMind(q, () => settings, (what) => {
+    settings = sanitize({ ...settings, ...what });
+    emit("settings-changed", settings);
+  }, () => mockGpt.on, L);
   const hotkeys = (): HotkeyStatus[] =>
     (["toggle", "deny", "allow", "dnd", "assistant"] as const).map((action) => {
       const accel = settings.hotkeys[action];
@@ -2046,8 +2088,8 @@ export async function createMockApi(): Promise<Api> {
         ok: !taken,
         error: taken
           ? L([
-              "kaydedilemedi (başka bir uygulama kullanıyor olabilir): HotKey already registered",
-              "couldn't register (another app may be using it): HotKey already registered",
+              "başka bir uygulama kullanıyor olabilir",
+              "another app may be using it",
             ])
           : null,
       };
@@ -2177,7 +2219,15 @@ export async function createMockApi(): Promise<Api> {
   const api: Api = {
     mock: true,
     listenStanding: async () => clone(ears),
-    listenPhrases: async () => COMMANDS.map((command) => ({ command, phrases: said()[command] })),
+    listenPhrases: async () => {
+      const all = ANSWERED as Record<string, { nth: string[][]; send: string[] }>;
+      const { nth, send } = all[settings.listenLang || getLang()] ?? all.en;
+      return [
+        ...COMMANDS.map((command) => ({ command, phrases: said()[command] })),
+        { command: "option", phrases: nth.map((ways) => ways[1]).slice(0, 3) },
+        { command: "send", phrases: send },
+      ];
+    },
     listenFetch: async () => {
       Object.assign(ears, { percent: 0, failed: null });
       fetching = window.setInterval(() => {
@@ -2217,16 +2267,16 @@ export async function createMockApi(): Promise<Api> {
       await delay(30);
       return clone(deletes);
     },
-    undoRestore: async (id: string) => {
+    undoRestore: async (id: string, beside = false) => {
       await delay(200);
       const d = deletes.find((x) => x.id === id);
       if (!d) throw new Error("undo_gone");
-      const left = q.get("deletes") === "there" ? 1 : 0;
+      const left = q.get("deletes") === "there" && !beside ? 1 : 0;
       const files = d.files - left;
       deletes = deletes.filter((x) => x.id !== id);
       if (left) deletes = [{ ...d, files: left, names: d.names.slice(0, 1), more: 0 }, ...deletes];
       emit("undo-changed", null);
-      return { files, left };
+      return { files, left, beside: beside ? ["index (old copy).ts"] : [] };
     },
     undoForget: async (id: string | null) => {
       await delay(40);
@@ -2235,12 +2285,16 @@ export async function createMockApi(): Promise<Api> {
     },
     buddyResetPosition: async () => null,
     tryMascotSize: async () => null,
-    buddyDo: async (what) => {
-      if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
+    welcoming: async () => {},
+    ruleSuggestionKeep: async () => {},
+    hotkeysRest: async () => {},
+    setDnd: async (on, long = null) => {
+      const until = !on || !long ? 0 : long === "morning" ? new Date().setHours(31, 0, 0, 0) / 1000 : Date.now() / 1000 + Number(long) * 60;
+      settings = { ...settings, dnd: on, dndUntil: Math.floor(until) };
       emit("settings-changed", settings);
-      return null;
     },
     sessionGrants: async () => clone(grants),
+    practice: (risky) => new Promise((resolve) => window.setTimeout(() => resolve(risky ? "deny" : "allow"), 1500)),
     sessionGrantTakeBack: async (id: string) => {
       grants = grants.filter((g) => g.id !== id);
       return clone(grants);
@@ -2252,6 +2306,7 @@ export async function createMockApi(): Promise<Api> {
     },
     showIsland: async () => null,
     // What Rust does (presence.rs), without a mascot to show for it.
+    meForget: async () => ({ name: "", birthday: "", words: {} }),
     buddyAway: async (choice) => {
       const now = Math.floor(Date.now() / 1000);
       settings = { ...settings, buddyAway: choice === "back" ? 0 : choice === "called" ? -1 : now + (choice === "morning" ? 8 * 60 : Number(choice)) * 60 };
@@ -2269,6 +2324,7 @@ export async function createMockApi(): Promise<Api> {
       settings: clone(settings),
       systemLang,
       hooksLost: lost && !previewError,
+      hooksOld: q.get("stale") === "1",
       hooksUnreadable: previewError,
       agentsLost: [...lostAgents],
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },
@@ -2276,6 +2332,7 @@ export async function createMockApi(): Promise<Api> {
       hookPath: hookStatus.hookPath,
       platform,
       fullscreenSupported: true,
+      callSupported: true,
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
@@ -2296,7 +2353,8 @@ export async function createMockApi(): Promise<Api> {
       throwSaveError();
       return clone(settings);
     },
-    quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?call: somebody is in one.
+    quietState: async () => (settings.dnd ? "dnd" : settings.quietCall && q.has("call") ? "call" : null),
     // ?sounds=own: two files of the user's (neither is real audio, so the
     // built-in cue plays, as for a file the browser can't decode); =large: one
     // over the limit as well.
@@ -2318,12 +2376,21 @@ export async function createMockApi(): Promise<Api> {
             ]
           : [],
         tooLarge: mode === "large" ? ["error.wav"] : [],
+        unknown: mode === "large" ? ["onay.wav", "notes.txt"] : [],
       };
     },
     // ?update=<newer|page|current|unreachable>: what the update check answers
     // (page: a newer version this copy cannot install itself);
     // ?updating=<offer|download|waiting|install|unreachable|missing|signature|failed>:
     // an install on its way, or how it ended.
+    weatherFind: async (name) => {
+      await delay(300);
+      if (/^x/i.test(name)) return [];
+      return [
+        { name: "Kraków", admin1: "Małopolskie", country: "Polska", timezone: "Europe/Warsaw", latitude: 50.06, longitude: 19.94 },
+        { name: "Kraków", admin1: "Lubelskie", country: "Polska", timezone: "Europe/Warsaw", latitude: 51.02, longitude: 23.1 },
+      ];
+    },
     updateCheck: async () => {
       const status = q.get("update") ?? "newer";
       if (status === "current") return { status: "current" as const, latest: version };
@@ -2357,12 +2424,13 @@ export async function createMockApi(): Promise<Api> {
       return picks[Math.floor(Math.random() * picks.length)];
     },
     closeSettingsWindow: async () => {},
+    settingsReady: async () => {},
     settingsVisible: async () => true,
     hooksStatus: async () =>
       clone({ ...hookStatus, readError: previewError ? unparseable(hookStatus.settingsPath) : null }),
     agentHooksStatus: async (provider: AgentProvider) => {
       const status = agentStatus(provider);
-      return clone({ ...status, readError: previewError ? unparseable(status.settingsPath) : null });
+      return clone({ ...status, readError: previewError ? unparseable(status.settingsPath) : null, mentionsUs: previewError });
     },
     agentHooksPreview: async (provider: AgentProvider, install: boolean): Promise<HookPreview> => {
       await delay(120);
@@ -2389,20 +2457,13 @@ export async function createMockApi(): Promise<Api> {
       status.events = install ? [...AGENT_EVENTS[provider]] : [];
       return backup;
     },
-    rewritePrompt: async (text: string, _agent: string, provider: "ollama" | "openai") => {
+    rewritePrompt: async (text: string) => {
       await delay(500);
-      if (provider === "openai" && !mockOpenAiKeyStored)
-        throw new Error(L(["Önce OpenAI API anahtarını güvenli şekilde kaydet.", "Save your OpenAI API key securely first."]));
+      if (!mind.who().agreed) throw { text: L(["Henüz yanıt verecek kimse yok.", "There is nobody to answer yet."]), help: "key" };
       return text.trim().replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
     },
-    openAiKeyStatus: async () => mockOpenAiKeyStored,
-    saveOpenAiKey: async (apiKey: string) => {
-      if (apiKey.trim().length < 20) throw new Error(L(["Geçerli bir OpenAI API anahtarı gir.", "Enter a valid OpenAI API key."]));
-      mockOpenAiKeyStored = true;
-    },
-    deleteOpenAiKey: async () => {
-      mockOpenAiKeyStored = false;
-    },
+    ...mind.api,
+    ...mockLive(q, emit),
     phoneStatus: async () => ({ ...mockPhone }),
     phoneConnect: async (token: string) => {
       await delay(400);
@@ -2419,6 +2480,43 @@ export async function createMockApi(): Promise<Api> {
       return { ...mockPhone };
     },
     phoneTest: async () => void (await delay(300)),
+    calendars: async () => [...mockCalendars],
+    calendarsOffered: async () => mockOffered.filter((one) => mockCalendars.every((c) => c.name !== one.name)),
+    calendarAdd: async (address: string) => {
+      await delay(500);
+      const own = mockOffered.find((one) => one.address === address);
+      const holidays = address.startsWith("holidays:");
+      if (own) return (mockCalendars = [...mockCalendars, { id: own.address, name: own.name, color: mockCalendars.length, host: holidays ? "holidays" : "GNOME", early: holidays ? null : 5, read: Date.now(), trouble: null, ahead: holidays ? 1 : 3 }]);
+      const wrong = ["page", "gone", "away", "known"].find((word) => address.includes(word));
+      if (wrong || !/^\w+:\/\/.+\..+\//.test(address)) throw new Error(wrong ?? "address");
+      const color = mockCalendars.length;
+      mockCalendars = [...mockCalendars, { id: `n${color}`, name: L(["Yeni takvim", "New calendar"]), color, host: new URL(address.replace(/^webcal/, "https")).host, early: 5, read: Date.now(), trouble: null, ahead: 5 }];
+      return mockCalendars;
+    },
+    calendarChange: async (id, name, color, early) => (mockCalendars = mockCalendars.map((c) => (c.id === id ? { ...c, name, color, early } : c))),
+    calendarRemove: async (id: string) => (mockCalendars = mockCalendars.filter((c) => c.id !== id)),
+    chatgptAccount: async () => ({ ...mockGpt }),
+    chatgptSignIn: async () => {
+      mockGpt.signing = true;
+      await delay(1200);
+      if (!mockGpt.signing) throw new Error("");
+      Object.assign(mockGpt, { on: true, email: "deniz@example.com", signing: false });
+      await mind.api.mindChoose("chatgpt");
+      emit("chatgpt-changed", null);
+      return { ...mockGpt };
+    },
+    chatgptCancel: async () => {
+      mockGpt.signing = false;
+      emit("chatgpt-changed", null);
+    },
+    chatgptSignOut: async () => {
+      mockGpt.on = false;
+      settings = sanitize({ ...settings, mind: settings.mind === "chatgpt" ? "auto" : settings.mind });
+      emit("settings-changed", settings);
+      emit("chatgpt-changed", null);
+      return { ...mockGpt };
+    },
+    chatgptUsage: async () => true,
     hooksPreview: async (install: boolean): Promise<HookPreview> => {
       await delay(120);
       if (install && relayMissing) throw new Error("relay_missing");
@@ -2457,7 +2555,7 @@ export async function createMockApi(): Promise<Api> {
           eventsMissing: AGENT_EVENTS[provider].filter((e) => !status.events.includes(e)),
           stale: status.stale,
           roundtripMs: relayMissing ? null : 23,
-          codexActivity: null,
+          lastEvent: null,
           inputGuard: q.get("noguard") !== "1",
           error: null,
         };
@@ -2479,7 +2577,7 @@ export async function createMockApi(): Promise<Api> {
         eventsMissing: missing,
         stale: hookStatus.stale,
         roundtripMs: relayMissing ? null : 23,
-        codexActivity: null,
+        lastEvent: provider === "codex" ? null : { event: "Stop", at: Date.now() - 90_000 },
         inputGuard: q.get("noguard") !== "1",
         error: null,
         statusLine,
@@ -2542,11 +2640,26 @@ export async function createMockApi(): Promise<Api> {
       if (ioError) throw ioRefused();
       // Rust refuses JSON that isn't a Nobi settings file (Claude's own settings.json, say).
       if (importBad) throw new Error("not_nobi_settings");
+      if (q.get("import") === "loose") {
+        const looser: Looser[] = [
+          { what: "brake", names: [] },
+          { what: "ceiling", names: ["medium"] },
+          { what: "categories", names: [L(["Zorla push", "Force push"])] },
+          { what: "rules", names: ["npm test (Bash · npm test)", "Bash · docker compose"] },
+          { what: "lost", names: [L(["Yayınlama", "No publishing"]) + " (Bash · npm publish)"] },
+          { what: "trusted", names: [`${HOME}\\projects`] },
+          { what: "undo", names: ["1"] },
+          { what: "allowKey", names: ["Ctrl+Alt+A"] },
+        ];
+        return { asks: { looser } };
+      }
       emit("settings-changed", settings);
       // In effect even when the write then fails (lib.rs try_store).
       throwSaveError();
-      return clone(settings);
+      return { done: { settings: clone(settings), copy: "settings.bak-20261223-151210.json" } };
     },
+    settingsImportGo: async () => ({ settings: clone(settings), copy: "settings.bak-20261223-151210.json" }),
+    settingsBack: async () => ({ settings: clone(settings), copy: "settings.bak-20261223-151255.json" }),
     // Rust writes a "nobiRules": 1 marker, and no ids or folders.
     rulesExport: async () => {
       if (ioError) throw ioRefused();
@@ -2588,7 +2701,7 @@ export async function createMockApi(): Promise<Api> {
       emit("settings-changed", settings);
       // In effect even when the write then fails (lib.rs try_store).
       throwSaveError();
-      return clone(settings);
+      return { settings: clone(settings), copy: "settings.bak-20261223-151210.json" };
     },
     rulePatternCheck: async (mode: RuleMode, pattern: string) => {
       await delay(20);

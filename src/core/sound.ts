@@ -9,8 +9,10 @@
 // cue (`finish.wav`): Rust reads it (`sounds.rs`) and it plays in the cue's
 // place. A file the browser can't decode leaves the synthesised cue playing.
 //
-// The AudioContext is suspended whenever the island goes quiet, and after each
-// preview in Settings — a running one keeps an audio thread busy even when silent.
+// The AudioContext is suspended after every cue, a moment after its last note: a
+// running one keeps an audio thread busy, and at first the sound device open, even
+// when it is silent. (Waiting for the island to go quiet is not enough: its mascot
+// is awake for as long as an agent works.)
 
 import type { MascotTheme } from "./mascot-theme";
 import { VOICE_RATE, renderVoice, type VoiceMood } from "./voice";
@@ -31,6 +33,7 @@ export type SoundName =
   | "dizzy"
   | "blip"
   | "focus"
+  | "timer"
   | "reminder";
 
 /** A file of the user's for one cue, as `sounds.rs` reads it. */
@@ -46,6 +49,8 @@ export interface CustomSounds {
   sounds: CustomSoundFile[];
   /** Files named after a cue that are over the size limit. */
   tooLarge: string[];
+  /** Files no sound is played from: no sound has their name. */
+  unknown?: string[];
 }
 
 /** A cue is short; a longer file is cut here. */
@@ -135,6 +140,14 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0.15, freq: 1175, dur: 0.16, wave: "sine", gain: 0.4 },
     { at: 0.3, freq: 1568, dur: 0.42, wave: "sine", gain: 0.32 },
   ],
+  // A timer the user set has run out: a trill, as a kitchen's has it.
+  timer: [
+    { at: 0, freq: 1319, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.11, freq: 1047, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.22, freq: 1319, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.33, freq: 1047, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.44, freq: 1319, dur: 0.34, wave: "triangle", gain: 0.45 },
+  ],
   // An agenda item's time: a soft double ping.
   reminder: [
     { at: 0, freq: 988, dur: 0.09, wave: "sine", gain: 0.38 },
@@ -156,6 +169,9 @@ const SAID: Partial<Record<SoundName, VoiceMood>> = {
   dizzy: "ask",
 };
 
+/** The user has asked for this one, to the minute: it is heard while it is quiet, too. */
+const ANYWAY: SoundName = "timer";
+
 class SoundEngine {
   enabled = true;
   volume = 0.35;
@@ -163,6 +179,9 @@ class SoundEngine {
   private muted = new Set<string>();
   /** Do-not-disturb, quiet hours or a full-screen app: stay silent. */
   quiet = false;
+  /** The microphone is open: a call that comes now waits until it is closed. */
+  private held = false;
+  private waiting: [SoundName, VoiceMood | undefined] | null = null;
   /** The user's own files, by cue. */
   private custom = new Map<SoundName, CustomCue>();
   /** The mascot the news is said by; null: short tones. */
@@ -170,11 +189,14 @@ class SoundEngine {
   /** Its calls, each worked out the first time it is heard. */
   private calls = new Map<VoiceMood, AudioBuffer>();
 
+  /** News sounds for so many seconds: what else plays gives way (core/murmur.ts). */
+  onNews: (seconds: number) => void = () => {};
+
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private idleTimer: number | null = null;
-  /** When the user's file that is playing ends (`performance.now()`), 0 for none. */
-  private fileEnds = 0;
+  /** When the last of what is playing ends (`performance.now()`). */
+  private ends = 0;
 
   private ensure(): AudioContext | null {
     if (this.ctx) return this.ctx;
@@ -192,8 +214,9 @@ class SoundEngine {
 
   /** WebView2 can hand us a suspended context; call after any user input. */
   resume() {
-    this.cancelIdle();
-    void this.ctx?.resume();
+    if (!this.ctx) return;
+    void this.ctx.resume();
+    this.suspendAfter(0);
   }
 
   /**
@@ -207,7 +230,7 @@ class SoundEngine {
     this.suspendAfter(after * 1000);
   }
 
-  /** Suspends once `ms` and the file that is playing have passed, plus the tail. */
+  /** Suspends once `ms` and whatever is playing have passed, plus the tail. */
   private suspendAfter(ms: number) {
     this.cancelIdle();
     this.idleTimer = window.setTimeout(
@@ -215,7 +238,7 @@ class SoundEngine {
         this.idleTimer = null;
         void this.ctx?.suspend();
       },
-      Math.max(ms, this.fileEnds - performance.now()) + 1500,
+      Math.max(ms, this.ends - performance.now()) + 1500,
     );
   }
 
@@ -257,28 +280,42 @@ class SoundEngine {
 
   /** Plays a cue; the mascot may say it its own way (`mood`), a tone stays the cue's. */
   play(name: SoundName, mood?: VoiceMood) {
-    if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has(name)) return;
-    this.force(name, mood);
+    if (!this.enabled || (this.quiet && name !== ANYWAY) || this.volume <= 0 || this.muted.has(name)) return;
+    if (this.held) {
+      // Only news is worth telling late: a call of the mascot's, the last one, or one that warns.
+      if ((SAID[name] || name === ANYWAY) && (this.waiting?.[0] !== "danger" || name === "danger")) this.waiting = [name, mood];
+      return;
+    }
+    if (SAID[name] || name === "reminder") this.onNews(this.length(name, mood) + 0.6);
+    this.preview(name, mood);
+  }
+
+  /** Nothing is played while Nobi listens; the news of that time comes after it. */
+  hold(on: boolean) {
+    if (on === this.held) return;
+    this.held = on;
+    const late = this.waiting;
+    this.waiting = null;
+    if (!on && late) this.play(...late);
   }
 
   /**
-   * A preview button in Settings: plays regardless of mute and quiet, then
-   * suspends the context once the cue has finished. No frame loop there calls
-   * idle(), and the settings window is only hidden when closed, so the context
-   * would otherwise run until Nobi quits. A later cue cancels the suspend.
+   * A preview button in Settings: plays regardless of mute and quiet. Like every
+   * cue it suspends the context once it has finished; a later one puts that off.
    */
-  preview(name: SoundName) {
-    this.force(name);
+  preview(name: SoundName, mood?: VoiceMood) {
+    this.force(name, mood);
     if (!this.ctx) return;
+    this.ends = Math.max(this.ends, performance.now() + this.length(name, mood) * 1000);
     // Armed whatever the state: a resume() just asked for may not have happened yet.
-    this.suspendAfter(this.length(name) * 1000);
+    this.suspendAfter(0);
   }
 
   /** How long a cue takes, in seconds. */
-  length(name: SoundName): number {
+  length(name: SoundName, said: VoiceMood | undefined = SAID[name]): number {
     const own = this.custom.get(name);
     if (own && !own.failed) return Math.min(own.buffer?.duration ?? CUSTOM_MAX_SECONDS, CUSTOM_MAX_SECONDS);
-    const mood = this.speaker ? SAID[name] : undefined;
+    const mood = this.speaker ? said : undefined;
     const call = mood && this.calls.get(mood);
     return call ? call.duration : Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
   }
@@ -363,7 +400,7 @@ class SoundEngine {
     src.start(t0);
     src.stop(t0 + CUSTOM_MAX_SECONDS);
     const ends = performance.now() + Math.min(buffer.duration, CUSTOM_MAX_SECONDS) * 1000;
-    this.fileEnds = Math.max(this.fileEnds, ends);
+    this.ends = Math.max(this.ends, ends);
     // Decoding can finish after the island asked to go quiet: ask again, with the file's length.
     if (this.idleTimer != null) this.suspendAfter(0);
   }

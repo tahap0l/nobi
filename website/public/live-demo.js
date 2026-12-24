@@ -22,6 +22,9 @@
       ["low", "demo=low", "low", "Düşük riskli istek", "A low-risk request"],
       ["batch", "demo=batch", "low", "Birkaçına birden cevap", "Several at once"],
     ]],
+    [["Kendini dene", "Test yourself"], [
+      ["drill", "demo=drill", "", "Fark eder miydin?", "Would you have noticed?"],
+    ]],
     [["Claude soruyor", "Claude asks"], [
       ["question", "demo=question", "", "Bir soru", "A question"],
       ["plan", "demo=plan", "", "Bir plan", "A plan"],
@@ -31,10 +34,12 @@
       ["assistant", "demo=assistant&lib=1&text=", "", "Asistan", "The assistant"],
     ]],
     [["Bekleyen yokken", "Nothing waiting"], [
-      ["media", "demo=overview&media=art&page=media", "", "Müzik ve odak", "Music and focus"],
-      ["agenda", "demo=overview&media=art&page=agenda", "", "Ajanda", "Agenda"],
-      ["weather", "demo=overview&media=art&weather=61&page=weather", "", "Hava durumu", "Weather"],
-      ["system", "demo=overview&media=art&page=system", "", "Sistem", "System"],
+      ["media", "demo=overview&media=art&page=media", "", "Müzik", "Music"],
+      ["day", "demo=overview&media=art&page=day", "", "Günün", "Your day"],
+      ["focus", "demo=overview&media=art&page=focus", "", "Odak sayacı", "Focus timer"],
+      ["weather", "demo=overview&media=art&weather=3&times&page=weather", "", "Hava durumu", "Weather"],
+      ["system", "demo=overview&media=art&page=system&slow=program", "", "Sistem", "System"],
+      ["shelf", "demo=shelf", "", "Raf", "The shelf"],
       ["compact", "demo=compact", "", "Küçülmüş ada", "The island folded"],
     ]],
     [["Hepsi", "All of it"], [["tour", "demo=tour", "", "Sırayla göster", "Show me in turn"]]],

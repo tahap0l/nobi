@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- The sounds to concentrate by (src/core/murmur.ts), to listen to: ten seconds of each, or one for as long as one likes.
+     On the dev server only: npm run dev, then /tests/murmurs.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nobi's murmurs</title>
+<style>
+  body { display: grid; gap: 14px; justify-items: start; max-width: 520px; margin: 60px auto; padding: 0 20px; font: 15px/1.5 system-ui; color-scheme: light dark; }
+  button { padding: 8px 18px; border: 1px solid; border-radius: 99px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #ffb454; border-color: #ffb454; color: #201300; }
+  div { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<strong>Rain, wind, sea, brown noise</strong>
+<button id="all">All four, ten seconds each</button>
+<div id="one"></div>
+<label>Loudness <input id="loud" type="range" min="0" max="2" step="0.05" value="1"></label>
+<span id="says" role="status"></span>
+<script type="module">
+  import { MURMURS, RATE, round } from "/src/core/murmur.ts";
+  const says = document.getElementById("says");
+  const made = new Map();
+  const ctx = new AudioContext({ sampleRate: RATE });
+  const out = ctx.createGain();
+  out.connect(ctx.destination);
+  document.getElementById("loud").oninput = (e) => { out.gain.value = Number(e.target.value); };
+  let playing = null;
+  function buffer(name) {
+    if (made.has(name)) return made.get(name);
+    const began = performance.now();
+    const work = round(name);
+    let step;
+    do step = work.next(); while (!step.done);
+    const b = ctx.createBuffer(1, step.value.length, RATE);
+    b.copyToChannel(step.value, 0);
+    made.set(name, b);
+    says.textContent = `${name}: made in ${Math.round(performance.now() - began)} ms`;
+    return b;
+  }
+  function stop() {
+    if (playing) { playing.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.2); playing.source.stop(ctx.currentTime + 1.2); }
+    playing = null;
+    for (const b of document.querySelectorAll("#one button")) b.setAttribute("aria-pressed", "false");
+  }
+  function play(name) {
+    stop();
+    void ctx.resume();
+    const source = ctx.createBufferSource();
+    source.buffer = buffer(name);
+    source.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(gain).connect(out);
+    source.start();
+    gain.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
+    playing = { name, source, gain };
+    document.querySelector(`[data-name="${name}"]`).setAttribute("aria-pressed", "true");
+  }
+  let turn = 0;
+  for (const name of MURMURS) {
+    const b = Object.assign(document.createElement("button"), { textContent: name });
+    b.dataset.name = name;
+    b.onclick = () => { turn++; if (playing?.name === name) stop(); else play(name); };
+    document.getElementById("one").append(b);
+  }
+  document.getElementById("all").onclick = async () => {
+    const mine = ++turn;
+    for (const name of MURMURS) {
+      if (mine !== turn) return;
+      play(name);
+      await new Promise((done) => setTimeout(done, 10_000));
+    }
+    if (mine === turn) stop();
+  };
+</script>
+</body>
+</html>

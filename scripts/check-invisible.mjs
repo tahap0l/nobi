@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 /** The image formats the repository keeps: everything else must be UTF-8 text. */
-const IMAGES = /\.(?:png|jpg|bmp|webp|ico|icns)$/i;
+const IMAGES = /\.(?:png|jpg|bmp|webp|ico|icns|mp4)$/i;
 
 const ranges = [
   [0x0000, 0x0008], // C0 controls (tab, line feed and carriage return are fine)

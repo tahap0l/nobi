@@ -160,7 +160,7 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 /* Who holds it: a head each, and a lamp under the chosen one. */
 .holder { position: relative; z-index: 1; grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin-top: 18px; }
 .holder-title { flex: none; color: var(--muted); font: 500 1rem var(--sans); letter-spacing: 0; }
-.heads { display: grid; grid-template-columns: repeat(14, minmax(0, 54px)); gap: 6px; }
+.heads { display: grid; grid-template-columns: repeat(11, minmax(0, 54px)); gap: 10px 6px; }
 .head-choice { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 4px; border: 0; border-radius: 17px; background: transparent; transition: background-color 0.12s; }
 .head-choice canvas { width: 100%; height: 100%; }
 .head-choice:hover { background: var(--raised); }
@@ -229,7 +229,7 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .carousel img { position: absolute; inset: 0; height: 100%; opacity: 0; transition: opacity 0.35s; }
 .carousel img.on { opacity: 1; }
 
-/* A request as the bot sends it, and a message before and after Prompt Studio. */
+/* A request as the bot sends it, a message before and after Prompt Studio, and a few lines to the mascot. */
 .phone-demo, .prompt-demo { display: grid; gap: 12px; width: min(420px, 100%); padding: 22px; border-radius: 24px; background: var(--over); color: var(--text-2); }
 .phone-demo strong { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
 .phone-demo code { padding: 12px 14px; border-radius: 13px; background: var(--sunk); color: var(--text); font-size: 0.98rem; }
@@ -241,6 +241,12 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .pd-before p { color: var(--muted); }
 .pd-after { padding: 16px 18px; border-radius: 16px; background: rgba(var(--accent-rgb), 0.16); }
 .pd-after p { color: var(--text); }
+/* What one types to the mascot, and what comes of it: its bubble, as src/talk/talk.css has it. */
+.ask-demo { display: grid; gap: 10px; width: min(430px, 100%); padding: 24px 22px; border-radius: 28px; background: var(--over); color: var(--text); }
+.ask-you { justify-self: end; padding: 9px 16px; border-radius: 20px; background: var(--raised); }
+.ask-you small { margin-right: 6px; color: var(--muted); font-size: 0.9em; }
+.ask-demo p:not(.ask-you) { margin-bottom: 10px; color: var(--text-2); }
+.ask-demo p:last-child { margin-bottom: 0; }
 
 /* ── The mascots ──────────────────────────────────────────────────────────── */
 .show > img { width: 100%; border-radius: 28px; }
@@ -249,7 +255,7 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .show-stage::before { content: ""; position: absolute; left: 50%; top: -90px; width: 620px; height: 720px; margin-left: -310px; background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.42), rgba(var(--accent-rgb), 0.16) 55%, transparent); -webkit-mask-image: conic-gradient(from 152deg at 50% 6%, transparent 0, #000 9deg, #000 47deg, transparent 56deg); mask-image: conic-gradient(from 152deg at 50% 6%, transparent 0, #000 9deg, #000 47deg, transparent 56deg); opacity: var(--beam); }
 .show-stage::after { content: ""; position: absolute; left: 20%; right: 20%; bottom: 34px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--shadow), 0.5), transparent); }
 .show-mascot { position: absolute; inset: 18px 30px 36px; z-index: 1; }
-.show .heads { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px 8px; max-width: 480px; margin-bottom: 34px; }
+.show .heads { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px 8px; max-width: 540px; margin-bottom: 34px; }
 .show .chips { max-width: 600px; }
 .show .button { margin-top: 24px; }
 
@@ -276,18 +282,24 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 
 /* ── Download ─────────────────────────────────────────────────────────────── */
 .downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.os-card { position: relative; display: flex; flex-direction: column; min-height: 330px; padding: 28px; border-radius: 28px; overflow: hidden; background: var(--panel); text-decoration: none; }
+.os-card { position: relative; display: flex; flex-direction: column; min-height: 330px; padding: 28px; border-radius: 28px; overflow: hidden; background: var(--panel); }
 .os-logo { color: var(--text-2); }
 .os-card h3 { margin-top: 22px; font-size: 1.7rem; }
 .os-card p { margin-top: 10px; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+.os-card .next { font-size: 0.96rem; }
+.os-card .next strong { color: var(--text-2); font-weight: 600; }
+.os-card .next code { font-size: 0.92em; }
+.os-card .next a { color: var(--text-2); text-decoration-color: rgba(var(--ink), 0.3); text-underline-offset: 4px; white-space: nowrap; }
+.os-card .next a:hover { color: var(--text); text-decoration-color: currentColor; }
 .os-card .files { margin-top: auto; padding-top: 18px; color: var(--muted); font-size: 0.94rem; }
-.os-card .go { display: grid; place-items: center; min-height: 48px; margin-top: 12px; border-radius: 15px; background: var(--raised); font-weight: 600; transition: background-color 0.12s; }
-.os-card:hover .go { background: var(--raised-hover); }
+.go-row { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 10px; margin-top: 12px; }
+.os-card .go { display: grid; place-items: center; min-height: 48px; padding-inline: 8px; border-radius: 15px; background: var(--raised); color: var(--text); font-weight: 600; text-align: center; text-decoration: none; transition: background-color 0.12s; }
+.os-card .go:hover { background: var(--raised-hover); }
 .os-card .yours { display: none; position: absolute; top: 30px; right: 28px; color: var(--accent); font-size: 0.96rem; font-weight: 600; }
 .os-card.is-yours { background: radial-gradient(130% 90% at 100% 0, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.06) 62%, transparent), var(--panel); }
 .os-card.is-yours .yours { display: block; }
 .os-card.is-yours .go { background: var(--key); color: var(--on-key); }
-.os-card.is-yours:hover .go { background: var(--key-hover); }
+.os-card.is-yours .go:hover { background: var(--key-hover); }
 .download-note { max-width: 780px; margin-top: 20px; color: var(--muted); font-size: 0.98rem; }
 .download-note + .download-note { margin-top: 8px; }
 .section-heading .download-latest { font-size: 1rem; }
@@ -392,7 +404,7 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .hero h1 { margin-top: 14px; font-size: clamp(2.3rem, 11.4vw, 3.4rem); }
   .hero-lede { margin-top: 18px; font-size: 1.12rem; }
   .hero-actions .button { flex: 1 1 100%; }
-  .heads, .show .heads { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 6px; width: 100%; }
+  .heads, .show .heads { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 6px; width: 100%; }
   .lab-scenes { margin-inline: -16px; padding-inline: 16px; }
   .desk, .show-stage, .os-card { border-radius: 22px; }
   .topic-figure { margin-left: 0; }
@@ -415,7 +427,7 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
 }
 @media (forced-colors: active) {
   .lantern i, .show-stage::before, .show-stage::after, .closing-mascot::before { display: none; }
-  .button, .chip, .lab-scene, .os-card, .head-choice { border: 1px solid ButtonText; }
+  .button, .chip, .lab-scene, .os-card, .os-card .go, .head-choice { border: 1px solid ButtonText; }
   .chip[aria-pressed="true"], .lab-scene[aria-pressed="true"], .head-choice[aria-checked="true"] { border: 3px solid Highlight; }
   .lamp, .lamps i, .topic[open] .lamp { forced-color-adjust: none; }
 }

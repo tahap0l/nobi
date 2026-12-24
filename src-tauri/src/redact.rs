@@ -8,11 +8,13 @@
 // "token" or "password" in a sentence is not a secret: only a value written
 // to it (`=`, `:`) or handed to a flag (`--password x`) is.
 
+use std::ops::Range;
 use std::sync::LazyLock;
 
 use regex::{Captures, Regex};
 
-const MASK: &str = "•••";
+/// What stands in the place of a secret.
+pub const MASK: &str = "•••";
 
 struct Pattern {
     re: Regex,
@@ -52,6 +54,77 @@ const BEFORE: &str = r#"(?:^|[\s?&;,{(\["'`=:])"#;
 /// not a flag of its own (`ldapsearch -w -x` is no password).
 const VALUE: &str = r#"(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"-][^\s'"]*))"#;
 
+/// Tokens that say by their first letters whose they are: how they start, what follows
+/// and how much of it at least, and whether the start alone tells, for one that was cut
+/// short (`cut_token`): `key-` and `pul-` are also how ordinary words begin.
+///
+/// A line each, so that a new vendor is a new line. All are random and have a digit or a
+/// capital in them (`random`): `npm_config_registry` has the letters, not the sense.
+const VENDORS: &[(&str, &str, bool)] = &[
+    ("sk-(?:ant|proj)-", "[A-Za-z0-9_-]{16,}", true),
+    ("gh[pousr]_", "[A-Za-z0-9]{20,}", true),
+    ("github_pat_", "[A-Za-z0-9_]{20,}", true),
+    // GitHub Apps and Actions since 2026: the app's number, then a JSON Web Token.
+    (r"ghs_\d+_eyJ", "[A-Za-z0-9_.-]{20,}", true),
+    ("gl(?:pat|dt|rt|cbt|ptt|ft|imt|oas|soat|agent|ffct)-", "[A-Za-z0-9_-]{16,}", true),
+    (r"hv[sbr]\.", "[A-Za-z0-9_-]{20,}", true),
+    ("(?:xox[abposr]|xapp)-", "[A-Za-z0-9-]{10,}", true),
+    ("xoxe[.-]", "[A-Za-z0-9.-]{20,}", true),
+    ("AIza", "[0-9A-Za-z_-]{30,}", true),
+    (r"AQ\.", "[A-Za-z0-9_-]{30,}", true),
+    (r"ya29\.", "[A-Za-z0-9_-]{20,}", true),
+    ("GOCSPX-", "[A-Za-z0-9_-]{20,}", true),
+    ("(?:sk|rk|pk)_(?:live|test)_", "[0-9A-Za-z]{16,}", true),
+    ("whsec_", "[A-Za-z0-9+/=]{20,}", true),
+    ("npm_", "[A-Za-z0-9]{30,}", true),
+    ("hf_", "[A-Za-z0-9]{30,}", true),
+    ("do[por]_v1_", "[a-f0-9]{40,}", true),
+    (r"SG\.", r"[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}", true),
+    ("shp(?:at|ca|pa|ss)_", "[a-fA-F0-9]{32}", true),
+    ("pypi-", "[A-Za-z0-9_-]{50,}", true),
+    ("dckr_(?:pat|oat)_", "[A-Za-z0-9_-]{20,}", true),
+    ("lin_(?:api|oauth)_", "[A-Za-z0-9]{30,}", true),
+    ("PMAK-", "[A-Za-z0-9-]{20,}", true),
+    ("sbp_", "[a-f0-9]{30,}", true),
+    ("sb_secret_", "[A-Za-z0-9_-]{20,}", true),
+    ("cf(?:ut|at|oat|k)_", "[A-Za-z0-9]{30,}", true),
+    ("vc[piark]_", "[A-Za-z0-9]{24,}", true),
+    ("ABSK", "[A-Za-z0-9+/=]{60,}", true),
+    ("(?:ATATT3|ATCTT3|ATBB)", "[A-Za-z0-9_=-]{20,}", true),
+    ("ntn_", "[A-Za-z0-9]{30,}", true),
+    ("fig[dru]_", "[A-Za-z0-9_-]{20,}", true),
+    ("gsk_", "[A-Za-z0-9]{30,}", true),
+    ("xai-", "[A-Za-z0-9]{40,}", false),
+    ("pplx-", "[A-Za-z0-9]{30,}", true),
+    ("r8_", "[A-Za-z0-9]{30,}", false),
+    ("glsa_", "[A-Za-z0-9_]{30,}", true),
+    ("glc_", "[A-Za-z0-9+/=]{30,}", true),
+    ("sntry[su]_", "[A-Za-z0-9+/=_-]{30,}", true),
+    ("pscale_(?:tkn|pw|oauth)_", "[A-Za-z0-9_.=-]{20,}", true),
+    ("nfp_", "[A-Za-z0-9]{30,}", true),
+    ("fo1_", "[A-Za-z0-9_-]{30,}", true),
+    ("fm[12][ar]?_", "[A-Za-z0-9+/=,_]{40,}", true),
+    (r"dp\.(?:pt|st|ct|sa|scim|audit)\.", "[A-Za-z0-9._-]{30,}", true),
+    ("bkua_", "[a-f0-9]{30,}", true),
+    ("pul-", "[a-f0-9]{30,}", false),
+    ("NRAK-", "[A-Z0-9]{20,}", true),
+    ("rubygems_", "[a-f0-9]{40,}", true),
+    ("tskey-(?:auth|api|client|webhook|scim)-", "[A-Za-z0-9-]{16,}", true),
+    ("AGE-SECRET-KEY-1", "[A-Z0-9]{40,}", true),
+    ("ops_eyJ", "[A-Za-z0-9+/=_-]{40,}", true),
+    ("sq0(?:atp|csp)-", "[A-Za-z0-9_-]{20,}", true),
+    ("dapi", "[a-f0-9]{32}", false),
+    ("key-", "[a-f0-9]{32}", false),
+    ("oy2", "[a-z0-9]{43}", false),
+    ("re_", "[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}", false),
+    ("tfp_", "[A-Za-z0-9_-]{40,}", false),
+];
+
+fn vendors() -> String {
+    let each: Vec<String> = VENDORS.iter().map(|(start, rest, _)| format!("{start}{rest}")).collect();
+    format!(r"\b(?P<secret>{})", each.join("|"))
+}
+
 /// A cookie handed to `curl -b` or `--cookie`: name=value pairs.
 const COOKIE: &str =
     r#"(?:"(?P<secret>[^"\n]*=[^"\n]*)"|'(?P<secret2>[^'\n]*=[^'\n]*)'|(?P<secret3>[^\s'"]*=[^\s'"]*))"#;
@@ -70,6 +143,30 @@ fn after_tool(tools: &str, rest: &str) -> String {
 /// a symbol, or is long.
 fn looks_secret(value: &str) -> bool {
     value.chars().count() >= 12 || value.chars().any(|c| c.is_ascii_digit() || !c.is_alphanumeric())
+}
+
+/// A digit or a capital: what a random token has, and most words haven't.
+fn random(value: &str) -> bool {
+    value.bytes().any(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
+}
+
+/// A long word that nobody wrote: letters of both cases and digits thrown together, as no
+/// name, no hash (one case) and no UUID has them. For the tokens nobody has listed.
+fn thrown_together(word: &str) -> bool {
+    let kind = |b: u8| match b {
+        b'0'..=b'9' => 0,
+        b'a'..=b'z' => 1,
+        b'A'..=b'Z' => 2,
+        _ => 3,
+    };
+    let kinds: Vec<u8> = word.bytes().map(kind).filter(|k| *k < 3).collect();
+    let of = |k: u8| kinds.iter().filter(|x| **x == k).count();
+    let pairs = |test: fn(u8, u8) -> bool| kinds.windows(2).filter(|w| test(w[0], w[1])).count();
+    // In random letters and digits more than every second one is of another kind than the
+    // one before it, and half the capitals stand before no small letter. In a name most
+    // capitals begin a word: `rendersTheListOf12ItemsWhenTheStoreHas3Pages`.
+    let (turns, words) = (pairs(|a, b| a != b), pairs(|a, b| a == 2 && b == 1));
+    of(0) >= 3 && of(1) >= 3 && of(2) >= 3 && 5 * turns >= 2 * kinds.len() && 4 * words <= 3 * of(2)
 }
 
 fn value_of<'t>(c: &Captures<'t>) -> &'t str {
@@ -115,31 +212,16 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
             r"\bPrivate-Lines:[ \t]*\d+(?:\r?\n|\\r?\\n)(?P<secret>[A-Za-z0-9+/=]+(?:(?:\r?\n|\\r?\\n)[A-Za-z0-9+/=]+)*?)(?:(?:\r?\n|\\r?\\n)Private-(?:MAC|Hash):|(?:\r?\n|\\r?\\n)?$)",
         ),
         // Vendor tokens with a recognisable prefix.
-        p(r"\b(?P<secret>(?:sk-ant-|sk-proj-)[A-Za-z0-9_-]{16,})"),
-        // Other `sk-` keys are random, with a digit or a capital in them:
-        // `risk-sk-dashboard-production` is a name.
-        checked(r"\b(?P<secret>sk-[A-Za-z0-9_-]{16,})", |c| {
-            value_of(c)[3..].bytes().any(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
-        }),
-        p(r"\b(?P<secret>(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
-        p(r"\b(?P<secret>gl(?:pat|dt|rt|cbt|ptt|ft|imt|oas|soat|agent|ffct)-[A-Za-z0-9_-]{16,})"),
-        p(r"\b(?P<secret>hv[sbr]\.[A-Za-z0-9_-]{20,})"),
-        p(r"\b(?P<secret>xox[abposr]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,})"),
+        checked(&vendors(), |c| random(value_of(c))),
+        // Other `sk-` keys: `risk-sk-dashboard-production` is a name.
+        checked(r"\b(?P<secret>sk-[A-Za-z0-9_-]{16,})", |c| random(&value_of(c)[3..])),
         p(r"\b(?P<secret>(?:AKIA|ASIA)[0-9A-Z]{16})\b"),
-        p(r"\b(?P<secret>AIza[0-9A-Za-z_-]{30,})"),
-        p(r"\b(?P<secret>(?:sk|rk|pk)_(?:live|test)_[0-9A-Za-z]{16,})"),
-        p(r"\b(?P<secret>npm_[A-Za-z0-9]{30,})"),
-        p(r"\b(?P<secret>hf_[A-Za-z0-9]{30,})"),
-        p(r"\b(?P<secret>dop_v1_[a-f0-9]{40,})"),
-        p(r"\b(?P<secret>SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})"),
-        p(r"\b(?P<secret>shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32})"),
-        p(r"\b(?P<secret>pypi-[A-Za-z0-9_-]{50,})"),
-        p(r"\b(?P<secret>dckr_pat_[A-Za-z0-9_-]{20,})"),
-        p(r"\b(?P<secret>lin_api_[A-Za-z0-9]{30,})"),
-        p(r"\b(?P<secret>PMAK-[A-Za-z0-9-]{20,})"),
-        p(r"\b(?P<secret>sbp_[a-f0-9]{30,})"),
+        // Named in the middle or at the end: HashiCorp's, Airtable's, a Telegram bot's own.
+        p(r"\b(?P<secret>[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_=-]{40,})"),
+        p(r"\b(?P<secret>pat[A-Za-z0-9]{14}\.[a-f0-9]{64})"),
+        p(r"\b(?P<secret>\d{8,10}:AA[A-Za-z0-9_-]{33})"),
         // JSON Web Tokens.
-        p(r"\b(?P<secret>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})"),
+        p(r"(?:^|[^A-Za-z0-9])(?P<secret>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})"),
         // Webhook addresses that are the credential themselves.
         p(r"(?i)\bhooks\.slack\.com/(?:services|workflows|triggers)/(?P<secret>[A-Za-z0-9/_-]+)"),
         p(r"(?i)\bdiscord(?:app)?\.com/api/webhooks/\d+/(?P<secret>[A-Za-z0-9_-]+)"),
@@ -278,6 +360,8 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
         // Credentials in URLs: scheme://user:password@host, and Redis's
         // scheme://:password@host with no user.
         p(r"(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@]*:(?P<secret>[^\s/@]{3,})@"),
+        // What is left: a long word nobody wrote.
+        checked(r"(?:^|[^A-Za-z0-9_.-])(?P<secret>[A-Za-z0-9_-]{32,})", |c| thrown_together(value_of(c))),
     ]
 });
 
@@ -335,9 +419,12 @@ fn single_quoted(hay: &str, whole: &regex::Match, m: &regex::Match) -> bool {
 /// too short for those to recognise. The prefix starts a word of its own
 /// (not `my-sk-project`).
 static CUT_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"(?:^|[^A-Za-z0-9_.-])(?P<token>(?P<prefix>AKIA|ASIA|AIza|sk-|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|gl(?:pat|dt|rt|cbt|ptt|ft|imt|oas|soat|agent|ffct)-|hv[sbr]\.|xox[abposr]-|xapp-|(?:sk|rk|pk)_(?:live|test)_|npm_|hf_|dop_v1_|SG\.|shp(?:at|ca|pa|ss)_|pypi-|dckr_pat_|lin_api_|PMAK-|sbp_|eyJ)(?P<rest>[A-Za-z0-9._-]*))$",
-    )
+    let starts = VENDORS.iter().filter(|(_, _, tells)| *tells).map(|(start, ..)| *start);
+    let starts: Vec<&str> = ["AKIA", "ASIA", "sk-", "eyJ"].into_iter().chain(starts).collect();
+    Regex::new(&format!(
+        r"(?:^|[^A-Za-z0-9_.-])(?P<token>(?P<prefix>{})(?P<rest>[A-Za-z0-9._+/=-]*))$",
+        starts.join("|")
+    ))
     .expect("bad cut-token pattern")
 });
 
@@ -349,8 +436,7 @@ fn cut_token(text: &str) -> Option<usize> {
     let c = CUT_TOKEN.captures(text)?;
     let rest = c.name("rest").map_or("", |m| m.as_str());
     let least = if &c["prefix"] == "eyJ" { 6 } else { 8 };
-    let random = rest.bytes().any(|b| b.is_ascii_digit() || b.is_ascii_uppercase());
-    (rest.len() >= least && random).then(|| c.name("token").map_or(0, |m| m.start()))
+    (rest.len() >= least && random(rest)).then(|| c.name("token").map_or(0, |m| m.start()))
 }
 
 /// A URL that ends in a port, `http://localhost:8080`, not a password cut
@@ -400,7 +486,120 @@ pub fn redact_cut(text: &str) -> String {
     out
 }
 
-/// `text` with every recognised secret replaced by •••.
+// ── What an agent types ───────────────────────────────────────────────────────
+
+/// Whether an agent's own words about what it does name a password, a code or a card.
+/// They are nearly always English (risk/screen.rs).
+pub fn names_secret(words: &str) -> bool {
+    static NAMES: LazyLock<Regex> = LazyLock::new(|| {
+        p(r"(?i)\bpass ?(?:words?|codes?|phrases?)\b|(?-i:\bPIN\b)|\bpin (?:code|number)|\bcv[vc]2?\b|\botp\b|\b(?:credit|debit|bank|payment) cards?\b|\bcard(?:['\u{2019}]s)? (?:number|expiry|security)|\b(?:enter|type|typing|fill|paste|pasting)\w*\b[^.]{0,30}\bcard (?:details?|data|info\w*)|\b(?:verification|security|one-time|login|sign-in|2fa|two-factor|backup|recovery|confirmation|authentication|access|sms|\w+-digit) codes?\b|\b(?:seed|recovery) phrase|\b(?:private|secret|api|access) keys?\b|\b(?:access|api|auth\w*) tokens?\b|\bsocial security\b")
+            .re
+    });
+    NAMES.is_match(words)
+}
+
+/// Whether a text is, or holds, something that is masked outside the card.
+pub fn is_secret(text: &str) -> bool {
+    redact(text) != text
+}
+
+/// Where bank cards' numbers stand in `text`, in groups or in one.
+fn cards(text: &str) -> Vec<Range<usize>> {
+    let bytes = text.as_bytes();
+    let digit = |at: usize| bytes.get(at).is_some_and(u8::is_ascii_digit);
+    // Part of a longer name or number: `v4111…`, `0.4111…`, `4111…f`.
+    let joins = |at: Option<usize>| {
+        at.and_then(|at| bytes.get(at)).is_some_and(|b| b.is_ascii_alphanumeric() || b"_.".contains(b))
+    };
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if !digit(at) || joins(at.checked_sub(1)) {
+            at += 1;
+            continue;
+        }
+        let (mut digits, mut end, mut card) = (Vec::with_capacity(19), at, None);
+        while digits.len() < 19 && digit(end) {
+            digits.push(bytes[end] - b'0');
+            end += 1;
+            if !digit(end) && !joins(Some(end)) && a_card(&digits) {
+                card = Some(end);
+            }
+            // One space or dash between two groups.
+            if matches!(bytes.get(end), Some(b' ' | b'-')) && digit(end + 1) {
+                end += 1;
+            }
+        }
+        match card {
+            Some(end) => {
+                found.push(at..end);
+                at = end;
+            }
+            None => at += 1,
+        }
+    }
+    found
+}
+
+/// Whether these digits are a bank card's number: as many as one has, beginning as one does,
+/// and the last fits the others (Luhn). A time, an order or a phone number hardly ever does all three.
+fn a_card(digits: &[u8]) -> bool {
+    let first = |n: usize| digits.iter().take(n).fold(0u32, |all, d| all * 10 + u32::from(*d));
+    let issued = matches!(
+        (digits.len(), first(2), first(4)),
+        (13 | 16 | 19, 40..=49, _)
+            | (15, 34 | 37, _)
+            | (14..=19, 30 | 36 | 38 | 39, _)
+            | (16, 51..=55 | 81 | 82, _)
+            | (16, _, 2221..=2720 | 9792)
+            | (16..=19, 35 | 50 | 56..=69, _)
+            | (16..=19, _, 2200..=2204)
+    );
+    let sum: u32 = digits
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(n, d)| if n % 2 == 1 { u32::from(*d) * 2 } else { u32::from(*d) })
+        .map(|d| if d > 9 { d - 9 } else { d })
+        .sum();
+    issued && sum.is_multiple_of(10)
+}
+
+/// Names under which an agent hands over what is to be typed.
+const TYPED: [&str; 2] = ["text", "value"];
+
+/// A password says nothing of what it is where it is typed: `{"action_summary": "Types the
+/// password", "text": "hunter2"}`. One sentence that names it, and all that is typed in that call
+/// is masked. None when `text` holds no such sentence.
+fn typed_beside_its_name(text: &str) -> Option<String> {
+    static SAYS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#""action_summary"\s*:\s*"(?:[^"\\]|\\.)*"#).expect("bad pattern"));
+    static VALUE: LazyLock<Regex> = LazyLock::new(|| {
+        let keys = TYPED.join("|");
+        Regex::new(&format!(r#"("(?:{keys})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"?|-?\d[\d.]*)"#)).expect("bad pattern")
+    });
+    if !text.contains("action_summary") || !SAYS.find_iter(text).any(|m| names_secret(m.as_str())) {
+        return None;
+    }
+    Some(VALUE.replace_all(text, format!("${{1}}\"{MASK}\"")).into_owned())
+}
+
+/// The same in arguments that were read as JSON.
+fn says_a_secret(value: &serde_json::Value, depth: usize) -> bool {
+    use serde_json::Value;
+    match value {
+        _ if depth > 32 => false,
+        Value::Array(items) => items.iter().any(|v| says_a_secret(v, depth + 1)),
+        Value::Object(map) => map.iter().any(|(k, v)| match v {
+            Value::String(words) => k == "action_summary" && names_secret(words),
+            other => says_a_secret(other, depth + 1),
+        }),
+        _ => false,
+    }
+}
+
+// ── Masking ───────────────────────────────────────────────────────────────────
+
 /// A request's target as the history keeps it. An MCP tool's or an unknown
 /// tool's target is its arguments as JSON: read as JSON, a member whose name
 /// is a secret's (`password`, `api_key`, `authorization`…) is masked whatever
@@ -413,12 +612,16 @@ pub fn redact_target(target: &str) -> String {
         return redact(target);
     }
     match serde_json::from_str::<serde_json::Value>(target) {
-        Ok(value) => serde_json::to_string(&mask_json(value, 0)).unwrap_or_else(|_| redact(target)),
+        Ok(value) => {
+            let typed = says_a_secret(&value, 0);
+            serde_json::to_string(&mask_json(value, typed, 0)).unwrap_or_else(|_| redact(target))
+        }
         Err(_) => redact(target),
     }
 }
 
-fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
+/// `typed`: what is typed is a secret, by the agent's own words.
+fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json::Value {
     use serde_json::Value;
     static SECRET_KEY: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(r"(?i)^(?:{NAME}|authorization|proxy-authorization|(?:set-)?cookie|credentials?)$"))
@@ -429,18 +632,19 @@ fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
     }
     match value {
         Value::String(s) => Value::String(redact(&s)),
-        Value::Array(items) => Value::Array(items.into_iter().map(|v| mask_json(v, depth + 1)).collect()),
+        Value::Number(n) if !cards(&n.to_string()).is_empty() => Value::String(MASK.into()),
+        Value::Array(items) => Value::Array(items.into_iter().map(|v| mask_json(v, typed, depth + 1)).collect()),
         Value::Object(map) => Value::Object(
             map.into_iter()
                 .map(|(k, v)| {
-                    let secret = SECRET_KEY.is_match(&k)
+                    let secret = (SECRET_KEY.is_match(&k) || typed && TYPED.contains(&k.as_str()))
                         && match &v {
                             Value::String(s) => !s.is_empty(),
                             Value::Number(_) => true,
                             _ => false,
                         }
                         || k.eq_ignore_ascii_case("auth") && v.as_str().is_some_and(looks_base64);
-                    let v = if secret { Value::String("•••".into()) } else { mask_json(v, depth + 1) };
+                    let v = if secret { Value::String(MASK.into()) } else { mask_json(v, typed, depth + 1) };
                     (k, v)
                 })
                 .collect(),
@@ -449,8 +653,9 @@ fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
     }
 }
 
+/// `text` with every recognised secret replaced by •••.
 pub fn redact(text: &str) -> String {
-    let mut out = text.to_string();
+    let mut out = typed_beside_its_name(text).unwrap_or_else(|| text.to_string());
     for pat in PATTERNS.iter() {
         if !pat.re.is_match(&out) {
             continue;
@@ -486,6 +691,9 @@ pub fn redact(text: &str) -> String {
             })
             .into_owned();
     }
+    for card in cards(&out).into_iter().rev() {
+        out.replace_range(card, MASK);
+    }
     out
 }
 
@@ -503,6 +711,93 @@ mod tests {
             "git push https://•••@github.com/a/b"
         );
         assert!(!redact("aws s3 ls --key AKIAIOSFODNN7EXAMPLE").contains("IOSFODNN7"));
+    }
+
+    /// Made-up tokens of the shapes in use in 2026, on their own and in code.
+    #[test]
+    fn tokens_of_today_are_masked_without_a_name() {
+        // Always the same letters: nothing here is anybody's.
+        let mut n = 7u64;
+        let mut some = |signs: &str, count: usize| -> String {
+            let signs: Vec<char> = signs.chars().collect();
+            let next = |n: &mut u64| {
+                *n = n.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                signs[(*n >> 33) as usize % signs.len()]
+            };
+            (0..count).map(|_| next(&mut n)).collect()
+        };
+        const AN: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        const HEX: &str = "0123456789abcdef";
+        let jwt = |some: &mut dyn FnMut(&str, usize) -> String| {
+            format!("eyJ{}.eyJ{}.{}", some(AN, 30), some(AN, 80), some(AN, 200))
+        };
+        let tokens = [
+            format!("ghs_1234567_{}", jwt(&mut some)),
+            format!("ghs_{}", some(AN, 36)),
+            format!("AQ.Ab8{}", some(AN, 47)),
+            format!("ya29.{}", some(AN, 160)),
+            format!("GOCSPX-{}", some(AN, 28)),
+            format!("cfut_{}{}", some(AN, 40), some(HEX, 8)),
+            format!("cfat_{}{}", some(AN, 40), some(HEX, 8)),
+            format!("cfk_{}{}", some(AN, 40), some(HEX, 8)),
+            format!("vcp_{}", some(AN, 56)),
+            format!("vck_{}", some(AN, 56)),
+            format!("ABSK{}", some(AN, 128)),
+            format!("dapi{}", some(HEX, 32)),
+            format!("ATATT3xFfGF0{}", some(AN, 172)),
+            format!("ntn_{}", some(AN, 46)),
+            format!("figd_{}", some(AN, 40)),
+            format!("gsk_{}", some(AN, 52)),
+            format!("xai-{}", some(AN, 80)),
+            format!("pplx-{}", some(AN, 48)),
+            format!("r8_{}", some(AN, 37)),
+            format!("glsa_{}_{}", some(AN, 32), some(HEX, 8)),
+            format!("glc_{}", some(AN, 120)),
+            format!("sntrys_{}_{}", some(AN, 90), some(AN, 43)),
+            format!("sb_secret_{}", some(AN, 31)),
+            format!("pscale_tkn_{}", some(AN, 43)),
+            format!("nfp_{}", some(AN, 36)),
+            format!("fo1_{}", some(AN, 43)),
+            format!("dp.pt.{}", some(AN, 43)),
+            format!("bkua_{}", some(HEX, 40)),
+            format!("pul-{}", some(HEX, 40)),
+            format!("NRAK-{}", some("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 27)),
+            format!("rubygems_{}", some(HEX, 48)),
+            format!("tskey-auth-k{}CNTRL-{}", some(AN, 11), some(AN, 32)),
+            format!("AGE-SECRET-KEY-1{}", some("QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L", 58)),
+            format!("ops_eyJ{}", some(AN, 300)),
+            format!("{}.atlasv1.{}", some(AN, 14), some(AN, 67)),
+            format!("pat{}.{}", some(AN, 14), some(HEX, 64)),
+            format!("lin_oauth_{}", some(HEX, 64)),
+            format!("doo_v1_{}", some(HEX, 64)),
+            format!("sq0atp-{}", some(AN, 22)),
+            format!("key-{}", some(HEX, 32)),
+            format!("whsec_{}", some(AN, 32)),
+            format!("xoxe-1-{}", some(AN, 146)),
+            format!("{}:AA{}", some("123456789", 10), some(AN, 33)),
+            // Nobody's prefix at all.
+            some(AN, 48),
+        ];
+        for token in &tokens {
+            for text in [format!("mytool login {token}"), format!("client = connect('{token}')")] {
+                let out = redact(&text);
+                let left = (0..token.len().saturating_sub(12)).any(|at| out.contains(&token[at..at + 12]));
+                assert!(!left && out.contains(MASK), "{text}\n{out}");
+            }
+        }
+        // …and what only looks long.
+        for text in [
+            "git checkout 3f785c1a9b0e4d2f8a6b7c5d4e3f2a1b0c9d8e7f",
+            "docker pull node@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            "cat /home/dev/app/src/components/UserAccountSettingsNotificationPanel2.tsx",
+            "npx jest --testNamePattern=rendersTheListOf12ItemsWhenTheStoreHas3Pages",
+            "npm_config_registry_for_our_company=1 npm ci",
+            "curl http://localhost:3000/items/550e8400-e29b-41d4-a716-446655440000",
+            "ls key-value-store-of-the-2025-archive pul-request-templates",
+            "SELECT the_quite_long_name_of_a_column_2025 FROM table_with_a_long_name",
+        ] {
+            assert_eq!(redact(text), text);
+        }
     }
 
     #[test]
@@ -1039,5 +1334,90 @@ mod tests {
         assert!(!redact_target(t).contains("hunter2-long-pass"), "{}", redact_target(t));
         // Not JSON: masked as text, as before.
         assert_eq!(redact_target("git status"), "git status");
+    }
+
+    #[test]
+    fn a_bank_card_is_masked_in_groups_or_in_one() {
+        // The makers' own numbers for trying things out: nobody's.
+        for number in [
+            "4111111111111111",
+            "4111 1111 1111 1111",
+            "4242-4242-4242-4242",
+            "5555555555554444",
+            "2223003122003222",
+            "378282246310005",
+            "3782 822463 10005",
+            "6011111111111117",
+            "3530111333300000",
+            "9792000000000003",
+        ] {
+            assert_eq!(redact(&format!("card {number}, 12/28")), "card •••, 12/28", "{number}");
+            assert!(is_secret(number), "{number}");
+        }
+        assert_eq!(redact("4111 1111 1111 1111 5555 5555 5555 4444"), "••• •••");
+        for text in [
+            // One digit off, a time, an order, a phone, an account, a hash, a fraction.
+            "4111111111111112",
+            "sleep until 1766520000000",
+            "order 1234567812345670",
+            "+90 532 111 22 33 44",
+            "arn:aws:iam::123456789012:role/x",
+            "git show 4111111111111111f",
+            "0.4111111111111111",
+            "id_4111111111111111",
+            "2026-12-23 20:15:33 2026-12-23 20:15:34",
+        ] {
+            assert_eq!(redact(text), text);
+        }
+        assert_eq!(redact_target(r#"{"value":4111111111111111,"x":12}"#), r#"{"value":"•••","x":12}"#);
+    }
+
+    /// Nothing in `hunter2` says what it is: the agent's own sentence does.
+    #[test]
+    fn what_is_typed_where_a_sentence_names_a_password_is_masked() {
+        let one = r#"{"action_summary":"Types the password","text":"hunter2"}"#;
+        assert_eq!(redact_target(one), r#"{"action_summary":"Types the password","text":"•••"}"#);
+        assert_eq!(redact(one), r#"{"action_summary":"Types the password","text":"•••"}"#);
+        // As the phone lays it out, and a field given a number.
+        let laid_out = "{\n  \"action_summary\": \"Enters the PIN\",\n  \"value\": 4821\n}";
+        assert_eq!(redact(laid_out), "{\n  \"action_summary\": \"Enters the PIN\",\n  \"value\": \"•••\"\n}");
+        // In a batch, whichever step says it; and where the text was cut.
+        let batch = r#"{"actions":[{"action":"left_click","action_summary":"Clicks the password field"},{"action":"type","text":"hunter\"2"}]}"#;
+        assert!(!redact_target(batch).contains("hunter") && !redact(batch).contains("hunter"));
+        assert!(!redact(r#"{"action_summary":"Types the password","text":"hunt"#).contains("hunt"));
+        // Any other sentence hides nothing.
+        let plain = r#"{"action_summary":"Types the greeting","text":"Hello Anna"}"#;
+        assert_eq!((redact_target(plain).as_str(), redact(plain).as_str()), (plain, plain));
+    }
+
+    #[test]
+    fn a_sentence_that_names_a_secret_is_told_from_one_that_does_not() {
+        for words in [
+            "Types the password",
+            "Shows the saved passwords",
+            "Enters the PIN",
+            "Enters the 6-digit code from the message",
+            "Types the verification code",
+            "Fills in the card number and CVC",
+            "Enters the card details at checkout",
+            "Pays with the credit card",
+            "Copies the API key",
+            "Writes down the recovery phrase",
+        ] {
+            assert!(names_secret(words), "{words}");
+        }
+        for words in [
+            "Pins the tab",
+            "Opens the card details",
+            "Moves the card to Done",
+            "Opens the code editor",
+            "Applies the promo code",
+            "Enters the postal code",
+            "Presses the Tab key",
+            "Opens the passport application",
+            "",
+        ] {
+            assert!(!names_secret(words), "{words}");
+        }
     }
 }

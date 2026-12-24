@@ -1,0 +1,319 @@
+/* The music card (cards/media.ts): the cover, what plays, who plays it, the player's buttons, the time. */
+
+/* While something plays it needs a line more than the other cards. */
+.card[data-card="media"].has-track { height: 134px; }
+
+.media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 16px;
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+}
+.media-ways { display: flex; align-items: center; flex: none; gap: 4px; }
+/* The cover, blurred, colours the card behind everything. */
+.media-backdrop {
+  position: absolute;
+  inset: -30px;
+  z-index: -1;
+  width: calc(100% + 60px);
+  height: calc(100% + 60px);
+  object-fit: cover;
+  filter: blur(26px) saturate(1.4);
+  opacity: 0.24;
+  pointer-events: none;
+}
+.media-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--muted);
+}
+.media.has-track .media-cover { width: 102px; height: 102px; border-radius: 18px; }
+.media.has-art .media-cover { box-shadow: 0 6px 18px rgba(var(--shadow), 0.35); }
+.media-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* How loud its program is, while the wheel turns over the cover. */
+.media-loud {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.media-loud:not([hidden]) ~ .media-equalizer { visibility: hidden; }
+/* Nothing playing (or the card switched off): a note instead of still bars,
+   which looked like something loading. */
+.media.has-track .media-note,
+.media:not(.has-track) .media-equalizer { display: none; }
+.media-equalizer {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 21px;
+  color: rgb(var(--accent-rgb));
+}
+.media-equalizer i {
+  width: 3px;
+  height: 16px;
+  border-radius: 99px;
+  background: currentColor;
+  transform: scaleY(0.25);
+}
+/* No cover: they have its place to themselves. */
+.media.has-track:not(.has-art) .media-equalizer { gap: 5px; height: 34px; }
+.media.has-track:not(.has-art) .media-equalizer i { width: 5px; height: 30px; }
+.media.has-art .media-equalizer {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  gap: 2px;
+  height: 14px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.66);
+  color: #fff;
+}
+.media.has-art .media-equalizer i { width: 2px; height: 9px; }
+#island[data-mode="expanded"] .view.on .card .is-playing .media-equalizer i {
+  animation: media-beat 0.7s ease-in-out var(--beat-delay, 0s) infinite alternate;
+}
+.media-equalizer i:nth-child(2) { --beat-delay: -0.32s; }
+.media-equalizer i:nth-child(3) { --beat-delay: -0.15s; }
+.media-equalizer i:nth-child(4) { --beat-delay: -0.48s; }
+@keyframes media-beat {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+/* ── What plays, and who plays it ── */
+.media-main { flex: 1; min-width: 0; }
+.media-top { display: flex; align-items: flex-start; gap: 10px; }
+.media-words { flex: 1; min-width: 0; }
+.media-title,
+.media-by {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.media-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.media-by { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+/* No track, but words of Nobi's own (the card is off, macOS has to allow it): on more lines if needed. */
+.media:not(.has-track) .media-title,
+.media:not(.has-track) .media-by {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.media-faces { display: flex; flex: none; gap: 6px; }
+.media-face {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  transition: opacity 0.12s, transform 0.12s ease;
+}
+.media-face img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* A program without a picture: its first letter. */
+.media-face span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--raised-hover);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.media-face.is-calm { opacity: 0.5; }
+.media-face:hover { opacity: 1; transform: scale(1.08); }
+.media-face.is-on::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--strong);
+  transform: translateX(-50%);
+}
+
+/* ── The buttons ── */
+.media-row { display: flex; align-items: center; gap: 3px; height: 28px; margin: 6px -6px 4px; }
+.media-buttons,
+.media-lulls { display: flex; align-items: center; flex: none; gap: 3px; }
+.media-lulls { gap: 5px; margin-left: 6px; }
+.media-lulls .dash-btn { height: 26px; padding: 0 11px; }
+.media-lulls .dash-btn[aria-pressed="true"] { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }
+.media-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+}
+.media-button svg.filled { width: 16px; height: 16px; }
+.media-button:hover:not(:disabled) { background: var(--raised-hover); }
+.media-button:disabled { opacity: 0.38; cursor: default; }
+.media-toggle { background: var(--key); color: var(--on-key); transition: transform 0.12s ease; }
+.media-toggle:hover:not(:disabled) { background: var(--key-hover); }
+.media-toggle:active:not(:disabled) { transform: scale(0.92); }
+.media-small { color: var(--muted); }
+.media-small:hover { color: var(--text); }
+.media-small[aria-pressed="true"] { color: var(--accent); }
+/* This song again and again: a one where the arrows meet. */
+.media-small.is-one::after {
+  content: "1";
+  position: absolute;
+  top: 1px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgb(var(--accent-rgb));
+  color: var(--on-accent);
+  font-size: 8px;
+  font-weight: 800;
+}
+.media-ten path { stroke-width: 1.7; }
+.media-ten span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 1px;
+  color: var(--text-2);
+  font-size: 7.5px;
+  font-weight: 700;
+}
+.media-rate,
+.media-small.says { display: flex; align-items: center; gap: 5px; width: auto; padding: 0 8px; border-radius: 14px; }
+.media-rate { color: var(--text-2); }
+.media-small span:empty { display: none; }
+.media-rate,
+.media-small.says span { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A kept song's bookmark is filled. */
+.media-keep[aria-pressed="true"] path { fill: currentColor; }
+
+/* ── The time ── */
+.media-progress { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.media-time {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+button.media-time:hover { color: var(--text); }
+.media-progress-bar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(var(--ink), 0.16);
+  touch-action: none;
+}
+.media-progress-bar.can-seek { cursor: pointer; }
+/* A taller hit area than the 4px line. */
+.media-progress-bar.can-seek::before { content: ""; position: absolute; inset: -8px 0; }
+.media-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: rgb(var(--accent-rgb));
+  transition: width 0.9s linear;
+}
+/* Under the hand it is where the hand is. */
+.media-progress-bar.is-held .media-progress-fill { transition: none; }
+.media-progress-bar.can-seek:hover .media-progress-fill::after,
+.media-progress-bar.is-held .media-progress-fill::after,
+.media-progress-bar.can-seek:focus-visible .media-progress-fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--strong);
+  transform: translateY(-50%);
+}
+.media-progress-bar:focus-visible { outline-offset: 4px; }
+
+/* A song kept among the notes of a day (cards/day.ts) is nothing that was done with. */
+.agenda-item.done.song .agenda-label { color: var(--text-2); text-decoration: none; }
+
+/* Nothing plays: a line for the link of a video. */
+.media-link {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 4px 0 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.media-link::placeholder { color: var(--faint); }
+.media-link:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ── The sounds on the focus card (cards/focus.ts) ── */
+.murmur-wave {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.murmur-wave:hover,
+.murmur-wave[aria-expanded="true"] { background: var(--raised); color: var(--text); }
+.murmur-wave[aria-pressed="true"] { color: var(--accent); }
+.murmurs { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.murmurs .dash-btn { height: 26px; padding: 0 11px; }
+.murmurs .dash-btn[aria-pressed="true"] { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }

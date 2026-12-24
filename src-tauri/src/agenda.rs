@@ -1,15 +1,23 @@
-// A small agenda for the island: things to do on a day, optionally at a time.
+// A small agenda for the island: things to do on a day, optionally at a time,
+// once or again and again.
 //
 // Kept in `agenda.json` next to the settings and written like them: a file only
 // the user can read (0600 in a 0700 folder on Linux and macOS), replaced in one
-// step through a temporary file. An item with a time gets a reminder: a desktop
-// notification (unless notifications are off in Settings or Nobi is quiet) and
-// an `agenda-due` event the island reacts to. The reminder thread wakes twice a
-// minute and does nothing else.
+// step through a temporary file. An item with a time gets a reminder
+// (`agenda/reminders.rs`), which stays in sight until it is answered
+// (`agenda/moments.rs`). The reminder thread wakes twice a minute and does
+// nothing else.
+//
+// Beside the notes stand the events of calendars kept elsewhere, which are read
+// and never written (`agenda/calendars.rs`).
+//
+// What comes again is one entry (`agenda/repeat.rs`): its `date` is the next
+// time, and a tick leaves a finished copy behind and moves it on.
 //
 // The file is the user's, and a hand edit can break it. That never costs the
 // rest of it: a byte-order mark is skipped, every entry is read on its own (one
-// that cannot be used is left out, the others stay), and a file that could not
+// that cannot be used is left out, the others stay; a field another version of
+// Nobi wrote stays as it is), and a file that could not
 // be kept whole is copied aside as `agenda.json.unreadable-<stamp>` before
 // anything is saved over it. A file that cannot be read at all is never written
 // over: changes are refused until it can be read again.
@@ -20,20 +28,27 @@
 // is shown, and a change made in Nobi applies to it instead of writing over it.
 // The reminder thread's once-a-minute look is the only time it is read unasked.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_notification::NotificationExt;
 
 use crate::i18n::pick;
 use crate::settings;
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub mod calendars;
+mod moments;
+mod reminders;
+mod repeat;
+
+use moments::Answer;
+use repeat::{day_number, Repeat};
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     pub id: String,
@@ -45,12 +60,41 @@ pub struct Item {
     pub time: Option<String>,
     #[serde(default)]
     pub done: bool,
+    // What follows is written only where there is something to say.
+    /// It comes again: `date` is the next time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<Repeat>,
+    /// So many minutes before its time it reminds.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub early: u32,
+    /// Put off: it reminds then instead, "YYYY-MM-DD HH:MM", local.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub later: Option<String>,
+    /// The reminder of that moment was read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<String>,
+    /// Important: first in its day.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub star: bool,
+    /// The tick of a series: whose.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub of: Option<String>,
+    /// What another version of Nobi, or the user, wrote beside these: it stays.
+    #[serde(flatten)]
+    pub rest: Map<String, Value>,
 }
 
-const MAX_ITEMS: usize = 300;
+/// The fields of an entry that mean something here.
+const FIELDS: [&str; 11] = ["id", "text", "date", "time", "done", "repeat", "early", "later", "seen", "star", "of"];
+
+const MAX_ITEMS: usize = 1_000;
 const MAX_TEXT: usize = 200;
-/// Finished items are dropped this many days after their date.
+/// A week before is early enough.
+const MAX_EARLY: u32 = 7 * 24 * 60;
+/// Finished items are dropped this many days after their date, and the ticks of a series sooner: five things
+/// done every day would be all there is to see.
 const KEEP_DONE_DAYS: i64 = 30;
+const KEEP_TICKS_DAYS: i64 = 7;
 /// What `agenda_put` answers when there is no room left.
 pub(crate) const FULL: &str = "agenda_full";
 /// What `agenda_list` answers while agenda.json is there but cannot be read:
@@ -96,6 +140,15 @@ fn is_time(s: &str) -> bool {
         && b[..2].iter().chain(&b[3..]).all(u8::is_ascii_digit)
 }
 
+/// "YYYY-MM-DD HH:MM".
+fn is_moment(s: &str) -> bool {
+    s.len() == 16 && s.is_ascii() && is_date(&s[..10]) && s.as_bytes()[10] == b' ' && is_time(&s[11..])
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 fn is_id(s: &str) -> bool {
     !s.is_empty() && s.len() <= 40 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
 }
@@ -109,6 +162,11 @@ impl Item {
         if self.time.as_deref().is_some_and(|t| !is_time(t)) {
             self.time = None;
         }
+        self.repeat = self.repeat.and_then(Repeat::sanitized);
+        self.early = if self.time.is_some() { self.early.min(MAX_EARLY) } else { 0 };
+        self.later = self.later.filter(|at| is_moment(at));
+        self.seen = self.seen.filter(|at| is_moment(at));
+        self.of = self.of.filter(|id| is_id(id));
         Some(self)
     }
 
@@ -197,6 +255,7 @@ fn read_entries(entries: &[Value]) -> (Vec<Item>, Vec<String>) {
         // Field by field, so one value of the wrong type ("done": null, a time
         // written as a number) costs that value, not the entry.
         let field = |key: &str| entry.get(key).and_then(Value::as_str).map(str::to_string);
+        let flag = |key: &str| entry.get(key).and_then(Value::as_bool).unwrap_or(false);
         let (Some(text), Some(date)) = (field("text"), field("date")) else {
             notes.push(format!("item {n}: left out (no text or date)"));
             continue;
@@ -206,7 +265,14 @@ fn read_entries(entries: &[Value]) -> (Vec<Item>, Vec<String>) {
             text,
             date,
             time: field("time"),
-            done: entry.get("done").and_then(Value::as_bool).unwrap_or(false),
+            done: flag("done"),
+            repeat: entry.get("repeat").and_then(|rule| serde_json::from_value(rule.clone()).ok()),
+            early: entry.get("early").and_then(Value::as_u64).and_then(|n| n.try_into().ok()).unwrap_or(0),
+            later: field("later"),
+            seen: field("seen"),
+            star: flag("star"),
+            of: field("of"),
+            rest: entry.as_object().map(beside).unwrap_or_default(),
         };
         // A missing, odd or repeated id gets a new one: ids are Nobi's own
         // handles, and the entry itself is worth keeping.
@@ -224,6 +290,12 @@ fn read_entries(entries: &[Value]) -> (Vec<Item>, Vec<String>) {
         items.push(item);
     }
     (items, notes)
+}
+
+/// What stands in an entry besides the fields known here.
+fn beside(entry: &Map<String, Value>) -> Map<String, Value> {
+    let unknown = entry.iter().filter(|(key, _)| !FIELDS.contains(&key.as_str()));
+    unknown.map(|(key, value)| (key.clone(), value.clone())).collect()
 }
 
 /// An id no other entry has, for entry `n`.
@@ -284,6 +356,33 @@ struct Agenda {
     /// What the island says about a file read but not whole, until the user
     /// dismisses it: a save doesn't bring back what was left out.
     notice: Option<Notice>,
+    /// What takes back the last change made here.
+    back: Back,
+}
+
+/// The last change, the other way round: entries as they were, ids that were not there, and where each stood.
+#[derive(Default)]
+struct Back {
+    put: Vec<Item>,
+    remove: HashSet<String>,
+    places: HashMap<String, usize>,
+}
+
+impl Back {
+    fn between(was: &[Item], is: &[Item]) -> Back {
+        let new: HashMap<&str, &Item> = is.iter().map(|item| (item.id.as_str(), item)).collect();
+        let places: HashMap<String, usize> = was.iter().enumerate().map(|(n, item)| (item.id.clone(), n)).collect();
+        Back {
+            put: was.iter().filter(|item| new.get(item.id.as_str()) != Some(item)).cloned().collect(),
+            remove: is.iter().filter(|item| !places.contains_key(&item.id)).map(|item| item.id.clone()).collect(),
+            places,
+        }
+    }
+
+    /// Whether the change was about the note `id`.
+    fn is_about(&self, id: &str) -> bool {
+        self.remove.contains(id) || self.put.iter().any(|item| item.id == id)
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -304,9 +403,9 @@ impl Agenda {
     fn from_loaded(path: &Path, loaded: Loaded) -> (Agenda, Option<String>) {
         let Loaded { items, problem, seen } = loaded;
         match problem {
-            None => (Agenda { items, guard: Guard::Clear, seen, notice: None }, None),
+            None => (Agenda { items, guard: Guard::Clear, seen, notice: None, back: Back::default() }, None),
             Some(Problem::Unread(why)) => (
-                Agenda { items, guard: Guard::Unread, seen, notice: None },
+                Agenda { items, guard: Guard::Unread, seen, notice: None, back: Back::default() },
                 Some(format!(
                     "agenda: agenda.json could not be read ({why}); nothing is saved over it until it can be"
                 )),
@@ -326,7 +425,7 @@ impl Agenda {
                 let notice = (left_out != Some(0))
                     .then(|| Notice { left_out, copy: kept.as_ref().ok().map(|copy| copy.display().to_string()) });
                 let guard = if kept.is_ok() { Guard::Clear } else { Guard::Copy(bytes) };
-                (Agenda { items, guard, seen, notice }, Some(note))
+                (Agenda { items, guard, seen, notice, back: Back::default() }, Some(note))
             }
         }
     }
@@ -370,13 +469,31 @@ impl Agenda {
 
     /// The list to show, in order: refused while the file cannot be read, so
     /// an unreadable agenda never looks like an empty one.
-    fn listed(&self, today: &str) -> Result<Vec<Item>, String> {
+    fn listed(&self, now: &str) -> Result<Vec<Item>, String> {
         if self.guard == Guard::Unread {
             return Err(UNREADABLE.to_string());
         }
+        Ok(self.at(now))
+    }
+
+    /// The list as it stands at `now`, in order.
+    fn at(&self, now: &str) -> Vec<Item> {
         let mut items = self.items.clone();
-        tidy(&mut items, today);
-        Ok(items)
+        tidy(&mut items, now);
+        items
+    }
+
+    /// The list with the last change taken back, if that one was about the note `id`: what another
+    /// window has done since is not undone here.
+    fn undone(&self, id: &str) -> Option<Vec<Item>> {
+        if !self.back.is_about(id) {
+            return None;
+        }
+        let ids: HashSet<&str> = self.back.put.iter().map(|item| item.id.as_str()).collect();
+        let stays = |item: &&Item| !self.back.remove.contains(&item.id) && !ids.contains(item.id.as_str());
+        let mut items: Vec<Item> = self.items.iter().filter(stays).chain(&self.back.put).cloned().collect();
+        items.sort_by_key(|item| self.back.places.get(&item.id));
+        Some(items)
     }
 
     /// Saves `next` over the file at `path` and only then makes it the agenda,
@@ -416,6 +533,7 @@ impl Agenda {
         })?;
         // Nobi's own write is not a change made outside it.
         self.seen = Some(crate::hooks::fingerprint(&written));
+        self.back = Back::between(&self.items, &next);
         self.items = next;
         Ok(())
     }
@@ -456,27 +574,28 @@ fn agenda() -> MutexGuard<'static, Agenda> {
 
 // ── The list ─────────────────────────────────────────────────────────────────
 
-/// Days since 1970-01-01 for a "YYYY-MM-DD" date (proleptic Gregorian).
-fn day_number(date: &str) -> i64 {
-    let y: i64 = date[..4].parse().unwrap_or(1970);
-    let m: i64 = date[5..7].parse().unwrap_or(1);
-    let d: i64 = date[8..10].parse().unwrap_or(1);
-    let (y, m) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * m + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
+/// "YYYY-MM-DD HH:MM", local.
+fn now() -> String {
+    crate::sys::local_time().stamp()[..16].to_string()
 }
 
-fn today() -> String {
-    crate::sys::local_time().stamp()[..10].to_string()
+/// 1 Monday … 7 Sunday, for "2026-12-24".
+pub fn weekday(date: &str) -> u8 {
+    match repeat::weekday(day_number(date)) {
+        0 => 7,
+        day => day as u8,
+    }
 }
 
-/// Drops finished items well in the past and keeps the list in order.
-fn tidy(items: &mut Vec<Item>, today: &str) {
-    let now = day_number(today);
-    items.retain(|i| !i.done || now - day_number(&i.date) <= KEEP_DONE_DAYS);
+/// Drops finished items well in the past, moves a series nobody ticked on to its latest day, and keeps
+/// the list in order.
+fn tidy(items: &mut Vec<Item>, now: &str) {
+    let today = day_number(now);
+    let keep = |i: &Item| if i.of.is_some() { KEEP_TICKS_DAYS } else { KEEP_DONE_DAYS };
+    items.retain(|i| !i.done || today - day_number(&i.date) <= keep(i));
+    for item in items.iter_mut().filter(|i| i.repeat.is_some()) {
+        *item = moments::rolled(std::mem::take(item), now);
+    }
     items.sort_by_key(Item::key);
 }
 
@@ -484,29 +603,38 @@ fn tidy(items: &mut Vec<Item>, today: &str) {
 /// that leaves no room, the oldest finished item makes room; when none is
 /// finished, the put is refused with `agenda_full`. Nothing else is dropped,
 /// least of all the item being put.
-fn with_item(items: &[Item], item: Item, today: &str) -> Result<Vec<Item>, String> {
+fn with_item(items: &[Item], item: Item, now: &str) -> Result<Vec<Item>, String> {
     let id = item.id.clone();
     let mut next = items.to_vec();
     match next.iter_mut().find(|i| i.id == id) {
         Some(existing) => *existing = item,
         None => next.push(item),
     }
-    tidy(&mut next, today);
-    // A file written by hand may hold more than MAX_ITEMS: it keeps them, but
-    // does not grow.
-    if next.len() > MAX_ITEMS.max(items.len()) {
-        // In date order, the first finished item is the oldest.
-        let oldest_done = next.iter().position(|i| i.done && i.id != id).ok_or_else(|| FULL.to_string())?;
-        next.remove(oldest_done);
+    tidy(&mut next, now);
+    if make_room(&mut next, items.len(), &id) {
+        Ok(next)
+    } else {
+        Err(FULL.to_string())
     }
-    Ok(next)
+}
+
+/// Lets the oldest finished item go where there is one too many, but never the
+/// one called `but`; false when none is finished. A file written by hand may
+/// hold more than MAX_ITEMS: it keeps what it `had`, but does not grow.
+fn make_room(items: &mut Vec<Item>, had: usize, but: &str) -> bool {
+    if items.len() <= MAX_ITEMS.max(had) {
+        return true;
+    }
+    // In date order, the first finished item is the oldest.
+    let oldest_done = items.iter().position(|i| i.done && i.id != but);
+    oldest_done.map(|n| items.remove(n)).is_some()
 }
 
 /// The agenda, or `agenda_unreadable` while agenda.json exists but cannot be
 /// read (it is tried again on every call).
 #[tauri::command(async)]
 pub fn agenda_list() -> Result<Vec<Item>, String> {
-    agenda().listed(&today())
+    agenda().listed(&now())
 }
 
 /// Adds an item, or replaces the one with the same id.
@@ -514,8 +642,40 @@ pub fn agenda_list() -> Result<Vec<Item>, String> {
 pub fn agenda_put(app: AppHandle, item: Item) -> Result<Vec<Item>, String> {
     let item = item.sanitized().ok_or_else(|| pick("That item isn't valid.", "Bu kayıt geçerli değil.").to_string())?;
     let mut agenda = agenda();
-    let next = with_item(&agenda.items, item, &today())?;
+    let next = with_item(&agenda.items, item, &now())?;
     commit(&app, &mut agenda, next)
+}
+
+/// The user's answer to a note: "done", "open" (the tick taken back), "seen", "tomorrow", or so many
+/// minutes. One way for the card, the pill, the mascot's bubble and a notification's button, and it goes
+/// by the note as it is now: what a page holds may be older. A note that is gone stays gone.
+#[tauri::command(async)]
+pub fn agenda_answer(app: AppHandle, id: String, answer: String) -> Result<Vec<Item>, String> {
+    let answer = Answer::read(&answer).ok_or("bad_answer")?;
+    let now = now();
+    let mut agenda = agenda();
+    let next = moments::answered(&agenda.at(&now), &id, answer, &now);
+    let answered = change(&app, &mut agenda, next, &now)?;
+    drop(agenda);
+    reminders::take_away(&app, &id);
+    Ok(answered)
+}
+
+/// Everything earlier days left undone, moved to today.
+#[tauri::command(async)]
+pub fn agenda_carry(app: AppHandle) -> Result<Vec<Item>, String> {
+    let now = now();
+    let mut agenda = agenda();
+    let next = moments::carried(&agenda.at(&now), &now);
+    change(&app, &mut agenda, Some(next), &now)
+}
+
+/// Takes the last change back, if it was about the note `id`.
+#[tauri::command(async)]
+pub fn agenda_undo(app: AppHandle, id: String) -> Result<Vec<Item>, String> {
+    let mut agenda = agenda();
+    let next = agenda.undone(&id);
+    change(&app, &mut agenda, next, &now())
 }
 
 /// What the island says about an agenda.json that was read but not whole, if anything.
@@ -536,6 +696,17 @@ pub fn agenda_delete(app: AppHandle, id: String) -> Result<Vec<Item>, String> {
     commit(&app, &mut agenda, next)
 }
 
+/// Saves `next`, unless nothing has changed.
+fn change(app: &AppHandle, agenda: &mut Agenda, next: Option<Vec<Item>>, now: &str) -> Result<Vec<Item>, String> {
+    let Some(mut next) = next else { return agenda.listed(now) };
+    tidy(&mut next, now);
+    make_room(&mut next, agenda.items.len(), "");
+    if next == agenda.items {
+        return agenda.listed(now);
+    }
+    commit(app, agenda, next)
+}
+
 fn commit(app: &AppHandle, agenda: &mut Agenda, next: Vec<Item>) -> Result<Vec<Item>, String> {
     let mut log = Vec::new();
     let applied = agenda.apply(&path(), next, &mut log);
@@ -549,90 +720,52 @@ fn commit(app: &AppHandle, agenda: &mut Agenda, next: Vec<Item>) -> Result<Vec<I
 
 // ── Reminders ────────────────────────────────────────────────────────────────
 
-/// Which reminders are due, minute by minute. Each is given once: a minute the
-/// clock passes twice (the hour repeated when daylight saving time ends, or a
-/// clock set back) does not remind again.
-struct Reminders {
-    /// The last minute looked at, "YYYY-MM-DD HH:MM" (local).
-    last: String,
-    /// Reminders given since yesterday: (id, "YYYY-MM-DD HH:MM").
-    given: HashSet<(String, String)>,
+/// The first time this version runs, what was due by now is taken as read: before, a reminder came once and was
+/// over, and a whole morning's notes would wait on the pill at once.
+fn read_by_now(app: &AppHandle, now: &str) {
+    if crate::current(app).agenda_stays {
+        return;
+    }
+    let mut agenda = agenda();
+    let next = moments::all_read(&agenda.at(now), now);
+    // A file that can't be read, or written, now is caught up on at the next start.
+    if agenda.guard == Guard::Unread || change(app, &mut agenda, Some(next), now).is_err() {
+        return;
+    }
+    drop(agenda);
+    crate::store(app, settings::Settings { agenda_stays: true, ..crate::current(app) });
 }
 
-impl Reminders {
-    fn new(now: &str) -> Reminders {
-        Reminders { last: now.to_string(), given: HashSet::new() }
-    }
-
-    /// The items to remind of at minute `now`: those due since the minute last
-    /// looked at, that one included (an item added during its own minute is
-    /// not missed), each once. A clock that jumps ahead reminds of what it
-    /// skipped, like the hour lost when daylight saving time starts.
-    fn step<'a>(&mut self, items: &'a [Item], now: &str) -> Vec<&'a Item> {
-        if now == self.last {
-            return Vec::new();
-        }
-        let from = std::mem::replace(&mut self.last, now.to_string());
-        let mut due = Vec::new();
-        for item in items.iter().filter(|i| !i.done) {
-            let Some(time) = item.time.as_deref() else { continue };
-            let at = format!("{} {time}", item.date);
-            if at.as_str() >= from.as_str() && at.as_str() <= now && self.given.insert((item.id.clone(), at)) {
-                due.push(item);
-            }
-        }
-        let yesterday = day_number(&now[..10]) - 1;
-        self.given.retain(|(_, at)| day_number(&at[..10]) >= yesterday);
-        due
-    }
-}
-
-/// Wakes every 30 seconds and reminds of items whose time has come. Times that
-/// passed while the app was closed are not reminded at start.
+/// Wakes every 30 seconds and reminds of items whose time has come, and of what
+/// is about to begin in the user's calendars. What came due while the app was
+/// closed waits on the island, without a sound.
 pub fn spawn_reminders(app: AppHandle) {
+    reminders::listen(&app);
     std::thread::spawn(move || {
-        let minute = || crate::sys::local_time().stamp()[..16].to_string();
-        let mut reminders = Reminders::new(&minute());
+        let begun = now();
+        read_by_now(&app, &begun);
+        let mut reminders = reminders::Reminders::new(&begun);
+        reminders.pass_over(&calendars::turn(&app, &begun), &begun);
         loop {
             std::thread::sleep(Duration::from_secs(30));
             // Linux: follow a time-zone change (for quiet hours, log stamps and
             // the rest too: the zone is process-wide).
             crate::sys::refresh_time_zone();
             crate::presence::tick(&app);
-            let now = minute();
-            if now == reminders.last {
-                continue;
-            }
+            let now = now();
+            let Some(new_day) = reminders.turns(&now) else { continue };
             let (agenda, changed) = agenda_read();
-            let items = agenda.items.clone();
-            // Changed outside Nobi: the island shows the list as it is now.
-            if changed && agenda.guard != Guard::Unread {
+            let items = agenda.at(&now);
+            // Changed outside Nobi, or what comes again has a new day: the island shows the list as it is now.
+            if (changed || new_day) && agenda.guard != Guard::Unread {
                 let _ = app.emit("agenda-changed", &items);
             }
             drop(agenda);
-            for item in reminders.step(&items, &now) {
-                remind(&app, item);
-            }
+            let events = calendars::turn(&app, &now);
+            let (notes, events) = reminders.step(&items, &events, &now);
+            reminders::remind(&app, &notes, &events);
         }
     });
-}
-
-fn remind(app: &AppHandle, item: &Item) {
-    // The owl's reaction is the island's own, quiet or not (it checks for itself).
-    let _ = app.emit("agenda-due", item);
-    let s = crate::current(app);
-    // Like the focus timer's: off with the notifications switch, and while
-    // quiet. The island never shows the reminder's text, so an open island
-    // doesn't stand in for it.
-    if !crate::notification_wanted(&s, "agenda", false, crate::quiet::reason(&s).is_some()) {
-        return;
-    }
-    let title = format!("{} · {}", pick("Agenda", "Ajanda"), item.time.as_deref().unwrap_or(""));
-    let body: String = crate::redact::redact(&item.text).chars().take(240).collect();
-    // Shown as written where the notification server reads markup: "R&D" stays "R&D".
-    #[cfg(target_os = "linux")]
-    let body = if crate::sys::notifications_read_markup() { crate::sys::escape_markup(&body) } else { body };
-    let _ = app.notification().builder().title(title).body(body).show();
 }
 
 #[cfg(test)]
@@ -640,7 +773,19 @@ mod tests {
     use super::*;
 
     fn item(id: &str, date: &str, time: Option<&str>, done: bool) -> Item {
-        Item { id: id.into(), text: format!("item {id}"), date: date.into(), time: time.map(Into::into), done }
+        Item {
+            id: id.into(),
+            text: format!("item {id}"),
+            date: date.into(),
+            time: time.map(Into::into),
+            done,
+            ..Item::default()
+        }
+    }
+
+    fn daily(id: &str, date: &str) -> Item {
+        let rule = serde_json::json!({ "every": "day", "since": "2026-11-01" });
+        Item { repeat: serde_json::from_value(rule).unwrap(), ..item(id, date, None, false) }
     }
 
     /// A folder of its own for one test, removed when dropped.
@@ -723,13 +868,6 @@ mod tests {
     }
 
     #[test]
-    fn day_numbers_count_days() {
-        assert_eq!(day_number("1970-01-01"), 0);
-        assert_eq!(day_number("2026-03-01") - day_number("2026-02-28"), 1);
-        assert_eq!(day_number("2024-03-01") - day_number("2024-02-28"), 2);
-    }
-
-    #[test]
     fn old_finished_items_go_and_the_rest_stay_in_order() {
         let mut items = vec![
             item("late", "2026-11-20", Some("18:00"), false),
@@ -739,6 +877,20 @@ mod tests {
         ];
         tidy(&mut items, "2026-11-15");
         assert_eq!(ids(&items), ["old-open", "early", "late"]);
+    }
+
+    #[test]
+    fn a_series_goes_on_by_itself_and_its_ticks_go_sooner() {
+        let tick = |id: &str, date: &str| Item { of: Some("s".into()), ..item(id, date, None, true) };
+        let mut items = vec![
+            daily("s", "2026-11-12"),
+            tick("s-2026-11-07", "2026-11-07"),
+            tick("s-2026-11-08", "2026-11-08"),
+            item("done", "2026-11-01", None, true),
+        ];
+        tidy(&mut items, "2026-11-15");
+        assert_eq!(ids(&items), ["done", "s-2026-11-08", "s"]);
+        assert_eq!(items[2].date, "2026-11-15", "three days behind, and one row");
     }
 
     // ── Reading ───────────────────────────────────────────────────
@@ -790,7 +942,8 @@ mod tests {
                 text: "Dentist".into(),
                 date: "2026-11-20".into(),
                 time: Some("09:30".into()),
-                done: false
+                done: false,
+                ..Item::default()
             }
         );
         assert!(!loaded.items[1].done, "a null 'done' reads as not done");
@@ -807,6 +960,52 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn what_a_note_can_have_besides_is_read_and_written_and_costs_nothing_where_it_is_not() {
+        let dir = Dir::new("fields");
+        let full = r#"{"id":"a","text":"Team sync","date":"2026-12-28","time":"09:30","done":false,
+            "repeat":{"every":"week","n":2,"on":[1,4],"since":"2026-12-28"},"early":10,"later":"2026-12-28 09:40",
+            "seen":"2026-12-28 09:20","star":true,"of":"b"}"#;
+        std::fs::write(dir.file(), format!("[{full}]")).unwrap();
+        let loaded = load(&dir.file());
+        assert_eq!(loaded.problem, None);
+        let entry: Value = serde_json::from_str(full).unwrap();
+        assert_eq!(serde_json::to_value(&loaded.items[0]).unwrap(), entry, "as it was written");
+        assert_eq!(entry.as_object().unwrap().keys().filter(|key| !FIELDS.contains(&key.as_str())).count(), 0);
+        assert_eq!(entry.as_object().unwrap().len(), FIELDS.len(), "every field there is");
+        // A plain note is written as 4.5 wrote it, and 4.5 can read it.
+        let plain = serde_json::to_string(&item("a", "2026-11-20", None, false)).unwrap();
+        assert_eq!(plain, r#"{"id":"a","text":"item a","date":"2026-11-20","time":null,"done":false}"#);
+    }
+
+    #[test]
+    fn what_another_version_wrote_stays() {
+        let dir = Dir::new("later-version");
+        let file = r##"[{"id":"a","text":"ok","date":"2026-11-20","time":null,"done":false,"color":"#f80","steps":[{"text":"one"}],"repeat":{"every":"day","since":"2026-11-20","until":"2027-01-01"}}]"##;
+        std::fs::write(dir.file(), file).unwrap();
+        let loaded = load(&dir.file());
+        assert_eq!(loaded.problem, None, "nothing had to be changed to fit");
+        // Through the page and back: it sends what it was given.
+        let sent: Item = serde_json::from_value(serde_json::to_value(&loaded.items[0]).unwrap()).unwrap();
+        save_to(&dir.file(), &[sent.sanitized().unwrap()]).unwrap();
+        let written: Value = serde_json::from_slice(&std::fs::read(dir.file()).unwrap()).unwrap();
+        assert_eq!(written, serde_json::from_str::<Value>(file).unwrap());
+    }
+
+    #[test]
+    fn a_field_that_makes_no_sense_costs_itself_and_not_the_note() {
+        let dir = Dir::new("odd-fields");
+        let file =
+            br#"[{"id":"a","text":"ok","date":"2026-11-20","time":"09:00","early":-5,"repeat":{"every":"fortnight"},
+            "later":"tomorrow","seen":7,"star":"yes"},
+            {"id":"b","text":"no time to be early for","date":"2026-11-20","early":10}]"#;
+        std::fs::write(dir.file(), file).unwrap();
+        let loaded = load(&dir.file());
+        assert_eq!(loaded.items[0], Item { text: "ok".into(), ..item("a", "2026-11-20", Some("09:00"), false) });
+        assert_eq!(loaded.items[1].early, 0);
+        assert!(matches!(loaded.problem, Some(Problem::Damaged { left_out: Some(0), .. })), "a copy is kept");
     }
 
     #[test]
@@ -1055,13 +1254,58 @@ mod tests {
         let dir = Dir::new("failed");
         std::fs::write(dir.0.join("blocker"), b"").unwrap();
         let path = dir.0.join("blocker").join("agenda.json");
-        let mut agenda =
-            Agenda { items: vec![item("a", "2026-11-20", None, false)], guard: Guard::Clear, seen: None, notice: None };
+        let mut agenda = Agenda {
+            items: vec![item("a", "2026-11-20", None, false)],
+            guard: Guard::Clear,
+            seen: None,
+            notice: None,
+            back: Back::default(),
+        };
         let next = with_item(&agenda.items, item("b", "2026-11-21", None, false), "2026-11-20").unwrap();
         let mut log = Vec::new();
         assert!(agenda.apply(&path, next, &mut log).is_err());
         assert_eq!(ids(&agenda.items), ["a"], "the new item is not kept in memory, so it is not reminded either");
         assert!(log[0].starts_with("agenda: save failed"), "{log:?}");
+    }
+
+    #[test]
+    fn the_last_change_can_be_taken_back_and_only_that_one() {
+        let dir = Dir::new("undo");
+        let first =
+            vec![daily("s", "2026-11-20"), item("a", "2026-11-20", None, false), item("b", "2026-11-21", None, false)];
+        save_to(&dir.file(), &first).unwrap();
+        let (mut agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        assert!(agenda.undone("a").is_none(), "nothing has been changed yet");
+        let mut log = Vec::new();
+        let mut save = |agenda: &mut Agenda, next: Vec<Item>| agenda.apply(&dir.file(), next, &mut log).unwrap();
+        let by_date = |mut items: Vec<Item>| {
+            tidy(&mut items, "2026-11-20 10:00");
+            items
+        };
+
+        // Deleted, and put back as it was.
+        let without = agenda.items.iter().filter(|i| i.id != "a").cloned().collect();
+        save(&mut agenda, without);
+        assert_eq!(ids(&agenda.items), ["s", "b"]);
+        let back = agenda.undone("a").unwrap();
+        save(&mut agenda, by_date(back));
+        assert_eq!(agenda.items, first);
+
+        // A tick of a series leaves a copy and moves the entry: both are undone at once.
+        let ticked = moments::answered(&agenda.items, "s", Answer::Done, "2026-11-20 10:00").unwrap();
+        save(&mut agenda, by_date(ticked));
+        assert_eq!(ids(&agenda.items), ["a", "s-2026-11-20", "s", "b"]);
+        assert!(agenda.undone("a").is_none(), "the change was about another note");
+        let back = agenda.undone("s").unwrap();
+        save(&mut agenda, by_date(back));
+        assert_eq!(agenda.items, first);
+
+        // A change made outside Nobi: there is nothing of ours to take back any more.
+        let next = with_item(&agenda.items, item("c", "2026-11-22", None, false), "2026-11-20").unwrap();
+        save(&mut agenda, next);
+        write_items(&dir.file(), &first);
+        agenda.refresh(&dir.file());
+        assert!(agenda.undone("c").is_none());
     }
 
     #[cfg(unix)]
@@ -1126,6 +1370,18 @@ mod tests {
     }
 
     #[test]
+    fn a_tick_does_not_let_a_full_agenda_grow() {
+        let mut items: Vec<Item> = (1..MAX_ITEMS).map(|n| item(&format!("o{n}"), "2026-11-20", None, false)).collect();
+        items.push(daily("s", "2026-11-20"));
+        let mut next = moments::answered(&items, "s", Answer::Done, "2026-11-20 10:00").unwrap();
+        assert_eq!(next.len(), MAX_ITEMS + 1, "the series and its tick");
+        tidy(&mut next, "2026-11-20 10:00");
+        assert!(make_room(&mut next, items.len(), ""));
+        assert_eq!(next.len(), MAX_ITEMS);
+        assert!(next.iter().any(|i| i.id == "s" && i.date == "2026-11-21"), "it goes on all the same");
+    }
+
+    #[test]
     fn a_hand_made_list_over_the_limit_keeps_its_items() {
         let big: Vec<Item> =
             (0..MAX_ITEMS + 20).map(|n| item(&format!("i{n}"), "2026-11-20", None, n % 2 == 0)).collect();
@@ -1133,97 +1389,5 @@ mod tests {
         assert_eq!(next.len(), big.len(), "one finished item made room, no more");
         let toggled = with_item(&big, Item { done: false, ..big[0].clone() }, "2026-11-15").unwrap();
         assert_eq!(toggled.len(), big.len());
-    }
-
-    // ── Reminders ────────────────────────────────────────────────
-
-    fn reminded<'a>(r: &mut Reminders, items: &'a [Item], now: &str) -> Vec<&'a str> {
-        r.step(items, now).into_iter().map(|i| i.id.as_str()).collect()
-    }
-
-    #[test]
-    fn reminders_fire_once_in_their_minute() {
-        let items = vec![
-            item("a", "2026-11-15", Some("09:00"), false),
-            item("b", "2026-11-15", Some("09:01"), true),
-            item("c", "2026-11-15", None, false),
-            item("d", "2026-11-15", Some("09:02"), false),
-        ];
-        let mut r = Reminders::new("2026-11-15 08:59");
-        assert!(reminded(&mut r, &items, "2026-11-15 08:59").is_empty());
-        assert_eq!(reminded(&mut r, &items, "2026-11-15 09:00"), ["a"]);
-        assert!(reminded(&mut r, &items, "2026-11-15 09:00").is_empty());
-        assert!(reminded(&mut r, &items, "2026-11-15 09:01").is_empty(), "a is not reminded again");
-        assert_eq!(reminded(&mut r, &items, "2026-11-15 09:02"), ["d"]);
-        assert!(reminded(&mut r, &items, "2026-11-15 09:03").is_empty());
-    }
-
-    #[test]
-    fn the_hour_repeated_when_daylight_saving_time_ends_reminds_once() {
-        // America/New_York, 2026-11-01: 01:00–01:59 comes twice (EDT, then EST).
-        let items = vec![item("a", "2026-11-01", Some("01:30"), false), item("b", "2026-11-01", Some("02:00"), false)];
-        let mut r = Reminders::new("2026-11-01 00:58");
-        let mut fired = Vec::new();
-        let first_pass = (59..60).map(|m| format!("00:{m:02}")).chain((0..60).map(|m| format!("01:{m:02}")));
-        let second_pass = (0..60).map(|m| format!("01:{m:02}")).chain((0..3).map(|m| format!("02:{m:02}")));
-        for clock in first_pass.chain(second_pass) {
-            fired.extend(reminded(&mut r, &items, &format!("2026-11-01 {clock}")));
-        }
-        assert_eq!(fired, ["a", "b"]);
-    }
-
-    #[test]
-    fn the_hour_skipped_when_daylight_saving_time_starts_still_reminds() {
-        // 2026-03-08 in New York: 01:59 is followed by 03:00.
-        let items = vec![item("a", "2026-03-08", Some("02:30"), false), item("b", "2026-03-08", Some("03:00"), false)];
-        let mut r = Reminders::new("2026-03-08 01:59");
-        assert_eq!(reminded(&mut r, &items, "2026-03-08 03:00"), ["a", "b"]);
-        assert!(reminded(&mut r, &items, "2026-03-08 03:01").is_empty());
-    }
-
-    #[test]
-    fn a_clock_set_back_does_not_repeat_reminders_but_new_ones_still_come() {
-        let mut items = vec![item("a", "2026-11-15", Some("10:00"), false)];
-        let mut r = Reminders::new("2026-11-15 09:59");
-        assert_eq!(reminded(&mut r, &items, "2026-11-15 10:00"), ["a"]);
-        assert!(reminded(&mut r, &items, "2026-11-15 10:01").is_empty());
-        // The clock is set back ten minutes; an item is added for 09:55 meanwhile.
-        assert!(reminded(&mut r, &items, "2026-11-15 09:51").is_empty());
-        items.push(item("n", "2026-11-15", Some("09:55"), false));
-        let mut fired = Vec::new();
-        for m in 52..=59 {
-            fired.extend(reminded(&mut r, &items, &format!("2026-11-15 09:{m}")));
-        }
-        fired.extend(reminded(&mut r, &items, "2026-11-15 10:00"));
-        assert_eq!(fired, ["n"]);
-    }
-
-    #[test]
-    fn an_item_added_during_its_minute_or_moved_later_is_reminded() {
-        let mut items = vec![item("a", "2026-11-15", Some("14:00"), false)];
-        let mut r = Reminders::new("2026-11-15 13:59");
-        assert_eq!(reminded(&mut r, &items, "2026-11-15 14:00"), ["a"]);
-        // Added at 14:00:40 for 14:00: the next look still finds it.
-        items.push(item("late", "2026-11-15", Some("14:00"), false));
-        assert_eq!(reminded(&mut r, &items, "2026-11-15 14:01"), ["late"]);
-        // Moving "a" to a later time reminds again then.
-        items[0].time = Some("14:05".into());
-        let mut fired = Vec::new();
-        for m in 2..=6 {
-            fired.extend(reminded(&mut r, &items, &format!("2026-11-15 14:{m:02}")));
-        }
-        assert_eq!(fired, ["a"]);
-    }
-
-    #[test]
-    fn what_was_given_is_forgotten_after_a_day() {
-        let items = vec![item("a", "2026-11-15", Some("10:00"), false)];
-        let mut r = Reminders::new("2026-11-15 09:59");
-        assert_eq!(reminded(&mut r, &items, "2026-11-15 10:00"), ["a"]);
-        assert_eq!(r.given.len(), 1);
-        r.step(&items, "2026-11-16 10:00");
-        assert_eq!(r.given.len(), 1, "yesterday's is kept");
-        r.step(&items, "2026-11-17 10:00");
-        assert!(r.given.is_empty());
     }
 }

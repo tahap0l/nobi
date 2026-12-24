@@ -78,8 +78,16 @@ pub fn system_lang() -> &'static str {
 
 /// Applies the `language` setting: one of `codes`, or "auto" for the system's.
 pub fn apply(pref: &str) {
-    let lang = index(pref).or_else(|| index(system_lang())).unwrap_or(EN);
-    CURRENT.store(lang, Ordering::Relaxed);
+    CURRENT.store(meant(pref), Ordering::Relaxed);
+}
+
+fn meant(pref: &str) -> usize {
+    index(pref).or_else(|| index(system_lang())).unwrap_or(EN)
+}
+
+/// The language a preference comes to: its own, or the system's for "auto".
+pub fn of(pref: &str) -> &'static str {
+    LANGS[meant(pref)].0
 }
 
 /// The language in force.

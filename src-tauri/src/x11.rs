@@ -18,14 +18,22 @@
 
 use std::ffi::CString;
 use std::os::raw::{c_int, c_uchar, c_uint, c_ulong};
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use x11_dl::xfixes;
 use x11_dl::xlib::{self, Display, Xlib};
 
 pub fn xlib() -> Option<&'static Xlib> {
     static LIB: OnceLock<Option<Xlib>> = OnceLock::new();
-    LIB.get_or_init(|| Xlib::open().ok()).as_ref()
+    LIB.get_or_init(|| {
+        let x = Xlib::open().ok()?;
+        // Several threads ask here, each on a connection of its own. Before libX11 1.8 it has to
+        // be told, or two that open one at the same moment crash. Told twice it does nothing.
+        // SAFETY: nothing is handed in.
+        unsafe { (x.XInitThreads)() };
+        Some(x)
+    })
+    .as_ref()
 }
 
 fn xfixes() -> Option<&'static xfixes::Xlib> {
@@ -43,11 +51,37 @@ impl Conn {
     pub fn open() -> Option<Conn> {
         let x = xlib()?;
         let dpy = unsafe { (x.XOpenDisplay)(std::ptr::null()) };
-        (!dpy.is_null()).then_some(Conn { x, dpy })
+        // Not `then_some`: a connection that is made and thrown away closes a display that was never there.
+        (!dpy.is_null()).then(|| Conn { x, dpy })
     }
 
     pub fn root(&self) -> c_ulong {
         unsafe { (self.x.XDefaultRootWindow)(self.dpy) }
+    }
+
+    /// Where the pointer is, in the root window's pixels.
+    pub fn pointer(&self) -> Option<(f64, f64)> {
+        self.hand().map(|(at, _)| at)
+    }
+
+    /// Where the pointer is, and whether the left button is down.
+    pub fn hand(&self) -> Option<((f64, f64), bool)> {
+        let (mut root, mut child) = (0, 0);
+        let (mut x, mut y, mut in_x, mut in_y, mut held) = (0, 0, 0, 0, 0);
+        let here = unsafe {
+            (self.x.XQueryPointer)(
+                self.dpy,
+                self.root(),
+                &mut root,
+                &mut child,
+                &mut x,
+                &mut y,
+                &mut in_x,
+                &mut in_y,
+                &mut held,
+            )
+        };
+        (here != 0).then_some(((f64::from(x), f64::from(y)), held & xlib::Button1Mask != 0))
     }
 
     pub fn atom(&self, name: &str) -> c_ulong {
@@ -151,6 +185,16 @@ pub fn fullscreen() -> bool {
     c.longs(active, "_NET_WM_STATE").contains(&full)
 }
 
+/// Whether the window in front belongs to the first of `pids` that has a window.
+pub fn is_active(pids: &[u32]) -> bool {
+    let Some(c) = Conn::open() else { return false };
+    let owner = |win: c_ulong| c.longs(win, "_NET_WM_PID").first().map(|&pid| pid as u32);
+    let owners: Vec<u32> = c.longs(c.root(), "_NET_CLIENT_LIST").into_iter().filter_map(owner).collect();
+    let Some(home) = pids.iter().find(|pid| owners.contains(pid)) else { return false };
+    let active = c.longs(c.root(), "_NET_ACTIVE_WINDOW").first().copied().filter(|&win| win != 0);
+    active.and_then(owner) == Some(*home)
+}
+
 /// Brings the first window owned by one of `pids` to the front, nearest first.
 /// Asks the window manager the standard way (`_NET_ACTIVE_WINDOW`), as a pager
 /// would, which lets it raise the window even from the background.
@@ -166,18 +210,46 @@ pub fn activate_pid(pids: &[u32]) -> bool {
     true
 }
 
+/// The processes that have a window the window manager looks after.
+pub fn owners() -> Vec<u32> {
+    let Some(c) = Conn::open() else { return Vec::new() };
+    let clients = c.longs(c.root(), "_NET_CLIENT_LIST");
+    clients.into_iter().filter_map(|win| c.longs(win, "_NET_WM_PID").first().map(|&pid| pid as u32)).collect()
+}
+
+/// Asks the windows of `pids` to close, as their own ✕ does: a program may ask back. False when they
+/// have none.
+pub fn close(pids: &[u32]) -> bool {
+    let Some(c) = Conn::open() else { return false };
+    let mut asked = false;
+    for win in c.longs(c.root(), "_NET_CLIENT_LIST") {
+        if c.longs(win, "_NET_WM_PID").first().is_some_and(|&pid| pids.contains(&(pid as u32))) {
+            ask(&c, win, "_NET_CLOSE_WINDOW", [xlib::CurrentTime as i64, PAGER]);
+            asked = true;
+        }
+    }
+    asked
+}
+
+/// The request comes from the user, not from the program itself.
+const PAGER: i64 = 2;
+
 /// Asks the window manager to make `win`, one of its client windows, the
 /// active one (`_NET_ACTIVE_WINDOW`): raised, and given the keyboard.
 fn activate(c: &Conn, win: c_ulong) {
+    ask(c, win, "_NET_ACTIVE_WINDOW", [PAGER, xlib::CurrentTime as i64]);
+}
+
+/// Asks the window manager for something about one of its client windows.
+fn ask(c: &Conn, win: c_ulong, what: &str, how: [i64; 2]) {
     let mut event: xlib::XEvent = unsafe { std::mem::zeroed() };
     let msg = unsafe { &mut event.client_message };
     msg.type_ = xlib::ClientMessage;
     msg.window = win;
-    msg.message_type = c.atom("_NET_ACTIVE_WINDOW");
+    msg.message_type = c.atom(what);
     msg.format = 32;
-    // 2 = a pager: the request comes from the user, not from the app itself.
-    msg.data.set_long(0, 2);
-    msg.data.set_long(1, xlib::CurrentTime as i64);
+    msg.data.set_long(0, how[0]);
+    msg.data.set_long(1, how[1]);
     unsafe {
         (c.x.XSendEvent)(
             c.dpy,
@@ -294,6 +366,35 @@ pub fn own_window(title: &str) -> Option<c_ulong> {
 /// and takes the mouse.
 const SHAPE_BOUNDING: c_int = 0;
 
+/// A window's shape: the parts of it that are there (x, y, width, height). None: all of it.
+pub type Shape = Option<Vec<(i32, i32, u32, u32)>>;
+
+/// The windows that are out of sight while the screen is looked at (look/linux.rs), and the shape each is to
+/// have afterwards: the one it had, or what it has been given since. The mascot's page gives it another one with
+/// every breath, and it would be back in the middle of the picture.
+static WAITING: Mutex<Vec<(c_ulong, Shape)>> = Mutex::new(Vec::new());
+
+fn waiting() -> MutexGuard<'static, Vec<(c_ulong, Shape)>> {
+    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// From now on what shape `win` is given waits. `now` reads the one it has.
+pub fn hold_shape<E>(win: c_ulong, now: impl FnOnce() -> Result<Shape, E>) -> Result<(), E> {
+    let mut waiting = waiting();
+    let shape = now()?;
+    waiting.retain(|(other, _)| *other != win);
+    waiting.push((win, shape));
+    Ok(())
+}
+
+/// No longer: `give` sets the shape it is to have now.
+pub fn release_shape(win: c_ulong, give: impl FnOnce(Shape)) {
+    let mut waiting = waiting();
+    if let Some(at) = waiting.iter().position(|(other, _)| *other == win) {
+        give(waiting.swap_remove(at).1);
+    }
+}
+
 /// Cuts `win` down to `rect` (x, y, width, height, in window pixels): only that
 /// part is drawn and takes the mouse. `None` gives it its whole area back.
 /// False when it could not be done.
@@ -304,6 +405,11 @@ pub fn set_shape(win: c_ulong, rect: Option<(i32, i32, u32, u32)>) -> bool {
 /// Cuts `win` down to the union of `rects` (none: nothing of it is drawn).
 /// `None` gives it its whole area back. False when it could not be done.
 pub fn set_shape_rects(win: c_ulong, rects: Option<&[(i32, i32, u32, u32)]>) -> bool {
+    let mut waiting = waiting();
+    if let Some((_, shape)) = waiting.iter_mut().find(|(other, _)| *other == win) {
+        *shape = rects.map(<[_]>::to_vec);
+        return true;
+    }
     let (Some(c), Some(xf)) = (Conn::open(), xfixes()) else { return false };
     let clamp = |v: i32| v.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
     let size = |v: u32| v.min(u32::from(u16::MAX)) as u16;
@@ -337,4 +443,36 @@ pub fn set_shape_rects(win: c_ulong, rects: Option<&[(i32, i32, u32, u32)]>) -> 
         (c.x.XSync)(c.dpy, xlib::False);
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No display is asked for a window that is out of sight, so these need none.
+    #[test]
+    fn a_shape_given_while_a_window_is_out_of_sight_is_the_one_it_has_afterwards() {
+        let had = vec![(0, 0, 10, 10)];
+        let given = std::cell::RefCell::new(None);
+        let release = |win| release_shape(win, |shape| *given.borrow_mut() = Some(shape));
+
+        hold_shape(1, || Ok::<_, ()>(Some(had.clone()))).unwrap();
+        release(1);
+        assert_eq!(given.take(), Some(Some(had.clone())), "nobody gave it another one");
+
+        hold_shape(1, || Ok::<_, ()>(Some(had.clone()))).unwrap();
+        hold_shape(2, || Ok::<_, ()>(None)).unwrap();
+        assert!(set_shape(1, Some((1, 2, 3, 4))) && set_shape_rects(1, Some(&[(5, 6, 7, 8), (1, 1, 1, 1)])));
+        release(1);
+        assert_eq!(given.take(), Some(Some(vec![(5, 6, 7, 8), (1, 1, 1, 1)])), "the last word counts");
+        assert!(set_shape(2, Some((1, 2, 3, 4))) && set_shape(2, None));
+        release(2);
+        assert_eq!(given.take(), Some(None), "whole again");
+        release(2);
+        assert_eq!(given.take(), None, "once and no more");
+
+        assert_eq!(hold_shape(3, || Err("gone")), Err("gone"));
+        release(3);
+        assert_eq!(given.take(), None, "one that can't be asked isn't held");
+    }
 }

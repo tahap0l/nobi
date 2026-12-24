@@ -3,14 +3,15 @@
 // throw work away without naming it, which worktree.rs works out.
 //
 // This only has to be right about what it names. A variable, a command's output
-// or a pattern that can't be followed is left out, and the delete goes on
-// without a way back, as it always did. What is made again (remade.rs) is left
-// out too: nobody wants `node_modules` back.
+// or a pattern that can't be followed is left out, and so is what lies on another
+// computer: the delete goes on without a way back, as it always did, and the card
+// says so (`more`). What is made again (remade.rs) is left out too: nobody wants
+// `node_modules` back.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use super::remade::made_again;
+use super::remade::{made_again, taken_by_name};
 use super::shell::{self, Dialect, Thrown};
 use super::{expand_braces, glob_matches, is_absolute, leads_to};
 
@@ -30,6 +31,10 @@ pub struct Deletes {
     pub spoils: bool,
     /// The folders git throws work away in.
     pub discards: Vec<(PathBuf, Thrown)>,
+    /// Something else may go that isn't in here.
+    pub more: bool,
+    /// Something of it may stay: a `find` asks for more than a name.
+    pub about: bool,
 }
 
 /// The files, folders and links the command deletes that are there now.
@@ -48,37 +53,69 @@ pub(crate) fn deletes(cmd: &str, dialect: Dialect, cwd: &str, home: &str) -> Del
     };
     let mut destroyed: Vec<PathBuf> = Vec::new();
     let mut discards: Vec<(PathBuf, Thrown)> = Vec::new();
+    let (mut more, mut about) = (false, false);
     for reading in shell::readings(cmd, dialect) {
-        for discard in shell::discards(&reading.pipes, cwd) {
+        let (there, here): (Vec<_>, Vec<_>) = reading.pipes.into_iter().partition(|pipe| pipe.elsewhere);
+        more |= reading.partial
+            || !shell::deletes(&there, cwd).is_empty()
+            || !shell::discards(&there, cwd).is_empty()
+            || shell::sweeps(&there, cwd).iter().any(|sweep| !sweep.writes);
+        for discard in shell::discards(&here, cwd) {
+            if discard.dir.is_empty() {
+                more = true;
+                continue;
+            }
             let there = |name: &String| exists(Path::new(&leads_to(name, home)));
-            let here = (PathBuf::from(leads_to(&discard.dir, home)), discard.what);
-            if (discard.names.is_empty() || discard.names.iter().any(there)) && !discards.contains(&here) {
-                discards.push(here);
+            let at = (PathBuf::from(leads_to(&discard.dir, home)), discard.what);
+            if (discard.names.is_empty() || discard.names.iter().any(there)) && !discards.contains(&at) {
+                discards.push(at);
             }
         }
-        for (target, destroys) in shell::deletes(&reading.pipes, cwd) {
-            let target = leads_to(&target, home);
+        let mut whole: HashSet<String> = HashSet::new();
+        for taken in shell::deletes(&here, cwd) {
+            let Some(target) = taken.target.map(|target| leads_to(&target, home)) else {
+                more |= taken.runs;
+                continue;
+            };
             // `find`'s own `{}` is what it found, which is read below.
             if target.contains("{}") {
                 continue;
             }
-            for path in expand_braces(&target).iter().flat_map(|t| expand(t)) {
-                if destroys {
-                    destroyed.push(path);
+            for one in expand_braces(&target) {
+                let Some(paths) = expand(&one) else {
+                    more |= taken.runs;
+                    continue;
+                };
+                more |= paths.len() >= MOST;
+                if taken.destroys {
+                    more |= paths.iter().any(|path| exists(path));
+                    destroyed.extend(paths);
                 } else {
-                    add(path);
+                    paths.into_iter().for_each(&mut add);
                 }
             }
+            whole.insert(target);
         }
-        for sweep in shell::sweeps(&reading.pipes, cwd) {
+        for sweep in shell::sweeps(&here, cwd).into_iter().filter(|sweep| !sweep.writes) {
+            let starts: Vec<String> = sweep.starts.iter().map(|(_, start)| leads_to(start, home)).collect();
+            // `find old -delete`: all of it, which is in there already.
+            if starts.iter().all(|start| whole.contains(start)) {
+                continue;
+            }
             // By name only; a path pattern or none at all is `find`'s own business.
-            if !sweep.writes && !sweep.names.is_empty() && sweep.paths.is_empty() {
-                for (_, start) in &sweep.starts {
-                    found(Path::new(&leads_to(start, home)), &sweep.names).into_iter().for_each(&mut add);
+            let by_name = taken_by_name(&sweep.words, |_| true);
+            more |= by_name.is_none() && sweep.runs;
+            about |= by_name == Some(false);
+            if !sweep.names.is_empty() && sweep.paths.is_empty() {
+                for start in &starts {
+                    let (files, all) = found(Path::new(start), &sweep.names);
+                    more |= !all && sweep.runs;
+                    files.into_iter().for_each(&mut add);
                 }
             }
         }
     }
+    more |= paths.len() >= MOST;
     // Whoever shreds a file wants nothing of it left, least of all a copy.
     paths.retain(|p| !destroyed.iter().any(|gone| p.starts_with(gone) || gone.starts_with(p)));
     // A folder and something in it are one delete.
@@ -88,14 +125,14 @@ pub(crate) fn deletes(cmd: &str, dialect: Dialect, cwd: &str, home: &str) -> Del
         ">" => words.replace("2>", "").replace(">&", "").replace("> /dev/null", "").contains('>'),
         word => words.split(|c: char| !c.is_alphanumeric() && c != '-').any(|part| part == word),
     });
-    Deletes { paths, spoils, discards }
+    Deletes { paths, spoils, discards, more, about }
 }
 
-/// A path with its patterns worked out against the disk, part by part. One that
-/// still has something for a shell to fill in names nothing.
-fn expand(path: &str) -> Vec<PathBuf> {
+/// A path with its patterns worked out against the disk, part by part. None for one that
+/// still has something for a shell to fill in: nobody knows what it names.
+fn expand(path: &str) -> Option<Vec<PathBuf>> {
     if !is_absolute(path) || path.contains(['$', '`', '%', '\0']) {
-        return Vec::new();
+        return None;
     }
     let path = Path::new(path);
     let mut at = vec![PathBuf::new()];
@@ -103,7 +140,7 @@ fn expand(path: &str) -> Vec<PathBuf> {
         let name = part.as_os_str().to_string_lossy();
         let is_name = matches!(part, std::path::Component::Normal(_));
         if part == std::path::Component::ParentDir {
-            return Vec::new();
+            return None;
         }
         if !is_name || !name.contains(['*', '?', '[']) || at.iter().any(|dir| exists(&dir.join(part.as_os_str()))) {
             at.iter_mut().for_each(|dir| dir.push(part.as_os_str()));
@@ -125,26 +162,27 @@ fn expand(path: &str) -> Vec<PathBuf> {
         }
         at = next;
     }
-    at
+    Some(at)
 }
 
 fn exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
 
-/// The files below `start` whose name matches every pattern. Links are not
-/// followed, as `find` doesn't.
-fn found(start: &Path, names: &[String]) -> Vec<PathBuf> {
+/// The files below `start` whose name matches every pattern, and whether that is all of
+/// them. Links are not followed, as `find` doesn't.
+fn found(start: &Path, names: &[String]) -> (Vec<PathBuf>, bool) {
     let mut files = Vec::new();
-    if !is_absolute(&start.to_string_lossy()) {
-        return files;
+    let named = start.to_string_lossy();
+    if !is_absolute(&named) || named.contains(['$', '`', '%']) {
+        return (files, false);
     }
     let mut todo = vec![start.to_path_buf()];
     let mut seen = 0;
     while let Some(dir) = todo.pop() {
         seen += 1;
         if seen > MOST_FOLDERS || files.len() >= MOST {
-            break;
+            return (files, false);
         }
         for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
             let name = entry.file_name();
@@ -157,7 +195,7 @@ fn found(start: &Path, names: &[String]) -> Vec<PathBuf> {
             }
         }
     }
-    files
+    (files, true)
 }
 
 #[cfg(test)]
@@ -234,6 +272,71 @@ mod tests {
             ("shred n.txt && rm n.txt docs/x.md", &["docs/x.md"]),
         ] {
             assert_eq!(f.gone(cmd), gone, "{cmd}");
+        }
+    }
+
+    #[test]
+    fn what_may_go_besides_is_never_passed_over() {
+        let f = Folder::new("more");
+        let of = |cmd: &str| deletes(cmd, Dialect::Posix, &f.0.to_string_lossy(), "/home/dev");
+        for cmd in [
+            // Nobody here knows what these name.
+            "rm -rf \"$DIR\"",
+            "rm -rf \"$DIR\" src",
+            "rm -rf $(cat list)",
+            "cd \"$DIR\" && rm -rf old",
+            "while read f; do rm \"$f\"; done < list",
+            // What another command says.
+            "ls docs | xargs rm -rf",
+            "rm -rf src; git ls-files | xargs rm",
+            "find . -name '*.log' -print0 | xargs -0 rm -f",
+            // A `find` that takes more than its names say.
+            "find . -delete -name '*.log'",
+            "find . -name '*.log' -execdir rm -rf {} ../docs \\;",
+            "find . ! -name '*.md' -delete",
+            "find . -name '*.log' -path './logs/*' -delete",
+            "find \"$DIR\" -name '*.log' -delete",
+            // On another computer, whatever has the same name here.
+            "ssh me@example.com 'rm -rf src'",
+            "ssh me@example.com 'cd /srv && rm -rf src'",
+            "ssh me@example.com 'git reset --hard'",
+            "ssh me@example.com \"bash -c 'rm -rf src'\"",
+            "ssh me@example.com \"find . -name '*.log' -delete\"",
+            "rm n.txt && ssh me@example.com 'rm -rf src'",
+            // In another repository, and destroyed on purpose.
+            "git --git-dir=/srv/other.git reset --hard",
+            "shred -u n.txt; rm docs/x.md",
+        ] {
+            assert!(of(cmd).more, "{cmd}");
+        }
+        for cmd in [
+            "rm -rf src/old",
+            "D=src/old; rm -rf \"$D\"",
+            "rm logs/*.log",
+            "echo n.txt | xargs rm",
+            "rm {n.txt,docs/x.md}",
+            "find . -name '*.log' -delete",
+            "find logs -name '*.log' -exec rm {} +",
+            "find src/old -delete",
+            "rm -rf node_modules",
+            "git reset --hard",
+            "ssh me@example.com 'ls src' && rm n.txt",
+            "npm test",
+        ] {
+            assert!(!of(cmd).more, "{cmd}");
+        }
+        // The same names there and here are two things.
+        assert_eq!(f.gone("ssh me@example.com 'rm -rf src'"), [""; 0]);
+        assert_eq!(f.gone("ssh me@example.com 'rm -rf src'; rm -rf src"), ["src"]);
+        assert_eq!(f.gone("ssh me@example.com \"bash -c 'rm n.txt'\"; bash -c 'rm n.txt'"), ["n.txt"]);
+        assert!(of("ssh me@example.com 'git reset --hard'").discards.is_empty());
+        // Fewer may go than were found.
+        for (cmd, about) in [
+            ("find . -name '*.log' -mtime +7 -delete", true),
+            ("find . -maxdepth 1 -name '*.log' -delete", true),
+            ("find . -type f -name '*.log' -delete", false),
+        ] {
+            assert_eq!((of(cmd).about, of(cmd).more), (about, false), "{cmd}");
         }
     }
 

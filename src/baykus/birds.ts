@@ -1,5 +1,6 @@
 // The birds: owl, hawk, eagle, canary and penguin (see cast.ts).
 
+import { lerp } from "../core/anim";
 import { roundRect } from "../core/round-rect";
 import type { Character, Palette } from "./cast";
 import { beak, COMMON, ear, feathers, onCrown, scaled, talons, tone, wing } from "./parts";
@@ -30,6 +31,7 @@ export const owl: Character = {
   eye: { x: 14, y: -15, r: 10.8 },
   shoulder: { x: 26, y: 11 },
   bust: [41, -61],
+  signs: { z: [43, -44], drop: [45, -30] },
   torso(s, C) {
     s.fade(0.6 + 0.4 * s.d1, () => s.fill(OWL_BIB, s.down2("bib", 4, 50, C.belly, tone(C.belly, -0.12))));
     s.model("bib", 0, 28, 24, C.shadow, 0.35, 0);
@@ -172,7 +174,7 @@ export const hawk: Character = {
     ...COMMON,
     headTop: "#5E3018", headBottom: "#A65E33", bodyTop: "#7B4122", bodyBottom: "#A9623A",
     belly: "#FBEBD0", bellyMark: "#A4552B", wing: "#5B2E18", wingTip: "#94532C", wingEdge: "#D08C57",
-    shadow: "#2E0F1E", line: "#24130A", lid: "#B46C40", irisRim: "#1C0E07", iris: "#FFC02E", pupil: "#0E0704",
+    shadow: "#2E0F1E", line: "#24130A", lash: "#FFE9C4", lid: "#B46C40", irisRim: "#1C0E07", iris: "#FFC02E", pupil: "#0E0704",
     beak: "#5B6472", beakDark: "#1F242E", nose: "#FFC93F", mouth: "#5A1E18", feet: "#FFC23A", crease: "#C98A1C",
     mark: "#4A2412", light: "#FFF3DC", inner: "#4A2412",
   },
@@ -181,6 +183,7 @@ export const hawk: Character = {
   eye: { x: 13.4, y: -15.8, r: 8.8, tilt: 0.12 },
   shoulder: { x: 25.5, y: 9 },
   bust: [37, -46],
+  wears: { bow: { neck: true, size: 0.8 } },
   hasTail: true,
   tail: (s, C) => fan(s, C.wingTip, C.mark, 7, 20, 2),
   torso(s, C) {
@@ -229,6 +232,7 @@ export const eagle: Character = {
   eye: { x: 14.4, y: -16, r: 9, tilt: 0.12 },
   shoulder: { x: 29.5, y: 8 },
   bust: [38, -50, 23],
+  wears: { beanie: { size: 0.95 }, party: { size: 0.95 }, flower: { dye: 1 }, bow: { neck: true, size: 0.8 } },
   neck: 0.2,
   hasTail: true,
   tail: (s, C) => fan(s, C.headBottom, C.headBottom, 7.6, 19, 0),
@@ -277,6 +281,9 @@ export const canary: Character = {
   eye: { x: 14.6, y: -9.4, r: 8.6 },
   shoulder: { x: 27.5, y: 13 },
   bust: [37, -56],
+  signs: { badge: -62 },
+  // Its crest stands beside a paper cone, and comes up through a crown.
+  wears: { party: { x: -14, tilt: -0.3 }, crown: { x: 1, tilt: 0.06 } },
   neck: 0.16,
   blush: 0.85,
   hasTail: true,
@@ -304,13 +311,14 @@ export const canary: Character = {
     s.fade(s.d1 * 0.9, () => s.fill(CANARY_BAR, C.light));
   },
   behind(s, C, head) {
-    // Three plumes on the crown: they stand up when it is alert and flatten when it is low.
+    // Three plumes on the crown: they stand up when it is alert and flatten when it is low, or under a hat.
     const { ctx } = s;
+    const [up, down] = [s.up * (1 - s.hat), lerp(s.down, 1, s.hat)];
     for (let k = -1; k <= 1; k++) {
       onCrown(s, head, 1, 0.04, 4, () => {
         ctx.translate(k * 2.2, 0);
-        ctx.rotate(k * (0.5 - 0.2 * s.up + 0.34 * s.down) + 0.24 + 0.6 * s.down + s.quiver + s.lag * 0.5 + s.flick * (k === 0 ? 1 : 0.6));
-        const long = (1 + 0.36 * s.up - 0.26 * s.down) * (k === 0 ? 1.2 : 1) * (1 + 0.22 * s.small);
+        ctx.rotate(k * (0.5 - 0.2 * up + 0.34 * down) + 0.24 + 0.6 * down + s.quiver + s.lag * 0.5 + s.flick * (k === 0 ? 1 : 0.6));
+        const long = (1 + 0.36 * up - 0.26 * down) * (k === 0 ? 1.2 : 1) * (1 + 0.22 * s.small);
         s.fill(scaled(PLUME, long), k === 0 ? C.headTop : C.wingTip);
       });
     }
@@ -348,6 +356,7 @@ export const penguin: Character = {
   eye: { x: 13.8, y: -14, r: 8.8 },
   shoulder: { x: 28, y: 10 },
   bust: [37, -45],
+  wears: { bow: { neck: true, size: 0.8 } },
   neck: 0.34,
   blush: 0.5,
   fluff: 0.3,
@@ -355,12 +364,11 @@ export const penguin: Character = {
     s.fill(PENGUIN_BELLY, C.belly);
     s.model("belly", 0, 24, 30, "#4A5E9A", 0.45, 0);
     for (const side of [-1, 1]) {
-      s.ctx.save();
-      s.ctx.translate(side * 11.4, 0);
-      s.ctx.rotate(side * -0.02);
-      s.fill(WEB, C.feet);
-      s.solid("web", 0, 47, 9, C.beakDark, 0.6, 0.3);
-      s.ctx.restore();
+      s.foot(side * 11.4, () => {
+        s.ctx.rotate(side * -0.02);
+        s.fill(WEB, C.feet);
+        s.solid("web", 0, 47, 9, C.beakDark, 0.6, 0.3);
+      });
     }
   },
   limb(s, C) {

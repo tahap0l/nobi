@@ -85,7 +85,7 @@ function syncInert() {
 /** What Tab can reach inside `root`, in order. */
 export function focusables(root: HTMLElement): HTMLElement[] {
   const all = root.querySelectorAll<HTMLElement>(
-    'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]',
+    'a[href], button, summary, input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]',
   );
   return Array.from(all).filter(
     (el) =>
@@ -297,9 +297,11 @@ export function levelLabel(level: RiskLevel): string {
 export interface CardOpts {
   title?: string;
   desc?: Child;
-  icon?: IconName;
+  icon?: IconName | Node;
   actions?: Child[];
   cls?: string;
+  /** What an address finds the card by (`ajanlar/codex`). */
+  fk?: string;
 }
 
 export function card(opts: CardOpts, ...children: Child[]): HTMLElement {
@@ -311,13 +313,36 @@ export function card(opts: CardOpts, ...children: Child[]): HTMLElement {
           h(
             "div",
             { class: "card-title-wrap" },
-            opts.title ? h("h2", { class: "card-title" }, opts.icon ? icon(opts.icon, 17) : null, opts.title) : null,
+            opts.title ? h("h2", { class: "card-title" }, typeof opts.icon === "string" ? icon(opts.icon, 17) : opts.icon, opts.title) : null,
             opts.desc ? h("p", { class: "card-desc" }, opts.desc) : null,
           ),
           opts.actions ? h("div", { class: "card-actions" }, ...opts.actions) : null,
         )
       : null;
-  return h("section", { class: `card${opts.cls ? ` ${opts.cls}` : ""}` }, head, ...children);
+  // What a search result finds it by, whatever else stands in its heading.
+  return h("section", { class: `card${opts.cls ? ` ${opts.cls}` : ""}`, "data-title": opts.title, "data-fk": opts.fk }, head, ...children);
+}
+
+/** Folds somebody opened: they stay open as long as the window lives. */
+const unfolded = new Set<string>();
+
+/** Part of a card that few need: its name, in a word how it stands, and the rest once it is asked for. */
+export function fold(id: string, label: string, now: Child, ...children: Child[]): HTMLElement {
+  const el = h(
+    "details",
+    { class: "fold" },
+    h(
+      "summary",
+      { "data-fk": `fold:${id}` },
+      h("span", { class: "fold-label", text: label }),
+      now ? h("span", { class: "fold-now" }, now) : null,
+      icon("down", 15),
+    ),
+    h("div", { class: "fold-body" }, ...children),
+  );
+  el.open = unfolded.has(id);
+  el.addEventListener("toggle", () => (el.open ? unfolded.add(id) : unfolded.delete(id)));
+  return el;
 }
 
 export function row(label: Child, hint: Child, control: Child, cls = ""): HTMLElement {
@@ -333,6 +358,9 @@ export function row(label: Child, hint: Child, control: Child, cls = ""): HTMLEl
     control ? h("div", { class: "row-ctl" }, control) : null,
   );
 }
+
+/** How something stands, and what can be done about it. No setting: the search doesn't know it. */
+export const stateRow = (how: string, ...does: (HTMLElement | null)[]): HTMLElement => row(how, null, h("div", { class: "btn-row" }, ...does));
 
 export function field(label: string, control: Node, hint?: Child, cls = ""): HTMLElement {
   return h(

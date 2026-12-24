@@ -5,11 +5,17 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
-import type { Settings, UserRule } from "./settings-model";
+import type { MINDS, Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
+import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
+import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
+import type { LiveSigning, LiveStanding, Way } from "./live";
+import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
+import type { Timer } from "./timers";
+import type { Video } from "./video";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -47,6 +53,8 @@ export interface BootInfo {
   systemLang: Lang;
   /** Hooks were installed before but are gone from ~/.claude/settings.json now. */
   hooksLost: boolean;
+  /** They are there, from a Nobi that couldn't do with them what this one can: to be renewed. */
+  hooksOld: boolean;
   /**
    * ~/.claude/settings.json is there but can't be read or parsed, so nobody
    * can tell whether the hooks are in it. Absent from older builds.
@@ -66,6 +74,8 @@ export interface BootInfo {
   platform: "windows" | "macos" | "linux";
   /** Whether "quiet in full screen" can work here (not on macOS yet). */
   fullscreenSupported: boolean;
+  /** Whether this computer can tell that somebody is in a call. */
+  callSupported: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
@@ -73,6 +83,13 @@ export interface BootInfo {
    * with `terminal_only`. Absent from older builds.
    */
   holdApprovals?: boolean;
+  /** When Nobi ended by accident just before this start, in ms (accident.rs). */
+  accident?: number | null;
+  /**
+   * Shortcuts that type a character on this keyboard (Windows: Ctrl+Alt is AltGr): what each
+   * was, what it is now ("": the user's own, which stays and does nothing), and the character.
+   */
+  hotkeyLetters?: [was: string, now: string, letter: string][];
   /**
    * Which agents' hooks are in their files now; `hooks-changed` brings it again
    * after a connection changes. The island's empty view goes by this, not by
@@ -101,8 +118,10 @@ export interface HookStatus {
   hookReady: boolean;
   /** Events that currently have a Nobi entry in ~/.claude/settings.json. */
   events: string[];
-  /** Some entry points at an old relay path. */
+  /** Some entry points at an old relay path, or one that is new is missing. */
   stale: boolean;
+  /** Nobi's mod is switched off in Claude Code: messages to a session that waits don't go in by themselves. */
+  modOff?: boolean;
   /**
    * The file is there but couldn't be read or parsed: `installed`, `events`
    * and `stale` then say nothing about it. Absent from older builds.
@@ -110,12 +129,16 @@ export interface HookStatus {
   readError?: string | null;
   /** settings.json has someone else's status line; Nobi leaves it alone. */
   foreignStatusLine?: boolean;
+  /** The user's own status line stays what the terminal shows: Nobi reads along in front of it, or would. */
+  ownStatusLine?: boolean;
   /**
    * Windows only: no spelling of the relay's path runs in both Git Bash and
    * PowerShell, so the hooks run only where Claude Code uses Git Bash
    * (hooks.rs `git_bash_only`).
    */
   gitBashOnly?: boolean;
+  /** Claude Code seems to be on this computer; false says no more than that a look didn't find it. */
+  found?: boolean;
 }
 
 export interface HookPreview {
@@ -138,6 +161,10 @@ export interface AgentHookStatus {
   stale: boolean;
   /** As in HookStatus: the agent's file is there but couldn't be read or parsed. */
   readError?: string | null;
+  /** That file names Nobi's relay: the agent was connected. */
+  mentionsUs?: boolean;
+  /** The agent seems to be on this computer; false says no more than that a look didn't find it. */
+  found?: boolean;
 }
 
 export type AgentHookPreview = HookPreview;
@@ -152,7 +179,8 @@ export interface HealthReport {
   stale: boolean;
   /** Ping through the real relay and pipe; null when it never arrived. */
   roundtripMs: number | null;
-  codexActivity: { event: string; at: number } | null;
+  /** The last event that came from the agent since Nobi started. */
+  lastEvent: { event: string; at: number } | null;
   /** The physical-click guard could register for raw mouse input. */
   inputGuard: boolean;
   error: string | null;
@@ -256,6 +284,8 @@ export interface AuditEntry {
   rule: string;
   message: string;
   ms: number;
+  /** Whose request it was, by its own name; absent in entries from before 4.6. */
+  agent?: string;
 }
 
 export interface AuditFilter {
@@ -265,6 +295,7 @@ export interface AuditFilter {
   decision?: "" | "allow" | "deny" | "none" | "ran";
   by?: string;
   project?: string;
+  agent?: string;
   since?: number;
   until?: number;
   limit?: number;
@@ -289,6 +320,8 @@ export interface AuditStats {
   topProjects: [string, number][];
   topTools: [string, number][];
   topLabels: [string, number][];
+  /** Every agent that asked, by how often. */
+  agents?: [string, number][];
   days: { date: string; allow: number; deny: number; none: number }[];
   medianMs: number;
   /** Requests that came only because the brake or a rule asked for them. */
@@ -326,21 +359,27 @@ export interface DecisionOptions {
 /** The user's answer to one of Claude's questions, or a verdict on its plan. */
 export type InteractiveResponse =
   | { kind: "answers"; answers: Record<string, string> }
-  | { kind: "approvePlan" }
+  /** `edits`: and its session may edit the project's files without asking, where the risk is low. */
+  | { kind: "approvePlan"; edits: boolean }
   | { kind: "revise"; feedback: string };
 
 export type Anchor = { x: number; y: number; w: number; h: number };
 
 /** `focus`: a focus timer run ended (gated by Rust like the others: toasts on, not quiet). */
 export type NotifyKind = "approval" | "finished" | "error" | "waiting" | "focus";
-export type QuietReason = "dnd" | "hours" | "fullscreen" | null;
+export type QuietReason = "dnd" | "hours" | "fullscreen" | "call" | null;
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
+/** The player that is meant, and what it plays (media.rs `Playing`). What it doesn't have isn't there. */
 export interface IslandMedia {
   title: string;
   artist: string;
+  album?: string;
   source: string;
+  /** What people call it, and its picture. */
+  player: string;
+  icon?: string;
   playing: boolean;
   artwork: string | null;
   canPrevious: boolean;
@@ -350,26 +389,162 @@ export interface IslandMedia {
   positionMs: number | null;
   durationMs: number | null;
   canSeek: boolean;
+  /** Only where they can be changed. */
+  shuffle?: boolean;
+  repeat?: "off" | "one" | "all";
+  /** How fast it plays, as far as it says. */
+  rate?: number;
+  canRate?: boolean;
+  /** It has a picture that moves. */
+  video?: boolean;
   /** macOS: the user refused Nobi the Automation permission for this player
    * (`source`): no track, and the card says where to allow it. */
   denied?: boolean;
+  /** Everybody there, when there are several. */
+  players?: MediaFace[];
+  /** `media-changed` tells of what is new: nobody has to ask again and again. */
+  watched: boolean;
+  /** The music stops by itself: so many minutes after it was asked for, which is at this time; with 0, after this song. */
+  stops?: { minutes: number; at?: number };
 }
 
-export type MediaAction = "previous" | "toggle" | "next" | "seek";
-
-export interface IslandWeather {
-  temperature: number;
-  code: number;
-  feelsLike?: number;
-  isDay?: boolean;
-  /** km/h */
-  wind?: number;
-  high?: number | null;
-  low?: number | null;
-  /** Every third hour from now. */
-  /** `isDay`: the sun is up then, at that city (missing from an older answer). */
-  hours?: { time: string; temperature: number; code: number; isDay?: boolean }[];
+/** A player to choose from. */
+export interface MediaFace {
+  source: string;
+  player: string;
+  icon?: string;
+  playing: boolean;
 }
+
+/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card;
+ *  "out" is for Nobi's own window to watch in: the browser opens the page instead. */
+export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "louder" | "show" | "pick" | "out";
+
+/** What came of a command, and how things stand after it. */
+export interface MediaTold {
+  ok: boolean;
+  now: IslandMedia | null;
+  /** How loud its program is now, in percent, after "louder". */
+  level?: number;
+}
+
+/** Who can answer when an AI is asked (mind.rs `Who`). */
+export type Mind = Exclude<(typeof MINDS)[number], "auto" | "off">;
+
+/** Who answers now (mind.rs `Answers`). */
+export interface Answerer {
+  who: Mind;
+  /** What the user calls it: a server of the user's own by where it is. */
+  name: string;
+  /** The user has said yes to it. */
+  agreed: boolean;
+}
+
+/** The models one of them has for the user (mind/models.rs `Choice`). */
+export interface ModelChoice {
+  /** `thinks` false: it can't be told how hard. */
+  models: { id: string; name: string; thinks?: boolean }[];
+  /** The one that answers as long as the user has chosen none; "": the user has to. */
+  first: string;
+}
+
+/** What the mascot knows about the user, because they told it (me.rs `Me`). */
+export interface Known {
+  name: string;
+  /** Month and day: "05-29". */
+  birthday: string;
+  /** What they call it, and the program that is. */
+  words: Record<string, string>;
+}
+
+/** What the mascot says by itself, and why (nudge.rs `Reason`). */
+export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain";
+
+/** A page that an answer rests on (mind/heard.rs `Source`). */
+export interface Source {
+  title: string;
+  url: string;
+}
+
+/** Why there is no answer, in the user's words (mind.rs `Sorry`). */
+export interface Sorry {
+  text: string;
+  /** A button that helps: to sign in to ChatGPT, to see to its limits, to choose who answers, with a key or a model, or to ask somebody else. */
+  help: "" | "signin" | "usage" | "key" | "other";
+}
+
+/** What a rejected call says, whichever way it says it; `text` is "" when it has no words for the user. */
+export function sorryOf(err: unknown): Sorry {
+  if (err && typeof err === "object" && "text" in err && "help" in err) return err as Sorry;
+  const text = err instanceof Error ? err.message : String(err ?? "");
+  return { text: text.replace(/^Error:\s*/, "").trim(), help: "" };
+}
+
+/** The user's ChatGPT account (chatgpt.rs `Account`). */
+export interface ChatGptAccount {
+  on: boolean;
+  /** Whose it is, or was. */
+  email: string;
+  /** The user is at OpenAI's page in the browser. */
+  signing: boolean;
+}
+
+/** A place in the picture that the bubble holds (point.rs `Place`), in parts of all of it. */
+export interface Pointed {
+  id: number;
+  at: [left: number, top: number, right: number, bottom: number];
+  /** So far off each of them may be. */
+  off: [across: number, down: number];
+  name: string;
+}
+
+/** What is known of an answer (mind.rs `News`). */
+export interface MindNews {
+  id: string;
+  /** The answer so far; why there is none when it failed. */
+  text: string;
+  state: "thinks" | "searches" | "done" | "failed" | "stopped";
+  help: Sorry["help"];
+  /** The pages it rests on, once it is done. */
+  sources: Source[];
+}
+
+/** What else there is to say about a question (mind.rs `How`). */
+export interface AskHow {
+  /** It may look things up on the web; never beside the user's own text, or somebody else's. */
+  web: boolean;
+  /** A picture that goes along, made small. */
+  attached?: { mime: string; base64: string };
+  /** A PDF the user gave the mascot, by its number: Rust reads it now. */
+  given?: string;
+  /** Instead of how much thought the user wants spent. */
+  thought?: "quick";
+  /** Asked of this one, this once: the user has pressed its name. */
+  who?: Mind;
+}
+
+/** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
+export interface FoundPlace {
+  name: string;
+  admin1: string;
+  country: string;
+  /** "Europe/Istanbul" */
+  timezone: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** The forecast as it comes, and as it is at one moment (forecast.ts). */
+export type { IslandForecast, IslandWeather } from "./forecast";
+
+/** One thing the card or the bubble keeps of the weather, where it is used (widgets/weather.rs `Keep`). */
+export type WeatherKeep =
+  | { city: string }
+  | { place: import("./island-widgets").WeatherPlace }
+  | { places: import("./island-widgets").WeatherPlace[] }
+  | { times: import("./outside").Outing[] }
+  | { air: boolean };
 
 export interface IslandStats {
   cpu: number;
@@ -379,6 +554,114 @@ export interface IslandStats {
   memTotal: number;
   gpu: number | null;
 }
+
+/** A program, however many processes it is made of (programs.rs `Program`). */
+export interface Program {
+  id: number;
+  name: string;
+  /** What works most in it, where that goes by another name; else "". */
+  busiest: string;
+  /** Percent of the whole machine's processors. */
+  cpu: number;
+  memory: number;
+  /** It has a window that can be brought to the front. */
+  show: boolean;
+  /** It can be asked to end. */
+  quit: boolean;
+}
+
+/** Who took how much of the computer, over the last half minute somebody looked (programs.rs `Load`). */
+export interface Load {
+  /** How long it has been looked at. 0: this was the first look. */
+  seconds: number;
+  cores: number;
+  cpu: number;
+  /** All there is of it. */
+  memory: number;
+  programs: Program[];
+  /** What each session's agent and everything it started use. */
+  agents: { id: string; cpu: number; memory: number; busiest: string }[];
+  /** What the system itself takes. */
+  system: number;
+  /** There is too little memory for what is open. */
+  short: boolean;
+  /** The computer holds itself back because it is hot, or to save its battery. */
+  hot: boolean;
+  saving: boolean;
+}
+
+/** What came of asking a program to end (programs.rs `End`): it is gone, its window still stands there, only its window went, or it can't be asked. */
+export type End = "gone" | "asks" | "stays" | "no";
+
+export interface Disk {
+  /** "" for the one the user lives on. */
+  name: string;
+  free: number;
+  total: number;
+}
+
+/** What the computer has left (machine.rs). */
+export interface Machine {
+  /** The one the user lives on first. */
+  disks: Disk[];
+  /** Going on like this, that one is full in so many days. */
+  fullIn: number | null;
+  battery: { level: number; plugged: boolean; minutes: number | null } | null;
+  /** The network most goes through; null: there is no way out. What the system doesn't tell is null. */
+  network: { name: string | null; wifi: boolean | null; online: boolean | null; down: number | null; up: number | null; air: string | null } | null;
+}
+
+/** What there is too little of just now (`machine-low`): the battery in percent while an agent works, the disk in bytes. */
+export interface Low {
+  battery: number | null;
+  disk: number | null;
+  /** Which of them is news. */
+  news: "battery" | "disk" | null;
+}
+
+/** How loud the loudspeakers are, in percent, and whether they are silent all the same. */
+export interface Sound {
+  level: number;
+  silent: boolean;
+}
+
+/** What keeps the computer awake (awake.rs): until then (ms), or without such an end; `agents`: for as long as one works. */
+export interface Awake {
+  until: number | null;
+  agents: boolean;
+}
+
+/** The computer's own controls (controls.rs): what it hasn't got is null, false or empty, and has no button. */
+export interface Controls {
+  sound: Sound | null;
+  /** Where the sound can come out. */
+  outputs: { id: string; name: string; chosen: boolean }[];
+  /** Every microphone is off. */
+  micOff: boolean | null;
+  /** The built-in screen's, in percent. */
+  brightness: number | null;
+  dark: boolean | null;
+  lock: boolean;
+  shot: boolean;
+  /** It lets itself be kept awake, or hasn't been asked yet. */
+  cup: boolean;
+  awake: Awake | null;
+  /** An agent at work keeps it awake; on a battery only where that was pressed there. */
+  whileAgents: boolean;
+}
+
+/** What can be done about them (controls.rs `Deed`). */
+export type ControlDeed =
+  | { do: "sound"; to: number }
+  | { do: "silent"; on: boolean }
+  | { do: "output"; id: string }
+  | { do: "mic"; off: boolean }
+  | { do: "brightness"; to: number }
+  | { do: "dark"; on: boolean }
+  | { do: "lock" }
+  | { do: "shot" }
+  /** `for`: so many minutes; `agents`: while one works, now and from now on; `off`: none of it. */
+  | { do: "awake"; wish: "off" | "agents" | "always" | { for: number } };
 
 /**
  * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
@@ -398,6 +681,66 @@ export interface AgendaItem {
   /** HH:MM, or null for the whole day. */
   time: string | null;
   done: boolean;
+  // Only where there is something to say (agenda.rs `Item`). What stands beside these is another
+  // version's and stays: a note goes back to Rust with everything it came with.
+  /** It comes again: `date` is the next time. */
+  repeat?: Rule;
+  /** So many minutes before its time it reminds. */
+  early?: number;
+  /** Put off: it reminds then instead, "YYYY-MM-DD HH:MM". */
+  later?: string;
+  /** The reminder of that moment was read. */
+  seen?: string;
+  /** Important: first in its day. */
+  star?: boolean;
+  /** The tick of a series: whose. */
+  of?: string;
+}
+
+/** Something that is on in a calendar the user keeps elsewhere (agenda/calendars.rs `Event`). Others wrote it. */
+export interface CalendarEvent {
+  id: string;
+  /** Which calendar it is of (`CalendarLook`). */
+  calendar: string;
+  title: string;
+  /** "YYYY-MM-DD HH:MM", local; of whole days the midnight they begin with, and the one after the last. */
+  start: string;
+  end: string;
+  allDay: boolean;
+  place: string;
+  /** What it is a meeting of: "Zoom", or the host of a firm's own server. */
+  meet: string | null;
+  /** Its calendar says that it takes no time. */
+  free: boolean;
+  /** So many minutes before it begins it reminds; null: the user wants no reminder of that calendar's events. */
+  early: number | null;
+  /** Joined, or its reminder put away. */
+  over: boolean;
+}
+
+export interface CalendarLook {
+  id: string;
+  name: string;
+  /** One of the day card's colours (src/ui/day.css). */
+  color: number;
+}
+
+/** What the calendars have on some days. */
+export interface CalendarDays {
+  calendars: CalendarLook[];
+  events: CalendarEvent[];
+}
+
+/** How a calendar stands, for Settings. */
+export interface CalendarStanding extends CalendarLook {
+  host: string;
+  early: number | null;
+  /** When the copy at hand came, in ms. */
+  read: number | null;
+  /** What went wrong the last time it was asked for (agenda/calendars/fetch.rs `Trouble`). */
+  trouble: string | null;
+  /** The events of the next two weeks. */
+  ahead: number;
 }
 
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
@@ -426,14 +769,32 @@ export interface DeletedFiles {
 export interface KeptNote {
   files: number;
   changes: number;
-  /** git decides which files go: the number is only about right. */
+  /** git or a `find` decides which files go: the number is only about right. */
   about: boolean;
+  /** Something else may go that isn't kept. */
+  more: boolean;
+}
+
+/** Other settings are in force; `copy`: the name of the file with what they were before. */
+export interface Replaced {
+  settings: Settings;
+  copy: string | null;
+}
+
+/** Something a settings file guards less than the present settings do (settings.rs `looser`). */
+export interface Looser {
+  what:
+    | "brake" | "bypass" | "guard" | "hold" | "ceiling" | "categories" | "rules" | "lost" | "trusted" | "strict"
+    | "undo" | "allowKey" | "packages" | "phone" | "events" | "history";
+  names: string[];
 }
 
 /** What came of putting it back; `left`: something else is there by that name now. */
 export interface TakenBack {
   files: number;
   left: number;
+  /** The names of what was put next to it instead. */
+  beside?: string[];
 }
 
 export interface UpdateCheck {
@@ -473,11 +834,26 @@ export const NO_UPDATE: UpdateState = {
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
-   * The island tells the desktop mascot its mood, reactions and colour. No page
-   * may emit events: Rust passes these three on (buddy.rs `buddy_tell`).
+   * The island tells the desktop mascot its mood, its reactions, its colour and what is
+   * in its hands. No page may emit events: Rust passes these on (buddy.rs `buddy_tell`).
    */
-  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
+  /** A focus run is over, and the mascot has knitted a hat of this yarn meanwhile. */
+  hatDone: (yarn: number) => call<void>("hat_done", { yarn }),
+  // ── What the mascot knows about the user, and says by itself (me.rs, nudge.rs) ──
+  meRead: () => call<Known>("me_read"),
+  /** What to call them, their birthday ("05-29"), or which program a `word` of theirs is; "" forgets it. */
+  meTell: (what: "name" | "birthday" | "word", value: string, word?: string) => call<Known>("me_tell", { what, value, word: word ?? null }),
+  meForget: () => call<Known>("me_forget"),
+  /** The island has found the words for what Rust has a moment for ("nudge"): `about` goes to the bubble. */
+  nudgeSay: (reason: Nudge, about: string) => call<void>("nudge_say", { reason, about }),
+  /** An agent has been waiting for minutes: the processes above it, where it asks in its own window. Null: nobody waits any more. */
+  nudgeWaits: (chain: number[] | null) => call<void>("nudge_waits", { chain }),
+  /** Whether the user has read it, or it ran out. */
+  nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
+  /** "Not this again", or yes and no to the mornings. */
+  nudgeSet: (reason: Nudge, on: boolean) => call<void>("nudge_set", { reason, on }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
@@ -486,21 +862,152 @@ export const Bridge = {
   buddyReady: () => call<void>("buddy_ready"),
   /** Linux without a compositor: the parts of its window the mascot is drawn in, as `[x, y, width, height]` in physical pixels. */
   buddyShape: (rects: number[][]) => call<void>("buddy_shape", { rects }),
+  /**
+   * Which parts of its window a page draws, as `[x, y, width, height]` in its own pixels: beside them the mouse
+   * goes to what lies under the window (beside.rs). Null: all of it takes the mouse.
+   */
+  windowParts: (parts: [number, number, number, number][] | null) => call<void>("window_parts", { parts, wide: window.innerWidth }),
+  /** The pointer is where the page draws nothing. */
+  windowBeside: () => call<void>("window_beside"),
   /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
   buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
-  /** Where the mouse is from its face, in its own widths (right and up are +). */
-  buddyCursor: () => call<[number, number]>("buddy_cursor"),
+  /** Where the mouse is from its face, in its own widths (right and up are +), and whether somebody types. */
+  buddyCursor: () => call<[number, number, boolean]>("buddy_cursor"),
   /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. */
   buddyMenu: () => call<void>("buddy_menu"),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
   buddyGone: () => call<void>("buddy_gone"),
+  /** The user carries it: the system moves its window from now on. True: the page hears of the end (`buddy-dropped`, `buddy-flies`); else it has to find out by itself, and say `buddyDropped`. */
+  buddyLift: (still: boolean) => call<boolean>("buddy_lift", { still }),
+  /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
+  buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, or home; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home", still: boolean) =>
+  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
+  // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
+  /** A click on the mascot: the bubble opens, or goes. */
+  talkToggle: () => call<void>("talk_toggle"),
+  /** The mouse is on the mascot: its bubble is made ready, out of sight. */
+  talkSoon: () => call<void>("talk_soon"),
+  /** The bubble's page is up and hears what it is told. */
+  talkReady: () => call<void>("talk_ready"),
+  /** How tall it is now, the free margin round it included. `wide`: there is a picture in it to be looked at. */
+  talkFit: (height: number, wide: boolean) => call<void>("talk_fit", { height, wide }),
+  talkClose: () => call<void>("talk_close"),
+  /** It only said something, and the user wants to answer: now it needs the keyboard. */
+  talkType: () => call<void>("talk_type"),
+  /** Who answers when an AI is asked, and whether the user has said yes to that; null: nobody. */
+  mindWho: () => call<Answerer>("mind_who"),
+  /** Those who could answer at once: signed in, on this computer, with a key. Whoever has a yes stands first. */
+  mindReady: () => call<Pick<Answerer, "who" | "name">[]>("mind_ready"),
+  /** The pictures the system has for the AIs' and agents' programs that are installed here, by the program's name. */
+  appPictures: () => call<Record<string, string>>("app_pictures"),
+  /** The user has pressed one of them: it answers from now on. */
+  mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
+  /** The models it has for the user. Rejects with a `Sorry`. */
+  mindModels: (who: Mind) => callOrThrow<ModelChoice>("mind_models", { who }),
+  /** Starts Ollama, which is on this computer and doesn't run. */
+  ollamaStart: () => call<boolean>("ollama_start"),
+  /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
+  mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
+  mindStop: (id: string) => call<void>("mind_stop", { id }),
+  // Keys of the user's own (mind/keys.rs). A key goes in here once and never comes back; each rejects with a `Sorry`.
+  /** Keeps a key once its maker has taken it, and lets that maker answer. `address`: where the user's own server is ("own"). */
+  keySave: (who: Mind, key: string, address: string) => callOrThrow<ModelChoice>("key_save", { who, key, address }),
+  keyForget: (who: Mind) => callOrThrow<void>("key_forget", { who }),
+  /** Asked only for the one the user is looking at: the system may ask the user for it. */
+  keyThere: (who: Mind) => callOrThrow<boolean>("key_there", { who }),
+  // Talking with it (live.rs). Each rejects with a word for why (`endOf` in live.ts).
+  /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
+  liveOpen: () => callOrThrow<{ id: number; way: Way }>("live_open"),
+  /** Has the web view's offer answered. */
+  liveCall: (id: number, offer: string, prompt: string, voice: string) => callOrThrow<string>("live_call", { id, offer, prompt, voice }),
+  /** The page is there, and so stands the talk. */
+  liveStands: (id: number, state: string, works: boolean) => call<void>("live_stands", { id, state, works }),
+  /** How loud the two are, for the mascot that talks along. */
+  liveLoud: (id: number, user: number, voice: number) => call<void>("live_loud", { id, user, voice }),
+  liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
+  /** "Continue with ChatGPT", for talking. `anew`: OpenAI no longer takes the sign-in there is. How far it is comes as `live-signing`. */
+  liveSignIn: (anew: boolean) => call<void>("live_sign_in", { anew }),
+  liveSignInStop: () => call<void>("live_sign_in_stop"),
+  liveSigning: () => call<LiveSigning>("live_signing"),
+  /** Who takes a call as things stand. Takes a moment: a Codex is started for it. */
+  liveStanding: () => call<LiveStanding>("live_standing"),
+  /** Signs out of what is Nobi's own. `program`: and the Codex that Nobi has fetched goes. False: it couldn't. */
+  liveForget: (program: boolean) => call<boolean>("live_forget", { program }),
+  /** The bubble opens, and the talk begins. */
+  liveBegin: () => call<void>("live_begin"),
+  /** Starts the program the user means; its own name, or null when there is none like it. */
+  openApp: (name: string) => call<string>("open_app", { name }),
+  /** Whether there is such a program: its own name, or null. Starts nothing. */
+  appThere: (name: string) => call<string>("app_there", { name }),
+  openSite: (url: string) => call<boolean>("open_site", { url }),
+  /** Looks for it on the web, where the user looks for things (Settings). */
+  openSearch: (text: string) => call<boolean>("open_search", { text }),
+  // What the user gives the mascot (src-tauri/src/given.rs). A file that comes opens the bubble ("talk-open").
+  /** A dialog to choose a file, instead of dropping one. */
+  givenPick: () => call<void>("given_pick"),
+  /** What was copied, on Linux, where a page isn't told of it: words, or a picture in base64. A file comes as one that was dropped. */
+  givenPaste: () => call<{ text?: string; png?: string }>("given_paste"),
+  /** The words in it. Rejects with "gone", "too_big", "unreadable" or "empty". */
+  givenText: (id: string) => callOrThrow<{ text: string; cut: boolean }>("given_text", { id }),
+  /** The same for a file that was pasted. Rejects with "other", too: it has no words. */
+  givenWords: (name: string, base64: string) => callOrThrow<{ text: string; cut: boolean }>("given_words", { name, base64 }),
+  /** The picture itself. Rejects as `givenText` does. */
+  givenPicture: (id: string) => callOrThrow<ArrayBuffer>("given_picture", { id }),
+  /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
+  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
+  givenForget: () => call<void>("given_forget"),
+  // "Look at my screen" (src-tauri/src/look.rs). What was taken opens the bubble ("talk-open", "look": core/look.ts `Look`).
+  /** Takes a picture of the display the mouse is on, or of that one. */
+  lookNow: (display?: number) => call<void>("look_now", { display }),
+  /** The picture itself. Rejects when another one has taken its place. */
+  lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
+  /** macOS: opens the page where the user allows it. */
+  lookAllow: () => call<boolean>("look_allow"),
+  /** It has been put away: Rust remembers nothing of it any more. */
+  lookAway: (id: number) => call<void>("look_away", { id }),
+  // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
+  /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
+  pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
+  pointAway: () => call<void>("point_away"),
+  /** The ring's page is there (turn 0), or has drawn that one. */
+  ringReady: (turn: number, name: [number, number, number, number] | null) => call<void>("ring_ready", { turn, name }),
+  /** What a euro is worth in each currency; null when it doesn't come. */
+  rates: () => call<Rates>("rates"),
+  timers: () => call<Timer[]>("timers"),
+  timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
+  timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  /** Somebody has heard that it ran out: it rings no more. */
+  timerOver: (id: string) => call<null>("timer_over", { id }),
+  // ── The computer's own controls (src-tauri/src/controls.rs, awake.rs) ─────
+  controls: () => call<Controls>("controls"),
+  /** Does one thing; false when this computer didn't. */
+  control: (deed: ControlDeed) => call<boolean>("control", { deed }),
+  // ── What slows it down, and what it has left (src-tauri/src/programs.rs, machine.rs) ──
+  programs: () => call<Load>("programs"),
+  programShow: (id: number) => call<boolean>("program_show", { id }),
+  /** Asks it to end, as its own ✕ would, and waits for a few seconds. */
+  programQuit: (id: number) => call<End>("program_quit", { id }),
+  machine: () => call<Machine>("machine"),
+
+  /** What keeps the computer awake now; `awake-changed` brings it again. */
+  awake: () => call<Awake | null>("awake"),
+  // ── The user's ChatGPT account (src-tauri/src/chatgpt.rs) ─────────────────
+  chatgptAccount: () => call<ChatGptAccount>("chatgpt_account"),
+  /**
+   * Opens OpenAI's page in the browser and ends when the user is back. Rejects with words for the
+   * user, or with "" when it was called off. `another`: not the account Nobi knows.
+   */
+  chatgptSignIn: (another: boolean) => callOrThrow<ChatGptAccount>("chatgpt_sign_in", { another }),
+  chatgptCancel: () => call<void>("chatgpt_cancel"),
+  chatgptSignOut: () => call<ChatGptAccount>("chatgpt_sign_out"),
+  /** OpenAI's page for what Nobi has used of the plan, and how much it may. */
+  chatgptUsage: () => call<boolean>("chatgpt_usage"),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,
@@ -513,7 +1020,7 @@ export const Bridge = {
   assistantApps: () => call<{ target: string; name: string }[]>("assistant_apps"),
   /** Starts the system's dictation into the focused text box. */
   assistantDictate: () => callOrThrow<void>("assistant_dictate"),
-  /** Answers with the Prompt Studio provider. Rejects with a readable message. */
+  /** Answered by whoever answers (`mindWho`), in one piece. Rejects with a `Sorry`. */
   assistantAsk: (text: string) => callOrThrow<string>("assistant_ask", { text }),
   islandKeyboard: (on: boolean) => call<void>("island_keyboard", { on }),
   setAssistantTarget: (target: string) => call<void>("set_assistant_target", { target }),
@@ -522,14 +1029,16 @@ export const Bridge = {
   buddyResetPosition: () => call<void>("buddy_reset_position"),
   /** While a mascot's size slider is dragged: it shows the size at once; the settings follow when the slider rests. */
   tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
+  /** Settings' welcome is open: the mascot stays off the desktop until it is over. */
+  welcoming: (on: boolean) => call<void>("welcoming", { on }),
   /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
   buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
   /**
    * Has the desktop mascot do what its menu offers: go behind the "edge" of the
    * screen, come "home", take a "nap". And what it is told: "hide" (until it is
-   * called), "come", do a "trick".
+   * called), "come", do a "trick", "dance".
    */
-  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick") => call<void>("buddy_do", { what }),
+  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick" | "dance") => call<void>("buddy_do", { what }),
 
   /**
    * The player that is playing (or paused). Read only while the music card is
@@ -538,20 +1047,26 @@ export const Bridge = {
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
-  /**
-   * `positionMs` goes as whole milliseconds. Rust also takes a fraction and
-   * rounds it; a value that is not a number, is negative or is past any track
-   * makes it refuse the call (widgets.rs `seek_position`).
-   */
-  islandMediaControl: (source: string, action: MediaAction, positionMs?: number, explicit = false) =>
-    call<boolean>("island_media_control", {
-      source,
-      action,
-      positionMs: positionMs == null || !Number.isFinite(positionMs) ? null : Math.max(0, Math.round(positionMs)),
-      explicit,
-    }),
-  islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
+  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, a speed, or percent louder. */
+  islandMediaControl: (source: string | null, action: MediaAction, value?: number, explicit = false) =>
+    call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
+  /** The music stops in so many minutes, after this song (0), or not (null). */
+  islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
+  /** Plays it in Nobi's own window (src-tauri/src/cinema.rs), a player like the others from then on. False: it can't. */
+  watchVideo: (video: Video) => call<boolean>("cinema_open", { video }),
+  /** `cityId`: the city that is chosen, or another place on the card by where it is ("50.06,19.94"). */
+  islandWeather: (cityId: string) => call<import("./forecast").IslandForecast>("island_weather", { cityId }),
+  weatherAir: (cityId: string) => call<import("./air").IslandAir>("weather_air", { cityId }),
+  weatherKeep: (keep: WeatherKeep) => call<void>("weather_keep", { keep }),
+  /** Open-Meteo's page, in the browser: the credit its licence asks for is a link. */
+  weatherSource: () => call<boolean>("weather_source"),
+  /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
+  weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
   islandStats: () => call<IslandStats>("island_stats"),
+  machineLow: () => call<Low>("machine_low"),
+  /** Which card is open ("" for none), one to put away, and the music card's own switch. */
+  setIslandCard: ({ open, hide, media }: { open?: string; hide?: string; media?: boolean }) =>
+    call<void>("set_island_card", { open, hide, media }),
   /**
    * The agenda. Rejects with `agenda_unreadable` when agenda.json is there but
    * cannot be read: that is not an empty day.
@@ -561,9 +1076,31 @@ export const Bridge = {
   agendaDelete: (id: string) => callOrThrow<AgendaItem[]>("agenda_delete", { id }),
   agendaNotice: () => call<AgendaNotice | null>("agenda_notice"),
   agendaNoticeDismiss: () => call<void>("agenda_notice_dismiss"),
+  /** An answer to a note as it is now, whatever the page holds: "done", "open", "seen", "tomorrow", or so many minutes. */
+  agendaAnswer: (id: string, answer: string) => callOrThrow<AgendaItem[]>("agenda_answer", { id, answer }),
+  /** Everything earlier days left undone, moved to today. */
+  agendaCarry: () => callOrThrow<AgendaItem[]>("agenda_carry"),
+  /** Takes the last change back, if it was about that note. */
+  agendaUndo: (id: string) => callOrThrow<AgendaItem[]>("agenda_undo", { id }),
+  // ── The calendars the user keeps elsewhere (src-tauri/src/agenda/calendars.rs) ──
+  /** What they have from one day on and before another. Somebody looks: what is old is read again, and `calendars-changed` says so. */
+  calendarDays: (from: string, to: string) => call<CalendarDays>("calendar_days", { from, to }),
+  /** Opens an event's meeting in the browser. */
+  eventJoin: (id: string) => call<boolean>("event_join", { id }),
+  /** Its reminder was read. */
+  eventOver: (id: string) => call<void>("event_over", { id }),
+  calendars: () => call<CalendarStanding[]>("calendars"),
+  /** Those the desktop has itself (GNOME) and that are not here yet; each is added by its `address` like any other. */
+  calendarsOffered: () => call<{ address: string; name: string }[]>("calendars_offered"),
+  /** Reads the calendar at a secret address and keeps it. Rejects with a word for what went wrong. */
+  calendarAdd: (address: string) => callOrThrow<CalendarStanding[]>("calendar_add", { address }),
+  calendarChange: (id: string, name: string, color: number, early: number | null) =>
+    callOrThrow<CalendarStanding[]>("calendar_change", { id, name, color, early }),
+  calendarRemove: (id: string) => callOrThrow<CalendarStanding[]>("calendar_remove", { id }),
   boot: () => call<BootInfo>("boot"),
 
-  setDnd: (on: boolean) => call<void>("set_dnd", { on }),
+  /** `long`: for so many minutes, or until the "morning"; without it, until it is switched off. */
+  setDnd: (on: boolean, long: string | null = null) => call<void>("set_dnd", { on, long }),
   /** The island's focus length; the whole settings object is the settings window's alone. */
   setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
   /** Whether anybody is on watch: the brake stops nothing while the island is paused (brake.rs). */
@@ -585,11 +1122,15 @@ export const Bridge = {
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
-    call<void>("set_island_rect", { x, y, width, height }),
+    /** True: the window is cut to it (Linux without a compositing manager). */
+    call<boolean>("set_island_rect", { x, y, width, height }),
+  /** How many of the display's pixels one of the page's takes (devicePixelRatio): zoom.rs. */
+  pageScale: (ratio: number) => call<void>("page_scale", { ratio }),
   reposition: () => call<void>("reposition"),
 
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
-  undoRestore: (id: string) => callOrThrow<TakenBack>("undo_restore", { id }),
+  /** `beside`: a file whose name another one has by now goes next to it. */
+  undoRestore: (id: string, beside = false) => callOrThrow<TakenBack>("undo_restore", { id, beside }),
   /** Opens a session folder in VS Code (or Explorer / Finder). */
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */
@@ -617,11 +1158,15 @@ export const Bridge = {
   quit: () => call<void>("quit_app"),
   /** Opens the settings window, optionally on a tab (genel, claude, prompts, guvenlik, kurallar, bildirimler, gecmis, hakkinda). */
   openSettingsWindow: (tab?: string) => call<void>("open_settings_window", { tab: tab ?? null }),
+  /** The island has been opened: the settings window is made ready, out of sight. */
+  settingsSoon: () => call<void>("settings_soon"),
   /** Native folder picker; null when cancelled. */
   pickFolder: (start?: string) => call<string | null>("pick_folder", { start: start ?? null }),
   closeSettingsWindow: () => call<void>("close_settings_window"),
   /** Whether the settings window is on screen (null outside the app). */
   settingsVisible: () => call<boolean>("settings_visible"),
+  /** The settings page has drawn itself: whoever has been waiting for the window sees it now. */
+  settingsReady: () => call<void>("settings_ready"),
 
   /** Writes to nobi.log in Nobi's data folder, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
@@ -642,11 +1187,8 @@ export const Bridge = {
     callOrThrow<string>("agent_hooks_apply", { provider, install, fingerprint }),
 
   // ── Prompt review ────────────────────────────────────────────────────────
-  rewritePrompt: (text: string, agent: string, provider: "ollama" | "openai", model: string) =>
-    callOrThrow<string>("rewrite_prompt", { text, agent, provider, model }),
-  openAiKeyStatus: () => callOrThrow<boolean>("openai_api_key_status"),
-  saveOpenAiKey: (apiKey: string) => callOrThrow<void>("set_openai_api_key", { apiKey }),
-  deleteOpenAiKey: () => callOrThrow<void>("delete_openai_api_key"),
+  /** Rewritten by whoever answers (`mindWho`) for `agent`. Rejects with a `Sorry`. */
+  rewritePrompt: (text: string, agent: string) => callOrThrow<string>("rewrite_prompt", { text, agent }),
 
   // ── The phone (src-tauri/src/phone.rs) ────────────────────────────────────
   // A refusal is a code: shape, token, busy, blocked, offline, refused, store.
@@ -676,9 +1218,9 @@ export const Bridge = {
         anchor: opts.anchor ?? null,
       },
     }),
-  /** Answers a question or a plan; `anchor` is the button pressed. */
-  approvalRespond: (requestId: string, response: InteractiveResponse, anchor?: Anchor) =>
-    callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null }),
+  /** Answers a question or a plan; `anchor` is the button pressed. `said`: "send it" was said, and nothing pressed. */
+  approvalRespond: (requestId: string, response: InteractiveResponse, anchor?: Anchor, said = false) =>
+    callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null, said }),
   /**
    * Allows, with one click, the waiting requests the batch row listed (`ids`);
    * Rust skips any that are no longer pending or not low by both levels.
@@ -719,11 +1261,16 @@ export const Bridge = {
 
   // ── Settings file ─────────────────────────────────────────────────────────
   settingsExport: () => callOrThrow<string | null>("settings_export"),
-  settingsImport: () => callOrThrow<Settings | null>("settings_import"),
+  /** Null: no file was picked. `asks`: it guards less in these ways, and waits for `settingsImportGo`. */
+  settingsImport: () => callOrThrow<{ done: Replaced } | { asks: { looser: Looser[] } } | null>("settings_import"),
+  /** The file that waits is taken over: `all` of it, or without what guards less. */
+  settingsImportGo: (all: boolean) => callOrThrow<Replaced>("settings_import_go", { all }),
+  /** Back to the settings before the last import or reset. */
+  settingsBack: () => callOrThrow<Replaced>("settings_back"),
   rulesExport: () => callOrThrow<string | null>("rules_export"),
   /** The rules of a picked file, not added yet: ids empty, the ones that loosen switched off. */
   rulesImportRead: () => callOrThrow<UserRule[] | null>("rules_import_read"),
-  settingsReset: () => call<Settings>("settings_reset"),
+  settingsReset: () => call<Replaced>("settings_reset"),
 
   // ── Notifications & hotkeys ───────────────────────────────────────────────
   /**
@@ -741,12 +1288,41 @@ export const Bridge = {
  * call them). Kept off `Bridge`, which the settings window takes whole as
  * its own api (and mocks in the browser preview).
  */
+/** A session of Claude Code's that ran before Nobi did (standing.rs): what an event of it would say, and how it stands. */
+export interface StandingSession {
+  session_id: string;
+  cwd: string;
+  nobi_title: string;
+  entrypoint: string;
+  term_program: string;
+  wt_session: string;
+  vscode_pid: string;
+  nobi_parents?: { pid: number; name: string }[];
+  status: "busy" | "waiting" | "idle";
+  /** Since when, in ms. */
+  since: number | null;
+}
+
 export const IslandBridge = {
+  /** The sessions that run already; of `known`, which still do. */
+  sessionsStanding: (known: { id: string; pid: number; at: number }[]) =>
+    call<{ sessions: StandingSession[]; alive: string[] }>("sessions_standing", { known }),
   /** Listens for a voice command (`listen` events), or, while it does, takes what was said as all of it. */
   listenStart: () => call<void>("listen_start"),
   /** Closes the microphone, and nothing is made of what it heard. */
   listenDrop: () => call<void>("listen_drop"),
+  /** The question on the card that is up: what it may be answered with, and whether the answer can go out. */
+  listenOptions: (options: string[], ready: boolean) => call<void>("listen_options", { options, ready }),
   listenPhrases: () => call<Sayable[]>("listen_phrases"),
+  // The shelf (src-tauri/src/shelf.rs), whose things have a number each.
+  shelfTiles: () => call<Tile[]>("shelf_tiles"),
+  /** Those that aren't there any more. */
+  shelfGone: () => call<string[]>("shelf_gone"),
+  shelfPutAway: (ids: string[]) => call<void>("shelf_put_away", { ids }),
+  /** The mascot's bubble opens with it. */
+  shelfAsk: (id: string) => call<void>("shelf_ask", { id }),
+  /** The mouse takes these out of the island. True once another program has taken them. */
+  shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**
@@ -756,11 +1332,18 @@ export const IslandBridge = {
   launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
-   * next step (with the id to take it back by). Rejects with `not_listening` when it
+   * next step (with the id to take it back by); or it stands in the terminal's own box
+   * now, for the user to send (`filled`, after their Escape). Rejects with `not_listening` when it
    * can be neither, and with `too_many` while enough of them wait.
    */
   sessionTell: (session: string, text: string) =>
-    callOrThrow<{ way: "typed" | "queued"; id: number | null }>("session_tell", { session, text }),
+    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text }),
+  /**
+   * What would let a message go straight into a Claude Code that waits: `renew` the connection, `reload` the
+   * session's plugins, or `restart` it. Null when it does, or when nothing the user can do would change it;
+   * undefined where there is no Rust to ask.
+   */
+  sessionShut: async (session: string) => (IS_TAURI ? call<"renew" | "reload" | "restart">("session_shut", { session }) : undefined),
   /** Takes back a message its agent hasn't read; false when it has. */
   sessionUntell: (session: string, id: number) => call<boolean>("session_untell", { session, id }),
   /** A text that gives agents orders is fine: no session is held to it any more. */
@@ -781,6 +1364,8 @@ export const IslandBridge = {
    * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
+  /** This page is there and works: the answer to `alive`, asked when a request was not taken (revive.rs). */
+  alive: () => call<void>("alive"),
   /**
    * Why it is quiet right now; rejects when Rust could not be asked, so a failed
    * call is never mistaken for "not quiet" (the island's 60 s check).

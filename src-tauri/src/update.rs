@@ -285,15 +285,21 @@ async fn latest_tag() -> Option<String> {
         .user_agent("Nobi")
         .build()
         .ok()?;
-    let response = client
-        .get(LATEST)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await
-        .ok()?
-        .error_for_status()
-        .ok()?;
-    Some(response.json::<Release>().await.ok()?.tag_name)
+    let response = client.get(LATEST).header("Accept", "application/vnd.github+json").send().await.ok()?;
+    if response.status().is_success() {
+        return Some(response.json::<Release>().await.ok()?.tag_name);
+    }
+    // The API answers one address sixty times an hour, and a whole office may share one. The
+    // page of the last release says it as well: by where it sends a browser.
+    let page = client.head(RELEASES).send().await.ok()?;
+    tag_in(page.headers().get(reqwest::header::LOCATION)?.to_str().ok()?)
+}
+
+/// The version in the address a release's page has. Only the word is taken from it, and
+/// read like one from the API (`version`).
+fn tag_in(address: &str) -> Option<String> {
+    let tag = address.strip_prefix("https://github.com/tahap0l/nobi/releases/tag/")?;
+    (!tag.contains(['/', '?', '#', '%'])).then(|| tag.to_string())
 }
 
 async fn look(app: &AppHandle) -> UpdateCheck {
@@ -581,6 +587,19 @@ mod tests {
     fn said(current: &str, tag: &str) -> (&'static str, Option<String>) {
         let c = compare(current, tag);
         (c.status, c.latest)
+    }
+
+    #[test]
+    fn the_last_release_is_read_from_where_its_page_sends_a_browser() {
+        assert_eq!(tag_in("https://github.com/tahap0l/nobi/releases/tag/v4.6.0").as_deref(), Some("v4.6.0"));
+        for other in [
+            "https://github.com/tahap0l/nobi/releases",
+            "https://github.com/login?return_to=%2Ftahap0l",
+            "https://github.com/tahap0l/nobi/releases/tag/v4.6.0/../../evil",
+            "https://github.com/evil/nobi/releases/tag/v9.0.0",
+        ] {
+            assert_eq!(tag_in(other), None, "{other}");
+        }
     }
 
     #[test]

@@ -1,8 +1,6 @@
-// Güvenlik: the brake on what Claude Code would run unasked, the auto-allow
-// ceiling, a live "try the risk engine" box that evaluates with the unsaved
-// settings, hold durations, the physical-click guard, the package check, the
-// phone (phone.ts) and risk categories. The brake, ceiling, hold and guard
-// controls are shared with the first-run wizard.
+// Güvenlik: what may pass by itself, the brake on what an agent would run unasked, the
+// phone (phone.ts), the package check, what it takes to press Allow, the risk categories,
+// and a box that scores a request with the settings as they stand.
 
 import type { CategoryInfo, Evaluation, RiskLevel } from "../../core/bridge";
 import {
@@ -11,15 +9,15 @@ import {
   HOLD_MAX_MS,
   HOLD_MIN_MS,
   type Brake,
-  type Settings,
 } from "../../core/settings-model";
 import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { cache, ceilingLabel, loadCategories } from "../data";
+import { openDrill } from "../drill";
 import { t, tn } from "../i18n";
 import { icon } from "../icons";
-import { app, devParam, rerender, rerenderSoon, type Tab } from "../nav";
+import { app, devParam, go, rerender, rerenderSoon, type Tab } from "../nav";
 import { loadPhone, phoneCard } from "../phone";
 import { settings, update } from "../store";
 import { TESTER_TOOLS, buildInput, evaluationView, toolHint, type TesterTool } from "../tester";
@@ -36,6 +34,7 @@ import {
   segmented,
   select,
   slider,
+  stateNotice,
   textInput,
   toggle,
 } from "../ui";
@@ -59,58 +58,84 @@ let query = "";
 /** Category groups the user expanded (collapsed by default: ~55 rows). */
 const openGroups = new Set<string>();
 
-// ── Shared controls (also used by the wizard) ─────────────────────────────────
+// ── What passes by itself ─────────────────────────────────────────────────────
 
-export function ceilingControl(onChange: (v: Settings["autoAllowMax"]) => void): HTMLElement {
-  return segmented(
-    [
-      ["none", ceilingLabel("none")],
-      ["low", ceilingLabel("low")],
-      ["medium", ceilingLabel("medium")],
-    ] as const,
-    settings().autoAllowMax,
-    (v) => {
-      update((x) => (x.autoAllowMax = v));
-      onChange(v);
-    },
-    { fk: "ceiling", label: t("guv.ceilingTitle"), cls: "seg-wide" },
+/** Repaints the ladder of the visible tab (hold times shown on its rungs). */
+let paintLadder: () => void = () => {};
+
+/** How far a rule may go, and below it who answers each of the four levels. */
+function ceilingCard(): HTMLElement {
+  const ladder = h("div", { class: "ladder" });
+  paintLadder = () => {
+    const s = settings();
+    const rank = { none: -1, low: 0, medium: 1 }[s.autoAllowMax];
+    ladder.replaceChildren(
+      ...LEVELS.map((lvl, i) => {
+        const auto = i <= rank;
+        const hold = lvl === "high" ? s.holdMs : lvl === "critical" ? s.holdCriticalMs : 0;
+        return h(
+          "div",
+          { class: `rung${auto ? " auto" : ""}${hold ? " held" : ""}` },
+          levelChip(lvl),
+          h("span", { class: "rung-ic" }, icon(auto ? "check" : hold ? "lock" : "hand", 16)),
+          h("span", { class: "rung-text", text: auto ? t("guv.rung.auto") : hold ? t("guv.rung.hold", { d: fmtDuration(hold) }) : t("guv.rung.you") }),
+        );
+      }),
+    );
+  };
+  paintLadder();
+  return card(
+    { title: t("guv.ceilingTitle"), icon: "guvenlik", desc: t("guv.ceilingDesc") },
+    segmented(
+      (["none", "low", "medium"] as const).map((v) => [v, ceilingLabel(v)] as const),
+      settings().autoAllowMax,
+      (v) => {
+        update((x) => (x.autoAllowMax = v));
+        paintLadder();
+      },
+      { fk: "autoAllowMax", label: t("guv.ceilingTitle"), cls: "seg-wide" },
+    ),
+    ladder,
   );
 }
 
-/** One of the brake's two settings: what it stops when nobody would be asked. */
-function brakeControl(key: "brake" | "brakeBypass", label: string, onChange: () => void): HTMLElement {
-  return segmented(
-    BRAKE.map((v) => [v, t(`guv.brake.${v}`)] as const),
-    settings()[key],
-    (v: Brake) => {
-      update((x) => (x[key] = v));
-      onChange();
-    },
-    { fk: key, label, cls: "seg-wide" },
-  );
-}
+// ── Brake ─────────────────────────────────────────────────────────────────────
 
-/** The brake for auto mode; the settings page adds the one for "never ask". */
-export function brakeControls(onChange: () => void, both = true): HTMLElement {
+/** Where the brake stands while an agent decides by itself, and where it was told never to ask. */
+function brakeCard(): HTMLElement {
   const s = settings();
-  const one = (key: "brake" | "brakeBypass", title: string, hint: string) =>
-    h(
-      "div",
-      { class: "brake-row" },
-      h("div", { class: "brake-text" }, h("strong", { text: title }), h("span", { class: "muted", text: hint })),
-      brakeControl(key, title, onChange),
+  const one = (label: string, at: Brake, fk: string, change: (v: Brake) => void) =>
+    row(
+      label,
+      null,
+      segmented(
+        BRAKE.map((v) => [v, t(`guv.brake.${v}`)] as const),
+        at,
+        (v: Brake) => {
+          change(v);
+          rerender("guvenlik");
+        },
+        { fk, label },
+      ),
     );
   // Without its events the brake hears of nothing: neither the call nor the request.
   const missing = ["PreToolUse", "PermissionRequest"].filter((e) => !s.hookEvents.includes(e));
-  const wanted = s.brake !== "off" || (both && s.brakeBypass !== "off");
-  return h(
-    "div",
-    { class: "brake" },
-    one("brake", t("guv.brake.auto"), t("guv.brake.autoHint")),
-    both ? one("brakeBypass", t("guv.brake.never"), t("guv.brake.neverHint")) : null,
-    wanted && missing.length ? notice("warn", t("guv.brake.events", { events: missing.join(", ") })) : null,
+  const wanted = s.brake !== "off" || s.brakeBypass !== "off";
+  return card(
+    { title: t("guv.brakeTitle"), icon: "hand", desc: t("guv.brakeDesc"), fk: "brake" },
+    one(t("guv.brake.auto"), s.brake, "brake", (v) => update((x) => (x.brake = v))),
+    one(t("guv.brake.never"), s.brakeBypass, "brakeBypass", (v) => update((x) => (x.brakeBypass = v))),
+    wanted && missing.length
+      ? stateNotice(
+          "warn",
+          t("guv.brake.events", { events: missing.join(", ") }),
+          h("div", { class: "notice-actions" }, button(t("now.show"), { small: true, fk: "brake:events", onClick: () => go(`ajanlar/ev:${missing[0]}`) })),
+        )
+      : null,
   );
 }
+
+// ── The Allow button ──────────────────────────────────────────────────────────
 
 let holdHintSeq = 0;
 
@@ -178,15 +203,11 @@ function holdDemo(level: "high" | "critical"): HTMLElement {
 }
 
 /**
- * The two hold sliders (critical can never be shorter than high), with try-it
- * buttons. `onChange` runs after a hold time changed (the tab repaints its ladder).
- *
- * On Linux the island never approves HIGH or CRITICAL: there is
- * no hold to time or to try, so this says where they are approved instead.
+ * The two hold sliders (critical can never be shorter than high), with try-it buttons.
+ * Not on Linux: the island approves neither there, so there is no hold to time.
  */
-export function holdControls(onChange?: () => void): HTMLElement {
-  if (!app.holdApprovals)
-    return notice("info", h("strong", { text: t("guv.terminalOnly") }), " ", t("guv.terminalOnlyHow"));
+function holdControls(): HTMLElement | null {
+  if (!app.holdApprovals) return null;
   const s = settings();
   const [least, most, mostCritical] = [HOLD_MIN_MS / 1000, HOLD_MAX_MS / 1000, HOLD_CRITICAL_MAX_MS / 1000];
   const crit = slider({
@@ -197,9 +218,9 @@ export function holdControls(onChange?: () => void): HTMLElement {
     format: fmtSec,
     onChange: (v) => {
       update((x) => (x.holdCriticalMs = Math.round(v * 1000)));
-      onChange?.();
+      paintLadder();
     },
-    fk: "holdCritical",
+    fk: "holdCriticalMs",
     label: t("guv.holdCritical"),
     ends: true,
   });
@@ -216,9 +237,9 @@ export function holdControls(onChange?: () => void): HTMLElement {
         if (x.holdCriticalMs < ms) x.holdCriticalMs = ms;
       });
       crit.setMin(v);
-      onChange?.();
+      paintLadder();
     },
-    fk: "holdHigh",
+    fk: "holdMs",
     label: t("guv.holdHigh"),
     ends: true,
   });
@@ -228,102 +249,30 @@ export function holdControls(onChange?: () => void): HTMLElement {
     h(
       "div",
       { class: "hold-row" },
-      h(
-        "div",
-        { class: "hold-head" },
-        levelChip("high"),
-        h("span", { class: "muted", text: `${fmtSec(least)} – ${fmtSec(most)}` }),
-      ),
+      levelChip("high"),
       high,
       holdDemo("high"),
     ),
     h(
       "div",
       { class: "hold-row" },
-      h(
-        "div",
-        { class: "hold-head" },
-        levelChip("critical"),
-        h("span", { class: "muted", text: t("guv.holdNotLess") }),
-      ),
+      levelChip("critical"),
       crit,
       holdDemo("critical"),
     ),
   );
 }
 
-/** Physical-click guard: the toggle, the accessibility note, and a warning while off. */
-export function guardControls(onChange: () => void): HTMLElement {
-  const s = settings();
-  return h(
-    "div",
-    { class: "guard" },
+/** What it takes to press Allow: how long a risky one is held, and that a hand does it. */
+function allowCard(): HTMLElement {
+  return card(
+    { title: t("guv.holdTitle"), icon: "cursor", desc: app.holdApprovals ? t("guv.holdDesc") : null },
+    holdControls(),
     row(
       t("guv.guardRow"),
-      t("guv.guardRowHint"),
-      toggle(
-        s.inputGuard,
-        (v) => {
-          update((x) => (x.inputGuard = v));
-          onChange();
-        },
-        { label: t("guv.guardRow"), fk: "inputGuard" },
-      ),
-      "row-guard",
+      t("guv.guardA11y"),
+      toggle(settings().inputGuard, (v) => update((x) => (x.inputGuard = v)), { label: t("guv.guardRow"), fk: "inputGuard" }),
     ),
-    s.inputGuard ? notice("info", t("guv.guardA11y")) : notice("warn", t("guv.guardOff")),
-  );
-}
-
-// ── Brake ─────────────────────────────────────────────────────────────────────
-
-function brakeCard(): HTMLElement {
-  return card(
-    { title: t("guv.brakeTitle"), icon: "hand", desc: t("guv.brakeDesc"), cls: "card-brake" },
-    brakeControls(() => rerender("guvenlik")),
-    h("p", { class: "fine" }, icon("check", 13), h("span", { text: t("guv.brakeFine") })),
-  );
-}
-
-// ── Ceiling ───────────────────────────────────────────────────────────────────
-
-/** Repaints the ceiling ladder of the visible tab (hold times shown on its rungs). */
-let paintLadder: () => void = () => {};
-
-function ceilingCard(): HTMLElement {
-  const ladder = h("div", { class: "ladder" });
-  paintLadder = () => {
-    const s = settings();
-    const rank = { none: -1, low: 0, medium: 1 }[s.autoAllowMax];
-    ladder.replaceChildren(
-      ...LEVELS.map((lvl, i) => {
-        const auto = i <= rank;
-        const hold = lvl === "high" ? s.holdMs : lvl === "critical" ? s.holdCriticalMs : 0;
-        return h(
-          "div",
-          { class: `rung${auto ? " auto" : ""}${hold ? " held" : ""}` },
-          levelChip(lvl),
-          h("span", { class: "rung-ic" }, icon(auto ? "check" : hold ? "lock" : "hand", 16)),
-          h(
-            "span",
-            { class: "rung-text" },
-            // A trusted project approves LOW only (rules.rs), whatever the ceiling.
-            auto
-              ? t(lvl === "low" ? "guv.rung.auto" : "guv.rung.autoMedium")
-              : hold
-                ? t("guv.rung.hold", { d: fmtDuration(hold) })
-                : t("guv.rung.you"),
-          ),
-        );
-      }),
-    );
-  };
-  paintLadder();
-  return card(
-    { title: t("guv.ceilingTitle"), icon: "guvenlik", desc: t("guv.ceilingDesc") },
-    ceilingControl(() => rerender("guvenlik")),
-    ladder,
-    h("p", { class: "fine" }, icon("lock", 13), h("span", { text: t("guv.ceilingFine") })),
   );
 }
 
@@ -490,7 +439,7 @@ function categoriesCard(): HTMLElement {
     }),
   );
   return card(
-    { title: t("guv.catTitle"), icon: "filter", desc: t("guv.catDesc"), actions: [count, allOn] },
+    { title: t("guv.catTitle"), icon: "filter", actions: [count, allOn] },
     search,
     body,
   );
@@ -541,10 +490,9 @@ function testerCard(): HTMLElement {
     if (tester.unavailable) {
       out.replaceChildren(notice("info", t("tester.onlyInApp")));
     } else if (!tester.target.trim()) {
-      out.replaceChildren(h("p", { class: "muted empty-line", text: t("tester.empty") }));
+      out.replaceChildren();
     } else if (tester.result) {
       out.replaceChildren(evaluationView(tester.result));
-      if (!tester.cwd.trim()) out.append(h("p", { class: "fine", text: t("tester.noCwd") }));
     }
   };
   const run = debounce(async () => {
@@ -632,7 +580,7 @@ function testerCard(): HTMLElement {
   if (tester.target.trim()) runTester();
 
   return card(
-    { title: t("tester.title"), icon: "sparkle", desc: t("tester.desc") },
+    { title: t("tester.title"), icon: "sparkle", actions: [button(t("tester.drill"), { small: true, fk: "drill", onClick: openDrill })] },
     h(
       "div",
       { class: "tester-grid" },
@@ -656,47 +604,23 @@ function testerCard(): HTMLElement {
   );
 }
 
-function holdCard(): HTMLElement {
-  return card(
-    // On Linux the card's body says it all (holdControls).
-    { title: t("guv.holdTitle"), icon: "hand", desc: app.holdApprovals ? t("guv.holdDesc") : undefined },
-    holdControls(() => paintLadder()),
-  );
-}
-
-function guardCard(): HTMLElement {
-  return card(
-    { title: t("guv.guardTitle"), icon: "cursor", desc: t("guv.guardDesc"), cls: "card-guard" },
-    guardControls(() => rerender("guvenlik")),
-  );
-}
-
-/** The package check: off until switched on, with where the names go said beside it. */
+/** The package check: asks the registries by name, so it is off until switched on. */
 function packageCard(): HTMLElement {
-  const s = settings();
-  return card(
-    { title: t("guv.pkgTitle"), icon: "search", desc: t("guv.pkgDesc"), cls: "card-packages" },
-    row(
-      t("guv.pkgRow"),
-      t("guv.pkgRowHint"),
-      toggle(s.packageCheck, (v) => update((x) => (x.packageCheck = v)), { label: t("guv.pkgRow"), fk: "packageCheck" }),
-    ),
-    notice("info", t("guv.pkgSends")),
-  );
+  const flip = toggle(settings().packageCheck, (v) => update((x) => (x.packageCheck = v)), { label: t("guv.pkgTitle"), fk: "packageCheck" });
+  return card({ title: t("guv.pkgTitle"), icon: "search", desc: t("guv.pkgDesc"), actions: [flip], cls: "switched" });
 }
 
 function render(): HTMLElement {
   return h(
     "div",
     { class: "tab-body" },
-    brakeCard(),
     ceilingCard(),
-    testerCard(),
-    holdCard(),
-    guardCard(),
-    packageCard(),
+    brakeCard(),
     phoneCard(),
+    packageCard(),
+    allowCard(),
     categoriesCard(),
+    testerCard(),
   );
 }
 

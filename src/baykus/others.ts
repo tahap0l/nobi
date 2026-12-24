@@ -14,11 +14,20 @@ const DOWN = Math.PI / 2;
 const MANTLE = new Outline(sym([0, -49], [16, -47.4], [31, -38], [39.4, -20], [38.4, 0], [31, 14], [17, 21.6], [0, 23]));
 const OCTO_CORE = new Outline(sym([0, 0], [16, 2], [22, 14], [18, 28], [9, 36], [0, 37]));
 
-/** One tentacle with its suckers along the inside. `out` is the side it curls to. */
-function tentacle(s: Stage, C: Palette, x: number, y: number, long: number, wide: number, out: number, curl: number, phase: number): void {
+/**
+ * One tentacle with its suckers along the inside. `out` is the side it curls to;
+ * on a stroll it goes `after` so much of a stride.
+ */
+function tentacle(
+  s: Stage, C: Palette, x: number, y: number, long: number, wide: number, out: number, curl: number, phase: number, after: number,
+): void {
   const sway = s.live * Math.sin(s.t * 1.7 + phase) * 0.34;
-  const angle = DOWN - out * (0.5 + 0.14 * s.puff) + sway * 0.24;
-  s.taper(x, y + s.lag * 1.6, long, angle, wide, 3.4, (u) => -out * (curl * (0.3 + 2.1 * u) + sway * u * 1.6) + (out === 0 ? sway * 2 : 0));
+  const step = s.footfall(x, after);
+  const angle = DOWN - out * (0.5 + 0.14 * s.puff) + sway * 0.24 - (1.3 * step.x) / long;
+  s.taper(
+    x, y + s.lag * 1.6, long + 1.3 * step.y, angle, wide, 3.4,
+    (u) => -out * (curl * (0.3 + 2.1 * u) + sway * u * 1.6) + (out === 0 ? sway * 2 : 0),
+  );
   const { ctx } = s;
   ctx.fillStyle = s.down2("arm", 8, 50, C.bodyTop, C.bodyBottom);
   ctx.fill();
@@ -51,22 +60,29 @@ export const octopus: Character = {
   head: MANTLE,
   body: OCTO_CORE,
   eye: { x: 15.4, y: -2.4, r: 10 },
+  flows: 11,
   shoulder: { x: 23, y: 15 },
   bust: [41, -50],
+  signs: { drop: [42, -33], badge: -60 },
+  // It is tall as it is.
+  wears: { beanie: { y: -40.5, size: 0.9 }, party: { y: -44.6, size: 0.84 } },
   neck: 0.55,
   fluff: 0,
   blush: 0.8,
   torso(s, C) {
     // Joy curls them up, a low mood lets them hang.
     const c = 1.5 + 0.6 * s.happy + 0.3 * s.up - 0.7 * s.down;
-    tentacle(s, C, -16, 17, 41, 14, -1, 1.35 * c, 0);
-    tentacle(s, C, 16, 17, 41, 14, 1, 1.35 * c, 1.9);
-    tentacle(s, C, -7, 19, 35, 13.4, -1, 0.74 * c, 3.7);
-    tentacle(s, C, 7, 19, 35, 13.4, 1, 0.74 * c, 5.2);
+    // It walks on them as others do on four legs, crosswise.
+    tentacle(s, C, -16, 17, 41, 14, -1, 1.35 * c, 0, 0.5);
+    tentacle(s, C, 16, 17, 41, 14, 1, 1.35 * c, 1.9, 0);
+    tentacle(s, C, -7, 19, 35, 13.4, -1, 0.74 * c, 3.7, 0);
+    tentacle(s, C, 7, 19, 35, 13.4, 1, 0.74 * c, 5.2, 0.5);
   },
   limb(s, C, raise, side) {
     const sway = s.live * Math.sin(s.t * 2.3 + side * 1.3) * 0.5;
-    s.taper(0, -3, 33, DOWN + 0.16, 11.4, 3.2, (u) => (0.5 + 1.5 * raise * u + sway * u + s.lag * 1.2) * 1.5);
+    // Raised it curls up; held out to something it doesn't.
+    const curl = (0.5 + 1.5 * raise) * (1 - s.pointing);
+    s.taper(0, -3, 33, DOWN + 0.16, 11.4, 3.2, (u) => (0.5 + (curl - 0.5) * u + sway * u + s.lag * 1.2) * 1.5);
     const { ctx } = s;
     ctx.fillStyle = s.down2("limb", -3, 30, C.wing, C.wingTip);
     ctx.fill();
@@ -117,7 +133,7 @@ export const dragon: Character = {
     ...COMMON,
     headTop: "#16895F", headBottom: "#4FCF94", bodyTop: "#137A56", bodyBottom: "#45C189",
     belly: "#F6EDB0", bellyMark: "#D3BE68", wing: "#0F6A4C", wingTip: "#2FA877", wingEdge: "#F2A25C",
-    shadow: "#04283A", line: "#0C2A22", lid: "#2EA776", irisRim: "#08201A", iris: "#FFCB3A", pupil: "#0A0F0A",
+    shadow: "#04283A", line: "#0C2A22", lash: "#FFF6C8", lid: "#2EA776", irisRim: "#08201A", iris: "#FFCB3A", pupil: "#0A0F0A",
     beak: "#F6EDB0", beakDark: "#D3BE68", nose: "#0C4E3A", mouth: "#5A1A2A", feet: "#3DB982", crease: "#17805A",
     claw: "#F6EDB0", mark: "#0F6A4C", light: "#6FE0AA", inner: "#F2A25C",
   },
@@ -126,6 +142,8 @@ export const dragon: Character = {
   eye: { x: 14.8, y: -14.6, r: 9.2, tall: 1.04, tilt: 0.16, slit: 0.95 },
   shoulder: { x: 20, y: 4 },
   bust: [47, -58],
+  signs: { bang: [51, -45], question: [-46, -49], z: [40, -42], drop: [42, -37], voice: [39, -38], badge: -61 },
+  wears: { cap: { dye: 1 }, flower: { x: 30, y: -36 } },
   hasTail: true,
   fluff: 0.35,
   tail(s, C) {
@@ -166,14 +184,15 @@ export const dragon: Character = {
       });
       s.ctx.restore();
     }
-    paws(s, C, 12);
-    s.fade(s.d1 * s.d2, () => {
-      for (const side of [-1, 1]) for (const k of [-1, 0, 1]) s.dot(side * 12 + k * 4.4, 50, 1.3, 1.5, C.claw);
-    });
+    paws(s, C, 12, 1, () =>
+      s.fade(s.d1 * s.d2, () => {
+        for (const k of [-1, 0, 1]) s.dot(k * 4.4, 50, 1.3, 1.5, C.claw);
+      }),
+    );
   },
   limb(s, C, raise) {
-    // A wing that is folded at rest and spreads as it goes up.
-    s.ctx.scale(0.86 + 0.34 * Math.min(1, raise), 1.04);
+    // A wing that is folded at rest and spreads as it goes up, unless it is held out to something.
+    s.ctx.scale(0.86 + 0.34 * Math.min(1, raise) * (1 - s.pointing) - 0.24 * s.pointing, 1.04);
     s.fill(SAIL, s.down2("sail", -3, 33, C.wingEdge, tone(C.wingEdge, -0.22)));
     s.solid("sail", -8, 14, 20, "#5A1A1A", 0.7, 0.3);
     s.fade(s.d1 * 0.5, () =>
@@ -223,7 +242,8 @@ export const dragon: Character = {
       const { ctx } = s;
       ctx.save();
       ctx.translate(0, 5);
-      ctx.scale(o * (1 + 0.1 * Math.sin(s.t * 40)), o * (1 + 0.14 * Math.sin(s.t * 31)));
+      const fire = o * (1 - 0.5 * s.speaks);
+      ctx.scale(fire * (1 + 0.1 * Math.sin(s.t * 40)), fire * (1 + 0.14 * Math.sin(s.t * 31)));
       s.fill(FLAME, "#FF8A2A");
       ctx.scale(0.56, 0.6);
       s.fill(FLAME, "#FFE36A");
@@ -292,9 +312,15 @@ export const chameleon: Character = {
   },
   head: CHAM_HEAD,
   body: CHAM_BODY,
-  eye: { x: 20.6, y: -14, r: 7.4 },
+  eye: { x: 20.6, y: -14, r: 7.4, socket: 1.62 },
   shoulder: { x: 21.5, y: 12 },
   bust: [40, -57],
+  signs: { badge: -66 },
+  // Its head runs to a point: a crown and a cap go round that, a paper cone sits beside it.
+  wears: {
+    party: { x: -14, y: -42, tilt: -0.6, size: 0.86 }, crown: { x: 1, y: -44.5, tilt: 0.08, size: 1.08 },
+    cap: { y: -38, size: 1.08, dye: 1 }, beret: { y: -42.6, size: 1.06 }, flower: { x: 19, y: -42 }, bow: { x: 12, y: -48, tilt: 0.5 }, shades: { size: 1.12 },
+  },
   limbsInFront: true,
   hasTail: true,
   fluff: 0.2,
@@ -323,13 +349,13 @@ export const chameleon: Character = {
     s.fill(CHAM_BELLY, C.belly);
     s.model("belly", 0, 26, 24, C.shadow, 0.35, 0);
     for (const side of [-1, 1]) {
-      s.ctx.save();
-      s.ctx.translate(side * 11.6, 43.4);
-      s.ctx.scale(side * 1.2, 1);
-      s.fill(MITT, C.feet);
-      s.wash();
-      s.solid("mitt", 0, 3, 8, C.shadow, 0.6, 0.3);
-      s.ctx.restore();
+      s.foot(side * 11.6, () => {
+        s.ctx.translate(0, 43.4);
+        s.ctx.scale(side * 1.2, 1);
+        s.fill(MITT, C.feet);
+        s.wash();
+        s.solid("mitt", 0, 3, 8, C.shadow, 0.6, 0.3);
+      });
     }
   },
   limb(s, C) {
@@ -412,15 +438,17 @@ export const chameleon: Character = {
     const o = s.mouth;
     if (o > 0.02) {
       // The tongue darts out.
-      s.dot(0, 3, 4.4, 1 + 3 * o, C.mouth);
+      s.dot(0, 3, 4.4 + 1.6 * s.speaks, 1 + 3 * o, C.mouth);
+      const far = o * (1 - s.speaks);
+      if (far < 0.02) return;
       const { ctx } = s;
       ctx.beginPath();
       ctx.moveTo(0, 3);
-      ctx.quadraticCurveTo(6 * o, 14 * o + 2, 20 * o, 9 * o + 3);
+      ctx.quadraticCurveTo(6 * far, 14 * far + 2, 20 * far, 9 * far + 3);
       ctx.strokeStyle = C.tongue;
       ctx.lineWidth = 3;
       ctx.stroke();
-      s.dot(20 * o, 9 * o + 3, 3.2 * o, 2.8 * o, C.tongue);
+      s.dot(20 * far, 9 * far + 3, 3.2 * far, 2.8 * far, C.tongue);
       return;
     }
     const curl = 4.4 + 2.4 * s.happy - 6.4 * Math.min(1, Math.abs(s.slant));

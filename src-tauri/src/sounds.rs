@@ -10,9 +10,9 @@ use serde::Serialize;
 use tauri::{Emitter, Manager};
 
 /// The cues, as `sound.ts` names them (`contract.rs` keeps the two the same).
-pub const CUES: [&str; 16] = [
+pub const CUES: [&str; 17] = [
     "hoot", "peek", "open", "close", "approval", "danger", "allow", "deny", "finish", "error", "tick", "poke", "dizzy",
-    "blip", "focus", "reminder",
+    "blip", "focus", "timer", "reminder",
 ];
 
 /// The formats looked for, in this order when a cue has more than one file.
@@ -37,7 +37,12 @@ pub struct CustomSounds {
     pub sounds: Vec<CustomSound>,
     /// Files with a cue's name that are over the limit, so the page can say so.
     pub too_large: Vec<String>,
+    /// Files no sound is played from: their names are none of a sound's.
+    pub unknown: Vec<String>,
 }
+
+/// So many of the files nothing is played from are named.
+const MOST_UNKNOWN: usize = 12;
 
 pub fn dir() -> PathBuf {
     crate::settings::config_dir().join("sounds")
@@ -47,9 +52,14 @@ pub fn dir() -> PathBuf {
 pub fn scan(dir: &Path) -> CustomSounds {
     let mut sounds = Vec::new();
     let mut too_large = Vec::new();
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten().take(500);
+    let mut there: Vec<String> = entries.map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    there.sort();
     for cue in CUES {
         for ext in EXTENSIONS {
-            let file = format!("{cue}.{ext}");
+            // "Finish.WAV" is meant for the same sound, also where file names tell case apart.
+            let name = format!("{cue}.{ext}");
+            let Some(file) = there.iter().find(|f| f.eq_ignore_ascii_case(&name)).cloned() else { continue };
             let path = dir.join(&file);
             // A regular file of the user's, not a link to somewhere else.
             let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
@@ -72,7 +82,15 @@ pub fn scan(dir: &Path) -> CustomSounds {
             break;
         }
     }
-    CustomSounds { folder: dir.display().to_string(), sounds, too_large }
+    let known = |file: &str| {
+        let (cue, ext) = file.rsplit_once('.').unwrap_or((file, ""));
+        let any = |list: &[&str], word: &str| list.iter().any(|w| w.eq_ignore_ascii_case(word));
+        any(&CUES, cue) && any(&EXTENSIONS, ext)
+    };
+    // What the system itself leaves in a folder is nobody's sound.
+    let unknown = there.iter().filter(|f| !f.starts_with('.') && !f.eq_ignore_ascii_case("desktop.ini") && !known(f));
+    let unknown = unknown.take(MOST_UNKNOWN).cloned().collect();
+    CustomSounds { folder: dir.display().to_string(), sounds, too_large, unknown }
 }
 
 /// The user's sound files. The settings window passes `announce` after the
@@ -119,6 +137,9 @@ mod tests {
             vec![CustomSound { name: "finish".into(), file: "finish.wav".into(), data: STANDARD.encode(b"RIFF") }]
         );
         assert!(found.too_large.is_empty());
+        assert_eq!(found.unknown, ["hoot.txt", "song.mp3"]);
+        std::fs::write(d.join("Allow.MP3"), b"loud").unwrap();
+        assert_eq!(scan(&d).sounds.iter().map(|s| s.file.as_str()).collect::<Vec<_>>(), ["Allow.MP3", "finish.wav"]);
         let _ = std::fs::remove_dir_all(&d);
     }
 

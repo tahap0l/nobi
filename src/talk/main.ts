@@ -1,0 +1,845 @@
+// The mascot's bubble (src-tauri/src/talk.rs): a line to type in beside the mascot, and what comes of it.
+//
+// While something is typed it shows what Enter will do with it, and the other ways to take it. What
+// can be told without a doubt is done here, on the computer; the rest is asked of the user's own agent
+// program, and what that offers to do happens when its button is pressed.
+//
+// The mascot also says things by itself here: a timer that has run out, a note whose time has come. Then
+// the bubble takes no keyboard and shows no line until it is clicked. Nothing here answers an agent's request.
+
+import "../tones.css";
+import "../ui/plan.css";
+import "../ui/weather-icon.css";
+import "../ui/weather.css";
+import "../ui/system.css";
+import "../ui/who.css";
+import "./talk.css";
+import "./song.css";
+import "./live.css";
+import { Agenda, dayKey } from "../core/agenda";
+import { pointerIsBeside } from "../core/beside";
+import { Bridge, IS_TAURI, onEvent, type Answerer, type Mind, type MindNews } from "../core/bridge";
+import { Events } from "../core/events";
+import { canRead, type Errand, type GivenFile } from "../core/given";
+import type { LiveNews, LiveSigning } from "../core/live";
+import type { Look, Part } from "../core/look";
+import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
+import { Me } from "../core/me";
+import { tellMe } from "../core/me-tell";
+import { State, type Settings } from "../core/state";
+import { readSteps } from "../core/steps";
+import { Timers } from "../core/timers";
+import { capital, dayName } from "../core/when-said";
+import { guardWebview } from "../core/webview";
+import { thingOf, understand, type Own, type Wish } from "../core/wish";
+import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
+import { k } from "../i18n/talk";
+import { withLogo } from "../ui/app-mark";
+import { h, icon } from "../ui/dom";
+import "../ui/marks";
+import { planView } from "../ui/plan";
+import { dress } from "../ui/tone";
+import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
+import { endInSight } from "./end";
+import { givenPlace, type Enclosed } from "./given";
+import { ICONS } from "./icons";
+import { talking } from "./live";
+import { Doer, hearAnswers } from "./live-does";
+import { canTalk, connect } from "./live-line";
+import { signingNews } from "./live-signin";
+import { plusButton } from "./plus";
+import { allDue, asksFirst, sayingOf, type Hands } from "./says";
+import { listen as hearPlayers } from "./song";
+import { sourcesRow } from "./sources";
+import { stepsView, type StepsView } from "./steps";
+import { refresh, welcome } from "./welcome";
+import { answererIs, chooser, instead, signIn, waitNoMore, waits } from "./who";
+
+/** What the window keeps free round the bubble (talk.rs MARGIN). */
+const MARGIN = 16;
+/** What was said is forgotten when the bubble has been closed for so long; a question that waits for somebody to answer it, later: a key takes a while to get. */
+const FORGET_MS = 5 * 60_000;
+const WAIT_MS = 60 * 60_000;
+/**
+ * What the mascot said by itself goes again after this, unless the pointer is on it. What the user asked for (a
+ * timer) stays longer than what it says of its own accord, and a note whose time has come wants an answer: then
+ * the island's pill holds it.
+ */
+const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000 };
+const NUDGE_FOR_MS = 12_000;
+const ASKS_FOR_MS = 20_000;
+/** Offers shown while typing. */
+const OFFERS = 4;
+
+interface Place {
+  side: "above" | "below" | "left" | "right";
+  tail: number;
+  most: number;
+  /** Linux without a compositor: the window is cut to one block. */
+  square?: boolean;
+}
+
+const root = document.getElementById("root")!;
+const log = h("div", { class: "log", role: "log", "aria-live": "polite", hidden: true });
+const offers = h("div", { class: "offers", role: "listbox", hidden: true });
+const greets = h("div", { class: "welcome" });
+const box = h("textarea", { rows: 1, spellcheck: "false", autocomplete: "off", "aria-controls": "offers" });
+const send = h("button", { type: "button", class: "tool go" }, icon(ICONS.send, 16));
+/** What the user gave the mascot; it lies on the line for as long as he asks about it. */
+const gift = givenPlace({
+  ask: (said, errand) => ask(said, turn(said), errand),
+  write: (text) => { box.setRangeText(text, box.selectionStart, box.selectionEnd, "end"); typed(); },
+  own: (text) => ask(text),
+  close: () => close(),
+  changed: () => { plus.close(); typed(); hint(); },
+  mind: () => mind,
+});
+const plus = plusButton(() => { typed(); box.focus(); }, [
+  { icon: ICONS.look, text: "k.do.look", press: () => void Bridge.lookNow() },
+  { icon: ICONS.file, text: "k.plus.file", press: () => void Bridge.givenPick() },
+  { icon: ICONS.paste, text: "k.plus.paste", press: () => void gift.pasteNow() },
+  { icon: ICONS.who, text: "k.who.title", by: () => mind?.name ?? k("k.who.nobody"), press: () => pickWho() },
+]);
+const line = h("div", { class: "composer" }, gift.el, plus.el, box, send);
+const shut = h("button", { type: "button", class: "tool shut" }, icon(ICONS.close, 14));
+const sheet = h("div", { class: "sheet" }, greets, log, gift.view, offers, shut);
+const bubble = h("div", { class: "bubble", role: "dialog" }, h("div", { class: "holds" }, sheet, point()), line);
+offers.id = "offers";
+root.append(bubble);
+
+/** How the line for a talk is opened; the pictures have a pretend one. */
+let opens = connect;
+/** Talking with it out loud; null where the web view can't. */
+const live = canTalk() ? talking({
+  turn: () => turn(""),
+  draw: (what) => drawn(() => {
+    what();
+    if (!log.childElementCount) arrange();
+  }),
+  talks(on) {
+    root.classList.toggle("talks", on);
+    // What is said, and why it ended, stands where the picture is.
+    if (on && !gift.view.hidden) gift.fold();
+    plus.close();
+    typed();
+    if (!on && open) box.focus();
+  },
+  there: () => open && !quiet,
+  before: () => turns,
+  over: (said) => void turns.push(...said),
+  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
+}, (tells) => opens(tells)) : null;
+if (live) box.after(live.bar, live.button);
+
+let open = false;
+/** It only says something: no line, no keyboard. */
+let quiet = false;
+/** Who answers; null: nobody is to be asked. */
+let mind: Answerer | null = null;
+let rows: Row[] = [];
+let at = 0;
+let closedAt = 0;
+let forgets: number | undefined;
+let goes: number | undefined;
+/** What it says by itself stays until then. */
+let stays = 0;
+/** What it means when the user closes by hand what the mascot said by itself. */
+const shutting = new Map<HTMLElement, { then: () => void; within?: boolean }>();
+/** Who wants to know, once it goes, whether that was read: pointed at, answered, or closed by hand. */
+let ends: ((read: boolean) => void)[] = [];
+let touched = false;
+let ranOut = false;
+/** The word the user is about to say the program for. */
+let meaning: string | null = null;
+/** The question that is being answered. `who`: by somebody else than usual. `came`: as much of the answer as is there. */
+let asking: { id: string; turn: HTMLElement; asked: string; errand: Errand | null; who?: Mind; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
+let turns: Turn[] = [];
+
+/** Points at the mascot when it says something by itself. */
+function point(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "point");
+  svg.setAttribute("viewBox", "0 0 26 11");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M0 0c5 0 7.2 2.6 9.3 6.2l1.6 2.9c1 1.9 3.2 1.9 4.2 0l1.6-2.9C18.8 2.6 21 0 26 0z");
+  svg.append(path);
+  return svg;
+}
+
+/** The sheet above the line shows what was said, what Enter would do, or the welcome; or nothing at all. */
+function arrange(): void {
+  // Whatever was typed or given waits until they have done talking.
+  if (live?.on()) offers.hidden = true;
+  if (!log.childElementCount) log.hidden = true;
+  greets.hidden = quiet || !!meaning || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
+  sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden && gift.view.hidden;
+  // What was given has a ✕ of its own, and in a talk the one in the line ends that.
+  shut.hidden = !quiet && ((greets.hidden && log.hidden) || !gift.view.hidden || !!live?.on());
+  sheet.classList.toggle("shuts", !shut.hidden && !quiet);
+  const wide = !gift.view.hidden;
+  if (root.classList.contains("wide") === wide) return;
+  root.classList.toggle("wide", wide);
+  fit();
+}
+
+// ── Its size ─────────────────────────────────────────────────────────────────
+
+let told = "";
+/** Tells the window how tall the bubble wants to be, and whether it is the wide one. */
+function fit(): void {
+  if (!open) return;
+  // The log gives way when there is no more room; everything else is as tall as it is.
+  const height = Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
+  fill();
+  const wide = !gift.view.hidden;
+  if (`${height} ${wide}` === told) return;
+  told = `${height} ${wide}`;
+  void Bridge.talkFit(height, wide);
+}
+/** While it grows out of the mascot it is drawn a little smaller than it is. */
+const scale = () => {
+  const m = /matrix\(([\d.]+)/.exec(getComputedStyle(bubble).transform);
+  return m ? Number(m[1]) || 1 : 1;
+};
+new ResizeObserver(fit).observe(bubble);
+
+let filled = "";
+/** Which part of its window it is: in the margin round it a click goes to what lies below. */
+function fill(): void {
+  // Where it is laid out: on its way up it is drawn a little smaller.
+  const part: [number, number, number, number] = [root.offsetLeft + bubble.offsetLeft, root.offsetTop + bubble.offsetTop, bubble.offsetWidth, bubble.offsetHeight];
+  if (filled === String(part)) return;
+  filled = String(part);
+  void Bridge.windowParts([part]);
+}
+window.addEventListener("resize", fill);
+document.addEventListener("pointermove", (e) => { if (!bubble.contains(e.target as Node)) pointerIsBeside(); });
+bubble.addEventListener("pointerenter", () => { touched = true; });
+
+function place(p: Place): void {
+  root.dataset.side = p.side;
+  root.classList.toggle("square", !!p.square);
+  root.style.setProperty("--tail", `${p.tail - MARGIN}px`);
+  root.style.setProperty("--most", `${p.most - 2 * MARGIN}px`);
+}
+
+// ── What is said ─────────────────────────────────────────────────────────────
+
+const { atEnd, toEnd, grown } = endInSight(log);
+/** What is drawn into it: if the end was in sight, it stays so. */
+function drawn(what: () => void): void {
+  const stays = atEnd();
+  what();
+  if (stays) toEnd();
+}
+log.addEventListener("scroll", () => log.classList.toggle("more", log.scrollTop > 4));
+
+function turn(asked: string): HTMLElement {
+  stepped();
+  const el = h("div", { class: "turn" }, asked ? h("div", { class: "asked", text: asked }) : null);
+  log.append(el);
+  while (log.childElementCount > 30) log.firstElementChild!.remove();
+  log.hidden = false;
+  arrange();
+  toEnd();
+  return el;
+}
+
+const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.ask.thinks") }, h("i"), h("i"), h("i"));
+
+// ── Step by step ─────────────────────────────────────────────────────────────
+
+/** The steps that are gone through. They stand alone in the bubble meanwhile: it mustn't be in the way of what they are about. */
+let steps: StepsView | null = null;
+/** There is a ring on the screen; and when the last one went. */
+let points = false;
+let pointed = -Infinity;
+/** The screen is looked at anew for a question that was asked already, after these steps. */
+let onward: { asked: string; errand: Errand | null; done: string[]; part: Part | undefined } | null = null;
+
+/** Something else is talked about. */
+function stepped(): void {
+  if (!steps) return;
+  steps.rest();
+  steps = null;
+  root.classList.remove("steps");
+  void Bridge.pointAway();
+}
+
+/** Escape takes the ring first, and the bubble only after that. Rust may have heard of the key a moment before. */
+function takesRing(): boolean {
+  if (!points && performance.now() - pointed > 250) return false;
+  [points, pointed] = [false, -Infinity];
+  void Bridge.pointAway();
+  return true;
+}
+
+// ── Asking ───────────────────────────────────────────────────────────────────
+
+/** `errand`: one of those that are offered for what was given. `who`: asked of this one, this once. */
+function ask(asked: string, el = turn(asked), errand: Errand | null = null, who?: Mind): void {
+  gift.fold();
+  waitNoMore();
+  if (mind && !mind.agreed && !who) {
+    // It waits: somebody may be chosen here, or on the page in Settings while the bubble is closed.
+    const words = chooser({ mind, settled: () => void settled(), others: toOthers, drawn: grown, chosen: () => { words.remove(); ask(asked, el, errand); } });
+    el.append(words);
+    return toEnd();
+  }
+  if (asking) void Bridge.mindStop(asking.id);
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  // The user's notes, and what their calendars have, go along only with a question about them, and what he gave
+  // for as long as it lies there.
+  const enclosed = gift.enclosed(errand);
+  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {});
+  asking = { id, turn: el, asked, errand, who, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(turns, along), came: "" };
+  el.append(h("div", { class: "answers" }, dots()));
+  toEnd();
+  buttons();
+  if (!IS_TAURI) return void preview(id, asked, errand);
+  void Bridge.mindAsk(id, enclosed?.text ?? question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along), ...enclosed?.how, who });
+}
+
+/** Who answers, and with what, is seen to there; the talk is still here when the bubble opens again. */
+const toSettings = () => aside(() => void Bridge.openSettingsWindow("yapayzeka"));
+const toOthers = () => aside(() => void Bridge.openSettingsWindow("yapayzeka/mind-others"));
+
+/** Who answers is seen here, and changed. */
+let picker: HTMLElement | null = null;
+function pickWho(): void {
+  picker?.remove();
+  picker = turn("");
+  picker.append(chooser({ mind, settled: () => void settled(), others: toOthers, drawn: grown }));
+  toEnd();
+}
+
+const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
+
+function heard(news: MindNews): void {
+  if (!asking || news.id !== asking.id) return;
+  const { turn: el, asked, errand, who, enclosed, own, strange, came } = asking;
+  // What stayed on this computer is back in the answer, and only there: what is told on later goes without it.
+  const heardText = enclosed ? enclosed.restore(news.text) : news.text;
+  const words = (text: string) => (enclosed?.writes ? say(text) : planView(text));
+  const stays = atEnd();
+  const answers = el.querySelector(".answers") as HTMLElement;
+  const coming = news.state === "thinks" || news.state === "searches";
+  if (news.state === "searches") {
+    asking.came = "";
+    answers.replaceChildren(say(k("k.ask.searches"), "note"), dots());
+  } else if (coming) {
+    asking.came = heardText;
+    answers.replaceChildren(words(readAnswer(heardText, true, strange).text || "…"), dots());
+  } else {
+    asking = null;
+    // Half a recipe is better than none, though it offers nothing to press.
+    const half = readAnswer(came, true, strange).text;
+    const kept = half ? [words(half)] : [];
+    if (news.state === "done") {
+      const { text, acts } = readAnswer(heardText, false, strange);
+      turns.push({ asked, answer: news.text, own, strange });
+      if (enclosed?.writes) gift.finished(text);
+      const pages = strange ? null : sourcesRow(news.sources);
+      const read = enclosed?.point ? readSteps(heardText) : null;
+      if (read) {
+        steps = stepsView(read, {
+          point: async (spot) => {
+            const came = await enclosed!.point!(spot);
+            if (!came) points = true;
+            return came;
+          },
+          again: (done) => {
+            onward = { asked, errand, done: [...(enclosed!.along.screen?.done ?? []), ...done], part: enclosed!.part };
+            gift.again();
+          },
+          draw: drawn,
+        });
+        root.classList.add("steps");
+        answers.replaceChildren(steps.el, h("div", { class: "acts" }, ...acts.map(actButton)));
+      } else answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+    } else if (news.state === "stopped") {
+      answers.replaceChildren(...kept, say(k("k.ask.stopped"), "answer dim"));
+    } else {
+      const again = (whom = who) => { answers.remove(); void settled().then(() => ask(asked, el, errand, whom)); };
+      // A key, an address or a model is seen to first of all.
+      const settings = button(k("k.settings"), toSettings, news.help === "key");
+      // It can't for a while: somebody else who is there takes this one question.
+      if (news.help === "usage" || news.help === "other") {
+        void instead([who, mind?.who], (one) => !enclosed?.how.given || canRead(one, "pdf")).then((other) => {
+          if (other) settings.replaceWith(button(k("k.who.instead", { name: other.name }), () => again(other.who)));
+          grown();
+        });
+      }
+      answers.replaceChildren(...kept, say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
+        news.help === "key" ? settings : null,
+        news.help === "signin" ? withLogo(button(k("k.gpt.continue"), () => void signIn(answers, again), true)) : null,
+        news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
+        news.help === "signin" ? null : button(k("k.again"), () => again()),
+        news.help === "key" ? null : settings));
+    }
+    buttons();
+    // Nobody has seen it yet: it has its time from now on.
+    if (!open) forgetLater();
+  }
+  if (stays) toEnd();
+}
+
+function copies(text: string): HTMLElement {
+  const el = button(k("k.copy"), async () => {
+    el.textContent = (await copy(text)) ? k("k.copied") : k("k.failed");
+    window.setTimeout(() => (el.textContent = k("k.copy")), 1600);
+  });
+  return el;
+}
+
+// ── The line ─────────────────────────────────────────────────────────────────
+
+/** What is typed, understood anew at every key; with nothing typed, what "+" has or what was given is good for. */
+function typed(): void {
+  const text = box.value;
+  box.style.height = "";
+  if (text) box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
+  rows = plus.open ? plus.rows() : text ? (meaning ? programsIn(text, meaning) : wishesIn(text)) : gift.rows();
+  at = 0;
+  drawOffers();
+  buttons();
+}
+
+/** What "open …" would start, by what was typed: the program's own name; null where there is none, "" while it is looked for. */
+const programs = new Map<string, string | null>();
+let looking: Promise<void> | null = null;
+
+async function lookFor(name: string): Promise<void> {
+  programs.set(name, "");
+  programs.set(name, await programOf(name));
+  if (box.value) typed();
+}
+
+function programFor(name: string): string | null {
+  const app = programs.get(name);
+  if (app === undefined) looking = lookFor(name);
+  return app ?? null;
+}
+
+/** What the line may ask for. Where no program has such a name, the user may say which one they mean. */
+function wishesIn(text: string): Row[] {
+  // With something given, "what is this" means that, and not the screen.
+  const may = (w: Wish) => (w.do !== "ask" || mind) && (w.do !== "look" || !gift.there);
+  let unknown = "";
+  let wishes = understand(text, new Date(), getLang()).filter(may).flatMap((wish): Wish[] => {
+    if (wish.do !== "open") return [wish];
+    const app = programFor(wish.name);
+    if (app) return [{ do: "open", name: app }];
+    if (programs.get(wish.name) === null) unknown = wish.name;
+    return [];
+  });
+  // Several lines are a text for somebody to read, not a wish of three words.
+  if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
+  const all: Row[] = wishes.slice(0, unknown ? OFFERS - 1 : OFFERS).map((wish) => ({
+    ...offerOf(wish),
+    by: wish.do === "ask" && mind?.agreed ? mind.name : "",
+    press: () => go(wish),
+  }));
+  if (!unknown) return all;
+  const asks: Row = { icon: ICONS.go, text: k("k.do.mean", { name: unknown }), press: () => { box.value = ""; means(unknown); } };
+  // Everybody has a program for the mail; "open the jar" is rather a question.
+  return thingOf(unknown, getLang()) ? [asks, ...all] : [...all, asks];
+}
+
+/** The program that `word` stands for from now on. */
+function programsIn(text: string, word: string): Row[] {
+  const app = programFor(text.trim());
+  if (!app) return [];
+  const press = async () => {
+    box.value = "";
+    means(null);
+    await tellMe("word", app, wordOf(word));
+    await does({ do: "open", name: app }, k("k.mean.is", { name: word, app }));
+  };
+  return [{ icon: ICONS.go, text: k("k.mean.is", { name: word, app }), press: () => void press() }];
+}
+
+/** The line takes a program's name now, or whatever it always takes. */
+function means(word: string | null): void {
+  meaning = word;
+  hint();
+  typed();
+}
+
+function drawOffers(): void {
+  offers.hidden = !rows.length;
+  arrange();
+  offers.replaceChildren(...rows.map(({ icon: path, text, by, press }, i) => {
+    const el = h("button", { type: "button", id: `offer-${i}`, class: i === at ? "offer on" : "offer", role: "option", "aria-selected": String(i === at), tabindex: -1 },
+      h("span", { class: "art" }, icon(path, 17)), h("span", { class: "what", text }),
+      by ? h("span", { class: "by", text: by }) : null,
+      h("span", { class: "enter" }, icon(ICONS.enter, 15)));
+    el.addEventListener("pointermove", () => { if (at !== i) { at = i; drawOffers(); } });
+    el.addEventListener("click", press);
+    return el;
+  }));
+  if (rows.length) box.setAttribute("aria-activedescendant", `offer-${at}`);
+  else box.removeAttribute("aria-activedescendant");
+}
+
+function buttons(): void {
+  const stops = !!asking && !box.value.trim();
+  root.classList.toggle("thinks", !!asking);
+  send.replaceChildren(icon(stops ? ICONS.stop : ICONS.send, 18));
+  send.title = k(stops ? "k.stop" : "k.send");
+  send.setAttribute("aria-label", send.title);
+  send.disabled = !stops && (!rows.length || plus.open);
+}
+
+/** Enter: the row that is marked. Whether there is such a program is known a moment after the last key. */
+async function enter(): Promise<void> {
+  await looking;
+  rows[at]?.press();
+}
+
+function go(wish: Wish): void {
+  const text = box.value.trim();
+  box.value = "";
+  typed();
+  void does(wish, text);
+}
+
+async function does(wish: Wish, asked: string): Promise<void> {
+  if (wish.do === "look") return void Bridge.lookNow();
+  if (wish.do === "ask") {
+    // What was given may still be on its way from the disk.
+    await gift.ready;
+    return ask(wish.text);
+  }
+  if (wish.do === "own") return own(wish.what, asked);
+  const el = turn(asked);
+  const wait = dots();
+  const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
+  const said = await fulfil(wish).catch(() => say(k("k.failed"), "answer failed"));
+  window.clearTimeout(late);
+  wait.remove();
+  el.append(said);
+  toEnd();
+}
+
+/** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
+function own(what: Own, asked: string): void {
+  const { says, leaves } = ownDeed(what);
+  if (leaves) return aside(leaves);
+  const el = turn(asked);
+  if (says) el.append(says);
+}
+
+/** The bubble goes, and then that happens. */
+function aside(then: () => void): void {
+  close();
+  then();
+}
+
+box.addEventListener("input", () => { plus.close(); typed(); });
+document.addEventListener("paste", (e) => { if (gift.paste(e)) e.preventDefault(); });
+box.addEventListener("keydown", (e) => {
+  if (e.isComposing) return;
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    if (rows.length || box.value.trim()) void enter();
+    // Nothing typed, nothing offered: Enter is for the one button that stands out in what was said last.
+    else log.lastElementChild?.querySelector<HTMLButtonElement>(".act.main")?.click();
+  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp" || (/^Arrow/.test(e.key) && !box.value)) && rows.length > 1 && !box.value.includes("\n")) {
+    e.preventDefault();
+    at = (at + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : rows.length - 1)) % rows.length;
+    drawOffers();
+  }
+});
+send.addEventListener("click", () => {
+  if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
+  else void enter();
+});
+shut.addEventListener("click", () => shutIt());
+// A press of the mouse leaves the keyboard with the line, unless it marked something to copy.
+bubble.addEventListener("click", (e) => { if (e.detail && !getSelection()?.toString()) box.focus(); });
+document.addEventListener("keydown", (e) => {
+  // Whatever was pressed last, what is typed goes into the line.
+  if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
+  if (e.key !== "Escape") return;
+  e.preventDefault();
+  if (live?.on()) return live.end();
+  if (takesRing()) return;
+  if (plus.open) plus.close();
+  else if (gift.back()) return;
+  else if (box.value) box.value = "";
+  else if (meaning) means(null);
+  else return shutIt();
+  typed();
+});
+
+// ── Coming and going ─────────────────────────────────────────────────────────
+
+let openings = 0;
+let example = "";
+/** An example now and then: nobody reads a manual to a mascot. */
+function another(): void {
+  const tries = ["k.try.sum", "k.try.timer", "k.try.note", "k.try.day", "k.try.measure"] as const;
+  example = openings++ % 2 ? k("k.try.line", { line: k(tries[(openings >> 1) % tries.length]) }) : k("k.line");
+}
+/** What stands in the empty line. */
+function hint(): void {
+  box.placeholder = meaning ? k("k.do.mean", { name: meaning }) : root.classList.contains("near") ? k("k.given.here") : gift.there ? k("k.given.line") : example;
+}
+
+const hands: Hands = {
+  close: () => close(),
+  ask: (wish) => { type(); void Bridge.talkType(); void does(wish, ""); },
+  over(el) {
+    shutting.delete(el);
+    const around = el.closest(".turn");
+    el.remove();
+    if (around && !around.querySelector(".turn-body")) around.remove();
+    if (log.childElementCount) return;
+    if (quiet) return close();
+    log.hidden = true;
+    arrange();
+  },
+  onShut: (el, then, within) => shutting.set(el, { then, within }),
+  onEnd: (then) => ends.push(then),
+};
+
+function show(how: string, text: string): void {
+  window.clearTimeout(goes);
+  const fresh = !open;
+  open = true;
+  programs.clear();
+  if (fresh && isForgotten()) forget();
+  if (fresh) another();
+  if (how === "file") {
+    type();
+    gift.file(JSON.parse(text) as GivenFile);
+  } else if (how === "look") {
+    // The voice has no eyes: what is to be looked at now is asked about here.
+    live?.end();
+    type();
+    const news = JSON.parse(text) as Look;
+    const on = news.trouble ? null : onward;
+    onward = null;
+    gift.screen(news, on);
+    if (on) void gift.ready.then(() => { if (gift.there) ask(on.asked, turn(k("k.screen.again")), on.errand); });
+  } else if (how === "ask" || how === "today" || how === "talk") {
+    type();
+    if (text) box.value = text;
+    typed();
+    if (how === "today") void does({ do: "day", date: null }, capital(dayName(dayKey(new Date()))));
+    if (how === "talk") live?.begin();
+  } else {
+    // Said into an open talk it is one more line of it; else it stands alone.
+    if (fresh) {
+      quiet = true;
+      log.replaceChildren();
+    }
+    const said = sayingOf(how, text, hands);
+    if (!said) return close();
+    turn("").append(said);
+    stays = Math.max(stays, Date.now() + (SAID_FOR_MS[how] ?? (asksFirst(how) ? ASKS_FOR_MS : NUDGE_FOR_MS)));
+  }
+  log.hidden = !log.childElementCount;
+  root.classList.toggle("quiet", quiet);
+  hint();
+  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (due) => turn("").append(allDue(due, hands)));
+  arrange();
+  line.hidden = quiet;
+  shut.title = k("k.close");
+  shut.setAttribute("aria-label", k("k.close"));
+  plus.name();
+  root.classList.add("up");
+  told = "";
+  fit();
+  if (quiet) goes = window.setTimeout(leave, stays - Date.now());
+}
+
+/** The user has something to say to it, too. */
+function type(): void {
+  quiet = false;
+  root.classList.remove("quiet");
+  line.hidden = false;
+  arrange();
+  window.setTimeout(() => box.focus(), 0);
+}
+
+/** Nobody is looking at it any more. */
+function leave(): void {
+  if (bubble.matches(":hover") || asking) goes = window.setTimeout(leave, 4_000);
+  else {
+    ranOut = true;
+    close();
+  }
+}
+
+/** By hand. What it said by itself has been seen then; the end of a talk says nothing about a note that stood in it. */
+function shutIt(): void {
+  for (const { then, within } of shutting.values()) if (quiet || within) then();
+  close();
+}
+
+function close(): void {
+  if (!open) return;
+  void Bridge.talkClose();
+  if (!IS_TAURI) closed();
+}
+
+function closed(): void {
+  open = false;
+  told = "";
+  stays = 0;
+  onward = null;
+  meaning = null;
+  shutting.clear();
+  for (const then of ends) then(touched || !ranOut);
+  ends = [];
+  touched = ranOut = false;
+  window.clearTimeout(goes);
+  root.classList.remove("up");
+  live?.end("closed");
+  plus.close();
+  forgetLater();
+}
+
+const isForgotten = () => Date.now() - closedAt >= (waits() ? WAIT_MS : FORGET_MS);
+
+/** What was said, what was given, and a question that still waited: whoever is chosen later isn't asked it. */
+function forget(): void {
+  waitNoMore();
+  log.replaceChildren();
+  turns = [];
+  gift.away();
+}
+
+function forgetLater(): void {
+  closedAt = Date.now();
+  window.clearTimeout(forgets);
+  const look = () => {
+    // An answer that is still coming has its time once it is there (`heard`).
+    if (open || asking) return;
+    if (isForgotten()) forget();
+    else forgets = window.setTimeout(look, 60_000);
+  };
+  forgets = window.setTimeout(look, FORGET_MS + 50);
+}
+
+/** Work goes on elsewhere: an empty bubble has nothing to wait for. On X11 a shortcut takes the keyboard for a moment, too. */
+window.addEventListener("blur", () => window.setTimeout(() => {
+  if (document.hasFocus()) return;
+  if (open && !quiet && log.hidden && gift.el.hidden && !box.value.trim() && !live?.on()) close();
+}, 80));
+
+// ── Start ────────────────────────────────────────────────────────────────────
+
+/** Who answers may have changed: in Settings, by a yes, by signing in or out. A question that waits for somebody is asked then. */
+async function settled(): Promise<void> {
+  mind = await Bridge.mindWho();
+  await answererIs(mind);
+}
+
+function settle(settings: Partial<Settings>): void {
+  State.settings = { ...State.settings, ...settings };
+  dress(State.settings);
+  void settled();
+}
+
+async function main(): Promise<void> {
+  if (IS_TAURI) guardWebview();
+  const asks = new URLSearchParams(location.search);
+  const boot = await Bridge.boot();
+  if (boot) {
+    setSystemLang(boot.systemLang);
+    setPlatform(boot.platform);
+  }
+  settle(boot?.settings ?? {});
+  const forced = asks.get("lang");
+  await setLang(isLang(forced) ? forced : resolveLang(State.settings.language));
+  Agenda.load();
+  Events.load();
+  Timers.load();
+  Me.load();
+  for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
+  hearPlayers(refresh);
+  await onEvent<Settings>("settings-changed", (s) => {
+    settle(s);
+    void setLang(resolveLang(s.language));
+  });
+  await onEvent<Place>("talk-place", place);
+  await onEvent<{ how: string; text: string }>("talk-open", ({ how, text }) => show(how, text));
+  await onEvent("talk-closed", closed);
+  await onEvent<MindNews>("mind", heard);
+  await onEvent<LiveNews>("live", (news) => live?.news(news));
+  await onEvent("point-over", () => { [points, pointed] = [false, performance.now()]; });
+  await hearAnswers();
+  await onEvent<LiveSigning>("live-signing", signingNews);
+  await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
+  await onEvent("chatgpt-changed", () => void settled());
+  await Bridge.talkReady();
+  if (!IS_TAURI) {
+    if (import.meta.env.DEV) {
+      if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
+      (await import("../demo-controls")).pretendControls(asks);
+      (await import("../demo-machine")).pretendMachine(asks);
+      (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
+      (await import("../demo-weather")).pretendWeather(asks);
+      (await import("./who-demo")).pretendMinds(Bridge, asks);
+      await settled();
+    }
+    demo(asks);
+  }
+}
+
+// ── In a plain browser ───────────────────────────────────────────────────────
+
+/**
+ * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|some|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
+ * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
+ * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
+ */
+function demo(asks: URLSearchParams): void {
+  if (asks.has("full")) {
+    State.settings.islandMedia = true;
+    void Timers.set("çay", 4 * 60_000 - 21_000);
+  }
+  State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
+  State.settings.mascotTheme = (asks.get("theme") as Settings["mascotTheme"]) ?? State.settings.mascotTheme;
+  dress(State.settings);
+  document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
+  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: Math.max(460, window.innerHeight) });
+  show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
+  const wish = asks.get("do");
+  if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
+  const talks = asks.get("live");
+  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
+  const [given, looks, below] = ["give", "look", "under"].map((name) => asks.get(name));
+  const came = [
+    given && import("./given-demo").then(({ give }) => give(gift, given)),
+    looks && import("./look-demo").then(({ look }) => look(show, looks)),
+  ];
+  const press = Number(asks.get("press"));
+  if (press) void Promise.all(came).then(() => document.getElementById(`offer-${press - 1}`)?.click());
+  if (below) void import("./under-demo").then(({ under }) => under(below, root));
+}
+
+async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
+  const asks = new URLSearchParams(location.search);
+  const failed = asks.get("fails");
+  const fail = () => heard({ id, text: k("k.failed"), state: "failed", help: failed as MindNews["help"], sources: [] });
+  if (failed && !asks.has("half")) return void window.setTimeout(fail, 400);
+  const sources = asks.has("web") ? ["https://www.trthaber.com/a", "https://en.wikipedia.org/wiki/Owl", "https://www.mgm.gov.tr/"].map((url) => ({ title: "", url })) : [];
+  const demo = () => (asking?.enclosed?.along.screen ? import("./look-demo") : import("./given-demo"));
+  const said = errand ? (await demo()).answerTo(errand) : `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
+  let n = 0;
+  const step = () => {
+    if (failed && n > said.length / 2) return fail();
+    n += 12;
+    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "", sources });
+    if (n < said.length) window.setTimeout(step, 40);
+  };
+  window.setTimeout(step, 500);
+}
+
+void main();

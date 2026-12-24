@@ -1,0 +1,70 @@
+{
+  "en": {
+    "nth": [["One", "First", "The first one", "Number one"], ["Two", "Second", "The second one", "Number two"], ["Three", "Third", "The third one", "Number three"], ["Four", "Fourth", "The fourth one", "Number four"]],
+    "send": ["Send", "Send it", "Send the answer"]
+  },
+  "tr": {
+    "nth": [["Bir", "Birinci", "Birincisi", "İlki"], ["İki", "İkinci", "İkincisi"], ["Üç", "Üçüncü", "Üçüncüsü"], ["Dört", "Dördüncü", "Dördüncüsü"]],
+    "send": ["Gönder", "Cevabı gönder", "Yolla"]
+  },
+  "de": {
+    "nth": [["Eins", "Das erste", "Die erste", "Nummer eins"], ["Zwei", "Das zweite", "Die zweite", "Nummer zwei"], ["Drei", "Das dritte", "Die dritte", "Nummer drei"], ["Vier", "Das vierte", "Die vierte", "Nummer vier"]],
+    "send": ["Senden", "Abschicken", "Schick es ab"]
+  },
+  "es": {
+    "nth": [["Uno", "La primera", "El primero"], ["Dos", "La segunda", "El segundo"], ["Tres", "La tercera", "El tercero"], ["Cuatro", "La cuarta", "El cuarto"]],
+    "send": ["Enviar", "Envíalo", "Envía la respuesta"]
+  },
+  "fr": {
+    "nth": [["Un", "La première", "Le premier"], ["Deux", "La deuxième", "Le deuxième"], ["Trois", "La troisième", "Le troisième"], ["Quatre", "La quatrième", "Le quatrième"]],
+    "send": ["Envoyer", "Envoie", "Envoie la réponse"]
+  },
+  "id": {
+    "nth": [["Satu", "Yang pertama"], ["Dua", "Yang kedua"], ["Tiga", "Yang ketiga"], ["Empat", "Yang keempat"]],
+    "send": ["Kirim", "Kirim jawabannya"]
+  },
+  "it": {
+    "nth": [["Uno", "La prima", "Il primo"], ["Due", "La seconda", "Il secondo"], ["Tre", "La terza", "Il terzo"], ["Quattro", "La quarta", "Il quarto"]],
+    "send": ["Invia", "Invialo", "Invia la risposta"]
+  },
+  "ja": {
+    "nth": [["一番", "一つ目", "最初の"], ["二番", "二つ目"], ["三番", "三つ目"], ["四番", "四つ目"]],
+    "send": ["送信", "送って"]
+  },
+  "ko": {
+    "nth": [["일번", "첫 번째"], ["이번", "두 번째"], ["삼번", "세 번째"], ["사번", "네 번째"]],
+    "send": ["보내기", "보내 줘"]
+  },
+  "nl": {
+    "nth": [["Een", "De eerste", "Nummer een"], ["Twee", "De tweede", "Nummer twee"], ["Drie", "De derde", "Nummer drie"], ["Vier", "De vierde", "Nummer vier"]],
+    "send": ["Versturen", "Verstuur het"]
+  },
+  "pl": {
+    "nth": [["Jeden", "Pierwsza", "Pierwszy"], ["Dwa", "Druga", "Drugi"], ["Trzy", "Trzecia", "Trzeci"], ["Cztery", "Czwarta", "Czwarty"]],
+    "send": ["Wyślij", "Wyślij odpowiedź"]
+  },
+  "pt-BR": {
+    "nth": [["Um", "A primeira", "O primeiro"], ["Dois", "A segunda", "O segundo"], ["Três", "A terceira", "O terceiro"], ["Quatro", "A quarta", "O quarto"]],
+    "send": ["Enviar", "Envie", "Envie a resposta"]
+  },
+  "ru": {
+    "nth": [["Один", "Первый", "Первое"], ["Два", "Второй", "Второе"], ["Три", "Третий", "Третье"], ["Четыре", "Четвёртый", "Четвёртое"]],
+    "send": ["Отправить", "Отправь", "Отправь ответ"]
+  },
+  "uk": {
+    "nth": [["Один", "Перший", "Перше"], ["Два", "Другий", "Друге"], ["Три", "Третій", "Третє"], ["Чотири", "Четвертий", "Четверте"]],
+    "send": ["Надіслати", "Надішли", "Надішли відповідь"]
+  },
+  "vi": {
+    "nth": [["Một", "Cái đầu tiên", "Số một"], ["Hai", "Cái thứ hai", "Số hai"], ["Ba", "Cái thứ ba", "Số ba"], ["Bốn", "Cái thứ tư", "Số bốn"]],
+    "send": ["Gửi", "Gửi đi"]
+  },
+  "zh-Hans": {
+    "nth": [["一", "第一个"], ["二", "第二个"], ["三", "第三个"], ["四", "第四个"]],
+    "send": ["发送", "发出去"]
+  },
+  "zh-Hant": {
+    "nth": [["一", "第一個"], ["二", "第二個"], ["三", "第三個"], ["四", "第四個"]],
+    "send": ["傳送", "送出"]
+  }
+}

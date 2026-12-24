@@ -1,20 +1,22 @@
-// First-run wizard ("hosgeldin"): five calm steps with a progress rail and a way
+// First-run wizard ("hosgeldin"): four calm steps with a progress rail and a way
 // out at every step. Finishing or skipping sets `onboarded` (auto-saved), so it
 // does not come back on its own; Hakkında can reopen it.
 //
-// It reuses the real controls: the reviewed-diff hook install from the Claude
-// Code tab and the ceiling / hold / click-guard controls from Güvenlik.
+// It asks only what nobody can answer for the user: the language, who keeps watch,
+// and which agents to connect (the same reviewed diff as on the page Ajanlar). What
+// else there is to set has a default that fits, and its place in Settings.
 
 import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
+import { wornNow } from "../core/outfit";
 import { onLangChange } from "../i18n/core";
 import { h } from "../ui/dom";
-import type { HealthReport } from "./api";
+import { api, type HealthReport } from "./api";
 import { cache, loadHookStatus } from "./data";
 import { t, tn, type MsgKey } from "./i18n";
 import { appIcon, icon, type IconName } from "./icons";
 import { languagePicker } from "./lang";
 import { mascotPicker } from "./mascot-picker";
-import { devParam, focusPage, go, rerender } from "./nav";
+import { devParam, focusPage, go, rerender, type TabId } from "./nav";
 import { settings, update } from "./store";
 import {
   checkHealth,
@@ -26,17 +28,16 @@ import {
   hooksLost,
   openPreview,
 } from "./tabs/claude";
-import { brakeControls, ceilingControl, guardControls, holdControls } from "./tabs/guvenlik";
-import { button, holdKeyboard, kbd, notice, pushLayer, row, stateNotice, toggle } from "./ui";
+import { agentHealth, agentMessage, agentsHere, connectAgent, providerTitle, readAgents, tryAgent } from "./tabs/ajanlar";
+import { button, holdKeyboard, kbd, notice, pill, pushLayer, row, stateNotice, toggle } from "./ui";
 
-const STEPS = ["welcome", "connect", "health", "safety", "done"] as const;
+const STEPS = ["welcome", "connect", "health", "done"] as const;
 type Step = (typeof STEPS)[number];
 
 const STEP_LABEL: Record<Step, MsgKey> = {
   welcome: "wz.s.welcome",
   connect: "wz.s.connect",
   health: "wz.s.health",
-  safety: "wz.s.safety",
   done: "wz.s.done",
 };
 
@@ -49,6 +50,8 @@ const w = {
   health: null as HealthReport | null,
   healthRunning: false,
   healthRan: false,
+  /** The request practised with last, and what came of it. */
+  practice: null as { risky: boolean; answer: "waits" | "allow" | "deny" | "none" | "failed" } | null,
   /** Steps that have been on screen. */
   seen: new Set<Step>(),
   /** Why the last hook preview could not be made (shown in the Connect step). */
@@ -84,6 +87,7 @@ export function openWizard(step?: number) {
   w.painted = -1;
   w.health = null;
   w.healthRan = false;
+  w.practice = null;
   w.seen = new Set();
   w.connectError = null;
   w.panel = h("div", { class: "wz", role: "dialog", "aria-modal": "true" });
@@ -94,14 +98,23 @@ export function openWizard(step?: number) {
   w.release = holdKeyboard(w.overlay);
   w.pop = pushLayer(() => close(null));
   w.unlisten = onLangChange(() => paint());
+  // The desktop mascot would stand on the buttons: it comes when this is over.
+  void api.welcoming(true);
   paint();
   if (!cache.hookStatusLoaded) void loadHookStatus().then(() => paint());
+  void readAgents().then(() => paint());
+}
+
+/** The window is on the screen again, with the wizard still open in it. */
+export function wizardIsBack() {
+  if (w.overlay) void api.welcoming(true);
 }
 
 /** Leaves the wizard; either way it counts as seen. `then` opens a tab afterwards. */
-function close(then: "kurallar" | null) {
+function close(then: TabId | null) {
   if (!w.overlay) return;
   update((x) => (x.onboarded = true));
+  void api.welcoming(false);
   w.pop?.();
   w.unlisten?.();
   w.mascot?.destroy();
@@ -163,6 +176,7 @@ function heroMascot(): HTMLElement {
     w.mascotHost = h("div", { class: "wz-mascot", "aria-hidden": "true" });
     try {
       w.mascot = mountMascot(w.mascotHost, settings().mascotTheme);
+      w.mascot.setOutfit(wornNow(settings().mascotOutfit));
       w.mascot.wave();
     } catch {
       // No canvas (very old webview): the icon still says hello.
@@ -272,7 +286,7 @@ function connectStatus(): HTMLElement {
           "div",
           {},
           h("strong", { text: tn(hs.events.length, "wz.connect.okOne", "wz.connect.okOther") }),
-          h("span", { text: t("wz.connect.okSub", { path: hs.settingsPath }) }),
+          h("code", { class: "mono path", text: hs.settingsPath }),
         ),
       ),
       relay,
@@ -284,7 +298,7 @@ function connectStatus(): HTMLElement {
     return h(
       "div",
       { class: "wz-connect-box" },
-      stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
+      stateNotice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
       button(t("claude.btn.recheck"), { kind: "primary", icon: "reset", fk: "wz:recheck", onClick: reload }),
       relay,
       gitBash,
@@ -294,7 +308,7 @@ function connectStatus(): HTMLElement {
       "div",
       { class: "wz-connect-box" },
       notice("warn", t("wz.connect.stale")),
-      button(t("claude.btn.reinstall"), {
+      button(t("agents.update"), {
         kind: "primary",
         icon: "reset",
         fk: "wz:reinstall",
@@ -311,9 +325,9 @@ function connectStatus(): HTMLElement {
     hooksLost()
       ? stateNotice("error", t("claude.lost", { path: claudeSettingsPath() }))
       : h("div", { class: "wz-status" }, icon("claude", 18), h("span", { text: t("wz.connect.none") })),
-    button(hooksLost() ? t("claude.btn.reinstall") : t("claude.btn.install"), {
+    button(t("agents.install"), {
       kind: "primary",
-      icon: hooksLost() ? "reset" : "download",
+      icon: "download",
       fk: "wz:install",
       disabled: !hs.hookReady,
       onClick: preview,
@@ -324,21 +338,68 @@ function connectStatus(): HTMLElement {
   );
 }
 
+/** The other agents on this computer, each with a reviewed change of its own. */
+function otherAgents(): HTMLElement | null {
+  const here = agentsHere();
+  if (!here.length) return null;
+  return h(
+    "section",
+    { class: "wz-section" },
+    h("h3", { class: "wz-h3" }, icon("agents", 15), t("wz.connect.others")),
+    h(
+      "ul",
+      { class: "wz-agents" },
+      ...here.map(({ provider, connected, ready }) =>
+        h(
+          "li",
+          {},
+          h("strong", { text: provider === "codex" ? "Codex" : providerTitle(provider) }),
+          h("span", { class: "spacer" }),
+          connected
+            ? pill("ok", t("agents.statusOwned"), "check")
+            : button(t("agents.install"), {
+                small: true,
+                icon: "download",
+                disabled: !ready,
+                fk: `wz:agent:${provider}`,
+                onClick: () => connectAgent(provider, paint),
+              }),
+          agentMessage(provider),
+        ),
+      ),
+    ),
+  );
+}
+
+/** Nothing is connected yet: Claude Code isn't, nor is any other. */
+const watchesNobody = () => !cache.hookStatus?.installed && !agentsHere().some((a) => a.connected);
+
 function connect(): HTMLElement {
   return h(
     "div",
     { class: "wz-step" },
     h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.connect.title") }),
-    h("p", { class: "wz-text", text: t("wz.connect.p1") }),
-    h("p", { class: "wz-text", text: t("wz.connect.p2") }),
+    h("p", { class: "wz-text", text: t("wz.connect.p") }),
+    h("h3", { class: "wz-h3" }, icon("claude", 15), "Claude Code"),
     connectStatus(),
+    otherAgents(),
   );
 }
 
 function health(): HTMLElement {
   const hs = cache.hookStatus;
   const body: (HTMLElement | null)[] = [];
-  if (!hs?.installed) {
+  const others = agentsHere().filter((a) => a.connected);
+  if (!hs?.installed && others.length) {
+    body.push(
+      ...others.map(({ provider }) => h("section", { class: "wz-section" }, h("h3", { class: "wz-h3", text: providerTitle(provider) }), agentHealth(provider))),
+      h(
+        "div",
+        { class: "btn-row" },
+        button(t("wz.health.again"), { kind: "ghost", icon: "pulse", fk: "wz:health-again", onClick: () => others.forEach((a) => tryAgent(a.provider, paint)) }),
+      ),
+    );
+  } else if (!hs?.installed) {
     body.push(
       notice("info", t("wz.health.needHooks")),
       h(
@@ -355,71 +416,59 @@ function health(): HTMLElement {
   } else if (w.healthRunning) {
     body.push(healthRunningView());
   } else if (w.health) {
-    body.push(
-      healthView(w.health),
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("wz.health.again"), {
-          kind: "ghost",
-          icon: "pulse",
-          fk: "wz:health-again",
-          onClick: () => void runHealth(),
-        }),
-      ),
+    const again = h(
+      "div",
+      { class: "btn-row" },
+      button(t("wz.health.again"), {
+        kind: "ghost",
+        icon: "pulse",
+        fk: "wz:health-again",
+        onClick: () => void runHealth(),
+      }),
     );
+    // With nothing wrong, the list is for whoever wants to read it, and what follows is in view.
+    if (allWell(w.health)) {
+      const all = h("strong", { text: t("claude.health.pass") });
+      const summary = h("summary", {}, icon("check", 16), all, h("span", { text: t("wz.health.details") }));
+      body.push(h("details", { class: "wz-details" }, summary, healthView(w.health), again));
+    } else body.push(healthView(w.health), again);
+    if (w.health.roundtripMs != null) body.push(practiceView());
   }
   return h(
     "div",
     { class: "wz-step" },
     h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.health.title") }),
-    h("p", { class: "wz-text", text: t("wz.health.p") }),
     ...body,
   );
 }
 
-function safety(): HTMLElement {
-  const ceilingText = h("p", { class: "wz-hint" });
-  const paintCeiling = () => {
-    const c = settings().autoAllowMax;
-    ceilingText.textContent = t(
-      c === "none" ? "wz.safety.ceilingNone" : c === "low" ? "wz.safety.ceilingLow" : "wz.safety.ceilingMedium",
-    );
+const allWell = (r: HealthReport) => r.roundtripMs != null && !r.error && !r.stale && !r.eventsMissing.length;
+
+/** A request nobody made: what one looks like, and what an answer does. */
+function practiceView(): HTMLElement {
+  const { practice: p } = w;
+  const ask = async (risky: boolean) => {
+    w.practice = { risky, answer: "waits" };
+    paint();
+    // One at a time: the one before waits for its answer still.
+    const answer = await api.practice(risky).catch((e) => (String(e).includes("busy") ? ("waits" as const) : ("failed" as const)));
+    w.practice = { risky, answer };
+    paint();
+    if (w.live) w.live.textContent = t(risky && answer === "allow" ? "wz.try.allowHigh" : `wz.try.${answer}`);
   };
-  paintCeiling();
+  const waits = p?.answer === "waits";
   return h(
-    "div",
-    { class: "wz-step" },
-    h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.safety.title") }),
-    h("p", { class: "wz-text", text: t("wz.safety.p") }),
+    "section",
+    { class: "wz-section" },
+    h("h3", { class: "wz-h3" }, icon("eye", 15), t("wz.try.title")),
+    h("p", { class: "wz-hint", text: t("wz.try.p") }),
     h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("hand", 15), t("guv.brakeTitle")),
-      h("p", { class: "wz-hint", text: t("guv.brakeDesc") }),
-      brakeControls(() => paint(), false),
+      "div",
+      { class: "btn-row" },
+      button(t("wz.try.low"), { kind: p ? "ghost" : "primary", icon: "sparkle", fk: "wz:try-low", disabled: waits, onClick: () => void ask(false) }),
+      button(t("wz.try.high"), { kind: "ghost", icon: "warn", fk: "wz:try-high", disabled: waits, onClick: () => void ask(true) }),
     ),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("guvenlik", 15), t("guv.ceilingTitle")),
-      ceilingControl(() => paintCeiling()),
-      ceilingText,
-      h("p", { class: "fine" }, icon("lock", 13), h("span", { text: t("wz.safety.never") })),
-    ),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("lock", 15), t("guv.holdTitle")),
-      holdControls(),
-    ),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("cursor", 15), t("guv.guardTitle")),
-      h("p", { class: "wz-hint", text: t("guv.guardDesc") }),
-      guardControls(() => paint()),
-    ),
+    p ? h("p", { class: `wz-tried ${p.answer}`, text: t(p.risky && p.answer === "allow" ? "wz.try.allowHigh" : `wz.try.${p.answer}`) }) : null,
   );
 }
 
@@ -429,38 +478,52 @@ function tip(ic: IconName, ...content: (Node | string)[]): HTMLElement {
 
 function done(): HTMLElement {
   const toggleKey = settings().hotkeys.toggle.trim();
+  // A tick would say that all is done, and General the opposite.
+  const missing = cache.hookStatusLoaded && watchesNobody();
   return h(
     "div",
     { class: "wz-step wz-done" },
     h(
       "div",
       { class: "wz-hero" },
-      h("span", { class: "wz-done-ic" }, icon("check", 28)),
+      h("span", { class: `wz-done-ic${missing ? " missing" : ""}` }, icon(missing ? "agents" : "check", 28)),
       h(
         "div",
         {},
-        h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.done.title") }),
-        h("p", { class: "wz-tagline", text: t("wz.done.p") }),
+        h("h2", { class: "wz-title", tabindex: "-1", text: t(missing ? "wz.done.missing" : "wz.done.title") }),
+        h("p", { class: "wz-tagline", text: t(missing ? "wz.done.missingText" : "wz.done.p") }),
       ),
     ),
+    missing
+      ? h(
+          "div",
+          { class: "btn-row" },
+          button(t("wz.health.backToConnect"), { kind: "primary", icon: "left", fk: "wz:done-connect", onClick: () => goStep(1) }),
+          button(t("wz.done.otherTool"), { kind: "ghost", icon: "agents", fk: "wz:done-other", onClick: () => close("ajanlar") }),
+        )
+      : null,
     h(
       "ul",
       { class: "wz-bullets" },
+      missing ? null : tip("sparkle", t("wz.tip.first")),
       toggleKey
         ? tip("keyboard", t("wz.tip.keyBefore"), kbd(toggleKey), t("wz.tip.keyAfter"))
         : tip("keyboard", t("wz.tip.tray")),
-      tip("eye", t("wz.tip.row")),
       tip("hand", t("wz.tip.hold")),
-      tip("kurallar", t("wz.tip.rules")),
       tip("mic", t("wz.tip.voice")),
     ),
-    // Asked, never assumed: off unless the user turns it on.
+    // The mascot is there from the start; whether Nobi looks for a new version is asked, never assumed.
     h(
       "div",
       { class: "wz-extra" },
       row(
+        t("wz.done.mascot"),
+        t("wz.done.mascotHint"),
+        toggle(settings().buddy, (on) => update((s) => (s.buddy = on)), { label: t("wz.done.mascot"), fk: "wz:buddy" }),
+      ),
+      row(
         t("about.updateNotify"),
-        t("about.updateNotifyHint"),
+        null,
         toggle(settings().updateNotify, (on) => update((s) => (s.updateNotify = on)), { label: t("about.updateNotify"), fk: "wz:updateNotify" }),
       ),
     ),
@@ -476,12 +539,10 @@ function completed(s: Step): boolean {
     case "welcome":
       return w.seen.has("welcome");
     case "connect":
-      return !!hs?.installed && !hs.stale;
+      return (!!hs?.installed && !hs.stale) || agentsHere().some((a) => a.connected);
     case "health":
       // Ticked only when the step itself says "All good" (the same test).
       return !!w.health && healthPasses(w.health);
-    case "safety":
-      return w.seen.has("safety");
     case "done":
       return false;
   }
@@ -543,6 +604,11 @@ function paint() {
     void runHealth();
     return;
   }
+  if (step === "health" && !cache.hookStatus?.installed && !w.healthRan) {
+    const others = agentsHere().filter((a) => a.connected);
+    w.healthRan = others.length > 0;
+    others.forEach((a) => tryAgent(a.provider, paint));
+  }
   const last = w.step === STEPS.length - 1;
   const body =
     step === "welcome"
@@ -551,9 +617,7 @@ function paint() {
         ? connect()
         : step === "health"
           ? health()
-          : step === "safety"
-            ? safety()
-            : done();
+          : done();
   const bar = h("span", { class: "wz-bar-fill" });
   bar.style.width = `${((w.step + 1) / STEPS.length) * 100}%`;
 
@@ -566,9 +630,6 @@ function paint() {
     h("span", { class: "spacer" }),
     w.step > 0
       ? button(t("wz.back"), { kind: "ghost", icon: "left", fk: "wz:back", onClick: () => goStep(w.step - 1) })
-      : null,
-    last
-      ? button(t("wz.done.rules"), { kind: "ghost", icon: "kurallar", fk: "wz:rules", onClick: () => close("kurallar") })
       : null,
     last
       ? button(t("wz.finish"), { kind: "primary", icon: "check", fk: "wz:finish", onClick: () => close(null) })

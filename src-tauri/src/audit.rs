@@ -74,7 +74,8 @@ pub struct Entry {
     /// allow, deny or none (nobody decided here); `RAN` for what ran unasked.
     pub decision: String,
     /// user, hotkey, batch, phone, rule, trusted, session, timeout, terminal,
-    /// paused, busy, undelivered, unattended (a script, with nobody to ask);
+    /// paused, busy, undelivered, unattended (a script, with nobody to ask), quit
+    /// (Nobi ended while it waited);
     /// for what ran unasked how that came: auto,
     /// bypass or listed (`brake::Mode::word`).
     pub by: String,
@@ -86,6 +87,15 @@ pub struct Entry {
     pub message: String,
     /// Time from request to decision.
     pub ms: u64,
+    /// Whose request it was, by its own name ("Claude Code", "Codex"); "" in entries
+    /// written before that was kept.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub agent: String,
+}
+
+/// An agent's name as the history keeps it: a request of Claude Code's comes without one.
+pub fn agent_named(name: &str) -> String {
+    if name.is_empty() { "Claude Code" } else { name }.to_string()
 }
 
 impl Entry {
@@ -142,6 +152,7 @@ pub struct Filter {
     pub decision: String,
     pub by: String,
     pub project: String,
+    pub agent: String,
     pub since: u64,
     pub until: u64,
     pub limit: usize,
@@ -191,6 +202,8 @@ pub struct Stats {
     pub top_projects: Vec<(String, usize)>,
     pub top_tools: Vec<(String, usize)>,
     pub top_labels: Vec<(String, usize)>,
+    /// Every agent that asked, by how often.
+    pub agents: Vec<(String, usize)>,
     pub days: Vec<Day>,
     /// Median time a person took to decide, ms.
     pub median_ms: u64,
@@ -245,13 +258,61 @@ fn effective_rank(e: &Entry) -> u8 {
     rank(&e.level).max(e.engine_level.as_deref().map_or(0, rank))
 }
 
-/// Text as the history search compares it: lower case, with Turkish's dotted
-/// and dotless i folded onto a plain `i`. "İ" lowercases to an `i` followed by
-/// U+0307 (combining dot above) and "ı" has no other case, so a plain
-/// `to_lowercase` lets "İNFRA" miss "infra-scripts" and "internet" miss
-/// "İnternetten". The query and every field go through the same fold.
+/// Text as the history search compares it: lower case and without accents, so that
+/// "calistir" finds "çalıştır" and "resume" finds "résumé". "İ" lowercases to an `i`
+/// followed by U+0307 (combining dot above) and "ı" has no other case, so a plain
+/// `to_lowercase` lets "İNFRA" miss "infra-scripts". The query and every field go
+/// through the same fold.
 fn fold(s: &str) -> String {
-    s.to_lowercase().chars().filter(|&c| c != '\u{0307}').map(|c| if c == '\u{0131}' { 'i' } else { c }).collect()
+    const PLAIN: [(&[char], char); 18] = [
+        (
+            &['à', 'á', 'â', 'ã', 'ä', 'å', 'ā', 'ă', 'ą', 'ạ', 'ả', 'ấ', 'ầ', 'ẩ', 'ẫ', 'ậ', 'ắ', 'ằ', 'ẳ', 'ẵ', 'ặ'],
+            'a',
+        ),
+        (&['ç', 'ć', 'ĉ', 'ċ', 'č'], 'c'),
+        (&['ď', 'đ'], 'd'),
+        (&['è', 'é', 'ê', 'ë', 'ē', 'ĕ', 'ė', 'ę', 'ě', 'ẹ', 'ẻ', 'ẽ', 'ế', 'ề', 'ể', 'ễ', 'ệ'], 'e'),
+        (&['ĝ', 'ğ', 'ġ', 'ģ'], 'g'),
+        (&['ĥ', 'ħ'], 'h'),
+        (&['ì', 'í', 'î', 'ï', 'ĩ', 'ī', 'ĭ', 'į', 'ı', 'ỉ', 'ị'], 'i'),
+        (&['ķ'], 'k'),
+        (&['ĺ', 'ļ', 'ľ', 'ŀ', 'ł'], 'l'),
+        (&['ñ', 'ń', 'ņ', 'ň', 'ŉ'], 'n'),
+        (
+            &[
+                'ò', 'ó', 'ô', 'õ', 'ö', 'ø', 'ō', 'ŏ', 'ő', 'ơ', 'ọ', 'ỏ', 'ố', 'ồ', 'ổ', 'ỗ', 'ộ', 'ớ', 'ờ', 'ở',
+                'ỡ', 'ợ',
+            ],
+            'o',
+        ),
+        (&['ŕ', 'ŗ', 'ř'], 'r'),
+        (&['ś', 'ŝ', 'ş', 'š', 'ș'], 's'),
+        (&['ţ', 'ť', 'ŧ', 'ț'], 't'),
+        (&['ù', 'ú', 'û', 'ü', 'ũ', 'ū', 'ŭ', 'ů', 'ű', 'ų', 'ư', 'ụ', 'ủ', 'ứ', 'ừ', 'ử', 'ữ', 'ự'], 'u'),
+        (&['ŵ'], 'w'),
+        (&['ý', 'ÿ', 'ŷ', 'ỳ', 'ỵ', 'ỷ', 'ỹ'], 'y'),
+        (&['ź', 'ż', 'ž'], 'z'),
+    ];
+    let plain = |c: char| {
+        if c.is_ascii() {
+            return c;
+        }
+        PLAIN.iter().find(|(all, _)| all.contains(&c)).map_or(c, |(_, plain)| *plain)
+    };
+    s.to_lowercase().chars().filter(|c| !('\u{0300}'..='\u{036F}').contains(c)).map(plain).collect()
+}
+
+/// Whether every one of `words` stands somewhere in the entry; `labels_now` are the
+/// findings' names in the current language, folded, by category.
+fn says_all(e: &Entry, words: &[String], labels_now: &HashMap<&str, String>) -> bool {
+    if words.is_empty() {
+        return true;
+    }
+    let own = [&e.target, &e.project, &e.tool, &e.rule, &e.agent, &e.message];
+    let mut all: Vec<String> = own.iter().map(|field| fold(field)).collect();
+    all.extend(e.labels.iter().map(|label| fold(label)));
+    all.extend(e.categories.iter().filter_map(|c| labels_now.get(c.as_str()).cloned()));
+    words.iter().all(|word| all.iter().any(|field| field.contains(word.as_str())))
 }
 
 const HOUR_MS: i64 = 3_600_000;
@@ -586,6 +647,7 @@ impl Log {
     /// kept its category, by that category's label in the current language.
     pub fn query_up_to(&self, f: &Filter, limit: usize) -> Page {
         let text = fold(f.text.trim());
+        let words: Vec<String> = text.split_whitespace().map(str::to_string).collect();
         let project = fold(f.project.trim());
         let labels_now: HashMap<&str, String> = if text.is_empty() {
             HashMap::new()
@@ -601,16 +663,9 @@ impl Log {
                         && (f.level.is_empty() || effective_rank(e) >= rank(&f.level))
                         && (f.decision.is_empty() || e.decision == f.decision)
                         && (f.by.is_empty() || e.by == f.by)
+                        && (f.agent.is_empty() || e.agent == f.agent)
                         && (project.is_empty() || fold(&e.project) == project)
-                        && (text.is_empty()
-                            || fold(&e.target).contains(&text)
-                            || fold(&e.project).contains(&text)
-                            || fold(&e.tool).contains(&text)
-                            || fold(&e.rule).contains(&text)
-                            || e.labels.iter().any(|l| fold(l).contains(&text))
-                            || e.categories
-                                .iter()
-                                .any(|c| labels_now.get(c.as_str()).is_some_and(|l| l.contains(&text))))
+                        && says_all(e, &words, &labels_now)
                 })
                 .collect();
             let total = hits.len();
@@ -645,6 +700,7 @@ impl Log {
         let mut projects: std::collections::HashMap<String, usize> = Default::default();
         let mut tools: std::collections::HashMap<String, usize> = Default::default();
         let mut labels: std::collections::HashMap<String, usize> = Default::default();
+        let mut agents: std::collections::HashMap<String, usize> = Default::default();
         let mut waits: Vec<u64> = Vec::new();
         // Findings are counted under their label in the current language where
         // the entry kept the category, so a history recorded in Turkish reads
@@ -662,6 +718,9 @@ impl Log {
                     continue;
                 }
                 s.total += 1;
+                if !e.agent.is_empty() {
+                    *agents.entry(e.agent.clone()).or_default() += 1;
+                }
                 s.stopped += usize::from(!e.stopped_in.is_empty());
                 let row = &mut day_rows[starts.partition_point(|&start| start <= ts) - 1];
                 match e.decision.as_str() {
@@ -708,6 +767,8 @@ impl Log {
         s.top_projects = top(projects);
         s.top_tools = top(tools);
         s.top_labels = top(labels);
+        s.agents = agents.into_iter().collect();
+        s.agents.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         s.days = day_rows;
         waits.sort_unstable();
         s.median_ms = waits.get(waits.len() / 2).copied().unwrap_or(0);
@@ -819,8 +880,8 @@ fn to_csv_by(entries: &[Entry], sep: char, tz_offset_at: impl Fn(u64) -> i32) ->
     // changed `risk`, and empty otherwise.
     let mut out = String::from("\u{FEFF}");
     let header = pick(
-        "time,project,session,tool,kind,risk,decision,decided_by,rule,target,findings,message,duration_ms,engine_level",
-        "zaman,proje,oturum,araç,tür,risk,karar,karar_veren,kural,hedef,bulgular,mesaj,süre_ms,motor_riski",
+        "time,project,session,tool,kind,risk,decision,decided_by,rule,target,findings,message,duration_ms,engine_level,agent",
+        "zaman,proje,oturum,araç,tür,risk,karar,karar_veren,kural,hedef,bulgular,mesaj,süre_ms,motor_riski,ajan",
     );
     out.push_str(&header.replace(',', &sep.to_string()));
     out.push_str("\r\n");
@@ -840,6 +901,7 @@ fn to_csv_by(entries: &[Entry], sep: char, tz_offset_at: impl Fn(u64) -> i32) ->
             e.message.clone(),
             e.ms.to_string(),
             e.engine_level.clone().unwrap_or_default(),
+            e.agent.clone(),
         ];
         out.push_str(&row.iter().map(|c| cell(c)).collect::<Vec<_>>().join(&sep.to_string()));
         out.push_str("\r\n");
@@ -923,7 +985,7 @@ mod tests {
             decision: decision.into(),
             by: by.into(),
             target: target.into(),
-            labels: vec!["Özyinelemeli silme".into()],
+            labels: vec!["Bir klasörü içindekilerle birlikte siliyor".into()],
             ms: ts % 1000,
             ..Entry::default()
         }
@@ -1152,8 +1214,8 @@ mod tests {
         assert!(csv.starts_with('\u{FEFF}'));
         let header = csv.trim_start_matches('\u{FEFF}').lines().next().unwrap();
         assert!(header.starts_with("time,project,") || header.starts_with("zaman,proje,"), "{header}");
-        assert_eq!(header.split(',').count(), 14, "one name per column");
-        assert!(header.ends_with(",engine_level") || header.ends_with(",motor_riski"), "{header}");
+        assert_eq!(header.split(',').count(), 15, "one name per column");
+        assert!(header.ends_with(",engine_level,agent") || header.ends_with(",motor_riski,ajan"), "{header}");
         assert!(csv.contains("\"'=HYPERLINK(\"\"http://x\"\")\""));
         assert!(csv.contains("1970-01-01 00:00:00"));
     }
@@ -1166,7 +1228,7 @@ mod tests {
         let csv = to_csv_by(&[e], ';', |_| 0);
         assert!(csv.contains("\"echo a\n'=cmd|'/c calc'!A1\n'+1\necho b; c\""), "{csv}");
         let header = csv.trim_start_matches('\u{FEFF}').lines().next().unwrap();
-        assert_eq!(header.split(';').count(), 14);
+        assert_eq!(header.split(';').count(), 15);
         assert!(!header.contains(','));
         let row = csv.lines().nth(1).unwrap();
         assert!(row.starts_with("\"1970-01-01 00:00:00\";\"nobi\";"), "{row}");
@@ -1438,8 +1500,39 @@ mod tests {
         // The export: engine_level last, empty where no rule changed the level.
         let csv = to_csv_by(&all, ',', |_| 0);
         let rows: Vec<&str> = csv.lines().skip(1).collect();
-        assert!(rows[0].ends_with(",\"high\""), "{}", rows[0]);
-        assert!(rows[1].ends_with(",\"\""), "{}", rows[1]);
+        assert!(rows[0].ends_with(",\"high\",\"\""), "{}", rows[0]);
+        assert!(rows[1].ends_with(",\"\",\"\""), "{}", rows[1]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn it_says_whose_request_it_was_and_is_found_by_its_words() {
+        let dir = tmp("agent");
+        let log = Log::new(&dir);
+        let mut codex = entry(1, "high", "deny", "user", "git push --force origin main");
+        codex.agent = agent_named("Codex");
+        codex.labels = vec!["Geçmişi çalıştırıp değiştirir".into()];
+        let mut claude = entry(2, "low", "allow", "user", "npm run résumé");
+        claude.agent = agent_named("");
+        for e in [codex, claude, entry(3, "low", "allow", "user", "ls")] {
+            log.append(e, 10).unwrap();
+        }
+        let ids = |f: Filter| log.query(&Filter { limit: 9, ..f }).entries.iter().map(|e| e.ts).collect::<Vec<_>>();
+        assert_eq!(ids(Filter { agent: "Codex".into(), ..Filter::default() }), [1]);
+        assert_eq!(ids(Filter { agent: "Claude Code".into(), ..Filter::default() }), [2]);
+        for (text, found) in [
+            ("push main", vec![1]),
+            ("main PUSH codex", vec![1]),
+            ("calistirip", vec![1]),
+            ("resume", vec![2]),
+            ("push ls", vec![]),
+            ("  ", vec![3, 2, 1]),
+        ] {
+            assert_eq!(ids(Filter { text: text.into(), ..Filter::default() }), found, "{text:?}");
+        }
+        let csv = to_csv_by(&log.all(), ',', |_| 0);
+        let ends: Vec<&str> = csv.lines().skip(1).map(|row| row.rsplit(',').next().unwrap()).collect();
+        assert_eq!(ends, ["\"Codex\"", "\"Claude Code\"", "\"\""]);
         let _ = std::fs::remove_dir_all(dir);
     }
 

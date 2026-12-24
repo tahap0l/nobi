@@ -7,6 +7,7 @@
 import { beam, pageLantern, pageValue, pool } from "../baykus/lantern";
 import { OwlEngine } from "../baykus/owl";
 import type { MascotTheme } from "../core/mascot-theme";
+import type { Outfit } from "../core/outfit";
 import { CARD_H, CARD_MASCOT, CARD_W, recapCard, type CardModel, type CardOp, type CardText, type CardTone } from "../core/recap-card";
 import { roundRect } from "../core/round-rect";
 
@@ -26,7 +27,7 @@ const face = (op: CardText, size: number) =>
   `${op.weight} ${size}px ${op.display ? '"Geologica Variable", ' : ""}"Onest Variable", "Segoe UI", -apple-system, system-ui, sans-serif`;
 
 /** The card as a canvas, or null where there is no 2D canvas. */
-export async function paintRecap(model: CardModel, theme: MascotTheme): Promise<HTMLCanvasElement | null> {
+export async function paintRecap(model: CardModel, theme: MascotTheme, outfit: Outfit | null): Promise<HTMLCanvasElement | null> {
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W;
   canvas.height = CARD_H;
@@ -50,7 +51,7 @@ export async function paintRecap(model: CardModel, theme: MascotTheme): Promise<
   ctx.save();
   // The engine draws a body `size` wide about the middle of its box, feet 0.48 of that below it.
   ctx.translate(x - size / 2, y - 1.3 * size);
-  settled(theme).draw(ctx, size, 1.64 * size);
+  settled(theme, outfit).draw(ctx, size, 1.64 * size);
   ctx.restore();
   const tones = colours();
   for (const op of ops) {
@@ -73,11 +74,12 @@ function draw(ctx: CanvasRenderingContext2D, op: CardOp) {
 }
 
 /** The mascot at rest, whatever the system says about motion: this is a still picture. */
-function settled(theme: MascotTheme): OwlEngine {
+function settled(theme: MascotTheme, outfit: Outfit | null): OwlEngine {
   const engine = new OwlEngine(7);
   engine.reducedMotion = false;
   engine.ambient = false;
   engine.setSkin(theme);
+  engine.setOutfit(outfit);
   engine.setMood("idle");
   for (let i = 0; i < 240; i++) engine.update(1 / 60);
   return engine;

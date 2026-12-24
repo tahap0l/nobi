@@ -154,13 +154,29 @@ impl Grabber {
                 return Err(why);
             }
         }
+        // Held at this very moment, as one that was just recorded is: the repeats of a held key
+        // are no press. It counts from when it was let go.
+        let down = is_held(&self.conn, keycode);
         self.grabs.lock().unwrap_or_else(PoisonError::into_inner).push(Grab {
             action,
             keycode,
             mods,
-            down: false,
+            down,
             released: None,
         });
+        if down {
+            // That moment comes as an event only once the key has repeated.
+            let (conn, grabs) = (self.conn.clone(), self.grabs.clone());
+            std::thread::spawn(move || {
+                let mut looks = 0;
+                while is_held(&conn, keycode) && looks < 800 {
+                    std::thread::sleep(std::time::Duration::from_millis(25));
+                    looks += 1;
+                }
+                let mut grabs = grabs.lock().unwrap_or_else(PoisonError::into_inner);
+                grabs.iter_mut().filter(|g| g.keycode == keycode).for_each(|g| g.down = false);
+            });
+        }
         Ok(())
     }
 
@@ -177,6 +193,17 @@ impl Grabber {
             .map_err(|e| x11(&e))?;
         Ok(keycode_of(min, map.keysyms_per_keycode.into(), &map.keysyms, keysym))
     }
+}
+
+/// Whether the key is down now.
+fn is_held(conn: &RustConnection, keycode: Keycode) -> bool {
+    let keys = conn.query_keymap().ok().and_then(|cookie| cookie.reply().ok()).map(|reply| reply.keys);
+    keys.is_some_and(|keys| is_set(&keys, keycode))
+}
+
+/// The bit of `keycode` in X's map of the keys that are down.
+fn is_set(keys: &[u8], keycode: Keycode) -> bool {
+    keys.get(usize::from(keycode / 8)).is_some_and(|byte| byte >> (keycode % 8) & 1 == 1)
 }
 
 /// Asks the server to report a held key as presses alone, with no release in
@@ -458,6 +485,19 @@ mod tests {
 
     fn grab(action: &'static str, keycode: Keycode, mods: u16) -> Grab {
         Grab { action, keycode, mods, down: false, released: None }
+    }
+
+    #[test]
+    fn a_key_held_as_it_is_recorded_is_no_press() {
+        let mut keys = [0u8; 32];
+        keys[7] = 0b0000_0010;
+        assert!(is_set(&keys, 57) && !is_set(&keys, 58) && !is_set(&keys[..4], 57));
+        let mut grabs = vec![Grab { down: true, ..grab("deny", 57, CONTROL | MOD1) }];
+        for time in [600, 633, 666] {
+            assert_eq!(press(&mut grabs, 57, CONTROL | MOD1, time, false), None);
+        }
+        release(&mut grabs, 57, 700);
+        assert_eq!(press(&mut grabs, 57, CONTROL | MOD1, 900, false), Some("deny"));
     }
 
     #[test]

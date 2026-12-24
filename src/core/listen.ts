@@ -6,27 +6,35 @@
 /** Everything that can be said, by the names listen.rs has for it (contract.rs compares the two). */
 export const COMMANDS = [
   "stop", "stopAll", "deny", "allow", "status", "waiting", "open", "close", "quiet", "sound",
-  "pause", "resume", "hide", "come", "write", "assistant", "settings", "trick", "focus",
+  "pause", "resume", "hide", "come", "write", "assistant", "settings", "dance", "trick", "focus",
 ] as const;
 export type VoiceCommand = (typeof COMMANDS)[number];
 
+/** What answers the question on a card: one of its options, and that the answer goes out. */
+export const ANSWERS = ["option", "send"] as const;
+export type Said = VoiceCommand | (typeof ANSWERS)[number];
+
 /** A command, and the words to show for it. */
 export interface Offer {
-  command: VoiceCommand;
+  command: Said;
   label: string;
+  /** Which option of the question, from 0. */
+  option?: number;
 }
 
 /** A command with its phrases, the one to show first. */
 export interface Sayable {
-  command: VoiceCommand;
+  command: Said;
   phrases: string[];
 }
 
 /** Why nothing could be heard. */
-export type ListenFault = "noModel" | "noMicrophone" | "refused" | "asked" | "noRecorder" | "silent" | "broken";
+export type ListenFault = "noModel" | "noMicrophone" | "refused" | "asked" | "noRecorder" | "silent" | "late" | "broken";
 
 /** The `listen` event, and `listen-trial` in Settings. */
 export type ListenNews =
+  /** The microphone is being opened: nothing said now is heard. */
+  | { state: "opening"; held: boolean }
   /** The microphone is open. `level`: how loud it is, 0 to 1. `held`: the shortcut is still down. */
   | { state: "listening"; level: number; held: boolean }
   | { state: "thinking" }
@@ -42,7 +50,7 @@ export type ListenNews =
 
 /** What the island shows of it. */
 export interface Hearing {
-  phase: "listening" | "thinking" | "done";
+  phase: "opening" | "listening" | "thinking" | "done";
   held: boolean;
   /** How loud it was lately, the newest last. */
   levels: number[];
@@ -71,7 +79,7 @@ export function worthSaying(now: { waiting: number; working: number; sessions: n
   if (now.paused) return ["resume", "status", "settings"];
   if (now.working) return ["stop", "status", "write"];
   if (now.sessions) return ["status", "write", "focus"];
-  return ["assistant", "trick", "focus"];
+  return ["assistant", "dance", "focus"];
 }
 
 /** How long an answer stays up, in milliseconds: long enough to be read. */

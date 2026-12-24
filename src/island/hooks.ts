@@ -14,19 +14,27 @@ import {
   type RiskLevel,
 } from "../core/bridge";
 import {
-  fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
+  WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type LimitWindow,
+  type PlanName, type WindowKey,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import { Focus } from "../core/focus";
+import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
+import { headlineOf } from "../core/headline";
+import { sourcesOf, withMessage, withSources } from "../core/heard-from";
+import { LongDay } from "../core/long-day";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
-  type CallSignature, type Session,
+  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, aloud, lastPathComponent, needsHold, sessionName, showsSession,
+  type Approval, type CallSignature, type SelfStarts, type Session,
 } from "../core/state";
+import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
 import { LEVEL_LABEL } from "../ui/labels";
+import { limitText, resetNote } from "../ui/limit-text";
 import { turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 
@@ -48,6 +56,8 @@ interface HookPayload {
   nobi_deleted?: DeletedFiles[];
   /** On a request that deletes something: whether what it deletes is kept. */
   nobi_undo?: KeptNote;
+  /** On a Write: what becomes of its file (pipe.rs `fate_of`). */
+  nobi_writes?: Approval["writes"];
   /** The relay waited for a word on this event: its session can be told things (tell.rs). */
   nobi_check?: boolean;
   /** The messages the agent read with this event. */
@@ -64,6 +74,12 @@ interface HookPayload {
   nobi_same?: string;
   /** Orders for the agent, in what it read (trap.rs). */
   nobi_trap?: { id?: string; kind?: string; excerpt?: string };
+  /** What it read before the island was there to see it (trap.rs `remind`). */
+  nobi_wary?: { at?: number; texts?: { id?: string; kind?: string }[] };
+  /** The window its session runs in is in front. */
+  nobi_seen?: boolean;
+  /** On a call that clicks or types: whose screen it works (risk/screen.rs `hands_on`). */
+  nobi_screen?: Screen;
   /** The user stopped the call. */
   is_interrupt?: boolean;
   agent_id?: string;
@@ -73,6 +89,18 @@ interface HookPayload {
   /** Notification only: permission_prompt, idle_prompt, agent_needs_input, quota_… */
   notification_type?: string;
   prompt?: string;
+  /** Claude Code's id for the turn: a prompt typed while it runs carries the running turn's. */
+  prompt_id?: string;
+  /** SessionStart: startup, resume, clear, compact, fork. */
+  source?: string;
+  /** PreCompact and PostCompact: `manual` when the user asked for it. */
+  trigger?: string;
+  /** Stop: what Claude Code still has at work for the session. */
+  background_tasks?: { type?: string; status?: string }[];
+  /** PostModelRequest (Codex): `failed`, with the reason in `error`. */
+  status?: string;
+  /** StopFailure: the sentence the agent shows for it. */
+  last_assistant_message?: string;
   tool_name?: string;
   tool_input?: Record<string, unknown>;
   tool_use_id?: string;
@@ -92,6 +120,9 @@ interface HookPayload {
   grantable?: boolean;
   /** Only the island asks about it (set by Rust): nobody to hand it back to. */
   nobi_here_only?: boolean;
+  nobi_may_edit?: boolean;
+  /** `PreToolUse`: the call is held before its agent has asked anything itself. */
+  nobi_via?: string;
   nobi_parents?: { pid: number; name: string }[];
   nobi_quiet?: QuietReason;
   /** The relay had to cut a field of this event. */
@@ -131,6 +162,8 @@ interface HookPayload {
   cost_usd?: number | null;
   five_hour?: { used: number | null; resets_at: number | null };
   seven_day?: { used: number | null; resets_at: number | null };
+  /** The same of a Codex session, as its transcript has it. */
+  nobi_usage?: Pick<HookPayload, "context_used" | "five_hour" | "seven_day">;
 }
 
 /** Sent by Rust when a rule, a trusted project or a session grant decided. */
@@ -152,6 +185,20 @@ interface RuleSuggested {
   cwd: string;
   /** What the rule would cover: the start of a command, a folder, a tool. */
   what: string;
+}
+
+/** What Claude Code itself says a session does (pulse.rs). */
+interface Pulse {
+  sessionId: string;
+  /** `gone`: its program ended without a word. */
+  says: "busy" | "waiting" | "idle" | "gone";
+}
+
+/** What the project of a session has run by itself, and wasn't seen to before (selfstart.rs). */
+interface SelfStarting {
+  sessionId: string;
+  cwd: string;
+  found: SelfStarts;
 }
 
 /** MCP servers of a session that just started and are something else than they were (mcp.rs). */
@@ -228,6 +275,8 @@ function toolLabel(tool: string): string {
 }
 
 function stepLabel(tool: string, input: Record<string, unknown>): string {
+  const says = saysOf(input);
+  if (says) return says;
   const label = toolLabel(tool);
   const str = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : null);
   const cmd = str("command");
@@ -261,6 +310,7 @@ function terminalName(p: HookPayload): string {
   if (names.includes("code.exe")) return "VS Code";
   if (names.includes("windowsterminal.exe")) return "Windows Terminal";
   if (names.some((n) => n.startsWith("cursor"))) return "Cursor";
+  if (names.some((n) => /^grok[ -]build/.test(n))) return "Grok Build";
   const program = p.term_program ?? "";
   return TERM_PROGRAMS[program] ?? program;
 }
@@ -271,31 +321,74 @@ const IDLE_NEWS_MS = 10_000;
 /** Events the relay looks the branch up for: one without it means there is none (NAMING_EVENTS in hook/src/main.rs). */
 const BRANCH_EVENTS = new Set(["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"]);
 
-/** Two sessions in folders with the same name must still be told apart. */
-function uniqueName(id: string, base: string): string {
+/** Two sessions in folders with the same name must still be told apart: the name, and which one of it. */
+function uniqueName(id: string, base: string): { name: string; no: number } {
   const taken = State.sessions.filter((s) => s.id !== id).map((s) => s.name);
-  if (!taken.includes(base)) return base;
-  for (let n = 2; ; n++) {
-    const candidate = `${base} (${n})`;
-    if (!taken.includes(candidate)) return candidate;
+  if (!taken.includes(base)) return { name: base, no: 1 };
+  for (let no = 2; ; no++) {
+    const name = `${base} (${no})`;
+    if (!taken.includes(name)) return { name, no };
   }
 }
 
-function sessionFor(p: HookPayload): Session {
+const idOf = (p: HookPayload) => p.session_id || p.cwd || "oturum";
+
+/** Events a session may begin with. */
+const OPENS = new Set(["SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionElsewhere"]);
+/** When sessions ended, by their ids: an event may still trail in for so long. */
+const endedAt = new Map<string, number>();
+const TRAILS_MS = 30_000;
+
+function endSession(s: Session) {
+  endedAt.set(s.id, Date.now());
+  if (endedAt.size > 200) endedAt.delete(endedAt.keys().next().value!);
+  State.endSession(s.id);
+}
+
+/** Paused, nobody is told of anything. But what is over by the time Nobi watches again is over. */
+function whilePaused(s: Session | undefined, event: string, p: HookPayload) {
+  if (!s) return;
+  switch (event) {
+    case "SessionEnd":
+      return endSession(s);
+    case "UserPromptSubmit":
+      if (taskNote(p.prompt ?? "") !== null || (p.prompt_id && p.prompt_id === s.promptId)) return;
+      beginTurn(s);
+      s.promptId = p.prompt_id ?? "";
+      return State.setState(s, "thinking");
+    case "Stop":
+    case "StopFailure":
+      if (event === "Stop" && atWork(p).helpers) return;
+      turnIsOver(s);
+      s.fresh = true;
+      s.stopping = false;
+      s.answer = readAnswer(p.nobi_answer);
+      s.failure = event === "Stop" ? null : failureText(p.error, p.last_assistant_message);
+      return State.setState(s, event === "Stop" ? "finished" : p.error === "rate_limit" ? "ratelimit" : "error");
+  }
+}
+
+export function sessionFor(p: HookPayload): Session {
   const cwd = p.cwd ?? "";
-  const id = p.session_id || cwd || "oturum";
+  const id = idOf(p);
   const existing = State.session(id);
   const title = p.nobi_title?.trim() ?? "";
   const named = { title, root: p.nobi_root, cwd, agent: p.agent_name };
-  const name = existing?.name ?? uniqueName(id, sessionName(named, t("session.generic")));
+  const { name, no } = existing ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
+  s.no = no;
+  s.inView = p.nobi_seen === true;
+  if (p.nobi_wary) onWary(s, p.nobi_wary);
   // A title that comes later — a `/rename`, or the one Claude Code makes after
   // the first prompts — renames the session. An event without one changes nothing.
   if (title && title !== s.title) {
-    if (existing) s.name = uniqueName(id, title);
+    if (existing) Object.assign(s, uniqueName(id, title));
     s.title = title;
   }
-  if (p.nobi_parents?.length) s.parents = p.nobi_parents.map((x) => x.pid);
+  if (p.nobi_parents?.length) {
+    s.parents = p.nobi_parents.map((x) => x.pid);
+    s.agentPid = p.nobi_parents.find((x) => !SHELLS.test(x.name))?.pid ?? null;
+  }
   const term = terminalName(p);
   if (term) s.terminal = term;
   if (p.agent_name) s.agent = p.agent_name;
@@ -365,6 +458,17 @@ function releaseApprovals(sessionId: string, done?: HookPayload): boolean {
 }
 
 /**
+ * A request leaves the island without an answer: its agent asks in its own
+ * window now and stands still until somebody answers there. Where only the
+ * island asks, the call is dropped and the agent goes on.
+ */
+export function leaveToAgent(s: Session, a: Approval): void {
+  if (s.state !== "approval" || State.approvals.some((x) => x !== a && x.sessionId === s.id)) return;
+  State.setState(s, a.hereOnly ? "working" : "elsewhere");
+  s.asked = a.hereOnly ? null : a.signature;
+}
+
+/**
  * A desktop notification. `shown`: the island already shows this event, which
  * the default "only when the island isn't showing it" leaves to the island.
  * Only the open island can (the compact pill at the top edge does not
@@ -395,10 +499,50 @@ function applyQuiet(p: HookPayload) {
   Speech.setQuiet(State.isQuiet);
 }
 
-/** News: the mascot's call, and then in words where the user wants them. A request goes before other news. */
-function announce(cue: SoundName, line: string, urgent = false) {
+/**
+ * News of `s`: the mascot's call, and then in words where the user wants them. A request goes
+ * before other news. Others may hear it: a session is called by its folder then, never by the
+ * title, which is made from what the user wrote.
+ */
+function announce(cue: SoundName, line: string, s: Session | null, urgent = false) {
   Sound.play(cue);
-  Speech.say(line, Sound.length(cue) + 0.15, urgent);
+  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent);
+}
+
+/** Sessions that finished within this long (ms) are told in one sentence. */
+const TOGETHER_MS = 2_500;
+/** Those that did so lately, and when. */
+let done: { id: string; at: number }[] = [];
+
+function announceDone(line: string, s: Session) {
+  const now = Date.now();
+  done = [...done.filter((d) => now - d.at < TOGETHER_MS && d.id !== s.id), { id: s.id, at: now }];
+  if (done.length > 1) announce("finish", t("cp.done", { n: done.length }), null);
+  else announce("finish", line, s);
+}
+
+/** So long (ms) before a request's time is up, the user is called once more. */
+const LAST_CALL_MS = 20_000;
+
+/**
+ * Nobody has answered, and soon the island no longer takes one: it calls once more, and
+ * with a notification even while the card is up, since that alone has reached nobody.
+ * Not whoever has the pointer on it.
+ */
+export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: number): boolean {
+  const due = State.approvals.filter((a) => !a.lastCall && a.expiresAt - now <= LAST_CALL_MS);
+  if (!due.length) return false;
+  for (const a of due) a.lastCall = true;
+  if (island.isUnderPointer && State.mode === "expanded") return true;
+  const [a] = due;
+  const s = State.session(a.sessionId) ?? null;
+  const left = Math.max(1, Math.round((a.expiresAt - now) / 1000));
+  const line = due.length > 1 ? t("lc.many", { n: due.length, s: left }) : t("lc.one", { name: s?.name ?? t("session.generic"), s: left });
+  announce("approval", line, due.length > 1 ? null : s, true);
+  island.react("hoot");
+  if (a.kind === "permission") toast("approval", line, `${headlineOf(a)}: ${notifyText(a.said || a.risk.target)}`, false);
+  else toast("waiting", line, a.kind === "question" ? firstQuestion(a.input) : t("toast.planBody"), false);
+  return true;
 }
 
 export function registerHookHandlers(island: Island) {
@@ -416,6 +560,14 @@ export function registerHookHandlers(island: Island) {
   });
   void onEvent<McpChanged>("mcp-changed", (m) => {
     onMcpChanged(island, m);
+    State.notify();
+  });
+  void onEvent<SelfStarting>("self-starts", (m) => {
+    onSelfStarts(island, m);
+    State.notify();
+  });
+  void onEvent<Pulse>("session-pulse", (m) => {
+    onPulse(island, m);
     State.notify();
   });
 
@@ -443,15 +595,15 @@ export function registerHookHandlers(island: Island) {
         void Bridge.approvalDecline(a.requestId, "expired");
         if (State.cardWarning?.requestId === a.requestId) State.cardWarning = null;
         const s = State.session(a.sessionId);
-        if (s && s.state === "approval" && !State.approvals.some((x) => x.sessionId === s.id)) {
-          State.setState(s, "working");
-        }
+        if (s) leaveToAgent(s, a);
         // What asks now: the terminal, Cursor's own prompt or the Claude app's dialog.
-        if (s) State.step(s, `${placed("step.timeout", handBackTo(s, a))} · ${a.tool}`);
+        if (s) State.step(s, ...outcomeStep(placed("step.timeout", handBackTo(s, a)), a));
         changed = true;
       }
     }
+    if (lastCall(island, now)) State.notify();
     if (State.pruneStale()) changed = true;
+    if (giveUp(island, now)) changed = true;
     if (changed) {
       island.afterApprovalChange();
       State.notify();
@@ -486,12 +638,19 @@ export function injectHook(island: Island, payload: HookPayload) {
   State.notify();
 }
 
+/** Agents at work today, for the mascot that gets tired of it. */
+const day = new LongDay();
+/** The yawn waits until the joy about a finished turn is over. */
+const AFTER_JOY_MS = 7_500;
+
 function handle(island: Island, p: HookPayload) {
   const event = p.hook_event_name ?? "";
   applyQuiet(p);
+  if (event === "PreToolUse" || event === "UserPromptSubmit") day.works(Date.now());
+  if (event === "Stop" && day.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
 
   // A Monday's recap waits for the first moment of work (island.ts showRecap).
-  if (event === "SessionStart" || event === "UserPromptSubmit") void island.showRecap(false);
+  if (event === "SessionStart" || event === "UserPromptSubmit") island.showNews() || void island.showRecap(false);
 
   // Rust never sends a request of an agent Nobi only shows as one (pipe.rs
   // `left_to_agent`): if one came, it would still get no card.
@@ -500,15 +659,23 @@ function handle(island: Island, p: HookPayload) {
     return;
   }
   if (event === "StatusLine") {
-    onStatusLine(p);
+    onUsage(island, p.session_id ?? "", "claude", p);
     return;
   }
-  if (State.paused) return;
+  const id = idOf(p);
+  if (State.paused) {
+    whilePaused(State.session(id), event, p);
+    return;
+  }
 
-  const known = !!State.session(p.session_id || p.cwd || "oturum");
+  const known = !!State.session(id);
+  // An agent's events don't always come in order: what trails in after the end
+  // of a session doesn't bring it back.
+  if (!known && !OPENS.has(event) && Date.now() - (endedAt.get(id) ?? -Infinity) < TRAILS_MS) return;
   const s = sessionFor(p);
   const quiet = State.isQuiet;
   if (p.nobi_check) s.hears = true;
+  if (p.nobi_usage) onUsage(island, id, "codex", { ...p.nobi_usage, model: p.model });
   if (event === "UserPromptSubmit" || event === "PreToolUse") s.stopped = false;
   for (const id of p.nobi_told ?? []) {
     const at = s.told.findIndex((x) => x.id === id);
@@ -526,50 +693,108 @@ function handle(island: Island, p: HookPayload) {
   switch (event) {
     case "SessionStart":
       // Also sent on resume, /clear and auto-compaction: only a new session is news.
-      if (known) break;
+      // One that is resumed stands at an empty prompt, whatever it was last seen doing.
+      if (known) {
+        if (p.source && p.source !== "compact" && !s.over) {
+          releaseApprovals(s.id);
+          turnIsOver(s);
+          State.setState(s, "idle");
+          island.afterApprovalChange();
+        }
+        break;
+      }
       State.setState(s, "idle");
       State.step(s, `${t("step.started")}${s.terminal ? ` · ${s.terminal}` : ""}`);
       if (!quiet) island.flash(t("fl.sessionStart", { name: s.name }), "info");
       break;
 
     case "UserPromptSubmit": {
+      // What Codex gives a helper to do is a prompt too, but nobody's here.
+      if (p.agent_id) break;
+      const said = p.prompt ?? p.message ?? "";
+      const note = taskNote(said);
+      if (note !== null) {
+        // Nobody typed this: a helper is done, and the turn goes on with what it found.
+        if (s.over) beginTurn(s);
+        s.promptId = p.prompt_id ?? "";
+        s.helpers = Math.max(0, s.helpers - 1);
+        if (s.state !== "approval" && s.state !== "elsewhere") State.setState(s, "thinking");
+        State.step(s, note || t("step.subStop"));
+        break;
+      }
+      // Typed while the agent works, or while it asks: it waits for the agent, and what
+      // was asked is still open.
+      if (!s.over && p.prompt_id && p.prompt_id === s.promptId) {
+        State.step(s, `» ${said}`);
+        break;
+      }
       // A new prompt means the terminal moved on: its waiting cards are dead.
       const released = releaseApprovals(s.id);
-      s.stopping = false;
-      startOver(s);
-      s.turn = startTurn(s, Date.now());
-      s.lastTurn = null;
-      s.answer = null;
+      beginTurn(s);
+      s.promptId = p.prompt_id ?? "";
+      s.prompt = said;
+      s.sources = withMessage(s.sources);
       State.setState(s, "thinking");
-      if (p.prompt ?? p.message) State.step(s, `» ${p.prompt ?? p.message}`);
+      if (said) State.step(s, `» ${said}`);
       if (released) island.afterApprovalChange();
       break;
     }
 
     case "PreCompact":
+      // Gemini CLI says so before every step, whether it then compacts or not.
+      if (s.agent === "Gemini" && p.trigger !== "manual") break;
+      // Asked for at the prompt, it is no turn: nothing says when it is over but PostCompact.
+      s.before = p.trigger === "manual" && s.over ? s.state : null;
       if (s.state !== "approval") State.setState(s, "thinking");
       State.step(s, t("step.compacting"));
       break;
 
     case "PostCompact":
       State.step(s, t("step.compacted"));
+      if (s.before) {
+        State.setState(s, s.before);
+        s.before = null;
+        s.knowsIdle = true;
+      }
       break;
 
     case "PreToolUse": {
       const tool = p.tool_name ?? t("tool.generic");
+      // A helper that goes on after the turn is no turn.
+      if (s.over && p.agent_id) break;
+      // A message that waited for the end of the last turn begins the next without an event of its own.
+      if (s.over) beginTurn(s);
       s.tools++;
-      if (s.state !== "approval") State.setState(s, "working");
+      if (tool === CODEX_ASKS) {
+        // Its question has no other event, and only its own window can take the answer.
+        const line = placed("fl.asksThere", handBackTo(s), { name: s.name });
+        const question = firstQuestion(p.tool_input);
+        State.setState(s, "elsewhere");
+        s.asked = callSignature(p);
+        State.step(s, question || line);
+        if (!quiet) island.flash(line, "warn");
+        announce("hoot", line, s);
+        toast("waiting", line, question || t("toast.waitingBody"), showsSession(State, s.id));
+        break;
+      }
+      if (s.state !== "approval" && !stillAsks(s, p)) State.setState(s, "working");
       State.step(s, stepLabel(tool, p.tool_input ?? {}), p.nobi_level);
       const kind = activityOf(tool, p.tool_input ?? {});
       if (kind) s.activity = { kind, doneAt: null };
       else if (s.activity) s.activity.doneAt ??= Date.now();
+      reaches(s, p.nobi_screen, false, Date.now());
       break;
     }
 
     case "PostToolUse":
     case "PostToolUseFailure": {
       releaseApprovals(s.id, p);
+      if (event === "PostToolUse") s.sources = withSources(s.sources, sourcesOf(p.tool_name ?? "", p.tool_input, [p.cwd ?? s.cwd, s.root]));
       if (s.activity) s.activity.doneAt ??= Date.now();
+      if (p.is_interrupt && !p.agent_id) {
+        endedByHand(island, s);
+        break;
+      }
       const c = event === "PostToolUse" ? p.nobi_change : undefined;
       if (c && c.file) {
         // The path is pinned to this event's cwd: a later `cd` must not change
@@ -578,15 +803,18 @@ function handle(island: Island, p: HookPayload) {
         State.addChange(s, { ...c, t: Date.now(), key });
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
-        if (State.settings.editTicker) island.tick(s.name, lastPathComponent(c.file), c);
+        if (State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(c.file), c);
       }
       if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
       if (p.nobi_trap) onTrap(island, s, p, p.nobi_trap);
       // OpenCode says what came of the call a stop cut short after the turn has ended:
       // nothing works any more, and nothing failed.
-      if (!s.stopped) {
-        if (!State.approvals.some((a) => a.sessionId === s.id)) State.setState(s, "working");
+      // Nor does a result that comes in after the turn's end begin it again.
+      const late = s.over && (s.state === "finished" || s.state === "error" || s.state === "ratelimit");
+      if (!s.stopped && !late) {
+        if (!hasCard(s) && !stillAsks(s, p)) State.setState(s, "working");
         if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
+        else reaches(s, p.nobi_screen, true, Date.now());
         lookForCircles(island, s, p);
       }
       island.afterApprovalChange();
@@ -599,22 +827,45 @@ function handle(island: Island, p: HookPayload) {
       // The type is what hook matchers filter on; the message text is the fallback.
       const type = p.notification_type ?? "";
       if (type === "permission_prompt" || (!type && lower.includes("permission"))) {
-        break; // the PermissionRequest card covers it
+        // The request's card covers it. Without one the agent asks in its own window: news,
+        // unless it was handed over from here.
+        if (hasCard(s) || s.state === "elsewhere") break;
+        State.setState(s, "elsewhere");
+        waitsForLeave(s);
+        const line = placed("fl.asksThere", handBackTo(s), { name: s.name });
+        if (!quiet) island.flash(line, "warn");
+        announce("hoot", line, s);
+        toast("waiting", line, msg || t("toast.waitingBody"), showsSession(State, s.id));
+        if (msg) State.step(s, msg);
+        break;
       }
-      if (type.startsWith("quota") || lower.includes("rate limit") || lower.includes("usage limit")) {
+      if (type === "quota_auto_resume_fired") {
+        // The limit is over, and it went on by itself.
+        if (!hasCard(s)) State.setState(s, "working");
+      } else if (type.startsWith("quota") || lower.includes("rate limit") || lower.includes("usage limit")) {
         State.setState(s, "ratelimit");
         if (!quiet) island.flash(t("fl.rateLimit", { name: s.name }), "warn");
-        announce("error", t("fl.rateLimit", { name: s.name }));
-      } else if (type === "idle_prompt" && Date.now() - s.stateSince < IDLE_NEWS_MS && (s.state === "finished" || s.stopped)) {
-        // Qwen Code says so the moment a turn ends, which has just been said.
+        announce("error", t("fl.rateLimit", { name: s.name }), s);
+      } else if (type === "idle_prompt" && (s.knowsIdle || (s.over && s.state !== "idle" && Date.now() - s.stateSince < IDLE_NEWS_MS))) {
+        // Qwen Code says so the moment a turn ends, which has just been said. And who
+        // stopped the agent or compacted the context at its prompt needs no word of it.
+        break;
+      } else if (type === "idle_prompt" && s.over && !s.fresh && (s.state === "finished" || s.state === "error" || s.state === "ratelimit")) {
+        // They have looked at what came of it: the next word is theirs, in their own time.
         break;
       } else if (
-        type === "idle_prompt" || type === "agent_needs_input" || type.startsWith("elicitation_dialog") ||
+        type === "idle_prompt" || type === "agent_needs_input" || type.startsWith("elicitation_") ||
         (!type && (lower.includes("waiting for your input") || msg.endsWith("?")))
       ) {
-        State.setState(s, "question");
+        if (type === "elicitation_complete" || type === "elicitation_response") {
+          // The form has been answered: it goes on.
+          if (s.state === "question" && !s.over) State.setState(s, "working");
+          break;
+        }
+        // Done stays done; this only reminds of it. Anything else is a question.
+        if (!(type === "idle_prompt" && s.over && s.state !== "idle")) State.setState(s, "question");
         if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
-        announce("hoot", t("fl.waiting", { name: s.name }));
+        announce("hoot", t("fl.waiting", { name: s.name }), s);
         toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"), showsSession(State, s.id));
       }
       if (msg) State.step(s, msg);
@@ -637,9 +888,23 @@ function handle(island: Island, p: HookPayload) {
       break;
     }
 
-    case "Stop":
+    case "Stop": {
+      const work = atWork(p);
+      // Codex names its helpers only as they come and go; the turn ends with the last of them (SubagentStop).
+      if (s.agent === "Codex" && s.subagentAt >= s.turn.at) work.helpers = s.subagents.size;
+      s.running = work.running;
+      if (work.helpers && !s.stopped && !p.nobi_stopped && !p.nobi_goes_on) {
+        // It has only stopped talking: its helpers work on, and one of them may be asking.
+        // The turn is over when a Stop comes with none left.
+        s.helpers = work.helpers;
+        if (!hasCard(s) && s.state !== "elsewhere") State.setState(s, "working");
+        State.step(s, t("step.helpers", { n: work.helpers }));
+        island.afterApprovalChange();
+        break;
+      }
       releaseApprovals(s.id);
       s.stopping = false;
+      s.helpers = 0;
       startOver(s);
       if (s.stopped) break;
       if (p.nobi_goes_on) {
@@ -649,40 +914,22 @@ function handle(island: Island, p: HookPayload) {
       }
       if (p.nobi_stopped) {
         // The user knows: they did it. No news, and nothing to celebrate.
+        turnIsOver(s);
         s.stopped = true;
+        s.knowsIdle = true;
         s.answer = readAnswer(p.nobi_answer);
         State.setState(s, "idle");
         State.step(s, t("step.stopped"));
         island.afterApprovalChange();
         break;
       }
-      State.setState(s, "finished");
-      {
-        const sum = summariseTurn(s.turn, s, Date.now());
-        s.lastTurn = hasWork(sum) ? sum : null;
-        s.answer = readAnswer(p.nobi_answer);
-        State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
-      }
-      island.react("happy");
-      announce("finish", t("fl.finished", { name: s.name }));
-      // What it said is the news; without it, what it did.
-      toast("finished", t("fl.finished", { name: s.name }), notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
-      if (!quiet) {
-        if (State.settings.expandOnFinish && !State.approvals.length) island.showSession(s.id);
-        else island.flash(t("fl.finished", { name: s.name }), "ok");
-      }
-      island.afterApprovalChange();
+      s.answer = readAnswer(p.nobi_answer);
+      finish(island, s);
       break;
+    }
 
     case "StopFailure":
-      releaseApprovals(s.id);
-      s.stopping = false;
-      State.setState(s, "error");
-      State.step(s, p.error ? `✗ ${p.error}` : t("step.error"));
-      if (!quiet) island.flash(t("fl.failed", { name: s.name }), "error");
-      announce("error", t("fl.failed", { name: s.name }));
-      toast("error", t("fl.failed", { name: s.name }), p.error ?? t("toast.errorBody"), showsSession(State, s.id));
-      island.afterApprovalChange();
+      fail(island, s, failureText(p.error, p.last_assistant_message), p.error === "rate_limit");
       break;
 
     case "SubagentStart":
@@ -694,16 +941,239 @@ function handle(island: Island, p: HookPayload) {
       break;
 
     case "SubagentStop":
-      if (p.agent_id) s.subagents.delete(p.agent_id);
+      // One nobody heard start is the agent's own business (a compaction runs two).
+      if (p.agent_id) s.rounds.delete(p.agent_id);
+      if (p.agent_id && !s.subagents.delete(p.agent_id)) break;
       State.step(s, [t("step.subStop"), p.agent_type].filter(Boolean).join(" · "));
+      if (s.agent === "Codex" && s.helpers && !s.subagents.size) finish(island, s);
+      break;
+
+    case "Interrupt":
+      if (!p.agent_id) endedByHand(island, s);
+      break;
+
+    case "PostModelRequest":
+      // Codex: the model's service refused. It may try again by itself, so this counts
+      // only once nothing has followed for a while (`giveUp`).
+      if (p.status === "failed" && !p.agent_id) s.failing = { at: Date.now(), why: failureText(undefined, p.error) };
       break;
 
     case "SessionEnd":
       releaseApprovals(s.id);
       if (p.nobi_unread?.length) island.flash(t("fl.unread", { name: s.name }), "warn");
-      State.endSession(s.id);
+      endSession(s);
       island.afterApprovalChange();
       break;
+  }
+}
+
+/** Whether one of its requests waits on the island. */
+function hasCard(s: Session): boolean {
+  return State.approvals.some((a) => a.sessionId === s.id);
+}
+
+/**
+ * Whether the agent still asks in its own window although something of its
+ * session goes on: a helper's call says nothing about the question of
+ * another. Only where Claude Code's own word will say when that is over
+ * (`onPulse`); else whatever comes next has to do as a sign.
+ */
+function stillAsks(s: Session, p: HookPayload): boolean {
+  if (s.state !== "elsewhere" || !s.watched) return false;
+  return !(s.asked && sameCall(s.asked, callSignature(p), p.nobi_truncated === true));
+}
+
+/** The user has its page before them. */
+function onItsPage(s: Session): boolean {
+  return State.mode === "expanded" && State.view === "session" && State.detailId === s.id;
+}
+
+/** A prompt, or whatever else sets the agent to work again: everything counts from here. */
+function beginTurn(s: Session) {
+  s.stopping = s.fresh = s.knowsIdle = false;
+  s.over = false;
+  s.helpers = 0;
+  s.hands = null;
+  startOver(s);
+  s.turn = startTurn(s, Date.now());
+  s.lastTurn = null;
+  s.answer = null;
+  s.failure = null;
+  s.failing = null;
+  s.before = null;
+}
+
+/** The turn is over and came to something: said once, and kept until it has been looked at. */
+function finish(island: Island, s: Session) {
+  turnIsOver(s);
+  s.fresh = !onItsPage(s);
+  State.setState(s, "finished");
+  const sum = summariseTurn(s.turn, s, Date.now());
+  s.lastTurn = hasWork(sum) ? sum : null;
+  State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
+  island.react("happy");
+  const line = t("fl.finished", { name: s.name });
+  if (!known(s)) {
+    announceDone(line, s);
+    // What it said is the news; without it, what it did.
+    toast("finished", line, notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
+  }
+  if (!State.isQuiet && !Focus.hushes) {
+    if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) island.showSession(s.id);
+    else island.flash(line, "ok");
+  }
+  island.afterApprovalChange();
+}
+
+/**
+ * Nobody needs to be called: the user has the session's window before them and has just
+ * read how its turn ended, or asked not to be disturbed while a focus timer runs. The
+ * island's line and its mark on the session's row stay.
+ */
+const known = (s: Session): boolean => s.inView || Focus.hushes;
+
+/** The user ended the turn in the agent's own window: they know, so nobody is told. */
+function endedByHand(island: Island, s: Session) {
+  if (s.over) return;
+  releaseApprovals(s.id);
+  s.stopping = false;
+  startOver(s);
+  turnIsOver(s);
+  s.stopped = s.knowsIdle = true;
+  State.setState(s, "idle");
+  State.step(s, placed("step.stoppedThere", handBackTo(s)));
+  island.afterApprovalChange();
+}
+
+/** The turn came to nothing, for this reason. */
+function fail(island: Island, s: Session, why: string | null, limit = false) {
+  releaseApprovals(s.id);
+  s.stopping = false;
+  turnIsOver(s);
+  s.fresh = !onItsPage(s);
+  s.failure = why;
+  State.setState(s, limit ? "ratelimit" : "error");
+  State.step(s, why ? `✗ ${why}` : t("step.error"));
+  const line = t(limit ? "fl.rateLimit" : "fl.failed", { name: s.name });
+  if (!State.isQuiet) island.flash(line, "error");
+  // A focus timer doesn't hold this back: work has stopped.
+  if (!s.inView) {
+    announce("error", line, s);
+    toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
+  }
+  island.afterApprovalChange();
+}
+
+/** How long a refused model request may take to be tried again. */
+const TRY_AGAIN_MS = 12_000;
+
+/** Ends the turns of those whose model refused and who have not tried again. True when there was one. */
+export function giveUp(island: Island, now: number): boolean {
+  const lost = State.sessions.filter((s) => s.failing && !s.over && now - s.failing.at >= TRY_AGAIN_MS);
+  for (const s of lost) {
+    // Anything it did since means that it goes on.
+    const still = s.lastEventAt <= s.failing!.at + 500;
+    const { why } = s.failing!;
+    s.failing = null;
+    if (still) fail(island, s, why);
+  }
+  return lost.length > 0;
+}
+
+/** What a hook is started through: the agent is the nearest process above it that isn't one of these. */
+const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
+
+/** Codex's tool for asking its user with choices; a hook there can refuse it, never answer. */
+const CODEX_ASKS = "request_user_input";
+
+function turnIsOver(s: Session) {
+  s.failing = null;
+  s.hands = null;
+  s.over = true;
+  s.helpers = 0;
+}
+
+/**
+ * Background work of Claude Code's that belongs to the turn: another agent, or
+ * a whole workflow of them. A dev server, a watcher or an agent in the cloud
+ * runs on for hours and holds no turn's end back.
+ */
+const HELPERS = new Set(["subagent", "workflow"]);
+
+function atWork(p: HookPayload): { helpers: number; running: number } {
+  const on = (Array.isArray(p.background_tasks) ? p.background_tasks : []).filter((x) => (x?.status ?? "running") === "running");
+  const helpers = on.filter((x) => HELPERS.has(x.type ?? "")).length;
+  return { helpers, running: on.length - helpers };
+}
+
+/**
+ * When something it left in the back is done, Claude Code wakes its agent with
+ * a prompt of its own making. What that says in one line ("" when it says
+ * nothing), or null for a prompt somebody typed.
+ */
+export function taskNote(prompt: string): string | null {
+  if (!prompt.trimStart().startsWith("<task-notification>")) return null;
+  const said = /<summary>([\s\S]*?)(?:<\/summary>|$)/.exec(prompt)?.[1] ?? "";
+  const plain = said.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
+  return plain && `• ${plain}`;
+}
+
+/** Claude Code's codes for a turn that failed (its hooks reference, StopFailure). */
+const FAILURES = [
+  "rate_limit", "authentication_failed", "oauth_org_not_allowed", "account_on_hold", "billing_error", "invalid_request",
+  "model_not_found", "server_error", "max_output_tokens", "cloud_credential_error", "unknown",
+] as const;
+
+/**
+ * Why a turn failed: what happened in our words, and the sentence the agent
+ * showed for it. An agent without Claude Code's codes says it in its own.
+ */
+export function failureText(code: string | undefined, sentence: string | undefined): string | null {
+  const said = (sentence ?? "").replace(/^\s*API Error:\s*/i, "").trim();
+  const known = FAILURES.find((x) => x === code);
+  if (!known) return said || code?.trim() || null;
+  if (known === "unknown") return said || t("err.unknown");
+  return said ? `${t(`err.${known}`)}: ${said}` : t(`err.${known}`);
+}
+
+/**
+ * Claude Code's own word on a session (pulse.rs). It fills in what no hook
+ * tells: that a question was answered in the terminal, that Escape ended the
+ * turn, that the program died.
+ */
+export function onPulse(island: Island, m: Pulse) {
+  const s = State.session(m.sessionId);
+  if (!s || State.paused) return;
+  s.watched = m.says !== "gone";
+  const place = handBackTo(s);
+  switch (m.says) {
+    case "waiting":
+      // A card of its own says it already.
+      if (!hasCard(s) && (s.state === "working" || s.state === "thinking")) State.setState(s, "elsewhere");
+      return;
+    case "busy": {
+      // It asked, and somebody answered in its window: the same question here is settled.
+      const settled = State.approvals.filter((a) => a.sessionId === s.id && a.asksThere);
+      for (const a of settled) {
+        State.removeApproval(a.requestId);
+        void Bridge.approvalDecline(a.requestId, "resolved");
+        State.step(s, ...outcomeStep(placed("step.answered", place), a));
+      }
+      const asked = s.state === "approval" || s.state === "elsewhere" || (s.state === "question" && !s.over);
+      if (asked && !hasCard(s)) State.setState(s, "working");
+      if (settled.length) island.afterApprovalChange();
+      return;
+    }
+    case "idle": {
+      // The end of a turn is told before this. One that wasn't was ended by hand.
+      endedByHand(island, s);
+      return;
+    }
+    case "gone": {
+      const released = releaseApprovals(s.id);
+      endSession(s);
+      if (released) island.afterApprovalChange();
+    }
   }
 }
 
@@ -733,14 +1203,25 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     void Bridge.approvalDecline(requestId, "paused");
     return false;
   }
-  if (State.approvals.length >= MAX_QUEUE) {
+  // Where nobody but the island asks, turning it away would be a refusal nobody made.
+  if (State.approvals.length >= (p.nobi_here_only ? MOST_HERE_ONLY : MAX_QUEUE)) {
     void Bridge.approvalDecline(requestId, "busy");
+    // No room for its card, but it is said where it asks now.
+    const s = sessionFor(p);
+    const place = p.nobi_here_only ? "nowhere" : handBackTo(s);
+    if (!hasCard(s)) {
+      State.setState(s, place === "nowhere" ? "working" : "elsewhere");
+      s.asked = place === "nowhere" ? null : callSignature(p);
+    }
+    State.step(s, `${placed("step.full", place)} · ${p.tool_name ?? t("tool.generic")}`, p.risk.level);
+    State.notify();
     return false;
   }
 
   const s = sessionFor(p);
   const now = Date.now();
   const kind = p.nobi_kind ?? "permission";
+  const said = asksFor(p.risk, p.tool_input ?? {});
   const before = restored ? p.nobi_waited_ms : p.nobi_spent_ms;
   const waited = typeof before === "number" && before > 0 ? before : 0;
   State.approvals.push({
@@ -749,12 +1230,18 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     requestId,
     sessionId: s.id,
     tool: p.tool_name ?? t("tool.generic"),
+    said,
     risk: p.risk,
     note: p.rule_note ?? null,
     keeps: p.nobi_undo ?? null,
+    writes: p.nobi_writes,
+    mayEdit: p.nobi_may_edit === true,
     policy: p.policy ?? "normal",
     grantable: p.grantable ?? withinCeiling(p.risk.level),
     hereOnly: p.nobi_here_only === true,
+    // Claude Code shows a request in its own window too, for as long as its hook runs. A call
+    // held before it runs (`nobi_via`) hasn't been asked about anywhere else yet.
+    asksThere: !p.agent_name && !p.nobi_via && !p.nobi_here_only,
     signature: callSignature(p),
     receivedAt: now - waited,
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
@@ -768,10 +1255,14 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   // than that was handed back already, and must not stay up as if it waited.
   void Bridge.approvalAck(requestId).then((waiting) => {
     if (waiting !== false) return;
-    island.dropApproval(requestId, placed("out.fellBack", p.nobi_here_only ? "nowhere" : handBackTo(s)));
+    if (!p.nobi_here_only) return island.dropApproval(requestId, placed("out.fellBack", handBackTo(s)));
+    // Nobody but the island asks: the call was let go, and that is no small thing.
+    island.dropApproval(requestId, t("out.tooLate"));
+    island.flash(`${s.name}: ${t("out.tooLate")}`, "warn", 8_000);
   });
 
   State.setState(s, "approval");
+  waitsForLeave(s);
   const first = State.approvals.length === 1;
   const risky = needsHold(p.risk.level);
   if (first) {
@@ -780,6 +1271,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       t(risky ? "say.danger" : kind === "permission" ? "toast.approval" : kind === "plan" ? "toast.plan" : "toast.question", {
         name: s.name,
       }),
+      s,
       true,
     );
     island.react(risky ? "surprised" : "hoot");
@@ -792,7 +1284,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       toast(
         "approval",
         `${risky ? "⚠ " : ""}${t("toast.approval", { name: s.name })}`,
-        `${toolLabel(p.tool_name ?? "")}: ${notifyText(p.risk.target)}`,
+        `${headlineOf({ risk: p.risk, writes: p.nobi_writes })}: ${notifyText(said || p.risk.target)}`,
       );
     } else {
       const title = t(kind === "question" ? "toast.question" : "toast.plan", { name: s.name });
@@ -808,24 +1300,39 @@ function firstQuestion(input: Record<string, unknown> | undefined): string {
   return typeof qs[0]?.question === "string" ? notifyText(qs[0].question) : "";
 }
 
-/** Claude Code's status line: context use and cost per session, plan limits for all. */
-function onStatusLine(p: HookPayload) {
-  const s = State.session(p.session_id ?? "");
+type Usage = Pick<HookPayload, "model" | "context_used" | "cost_usd" | "five_hour" | "seven_day">;
+
+/**
+ * What an agent says it has used: of its context, for one session, and of the plan, for all
+ * that run on it. Claude Code says it with its status line, Codex with a turn's events.
+ */
+function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
+  const now = Date.now();
+  const s = State.session(sessionId);
   if (s) {
     s.usage = {
-      model: p.model ?? "",
-      context: typeof p.context_used === "number" ? p.context_used : null,
-      costUsd: typeof p.cost_usd === "number" ? p.cost_usd : null,
-      at: Date.now(),
+      model: u.model ?? "",
+      context: typeof u.context_used === "number" ? u.context_used : null,
+      costUsd: typeof u.cost_usd === "number" ? u.cost_usd : null,
+      at: now,
     };
   }
-  const now = Date.now();
-  const limits = updateLimits(State.limits, limitFromEvent(p.five_hour, now), limitFromEvent(p.seven_day, now), now);
-  if (limits !== State.limits) {
-    State.limits = limits;
-    keepLimits(limits, now);
+  const said = (window: Usage["five_hour"]) => limitFromEvent(window, now, sessionId);
+  const before = State.plans[plan] ?? null;
+  const limits = updateLimits(before, said(u.five_hour), said(u.seven_day), now);
+  if (limits !== before) {
+    State.plans = { ...State.plans, [plan]: limits };
+    keepLimits(now);
+    for (const { key, window } of crossed(before, limits, now)) runsOut(island, plan, key, window);
   }
   State.notify();
+}
+
+/** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
+function runsOut(island: Island, plan: PlanName, key: WindowKey, window: LimitWindow) {
+  const line = [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · ");
+  if (!State.isQuiet) island.flash(line, "warn", 8_000);
+  if (window.used >= WORTH_A_WORD[1]) toast("error", t("toast.limit"), line);
 }
 
 /** Where the island keeps the last plan limits for its next start (not secret: two percentages). */
@@ -838,14 +1345,15 @@ let keptAt = 0;
  * without a reset time is dated right. Storage that is off or full only means
  * the next start waits for Claude Code's next status line.
  */
-function keepLimits(limits: PlanLimits | null, now: number) {
-  if (!limits) return;
-  const key = [limits.fiveHour, limits.sevenDay].map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
+function keepLimits(now: number) {
+  const { plans } = State;
+  const windows = [plans.claude, plans.codex].flatMap((plan) => [plan?.fiveHour, plan?.sevenDay]);
+  const key = windows.map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
   if (key === keptKey && now - keptAt < 600_000) return;
   keptKey = key;
   keptAt = now;
   try {
-    localStorage.setItem(LIMITS_KEY, JSON.stringify(limits));
+    localStorage.setItem(LIMITS_KEY, JSON.stringify(plans));
   } catch {
     /* off or full */
   }
@@ -859,7 +1367,7 @@ export function restoreLimits(): void {
   } catch {
     /* off: start without them */
   }
-  State.limits = restoreSavedLimits(text, Date.now());
+  State.plans = restoreSavedLimits(text, Date.now());
 }
 
 export function onRuleSuggested(island: Island, r: RuleSuggested) {
@@ -874,6 +1382,15 @@ export function onMcpChanged(island: Island, m: McpChanged) {
   const s = sessionFor({ session_id: m.sessionId, cwd: m.cwd });
   for (const server of m.servers) State.step(s, t("step.mcpChanged", server));
   if (!State.isQuiet) island.flash(t("fl.mcpChanged", { names: m.servers.map((x) => x.name).join(", ") }), "warn");
+}
+
+export function onSelfStarts(island: Island, m: SelfStarting) {
+  if (State.paused || !m.found.starts.length) return;
+  const s = sessionFor({ session_id: m.sessionId, cwd: m.cwd });
+  s.starts = m.found;
+  const [{ what }] = m.found.starts;
+  State.step(s, t("step.selfStart", { what }));
+  if (!State.isQuiet) island.flash(t("fl.selfStart", { name: lastPathComponent(m.found.root) || s.name, what }), "warn", 8_000);
 }
 
 /** The turn is over, or goes on with something the user said: nothing counts any more. */
@@ -909,6 +1426,16 @@ function lookForCircles(island: Island, s: Session, p: HookPayload) {
   trouble(island, s, t("fl.circle", { name: s.name }), text);
 }
 
+/** Nobi was started, or the session taken up again, after it had read such a text: it still counts. */
+function onWary(s: Session, before: NonNullable<HookPayload["nobi_wary"]>) {
+  const when = before.at ? dateFormat({ weekday: "long", hour: "2-digit", minute: "2-digit" }, getLang()).format(before.at * 1000) : "";
+  for (const { id = "", kind } of before.texts ?? []) {
+    if (!s.traps.some((trap) => trap.id === id)) {
+      s.traps.push({ id, kind: kind === "hidden" ? "hidden" : "orders", excerpt: "", where: t("trap.before", { when }) });
+    }
+  }
+}
+
 /** Something its agent read gives it orders. Rust has warned the agent already. */
 function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<HookPayload["nobi_trap"]>) {
   const kind = found.kind === "hidden" ? "hidden" : "orders";
@@ -923,7 +1450,7 @@ function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<H
 /** News that wants a look, though nobody has to decide anything. */
 function trouble(island: Island, s: Session, title: string, body: string) {
   if (!State.isQuiet) island.flash(title, "warn");
-  announce("error", title);
+  announce("error", title, s);
   toast("error", title, notifyText(body), showsSession(State, s.id));
 }
 

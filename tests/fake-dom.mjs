@@ -28,9 +28,35 @@ class FakeNode {
   append(...nodes) {
     for (const n of nodes) this.appendChild(typeof n === "string" ? new FakeText(n) : n);
   }
+  prepend(...nodes) {
+    const rest = this.childNodes;
+    this.childNodes = [];
+    this.append(...nodes);
+    this.childNodes.push(...rest);
+  }
+  insertBefore(node, next) {
+    this.appendChild(node);
+    if (next) {
+      this.childNodes.pop();
+      this.childNodes.splice(this.childNodes.indexOf(next), 0, node);
+    }
+    return node;
+  }
+  remove() {
+    this.parentNode?.removeChild(this);
+  }
   replaceChildren(...nodes) {
     this.textContent = "";
     this.append(...nodes);
+  }
+  get isConnected() {
+    let at = this;
+    while (at.parentNode) at = at.parentNode;
+    return at === document.documentElement;
+  }
+  contains(node) {
+    for (let at = node; at; at = at.parentNode) if (at === this) return true;
+    return false;
   }
   removeChild(node) {
     const at = this.childNodes.indexOf(node);
@@ -132,6 +158,9 @@ class FakeElement extends FakeNode {
     if (value) this.attributes.set("hidden", "");
     else this.attributes.delete("hidden");
   }
+  get parentElement() {
+    return this.parentNode instanceof FakeElement ? this.parentNode : null;
+  }
   get children() {
     return this.childNodes.filter((c) => c instanceof FakeElement);
   }
@@ -155,6 +184,10 @@ class FakeElement extends FakeNode {
     this.listeners.get(type).push(fn);
   }
   focus() {}
+  /** Nothing to paint on, as in a browser that has run out of it. */
+  getContext() {
+    return null;
+  }
   /** Every element below this one, depth first. */
   *descendants() {
     for (const c of this.children) {
@@ -169,6 +202,10 @@ class FakeElement extends FakeNode {
   /** The elements below this one with this tag. */
   byTag(tag) {
     return [...this.descendants()].filter((e) => e.tagName === tag.toUpperCase());
+  }
+  /** By the name of a tag, and by nothing else. */
+  querySelectorAll(tag) {
+    return this.byTag(tag);
   }
 }
 

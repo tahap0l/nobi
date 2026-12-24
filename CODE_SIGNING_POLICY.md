@@ -54,7 +54,8 @@ app is only ad-hoc signed. Linux packages are not signed; check them against the
 2. The workflow checks that the tag matches the version in `package.json`, `tauri.conf.json` and
    `Cargo.toml`, runs the tests, and builds the app and the relay from that commit. These build
    jobs run third-party code (npm and cargo dependencies), so they get a read-only token and no
-   signing secrets.
+   signing secrets. They take nothing from a cache that everyday builds have written, and no npm
+   package runs an install script.
 3. The two programs go to SignPath as a signing request from a job of their own, which runs
    nothing from the repository, npm or cargo: a runner keeps a job's secrets for the whole job, so
    the API token never shares a job with third-party code. An approver checks on SignPath that the
@@ -64,9 +65,10 @@ app is only ad-hoc signed. Linux packages are not signed; check them against the
    gets no signing secret, and goes to SignPath as a second request, from another fresh machine
    that runs nothing from the repository, npm or cargo. It is approved the same way.
 5. The signed installer is checked (`Get-AuthenticodeSignature`), its SHA-256 is written to
-   `SHA256SUMS.txt`, and the release is published on GitHub. If the tag already exists on another
-   commit, the workflow refuses to publish unless it was started with **replace**, which moves the
-   tag to the commit just built and replaces the release's files and notes.
+   `SHA256SUMS.txt`, a signed record in a public log says from which repository, workflow and commit
+   each file of the release came, and the release is published on GitHub. If the tag already exists
+   on another commit, the workflow refuses to publish unless it was started with **replace**, which
+   moves the tag to the commit just built and replaces the release's files and notes.
 
 On macOS, Developer ID signing and notarization run in a separate job on a fresh machine where only
 Apple's own tools (`codesign`, `notarytool`, `stapler`) touch the files: nothing from the
@@ -93,13 +95,16 @@ Every team member uses multi-factor authentication for GitHub and for SignPath.
 This program will not transfer any information to other networked systems unless specifically
 requested by the user or the person installing or operating it.
 
-The features that reach the network are all off until you turn them on: Prompt Studio's Ollama or
-OpenAI review, the island assistant's **Ask here**, the weather card (Open-Meteo, once you pick a
-city), the package check (npm, PyPI, crates.io and OSV) and approvals on your phone (Telegram, through
-a bot of your own). **Check for updates** asks GitHub when you click it, or once a day if you switch
-that on, and a new version is downloaded only when you click **Update now**. Opening an AI app or
-website from the assistant hands your message to that app or your browser; Nobi does not send it.
-Details are in the [privacy policy](PRIVACY.md).
+The features that reach the network are all off until you turn them on: what you ask an AI, in the
+mascot's bubble, on the island or in Prompt Studio (the one you chose to answer), what money is
+worth (api.frankfurter.dev), a talk with the mascot (OpenAI), the weather card (Open-Meteo, once you
+pick a city or look for a town), calendars you keep elsewhere (the addresses you add), a video you
+open in Nobi's own window (YouTube, Vimeo or Twitch), the package check (npm, PyPI, crates.io and
+OSV), approvals on your phone (Telegram, through a bot of your own) and voice commands (GitHub,
+once, for the file that understands them). **Check for updates** asks GitHub when you click it, or
+once a day if you switch that on, and a new version is downloaded only when you click **Update
+now**. Opening an AI app or website from the assistant hands your message to that app or your
+browser; Nobi does not send it. Details are in the [privacy policy](PRIVACY.md).
 
 Updates installed from inside Nobi carry a second signature, made with a key of Nobi's own and checked
 by the Nobi you already have. It is separate from the code-signing certificate and covers every
@@ -108,11 +113,12 @@ system; [SECURITY.md](SECURITY.md) describes it.
 ## Changes to your system
 
 Nobi installs for the current user only. It adds its hooks to `~/.claude/settings.json` — and, if
-you connect them, to Codex's and Cursor's hook files and Gemini CLI's settings file — only after
-showing you the exact change and a dated backup, and only when you click to apply it. The Windows
-uninstaller takes those entries out again, each file after another backup, and removes the app, the
-relay and, if you registered it, the ChatGPT Web bridge's browser registration. On macOS and Linux
-the [installation guide](docs/install.md) shows how to do the same.
+you connect them, to the hook, settings or plugin files of Codex, Cursor, Gemini CLI, Qwen Code,
+Copilot CLI, OpenCode, Antigravity and Amp — only after showing you the exact change and a dated
+backup, and only when you click to apply it. The Windows uninstaller takes those entries out again,
+each file after another backup, and removes the app, the relay and, if you registered it, the
+ChatGPT Web bridge's browser registration. On macOS and Linux the [installation
+guide](docs/install.md) shows how to do the same.
 
 ## Checking a signature
 
@@ -124,7 +130,12 @@ Get-AuthenticodeSignature .\Nobi-<version>-setup.exe | Format-List Status, Signe
 
 An unsigned release shows `NotSigned`. Check it against the release's `SHA256SUMS.txt` instead: the
 value from `Get-FileHash .\Nobi-<version>-setup.exe -Algorithm SHA256` must be the one listed
-there.
+there. From 4.6.0 on, [GitHub's command line](https://cli.github.com) also tells whether a file, for any
+system, was built by this repository's release workflow:
+
+```sh
+gh attestation verify Nobi-setup.exe --repo tahap0l/nobi
+```
 
 If you find a file signed under this policy that was not built from this repository, or anything
 else that looks wrong, report it privately as described in [SECURITY.md](SECURITY.md).
@@ -184,7 +195,8 @@ yalnızca ad-hoc imzalıdır. Linux paketleri imzalanmaz; sürümdeki `SHA256SUM
 2. İş akışı etiketin `package.json`, `tauri.conf.json` ve `Cargo.toml` sürümüyle aynı olduğunu
    denetler, testleri çalıştırır, uygulamayı ve aktarıcıyı o commit'ten derler. Bu derleme işleri
    üçüncü taraf kodu (npm ve cargo bağımlılıkları) çalıştırdığı için yalnızca okuma yetkili bir
-   jeton alır, imzalama sırlarına erişemez.
+   jeton alır, imzalama sırlarına erişemez. Gündelik derlemelerin yazdığı önbelleklerden hiçbir şey
+   almaz; hiçbir npm paketi de kurulum betiği çalıştırmaz.
 3. İki program, depodan, npm'den ya da cargo'dan hiçbir şey çalıştırmayan kendi işlerinden
    SignPath'e imzalama isteği olarak gider: GitHub'ın makinesi bir işin sırlarını iş boyunca
    tuttuğundan API jetonu hiçbir zaman üçüncü taraf koduyla aynı işte bulunmaz. Onaylayıcı, isteğin
@@ -194,10 +206,11 @@ yalnızca ad-hoc imzalıdır. Linux paketleri imzalanmaz; sürümdeki `SHA256SUM
    imzalama sırrı almayan bir sonraki işte oluşturulur ve depodan, npm'den ya da cargo'dan hiçbir
    şey çalıştırmayan başka bir temiz makineden ikinci istek olarak SignPath'e gider; aynı şekilde
    onaylanır.
-5. İmzalı kurulum dosyası denetlenir (`Get-AuthenticodeSignature`), SHA-256 değeri
-   `SHA256SUMS.txt` dosyasına yazılır ve sürüm GitHub'da yayımlanır. Etiket zaten başka bir
-   commit'i gösteriyorsa iş akışı, **replace** ile başlatılmadıkça yayımlamayı reddeder; **replace**
-   etiketi az önce derlenen commit'e taşır, sürümün dosyalarını ve notlarını değiştirir.
+5. İmzalı kurulum dosyası denetlenir (`Get-AuthenticodeSignature`), SHA-256 değeri `SHA256SUMS.txt`
+   dosyasına yazılır, sürümdeki her dosyanın hangi depodan, iş akışından ve commit'ten geldiği
+   herkese açık bir kayda imzalı olarak işlenir ve sürüm GitHub'da yayımlanır. Etiket zaten başka
+   bir commit'i gösteriyorsa iş akışı, **replace** ile başlatılmadıkça yayımlamayı reddeder;
+   **replace** etiketi az önce derlenen commit'e taşır, sürümün dosyalarını ve notlarını değiştirir.
 
 macOS'ta Developer ID imzası ve Apple onayı, yalnızca Apple'ın kendi araçlarının (`codesign`,
 `notarytool`, `stapler`) dosyalara dokunduğu temiz bir makinede, ayrı bir işte yapılır: Apple sırları
@@ -224,13 +237,16 @@ Ekipteki herkes GitHub'da ve SignPath'te çok adımlı doğrulama (MFA) kullanı
 Bu program, kullanıcı ya da programı kuran veya kullanan kişi özellikle istemedikçe başka ağ
 sistemlerine hiçbir bilgi aktarmaz.
 
-Ağa çıkan özelliklerin hepsi sen açana kadar kapalıdır: Mesaj Atölyesi'nin Ollama veya OpenAI
-incelemesi, ada asistanının **Burada sor** seçeneği, hava durumu kartı (şehir seçince Open-Meteo),
-paket denetimi (npm, PyPI, crates.io ve OSV) ve telefondan onay (kendi botunla, Telegram üzerinden).
-**Güncellemeleri denetle** bastığında, ya da açarsan günde bir kez, GitHub'a sorar; yeni sürüm yalnızca
-**Şimdi güncelle** dediğinde iner. Asistandan bir yapay zekâ uygulaması ya da sitesi açıldığında
-mesajın o uygulamaya ya da tarayıcına verilir; Nobi göndermez. Ayrıntılar
-[gizlilik politikasında](PRIVACY.md).
+Ağa çıkan özelliklerin hepsi sen açana kadar kapalıdır: maskotun balonunda, adada ya da Mesaj
+Atölyesi'nde yapay zekâya sordukların (yanıtlaması için seçtiğin), bir paranın kaç ettiği
+(api.frankfurter.dev), maskotla konuşman (OpenAI), hava durumu kartı (şehir seçince ya da bir yer
+arayınca Open-Meteo), başka yerde tuttuğun takvimler (eklediğin adresler), Nobi'nin kendi
+penceresinde açtığın bir video (YouTube, Vimeo ya da Twitch), paket denetimi (npm, PyPI, crates.io
+ve OSV), telefondan onay (kendi botunla, Telegram üzerinden) ve sesli komut (söylediklerini anlayan
+dosya için, bir kez, GitHub). **Güncellemeleri denetle** bastığında, ya da açarsan günde bir kez,
+GitHub'a sorar; yeni sürüm yalnızca **Şimdi güncelle** dediğinde iner. Asistandan bir yapay zekâ
+uygulaması ya da sitesi açıldığında mesajın o uygulamaya ya da tarayıcına verilir; Nobi göndermez.
+Ayrıntılar [gizlilik politikasında](PRIVACY.md).
 
 Nobi'nin içinden kurulan güncellemeler ikinci bir imza taşır: Nobi'nin kendi anahtarıyla atılır ve
 bilgisayarındaki Nobi tarafından denetlenir. Kod imzalama sertifikasından ayrıdır ve bütün sistemler
@@ -239,11 +255,11 @@ için geçerlidir; ayrıntısı [SECURITY.md](SECURITY.md) dosyasında.
 ## Sistemindeki değişiklikler
 
 Nobi yalnızca o anki kullanıcı için kurulur. Kancalarını `~/.claude/settings.json` dosyasına —
-bağlarsan Codex'in ve Cursor'un kanca dosyalarına ve Gemini CLI'nin ayar dosyasına da — ancak
-değişikliğin tamamını ve tarihli bir yedeği gösterdikten sonra, sen uygula dediğinde ekler.
-Windows'taki kaldırma aracı bu girdileri her dosyanın yedeğini alarak geri çıkarır; uygulamayı,
-aktarıcıyı ve kaydettiysen ChatGPT Web köprüsünün tarayıcı kaydını siler. macOS ve Linux'ta aynısını
-nasıl yapacağını [kurulum kılavuzu](docs/kurulum.md) anlatır.
+bağlarsan Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, OpenCode, Antigravity ve Amp'ın kanca,
+ayar ya da eklenti dosyalarına da — ancak değişikliğin tamamını ve tarihli bir yedeği gösterdikten
+sonra, sen uygula dediğinde ekler. Windows'taki kaldırma aracı bu girdileri her dosyanın yedeğini
+alarak geri çıkarır; uygulamayı, aktarıcıyı ve kaydettiysen ChatGPT Web köprüsünün tarayıcı kaydını
+siler. macOS ve Linux'ta aynısını nasıl yapacağını [kurulum kılavuzu](docs/kurulum.md) anlatır.
 
 ## İmzayı kontrol etmek
 
@@ -255,7 +271,13 @@ Get-AuthenticodeSignature .\Nobi-<sürüm>-setup.exe | Format-List Status, Signe
 
 İmzasız bir sürümde durum `NotSigned` görünür. O zaman dosyayı sürümdeki `SHA256SUMS.txt` ile
 doğrula: `Get-FileHash .\Nobi-<sürüm>-setup.exe -Algorithm SHA256` komutunun verdiği değer orada
-yazanla aynı olmalı.
+yazanla aynı olmalı. 4.6.0'dan itibaren [GitHub'ın komut satırı](https://cli.github.com) da bir
+dosyanın, hangi sistem için olursa olsun, bu deponun yayın iş akışında derlenip derlenmediğini
+söyler:
+
+```sh
+gh attestation verify Nobi-setup.exe --repo tahap0l/nobi
+```
 
 Bu politikayla imzalanmış ama bu depodan derlenmemiş bir dosya ya da başka bir tuhaflık görürsen
 [SECURITY.md](SECURITY.md)'de anlatıldığı gibi gizli olarak bildir.

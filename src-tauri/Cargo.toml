@@ -9,7 +9,6 @@ repository.workspace = true
 
 [lib]
 name = "nobi_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -37,10 +36,17 @@ regex = "1"
 # Both already in the tree: whether an MCP server is still what it was (mcp.rs),
 # and Codex's configuration, which defines its servers.
 sha2 = "0.10"
+# And this one: a letter from Word is a ZIP file (given/papers.rs).
+flate2 = "1"
 # In the tree as well: the words that make a phone's buttons work once (phone.rs).
 getrandom = "0.4"
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
-reqwest = { version = "0.13", default-features = false, features = ["gzip", "json", "rustls", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["form", "gzip", "json", "query", "rustls", "system-proxy"] }
+# In the tree through rustls: whether it was OpenAI that says who signed in (chatgpt.rs).
+aws-lc-rs = { version = "1", default-features = false }
+# Other calendars (agenda/calendars.rs): time zones, theirs and this computer's. The system's own tables, but on
+# Windows, which has none of this kind.
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 # The island's system card: CPU and memory load.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
@@ -48,39 +54,79 @@ sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 windows = { version = "0.62", features = [
   "Media_Control",
   "Storage_Streams",
+  "Wdk_System_SystemInformation",
+  "Win32_Devices_Display",
   "Win32_Foundation",
   "Win32_Globalization",
+  "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_NetworkListManager",
   "Win32_Security",
   "Win32_Security_Authorization",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_IO",
   "Win32_System_LibraryLoader",
+  "Win32_System_Ole",
   "Win32_System_Performance",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Shutdown",
   "Win32_System_SystemInformation",
   "Win32_Storage_FileSystem",
   "Win32_System_Threading",
   "Win32_System_Time",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
   "Win32_UI_Input",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# Already in the tree through Tauri: hears of a page whose process ended (revive.rs).
+webview2-com = "0.39"
 keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
 
 # macOS: the relay socket and process info come from libc; the click guard reads
 # AppKit mouse events, and the system language comes from Foundation.
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
+# The graphics load as well, here alone: elsewhere this feature loads a driver's library or
+# misses half of it, and `widgets/stats.rs` asks the system itself.
+sysinfo = { version = "0.40", default-features = false, features = ["gpu"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSLocale", "NSString"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
+# NSWorkspace, NSImage, NSImageRep, NSBitmapImageRep, NSGraphics and NSGraphicsContext: the picture of a program
+# (`app_icon`). What is dragged onto the island and out of it: the others (`shelf`).
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "block2",
   "objc2-core-graphics",
+  "NSBitmapImageRep",
+  "NSDragging",
+  "NSDraggingItem",
+  "NSDraggingSession",
   "NSEvent",
+  "NSGraphics",
+  "NSGraphicsContext",
+  "NSImage",
+  "NSImageRep",
+  "NSPasteboard",
+  "NSResponder",
+  "NSView",
+  "NSWindow",
+  "NSWorkspace",
 ] }
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventTypes"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGImage"] }
 
 # Linux: the relay socket and process info come from libc; X11 (loaded at run
 # time) answers the click guard, "go to window" and full-screen quiet; D-Bus
@@ -92,15 +138,23 @@ dbus = "0.9"
 gtk = "0.18"
 keyring = { version = "3.6", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"
+# Already in the tree through Tauri: hears of a page whose process ended (revive.rs).
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
 # Already in the tree through Tauri: tells the click guard whether the island
 # is an X11 window it can see, or a native Wayland one it can't.
 raw-window-handle = "0.6"
 x11-dl = "2"
-# Global shortcuts (hotkeys/x11.rs): already in the tree through the shortcut
-# plugin's X11 backend, which Nobi doesn't start on Linux.
-x11rb = { version = "0.13", features = ["xkb"] }
+# Global shortcuts (hotkeys/x11.rs) and the picture of the screen (look/linux.rs): already
+# in the tree through the shortcut plugin's X11 backend, which Nobi doesn't start on Linux.
+x11rb = { version = "0.13", features = ["screensaver", "shape", "xkb"] }
 
 [features]
 # Only for .github/workflows/update-test.yml: a release server and a key of the
 # test's own, given at build time. Never in a build people get.
 update-test = []
+# Only for .github/workflows/cinema-test.yml: opens a few videos by itself, says what became of them, and
+# quits (cinema/trial.rs). Never in a build people get.
+cinema-test = []
+# Only for .github/workflows/call-test.yml: holds a talk with a far end of its own, says what came of it, and
+# quits (live/trial.rs). Never in a build people get.
+call-test = []

@@ -93,6 +93,11 @@ impl Provider {
                 ("Stop", 10),
                 ("SubagentStart", 10),
                 ("SubagentStop", 10),
+                // Escape (since 0.150), and a model that refuses (since 0.180): nothing else
+                // tells of them. A Codex that doesn't know a name passes over that entry.
+                ("Interrupt", 3),
+                ("PreModelRequest", 3),
+                ("PostModelRequest", 3),
             ],
             Self::Cursor => &[
                 ("sessionStart", 10),
@@ -219,6 +224,10 @@ pub struct Status {
     /// The agent's file is there but couldn't be read or parsed: whether
     /// Nobi's entries are in it is unknown (`hooks::HookStatus::read_error`).
     pub read_error: Option<String>,
+    /// The file can't be read as settings, but names Nobi's relay: it was connected.
+    pub mentions_us: bool,
+    /// The agent seems to be on this computer (found.rs).
+    pub found: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -431,30 +440,9 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
     Ok(Value::Object(root))
 }
 
-fn parse(bytes: &[u8], path: &str) -> Result<Value, String> {
-    let text = settings::strip_bom(bytes);
-    if text.iter().all(u8::is_ascii_whitespace) {
-        return Ok(json!({}));
-    }
-    match serde_json::from_slice::<Value>(text) {
-        Ok(v) if v.is_object() => Ok(v),
-        Ok(_) => Err(say!(
-            "{path} isn't a JSON object — Nobi won't touch it.",
-            "{path} bir JSON nesnesi değil — Nobi dokunmayacak.",
-            path = path
-        )),
-        Err(err) => Err(say!(
-            "{path} isn't valid JSON ({err}) — Nobi won't overwrite it.",
-            "{path} geçerli JSON değil ({err}) — Nobi üzerine yazmayacak.",
-            path = path,
-            err = err
-        )),
-    }
-}
-
 fn snapshot(path: &Path) -> Result<(Value, Option<Vec<u8>>), String> {
     let bytes = hooks::settings_bytes(path)?;
-    let value = parse(bytes.as_deref().unwrap_or_default(), &path.display().to_string())?;
+    let value = hooks::parse_settings(bytes.as_deref().unwrap_or_default(), &path.display().to_string())?;
     Ok((value, bytes))
 }
 
@@ -642,7 +630,7 @@ fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
         }
         (false, _) => {}
     }
-    Ok(Change::new(path, before, &current, &Value::Object(next), install, install))
+    Change::new(path, before, &current, &Value::Object(next), install, install)
 }
 
 /// The plugins, as Amp and OpenCode load them but for the path of the relay.
@@ -660,6 +648,13 @@ pub fn patience(provider: Provider, event: &str) -> Duration {
     Duration::from_secs(seconds.min().unwrap_or(0))
 }
 
+/// Whether a file nobody can read as settings names Nobi's relay all the same: it was
+/// connected, and nobody can tell whether it is. Any other is no business of Nobi's.
+fn mentions_us(provider: Provider, read_error: Option<&String>) -> bool {
+    let named = |bytes: Vec<u8>| String::from_utf8_lossy(&bytes).contains("nobi-hook");
+    read_error.is_some() && std::fs::read(provider.settings_path()).is_ok_and(named)
+}
+
 pub fn status(provider: Provider) -> Status {
     if provider.shape() != Shape::Merged {
         let (events, stale, read_error) = other_state(provider);
@@ -672,6 +667,8 @@ pub fn status(provider: Provider) -> Status {
             hook_ready: hook_path.exists(),
             events,
             stale,
+            mentions_us: mentions_us(provider, read_error.as_ref()),
+            found: found(provider),
             read_error,
         };
     }
@@ -693,8 +690,14 @@ pub fn status(provider: Provider) -> Status {
         hook_ready: hook_path.exists(),
         events,
         stale,
+        mentions_us: mentions_us(provider, read_error.as_ref()),
+        found: found(provider),
         read_error,
     }
+}
+
+fn found(provider: Provider) -> bool {
+    crate::found::agent(provider.name(), &provider.settings_path())
 }
 
 fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
@@ -705,7 +708,7 @@ fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
     let (current, before) = snapshot(&path)?;
     let next = merged(provider, &current, install)?;
     let needs_relay = !installed_events(provider, &next).0.is_empty();
-    Ok(Change::new(path, before, &current, &next, install, needs_relay))
+    Change::new(path, before, &current, &next, install, needs_relay)
 }
 
 /// The diff to review before anything is written, remembered with the exact
@@ -774,7 +777,7 @@ pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
     backups.iter().take(MOVE_BACKUPS_READ).any(|(_, backup)| {
         std::fs::read(backup)
             .ok()
-            .and_then(|bytes| parse(&bytes, &backup.display().to_string()).ok())
+            .and_then(|bytes| hooks::parse_settings(&bytes, &backup.display().to_string()).ok())
             .is_some_and(|value| !installed_events(provider, &value).0.is_empty())
     })
 }
@@ -1443,11 +1446,20 @@ mod tests {
         assert_eq!(left, json!({ "ui": { "theme": "GitHub" } }));
         assert!(!status(Provider::Gemini).installed);
 
-        // Settings with comments (Gemini CLI reads them) are refused, never rewritten.
+        // Settings with comments, as Gemini CLI reads them, keep them, and are what they were without ours.
         let commented = b"{\n  // mine\n  \"ui\": {}\n}\n".to_vec();
         std::fs::write(&path, &commented).unwrap();
-        assert!(preview(Provider::Gemini, true).is_err());
+        let plan = preview(Provider::Gemini, true).unwrap();
+        apply(Provider::Gemini, true, &plan.fingerprint).unwrap();
+        let with = std::fs::read_to_string(&path).unwrap();
+        assert!(with.contains("  // mine\n") && with.contains("\"SessionStart\""), "{with}");
+        assert!(status(Provider::Gemini).installed);
+        let plan = preview(Provider::Gemini, false).unwrap();
+        apply(Provider::Gemini, false, &plan.fingerprint).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), commented);
+        // One where nobody could say what it means is left alone.
+        std::fs::write(&path, "{ \"ui\": ").unwrap();
+        assert!(preview(Provider::Gemini, true).is_err());
         drop(home);
     }
 

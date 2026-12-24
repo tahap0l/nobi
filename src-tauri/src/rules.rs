@@ -25,6 +25,7 @@
 // (`deciding_rule`): resolving paths must never turn a user's deny into a prompt.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Mutex;
 
 use regex::{Regex, RegexBuilder};
@@ -95,6 +96,9 @@ pub struct Evaluation {
 /// ran outside the sandbox (`dangerouslyDisableSandbox`): it covers the same
 /// request again only at that level or lower, and sandboxed and unsandboxed
 /// runs are different requests.
+///
+/// One is wider: with a plan, the user may let its session edit the project's files
+/// (`let_edit`), as far as such an edit is of low risk.
 #[derive(Default)]
 pub struct SessionGrants(Mutex<HashMap<GrantKey, Granted>>);
 
@@ -116,6 +120,8 @@ pub struct Grant {
     pub target: String,
     /// The folder a command or an MCP call runs in; "" where the target says where.
     pub folder: String,
+    /// It is for editing whatever file lies in `folder`; there is no tool and no target.
+    pub edits: bool,
     pub level: Level,
     /// It holds for the request outside the sandbox.
     pub unsandboxed: bool,
@@ -158,6 +164,21 @@ impl SessionGrants {
         self.0.lock().unwrap().get(&key).is_some_and(|granted| level <= granted.level)
     }
 
+    /// The session may edit files in `folder` (`may_edit`) without asking, where the risk is low.
+    pub fn let_edit(&self, session: &str, folder: &str) {
+        self.grant_at(session, "", "", &format!("{EDITS}{folder}"), false, Level::Low);
+    }
+
+    /// Whether it may edit the file at `path` so.
+    fn lets_edit(&self, session: &str, path: &str, home: &str) -> bool {
+        let folders: Vec<String> = {
+            let map = self.0.lock().unwrap();
+            let own = map.keys().filter(|key| key.0 == session);
+            own.filter_map(|key| key.3.strip_prefix(EDITS)).map(String::from).collect()
+        };
+        folders.iter().any(|folder| within_exact(path, folder, home) && ends_up_in(path, folder))
+    }
+
     /// The session is over, and what it was allowed with it. Whether there was anything.
     pub fn forget_session(&self, session: &str) -> bool {
         self.forget(|(s, ..)| s == session)
@@ -184,7 +205,8 @@ impl SessionGrants {
                 id: grant_id(key),
                 tool: key.1.clone(),
                 target: key.2.clone(),
-                folder: key.3.strip_prefix(FOLDER).unwrap_or_default().to_string(),
+                folder: key.3.strip_prefix(FOLDER).or(key.3.strip_prefix(EDITS)).unwrap_or_default().to_string(),
+                edits: key.3.starts_with(EDITS),
                 level: granted.level,
                 unsandboxed: key.4,
                 at: granted.at,
@@ -197,6 +219,29 @@ impl SessionGrants {
 
 /// Where a grant holds that is for a folder, not for one file.
 const FOLDER: &str = "folder:";
+/// Where one holds that is for editing the files of a folder.
+const EDITS: &str = "edits:";
+
+/// The folder whose files a session may edit without asking, should the user say so with its
+/// plan: the project it works in. None where that would come to nothing (automatic approvals
+/// are off, or here everything counts one level riskier), and where the folder is no project
+/// but a whole home folder, or lies above one.
+pub fn may_edit(settings: &Settings, session: &str, cwd: &str) -> Option<String> {
+    if crate::trap::wary(session) {
+        return None;
+    }
+    may_edit_at(settings, cwd, &risk::user_folders().0)
+}
+
+fn may_edit_at(settings: &Settings, cwd: &str, home: &str) -> Option<String> {
+    ceiling(settings)?;
+    if policy_for_at(&settings.projects, cwd, home).is_some_and(|p| p.mode == "strict") {
+        return None;
+    }
+    let folder = risk::work_folder_as_named(cwd, home);
+    let deep = folder.split('/').filter(|part| !part.is_empty() && !part.ends_with(':')).count();
+    (deep >= 2 && !within(home, &folder, home)).then_some(folder)
+}
 
 /// Where a grant for `a` holds: the file a path resolved to; for a command or
 /// an MCP call, the folder it runs in, as named (`risk::work_folder_as_named`);
@@ -208,9 +253,9 @@ fn grant_place(a: &Assessment, cwd: &str, home: &str) -> String {
     }
 }
 
-/// Whether a request asks to run outside Claude Code's sandbox.
+/// Whether a request asks to run outside its agent's sandbox.
 pub fn unsandboxed(input: &Value) -> bool {
-    input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true)
+    input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true) || risk::leaves_codex_sandbox(input)
 }
 
 pub fn level_name(l: Level) -> &'static str {
@@ -240,6 +285,10 @@ fn ceiling(settings: &Settings) -> Option<Level> {
 }
 
 fn within(path: &str, folder: &str, home: &str) -> bool {
+    // Strict "everywhere" on macOS and Linux; `norm` leaves nothing of it.
+    if folder.trim() == "/" {
+        return path.starts_with('/');
+    }
     let (p, f) = (risk::norm(path), risk::norm(&expand_home(folder, home)));
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
 }
@@ -263,17 +312,41 @@ fn norm_cased(path: &str) -> String {
     }
 }
 
+/// The whole computer, which nobody trusts: the root, or the drive the home folder is on.
+fn whole_computer(folder: &str, home: &str) -> bool {
+    let f = norm_cased(folder.trim());
+    f.is_empty() || (f.len() == 2 && f.ends_with(':') && norm_cased(home).starts_with(&f))
+}
+
 /// `within` for what loosens — a trusted project, a rule that lets a request
 /// through or calms it: where folder names tell case apart, it holds only for
 /// the folder as named, so trusting /home/dev/work trusts no /home/dev/WORK.
 /// What tightens (strictness, a deny, ask or raise) keeps `within`, which
 /// catches every spelling.
 fn within_exact(path: &str, folder: &str, home: &str) -> bool {
+    if whole_computer(folder, home) {
+        return false;
+    }
     if FOLDERS_FOLD_CASE {
         return within(path, folder, home);
     }
     let (p, f) = (norm_cased(path), norm_cased(&expand_home(folder, home)));
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
+}
+
+/// Whether what is written at `path` ends up in `folder`, with every link on the way followed: a project
+/// may have one that leads out of it. What isn't there yet leads nowhere else.
+fn ends_up_in(path: &str, folder: &str) -> bool {
+    let Ok(folder) = std::fs::canonicalize(folder) else { return false };
+    for at in Path::new(path).ancestors() {
+        match std::fs::canonicalize(at) {
+            Ok(real) => return real.starts_with(&folder),
+            // A link to something that isn't there: written through, it would be.
+            Err(_) if std::fs::symlink_metadata(at).is_ok() => return false,
+            Err(_) => {}
+        }
+    }
+    false
 }
 
 /// A folder written from the home folder (`~/x`, `$HOME/x`, `${HOME}/x`,
@@ -934,6 +1007,9 @@ fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment, home: &str) -> b
     let pattern = rule.pattern.trim();
     commands_of(a, req.input).iter().all(|command| match rule.mode.as_str() {
         "exact" if !pattern.is_empty() => true,
+        // Its output over a file that is there is one more thing it does, as a second
+        // command is: `npm test > src/index.ts` is not what "npm test" allows.
+        _ if !pattern.contains('>') && risk::writes_over(command, req.tool, req.cwd, home) => false,
         "regex" if !pattern.is_empty() => !runs_past_its_match(command, pattern),
         _ => !runs_more_than(command, pattern),
     })
@@ -1022,7 +1098,7 @@ fn judge(
     folders: (&str, Option<&str>),
 ) -> Evaluation {
     let off: risk::Disabled = settings.disabled_categories.iter().cloned().collect();
-    let mut a = risk::assess_at(req.tool, req.input, req.cwd, req.truncated, &off, folders);
+    let mut a = risk::assess_here(req.tool, req.input, req.cwd, req.truncated, &off, folders);
     a.learn(learned);
     let policy = if !off.contains(crate::trap::TRAP) && crate::trap::wary(req.session) {
         "wary".to_string()
@@ -1167,18 +1243,23 @@ fn judge(
 
     // A grant from the card is still an automatic approval: it obeys the same
     // ceiling as rules and trusted projects (and never goes past medium).
-    if grants.covers(req.session, req.tool, &a.target, &place, unsandboxed(req.input), a.level)
+    let edits = a.kind == Kind::Write
+        && a.level == Level::Low
+        && risk::placed(a.resolved_path(), folders.0)
+            .is_some_and(|path| grants.lets_edit(req.session, &path, folders.0));
+    if (edits || grants.covers(req.session, req.tool, &a.target, &place, unsandboxed(req.input), a.level))
         && a.level <= Level::Medium
         && may_auto_allow(a.level)
     {
-        return verdict(
-            Outcome::Allow,
-            Some("session"),
-            rescored_by,
-            Some(pick("Allowed earlier in this session.", "Bu oturum için izin verilmişti.").into()),
-            None,
-            a,
-        );
+        let why = if edits {
+            pick(
+                "You let it edit this project's files with its plan.",
+                "Planıyla birlikte bu projenin dosyalarını düzenlemesine izin verdin.",
+            )
+        } else {
+            pick("Allowed earlier in this session.", "Bu oturum için izin verilmişti.")
+        };
+        return verdict(Outcome::Allow, Some("session"), rescored_by, Some(why.into()), None, a);
     }
 
     if policy == "trusted" && a.level == Level::Low && may_auto_allow(Level::Low) {
@@ -1358,6 +1439,42 @@ mod tests {
     }
 
     #[test]
+    fn an_allow_rule_says_nothing_of_the_file_the_output_goes_over() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join(format!("rules-over-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("src")).unwrap();
+        std::fs::write(folder.join("src/index.ts"), "code").unwrap();
+        let cwd = folder.to_string_lossy().into_owned();
+        let of = |rule: UserRule, c: &str| {
+            let input = bash(c);
+            let req = Request { tool: "Bash", input: &input, cwd: &cwd, session: "s", truncated: false };
+            evaluate(&req, &with_rule(rule), &SessionGrants::default()).outcome
+        };
+        let rule = |pattern: &str, mode: &str| UserRule {
+            pattern: pattern.into(),
+            mode: mode.into(),
+            action: "allow".into(),
+            ..UserRule::default()
+        };
+        for mode in ["prefix", "contains"] {
+            for passes in
+                ["npm test", "npm test 2>&1", "npm test > /dev/null", "npm test > test.log", "npm test >> a.log"]
+            {
+                assert_eq!(of(rule("npm test", mode), passes), Outcome::Allow, "{mode} {passes}");
+            }
+            for asks in ["npm test > src/index.ts", "npm test >> src/index.ts", "npm test &> src/index.ts"] {
+                assert_eq!(of(rule("npm test", mode), asks), Outcome::Ask, "{mode} {asks}");
+            }
+        }
+        assert_eq!(of(rule("^npm test\\b", "regex"), "npm test > src/index.ts"), Outcome::Ask);
+        // What the rule itself writes out is what it allows.
+        assert_eq!(of(rule("npm test > src/index.ts", "prefix"), "npm test > src/index.ts"), Outcome::Allow);
+        assert_eq!(of(rule("npm test > src/index.ts", "exact"), "npm test > src/index.ts"), Outcome::Allow);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn a_rule_can_rescore_but_not_hide_critical() {
         let s = with_rule(UserRule { pattern: "rm -rf dist".into(), action: "low".into(), ..UserRule::default() });
         let e = run(&s, "Bash", bash("rm -rf dist"));
@@ -1389,6 +1506,96 @@ mod tests {
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session: "s1", truncated: false };
         grants.grant("s1", "Bash", "git push --force origin main", &e.grant_place);
         assert_eq!(evaluate(&req, &with_rule(rescore), &grants).outcome, Outcome::Ask);
+    }
+
+    /// A folder on the disk with projects in it, gone with the test.
+    struct Desk(std::path::PathBuf);
+
+    impl Desk {
+        fn new(name: &str) -> (Self, String) {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+            let root = root.join(format!("rules-{name}-{}", std::process::id()));
+            for folder in ["shop/src", "bank"] {
+                std::fs::create_dir_all(root.join(folder)).unwrap();
+            }
+            let root = std::fs::canonicalize(root).unwrap();
+            let named = root.to_string_lossy().trim_start_matches(r"\\?\").replace('\\', "/");
+            (Self(root), named)
+        }
+    }
+
+    impl Drop for Desk {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_plan_can_let_its_session_edit_the_projects_files() {
+        let (_desk, root) = Desk::new("plan");
+        let shop = format!("{root}/shop");
+        let folders = ("/home/dev", None);
+        let write = |path: &str| json!({ "file_path": path, "content": "x" });
+        let grants = SessionGrants::default();
+        let asks = |session: &str, tool: &str, input: &Value, settings: &Settings| {
+            let req = Request { tool, input, cwd: &shop, session, truncated: false };
+            judge(&req, &[], settings, &grants, folders).outcome
+        };
+        let s = Settings::default();
+        let main = write(&format!("{shop}/src/main.ts"));
+        assert_eq!(asks("s1", "Write", &main, &s), Outcome::Ask);
+        let folder = may_edit_at(&s, &shop, folders.0).unwrap();
+        grants.let_edit("s1", &folder);
+        assert_eq!(asks("s1", "Write", &main, &s), Outcome::Allow);
+        assert_eq!(
+            asks("s1", "Edit", &json!({ "file_path": "src/a.ts", "old_string": "a", "new_string": "b" }), &s),
+            Outcome::Allow
+        );
+        // Nobody else's session, no file beside the project, no command, and nothing risky in it.
+        assert_eq!(asks("s2", "Write", &main, &s), Outcome::Ask);
+        for path in [
+            &format!("{root}/shop2/a.ts"),
+            &format!("{shop}/../bank/a.ts"),
+            "/home/dev/.bashrc",
+            &format!("{shop}/.git/hooks/pre-commit"),
+            &format!("{shop}/.env"),
+        ] {
+            assert_eq!(asks("s1", "Write", &write(path), &s), Outcome::Ask, "{path}");
+        }
+        // Nor a file that only seems to be in the project.
+        #[cfg(unix)]
+        {
+            let link = |to: &str, at: &str| std::os::unix::fs::symlink(format!("{root}/{to}"), format!("{shop}/{at}"));
+            link("bank", "lib").unwrap();
+            link("bank/new.ts", "new.ts").unwrap();
+            link("shop/src", "own").unwrap();
+            for path in ["lib/ledger.ts", "lib/deep/er/ledger.ts", "new.ts"] {
+                assert_eq!(asks("s1", "Write", &write(&format!("{shop}/{path}")), &s), Outcome::Ask, "{path}");
+            }
+            for path in ["own/a.ts", "not/there/yet.ts"] {
+                assert_eq!(asks("s1", "Write", &write(&format!("{shop}/{path}")), &s), Outcome::Allow, "{path}");
+            }
+        }
+        assert_eq!(asks("s1", "Bash", &bash("npm test"), &s), Outcome::Ask);
+        // The ceiling and a strict project hold for it too.
+        let off = Settings { auto_allow_max: "none".into(), ..Settings::default() };
+        assert_eq!(asks("s1", "Write", &main, &off), Outcome::Ask);
+        assert_eq!(may_edit_at(&off, &shop, folders.0), None);
+        let strict = Settings {
+            projects: vec![ProjectPolicy { path: root.clone(), mode: "strict".into(), ..ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        assert_eq!(asks("s1", "Write", &main, &strict), Outcome::Ask);
+        assert_eq!(may_edit_at(&strict, &shop, folders.0), None);
+        // A whole home folder is no project.
+        for cwd in ["/home/dev", "/home", "/", "/srv"] {
+            assert_eq!(may_edit_at(&s, cwd, folders.0), None, "{cwd}");
+        }
+        assert!(may_edit_at(&s, "/home/dev/shop", folders.0).is_some());
+        let [grant] = &grants.list()[..] else { panic!() };
+        assert_eq!((grant.edits, grant.folder.as_str(), grant.tool.as_str()), (true, folder.as_str(), ""));
+        assert!(grants.take_back(&grant.id));
+        assert_eq!(asks("s1", "Write", &main, &s), Outcome::Ask);
     }
 
     #[test]
@@ -1591,6 +1798,18 @@ mod tests {
         }
         // Nesting still decides first: the deeper folder wins over a tighter parent.
         assert_eq!(mode_at(vec![policy("strict", "/w"), policy("trusted", "/w/app")], "/w/app/x"), "trusted");
+        // "/" is every folder for what tightens, and none for trust.
+        assert_eq!(mode_at(vec![policy("strict", "/")], "/srv/app"), "strict");
+        assert_eq!(mode_at(vec![policy("strict", "/"), policy("trusted", "/w/app")], "/w/app/x"), "trusted");
+        assert_ne!(mode_at(vec![policy("trusted", "/")], "/srv/app"), "trusted");
+        // Nor is the drive one's home is on, however it is written. Another drive is a folder like any.
+        let home = r"C:\Users\dev";
+        for whole in [r"C:\", "C:/", "c:/", "/c/", "/c"] {
+            assert!(!within_exact(r"C:\Users\dev\app", whole, home), "{whole}");
+        }
+        assert!(within_exact(r"C:\Users\dev\app", r"C:\Users", home));
+        assert!(within_exact(r"D:\work\app", r"D:\", home));
+        assert!(within_exact("/c/app", "/c", "/home/dev"), "a folder of that name");
     }
 
     #[test]
@@ -2117,6 +2336,15 @@ mod tests {
         let unsandboxed = json!({ "command": cmd, "dangerouslyDisableSandbox": true });
         let e = evaluate_at(&req(&unsandboxed), &s, &grants, ("/home/dev", None));
         assert_ne!(e.by, Some("session"));
+        // So it is for Codex. It asks for little else, so its card says why, and the level stays.
+        for asks in ["require_escalated", "with_additional_permissions"] {
+            let input = json!({ "command": cmd, "description": "Run the tests?", "sandbox_permissions": asks });
+            let e = evaluate_at(&req(&input), &s, &grants, ("/home/dev", None));
+            assert_ne!(e.by, Some("session"), "{asks}");
+            assert_eq!(e.assessment.level, Level::Low);
+            assert!(e.assessment.findings.iter().any(|f| f.category == "sandbox_off" && f.label.contains("Codex")));
+        }
+        assert!(!super::unsandboxed(&json!({ "command": cmd, "sandbox_permissions": "use_default" })));
         // Scored higher than when it was granted (a strict project): not covered.
         let strict = Settings {
             projects: vec![ProjectPolicy { path: CWD.into(), mode: "strict".into(), ..ProjectPolicy::default() }],

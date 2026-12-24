@@ -3,7 +3,8 @@
 // (website/mascot-engine.ts); the island has its own loop.
 
 import type { MascotTheme } from "../core/mascot-theme";
-import { HALF_RATE_MS, OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./owl";
+import type { Outfit } from "../core/outfit";
+import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood } from "./owl";
 
 export interface EmbeddedMascot {
   setTheme(theme: MascotTheme): void;
@@ -12,6 +13,8 @@ export interface EmbeddedMascot {
   setActivity(activity: Activity | null): void;
   /** Music plays: idle, it puts its headphones on. */
   setMusic(on: boolean): void;
+  /** What it wears, null for nothing. It hops on and off; called right after `mountMascot` it is on from the start. */
+  setOutfit(outfit: Outfit | null): void;
   /** While its mood is "listening": how loud the voice is, 0 to 1. */
   loud(level: number): void;
   emote(emote: OwlEmote): void;
@@ -47,8 +50,12 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
   host.replaceChildren(canvas);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  let frame = 0;
+  let asked = false;
   let last = 0;
+  /** How wide it is drawn, how long the next drawing may wait (ms), and what brings it while the loop sleeps until then. */
+  let width = 0;
+  let pause = 0;
+  let hurry = () => {};
   let visible = true;
   let alive = true;
 
@@ -66,7 +73,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     ctx.clearRect(0, 0, w, h);
     // The body is a square that stands near the host's lower edge: above it is
     // headroom for "!", ticks and hops, beside it room for tails and wings.
-    const size = Math.min(w / 1.2, h / 1.36);
+    const size = (width = Math.min(w / 1.2, h / 1.36));
     ctx.translate((w - size) / 2, h - 1.36 * size);
     engine.draw(ctx, size, 1.64 * size);
   }
@@ -78,28 +85,32 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
    * waits for the eyes) nothing moves and no frame is drawn.
    */
   function tick(now: number) {
-    frame = 0;
+    asked = false;
     if (!alive) return;
-    if (last && !engine.brisk && now - last < HALF_RATE_MS) {
-      schedule();
+    if (last && now - last < pause - 4) {
+      schedule(0);
       return;
     }
-    engine.update(last ? Math.max(0, now - last) / 1000 : 1 / 60);
+    const dt = last ? Math.min(Math.max(50, pause + 30), Math.max(0, now - last)) / 1000 : 1 / 60;
+    // The engine takes no more than a twentieth of a second at once.
+    for (let left = dt; left > 1e-6; left -= 0.05) engine.update(Math.min(left, 0.05));
     last = now;
     paint();
-    if (!still.matches || engine.busy) schedule();
+    pause = engine.pause(width);
+    if (!still.matches || engine.busy) schedule(pause);
   }
 
-  function schedule() {
-    if (!frame && alive && visible && pageShown && document.visibilityState === "visible") {
-      frame = requestAnimationFrame(tick);
-    }
+  function schedule(wait: number) {
+    if (asked || !alive || !visible || !pageShown || document.visibilityState !== "visible") return;
+    asked = true;
+    hurry = nextFrame(tick, wait);
   }
 
-  /** After a change: draw towards it. */
+  /** After a change: draw towards it, at once. */
   function refresh() {
     last = 0;
-    schedule();
+    if (asked) hurry();
+    else schedule(0);
   }
 
   function look(event: PointerEvent) {
@@ -107,7 +118,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     engine.lookX = Math.tanh((event.clientX - box.left - box.width / 2) / 260);
     engine.lookY = -Math.tanh((event.clientY - box.top - box.height / 2) / 200);
     // A still mascot's loop stops once it is calm: the eyes need it again.
-    if (still.matches && !frame) refresh();
+    if (still.matches && !asked) refresh();
   }
 
   const seen = new IntersectionObserver((entries) => {
@@ -115,7 +126,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     refresh();
   });
   seen.observe(canvas);
-  const resized = new ResizeObserver(() => (still.matches ? paint() : schedule()));
+  const resized = new ResizeObserver(() => (still.matches ? paint() : schedule(0)));
   resized.observe(host);
   window.addEventListener("pointermove", look, { passive: true });
   document.addEventListener("visibilitychange", refresh);
@@ -140,9 +151,13 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
       engine.setMusic(on);
       refresh();
     },
+    setOutfit(outfit) {
+      engine.setOutfit(outfit);
+      refresh();
+    },
     loud(level) {
       engine.loud = level;
-      schedule();
+      schedule(0);
     },
     emote(emote) {
       engine.triggerEmote(emote);
@@ -162,7 +177,6 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     destroy() {
       alive = false;
-      cancelAnimationFrame(frame);
       seen.disconnect();
       resized.disconnect();
       window.removeEventListener("pointermove", look);

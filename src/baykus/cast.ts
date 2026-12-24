@@ -9,8 +9,11 @@
 import type { MascotTheme } from "../core/mascot-theme";
 import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
+import { astronaut, cloud, ghost, robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
+import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
+import { cactus, lantern, mushroom, nazar } from "./things";
 
 export interface Palette {
   headTop: string;
@@ -25,7 +28,7 @@ export interface Palette {
   wingEdge: string;
   /** What the shade on every shape is mixed with: a deep tone of the character's own. */
   shadow: string;
-  /** Mouth and closed eyes; `lash` where the eyes sit on a dark patch. */
+  /** Mouth and closed eyes; `lash` where the eyes sit on something as dark as that. */
   line: string;
   lash?: string;
   lid: string;
@@ -49,10 +52,43 @@ export interface Palette {
   inner: string;
 }
 
+/**
+ * Where the signs in the air stand (owl units, for a mascot of any size): in
+ * the clear beside its head, whatever that has there. Measured on the pose each
+ * sign comes with, through all of its movement.
+ */
+export interface SignPlaces {
+  /** The middles of the "!" and of the "?". */
+  bang: readonly [x: number, y: number];
+  question: readonly [x: number, y: number];
+  /** Where a sleeper's z's set out from, and the first of the dots of a thought. */
+  z: readonly [x: number, y: number];
+  dots: readonly [x: number, y: number];
+  /** Where a drop of sweat begins to run, and the middle of the arcs a voice comes in on. */
+  drop: readonly [x: number, y: number];
+  voice: readonly [x: number, y: number];
+  /** How high the badge of a decision stands. */
+  badge: number;
+  /** How far to either side the rings of a call begin; without it, a little inside of what its head reaches. */
+  ring?: number;
+}
+
+/** How a character goes on foot. */
+export interface Gait {
+  /** Two steps take this long (s), and each foot holds the ground for this part of them. */
+  stride: number;
+  hold: number;
+  /** So high a foot lifts, and the body with it: a small bob over the foot it stands on, or a leap from one to the other. */
+  up: number;
+  bob: number;
+  leaps?: boolean;
+}
+
 export interface Character {
   colors: Palette;
   head: Outline;
-  body: Outline;
+  /** Left out by one that is all of a piece: its head is the whole of it. */
+  body?: Outline;
   eye: {
     x: number;
     y: number;
@@ -64,22 +100,46 @@ export interface Character {
     right?: string;
     /** How much of a slit the pupil is, 0..1. */
     slit?: number;
+    /** How far what is round the eye reaches, against the eye: a turret, a ring. Glasses go round that. */
+    socket?: number;
+    /** The small light in it is a star. */
+    star?: boolean;
   };
   shoulder: { x: number; y: number };
   /** How far the head reaches with its ears, horns or mane: half its width, its top, and below its chin. */
   bust: readonly [half: number, top: number, bottom?: number];
-  /** Limbs in front of the head: arms, which a mane or a ruff would hide. */
-  limbsInFront?: boolean;
+  /** Where its signs stand, where the owl's places (`SIGN_AT` in owl.ts) are not in clear air. */
+  signs?: Partial<SignPlaces>;
+  /** Limbs in front of the head: arms, which a mane or a ruff would hide. "holding": only while there is something in them. */
+  limbsInFront?: boolean | "holding";
   /** How much its outline bristles when it is startled: 1 for feathers and fur, 0 for skin. */
   fluff?: number;
   /** How dark the head's shadow on the chest is. */
   neck?: number;
+  /** So high it floats, for one that does not stand: the ground is where the others' feet are. */
+  floats?(s: Stage): number;
+  /** It has no feet to stroll on: it glides, and leans into its way. */
+  glides?: boolean;
+  /** Its own way to go on foot; the others take short steps (`STEPS` in owl.ts). */
+  gait?: Gait;
+  /** How little it weighs: its hops take so many times as long, and its limbs and its head come after as slowly. */
+  light?: number;
   /** Takes on the colour of what is going on, this far (0..1). */
   changes?: number;
+  /** Only its head does: a lantern's glass, not its brass. */
+  headChanges?: boolean;
+  /** One great eye in the middle (`eye.x` is 0) instead of two: an `eyeball` of its own, and cheeks where it draws them. */
+  single?: boolean;
   /** Resting cheek blush, 0..1. */
   blush?: number;
   /** A tail that shows, so an idle flick of it is worth playing. */
   hasTail?: boolean;
+  /**
+   * Something of it that moves by itself faster than breath does: hundredths of its
+   * width a second, as it is now where that depends on something. Light that comes
+   * and goes counts for as much as makes its steps too small to see.
+   */
+  flows?: number | ((s: Stage) => number);
   /** Behind the body. */
   tail?(s: Stage, C: Palette): void;
   /** Over the body: belly, bib, feet. */
@@ -88,6 +148,8 @@ export interface Character {
   limb(s: Stage, C: Palette, raise: number, side: number): void;
   /** Behind the head: ears, mane, horns. */
   behind?(s: Stage, C: Palette, head: Outline): void;
+  /** Fills the head, whose path is on the canvas: for one that two colours from top to bottom don't make. */
+  skin?(s: Stage, C: Palette): void;
   /** On the head, under the eyes, clipped to its silhouette. */
   face?(s: Stage, C: Palette): void;
   /** Beak or snout. x = 0 is where it points. */
@@ -96,16 +158,40 @@ export interface Character {
   out?: number;
   /** In front of everything on the head. */
   front?(s: Stage, C: Palette, head: Outline): void;
+  /** Where clothes (`clothes.ts`) suit it, where the places worked out from its head don't. */
+  wears?: Wears;
+  /** The frame of its reading glasses, where a dark one would not show on its face. */
+  frames?: string;
+  /** A head with corners: how round headphones go over them. */
+  corner?: number;
+  /** Worn on the head, over everything on it and whichever way it is turned: a hood, a cap. */
+  cap?(s: Stage, C: Palette, head: Outline): void;
+  /** In front of the head and behind the hands, in the body's frame: the pot it sits in. It wears the session's colour. */
+  rim?(s: Stage, C: Palette, accent: string | null): void;
   /** Stretches the head above its middle, for a character without ears to raise. */
   crown?(s: Stage): number;
   /** An eye of another make than the others': in its own frame, `open` 0..1. */
   eyeball?(s: Stage, C: Palette, side: number, r: number, open: number): void;
   /** A collar of its own, in the session's colour when there is one; `y` is its lowest point. */
   neckwear?(s: Stage, C: Palette, accent: string | null, y: number): void;
+  /** It wears that round the whole of itself, under its arms. */
+  belted?: boolean;
+  /** The colour of its lids, for a face that changes its own. */
+  lid?(s: Stage): string;
   /** In the eye's frame, over the eye. */
   brow?(s: Stage, C: Palette, side: number, r: number): void;
+  /** The back of the head, while it turns right round: `x` is its middle, `k` (0..1) how squarely we see it. */
+  nape?(s: Stage, C: Palette, x: number, k: number): void;
+  /**
+   * Behind and in front of everything, where the mascot stands and not where it
+   * hops or leans to: a shadow or a puddle on the floor, weather in the air.
+   */
+  under?(s: Stage, C: Palette): void;
+  over?(s: Stage, C: Palette): void;
 }
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
+  robot, ghost, astronaut, cloud,
+  lantern, nazar, cactus, mushroom,
 };

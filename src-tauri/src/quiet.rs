@@ -1,13 +1,19 @@
-// "Leave me alone" states: do-not-disturb, quiet hours, and full-screen apps.
+// "Leave me alone" states: do-not-disturb, quiet hours, full-screen apps, and calls (`call.rs`).
 //
 // Quiet does not drop anything: requests still queue and wait. It only stops the
 // island from popping open, sounds from playing and notifications from showing.
+//
+// Full screen means a film, a game or a presentation. A terminal or an editor that
+// fills the screen is where the agents work, and whoever sits there waits to hear.
 
+use std::sync::{Mutex, PoisonError};
+
+use crate::call;
 use crate::settings::Settings;
 use crate::sys::fullscreen;
 
 /// "HH:MM" → minutes after midnight.
-fn minutes(hhmm: &str) -> Option<u32> {
+pub(crate) fn minutes(hhmm: &str) -> Option<u32> {
     let (h, m) = hhmm.trim().split_once(':')?;
     let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
     (h < 24 && m < 60).then_some(h * 60 + m)
@@ -42,9 +48,62 @@ fn now_minutes() -> u32 {
     t.hour * 60 + t.minute
 }
 
-/// Why it is quiet right now, if it is: "dnd", "hours" or "fullscreen".
+/// Why it is quiet right now, if it is: "dnd", "hours", "fullscreen" or "call". Whether somebody is in a call
+/// may take a moment to find out: not for the main thread, which has `reason_at_once`.
 pub fn reason(s: &Settings) -> Option<&'static str> {
-    asked_for(s).or_else(|| (s.quiet_fullscreen && fullscreen()).then_some("fullscreen"))
+    reason_with(s, call::is_on)
+}
+
+/// The same, with the call as it was found last.
+pub fn reason_at_once(s: &Settings) -> Option<&'static str> {
+    reason_with(s, call::was_on)
+}
+
+fn reason_with(s: &Settings, in_a_call: fn() -> bool) -> Option<&'static str> {
+    let film = || s.quiet_fullscreen && fullscreen() && !WORK.is_in_front(crate::focus::in_front);
+    let call = || s.quiet_call && in_a_call();
+    asked_for(s).or_else(|| film().then_some("fullscreen")).or_else(|| call().then_some("call"))
+}
+
+/// Where the sessions heard from lately run: for each terminal or editor the processes from
+/// the agent up to it, the latest last.
+struct Work(Mutex<Vec<Vec<u32>>>);
+
+static WORK: Work = Work(Mutex::new(Vec::new()));
+
+impl Work {
+    const MOST: usize = 12;
+
+    fn note(&self, chain: Vec<u32>) {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        // Another session in the same shell or window begins differently and ends the same: only
+        // the same chain twice is once too many.
+        all.retain(|other| *other != chain);
+        all.push(chain);
+        let over = all.len().saturating_sub(Self::MOST);
+        all.drain(..over);
+    }
+
+    fn has(&self, pid: u32) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|chain| chain.contains(&pid))
+    }
+
+    fn is_in_front(&self, in_front: impl Fn(&[u32]) -> bool) -> bool {
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        all.iter().rev().any(|chain| in_front(chain))
+    }
+}
+
+/// A session was heard from that runs in `chain`, its nearest process first.
+pub fn works_in(chain: Vec<u32>) {
+    if !chain.is_empty() {
+        WORK.note(chain);
+    }
+}
+
+/// Whether an agent was heard from lately in this program: a terminal, an editor.
+pub fn is_at_work(pid: u32) -> bool {
+    WORK.has(pid)
 }
 
 /// The quiet the user asked for: do-not-disturb and quiet hours. This much holds
@@ -66,6 +125,21 @@ fn asked_at(s: &Settings, now: u32) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_screen_terminal_with_an_agent_in_it_is_no_film() {
+        let work = Work(Mutex::new(Vec::new()));
+        assert!(!work.is_in_front(|_| true), "no agent has been heard from");
+        for pid in 0..20 {
+            work.note(vec![100 + pid, 7]);
+            work.note(vec![100 + pid, 7]);
+        }
+        assert_eq!(work.0.lock().unwrap().len(), Work::MOST);
+        assert!(work.is_in_front(|chain| chain.contains(&119)));
+        assert!(!work.is_in_front(|chain| chain.contains(&100)), "that one is long gone");
+        assert!(!work.is_in_front(|chain| chain.contains(&55)), "the player");
+        assert!(work.has(7) && work.has(119) && !work.has(55));
+    }
 
     #[test]
     fn parses_times() {
@@ -103,6 +177,16 @@ mod tests {
         assert!(!in_window(8 * 60, from, to), "the end is exclusive");
         assert!(in_window(13 * 60, 12 * 60, 14 * 60));
         assert!(!in_window(10, 600, 600), "an empty window is never quiet");
+    }
+
+    #[test]
+    fn a_call_is_quiet_until_that_is_switched_off() {
+        let s = Settings { quiet_fullscreen: false, ..Settings::default() };
+        assert_eq!(reason_with(&s, || true), Some("call"));
+        assert_eq!(reason_with(&s, || false), None);
+        assert_eq!(reason_with(&Settings { quiet_call: false, ..s.clone() }, || true), None);
+        assert_eq!(reason_with(&Settings { dnd: true, ..s.clone() }, || true), Some("dnd"));
+        assert_eq!(asked_for(&s), None, "the phone rings all the same");
     }
 
     #[test]

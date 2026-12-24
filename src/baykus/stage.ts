@@ -37,7 +37,8 @@ export const flip = (s: Shape): Shape => s.map((v, i) => (i % 2 ? v : -v));
 
 const SCRATCH = new Float32Array(2 * 128);
 
-function trace(ctx: CanvasRenderingContext2D, p: Float32Array, n: number): void {
+/** Adds the closed curve through the first `n` control points of `p` to the path. */
+export function trace(ctx: CanvasRenderingContext2D, p: Float32Array, n: number): void {
   ctx.moveTo((p[2 * n - 2] + p[0]) / 2, (p[2 * n - 1] + p[1]) / 2);
   for (let i = 0; i < n; i++) {
     const j = i + 1 < n ? i + 1 : 0;
@@ -148,6 +149,15 @@ export class Outline {
   }
 }
 
+/** What a foot turns about: its sole. */
+const SOLE = 50;
+/** A foot against where it stands: to the side, down (+) or up, and turned (rad). */
+interface Foot {
+  x: number;
+  y: number;
+  turn: number;
+}
+
 /** Light a shape catches from the island: its colour, and how strongly. */
 export interface Glow {
   color: string;
@@ -188,17 +198,60 @@ export class Stage {
   slant = 0;
   surprise = 0;
   mouth = 0;
+  /** How much of that is a voice: words come out of it then, and neither a tongue nor all of a fire. */
+  speaks = 0;
   blush = 0;
   /** Tail: its angle this frame. */
   wag = 0;
+  /**
+   * On foot: how much of a walk shows and which way (−1..1), where in the stride
+   * it is (0..1), for how much of it a foot holds the ground, how far that goes by
+   * meanwhile, how high the foot lifts in the rest, and what the walk lifts and
+   * leans the body by, which a foot on the ground does not go along with.
+   */
+  pace = 0;
+  stride = 0;
+  hold = 0.42;
+  reach = 0;
+  footUp = 6;
+  bob = 0;
+  sway = 0;
+  /** From one foot to the other it is in the air, and its feet with it. */
+  leaps = false;
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;
+  /** How wide its pupils are, 1 at rest, and how far its eyes have turned amber and red. */
+  pupil = 1;
+  amber = 0;
+  red = 0;
+  /** The right hand brought up to its face, 0–1, and how much of it has faded away (tricks). */
+  touch = 0;
+  gone = 0;
   iris = (_side: number): string => "#000000";
   /** How strongly each of these moods shows. */
   danger = 0;
+  /** The shiver of danger, 0–1: it comes and goes (0 with reduced motion); and which of them this is. */
+  shock = 0;
+  shocks = 0;
   approval = 0;
   asleep = 0;
+  working = 0;
+  thinking = 0;
+  question = 0;
+  error = 0;
+  finished = 0;
+  listening = 0;
+  /** Only the head is drawn (`drawBust`): one that is all of a piece ends below its face. */
+  alone = false;
+  /** The head against the body: lower (+), and rolled (rad). */
+  headDy = 0;
+  roll = 0;
+  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there; how far it is stretched, and turned head over heels (rad). */
+  lift = 0;
+  aside = 0;
+  tall = 1;
+  spin = 0;
   /** Hearts for eyes, and eyes that swim. */
   love = 0;
   dizzy = 0;
@@ -206,6 +259,14 @@ export class Stage {
   glow: Glow = { color: "#DCE6FF", a: 0.3 };
   /** How far a character that changes colour has taken on the glow's (`wash`). */
   tint = 0;
+  /** Both hands are on what it holds in front, 0..1. */
+  holding = 0;
+  /** The limb that is drawn just now is held out to something it shows, 0..1: straight and narrow, however high that is. */
+  pointing = 0;
+  /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
+  own = 0;
+  /** How far a hat is pulled over the top of its head, 0..1: a crest lies down under it. */
+  hat = 0;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 
@@ -247,6 +308,55 @@ export class Stage {
     this.path(s);
     this.ctx.fillStyle = color;
     this.ctx.fill();
+  }
+
+  /**
+   * Where a foot that stands at `x` is this frame. On a stroll it holds the ground
+   * while the body goes over it, then lifts, swings ahead and comes down again;
+   * `after` is how much of a stride later than the right one it does so. All zero
+   * while the mascot stands.
+   */
+  footfall(x: number, after: number): Readonly<Foot> {
+    const f = this.fall;
+    f.x = f.y = f.turn = 0;
+    const much = Math.abs(this.pace);
+    if (much < 0.004) return f;
+    const { hold } = this;
+    const way = Math.sign(this.pace);
+    // The body stands over the right foot a quarter into the stride.
+    const u = (((this.stride - after - 0.25 + hold / 2) % 1) + 1) % 1;
+    let ahead = 0.5 - u / hold;
+    let up = 0;
+    if (u > hold) {
+      // It leaves the ground, and meets it again, at the ground's own pace.
+      const v = (u - hold) / (1 - hold);
+      const pull = -(1 - hold) / hold;
+      ahead = v * v * (3 - 2 * v) + Math.max(-2, pull) * (2 * v * v * v - 3 * v * v + v) - 0.5;
+      up = much * this.footUp * Math.sin(Math.PI * v);
+      if (this.leaps) up = Math.max(up, 0.85 * this.bob);
+      // Up with its heel first, down with the toes in the air.
+      f.turn = 0.34 * way * much * Math.sin(2 * Math.PI * v);
+    }
+    f.x = way * much * this.reach * ahead;
+    f.y = this.bob - this.sway * (x + f.x) - up;
+    f.turn -= this.sway;
+    return f;
+  }
+  private readonly fall: Foot = { x: 0, y: 0, turn: 0 };
+
+  /** Draws a foot that stands at `x`, wherever its step has it; `draw` has it at 0. A `stiff` one is put down flat (0..1). */
+  foot(x: number, draw: () => void, stiff = 0): void {
+    const { ctx } = this;
+    const { x: dx, y: dy, turn } = this.footfall(x, x < 0 ? 0.5 : 0);
+    ctx.save();
+    ctx.translate(x + dx, dy);
+    if (turn !== 0) {
+      ctx.translate(0, SOLE);
+      ctx.rotate(turn + stiff * (-this.sway - turn));
+      ctx.translate(0, -SOLE);
+    }
+    draw();
+    ctx.restore();
   }
 
   /** Runs `draw` with everything in it faded by `a`. */
@@ -447,20 +557,21 @@ export class Stage {
     ctx.fill();
   }
 
-  heart(x: number, y: number, size: number, color: string): void {
+  /** The path of a heart. */
+  heart(x: number, y: number, size: number): void {
     const { ctx } = this;
     ctx.beginPath();
     ctx.moveTo(x, y + size * 0.42);
     ctx.bezierCurveTo(x - size * 0.66, y - size * 0.04, x - size * 0.36, y - size * 0.56, x, y - size * 0.2);
     ctx.bezierCurveTo(x + size * 0.36, y - size * 0.56, x + size * 0.66, y - size * 0.04, x, y + size * 0.42);
-    ctx.fillStyle = color;
-    ctx.fill();
   }
 
   /** The pupil of a mascot in love, on an iris of radius `r`; it beats. */
   heartEye(r: number): void {
     if (this.love < 0.02) return;
     const beat = this.still ? 0 : 0.09 * Math.sin(this.t * 11);
-    this.heart(0, r * 0.06, r * 1.62 * this.love * (1 + beat), "#FF4F7E");
+    this.heart(0, r * 0.06, r * 1.62 * this.love * (1 + beat));
+    this.ctx.fillStyle = "#FF4F7E";
+    this.ctx.fill();
   }
 }

@@ -10,6 +10,9 @@
 //   * macOS: a non-activating NSPanel just below the menu bar, where a notch
 //     can't hide it (`mac_panel.rs`).
 //   * Linux: X11 (XWayland under Wayland), a window that does not accept focus.
+//     Which part of it takes the mouse the X server is told once for each shape
+//     (`fit_input`): under Wayland nobody knows where the pointer is while it is
+//     over another program's window, so there is nothing to go by from here.
 // The island window is declared `"focusable": false` in tauri.conf.json so that
 // tao itself keeps it unfocusable (on Linux tao would otherwise switch focus
 // back on at the window's first draw).
@@ -26,8 +29,9 @@ mod win;
 #[cfg(windows)]
 pub use win::{foreground, give_back};
 
-/// Logical size of the full window — room for the tallest island view (the
-/// approval card of a risky request). Everything outside the island is click-through.
+/// Size of the full window in the page's pixels (`zoom.rs`) — room for the tallest
+/// island view (the approval card of a risky request). Everything outside the island
+/// is click-through.
 pub const PANEL_W: f64 = 760.0;
 pub const PANEL_H: f64 = 500.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
@@ -37,22 +41,34 @@ pub const STRIP_H: f64 = 6.0;
 pub const WINDOW_LABEL: &str = "island";
 
 /// Margin around the island that still counts as "on the island", in logical px.
-/// Generous because a click must never be swallowed.
+/// Generous because a click must never be swallowed. (Linux needs none: `fit_input`.)
+#[cfg(any(not(target_os = "linux"), test))]
 const HIT_MARGIN: f64 = 14.0;
 
-/// The cursor poll's two rates. Near the island, or while it is open, the
-/// click-through flag has to follow the cursor within a frame; far from the
-/// compact pill nothing depends on the cursor but the owl's gaze.
-const FAST: Duration = Duration::from_millis(16);
+/// The cursor poll's rates. Near the island the click-through flag has to follow
+/// the cursor within a frame; far from it nothing depends on the cursor but the
+/// owl's gaze. On Linux that is all there is to it anywhere (`fit_input`).
+const FAST: Duration = Duration::from_millis(if cfg!(target_os = "linux") { 32 } else { 16 });
 const SLOW: Duration = Duration::from_millis(100);
+/// Near the island, but the cursor has not moved for `RESTED`: from the first
+/// movement of a hand to its click on something is far longer than this.
+const RESTING: Duration = Duration::from_millis(48);
+const RESTED: Duration = Duration::from_millis(400);
 /// How far around the island the poll keeps its fast rate, in logical px. At
 /// the slow rate a cursor needs well over 100 ms to come this far, and a click
 /// follows the hand slowing down on its target, so the flag is ready in time.
 const NEAR: f64 = 200.0;
-/// The compact pill is 34 px tall; anything taller is the island open.
-const COMPACT_MAX_H: f64 = 60.0;
+/// The page hears of a moving cursor this often, and at once when it comes onto
+/// the island or leaves it: its mascot is not drawn any oftener for that.
+const TELL: Duration = Duration::from_millis(32);
+/// After the window was put somewhere, its place is asked for with every tick
+/// for this long (a window manager may take a moment), then with `DISPLAY_CHECK`.
+const PLACED: Duration = Duration::from_millis(1500);
 /// How often displays are checked for changes while the poll runs.
 const DISPLAY_CHECK: Duration = Duration::from_millis(500);
+/// …and while it is parked. With the island on the display under the pointer, this is how
+/// long its edge there takes to answer.
+const DISPLAY_CHECK_PARKED: Duration = Duration::from_millis(1200);
 
 #[derive(Serialize, Clone)]
 pub struct CursorPayload {
@@ -94,6 +110,13 @@ pub struct PollGate {
     ignoring: AtomicBool,
 }
 
+/// When the island's window was last given a place (`apply_geometry`).
+static PUT: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn put_lately() -> bool {
+    PUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some_and(|at| at.elapsed() < PLACED)
+}
+
 impl PollGate {
     pub fn new() -> Self {
         Self {
@@ -115,6 +138,12 @@ impl PollGate {
         self.cv.notify_all();
     }
 
+    /// The island's shape while there is one: not hidden, and told of.
+    pub fn shown(&self) -> Option<IslandRect> {
+        let rect = *self.rect.lock().unwrap();
+        (!self.collapsed.load(Ordering::Relaxed) && rect.w > 0.0 && rect.h > 0.0).then_some(rect)
+    }
+
     fn rect(&self) -> (IslandRect, u64) {
         let version = self.rect_version.load(Ordering::Relaxed);
         (*self.rect.lock().unwrap(), version)
@@ -131,13 +160,21 @@ impl PollGate {
         self.cv.notify_all();
     }
 
-    fn wait_until_active(&self) {
+    /// Waits while the poll is parked, and calls `look` every so often meanwhile.
+    fn wait_until_active(&self, every: Duration, mut look: impl FnMut()) {
         let mut guard = self.active.lock().unwrap();
         while !*guard {
-            guard = self.cv.wait(guard).unwrap();
+            let (woken, waited) = self.cv.wait_timeout(guard, every).unwrap();
+            guard = woken;
+            if waited.timed_out() && !*guard {
+                drop(guard);
+                look();
+                guard = self.active.lock().unwrap();
+            }
         }
     }
 
+    #[cfg(not(target_os = "linux"))]
     fn is_active(&self) -> bool {
         *self.active.lock().unwrap()
     }
@@ -185,6 +222,11 @@ fn pointer(app: &AppHandle, _main_scale: f64) -> Option<(f64, f64)> {
     Some((p.x, p.y))
 }
 
+/// Where the pointer is now, in those units.
+pub fn pointer_now(app: &AppHandle) -> Option<(f64, f64)> {
+    pointer(app, main_scale(app))
+}
+
 /// Pointer units are physical pixels everywhere but on macOS.
 const PIXEL_POINTER: bool = cfg!(not(target_os = "macos"));
 
@@ -210,14 +252,34 @@ fn monitor_contains(m: &Monitor, x: f64, y: f64) -> bool {
     x >= left && x < left + w && y >= top && y < top + h
 }
 
-/// The pointer relative to the island window, in window-logical (CSS) pixels.
-fn pointer_in(win: &WebviewWindow, (cx, cy): (f64, f64)) -> Option<(f64, f64)> {
-    let origin = win.outer_position().ok()?;
+/// Where the island's window is, in pointer units, and how many of them make one of the
+/// page's (CSS) pixels. Both are asked of the main thread, which wakes up for each.
+#[derive(Clone, Copy)]
+struct Origin {
+    x: f64,
+    y: f64,
+    per_css: f64,
+}
+
+fn origin(win: &WebviewWindow) -> Option<Origin> {
+    let at = win.outer_position().ok()?;
     let scale = win.scale_factor().unwrap_or(1.0);
-    let (ox, oy) = (units(origin.x as f64, scale), units(origin.y as f64, scale));
     // Pointer units are already logical on macOS; on Windows they are pixels.
-    let per_logical = if PIXEL_POINTER { scale } else { 1.0 };
-    Some(((cx - ox) / per_logical, (cy - oy) / per_logical))
+    let per_css = crate::zoom::island() * if PIXEL_POINTER { scale } else { 1.0 };
+    Some(Origin { x: units(at.x as f64, scale), y: units(at.y as f64, scale), per_css })
+}
+
+/// The pointer relative to the island window, in the page's (CSS) pixels.
+fn pointer_in(o: Origin, (cx, cy): (f64, f64)) -> (f64, f64) {
+    ((cx - o.x) / o.per_css, (cy - o.y) / o.per_css)
+}
+
+/// Where the pointer is in `win`, in logical pixels from its top-left corner.
+pub fn pointer_over(app: &AppHandle, win: &WebviewWindow) -> Option<(f64, f64)> {
+    let (at, scale) = (win.outer_position().ok()?, win.scale_factor().unwrap_or(1.0));
+    let (x, y) = pointer(app, if PIXEL_POINTER { 1.0 } else { main_scale(app) })?;
+    let k = if PIXEL_POINTER { scale } else { 1.0 };
+    Some(((x - units(at.x as f64, scale)) / k, (y - units(at.y as f64, scale)) / k))
 }
 
 /// The display the island lives on: the primary one, or the one under the cursor.
@@ -282,19 +344,22 @@ fn placement(
 /// panel; `position` ("center", "left", "right") picks where along the edge and
 /// `edge` ("top", "bottom") which edge. The front end draws the island against
 /// the panel's matching side.
-pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, edge: &str, collapsed: bool) {
+pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed: bool) {
+    let (position, edge) = (s.position.as_str(), s.edge.as_str());
     let Some(win) = window(app) else { return };
-    let Some(m) = target_monitor(app, pref) else { return };
+    let Some(m) = target_monitor(app, &s.screen) else { return };
 
     let scale = m.scale_factor();
     let (mp, ms) = (*m.position(), *m.size());
-    // macOS: below the menu bar (and the notch). The work area starts there.
-    let top = if cfg!(target_os = "macos") { m.work_area().position.y } else { mp.y };
+    crate::zoom::refresh(app, s.island_size, (f64::from(ms.width) / scale, f64::from(ms.height) / scale));
+    // macOS: below the menu bar (and the notch). The work area starts there. So does it below
+    // GNOME's top bar, which a dock isn't kept away from (`is_a_dock`).
+    let top = if cfg!(target_os = "macos") || is_a_dock() { m.work_area().position.y } else { mp.y };
     // At the bottom it stands on the work area: above the taskbar or the Dock.
     let bottom = edge == "bottom";
     let work = m.work_area();
     let hang = if bottom { work.position.y + work.size.height as i32 } else { top };
-    let (x, y, pw, ph) = placement(mp.x, ms.width, scale, hang, position, bottom, collapsed);
+    let (x, y, pw, ph) = placement(mp.x, ms.width, scale * crate::zoom::island(), hang, position, bottom, collapsed);
 
     // macOS: tao turns a physical value into points with the scale of the
     // display the window is on *now*, not the one it is going to, so a move
@@ -308,6 +373,8 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, edge: &str, c
         let _ = win.set_position(LogicalPosition::new(x as f64 / scale, y as f64 / scale));
         let _ = win.set_size(size);
     }
+    #[cfg(target_os = "linux")]
+    hold_size(&win, (f64::from(pw) / scale, f64::from(ph) / scale));
     #[cfg(not(target_os = "macos"))]
     {
         use tauri::{PhysicalPosition, PhysicalSize};
@@ -315,21 +382,63 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, edge: &str, c
         let _ = win.set_position(PhysicalPosition::new(x, y));
         // Moving across displays can rescale the window: re-assert the physical size.
         let _ = win.set_size(PhysicalSize::new(pw, ph));
+        #[cfg(target_os = "linux")]
+        stay_put(&win, PhysicalPosition::new(x, y), scale);
     }
     change_flags(&win, |w| {
         let _ = w.set_always_on_top(true);
     });
+    *PUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
+}
+
+/// Linux: GTK gives a window nobody can resize the size its page asks for (200 × 200 when it
+/// asks for none), and never less than the size it started with. So both are the ones wanted:
+/// the wake strip would be 240 × 200 otherwise, with nothing to be seen where no click gets
+/// through. On the main thread; in GTK's (logical) pixels.
+#[cfg(target_os = "linux")]
+pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
+    use gtk::prelude::{GtkWindowExt, WidgetExt};
+    let (w, h) = (w.round() as i32, h.round() as i32);
+    if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
+        window.set_default_size(w, h);
+        around.set_size_request(w, h);
+    }
+}
+
+/// Linux: the move arrives while the window still has the size it had, and a window manager keeps a part
+/// of every window on the screen: the wake strip would come to lie in the open, some fifty pixels above
+/// the lower edge, where no pointer wakes it. So once it is as small as it is meant to be, it is moved again.
+#[cfg(target_os = "linux")]
+fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    let this = LAST.fetch_add(1, Ordering::Relaxed) + 1;
+    for wait in [80, 250, 700] {
+        let win = win.clone();
+        gtk::glib::timeout_add_once(Duration::from_millis(wait), move || {
+            let off = |a: i32, b: i32| f64::from(a - b).abs() > scale;
+            let there = win.outer_position().is_ok_and(|at| !off(at.x, to.x) && !off(at.y, to.y));
+            if !there && LAST.load(Ordering::Relaxed) == this {
+                let _ = win.set_position(to);
+            }
+        });
+    }
 }
 
 // ── Never taking focus ───────────────────────────────────────────────────────
 
 /// Which floating window: the island takes the keyboard while the user types
-/// into it; the desktop mascot never does.
+/// into it, and so does the mascot's bubble; the desktop mascot never does.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Floating {
     Island,
     Mascot,
+    Talk,
+    /// The ring round a place on the screen (`point.rs`): nothing in it can be touched.
+    Ring,
 }
+
+/// The user types into the mascot's bubble (it may also only say something).
+static TALK_TYPES: AtomicBool = AtomicBool::new(false);
 
 /// The island holds the keyboard because the user is typing into it.
 static TYPING: AtomicBool = AtomicBool::new(false);
@@ -361,7 +470,11 @@ fn ex_style(ex: isize, typing: bool) -> isize {
 #[cfg(windows)]
 fn keep_out_of_the_way(w: &WebviewWindow) {
     if let Ok(hwnd) = w.hwnd() {
-        let typing = w.label() == WINDOW_LABEL && TYPING.load(Ordering::Relaxed);
+        let typing = match w.label() {
+            WINDOW_LABEL => TYPING.load(Ordering::Relaxed),
+            crate::talk::LABEL => TALK_TYPES.load(Ordering::Relaxed),
+            _ => false,
+        };
         win::restyle(hwnd.0, typing);
     }
 }
@@ -401,17 +514,74 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
 #[cfg(target_os = "macos")]
 pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
-    crate::mac_panel::make_panel(win, kind == Floating::Island);
+    crate::mac_panel::make_panel(win, !matches!(kind, Floating::Mascot | Floating::Ring));
+    if !matches!(kind, Floating::Island | Floating::Ring) {
+        crate::mac_track::follow(win);
+    }
+}
+
+/// GNOME: "Show desktop" (Super+D) puts every ordinary window away, those that stay on top
+/// too, and a request that comes then would open an island nobody sees. A dock stays. Only
+/// there, where it was tried that a dock still gets the keyboard for what the user types.
+#[cfg(target_os = "linux")]
+fn is_a_dock() -> bool {
+    static GNOME: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+        desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome"))
+    });
+    *GNOME
+}
+
+#[cfg(not(target_os = "linux"))]
+fn is_a_dock() -> bool {
+    false
+}
+
+/// Others don't see it where the screen is shared, nor does a picture of the screen have it, the user's own
+/// neither: the systems know no difference. Linux has no such thing.
+pub fn keep_from_view(win: &WebviewWindow, s: &crate::settings::Settings) {
+    let _ = win.set_content_protected(s.not_shared);
 }
 
 /// Linux: never focused, on every workspace, kept out of the taskbar and pager.
 #[cfg(target_os = "linux")]
-pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
+pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
+    // The mascot is moved by hand, and GNOME lets nobody move a dock.
+    if kind == Floating::Island && is_a_dock() {
+        use gtk::prelude::GtkWindowExt;
+        // Before the window first shows: the window manager reads it then.
+        if let Ok(window) = win.gtk_window() {
+            window.set_type_hint(gtk::gdk::WindowTypeHint::Dock);
+        }
+    }
     let _ = win.set_focusable(false);
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
     let w = win.clone();
     let _ = win.run_on_main_thread(move || let_go_of_the_pointer(&w));
+    paint_what_changes(win);
+}
+
+/// Linux: the page paints itself instead of going through the graphics card. Through
+/// it WebKitGTK hands GTK the whole window for every change, 760 × 500 px for each breath
+/// of the mascot in the pill; without it only what has changed. An island at twice the
+/// size has four times as much to paint while it opens: there a card, where there is
+/// one, does it faster.
+#[cfg(target_os = "linux")]
+fn paint_what_changes(win: &WebviewWindow) {
+    use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+    let card = || {
+        std::fs::read_dir("/dev/dri")
+            .is_ok_and(|all| all.flatten().any(|f| f.file_name().to_string_lossy().starts_with("renderD")))
+    };
+    if win.label() == WINDOW_LABEL && win.scale_factor().is_ok_and(|scale| scale >= 1.75) && card() {
+        return;
+    }
+    let _ = win.with_webview(|view| {
+        if let Some(settings) = view.inner().settings() {
+            settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
+        }
+    });
 }
 
 /// Linux: tells the page that the pointer has left. When the window begins to let
@@ -447,6 +617,33 @@ pub fn show(win: &WebviewWindow) {
     #[cfg(not(target_os = "macos"))]
     change_flags(win, |w| {
         let _ = w.show();
+    });
+}
+
+/// Puts the island in front of Nobi's other floating windows, for a request on it: on a small screen an open bubble
+/// lies over the corner with its buttons. The keyboard stays where it is.
+pub fn to_the_front(win: &WebviewWindow) {
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        #[cfg(target_os = "macos")]
+        crate::mac_panel::order_front(&w);
+        #[cfg(windows)]
+        if let Ok(own) = w.hwnd() {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::{
+                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+            };
+            let stays = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
+            // SAFETY: our own live window, on its own thread.
+            let _ = unsafe { SetWindowPos(HWND(own.0), Some(HWND_TOPMOST), 0, 0, 0, 0, stays) };
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use gtk::prelude::WidgetExt;
+            if let Some(own) = w.gtk_window().ok().and_then(|w| w.window()) {
+                own.raise();
+            }
+        }
     });
 }
 
@@ -526,6 +723,82 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
     }
 }
 
+/// The window that had the keyboard before the mascot's bubble took it (Windows: an HWND, Linux: an X window).
+#[cfg(not(target_os = "macos"))]
+static BEFORE_TALK: AtomicU64 = AtomicU64::new(0);
+
+/// Shows the mascot's bubble, which only says something: whoever is typing somewhere goes on typing there.
+pub fn show_bubble(win: &WebviewWindow) {
+    TALK_TYPES.store(false, Ordering::Relaxed);
+    #[cfg(not(target_os = "macos"))]
+    let _ = win.set_focusable(false);
+    show(win);
+}
+
+/// Shows the mascot's bubble and gives it the keyboard. On the main thread.
+pub fn take_keys(win: &WebviewWindow) {
+    TALK_TYPES.store(true, Ordering::Relaxed);
+    #[cfg(target_os = "macos")]
+    {
+        crate::mac_panel::order_front(win);
+        crate::mac_panel::make_key(win);
+    }
+    #[cfg(windows)]
+    {
+        let (own, front) = (win.hwnd().map(|h| h.0 as isize).unwrap_or(0), win::foreground());
+        if front != own {
+            BEFORE_TALK.store(front as u64, Ordering::Relaxed);
+        }
+        change_flags(win, |w| {
+            let _ = w.set_focusable(true);
+            let _ = w.show();
+            // The user has just clicked the mascot or pressed the shortcut, so Windows lets it come forward.
+            let _ = w.set_focus();
+        });
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let own = win.title().ok().and_then(|title| crate::x11::own_window(&title));
+        if let Some(active) = crate::x11::active_window().filter(|&w| Some(w) != own) {
+            BEFORE_TALK.store(active, Ordering::Relaxed);
+        }
+        let _ = win.set_focusable(true);
+        let _ = win.show();
+        // Shown for the first time it is there a moment later, and only a window that is there can be
+        // given the keyboard: asked again until it has it, or is gone again.
+        fn ask(win: WebviewWindow, own: Option<std::os::raw::c_ulong>, left: u32) {
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(30), move || {
+                if left == 0 || !TALK_TYPES.load(Ordering::Relaxed) || own.is_some_and(crate::x11::focus_within) {
+                    return;
+                }
+                let _ = win.set_focus();
+                let webview: &tauri::Webview = win.as_ref();
+                let _ = webview.set_focus();
+                ask(win, own, left - 1);
+            });
+        }
+        ask(win.clone(), own, 6);
+    }
+}
+
+/// Puts the bubble away and gives the keyboard back to the window that had it, if it is still the bubble's.
+pub fn return_keys(win: &WebviewWindow) {
+    TALK_TYPES.store(false, Ordering::Relaxed);
+    #[cfg(windows)]
+    win::give_back(BEFORE_TALK.swap(0, Ordering::Relaxed) as isize, win.hwnd().map(|h| h.0 as isize).unwrap_or(0));
+    #[cfg(target_os = "linux")]
+    {
+        let before = BEFORE_TALK.swap(0, Ordering::Relaxed);
+        let own = win.title().ok().and_then(|title| crate::x11::own_window(&title));
+        if let Some(own) = own.filter(|&own| crate::x11::focus_within(own)) {
+            crate::x11::give_focus((before != 0).then_some(before as std::os::raw::c_ulong), own);
+        }
+    }
+    change_flags(win, |w| {
+        let _ = w.hide();
+    });
+}
+
 /// Linux: the island's own X window, found once.
 #[cfg(target_os = "linux")]
 fn island_xid(win: &WebviewWindow) -> Option<std::os::raw::c_ulong> {
@@ -541,6 +814,7 @@ fn island_xid(win: &WebviewWindow) -> Option<std::os::raw::c_ulong> {
 // ── Click-through and the cursor poll ────────────────────────────────────────
 
 /// The cursor is on the island, or close enough that a click there must land.
+#[cfg(any(not(target_os = "linux"), test))]
 fn on_island(r: IslandRect, x: f64, y: f64) -> bool {
     r.w > 0.0
         && x >= r.x - HIT_MARGIN
@@ -549,13 +823,15 @@ fn on_island(r: IslandRect, x: f64, y: f64) -> bool {
         && y <= r.y + r.h + HIT_MARGIN
 }
 
-/// Whether the next tick should come at the fast rate: the island is open,
-/// the cursor is near it, or the front end has not said where it is yet.
-fn poll_fast(r: IslandRect, x: f64, y: f64) -> bool {
-    if r.w <= 0.0 || r.h > COMPACT_MAX_H {
-        return true;
+/// How long until the next tick: soon while the cursor is near the island (or the
+/// front end has not said where that is yet), less so once it has `rested`.
+fn next_tick(r: IslandRect, x: f64, y: f64, rested: Duration) -> Duration {
+    let near = r.w <= 0.0 || (x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR);
+    match near {
+        true if rested < RESTED => FAST,
+        true => RESTING,
+        false => SLOW,
     }
-    x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR
 }
 
 /// What `current_screen_key` compares between two checks.
@@ -581,9 +857,46 @@ fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
     ))
 }
 
+/// The wake strip, in the page's pixels. Its window is no larger; should a desktop make it so,
+/// the rest of it neither shows nor takes the mouse.
+#[cfg(any(target_os = "linux", test))]
+const STRIP: IslandRect = IslandRect { x: 0.0, y: 0.0, w: STRIP_W, h: STRIP_H };
+
+/// Linux: the part of the window that takes the mouse, in GTK's (logical) pixels, for a
+/// page pixel of `zoom` of them: the island, or the wake strip.
+#[cfg(any(target_os = "linux", test))]
+fn input_area(collapsed: bool, island: IslandRect, zoom: f64) -> (i32, i32, i32, i32) {
+    let r = if collapsed { STRIP } else { island };
+    let (left, top) = ((r.x * zoom).floor(), (r.y * zoom).floor());
+    let (right, bottom) = (((r.x + r.w) * zoom).ceil(), ((r.y + r.h) * zoom).ceil());
+    let shown = r.w > 0.0 && r.h > 0.0;
+    if shown {
+        (left as i32, top as i32, (right - left) as i32, (bottom - top) as i32)
+    } else {
+        (0, 0, 0, 0)
+    }
+}
+
+/// Linux: tells the X server which part of the window takes the mouse. The rest lets it
+/// through to whatever is behind, and the pointer is seen again the moment it is on the
+/// island. On the main thread, whenever the island has another shape.
+///
+/// Through GTK, which keeps it for as long as the window lives, whatever it does to it.
+#[cfg(target_os = "linux")]
+pub fn fit_input(app: &AppHandle, gate: &PollGate) {
+    use gtk::cairo::{RectangleInt, Region};
+    use gtk::prelude::WidgetExt;
+    let Some(gtk_window) = window(app).and_then(|win| win.gtk_window().ok()) else { return };
+    let (rect, _) = gate.rect();
+    let (x, y, w, h) = input_area(gate.collapsed.load(Ordering::Relaxed), rect, crate::zoom::island());
+    let region = Region::create_rectangle(&RectangleInt::new(x, y, w, h));
+    gtk_window.input_shape_combine_region(Some(&region));
+}
+
 /// Whether the window ignores the mouse, given what the poll asked for: never
 /// while the island is folded into the wake strip or the poll is parked — the
 /// strip is how a hidden island wakes up.
+#[cfg(any(not(target_os = "linux"), test))]
 fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
     requested && active && !collapsed
 }
@@ -591,6 +904,7 @@ fn click_through(requested: bool, active: bool, collapsed: bool) -> bool {
 /// Turns click-through on or off from the poll thread. Applied on the main
 /// thread, where `set_collapsed` runs too: if the island folded into the wake
 /// strip after this tick decided, the strip keeps taking the mouse.
+#[cfg(not(target_os = "linux"))]
 fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     let (handle, gate) = (app.clone(), gate.clone());
     let _ = app.run_on_main_thread(move || {
@@ -603,47 +917,66 @@ fn set_click_through(app: &AppHandle, gate: &Arc<PollGate>, ignore: bool) {
     });
 }
 
-/// Emits `cursor` (window-logical coordinates) while the island is visible:
-/// every 16 ms near the island or while it is open, every 100 ms when the
-/// cursor is far from the compact pill. Parked on a condvar the rest of the time.
+/// Emits `cursor` (window-logical coordinates) while the island is visible and the
+/// cursor moves. The cursor is looked at every 16 ms near the island, every 48 ms
+/// once it rests there, every 100 ms far from it. Parked on a condvar while the
+/// island is hidden, where only the displays are looked at: it goes behind the edge
+/// whenever nothing is going on, and has to be there still when one is plugged in.
 pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
     let _ = std::thread::Builder::new().name("cursor-poll".into()).spawn(move || {
-        // Remembered across wakes so a display change while hidden is noticed the
-        // moment the island comes back.
+        // Asked on a connection of its own, the pointer costs the main thread nothing.
+        #[cfg(target_os = "linux")]
+        let x11 = crate::x11::Conn::open();
+        let ask = |main_scale: f64| {
+            #[cfg(target_os = "linux")]
+            if let Some(x11) = &x11 {
+                return x11.pointer();
+            }
+            pointer(&app, main_scale)
+        };
         let mut last_screen: Option<ScreenKey> = None;
+        // Monitors get plugged in, unplugged, rearranged and rescaled, and an island
+        // pinned to coordinates that no longer exist is an island nobody can reach.
+        let mut look_at_displays = || {
+            let now = current_screen_key(&app);
+            if now.is_some() && now != last_screen {
+                let first = last_screen.is_none();
+                last_screen = now;
+                if !first {
+                    crate::log::line("display layout changed — repositioning");
+                    let _ = app.emit_to(WINDOW_LABEL, "screen-changed", ());
+                }
+            }
+        };
         loop {
-            gate.wait_until_active();
+            gate.wait_until_active(DISPLAY_CHECK_PARKED, &mut look_at_displays);
             let mut last = (f64::MIN, f64::MIN);
             // Forces the first tick after a wake to decide afresh.
             let mut seen = u64::MAX;
             let mut checked = Instant::now();
             let mut wait = FAST;
+            let mut place: Option<Origin> = None;
+            let mut moved_at = Instant::now();
+            // What the page was last told, and when.
+            let mut told = (last, Instant::now());
             // Refreshed with the display check below rather than on every tick.
             let mut scale_of_main = if PIXEL_POINTER { 1.0 } else { main_scale(&app) };
             while gate.nap(wait, seen) {
-                // Monitors get plugged in, unplugged, rearranged and rescaled, and
-                // an island pinned to coordinates that no longer exist is an island
-                // nobody can reach. Checked twice a second while the poll runs.
                 if checked.elapsed() >= DISPLAY_CHECK {
                     checked = Instant::now();
+                    place = None;
                     if !PIXEL_POINTER {
                         scale_of_main = main_scale(&app);
                     }
-                    let now = current_screen_key(&app);
-                    if now.is_some() && now != last_screen {
-                        let first = last_screen.is_none();
-                        last_screen = now;
-                        if !first {
-                            crate::log::line("display layout changed — repositioning");
-                            let _ = app.emit_to(WINDOW_LABEL, "screen-changed", ());
-                        }
-                    }
+                    look_at_displays();
                     // A compositor started or stopped since: the main thread
                     // re-cuts the window (Linux without one).
                     #[cfg(target_os = "linux")]
                     {
                         let (handle, g) = (app.clone(), gate.clone());
-                        let _ = app.run_on_main_thread(move || fit_shape(&handle, &g));
+                        let _ = app.run_on_main_thread(move || {
+                            fit_shape(&handle, &g);
+                        });
                     }
                 }
 
@@ -651,32 +984,48 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 let reshaped = version != seen;
                 seen = version;
                 let Some(win) = window(&app) else { continue };
-                let Some(at) = pointer(&app, scale_of_main) else {
+                let Some(at) = ask(scale_of_main) else {
                     wait = SLOW;
                     continue;
                 };
-                let Some((x, y)) = pointer_in(&win, at) else {
+                if place.is_none() || put_lately() {
+                    place = origin(&win);
+                }
+                let Some(here) = place else {
                     wait = SLOW;
                     continue;
                 };
+                let (x, y) = pointer_in(here, at);
                 let moved = (x - last.0).abs() >= 1.0 || (y - last.1).abs() >= 1.0;
-                if !moved && !reshaped {
+                if moved {
+                    last = (x, y);
+                    moved_at = Instant::now();
+                }
+                wait = next_tick(r, x, y, moved_at.elapsed());
+                if !moved && !reshaped && told.0 == last {
                     continue;
                 }
-                last = (x, y);
-                wait = if poll_fast(r, x, y) { FAST } else { SLOW };
 
                 // Click-through: the window only takes the mouse over the island
                 // shape. A small entry margin means the flag is already off by the
-                // time a moving cursor reaches a button.
-                let accept = on_island(r, x, y);
-                if gate.ignoring.load(Ordering::Relaxed) == accept {
-                    gate.ignoring.store(!accept, Ordering::Relaxed);
-                    set_click_through(&app, &gate, !accept);
-                }
+                // time a moving cursor reaches a button. (Linux: `fit_input`.)
+                #[cfg(target_os = "linux")]
+                let crossed = false;
+                #[cfg(not(target_os = "linux"))]
+                let crossed = {
+                    let accept = on_island(r, x, y);
+                    let crossed = gate.ignoring.load(Ordering::Relaxed) == accept;
+                    if crossed {
+                        gate.ignoring.store(!accept, Ordering::Relaxed);
+                        set_click_through(&app, &gate, !accept);
+                    }
+                    crossed
+                };
 
-                if moved {
-                    let _ = win.emit("cursor", CursorPayload { x, y });
+                // Where it came to rest is told with one of the next ticks.
+                if told.0 != last && (crossed || told.1.elapsed() >= TELL) {
+                    told = (last, Instant::now());
+                    let _ = win.emit("cursor", CursorPayload { x: last.0, y: last.1 });
                 }
             }
         }
@@ -684,6 +1033,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
 }
 
 /// Click-through on or off, from the main thread (`set_collapsed`).
+#[cfg(not(target_os = "linux"))]
 pub fn set_ignore_cursor(app: &AppHandle, ignore: bool) {
     if let Some(win) = window(app) {
         change_flags(&win, move |w| {
@@ -700,12 +1050,12 @@ pub fn set_ignore_cursor(app: &AppHandle, ignore: bool) {
 /// down to the island itself instead (square corners, no shadow), and gets its
 /// whole area back once a compositor runs. `None` = the whole window.
 #[cfg(any(target_os = "linux", test))]
-fn cut_to(composited: bool, collapsed: bool, rect: IslandRect, scale: f64) -> Option<(i32, i32, u32, u32)> {
-    // The wake strip must always take the mouse, and a compositor draws the
-    // transparent parts as they are.
-    if composited || collapsed {
+fn cut_to(composited: bool, collapsed: bool, island: IslandRect, scale: f64) -> Option<(i32, i32, u32, u32)> {
+    // A compositor draws the transparent parts as they are.
+    if composited {
         return None;
     }
+    let rect = if collapsed { STRIP } else { island };
     if rect.w <= 0.0 || rect.h <= 0.0 {
         // Nothing to show yet (the page has not said where the island is), or
         // the island is sliding away: nothing drawn, nothing in the way.
@@ -741,8 +1091,8 @@ const COMPOSITOR_CHECK: Duration = Duration::from_secs(3);
 /// stopped later is noticed. Under Wayland, XWayland's windows are always
 /// composited.
 #[cfg(target_os = "linux")]
-pub fn fit_shape(app: &AppHandle, gate: &PollGate) {
-    let Some(win) = window(app) else { return };
+pub fn fit_shape(app: &AppHandle, gate: &PollGate) -> bool {
+    let Some(win) = window(app) else { return false };
     // Asked before taking the lock: window getters go through the main thread.
     let scale = win.scale_factor().unwrap_or(1.0);
     let title = win.title().unwrap_or_default();
@@ -767,17 +1117,18 @@ pub fn fit_shape(app: &AppHandle, gate: &PollGate) {
         }
     };
     let (rect, _) = gate.rect();
-    let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale);
+    let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale * crate::zoom::island());
     if shape.applied == want {
-        return;
+        return !composited;
     }
     if shape.xid.is_none() {
         shape.xid = crate::x11::own_window(&title);
     }
-    let Some(xid) = shape.xid else { return };
+    let Some(xid) = shape.xid else { return !composited };
     if crate::x11::set_shape(xid, want) {
         shape.applied = want;
     }
+    !composited
 }
 
 #[cfg(test)]
@@ -797,6 +1148,20 @@ mod tests {
     }
 
     #[test]
+    fn on_linux_the_mouse_is_taken_by_the_island_s_own_part_of_the_window() {
+        assert_eq!(input_area(false, PILL, 1.0), (210, 0, 300, 34));
+        assert_eq!(input_area(false, PILL, 1.5), (315, 0, 450, 51), "a page pixel is larger with large text");
+        assert_eq!(input_area(true, PILL, 1.0), (0, 0, 240, 6), "the wake strip, and nothing below it");
+        assert_eq!(input_area(true, PILL, 1.5), (0, 0, 360, 9));
+        // Slid away, or the page has not said where the island is: nothing is in the way.
+        assert_eq!(input_area(false, IslandRect { h: 0.0, ..PILL }, 1.0), (0, 0, 0, 0));
+        assert_eq!(input_area(false, IslandRect::default(), 1.0), (0, 0, 0, 0));
+        // Half a pixel more rather than less: the edge of a button counts.
+        let odd = IslandRect { x: 10.4, y: 0.0, w: 100.2, h: 33.5 };
+        assert_eq!(input_area(false, odd, 1.0), (10, 0, 101, 34));
+    }
+
+    #[test]
     fn the_wake_strip_always_takes_the_mouse() {
         assert!(click_through(true, true, false));
         assert!(!click_through(false, true, false));
@@ -807,19 +1172,26 @@ mod tests {
     }
 
     #[test]
-    fn the_poll_slows_down_only_far_from_the_compact_pill() {
-        // Far from the pill: the slow rate.
-        assert!(!poll_fast(PILL, 30.0, 400.0));
-        assert!(!poll_fast(PILL, 210.0 - NEAR - 1.0, 10.0));
-        // Near it, on it, or anywhere while the island is open: the fast rate.
-        assert!(poll_fast(PILL, 210.0 - NEAR + 1.0, 10.0));
-        assert!(poll_fast(PILL, 400.0, 34.0 + NEAR - 1.0));
-        assert!(poll_fast(PILL, 300.0, 10.0));
-        assert!(poll_fast(OPEN, 700.0, 450.0));
+    fn the_poll_slows_down_far_from_the_island_and_while_the_cursor_rests() {
+        let moving = |r, x, y| next_tick(r, x, y, Duration::from_millis(20));
+        // Far from the pill, or from the open island: the slow rate.
+        assert_eq!(moving(PILL, 30.0, 400.0), SLOW);
+        assert_eq!(moving(PILL, 210.0 - NEAR - 1.0, 10.0), SLOW);
+        assert_eq!(moving(OPEN, 300.0, 300.0 + NEAR + 1.0), SLOW);
+        // Near it or on it: the fast rate.
+        assert_eq!(moving(PILL, 210.0 - NEAR + 1.0, 10.0), FAST);
+        assert_eq!(moving(PILL, 400.0, 34.0 + NEAR - 1.0), FAST);
+        assert_eq!(moving(PILL, 300.0, 10.0), FAST);
+        assert_eq!(moving(OPEN, 700.0, 450.0), FAST);
         // Before the page has pushed its shape, stay quick.
-        assert!(poll_fast(IslandRect::default(), 5000.0, 5000.0));
+        assert_eq!(moving(IslandRect::default(), 5000.0, 5000.0), FAST);
         // The hidden island (zero height) is compact too.
-        assert!(!poll_fast(IslandRect { x: 268.0, y: 0.0, w: 184.0, h: 0.0 }, 30.0, 400.0));
+        assert_eq!(moving(IslandRect { x: 268.0, y: 0.0, w: 184.0, h: 0.0 }, 30.0, 400.0), SLOW);
+        // A cursor that lies still on the island is looked at less often, and never less than far away.
+        assert_eq!(next_tick(OPEN, 300.0, 100.0, RESTED), RESTING);
+        assert_eq!(next_tick(OPEN, 300.0, 100.0, RESTED - Duration::from_millis(1)), FAST);
+        assert_eq!(next_tick(PILL, 30.0, 400.0, RESTED), SLOW);
+        assert!(FAST <= TELL && TELL < RESTING && RESTING < SLOW);
     }
 
     #[test]
@@ -894,7 +1266,7 @@ mod tests {
     #[test]
     fn without_a_compositor_the_window_is_cut_to_the_island() {
         assert_eq!(cut_to(true, false, PILL, 1.0), None, "a compositor draws transparency itself");
-        assert_eq!(cut_to(false, true, PILL, 1.0), None, "the wake strip always takes the mouse");
+        assert_eq!(cut_to(false, true, PILL, 1.0), Some((0, 0, 240, 6)), "the wake strip is no black box");
         assert_eq!(cut_to(false, false, PILL, 1.0), Some((210, 0, 300, 34)));
         assert_eq!(cut_to(false, false, PILL, 2.0), Some((420, 0, 600, 68)));
         let odd = IslandRect { x: 10.4, y: 0.0, w: 100.2, h: 33.5 };

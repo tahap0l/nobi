@@ -2,10 +2,12 @@
 // come from Rust (outcome, who decided, policy, decision).
 
 import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
-import { lostInMove, needsAttention } from "./agent-state";
+import { ALL_EVENTS } from "../core/settings-model";
+import { AGENT_PROVIDERS, needsAttention } from "./agent-state";
 import { api, type HookStatus, type RuleSuggestion } from "./api";
 import { t, type MsgKey } from "./i18n";
 import { app } from "./nav";
+import { settings } from "./store";
 
 export const cache: {
   hookStatus: HookStatus | null;
@@ -27,17 +29,6 @@ export async function loadHookStatus(): Promise<HookStatus | null> {
   return cache.hookStatus;
 }
 
-export const AGENT_PROVIDERS: readonly AgentProvider[] = [
-  "codex",
-  "cursor",
-  "gemini",
-  "qwen",
-  "copilot",
-  "antigravity",
-  "amp",
-  "opencode",
-];
-
 export async function loadAgentStatuses(): Promise<void> {
   await Promise.all(
     AGENT_PROVIDERS.map(async (provider) => {
@@ -46,14 +37,29 @@ export async function loadAgentStatuses(): Promise<void> {
   );
 }
 
-/** The sidebar warns about this agent's connection (agent-state.ts). */
+/** This agent's connection needs the user (agent-state.ts). */
 export function agentNeedsAttention(provider: AgentProvider): boolean {
   return needsAttention(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
 
-/** The move from 2.x took this agent's connection out, and it is not back yet. */
-export function agentLostInMove(provider: AgentProvider): boolean {
-  return lostInMove(cache.agentStatus[provider], app.agentsLost.includes(provider));
+/** The events chosen for Claude Code aren't the ones in its settings.json. A status line Nobi can't share is no such event. */
+export function claudeDiffers(): boolean {
+  const hs = cache.hookStatus;
+  if (!hs?.installed) return false;
+  const { hookEvents } = settings();
+  return ALL_EVENTS.some((e) => !(hs.foreignStatusLine && e === "StatusLine") && hs.events.includes(e) !== hookEvents.includes(e));
+}
+
+/** Any connection does, Claude Code's among them: the mark in the sidebar. */
+export function agentsNeedAttention(): boolean {
+  const claude = cache.hookStatus;
+  return needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || AGENT_PROVIDERS.some(agentNeedsAttention);
+}
+
+/** All of them were looked at, and none is connected: Nobi has nobody to watch. */
+export function watchesNobody(): boolean {
+  if (!cache.hookStatusLoaded || !AGENT_PROVIDERS.every((p) => p in cache.agentStatus)) return false;
+  return !cache.hookStatus?.installed && !AGENT_PROVIDERS.some((p) => cache.agentStatus[p]?.installed);
 }
 
 export async function loadCategories(): Promise<CategoryInfo[]> {
@@ -93,6 +99,7 @@ export const BY_KEYS = [
   "resolved",
   "undelivered",
   "unattended",
+  "quit",
   "auto",
   "bypass",
   "listed",

@@ -5,41 +5,49 @@
 // window that can approve that command. So nothing here goes through innerHTML:
 // every piece is a text node, and a bug in this file cannot become script.
 
-import { drawOwlMini } from "../baykus/mini";
 import type { OwlEmote, OwlMood } from "../baykus/owl";
-import { safely } from "../baykus/safely";
+import { byNeed, needsUser, rests } from "../core/attention";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
-import { tickLine } from "../core/edit-ticker";
 import { findOverlap } from "../core/file-overlap";
 import { tone as usageTone } from "../core/limits";
 import { queueSummary } from "../core/queue-summary";
+import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
+import { reviewOf } from "../core/review";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
-  DECISION_WINDOW_MS, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
-  type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type SessionState,
+  DECISION_WINDOW_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, plainName, terminalOnly,
+  type Approval, type FlashTone, type IslandView, type Session, type SessionDelete,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
 import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
-import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
+import { fitRows, HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
+import { buildDock } from "./dock";
 import { clear, h, icon, refocus } from "./dom";
+import { heardRow } from "./heard-row";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
 import { MIC_ICON, SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, diffView, limitChip, limitSummary, usageView } from "./interactive";
+import { changeList, diffView, reviewList, reviewText, usageView } from "./interactive";
+import { limitSummary } from "./limit-text";
+import { isStale, mini } from "./minis";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
-import { agentName, buildTell, canStopNow } from "./tell";
+import { headerSign } from "./talk-sign";
+import { buildNews } from "./news-view";
+import { agentName, buildTell, canStopNow, canTell } from "./tell";
+import { handsOn } from "../core/hands";
+import { fateOf, headlineOf } from "../core/headline";
+import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
-import { buildWidgets, compactWidgetSummary } from "./widgets";
 
 export interface ViewHost {
   el: HTMLElement;
@@ -47,14 +55,33 @@ export interface ViewHost {
   /** Height the island should have while this view is up. */
   height(): number;
   tick?(now: number): void;
+  /** A key while the island has the keyboard and no text field does; true: it was for this view. */
+  key?(key: string): boolean;
+  /** Whether this request is up here, and has been for long enough to have been seen. */
+  seen?(requestId: string): boolean;
+  /** What may be said to this view besides the commands: the options of a question. */
+  asks?(): Asks | null;
+  /** Takes the option `n` (from 1) that was said, as a press on it does. */
+  pick?(n: number): boolean;
+  /** "Send it" was said: the answers go out. False while a question is still open. */
+  sendSaid?(): boolean;
+}
+
+/** The question in front on a card. */
+export interface Asks {
+  options: string[];
+  /** Everything is answered, and the answer can go out. */
+  ready: boolean;
 }
 
 export interface ViewActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   handToTerminal(requestId: string): void;
-  /** Answers a question or a plan (`anchor`: the button pressed). */
-  respond(requestId: string, response: InteractiveResponse, anchor: Anchor): void;
+  /** Brings up the card that waits for the user to pause in what they write. */
+  showCard(): void;
+  /** Answers a question or a plan. `anchor`: the button pressed; null: it was said, and nothing pressed. */
+  respond(requestId: string, response: InteractiveResponse, anchor: Anchor | null): void;
   /** Allows, with one click, exactly the low-risk requests the batch tray listed. */
   allowLow(anchor: Anchor, ids: string[]): void;
   openFolder(cwd: string): void;
@@ -68,12 +95,13 @@ export interface ViewActions {
   tell(sessionId: string, text: string): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
+  looksForTheWay(sessionId: string): void;
   /** Stops the session's agent, or with null every one that works. */
   stop(sessionId: string | null): void;
   /** A text that gives agents orders is fine, whichever session read it. */
   fine(trapId: string): void;
   /** The user has seen that the session goes in circles. */
-  seen(sessionId: string): void;
+  seen(sessionId: string, what: "circle" | "starts"): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**
@@ -102,23 +130,12 @@ export interface ViewActions {
 
 // ── Labels ────────────────────────────────────────────────────────────────────
 
-function stateLabel(s: SessionState): string {
-  return t(`state.${s}`);
+function stateLabel(s: Session): string {
+  return s.state === "elsewhere" ? placed("state.elsewhere", handBackTo(s)) : t(`state.${s.state}`);
 }
 
-const STATE_MOOD: Record<SessionState, OwlMood> = {
-  idle: "idle",
-  thinking: "thinking",
-  working: "working",
-  approval: "approval",
-  question: "question",
-  finished: "finished",
-  error: "error",
-  ratelimit: "question",
-};
-
 function quietLabel(why: string): string {
-  return why === "dnd" || why === "hours" || why === "fullscreen" ? t(`quiet.${why}`) : why;
+  return why === "dnd" || why === "hours" || why === "fullscreen" || why === "call" ? t(`quiet.${why}`) : why;
 }
 
 function ago(ms: number): string {
@@ -173,60 +190,16 @@ const ICON = {
   search: "M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM16 16l4.5 4.5",
   rule: "M4 6h16M4 12h10M4 18h6",
   forward: "M9 18l6-6-6-6",
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
 };
-
-// ── Mini owls (session rows and the compact island) ───────────────────────────
-
-type Mini = { canvas: HTMLCanvasElement; session: Session; size: number };
-
-const minis = new Set<Mini>();
-
-function miniCanvas(session: Session, size: number): HTMLCanvasElement {
-  const canvas = h("canvas", { class: "mini-owl" });
-  canvas.style.width = `${size}px`;
-  canvas.style.height = `${size}px`;
-  const m = { canvas, session, size };
-  minis.add(m);
-  // Drawn right away: the frame loop may already be asleep when a row is rebuilt.
-  paintMini(m, performance.now() / 1000);
-  return canvas;
-}
-
-function paintMini(m: Mini, t: number) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  // Sized for the display's scale as it is drawn: the window may have moved.
-  const px = Math.round(m.size * dpr);
-  if (m.canvas.width !== px) {
-    m.canvas.width = px;
-    m.canvas.height = px;
-  }
-  const ctx = m.canvas.getContext("2d");
-  if (!ctx) return;
-  const size = m.size;
-  safely(m.canvas, () => {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-    drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
-  });
-}
-
-/** Redraws every mini owl still in the document; forgets the detached ones. */
-export function drawMinis(t: number) {
-  for (const m of minis) {
-    if (!m.canvas.isConnected) {
-      // Built but not attached yet is fine; only forget canvases that were dropped.
-      if (m.canvas.dataset.attached) minis.delete(m);
-      continue;
-    }
-    m.canvas.dataset.attached = "1";
-    paintMini(m, t);
-  }
-}
 
 // ── Header ────────────────────────────────────────────────────────────────────
 
 function buildHeader(actions: ViewActions): ViewHost {
-  const status = h("span", { class: "hdr-status" });
+  // Said to a screen reader as it changes: it is where the island tells its news.
+  const status = h("span", { class: "hdr-status", role: "status" });
+  // A card that waits until the user has finished their sentence.
+  const heldBtn = h("button", { class: "hdr-held", type: "button", hidden: true, onclick: () => actions.showCard() });
   const dndBtn = h("button", { class: "icon-btn", onclick: () => actions.toggleDnd() }, icon(ICON.moon));
   const pauseBtn = h("button", { class: "icon-btn", onclick: () => actions.togglePause() });
   const assistantBtn = h(
@@ -260,13 +233,20 @@ function buildHeader(actions: ViewActions): ViewHost {
   );
   const updClose = h("button", { class: "hdr-update-x", title: t("upd.later"), "aria-label": t("upd.later"), onclick: () => Update.putAway() }, icon(ICON.close, 11));
   const upd = h("span", { class: "hdr-update", hidden: true }, updBtn, updClose);
+  // Beside the count of what is at work: everything of it, at once.
+  const stopAll = buildStopAll(() => actions.stop(null));
+  // Somebody talks with the mascot: its microphone is open.
+  const talk = headerSign();
   const el = h(
     "div",
     { id: "header" },
     h("span", { class: "hdr-title", text: "Nobi" }),
     status,
+    heldBtn,
+    stopAll.el,
     h("span", { class: "grow" }),
     upd,
+    talk.el,
     micBtn,
     assistantBtn,
     dndBtn,
@@ -279,10 +259,17 @@ function buildHeader(actions: ViewActions): ViewHost {
     el,
     height: () => HEADER_H,
     sync() {
+      talk.sync();
       const n = State.sessions.length;
       const waiting = State.approvals.length;
+      const needs = State.sessions.filter(needsUser).length;
+      const now = Date.now();
+      const working = State.paused ? 0 : State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
+      stopAll.sync(State.view === "overview" && !State.paused ? State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length : 0);
+      const held = State.cardHeld ? State.approvals[0] : undefined;
+      const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : "";
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
-      const limit = limitSummary(State.limits);
+      const limit = limitSummary(State.plans);
       // A passing message (a session finished, failed or waits, a rate limit, a
       // rule's deny) is the pill's to show: while the island is open, the header
       // says it in place of the counts until it passes (the flash timer's
@@ -292,12 +279,12 @@ function buildHeader(actions: ViewActions): ViewHost {
       const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
       // The microphone is open: said here wherever the view does not say it itself.
       const hearing = State.view === "listen" ? null : State.hearing;
-      const heard = hearing ? hearingLine(hearing) : "";
-      const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
+      const heard = hearing ? hearingLine(hearing) : State.trying ? t("vo.listening") : "";
+      const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : heard ? heard : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
-      const mic = `${State.settings.listen}|${State.hearing?.phase === "listening"}`;
-      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
+      const mic = `${State.settings.listen && !State.talk}|${State.hearing?.phase === "listening"}`;
+      const next = `${n}|${waiting}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
       upd.hidden = !chip;
@@ -314,59 +301,67 @@ function buildHeader(actions: ViewActions): ViewHost {
           : t("upd.downloadPct", { pct: fmtPercent(u.percent) });
         updBtn.title = t(chip.kind === "busy" ? (u.step === "waiting" ? "upd.waitingHint" : "upd.busyHint") : `upd.${chip.kind}Hint`, { v });
       }
-      const parts: string[] = [n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n })];
-      if (waiting) parts.push(t("hdr.waiting", { n: waiting }));
+      // Who needs the user comes first, then who is at work; how many there are is only news when neither is.
+      const parts: string[] = waiting ? [t("hdr.waiting", { n: waiting })] : needs ? [t("hdr.needs", { n: needs })] : [];
+      const wants = parts.length;
+      if (working) parts.push(t("hdr.working", { n: working }));
+      if (!parts.length) parts.push(n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n }));
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
       const line = heard || flash?.text || "";
-      const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : flash?.tone;
-      status.textContent = line || parts.join(" · ");
+      const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : State.trying ? "hear" : flash?.tone;
+      status.replaceChildren(...(line ? [line] : parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part])));
       status.title = line;
       if (tone) status.dataset.tone = tone;
       else delete status.dataset.tone;
-      status.classList.toggle("warn", !line && waiting > 0);
-      micBtn.hidden = !State.settings.listen;
+      status.hidden = !!held;
+      heldBtn.hidden = !held;
+      if (held) heldBtn.textContent = t("hdr.held", { name: heldFor });
+      micBtn.hidden = !State.settings.listen || !!State.talk;
       micBtn.classList.toggle("live", State.hearing?.phase === "listening");
       dndBtn.classList.toggle("on", State.settings.dnd);
-      dndBtn.title = State.settings.dnd ? t("hdr.dndOn") : t("hdr.dnd");
+      dndBtn.title =
+        State.settings.dnd && State.settings.dndUntil
+          ? t("hdr.dndUntil", { at: dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(State.settings.dndUntil * 1000) })
+          : t(State.settings.dnd ? "hdr.dndOn" : "hdr.dndHint");
       clear(pauseBtn);
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
-      pauseBtn.title = State.paused ? t("hdr.resume") : t("hdr.pause");
+      pauseBtn.title = t(State.paused ? "hdr.resume" : "hdr.pauseHint");
       // While a request waits the assistant waits its turn, and ✕ only sets the
       // card aside: the two buttons say so.
-      const held = waiting > 0;
-      if (held !== closeHeld) {
-        closeHeld = held;
-        closeBtn.replaceChildren(icon(held ? ICON.foldUp : ICON.close));
+      const busy = waiting > 0;
+      if (busy !== closeHeld) {
+        closeHeld = busy;
+        closeBtn.replaceChildren(icon(busy ? ICON.foldUp : ICON.close));
       }
-      closeBtn.title = held ? t("ap.later") : t("hdr.close");
+      closeBtn.title = busy ? t("ap.later") : t("hdr.close");
       closeBtn.setAttribute("aria-label", closeBtn.title);
-      assistantBtn.classList.toggle("deferred", held);
-      assistantBtn.title = held ? t("ap.assistantLater") : t("hdr.assistant");
+      assistantBtn.classList.toggle("deferred", busy);
+      assistantBtn.title = busy ? t("ap.assistantLater") : t("hdr.assistant");
     },
   };
 }
 
 // ── Overview ──────────────────────────────────────────────────────────────────
 
-/** A session row (.session) and the gap between rows (.sessions). */
+/** A session that wants something or is at work, one that rests, and the gap between two (.session and .sessions in style.css). */
 const ROW_H = 46;
+const REST_H = 30;
 const ROW_GAP = 2;
 /** The list's padding above its first row. */
 const LIST_PAD = 4;
 /** The "+3 more" line under a list that scrolls (.sessions-more-row). */
 const MORE_ROW_H = 28;
-/** The view's padding under the list. */
-const VIEW_PAD_BOTTOM = 20;
-/** Everything above the list when it cannot be measured yet: the cards and their tabs. */
-const LIST_TOP_GUESS = 149;
-
-/** Working or thinking, but nothing heard for a while (a closed terminal, a hung tool). */
-function isStale(session: Session, now: number): boolean {
-  const active = session.state === "working" || session.state === "thinking";
-  return active && now - session.lastEventAt >= SESSION_QUIET_MS;
-}
+/** The view's padding under the row of cards, and what that row takes, its gap to the list included, before it has been laid out (.foot). */
+const VIEW_PAD_BOTTOM = 14;
+const FOOT_GUESS = 42;
+/** One session or two: the mascot and its words need this much all the same. */
+const OVERVIEW_MIN_H = 192;
+/** From so many sessions on a search stands in the row; Ctrl+F and "/" bring it whenever. */
+const SEARCH_FROM = 6;
+/** How full a session's context is before its row says so, percent. */
+const CONTEXT_FROM = 70;
 
 /** The git branch beside a session's steps; hidden outside a repository. */
 function paintBranch(el: HTMLElement, branch: string) {
@@ -376,32 +371,27 @@ function paintBranch(el: HTMLElement, branch: string) {
   el.replaceChildren(icon(ICON.branch, 10), h("span", { class: "branch-name", text: branch }));
 }
 
+/** A session's name, and which one of it when there are several: the name may be cut, the number never is. */
+function paintName(name: HTMLElement, no: HTMLElement, s: Session) {
+  const plain = plainName(s);
+  if (name.textContent !== plain) name.textContent = plain;
+  name.title = nameTip(s);
+  no.hidden = plain === s.name;
+  if (!no.hidden) no.textContent = String(s.no);
+}
+
 /** A session name's tooltip: the whole title, which the row may cut, and the folder. */
 function nameTip(s: Session): string {
-  return s.title ? `${s.name}\n${s.cwd}` : s.cwd;
+  return `${s.name}\n${s.cwd}`.trim();
 }
 
 function sessionLabel(session: Session, now: number): string {
   // Paused, nothing is being watched: what a row last said may no longer hold.
   if (State.paused) return t("ov.notWatched");
-  return isStale(session, now) ? t("ov.noRecentEvents") : stateLabel(session.state);
-}
-
-/** The small mascot of a row: asleep while paused, calm once a session went quiet. */
-function sessionMood(session: Session, now: number): OwlMood {
-  if (State.paused) return "sleeping";
-  return isStale(session, now) ? "idle" : STATE_MOOD[session.state];
-}
-
-const SESSION_PRIORITY: Record<SessionState, number> = {
-  approval: 0, question: 1, error: 2, ratelimit: 3,
-  thinking: 4, working: 4, finished: 5, idle: 5,
-};
-
-/** Where a session stands in the list: one that wants a look right after what waits. */
-function priority(s: Session): number {
-  const own = SESSION_PRIORITY[s.state];
-  return s.traps.length || s.circle ? Math.min(own, SESSION_PRIORITY.error) : own;
+  if (isStale(session, now)) return t("ov.noRecentEvents");
+  if (session.stopping && canStopNow(session)) return t("stop.going");
+  const on = handsOn(session, now);
+  return on ? t(`state.hands.${on}`) : stateLabel(session);
 }
 
 /**
@@ -422,14 +412,22 @@ function matchesSearch(session: Session, query: [string, string]): boolean {
 }
 
 interface SessionRow {
-  el: HTMLButtonElement;
+  el: HTMLElement;
+  button: HTMLButtonElement;
   session: Session;
   name: HTMLElement;
+  no: HTMLElement;
   state: HTMLElement;
+  added: HTMLElement;
+  removed: HTMLElement;
   context: HTMLElement;
   age: HTMLElement;
   branch: HTMLElement;
+  flag: HTMLElement;
   step: HTMLElement;
+  act: HTMLButtonElement;
+  go: HTMLElement;
+  stop: HTMLElement;
 }
 
 /** How long "Stop all" waits for the press that means it. */
@@ -491,29 +489,21 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreText = h("span");
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
-  const stopAll = buildStopAll(() => actions.stop(null));
-  const widgets = buildWidgets(
-    "overview",
-    actions.openSettings,
-    { react: actions.react, checkQuiet: () => actions.refreshQuiet() },
-    [find, stopAll.el],
-  );
-  const el = h("div", { class: "view view-overview" }, widgets.el, pausedNote, list, moreRow);
+  const dock = buildDock("overview", {
+    openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
+  }, [find]);
+  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, dock.el);
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
+  /** Which rows are the short ones, as they were painted last. */
+  const short = new Set<string>();
 
-  /**
-   * Whole rows only: as many as the panel leaves room for under the cards;
-   * past that the list scrolls and the "+N more" line shows.
-   */
+  /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const fixed = HEADER_H + (list.offsetTop || LIST_TOP_GUESS) + LIST_PAD + VIEW_PAD_BOTTOM;
-    const room = PANEL_H - 8 - fixed;
-    const all = Math.max(1, results.length);
-    const fitsAll = all * ROW_H + (all - 1) * ROW_GAP <= room;
-    const fit = fitsAll ? all : Math.max(1, Math.floor((room - MORE_ROW_H + ROW_GAP) / (ROW_H + ROW_GAP)));
-    return { fixed, rows: fit, more: !fitsAll };
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
+    return { fixed, ...fitRows(heights, PANEL_H - 8 - fixed, ROW_GAP, MORE_ROW_H) };
   };
 
   search.addEventListener("input", () => {
@@ -527,44 +517,64 @@ function buildOverview(actions: ViewActions): ViewHost {
       const session = results[0];
       if (session.parents.length) actions.focusSession(session.id);
       else actions.showSession(session.id);
-    } else if (event.key === "ArrowDown") {
-      const first = rowButtons()[0];
-      if (first) {
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const all = rowButtons();
+      const to = event.key === "ArrowUp" ? all[all.length - 1] : all[0];
+      if (to) {
         event.preventDefault();
         // The rows are part of the search while the keys walk them: the island
         // keeps the keyboard (it lets it go when the focus leaves both).
         list.setAttribute("data-typing", "");
-        first.focus();
+        to.focus();
       }
     }
   });
+  const openSearch = () => {
+    find.hidden = false;
+    list.setAttribute("data-typing", "");
+    search.focus();
+    search.select();
+  };
+  search.addEventListener("blur", () => State.notify());
 
   const rowButtons = () => [...list.querySelectorAll<HTMLButtonElement>(".session")];
+  /**
+   * The user walks the list with the keys. The island's shortcut puts the focus on the first
+   * row: whoever only wanted a look goes on typing, and none of those letters may do anything.
+   */
+  let walking = false;
   list.addEventListener("keydown", (event) => {
     const buttons = rowButtons();
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (at < 0) return;
+    const at = buttons.findIndex((b) => b.parentElement!.contains(document.activeElement));
+    if (at < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const s = State.session(buttons[at].dataset.sessionId ?? "");
     let next: HTMLElement | undefined;
+    if (["ArrowDown", "ArrowUp", "Home", "End", "Tab"].includes(event.key)) walking = true;
+    else if (!walking) return;
     switch (event.key) {
       case "ArrowDown": next = buttons[Math.min(buttons.length - 1, at + 1)]; break;
-      case "ArrowUp": next = at === 0 ? search : buttons[at - 1]; break;
+      case "ArrowUp": next = buttons[Math.max(0, at - 1)]; break;
       case "Home": next = buttons[0]; break;
       case "End": next = buttons[buttons.length - 1]; break;
-      case "Escape": next = search; break;
+      // What the row's own buttons do, a letter away.
+      case "g": case "G": if (s?.parents.length) actions.focusSession(s.id); break;
+      case "s": case "S": if (s && canStopNow(s)) actions.stop(s.id); break;
+      case "/": openSearch(); break;
       default: return;
     }
     event.preventDefault();
     next?.focus();
   });
   list.addEventListener("focusout", (event) => {
-    if (!list.contains(event.relatedTarget as Node | null)) list.removeAttribute("data-typing");
+    if (list.contains(event.relatedTarget as Node | null)) return;
+    list.removeAttribute("data-typing");
+    walking = false;
   });
 
   el.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
-      search.focus();
-      search.select();
+      openSearch();
     }
   });
 
@@ -572,31 +582,65 @@ function buildOverview(actions: ViewActions): ViewHost {
   // straddle a hook event still lands on the row it began on.
   const makeRow = (s: Session): SessionRow => {
     const name = h("span", { class: "session-name" });
+    const no = h("span", { class: "session-no", hidden: true });
     const state = h("span", { class: "session-state" });
+    const added = h("span", { class: "change-add" });
+    const removed = h("span", { class: "change-del" });
     const context = h("span", { class: "session-context", hidden: true });
     const age = h("span", { class: "session-age" });
     const branch = h("span", { class: "branch", hidden: true });
+    // How many of its changes deserve a look (review.ts).
+    const flagCount = h("span");
+    const flag = h("span", { class: "session-flag", hidden: true }, icon(ICON.flag, 11), flagCount);
     const step = h("span", { class: "session-text" });
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
-      miniCanvas(s, 32),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), h("span", { class: "session-step" }, branch, step)),
+      mini(s, 32),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, step)),
+      h("span", { class: "session-side" }, added, removed, context, age),
     );
-    return { el: button, session: s, name, state, context, age, branch, step };
+    const tool = (path: string, label: string, cls: string, press: () => void) =>
+      h("button", { type: "button", class: `row-tool ${cls}`, title: label, "aria-label": label, tabindex: -1, onclick: press }, icon(path, 14));
+    const go = tool(ICON.window, `${t("sd.goto")} (G)`, "", () => actions.focusSession(s.id));
+    const stop = tool(ICON.stop, `${t("stop.one")} (S)`, "row-stop", () => actions.stop(s.id));
+    // The one thing it needs, in words: whoever waits for the user has it in sight.
+    const act = h("button", { type: "button", class: "btn btn-small row-act", hidden: true, onclick: () => {
+      if (State.approvals.some((a) => a.sessionId === s.id)) actions.showCard();
+      else actions.focusSession(s.id);
+    } });
+    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
+    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
     const s = r.session;
-    const cls = `session state-${s.state}${State.paused ? " paused" : isStale(s, now) ? " stale" : ""}`;
-    if (r.el.className !== cls) r.el.className = cls;
-    if (r.name.textContent !== s.name) r.name.textContent = s.name;
-    r.name.title = nameTip(s);
-    const label = sessionLabel(s, now);
+    const stale = !State.paused && isStale(s, now);
+    const small = rests(s) || stale;
+    if (small) short.add(s.id);
+    else short.delete(s.id);
+    const card = State.approvals.find((a) => a.sessionId === s.id);
+    const wants = !State.paused && needsUser(s);
+    const cls = `session state-${s.state}${State.paused ? " paused" : stale ? " stale" : ""}${s.fresh ? " fresh" : ""}${small ? " rests" : ""}`;
+    if (r.button.className !== cls) r.button.className = cls;
+    r.el.classList.toggle("needs", wants);
+    paintName(r.name, r.no, s);
+    // A request says how bad it is; that it waits, its place at the top says.
+    const label = card && !State.paused && card.kind === "permission" ? levelWord(card.risk.level) : sessionLabel(s, now);
     if (r.state.textContent !== label) r.state.textContent = label;
-    // How full its context is, once Claude Code has said so.
+    r.state.dataset.level = card && !State.paused && card.kind === "permission" ? card.risk.level : "";
+    r.state.title = s.fresh ? t("ov.fresh") : "";
+    // Lines of the turn that runs, or ran last.
+    const sum = s.over ? s.lastTurn : summariseTurn(s.turn, s, now);
+    const lines = !small && !wants && sum ? [sum.added, sum.removed] : [0, 0];
+    for (const [el, n, sign] of [[r.added, lines[0], "+"], [r.removed, lines[1], "−"]] as const) {
+      el.hidden = !n;
+      const text = `${sign}${n}`;
+      if (n && el.textContent !== text) el.textContent = text;
+    }
+    // How full its context is, once that is worth knowing.
     const used = s.usage?.context ?? null;
-    r.context.hidden = used == null;
+    r.context.hidden = used == null || used < CONTEXT_FROM;
     const text = used == null ? "" : fmtPercent(used);
     if (used != null && r.context.textContent !== text) {
       r.context.textContent = text;
@@ -604,18 +648,41 @@ function buildOverview(actions: ViewActions): ViewHost {
       r.context.style.setProperty("--used", (Math.max(0, Math.min(100, used)) / 100).toFixed(3));
       r.context.title = t("ov.context", { pct: text });
     }
-    const since = ago(now - s.lastEventAt);
+    // Since when it waits, for how long it has been at it, or when it was heard from last.
+    const last = ago(now - s.lastEventAt);
+    const since = wants ? ago(now - s.stateSince) : small ? last : ago(now - s.turn.at);
     if (r.age.textContent !== since) r.age.textContent = since;
-    r.age.title = t("ov.lastEvent", { age: since });
-    paintBranch(r.branch, s.branch);
+    r.age.title = t("ov.lastEvent", { age: last });
+    paintBranch(r.branch, small ? "" : s.branch);
+    // Told once the turn is over: what an agent leaves half done on its way is its own business.
+    const notes = s.over ? reviewOf(s.changes) : [];
+    r.flag.hidden = !notes.length;
+    if (notes.length) {
+      const tip = `${t("rv.title")}\n${notes.map(reviewText).join("\n")}`;
+      if (r.flag.title !== tip) {
+        r.flag.title = tip;
+        r.flag.lastElementChild!.textContent = String(notes.length);
+      }
+    }
     const alert = alertLine(s);
     r.step.classList.toggle("is-alert", !!alert);
-    // Once it is done, what it said tells more than how many tools it took.
-    const step = alert || (s.state === "finished" && s.answer?.line) || State.lastStep(s) || "—";
+    r.step.classList.toggle("is-code", !alert && card?.kind === "permission");
+    // What it asks for; once it is done, what it said, which tells more than how many tools it took.
+    const step = alert || (card?.kind === "permission" && card.risk.target.replace(/\s+/g, " ").trim())
+      || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
     if (r.step.textContent !== step) {
       r.step.textContent = step;
       r.step.title = step;
     }
+    const act = !wants ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
+    r.act.hidden = !act;
+    if (act && r.act.textContent !== act) r.act.textContent = act;
+    r.act.classList.toggle("btn-key", !!card);
+    r.go.hidden = !s.parents.length || !!act;
+    r.stop.hidden = !canStopNow(s) || s.stopping;
+    r.el.classList.toggle("has-tools", !r.go.hidden || !r.stop.hidden);
+    // With its hands on the mouse, the way to stop it is in sight without one.
+    r.el.classList.toggle("hands", !r.stop.hidden && !State.paused && !!handsOn(s, now));
   };
 
   /** How many rows are below what the list shows right now. */
@@ -623,10 +690,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     // The line keeps its place while the list overflows (no jump when scrolled
     // to the end); only its button comes and goes.
     moreRow.hidden = !layout().more;
-    const count = rowButtons().length;
-    const seen = list.scrollTop + list.clientHeight - LIST_PAD;
-    const fully = Math.max(0, Math.floor((seen + ROW_GAP + 1) / (ROW_H + ROW_GAP)));
-    const below = list.clientHeight ? Math.max(0, count - fully) : 0;
+    const seen = list.scrollTop + list.clientHeight + 1;
+    const below = list.clientHeight ? [...list.children].filter((row) => (row as HTMLElement).offsetTop - list.offsetTop + (row as HTMLElement).offsetHeight > seen).length : 0;
     moreCue.style.visibility = below ? "" : "hidden";
     if (below) moreText.textContent = t("ov.more", { n: below });
   };
@@ -639,19 +704,23 @@ function buildOverview(actions: ViewActions): ViewHost {
   return {
     el,
     height: () => {
-      const { fixed, rows: n, more } = layout();
-      return fixed + n * ROW_H + (n - 1) * ROW_GAP + (more ? MORE_ROW_H : 0);
+      // A card with all the room: the sessions are away.
+      if (el.classList.contains("wide")) return HEADER_H + dock.el.offsetHeight + VIEW_PAD_BOTTOM;
+      const { fixed, height } = layout();
+      return Math.max(OVERVIEW_MIN_H, fixed + height);
     },
     sync() {
-      widgets.refresh();
       const now = Date.now();
       pausedNote.hidden = !State.paused;
-      stopAll.sync(State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length);
+      // Few sessions are found by looking: the field is there when there are many, or somebody asks for it.
+      const searching = !!search.value || find.contains(document.activeElement);
+      find.hidden = State.sessions.length < SEARCH_FROM && !searching;
+      dock.refresh();
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
         .filter((session) => !raw || matchesSearch(session, query))
-        .sort((a, b) => priority(a) - priority(b) || b.lastEventAt - a.lastEventAt);
+        .sort(byNeed);
 
       const wanted: HTMLElement[] = [];
       const live = new Set<string>();
@@ -677,12 +746,12 @@ function buildOverview(actions: ViewActions): ViewHost {
       if (current.length !== wanted.length || current.some((node, i) => node !== wanted[i])) {
         const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
         list.replaceChildren(...wanted);
-        if (focused && document.activeElement !== focused) (focused.isConnected ? focused : search).focus();
+        if (focused && document.activeElement !== focused) (focused.isConnected ? focused : rowButtons()[0] ?? search).focus();
       }
       updateMore();
     },
     tick() {
-      widgets.refresh();
+      dock.refresh();
       const now = Date.now();
       for (const r of rows.values()) paintRow(r, now);
       updateMore();
@@ -693,16 +762,20 @@ function buildOverview(actions: ViewActions): ViewHost {
 // ── Session detail ────────────────────────────────────────────────────────────
 
 const TIMELINE_ROWS = 7;
+/** Things to look at first: more than a few would be another list nobody reads. */
+const REVIEW_ROWS = 5;
 
 function buildSession(actions: ViewActions): ViewHost {
   const owlSlot = h("span", { class: "detail-mini" });
   const name = h("span", { class: "detail-name" });
+  const no = h("span", { class: "session-no", hidden: true });
   const state = h("span", { class: "session-state" });
   const meta = h("div", { class: "detail-meta" });
   const usageSlot = h("div", { class: "detail-usage" });
   const turnSlot = h("div", { class: "detail-turn" });
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const branch = h("span", { class: "branch", hidden: true });
+  const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
   const timeline = h("ol", { class: "timeline" });
@@ -724,6 +797,12 @@ function buildSession(actions: ViewActions): ViewHost {
   const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopText);
   const tell = buildTell(actions);
   const alerts = buildAlerts(actions);
+  // It stands still until somebody answers it in a window of its own: what it asks, and the way there.
+  const asksWhat = h("p", { class: "asks-what" });
+  const asksGo = h("button", { class: "btn btn-small btn-key", type: "button", text: t("sd.goto") });
+  const asksSlot = h("div", { class: "detail-asks", role: "status", hidden: true },
+    h("div", { class: "asks-text" }, h("strong", { class: "asks-title" }), asksWhat), asksGo);
+  asksGo.addEventListener("click", () => shownId && actions.focusSession(shownId));
   const el = h(
     "div",
     { class: "view view-session" },
@@ -733,6 +812,7 @@ function buildSession(actions: ViewActions): ViewHost {
       h("button", { class: "icon-btn", title: t("sd.back"), onclick: () => actions.back() }, icon(ICON.back)),
       owlSlot,
       name,
+      no,
       state,
       h("span", { class: "grow" }),
       stopBtn,
@@ -742,9 +822,11 @@ function buildSession(actions: ViewActions): ViewHost {
       forgetBtn,
     ),
     meta,
+    asksSlot,
     alerts.el,
     answerSlot,
     tell.el,
+    reviewSlot,
     turnSlot,
     deletesSlot,
     usageSlot,
@@ -756,16 +838,37 @@ function buildSession(actions: ViewActions): ViewHost {
     const text = t("sd.started", { d: duration(Date.now() - s.startedAt) });
     if (age.textContent !== text) age.textContent = text;
   };
+  /** Opens a file's edits and brings them into view. */
+  const showEdits = (file: string) => {
+    openDiffs.add(file);
+    State.notify();
+    window.setTimeout(() => {
+      const line = [...changesSlot.querySelectorAll<HTMLElement>(".change-line")].find((x) => x.dataset.file === file);
+      line?.scrollIntoView({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }, 60);
+  };
+  const paintState = (s: Session) => {
+    const now = Date.now();
+    const label = sessionLabel(s, now);
+    if (state.textContent !== label) state.textContent = label;
+    // Not watched, or long silent: the colour of what it last did would say more than is known.
+    const cls = `session-state ${State.paused || isStale(s, now) ? "st-unknown" : `st-${s.state}`}`;
+    if (state.className !== cls) state.className = cls;
+  };
   let shownId = "";
   let key = "";
   /** The answer on the page; drawn once, not with every step. */
-  let shownAnswer: Session["answer"] = null;
+  let shownAnswer: Session["answer"] | string = null;
   const paintAnswer = (s: Session) => {
-    if (s.answer === shownAnswer) return;
-    shownAnswer = s.answer;
-    answerSlot.hidden = !s.answer;
-    if (!s.answer) return answerSlot.replaceChildren();
-    const { text, cut } = s.answer;
+    // A turn that failed says why, whole: what went wrong is why the page was opened.
+    const answer = s.failure ?? s.answer;
+    if (answer === shownAnswer) return;
+    shownAnswer = answer;
+    answerSlot.hidden = !answer;
+    answerSlot.classList.toggle("failed", !!s.failure);
+    if (!answer) return answerSlot.replaceChildren();
+    const { text, cut } = typeof answer === "string" ? { text: answer, cut: false } : answer;
+    const title = t(s.failure ? "sd.failed" : "sd.answer");
     const said = h("span", { class: "answer-said", role: "status" });
     const copy = h("button", { class: "btn btn-small btn-ghost", type: "button", title: t("sd.copyTitle") }, icon(ICON.copy, 12), ` ${t("as.copy")}`);
     copy.addEventListener("click", () => {
@@ -774,9 +877,15 @@ function buildSession(actions: ViewActions): ViewHost {
         () => (said.textContent = t("as.failed")),
       );
     });
-    const body = h("div", { class: "answer-body", tabindex: "0", role: "region", "aria-label": t("sd.answer") }, planView(text));
+    const body = h("div", { class: "answer-body", tabindex: "0", role: "region", "aria-label": title }, planView(text));
     if (cut) body.append(h("p", { class: "answer-cut", text: t("sd.answerCut") }));
-    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: t("sd.answer") }), h("span", { class: "grow" }), said, copy), body);
+    // A turn that came to nothing is started again from here, where Nobi can write to its agent.
+    const again = s.failure && canTell(s) ? h("button", { class: "btn btn-small", type: "button", text: t("sd.again"), title: t("sd.againTitle") }) : null;
+    again?.addEventListener("click", () => {
+      again.disabled = true;
+      void actions.tell(s.id, t("sd.againText")).then((went) => { again.disabled = went; });
+    });
+    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: title }), h("span", { class: "grow" }), said, copy, again), body);
   };
 
   const paintStop = (s: Session) => {
@@ -824,21 +933,30 @@ function buildSession(actions: ViewActions): ViewHost {
       if (!s) return;
       if (s.id !== shownId) {
         shownId = s.id;
-        owlSlot.replaceChildren(miniCanvas(s, 28));
+        owlSlot.replaceChildren(mini(s, 28));
         openDiffs.clear();
         key = "";
       }
-      name.textContent = s.name;
+      paintName(name, no, s);
       // Short enough to stand whole, and to take no more room than it needs.
-      name.classList.toggle("short", s.name.length < 7);
-      name.title = nameTip(s);
-      state.textContent = sessionLabel(s, Date.now());
-      state.className = `session-state st-${s.state}`;
+      name.classList.toggle("short", plainName(s).length < 7);
+      paintState(s);
       goBtn.style.display = s.parents.length ? "" : "none";
       // Only Claude Code's own sessions: another agent's folder is its business.
       newBtn.style.display = s.cwd && !s.agent ? "" : "none";
       paintAnswer(s);
       paintStop(s);
+      const asks = s.state === "elsewhere" && !State.paused;
+      asksSlot.hidden = !asks;
+      if (asks) {
+        asksSlot.querySelector(".asks-title")!.textContent = stateLabel(s);
+        const what = State.lastStep(s);
+        if (asksWhat.textContent !== what) asksWhat.textContent = what;
+        asksWhat.title = s.steps[s.steps.length - 1]?.title ?? what;
+        asksGo.hidden = !s.parents.length;
+      }
+      // One way there is enough.
+      if (asks) goBtn.style.display = "none";
       alerts.sync(s);
       tell.sync(s);
       paintBranch(branch, s.branch);
@@ -846,7 +964,7 @@ function buildSession(actions: ViewActions): ViewHost {
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.running}:${s.usage?.at ?? 0}:${State.limitsOf(s)?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -857,7 +975,9 @@ function buildSession(actions: ViewActions): ViewHost {
             ]
           : []),
       );
-      const usage = usageView(s.usage, State.limits);
+      const notes = reviewOf(s.changes);
+      reviewSlot.replaceChildren(...(notes.length ? [reviewList(notes.slice(0, REVIEW_ROWS), (file) => showEdits(file))] : []));
+      const usage = usageView(s.usage, State.limitsOf(s));
       usageSlot.replaceChildren(...(usage ? [usage] : []));
       changesSlot.replaceChildren(
         ...(s.changes.length
@@ -876,8 +996,9 @@ function buildSession(actions: ViewActions): ViewHost {
         s.terminal || null,
         t("sd.tools", { n: s.tools }),
         s.subagents.size ? t("sd.subagents", { n: s.subagents.size }) : null,
-        t("sd.allowed", { n: s.approved }),
-        t("sd.denied", { n: s.denied }),
+        s.running ? t("sd.running", { n: s.running }) : null,
+        s.approved ? t("sd.allowed", { n: s.approved }) : null,
+        s.denied ? t("sd.denied", { n: s.denied }) : null,
         s.automatic ? t("sd.auto", { n: s.automatic }) : null,
         s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
       ].filter(Boolean);
@@ -897,7 +1018,7 @@ function buildSession(actions: ViewActions): ViewHost {
           .map((st) =>
             h(
               "li",
-              { title: st.title, class: st.level ? `lvl-${st.level}` : undefined },
+              { title: st.title ?? st.text, class: st.level ? `lvl-${st.level}` : undefined },
               h("span", { class: "tl-time", text: clock(st.t) }),
               h("span", { class: "tl-text", text: st.text }),
             ),
@@ -907,8 +1028,7 @@ function buildSession(actions: ViewActions): ViewHost {
     tick() {
       const session = State.session(shownId);
       if (session) {
-        const label = sessionLabel(session, Date.now());
-        if (state.textContent !== label) state.textContent = label;
+        paintState(session);
         state.title = t("ov.lastEvent", { age: ago(Date.now() - session.lastEventAt) });
       }
       if (session) paintAge(session);
@@ -959,25 +1079,24 @@ function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): H
 
 function buildEmpty(actions: ViewActions): ViewHost {
   const hint = h("span");
-  const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("claude") });
+  const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("ajanlar") });
   const start = h(
     "button",
     { class: "btn btn-small btn-ghost", title: t("empty.startTitle"), onclick: () => actions.newSession() },
     icon(ICON.plus, 13),
     ` ${t("empty.start")}`,
   );
-  const widgets = buildWidgets("empty", actions.openSettings, {
-    react: actions.react,
-    checkQuiet: () => actions.refreshQuiet(),
+  const dock = buildDock("empty", {
+    openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   });
   const status = h("div", { class: "empty-status" }, h("h2", { class: "empty-title", text: t("empty.title") }), h("div", { class: "empty-line" }, hint, setup, start));
-  const el = h("div", { class: "view view-empty" }, status, widgets.el);
+  const el = h("div", { class: "view view-empty" }, status, dock.el);
   return {
     el,
     height: () => Math.max(180, HEADER_H + el.offsetHeight + VIEW_GAP),
-    tick: widgets.refresh,
+    tick: dock.refresh,
     sync() {
-      widgets.refresh();
+      dock.refresh();
       const hooked = State.hooked;
       hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
       setup.style.display = hooked ? "none" : "";
@@ -1014,6 +1133,14 @@ const BODY_CUE_ROOM = 32;
  * view. The command itself keeps its full height.
  */
 const MIN_BOX_H = 72;
+/** What the card never gives up to the list of other requests under it: its headline and this much of the command. */
+const COMMAND_SEEN_H = 44;
+/** The end of a box with more below fades out (style.css, .fade-end): what must be read stands above it. */
+const FADE_H = 26;
+/** An answer is only taken for a command of which at least this much is on screen: a line of it. */
+const LINE_SEEN_H = 15;
+/** The longest reason of an agent's that is shown; the whole of it is in the tooltip. */
+const WHY_CHARS = 220;
 
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */
 function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {
@@ -1112,6 +1239,8 @@ function scrollCue(box: HTMLElement, covered?: () => boolean): { el: HTMLElement
     const below = box.scrollHeight - box.clientHeight - box.scrollTop > 2;
     cue.hidden = !below || !!covered?.();
     box.classList.toggle("fade-end", below);
+    // Rounded at sizes other than 100 %, it can be a pixel longer than its place: that needs no bar.
+    box.classList.toggle("whole", box.scrollHeight - box.clientHeight <= 2);
   };
   box.addEventListener("scroll", update, { passive: true });
   cue.addEventListener("click", () => {
@@ -1161,11 +1290,16 @@ function buildApproval(actions: ViewActions): ViewHost {
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   /** What matters most about it, in a sentence: the worst that was found, or what is asked for. */
   const headline = h("h2", { class: "appr-title" });
+  /** What for, in the agent's words, or what the user last asked it: somebody's word, never Nobi's. */
+  const why = h("p", { class: "appr-why", hidden: true });
+  const heard = heardRow();
   const ruleNote = h("div", { class: "appr-rule" });
   /** What a delete can be taken back from, or that it can't (undo.rs). */
   const undoNote = h("div", { class: "appr-undo", hidden: true });
   const project = h("span", { class: "appr-project" });
   const kind = h("span", { class: "appr-kind" });
+  /** Lines an edit adds and takes away. */
+  const counts = h("span", { class: "appr-counts", hidden: true });
   /**
    * A box inside the body whose end is where the body's own "there's more" cue
    * sits (or below it): that one cue speaks for both (two cues stacked
@@ -1209,8 +1343,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     "div",
     { class: "appr-standard" },
     headline,
+    why,
+    heard.el,
     ruleNote,
-    h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project), target, targetCue.el),
+    h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project, counts), target, targetCue.el),
     overlapNote,
     nowLabel,
     previewBox,
@@ -1326,6 +1462,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   // Below the action row: when it appears the buttons above it stay where they
   // were, and its own button sits on the tray's first line.
   const batchTitle = h("span", { class: "batch-title" });
+  // The tray gives way to the request above it; where that leaves none of its rows, this brings them back.
+  const batchMore = h("button", { class: "batch-more", type: "button", hidden: true }, icon(ICON.chevron, 12));
   const batchBtn = h("button", { class: "btn btn-small btn-batch", type: "button", "data-decision": "allow" });
   const batchList = h("div", { class: "batch-list" });
   // Six one-line rows fit; longer commands scroll, with the cue, and the button
@@ -1335,7 +1473,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const batchRow = h(
     "div",
     { class: "appr-batch", role: "group" },
-    h("div", { class: "batch-head" }, icon(ICON.shield, 13), batchTitle, batchBtn),
+    h("div", { class: "batch-head" }, icon(ICON.shield, 13), batchTitle, batchMore, batchBtn),
     h("div", { class: "batch-box" }, batchList, batchCue.el),
     batchNote,
   );
@@ -1385,6 +1523,23 @@ function buildApproval(actions: ViewActions): ViewHost {
   let batchSeen = true;
   /** `State.holdApprovals` when the card on screen was laid out (it can change). */
   let shownHolds = State.holdApprovals;
+
+  /**
+   * Whether the command stands where it can't be read: scrolled away, or with no
+   * room left for it. Nobody answers for what isn't on screen.
+   */
+  const commandHidden = (): boolean => {
+    if (shown?.kind !== "permission" || !target.offsetHeight) return false;
+    const box = target.getBoundingClientRect();
+    const frame = body.getBoundingClientRect();
+    const seen = Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top);
+    return seen < Math.min(LINE_SEEN_H, box.height);
+  };
+  /** Brings it back instead of taking the press. */
+  const showCommand = () => {
+    revealInBody(target);
+    setNote(t("ap.seeCommand"), "warn", 4000);
+  };
 
   // ── Hold to confirm ───────────────────────────────────────────────────────
   let holdStart = 0;
@@ -1729,6 +1884,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (!needsHold(shown.risk.level)) return;
     // Only a press the card counts (on it, once it is ready) starts a hold.
     if (press?.el !== allowBtn || press.key || sending) return;
+    if (commandHidden()) {
+      showCommand();
+      return;
+    }
     holdMs = holdFor(shown.risk.level);
     holdStart = performance.now();
     holdPointer = e.pointerId;
@@ -1762,6 +1921,10 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     if (v !== "act" || !shown || needsHold(shown.risk.level)) return;
+    if (commandHidden()) {
+      showCommand();
+      return;
+    }
     const id = shown.requestId;
     const opts: DecisionOptions = { remember: remember.checked, anchor: rect(allowBtn) };
     send(id, () => actions.decide(id, "allow", opts));
@@ -1789,6 +1952,14 @@ function buildApproval(actions: ViewActions): ViewHost {
     syncSpecial();
     State.notify();
   });
+  /** Sends what is chosen; false while a question is still open. */
+  const sendAnswers = (anchor: Anchor | null): boolean => {
+    const answers = shown?.kind === "question" && form?.answers();
+    if (!shown || !answers) return false;
+    const id = shown.requestId;
+    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
+    return true;
+  };
   sendBtn.addEventListener("click", (e) => {
     const v = verdict(e, sendBtn);
     if (v === "keys") {
@@ -1796,21 +1967,15 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     if (v !== "act" || !shown) return;
-    const answers = form?.answers();
-    if (!answers) {
-      setNote(t("q.sendTitle"), "warn", 4000);
-      // Shows the first question still open and marks it; the focus stays
-      // put (its answer box would take the keyboard from the terminal).
-      const open = form?.progress().open;
-      if (open) {
-        open.classList.add("missing");
-        revealInBody(open);
-      }
-      return;
+    if (sendAnswers(rect(sendBtn))) return;
+    setNote(t("q.sendTitle"), "warn", 4000);
+    // Shows the first question still open and marks it; the focus stays
+    // put (its answer box would take the keyboard from the terminal).
+    const open = form?.progress().open;
+    if (open) {
+      open.classList.add("missing");
+      revealInBody(open);
     }
-    const id = shown.requestId;
-    const anchor = rect(sendBtn);
-    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
   });
   approvePlanBtn.addEventListener("click", (e) => {
     const v = verdict(e, approvePlanBtn);
@@ -1826,7 +1991,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const anchor = rect(approvePlanBtn);
-    send(id, () => actions.respond(id, { kind: "approvePlan" }, anchor));
+    const edits = remember.checked;
+    send(id, () => actions.respond(id, { kind: "approvePlan", edits }, anchor));
   });
   reviseBtn.addEventListener("click", (e) => {
     if (verdict(e, reviseBtn) !== "act" || !shown) return;
@@ -1935,6 +2101,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (!batchSeen) {
       // Part of what this click would allow has not been on screen yet.
       setNote(t("ap.batchSeeAll"), "warn", 5000);
+      if (!batchMore.hidden) openBatch(true);
       batchList.scrollBy({ top: Math.max(20, batchList.clientHeight * 0.8) });
       return;
     }
@@ -1958,6 +2125,17 @@ function buildApproval(actions: ViewActions): ViewHost {
     paintBatchButton();
   };
   batchList.addEventListener("scroll", lookAtBatch, { passive: true });
+  const openBatch = (open: boolean) => {
+    el.classList.toggle("batch-open", open);
+    batchMore.setAttribute("aria-expanded", String(open));
+    batchMore.title = t(open ? "ap.batchLess" : "ap.batchMore");
+    batchMore.setAttribute("aria-label", batchMore.title);
+  };
+  batchMore.addEventListener("click", () => {
+    openBatch(!el.classList.contains("batch-open"));
+    refit = true;
+    State.notify();
+  });
 
   const renderBatch = (lows: Approval[], lowered: number, writes: number) => {
     const ids = lows.map((a) => a.requestId);
@@ -2071,29 +2249,80 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (answer) endSending();
   };
 
-  /** Lays the edits of a write out: what goes in first, then what it replaces. */
+  /** An edit as a change: what stays is dim, what goes and comes in its colour, the part that differs marked. */
+  const renderChange = (rows: DiffRow[]) => {
+    const line = (row: DiffRow) => {
+      const span = h("span", { class: `dl dl-${row.kind}` }, h("i", { "aria-hidden": "true", text: { same: " ", add: "+", del: "−" }[row.kind] }));
+      const [from, to] = row.mark ?? [0, 0];
+      appendRevealed(span, row.text.slice(0, from));
+      if (to > from) {
+        const part = h("b");
+        appendRevealed(part, row.text.slice(from, to));
+        span.append(part);
+      }
+      appendRevealed(span, row.text.slice(to));
+      return span;
+    };
+    for (const row of folded(rows)) {
+      if (row.kind !== "fold") {
+        preview.append(line(row));
+        continue;
+      }
+      // Nothing is left out without a word, and a click has it back.
+      const fold = h("button", { class: "dl-fold", type: "button", text: t("ap.sameLines", { n: row.rows.length }) });
+      fold.addEventListener("click", () => {
+        fold.replaceWith(...row.rows.map(line));
+        refit = true;
+        State.notify();
+      });
+      preview.append(fold);
+    }
+  };
+
+  /**
+   * What a write does to the file: each edit as a change where both sides are
+   * known whole, else the new text and then what it replaces.
+   */
   const renderPreview = (r: RiskAssessment) => {
     preview.replaceChildren();
+    let added = 0;
+    let removed = 0;
+    let known = true;
     const pair = (after: string, before: string | null | undefined, label = "") => {
-      const a = h("span", { class: "edit-after" }, label ? `${label} · ${t("ap.after")}` : t("ap.after"), "\n");
+      const rows = before == null || r.truncated ? null : lineDiff(before, after);
+      if (label) preview.append(h("span", { class: "edit-label", text: label }));
+      if (rows) {
+        const n = countLines(rows);
+        added += n.added;
+        removed += n.removed;
+        renderChange(rows);
+        return;
+      }
+      known = false;
+      const a = h("span", { class: "edit-after" }, t("ap.after"), "\n");
       appendRevealed(a, after);
       preview.append(a);
       if (before != null) {
-        const b = h("span", { class: "edit-before" }, label ? `${label} · ${t("ap.before")}` : t("ap.before"), "\n");
-        appendRevealed(b, before);
-        preview.append("\n\n", b);
+        const was = h("span", { class: "edit-before" }, t("ap.before"), "\n");
+        appendRevealed(was, before);
+        preview.append("\n\n", was);
       }
     };
     const edits = editsOf(r);
     if (edits.length > 1) {
       edits.forEach((e, i) => {
-        if (i) preview.append("\n\n");
+        if (i && !known) preview.append("\n\n");
         pair(e.after, e.before, `${i + 1}/${edits.length}`);
       });
     } else if (r.preview != null && r.previewBefore != null) {
       pair(r.preview, r.previewBefore);
     } else if (r.preview != null) {
       appendRevealed(preview, r.preview);
+      known = false;
+    }
+    counts.hidden = !known || !(added + removed);
+    if (!counts.hidden) {
+      counts.replaceChildren(h("span", { class: "change-add", text: `+${added}` }), h("span", { class: "change-del", text: `−${removed}` }));
     }
   };
 
@@ -2107,7 +2336,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     sendBtn.hidden = a.kind !== "question";
     reviseBtn.hidden = a.kind !== "plan";
     approvePlanBtn.hidden = a.kind !== "plan";
-    rememberRow.hidden = !(isPermission && a.grantable);
+    rememberRow.hidden = !(isPermission ? a.grantable : a.mayEdit);
     cutBanner.hidden = !(isPermission && a.risk.truncated);
     planBox = null;
     planCue = null;
@@ -2115,6 +2344,11 @@ function buildApproval(actions: ViewActions): ViewHost {
     form = null;
     if (isPermission) return false;
 
+    remember.checked = false;
+    if (a.mayEdit) {
+      rememberText.textContent = t("plan.edits");
+      rememberRow.title = t("plan.editsTitle");
+    }
     el.dataset.level = "low";
     chip.className = `risk-chip kind-${a.kind}`;
     chipText.textContent = t(a.kind === "question" ? "q.title" : "plan.title");
@@ -2175,8 +2409,29 @@ function buildApproval(actions: ViewActions): ViewHost {
     });
   };
 
+  /**
+   * One line on what it is for: the agent's own word where it gave one (Claude
+   * Code and Codex send it with a command), else what the user last asked this
+   * session. With a name before it and on a ground of its own, which no text can
+   * leave: one an agent was talked into may say anything, and the level doesn't
+   * listen to it.
+   */
+  const paintWhy = (a: Approval, session: Session | undefined) => {
+    const said = a.risk.kind === "command" && typeof a.input.description === "string" ? a.input.description : "";
+    const words = (said || session?.prompt || "").replace(/\s+/g, " ").trim();
+    why.hidden = !words;
+    why.replaceChildren();
+    if (!words) return;
+    const short = words.length > WHY_CHARS ? `${words.slice(0, WHY_CHARS)}…` : words;
+    why.title = words;
+    const quote = h("span", { class: "why-said" });
+    appendRevealed(quote, short);
+    why.append(h("span", { class: "why-who", text: `${said ? (session ? agentName(session) : "Claude Code") : t("ap.youAsked")}:` }), quote);
+  };
+
   const render = (a: Approval, handOver: boolean) => {
     refit = true;
+    openBatch(false);
     endSending();
     closeMenu(false);
     holdReset();
@@ -2265,6 +2520,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       ? t("ap.rescored", { engine: LEVEL_LABEL[r.engineLevel], level: LEVEL_LABEL[r.level] })
       : "";
     const ruleText = [policyNote, a.note, engine].filter(Boolean).join(" · ");
+    ruleNote.title = a.policy === "strict" ? t("ap.strictHint") : "";
     ruleNote.replaceChildren();
     if (ruleText) ruleNote.append(icon(ICON.rule, 12), document.createTextNode(` ${ruleText}`));
     ruleNote.hidden = !ruleText;
@@ -2273,22 +2529,26 @@ function buildApproval(actions: ViewActions): ViewHost {
     undoNote.hidden = !a.keeps;
     undoNote.replaceChildren();
     if (a.keeps) {
-      const { files, changes, about } = a.keeps;
+      const { files, changes, about, more } = a.keeps;
       const none = !files && !changes;
       const text = none
         ? t("ap.keepsNot")
-        : about || (files && changes)
-          ? t("ap.keepsAll")
-          : files
-            ? t("ap.keeps", { n: files })
-            : t("ap.keepsWork", { n: changes });
-      undoNote.classList.toggle("no-way-back", none);
-      undoNote.append(icon(none ? ICON.alert : ICON.undo, 13), h("span", { text }));
+        : more
+          ? t("ap.keepsPart")
+          : about || (files && changes)
+            ? t("ap.keepsAll")
+            : files
+              ? t("ap.keeps", { n: files })
+              : t("ap.keepsWork", { n: changes });
+      undoNote.classList.toggle("no-way-back", none || more);
+      undoNote.append(icon(none || more ? ICON.alert : ICON.undo, 13), h("span", { text }));
     }
 
+    paintWhy(a, session);
+    heard.paint((needsHold(r.level) && session?.sources) || []);
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
-    headline.textContent = worst ? worst.label : t(`ap.wants.${r.kind}`);
+    headline.textContent = headlineOf(a);
     headline.onmouseenter = worst ? () => pointAt(0) : null;
     headline.onmouseleave = worst ? () => pointAt(null) : null;
     findings.replaceChildren(
@@ -2307,7 +2567,12 @@ function buildApproval(actions: ViewActions): ViewHost {
             ],
       ),
     );
-    if (!r.findings.length) {
+    const fate = worst ? fateOf(a) : null;
+    const loses = !!a.writes?.was && a.writes.lines * 2 < a.writes.was;
+    if (fate) findings.append(h("li", { class: loses ? "lvl-medium" : "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: fate })));
+    if (!r.findings.length && loses) {
+      findings.append(h("li", { class: "lvl-medium" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.writesLess") })));
+    } else if (!r.findings.length) {
       findings.append(h("li", { class: "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.noRisk") })));
     }
 
@@ -2347,6 +2612,16 @@ function buildApproval(actions: ViewActions): ViewHost {
         baseHeight.set(b, parseFloat(getComputedStyle(b).maxHeight) || 0);
       }
     }
+    // The headline and the first lines of the command stay, whatever stands below the card.
+    const above = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+    const floor = shown?.kind === "permission" ? above + Math.min(target.offsetHeight, COMMAND_SEEN_H) + FADE_H : MIN_BOX_H;
+    scroller.style.minHeight = `${Math.min(Math.round(floor), body.scrollHeight)}px`;
+    el.classList.remove("batch-shut");
+    const open = el.classList.contains("batch-open");
+    const rowsGone = !batchRow.hidden && !open && batchList.clientHeight < Math.min(20, batchList.scrollHeight);
+    // Without a whole row of its list the tray is its headline, and says how to open it.
+    el.classList.toggle("batch-shut", rowsGone);
+    batchMore.hidden = !rowsGone && !open;
     let room = CARD_MAX_H - (el.offsetHeight - body.clientHeight + body.scrollHeight);
     if (room < -0.5) {
       // Something else on the card grew, or it holds more than it has room for:
@@ -2391,8 +2666,15 @@ function buildApproval(actions: ViewActions): ViewHost {
     // The card's own height: up to the panel's cap, where its body scrolls and
     // the buttons stay in view.
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
+    key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
+    seen: (id) => front === id && performance.now() >= armedAt,
+    asks: () => (shown?.kind === "question" && form ? { options: form.options(), ready: !!form.answers() } : null),
+    pick: (n) => shown?.kind === "question" && !!form?.pick(n),
+    sendSaid: () => sendAnswers(null),
     sync() {
       const a = State.currentApproval;
+      // "The second one": the options of a question show their numbers to whoever may say them.
+      el.classList.toggle("by-number", State.settings.listen);
       if (!a) {
         // Answered: nothing here can act any more while the island moves on.
         shown = null;
@@ -2659,6 +2941,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
       ["recap", buildRecap(actions)],
+      ["news", buildNews(actions)],
       ["listen", buildListen(actions)],
       ["approval", buildApproval(actions)],
       [
@@ -2674,104 +2957,4 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ],
     ]),
   };
-}
-
-// ── Compact island content ────────────────────────────────────────────────────
-
-/** Mini mascots the pill has room for; a "+N" says how many more there are. */
-const PILL_MINIS = 4;
-
-export function buildCompact(): { el: HTMLElement; sync(): void } {
-  const text = h("span", { class: "compact-text" });
-  // A HIGH or CRITICAL request waits: an icon next to the words, not colour alone.
-  const risk = h("span", { class: "compact-risk", "aria-hidden": "true", hidden: true }, icon(ICON.alert, 12));
-  const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(ICON.moon, 12));
-  const row = h("span", { class: "compact-minis" });
-  const more = h("span", { class: "compact-more", hidden: true });
-  // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
-  const limit = h("span", { class: "compact-limit", hidden: true });
-  // The live edit ticker's counts: lines added and removed by the edit it names.
-  const added = h("span", { class: "compact-added" });
-  const removed = h("span", { class: "compact-removed" });
-  const delta = h("span", { class: "compact-delta", hidden: true }, added, removed);
-  const el = h("div", { id: "compact" }, risk, text, delta, limit, quiet, row, more);
-  let key = "";
-  const summary = compactWidgetSummary(() => { if (el.isConnected) compact.sync(); });
-  const compact = {
-    el,
-    sync() {
-      const now = Date.now();
-      const flash = State.flash && State.flash.until > now ? State.flash : null;
-      const waiting = State.approvals.length;
-      // Live work only: a session silent for minutes no longer counts as working,
-      // as on its row and for the mascot.
-      const working = State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
-      let msg: string;
-      let tone = "";
-      let edit: ReturnType<typeof tickLine> = null;
-      // The widget line (date, weather, agenda, music) is asked for only when it
-      // is what the pill shows: the media player is read for nothing otherwise.
-      if (waiting) {
-        // A waiting request outranks any passing message.
-        // The whole queue speaks, not just the card at its front: a critical
-        // request behind a low one is said here (queue-summary.ts).
-        const queue = queueSummary(State.approvals, null);
-        if (queue.level) {
-          msg = t(queue.level === "critical" ? "cp.queueCritical" : "cp.queueHigh", { n: queue.total, k: queue.count });
-          tone = "error";
-        } else {
-          msg = waiting === 1 ? t("cp.waitingOne") : t("cp.waitingMany", { n: waiting });
-          tone = "warn";
-        }
-      } else if (flash) {
-        msg = flash.text;
-        tone = flash.tone;
-      } else if (State.paused) {
-        msg = t("cp.paused");
-      } else if (State.sessions.length === 0) {
-        msg = summary() || t("cp.idle");
-      } else if ((edit = tickLine(State.tick, now, State.sessions.length, t("step.created")))) {
-        msg = edit.label;
-        tone = "info";
-      } else if (working) {
-        msg = t("cp.working", { w: working, n: State.sessions.length });
-      } else {
-        msg = summary() || t("cp.sessions", { n: State.sessions.length });
-      }
-      if (text.textContent !== msg) text.textContent = msg;
-      // A long message is cut at the pill's edge: the whole of it on hover.
-      if (text.title !== msg) text.title = msg;
-      text.dataset.tone = tone;
-      delta.hidden = !edit;
-      if (edit) {
-        if (added.textContent !== edit.added) added.textContent = edit.added;
-        if (removed.textContent !== edit.removed) removed.textContent = edit.removed;
-        removed.hidden = !edit.removed;
-        text.title = `${edit.label} ${edit.added} ${edit.removed}`.trimEnd();
-      }
-      risk.hidden = !(waiting && tone === "error");
-      quiet.style.display = State.isQuiet ? "" : "none";
-      const chip = limitChip(State.limits, now);
-      limit.hidden = !chip;
-      if (chip) {
-        if (limit.textContent !== chip.text) limit.textContent = chip.text;
-        limit.title = chip.title;
-        limit.dataset.tone = chip.tone;
-      }
-
-      const shown = State.sessions.slice(0, PILL_MINIS);
-      const next = shown.map((s) => s.id).join("|");
-      if (next !== key) {
-        key = next;
-        row.replaceChildren(...shown.map((s) => miniCanvas(s, 16)));
-      }
-      const extra = State.sessions.length - shown.length;
-      more.hidden = extra <= 0;
-      if (extra > 0) {
-        more.textContent = `+${extra}`;
-        more.title = t("cp.sessions", { n: State.sessions.length });
-      }
-    },
-  };
-  return compact;
 }

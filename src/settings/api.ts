@@ -21,6 +21,7 @@ import {
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
+  type Replaced,
   type RiskLevel,
 } from "../core/bridge";
 import type { Sayable } from "../core/listen";
@@ -36,7 +37,7 @@ import { t } from "./i18n";
 export type HookPreview = Omit<CoreHookPreview, "backup"> & { backup: string | null };
 
 /** Who owns Claude Code's status line in settings.json. */
-export type StatusLineOwner = "ours" | "foreign" | "none";
+export type StatusLineOwner = "ours" | "shared" | "foreign" | "none";
 
 /** `statusLine` is set by Rust for Claude Code; a foreign one is never "missing". */
 export type HealthReport = Omit<CoreHealthReport, "statusLine"> & { statusLine?: StatusLineOwner };
@@ -104,6 +105,8 @@ export interface SessionGrant {
   target: string;
   /** The folder it holds in; "" for a file, which says itself where it is. */
   folder: string;
+  /** It is for editing any file in `folder`: no tool, no target. */
+  edits: boolean;
   level: RiskLevel;
   /** It was asked for outside the sandbox. */
   unsandboxed: boolean;
@@ -151,7 +154,7 @@ const settingsCommands = {
    * `settings-changed`) before it saves them, so a failed save rejects with
    * `save_failed: …` or `settings_unreadable` while the defaults already apply.
    */
-  settingsReset: () => invokeOrThrow<Settings>("settings_reset"),
+  settingsReset: () => invokeOrThrow<Replaced>("settings_reset"),
   /**
    * Totals for the last `days` days in per-day buckets: `dayStarts` are
    * the local midnights, days + 1 of them, oldest first (days.ts). Rust buckets
@@ -185,8 +188,14 @@ const settingsCommands = {
   ruleSuggestions: () => invokeOrNull<RuleSuggestion[]>("rule_suggestions"),
   /** A suggested rule isn't wanted, now or later. */
   ruleSuggestionDrop: (id: string) => invokeOrNull<void>("rule_suggestion_drop", { id }),
+  /** …and taken back. */
+  ruleSuggestionKeep: (id: string) => invokeOrNull<void>("rule_suggestion_keep", { id }),
+  /** While a shortcut is recorded, Nobi lets go of its own; Rust takes them again after a while, whatever becomes of the page. */
+  hotkeysRest: (on: boolean) => invokeOrNull<void>("hotkeys_rest", { on }),
   /** What "don't ask again in this session" allows now, the newest first. */
   sessionGrants: () => invokeOrNull<SessionGrant[]>("session_grants"),
+  /** A request nobody made (practice.rs): resolves to what the agent would have heard, once it is answered. */
+  practice: (risky: boolean) => invokeOrThrow<"allow" | "deny" | "none">("practice", { risky }),
   /** Takes one of them back; resolves to what is left. */
   sessionGrantTakeBack: (id: string) => invokeOrNull<SessionGrant[]>("session_grant_take_back", { id }),
   /** Whether the island is paused; a change is told with the `paused` event. */
@@ -215,6 +224,7 @@ const settingsCommands = {
 type BridgeUsed = Pick<
   typeof Bridge,
   | "openLocation"
+  | "weatherFind"
   | "updateCheck"
   | "updateInstall"
   | "updateOpen"
@@ -223,28 +233,54 @@ type BridgeUsed = Pick<
   | "pickFolder"
   | "auditProjects"
   | "settingsImport"
+  | "settingsImportGo"
+  | "settingsBack"
   | "settingsExport"
   | "rulesExport"
   | "rulesImportRead"
-  | "saveOpenAiKey"
   | "riskCategories"
   | "rewritePrompt"
   | "quietState"
   | "customSounds"
-  | "openAiKeyStatus"
   | "notify"
   | "hotkeysStatus"
-  | "deleteOpenAiKey"
   | "phoneStatus"
   | "phoneConnect"
   | "phoneCancel"
   | "phoneDisconnect"
   | "phoneTest"
+  | "calendars"
+  | "calendarsOffered"
+  | "calendarAdd"
+  | "calendarChange"
+  | "calendarRemove"
+  | "chatgptAccount"
+  | "chatgptSignIn"
+  | "chatgptCancel"
+  | "chatgptSignOut"
+  | "chatgptUsage"
+  | "liveSignIn"
+  | "liveSignInStop"
+  | "liveSigning"
+  | "liveStanding"
+  | "liveForget"
+  | "liveBegin"
+  | "mindWho"
+  | "mindReady"
+  | "mindChoose"
+  | "mindModels"
+  | "ollamaStart"
+  | "keySave"
+  | "keyForget"
+  | "keyThere"
   | "closeSettingsWindow"
+  | "settingsReady"
   | "settingsVisible"
   | "buddyResetPosition"
   | "buddyAway"
-  | "buddyDo"
+  | "meForget"
+  | "setDnd"
+  | "welcoming"
   | "tryMascotSize"
   | "auditClear"
   | "agentHooksStatus"

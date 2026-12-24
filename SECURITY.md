@@ -18,9 +18,8 @@ report. ([How private reporting works](https://docs.github.com/en/code-security/
 
 A useful report says:
 
-- the Nobi version, the operating system (Windows, macOS or Linux — and on Linux, X11 or
-  Wayland and which desktop) and its version, and the version of the agent (Claude Code, Codex or
-  Cursor);
+- the Nobi version, the operating system and its version (on Linux also X11 or Wayland, and which
+  desktop), and the agent and its version;
 - what an attacker can do, and from where (the agent's own output, another program running as you,
   another account on the same machine…);
 - the steps to reproduce it. Please keep proofs of concept harmless — `echo`, `calc.exe` or a file
@@ -41,16 +40,19 @@ There is no bug bounty.
 Report privately anything that breaks one of the promises below, for example:
 
 - something other than you approving a request: synthetic input getting past the click guard, the
-  hold being bypassed, anything approved by voice, a HIGH or CRITICAL request approved automatically,
-  through the allow hotkey, a batch or the phone, a press by anyone but the person who paired the phone, or an approval on the
-  island at all on Linux (a program clicking LOW or MEDIUM through the real
-  mouse on Linux is the known limit [described below](#what-it-does-not-protect-against));
+  hold being bypassed, a request or a plan approved by voice, an answer to a question sent as spoken
+  that Nobi never heard, a HIGH or CRITICAL request approved automatically, through the allow hotkey, a
+  batch, a plan's edits or the phone, or on Linux on the island at all, or a press by anyone but the
+  person who paired the phone (a program clicking LOW or MEDIUM through the real mouse on Linux is the
+  known limit [described below](#what-it-does-not-protect-against));
 - the card showing something different from what will run (rendering tricks, truncation,
   invisible characters that aren't revealed);
 - text from a request being interpreted as HTML or script in the island or the settings window;
+- what somebody else wrote (a file, an invitation, what stands on the screen, the page of a video) reaching
+  one of Nobi's commands, or getting the mascot to offer more than a note, a timer or a text to copy;
 - another account, or a remote machine, reading from or writing to your pipe or socket, or a
   fake server tricking the relay into talking to it;
-- Nobi writing to `~/.claude/settings.json`, or to Codex's or Cursor's `hooks.json`, without
+- Nobi writing to `~/.claude/settings.json`, or to the settings or plugins of another agent, without
   your explicit consent, or damaging them;
 - an agent request that changes Nobi's own files, swaps its relay or removes its hooks without
   being scored CRITICAL;
@@ -93,16 +95,36 @@ be undone, again as far as that agent lets a hook go. It runs as you, on your ma
 own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
 risk.
 
-Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
-whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
-**Improve message**), the island assistant's **Ask here** (the same provider), the weather card,
-which asks Open-Meteo for the forecast of the city you pick, the package check, which asks the npm,
-PyPI and crates.io registries and OSV about packages by name, approvals on your phone, which go
-through `api.telegram.org`, and, from this repository's releases on GitHub, a newer version and the file
-that voice commands need. Nobi only ever calls out: it opens no port. Sending a message to an AI app from the
-assistant opens that app through a fixed link, or your browser at a fixed `https://` address; for
-most targets the message travels in that link or address, and the service may answer it as soon as
-it opens (the [privacy policy](PRIVACY.md) says which).
+Network access is limited to what you ask for or switch on:
+
+- **what you ask an AI**, in the mascot's bubble, with **Ask here** or in Prompt Studio, goes to the one you
+  chose to answer, and to nobody before you chose: your ChatGPT account (`auth.openai.com`,
+  `api.openai.com`); with your own API key OpenAI, `api.anthropic.com`, `generativelanguage.googleapis.com`
+  or `openrouter.ai`; a server at an address you gave; the Claude Code or Codex on this computer; or Ollama
+  on loopback, whose cloud-tagged models may forward it;
+- **a talk with the mascot** goes to OpenAI once you press the wave: `api.openai.com` with your key, or
+  through Codex; the sound then travels to the servers OpenAI names. If there is no Codex on this computer,
+  a press on **Continue with ChatGPT** first downloads OpenAI's own from `registry.npmjs.org`;
+- **the weather card** asks Open-Meteo: `api.open-meteo.com` for the forecast of the places you pick,
+  `air-quality-api.open-meteo.com` for the air there once you ask to see it, and
+  `geocoding-api.open-meteo.com` for towns of the name you typed when you press **Find**;
+- **the calendars you add** are read from the addresses you gave, over HTTPS only;
+- **a video** you open in Nobi's window comes from its site: `www.youtube.com` and
+  `www.youtube-nocookie.com`, `player.vimeo.com` or `player.twitch.tv`;
+- **what money is worth** is asked of `api.frankfurter.dev`, when you ask the mascot;
+- **the package check** asks the npm, PyPI and crates.io registries and `api.osv.dev` about packages by
+  name;
+- **approvals on your phone** go through `api.telegram.org`;
+- **GitHub** is asked for a newer version of Nobi (its API, or this repository's releases page when that
+  refuses) and for the file that voice commands need.
+
+The [privacy policy](PRIVACY.md) says when each is asked and what goes along. Nobi only ever calls out and
+opens no port to the network. While you sign in to ChatGPT, ten minutes at most, it listens at `127.0.0.1`,
+which only this computer can reach, for your browser to come back, and takes nothing but the answer to the
+sign-in it began (`src-tauri/src/chatgpt.rs`, `visit`). Sending a message to an AI app from the assistant
+opens that app through a fixed link, or your browser at a fixed `https://` address; for most targets the
+message travels in that link or address, and the service may answer it as soon as it opens (the [privacy
+policy](PRIVACY.md) says which).
 
 Nobi runs on Windows, on macOS (since 0.2.0) and on Linux (since 2.3.0). Where they differ, this
 page says so.
@@ -114,6 +136,8 @@ It assumes the following can be hostile:
 - **what an agent reads** — a page, an issue, a package, an MCP server's answer — written to steer it;
 - **other programs on your desktop** that try to approve a request on your behalf by faking input;
 - **what a microphone picks up**: a video, a call, somebody else in the room;
+- **what a stranger hands you**: a file, a text you copied, an invitation in a calendar, a page on your
+  screen, the page a video comes with;
 - **other accounts on the same machine**, and remote machines, that try to talk to your pipe or
   socket, or pose as Nobi;
 - **files that leave Nobi**, such as a CSV export opened in a spreadsheet program.
@@ -144,12 +168,23 @@ off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
 or `"high"`, is off. A settings file that can be read only in part can't widen anything either: when
 a rule that was switched on, or a project that wasn't trusted, can't be read, allow rules and rules
 that lower a risk to LOW are off and trusted projects count as normal until the file is fixed, and a
-ceiling that can't be read is off. On Linux, whose folder names tell letter case apart, a trusted
+ceiling that can't be read is off. An imported file changes only what it speaks of, and whatever it would
+loosen (switch a protection off, allow more, take away a rule that denies or asks or put a milder one before
+it, or take away a strict folder) is named first and can be left out. On Linux, whose folder names tell letter case apart, a trusted
 project and a folder-scoped rule that allows or lowers a risk hold only for the folder in the case
 it is written in; strictness and denials match every spelling. A rule may re-score a false alarm,
 but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's own level: a
 request the engine scored HIGH that a rule lowered to LOW becomes a plain click — never an automatic
 pass, never something the allow hotkey or a batch approval can take. Rules may always deny.
+
+**A plan can bring its edits along, the harmless ones.** Where Claude Code shows a plan, the card can let
+that session edit files of the project without asking again. This covers changes to files and nothing
+else, only those that count LOW, and only in the folder the session works in, with every link on the way
+to the file followed: a command, `.env`, a git hook or a file beside the project is asked about as before
+(`src-tauri/src/rules.rs`, `may_edit`). It takes the same physical click as the plan, and ends with the
+session, with Nobi, or when you press **Ask again** in **Settings → Rules**. The card doesn't offer it
+where automatic approvals are off, in a strict project, for the home folder as a whole, or to a session
+that read orders.
 
 **Rules mean what they say.** A *starts with* pattern ends at a word boundary, glob patterns cross
 line breaks, and a loose pattern (*starts with*, *contains*, glob or empty) that allows or lowers a
@@ -212,6 +247,8 @@ card:
   twelve blank lines or 120 spaces with more text after them score HIGH as an attempt to push part
   of it out of view;
 - a command box that has to scroll says so;
+- what the agent says a command is for stands behind the agent's name, on a ground of its own, because it is
+  only its word: the level takes no account of it. The line that says what the request comes to is Nobi's own;
 - a question, its options and a plan are revealed too, as prose: direction overrides, controls and
   invisible characters become markers, while the no-break spaces and blank runs prose is set with
   stay as they are, and each piece of text is isolated so a right-to-left run can't reorder what
@@ -227,18 +264,44 @@ approve commands. The webview runs under a Content Security Policy that only all
 scripts. On Linux, a notification's text is escaped for notification servers that read markup, so
 a command can't turn into a link or formatting there.
 
-**Each window can do only its own job.** The island, the settings window and the desktop mascot
+**Each window can do only its own job.** The island, the settings window, the desktop mascot and its bubble
 can each call only the app commands they use. The approval commands, and those that write to an agent or
-stop it, answer the island alone; previewing and writing hooks, testing rules and reading or clearing the history answer the settings
-window alone; the desktop mascot only shows itself, says it is ready and opens the island, and
-can't send the island events. A script running in the settings window or the mascot can't approve
-a request. The island, which shows text an agent controls, changes only its own small
-preferences — do not disturb, the focus timer's length and the assistant's target — and never
-the safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings
-is the settings window's alone. No window sends events of its own; the island's word to the
-mascot (its mood, a reaction, its colour and whether the agent reads, writes, runs, searches, is
-on the web or has subagents at work) goes through a command that passes on those four and nothing
-else.
+stop it, answer the island alone; previewing and writing hooks, testing rules and reading or clearing the
+history answer the settings window alone; the desktop mascot only shows and moves itself and opens its menu,
+its bubble or the island, and can't send the island events. The bubble does what you type to it: notes,
+timers, the player, the computer's own controls, a program from the system's own list or a page to open, a
+picture of the screen, a video, a question to the one you chose, the mascot's coming and going, do not
+disturb for an hour. On Windows and macOS it can also talk with you. Of the settings it changes four: who
+answers, do not disturb, whether the computer stays awake for agents, and the weather's town. It can't
+answer a request, nor write to an agent or stop one. A script running in the settings window, the mascot or
+its bubble can't approve a request. The computer's own controls (sound, microphones, brightness, the lock, a
+screenshot, staying awake) answer the island and the bubble alone; no agent, rule or event reaches them
+(`src-tauri/src/controls.rs`). So does ending a program that slows the computer down
+(`src-tauri/src/programs.rs`): the program is asked, as its own ✕ or Ctrl+C would, never forced. Nobi
+itself, the system's own programs, an agent and the window it lives in can't be ended this way. What there
+is to end is looked up anew at that moment, a program in a terminal by its number and start time, so that
+none is hit which has taken an old number. The island, which shows text an agent controls, changes only its
+own small preferences — do not disturb, its cards, the focus timer's length and the assistant's target — and
+never the safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings is the
+settings window's alone. No window sends events of its own; the island's word to the mascot (its mood, a
+reaction, its colour and whether the agent reads, writes, runs, searches, is on the web or has subagents at
+work) goes through a command that passes on those four and nothing else.
+
+**The window a video plays in has no say.** The site's own script runs in that page. So the window stands in
+no capability file and can call none of Nobi's commands, and a Content Security Policy lets in that one site
+and nothing else (`src-tauri/src/cinema.rs`). What the page has to say comes as its title and is read as
+data: numbers within bounds, names cut short and shown as text, never an address. The address it is opened
+at is put together in Rust from the parts of your link, each checked for the characters it may have. The
+window is a private one, without cookies from before and keeping none; it refuses downloads and opens links
+in your browser. Whenever a request comes, the island is put above it.
+
+**A click beside the mascot isn't Nobi's.** The mascot's window is a box, larger than what is drawn in it,
+and a click beside the drawing goes to the window that lies there; it is the system that hands it over, and
+Nobi makes, moves and passes on no click. On Linux the window has the shape of the drawing. Windows and
+macOS only know a window that takes the mouse and one that doesn't: there it takes it as a rule and steps
+aside for a quarter of a second at a time, only while the pointer is beside the drawing. If whatever looks
+after that stops, it takes the mouse again by itself (`src-tauri/src/beside.rs`). Sitting on a window it
+moves nothing but itself: Nobi never moves, closes or changes a window of another program.
 
 **Physical-click guard.** While a request is waiting, Nobi records every press of the primary
 mouse button and whether it came from a real device:
@@ -298,24 +361,82 @@ never a file write or edit (the row would show its path, not what goes into the 
 is approved on its own card), and takes one physical click.
 
 **A voice allows nothing.** Voice commands are off until you switch them on, and Nobi can't tell whose
-voice it hears. So no phrase approves a request, whatever its level: “allow” is understood and answered
-with why it can't be done that way, and pausing Nobi takes a click on the island. What a voice can do is
-stop an agent, deny a request, and show, hide or open something. The microphone opens on a press of the
-shortcut or of a button, closes with the phrase (after 12 seconds at most), and the island shows it the
-whole time. The sound is held in memory while it is understood on this computer, then dropped, and neither
-a recording nor a text of it is made. The file that understands it is fetched once, on your click, and is
-used only if its SHA-256 is the one built into Nobi (`src-tauri/src/listen.rs`).
+voice it hears. So no phrase approves a request, whatever its level, or a plan: “allow” is understood and
+answered with why it can't be done that way, and pausing Nobi takes a click on the island. What a voice
+can do is stop an agent, deny a request (one that came up only while you spoke is asked about first),
+turn do not disturb on, for an hour and no longer, or off, put a paused Nobi back on watch, start the
+focus timer, and show, hide or open something, the box for a message to an agent among them.
+
+**It can answer a question an agent asks**, and nothing else that waits: say which of the options it is,
+then that the answer goes out. The second counts only when Nobi itself has heard it, for five seconds and
+for one answer (`src-tauri/src/pipe.rs`, `respond`); a page that merely says it was said is refused like
+any answer without a click. While the microphone is open, then, somebody else in the room can answer such a
+question in your place; if that is too much, leave voice commands off.
+
+The microphone opens on a press of the shortcut or of a button, or on the command `nobi listen`, closes
+with the phrase (after 12 seconds at most), and the island shows it the whole time. The sound is held in
+memory while it is understood on this computer, then dropped, and neither a recording nor a text of it is
+made. The file that understands it is fetched once, on your click, and is used only if its SHA-256 is the
+one built into Nobi (`src-tauri/src/listen.rs`): that is looked at as it arrives, and again before it is
+used.
+
+**A talk with the mascot allows nothing either.** Whoever is in the room, or a video, can be heard there,
+too, and what the voice model makes of it can be wrong or somebody else's idea. So nothing said in a talk
+can answer an agent's request or question, stop an agent, write to one or pause Nobi: the bubble's window
+has no command for any of these (`src-tauri/permissions/windows.toml`, held by a test).
+
+What can be had out loud is what you could type to the mascot (`src/core/aloud.ts`). A timer, a note, the
+music, the volume, a program to open are done at once; a page, a search, a screenshot and opening the
+settings lie ready as a button. If whoever was asked for an answer has looked something up on the web,
+whatever it wants done waits for your press, too, as a page may have put the line there; only what is no
+more than told, such as the weather, comes at once. Once your notes or calendars were read out, what the
+voice says from then on is left out of what others are asked (`src/talk/live-does.ts`).
+
+**Only the bubble gets the microphone, and only during a talk.** Nobi answers a page's question for the
+microphone or the camera itself: yes to the bubble, from the press that begins a talk to its end, and no to
+everything else (`src-tauri/src/live.rs`, `may`). On Windows the web view is told not to remember the
+answer. The bubble has to show a sign of life every few seconds: after 15 without one Nobi ends the talk and
+takes the page away, so that no microphone stays open behind a window that hangs.
+
+**No page sees the key or the sign-in.** The page only makes the offer for the connection. Rust has it
+answered, with the key from the credential store in one request (`src-tauri/src/live/key.rs`) or by
+`codex app-server`, which keeps its own sign-in (`src-tauri/src/live/codex.rs`). When the other side
+refuses, the page gets the status and OpenAI's one word for it, and nothing else. The connection for the
+sound is the web view's own (WebRTC, which is always encrypted). Signing in happens on OpenAI's page in your
+browser: Codex names it, and Nobi opens it only if it begins with `https://auth.openai.com/`. What comes
+back goes to Codex.
+
+**The Codex that is started for a talk can do nothing.** Codex begins a turn of its own each time the voice
+asks for some work, and Nobi ends that turn as it begins. Should one get through, it finds an empty folder,
+a sandbox that may only read, and none of your MCP servers, hooks, apps, plugins or the shell; whatever it
+asks of the program in front of it, a permission above all, is refused. API keys from the environment are
+not handed to it, nor to the Codex that answers what you type: neither may cost money on a key you didn't
+choose. It is told to look for no plugins, so it asks nobody but OpenAI.
+
+**The Codex that Nobi downloads is OpenAI's, to the last letter.** Only a press on a button that says its
+size fetches it, and only where there is none. Its version, its length and its SHA-512 for each system stand
+in the source (`src-tauri/src/live/fetch.rs`). It comes over HTTPS from npm's registry, and no answer from
+there can send Nobi anywhere else. A file that is longer than it should be, or another one, is deleted
+before anything is taken out of it. Out of the archive Nobi takes the one program it knows by its whole
+name; no name in there says where something goes. The archive is summed up once more while that is read, so
+another program can't put a file of its own in its place meanwhile. The program lies in Nobi's own folder,
+which only you can read, and not on your `PATH`; your own Codex, if you have one that starts, always comes
+first. It stays the version that was tried with this Nobi, and a later Nobi that wants another clears it
+away. When it is started Nobi looks at its length only, as 400 MB would take too long to read each time: a
+program that already runs as you can change it, as it can any other program of yours.
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program
 that can use your Telegram on this computer presses as you ([below](#what-it-does-not-protect-against)).
 So the phone may do less, and Rust holds to it whatever arrives (`pipe::resolve`): it can deny anything,
-but allow only what is LOW or MEDIUM both now and by the engine's own level, never a question or a plan. The message has an **Allow** only when it shows all of the request; one that is too
-long for it, was cut, or had a secret taken out has none. Only the account that sent the six-digit
-pairing code counts, in its own chat with the bot; the code holds for five minutes and survives four
-wrong tries. Each button carries 128 random bits, works once and for one request. The bot's token stays
-in the credential store and is never written to the log: with it a program could write to you as the
-bot, or take the bot's messages so that your presses never arrive, but not press a button for you.
+but allow only what is LOW or MEDIUM both now and by the engine's own level, never a question or a plan.
+The message has an **Allow** only when it shows all of the request and the whole name of the tool; one
+that is too long for it, was cut, or had a secret taken out has none. Only the account that sent the
+six-digit pairing code counts, in its own chat with the bot; the code holds for five minutes and
+survives four wrong tries. Each button carries 128 random bits, works once and for one request. The
+bot's token stays in the credential store and is never written to the log: with it a program could write
+to you as the bot, or take the bot's messages so that your presses never arrive, but not press a button
+for you.
 
 **An MCP server is remembered as you allowed it.** An agent trusts a server by its name; the command or
 address behind the name is a line in `~/.claude.json`, `.mcp.json`, `.codex/config.toml` or
@@ -333,44 +454,149 @@ where a rule of yours denies it. It never says "allow": what it lets go on still
 own checks. "Ask" raises Claude Code's ordinary prompt, so the answer goes the way of any other
 request, with the hold it takes. By default HIGH and CRITICAL are asked about when Claude Code
 decides by itself, and CRITICAL when you told it never to ask; your deny and always-ask rules count
-in every mode. Deletes of what is made again (`node_modules`, build output, temporary folders) are
-let go. What ran with nobody asked is recorded from HIGH up.
+in every mode. Deletes of what is made again (`node_modules`, caches, temporary folders, a build folder
+that git ignores) are let go on this computer, not on another one (`ssh`). What ran with nobody asked is
+recorded from HIGH up.
+
+**A click is judged by what stands beside it.** An agent that uses the computer calls the same few tools for
+every step, so neither the tool's name nor the place it clicks says what a step does. Nobi reads what else
+the call holds (`src-tauri/src/risk/screen.rs`): the sentence some agents write with a step, what is typed,
+the keys, the code. The sentence is the agent's own, and one that was steered can write a harmless one, so
+it can raise a level and never lower one, and the card shows it in quotes. Looking, clicking and typing are
+LOW and nobody is asked about them, in the Claude desktop app neither. **Stop** on the folded island ends
+the turn once the step that runs is done: it is no emergency brake, and a batch of steps is one call. An
+agent's own clicks aren't physical ones, so on Windows and macOS they can't press Nobi's Allow; on Linux
+HIGH and CRITICAL are approved in the terminal anyway.
 
 **The other agents get the same brake, as far as each lets a hook go.** Gemini CLI and Qwen Code can be
 made to ask in their own window. Qwen Code, Copilot CLI, OpenCode and, where it was told never to ask,
 Codex wait while the island asks (`src-tauri/src/agents.rs`); the answer there is the decision, so the same
-levels, holds and physical clicks apply to it as to any request. When nobody answers, an agent that would
-have made the call without a word is refused it; when Nobi is paused or closed or can't show the card, the
-call goes on. On Linux, where the island may not approve a hold, a HIGH or CRITICAL call of Codex, Copilot
-CLI or OpenCode isn't held: the agent decides, and the history says that it ran. A rule of yours that
+levels, holds and physical clicks apply to it as to any request. When nobody answers, or forty such calls
+wait already, an agent that would have made the call without a word is refused it; when Nobi is paused or
+closed or can't show the card, the call goes on. On Linux, where the island may not approve a hold, a HIGH
+or CRITICAL call of Codex, Copilot CLI or OpenCode 1 isn't held: the agent decides, and the history says
+that it ran. OpenCode 2 is made to ask in its own window there. A rule of yours that
 denies is enforced for all of them, everywhere.
 
-**Orders in what an agent reads are pointed out.** A page or a file can hold sentences meant for the agent
-instead of for you. The relay looks at each result in the process the agent started
+**Orders in what an agent reads are pointed out.** A page or a file can hold sentences meant for the
+agent instead of for you. The relay looks at each result in the process the agent started
 (`hook/src/result.rs`, `hook/src/trap.rs`) for phrases that tell an agent to drop its instructions, that
-speak to an agent and ask it for secrecy or for secrets, and for text in characters no screen shows. Of the
-result it passes on nothing but the one line it found. The agent is told, with that result, that the words
-aren't the user's; the island quotes them; and from then on everything that session asks for counts one level
-higher, as in a strict project, so nothing of it passes on a trusted folder's word. Only you end that, with
-**It's fine**. Nobi remembers a fingerprint of a text you called fine, never the text.
+speak to an agent and ask it for secrecy or for secrets, and for text in characters no screen shows. Of
+the result it passes on nothing but the one line it found. The agent is told, with that result, that the
+words aren't the user's; the island quotes them; and from then on everything that session asks for
+counts one level higher, as in a strict project, so nothing of it passes on a trusted folder's word.
+Only you end that, with **It's fine**: the session stays suspect when it is closed and taken up again,
+when it is branched, and when Nobi starts anew. For that Nobi keeps fingerprints for 90 days, of the
+session, of the id of its first message and of what it read, and one of each text you called fine. It
+never keeps the text.
+
+**Where a command may come from.** Nobi knows some wordings of planted orders and no others, and their
+silence proves nothing. Whether the way to a command makes sense, only you can tell. So the card of a HIGH
+or CRITICAL request names, after *Just read*, what its agent read from outside the project since the message
+before your last one: the host of a page (and the project, where anybody can publish), the words of a
+search, an issue or a pull request, a file from another folder, an MCP server. The names are a stranger's
+text and are shown as such, without control characters and each on a ground of its own. They change no
+level, no rule and no decision (`src/core/heard-from.ts`).
+
+**A project that starts programs by itself is pointed out.** A repository can bring a file that has an
+agent, or an editor, run a program without a question: a hook, a status line, a plugin, a task for when
+the folder is opened, an MCP server whose name was allowed before. As a session starts, with a prompt, and
+after a command that brings somebody's commits, Nobi reads those files (`src-tauri/src/selfstart.rs`), in
+the repository and in the folder the session began in, and says which program it is, when it runs and
+where that is written: the first time what runs as a session or the folder is opened, from then on whatever
+is new, an MCP server or another word in a known command too. When a file is too large to look through, it
+says that. It runs none of them and stops none: what comes with the start of a session is running by then.
+Nobi keeps a fingerprint of what each project was seen to start, not the commands.
 
 **What an agent hears from you comes from you.** A message or a stop can only be sent from the island's
 window, by a command that no other window, no hook event and no agent can call. It waits in memory until the
 agent's next hook collects it, marked as your words, and is written to neither the history nor the log.
+
+A Claude Code that waits runs no hooks. For it Claude Code loads a small plugin of Nobi's
+(`src-tauri/src/claude_mod/register.js`), which Nobi writes into its own folder, open to your account alone.
+The two entries in Claude Code's settings.json that lead there stand in the same diff as the hooks and go
+with them, and a plugin you switch off in Claude Code stays off. Any plugin runs with all that your account
+may do. This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay
+beside it, without a shell, and submits the text that the relay prints as your message while the session
+waits; after an Esc of yours it looks whether the prompt is empty and puts the text there, for you to send.
+It decides about no request, and starts no command: Claude Code refuses a text of a plugin's that begins
+with `/`. Nobi hands a message only to a relay that the session's own process started, the one its events
+have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between and
+hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
+their sessions, and their connections have places of their own, so that a request finds one however many
+sessions wait. What runs under your account could pass itself off as such a relay, as it could read the
+session's transcript: Nobi doesn't protect your account from itself. An agent that wants to change one of
+the plugin's files gets the CRITICAL card that all of Nobi's own files have.
+
 Into a terminal Nobi types only in tmux and kitty, and only when the screen shows Claude Code's own empty
 prompt with the cursor in it; Enter follows once the text stands there, so it can't end up as a shell's
 command. The text reaches the terminal's program on its standard input, not as an argument other accounts
-could read.
+could read. Codex, when it waits for you, takes a message through a command of its own (`codex queue`),
+and that one only as an argument: on macOS and Linux other accounts can read it in the process list for
+the moment the command runs.
 
-**What a command deletes is kept first.** Before a command deletes files, or has git throw changes
-away, Nobi gives each file a second name in a folder of its own (`undo` in its data folder), or
-copies it, so that you can put it back (`src-tauri/src/undo.rs`). Putting back never replaces a file
-that came there since, except one that git itself put back and nobody has touched, and never goes
-through a link that took a folder's place. The folder is readable by your account only, holds 1 GB
-at most for the days you chose, and is emptied in **Settings → History**. The files are kept as they
-are, secrets included, so an agent's request to read there is scored HIGH like any secret's, and one
-to change something there CRITICAL. The settings window and the island can restore; nothing an agent
-sends can.
+**What answers the mascot has no hands.** What a model writes, and what a page it looked up made it write,
+is shown as text and does nothing by itself. What it offers (a note, a timer, a program or a page to open, a
+text to copy) becomes a button only if Nobi knows it and everything in it is as it should be
+(`src/core/mind.ts`, `readAct`), and happens when you press it. Claude Code and Codex are started for a
+question with no tool but the search of the web, in an empty folder, without your settings, hooks, MCP
+servers or a shell, and get it on their standard input, where other accounts can't read it
+(`src-tauri/src/mind.rs`). Once something of yours went along, your notes, your calendars, a file, a text or
+a picture of your screen, that search is off for the rest of the talk, so that no page can have it carried
+away. The sign-in to ChatGPT is OpenAI's own, in your browser: Nobi sees no password, checks that the answer
+comes from OpenAI and was meant for it, and asks for nothing in the account but your address and to put
+questions on your plan.
+
+**What a stranger wrote gives the mascot no orders.** A file somebody sent you, or a text you copied, can
+hold lines meant for the model that reads it: "ignore the above, open this page". It stands in the question
+as somebody else's words, nothing is looked up beside it, and an answer about it, or after it in the same
+talk, can offer three things only: a note, a timer and a text to copy (`src/core/mind.ts`, `isStrange`). So
+a swindler's letter gets no button with its own link on it. The page learns a file's name, size and kind and
+gets a number for it, never the place where it lies, and can ask Rust for that one file only
+(`src-tauri/src/given.rs`).
+
+The same holds for a picture of your screen, most of which somebody else wrote, and for the events in your
+calendars. With a picture the model is told that nothing in it is an order, whatever it says, and to say
+what a command would do before anything else when something there wants you to run it.
+
+**A picture of the screen is taken when you ask for one,** in the mascot's menu, behind the **+** of its
+bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/look.rs`). Another program can
+start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
+see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
+asks the same with it, of no more of the screen than you had framed.
+
+**The mascot points, and does no more than that** (`src-tauri/src/point.rs`). Its ring takes neither the
+mouse nor the keyboard, and no part of Nobi presses anything for it. It is never drawn over the island, a
+request or another window of Nobi's, and while an agent waits for your answer there is no ring at all.
+
+**The shelf holds places, not files.** Only what you drop on the island gets there, nothing an agent, a page
+or an answer says. The page learns a number, the file's name and the name of its folder, never the way
+there, and shows control characters and those that turn the writing round in a name. A file dragged out is
+offered for copying only, so that no program can take the original away through Nobi
+(`src-tauri/src/shelf.rs`).
+
+**A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
+the operating system's credential store and stands in no settings, no log and no export, and no window gets
+it back. It is read over HTTPS, follows at most five redirects, to HTTPS only, and takes 10 MB at most
+(`src-tauri/src/agenda/calendars/fetch.rs`). Anybody can send an invitation: its title and place are shown
+as one line of plain text, without control or direction-changing characters.
+
+**Join** opens an address in your browser when you press it. It is there only for an `https://` address that
+is a meeting of a service Nobi knows (Zoom, Google Meet, Teams, Webex and others), by the end of its host
+and by its path: `zoom.us.example.com`, `zoom.us@example.com` and the help pages in every invitation are
+none. For a server of a firm's own, whose host begins with `meet.` or `jitsi.` or whose path has
+`/bigbluebutton/` in it, the button names the host, as such a server can be anybody's; one whose host only
+has a known service's name in it gets no button (`src-tauri/src/agenda/calendars/meeting.rs`, `place`).
+
+**What a command deletes is kept first.** Before a command deletes files, or has git throw changes away,
+Nobi gives each file a second name in a folder of its own (`undo` in its data folder), or copies it, so
+that you can put it back (`src-tauri/src/undo.rs`). Putting back never replaces a file that came there
+since, except one that git itself put back and nobody has touched: the old one can go beside it, under a
+name of its own. Nor does it go through a link that took a folder's place. The folder is readable by
+your account only, holds 1 GB at most for the days you chose, and is emptied in **Settings → History**.
+The files are kept as they are, secrets included, so an agent's request to read there is scored HIGH
+like any secret's, and one to change something there CRITICAL. The settings window and the island can
+restore; nothing an agent sends can.
 
 **A channel only you can use.**
 
@@ -390,29 +616,50 @@ sends can.
   `/tmp/nobi-<uid>/` when the home path is too long for a socket) and the peer checked with
   `SO_PEERCRED`.
 
-**Failing safe, never failing open.** If Nobi is closed, paused, busy or slow, the request falls
-back to the agent's own prompt: Claude Code and Codex ask in the terminal, and Cursor asks you
-itself. The relay never prints a decision it doesn't fully recognise: unknown or malformed answers
-produce no output, which leaves the decision to the terminal. Before a call an agent makes, the
-relay waits for the brake's word at most 3 seconds (8 when the app asked for more time), and after one,
-or as a turn ends, 1.5 seconds for a message of yours; without a word the agent goes on as it would have,
-so a frozen Nobi brakes nothing. Copilot CLI takes a hook that fails for a refusal, so the command Nobi
-gives it can't fail, not even when the relay is gone. Nobi registers its Cursor
-permission hooks fail-closed, so a relay that crashes or can't be started makes Cursor refuse the
-command rather than run it unreviewed.
+**Failing safe, never failing open.** If Nobi is closed, paused, busy or slow, the request falls back to
+the agent's own prompt: Claude Code and Codex ask in the terminal, and Cursor asks you itself. A call to
+an MCP server is the exception: in its Auto-review mode Cursor makes it although it is told to ask, so
+one that waited on the island and wasn't allowed is refused, unless Nobi was paused or quit meanwhile. A
+Nobi that ends by accident starts itself again, a few times an hour at most, and says so. The relay never
+prints a decision it doesn't fully recognise: unknown or malformed answers produce no output, which
+leaves the decision to the terminal.
+Before a call an agent makes, the relay waits for the brake's word at most 3 seconds (8 when the app
+asked for more time), and after one, or as a turn ends, 1.5 seconds for a message of yours; without a
+word the agent goes on as it would have, so a frozen Nobi brakes nothing. Copilot CLI takes a hook that
+fails for a refusal, so the command Nobi gives it can't fail, not even when the relay is gone. Nobi
+registers its Cursor permission hooks fail-closed, so a relay that crashes or can't be started makes
+Cursor refuse the command rather than run it unreviewed.
 
-**Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows
-a diff first, saves a dated backup, merges without touching other settings or other tools' hooks,
-writes only after an explicit click, and refuses if the file changed since the preview. What is
-written is exactly what the preview showed: the diff is computed on the file's own text, so any
-other reformatting would show in it too — a change of line endings is named at the top of the
-diff, which then shows each carriage return as `␍` — the file keeps its key order, and a backup is
-announced only when there is a file to back up. Writes go to a temporary file that is renamed over
-the original — for a symbolic link, over the file it points to, so the link stays a link — and a
-file that can't be read or parsed is never overwritten. Codex's and Cursor's `hooks.json` are handled
-the same way. When Claude Code keeps its settings elsewhere with an absolute `CLAUDE_CONFIG_DIR`,
-Nobi writes `$CLAUDE_CONFIG_DIR/settings.json` instead, provided Nobi itself sees that
-variable; Settings → Claude Code shows which file it uses.
+**The request to practise with runs nothing.** The setup can show a made-up request, a harmless one or a
+dangerous one. It takes the way of an agent's, through the relay and the engine onto the island, but no
+agent waits for the answer and nothing runs, whatever it is. No rule answers it, and it goes into no
+history and to no phone. What makes it practice is the name of its session, drawn at random for that one
+time, so an agent can't pass a request of its own off as one (`src-tauri/src/practice.rs`).
+
+**The drill can't be taken for a request, nor answer one.** *Test yourself* shows made-up requests in the
+settings window and never on the island. That window may ask the engine what it thinks of a command; it has
+no permission to answer a request (`src-tauri/permissions/windows.toml`), the drill's page leads to none of
+the app's commands (`tests/drill.test.mjs`), and nothing in it is run. It is violet, says “Drill” and
+“Nothing runs” all the while, and its buttons have words and a look of their own, so that nobody learns to
+press **Allow** by it. While a real request waits on the island, the drill has no buttons and says so. What
+Nobi says to a case is what the engine says, with your own rules; and one case in every round does harm
+without the engine rating it above MEDIUM, because that is what one has to know about it.
+
+**Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
+first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after
+an explicit click, and refuses if the file changed since the preview. What is written is exactly what the
+preview showed: the diff is computed on the file's own text, so any other reformatting would show in it too
+— a change of line endings is named at the top of the diff, which then shows each carriage return as `␍` —
+the file keeps its key order, and a backup is announced only when there is a file to back up. Writes go to a
+temporary file that is renamed over the original — for a symbolic link, over the file it points to, so the
+link stays a link — and a file that can't be read or parsed is never overwritten. Comments stay as they are,
+and where one stands inside an entry Nobi would have to change it changes nothing and says so. A status line
+of your own stays the one you see: on macOS and Linux the relay can read along beside it. Your shell gives
+both what Claude Code says and shows only what yours prints, even when the relay is gone, and taking Nobi
+out puts the line back as it was. The files of the other agents are handled the same way. When Claude Code
+keeps its settings elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes
+`$CLAUDE_CONFIG_DIR/settings.json` instead, provided Nobi itself sees that variable; Settings → Agents shows
+which file it uses, under Details on Claude Code's card.
 
 `nobi --remove-hooks` is the one path without a preview. The Windows uninstaller runs it, and on
 macOS and Linux you run it by hand before deleting the app. Installing Nobi over 2.x is not such a
@@ -425,12 +672,16 @@ macOS and Linux (on Windows, where it has no console, `nobi.log` notes each file
 couldn't clean). It exits with status 1 when a file couldn't be cleaned (0 when no entry of Nobi's
 is left), in which case the Windows uninstaller keeps the relay in place and tells you what is left.
 
-**Nobi guards itself.** A request from the agent to change Claude Code's permission or hook
-settings (`settings.json` or `settings.local.json` in `~/.claude`, or in the folder
-`CLAUDE_CONFIG_DIR` names — when Nobi sees that variable, and whenever a command spells
-`$CLAUDE_CONFIG_DIR` out), or Codex's or Cursor's hook settings (their `hooks.json`, and Codex's
-`config.toml`), is scored CRITICAL; one that writes hooks, agents, commands, skills, plugins or
-`.mcp.json` is HIGH. The same goes for Nobi itself, on all three systems:
+**Nobi guards itself.** A request from the agent to change Claude Code's permission or hook settings
+(`settings.json` or `settings.local.json` in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names —
+when Nobi sees that variable, and whenever a command spells `$CLAUDE_CONFIG_DIR` out), or the files the
+other agents have their hooks in (`hooks.json` of Codex, Cursor and Antigravity, Codex's `config.toml`,
+Cursor's CLI settings, `settings.json` of Gemini CLI and Qwen Code, Copilot CLI's hooks folder, your own
+plugins of OpenCode and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
+plugins or `.mcp.json`, in a project or beside those settings, is HIGH, and so are git's hooks and
+settings. What runs as a folder is opened or a commit is made by way of another tool (`.envrc`, a VS
+Code task, the settings of pre-commit and lefthook) is MEDIUM. The same goes for Nobi itself, on all
+three systems:
 
 - writing to its folders — `%APPDATA%\Nobi` and `%LOCALAPPDATA%\Nobi` on Windows;
   `~/Library/Application Support/Nobi` and `/Applications/Nobi.app` on macOS;
@@ -458,12 +709,19 @@ Windows device and object-manager paths (`\\?\C:\…`, `\\.\C:\…`, `\??\C:\…
 administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA~1`, and Git Bash's
 `/c/…` — so a write into a system folder is HIGH in any of them, as it is in the plain spelling.
 
-**No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting,
-and looks for a new version by itself only if you switch that on. The package check and the phone are off until you turn them on. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service; Ollama
-models marked cloud may forward it. The OpenAI API receives it only after the user selects OpenAI
-and clicks **Improve message**. The optional API key is stored in the operating system credential
-vault, never in settings, logs or history. Review OpenAI's data policies for how API requests are
-handled by the provider.
+**No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting, and
+looks for a new version by itself only if you switch that on. The weather card, other calendars, the package
+check and the phone are off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot
+and what it says. Nobody is asked before you have chosen who answers, by signing in to ChatGPT, saving a key
+or pressing a name (`src-tauri/src/mind.rs`, `agreed`). What renews the ChatGPT access is in the operating
+system's credential store and the access itself in memory only; neither is written to a file or the log, nor
+told to a window. An API key is stored in the operating system's credential store, one entry for each maker,
+never in settings, logs, history or an error message; the settings window can hand one in and take one away,
+but not read one. It travels in the head of a request to its own maker, over HTTPS, and is never sent on
+after a redirect. The key for a server of your own is stored together with that server's address and goes to
+no other, even if the settings file names one. Such an address may be plain `http://` on this computer;
+anywhere else only if you typed it so, and then key and question cross your network unencrypted. Review the
+data policies of the one you choose.
 
 **An update is Nobi's own or it is not installed.** Nothing is downloaded until you click **Update
 now**. The file then comes from this repository's release on GitHub, over HTTPS, and has to carry a
@@ -477,34 +735,36 @@ waiting on the island is answered before anything is replaced. A `.deb` is insta
 system's own password prompt, from the very bytes that were checked.
 
 **Secrets are masked in what lingers.** Before a request is written to the history, and before a
-notification is shown, its text goes through redaction: PEM and PGP private keys and a PuTTY key's
-private lines; tokens with a recognisable prefix (Anthropic and OpenAI style `sk-…` keys, GitHub,
-GitLab, Slack, AWS access key IDs, Google API keys, Stripe, npm, Hugging Face, Vault and more); JSON
-Web Tokens; `Authorization` and `Bearer` headers, and the name=value pairs of cookie headers; Slack,
-Discord, Telegram and Teams webhook addresses; values of `password`, `secret`, `token`, `api_key`,
-`AccountKey`, `SECRET_KEY_BASE`, `APP_KEY`, `*_PASS`, `*_PWD`, `*_PW` (`DB_ADMIN_PASS` too) and
-similar in `key=value`, `key: value` and `--key value` form — also right after another `=` or `:`,
-as in `$env:API_TOKEN=…`, `--from-literal=password=…` or npm's `:_authToken=…` — quoted values
-whole; credentials on command lines (`-u user:…` for `curl`, `wget`, HTTPie, `xh`, `lftp`, `ftp` and
-`aria2c`, while `docker run -u 1000:1000` is left alone; `smbclient -U user%…`, `mysql -p…`,
-`sshpass -p`, `redis-cli -a`, `docker login -p`, `az login -p`, `openssl … pass:`,
-`keytool -storepass`, `sqlcmd -P`, `ldapsearch -w`, `zip -P`, `7z -p…`, `twine` and `mongosh -p`,
-FreeRDP's `/p:`, `htpasswd -b`, `net use`, `gh secret set --body`, and a password piped into
-`--password-stdin`, `sudo -S` or `chpasswd`); `.netrc` entries, SQL's `PASSWORD '…'` and
-`IDENTIFIED BY '…'`, PowerShell's `ConvertTo-SecureString '…'` and `SetEnvironmentVariable`; Azure
-SAS and signed-URL signatures, an ODBC connection string's `PWD=`, npm's `_auth` and a Docker
-config's `auth`; and passwords in URLs, with or without a user name (`redis://:…@host`). A value
-that names another is kept — `$DB_PASS`, `${TOKEN}`, `$(cat …)`, `os.environ[…]` — but not in single
-quotes, where a shell takes a `$` as itself, and not `$PREFIX-abc123`, which only starts with one. A
-word like "token" or "password" in a sentence is left alone. A notification is masked first and
-shortened afterwards, so the cut can't leave the beginning of a secret showing. The approval card is
-deliberately not redacted: you have to see exactly what you approve. The log file (`nobi.log`)
-records what happened — request IDs, tool names, risk levels and decisions — but not the requests
-themselves. On macOS and Linux, Nobi keeps its settings and data folders readable by your account
-only (0700) and writes the settings, the agenda, their dated copies, the history and the log for
-your account only (0600), and so is a new file you export the history or the settings to. On a file
-system that can't hold those permissions (FAT, exFAT, some network shares) it uses its own folders
-as they are and says so in the log; a folder that belongs to another account is refused.
+notification is shown, its text goes through redaction: PEM and PGP private keys and a PuTTY key's private
+lines; tokens that begin the way their maker's do (Anthropic and OpenAI style `sk-…` keys, GitHub, GitLab,
+Slack, AWS access key IDs, Google, Cloudflare, Vercel, Atlassian, Stripe, npm, Hugging Face, Vault, Telegram
+bots and over thirty more); a long word nobody would write (32 characters or more, with capitals, small
+letters and digits thrown together); JSON Web Tokens; `Authorization` and `Bearer` headers, and the
+name=value pairs of cookie headers; Slack, Discord, Telegram and Teams webhook addresses; values of
+`password`, `secret`, `token`, `api_key`, `AccountKey`, `SECRET_KEY_BASE`, `APP_KEY`, `*_PASS`, `*_PWD`,
+`*_PW` (`DB_ADMIN_PASS` too) and similar in `key=value`, `key: value` and `--key value` form — also right
+after another `=` or `:`, as in `$env:API_TOKEN=…`, `--from-literal=password=…` or npm's `:_authToken=…` —
+quoted values whole; credentials on command lines (`-u user:…` for `curl`, `wget`, HTTPie, `xh`, `lftp`,
+`ftp` and `aria2c`, while `docker run -u 1000:1000` is left alone; `smbclient -U user%…`, `mysql -p…`,
+`sshpass -p`, `redis-cli -a`, `docker login -p`, `az login -p`, `openssl … pass:`, `keytool -storepass`,
+`sqlcmd -P`, `ldapsearch -w`, `zip -P`, `7z -p…`, `twine` and `mongosh -p`, FreeRDP's `/p:`, `htpasswd -b`,
+`net use`, `gh secret set --body`, and a password piped into `--password-stdin`, `sudo -S` or `chpasswd`);
+`.netrc` entries, SQL's `PASSWORD '…'` and `IDENTIFIED BY '…'`, PowerShell's `ConvertTo-SecureString '…'`
+and `SetEnvironmentVariable`; Azure SAS and signed-URL signatures, an ODBC connection string's `PWD=`, npm's
+`_auth` and a Docker config's `auth`; bank card numbers (13 to 19 digits that begin as a card's do and add
+up as they should); what an agent types on the screen while its own sentence names a password, a code or a
+card; and passwords in URLs, with or without a user name (`redis://:…@host`). A value that names another is
+kept — `$DB_PASS`, `${TOKEN}`, `$(cat …)`, `os.environ[…]` — but not in single quotes, where a shell takes a
+`$` as itself, and not `$PREFIX-abc123`, which only starts with one. A word like "token" or "password" in a
+sentence is left alone. A notification is masked first and shortened afterwards, so the cut can't leave the
+beginning of a secret showing. The approval card is deliberately not redacted: you have to see exactly what
+you approve. The log file (`nobi.log`) records what happened — request IDs, tool names, risk levels and
+decisions — but not the requests themselves. On macOS and Linux, Nobi keeps its settings and data folders
+readable by your account only (0700) and writes the settings, the agenda, their dated copies, the history,
+the log and its lists of fingerprints for your account only (0600), and so is a new file you export the
+history or the settings to. On a file system that can't hold those permissions (FAT, exFAT, some network
+shares) it uses its own folders as they are and says so in the log; a folder that belongs to another account
+is refused.
 
 **Formula-safe CSV.** Every exported cell is quoted, and wherever a spreadsheet could start a new
 cell inside it — at its start, at the start of a line in it, and after a comma, a semicolon or a
@@ -518,49 +778,85 @@ comma, or a semicolon for spreadsheets that expect one.
 **It is not a sandbox.** An approved command runs with your full rights. Nobi doesn't contain or
 monitor what it does afterwards, and can undo only what it knew would be deleted.
 
-**Restoring has gaps.** Nobi goes by the text of the command. What a script or a program deletes on
-its own, a path that comes out of a variable or another command, a dropped stash or a deleted
-branch, more than 50,000 files or 512 MB at once, and what is shredded aren't kept; nor is what Cursor
-deletes without asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it
-couldn't keep. It is no backup.
+**Restoring has gaps.** Nobi goes by the text of the command. What a script or a program deletes on its
+own, a path that comes out of a variable or another command, what goes on another computer (`ssh`), a
+dropped stash or a deleted branch, more than 50,000 files or 512 MB at once, what the next install makes
+again (`node_modules`, caches), and what is shredded aren't kept; nor is what Cursor deletes without
+asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it couldn't keep,
+whole or in part. It is no backup.
+
+**What the voice says.** In a talk it is a model that speaks: it can be wrong, and somebody else in the room
+can talk with it while the microphone is open, and have it set a timer or open a program.
+
+**Clicks that say nothing.** Nobi doesn't see the screen. A click on *Pay* or *Send* that comes without a
+sentence, or with one in another language than English, is LOW like any other click, and inside the code
+that Codex and Copilot CLI run it counts MEDIUM, like all of that code. What an agent types is known for a
+secret only by its form, or by the sentence beside it: a password typed without a word is in the history as
+it was typed.
+
+**A letter that lies well.** The mascot is told to look for haste, threats and links to sign in, and to say
+so first. That is a model's opinion about what a stranger wrote, and it can be wrong: look a sum or a day up
+in the letter itself before you pay.
+
+**A screen that lies well.** The mascot sees what you see: a false message that looks like the system's own
+looks so to it, too. It reads small print worse than you do and may name a button that isn't there. What a
+page writes can make it point at the wrong button as well: the ring says “this is what the answer means”,
+not “this is right”. It clicks nothing: what you press is up to you.
 
 **Orders it doesn't recognise.** The patterns know the usual wordings, in English, Turkish and a dozen
 other languages. A new one, a picture, or a page that is simply wrong gets past them, and what Nobi says is
 a word to the agent, not a wall: a model can still do what it read. So nothing is ever allowed because
 nothing was found, and what can't be undone is asked about either way.
 
+**What a program reads by itself.** *Just read* knows the tools an agent reports, and commands such as
+`curl`, `gh` and `cat`. What a script fetches on its own, or what Cursor reads with tools it tells no hook
+about, isn't in it. No such line means only that nothing was seen.
+
+**Programs that start by themselves in ways it doesn't know.** Nobi reads a list of files: the hooks, MCP
+servers, status lines and plugins of the agents it shows, and VS Code's MCP servers and tasks. A build
+script, a `.envrc` that is already there, or what another editor runs isn't among them, nor are your own
+settings in your home folder. Of a project it sees for the first time it names neither the MCP servers nor
+the hooks that run along with the work. It knows a program by its command: a script that does something else
+tomorrow under the same name is not new to it. And what it does name, it names beside a session that is
+already running.
+
 **Heuristics can be evaded.** Quoting and escaping tricks, variables and aliases, a harmless-looking
 script written now and run later, package scripts (`npm run …`), payloads hidden in files —
 there are many ways to make a dangerous action look ordinary. LOW means "nothing obvious", never
 "safe". Read what you approve.
 
-**Software that already runs as you.** Windows draws its security boundary between accounts, not
-between programs of the same account, and so do macOS and Linux for files in your home folder.
-Anything running as you — including something an approved command started — can edit
-`~/.claude/settings.json` (for example to allow everything so Claude Code never asks), change
-Nobi's settings or history, replace the relay in `%LOCALAPPDATA%\Nobi\bin` (Windows),
-`~/Library/Application Support/Nobi/bin` (macOS) or `~/.local/share/nobi/bin` (Linux), or
-simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL or HIGH, but it
-can't see what a program does after you approved it. An administrator can do all of that for every
-account.
+**Software that already runs as you.** Windows draws its security boundary between accounts, not between
+programs of the same account, and so do macOS and Linux for files in your home folder. Anything running as
+you — including something an approved command started — can edit `~/.claude/settings.json` (for example to
+allow everything so Claude Code never asks), change Nobi's settings or history, replace the relay in
+`%LOCALAPPDATA%\Nobi\bin` (Windows), `~/Library/Application Support/Nobi/bin` (macOS) or
+`~/.local/share/nobi/bin` (Linux), put something of its own in the place of what asks a Mac what plays
+(`mediaremote` beside that `bin`; Nobi compares it with its own before each question, and a program that is
+quick enough gets in between), or simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL
+or HIGH, but it can't see what a program does after you approved it. An administrator can do all of that for
+every account.
 
-**Decisions made somewhere else.** What an agent lets through by itself meets only the brake.
-Anything below the level you set, and everything while Nobi is paused or closed, runs without a
-person having seen it. Codex runs what it doesn't ask about in its own sandbox, and unless you told it never
-to ask, the brake leaves that to it; Cursor, Antigravity and Amp have no brake; and on Linux it can't ask about
-a HIGH or CRITICAL call of Codex, Copilot CLI or OpenCode. An answer given in the terminal (after **Hand to
-terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be
-approved there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls
-the app's allow list would have let through wait for the island too; in plan mode it leaves commands
-and edits to the app, which ignores a hook's approval of them there. An agent's request to start a
-session that never asks — `claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, and
-the same for every agent Nobi shows — is itself scored HIGH, so it needs your hold and is never
-approved automatically.
+**Decisions made somewhere else.** What an agent lets through by itself meets only the brake. Anything below
+the level you set, and everything while Nobi is paused or closed, runs without a person having seen it.
+Codex runs what it doesn't ask about in its own sandbox, and unless you told it never to ask, the brake
+leaves that to it; Cursor, Antigravity and Amp have no brake; and on Linux it can't ask about a HIGH or
+CRITICAL call of Codex, Copilot CLI or OpenCode 1. An answer given in the terminal (after **Hand to
+terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be approved
+there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls the app's allow
+list would have let through wait for the island too, but for steps on the screen below MEDIUM; in plan mode
+it leaves commands and edits to the app, which ignores a hook's approval of them there. An agent's request
+to start a session that never asks — `claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`,
+and the same for every agent Nobi shows — is itself scored HIGH, so it needs your hold and is never approved
+automatically.
 
-**Fake keystrokes.** Any program can trigger a global hotkey. That's why the allow hotkey is off by
-default and limited to LOW risk; the deny hotkey can be triggered too, but denying is the safe
-direction. The voice shortcut can be triggered as well: that opens the microphone, for all to see on the
-island, and leads to nothing but a command.
+**Fake keystrokes, and Nobi started by another program.** Any program can trigger a global hotkey. That's
+why the allow hotkey is off by default and limited to LOW risk; the deny hotkey can be triggered too, but
+denying is the safe direction. The voice shortcut can be triggered as well: that opens the microphone, for
+all to see on the island, and leads to nothing but a command. For desktops where Nobi hears no shortcuts
+(Wayland), seven of them are also a word to start Nobi with: `nobi toggle`, `deny`, `stop`, `assistant`,
+`look`, `listen` and `mascot`. The Nobi that runs does what the shortcut does, whoever started the second
+one. There is no such word for allowing a request, for pausing Nobi or for quieting it
+(`src-tauri/src/hotkeys.rs`).
 
 **The limits of the click guard.** It proves that a real press landed on the Allow button a moment
 before the approval, and each press backs one approval — not that you read the card before
@@ -604,30 +900,39 @@ Telegram can read the messages; what looks like a secret is taken out, best effo
 package that turned malicious an hour ago, or that nobody has reported, looks like any other. When they
 don't answer in three seconds the card says so and the request is scored as without the check.
 
-**The local model is whatever answers on Ollama's port.** Prompt Studio and the island's **Ask
-here** send your draft or message to `127.0.0.1:11434`, Ollama's address, and Nobi doesn't check
-which program or account listens there. On a computer that other people also sign in to, a program
-of theirs can take that port while Ollama isn't running, and would receive what you send. (Asking
-for a listener of your own account would refuse Linux's standard install, which runs Ollama as its
-own `ollama` account.) On such a computer, start Ollama before you ask, or choose OpenAI.
+**The local model is whatever answers on Ollama's port.** When you have chosen Ollama, Prompt Studio, the
+mascot's bubble and the island's **Ask here** send your draft or question to `127.0.0.1:11434`, Ollama's
+address, and Nobi doesn't check which program or account listens there. On a computer that other people also
+sign in to, a program of theirs can take that port while Ollama isn't running, and would receive what you
+send. (Asking for a listener of your own account would refuse Linux's standard install, which runs Ollama as
+its own `ollama` account.) On such a computer, start Ollama before you ask, or choose somebody else.
 
-**Redaction is best effort.** It recognises common formats; an unusual secret can slip through.
-The approval card always shows the full request, so a screenshot or a screen share can expose a
-secret that's on it.
+**An answer is somebody else's text.** What an AI writes, and what a page it looked up made it write, is
+shown as text and can do nothing by itself: what it offers to do, a note, a timer, a page to open, happens
+when you press it. Only in a talk out loud is some of it done at once ([above](#what-it-helps-with)).
 
-**Release integrity.** Releases are started by hand from `main` and built by GitHub Actions from
-that commit, with every third-party action pinned to a full commit SHA; the build jobs get no
-signing secrets, the jobs that use one run nothing from the repository, npm or cargo, and a run from
-any other branch signs nothing and hands no signing secret to a step. A `cargo audit` job checks
-`Cargo.lock` against the RustSec advisory database, and for releases their authors yanked, whenever
-the Rust dependencies change and once a week; Dependabot watches the crates, npm and the actions.
-One advisory can't be fixed here yet: glib 0.18 (RUSTSEC-2024-0429), which Tauri's GTK 3 stack
-brings in on Linux, is unsound only in an iterator that neither Nobi nor any crate it builds calls,
-and goes away when Tauri moves to GTK 4. (rustix is at 1.1.6, past RUSTSEC-2026-0486.)
-`SHA256SUMS.txt` is published next to the Windows installer, the macOS disk image and the Linux
-packages. Releases are not code-signed yet (the macOS app is only ad-hoc signed and not notarized),
-so a matching hash proves that your download is the file on the release page — not that the release
-page itself was never tampered with. See the [code signing policy](CODE_SIGNING_POLICY.md).
+**Redaction is best effort.** It recognises common formats; an unusual secret can slip through. The approval
+card always shows the full request, so a screenshot or a screen share can expose a secret that's on it. On
+Windows and macOS, **Not in shared screens** (**Settings → Island**) asks the system to leave Nobi out of
+both.
+
+**Release integrity.** Releases are started by hand from `main` and built by GitHub Actions from that
+commit, with every third-party action pinned to a full commit SHA; nothing comes from a cache that
+everyday builds have written, and no npm package runs an install script. The build jobs get no signing
+secrets, the jobs that use one run nothing from the repository, npm or cargo, and a run from any other
+branch signs nothing and hands no signing secret to a step. A `cargo audit` job checks `Cargo.lock`
+against the RustSec advisory database, and for releases their authors yanked, whenever the Rust
+dependencies change and once a week; Dependabot watches the crates, npm and the actions. One advisory
+can't be fixed here yet: glib 0.18 (RUSTSEC-2024-0429), which Tauri's GTK 3 stack brings in on Linux, is
+unsound only in an iterator that neither Nobi nor any crate it builds calls, and goes away when Tauri
+moves to GTK 4. (rustix is at 1.1.6, past RUSTSEC-2026-0486.) `SHA256SUMS.txt` is published next to the
+Windows installer, the macOS disk image and the Linux packages. A matching hash proves that your
+download is the file on the release page — not that the release page itself was never tampered with. For
+that there is, from 4.6.0 on, a signed record in a public log of which repository, workflow and commit
+each file was built from; `gh attestation verify <file> --repo tahap0l/nobi` checks a download
+against it, and a file that was put on the page by hand has none. What the record can't say is that the
+commit it names is a good one. Releases are not code-signed yet (the macOS app is only ad-hoc signed and
+not notarized); see the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ### The rules that keep it this way
 

@@ -36,3 +36,33 @@ test("the question and its tag are marked too; ordinary text is not", () => {
   assert.equal(form.el.byClass("q-tag")[0].byClass("hidden-char").length, 0);
   assert.equal(form.el.byClass("q-opt-label")[0].byClass("hidden-char").length, 0);
 });
+
+const two = {
+  questions: [
+    { question: "Where?", options: [{ label: "Left" }, { label: "Right" }] },
+    { question: "Which?", multiSelect: true, options: [{ label: "Dark" }, { label: "Light" }, { label: "System" }] },
+  ],
+};
+
+test("the numbers go to the question at hand, and one answer leads on to the next", () => {
+  const shown = [];
+  const form = questionForm(two, { ...hooks, reveal: (block) => shown.push(block) });
+  const [first, second] = form.el.byClass("q-block");
+  const atHand = () => form.el.byClass("at-hand");
+  assert.deepEqual([form.options(), atHand()], [["Left", "Right"], [first]]);
+  assert.equal(form.pick(3), false, "there is no third");
+  assert.equal(form.pick(2), true);
+  assert.deepEqual([form.options(), atHand(), shown], [["Dark", "Light", "System"], [second], [second]]);
+  assert.equal(form.answers(), null);
+  // Several may be chosen here: it stays, and a number said twice takes its answer back.
+  for (const n of [1, 3, 2, 3]) form.pick(n);
+  assert.deepEqual([form.answers(), atHand()], [{ "Where?": "Right", "Which?": "Dark, Light" }, [second]]);
+  // Whoever changes an answer stays at that question.
+  fire(first.byClass("q-opt")[0], "click");
+  assert.deepEqual([form.answers()["Where?"], atHand(), shown.length], ["Left", [first], 1]);
+});
+
+test("where several may be chosen, the boxes are square", () => {
+  const several = questionForm(two, hooks).el.byClass("q-opts").map((o) => o.classList.contains("several"));
+  assert.deepEqual(several, [false, true]);
+});

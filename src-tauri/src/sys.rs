@@ -421,7 +421,7 @@ fn exec_arg(program: &str) -> String {
 
 /// The `key=value` lines of a `.desktop` file's [Desktop Entry] group.
 #[cfg(any(target_os = "linux", test))]
-fn entry_lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
+pub(crate) fn entry_lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
     let mut group = "";
     text.lines().filter_map(move |line| {
         let line = line.trim();
@@ -630,6 +630,18 @@ pub use crate::mac_fullscreen::fullscreen;
 /// Whether `fullscreen()` can tell anything on this OS.
 pub const FULLSCREEN_SUPPORTED: bool = true;
 
+/// All that is in a plain file; None when it isn't one, or has more than `most` bytes. The size a
+/// file gives is not believed: `/proc/self/pagemap` has none, and never ends.
+pub fn read_at_most(path: &std::path::Path, most: u64) -> Option<Vec<u8>> {
+    use std::io::Read;
+    if !std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() <= most) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).ok()?.take(most + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= most).then_some(bytes)
+}
+
 /// The user's home folder, as Claude Code sees it.
 pub fn home() -> std::path::PathBuf {
     let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
@@ -672,6 +684,20 @@ pub fn microphone_settings() -> bool {
         Command::new("/usr/bin/open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"),
     )
     .is_ok();
+    #[cfg(target_os = "linux")]
+    false
+}
+
+/// Opens the system's page of what may show notifications.
+pub fn notification_settings() -> bool {
+    #[cfg(windows)]
+    return Command::new("explorer.exe").arg("ms-settings:notifications").spawn().is_ok();
+    #[cfg(target_os = "macos")]
+    return spawn_detached(
+        Command::new("/usr/bin/open").arg("x-apple.systempreferences:com.apple.Notifications-Settings.extension"),
+    )
+    .is_ok();
+    // Every desktop has its own, and no common way to it.
     #[cfg(target_os = "linux")]
     false
 }

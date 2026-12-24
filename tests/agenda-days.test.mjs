@@ -8,7 +8,7 @@ process.env.TZ = "Europe/Berlin";
 const { afterEach, test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
 const { Agenda, addDays, dayAfterRollover, dayKey, parseDay } = await import("../src/core/agenda.ts");
-const { firstWeekday, weekCaption, weekDays } = await import("../src/core/week.ts");
+const { firstWeekday, monthDays, weekCaption, weekDays, weeksTo } = await import("../src/core/week.ts");
 
 const ZONES = ["Europe/Berlin", "America/Santiago", "Australia/Lord_Howe"];
 
@@ -117,6 +117,12 @@ test("the week holds today and starts on its first day", () => {
   assert.ok(weekDays(wed, 1).every((d) => d.getHours() === 12));
 });
 
+test("a month stands on six weeks that hold all of it", () => {
+  for (const [year, month, first, from] of [[2026, 12, 1, "2026-11-30"], [2026, 12, 7, "2026-11-29"], [2027, 2, 1, "2027-02-01"], [2027, 8, 7, "2027-08-01"], [2028, 1, 6, "2028-01-01"]]) {
+    assert.deepEqual(monthDays(new Date(year, month - 1, 15, 23, 59), first).map(dayKey), utcDates(from, 42), `${year}-${month}`);
+  }
+});
+
 test("a week across a clock change still has seven dates, one each", () => {
   for (const zone of ZONES) {
     process.env.TZ = zone;
@@ -140,4 +146,32 @@ test("a week across two months names both, and two years both years", () => {
   assert.equal(caption(new Date(2026, 11, 30), "en"), "Dec 2026 – Jan 2027");
   assert.equal(caption(new Date(2026, 11, 9), "tr"), "Aralık 2026");
   assert.equal(caption(new Date(2026, 11, 9), "en"), "December 2026");
+});
+
+// ── What an earlier day left undone ─────────────────────────────────────────
+
+test("what is left over is said, and moves to today with a time that is still to come", async () => {
+  const now = new Date(2026, 11, 23, 12, 30);
+  const today = dayKey(now);
+  for (const { id } of [...Agenda.all()]) await Agenda.remove(id);
+  const put = (id, date, time, done = false) => Agenda.put({ id, text: id, date, time, done });
+  await put("late", addDays(today, -1), "09:00");
+  await put("tonight", addDays(today, -3), "19:00");
+  await put("done", addDays(today, -1), null, true);
+  await put("own", today, "14:00");
+  await put("later", addDays(today, 1), null);
+  assert.deepEqual(Agenda.leftOver(today).map((i) => i.id).sort(), ["late", "tonight"]);
+  await Agenda.carryOver(now);
+  assert.deepEqual(Agenda.leftOver(today), []);
+  assert.deepEqual(Object.fromEntries(Agenda.on(today).map((i) => [i.id, i.time])), { late: null, tonight: "19:00", own: "14:00" });
+  assert.equal(Agenda.next(now)?.id, "own");
+});
+
+test("a day is found in its week, however far, and across a clock change", () => {
+  process.env.TZ = "Europe/Berlin";
+  const wednesday = new Date(2026, 2, 25, 14, 20);
+  for (const [to, monday, sunday] of [["2026-03-25", 0, 0], ["2026-03-29", 0, 1], ["2026-03-30", 1, 1], ["2026-03-22", -1, 0], ["2027-03-24", 52, 52]]) {
+    assert.equal(weeksTo(wednesday, parseDay(to), 1), monday, `${to}, weeks from Monday`);
+    assert.equal(weeksTo(wednesday, parseDay(to), 7), sunday, `${to}, weeks from Sunday`);
+  }
 });

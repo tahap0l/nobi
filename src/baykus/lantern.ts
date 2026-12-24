@@ -51,6 +51,65 @@ export function beam({ rgb, beam: seen }: Lantern, { long, near, far, left = 0 }
   return canvas;
 }
 
+/** How much light there is so far from the lantern (0 to 1 of its reach), and so many degrees off the beam's middle. */
+const FAR: readonly (readonly [number, number])[] = [[0, 0.8], [0.07, 0.56], [0.13, 0.28], [0.28, 0.2], [0.52, 0.12], [0.76, 0.04], [0.95, 0], [2, 0]];
+const ASIDE: readonly (readonly [number, number])[] = [[0, 1], [27, 1], [40, 0], [181, 0]];
+
+function between(stops: readonly (readonly [number, number])[], at: number): number {
+  const i = Math.max(1, stops.findIndex(([x]) => x >= at));
+  const [[x0, y0], [x1, y1]] = [stops[i - 1], stops[i]];
+  return y0 + ((y1 - y0) * (at - x0)) / (x1 - x0);
+}
+
+/** So many pixels to a side has the island's beam: there is nothing sharp in it, and the page stretches it fourfold. */
+const CONE = 310;
+/** How bright every pixel of it is, whatever its colour. */
+let lit: Uint8ClampedArray | null = null;
+
+/**
+ * Up to half a level more or less, never the same beside it. A light so faint goes in steps of
+ * one whole level, of its strength and, as a canvas keeps them, of each of its colours: stretched
+ * they are stripes, each of another tint.
+ */
+const grain = (x: number, y: number) => ((52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1) - 0.5;
+
+function light(): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(CONE * CONE);
+  const mid = (CONE - 1) / 2;
+  for (let y = 0; y < CONE; y++) {
+    for (let x = 0; x < CONE; x++) {
+      const aside = Math.abs((Math.atan2(x - mid, mid - y) * 180) / Math.PI);
+      const seen = aside < 40 ? between(FAR, Math.hypot(x - mid, y - mid) / (CONE / 2)) * between(ASIDE, aside) : 0;
+      if (seen > 0) out[y * CONE + x] = 255 * seen + grain(x, y);
+    }
+  }
+  return out;
+}
+
+/**
+ * The island's beam (`.stage-beam`): a cone from the middle of `canvas` upwards, bright
+ * at the mascot and gone at the far side, in `rgb` ("r, g, b"). Painted once for each
+ * colour. As a gradient under a mask it was worked out anew, over the whole island,
+ * with every pixel the mascot moved.
+ */
+export function cone(canvas: HTMLCanvasElement, rgb: string): void {
+  if (canvas.width !== CONE) canvas.width = canvas.height = CONE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  lit ??= light();
+  const [r, g, b] = rgb.split(",").map(Number);
+  const picture = ctx.createImageData(CONE, CONE);
+  for (let i = 0, k = 0; i < lit.length; i++, k += 4) {
+    if (lit[i] === 0) continue;
+    const [x, y, level] = [i % CONE, Math.floor(i / CONE), 255 / lit[i]];
+    picture.data[k] = r + level * grain(x + 41, y);
+    picture.data[k + 1] = g + level * grain(x, y + 67);
+    picture.data[k + 2] = b + level * grain(x + 23, y + 97);
+    picture.data[k + 3] = lit[i];
+  }
+  ctx.putImageData(picture, 0, 0);
+}
+
 /** Where the light falls on the floor, `r` to either side of x. */
 export function pool(ctx: CanvasRenderingContext2D, light: Lantern, x: number, y: number, r: number, strength = 1): void {
   const glow = (alpha: number) => `rgba(${light.rgb}, ${(alpha * light.beam * strength).toFixed(4)})`;

@@ -16,10 +16,13 @@ const TOOLS: Record<string, Activity> = {
 const SEARCHES = /^(?:rg|grep|egrep|fgrep|zgrep|ag|ack|find|fd|fdfind|locate|ls|tree|git\s+(?:grep|log|blame)|select-string|get-childitem|dir)\b/i;
 const REQUESTS = /^(?:curl|wget|http|https|xh|gh\s+(?:api|pr|issue|search|run)|invoke-webrequest|invoke-restmethod|iwr|irm)\b/i;
 
+/** The servers that work the user's own computer (src-tauri/src/risk/screen.rs). */
+const OWN_SCREEN = /^mcp__(?:computer[-_]use|cua_repl)__/i;
+
 /** The activity a tool call shows as; null for one that looks like nothing in particular. */
 export function activityOf(tool: string, input: Record<string, unknown>): Activity | null {
   // Every MCP tool is another program's, most of them a service somewhere else.
-  if (tool.startsWith("mcp__")) return "web";
+  if (tool.startsWith("mcp__")) return OWN_SCREEN.test(tool) ? null : "web";
   const kind = Object.prototype.hasOwnProperty.call(TOOLS, tool) ? TOOLS[tool] : null;
   if (kind !== "run" || typeof input.command !== "string") return kind;
   const command = input.command.slice(0, 200).trimStart();

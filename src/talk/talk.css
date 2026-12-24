@@ -1,0 +1,385 @@
+/* The mascot's bubble (src/talk/main.ts): a line to type in, lit where the mascot stands, and above it a
+ * sheet with what there is to see. The window is transparent and keeps 16 px free all round (talk.rs
+ * MARGIN); colours come from tones.css. `--tail` is where the mascot is, along the side it stands at. */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  font: 14px/1.46 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+html:lang(ko) { word-break: keep-all; }
+
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#root {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  flex-direction: column;
+  /* It grows away from the mascot: what is nearest to it stays where it is. */
+  justify-content: flex-end;
+  /* Where the mascot's light comes from. */
+  --lx: var(--tail, 50%);
+  --ly: 100%;
+}
+#root[data-side="below"] { justify-content: flex-start; --ly: 0%; }
+#root[data-side="left"] { --lx: 100%; --ly: 50%; }
+#root[data-side="right"] { --lx: 0%; --ly: 50%; }
+
+.bubble {
+  /* As tall as what is in it, whatever the window is just now: the window follows (main.ts fit). */
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  max-height: var(--most, 100%);
+  opacity: 0;
+  transform: scale(0.92);
+  transform-origin: var(--lx) var(--ly);
+  transition: opacity 0.13s ease, transform 0.26s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+#root[data-side="below"] .bubble { flex-direction: column-reverse; }
+#root.up .bubble { opacity: 1; transform: none; }
+
+.sheet, .composer {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, var(--sheen, 0.035)), transparent 60%), var(--over);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(var(--shadow), 0.14), 0 10px 15px -6px rgba(var(--shadow), 0.34);
+}
+:root[data-tone="day"] :is(.sheet, .composer) { box-shadow: 0 1px 2px rgba(var(--shadow), 0.1), 0 10px 15px -7px rgba(var(--shadow), 0.26); }
+.holds { position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.sheet {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+/* ── The line ─────────────────────────────────────────────────────────────── */
+
+.composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 25px;
+}
+/* The light: the edge glows where the mascot is, and a little of it falls inside. */
+.composer::before, .sheet.lit::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: radial-gradient(190px 74px at var(--lx) var(--ly), rgb(var(--accent-rgb)), rgba(var(--accent-rgb), 0.4) 45%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.composer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(130px 46px at var(--lx) var(--ly), rgba(var(--accent-rgb), 0.2), transparent);
+  pointer-events: none;
+}
+/* While an answer is made the light breathes. */
+#root.thinks .composer::before { animation: breathe 1.5s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.35; } }
+
+.composer textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  max-height: 120px;
+  padding: 8px 6px 8px 12px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--strong);
+  font-size: 14.5px;
+  line-height: 20px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* On one line, however long it is in a language: two of them bring a scroll bar into an empty field. */
+.composer textarea::placeholder { overflow: hidden; color: var(--faint); text-overflow: ellipsis; white-space: nowrap; }
+.composer .plus + textarea { padding-left: 6px; }
+.tool {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--text-2);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.tool:hover { background: var(--raised); color: var(--strong); }
+.tool:active { transform: scale(0.92); }
+.tool.on { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
+.tool.go { background: rgb(var(--accent-rgb)); color: var(--on-accent); }
+.tool.go:hover { filter: brightness(1.07); }
+.tool.go:disabled { background: var(--raised); color: var(--faint); cursor: default; filter: none; }
+.tool.go:disabled:active { transform: none; }
+/* Whoever doesn't know of Escape, or that a press on the mascot does it, too, sees how to close it. */
+.tool.shut { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; color: var(--faint); }
+.shuts .hello { padding-right: 34px; }
+.shuts .log { padding-top: 40px; }
+.shuts .log.more {
+  -webkit-mask: linear-gradient(transparent 14px, #000 44px);
+  mask: linear-gradient(transparent 14px, #000 44px);
+}
+
+/* ── The welcome: how the day stands, at a glance ─────────────────────────── */
+
+.welcome { display: flex; flex-direction: column; gap: 13px; padding: 17px 14px 14px; }
+.hello { padding: 0 4px; color: var(--strong); font: 600 21px/1.2 var(--display); letter-spacing: -0.3px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 12px 10px 11px;
+  border-radius: 17px;
+  background: var(--sunk);
+  text-align: left;
+  transition: background 0.12s ease, transform 0.16s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+.tile:hover { background: var(--raised-hover); }
+.tile:active { transform: scale(0.975); }
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tile-art { flex: none; display: grid; place-items: center; width: 34px; height: 34px; }
+.tile-art > svg.wi { width: 36px; height: 36px; }
+.tile-art img { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; }
+.tile-art.glyph { border-radius: 11px; background: rgba(var(--accent-rgb), 0.16); color: var(--accent); }
+.tile-words { min-width: 0; display: flex; flex-direction: column; }
+.tile strong { color: var(--strong); font: 600 15px/1.25 var(--display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile span { color: var(--muted); font-size: 12px; line-height: 1.32; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What the weather has to say, and what a tile offers, may take a second line. */
+.tile.sky .tile-words > span,
+.tile-art.glyph + .tile-words > span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* A sheet of the calendar with today's number on it. */
+.leaf { width: 32px; height: 34px; border-radius: 9px; background: var(--raised); display: grid; grid-template-rows: 9px 1fr; place-items: center; overflow: hidden; }
+.leaf::before { content: ""; justify-self: stretch; height: 9px; background: rgb(var(--accent-rgb)); }
+.leaf b { color: var(--strong); font: 650 15px/1 var(--display); font-variant-numeric: tabular-nums; }
+/* A note has reminded and waits for an answer. */
+.tile.waits strong { color: var(--amber-ink); }
+.ring { width: 34px; height: 34px; transform: rotate(-90deg); fill: none; stroke-width: 3.4; stroke-linecap: round; }
+.ring .way { stroke: var(--raised-hover); }
+.ring .left { stroke: rgb(var(--accent-rgb)); }
+
+/* As in the island's lists (style.css), and why there is no `scrollbar-width`. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(var(--ink), 0.2); }
+
+/* ── What was said, the newest at the line ────────────────────────────────── */
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 17px 17px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* What is scrolled away fades out instead of being cut. */
+  -webkit-mask: linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0);
+}
+.log.more {
+  -webkit-mask: linear-gradient(transparent, #000 26px);
+  mask: linear-gradient(transparent, #000 26px);
+}
+#root.quiet .log { padding: 16px 44px 16px 18px; }
+.turn { display: flex; flex-direction: column; gap: 8px; }
+.asked {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 7px 13px 8px;
+  border-radius: 17px;
+  background: var(--raised);
+  color: var(--strong);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.answer {
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.answer strong { color: var(--strong); font-weight: 600; }
+.answer.big { font: 600 23px/1.25 var(--display); color: var(--strong); letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
+.answer.failed { color: var(--text-2); }
+.answer.dim, .note { color: var(--muted); }
+.note { font-size: 12.5px; }
+
+.turn-body { display: flex; flex-direction: column; gap: 9px; }
+.answers { display: flex; flex-direction: column; gap: 10px; }
+.answers .plan { font-size: 14px; user-select: text; -webkit-user-select: text; }
+.note + .answer { margin-top: -6px; }
+
+.dues { display: flex; flex-direction: column; gap: 16px; }
+
+.rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; }
+.row + .row { border-top: 1px solid var(--line); }
+.row time { flex: none; min-width: 40px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.row span { overflow-wrap: anywhere; }
+.event-bar { flex: none; align-self: stretch; width: 3px; margin: 2px -3px 2px 0; border-radius: 2px; background: var(--cal); }
+.event-bar:first-child { margin: 2px 18.5px; }
+.row .is { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.rows.untimed > .row > i { margin-left: 0; margin-right: 0; }
+/* So many more, under the texts of the rows. */
+.rows + .more { margin: -10px 0 0 51px; }
+.rows.untimed + .more { margin-left: 14px; }
+.sky-line { display: flex; align-items: center; gap: 11px; }
+.sky-line svg { flex: none; width: 17px; color: var(--muted); }
+.rows ~ .sky-line svg { margin: 0 12px 0 11px; }
+.asks { display: flex; flex-direction: column; gap: 8px; margin-top: 3px; padding-top: 11px; border-top: 1px solid var(--line); }
+.row.done span { color: var(--faint); text-decoration: line-through; }
+.dot { flex: none; width: 6px; height: 6px; margin: 0 17px; border-radius: 50%; background: rgb(var(--accent-rgb)); align-self: center; }
+
+.wx-now { display: flex; align-items: center; gap: 15px; }
+.wx-now > svg { flex: none; }
+.wx-now .answer:not(.big) { margin-top: 1px; }
+.wx-source { color: var(--muted); font-size: 12px; }
+.wx-source::before { content: "\00b7"; margin: 0 4px; }
+.wx-source:hover { color: var(--text); text-decoration: underline; }
+
+.song { display: flex; align-items: center; gap: 14px; }
+.cover { flex: none; width: 70px; height: 70px; border-radius: 15px; object-fit: cover; }
+.song-main { min-width: 0; }
+.song-main strong { display: block; color: var(--strong); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-keys { display: flex; gap: 4px; margin: 6px 0 0 -8px; }
+.media-button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--strong); }
+.media-button:hover { background: var(--raised-hover); }
+.media-button svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* The pages an answer rests on (sources.ts): there, and quieter than what it offers to do. */
+.sources { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -2px; }
+.source { max-width: 100%; padding: 1px 8px; border-radius: 99px; background: var(--raised); color: var(--muted); font-size: 11.5px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.source:hover { background: var(--raised-hover); color: var(--text); }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.act {
+  padding: 7px 14px 8px;
+  border-radius: 17px;
+  background: var(--raised);
+  color: var(--strong);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.act.with-logo { display: inline-flex; align-items: center; gap: 7px; }
+.act:hover { background: var(--raised-hover); }
+.act:active { transform: scale(0.97); }
+.act.main { background: var(--key); color: var(--on-key); }
+.act.main:hover { background: var(--key-hover); }
+.act:disabled { opacity: 0.6; cursor: default; }
+/* Who answers (ui/who.css), as small as the bubble is: three beside each other, or two and two. */
+.answers .who { grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; }
+.answers .who:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+.answers .who-one { min-height: 84px; gap: 6px; padding: 11px 4px 10px; border-radius: 17px; }
+.answers .who-mark { height: 30px; font-size: 26px; letter-spacing: -0.5px; }
+.answers .who-mark svg { width: 24px; height: 24px; }
+.answers .who-mark .app-mark { width: 30px; height: 30px; }
+.answers .who-name { font-size: 12.5px; }
+.offered { max-width: 100%; }
+/* What came of it is more than a button: the others don't stand beside it. */
+.offered.done { flex: 0 0 100%; }
+.offered .act { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.acts:empty { display: none; }
+
+/* Step by step on the screen (steps.ts): one stands alone in the bubble, which would be in the way otherwise. */
+.steps { display: flex; flex-direction: column; gap: 9px; }
+.step-of { align-self: center; margin-right: 3px; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#root.steps :is(.turn:not(:last-child), .turn > .asked) { display: none; }
+
+/* Whoever takes much of the computer (ui/system.css): the rows' words stand under the sentence's. */
+.turn-body > .sys-agents { margin: 0 -8px; }
+
+.dots { display: inline-flex; gap: 5px; padding: 7px 0; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--accent-rgb)); animation: dot 1.1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: 0.14s; }
+.dots i:nth-child(3) { animation-delay: 0.28s; }
+@keyframes dot { 0%, 70%, 100% { opacity: 0.35; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }
+
+/* ── What Enter would do with what is typed ───────────────────────────────── */
+
+.offers { display: flex; flex-direction: column; gap: 2px; padding: 7px; }
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 42px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 17px;
+  text-align: left;
+  color: var(--text-2);
+}
+.offer .art { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: var(--sunk); color: var(--muted); }
+.offer .what { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.offer .by { flex: none; color: var(--muted); font-size: 12.5px; }
+.offer .enter { flex: none; color: var(--faint); }
+.offer.on { background: var(--raised); color: var(--strong); }
+.offer.on .art { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }
+.offer:not(.on) .enter { visibility: hidden; }
+
+/* A little point toward the mascot, only when it speaks by itself and there is no line to belong to it. */
+.point { display: none; }
+#root.quiet .point {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  width: 26px;
+  height: 11px;
+  left: calc(var(--tail, 50%) - 13px);
+  fill: var(--over);
+}
+#root.quiet[data-side="above"] .point { bottom: -10px; }
+#root.quiet[data-side="below"] .point { top: -10px; transform: rotate(180deg); }
+#root.quiet:is([data-side="left"], [data-side="right"]) .point { display: none; }
+
+/* Without a compositor the window is cut to one block: nothing may lie between its parts. */
+#root.square .bubble { gap: 0; background: var(--over); transition: none; }
+#root.square :is(.sheet, .composer) { border-radius: 0; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble, .tile, .tool, .act { transition: none; }
+  .dots i, #root.thinks .composer::before { animation: none; opacity: 0.7; }
+}
+@media (forced-colors: active) {
+  .sheet, .composer { border: 2px solid CanvasText; }
+  .offer.on, .act.main { outline: 2px solid Highlight; }
+}

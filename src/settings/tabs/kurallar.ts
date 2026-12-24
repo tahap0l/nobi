@@ -3,13 +3,13 @@
 
 import type { Evaluation } from "../../core/bridge";
 import { newRule, type ProjectPolicy, type RuleAction, type RuleMode, type UserRule } from "../../core/settings-model";
-import { getPlatform } from "../../i18n/core";
+import { getPlatform, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText, type RuleSuggestion, type SessionGrant } from "../api";
 import { cache, ceilingLabel, loadSuggestions } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { devParam, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
+import { app, devParam, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
 import { flush, same, settings, update } from "../store";
 import { buildInput, evaluationView } from "../tester";
@@ -187,7 +187,10 @@ function summary(r: UserRule): HTMLElement {
   const pattern = r.pattern.trim();
   const long = pattern.length > LONG_PATTERN;
   // A long pattern gets a line of its own, cut after two (.rs-pat-long).
-  const pat = h("code", { class: `rs-pat mono${long ? " rs-pat-long" : ""}`, text: `“${pattern}”`, title: pattern });
+  const pat = h("code", { class: `rs-pat mono${long ? " rs-pat-long" : ""}`, text: quoted(pattern), title: pattern });
+  // Where the pattern stands in the sentence is the language's business.
+  const mode = (word: string) => h("span", { class: "rs-mode", text: word });
+  const [before, after] = (knownMode(r.mode) ? t(`rules.says.${r.mode}`, { p: "\n" }) : `${String(r.mode)} \n`).split("\n");
   // Every separator travels with what follows it ("· starts with “…”",
   // "→ Auto-allow"), so a wrap never leaves a lone · or → at the end of a line.
   return h(
@@ -199,10 +202,11 @@ function summary(r: UserRule): HTMLElement {
       { class: "rs-group" },
       h("span", { class: "rs-sep", text: "·" }),
       "\u00A0",
-      pattern
-        ? h("span", { class: "rs-mode", text: `${knownMode(r.mode) ? t(`rules.sum.${r.mode}`) : String(r.mode)} ` })
-        : h("span", { class: "rs-mode", text: t("rules.everyRequest") }),
-      pattern && !long ? pat : null,
+      ...(!pattern
+        ? [mode(t("rules.everyRequest"))]
+        : long
+          ? [mode(`${before}…${after}`)]
+          : [before ? mode(before) : null, pat, after ? mode(after) : null]),
     ),
     long ? pat : null,
     folder
@@ -366,6 +370,8 @@ interface Undo {
 
 let ruleUndo: Undo | null = null;
 let projectUndo: Undo | null = null;
+let suggestionUndo: Undo | null = null;
+let reasonUndo: Undo | null = null;
 
 function makeUndo(text: () => string, restore: () => void, clear: () => void): Undo {
   return {
@@ -444,6 +450,16 @@ function suggestionsCard(): HTMLElement {
           fk: `sug-drop:${s.id}`,
           onClick: () => {
             void api.ruleSuggestionDrop(s.id);
+            if (suggestionUndo) window.clearTimeout(suggestionUndo.timer);
+            suggestionUndo = makeUndo(
+              () => t("sug.dropped"),
+              () => {
+                void api.ruleSuggestionKeep(s.id);
+                cache.suggestions = [s, ...cache.suggestions];
+                refreshBadges();
+              },
+              () => (suggestionUndo = null),
+            );
             forgetSuggestion(s);
           },
         }),
@@ -451,8 +467,9 @@ function suggestionsCard(): HTMLElement {
     ),
   );
   return card(
-    { title: t("sug.title"), icon: "sparkle", desc: t("sug.desc") },
-    rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("sug.none") }),
+    { title: t("sug.title"), icon: "sparkle", desc: t(rows.length ? "sug.desc" : "sug.none") },
+    suggestionUndo ? undoBar(suggestionUndo, () => (suggestionUndo = null)) : null,
+    rows.length ? h("div", { class: "rule-list" }, ...rows) : null,
   );
 }
 
@@ -479,13 +496,13 @@ function grantsCard(): HTMLElement {
         h(
           "div",
           { class: "grant-what" },
-          h("span", { class: "rule-tool", text: g.tool }),
-          h("code", { class: "mono sel", text: g.target, title: g.target }),
+          h("span", { class: "rule-tool", text: g.edits ? t("grants.edits") : g.tool }),
+          h("code", { class: "mono sel", text: g.edits ? g.folder : g.target, title: g.edits ? g.folder : g.target }),
         ),
         h(
           "span",
           { class: "sug-why" },
-          [t("grants.at", { at: fmtClock(g.at) }), g.folder, g.unsandboxed ? t("grants.unsandboxed") : ""].filter(Boolean).join(" · "),
+          [t("grants.at", { at: fmtClock(g.at) }), g.edits ? t("grants.withPlan") : g.folder, g.unsandboxed ? t("grants.unsandboxed") : ""].filter(Boolean).join(" · "),
         ),
       ),
       levelChip(g.level, true),
@@ -501,8 +518,8 @@ function grantsCard(): HTMLElement {
       }),
     ));
   return card(
-    { title: t("grants.title"), icon: "sessions", desc: t("grants.desc") },
-    rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("grants.none") }),
+    { title: t("grants.title"), icon: "sessions", desc: t(rows.length ? "grants.desc" : "grants.none") },
+    rows.length ? h("div", { class: "rule-list" }, ...rows) : null,
   );
 }
 
@@ -623,7 +640,7 @@ function rulesCard(): HTMLElement {
 
   return card(
     {
-      title: t("rules.title"),
+      title: t("rules.yours"),
       icon: "kurallar",
       desc: t("rules.cardDesc"),
       actions: [
@@ -911,6 +928,7 @@ function openEditor(original: UserRule, index: number) {
     // A pasted "C:\work" (quotes and all) would never match: cleaned once typed.
     onChange: (v, el) => {
       const clean = cleanPath(v);
+      if (clean && !placeablePath(clean)) toast(t("proj.notAbsolute"), "error");
       if (clean === v) return;
       el.value = clean;
       draft.project = clean;
@@ -1095,7 +1113,6 @@ function openEditor(original: UserRule, index: number) {
       decidedBy,
       h("div", { class: "rt-caption", text: t("editor.result") }),
       evaluationView(named(full), { compact: true }),
-      cwd ? null : h("p", { class: "fine", text: t("tester.noCwd") }),
     );
   };
 
@@ -1404,11 +1421,23 @@ function commitPath(i: number, raw: string): string {
   }
   if (clean !== raw) toast(t("proj.cleaned"), "info");
   else if (clean && !placeablePath(clean)) toast(t("proj.notAbsolute"), "error");
+  else if (wholeComputer(clean) && current.mode === "trusted") toast(t("proj.notAll"), "error");
   if (current.path !== clean)
     update((x) => {
       if (x.projects[i]) x.projects[i].path = clean;
     });
   return clean;
+}
+
+/**
+ * The whole computer, which Rust trusts for nobody (rules.rs `whole_computer`): the root, or the
+ * drive Nobi's own files (`own`), and with them the home folder, are on.
+ */
+export function wholeComputer(path: string, own = app.hookPath): boolean {
+  const bare = path.trim().replaceAll("\\", "/").replace(/\/+$/, "");
+  if (!bare) return !!path.trim();
+  const drive = /^(?:\/([a-z])|([a-z]):)$/i.exec(bare);
+  return !!drive && own.toLowerCase().startsWith(`${(drive[1] ?? drive[2]).toLowerCase()}:`);
 }
 
 /**
@@ -1463,6 +1492,10 @@ function projectsCard(): HTMLElement {
       }, 0);
     pathIn.addEventListener("change", leave);
     pathIn.addEventListener("blur", leave);
+    // The end of a long path tells one project from another: shown while nobody types in it.
+    const toEnd = () => document.activeElement !== pathIn && (pathIn.scrollLeft = pathIn.scrollWidth);
+    new ResizeObserver(toEnd).observe(pathIn);
+    pathIn.addEventListener("blur", () => requestAnimationFrame(toEnd));
     if (focusNewProject && i === projects.length - 1) {
       focusNewProject = false;
       window.setTimeout(() => pathIn.focus(), 0);
@@ -1495,6 +1528,7 @@ function projectsCard(): HTMLElement {
           p.mode,
           (v) => {
             update((x) => (x.projects[i].mode = v));
+            if (v === "trusted" && wholeComputer(settings().projects[i]?.path ?? "")) toast(t("proj.notAll"), "error");
             rerender("kurallar");
           },
           { fk: `proj-mode:${i}`, label: t("proj.trustAria"), cls: "seg-sm" },
@@ -1542,7 +1576,6 @@ function projectsCard(): HTMLElement {
     {
       title: t("proj.title"),
       icon: "folder",
-      desc: t("proj.desc"),
       actions: [
         button(t("proj.manual"), { kind: "subtle", small: true, fk: "proj:manual", onClick: () => addProject("") }),
         button(t("proj.addFolder"), {
@@ -1642,7 +1675,15 @@ function reasonsCard(): HTMLElement {
           "close",
           t("common.delete"),
           () => {
+            const gone = settings().denyReasons[i];
+            if (gone === undefined) return;
+            if (reasonUndo) window.clearTimeout(reasonUndo.timer);
             update((x) => x.denyReasons.splice(i, 1));
+            reasonUndo = makeUndo(
+              () => t("reasons.removed", { reason: gone }),
+              () => update((x) => x.denyReasons.splice(Math.min(i, x.denyReasons.length), 0, gone)),
+              () => (reasonUndo = null),
+            );
             rerender("kurallar");
           },
           { cls: "danger", fk: `reason-del:${i}` },
@@ -1675,6 +1716,7 @@ function reasonsCard(): HTMLElement {
       desc: t("reasons.desc"),
       actions: [h("span", { class: `count-badge${full ? " warn" : ""}`, text: `${reasons.length}/${MAX_REASONS}` })],
     },
+    reasonUndo ? undoBar(reasonUndo, () => (reasonUndo = null)) : null,
     list,
     h(
       "div",
@@ -1687,7 +1729,7 @@ function reasonsCard(): HTMLElement {
 
 function render(): HTMLElement {
   // First while there is something to decide, else below the rules there are.
-  const first = cache.suggestions.length ? [suggestionsCard(), rulesCard()] : [rulesCard(), suggestionsCard()];
+  const first = cache.suggestions.length || suggestionUndo ? [suggestionsCard(), rulesCard()] : [rulesCard(), suggestionsCard()];
   return h("div", { class: "tab-body" }, ...first, grantsCard(), projectsCard(), reasonsCard());
 }
 

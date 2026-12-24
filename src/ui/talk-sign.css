@@ -1,0 +1,24 @@
+/* The open microphone of a talk with the mascot, as the island shows it (src/ui/talk-sign.ts). */
+
+.talk-sign { display: inline-flex; flex: none; align-items: center; color: var(--hear-ink); }
+.talk-sign[hidden] { display: none; }
+.talk-sign[data-mic="muted"] { color: var(--muted); }
+.talk-mic { display: inline-flex; }
+#compact .talk-sign { margin-right: -2px; }
+.talk-end {
+  gap: 6px;
+  height: 26px;
+  margin-right: 6px;
+  padding: 0 9px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--hear-rgb), 0.18);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.talk-end:hover { background: rgba(var(--hear-rgb), 0.28); }
+.talk-end[data-mic="muted"] { background: var(--raised); }
+.talk-end[data-mic="muted"]:hover { background: var(--raised-hover); }

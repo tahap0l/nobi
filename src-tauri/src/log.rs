@@ -44,6 +44,26 @@ pub fn finish() {
     let _ = rx.recv_timeout(Duration::from_secs(2));
 }
 
+/// What may be the last word there is (`accident.rs`): written here and now, not by the
+/// writer's thread, which ends with the process. Whoever panicked may hold the lock: then it
+/// is written all the same.
+pub fn last(message: &str) {
+    let line = format!("{} {}\n", crate::sys::local_time().stamp(), message.replace('\n', " "));
+    {
+        let _in_turn = LOCK.try_lock();
+        let dir = settings::local_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = open(&dir.join("nobi.log")).and_then(|mut file| file.write_all(line.as_bytes()));
+    }
+    aloud(&line);
+}
+
+/// To the terminal Nobi was started from, if there is one: it may be closed by now. `eprintln!` panics then,
+/// and in the shipped build that is the end of Nobi.
+fn aloud(text: &str) {
+    let _ = std::io::stderr().write_all(text.as_bytes());
+}
+
 fn send(entry: Entry) {
     let mut writer = WRITER.lock().unwrap_or_else(PoisonError::into_inner);
     let entry = match writer.as_ref() {
@@ -87,9 +107,9 @@ fn write(entry: Entry) {
         })
     });
     if let Err(err) = written {
-        eprintln!("{text} (nobi.log could not be written: {err})");
+        aloud(&format!("{text} (nobi.log could not be written: {err})\n"));
         for note in settings::take_loose() {
-            eprintln!("{} {note}", stamp());
+            aloud(&format!("{} {note}\n", stamp()));
         }
     }
 }

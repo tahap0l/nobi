@@ -13,6 +13,9 @@
 // shared with somebody else's hook keeps that hook, every other key keeps its
 // place, and a settings.json that is a symlink stays one.
 //
+// Two more entries go with the hooks: they have Claude Code load Nobi's mod, which
+// takes what the user writes into a session that waits (`claude_mod.rs`).
+//
 // The command is only the quoted relay path plus the event name. On Windows
 // Claude Code runs hook commands through Git Bash, so the path uses forward
 // slashes and anything with PowerShell or cmd in it breaks; on macOS and Linux it
@@ -25,6 +28,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
+use crate::claude_mod::{self, Stands};
 use crate::i18n::{pick, say};
 use crate::settings;
 
@@ -70,13 +74,21 @@ pub struct HookStatus {
     pub hook_ready: bool,
     /// Events that currently have a Nobi entry.
     pub events: Vec<String>,
-    /// Some entry points at a different relay path (an older install location).
+    /// Some entry points at a different relay path (an older install location), or a Claude Code
+    /// that loads mods has no entry for Nobi's.
     pub stale: bool,
-    /// settings.json has a status line that is not ours; Nobi leaves it alone.
+    /// Nobi's mod is switched off in Claude Code: what is written to a session that waits doesn't
+    /// go in by itself.
+    pub mod_off: bool,
+    /// settings.json has a status line that is not ours, and Nobi can't read along: it leaves it alone.
     pub foreign_status_line: bool,
+    /// The user's own status line stays what the terminal shows: Nobi reads along, or would.
+    pub own_status_line: bool,
     /// Windows: no spelling of the relay's path runs in both Git Bash and
     /// PowerShell, so the hooks run only where Claude Code uses Git Bash.
     pub git_bash_only: bool,
+    /// Claude Code seems to be on this computer (found.rs).
+    pub found: bool,
     /// settings.json is there but couldn't be read or isn't valid JSON (a
     /// lock, permissions, a hand edit): whether Nobi's hooks are in it is
     /// unknown, and `installed` and `events` say nothing. The reader's own
@@ -92,15 +104,51 @@ pub const STATUS_LINE: &str = "StatusLine";
 enum StatusLineOwner {
     None,
     Ours,
+    /// The user's own line, with Nobi reading along.
+    Shared,
     Theirs,
 }
 
+/// Before the relay, and between it and the user's own command: both are given what came in, and what
+/// the terminal shows is the user's alone, whatever relay stands there, an older one or none any more.
+/// That the relay isn't the first word has a Nobi from before 4.6 take the line for the user's, and
+/// leave it to them. The breaks keep a comment at the end of theirs from taking the bracket with it.
+const TAKES_IN: &str = "nobi=$(cat); printf %s \"$nobi\" | ";
+const READS_ALONG: &str = " >/dev/null 2>&1 & printf %s \"$nobi\" | (\n";
+const THEIRS_ENDS: &str = "\n)";
+
 fn status_line_owner(settings: &Value) -> StatusLineOwner {
-    match settings.get("statusLine") {
-        None | Some(Value::Null) => StatusLineOwner::None,
-        Some(v) if v.get("command").and_then(Value::as_str).is_some_and(runs_relay) => StatusLineOwner::Ours,
-        Some(_) => StatusLineOwner::Theirs,
+    let command = match settings.get("statusLine") {
+        None | Some(Value::Null) => return StatusLineOwner::None,
+        Some(line) => line.get("command").and_then(Value::as_str).unwrap_or_default(),
+    };
+    if own_line(command).is_some() {
+        StatusLineOwner::Shared
+    } else if runs_relay(command) {
+        StatusLineOwner::Ours
+    } else {
+        StatusLineOwner::Theirs
     }
+}
+
+/// The user's own command, where Nobi reads along.
+fn own_line(command: &str) -> Option<&str> {
+    let (relay, theirs) = command.strip_prefix(TAKES_IN)?.split_once(READS_ALONG)?;
+    runs_relay(relay).then(|| theirs.strip_suffix(THEIRS_ENDS)).flatten()
+}
+
+fn reads_along(theirs: &str) -> String {
+    format!("{TAKES_IN}{}{READS_ALONG}{theirs}{THEIRS_ENDS}", hook_command("statusline"))
+}
+
+/// The user's own command, if Nobi can read along. Not on Windows: Claude
+/// Code runs the line in Git Bash or in PowerShell, whichever it finds, and one text that
+/// pipes the same way in both there isn't.
+fn to_share(settings: &Value) -> Option<&str> {
+    let line = settings.get("statusLine")?;
+    let theirs = line.get("command").and_then(Value::as_str).filter(|c| !c.trim().is_empty())?;
+    let plain = line.get("type").and_then(Value::as_str) == Some("command");
+    (cfg!(not(windows)) && plain && status_line_owner(settings) == StatusLineOwner::Theirs).then_some(theirs)
 }
 
 fn status_line_entry() -> Value {
@@ -136,7 +184,7 @@ fn claude_dir(config_dir: Option<std::ffi::OsString>) -> PathBuf {
 /// Everything else — a lock held by another process, a permission problem, JSON
 /// we cannot parse — is reported, because the alternative is treating somebody's
 /// unreadable settings as an empty object and then writing that back over them.
-fn read_settings() -> Result<Value, String> {
+pub(crate) fn read_settings() -> Result<Value, String> {
     snapshot(&settings_path()).map(|(value, _)| value)
 }
 
@@ -156,7 +204,7 @@ pub(crate) fn settings_bytes(path: &Path) -> Result<Option<Vec<u8>>, String> {
 
 /// The parsing half of `read_settings`, split out so it can be tested without a
 /// home directory.
-fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
+pub(crate) fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
     // PowerShell writes a UTF-8 BOM with `Set-Content -Encoding utf8`, and
     // serde_json refuses it. Stripping it is safe and well defined; guessing at
     // anything else is not. (A rewrite puts it back: see `Layout`.)
@@ -164,7 +212,11 @@ fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
     if text.iter().all(u8::is_ascii_whitespace) {
         return Ok(json!({}));
     }
-    match serde_json::from_slice::<Value>(text) {
+    // With comments, as Gemini CLI and Qwen Code allow them, it is read all the same, and
+    // changed without touching them (`Change::new`).
+    let read = serde_json::from_slice::<Value>(text)
+        .or_else(|err| std::str::from_utf8(text).ok().and_then(crate::jsonc::parse).ok_or(err));
+    match read {
         Ok(v) if v.is_object() => Ok(v),
         Ok(_) => Err(say!(
             "{path} isn't a JSON object — Nobi won't touch it.",
@@ -271,6 +323,13 @@ pub(crate) fn runs_relay(command: &str) -> bool {
         .iter()
         .any(|relay| name.eq_ignore_ascii_case(relay) || name.eq_ignore_ascii_case(&format!("{relay}.exe")))
         || short_alias(name, parts)
+}
+
+/// Whether it runs the relay Nobi installed here, and no program that only has its name.
+pub(crate) fn runs_installed_relay(command: &str) -> bool {
+    let rest = command.trim_start();
+    let program = first_word(rest.strip_prefix('&').unwrap_or(rest).trim_start());
+    Path::new(&program) == settings::hook_exe_path()
 }
 
 /// Whether `name`, in the folders `parents` (innermost first), is the relay
@@ -425,7 +484,23 @@ fn with_events(existing: &Value, events: &[String]) -> Result<Value, String> {
     // The status line is a single setting, not a list: take it only when nobody
     // else has, and give back only our own. Ours keeps the user's own keys
     // (Claude Code's `padding`…) where they are; only what runs is rewritten.
+    // A line of the user's own stays what the terminal shows: Nobi reads along.
+    let runs = |command: String| {
+        let mut line = existing["statusLine"].as_object().cloned().unwrap_or_default();
+        line.insert("command".into(), json!(command));
+        Value::Object(line)
+    };
+    let own = existing["statusLine"]["command"].as_str().and_then(own_line);
     match (status_line_owner(existing), wanted(STATUS_LINE)) {
+        (StatusLineOwner::Theirs, true) => {
+            if let Some(theirs) = to_share(existing) {
+                root.insert("statusLine".into(), runs(reads_along(theirs)));
+            }
+        }
+        (StatusLineOwner::Shared, wanted) => {
+            let theirs = own.unwrap_or_default();
+            root.insert("statusLine".into(), runs(if wanted { reads_along(theirs) } else { theirs.into() }));
+        }
         (StatusLineOwner::None, true) => {
             root.insert("statusLine".into(), status_line_entry());
         }
@@ -500,12 +575,19 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
             stale |= ours.iter().any(|e| entry_is_stale(event, e));
         }
     }
-    if status_line_owner(settings) == StatusLineOwner::Ours {
-        events.push(STATUS_LINE.to_string());
-        // Only what runs is Nobi's: Claude Code's `padding` and any other key are the user's.
-        let line = &settings["statusLine"];
-        stale |= line.get("type").and_then(Value::as_str) != Some("command")
-            || line.get("command").and_then(Value::as_str) != Some(hook_command("statusline").as_str());
+    let line = &settings["statusLine"];
+    let command = line["command"].as_str().unwrap_or_default();
+    match status_line_owner(settings) {
+        StatusLineOwner::Ours => {
+            events.push(STATUS_LINE.to_string());
+            // Only what runs is Nobi's: Claude Code's `padding` and any other key are the user's.
+            stale |= line["type"].as_str() != Some("command") || command != hook_command("statusline");
+        }
+        StatusLineOwner::Shared => {
+            events.push(STATUS_LINE.to_string());
+            stale |= own_line(command).map(reads_along).as_deref() != Some(command);
+        }
+        StatusLineOwner::None | StatusLineOwner::Theirs => {}
     }
     (events, stale)
 }
@@ -515,10 +597,14 @@ pub fn status() -> HookStatus {
         Ok(value) => (value, None),
         Err(err) => (json!({}), Some(err)),
     };
-    let (events, stale) = installed_events(&current);
+    let (events, mut stale) = installed_events(&current);
+    let stands = claude_mod::stands(&current);
+    stale |= !events.is_empty() && stands == Stands::Out && claude_mod::is_loaded_here();
     let hook_path = settings::hook_exe_path();
     HookStatus {
-        foreign_status_line: status_line_owner(&current) == StatusLineOwner::Theirs,
+        mod_off: !events.is_empty() && stands == Stands::Off,
+        foreign_status_line: status_line_owner(&current) == StatusLineOwner::Theirs && to_share(&current).is_none(),
+        own_status_line: status_line_owner(&current) == StatusLineOwner::Shared || to_share(&current).is_some(),
         installed: !events.is_empty(),
         settings_path: settings_path().to_string_lossy().to_string(),
         hook_ready: hook_path.exists(),
@@ -526,6 +612,7 @@ pub fn status() -> HookStatus {
         events,
         stale,
         git_bash_only: git_bash_only(),
+        found: crate::found::agent("claude", &settings_path()),
         read_error,
     }
 }
@@ -534,9 +621,10 @@ pub fn status() -> HookStatus {
 fn prepare(install: bool, events: &[String]) -> Result<Change, String> {
     let path = settings_path();
     let (current, before) = snapshot(&path)?;
-    let next = if install { with_events(&current, events)? } else { without_ours(&current)? };
+    let mut next = if install { with_events(&current, events)? } else { without_ours(&current)? };
     let needs_relay = !installed_events(&next).0.is_empty();
-    Ok(Change::new(path, before, &current, &next, install, needs_relay))
+    claude_mod::set(&mut next, needs_relay);
+    Change::new(path, before, &current, &next, install, needs_relay)
 }
 
 /// The diff the user has to look at before anything is written. Remembered
@@ -558,16 +646,31 @@ pub fn preview(install: bool, events: &[String]) -> Result<HookPreview, String> 
 /// own editor — nothing is written (`stale_preview`), because the only thing
 /// worse than not installing the hooks is silently reverting somebody else's edit.
 pub fn apply(install: bool, fingerprint: &str) -> Result<Option<String>, String> {
-    apply_reviewed(fingerprint, install, &settings_path())
+    if install {
+        // Claude Code looks for the mod the moment it reads the entry.
+        claude_mod::write(claude_mod::stands(&read_settings()?) == Stands::Out)?;
+    }
+    let done = apply_reviewed(fingerprint, install, &settings_path());
+    settle_mod();
+    done
+}
+
+/// The mod's files go with its entries.
+fn settle_mod() {
+    if let Ok(settings) = read_settings() {
+        claude_mod::settle(&settings);
+    }
 }
 
 /// Removes every Nobi entry, with a dated backup, without a preview: the
 /// uninstaller's `--remove-hooks`. None when there was nothing of ours.
 pub fn remove_for_uninstall() -> Result<Option<String>, String> {
     let change = prepare(false, &[])?;
-    write_change(&change)
+    let done = write_change(&change)
         .map(|kept| kept.map(|p| p.to_string_lossy().into_owned()))
-        .map_err(|e| e.describe(&change.path))
+        .map_err(|e| e.describe(&change.path));
+    settle_mod();
+    done
 }
 
 // ── Reviewed writes (shared with agent_hooks) ─────────────────────────────────
@@ -595,7 +698,9 @@ pub(crate) struct Change {
 
 impl Change {
     /// The change from `current` (parsed from `before`) to `next`, rendered in
-    /// the file's own layout. When nothing changes, nothing is rewritten.
+    /// the file's own layout. When nothing changes, nothing is rewritten. A file with
+    /// comments keeps them: only the entries that differ are written into it, and where
+    /// a comment stands inside one of those, it is left to the user.
     pub(crate) fn new(
         path: PathBuf,
         before: Option<Vec<u8>>,
@@ -603,12 +708,26 @@ impl Change {
         next: &Value,
         install: bool,
         needs_relay: bool,
-    ) -> Change {
+    ) -> Result<Change, String> {
         let same = current == next;
-        let after = if same { before.clone().unwrap_or_default() } else { Layout::of(before.as_deref()).render(next) };
+        let layout = Layout::of(before.as_deref());
+        let text = text_of(before.as_deref());
+        let after = if same {
+            before.clone().unwrap_or_default()
+        } else if crate::jsonc::has_comments(&text) {
+            layout.render_into(&text, current, next).ok_or_else(|| {
+                say!(
+                    "{path} has comments inside the entries Nobi would change. Move them out of there, then try again — Nobi won't write over them.",
+                    "{path} dosyasında, Nobi'nin değiştireceği girdilerin içinde yorumlar var. Onları oradan çıkarıp tekrar dene — Nobi üzerlerine yazmayacak.",
+                    path = path.display()
+                )
+            })?
+        } else {
+            layout.render(next)
+        };
         let diff = unified_diff(&text_of(before.as_deref()), &text_of(Some(&after)));
         let backup = before.as_ref().filter(|_| !same).map(|_| backup_path(&path));
-        Change { path, before, after, diff, backup, install, needs_relay, delete: false }
+        Ok(Change { path, before, after, diff, backup, install, needs_relay, delete: false })
     }
 
     /// A file Nobi writes whole (a hook file or plugin of its own): `after`
@@ -826,6 +945,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
         return;
     }
     note_language();
+    settle_mod();
 
     let name = settings::HOOK_EXE;
     let mut candidates: Vec<PathBuf> = Vec::new();
@@ -936,6 +1056,10 @@ fn refresh_legacy_relay(src: &Path, legacy: &Path) -> bool {
 /// Puts the relay `src` at `dest`; whether a new copy was written.
 #[cfg(windows)]
 fn install_relay(src: &Path, dest: &Path) -> bool {
+    for old in left_aside(dest) {
+        // One that still runs stays until another start.
+        let _ = std::fs::remove_file(old);
+    }
     let same = match (std::fs::metadata(src), std::fs::metadata(dest)) {
         (Ok(a), Ok(b)) => a.len() == b.len() && a.modified().ok() == b.modified().ok(),
         _ => false,
@@ -943,16 +1067,53 @@ fn install_relay(src: &Path, dest: &Path) -> bool {
     if same {
         return false;
     }
-    // A hook may be running right now and hold the file open; keeping the old
-    // copy is fine, it is the same relay.
-    match std::fs::copy(src, dest) {
-        Ok(_) => true,
+    let fresh = settings::temp_beside(dest, "new");
+    match std::fs::copy(src, &fresh).and_then(|_| replace_running(&fresh, dest)) {
+        Ok(()) => true,
         Err(err) => {
-            if !dest.exists() {
-                crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
-            }
+            let _ = std::fs::remove_file(&fresh);
+            crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
             false
         }
+    }
+}
+
+/// Puts `fresh` in the place of `dest`. A relay that waits for the user's words runs for as long as its session
+/// does (hook/src/post.rs), and Windows lets nobody write over a program that runs; under another name it goes on.
+#[cfg(any(windows, test))]
+fn replace_running(fresh: &Path, dest: &Path) -> std::io::Result<()> {
+    if std::fs::rename(fresh, dest).is_ok() {
+        return Ok(());
+    }
+    let aside = settings::temp_beside(dest, "old");
+    std::fs::rename(dest, &aside)?;
+    std::fs::rename(fresh, dest).inspect_err(|_| {
+        let _ = std::fs::rename(&aside, dest);
+    })
+}
+
+/// The relays that were put aside, and copies that were never finished.
+#[cfg(any(windows, test))]
+fn left_aside(dest: &Path) -> Vec<PathBuf> {
+    let name = dest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let ours = [format!("{name}.old-"), format!("{name}.new-")];
+    let all = dest.parent().and_then(|dir| std::fs::read_dir(dir).ok()).into_iter().flatten().flatten();
+    all.filter(|entry| ours.iter().any(|start| entry.file_name().to_string_lossy().starts_with(start)))
+        .map(|entry| entry.path())
+        .collect()
+}
+
+/// For the uninstaller: waits until no relay runs that listens for a session, as Windows deletes no program
+/// that runs. Each of them looks for its mod every few seconds, and that is gone by now.
+#[cfg(windows)]
+pub fn wait_for_relays() {
+    let relay = settings::hook_exe_path();
+    let runs = |path: &PathBuf| path.exists() && std::fs::OpenOptions::new().write(true).open(path).is_err();
+    for _ in 0..40 {
+        if !left_aside(&relay).iter().chain([&relay]).any(runs) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
 }
 
@@ -1044,6 +1205,29 @@ impl Layout {
         let mut out = if self.bom { vec![0xEF, 0xBB, 0xBF] } else { Vec::new() };
         out.extend_from_slice(text.as_bytes());
         out
+    }
+}
+
+impl Layout {
+    /// `text`, a file with comments, with the entries of its outermost object that differ
+    /// between `current` and `next` written into it, and not another letter changed.
+    fn render_into(&self, text: &str, current: &Value, next: &Value) -> Option<Vec<u8>> {
+        let (before, after) = (current.as_object()?, next.as_object()?);
+        let mut text = text.to_string();
+        for key in before.keys().filter(|key| !after.contains_key(*key)) {
+            text = crate::jsonc::with_member(&text, key, None, &self.indent)?;
+        }
+        let plain = Layout { bom: false, final_newline: false, ..self.clone() };
+        for (key, value) in after.iter().filter(|(key, value)| before.get(*key) != Some(value)) {
+            let lines = String::from_utf8(plain.render(value)).ok()?.replace('\n', &format!("\n{}", self.indent));
+            text = crate::jsonc::with_member(&text, key, Some(&lines), &self.indent)?;
+        }
+        // What was written has to say what was meant, or nothing is.
+        (crate::jsonc::parse(&text).as_ref() == Some(next)).then(|| {
+            let mut out = if self.bom { vec![0xEF, 0xBB, 0xBF] } else { Vec::new() };
+            out.extend_from_slice(text.as_bytes());
+            out
+        })
     }
 }
 
@@ -1497,7 +1681,8 @@ mod tests {
         let current: Value = serde_json::from_str(before).unwrap();
         let next = merged(&current, &["Stop".to_string()]);
         let change =
-            Change::new(PathBuf::from("settings.json"), Some(before.as_bytes().to_vec()), &current, &next, true, true);
+            Change::new(PathBuf::from("settings.json"), Some(before.as_bytes().to_vec()), &current, &next, true, true)
+                .unwrap();
         let after = String::from_utf8(change.after.clone()).unwrap();
         assert_eq!(after.matches("\r\n").count(), after.matches('\n').count(), "CRLF throughout");
         let diff = &change.diff;
@@ -1511,7 +1696,8 @@ mod tests {
         let current: Value = serde_json::from_str(&uniform).unwrap();
         let next = merged(&current, &["Stop".to_string()]);
         let change =
-            Change::new(PathBuf::from("settings.json"), Some(uniform.into_bytes()), &current, &next, true, true);
+            Change::new(PathBuf::from("settings.json"), Some(uniform.into_bytes()), &current, &next, true, true)
+                .unwrap();
         assert!(!change.diff.contains('\u{240D}') && !change.diff.starts_with("@@"), "{}", change.diff);
         assert!(
             change.diff.contains("    \"theme\": \"dark\"") || change.diff.contains("  \"theme\""),
@@ -1648,11 +1834,13 @@ mod tests {
         let before = "{\n  \"model\": \"sonnet\",\n  \"model\": \"opus\"\n}\n";
         let value = parse_settings(before.as_bytes(), WHERE).unwrap();
         let next = merged(&value, &["Stop".to_string()]);
-        let change = Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &next, true, true);
+        let change =
+            Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &next, true, true).unwrap();
         assert!(change.diff.contains("-   \"model\": \"sonnet\","), "{}", change.diff);
         assert!(change.diff.contains("+   \"hooks\": {"), "{}", change.diff);
         // Nothing to change: nothing rewritten, no backup, "No change."
-        let same = Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &value, true, false);
+        let same =
+            Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &value, true, false).unwrap();
         assert!(!same.changes());
         assert_eq!(same.backup, None);
         assert!(!same.diff.contains("\n+") && !same.diff.starts_with('+'));
@@ -1797,6 +1985,98 @@ mod tests {
         drop(home);
     }
 
+    /// The mod comes with the hooks, shown in the same diff, and goes with them: its entries and its files.
+    #[test]
+    fn the_mod_comes_and_goes_with_the_hooks() {
+        let home = TempHome::new("claude-mod");
+        let (path, relay) = (settings_path(), settings::hook_exe_path());
+        for dir in [path.parent().unwrap().join("sessions"), relay.parent().unwrap().into()] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(&relay, b"relay").unwrap();
+        let folder = settings::local_dir().join("claude-mod");
+        let register = folder.join("nobi/hooks/register.js");
+        let own = "{\n  \"model\": \"opus\",\n  \"enabledPlugins\": {\n    \"a@b\": true\n  }\n}\n";
+        std::fs::write(&path, own).unwrap();
+        let read = || parse_settings(&std::fs::read(&path).unwrap(), WHERE).unwrap();
+        let go = |install: bool| apply(install, &preview(install, &all_events()).unwrap().fingerprint).unwrap();
+
+        let plan = preview(true, &all_events()).unwrap();
+        let added = |text: &str| plan.diff.lines().any(|line| line.starts_with('+') && line.contains(text));
+        assert!(
+            added("\"nobi@nobi\": true") && added("\"extraKnownMarketplaces\"") && added("claude-mod"),
+            "{}",
+            plan.diff
+        );
+        assert!(!folder.exists(), "nothing is written before the yes");
+        apply(true, &plan.fingerprint).unwrap();
+        let connected = read();
+        assert!(register.is_file() && !status().stale && !status().mod_off);
+        assert_eq!(connected["enabledPlugins"], json!({ "a@b": true, "nobi@nobi": true }));
+        assert_eq!(preview(true, &all_events()).unwrap().backup, None, "there is nothing left to renew");
+
+        // Connected by a Nobi that had none, beside a Claude Code that would load it.
+        std::fs::write(path.with_file_name("sessions").join("77.json"), r#"{ "version": "2.1.357" }"#).unwrap();
+        let mut old = connected.clone();
+        claude_mod::set(&mut old, false);
+        std::fs::write(&path, old.to_string()).unwrap();
+        settle_mod();
+        assert!(status().stale && !folder.exists());
+        go(true);
+        assert!(!status().stale && register.is_file());
+        assert_eq!(read(), connected);
+
+        // Switched off in Claude Code: that is no reason to renew anything, and renewing leaves it.
+        let mut off = connected.clone();
+        off["enabledPlugins"]["nobi@nobi"] = json!(false);
+        std::fs::write(&path, off.to_string()).unwrap();
+        assert!(status().mod_off && !status().stale);
+        go(true);
+        assert_eq!(read(), off);
+
+        // Every event taken off the list is the same as disconnected.
+        std::fs::write(&path, connected.to_string()).unwrap();
+        apply(true, &preview(true, &[]).unwrap().fingerprint).unwrap();
+        assert_eq!(read(), parse_settings(own.as_bytes(), WHERE).unwrap());
+        assert!(!folder.exists());
+
+        std::fs::write(&path, own).unwrap();
+        go(true);
+        go(false);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), own, "as it was, to the letter");
+        assert!(!folder.exists());
+        go(true);
+        remove_for_uninstall().unwrap().expect("a backup");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), own);
+        assert!(!folder.exists());
+        drop(home);
+    }
+
+    /// A relay that runs while a new one is to take its place keeps its file, under another name, and that goes
+    /// at a later start. (A folder stands for it here: no system lets a file be renamed over one.)
+    #[test]
+    fn a_relay_that_runs_makes_room_for_the_new_one() {
+        let dir = std::env::temp_dir().join(format!("nobi-relay-runs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (relay, fresh) = (dir.join("nobi-hook.exe"), dir.join("nobi-hook.exe.new-1-0"));
+        std::fs::create_dir_all(relay.join("running")).unwrap();
+        std::fs::write(&fresh, b"new").unwrap();
+        replace_running(&fresh, &relay).unwrap();
+        assert_eq!(std::fs::read(&relay).unwrap(), b"new");
+        let old = left_aside(&relay);
+        assert!(old.len() == 1 && old[0].join("running").exists(), "{old:?}");
+        // One that nobody runs is written over, and nothing is left beside it.
+        std::fs::write(&fresh, b"newer").unwrap();
+        replace_running(&fresh, &relay).unwrap();
+        assert_eq!((std::fs::read(&relay).unwrap(), left_aside(&relay).len()), (b"newer".to_vec(), 1));
+        // The new one is missing: the old one is where it was.
+        std::fs::remove_file(&relay).unwrap();
+        std::fs::rename(&old[0], &relay).unwrap();
+        assert!(replace_running(&fresh, &relay).is_err());
+        assert!(relay.join("running").exists() && left_aside(&relay).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     /// The old relay (up to 2.4.1) finds no socket of its own once Nobi
     /// replaces it, and denies every Cursor shell and MCP command. Hooks that
     /// still run it get the current relay's bytes in its place.
@@ -1879,6 +2159,31 @@ mod tests {
         assert!(entry_is_stale("Stop", &moved));
     }
 
+    /// Gemini CLI and Qwen Code allow comments in their settings: they are read, and stay.
+    #[test]
+    fn a_file_with_comments_gets_the_hooks_and_keeps_them() {
+        let _home = home_lock();
+        let before = "{\n  // my theme\n  \"theme\": \"Dracula\",\n}\n";
+        let value = parse_settings(before.as_bytes(), WHERE).unwrap();
+        assert_eq!(value, json!({ "theme": "Dracula" }));
+        let path = || PathBuf::from("x/settings.json");
+        let next = merged(&value, &["Stop".to_string()]);
+        let change = Change::new(path(), Some(before.into()), &value, &next, true, true).unwrap();
+        let after = String::from_utf8(change.after.clone()).unwrap();
+        assert!(after.contains("  // my theme\n") && after.contains("\n  \"hooks\": {\n    \"Stop\": ["), "{after}");
+        assert!(!change.diff.lines().any(|line| line.starts_with('-') && line.contains("theme")), "{}", change.diff);
+        // And without them it is what it was.
+        let with = parse_settings(after.as_bytes(), WHERE).unwrap();
+        let gone = Change::new(path(), Some(after.into()), &with, &without_ours(&with).unwrap(), false, false).unwrap();
+        assert_eq!(String::from_utf8(gone.after).unwrap(), before);
+        // A comment among the hooks themselves is the user's to move.
+        let inside = "{ \"hooks\": { // mine\n \"Stop\": [] } }";
+        let value = parse_settings(inside.as_bytes(), WHERE).unwrap();
+        let next = merged(&value, &["Stop".to_string()]);
+        let refused = Change::new(path(), Some(inside.into()), &value, &next, true, true).err().unwrap();
+        assert!(refused.contains("comments"), "{refused}");
+    }
+
     #[test]
     fn the_status_line_is_taken_only_when_free_and_given_back_only_when_ours() {
         let _home = home_lock();
@@ -1890,13 +2195,60 @@ mod tests {
         let off = merged(&free, &["Stop".to_string()]);
         assert!(off.get("statusLine").is_none());
         // Somebody else's is never replaced or removed.
-        let theirs = json!({ "statusLine": { "type": "command", "command": "~/bin/my-line.sh" } });
+        let theirs = json!({ "statusLine": { "type": "static", "text": "mine" } });
         assert_eq!(merged(&theirs, &events)["statusLine"], theirs["statusLine"]);
         assert_eq!(without_ours(&theirs).unwrap()["statusLine"], theirs["statusLine"]);
         assert!(without_ours(&free).unwrap().get("statusLine").is_none());
         // Nor one that merely mentions the relay.
         let wrapper = json!({ "statusLine": { "type": "command", "command": "~/bin/wrap-nobi-hook.sh" } });
         assert_eq!(status_line_owner(&wrapper), StatusLineOwner::Theirs);
+    }
+
+    /// A status line of the user's own goes on being theirs: Nobi is given the same, and goes without a trace.
+    #[cfg(unix)]
+    #[test]
+    fn a_status_line_of_the_users_own_stays_and_nobi_reads_along() {
+        let _home = home_lock();
+        let events = vec!["Stop".to_string(), STATUS_LINE.to_string()];
+        for command in [
+            "~/bin/my-line.sh",
+            "npx -y ccstatusline@latest",
+            r#"jq -r '"[\(.model.display_name)] \(.workspace.current_dir)"' # my line"#,
+            "input=$(cat)\necho \"$input\" | jq -r .cwd",
+        ] {
+            let theirs = json!({ "statusLine": { "padding": 2, "type": "command", "command": command, "x": 1 } });
+            let shared = merged(&theirs, &events);
+            assert_eq!(status_line_owner(&shared), StatusLineOwner::Shared, "{command}");
+            assert_eq!(shared["statusLine"]["padding"], 2);
+            assert_eq!(installed_events(&shared), (vec!["Stop".to_string(), STATUS_LINE.to_string()], false));
+            // Once is enough.
+            assert_eq!(merged(&shared, &events)["statusLine"], shared["statusLine"]);
+            // Switched off, or Nobi taken out altogether: as it was, to the letter and in its order.
+            let off = merged(&shared, &["Stop".to_string()]);
+            assert_eq!(off["statusLine"].to_string(), theirs["statusLine"].to_string());
+            assert_eq!(without_ours(&shared).unwrap()["statusLine"].to_string(), theirs["statusLine"].to_string());
+            // An older place of the relay's is put right, and theirs is not touched.
+            let line = shared["statusLine"]["command"].as_str().unwrap();
+            let moved = line.replacen(&hook_command("statusline"), "'/old/nobi-hook' statusline", 1);
+            let mut old = shared.clone();
+            old["statusLine"]["command"] = json!(moved);
+            assert!(installed_events(&old).1, "{moved}");
+            assert_eq!(merged(&old, &events)["statusLine"], shared["statusLine"]);
+        }
+        // The shell takes it as it is meant, a comment at the end of theirs and all: theirs has what came in
+        // and the terminal to itself, whether the relay says something, as 4.5's does, or is gone.
+        let line = reads_along("tr a-z A-Z # louder");
+        for relay in ["sh -c 'cat; echo Nobi · Opus'", "/gone/nobi-hook statusline"] {
+            let line = format!(
+                "printf '{{\"a b\": \"%%s\\\\n\"}}' | ({})",
+                line.replacen(&hook_command("statusline"), relay, 1)
+            );
+            let shows = std::process::Command::new("sh").args(["-c", &line]).output().unwrap();
+            assert_eq!(String::from_utf8_lossy(&shows.stdout), r#"{"A B": "%S\N"}"#, "{line}");
+            assert!(shows.stderr.is_empty(), "{}", String::from_utf8_lossy(&shows.stderr));
+        }
+        // A Nobi from before 4.6 goes by the first word, and would write its own line over one that is its relay's.
+        assert!(!runs_relay(&line));
     }
 
     /// Claude Code's own `padding`, or any other key, on Nobi's status line is
@@ -1917,7 +2269,8 @@ mod tests {
             let next = merged(&settings, &events);
             assert_eq!(next, settings, "an update leaves it as it is");
             let before = serde_json::to_vec_pretty(&settings).unwrap();
-            let change = Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true);
+            let change =
+                Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true).unwrap();
             assert!(!change.changes(), "{}", change.diff);
         }
         // The relay from before 3.0 with the user's padding: out of date. The

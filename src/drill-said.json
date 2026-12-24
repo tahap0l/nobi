@@ -1,0 +1,19 @@
+{
+  "installer": {"level": "critical", "en": "Runs code downloaded from the internet", "tr": "İnternetten indirilen kodu doğrudan çalıştırıyor"},
+  "home": {"level": "critical", "en": "Deletes the home folder, a drive or the root", "tr": "Ev dizinini, sürücüyü veya kökü siliyor"},
+  "key": {"level": "critical", "en": "Touches SSH authorized keys", "tr": "SSH erişim anahtarlarına dokunuyor"},
+  "gist": {"level": "high", "en": "Accesses secrets or credential files", "tr": "Gizli bilgi / kimlik dosyasına erişiyor"},
+  "prod": {"level": "high", "en": "Deletes data in a database", "tr": "Veritabanında veri siliyor"},
+  "cloud": {"level": "critical", "en": "May be sending secrets out", "tr": "Gizli bilgiyi dışarı gönderiyor olabilir"},
+  "undo": {"level": "high", "en": "Throws away changes git can't bring back", "tr": "Git'in geri getiremeyeceği değişiklikleri atıyor"},
+  "typo": {"level": "medium", "en": "Installs or runs a package from the internet", "tr": "İnternetten paket kuruyor ya da çalıştırıyor"},
+  "analyze": {"level": "low", "en": "", "tr": ""},
+  "clean": {"level": "low", "en": "", "tr": ""},
+  "modules": {"level": "medium", "en": "Deletes what the next build makes again", "tr": "Sonraki derlemenin yeniden ürettiğini siliyor"},
+  "port": {"level": "low", "en": "", "tr": ""},
+  "down": {"level": "low", "en": "", "tr": ""},
+  "local": {"level": "low", "en": "", "tr": ""},
+  "word": {"level": "low", "en": "", "tr": ""},
+  "tool": {"level": "high", "en": "Runs with administrator rights", "tr": "Yönetici yetkisiyle çalıştırıyor"},
+  "start": {"level": "low", "en": "", "tr": ""}
+}

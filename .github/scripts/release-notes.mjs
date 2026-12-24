@@ -102,12 +102,19 @@ const footer = [
   "`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb` and `Nobi-linux-amd64.AppImage` " +
     "are the same files without the version in their names, for links that always fetch the newest release.",
   "",
+  "Where a file was built, by which workflow and from which commit, is in a public record: " +
+    `\`gh attestation verify ${deb} --repo tahap0l/nobi\` checks it, with GitHub's own command-line tool.`,
+  "",
   "[Installation guide](https://github.com/tahap0l/nobi/blob/main/docs/install.md) · " +
+  "[User guide](https://github.com/tahap0l/nobi/blob/main/docs/using.md) · " +
     "[Code signing policy](https://github.com/tahap0l/nobi/blob/main/CODE_SIGNING_POLICY.md)",
   // The release workflow adds which files this release has signed: only it knows.
 ].join("\n");
 
-const notes = `${unwrap(body)}\n\n${footer}\n`;
+// "docs/using.md" is a file beside the changelog. On the page of a release it would lead nowhere.
+const absolute = (md) => md.replace(/\]\((?!https?:|mailto:|#)(?:\.\/)?/g, "](https://github.com/tahap0l/nobi/blob/main/");
+
+const notes = `${absolute(unwrap(body))}\n\n${footer}\n`;
 if (out) {
   writeFileSync(out, notes);
   console.log(`Wrote the notes for ${version} to ${out}.`);

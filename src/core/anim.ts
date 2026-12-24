@@ -16,6 +16,9 @@ export const Ease = {
 
 type EaseFn = (t: number) => number;
 
+/** A song that has just begun is nodded to for so long, by the mascots on the island and on the desktop. */
+export const DANCE_MS = 12_000;
+
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
@@ -72,6 +75,15 @@ export class Spring {
 
   get settled(): boolean {
     return Math.abs(this.target - this.value) < 0.01 && Math.abs(this.velocity) < 0.05;
+  }
+
+  /**
+   * For something measured in pixels: what is left of the way nobody could see.
+   * (`settled` is for poses, where a hundredth still counts; in pixels it kept a
+   * finished movement going for another half a second.)
+   */
+  get arrived(): boolean {
+    return Math.abs(this.target - this.value) < 0.2 && Math.abs(this.velocity) < 5;
   }
 
   step(dt: number) {
@@ -142,7 +154,7 @@ export class Tracked {
   step(dt: number, now = performance.now()) {
     if (this.mode === "spring") {
       this.spring.step(dt);
-      if (this.spring.settled) {
+      if (this.spring.arrived) {
         this.spring.value = this.spring.target;
         this.spring.velocity = 0;
         this.mode = "idle";

@@ -1,21 +1,24 @@
-// Maskot: who keeps watch, its voice, its size on the island, and the copy of it
-// that lives on the desktop.
+// Maskot: who keeps watch and what it wears, the copy of it that lives on the desktop, what that says by itself,
+// and what it knows about the user.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
+import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
-import { BUDDY_ROAM, type Settings } from "../../core/settings-model";
-import { Speech, speechVoices, type SpeechVoice } from "../../core/speech";
-import { getLang, LANGS } from "../../i18n/core";
-import { t as islandText } from "../../i18n/island";
+import { Me } from "../../core/me";
+import { tellMe } from "../../core/me-tell";
+import { wornNow } from "../../core/outfit";
+import { SEARCHES, type Settings } from "../../core/settings-model";
+import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
-import { rerender, rerenderSoon, type Tab } from "../nav";
-import { same, settings, update } from "../store";
-import { button, card, fmtClock, fmtPct, notice, row, segmented, select, slider, toast, toggle } from "../ui";
+import { outfitPicker } from "../outfit-picker";
+import { rerender, type Tab } from "../nav";
+import { settings, update } from "../store";
+import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
 // ── The stage: a live mascot, and a portrait of everyone else ────────────────
 
@@ -36,6 +39,7 @@ function liveStage(theme: MascotTheme): HTMLElement {
   }
   // An import or another window may have changed the theme since the last redraw.
   stage.mascot?.setTheme(theme);
+  stage.mascot?.setOutfit(wornNow(settings().mascotOutfit));
   return stage.host;
 }
 
@@ -85,6 +89,14 @@ function stageCard(s: Settings): HTMLElement {
       name.textContent = mascotName(theme);
       trait.textContent = t(`genel.trait.${theme}`);
     },
+    onChoose: () => {
+      stage?.mascot?.emote("happy");
+      // The clothes are shown on whoever wears them.
+      rerender("maskot");
+    },
+  });
+  const clothes = outfitPicker(s.mascotTheme, {
+    onPreview: (outfit) => stage?.mascot?.setOutfit(outfit),
     onChoose: () => stage?.mascot?.emote("happy"),
   });
   const title = t("genel.mascotStageTitle");
@@ -106,171 +118,57 @@ function stageCard(s: Settings): HTMLElement {
       ),
     ),
     picker,
-    h("p", { class: "fine mascot-stage-hint", text: t("genel.mascotThemeHint") }),
+    clothes,
   );
 }
 
-// ── Its voice ─────────────────────────────────────────────────────────────────
+// ── On the desktop ────────────────────────────────────────────────────────────
 
-/** The voices that speak the window's language, by that language. Null until the engine has listed them. */
-let voices: { lang: string; list: SpeechVoice[] } | null = null;
+/** Names that are the same in every language. */
+const SEARCH_NAMES: Record<Settings["search"], string> = {
+  google: "Google", duckduckgo: "DuckDuckGo", bing: "Bing", yandex: "Yandex", ecosia: "Ecosia", startpage: "Startpage",
+};
 
-async function loadVoices() {
-  const lang = getLang();
-  const list = await speechVoices(lang);
-  const was = voices;
-  voices = { lang, list };
-  if (!same(was, voices)) rerenderSoon("maskot");
-}
-
-/** Which voice speaks, and a button that lets it; or how to get one. */
-function speechRow(example: string): HTMLElement | null {
-  const lang = getLang();
-  if (voices?.lang !== lang) {
-    void loadVoices();
-    return null;
-  }
-  if (!voices.list.length) return notice("info", t("speech.none", { language: LANGS[lang] }));
-  const chosen = settings().speakVoice;
-  return row(
-    t("speech.voice"),
-    null,
-    h(
-      "div",
-      { class: "btn-row" },
-      select(
-        [["", t("speech.auto")] as const, ...voices.list.map((v) => [v.name, v.name] as const)],
-        voices.list.some((v) => v.name === chosen) ? chosen : "",
-        (v) => update((x) => (x.speakVoice = v)),
-        { fk: "speakVoice", label: t("speech.voice") },
-      ),
-      button(t("speech.try"), {
-        kind: "ghost",
-        icon: "play",
-        small: true,
-        fk: "speakTry",
-        onClick: () => {
-          Speech.apply(settings(), lang);
-          Speech.preview(example);
-        },
-      }),
-    ),
-  );
-}
-
-/** What it says and how; all of it is silent while Nobi's sounds are off. */
-function voiceCard(s: Settings): HTMLElement {
-  const example = islandText("toast.approval", { name: "shop-web" });
-  return card(
-    { title: t("maskot.voice"), icon: "speaker", desc: t("maskot.voiceDesc") },
-    s.soundEnabled
-      ? null
-      : notice(
-          "info",
-          h("span", { text: t("maskot.voiceOff") }),
-          h("div", { class: "notice-actions" }, button(t("maskot.voiceOn"), {
-            small: true,
-            fk: "voiceOn",
-            onClick: () => {
-              update((x) => (x.soundEnabled = true));
-              rerender("maskot");
-            },
-          })),
-        ),
-    row(
-        t("sounds.mascot"),
-      t("sounds.mascotHint", { mascot: mascotName(s.mascotTheme) }),
-      toggle(s.mascotVoice, (v) => update((x) => (x.mascotVoice = v)), {
-        label: t("sounds.mascot"),
-        fk: "mascotVoice",
-        disabled: !s.soundEnabled,
-      }),
-    ),
-    row(
-      t("speech.title"),
-      t("speech.hint", { example }),
-      toggle(
-        s.speak,
-        (v) => {
-          update((x) => (x.speak = v));
-          rerender("maskot");
-        },
-        { label: t("speech.title"), fk: "speak", disabled: !s.soundEnabled },
-      ),
-    ),
-    s.speak && s.soundEnabled ? speechRow(example) : null,
-  );
-}
-
-/** Hiding the desktop mascot for a while, or, while it is hidden, until when and how to have it back. */
-function awayRow(s: Settings): HTMLElement {
-  const label = t("genel.buddy.hide");
-  const send = (choice: "15" | "60" | "morning" | "called" | "back") => void api.buddyAway(choice);
+/** Nowhere to be seen: sent away for a while, or out of sight. Its menu, its shortcut and the mouse do the rest. */
+function whereIsIt(s: Settings): HTMLElement {
   if (s.buddyAway === -1 || s.buddyAway * 1000 > Date.now()) {
-    const note = s.buddyAway === -1 ? t("genel.buddy.awayCalled") : t("genel.buddy.awayUntil", { at: fmtClock(s.buddyAway * 1000) });
-    return row(label, note, button(t("genel.buddy.back"), { small: true, kind: "primary", fk: "buddyBack", onClick: () => send("back") }));
+    const until = s.buddyAway === -1 ? t("genel.buddy.awayCalled") : t("genel.buddy.awayUntil", { at: fmtClock(s.buddyAway * 1000) });
+    return row(until, null, button(t("genel.buddy.back"), { small: true, kind: "primary", fk: "buddyBack", onClick: () => void api.buddyAway("back") }));
   }
-  const choices = (["15", "60", "morning", "called"] as const).map((choice) =>
-    button(t(`genel.buddy.hide.${choice}`), { small: true, fk: `buddyHide-${choice}`, onClick: () => send(choice) }));
-  return row(label, t("genel.buddy.hideHint"), h("div", { class: "btn-row", role: "group", "aria-label": label }, ...choices));
-}
-
-/** Behind the side of the screen, with only its face showing: there and back again. */
-function edgeRow(s: Settings): HTMLElement {
   return row(
-    t("genel.buddy.edge"),
-    t("genel.buddy.edgeHint"),
-    toggle(s.buddyEdge !== "", (v) => void api.buddyDo(v ? "edge" : "home"), { label: t("genel.buddy.edge"), fk: "buddyEdge" }),
+    t("genel.buddy.reset"),
+    null,
+    button(t("genel.buddy.resetButton"), {
+      small: true,
+      fk: "buddyReset",
+      onClick: () => void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone"))),
+    }),
   );
 }
 
-function islandCard(s: Settings): HTMLElement {
-  return card(
-    { title: t("maskot.onIsland"), icon: "island" },
-    row(
-      t("genel.islandMascot"),
-      t("genel.islandMascotHint"),
-      slider({
-        value: s.islandMascotSize,
-        min: 80,
-        max: 130,
-        step: 5,
-        format: (v) => fmtPct(v, 100),
-        onChange: (v) => {
-          void api.tryMascotSize("island", v);
-          update((x) => (x.islandMascotSize = v));
-        },
-        fk: "islandMascotSize",
-        label: t("genel.islandMascot"),
-        ends: true,
-      }),
-    ),
+function deskCard(s: Settings): HTMLElement {
+  const flip = toggle(
+    s.buddy,
+    (v) => {
+      update((x) => (x.buddy = v));
+      rerender("maskot");
+    },
+    { label: t("genel.buddy.title"), fk: "buddy" },
   );
-}
-
-function buddyCard(s: Settings): HTMLElement {
-  return card(
-    { title: t("genel.buddy.title"), icon: "mascot", desc: t("genel.buddy.desc") },
+  const rows = () => [
     row(
-      t("genel.buddy.show"),
-      t("genel.buddy.showHint"),
-      toggle(s.buddy, (v) => update((x) => (x.buddy = v)), { label: t("genel.buddy.show"), fk: "buddy" }),
-    ),
-    row(
-      t("genel.buddy.when"),
-      t("genel.buddy.whenHint"),
+      t("genel.buddy.lively"),
+      null,
       segmented(
-        (["always", "needed"] as const).map((w) => [w, t(`genel.buddy.when.${w}`)] as const),
-        s.buddyWhen,
-        (v) => update((x) => (x.buddyWhen = v)),
-        { label: t("genel.buddy.when"), fk: "buddyWhen" },
+        LIVELY.map((how) => [how, t(`genel.buddy.lively.${how}`)] as const),
+        livelyOf(s),
+        (how) => update((x) => beLively(x, how)),
+        { label: t("genel.buddy.lively"), fk: "buddyLively" },
       ),
     ),
-    s.buddy ? awayRow(s) : null,
-    s.buddy ? edgeRow(s) : null,
     row(
       t("genel.buddy.size"),
-      t("genel.buddy.sizeHint"),
+      null,
       slider({
         value: s.buddySize,
         min: 60,
@@ -287,32 +185,79 @@ function buddyCard(s: Settings): HTMLElement {
       }),
     ),
     row(
-      t("genel.buddy.roam"),
-      t("genel.buddy.roamHint"),
-      segmented(
-        BUDDY_ROAM.map((r) => [r, t(`genel.buddy.roam.${r}`)] as const),
-        s.buddyRoam,
-        (v) => update((x) => (x.buddyRoam = v)),
-        { label: t("genel.buddy.roam"), fk: "buddyRoam" },
-      ),
+      t("asst.click"),
+      null,
+      toggle(s.buddyClick === "talk", (on) => update((x) => (x.buddyClick = on ? "talk" : "poke")), { label: t("asst.click"), fk: "buddyClick" }),
     ),
     row(
-      t("genel.buddy.reset"),
-      t("genel.buddy.resetHint"),
-      button(t("genel.buddy.resetButton"), {
-        small: true,
-        fk: "buddyReset",
-        onClick: () => {
-          void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone")));
-        },
-      }),
+      t("asst.search"),
+      null,
+      select<Settings["search"]>(
+        SEARCHES.map((id) => [id, SEARCH_NAMES[id]] as const),
+        s.search,
+        (v) => update((x) => (x.search = v)),
+        { label: t("asst.search"), fk: "search", cls: "select-weather" },
+      ),
     ),
+    whereIsIt(s),
+  ];
+  return card({ title: t("genel.buddy.title"), icon: "mascot", actions: [flip], cls: "switched" }, ...(s.buddy ? rows() : []));
+}
+
+// ── What it says, and what it knows ──────────────────────────────────────────
+
+function saysCard(s: Settings): HTMLElement {
+  const one = (key: MsgKey, fk: string, on: boolean, keep: (x: Settings, on: boolean) => void) =>
+    row(t(key), null, toggle(on, (now) => update((x) => keep(x, now)), { label: t(key), fk }));
+  return card(
+    { title: t("says.title"), icon: "assistant" },
+    one("says.morning", "saysMorning", s.saysMorning !== "off", (x, on) => (x.saysMorning = on ? "on" : "off")),
+    one("says.back", "saysBack", s.saysBack, (x, on) => (x.saysBack = on)),
+    one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),
+    // Only who has said when they go out hears of it.
+    s.weatherTimes.length ? one("says.rain", "saysRain", s.saysRain, (x, on) => (x.saysRain = on)) : null,
   );
 }
 
+/** Day and month, in the order the language has them. The year is nobody's business. */
+function birthdayPicker(birthday: string): HTMLElement {
+  const [month = "", day = ""] = birthday.split("-");
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const names = dateFormat({ month: "long" }, getLang());
+  const keep = () => {
+    const [m, d] = [months.value, days.value];
+    // Half of it says nothing yet, and half of what was there forgets it.
+    if (m && d) void tellMe("birthday", `${m}-${pad(Math.min(Number(d), new Date(2028, Number(m), 0).getDate()))}`);
+    else if (birthday) void tellMe("birthday", "");
+  };
+  const days = select([["", "–"], ...Array.from({ length: 31 }, (_, i) => [pad(i + 1), String(i + 1)] as const)], day, keep, { label: t("me.day"), fk: "meDay", cls: "select-sm" });
+  const months = select([["", "–"], ...Array.from({ length: 12 }, (_, i) => [pad(i + 1), names.format(new Date(2028, i, 1))] as const)], month, keep, { label: t("me.month"), fk: "meMonth", cls: "select-sm" });
+  const order = dateFormat({ day: "numeric", month: "long" }, getLang()).formatToParts(new Date(2028, 0, 1)).map((part) => part.type);
+  return h("div", { class: "me-birthday" }, ...(order.indexOf("day") < order.indexOf("month") ? [days, months] : [months, days]));
+}
+
+export function knowsCard(): HTMLElement {
+  const { name, birthday, words } = Me.known();
+  const input = textInput({ value: name, label: t("me.name"), fk: "meName", cls: "me-name", onChange: (v) => void tellMe("name", v), onEnter: (_, el) => el.blur() });
+  input.maxLength = 60;
+  const forget = inlineConfirm({
+    label: t("me.forget"), small: true, fk: "meForget",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.meForget().then(Me.heard),
+  });
+  return card(
+    { title: t("me.title"), icon: "user", actions: name || birthday || Object.keys(words).length ? [forget] : undefined },
+    row(t("me.name"), null, input),
+    row(t("me.birthday"), null, birthdayPicker(birthday)),
+    ...Object.entries(words).map(([word, program]) =>
+      row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
+  );
+}
+Me.subscribe(() => rerender("maskot"));
+
 function render(): HTMLElement {
   const s = settings();
-  return h("div", { class: "tab-body" }, stageCard(s), buddyCard(s), voiceCard(s), islandCard(s));
+  Me.load();
+  return h("div", { class: "tab-body" }, stageCard(s), deskCard(s), s.buddy ? saysCard(s) : null, knowsCard());
 }
 
 export const maskotTab: Tab = {
