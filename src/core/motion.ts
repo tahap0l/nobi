@@ -1,6 +1,7 @@
 // The system's wish for less movement: "Animation effects" off on Windows, "Reduce motion" on a Mac, animations off
-// on Linux. Many a computer has it for speed's sake, not for its user's. What follows it asks here; the desktop
-// mascot asks `keepsStill` in lively.ts, for its user has a word in that.
+// on Linux, where GNOME's own forbearance in a virtual machine doesn't count (motion.rs). Many a computer has it for
+// speed's sake, not for its user's. What follows it asks here; the desktop mascot asks `keepsStill` in lively.ts, for
+// its user has a word in that.
 
 const look = (): MediaQueryList | null => {
   try {

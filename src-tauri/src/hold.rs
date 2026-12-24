@@ -3,14 +3,17 @@
 //! at the pointer, 100 times a second, and knows when it was let go of, and how fast it went. Nothing is
 //! looked at before or after, and nothing is kept.
 //!
-//! On Windows Nobi moves the window itself (`Along`). The system does so only where "Show window contents while
-//! dragging" is on: without it, as "Adjust for best performance" leaves it, an outline goes with the pointer, and
-//! the mascot follows once the button is up. Nor does Windows always say how the button stands: not while a program
-//! with more rights than Nobi's is in front (`GetAsyncKeyState`). There the page tells, which goes on hearing of the
-//! mouse as nobody has taken it away (`buddy_let_go`).
+//! In two places Nobi moves the window itself (`Along`), and the page goes on hearing of the mouse, as nobody
+//! has taken that away:
+//!   * On Windows. The system does it only where "Show window contents while dragging" is on; without that, as
+//!     "Adjust for best performance" leaves it, an outline goes with the pointer, and the mascot follows once the
+//!     button is up. Nor does it always say how the button stands: not while a program with more rights than
+//!     Nobi's is in front (`GetAsyncKeyState`). There the page tells (`buddy_let_go`).
+//!   * In a Wayland session. XWayland knows the pointer only while that is over a window of X11, or pressed there;
+//!     once the desktop itself carried the window, nobody would say when that is over.
 //!
-//! A Wayland session doesn't say: there the page takes it for let go of once its window has not moved for
-//! a while, and it can't be thrown.
+//! With a finger or a pen the system does it everywhere. Where nobody says when they let go, the page takes it for
+//! that once its window has not moved for a while, and it can't be thrown.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -38,11 +41,16 @@ mod system {
     use crate::buddy::Pair;
     use crate::x11::Conn;
 
+    pub fn is_wayland() -> bool {
+        std::env::var_os("WAYLAND_DISPLAY").is_some()
+    }
+
     pub struct Asks(Conn);
 
     impl Asks {
-        pub fn new() -> Option<Asks> {
-            Conn::open().filter(|_| std::env::var_os("WAYLAND_DISPLAY").is_none()).map(Asks)
+        /// `ours`: Nobi carries it.
+        pub fn new(ours: bool) -> Option<Asks> {
+            Conn::open().filter(|_| ours || !is_wayland()).map(Asks)
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {
@@ -62,7 +70,7 @@ mod system {
     pub struct Asks;
 
     impl Asks {
-        pub fn new() -> Option<Asks> {
+        pub fn new(_ours: bool) -> Option<Asks> {
             Some(Asks)
         }
 
@@ -107,7 +115,7 @@ mod system {
     pub struct Asks;
 
     impl Asks {
-        pub fn new() -> Option<Asks> {
+        pub fn new(_ours: bool) -> Option<Asks> {
             Some(Asks)
         }
 
@@ -202,10 +210,19 @@ pub fn is_still(app: &AppHandle) -> bool {
     keeps_still(&crate::current(app), less())
 }
 
-/// Whether Nobi moves the window itself while a mouse carries it. In a debug build it can be tried on Linux, too
-/// (`NOBI_CARRIES=1`).
-fn carries() -> bool {
-    cfg!(windows) || (cfg!(debug_assertions) && std::env::var_os("NOBI_CARRIES").is_some())
+/// Whether Nobi moves the window itself while a mouse carries it. A window of Wayland's own can't be moved from here:
+/// one of X11 it has to be (`sys::use_x11`). In a debug build it can be tried without Wayland (`NOBI_CARRIES=1`).
+#[cfg(target_os = "linux")]
+pub fn carries(window: &WebviewWindow) -> bool {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let is_tried = cfg!(debug_assertions) && std::env::var_os("NOBI_CARRIES").is_some();
+    let is_x11 = || window.window_handle().is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Xlib(_)));
+    (is_tried || system::is_wayland()) && is_x11()
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn carries(_window: &WebviewWindow) -> bool {
+    cfg!(windows)
 }
 
 /// Its window goes along with the pointer, moved by Nobi.
@@ -237,7 +254,7 @@ impl Along {
     /// Until the button is up, a step whenever the display shows a new picture. None before the last one is done:
     /// a main thread that is busy finds one waiting, and not a hundred. On a thread of its own.
     fn goes(self: Arc<Self>) {
-        let Some(asks) = system::Asks::new() else { return };
+        let Some(asks) = system::Asks::new(true) else { return };
         let mut was = None;
         while self.held.load(Ordering::SeqCst) {
             let Some((at, _)) = asks.hand() else { return };
@@ -292,14 +309,14 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Optio
     asks_for_less(less);
     stroll::end();
     let put = perch::rise();
-    let grip = grip.filter(|grip| carries() && [grip.0, grip.1].iter().all(|part| (0.0..=1.0).contains(part)));
+    let grip = grip.filter(|grip| [grip.0, grip.1].iter().all(|part| (0.0..=1.0).contains(part)) && carries(&window));
     let along = grip.map(|grip| Arc::new(Along::new(&app, &window, grip)));
     if along.is_none() {
         let _ = window.start_dragging();
     }
     let (says, hears) = mpsc::channel();
     let started = std::thread::Builder::new().name("mascot-hand".into()).spawn(move || {
-        let asks = system::Asks::new();
+        let asks = system::Asks::new(along.is_some());
         HELD.store(asks.is_some(), Ordering::SeqCst);
         let _ = says.send(asks.is_some());
         let Some(asks) = asks else { return };
@@ -347,7 +364,7 @@ mod tests {
     /// Wherever this runs with a mouse, the system itself is asked.
     #[test]
     fn the_system_says_where_the_hand_is() {
-        if let Some(((x, y), _)) = system::Asks::new().and_then(|asks| asks.hand()) {
+        if let Some(((x, y), _)) = system::Asks::new(false).and_then(|asks| asks.hand()) {
             assert!(x.is_finite() && y.is_finite());
         }
     }

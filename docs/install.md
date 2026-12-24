@@ -1031,8 +1031,8 @@ on XWayland and sees only what X11 shows it:
 - **Quiet in full screen** doesn't notice native Wayland apps in full screen, and the mascot stays on the
   screen with them. For a presentation, switch Do not disturb on and hide the mascot for a while. That you
   type it knows only as far as the desktop tells X11 programs.
-- **The mascot** can't be thrown or sit on windows: in such a session no program is told where the others'
-  windows are, or when the button is let go. You can carry it, hide it behind the edge and call it as ever.
+- **The mascot** can't sit on windows: in such a session no program is told where the others' windows are. It
+  strolls, flies and is thrown as anywhere, and lands on the floor of the screen.
 - **Look at my screen** goes through the desktop, which asks you once whether Nobi may. Say no, and GNOME
   remembers it and asks no more: take a screenshot yourself then and paste it into the bubble, or have GNOME
   ask every program anew with `busctl --user call org.freedesktop.impl.portal.PermissionStore

@@ -76,6 +76,8 @@ export interface BootInfo {
   fullscreenSupported: boolean;
   /** Whether this computer can tell that somebody is in a call. */
   callSupported: boolean;
+  /** Rust moves the mascot's window itself while a mouse carries it, and its page goes on hearing of that (hold.rs). */
+  carries: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a

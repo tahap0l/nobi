@@ -679,7 +679,8 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   yakalayabilirsin. Her biri kendi yapısına göre düşer: robot taş gibi, hayalet tüy gibi, penguen de kayar
   gider.
 - **Bir pencerenin üst kenarına koy:** orada oturur, pencereyi taşıyınca onunla gider, pencere gidince düşer.
-  *Hareketli* iken pencerelere kendiliğinden uğrar, sonra yerine döner.
+  *Hareketli* iken pencerelere kendiliğinden uğrar, sonra yerine döner. Wayland oturumunda bunu yapamaz: Nobi
+  orada [öteki pencereleri](kurulum.md#wayland) görmez.
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.

@@ -46,7 +46,7 @@ const IN_PLACE_OF_RUST = `(() => {
     carried: () => document.getElementById("mascot").classList.contains("dragging"),
   });
   const answers = {
-    boot: async () => ({ settings: await settings, systemLang: "en", platform: "windows" }),
+    boot: async () => ({ settings: await settings, systemLang: "en", platform: "windows", carries: true }),
     buddy_ready: () => void setTimeout(() => (emit("buddy-come", null), (rust.there = true))),
     buddy_cursor: () => rust.mouse,
     buddy_stroll: () => rust.stroll,

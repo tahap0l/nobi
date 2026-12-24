@@ -62,6 +62,8 @@ mod mcp;
 mod me;
 mod migrate;
 mod mind;
+#[cfg(target_os = "linux")]
+mod motion;
 mod noted;
 mod nudge;
 mod open;
@@ -212,6 +214,8 @@ pub struct BootInfo {
     fullscreen_supported: bool,
     /// Whether this computer can tell that somebody is in a call.
     call_supported: bool,
+    /// Whether Nobi moves the mascot's window itself while a mouse carries it (`hold::carries`).
+    carries: bool,
     /// settings.json was there but could not be used at start: what happened and
     /// what to do. Defaults (or every value that could be read) are in use, and
     /// nothing is saved over the file until Nobi restarts. Null otherwise.
@@ -330,6 +334,7 @@ fn boot(
         platform: sys::PLATFORM,
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
         call_supported: call::can_tell(),
+        carries: hold::carries(&window),
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
         // The island tells the user; the settings window asks for the same facts later.
@@ -2419,6 +2424,10 @@ pub fn run() {
                 ));
             }
 
+            // Before the mascot's page is made: it asks for this as it begins.
+            #[cfg(target_os = "linux")]
+            motion::goes_by_the_user();
+
             // Before the first request can come: some sessions count one level higher.
             trap::load();
 
@@ -2921,6 +2930,7 @@ mod tests {
             platform: sys::PLATFORM,
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             call_supported: true,
+            carries: true,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
             accident: None,

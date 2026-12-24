@@ -781,8 +781,8 @@ let rest: number | null = null;
 /** Rust says when it is over (`Bridge.buddyLift`). */
 let hears = false;
 /**
- * Windows: Rust carries the window itself, and the page goes on hearing of the mouse. That is ahead of the window at times,
- * and still the mascot's: `held` is the pointer that has it.
+ * Rust carries the window itself (`BootInfo.carries`), and the page goes on hearing of the mouse. That is ahead of the
+ * window at times, and still the mascot's: `held` is the pointer that has it.
  */
 let holdsOn = false;
 let held: number | null = null;
@@ -1137,7 +1137,7 @@ async function main() {
 
   const boot = await Bridge.boot();
   if (boot) {
-    holdsOn = boot.platform === "windows";
+    holdsOn = boot.carries;
     zoom.set(boot.settings.buddySize);
     applySettings(boot.settings);
   }
