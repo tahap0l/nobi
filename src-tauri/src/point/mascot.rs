@@ -126,6 +126,11 @@ static AWAY: AtomicBool = AtomicBool::new(false);
 /// It has to be home at once.
 static HURRY: AtomicBool = AtomicBool::new(false);
 
+/// Whether it is out for a ring, until its bubble closes.
+pub fn is_away() -> bool {
+    AWAY.load(Ordering::SeqCst)
+}
+
 /// Tells its page what it shows: where that is from its face, and whether it holds out a wing to it.
 fn tell(app: &AppHandle, what: Option<(Pair, bool)>) {
     let _ = app.emit_to(buddy::LABEL, "buddy-shows", what.map(|(at, wing)| (at.0, at.1, wing)));
