@@ -1239,7 +1239,10 @@ mod tests {
             let _ = std::fs::remove_dir_all(&at);
             std::fs::create_dir_all(&cwd).unwrap();
             // Above the folder the agent works in, or in the home folder.
-            let file = if file.starts_with("~/") { home.join(&file[2..]) } else { at.join("work/project").join(file) };
+            let file = match file.strip_prefix("~/") {
+                Some(rest) => home.join(rest),
+                None => at.join("work/project").join(file),
+            };
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
             std::fs::write(file, text).unwrap();
             !private(&wants(registry, name), &cwd, &home)
