@@ -275,17 +275,29 @@ fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
 }
 
 /// How what may take a while is called. The parsed history is locked for as long as somebody reads the files.
-const TAKES_A_WHILE: [&str; 9] =
-    ["audit::Log>", "std::fs::", "Command::new", ".recv()", ".join()", "sleep(", "block_on(", ".blocking_", "has_its_turn"];
+const TAKES_A_WHILE: [&str; 9] = [
+    "audit::Log>",
+    "std::fs::",
+    "Command::new",
+    ".recv()",
+    ".join()",
+    "sleep(",
+    "block_on(",
+    ".blocking_",
+    "has_its_turn",
+];
 
 /// The commands named above don't call any of it themselves.
 #[test]
 fn what_runs_on_the_main_thread_waits_for_nothing() {
     let sources: Vec<String> = files("src-tauri/src", ".rs").iter().map(|path| read(path)).collect();
     for name in ON_THE_MAIN_THREAD {
-        let begins = format!("fn {name}(");
-        let source = sources.iter().find(|src| src.contains(&begins)).unwrap_or_else(|| panic!("no {name}"));
-        let body = source.split_once(&begins).and_then(|(_, rest)| rest.split_once("\n}\n")).map_or("", |(body, _)| body);
+        // Another module may have a function of that name: the command is the one that says so.
+        let command =
+            format!(r"(?ms)^#\[tauri::command\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?fn {name}\((.*?)\n\}}$");
+        let command = Regex::new(&command).unwrap();
+        let body = sources.iter().find_map(|source| command.captures(source)).unwrap_or_else(|| panic!("no {name}"));
+        let body = body.get(1).map_or("", |body| body.as_str());
         let slow: Vec<&str> =
             TAKES_A_WHILE.into_iter().filter(|call| code_lines(body).any(|line| line.contains(call))).collect();
         assert!(slow.is_empty(), "{name} runs on the main thread and calls {slow:?}");
@@ -1008,6 +1020,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hold_approvals: false,
         accident: None,
         hotkey_letters: Vec::new(),
+        carries: true,
         hooks: crate::HookConnections::default(),
     };
     let mut page_fields = ts_fields(&bridge, "export interface BootInfo");
