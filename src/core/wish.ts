@@ -88,6 +88,8 @@ interface Shapes {
   noName: string[];
   /** Words of a text or a program: what is added to those is no note. */
   text: string[];
+  /** What says that something goes into a work of one's own: "to my report", "raporuma". Null: nobody adds to it by a word for a note. */
+  into: RegExp | null;
   /** The words for one of them, and the plainest. */
   things: { word: string; thing: string }[];
 }
@@ -123,11 +125,40 @@ function shapesOf(lang: Lang): Shapes {
     call: new Set(all("call")),
     noName: mine.noName.split("|").map(f),
     text: TOLD_WORDS[lang].text.split("|").map(f),
+    into: intoWork(lang),
     // "E-mails" before "e-mail": the longer one says it all.
     things: mine.things.split("; ").flatMap((all) => all.split("|").map((word, _, [thing]) => ({ word: f(word), thing }))).sort((a, b) => b.word.length - a.word.length),
   };
   shapes.set(lang, made);
   return made;
+}
+
+/** What makes a note by adding to it, as the table has it folded; "note the mistake in the letter" does not. */
+const ADDS = /^(?:add|anade|ajoute|tambah|aggiungi|dodaj|adiciona|добавь|додаи|them|添加|新增)|(?:ekle|追加|추가)$/;
+/** Between "to" and the work it goes into: any two words but those that begin something else ("in town *with* the book club") … */
+const FREE = "(?:(?!(?:with|for|from|by|at|about|and|or|before|after|con|por|para|y|o|e|antes|despues|avec|pour|par|et|ou|avant|apres|chez|per|prima|dopo|com|depois)\\s)\\p{L}+\\s+){0,2}(?:\\p{L}{1,4}')?";
+/** … or only what points at it: "в *мой* отчёт", but "купить в магазине книгу" buys a book. */
+const POINTS: Partial<Record<Lang, string>> = {
+  pl: "(?:(?:mo\\p{L}{1,4}|t(?:ego|ej|ym)|nasz\\p{L}{0,3}|konca|poczatku)\\s+)?",
+  ru: "(?:(?:мо\\p{L}{1,3}|эт\\p{L}{1,3}|т(?:от|у|о)|наш\\p{L}{0,3}|конец|начало|концу|началу)\\s+)?",
+  uk: "(?:(?:мі\\p{L}|мо\\p{L}{1,3}|ц(?:е|ю|еи|ього|іеі|ьому)|наш\\p{L}{0,3}|кінець|кінця|початок|початку)\\s+)?",
+};
+/** What says that something goes into a work: "add a chart | to my report", "raporum|a | grafik ekle", "メール|に | 署名を追加". */
+function intoWork(lang: Lang): RegExp | null {
+  const { works, into, mine } = TOLD_WORDS[lang];
+  if (!works || !into) return null;
+  const any = (words = "", behind = "") => `(?:${words.split("|").map((x) => fold(x, lang)).sort((a, b) => b.length - a.length)
+    .map((x) => x.replace(/~/g, "\\p{L}{0,4}").replace(/ /g, "\\s+") + (x.endsWith("'") ? "" : behind)).join("|")})`;
+  const own = mine ? any(mine) : "(?!)";
+  const end = "(?![\\p{L}\\p{N}])";
+  // "Mesaj|a", "raporum|a", "mektub|un sonuna"; but "mesaja cevap ver" is one's own to do.
+  if (lang === "tr") return new RegExp(`(?:^|[^\\p{L}\\p{N}])${any(works)}(?:l[ae]r)?(?:[iu]?m(?:[iu]z)?|[iu]n(?:[iu]z)?|s?[iu])?(?:[ny]?[ae]|n?[iu]n\\s+${any(into)})${end}(?!\\s+${own})`, "u");
+  if (lang === "ja" || lang === "ko") return new RegExp(`${lang === "ko" ? "(?:^|\\s)" : ""}${any(works)}\\s*${any(into)}(?!\\s*${own})`, "u");
+  // "到这条消息", "到我的报告": only what points at it stands between them.
+  if (dense(lang)) return new RegExp(`${any(into)}(?:[这這那我你他她的条條则則封份篇个個张張段本首]|最后|最後|末尾)*${any(works)}`, "u");
+  const between = /^(en|es|fr|it|pt-BR)$/.test(lang) ? FREE : POINTS[lang] ?? "";
+  // "Di laporan|ku": Indonesian hangs the owner on it.
+  return new RegExp(`^(?!${own}${end})(?:.*[^\\p{L}\\p{N}])?${any(into, "\\s+")}${between}${any(works)}(?:s|ku|mu|nya)?${end}`, "u");
 }
 
 /** What stands in the place of "…", as it was typed; null when the line isn't of that shape. */
@@ -324,7 +355,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   const note = inside(plain, parts.note, lang);
   // "Note: write to Sam" says itself what it is; "add a test to this function" is for the agent.
   if (note && /^[^:：]{1,20}[:：]/.test(plain)) return [told(note)];
-  if (note && !work) return isForText(note, lang) || (asksSomething(note, lang) && !when) ? [ask, told(note)] : [told(note)];
+  if (note && !work) return isForText(note, lang, ADDS.test(folded)) || (asksSomething(note, lang) && !when) ? [ask, told(note)] : [told(note)];
 
   const size = dense(lang) ? Math.ceil(plain.length / 2) : plain.split(" ").length;
   // "Rain at 3", with a time of day, is something to be told of, unless it is asked.
@@ -400,11 +431,12 @@ function likeName(name: string, line: string, sure: boolean, now: Date, lang: La
 
 /** "utils.py", "main()", "max_width". */
 const IN_CODE = /\p{L}\.\p{Ll}{1,4}(?!\p{L})|\(\)|[{}<>_=]/u;
-/** Something for a text or a program, and none of one's own notes: "the difference between affect and effect". */
-function isForText(note: string, lang: Lang): boolean {
-  const folded = fold(note, lang);
-  const { text } = shapesOf(lang);
-  if (IN_CODE.test(note)) return true;
+/** Something for a text or a program, and none of one's own notes: "the difference between affect and effect"; `added`: "a smiley to the message". */
+function isForText(note: string, lang: Lang, added: boolean): boolean {
+  // "À mensagem" is to the message, "a mensagem" only the message.
+  const folded = fold(lang === "pt-BR" ? note.replace(/à/gi, "ao") : note, lang);
+  const { text, into } = shapesOf(lang);
+  if (IN_CODE.test(note) || (added && into?.test(folded))) return true;
   if (dense(lang) || lang === "ko") return text.some((word) => folded.includes(word));
   return folded.split(/[^\p{L}\p{N}]+/u).some((word) => text.some((of) => besides(word, of, lang) === ""));
 }

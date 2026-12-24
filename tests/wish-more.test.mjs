@@ -234,7 +234,7 @@ const ENGLISH = [["next song", "next"], ["open Spotify", "open Spotify"], ["remi
 /** Read wrongly: [the line, what it should be]. Those that want a "sum" are for src/core/sum.ts. */
 const KNOWN = {
   en: [["add a joke to this speech", "ask"], ["note the difference between affect and effect", "ask"], ["in 2 weeks I have an exam, make a study plan", "ask"], ["weather vs climate difference", "ask"]],
-  tr: [["bu konuşmaya bir espri ekle", "ask"], ["hava durumu ile iklim farkı", "ask"], ["bu şiirde yağmur neyi simgeliyor", "ask"], ["Venüs'te hava nasıl", "ask"], ["yarın 10'da patronla ne konuşacağımı düşün", "note patronla ne konuşacağımı düşün @12-24 10:00"]],
+  tr: [["hava durumu ile iklim farkı", "ask"], ["bu şiirde yağmur neyi simgeliyor", "ask"], ["Venüs'te hava nasıl", "ask"], ["yarın 10'da patronla ne konuşacağımı düşün", "note patronla ne konuşacağımı düşün @12-24 10:00"]],
 };
 
 const wrong = (all, lang) => all.flatMap(([line, want]) => (first(line, lang) === want ? [] : [`${line}\n    want ${want}\n    got  ${first(line, lang)}`]));
