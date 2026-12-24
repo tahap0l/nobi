@@ -77,4 +77,20 @@ export async function see(w, cols = 98) {
   for (const line of await sys("see", x, y, wide, high, cols, rows)) console.log("   |" + line + "|");
 }
 export async function look(title, name = title) { const w = await win(title); console.log(`${name}: ${told(w)}`); if (w?.visible) await see(w); return w; }
+/** Looks at all windows ten times a second and tells of every change, above all of a frame that shows. */
+const last = new Map();
+export const frames = [];
+export function watch() {
+  setInterval(async () => {
+    if (waits.length > 2) return;
+    for (const w of await wins()) {
+      if (!w.title || /IME|siw$/.test(w.title) || w.title.includes("Ayarlar")) continue;
+      const framed = w.visible && w.client[1] !== 0;
+      const is = `visible=${w.visible} hung=${w.hung} front=${w.front} kids=${w.kids} style=${w.style} ex=${w.ex} size=${w.rect.slice(2)} client=${w.client}`;
+      if (last.get(w.title) !== is && (w.title.includes("dinliyor") || w.hung || framed)) console.log(`   · ${new Date().toISOString().slice(17, 23)} ${w.title}: ${is}${framed ? "   <<<<< FRAME" : ""}`);
+      last.set(w.title, is);
+      if (framed && frames.push(w) < 4) await see(w, 60);
+    }
+  }, 100);
+}
 export function end(code) { ps.kill(); process.exit(code); }

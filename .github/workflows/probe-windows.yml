@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   look:
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ["0", "0 busy", "1", "2 busy"]
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -19,4 +23,4 @@ jobs:
         shell: pwsh
         run: Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.0/Nobi-setup.exe -OutFile Nobi-setup.exe
       - name: Look
-        run: node probe/run.mjs .\Nobi-setup.exe
+        run: node probe/run.mjs .\Nobi-setup.exe ${{ matrix.how }}
