@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
 
-use windows::core::{Interface, Result, HSTRING, PWSTR};
+use windows::core::{Result, HSTRING};
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager,
@@ -16,18 +16,11 @@ use windows::Media::Control::{
 };
 use windows::Media::{MediaPlaybackAutoRepeatMode, MediaPlaybackType};
 use windows::Storage::Streams::DataReader;
-use windows::Win32::Foundation::SIZE;
-use windows::Win32::Graphics::Gdi::{
-    CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
-    DIB_RGB_COLORS, HBITMAP,
-};
-use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, IBindCtx, COINIT_APARTMENTTHREADED};
-use windows::Win32::UI::Shell::{
-    IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY, SIIGBF_ICONONLY,
-};
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 
 use super::volume::same_program;
-use super::{artist_and_album, bmp_file, data_url, is_own, name_in, Act, Media, Repeat, COVER_MOST};
+use super::{artist_and_album, data_url, is_own, name_in, Act, Media, Repeat, COVER_MOST};
+use crate::app_icon::look_up;
 
 /// A player that hangs doesn't hold the others up for longer than this.
 const PATIENCE: Duration = Duration::from_secs(2);
@@ -225,61 +218,6 @@ fn face(id: &str) -> Face {
     let face = Face { name: name.unwrap_or_else(|| name_in(id)), icon };
     faces.insert(id.into(), face.clone());
     face
-}
-
-/// The name and the picture of what the shell knows as `path`, if it knows it.
-fn look_up(path: &str) -> Option<(Option<String>, Option<String>)> {
-    // SAFETY: plain shell calls on a thread that has COM; the name is copied and given back.
-    unsafe {
-        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(path), None::<&IBindCtx>).ok()?;
-        let name = item.GetDisplayName(SIGDN_NORMALDISPLAY).ok().and_then(|text: PWSTR| {
-            let copy = text.to_string().ok();
-            CoTaskMemFree(Some(text.0 as *const _));
-            copy.filter(|name| !name.trim().is_empty())
-        });
-        let size = SIZE { cx: ICON_SIDE, cy: ICON_SIDE };
-        let bitmap = item.cast::<IShellItemImageFactory>().and_then(|factory| factory.GetImage(size, SIIGBF_ICONONLY));
-        let icon = bitmap.ok().and_then(|bitmap| {
-            let file = bmp_of(bitmap);
-            let _ = DeleteObject(bitmap.into());
-            data_url(&file?)
-        });
-        Some((name, icon))
-    }
-}
-
-/// Twice what the card shows, for sharp screens.
-const ICON_SIDE: i32 = 48;
-
-fn bmp_of(bitmap: HBITMAP) -> Option<Vec<u8>> {
-    let mut about = BITMAP::default();
-    // SAFETY: the sizes given are those of the buffers handed over.
-    unsafe {
-        if GetObjectW(bitmap.into(), size_of::<BITMAP>() as i32, Some(&mut about as *mut _ as *mut _)) == 0 {
-            return None;
-        }
-        let (wide, high) = (about.bmWidth, about.bmHeight.abs());
-        if !(1..=256).contains(&wide) || !(1..=256).contains(&high) {
-            return None;
-        }
-        let mut info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: wide,
-                biHeight: high,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        let mut pixels = vec![0u8; (wide * high * 4) as usize];
-        let dc = CreateCompatibleDC(None);
-        let lines = GetDIBits(dc, bitmap, 0, high as u32, Some(pixels.as_mut_ptr().cast()), &mut info, DIB_RGB_COLORS);
-        let _ = DeleteDC(dc);
-        (lines == high).then(|| bmp_file(wide, high, pixels))
-    }
 }
 
 /// What runs under one of these names.

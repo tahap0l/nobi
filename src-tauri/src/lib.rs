@@ -11,6 +11,7 @@ mod accident;
 mod agenda;
 mod agent_hooks;
 mod agents;
+mod app_icon;
 mod assistant;
 mod audit;
 mod awake;

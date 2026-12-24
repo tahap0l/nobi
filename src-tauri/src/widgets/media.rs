@@ -645,35 +645,6 @@ fn data_url(bytes: &[u8]) -> Option<String> {
     Some(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
 
-/// Pixels as Windows' shell hands out a program's picture (blue, green, red, how solid; the bottom line
-/// first) as a file a page can show, without an encoder. The shell has multiplied the colours by how
-/// solid they are; in a file they stand as they are.
-#[cfg(any(windows, test))]
-fn bmp_file(wide: i32, high: i32, mut pixels: Vec<u8>) -> Vec<u8> {
-    // An old picture says of no pixel how solid it is: all of them are.
-    let old = pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
-    for p in pixels.as_chunks_mut::<4>().0 {
-        match u32::from(p[3]) {
-            0 if old => p[3] = 255,
-            0 => {}
-            solid => p[..3].iter_mut().for_each(|c| *c = (u32::from(*c) * 255 / solid).min(255) as u8),
-        }
-    }
-    // BITMAPV4HEADER: the first that can say which bits are how solid it is.
-    const FILE: u32 = 14;
-    const ABOUT: u32 = 108;
-    let size = pixels.len() as u32;
-    let mut file = b"BM".to_vec();
-    let mut put = |numbers: &[u32]| file.extend(numbers.iter().flat_map(|n| n.to_le_bytes()));
-    put(&[FILE + ABOUT + size, 0, FILE + ABOUT]);
-    put(&[ABOUT, wide as u32, high as u32, 1 | 32 << 16, 3, size, 0, 0, 0, 0]);
-    put(&[0x00FF_0000, 0x0000_FF00, 0x0000_00FF, 0xFF00_0000]);
-    put(&[u32::from_be_bytes(*b"sRGB")]);
-    put(&[0; 12]);
-    file.extend(pixels);
-    file
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -962,19 +933,6 @@ mod tests {
         assert_eq!(split(apple, "A — B", "C"), "A — B/C", "it says the album by now");
         assert_eq!(split(apple, "Barış Manço", ""), "Barış Manço/");
         assert_eq!(split("Spotify.exe", "Simon — Garfunkel", ""), "Simon — Garfunkel/", "part of a name");
-    }
-
-    /// Two by two: a red half see-through, nothing, blue, white. Chrome 158 showed it as that.
-    #[test]
-    fn a_picture_of_windows_becomes_a_file() {
-        let pixels = [[0, 0, 128, 128], [0, 0, 0, 0], [255, 0, 0, 255], [255, 255, 255, 255]].concat();
-        let file = bmp_file(2, 2, pixels);
-        assert_eq!((file.len(), &file[..2], file[2]), (14 + 108 + 16, b"BM".as_slice(), 138));
-        assert_eq!((file[10], file[14], file[18], file[22], file[26], file[28]), (122, 108, 2, 2, 1, 32));
-        assert_eq!(file[122..130], [0, 0, 255, 128, 0, 0, 0, 0], "the red is itself again");
-        assert!(data_url(&file).unwrap().starts_with("data:image/bmp;base64,Qk"));
-        let old = bmp_file(1, 1, vec![1, 2, 3, 0]);
-        assert_eq!(old[122..], [1, 2, 3, 255], "nothing in it is said to be solid: all is");
     }
 
     /// The page reads these names (`IslandMedia` in src/core/bridge.ts).
