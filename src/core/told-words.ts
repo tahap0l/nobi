@@ -1,0 +1,115 @@
+// What makes a line with a word of ours in it no wish: "how does rain form" has the rain in it, "the
+// meeting was at 3 yesterday" a time, and "add error handling to this function" is work for the agent.
+
+import type { Lang } from "../i18n/core";
+
+export interface ToldWords {
+  /**
+   * What may stand beside a word for the weather or the day, and it still asks for that: "*will it* rain *on* Friday",
+   * "*show me my* calendar". With any other word beside it, it is a question for somebody who can think.
+   */
+  beside: string;
+  /**
+   * A time in a line with one of these is told, and not meant: "*yesterday* at 3", "*was* 20 minutes *late*", "every day I
+   * *love you* more". None that is something else as well without its marks: Spanish "tardé" is the afternoon, Dutch "was" the washing.
+   */
+  past: string;
+  /** What one adds to a text or a program, and not to one's notes: "add error handling to *this function*". */
+  text: string;
+  /** How a sentence about something past ends, where the verb stands there. */
+  ends?: RegExp;
+}
+
+export const TOLD_WORDS: Record<Lang, ToldWords> = {
+  en: {
+    beside: "will|it|is|it's|be|going|to|gonna|what|what's|whats|the|how|how's|hows|like|do|does|i|need|an|a|my|take|bring|should|outside|there|any|now|still|check|show|tell|me|please|for|on|at|of|and|or|have|got|today's|tomorrow's|degrees|warm|cold|sunny|hot|currently|week|weekend|this|next|all|see|open|are|we|forecast|weather|chance",
+    past: "yesterday|last night|ago|was|were|wasn't|slept|had|took|went|came|been|woke up|minutes late|min late|mins late|hour late|hours late|love you|more and more",
+    text: "this|these|between|difference|function|code|error|errors|column|paragraph|class|button",
+  },
+  tr: {
+    beside: "var|mı|mi|mu|mü|nasıl|olacak|olur|kaç|derece|ne|kadar|dışarıda|dışarısı|bugün|şimdi|için|bana|göster|söyle|aç|benim|şu|an|almalı|almam|alayım|gerek|gerekir|gerekiyor|lazım|gerekli|mıyım|miyim|yağar|yağacak|yağıyor|soğuk|sıcak|güneşli|bu|hafta|sonu|sonunda|gün|boyu|bak|bakar|mısın|misin|lütfen|neler|durumu|tahmini|lazım|yanıma|alsam|acaba",
+    past: "dün|dünkü|evvelsi gün|az önce|demin|daha çok seviyorum",
+    text: "fonksiyon|kod|hata|sütun|paragraf|farkı|arasındaki|sınıf|düğme|metne|metin|tablo|buraya",
+    // By their verbs, as "toplantı", "kahvaltı" and "eğitim" end like one.
+    ends: /(?:^|[^\p{L}])(?:(?:uyudu|gitti|geldi|kalkti|yapti|icti|gordu|bekledi|calisti|kostu|gecikti|basladi|bitti|surdu|oldu|aradi|uyandi|bulustu|konustu|vardi|aldi|verdi|kacirdi)(?:m|k|lar|ler)?|yedi[mk])$|\p{L}yd[iu][mk]?$/u,
+  },
+  de: {
+    beside: "wie|wird|ist|das|der|die|den|es|was|brauche|ich|einen|ein|eine|heute|gerade|draußen|kommt|gibt|soll|mit|mein|meine|zeig|zeige|mir|bitte|noch|am|im|für|und|oder|grad|warm|kalt|sonnig|woche|wochenende|diese|nächste|aktuell|aktuelle|aktuellen|nehmen|mitnehmen|denn|hier|nötig|muss",
+    past: "gestern|vorgestern|letzte nacht|vorhin|vor kurzem|war|waren|hatte|hatten|geschlafen|gewesen|gedauert|verspätung|liebe dich",
+    text: "diese|dieser|diesem|diesen|unterschied|zwischen|funktion|code|fehler|spalte|absatz|klasse",
+  },
+  es: {
+    beside: "qué|que|hace|hará|va|a|el|la|los|las|hay|habrá|está|estará|cómo|como|necesito|un|una|hoy|ahora|fuera|afuera|mi|mis|muestra|muéstrame|dime|por|favor|para|de|del|en|y|o|grados|frío|calor|semana|fin|esta|este|llevo|llevar|ver|abre|debo",
+    past: "ayer|anoche|anteayer|fue|fui|era|estuvo|estaba|dormí|tuve|tenía|durmió|te quiero más|te amo",
+    text: "esta|este|diferencia|entre|función|código|error|errores|columna|párrafo|clase|botón",
+  },
+  fr: {
+    beside: "quel|quelle|quels|est|est-ce|que|qu'il|la|le|les|il|va|fait|fera|y|a|t|a-t-il|aura|besoin|d'un|d'une|un|une|de|du|des|mon|ma|mes|montre|moi|montre-moi|dis|s'il|te|plaît|plait|pour|aujourd'hui|maintenant|dehors|comment|sera|ce|cette|semaine|week|end|week-end|et|ou|degrés|froid|chaud|actuelle|prendre|dois|je|en|ai|j'ai",
+    past: "hier|avant-hier|était|étais|étaient|avait|avais|dormi|de retard|t'aime",
+    text: "cette|ce|ces|différence|entre|fonction|code|erreur|erreurs|colonne|paragraphe|classe|bouton|synthèse|frais|service",
+  },
+  id: {
+    beside: "apakah|akan|bagaimana|gimana|hari|ini|sekarang|di|luar|perlu|bawa|berapa|derajat|saya|aku|tunjukkan|lihat|tolong|untuk|dan|atau|dingin|panas|minggu|akhir|pekan|nggak|gak|tidak|ada|ya|nanti|yang|turun",
+    past: "kemarin|semalam|tadi|yang lalu|terlambat|telat|cuma tidur|makin|cinta",
+    text: "ini|perbedaan|antara|fungsi|kode|error|kolom|paragraf|kelas|tombol",
+  },
+  it: {
+    beside: "che|com'è|com|è|il|la|lo|le|i|fa|farà|c'è|ci|sarà|un|una|oggi|adesso|ora|fuori|mi|mia|mie|miei|mostra|mostrami|dimmi|per|favore|di|del|in|e|o|gradi|freddo|caldo|settimana|fine|questa|questo|devo|prendere|portare|serve|quanti|previsioni|come|quale|qual",
+    past: "ieri|l'altro ieri|era|erano|aveva|avevo|dormito|durato|stato|stata|di ritardo|in ritardo|ti amo",
+    text: "questa|questo|differenza|tra|fra|funzione|codice|errore|errori|colonna|paragrafo|classe|pulsante",
+  },
+  ja: {
+    beside: "今日|明日|今週|週末|今|の|は|が|を|に|も|と|どうですか|どう|ですか|でしょうか|です|なの|ある|いる|必要|降りますか|降りそう|降る|降ってる|降り|見せて|教えて|私|外|何度|予報|かな|開いて|見る|よ|ね|か|さす|持っていく|要る|いりますか|傘|？",
+    past: "昨日|昨夜|昨晩|一昨日|さっき|毎日が",
+    text: "この|違い|関数|コード|エラー|列|段落|クラス|ボタン",
+    ends: /(?:った|いた|した|れた|えた|けた|きた|んだ|ました|でした|てない|なかった)$/u,
+  },
+  ko: {
+    beside: "오늘|내일|지금|어때|어때요|어떤가요|알려|보여|줘|주세요|와|와요|올까|오나|올까요|필요해|필요할까|챙겨야|해|내|나의|제|이번|주|주말|밖|좀|몇|도|야|예요|에요|이야|있어|있나요|뭐|확인|말해|예보|열어",
+    past: "어제|그저께|어젯밤|방금|아까|더 사랑해",
+    text: "이 |차이|함수|코드|오류|에러|열을|문단|클래스|버튼",
+    ends: /[았었했였왔갔잤났됐겼렸셨](?:어|다|어요|습니다|는데|음)$/u,
+  },
+  nl: {
+    beside: "wat|is|het|de|een|hoe|wordt|gaat|er|heb|ik|nodig|vandaag|nu|buiten|mijn|laat|zien|toon|me|mij|alsjeblieft|voor|van|in|en|of|graden|koud|warm|zonnig|week|weekend|dit|deze|moet|meenemen|open|komt|op",
+    past: "gisteren|eergisteren|gisteravond|geleden|waren|had|hadden|geslapen|geweest|geduurd|vertraging|te laat|hou van|hou ik",
+    text: "deze|dit|verschil|tussen|functie|code|fout|fouten|kolom|alinea|klasse|knop",
+  },
+  pl: {
+    beside: "jaka|jaki|jest|będzie|bedzie|czy|potrzebuję|potrzebny|potrzebna|wziąć|na|dworze|zewnątrz|teraz|dziś|dzisiaj|mój|moje|moja|pokaż|mi|proszę|dla|i|lub|stopni|ile|zimno|ciepło|tydzień|weekend|w|ten|tym|jak|się|co|mam|o|padać",
+    past: "wczoraj|przedwczoraj|temu|był|była|było|były|miał|miała|spałem|spałam|spóźnił|spóźniłem|trwało|trwał|opóźnienia|kocham",
+    text: "tej|tego|tym|różnicę|różnica|między|funkcji|funkcja|kod|kodu|błędów|błąd|kolumnę|akapit|klasę|przycisk",
+  },
+  "pt-BR": {
+    beside: "como|está|vai|tá|o|a|os|as|qual|é|hoje|agora|lá|fora|fazer|faz|previsão|do|da|de|um|uma|preciso|levo|levar|meu|minha|minhas|mostra|mostre|me|diz|por|favor|pra|para|e|ou|graus|frio|calor|semana|fim|essa|esse|tem|vou|precisar|ver|abre",
+    past: "ontem|anteontem|foi|era|estava|tinha|dormi|atrasou|chegou|durou|demorou|atrás|te amo",
+    text: "nessa|nesse|nesta|neste|essa|diferença|entre|função|código|erro|erros|coluna|parágrafo|classe|botão",
+  },
+  ru: {
+    beside: "какая|какой|будет|ли|есть|нужен|нужна|брать|взять|на|улице|сейчас|сегодня|мой|мои|моё|покажи|мне|пожалуйста|для|и|или|градусов|сколько|холодно|тепло|неделю|неделе|эту|этой|выходные|выходных|в|как|там|а|что|у|меня|прогноз|погоды",
+    past: "вчера|позавчера|назад|был|была|было|были|спал|спала|опоздал|опоздала|опоздали|длилось|длилась|люблю|прошёл|прошел",
+    text: "эту|этот|этой|разницу|разница|между|функцию|функция|код|ошибок|ошибки|столбец|абзац|класс|кнопку",
+  },
+  uk: {
+    beside: "яка|який|буде|чи|є|потрібна|потрібен|брати|взяти|на|вулиці|зараз|сьогодні|мій|мої|моя|покажи|мені|будь|ласка|для|і|та|або|градусів|скільки|холодно|тепло|тиждень|тижні|цей|цьому|вихідні|вихідних|в|у|як|там|а|що|мене|прогноз|погоди",
+    past: "вчора|позавчора|тому назад|був|була|було|були|спав|спала|запізнився|запізнилася|запізнилися|тривало|тривала|кохаю|люблю",
+    text: "цю|цей|цієї|різницю|різниця|між|функцію|функція|код|помилок|помилки|стовпець|абзац|клас|кнопку",
+  },
+  vi: {
+    beside: "hôm|nay|ngày|có|không|như|thế|nào|ra|sao|bao|nhiêu|độ|cần|mang|theo|ngoài|trời|bây|giờ|của|tôi|mình|cho|xem|mở|sẽ|thì|là|tuần|này|cuối|lạnh|nóng|nắng|dự|báo|đang|sắp|gì|vậy|hiện|tại",
+    past: "hôm qua|đêm qua|tối qua|hôm kia|vừa rồi|lúc nãy|trễ|chỉ ngủ|nhiều hơn|yêu em|yêu anh",
+    text: "này|khác nhau|giữa|hàm|mã|lỗi|cột|đoạn văn|lớp|nút",
+  },
+  "zh-Hans": {
+    beside: "今天|明天|后天|现在|怎么样|怎样|如何|会不会|会|吗|要不要|需要|要|带|的|没有|有什么|有|我的|我|看看|看|查一下|查|一下|告诉|周末|这周|下周|外面|多少|度|呢|啊|吧|是|什么|打开|显示|请|帮|冷|热|预报|还|在|下|不",
+    past: "昨天|昨晚|昨夜|前天|刚才|刚刚|爱你|越来越",
+    text: "这个|这段|区别|之间|函数|代码|错误|报错|列到|段落|按钮",
+    ends: /了\s*[\d一二两三四五六七八九十半]+\s*个?(?:分钟|小时|钟头|天|秒)$/u,
+  },
+  "zh-Hant": {
+    beside: "今天|明天|後天|現在|怎麼樣|怎樣|如何|會不會|會|嗎|要不要|需要|要|帶|的|沒有|有什麼|有|我的|我|看看|看|查一下|查|一下|告訴|週末|這週|下週|外面|多少|度|呢|啊|吧|是|什麼|打開|顯示|請|幫|冷|熱|預報|還|在|下|不",
+    past: "昨天|昨晚|昨夜|前天|剛才|剛剛|愛你|越來越",
+    text: "這個|這段|區別|差別|之間|函式|函數|程式碼|錯誤|段落|按鈕",
+    ends: /了\s*[\d一二兩三四五六七八九十半]+\s*個?(?:分鐘|小時|鐘頭|天|秒)$/u,
+  },
+};

@@ -49,7 +49,7 @@ export const WISH_WORDS: Record<Lang, WishWords> = {
     mute: "mute|sound off", micOff: "mute my microphone|microphone off|mic off", lock: "lock the screen|lock my computer|lock", shot: "screenshot|take a screenshot",
     awake: "keep awake|stay awake|don't sleep|keep the screen on", dark: "dark mode", light: "light mode",
     look: "look at my screen|what's on my screen|what is this|help me with this", open: "open the …|open my …|open …|launch …|start …|go to …", remind: "remind me to …|remind me about …|remind me that …|remind me …|reminder: …|reminder …", link: "to …|that …|about …", call: "wake me up|wake me|ping me|let me know|tell me|remind me|timer|set a timer|start a timer|set an alarm",
-    timer: "set a timer for …|set a timer …|timer for …|timer …|… timer|set an alarm for …|alarm at …|alarm …|countdown …", note: "note: …|note …|add …|todo …|to do: …",
+    timer: "set a timer for …|set a timer …|timer for …|timer …|… timer|set an alarm for …|alarm at …|alarm …|countdown …", note: "note: …|note …|add …|todo: …|to do: …",
     volume: "volume …|volume to …|sound …|set volume to …|set the volume to …", brightness: "brightness …|brightness to …|set brightness to …|set the brightness to …",
   },
   tr: {
