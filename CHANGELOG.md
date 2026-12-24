@@ -45,6 +45,8 @@ and commands too.
 - **Settings:** closed and opened again, *Mascot* and *Voice* had no mascot any more. “You're up to date”, “Copied” or
   an address that was refused still stood there hours later. *General* counted “0 requests” in a history that was off or
   couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
+- **Linux:** now and then the island, folded into the edge, didn't come any more when the pointer was there, and a strip
+  of the edge took no clicks, until an agent or the shortcut brought it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
 
