@@ -24,12 +24,13 @@ test("each language has its files, and each file its language", async () => {
 
 // The script finds Rust's texts by the ways they are written. One written some
 // other way would stay English in fifteen languages without anybody noticing,
-// so every Turkish string in there has to be one it knows.
+// so every Turkish string in there has to be one it knows. `given/words.rs` says
+// nothing: its words are what people write round a password.
 test("the script knows every text Rust says in Turkish", async () => {
   const known = new Set([...(await texts()).rust.values()].map((t) => t.tr));
   const dir = fileURLToPath(new URL("../src-tauri/src/", import.meta.url));
   const problems = [];
-  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".rs") && !/i18n\.rs$|regression\.rs$/.test(f))) {
+  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".rs") && !/i18n\.rs$|regression\.rs$|given[\\/]words\.rs$/.test(f))) {
     const code = readFileSync(join(dir, file), "utf8").replace(/\r\n/g, "\n").split(/#\[cfg\(test\)\]\s*mod tests/)[0].replace(/^\s*\/\/.*$/gm, "");
     for (const [, literal] of code.matchAll(/"((?:[^"\\\n]|\\[\s\S])*)"/g)) {
       const text = literal.replace(/\\\n\s*/g, "").replace(/\\(["\\])/g, "$1").replace(/\\n/g, "\n");
