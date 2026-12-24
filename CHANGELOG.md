@@ -14,9 +14,9 @@ and commands too.
 
 <<<<<<< HEAD
 - **Windows: no more empty box titled “Nobi listens” under the mascot.** When something held Nobi's windows for a few
-  seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title bar any more that
-  could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty is replaced by a
-  new one by itself. When WebView2, which draws Nobi's windows, stands still for good, Nobi ends it and starts again.
+  seconds, Windows put a white box with a title bar in the place of the bubble. Nobi's floating windows have no title
+  bar any more that could show, Windows no longer puts anything in their place, and a bubble that opens and stays empty
+  is replaced by a new one. When WebView2, which draws Nobi's windows, stands still for good, Nobi ends it and starts again.
   Whatever keeps the windows from answering is in the log now, with the program they wait for.
 - **A password in a question stays on your computer.** What was pasted and asked as “That's my question”, or typed, went
   out as it stood, and once more with each question after it, though the same text given for *Fix its writing* went
@@ -30,7 +30,6 @@ and commands too.
 - A question that is given up for the next one no longer goes on showing three dots, and keeps what had come of its answer.
 - A question that waited for you to sign in goes to nobody else any more once you have called that off and closed the
   bubble.
-=======
 - **Prompt Studio said “Copied”** of a text that had been changed since then. With the result deleted, the button wrote
   an empty text over what was on the clipboard.
 - **A model your ChatGPT account no longer has** still stood in *Settings → AI* as the chosen one, while another one
@@ -45,7 +44,6 @@ and commands too.
   couldn't be read, and the tester on *Safety* kept its verdict when what may pass by itself was changed above it.
 - **macOS and Linux:** with the file of its socket deleted, Nobi heard nothing more until it was started anew. It opens
   another one within half a minute.
->>>>>>> y32
 
 ## [4.6.1] - 2026-12-24
 
