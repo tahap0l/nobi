@@ -2142,6 +2142,11 @@ pub fn run() {
     let hotkey_letters = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
+    let context = context();
+    #[cfg(target_os = "linux")]
+    if let Err(err) = settings::private_dir(&pages_folder(&context.config().identifier)) {
+        log::line(format!("the pages' folder can't be made: {err}"));
+    }
 
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -2480,6 +2485,7 @@ pub fn run() {
                 listen::tidy();
                 live::fetch::tidy();
                 live::notes::tidy();
+                mind::tidy();
                 widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
@@ -2543,7 +2549,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .build(context())
+        .build(context)
         .expect("error while building Nobi")
         .run(on_run_event);
 }
@@ -2565,12 +2571,21 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     }
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
+        let phone = phone::finish(app);
         pipe::left_behind(app);
         mind::finish();
         live::finish();
         keeper::finish(app);
+        phone();
         log::finish();
     }
+}
+
+/// Where the web view keeps what the pages do: the sessions the island had last, the plan limits. WebKit makes the
+/// folder as every program makes one, for others to look into: so it is there before, for the user alone.
+#[cfg(target_os = "linux")]
+fn pages_folder(identifier: &str) -> std::path::PathBuf {
+    settings::local_dir().with_file_name(identifier)
 }
 
 /// The app's configuration, assets and ACL. Expanded in this one place: on
@@ -2949,6 +2964,23 @@ mod tests {
                 "copilot": false, "antigravity": false, "amp": false, "opencode": false
             })
         );
+    }
+
+    /// The last sessions with their folders and names lie in there (`src/island/standing.ts`).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn what_the_pages_keep_is_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = pages_folder(&context().config().identifier);
+        assert_eq!(folder.file_name().unwrap(), "io.github.tahap0l.nobi");
+        assert_eq!(folder.parent(), settings::local_dir().parent(), "beside Nobi's own");
+        // As WebKit has made it for whoever has Nobi already.
+        let there = std::env::temp_dir().join(format!("nobi-pages-{}", std::process::id()));
+        std::fs::create_dir(&there).unwrap();
+        std::fs::set_permissions(&there, std::fs::Permissions::from_mode(0o755)).unwrap();
+        settings::private_dir(&there).unwrap();
+        assert_eq!(there.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+        std::fs::remove_dir(&there).unwrap();
     }
 
     #[test]

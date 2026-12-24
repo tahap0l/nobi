@@ -199,6 +199,18 @@ pub fn model(s: &Settings, who: Who) -> &str {
     s.mind_models.get(who.name()).map_or("", String::as_str)
 }
 
+/// Where what it is asked stays: "here", on this computer; at a server of the user's own, by what that is called. "" for
+/// those who are out on the internet: what one of them was asked the next one may hear (`heardBy` in src/core/mind.ts).
+fn stays(s: &Settings, who: Who) -> String {
+    const HERE: &str = "here";
+    match who {
+        Who::Ollama if !in_the_cloud(model(s, who)) => HERE.into(),
+        Who::Own if makers::is_here(&s.mind_address) => HERE.into(),
+        Who::Own => makers::server_name(&s.mind_address),
+        _ => String::new(),
+    }
+}
+
 /// Lets go of a chosen model that can't be asked any more, or not with this account. The page shows the one that is
 /// saved: that has to be the one that answers. True when there was one to let go of.
 pub fn let_go(s: &mut Settings, who: Who, all: &[models::Model]) -> bool {
@@ -210,9 +222,11 @@ pub fn let_go(s: &mut Settings, who: Who, all: &[models::Model]) -> bool {
     gone
 }
 
-/// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud".
+/// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud". A copy of one may be called
+/// anything: of that it says so itself.
 fn in_the_cloud(model: &str) -> bool {
-    model.rsplit(':').next().is_some_and(|tag| tag == "cloud" || tag.ends_with("-cloud"))
+    let says_so = |tag: &str| tag == "cloud" || tag.ends_with("-cloud");
+    model.rsplit(':').next().is_some_and(says_so) || models::runs_elsewhere(model)
 }
 
 /// The values of the setting `mind`; "auto" takes whoever is there.
@@ -338,23 +352,34 @@ impl Lent {
     /// The folder's name, beside `nowhere`.
     const FOLDER: &'static str = "lent";
 
+    fn folder() -> PathBuf {
+        settings::local_dir().join(Lent::FOLDER)
+    }
+
     fn new(attached: &Attached) -> std::io::Result<Lent> {
         let bytes = STANDARD.decode(&attached.base64).map_err(std::io::Error::other)?;
-        let dir = settings::local_dir().join(Lent::FOLDER);
+        let dir = Lent::folder();
         settings::private_dir(&dir)?;
-        // What isn't of this process was left by a Nobi that was ended in the middle of a question.
-        let ours = format!("picture-{}-", std::process::id());
-        for left in std::fs::read_dir(&dir)?.flatten() {
-            if !left.file_name().to_string_lossy().starts_with(&ours) {
-                let _ = std::fs::remove_file(left.path());
-            }
-        }
         let mut some = [0u8; 4];
         let _ = getrandom::fill(&mut some);
         let ending = attached.mime.rsplit('/').next().unwrap_or("png");
-        let file = dir.join(format!("{ours}{:08x}.{ending}", u32::from_le_bytes(some)));
+        let file = dir.join(format!("{}{:08x}.{ending}", Lent::ours(), u32::from_le_bytes(some)));
         settings::write_private(&file, &bytes)?;
         Ok(Lent(file))
+    }
+
+    /// How the names begin of those that this Nobi has lent.
+    fn ours() -> String {
+        format!("picture-{}-", std::process::id())
+    }
+
+    /// Away with this Nobi's own in `folder`, or with everybody else's.
+    fn clear(folder: &Path, own: bool) {
+        for one in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            if one.file_name().to_string_lossy().starts_with(&Lent::ours()) == own {
+                let _ = std::fs::remove_file(one.path());
+            }
+        }
     }
 
     /// As it is called from `nowhere`. The program tells the model this name, so it doesn't say where the
@@ -369,6 +394,11 @@ impl Drop for Lent {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
     }
+}
+
+/// Nobi starts: away with a picture that one has left there that was ended in the middle of a question.
+pub fn tidy() {
+    Lent::clear(&Lent::folder(), false);
 }
 
 /// The program that `who` is. A Codex may have its sign-in elsewhere (`live/own.rs`).
@@ -660,6 +690,22 @@ fn trouble(why: &str) -> Trouble {
     }
 }
 
+/// A program's own words for the log, on one line: without what looks like a secret or says whose account it is. Where
+/// they repeat something of the question, there is only what kind of trouble it was.
+fn for_the_log(why: &str, asked: &str) -> String {
+    /// So many letters in a row are no chance.
+    const ALIKE: usize = 16;
+    let line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (said, asked) = (line(why), line(asked));
+    let letters: Vec<char> = said.chars().take(400).collect();
+    if letters.windows(ALIKE).any(|some| asked.contains(&some.iter().collect::<String>())) {
+        return format!("{:?}, in words of the question", trouble(why));
+    }
+    let short: String = letters.into_iter().take(200).collect();
+    let words = crate::redact::redact(&short);
+    words.split(' ').map(|word| if word.contains('@') { "…" } else { word }).collect::<Vec<_>>().join(" ")
+}
+
 /// Whether the program stumbled over a switch that it doesn't have.
 fn knows_no_such_switch(why: &str) -> bool {
     let low = why.to_lowercase();
@@ -746,7 +792,7 @@ fn answer(
             };
             let said = run(false).or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) });
             said.map_err(|why| {
-                log::line(format!("mind: no answer: {why}"));
+                log::line(format!("mind: no answer: {}", for_the_log(&why, question.text)));
                 let help = if trouble(&why) == Trouble::Limit { "other" } else { "" };
                 Sorry::new(&if why.is_empty() { why } else { sorry(who, &why) }, help)
             })
@@ -762,18 +808,34 @@ fn answer(
     said.map(|said| Said { text: places::read(&said.text, question.text, who, &said.by), ..said })
 }
 
+/// Said to whoever answers where something stayed on this computer (`KEPT_BACK` in src/core/mind.ts).
+const KEPT_BACK: &str = "What looks like {{key-1}} stands for something that is kept back: leave it as it is.";
+
+/// What whoever answers is told, and asked, without what looks like a password; and what was kept back of it.
+fn without_passwords(what_you_are: &str, text: &str) -> (String, String, Option<given::Held>) {
+    match given::held(text) {
+        Some(held) => (format!("{what_you_are} {KEPT_BACK}"), held.text().into(), Some(held)),
+        None => (what_you_are.into(), text.into(), None),
+    }
+}
+
 /// Asks whoever the user has chosen, for a whole answer: Prompt Studio and the island's "Here", which have no
-/// bubble to show it in as it comes, and no button to stop it with.
+/// bubble to show it in as it comes, and no button to stop it with. Passwords stay here, as in the bubble
+/// (src/talk/vault.ts), and are back in the answer.
 pub async fn whole(app: &AppHandle, what_you_are: &str, question: Question<'_>) -> Result<Said, Sorry> {
-    let (app, what_you_are, text) = (app.clone(), what_you_are.to_string(), question.text.to_string());
-    let (attached, web) = (question.attached.cloned(), question.web);
+    let (what_you_are, text, held) = without_passwords(what_you_are, question.text);
+    let (app, attached, web) = (app.clone(), question.attached.cloned(), question.web);
     let this = Asked::default();
     let mine = this.clone();
     let asked = tauri::async_runtime::spawn_blocking(move || {
         let question = Question { text: &text, attached: attached.as_ref(), web };
         answer(&app, &what_you_are, question, None, None, &mine, |_, _| {})
     });
-    in_time(AT_HOME, asked, &this).await
+    let said = in_time(AT_HOME, asked, &this).await?;
+    Ok(match held {
+        Some(held) => Said { text: held.restore(&said.text), ..said },
+        None => said,
+    })
 }
 
 /// What comes of `asked`. After so long whoever was asked is stopped, however much it still has to say.
@@ -796,6 +858,7 @@ pub struct Answers {
     /// What the user calls it: a server of the user's own by where it is.
     name: String,
     agreed: bool,
+    stays: String,
 }
 
 /// Nothing when nobody is to be asked.
@@ -803,7 +866,7 @@ pub struct Answers {
 pub fn mind_who(app: AppHandle) -> Option<Answers> {
     let (s, here) = (crate::current(&app), Here::now());
     let who = who(&s, &here)?;
-    Some(Answers { who, name: makers::name(&s, who), agreed: agreed(&s, &here, who) })
+    Some(Answers { who, name: makers::name(&s, who), agreed: agreed(&s, &here, who), stays: stays(&s, who) })
 }
 
 /// Somebody who could answer, and what the user calls it.
@@ -811,6 +874,7 @@ pub fn mind_who(app: AppHandle) -> Option<Answers> {
 pub struct Ready {
     who: Who,
     name: String,
+    stays: String,
 }
 
 /// Those who could answer at once, for the pages where one of them is chosen: signed in, on this computer, with a key.
@@ -820,7 +884,7 @@ pub fn mind_ready(app: AppHandle) -> Vec<Ready> {
     let s = crate::current(&app);
     let ollama = || found::program("ollama").is_some() || makers::listens(&makers::address(&s, Who::Ollama));
     let all = ready(&s, &Here::now(), ollama).into_iter();
-    all.map(|who| Ready { who, name: makers::name(&s, who) }).collect()
+    all.map(|who| Ready { who, name: makers::name(&s, who), stays: stays(&s, who) }).collect()
 }
 
 fn ready(s: &Settings, here: &Here, ollama: impl Fn() -> bool) -> Vec<Who> {
@@ -976,12 +1040,14 @@ fn stop(asked: &Asked) {
     }
 }
 
-/// Nobi ends: whoever is still answering would do it for nobody.
+/// Nobi ends: whoever is still answering would do it for nobody, and the thread that waits for it may not get to
+/// clearing away the picture any more.
 pub fn finish() {
     let asked = asked().take();
     if let Some(asked) = asked {
         stop(&asked);
     }
+    Lent::clear(&Lent::folder(), true);
 }
 
 /// The mascot thinks no more about this one, unless it does about the next one already. Gives it, if it was still on.
@@ -1316,11 +1382,9 @@ mod tests {
         assert!(name.starts_with("../lent/picture-") && name.ends_with(".png") && !name.contains(','), "{name}");
         let file = call.lent.as_ref().unwrap().0.clone();
         assert_eq!(nowhere().unwrap().join(name).canonicalize().unwrap(), file.canonicalize().unwrap());
-        // Another question at the same time leaves it alone, and clears away what an earlier Nobi left there.
-        let left = file.with_file_name("picture-0-0a0b0c0d.png");
-        std::fs::write(&left, b"old").unwrap();
+        // Another question at the same time leaves it alone.
         drop(Lent::new(&picture).unwrap());
-        assert_eq!((std::fs::read(&file).unwrap(), left.exists()), (b"hello".to_vec(), false));
+        assert_eq!(std::fs::read(&file).unwrap(), b"hello");
         // What it writes down while it answers lies in a folder that goes with it, in an older one as well.
         let old =
             codex(&made_up(), "", WHAT_YOU_ARE, Question { text: "?", attached: None, web: false }, Some(&[])).unwrap();
@@ -1336,6 +1400,82 @@ mod tests {
         drop((call, old));
         assert!(!file.exists() && !notes.iter().any(|at| at.exists()), "nothing of it stays");
         assert!(Lent::new(&Attached { mime: "image/png".into(), base64: "?".into() }).is_err());
+    }
+
+    /// The screen may be in it: neither a crash nor an end in the middle of an answer leaves it there.
+    #[test]
+    fn a_lent_picture_is_gone_with_nobi_and_at_the_latest_when_it_starts_again() {
+        let at = std::env::temp_dir().join(format!("nobi-lent-{}", std::process::id()));
+        std::fs::create_dir_all(&at).unwrap();
+        let (ours, left) = (at.join(format!("{}0a0b0c0d.png", Lent::ours())), at.join("picture-0-0a0b0c0d.png"));
+        for one in [&ours, &left] {
+            std::fs::write(one, b"the screen").unwrap();
+        }
+        Lent::clear(&at, false);
+        assert_eq!((ours.exists(), left.exists()), (true, false), "as it starts");
+        std::fs::write(&left, b"another Nobi's").unwrap();
+        Lent::clear(&at, true);
+        assert_eq!((ours.exists(), left.exists()), (false, true), "as it ends");
+        std::fs::remove_dir_all(&at).unwrap();
+        Lent::clear(&at, true);
+        let app = include_str!("lib.rs");
+        assert!(app.contains("mind::tidy();") && app.contains("mind::finish();"));
+    }
+
+    #[test]
+    fn the_log_says_why_there_is_no_answer_and_nothing_of_the_question_or_the_account() {
+        let asked = "The question:\nIs my rent of 925 euros too much for\ntwo rooms?";
+        assert_eq!(for_the_log("Not logged in\n· Please run /login", asked), "Not logged in · Please run /login");
+        let repeats = "API Error: 400 unreadable: “rent of 925 euros too  much for two”";
+        assert_eq!(for_the_log(repeats, asked), "Other, in words of the question");
+        let whose = for_the_log(
+            "The account ada@example.com has reached its limit (sk-ant-api03-abcdefghijklmnopqrstuvwx)",
+            "",
+        );
+        assert!(!whose.contains("ada") && !whose.contains("abcdefghij") && whose.contains("its limit"), "{whose}");
+        assert_eq!(for_the_log(&"a b ".repeat(200), "").chars().count(), 200);
+    }
+
+    /// Tried with a server that writes down all it is asked: "Ask here" sent it as it was typed until 4.6.1.
+    #[test]
+    fn a_password_stays_here_whichever_window_asks_and_is_back_in_the_answer() {
+        let draft =
+            "Tell the agent: the db password: kedi1234, and use OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwx1234";
+        let (what_you_are, text, held) = without_passwords("You edit messages.", draft);
+        assert!(!text.contains("kedi1234") && !text.contains("sk-proj") && text.contains("{{key-1}}"), "{text}");
+        assert_eq!(what_you_are, format!("You edit messages. {KEPT_BACK}"));
+        assert!(!what_you_are.contains(['\n', '%', '"', '^', '&', '|', '<', '>']), "a .cmd file takes it as it is");
+        assert_eq!(held.unwrap().restore(&text), draft);
+        let (what_you_are, text, held) = without_passwords("You edit messages.", "Fix the tests");
+        assert_eq!(
+            (what_you_are.as_str(), text.as_str(), held.is_none()),
+            ("You edit messages.", "Fix the tests", true)
+        );
+        assert!(include_str!("../../src/core/mind.ts").contains(KEPT_BACK), "the bubble says it in the same words");
+    }
+
+    #[test]
+    fn what_is_asked_here_or_at_a_server_of_the_users_stays_there() {
+        let at = |who: Who, model: &str, address: &str| {
+            let mut s = Settings { mind_address: address.into(), ..Settings::default() };
+            s.mind_models.insert(who.name().into(), model.into());
+            stays(&s, who)
+        };
+        for (model, there) in [("", "here"), ("gemma4", "here"), ("gpt-oss:120b-cloud", ""), ("kimi-k2:cloud", "")] {
+            assert_eq!(at(Who::Ollama, model, ""), there, "{model}");
+        }
+        for (address, there) in [
+            ("http://localhost:1234/v1", "here"),
+            ("http://127.0.0.1:8080/v1", "here"),
+            ("https://llm.firm.example/v1", "llm.firm.example"),
+            ("http://192.168.1.7:1234/v1", "192.168.1.7:1234"),
+            ("https://api.groq.com/openai/v1", "Groq"),
+        ] {
+            assert_eq!(at(Who::Own, "", address), there, "{address}");
+        }
+        for who in Who::ALL.into_iter().filter(|who| !matches!(who, Who::Own | Who::Ollama)) {
+            assert_eq!(at(who, "", "http://localhost:1234/v1"), "", "{who:?}");
+        }
     }
 
     #[test]

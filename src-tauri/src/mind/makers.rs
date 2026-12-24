@@ -507,6 +507,7 @@ impl Maker {
             // It tells that of one model at a time.
             match self.ask("/show", Some(json!({"model": model.id}))).await {
                 Ok(said) => {
+                    models::note_where(&model.id, &said);
                     let all = |of: &Value| -> Vec<String> {
                         let all = of.as_array().into_iter().flatten();
                         all.map(|one| one.as_str().map_or_else(|| one.to_string(), str::to_string)).collect()
