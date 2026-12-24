@@ -1244,3 +1244,16 @@ fn no_window_takes_the_keyboard_as_it_is_made() {
     }
     assert!(made >= 5, "only {made} windows found: the test looks for something that is written otherwise by now");
 }
+
+/// Said of a hidden window, "pictures may have it" makes Windows 11 draw an empty box with its title on the desktop
+/// ("Nobi listens", until 4.6.4). `island/win.rs` knows when to say it, and nobody else says it.
+#[test]
+fn one_place_alone_says_who_may_have_a_window_in_a_picture() {
+    let says = |file: &String| {
+        let src = read(file);
+        let code = code_lines(&src).collect::<Vec<_>>().join("\n");
+        code.contains(concat!("SetWindowDisplay", "Affinity(")) || code.contains(concat!("content_", "protected("))
+    };
+    let all: Vec<_> = files("src-tauri/src", ".rs").into_iter().filter(says).collect();
+    assert_eq!(all, ["src-tauri/src/island.rs", "src-tauri/src/island/win.rs"], "island.rs: for macOS");
+}
