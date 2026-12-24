@@ -49,6 +49,25 @@ enum Kind {
     Tool(String),
 }
 
+/// The file of the program that has the window of this process, without its folder: `chrome.exe`, `Google Chrome.app`.
+/// The rules for the island go by it (`aside.rs`): an update that moves the program keeps it.
+pub fn file_of(pid: u32) -> Option<String> {
+    let path = crate::focus::program_of(pid)?;
+    let whole = path.to_string_lossy();
+    let app = crate::focus::app_bundle(&whole).filter(|_| cfg!(target_os = "macos")).unwrap_or(&whole);
+    std::path::Path::new(app).file_name().map(|name| name.to_string_lossy().into_owned())
+}
+
+/// The same with the name people know. None for the desktop itself, and for whatever nobody chose to start.
+pub fn app_of(pid: u32) -> Option<(String, String)> {
+    let file = file_of(pid)?;
+    let name = match here::kind(pid)? {
+        Kind::App { name, .. } | Kind::Tool(name) | Kind::Shell(name) => name,
+        Kind::Nobi | Kind::System | Kind::Helper => return None,
+    };
+    Some((file, name))
+}
+
 /// A process, as its system tells of it.
 #[derive(Clone, Debug)]
 struct Process {

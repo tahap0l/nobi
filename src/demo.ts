@@ -27,6 +27,7 @@ import { mascotName } from "./ui/labels";
 import { injectHook, onSelfStarts } from "./island/hooks";
 import type { Island } from "./island/island";
 import { COMPACT_H, PANEL_H, PANEL_W, seatOf } from "./island/layout";
+import type { Below } from "./island/way";
 import { h } from "./ui/dom";
 
 const HOME = "C:\\Users\\dev\\src";
@@ -843,7 +844,12 @@ export async function runDemo(island: Island, name: string) {
   island.applySettings();
   const [seat, near] = demoSeat(params.get("spot"));
   island.sits(seat, near);
-
+  // What lies below it: `&below=content|end`, `&film`; `&rule=stay|small|hide` for the program in front, `&over=front|needed`.
+  const [over, below, rule] = ["over", "below", "rule"].map((name) => params.get(name));
+  if (over) State.settings.islandOver = over as typeof State.settings.islandOver;
+  if (below || rule || params.has("film")) {
+    State.way = { below: (below ?? "nothing") as Below["below"], film: params.has("film"), rule: rule as Below["rule"] };
+  }
   const media = params.get("media");
   if (media) {
     State.settings.islandMedia = media !== "watch";

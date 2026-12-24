@@ -18,6 +18,7 @@ import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model"
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { Hearing } from "./listen";
+import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
@@ -322,6 +323,8 @@ interface Flash {
   text: string;
   tone: FlashTone;
   until: number;
+  /** Meant for the user, who has done or asked for something: it has to be read. Else it is news of an agent's. */
+  word: boolean;
 }
 
 /** Matches the Rust side: the relay waits 110 s, Rust answers within 108 s. */
@@ -482,6 +485,8 @@ class AppState {
   /** A voice command being said, or what has just come of one (listening.ts). */
   hearing: Hearing | null = null;
   flash: Flash | null = null;
+  /** What lies below the folded island, as Rust sees it (way.ts). */
+  way: Below = NOTHING_BELOW;
   /** The edit the folded island is naming right now (edit-ticker.ts). */
   tick: Tick | null = null;
   /** The open card under the sessions has their place as well (dock.ts). */

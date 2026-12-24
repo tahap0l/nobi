@@ -202,6 +202,17 @@ fn sort(path: &str, windows: &str, windowed: impl Fn() -> bool, mut name: impl F
     Kind::App { home: path.to_ascii_lowercase(), name: if named.is_empty() { plain.into() } else { named } }
 }
 
+/// What one process is, for whoever has its window.
+pub fn kind(pid: u32) -> Option<Kind> {
+    if pid == std::process::id() {
+        return Some(Kind::Nobi);
+    }
+    let path = focus::program_of(pid)?;
+    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let name = |file: &str| told_name(file).unwrap_or_default();
+    Some(sort(&path.to_string_lossy(), &windows.to_string_lossy(), || true, name))
+}
+
 /// Whether a program is made for windows, and not for a console: its own file says so.
 fn is_windowed(path: &Path) -> bool {
     let mut head = Vec::with_capacity(4096);

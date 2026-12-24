@@ -179,6 +179,11 @@ fn kind_of(pid: u32, parent: u32) -> Kind {
     sort(&seen, open::installed)
 }
 
+/// What one process is, for whoever has its window.
+pub fn kind(pid: u32) -> Option<Kind> {
+    Some(kind_of(pid, 0))
+}
+
 /// `installed` finds a program by the name of its .desktop file, or of the one it runs: its id and name.
 fn sort(seen: &Seen, installed: impl Fn(Option<&str>, &str) -> Option<(String, String)>) -> Kind {
     let app = |home: &str, name: &str| Kind::App { home: home.into(), name: name.into() };

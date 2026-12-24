@@ -12,6 +12,7 @@ mod agenda;
 mod agent_hooks;
 mod agents;
 mod app_icon;
+mod aside;
 mod assistant;
 mod audit;
 mod awake;
@@ -321,6 +322,9 @@ fn boot(
     shared: State<Shared>,
     agents_lost: State<AgentsLost>,
 ) -> BootInfo {
+    if window.label() == island::WINDOW_LABEL {
+        aside::forget(&app);
+    }
     let mut settings = shared.settings.lock().unwrap().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored —
     // when it can be read.
@@ -447,7 +451,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         }
     }
     tell_settings(app);
-    if prev.quiet_fullscreen != next.quiet_fullscreen {
+    let of_the_desk =
+        |s: &Settings| (s.quiet_fullscreen, s.island_over.clone(), s.island_apps.clone(), s.island_spot.clone());
+    if of_the_desk(&prev) != of_the_desk(&next) || (&prev.position, &prev.edge) != (&next.position, &next.edge) {
         desk::changed(app);
     }
     // After the page has heard: it comes in the look and the voice just chosen.

@@ -72,6 +72,10 @@ export type IslandPage = (typeof ISLAND_PAGES)[number];
 
 /** What the folded island does while nothing goes on (settings.rs ISLAND_IDLE). */
 export const ISLAND_IDLE = ["edge", "turns", "time", "date", "weather", "next", "limits"] as const;
+/** What it does over other windows (settings.rs ISLAND_OVER). */
+export const ISLAND_OVER = ["front", "aside", "needed"] as const;
+/** What it does while a certain program is in front (settings.rs APP_HOW). */
+export const APP_HOW = ["stay", "small", "hide"] as const;
 /** The island's size in per cent (settings.rs ISLAND_SIZE). */
 export const ISLAND_SIZE = { min: 80, max: 160 } as const;
 
@@ -84,6 +88,14 @@ export interface IslandSpot {
   y: ["start" | "center" | "end", number];
 }
 
+/** How the island behaves while one program is in front. */
+export interface AppRule {
+  /** Its file name, without a folder. */
+  app: string;
+  /** What the user knows it by. */
+  name: string;
+  how: (typeof APP_HOW)[number];
+}
 
 export interface Settings {
   // General
@@ -100,6 +112,9 @@ export interface Settings {
   islandIdle: (typeof ISLAND_IDLE)[number];
   /** It opens when the mouse rests on it, without a click. */
   islandHover: boolean;
+  /** What it does over other windows: "front" stays there, "aside" steps back where it is in the way, "needed" shows only what waits for the user. */
+  islandOver: (typeof ISLAND_OVER)[number];
+  islandApps: AppRule[];
   /** Its size in per cent, on top of the system's text size (zoom.rs). */
   islandSize: number;
   islandMedia: boolean;
@@ -320,6 +335,8 @@ export const DEFAULT_SETTINGS: Settings = {
   tone: "system",
   islandIdle: "edge",
   islandHover: false,
+  islandOver: "aside",
+  islandApps: [],
   islandSize: 100,
   islandMedia: false,
   islandWeatherCity: "",

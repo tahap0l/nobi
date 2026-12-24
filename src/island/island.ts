@@ -17,6 +17,7 @@ import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
+import { handsOn } from "../core/hands";
 import { Wardrobe, wornNow } from "../core/outfit";
 import { asTold, asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
@@ -48,9 +49,10 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PILL_LINE, PILL_MIN, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
+  OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
 import { Trial } from "./trial";
+import { form, isOut, isShy, type Below, type Form } from "./way";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
 
@@ -82,6 +84,8 @@ const PAGE_KEPT_MS = 180_000;
 /** With nothing going on the pill steps back into the edge after this long, and sooner when only the mouse called it. */
 const REST_MS = 45_000;
 const REST_AGAIN_MS = 3_000;
+/** Whoever has just been at it, or has called it, has it whole for this long. */
+const LINGERS_MS = 600;
 
 /** A message stands on the pill for this long, unless it says otherwise. */
 const FLASH_MS = 6_000;
@@ -144,6 +148,16 @@ export class Island {
     },
     held: (on) => this.isHeld(on),
   });
+  /** The pill in its small form. */
+  private small = false;
+  /** It went out of somebody's way, and comes back once there is room again. */
+  private aside = false;
+  /** When the pointer left it, or called it (performance.now()): it doesn't go under a hand that is still there. */
+  private leftAt = -Infinity;
+  /** The user has sent it out of the way: until the pointer comes back to it, or something new happens. */
+  private sentAway = false;
+  /** When `restTimer` is due. */
+  private restAt = 0;
   /** What waits until the island stands again. */
   private onLanding: (() => void) | null = null;
   private near = 1;
@@ -492,7 +506,7 @@ export class Island {
     this.header = header;
     this.views = views;
 
-    this.wakeStrip = h("div", { id: "wake-strip" });
+    this.wakeStrip = h("div", { id: "wake-strip", "data-form": "none", "data-lamp": "", "data-news": "" });
     this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
     this.stage = h(
       "div",
@@ -837,41 +851,102 @@ export class Island {
   }
 
   reveal() {
+    this.aside = false;
     this.fsm.reveal();
   }
 
-  /** Something goes on, waits, or came of a turn: the pill has a reason to be there. */
-  private get worthShowing(): boolean {
+  /** The user is needed: that is seen wherever the island is, and whatever lies below it. */
+  private get isNeeded(): boolean {
+    if (State.approvals.length || State.outOfReach) return true;
+    const now = new Date();
+    if (!State.isQuiet && (Agenda.calling(now).length || Events.waiting(now).length)) return true;
+    return State.sessions.some((s) => handsOn(s, now.getTime()));
+  }
+
+  /** Something goes on: the pill has a reason to be there. */
+  private get goesOn(): boolean {
     const now = Date.now();
     // Music keeps it out, but doesn't fetch it: it may play all day.
-    const music = State.music && State.mode !== "hidden";
-    if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
+    if (State.tick || (State.music && (State.mode !== "hidden" || this.aside))) return true;
     // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
 
+  /** What the folded island is just now, by what it has to say and by what lies below it (way.ts). */
+  private get folded(): Form {
+    const flash = State.flash && State.flash.until > Date.now() ? State.flash : null;
+    return form({
+      ...State.way,
+      over: State.settings.islandOver,
+      waits: this.isNeeded,
+      sent: this.sentAway,
+      called:
+        this.wasInIsland || this.hand.holds || Shelf.near || !!State.hearing || !!State.talk || !!flash?.word ||
+        performance.now() - this.leftAt < LINGERS_MS,
+      news: !!flash,
+      busy: this.goesOn,
+      rests: State.settings.islandIdle === "edge",
+      free: !this.seat.cling,
+    });
+  }
+
+  /** Rust: what lies below it now is something else, or somebody else is in front. */
+  lies(way: Below) {
+    State.way = way;
+    State.notify();
+  }
+
   /**
-   * With nothing to say, the pill steps back into the edge, where it covers
-   * nobody's tabs; the first thing that happens brings it out again, and so
-   * does the mouse at the edge.
+   * With nothing to say, the pill steps back into the edge, and so it does where it would cover
+   * somebody's tabs; the first thing that happens brings it out again, and so does the mouse at
+   * the edge.
    */
   private syncRest() {
-    const worth = this.worthShowing;
+    const is = this.folded;
+    this.showForm(is);
     if (State.mode === "hidden") {
-      if (worth && !State.paused) this.reveal();
+      const comes = this.aside || this.goesOn || this.isNeeded || State.hearing || State.talk || State.flash;
+      if (comes && isOut(is) && !State.paused) this.reveal();
       return;
     }
-    const rests = State.settings.islandIdle === "edge" && State.mode === "compact" && !State.paused && !worth && !this.wasInIsland;
-    if (!rests) {
+    const { below, film } = State.way;
+    const bare = below === "nothing" && !film;
+    if (State.mode !== "compact" || State.paused || isOut(is)) {
       if (this.restTimer != null) window.clearTimeout(this.restTimer);
       this.restTimer = null;
       return;
     }
-    this.restTimer ??= window.setTimeout(() => {
+    // Nobody's way: as long as ever. Else as soon as nobody is at it.
+    const wait = !bare || this.sentAway || State.settings.islandOver === "needed" ? 0 : this.woken ? REST_AGAIN_MS : REST_MS;
+    const at = performance.now() + wait;
+    if (this.restTimer != null && this.restAt <= at) return;
+    if (this.restTimer != null) window.clearTimeout(this.restTimer);
+    this.restAt = at;
+    this.restTimer = window.setTimeout(() => {
       this.restTimer = null;
-      if (State.mode === "compact" && !this.worthShowing && !this.wasInIsland) this.fsm.forceHidden();
-    }, this.woken ? REST_AGAIN_MS : REST_MS);
+      if (State.mode !== "compact" || isOut(this.folded)) return;
+      this.aside = !bare || this.sentAway;
+      this.fsm.forceHidden();
+    }, wait);
+  }
+
+  /** The small form is the pill's own; the line and the dot are drawn where a hidden island has its strip. */
+  private showForm(is: Form) {
+    const small = is === "small" && State.mode === "compact";
+    if (small !== this.small) {
+      this.small = small;
+      this.islandEl.toggleAttribute("data-small", small);
+      this.takeRoom(small ? PILL_SMALL : this.compact.width(), small ? 1 : this.compact.lines());
+    }
+    const strip = this.wakeStrip.dataset;
+    const left = State.mode === "hidden" && !State.paused && !isOut(is) ? is : "none";
+    if (strip.form !== left) strip.form = left;
+    const mood = this.moodNow;
+    const lamp = mood === "idle" || mood === "sleeping" ? "" : this.lamp(mood);
+    if (strip.lamp !== lamp) strip.lamp = lamp;
+    const news = left !== "none" && State.flash && State.flash.until > Date.now() ? State.flash.tone : "";
+    if (strip.news !== news) strip.news = news;
   }
 
   openSettings(tab?: string) {
@@ -938,7 +1013,7 @@ export class Island {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
     if (State.mode === "expanded") this.setView("approval");
-    else if ((State.isQuiet && !explicit) || this.hand.holds) {
+    else if (((State.isQuiet || isShy(State.way)) && !explicit) || this.hand.holds) {
       State.view = "approval";
       this.reveal();
       // In a hand the pill says so, and the card opens where it is put.
@@ -978,7 +1053,7 @@ export class Island {
       this.recapLoading = false;
     });
     if (!data) {
-      if (manual) this.flash(t("recap.off"), "info");
+      if (manual) this.says(t("recap.off"), "info");
       else markRecapSeen(week);
       return;
     }
@@ -1090,7 +1165,7 @@ export class Island {
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
       if (way === "filled") {
-        this.flash(t("tell.filled"), "info");
+        this.says(t("tell.filled"), "info");
         this.goesTo(s);
         return true;
       }
@@ -1102,17 +1177,17 @@ export class Island {
       return true;
     } catch (err) {
       if (String(err).includes("too_many")) {
-        this.flash(t("tell.tooMany"), "warn");
+        this.says(t("tell.tooMany"), "warn");
         return false;
       }
     }
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      this.flash(t("tell.failed"), "error");
+      this.says(t("tell.failed"), "error");
       return false;
     }
-    this.flash(t("tell.copied"), "info");
+    this.says(t("tell.copied"), "info");
     await this.looksForTheWay(id);
     this.goesTo(s);
     return true;
@@ -1137,7 +1212,7 @@ export class Island {
     const s = State.session(id);
     if (!s) return;
     s.draft = [text, s.draft].filter(Boolean).join("\n");
-    this.flash(t("tell.failed"), "error");
+    this.says(t("tell.failed"), "error");
     State.notify();
   }
 
@@ -1168,9 +1243,9 @@ export class Island {
         s.draft = [...unread, s.draft].filter(Boolean).join("\n");
       }
       if (stopping?.length) Sound.play("deny");
-      else this.flash(t(id ? "stop.cannot" : "stop.none"), "warn");
+      else this.says(t(id ? "stop.cannot" : "stop.none"), "warn");
       // From the tray or a shortcut nothing else would say so.
-      if (!id && !told && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
+      if (!id && !told && names.length) this.says(t("fl.stopping", { names: names.join(", ") }), "info");
       State.notify();
     });
   }
@@ -1311,7 +1386,7 @@ export class Island {
       if (ok) s.fresh = false;
       if (ok) this.collapse();
       else {
-        this.flash(t("fl.noWindow"), "warn");
+        this.says(t("fl.noWindow"), "warn");
         fallback();
       }
     });
@@ -1361,20 +1436,20 @@ export class Island {
         if (a.kind !== "permission") {
           // A question or a plan needs its answer, not a keystroke.
           this.showApprovals(true);
-          this.flash(t("fl.answerOnCard"), "warn");
+          this.says(t("fl.answerOnCard"), "warn");
         } else if (!isPlainLow(a)) {
           // Keystrokes can be synthesised, so the hotkey only covers low risk, as
           // the engine scored it too (a rule re-scoring a request down does not
           // count). Rust would refuse it anyway; say so rather than fail silently.
           this.showApprovals(true);
-          this.flash(t("fl.hotkeyLowOnly"), "error");
+          this.says(t("fl.hotkeyLowOnly"), "error");
           Sound.play("error");
         } else if (!this.cardSeen(a)) {
           // The shortcut allows the card in front of the user, never one they
           // haven't seen (folded, quiet, another view, just come up): show it first, and
           // the next press allows it. Rust refuses it as well (pipe.rs `hotkey_since`).
           this.showApprovals(true);
-          this.flash(t("fl.hotkeyShowFirst"), "info");
+          this.says(t("fl.hotkeyShowFirst"), "info");
         } else {
           this.decide(a.requestId, "allow", { via: "hotkey" });
         }
@@ -1425,32 +1500,34 @@ export class Island {
     const canvas = name ? await paintRecap(model, State.settings.mascotTheme, wornNow(State.settings.mascotOutfit)) : null;
     const png = canvas ? pngBase64(canvas) : null;
     if (!name || !png) {
-      this.flash(t("recap.saveFailed"), "error");
+      this.says(t("recap.saveFailed"), "error");
       return;
     }
     if (!IS_TAURI) {
       const link = h("a", { href: `data:image/png;base64,${png}`, download: name });
       link.click();
-      this.flash(t("recap.saved"), "ok");
+      this.says(t("recap.saved"), "ok");
       return;
     }
     try {
       const path = await IslandBridge.saveRecapImage(week, png);
-      if (path) this.flash(t("recap.saved"), "ok");
+      if (path) this.says(t("recap.saved"), "ok");
     } catch {
-      this.flash(t("recap.saveFailed"), "error");
+      this.says(t("recap.saveFailed"), "error");
     }
   }
 
   /** A short message in the compact island (✓ bitti, seni bekliyor…). */
-  flash(text: string, tone: FlashTone, ms = FLASH_MS) {
+  flash(text: string, tone: FlashTone, ms = FLASH_MS, word = false) {
     const now = Date.now();
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
     if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
-    State.flash = { text, tone, until: now + ms };
-    if (State.mode === "hidden") this.reveal();
+    State.flash = { text, tone, until: now + ms, word };
+    this.sentAway = false;
+    // Over somebody's tabs an agent's news are told by the line alone.
+    if (State.mode === "hidden" && (State.paused || isOut(this.folded))) this.reveal();
     if (this.flashTimer != null) window.clearTimeout(this.flashTimer);
     this.flashTimer = window.setTimeout(() => {
       this.flashTimer = null;
@@ -1459,12 +1536,17 @@ export class Island {
     State.notify();
   }
 
+  /** A word to the user, about something they have done or have to know: it is read wherever the island is. */
+  says(text: string, tone: FlashTone, ms = FLASH_MS) {
+    this.flash(text, tone, ms, true);
+  }
+
   /** A file is held over the island: the pill, or the row under the open one, says that it can stay here. */
   reach(near: boolean) {
     // What is on its way out was here all the while.
     Shelf.near = near && !Shelf.carried.length;
     const here = t("fl.drop");
-    if (Shelf.near && !this.showsCards) this.flash(here, "info", 60_000);
+    if (Shelf.near && !this.showsCards) this.says(here, "info", 60_000);
     else if (State.flash?.text === here) State.flash = null;
     State.notify();
   }
@@ -1473,8 +1555,8 @@ export class Island {
   private shelved({ tiles, came, left }: ShelfNews) {
     const [first] = tiles;
     const name = first ? plainly(first.folder ? first.name : nameAndKind(first.name)[0]) : "";
-    if (left) this.flash(t("shelf.full"), "warn");
-    else if (!this.showsCards) this.flash(came > 1 ? t("shelf.many", { n: came }) : t("shelf.one", { name }), "ok");
+    if (left) this.says(t("shelf.full"), "warn");
+    else if (!this.showsCards) this.says(came > 1 ? t("shelf.many", { n: came }) : t("shelf.one", { name }), "ok");
     this.react("happy");
   }
 
@@ -1653,11 +1735,11 @@ export class Island {
         // Rust saw no card on screen for this approval: show it, and the next
         // press can allow it. Not an error, so no error sound.
         if (State.approvals.length) this.showApprovals(true);
-        this.flash(t("fl.hotkeyShowFirst"), "info");
+        this.says(t("fl.hotkeyShowFirst"), "info");
         return;
       case "press_again":
         // The system kept that press from the click guard; the next one is seen.
-        this.flash(t(a && needsHold(a.risk.level) ? "ap.holdAgain" : "ap.clickAgain"), "warn");
+        this.says(t(a && needsHold(a.risk.level) ? "ap.holdAgain" : "ap.clickAgain"), "warn");
         this.showApprovals();
         return;
       case "input_not_physical":
@@ -1671,7 +1753,7 @@ export class Island {
         // it loudly, on the card itself: this is exactly what the guard exists for.
         this.react("surprised");
         State.cardWarning = { requestId, text: t("fl.notPhysical") };
-        this.flash(t("fl.notPhysical"), "error");
+        this.says(t("fl.notPhysical"), "error");
         this.showApprovals();
         void Bridge.log(`card warning shown for req=${requestId}`);
         break;
@@ -1681,28 +1763,28 @@ export class Island {
         break;
       case "hold_incomplete":
       case "hold_required":
-        this.flash(t("fl.holdRequired"), "error");
+        this.says(t("fl.holdRequired"), "error");
         break;
       case "hotkey_low_only":
         if (State.approvals.length) this.showApprovals(true);
-        this.flash(t("fl.hotkeyLowOnly"), "error");
+        this.says(t("fl.hotkeyLowOnly"), "error");
         break;
       case "no_hotkey":
         // A "hotkey" decision with no real key press behind it.
         this.react("surprised");
         if (State.approvals.length) this.showApprovals(true);
-        this.flash(t("fl.noHotkey"), "error");
+        this.says(t("fl.noHotkey"), "error");
         break;
       case "needs_answer":
       case "unanswered":
-        this.flash(t("fl.answerOnCard"), "warn");
+        this.says(t("fl.answerOnCard"), "warn");
         break;
       default:
         if (!IS_TAURI) {
           this.finishApproval(requestId, placed("out.fellBack", place));
           return;
         }
-        this.flash(code, "error");
+        this.says(code, "error");
     }
     Sound.play("error");
   }
@@ -1780,8 +1862,8 @@ export class Island {
   /** Jumps straight to the target geometry (demo screenshots, no animation). */
   snap() {
     this.syncDom();
-    this.pillW = this.compact.width();
-    this.pillLines = this.compact.lines();
+    this.pillW = this.small ? PILL_SMALL : this.compact.width();
+    this.pillLines = this.small ? 1 : this.compact.lines();
     const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines, this.seat.cling);
     this.width.jump(w);
     this.height.jump(hh);
@@ -1810,7 +1892,7 @@ export class Island {
 
   /** The pill takes the room its words need: at once when that is more, after a moment when it is less. */
   private fitPill() {
-    const [want, lines] = [this.compact.width(), this.compact.lines()];
+    const [want, lines] = this.small ? [PILL_SMALL, 1] : [this.compact.width(), this.compact.lines()];
     const folded = State.mode === "compact";
     if (folded && lines <= this.pillLines && (want < this.pillW || lines < this.pillLines)) {
       this.pillTimer ??= window.setTimeout(() => {
@@ -2168,6 +2250,8 @@ export class Island {
   /** The pointer has called the hidden island out of the edge. */
   called() {
     if (State.mode !== "hidden") return;
+    this.sentAway = false;
+    this.leftAt = performance.now();
     this.fsm.mouseEntered();
     this.woken = true;
   }
@@ -2229,6 +2313,7 @@ export class Island {
       this.stroke.leave();
     }
     if (inIsland && !this.wasInIsland) {
+      this.sentAway = false;
       if (this.fsm.state === "selam") this.greeting.hover();
       this.fsm.mouseEntered();
     }
@@ -2239,6 +2324,10 @@ export class Island {
     }
     if (inIsland !== this.wasInIsland) {
       this.wasInIsland = inIsland;
+      if (!inIsland) {
+        this.leftAt = performance.now();
+        window.setTimeout(() => this.syncRest(), LINGERS_MS + 20);
+      }
       this.syncRest();
     }
     // Awake, the mascot follows the cursor. Asleep its eyes are shut, so a cursor
@@ -2565,7 +2654,7 @@ export class Island {
       const bottom = parseFloat(c.top) + parseFloat(c.height);
       const cut = bottom - this.height.value;
       if (cut > 0) clip = `inset(0 0 ${cut.toFixed(1)}px 0)`;
-    } else if (State.mode !== "expanded" && this.width.value < PILL_MIN) {
+    } else if (State.mode !== "expanded" && this.width.value < PILL_SMALL) {
       const cut = parseFloat(c.left) + parseFloat(c.width) - this.width.value;
       if (cut > 0) clip = `inset(0 ${cut.toFixed(1)}px 0 0)`;
     }

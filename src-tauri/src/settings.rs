@@ -166,6 +166,14 @@ pub const BUDDY_SIZE: (u32, u32) = (60, 200);
 pub const ISLAND_SIZE: (u32, u32) = (80, 160);
 /// What the folded island does while nothing goes on (`island_idle`).
 pub const ISLAND_IDLE: &[&str] = &["edge", "turns", "time", "date", "weather", "next", "limits"];
+/// What the island does over other windows (`island_over`): it steps back where it would cover somebody's tabs and
+/// buttons, stays in front whatever lies below, or shows only what the user is needed for.
+pub const ISLAND_OVER: &[&str] = &["aside", "front", "needed"];
+/// What it does while a certain program is in front (`AppRule::how`): the pill whatever lies below, never more than
+/// the small form, or nothing at all until something waits.
+pub const APP_HOW: &[&str] = &["stay", "small", "hide"];
+/// So many programs may have a rule of their own.
+const APP_RULES: usize = 40;
 /// The mascot's size inside the island, percent, lowest and highest.
 pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// How long Allow is held for a HIGH request, ms, lowest and highest. A
@@ -293,6 +301,11 @@ pub struct Settings {
     /// back into the screen's edge, or what it shows there. A settings file from before 4.6
     /// keeps the turns it took then (`as_it_was`).
     pub island_idle: String,
+    /// What it does over other windows (`ISLAND_OVER`). A file from before 4.6.3 has the new habit too: that the
+    /// island lies on the browser's tabs was nobody's choice.
+    pub island_over: String,
+    /// The programs it behaves otherwise for while they are in front.
+    pub island_apps: Vec<AppRule>,
     /// The island opens when the mouse rests on it, without a click.
     pub island_hover: bool,
     /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
@@ -477,6 +490,8 @@ impl Default for Settings {
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),
+            island_over: ISLAND_OVER[0].into(),
+            island_apps: Vec::new(),
             island_hover: false,
             weather_units: "auto".into(),
             weather_times: Vec::new(),
@@ -545,6 +560,39 @@ impl Default for Settings {
     }
 }
 
+/// How the island behaves while one program is in front.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AppRule {
+    /// Its file name, without a folder: an update that moves the program keeps the rule.
+    pub app: String,
+    /// What the user knows it by.
+    pub name: String,
+    pub how: String,
+}
+
+impl AppRule {
+    /// One rule a program, the last word counts; without what can't be one.
+    fn cleaned(rules: Vec<AppRule>) -> Vec<AppRule> {
+        let mut kept: Vec<AppRule> = Vec::new();
+        for mut rule in rules {
+            let plain =
+                |text: &str| text.chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
+            (rule.app, rule.name) = (plain(&rule.app), plain(&rule.name));
+            if rule.app.is_empty() || rule.app.contains(['/', '\\']) || !APP_HOW.contains(&rule.how.as_str()) {
+                continue;
+            }
+            if rule.name.is_empty() {
+                rule.name.clone_from(&rule.app);
+            }
+            kept.retain(|other| !other.app.eq_ignore_ascii_case(&rule.app));
+            kept.push(rule);
+        }
+        kept.truncate(APP_RULES);
+        kept
+    }
+}
+
 /// The risk categories that guard Nobi itself, by their names before 3.0 and
 /// since: a file from then keeps them off under the new names.
 const RENAMED_CATEGORIES: &[(&str, &str)] =
@@ -571,6 +619,10 @@ impl Settings {
         if !ISLAND_IDLE.contains(&self.island_idle.as_str()) {
             self.island_idle = ISLAND_IDLE[0].into();
         }
+        if !ISLAND_OVER.contains(&self.island_over.as_str()) {
+            self.island_over = ISLAND_OVER[0].into();
+        }
+        self.island_apps = AppRule::cleaned(std::mem::take(&mut self.island_apps));
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
         }
@@ -2636,6 +2688,31 @@ mod tests {
         }
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");
+    }
+
+    #[test]
+    fn what_the_island_does_over_other_windows() {
+        for (text, over) in [
+            // Whoever comes from before it has the new habit too, and hears of it once (src/core/news.ts).
+            (r#"{"language":"en"}"#, "aside"),
+            (r#"{"islandOver":"front"}"#, "front"),
+            (r#"{"islandOver":"needed"}"#, "needed"),
+            (r#"{"islandOver":"on the roof"}"#, "aside"),
+        ] {
+            assert_eq!(load_text("over", text).settings.island_over, over, "{text}");
+        }
+        assert_eq!(Settings::default().island_over, "aside");
+        let text = r#"{"islandApps":[
+            {"app":"code.exe","name":"Visual Studio Code","how":"stay"},
+            {"app":"chrome.exe","how":"small"},
+            {"app":"C:\\Windows\\cmd.exe","how":"hide"},
+            {"app":"vlc.exe","how":"dances"},
+            {"app":"","how":"hide"},
+            {"app":"Code.exe","name":"Code\u0007","how":"hide"}
+        ]}"#;
+        let rules = load_text("over-apps", text).settings.island_apps;
+        let rule = |app: &str, name: &str, how: &str| AppRule { app: app.into(), name: name.into(), how: how.into() };
+        assert_eq!(rules, [rule("chrome.exe", "chrome.exe", "small"), rule("Code.exe", "Code", "hide")]);
     }
 
     #[test]

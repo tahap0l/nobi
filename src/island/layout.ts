@@ -17,6 +17,8 @@ export const HIDDEN_W = 184;
 /** The pill is as wide as what it says takes, within these (src/ui/pill.ts). */
 export const PILL_MIN = 192;
 export const PILL_MAX = 444;
+/** The small form: the mascot's head, and a number or a lamp. */
+export const PILL_SMALL = 64;
 export const COMPACT_H = 34;
 /** What each line more adds to it, where a message of Nobi's own doesn't fit on one (#compact in style.css). */
 export const PILL_LINE = 16;

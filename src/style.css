@@ -42,9 +42,42 @@ button {
   inset: 0;
 }
 
-#wake-strip[data-edge="bottom"] {
-  top: auto;
-  bottom: 0;
+/* Over somebody's tabs all that is left of it is a line at the edge, in the lamp's colour; a free one leaves a dot
+   (way.ts). They stand still, and change only when something does. Clicks go through them (strip.rs). */
+#wake-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: 72px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: rgb(var(--lamp, 140, 148, 162));
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s, opacity 0.25s;
+}
+#wake-strip[data-form="line"]::after, #wake-strip[data-form="dot"]::after { opacity: 1; }
+#wake-strip[data-lamp=""] { --lamp: 140, 148, 162; }
+#wake-strip:not([data-news=""])::after { width: 160px; height: 5px; }
+#wake-strip[data-news="ok"] { --lamp: var(--low-rgb); }
+#wake-strip[data-news="info"] { --lamp: var(--blue-rgb); }
+#wake-strip[data-news="warn"] { --lamp: var(--medium-rgb); }
+#wake-strip[data-news="error"] { --lamp: var(--critical-rgb); }
+#wake-strip[data-cling="bottom"]::after { inset: auto auto 0 50%; border-radius: 3px 3px 0 0; }
+#wake-strip[data-cling="left"]::after, #wake-strip[data-cling="right"]::after {
+  inset: 50% auto auto 0;
+  width: 3px;
+  height: 56px;
+  border-radius: 0 3px 3px 0;
+  transform: translateY(-50%);
+}
+#wake-strip[data-cling="right"]::after { inset: 50% 0 auto auto; border-radius: 3px 0 0 3px; }
+#wake-strip[data-cling="left"]:not([data-news=""])::after, #wake-strip[data-cling="right"]:not([data-news=""])::after { width: 5px; height: 72px; }
+#wake-strip[data-cling=""]::after { inset: 50% auto auto 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); }
+#wake-strip[data-cling=""]:not([data-news=""])::after { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  #wake-strip::after { transition: background-color 0.3s, opacity 0.25s; }
 }
 
 /* Its place in the panel is set from script (island.ts `sits`): it hangs from one of the
@@ -215,13 +248,13 @@ button {
 }
 
 /* The stage's lantern, and the pill's. */
-#island [data-lamp="critical"] { --lamp: var(--critical-rgb); }
-#island [data-lamp="high"] { --lamp: var(--high-rgb); }
-#island [data-lamp="medium"] { --lamp: var(--medium-rgb); }
-#island [data-lamp="low"] { --lamp: var(--low-rgb); }
-#island [data-lamp="work"] { --lamp: var(--blue-rgb); }
-#island [data-lamp="think"] { --lamp: var(--violet-rgb); }
-#island [data-lamp="hear"] { --lamp: var(--hear-rgb); }
+:is(#island *, #wake-strip)[data-lamp="critical"] { --lamp: var(--critical-rgb); }
+:is(#island *, #wake-strip)[data-lamp="high"] { --lamp: var(--high-rgb); }
+:is(#island *, #wake-strip)[data-lamp="medium"] { --lamp: var(--medium-rgb); }
+:is(#island *, #wake-strip)[data-lamp="low"] { --lamp: var(--low-rgb); }
+:is(#island *, #wake-strip)[data-lamp="work"] { --lamp: var(--blue-rgb); }
+:is(#island *, #wake-strip)[data-lamp="think"] { --lamp: var(--violet-rgb); }
+:is(#island *, #wake-strip)[data-lamp="hear"] { --lamp: var(--hear-rgb); }
 
 /* The beam: a cone out of the lantern, bright at the mascot and gone at the far
    side, painted once for each colour (`cone` in baykus/lantern.ts) and stretched to
@@ -2416,6 +2449,29 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .compact-text[data-tone="hear"] { color: var(--hear-ink); }
 .compact-text[data-tone="warn"] { color: var(--amber-ink); }
 .compact-text[data-tone="error"] { color: var(--red-ink); }
+
+/* The small form: the mascot's head and a number, or a lamp where one is enough. The words fade, and the pill
+   grows back under the pointer. */
+#compact > * { transition: opacity 0.12s; }
+.compact-few {
+  position: absolute !important;
+  left: 40px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 34px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+.compact-few[data-tone="warn"] { color: var(--amber-ink); }
+.compact-few[data-tone="error"] { color: var(--red-ink); }
+.compact-few:empty::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--lamp, 140, 148, 162)); }
+#compact[data-lamp=""] .compact-few { --lamp: 140, 148, 162; }
+#island[data-small] #compact > * { opacity: 0; pointer-events: none; }
+#island[data-small] #compact > .compact-few { opacity: 1; }
 
 /* The live edit ticker: the lines an edit added and removed. */
 .compact-delta { display: flex; flex: none; gap: 5px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }

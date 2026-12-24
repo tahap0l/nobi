@@ -165,6 +165,9 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   const things = h("span");
   const shelf = h("span", { class: "compact-shelf", hidden: true, onpointerdown: () => { Shelf.open = true; } }, icon(LINE_ICONS.shelf, 13), things);
   const row = h("span", { class: "compact-minis" });
+  // The small form (way.ts): how many wait or work, or a lamp. Of a risky request the sign, not colour alone.
+  const few = h("span", { class: "compact-few", "aria-hidden": "true" });
+  const [alarm, rings] = [icon(ALERT, 13), icon(BELL, 13)];
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
   const limit = h("span", { class: "compact-limit", hidden: true });
@@ -187,7 +190,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   });
   // Somebody talks with the mascot: said beside whatever else there is.
   const talk = pillSign();
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, shelf, row, more);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, shelf, row, more, few);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -234,6 +237,15 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       if (box.title !== whole) box.title = whole;
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
+      const waiting = State.approvals.length;
+      const working = State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
+      const calls = !State.isQuiet && Agenda.calling(new Date(now)).length + Events.waiting(new Date(now)).length > 0;
+      const sign = !risk.hidden || (!waiting && State.outOfReach) ? alarm : !waiting && calls ? rings : null;
+      few.dataset.tone = sign === alarm ? "error" : waiting || calls ? "warn" : "";
+      if (sign !== alarm) alarm.remove();
+      if (sign !== rings) rings.remove();
+      if (sign) few.replaceChildren(sign);
+      else put(few, waiting ? String(waiting) : working > 1 ? String(working) : "");
       talk.sync();
       quiet.style.display = State.isQuiet ? "" : "none";
       const awake = Computer.awake(now);
@@ -267,7 +279,10 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
         put(more, `+${extra}`);
         more.title = t("cp.sessions", { n: State.sessions.length });
       }
-      // The words' own width on one line, whatever room they have now, and all that stands beside them.
+      // The words' own width on one line, whatever room they have now, and all that stands beside them. In the
+      // small form they have none.
+      const narrow = el.offsetWidth < PILL_MIN;
+      if (narrow) el.style.minWidth = `${PILL_MAX}px`;
       box.classList.remove("long");
       text.style.width = "";
       const beside = el.offsetWidth - box.clientWidth;
@@ -280,6 +295,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
         text.style.width = `${PILL_MAX - beside}px`;
       }
       lines = long ? Math.max(1, Math.round(text.offsetHeight / PILL_LINE)) : 1;
+      if (narrow) el.style.minWidth = "";
       el.style.setProperty("--lines", String(lines));
     },
     width: () => wide,

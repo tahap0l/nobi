@@ -179,7 +179,14 @@ pub fn watch(app: AppHandle) {
                             property.atom == state
                         }
                     }
-                    xlib::ConfigureNotify | xlib::UnmapNotify | xlib::DestroyNotify => true,
+                    xlib::ConfigureNotify => {
+                        // With the button down it goes along with a hand.
+                        if c.hand().is_some_and(|(_, down)| down) {
+                            crate::aside::taken(&app, true);
+                        }
+                        true
+                    }
+                    xlib::UnmapNotify | xlib::DestroyNotify => true,
                     _ => false,
                 };
                 if matters {

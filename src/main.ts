@@ -26,6 +26,7 @@ import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPla
 import { t } from "./i18n/island";
 import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
+import type { Below } from "./island/way";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 import { restoreSessions } from "./island/standing";
 import { room } from "./ui/cards/system-parts";
@@ -46,6 +47,9 @@ async function main() {
   // `?lang=de` forces a language in the browser preview (README screenshots).
   const forced = demoBuild ? new URLSearchParams(location.search).get("lang") : null;
   const pickLang = (): Lang => (isLang(forced) ? forced : resolveLang(State.settings.language));
+
+  // Told once, as soon as the page has asked how things stand, which is what it does next: it has to be listening by then.
+  await onEvent<Below>("island-way", (way) => island.lies(way));
 
   const boot = await Bridge.boot();
   if (boot) {
@@ -85,9 +89,9 @@ async function main() {
 
   if (boot?.accident) {
     const time = dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(boot.accident);
-    window.setTimeout(() => island.flash(t("fl.accident", { time }), "warn", 12_000), 1_500);
+    window.setTimeout(() => island.says(t("fl.accident", { time }), "warn", 12_000), 1_500);
   }
-  await onEvent<null>("settings-not-kept", () => island.flash(t("fl.notKept"), "error"));
+  await onEvent<null>("settings-not-kept", () => island.says(t("fl.notKept"), "error"));
   // Said once the greeting is over: the shortcut the user knows does something else now, or nothing.
   const letters = boot?.hotkeyLetters ?? [];
   if (letters.length) {
@@ -96,7 +100,7 @@ async function main() {
       letters.length > 1 ? t("fl.hotkeysLetters", { list: letters.map(([was]) => was).join(", ") })
       : now ? t("fl.hotkeyMoved", { was, now, letter })
       : t("fl.hotkeyLetter", { was, letter });
-    window.setTimeout(() => island.flash(text, letters.every(([, now]) => now) ? "info" : "warn", 12_000), 9_000);
+    window.setTimeout(() => island.says(text, letters.every(([, now]) => now) ? "info" : "warn", 12_000), 9_000);
   }
 
   await onEvent<string>("tray", (what) => {
@@ -134,7 +138,7 @@ async function main() {
     State.settings = { ...State.settings, ...s };
     void setLang(pickLang());
     island.applySettings();
-    if (wasDnd !== s.dnd) island.flash(s.dnd ? t("fl.dndOn") : t("fl.dndOff"), "info");
+    if (wasDnd !== s.dnd) island.says(s.dnd ? t("fl.dndOn") : t("fl.dndOff"), "info");
     // Quiet hours may have been switched on or moved.
     void island.refreshQuiet();
   });
@@ -152,7 +156,7 @@ async function main() {
   await follow("out-of-reach", Bridge.outOfReach, (now) => {
     const was = State.outOfReach;
     State.outOfReach = now;
-    if (now && !was) island.flash(`${now.says} ${now.why}`, "error", 12_000);
+    if (now && !was) island.says(`${now.says} ${now.why}`, "error", 12_000);
     State.notify();
   });
   // Which shortcuts Nobi has: a card names no other.
@@ -176,7 +180,7 @@ async function main() {
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
 
   // An agent is about to run out of battery, or out of room (machine.rs): said once.
-  await Lows.load(() => island.flash(Lows.says(room, false), "warn", 12_000));
+  await Lows.load(() => island.says(Lows.says(room, false), "warn", 12_000));
 
   // Voice commands: the microphone is open, and what was said (listen.rs).
   await onEvent<ListenNews>("listen", (news) => island.listening.news(news));
@@ -197,8 +201,8 @@ async function main() {
   if (IS_TAURI) void restoreSessions();
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
-  if (boot?.hooksLost) window.setTimeout(() => island.flash(t("fl.hooksLost"), "warn"), 4500);
-  if (boot?.hooksUnreadable) window.setTimeout(() => island.flash(t("fl.hooksUnreadable"), "warn"), 4500);
+  if (boot?.hooksLost) window.setTimeout(() => island.says(t("fl.hooksLost"), "warn"), 4500);
+  if (boot?.hooksUnreadable) window.setTimeout(() => island.says(t("fl.hooksUnreadable"), "warn"), 4500);
 
   const demo = demoBuild && !IS_TAURI
     ? new URLSearchParams(location.search).get("demo") ?? (import.meta.env.VITE_WEB_DEMO === "1" ? "overview" : null)

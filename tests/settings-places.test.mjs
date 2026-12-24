@@ -45,6 +45,8 @@ const KEPT = {
   buddyPos: "the mouse that carries the mascot",
   buddyEdge: "the mouse, or the mascot's menu",
   islandSpot: "the hand that carries the island",
+  islandOver: "nobody yet: what it does over other windows",
+  islandApps: "nobody yet: what it does over one program",
   islandPage: "the island: the card that was open last",
   assistantTarget: "the island: whoever was asked last",
   focusMinutes: "the − and + on the card",
