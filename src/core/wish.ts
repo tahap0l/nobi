@@ -8,10 +8,11 @@
 
 import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
-import { asksSomething, isForOneself, isWork } from "./asked";
+import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
 import { workOut, type Worked } from "./sum";
+import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
 import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
@@ -76,12 +77,16 @@ interface Shape {
 interface Shapes {
   whole: Map<string, keyof WishWords>;
   own: Map<string, { what: Own; said: string }>;
-  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "name" | "birthday", Shape[]>;
+  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "name" | "maybe" | "birthday", Shape[]>;
   weather: string[];
+  /** What may stand beside a word for the weather or the day. */
+  beside: string[];
   /** `alone`: with nothing but a day beside it. */
   day: { phrase: string; alone: boolean }[];
   call: Set<string>;
-  noName: Set<string>;
+  noName: string[];
+  /** Words of a text or a program: what is added to those is no note. */
+  text: string[];
   /** The words for one of them, and the plainest. */
   things: { word: string; thing: string }[];
 }
@@ -99,7 +104,7 @@ function shapesOf(lang: Lang): Shapes {
   for (const what of OWN) for (const phrase of PHRASES[lang][what]) own.set(f(phrase), { what, said: phrase });
   const mine = ME_WORDS[lang];
   const parts = (name: keyof Shapes["parts"]) =>
-    (name === "name" || name === "birthday" ? mine[name].split("|").map(f) : all(name)).map((p) => {
+    (name === "name" || name === "maybe" || name === "birthday" ? mine[name].split("|").filter(Boolean).map(f) : all(name)).map((p) => {
       const [before, after = ""] = p.split("…");
       return { before, after };
       // The longest first: "remind me to …" before "remind me …".
@@ -108,12 +113,15 @@ function shapesOf(lang: Lang): Shapes {
     whole, own,
     parts: {
       open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note"),
-      volume: parts("volume"), brightness: parts("brightness"), name: parts("name"), birthday: parts("birthday"),
+      volume: parts("volume"), brightness: parts("brightness"), name: parts("name"), maybe: parts("maybe"), birthday: parts("birthday"),
     },
     weather: all("weather"),
+    // The longest first: "会不会" before "会".
+    beside: TOLD_WORDS[lang].beside.split("|").map(f).sort((a, b) => b.length - a.length),
     day: all("day").map((p) => ({ phrase: p.replace("…", "").trim(), alone: p.includes("…") })),
     call: new Set(all("call")),
-    noName: new Set(mine.noName.split("|").map(f)),
+    noName: mine.noName.split("|").map(f),
+    text: TOLD_WORDS[lang].text.split("|").map(f),
     // "E-mails" before "e-mail": the longer one says it all.
     things: mine.things.split("; ").flatMap((all) => all.split("|").map((word, _, [thing]) => ({ word: f(word), thing }))).sort((a, b) => b.word.length - a.word.length),
   };
@@ -123,10 +131,11 @@ function shapesOf(lang: Lang): Shapes {
 
 /** What stands in the place of "…", as it was typed; null when the line isn't of that shape. */
 function inside(line: string, all: Shape[], lang: Lang): string | null {
-  const folded = fold(line, lang);
+  // "Rappelle moi" is typed for "rappelle-moi".
+  const folded = fold(line, lang).replace(/-/g, " ");
   const loose = dense(lang) || lang === "ko";
   for (const { before, after } of all) {
-    const [a, b] = [before.trimEnd(), after.trimStart()];
+    const [a, b] = [before.trimEnd().replace(/-/g, " "), after.trimStart().replace(/-/g, " ")];
     if (!folded.startsWith(a) || !folded.endsWith(b) || folded.length <= a.length + b.length) continue;
     // "記一下：買牛奶": the colon belongs to neither.
     const middle = line.slice(a.length, line.length - b.length);
@@ -166,6 +175,18 @@ function besides(text: string, phrase: string, lang: Lang): string | null {
   const end = /^[\p{L}\p{N}]*/u.exec(after)![0];
   if (/[\p{L}\p{N}]$/u.test(before) || (end && !BENDS[lang]?.test(end))) return null;
   return `${before} ${after.slice(end.length)}`.trim();
+}
+
+/** Whether `word`, as the table has it folded, is in `line` with its marks: Vietnamese "mưa" is rain, "mua" is to buy. A line without any may mean either. */
+const isMarked = (line: string, word: string, lang: Lang) =>
+  lang !== "vi" || line === fold(line, lang) || WISH_WORDS.vi.weather.split("|").some((own) => fold(own, lang) === word && line.toLowerCase().normalize("NFC").includes(own));
+
+/** Nothing but words that may stand beside a word for the weather or the day: "will it", "show me my". */
+function isBare(rest: string, lang: Lang): boolean {
+  const { beside } = shapesOf(lang);
+  // Without spaces between the words, each is taken out of the rest.
+  if (dense(lang) || lang === "ko") return beside.reduce((left, word) => left.split(word).join(" "), rest).replace(/[\s\p{P}]+/gu, "") === "";
+  return rest.split(/[\s,]+/).filter(Boolean).every((word) => beside.includes(word));
 }
 
 /** What the line asks about the computer itself, when it says nothing else (computer-words.ts). */
@@ -216,7 +237,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   const plain = unasked(line);
   const folded = fold(plain, lang);
   const ask: Wish = { do: "ask", text: raw };
-  const { whole, own, parts, weather, day, call } = shapesOf(lang);
+  const { whole, own, parts, weather, day, call, noName } = shapesOf(lang);
 
   // As it stands first: "3!" is a sum with its mark.
   const worked = workOut(line, lang) ?? workOut(plain, lang);
@@ -233,8 +254,8 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   }
   const command = own.get(folded);
   if (command) return [{ do: "own", ...command }];
-  const me = aboutMe(plain, now, lang);
-  if (me) return [me];
+  const me = aboutMe(plain, line, now, lang);
+  if (me) return me === "asked" ? [ask] : me.doubt ? [ask, me.wish] : [me.wish];
   const computer = aboutComputer(plain, folded, lang);
   if (computer) return [{ do: "computer", what: computer }];
 
@@ -250,7 +271,9 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   };
   const remind = inside(plain, parts.remind, lang);
   // "Remind me what a monad is" wants to know it, not a bell; "… to ask who comes" wants one.
-  if (remind) return asksSomething(remind, lang) && !readWhen(remind, now, lang) ? [ask, told(remind)] : [told(remind)];
+  // Chinese "tell me to …" is said to a bell, and of somebody who did: "叫我加班".
+  const doubt = remind && inside(plain, parts.maybe, lang) === remind;
+  if (remind) return (doubt || asksSomething(remind, lang)) && !readWhen(remind, now, lang) ? [ask, told(remind)] : [told(remind)];
   // "In 10 minutes remind me to call", "20分钟后提醒我看烤箱": the time stands in front.
   const later = when?.text ? inside(when.text, parts.remind, lang) : null;
   if (later) return [told(later, when, later)];
@@ -272,47 +295,91 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   }
   const work = isWork(line, lang);
   const note = inside(plain, parts.note, lang);
-  // "Note: write to Sam" says itself what it is.
-  if (note && (!work || /^[^:：]{1,20}[:：]/.test(plain))) return [told(note)];
+  // "Note: write to Sam" says itself what it is; "add a test to this function" is for the agent.
+  if (note && /^[^:：]{1,20}[:：]/.test(plain)) return [told(note)];
+  if (note && !work) return isForText(note, lang) || (asksSomething(note, lang) && !when) ? [ask, told(note)] : [told(note)];
 
   const size = dense(lang) ? Math.ceil(plain.length / 2) : plain.split(" ").length;
   // "Rain at 3", with a time of day, is something to be told of, unless it is asked.
   if (size <= SHORT && !(when?.time && !/[?？]$/.test(line))) {
     const date = when?.date ?? null;
     const left = when ? fold(when.text, lang) : folded;
-    const few = (rest: string | null) => rest != null && !/[,;，、]/.test(rest) && (dense(lang) ? rest.length <= 2 * BESIDES : rest.split(/\s+/).filter(Boolean).length <= BESIDES);
-    if (!work && weather.some((word) => few(besides(left, word, lang)))) return [{ do: "weather", date }];
+    const few = (rest: string | null): rest is string => rest != null && !/[,;，、]/.test(rest) && (dense(lang) ? rest.length <= 2 * BESIDES : rest.split(/\s+/).filter(Boolean).length <= BESIDES);
+    const sky = weather.filter((word) => isMarked(line, word, lang)).map((word) => besides(left, word, lang)).filter(few);
+    // "Will it rain", but "how does rain form" wants to know something.
+    if (sky.some((rest) => isBare(rest, lang))) return [{ do: "weather", date }];
+    if (sky.length && !work) return [ask, { do: "weather", date }];
     /** Nothing or a day: "what's on", "what's on Friday", "was steht am Freitag an". */
     const bare = (rest: string | null) => rest === "" || (rest != null && readWhen(rest, now, lang)?.text === "");
     const about = day.map(({ phrase, alone }) => ({ alone, rest: besides(left, phrase, lang), whole: besides(folded, phrase, lang) }))
       .filter(({ alone, rest, whole }) => (alone ? rest === "" || bare(whole) : rest != null));
     // "Plan my day" is for the agent, and the notes go along with it (`aboutTheDay` in src/talk/).
-    if (about.length) return !work && about.some(({ alone, rest }) => alone || few(rest)) ? [{ do: "day", date }] : [ask, { do: "day", date }];
+    if (about.length) return about.some(({ alone, rest }) => alone || (few(rest) && isBare(rest, lang))) ? [{ do: "day", date }] : [ask, { do: "day", date }];
   }
 
   const open = inside(plain, parts.open, lang);
   if (open && !work && !asksSomething(line, lang)) {
     if (ADDRESS.test(open)) return site(open);
-    if (open.split(" ").length <= NAME) return [{ do: "open", name: open }];
+    const words = open.split(" ");
+    if (words.length > NAME) return null;
+    // "Start with the introduction", "start over": hardly a program, unless it is written like one ("To Do").
+    const doubt = !dense(lang) && !/^\p{Lu}/u.test(open) && noName.includes(fold(words[0], lang));
+    return doubt ? [ask, { do: "open", name: open }] : [{ do: "open", name: open }];
   }
   return null;
 }
 
-/** A name has three words at most, and letters. */
+/** Names have three words at most, and letters. */
 const NAMES = /^\p{L}[\p{L}\p{M}'’.-]*(?: \p{L}[\p{L}\p{M}'’.-]*){0,2}$/u;
+/** Written like one: "Ada", "Ana de Armas". */
+const CAPITALS = /^\p{Lu}\p{Ll}[^ ]*(?: \p{L}[^ ]*)?(?: \p{Lu}[^ ]*)?$/u;
 /** "5 May 1990", "5 de mayo de 1990", "1990年5月5日": the year is nobody's business. */
 const YEAR = /(?:,|\s+del?)?\s*(?:19|20)\d\d\s*(?:年|년|года|року|г\.?)?/u;
 
-/** "Call me Taha", "my birthday is 5 May". */
-function aboutMe(plain: string, now: Date, lang: Lang): Wish | null {
-  const { parts, noName } = shapesOf(lang);
-  const name = inside(plain, parts.name, lang)?.replace(/["“”„«»「」]/g, "").trim();
-  // "Call me back", "call me at five": that is a call, and no name.
-  if (name && NAMES.test(name) && !noName.has(fold(name.split(" ")[0], lang)) && !readWhen(name, now, lang)) return { do: "me", what: "name", value: name };
+/**
+ * "Call me Taha", "my birthday is 5 May". A wrong name is worse than a question to the agent: one that is
+ * doubtful stands behind it, and what can be none ("call me a taxi", "my name is on the list") is not offered.
+ */
+function aboutMe(plain: string, line: string, now: Date, lang: Lang): { wish: Wish; doubt: boolean } | "asked" | null {
+  const { parts } = shapesOf(lang);
+  if (/[?？]\s*$/.test(line)) return null;
+  const sure = inside(plain, parts.name, lang);
+  const name = (sure ?? inside(plain, parts.maybe, lang))?.replace(/["“”„«»「」]/g, "").trim();
+  const like = name && NAMES.test(name) ? likeName(name, plain, sure != null, now, lang) : "none";
+  if (name && like !== "none") return { wish: { do: "me", what: "name", value: name }, doubt: like === "doubt" };
   const day = inside(plain, parts.birthday, lang)?.replace(YEAR, " ").replace(/\s+/g, " ").trim();
   const when = day ? readWhen(day, now, lang) : null;
-  const isDay = when && !when.text && !when.time && when.from == null && !when.repeat;
-  return isDay ? { do: "me", what: "birthday", value: when.date.slice(5) } : null;
+  if (!day || !when || when.text || when.time || when.from != null || when.repeat) return null;
+  // "Next week" is no birthday: one is the same day whenever it is told, or today or tomorrow.
+  const later = readWhen(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 100), lang);
+  const near = [0, 1].some((days) => new Date(when.date + "T00:00").getTime() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).getTime());
+  return near || later?.date.slice(5) === when.date.slice(5) ? { wish: { do: "me", what: "birthday", value: when.date.slice(5) }, doubt: false } : "asked";
+}
+
+/** Whether `name` can be one, said in `line`; `sure`: by words that are said for nothing else. */
+function likeName(name: string, line: string, sure: boolean, now: Date, lang: Lang): "name" | "doubt" | "none" {
+  const { noName } = shapesOf(lang);
+  const folded = fold(name, lang);
+  const loose = dense(lang) || lang === "ko";
+  // Typed like a name, in a line that isn't all "Like This": "my name is An". German writes every noun so.
+  if (sure && lang !== "de" && CAPITALS.test(name) && line.split(" ").some((word) => /^\p{Ll}/u.test(word) && !name.includes(word))) return "name";
+  if (loose ? noName.some((word) => folded.startsWith(word)) : folded.split(/[ -]/).some((word) => noName.includes(word))) return "none";
+  // What the reader knows as something else: "bana hava durumu de", "call me at five".
+  if (readWhen(name, now, lang) || asksSomething(name, lang) || isWork(name, lang)) return "none";
+  // Four signs are a name there, more are a sentence. Two small words are one only behind words for nothing else.
+  if (loose && !/\p{Lu}/u.test(name)) return name.replace(/ /g, "").length <= 4 && !(lang === "ko" && name.includes(" ")) ? "name" : "doubt";
+  return CAPITALS.test(name) || name.split(" ").length <= (sure ? 2 : 1) ? "name" : "doubt";
+}
+
+/** "utils.py", "main()", "max_width". */
+const IN_CODE = /\p{L}\.\p{Ll}{1,4}(?!\p{L})|\(\)|[{}<>_=]/u;
+/** Something for a text or a program, and none of one's own notes: "the difference between affect and effect". */
+function isForText(note: string, lang: Lang): boolean {
+  const folded = fold(note, lang);
+  const { text } = shapesOf(lang);
+  if (IN_CODE.test(note)) return true;
+  if (dense(lang) || lang === "ko") return text.some((word) => folded.includes(word));
+  return folded.split(/[^\p{L}\p{N}]+/u).some((word) => text.some((of) => besides(word, of, lang) === ""));
 }
 
 /** What everybody has a program for, by its plainest word, if `name` says nothing else: "maillerimi", "postamı" are the "mail". */
@@ -321,6 +388,11 @@ export function thingOf(name: string, lang: Lang): string | null {
   return shapesOf(lang).things.find(({ word }) => besides(folded, word, lang) === "")?.thing ?? null;
 }
 
+/** "24 hours in Paris", "24時間営業": a day or more at the beginning, and no word that says "in" so long. */
+const isTitle = ({ from, time }: When, line: string) =>
+  (from != null ? from >= 86_400_000 : time === "00:00") && /^\d+\s*\p{L}{2,}/u.test(line)
+  && !/^\d+\s*(?:\p{L}*[後后후뒤]|\p{L}+\s+(?:후|뒤|sonra|içinde|later|from now|später|después|dopo|depois|plus tard|nữa|sau|lagi|później|спустя|потому))/u.test(line);
+
 /** What a time in `line` makes of it. */
 function byTime(raw: string, line: string, now: Date, lang: Lang): Wish[] {
   const when = readWhen(unasked(line), now, lang);
@@ -328,7 +400,7 @@ function byTime(raw: string, line: string, now: Date, lang: Lang): Wish[] {
   // A day and nothing else: what is on it.
   if (!when.text && when.from == null && !when.time && !when.repeat) return [{ do: "day", date: when.date }];
   const wish: Wish = when.from != null ? { do: "timer", ms: when.from, text: when.text } : { do: "note", text: when.text, when };
-  // A question, or work for the head: the time in it is a part of it.
-  const thinks = asksSomething(line, lang) || (isWork(line, lang) && !isForOneself(line, when.text, lang));
+  // A question, something told, or work for the head: the time in it is a part of it.
+  const thinks = asksSomething(line, lang) || isTold(line, lang) || isTitle(when, line) || (isWork(line, lang) && !isForOneself(line, when.text, lang));
   return when.text && thinks ? [{ do: "ask", text: raw }, wish] : [wish];
 }

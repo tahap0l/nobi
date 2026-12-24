@@ -13,7 +13,7 @@ import { capital } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
-import { k } from "../i18n/talk";
+import { k, kName } from "../i18n/talk";
 import { joinName } from "../ui/cards/day-event";
 import { h, icon } from "../ui/dom";
 import { acts, button, say, trouble } from "./does";
@@ -56,7 +56,7 @@ export const asksFirst = (how: string): boolean => how === "morning" && State.se
 /** What it says of its own accord. One press, and it never does so again. */
 function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
   const { name, rows, more, weather, session, minutes } = facts;
-  const hello = { birthday: name ? k("k.nudge.birthdayOf", { name }) : k("k.nudge.birthday"), morning: name ? k("k.nudge.morning", { name }) : k("k.hi.morning") };
+  const hello = { birthday: name ? kName("k.nudge.birthdayOf", name) : k("k.nudge.birthday"), morning: name ? kName("k.nudge.morning", name) : k("k.hi.morning") };
   // Answered or closed, it has been read; run out, it still stands there for whoever asks what it was.
   const settle = (on: boolean) => () => { void Bridge.nudgeSet(reason, on); hands.over(el); };
   const show = button(k("k.show"), () => { hands.over(el); void Bridge.buddyOpenIsland(); }, true);

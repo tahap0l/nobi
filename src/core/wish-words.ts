@@ -43,13 +43,13 @@ export interface WishWords {
 
 export const WISH_WORDS: Record<Lang, WishWords> = {
   en: {
-    weather: "weather|forecast|umbrella|rain|temperature|raining|snow|snowing", day: "what's on …|what do i have …|what do i have to do …|what have i got …|what's happening …|my day|agenda|calendar|schedule|to-do list|my tasks", hello: "good morning",
-    song: "what's playing|what song is this|which song", play: "play|play music|resume the music", pause: "pause|pause the music|stop the music",
+    weather: "weather|forecast|umbrella|rain|temperature|raining|snow|snowing", day: "what's on …|whats on …|what do i have …|what do i have to do …|what have i got …|what's happening …|my day|agenda|calendar|schedule|to-do list|my tasks", hello: "good morning",
+    song: "what's playing|whats playing|what song is this|which song", play: "play|play music|resume the music", pause: "pause|pause the music|stop the music",
     next: "next song|next track|skip|skip this song", previous: "previous song|previous track|last song", louder: "louder|volume up|turn it up", quieter: "quieter|volume down|turn it down",
     mute: "mute|sound off", micOff: "mute my microphone|microphone off|mic off", lock: "lock the screen|lock my computer|lock", shot: "screenshot|take a screenshot",
     awake: "keep awake|stay awake|don't sleep|keep the screen on", dark: "dark mode", light: "light mode",
     look: "look at my screen|what's on my screen|what is this|help me with this", open: "open the …|open my …|open …|launch …|start …|go to …", remind: "remind me to …|remind me about …|remind me that …|remind me …|reminder: …|reminder …", link: "to …|that …|about …", call: "wake me up|wake me|ping me|let me know|tell me|remind me|timer|set a timer|start a timer|set an alarm",
-    timer: "set a timer for …|set a timer …|timer for …|timer …|… timer|set an alarm for …|alarm at …|alarm …|countdown …", note: "note: …|note …|add …|todo …|to do: …",
+    timer: "set a timer for …|set a timer …|timer for …|timer …|… timer|set an alarm for …|alarm at …|alarm …|countdown …", note: "note: …|note …|add …|todo: …|to do: …",
     volume: "volume …|volume to …|sound …|set volume to …|set the volume to …", brightness: "brightness …|brightness to …|set brightness to …|set the brightness to …",
   },
   tr: {
@@ -83,7 +83,7 @@ export const WISH_WORDS: Record<Lang, WishWords> = {
     volume: "volumen …|volumen al …|volumen a …|pon el volumen al …|pon el volumen a …", brightness: "brillo …|brillo al …|brillo a …|pon el brillo al …|pon el brillo a …",
   },
   fr: {
-    weather: "météo|temps qu'il fait|pluie|parapluie|température|pleuvoir|pleut|pleuvra|neige|neiger", day: "qu'est-ce que j'ai …|qu'ai-je …|ma journée|agenda|calendrier|tâches", hello: "bonjour",
+    weather: "météo|temps qu'il fait|pluie|parapluie|température|pleuvoir|pleut|pleuvra|neige|neiger", day: "qu'est-ce que j'ai …|qu'ai-je …|j'ai quoi …|ma journée|agenda|calendrier|tâches", hello: "bonjour",
     song: "qu'est-ce qui passe|c'est quoi cette chanson|quelle chanson", play: "lecture|mets la musique|lance la musique", pause: "pause|mets en pause|arrête la musique",
     next: "chanson suivante|suivant|passe cette chanson", previous: "chanson précédente|précédent", louder: "plus fort|monte le son", quieter: "moins fort|baisse le son",
     mute: "coupe le son|muet", micOff: "coupe le micro|micro coupé", lock: "verrouille l'écran|verrouiller", shot: "capture d'écran|fais une capture",
@@ -144,14 +144,14 @@ export const WISH_WORDS: Record<Lang, WishWords> = {
     volume: "volume …|volume em …|som …|som em …|coloca o volume em …", brightness: "brilho …|brilho em …|coloca o brilho em …",
   },
   ru: {
-    weather: "погода|дождь|зонт|температура|снег", day: "что у меня …|мой день|планы|календарь|задачи|дела", hello: "доброе утро", song: "что играет|что за песня", play: "включи музыку|воспроизвести|играй", pause: "пауза|останови музыку",
+    weather: "погода|дождь|зонт|температура|снег", day: "что у меня …|мой день|планы|календарь|задачи|мои дела|какие дела|дела на", hello: "доброе утро", song: "что играет|что за песня", play: "включи музыку|воспроизвести|играй", pause: "пауза|останови музыку",
     next: "следующая песня|следующий трек|пропустить", previous: "предыдущая песня|предыдущий трек", louder: "громче", quieter: "тише", mute: "выключи звук|без звука", micOff: "выключи микрофон", lock: "заблокируй экран|заблокируй компьютер",
     shot: "скриншот|снимок экрана", awake: "не засыпай|не давай компьютеру уснуть", dark: "тёмная тема|тёмный режим", light: "светлая тема|светлый режим", look: "посмотри на мой экран|что это|помоги с этим", open: "открой …|запусти …",
     remind: "напомни мне о …|напомни о …|напомни мне …|напомни …|напоминание: …", link: "о …|об …|про …|что …|чтобы …", call: "скажи|скажи мне|дай знать|разбуди меня|напомни|напомни мне|поставь таймер|поставь будильник", timer: "таймер на …|таймер …|поставь таймер на …|будильник на …|будильник …", note: "заметка: …|запиши …|добавь …",
     volume: "громкость …|громкость на …|звук …|звук на …|поставь громкость на …", brightness: "яркость …|яркость на …|поставь яркость на …",
   },
   uk: {
-    weather: "погода|дощ|парасолька|температура|сніг", day: "що в мене …|мій день|плани|календар|завдання|справи", hello: "доброго ранку", song: "що грає|що за пісня", play: "увімкни музику|відтворити|грай", pause: "пауза|зупини музику",
+    weather: "погода|дощ|парасолька|температура|сніг", day: "що в мене …|мій день|плани|календар|завдання|мої справи|які справи|справи на", hello: "доброго ранку", song: "що грає|що за пісня", play: "увімкни музику|відтворити|грай", pause: "пауза|зупини музику",
     next: "наступна пісня|наступний трек|пропустити", previous: "попередня пісня|попередній трек", louder: "гучніше", quieter: "тихіше", mute: "вимкни звук|без звуку", micOff: "вимкни мікрофон", lock: "заблокуй екран|заблокуй комп'ютер",
     shot: "знімок екрана|скриншот", awake: "не засинай|не давай комп'ютеру заснути", dark: "темна тема|темний режим", light: "світла тема|світлий режим", look: "подивись на мій екран|що це|допоможи з цим", open: "відкрий …|запусти …",
     remind: "нагадай мені про …|нагадай про …|нагадай мені …|нагадай …|нагадування: …", link: "про …|що …|щоб …", call: "скажи|скажи мені|дай знати|розбуди мене|нагадай|нагадай мені|постав таймер|постав будильник", timer: "таймер на …|таймер …|постав таймер на …|будильник на …|будильник …", note: "нотатка: …|запиши …|додай …",
@@ -167,13 +167,13 @@ export const WISH_WORDS: Record<Lang, WishWords> = {
   "zh-Hans": {
     weather: "天气|下雨|雨伞|气温|下雪|带伞", day: "有什么 …|有什么安排 …|安排|日程|日历|待办", hello: "早上好", song: "这是什么歌|在放什么", play: "播放|放音乐|播放音乐", pause: "暂停|暂停音乐|停止音乐", next: "下一首|跳过", previous: "上一首",
     louder: "大声点|调大音量", quieter: "小声点|调小音量", mute: "静音|关掉声音", micOff: "关闭麦克风|麦克风静音", lock: "锁屏|锁定屏幕|锁定电脑", shot: "截图|截屏", awake: "别睡|保持唤醒|保持亮屏", dark: "深色模式", light: "浅色模式",
-    look: "看看我的屏幕|这是什么|帮我看看这个", open: "打开…|启动…", remind: "提醒我…|提醒：…", link: "要…", call: "告诉我|叫我|叫醒我|叫我起床|提醒我|定个闹钟|定闹钟", timer: "计时…|倒计时…|…倒计时|闹钟…", note: "记一下…|备注：…|添加…",
+    look: "看看我的屏幕|这是什么|帮我看看这个", open: "打开…|启动…", remind: "提醒我…|提醒：…|叫我…", link: "要…", call: "告诉我|叫我|叫醒我|叫我起床|提醒我|定个闹钟|定闹钟", timer: "计时…|倒计时…|…倒计时|闹钟…", note: "记一下…|备注：…|添加…",
     volume: "音量…|音量调到…|把音量调到…|声音…", brightness: "亮度…|亮度调到…|把亮度调到…",
   },
   "zh-Hant": {
     weather: "天氣|下雨|雨傘|氣溫|下雪|帶傘", day: "有什麼 …|有什麼行程 …|行程|行事曆|待辦", hello: "早安", song: "這是什麼歌|在播什麼", play: "播放|放音樂|播放音樂", pause: "暫停|暫停音樂|停止音樂", next: "下一首|跳過", previous: "上一首",
     louder: "大聲點|調高音量", quieter: "小聲點|調低音量", mute: "靜音|關掉聲音", micOff: "關閉麥克風|麥克風靜音", lock: "鎖定螢幕|鎖定電腦|鎖定", shot: "螢幕截圖|截圖", awake: "別睡|保持喚醒|保持亮著", dark: "深色模式", light: "淺色模式",
-    look: "看看我的螢幕|這是什麼|幫我看看這個", open: "打開…|開啟…|啟動…", remind: "提醒我…|提醒：…", link: "要…", call: "告訴我|叫我|叫醒我|叫我起床|提醒我|設個鬧鐘|設鬧鐘", timer: "計時…|倒數…|…倒數|鬧鐘…", note: "記一下…|備註：…|新增…",
+    look: "看看我的螢幕|這是什麼|幫我看看這個", open: "打開…|開啟…|啟動…", remind: "提醒我…|提醒：…|叫我…", link: "要…", call: "告訴我|叫我|叫醒我|叫我起床|提醒我|設個鬧鐘|設鬧鐘", timer: "計時…|倒數…|…倒數|鬧鐘…", note: "記一下…|備註：…|新增…",
     volume: "音量…|音量調到…|把音量調到…|聲音…", brightness: "亮度…|亮度調到…|把亮度調到…",
   },
 };

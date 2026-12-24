@@ -451,3 +451,8 @@ const en: { [K in keyof typeof tr]: string } = {
 /** The bubble's words in the language the app speaks. */
 export const k = defineMessages(tr, en);
 export type TalkKey = keyof typeof tr;
+
+/** Japanese and Korean put a title behind every name, and who says "アキラさんと呼んで" brings one along: one is enough. */
+export const oneTitle = (text: string): string => text.replace(/(さん|ちゃん|くん|君|様|さま)さん/g, "$1").replace(/(님|씨)님/g, "$1");
+/** A text with the user's own name in it. */
+export const kName = (key: "k.me.name" | "k.do.name" | "k.nudge.morning" | "k.nudge.birthdayOf", name: string): string => oneTitle(k(key, { name }));
