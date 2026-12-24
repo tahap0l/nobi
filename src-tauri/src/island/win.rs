@@ -47,6 +47,8 @@ static NOT_SHARED: AtomicBool = AtomicBool::new(false);
 /// So many are just taking a picture that Nobi's windows aren't to be in (`look/win.rs`).
 static LOOKS: AtomicU32 = AtomicU32::new(0);
 
+/// True of a window that is shown. Of a hidden one that was shown before Windows says no, whatever it was told, and yes
+/// again as soon as that is shown.
 fn is_unseen(hwnd: HWND) -> bool {
     let mut now = WDA_NONE.0;
     // SAFETY: a window of this process, and `now` is written to only during the call.
@@ -178,8 +180,10 @@ mod tests {
                 assert!(is_unseen(hwnd), "in the middle of a look nothing changes that");
                 is_shown(false);
             }
+            // SAFETY: that window.
+            let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
             assert!(is_unseen(hwnd), "hidden meanwhile: that waits, too");
-            is_shown(true);
+            may_be_seen(hwnd.0);
             assert!(!is_unseen(hwnd));
         }
         // SAFETY: that window.
