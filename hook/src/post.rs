@@ -27,7 +27,7 @@ const LOOK: Duration = Duration::from_secs(5);
 #[cfg(windows)]
 const LOOK: Duration = Duration::from_secs(60);
 /// What may have come of a message.
-const CAME: [&str; 3] = ["took", "busy", "dropped"];
+const CAME: [&str; 4] = ["took", "busy", "dropped", "filled"];
 
 pub fn run(args: &[String]) {
     match args {

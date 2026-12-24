@@ -39,6 +39,8 @@ pub enum Came {
     Took,
     /// It is at work after all.
     Busy,
+    /// The user has stopped it, and nobody else may begin a turn: the message stands in its box, for them to send.
+    Filled,
     /// Claude Code wouldn't have it, or nobody said anything in time.
     Unsaid,
     /// Nobody listens for this session.
@@ -108,6 +110,7 @@ pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, 
         let came = match letter["came"].as_str() {
             Some("took") => Came::Took,
             Some("busy") => Came::Busy,
+            Some("filled") => Came::Filled,
             _ => Came::Unsaid,
         };
         if let Some(number) = letter["id"].as_u64().filter(|_| from_there) {
@@ -274,7 +277,8 @@ mod tests {
         while !hears(s) {
             tokio::task::yield_now().await;
         }
-        for (word, came) in [("took", Came::Took), ("busy", Came::Busy), ("dropped", Came::Unsaid)] {
+        let words = [("took", Came::Took), ("busy", Came::Busy), ("filled", Came::Filled), ("dropped", Came::Unsaid)];
+        for (word, came) in words {
             let said = tokio::spawn(say(s, "use pnpm\nnot npm"));
             let got = line(&mut relay).await;
             assert_eq!(got["say"], "use pnpm\nnot npm");

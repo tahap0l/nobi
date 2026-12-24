@@ -1059,6 +1059,11 @@ export class Island {
     if (!s) return false;
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
+      if (way === "filled") {
+        this.flash(t("tell.filled"), "info");
+        this.goesTo(s);
+        return true;
+      }
       // Typed, it comes back as a prompt of the session's (its own event).
       if (way === "queued" && note !== null) s.told.push({ id: note, text });
       Sound.play("blip");
@@ -1079,9 +1084,13 @@ export class Island {
     }
     this.flash(t("tell.copied"), "info");
     await this.looksForTheWay(id);
-    // With something to read on its page the island stays open above the window.
-    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && !s.shut && this.collapse());
+    this.goesTo(s);
     return true;
+  }
+
+  /** Brings a session's window up. The island stays open above it while its page has something to say. */
+  private goesTo(s: Session) {
+    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && !s.shut && this.collapse());
   }
 
   /** Whether a message would go straight into a Claude Code that waits, and if not what its page says to that. */
