@@ -60,6 +60,15 @@ const LONGEST_REQUEST: usize = 3000;
 const LONGEST_NAME: usize = 200;
 const LONGEST_FINDINGS: usize = 600;
 
+/// Without a connection a message shrinks at one of these, each so long after the one before.
+const AGAIN: [Duration; 3] = if cfg!(test) {
+    [Duration::ZERO; 3]
+} else {
+    [Duration::from_secs(5), Duration::from_secs(60), Duration::from_secs(600)]
+};
+/// Nobi ends no later for that than this.
+const GOES_WITHIN: Duration = Duration::from_secs(2);
+
 const KEYRING_SERVICE: &str = "Nobi";
 const KEYRING_USER: &str = "telegram-bot";
 
@@ -473,6 +482,15 @@ struct Open {
     allow: bool,
 }
 
+/// A message with a request in it, until one line stands in its place.
+#[derive(Clone)]
+struct Stands {
+    to: Arc<Paired>,
+    id: i64,
+    asked: bool,
+    about: String,
+}
+
 #[derive(Default)]
 struct Kept {
     paired: Option<Arc<Paired>>,
@@ -481,6 +499,8 @@ struct Kept {
     pairing: Option<Pairing>,
     /// By the word a message's buttons carry.
     open: HashMap<String, Open>,
+    /// By the same word.
+    stands: HashMap<String, Stands>,
     listening: bool,
     /// The number of the next update wanted from Telegram.
     next: i64,
@@ -597,12 +617,36 @@ impl Inner {
             return;
         };
         log::line(format!("id={request} sent to the phone"));
+        let stands = Stands { to, id, asked: message.deny, about: message.about };
+        self.kept().stands.insert(word.clone(), stands.clone());
         self.clone().listen();
         let end = over.await.unwrap_or(End { decision: "none".into(), by: String::new() });
         self.kept().open.remove(&word);
-        let text = format!("{} · {}", closing(message.deny, &end.decision, &end.by), message.about);
+        let mut again = AGAIN.into_iter();
+        while self.shrink(&stands, &end).await == Err(Trouble::Offline) {
+            let Some(pause) = again.next() else { return };
+            tokio::time::sleep(pause).await;
+        }
+        self.kept().stands.remove(&word);
+    }
+
+    /// Takes the request out of its message: one line says what became of it.
+    async fn shrink(&self, Stands { to, id, asked, about }: &Stands, end: &End) -> Result<(), Trouble> {
+        let text = format!("{} · {about}", closing(*asked, &end.decision, &end.by));
         let body = json!({ "chat_id": to.chat, "message_id": id, "text": text });
-        let _ = self.line.ask::<Value>(&to.token, "editMessageText", &body).await;
+        self.line.ask::<Value>(&to.token, "editMessageText", &body).await.map(drop)
+    }
+
+    /// Nobi ends, and no request that still stands there is waited for any more.
+    async fn shrink_all(self: Arc<Self>, all: Vec<Stands>) {
+        let mut shrinks = tokio::task::JoinSet::new();
+        for stands in all {
+            let me = self.clone();
+            shrinks.spawn(async move {
+                let _ = me.shrink(&stands, &End { decision: "none".into(), by: String::new() }).await;
+            });
+        }
+        let _ = tokio::time::timeout(GOES_WITHIN, async { while shrinks.join_next().await.is_some() {} }).await;
     }
 
     /// Reads what the bot is told, as long as there is something to be told: a
@@ -845,6 +889,19 @@ impl Phone {
     }
 }
 
+/// Nobi ends: what stands on the phone of a request doesn't stay there. It begins at once, and what this gives waits
+/// for it.
+pub fn finish(app: &AppHandle) -> impl FnOnce() {
+    let phone = app.try_state::<Phone>().map(|phone| phone.0.clone());
+    let shrinks = phone.and_then(|phone| {
+        let all: Vec<Stands> = phone.kept().stands.drain().map(|(_, stands)| stands).collect();
+        (!all.is_empty()).then(|| tauri::async_runtime::spawn(phone.shrink_all(all)))
+    });
+    move || {
+        let _ = shrinks.map(tauri::async_runtime::block_on);
+    }
+}
+
 /// Sends a request to the phone if nobody answers it here first. Quiet hours
 /// and do-not-disturb hold for the phone as well; full screen does not.
 pub fn offer(app: &AppHandle, settings: &Settings, asked: &Asked) -> Trip {
@@ -948,6 +1005,8 @@ mod tests {
         updates: Mutex<VecDeque<Value>>,
         /// Answers `sendMessage` with this status instead.
         refuse: Mutex<Option<u16>>,
+        /// So many times nothing can be edited.
+        away: Mutex<u32>,
         numbers: Mutex<i64>,
     }
 
@@ -994,6 +1053,10 @@ mod tests {
                     Some(status) => (status, json!({ "ok": false, "error_code": status, "description": "no" })),
                     None => ok(json!({ "message_id": 5 })),
                 },
+                "editMessageText" if *self.away.lock().unwrap() > 0 => {
+                    *self.away.lock().unwrap() -= 1;
+                    (502, Value::Null)
+                }
                 _ => ok(json!(true)),
             }
         }
@@ -1193,6 +1256,31 @@ mod tests {
             s.telegram.presses(TAHA, allow);
             until("it stops listening", || !s.phone.kept().listening).await;
             assert_eq!(s.shelf.answers.lock().unwrap().len(), 1);
+        });
+    }
+
+    #[test]
+    fn a_request_does_not_stay_on_the_phone_when_nobi_ends_or_the_line_was_down() {
+        run(async {
+            let s = connected().await;
+            // Answered while there was no connection: a little later.
+            *s.telegram.away.lock().unwrap() = 2;
+            let trip = s.carry(bash("npm install zod"));
+            s.sent().await;
+            trip.over("deny", "user");
+            until("it is given up on or done", || s.telegram.of("editMessageText").len() == 3).await;
+            until("nothing stands there", || s.phone.kept().stands.is_empty()).await;
+
+            // Nobi ends while two of them wait.
+            let _waits = [s.carry(bash("npm install react")), s.carry(bash("npm install preact"))];
+            until("both stand there", || s.phone.kept().stands.len() == 2).await;
+            let all: Vec<Stands> = s.phone.kept().stands.drain().map(|(_, stands)| stands).collect();
+            s.phone.clone().shrink_all(all).await;
+            let left = s.telegram.of("editMessageText");
+            assert_eq!(left.len(), 5);
+            for text in left.iter().map(|edit| edit["text"].as_str().unwrap()) {
+                assert!(!text.contains("install") && text.ends_with(" · Bash · shop-web"), "{text}");
+            }
         });
     }
 

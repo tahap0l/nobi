@@ -263,13 +263,13 @@ fn points(at: Pair, door: Door, ours: &[Option<(f64, f64, f64, f64)>]) -> bool {
     door == Door::Key && !ours.iter().flatten().any(on)
 }
 
-/// Takes the picture and opens the bubble with it. Returns at once.
-pub fn now(app: &AppHandle, door: Door) {
+/// Takes the picture and opens the bubble with it. Returns at once; false: one is being taken already.
+pub fn now(app: &AppHandle, door: Door) -> bool {
     if BUSY.swap(true, Ordering::SeqCst) {
-        return;
+        return false;
     }
     let (app, busy) = (app.clone(), Busy);
-    let _ = std::thread::Builder::new().name("look".into()).spawn(move || {
+    let looks = std::thread::Builder::new().name("look".into()).spawn(move || {
         let _busy = busy;
         let (news, of) = look(&app, door);
         if let Ok(about) = serde_json::to_string(&news) {
@@ -278,6 +278,7 @@ pub fn now(app: &AppHandle, door: Door) {
         // The page is on its way with it: nobody waits for this.
         *kept() = of.map(|(on, pixels)| Kept { id: news.id, on, marks: Marks::of(&pixels) });
     });
+    looks.is_ok()
 }
 
 /// What the page is told, and the pixels it was made of with the display they show.
@@ -338,8 +339,8 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
 
 /// The bubble's own way in, and its picture's.
 #[tauri::command(async)]
-pub fn look_now(app: AppHandle, display: Option<usize>) {
-    now(&app, Door::Page(display));
+pub fn look_now(app: AppHandle, display: Option<usize>) -> bool {
+    now(&app, Door::Page(display))
 }
 
 /// The picture itself, handed over once.
