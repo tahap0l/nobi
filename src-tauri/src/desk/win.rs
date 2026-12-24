@@ -15,9 +15,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, EnumWindows, GetForegroundWindow, GetLayeredWindowAttributes, GetMessageW, GetShellWindow,
     GetWindowLongPtrW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, MsgWaitForMultipleObjects,
     PeekMessageW, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
-    EVENT_SYSTEM_MINIMIZESTART, GWL_EXSTYLE, GWL_STYLE, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, OBJID_WINDOW,
-    PM_REMOVE, QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_LAYERED,
-    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_THICKFRAME,
+    EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART, GWL_EXSTYLE, GWL_STYLE,
+    LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, MSG, OBJID_WINDOW, PM_REMOVE, QS_ALLINPUT, WINEVENT_OUTOFCONTEXT,
+    WINEVENT_SKIPOWNPROCESS, WS_CAPTION, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_THICKFRAME,
 };
 
 use super::{Pane, Rect};
@@ -151,6 +151,9 @@ fn follow_front() {
 /// The system's word that something happened to a window. Called by this module's thread, out of its
 /// message loop.
 unsafe extern "system" fn heard(_: HWINEVENTHOOK, event: u32, win: HWND, object: i32, child: i32, _: u32, _: u32) {
+    if let (EVENT_SYSTEM_MOVESIZESTART | EVENT_SYSTEM_MOVESIZEEND, Some(app)) = (event, APP.get()) {
+        crate::aside::taken(app, event == EVENT_SYSTEM_MOVESIZESTART);
+    }
     // A caret, a pointer and every button tell of their moves, too: only the window in front counts.
     let moves = event == EVENT_OBJECT_LOCATIONCHANGE;
     if moves && (object != OBJID_WINDOW.0 || child != 0 || FRONT.with(|front| front.get().0) != win) {
@@ -174,6 +177,7 @@ pub fn watch(app: AppHandle) {
         unsafe {
             SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(heard), 0, 0, HOOK);
             SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, None, Some(heard), 0, 0, HOOK);
+            SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND, None, Some(heard), 0, 0, HOOK);
             follow_front();
             let mut message = MSG::default();
             while GetMessageW(&mut message, None, 0, 0).0 > 0 {

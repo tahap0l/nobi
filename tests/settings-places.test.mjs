@@ -60,7 +60,7 @@ const KEPT = {
 const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
 
 /** Commands that change a setting in Rust. */
-const COMMANDS = { setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
+const COMMANDS = { islandPut: ["islandSpot", "position", "edge"], islandScreen: ["screen", "islandSpot"], setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
 
 /** One choice that makes several settings of itself: src/core/lively.ts. */
 const CHOICES = { beLively: ["buddyWhen", "buddyRoam", "buddyMotion"] };

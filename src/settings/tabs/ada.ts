@@ -1,40 +1,103 @@
 // Ada: where the island lives, how large it is and how it behaves.
 
-import { ISLAND_IDLE, ISLAND_SIZE, type Settings } from "../../core/settings-model";
-import { getPlatform } from "../../i18n/core";
+import { ISLAND_PLACES, placeOf, shareOf } from "../../core/place";
+import { APP_HOW, ISLAND_IDLE, ISLAND_OVER, ISLAND_SIZE, type AppRule, type IslandSpot, type Settings } from "../../core/settings-model";
+import { hasSay } from "../../island/way";
+import { getLang, getPlatform, isWayland } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t } from "../i18n";
-import type { Tab } from "../nav";
+import { app, rerender, type Tab } from "../nav";
 import { ifChanged, settings, update } from "../store";
-import { card, fmtMinutes, fmtPct, rovingRadios, row, segmented, select, slider, toggle } from "../ui";
+import { button, card, fmtMinutes, fmtPct, openMenu, rovingRadios, row, segmented, select, slider, toast, toggle } from "../ui";
 
-/** The six places it can have, on a small screen; the one it has is lit. */
+/** The eight places that have a name, on a small screen; the one it has is lit. Left anywhere else, it lies there as well. */
 function placePicker(s: Settings): HTMLElement {
   const wrap = h("div", { class: "spots", role: "radiogroup", "aria-label": t("genel.position") });
-  const spots = (["top", "bottom"] as const).flatMap((edge) =>
-    (["left", "center", "right"] as const).map((position) => {
-      const name = `${t(`genel.edge.${edge}`)} · ${t(`genel.pos.${position}`)}`;
-      const on = s.edge === edge && s.position === position;
-      const spot = h(
-        "button",
-        { type: "button", class: `spot ${edge} ${position}`, role: "radio", "aria-checked": String(on), "aria-label": name, title: name, "data-fk": `spot:${edge}:${position}` },
-        h("span"),
-      );
-      spot.addEventListener("click", () => {
-        for (const other of spots) other.setAttribute("aria-checked", String(other === spot));
-        roving.stops();
-        update((x) => {
-          x.edge = edge;
-          x.position = position;
-        });
-      });
-      return spot;
+  const now = placeOf(s);
+  const spots = ISLAND_PLACES.map((place) => {
+    const name = t(`place.${place}`);
+    const spot = h(
+      "button",
+      { type: "button", class: `spot at-${place}`, role: "radio", "aria-checked": String(place === now), "aria-label": name, title: name, "data-fk": `spot:${place}` },
+      h("span"),
+    );
+    spot.addEventListener("click", () => {
+      for (const other of all) other.setAttribute("aria-checked", String(other === spot));
+      left?.remove();
+      roving.stops();
+      void api.islandPut(place);
+    });
+    return spot;
+  });
+  const left = s.islandSpot && !now ? leftThere(s.islandSpot) : null;
+  const all = left ? [...spots, left] : spots;
+  wrap.append(...all);
+  const roving = rovingRadios(wrap, all);
+  return wrap;
+}
+
+/** Where the user has left it, a place without a name. */
+function leftThere(spot: IslandSpot): HTMLButtonElement {
+  const name = t("place.left-there");
+  const el = h(
+    "button",
+    { type: "button", class: "spot left-there", role: "radio", "aria-checked": "true", "aria-label": name, title: name, "data-fk": "spot:left-there", "data-cling": spot.cling ?? "" },
+    h("span"),
+  );
+  const [x, y] = shareOf(spot, app.display);
+  el.style.setProperty("--x", String(x));
+  el.style.setProperty("--y", String(y));
+  return el;
+}
+
+/** Which display: on one of its own it stays until the user says otherwise. */
+function screenPicker(s: Settings): HTMLElement {
+  const own = Boolean(s.islandSpot?.on);
+  const named = [
+    ["primary", t("genel.screen.primary")],
+    ["cursor", t("genel.screen.cursor")],
+  ] as const;
+  return segmented<Settings["screen"] | "own">(
+    own ? [...named, ["own", t("genel.screen.own")] as const] : named,
+    own ? "own" : s.screen,
+    (v) => {
+      if (v === "own") return;
+      if (own) void api.islandScreen(v);
+      else update((x) => (x.screen = v));
+    },
+    { fk: "screen", label: t("genel.screen") },
+  );
+}
+
+/** Programs the island behaves otherwise for while they are in front. The same choices stand in its own menu (island_menu.rs). */
+function appRules(s: Settings): HTMLElement {
+  const choices = [["", t("ada.app.none")], ...APP_HOW.map((how) => [how, t(`ada.app.${how}`)] as const)] as const;
+  const change = (app: string, name: string, how: "" | AppRule["how"]) => {
+    update((x) => {
+      x.islandApps = x.islandApps.filter((rule) => rule.app !== app);
+      if (how) x.islandApps.push({ app, name, how });
+      x.islandApps.sort((a, b) => a.name.localeCompare(b.name, getLang()));
+    });
+    rerender("ada");
+  };
+  const add = button(t("ada.app.add"), { kind: "ghost", icon: "plus", fk: "islandApps" });
+  add.setAttribute("aria-haspopup", "menu");
+  add.addEventListener("click", () =>
+    void api.appsOpen().then((open) => {
+      const known = new Set(settings().islandApps.map((rule) => rule.app.toLowerCase()));
+      const left = (open ?? []).filter(({ app }) => !known.has(app.toLowerCase()));
+      // Begun with the choice one adds a program for: over its window the island would go.
+      if (left.length) openMenu(add, left.map(({ app, name }) => ({ label: name, onClick: () => change(app, name, "stay") })), t("ada.app.open"));
+      else toast(t("ada.app.nothing"), "info");
     }),
   );
-  wrap.append(...spots);
-  const roving = rovingRadios(wrap, spots);
-  return wrap;
+  return card(
+    { title: t("ada.apps"), icon: "sessions", actions: [add], cls: s.islandApps.length ? "" : "card-bare" },
+    ...s.islandApps.map(({ app, name, how }) =>
+      row(name, null, select<"" | AppRule["how"]>(choices, how, (v) => change(app, name, v), { label: name, fk: `app:${app}` }), "app-rule"),
+    ),
+  );
 }
 
 function render(): HTMLElement {
@@ -82,29 +145,39 @@ function render(): HTMLElement {
       row(
         t("genel.screen"),
         null,
-        segmented(
-          [
-            ["primary", t("genel.screen.primary")],
-            ["cursor", t("genel.screen.cursor")],
-          ] as const,
-          s.screen,
-          (v) => update((x) => (x.screen = v)),
-          { fk: "screen", label: t("genel.screen") },
-        ),
+        screenPicker(s),
       ),
     ),
     card(
       { title: t("ada.behaviour"), icon: "sessions" },
-      row(
-        t("ada.idle"),
-        null,
-        select<Settings["islandIdle"]>(
-          ISLAND_IDLE.map((id) => [id, t(`ada.idle.${id}`)] as const),
-          s.islandIdle,
-          (v) => update((x) => (x.islandIdle = v)),
-          { label: t("ada.idle"), fk: "islandIdle", cls: "select-weather" },
-        ),
-      ),
+      hasSay(s.islandOver, isWayland())
+        ? row(
+            t("ada.over"),
+            null,
+            segmented(
+              ISLAND_OVER.map((over) => [over, t(`ada.over.${over}`)] as const),
+              s.islandOver,
+              (v) => {
+                update((x) => (x.islandOver = v));
+                // The next row is for whoever has the island there while nothing goes on.
+                rerender("ada");
+              },
+              { fk: "islandOver", label: t("ada.over") },
+            ),
+          )
+        : null,
+      s.islandOver === "needed"
+        ? null
+        : row(
+            t("ada.idle"),
+            null,
+            select<Settings["islandIdle"]>(
+              ISLAND_IDLE.map((id) => [id, t(`ada.idle.${id}`)] as const),
+              s.islandIdle,
+              (v) => update((x) => (x.islandIdle = v)),
+              { label: t("ada.idle"), fk: "islandIdle", cls: "select-weather" },
+            ),
+          ),
       row(
         t("ada.hover"),
         null,
@@ -164,6 +237,7 @@ function render(): HTMLElement {
         ),
       ),
     ),
+    appRules(s),
   );
 }
 

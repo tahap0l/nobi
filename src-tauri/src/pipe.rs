@@ -2095,6 +2095,14 @@ pub fn shown(app: &AppHandle, request_id: &str) {
     }
 }
 
+/// The island has been carried somewhere else, and its card with it: what stands there now counts as newly shown.
+/// Only ever stricter, like `shown`.
+pub fn moved(app: &AppHandle) {
+    let now = Instant::now();
+    let pending = app.state::<Pending>();
+    pending.0.lock().unwrap().values_mut().filter(|w| w.shown_at.is_some()).for_each(|w| w.shown_at = Some(now));
+}
+
 /// Every request still waiting, oldest first, as the island was sent it in the
 /// `hook` event — for an island that reloaded and lost its cards. Each also says
 /// how long it has waited (`nobi_waited_ms`), so a card put back counts down
@@ -2307,7 +2315,8 @@ enum Backing {
 /// `too_soon` it drops without a word, since it is a click meant for the card
 /// before (the second half of a double click, the end of a hold).
 fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> Result<(), String> {
-    if too_soon(since, Instant::now()) {
+    // In a hand its buttons take nothing until it stands (`moved`).
+    if crate::carry::has_it() || too_soon(since, Instant::now()) {
         log::line(format!("{what}: the card had only just come up — ignored"));
         return Err("too_soon".into());
     }

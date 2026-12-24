@@ -209,3 +209,13 @@ test("a word that is written down for a place finds it before those that only ha
     assert.equal(searchSettings(typed, tabs())[0]?.row, t(place), `${lang}: ${typed}`);
   }
 });
+
+test("what a Wayland session hasn't got isn't found there", () => {
+  setLang("en");
+  const isFound = () => searchSettings(t("ada.over"), tabs()).some((hit) => hit.row === t("ada.over"));
+  setPlatform("linux");
+  assert.equal(isFound(), true);
+  setPlatform("linux", true);
+  assert.equal(isFound(), false);
+  setPlatform("windows");
+});

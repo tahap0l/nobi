@@ -166,6 +166,14 @@ pub const BUDDY_SIZE: (u32, u32) = (60, 200);
 pub const ISLAND_SIZE: (u32, u32) = (80, 160);
 /// What the folded island does while nothing goes on (`island_idle`).
 pub const ISLAND_IDLE: &[&str] = &["edge", "turns", "time", "date", "weather", "next", "limits"];
+/// What the island does over other windows (`island_over`): it steps back where it would cover somebody's tabs and
+/// buttons, stays in front whatever lies below, or shows only what the user is needed for.
+pub const ISLAND_OVER: &[&str] = &["aside", "front", "needed"];
+/// What it does while a certain program is in front (`AppRule::how`): the pill whatever lies below, never more than
+/// the small form, or nothing at all until something waits.
+pub const APP_HOW: &[&str] = &["stay", "small", "hide"];
+/// So many programs may have a rule of their own.
+const APP_RULES: usize = 40;
 /// The mascot's size inside the island, percent, lowest and highest.
 pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// How long Allow is held for a HIGH request, ms, lowest and highest. A
@@ -237,6 +245,9 @@ pub struct Settings {
     pub position: String,
     /// The edge of the screen the island hangs from: "top" or "bottom".
     pub edge: String,
+    /// Where the user has put the island (`place.rs`); null: where `position` and `edge` say, as before 4.6.5. Those
+    /// two then name the nearest place an older Nobi knows. Kept by Rust, like the mascot's place.
+    pub island_spot: Option<crate::place::Spot>,
     /// Seconds before an open island folds back once the mouse leaves.
     pub auto_close_interval: f64,
     /// How large the island is, percent of the default (80–160), on top of the
@@ -290,6 +301,11 @@ pub struct Settings {
     /// back into the screen's edge, or what it shows there. A settings file from before 4.6
     /// keeps the turns it took then (`as_it_was`).
     pub island_idle: String,
+    /// What it does over other windows (`ISLAND_OVER`). A file from before 4.6.5 has the new habit too: that the
+    /// island lies on the browser's tabs was nobody's choice.
+    pub island_over: String,
+    /// The programs it behaves otherwise for while they are in front.
+    pub island_apps: Vec<AppRule>,
     /// The island opens when the mouse rests on it, without a click.
     pub island_hover: bool,
     /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
@@ -450,6 +466,7 @@ impl Default for Settings {
             screen: "primary".into(),
             position: "center".into(),
             edge: "top".into(),
+            island_spot: None,
             auto_close_interval: 15.0,
             island_size: 100,
             quiet_when_seen: true,
@@ -473,6 +490,8 @@ impl Default for Settings {
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),
+            island_over: ISLAND_OVER[0].into(),
+            island_apps: Vec::new(),
             island_hover: false,
             weather_units: "auto".into(),
             weather_times: Vec::new(),
@@ -541,20 +560,69 @@ impl Default for Settings {
     }
 }
 
+/// How the island behaves while one program is in front.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AppRule {
+    /// Its file name, without a folder: an update that moves the program keeps the rule.
+    pub app: String,
+    /// What the user knows it by.
+    pub name: String,
+    pub how: String,
+}
+
+impl AppRule {
+    /// One rule a program, the last word counts; without what can't be one.
+    fn cleaned(rules: Vec<AppRule>) -> Vec<AppRule> {
+        let mut kept: Vec<AppRule> = Vec::new();
+        for mut rule in rules {
+            let plain =
+                |text: &str| text.chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
+            (rule.app, rule.name) = (plain(&rule.app), plain(&rule.name));
+            if rule.app.is_empty() || rule.app.contains(['/', '\\']) || !APP_HOW.contains(&rule.how.as_str()) {
+                continue;
+            }
+            if rule.name.is_empty() {
+                rule.name.clone_from(&rule.app);
+            }
+            kept.retain(|other| !other.app.eq_ignore_ascii_case(&rule.app));
+            kept.push(rule);
+        }
+        kept.truncate(APP_RULES);
+        kept
+    }
+}
+
 /// The risk categories that guard Nobi itself, by their names before 3.0 and
 /// since: a file from then keeps them off under the new names.
 const RENAMED_CATEGORIES: &[(&str, &str)] =
     &[("nobetci_self", "nobi_self"), ("nobetci_unhook", "nobi_unhook"), ("nobetci_kill", "nobi_kill")];
 
 impl Settings {
+    /// The island stays where the user has put it, whatever page saves the settings: that one may not have heard
+    /// of the last drag. Another place by the old words, as from an imported file, is another place; another
+    /// display is the same place on that one.
+    pub fn keeps_the_spot_of(&mut self, now: &Settings) {
+        let is_put = (&self.position, &self.edge) != (&now.position, &now.edge);
+        self.island_spot = now.island_spot.clone().filter(|_| !is_put);
+        if let Some(spot) = self.island_spot.as_mut().filter(|_| self.screen != now.screen) {
+            spot.on.clear();
+        }
+    }
+
     /// Clamps whatever came from disk or the settings window into sane ranges, so
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
+        self.island_spot = self.island_spot.filter(crate::place::Spot::is_real);
         self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
         self.island_size = self.island_size.clamp(ISLAND_SIZE.0, ISLAND_SIZE.1);
         if !ISLAND_IDLE.contains(&self.island_idle.as_str()) {
             self.island_idle = ISLAND_IDLE[0].into();
         }
+        if !ISLAND_OVER.contains(&self.island_over.as_str()) {
+            self.island_over = ISLAND_OVER[0].into();
+        }
+        self.island_apps = AppRule::cleaned(std::mem::take(&mut self.island_apps));
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
         }
@@ -2620,6 +2688,56 @@ mod tests {
         }
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");
+    }
+
+    #[test]
+    fn what_the_island_does_over_other_windows() {
+        for (text, over) in [
+            // Whoever comes from before it has the new habit too, and hears of it once (src/core/news.ts).
+            (r#"{"language":"en"}"#, "aside"),
+            (r#"{"islandOver":"front"}"#, "front"),
+            (r#"{"islandOver":"needed"}"#, "needed"),
+            (r#"{"islandOver":"on the roof"}"#, "aside"),
+        ] {
+            assert_eq!(load_text("over", text).settings.island_over, over, "{text}");
+        }
+        assert_eq!(Settings::default().island_over, "aside");
+        let text = r#"{"islandApps":[
+            {"app":"code.exe","name":"Visual Studio Code","how":"stay"},
+            {"app":"chrome.exe","how":"small"},
+            {"app":"C:\\Windows\\cmd.exe","how":"hide"},
+            {"app":"vlc.exe","how":"dances"},
+            {"app":"","how":"hide"},
+            {"app":"Code.exe","name":"Code\u0007","how":"hide"}
+        ]}"#;
+        let rules = load_text("over-apps", text).settings.island_apps;
+        let rule = |app: &str, name: &str, how: &str| AppRule { app: app.into(), name: name.into(), how: how.into() };
+        assert_eq!(rules, [rule("chrome.exe", "chrome.exe", "small"), rule("Code.exe", "Code", "hide")]);
+    }
+
+    #[test]
+    fn the_island_stays_where_it_was_put() {
+        use crate::place::{Place, Spot};
+        let spot = |on: &str| Some(Spot { on: on.into(), place: Place::by_name("right").unwrap() });
+        let now = Settings { position: "right".into(), island_spot: spot("30a9b20c1fa7db55"), ..Settings::default() };
+        let saved = |change: fn(&mut Settings)| {
+            // By a page that knows nothing of it.
+            let mut next = Settings { island_spot: None, ..now.clone() };
+            change(&mut next);
+            next.keeps_the_spot_of(&now);
+            next.island_spot
+        };
+        assert_eq!(saved(|s| s.dnd = true), now.island_spot);
+        assert_eq!(saved(|s| s.screen = "cursor".into()), spot(""), "the same place on the display it goes to now");
+        assert_eq!(saved(|s| s.position = "left".into()), None, "a file that has it elsewhere");
+        assert_eq!(saved(|s| s.edge = "bottom".into()), None);
+        // Nonsense in the file costs the place, and nothing else.
+        let text = r#"{"holdMs":900,"islandSpot":{"cling":"left","x":["start",0],"y":["end",123456]}}"#;
+        let read = load_text("spot-far", text).settings;
+        assert_eq!((read.island_spot, read.hold_ms), (None, 900));
+        let text = r#"{"holdMs":900,"islandSpot":{"cling":"up","x":["start",0],"y":["end",0]}}"#;
+        let read = load_text("spot-word", text).settings;
+        assert_eq!((read.island_spot, read.hold_ms), (None, 900));
     }
 
     #[test]

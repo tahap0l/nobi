@@ -9,14 +9,15 @@ import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Seat } from "../core/bridge";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
-import { markNewsSeen, newsDue, seenNews } from "../core/news";
+import { markNewsSeen, newsFor, seenNews } from "../core/news";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
+import { handsOn } from "../core/hands";
 import { Wardrobe, wornNow } from "../core/outfit";
 import { asTold, asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
@@ -31,7 +32,7 @@ import { needsHold,
   State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
 type Approval } from "../core/state";
 import { Update } from "../core/update";
-import { getLang } from "../i18n/core";
+import { getLang, isWayland } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { h } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
@@ -43,13 +44,15 @@ import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
+import { Hand, type IslandAt } from "./carry";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, TALL, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
+  OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
 import { Trial } from "./trial";
+import { form, gives, isOut, isShy, type Below, type Form } from "./way";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
 
@@ -81,6 +84,8 @@ const PAGE_KEPT_MS = 180_000;
 /** With nothing going on the pill steps back into the edge after this long, and sooner when only the mouse called it. */
 const REST_MS = 45_000;
 const REST_AGAIN_MS = 3_000;
+/** Whoever has just been at it, or has called it, has it whole for this long. */
+const LINGERS_MS = 600;
 
 /** A message stands on the pill for this long, unless it says otherwise. */
 const FLASH_MS = 6_000;
@@ -124,7 +129,41 @@ export class Island {
   private root: HTMLElement;
   private islandEl!: HTMLElement;
   /** The two arcs with which it grows out of the screen's edge, and their size. */
+  /** Where in its window the island sits (Rust says so), and how near the side is that it hangs from. */
+  private seat: Seat = seatOf("center", "top");
+  /** The user's, which carries the island to another place. */
+  private readonly hand = new Hand({
+    rect: () => this.islandRect(),
+    lift: ({ grip, finger }) => Bridge.islandLift(grip, finger, prefersReducedMotion()),
+    goes: (x, y) => void Bridge.islandGoes(x, y),
+    letGo: () => void Bridge.islandLetGo(),
+    back: () => void Bridge.islandBack(),
+    drawn: (step) => void Bridge.islandDrawn(step),
+    draw: (seat, near) => this.sits(seat, near),
+    click: () => this.fsm.click(),
+    pressed: (on) => {
+      this.islandEl.toggleAttribute("data-pressed", on);
+      // Pressed, it is no longer waited for whether the mouse rests on it.
+      if (on) this.fsm.cancelTimers();
+    },
+    held: (on) => this.isHeld(on),
+  });
+  /** The pill in its small form. */
+  private small = false;
+  /** It went out of somebody's way, and comes back once there is room again. */
+  private aside = false;
+  /** When the pointer left it, or called it (performance.now()): it doesn't go under a hand that is still there. */
+  private leftAt = -Infinity;
+  /** The user has sent it out of the way: until the pointer comes back to it, or something new happens. */
+  private sentAway = false;
+  /** When `restTimer` is due. */
+  private restAt = 0;
+  /** What waits until the island stands again. */
+  private onLanding: (() => void) | null = null;
+  private near = 1;
   private flares = [h("i", { class: "flare" }), h("i", { class: "flare" })];
+  /** What joins the island to the edge it hangs from (layout.ts `reaches`). */
+  private neck = h("i", { id: "neck" }, ...this.flares);
   private flare = "";
   private contentEl!: HTMLElement;
   private viewsEl!: HTMLElement;
@@ -467,7 +506,7 @@ export class Island {
     this.header = header;
     this.views = views;
 
-    this.wakeStrip = h("div", { id: "wake-strip" });
+    this.wakeStrip = h("div", { id: "wake-strip", "data-form": "none", "data-lamp": "", "data-news": "" });
     this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
     this.stage = h(
       "div",
@@ -492,7 +531,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
-      ...this.flares,
+      this.neck,
       h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
@@ -506,7 +545,8 @@ export class Island {
     });
 
     this.root.append(this.wakeStrip, this.islandEl);
-    this.applyGeometry();
+    if (IS_TAURI) window.addEventListener("resize", () => this.placeStrip());
+    this.sits(this.seat);
   }
 
   private sizeGreeting(dpr: number) {
@@ -811,41 +851,115 @@ export class Island {
   }
 
   reveal() {
+    this.aside = false;
     this.fsm.reveal();
   }
 
-  /** Something goes on, waits, or came of a turn: the pill has a reason to be there. */
-  private get worthShowing(): boolean {
+  /** The user is needed: that is seen wherever the island is, and whatever lies below it. */
+  private get isNeeded(): boolean {
+    if (State.approvals.length || State.outOfReach) return true;
+    const now = new Date();
+    if (!State.isQuiet && (Agenda.calling(now).length || Events.waiting(now).length)) return true;
+    return State.sessions.some((s) => handsOn(s, now.getTime()));
+  }
+
+  /** Something goes on: the pill has a reason to be there. */
+  private get goesOn(): boolean {
     const now = Date.now();
     // Music keeps it out, but doesn't fetch it: it may play all day.
-    const music = State.music && State.mode !== "hidden";
-    if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
+    if (State.tick || (State.music && (State.mode !== "hidden" || this.aside))) return true;
     // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
 
+  /** What the folded island is just now, by what it has to say and by what lies below it (way.ts). */
+  private get folded(): Form {
+    const flash = State.flash && State.flash.until > Date.now() ? State.flash : null;
+    return form({
+      ...State.way,
+      over: State.settings.islandOver,
+      waits: this.isNeeded,
+      sent: this.sentAway,
+      called:
+        this.wasInIsland || this.hand.holds || Shelf.near || !!State.hearing || !!State.talk || !!flash?.word ||
+        performance.now() - this.leftAt < LINGERS_MS,
+      news: !!flash,
+      busy: this.goesOn,
+      rests: State.settings.islandIdle === "edge",
+      free: !this.seat.cling,
+    });
+  }
+
+  /** Chosen in the island's menu. */
+  does(what: "open" | "fold" | "away") {
+    if (what === "open") {
+      if (State.paused) this.togglePause();
+      this.setView(State.defaultView());
+    } else {
+      // Asked to go it goes at once, and as far as it may: what waits for the user stays in sight.
+      this.sentAway = what === "away";
+      if (State.mode === "expanded") this.fsm.forcePetit();
+      this.syncRest();
+    }
+  }
+
+  /** Rust: what lies below it now is something else, or somebody else is in front. */
+  lies(way: Below) {
+    State.way = way;
+    State.notify();
+  }
+
   /**
-   * With nothing to say, the pill steps back into the edge, where it covers
-   * nobody's tabs; the first thing that happens brings it out again, and so
-   * does the mouse at the edge.
+   * With nothing to say, the pill steps back into the edge, and so it does where it would cover
+   * somebody's tabs; the first thing that happens brings it out again, and so does the mouse at
+   * the edge.
    */
   private syncRest() {
-    const worth = this.worthShowing;
+    const is = this.folded;
+    this.showForm(is);
     if (State.mode === "hidden") {
-      if (worth && !State.paused) this.reveal();
+      const comes = this.aside || this.goesOn || this.isNeeded || State.hearing || State.talk || State.flash;
+      if (comes && isOut(is) && !State.paused) this.reveal();
       return;
     }
-    const rests = State.settings.islandIdle === "edge" && State.mode === "compact" && !State.paused && !worth && !this.wasInIsland;
-    if (!rests) {
+    const { below, film } = State.way;
+    const bare = below === "nothing" && !film;
+    if (State.mode !== "compact" || State.paused || isOut(is)) {
       if (this.restTimer != null) window.clearTimeout(this.restTimer);
       this.restTimer = null;
       return;
     }
-    this.restTimer ??= window.setTimeout(() => {
+    // Nobody's way: as long as ever. Else as soon as nobody is at it.
+    const wait = !bare || this.sentAway || State.settings.islandOver === "needed" ? 0 : this.woken ? REST_AGAIN_MS : REST_MS;
+    const at = performance.now() + wait;
+    if (this.restTimer != null && this.restAt <= at) return;
+    if (this.restTimer != null) window.clearTimeout(this.restTimer);
+    this.restAt = at;
+    this.restTimer = window.setTimeout(() => {
       this.restTimer = null;
-      if (State.mode === "compact" && !this.worthShowing && !this.wasInIsland) this.fsm.forceHidden();
-    }, this.woken ? REST_AGAIN_MS : REST_MS);
+      if (State.mode !== "compact" || isOut(this.folded)) return;
+      this.aside = !bare || this.sentAway;
+      this.fsm.forceHidden();
+    }, wait);
+  }
+
+  /** The small form is the pill's own; the line and the dot are drawn where a hidden island has its strip. */
+  private showForm(is: Form) {
+    const small = is === "small" && State.mode === "compact";
+    if (small !== this.small) {
+      this.small = small;
+      this.islandEl.toggleAttribute("data-small", small);
+      this.takeRoom(small ? PILL_SMALL : this.compact.width(), small ? 1 : this.compact.lines());
+    }
+    const strip = this.wakeStrip.dataset;
+    const left = State.mode === "hidden" && !State.paused && !isOut(is) ? is : "none";
+    if (strip.form !== left) strip.form = left;
+    const mood = this.moodNow;
+    const lamp = mood === "idle" || mood === "sleeping" ? "" : this.lamp(mood);
+    if (strip.lamp !== lamp) strip.lamp = lamp;
+    const news = left !== "none" && State.flash && State.flash.until > Date.now() ? State.flash.tone : "";
+    if (strip.news !== news) strip.news = news;
   }
 
   openSettings(tab?: string) {
@@ -912,9 +1026,11 @@ export class Island {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
     if (State.mode === "expanded") this.setView("approval");
-    else if (State.isQuiet && !explicit) {
+    else if (((State.isQuiet || isShy(State.way)) && !explicit) || this.hand.holds) {
       State.view = "approval";
       this.reveal();
+      // In a hand the pill says so, and the card opens where it is put.
+      if (this.hand.holds) this.onLanding = () => this.showApprovals(explicit);
     } else {
       this.setView("approval");
     }
@@ -923,7 +1039,9 @@ export class Island {
 
   /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
   showNews(): boolean {
-    if (!newsDue(State.version, seenNews()) || !this.freeForRecap()) return false;
+    const lines = newsFor(State.version, seenNews(), isWayland());
+    if (!lines.length || !this.freeForRecap()) return false;
+    State.news = lines;
     markNewsSeen();
     this.recapFromPill = this.fsm.state !== "home";
     this.setView("news");
@@ -950,7 +1068,7 @@ export class Island {
       this.recapLoading = false;
     });
     if (!data) {
-      if (manual) this.flash(t("recap.off"), "info");
+      if (manual) this.says(t("recap.off"), "info");
       else markRecapSeen(week);
       return;
     }
@@ -1062,7 +1180,7 @@ export class Island {
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
       if (way === "filled") {
-        this.flash(t("tell.filled"), "info");
+        this.says(t("tell.filled"), "info");
         this.goesTo(s);
         return true;
       }
@@ -1074,17 +1192,17 @@ export class Island {
       return true;
     } catch (err) {
       if (String(err).includes("too_many")) {
-        this.flash(t("tell.tooMany"), "warn");
+        this.says(t("tell.tooMany"), "warn");
         return false;
       }
     }
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      this.flash(t("tell.failed"), "error");
+      this.says(t("tell.failed"), "error");
       return false;
     }
-    this.flash(t("tell.copied"), "info");
+    this.says(t("tell.copied"), "info");
     await this.looksForTheWay(id);
     this.goesTo(s);
     return true;
@@ -1109,7 +1227,7 @@ export class Island {
     const s = State.session(id);
     if (!s) return;
     s.draft = [text, s.draft].filter(Boolean).join("\n");
-    this.flash(t("tell.failed"), "error");
+    this.says(t("tell.failed"), "error");
     State.notify();
   }
 
@@ -1140,9 +1258,9 @@ export class Island {
         s.draft = [...unread, s.draft].filter(Boolean).join("\n");
       }
       if (stopping?.length) Sound.play("deny");
-      else this.flash(t(id ? "stop.cannot" : "stop.none"), "warn");
+      else this.says(t(id ? "stop.cannot" : "stop.none"), "warn");
       // From the tray or a shortcut nothing else would say so.
-      if (!id && !told && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
+      if (!id && !told && names.length) this.says(t("fl.stopping", { names: names.join(", ") }), "info");
       State.notify();
     });
   }
@@ -1283,7 +1401,7 @@ export class Island {
       if (ok) s.fresh = false;
       if (ok) this.collapse();
       else {
-        this.flash(t("fl.noWindow"), "warn");
+        this.says(t("fl.noWindow"), "warn");
         fallback();
       }
     });
@@ -1333,20 +1451,20 @@ export class Island {
         if (a.kind !== "permission") {
           // A question or a plan needs its answer, not a keystroke.
           this.showApprovals(true);
-          this.flash(t("fl.answerOnCard"), "warn");
+          this.says(t("fl.answerOnCard"), "warn");
         } else if (!isPlainLow(a)) {
           // Keystrokes can be synthesised, so the hotkey only covers low risk, as
           // the engine scored it too (a rule re-scoring a request down does not
           // count). Rust would refuse it anyway; say so rather than fail silently.
           this.showApprovals(true);
-          this.flash(t("fl.hotkeyLowOnly"), "error");
+          this.says(t("fl.hotkeyLowOnly"), "error");
           Sound.play("error");
         } else if (!this.cardSeen(a)) {
           // The shortcut allows the card in front of the user, never one they
           // haven't seen (folded, quiet, another view, just come up): show it first, and
           // the next press allows it. Rust refuses it as well (pipe.rs `hotkey_since`).
           this.showApprovals(true);
-          this.flash(t("fl.hotkeyShowFirst"), "info");
+          this.says(t("fl.hotkeyShowFirst"), "info");
         } else {
           this.decide(a.requestId, "allow", { via: "hotkey" });
         }
@@ -1397,32 +1515,34 @@ export class Island {
     const canvas = name ? await paintRecap(model, State.settings.mascotTheme, wornNow(State.settings.mascotOutfit)) : null;
     const png = canvas ? pngBase64(canvas) : null;
     if (!name || !png) {
-      this.flash(t("recap.saveFailed"), "error");
+      this.says(t("recap.saveFailed"), "error");
       return;
     }
     if (!IS_TAURI) {
       const link = h("a", { href: `data:image/png;base64,${png}`, download: name });
       link.click();
-      this.flash(t("recap.saved"), "ok");
+      this.says(t("recap.saved"), "ok");
       return;
     }
     try {
       const path = await IslandBridge.saveRecapImage(week, png);
-      if (path) this.flash(t("recap.saved"), "ok");
+      if (path) this.says(t("recap.saved"), "ok");
     } catch {
-      this.flash(t("recap.saveFailed"), "error");
+      this.says(t("recap.saveFailed"), "error");
     }
   }
 
   /** A short message in the compact island (✓ bitti, seni bekliyor…). */
-  flash(text: string, tone: FlashTone, ms = FLASH_MS) {
+  flash(text: string, tone: FlashTone, ms = FLASH_MS, word = false) {
     const now = Date.now();
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
     if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
-    State.flash = { text, tone, until: now + ms };
-    if (State.mode === "hidden") this.reveal();
+    State.flash = { text, tone, until: now + ms, word };
+    this.sentAway = false;
+    // Over somebody's tabs an agent's news are told by the line alone.
+    if (State.mode === "hidden" && (State.paused || isOut(this.folded))) this.reveal();
     if (this.flashTimer != null) window.clearTimeout(this.flashTimer);
     this.flashTimer = window.setTimeout(() => {
       this.flashTimer = null;
@@ -1431,12 +1551,17 @@ export class Island {
     State.notify();
   }
 
+  /** A word to the user, about something they have done or have to know: it is read wherever the island is. */
+  says(text: string, tone: FlashTone, ms = FLASH_MS) {
+    this.flash(text, tone, ms, true);
+  }
+
   /** A file is held over the island: the pill, or the row under the open one, says that it can stay here. */
   reach(near: boolean) {
     // What is on its way out was here all the while.
     Shelf.near = near && !Shelf.carried.length;
     const here = t("fl.drop");
-    if (Shelf.near && !this.showsCards) this.flash(here, "info", 60_000);
+    if (Shelf.near && !this.showsCards) this.says(here, "info", 60_000);
     else if (State.flash?.text === here) State.flash = null;
     State.notify();
   }
@@ -1445,8 +1570,8 @@ export class Island {
   private shelved({ tiles, came, left }: ShelfNews) {
     const [first] = tiles;
     const name = first ? plainly(first.folder ? first.name : nameAndKind(first.name)[0]) : "";
-    if (left) this.flash(t("shelf.full"), "warn");
-    else if (!this.showsCards) this.flash(came > 1 ? t("shelf.many", { n: came }) : t("shelf.one", { name }), "ok");
+    if (left) this.says(t("shelf.full"), "warn");
+    else if (!this.showsCards) this.says(came > 1 ? t("shelf.many", { n: came }) : t("shelf.one", { name }), "ok");
     this.react("happy");
   }
 
@@ -1625,11 +1750,11 @@ export class Island {
         // Rust saw no card on screen for this approval: show it, and the next
         // press can allow it. Not an error, so no error sound.
         if (State.approvals.length) this.showApprovals(true);
-        this.flash(t("fl.hotkeyShowFirst"), "info");
+        this.says(t("fl.hotkeyShowFirst"), "info");
         return;
       case "press_again":
         // The system kept that press from the click guard; the next one is seen.
-        this.flash(t(a && needsHold(a.risk.level) ? "ap.holdAgain" : "ap.clickAgain"), "warn");
+        this.says(t(a && needsHold(a.risk.level) ? "ap.holdAgain" : "ap.clickAgain"), "warn");
         this.showApprovals();
         return;
       case "input_not_physical":
@@ -1643,7 +1768,7 @@ export class Island {
         // it loudly, on the card itself: this is exactly what the guard exists for.
         this.react("surprised");
         State.cardWarning = { requestId, text: t("fl.notPhysical") };
-        this.flash(t("fl.notPhysical"), "error");
+        this.says(t("fl.notPhysical"), "error");
         this.showApprovals();
         void Bridge.log(`card warning shown for req=${requestId}`);
         break;
@@ -1653,28 +1778,28 @@ export class Island {
         break;
       case "hold_incomplete":
       case "hold_required":
-        this.flash(t("fl.holdRequired"), "error");
+        this.says(t("fl.holdRequired"), "error");
         break;
       case "hotkey_low_only":
         if (State.approvals.length) this.showApprovals(true);
-        this.flash(t("fl.hotkeyLowOnly"), "error");
+        this.says(t("fl.hotkeyLowOnly"), "error");
         break;
       case "no_hotkey":
         // A "hotkey" decision with no real key press behind it.
         this.react("surprised");
         if (State.approvals.length) this.showApprovals(true);
-        this.flash(t("fl.noHotkey"), "error");
+        this.says(t("fl.noHotkey"), "error");
         break;
       case "needs_answer":
       case "unanswered":
-        this.flash(t("fl.answerOnCard"), "warn");
+        this.says(t("fl.answerOnCard"), "warn");
         break;
       default:
         if (!IS_TAURI) {
           this.finishApproval(requestId, placed("out.fellBack", place));
           return;
         }
-        this.flash(code, "error");
+        this.says(code, "error");
     }
     Sound.play("error");
   }
@@ -1731,7 +1856,7 @@ export class Island {
   }
 
   private animateGeometry(shrinking: boolean) {
-    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines);
+    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines, this.seat.cling);
     const r = State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER;
     // Like a phone's island: opening, the width leads with a little overshoot
     // and the height follows a beat later; closing, the height goes first.
@@ -1752,9 +1877,9 @@ export class Island {
   /** Jumps straight to the target geometry (demo screenshots, no animation). */
   snap() {
     this.syncDom();
-    this.pillW = this.compact.width();
-    this.pillLines = this.compact.lines();
-    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines);
+    this.pillW = this.small ? PILL_SMALL : this.compact.width();
+    this.pillLines = this.small ? 1 : this.compact.lines();
+    const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines, this.seat.cling);
     this.width.jump(w);
     this.height.jump(hh);
     this.radius.jump(State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER);
@@ -1782,7 +1907,7 @@ export class Island {
 
   /** The pill takes the room its words need: at once when that is more, after a moment when it is less. */
   private fitPill() {
-    const [want, lines] = [this.compact.width(), this.compact.lines()];
+    const [want, lines] = this.small ? [PILL_SMALL, 1] : [this.compact.width(), this.compact.lines()];
     const folded = State.mode === "compact";
     if (folded && lines <= this.pillLines && (want < this.pillW || lines < this.pillLines)) {
       this.pillTimer ??= window.setTimeout(() => {
@@ -1811,48 +1936,82 @@ export class Island {
     this.ensureRunning();
   }
 
-  /** Left edge of the island inside the panel, for the chosen position. */
-  private islandX(w: number): number {
-    switch (State.settings.position) {
-      case "left":
-        return 0;
-      case "right":
-        return PANEL_W - w;
-      default:
-        return (PANEL_W - w) / 2;
-    }
+  /**
+   * The island has another place, or the hand that has it is on its way to one. `near`: how near the side is
+   * that it hangs from, or reaches for (1: there).
+   */
+  sits(seat: Seat, near = seat.cling ? 1 : 0) {
+    this.seat = seat;
+    this.near = near;
+    this.islandEl.dataset.cling = seat.cling ?? "";
+    this.placeStrip();
+    this.applyGeometry();
   }
 
-  /** Top edge of the island inside the panel: it hangs from the top or stands on the bottom. */
-  private islandY(hh: number): number {
-    return State.settings.edge === "bottom" ? PANEL_H - hh : 0;
+  /** The hidden island's window is the strip and nothing else. While it is still large, and in a browser, it lies where the pill was. */
+  private placeStrip() {
+    const { cling } = this.seat;
+    const [w, hh] = cling === "left" || cling === "right" ? [6, 72] : cling ? [240, 6] : [24, 24];
+    const st = this.wakeStrip.style;
+    this.wakeStrip.dataset.cling = cling ?? "";
+    if (IS_TAURI && window.innerWidth <= w + 1) {
+      st.inset = "0";
+      st.width = st.height = "";
+      return;
+    }
+    const pill = sitsAt(this.seat, w, COMPACT_H);
+    const top = cling === "top" ? pill.y : cling === "bottom" ? pill.y + COMPACT_H - hh : pill.y + (COMPACT_H - hh) / 2;
+    st.inset = `${top}px auto auto ${pill.x}px`;
+    st.width = `${w}px`;
+    st.height = `${hh}px`;
   }
 
   private applyGeometry() {
     const w = onTheWay(this.width.value, this.width.animating, 2);
     const hh = onTheWay(this.height.value, this.height.animating);
     const r = onTheWay(this.radius.value, this.radius.animating);
-    const shape = `${this.islandX(w)}|${this.islandY(hh)}|${w}|${hh}|${r}|${State.settings.edge}`;
+    // Put down by a hand it is anywhere, also between two pixels, and there its flares would stand a pixel off.
+    const sits = sitsAt(this.seat, w, hh);
+    const [x, y] = [onTheWay(sits.x, true), onTheWay(sits.y, true)];
+    const { cling } = this.seat;
+    const shape = `${x}|${y}|${w}|${hh}|${r}|${cling}|${this.near}`;
     if (shape !== this.shape) {
       this.shape = shape;
       const st = this.islandEl.style;
-      st.left = `${this.islandX(w)}px`;
-      st.top = `${this.islandY(hh)}px`;
+      st.left = `${x}px`;
+      st.top = `${y}px`;
       st.width = `${w}px`;
       st.height = `${hh}px`;
-      this.islandEl.toggleAttribute("data-tall", Math.max(hh, this.height.target) > TALL);
-      st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
-      // It flares where it meets the screen's edge, as if it grew out of it.
-      const flare = `${Math.min(r * 0.6, hh).toFixed(1)}px`;
-      if (flare !== this.flare) {
-        this.flare = flare;
-        for (const arc of this.flares) arc.style.setProperty("--flare", flare);
+      this.islandEl.toggleAttribute("data-tall", isTall(this.seat, Math.max(hh, this.height.target)));
+      // It flares where it meets the screen's edge, as if it grew out of it, and reaches for one that is near.
+      const aside = cling === "left" || cling === "right";
+      const { gap, inset, flare, fillet, joined } = reaches(cling ? this.near : 0, aside ? hh : w, r, aside ? w : hh);
+      st.borderRadius = corners(cling, joined, r).map((c) => `${c}px`).join(" ");
+      const [out, away] = [`${-gap}px`, `${inset}px`];
+      this.neck.style.inset =
+        cling === "bottom" ? `auto ${away} ${out}` : cling === "left" ? `${away} auto ${away} ${out}`
+        : cling === "right" ? `${away} ${out} ${away} auto` : `${out} ${away} auto`;
+      this.neck.style.setProperty("--gap", gap ? `${gap + 0.5}px` : "0px");
+      this.neck.style.setProperty("--fillet", `${fillet.toFixed(1)}px`);
+      const size = `${flare.toFixed(1)}px`;
+      if (size !== this.flare) {
+        this.flare = size;
+        for (const arc of this.flares) arc.style.setProperty("--flare", size);
       }
+      // The pill's own line stays where it was while the island grows around it.
+      const line = COMPACT_H + (this.pillLines - 1) * PILL_LINE;
+      const row = `${rowIn(this.seat, hh, line)}px`;
+      if (this.compact.el.style.top !== row) this.compact.el.style.top = row;
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
     }
 
-    const placed = (width: number, height: number) => ({ x: this.islandX(width), y: this.islandY(height), w: width, h: height });
+    const placed = (width: number, height: number) => ({ ...sitsAt(this.seat, width, height), w: width, h: height });
     const moves = (this.width.animating || this.height.animating) && !this.cut;
+    // In a hand it is Rust who says where it is, and hears of it only when it becomes larger or smaller.
+    if (this.hand.holds) {
+      const far = Math.abs(this.pushedRect.w - this.width.target) + Math.abs(this.pushedRect.h - this.height.target);
+      if (far < 1) return;
+    }
     const rect = toTell(this.pushedRect, placed(w, hh), moves ? placed(Math.max(w, this.width.target), Math.max(hh, this.height.target)) : null);
     if (!rect) return;
     this.pushedRect = rect;
@@ -1860,8 +2019,8 @@ export class Island {
   }
 
   private islandRect() {
-    const w = this.width.value;
-    return { x: this.islandX(w), y: this.islandY(this.height.value), w, h: this.height.value };
+    const [w, hh] = [this.width.value, this.height.value];
+    return { ...sitsAt(this.seat, w, hh), w, h: hh };
   }
 
   /** Hidden → shrink the window to the wake strip so the OS stops sending cursor events. */
@@ -1985,30 +2144,53 @@ export class Island {
       if (document.visibilityState === "visible" && State.mode !== "hidden") void this.refreshQuiet();
     });
 
+    // At the edge other programs have their tabs: Rust lets the clicks there through, and says when the
+    // pointer has come for the island. In a browser there is nobody to say so. A finger is there and
+    // presses in one, and means the island.
     this.wakeStrip.addEventListener("mouseenter", () => {
       Sound.resume();
       if (State.mode !== "hidden") return;
-      this.fsm.mouseEntered();
-      this.woken = true;
+      if (IS_TAURI) void Bridge.stripEntered();
+      else this.called();
     });
+    this.wakeStrip.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse") this.called();
+    });
+
+    this.islandEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !e.isPrimary || !this.canBeTaken(e.target as Element)) return;
+      this.islandEl.setPointerCapture(e.pointerId);
+      this.hand.down(e);
+    });
+    this.islandEl.addEventListener("pointermove", (e) => this.hand.move(e));
+    this.islandEl.addEventListener("pointerup", (e) => this.hand.up(e.pointerId));
+    for (const gone of ["pointercancel", "lostpointercapture"] as const) {
+      this.islandEl.addEventListener(gone, (e) => this.hand.up(e.pointerId, true));
+    }
+
+    this.islandEl.addEventListener("wheel", () => {
+      if (State.mode === "compact" && !this.hand.holds && gives(State.way, State.settings.islandOver)) this.does("away");
+    }, { passive: true });
 
     this.islandEl.addEventListener("mousedown", (e) => {
       Sound.resume();
+      // The other button puts it back to where it was picked up.
+      if (this.hand.holds) {
+        if (e.button === 2) this.hand.back();
+        return;
+      }
       this.noteActivity();
-      // A right click on the mascot, or anywhere on the pill, brings up the
-      // mascot's menu: the way back for one that was sent off the desktop.
-      if (e.button === 2 && (State.mode !== "expanded" || this.isOwlHit(e.clientX, e.clientY))) {
-        void Bridge.buddyMenu(prefersReducedMotion());
+      // A right click on the open island's mascot brings up its menu; anywhere on the pill, or on
+      // the empty part of the heading, the island's own, which has the mascot's in it: the way back
+      // for one that was sent off the desktop.
+      if (e.button === 2) {
+        const open = State.mode === "expanded";
+        if (open && this.isOwlHit(e.clientX, e.clientY)) void Bridge.buddyMenu(prefersReducedMotion());
+        else if (this.canBeTaken(e.target as Element)) void Bridge.islandMenu(open, prefersReducedMotion());
         return;
       }
-      // Only the main button opens the pill or pokes the mascot.
-      if (e.button !== 0) return;
-      if (State.mode !== "expanded") {
-        // The pill's own buttons are no way in.
-        if (!(e.target as Element | null)?.closest?.("#compact button")) this.fsm.click();
-        return;
-      }
-      if (this.isOwlHit(e.clientX, e.clientY)) {
+      // Only the main button pokes the mascot; what it does to the pill the hand says.
+      if (e.button === 0 && State.mode === "expanded" && this.isOwlHit(e.clientX, e.clientY)) {
         this.stroke.leave();
         this.owl.poke();
         this.ensureRunning();
@@ -2021,7 +2203,10 @@ export class Island {
       (e) => {
         this.keyAt = performance.now();
         this.noteActivity();
-        if (e.key === "Escape" && State.cardHeld && !e.isComposing) {
+        if (e.key === "Escape" && this.hand.back()) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        } else if (e.key === "Escape" && State.cardHeld && !e.isComposing) {
           e.preventDefault();
           e.stopImmediatePropagation();
           this.showHeldCard();
@@ -2056,6 +2241,42 @@ export class Island {
     if (!IS_TAURI) {
       window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));
     }
+  }
+
+  /** Rust: this is where the island is now, at rest, in a hand or on its way (carry.ts). */
+  placed(at: IslandAt) {
+    this.hand.at(at);
+  }
+
+  /**
+   * Where a press opens the folded island, or carries it: all of the pill but for its buttons, and the
+   * open island by the empty part of its heading. Never by what is read or answered on it.
+   */
+  private canBeTaken(on: Element): boolean {
+    if (State.view === "greeting" && State.mode === "expanded") return false;
+    if (on.closest("button, a, input, .hdr-update")) return false;
+    return State.mode === "expanded" ? on.closest("#header") !== null : State.mode === "compact";
+  }
+
+  private isHeld(on: boolean) {
+    this.islandEl.toggleAttribute("data-held", on);
+    if (on) return this.fsm.cancelTimers();
+    // Where it is exactly, whatever Rust was told on the way.
+    this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
+    this.applyGeometry();
+    const then = this.onLanding;
+    this.onLanding = null;
+    then?.();
+    this.syncRest();
+  }
+
+  /** The pointer has called the hidden island out of the edge. */
+  called() {
+    if (State.mode !== "hidden") return;
+    this.sentAway = false;
+    this.leftAt = performance.now();
+    this.fsm.mouseEntered();
+    this.woken = true;
   }
 
   /** Someone is at the island: the mascot stays awake, or wakes up. */
@@ -2098,6 +2319,7 @@ export class Island {
     State.mouse = { x, y };
     const rect = this.islandRect();
     const inIsland =
+      this.hand.holds ||
       x >= rect.x - HIT_MARGIN && x <= rect.x + rect.w + HIT_MARGIN &&
       y >= rect.y - HIT_MARGIN && y <= rect.y + rect.h + HIT_MARGIN;
 
@@ -2114,6 +2336,7 @@ export class Island {
       this.stroke.leave();
     }
     if (inIsland && !this.wasInIsland) {
+      this.sentAway = false;
       if (this.fsm.state === "selam") this.greeting.hover();
       this.fsm.mouseEntered();
     }
@@ -2124,6 +2347,10 @@ export class Island {
     }
     if (inIsland !== this.wasInIsland) {
       this.wasInIsland = inIsland;
+      if (!inIsland) {
+        this.leftAt = performance.now();
+        window.setTimeout(() => this.syncRest(), LINGERS_MS + 20);
+      }
       this.syncRest();
     }
     // Awake, the mascot follows the cursor. Asleep its eyes are shut, so a cursor
@@ -2441,7 +2668,7 @@ export class Island {
     });
   }
 
-  /** Cuts the mascot's canvas at the island's lower edge while the island is thinner than the pill. */
+  /** Cuts the mascot's canvas at the island's own end while it is thinner than the pill, or narrower. */
   private clipOwlToIsland() {
     const c = this.owlCanvas.style;
     let clip = "";
@@ -2450,6 +2677,9 @@ export class Island {
       const bottom = parseFloat(c.top) + parseFloat(c.height);
       const cut = bottom - this.height.value;
       if (cut > 0) clip = `inset(0 0 ${cut.toFixed(1)}px 0)`;
+    } else if (State.mode !== "expanded" && this.width.value < PILL_SMALL) {
+      const cut = parseFloat(c.left) + parseFloat(c.width) - this.width.value;
+      if (cut > 0) clip = `inset(0 ${cut.toFixed(1)}px 0 0)`;
     }
     if (c.clipPath !== clip) c.clipPath = clip;
   }
@@ -2667,9 +2897,6 @@ export class Island {
     Speech.setQuiet(State.isQuiet);
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.fsm.hoverOpens = State.settings.islandHover ? HOVER_OPENS_MS : null;
-    this.wakeStrip.dataset.position = State.settings.position;
-    this.wakeStrip.dataset.edge = State.settings.edge;
-    this.islandEl.dataset.edge = State.settings.edge;
     this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
     this.applyGeometry();
     State.notify();

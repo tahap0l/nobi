@@ -73,7 +73,7 @@ test("before the time runs out it calls once more, unless somebody is at it", ()
   assert.equal(lastCall(at, end - 30_000), false);
   assert.equal(lastCall(at, end - 20_000), true);
   // With a notification even while the card is up: that alone has reached nobody.
-  assert.deepEqual(told, [["approval", "app: 20 seconds left to answer", "Wants to run a command: npm test", false]]);
+  assert.deepEqual(told, [["approval", "app: 20 seconds left to answer", "Wants to run a command: npm test", false, false]]);
   assert.deepEqual([pillSays(Date.now(), () => "").text, pillSays(Date.now(), () => "").tone], ["app: time is running out", "warn"]);
   assert.equal(lastCall(at, end - 5_000), false, "once");
   // The pointer is on the open card: whoever it is sees the ring.

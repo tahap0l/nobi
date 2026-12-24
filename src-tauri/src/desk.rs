@@ -58,7 +58,7 @@ const STRAY: f64 = 12.0;
 
 /// Whose window fills the display `whole`, if one does. In front of it there may only stand others
 /// of the same program: a player keeps its buttons in a window of their own.
-fn filled_by(panes: &[Pane], whole: Rect) -> Option<u32> {
+pub fn filled_by(panes: &[Pane], whole: Rect) -> Option<u32> {
     let near = |a: f64, b: f64| (a - b).abs() < CLOSE;
     let edges = |r: Rect| [r.0, r.1, r.0 + r.2, r.1 + r.3];
     let fills = |r: Rect| edges(r).into_iter().zip(edges(whole)).all(|(a, b)| near(a, b));
@@ -108,10 +108,10 @@ fn its_display(app: &AppHandle) -> Option<Rect> {
 fn look(app: &AppHandle) {
     /// Nothing filled it at the last look.
     static FREE: AtomicBool = AtomicBool::new(true);
+    let panes = system::panes();
+    crate::aside::look(app, &panes);
     let filled = crate::current(app).quiet_fullscreen
-        && its_display(app)
-            .and_then(|whole| filled_by(&system::panes(), whole))
-            .is_some_and(|owner| !quiet::is_at_work(owner));
+        && its_display(app).and_then(|whole| filled_by(&panes, whole)).is_some_and(|owner| !quiet::is_at_work(owner));
     let was_free = FREE.swap(!filled, Ordering::SeqCst);
     // It goes at once, and is back only when it finds the display free twice: not between two
     // films, and not for the moment one passes over the desktop on the way to another window.
