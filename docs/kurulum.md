@@ -536,8 +536,9 @@ bilgisayarının sesi söyler.
 
 ### Ada yanlış ekranda ya da bir şeyin üstünü kapatıyor
 
-**Ayarlar → Ada**'daki **Konum**, adanın durabileceği altı yeri, üstte ve altta, küçük bir ekranda gösterir.
-**Ekran** da hangi ekranda duracağını söyler: ana ekranda ya da imlecin olduğunda.
+Onu durması gereken yere sürükle ya da **Ayarlar → Ada → Konum**'daki küçük ekranda sekiz yerden birini seç;
+**Ekran** da hangi ekranda duracağını söyler: ana ekranda, imlecin olduğunda ya da koyduğunda. [Programların
+önünden nasıl çekileceği](kullanim.md#ada-nerede-durur) de orada, tek bir program ya da hepsi için ayarlanır.
 
 ### Cursor her komutta soruyor ya da her komutu engelliyor
 
@@ -1037,6 +1038,10 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Tam ekranda sessizlik**, tam ekrandaki yerel Wayland uygulamalarını fark etmez; maskot da onlar varken
   ekranda kalır. Sunumda Rahatsız etme'yi aç ve maskotu bir süreliğine gizle. Senin yazdığını da, masaüstü X11
   programlarına ne kadarını söylüyorsa o kadar bilir.
+- **Ada** orada sürüklenemez: yerini sağ tık menüsünden ya da **Ayarlar → Ada → Konum**'dan seç. Yalnızca X11
+  programlarının pencerelerine yer açar, çünkü başkasını görmez; ötekilerin üstünde olduğu gibi kalır,
+  görmediği bir program için [verdiğin kural](kullanim.md#ada-nerede-durur) da işlemez. Fare gizli adanın
+  yerine vardığı anda yapılan bir tıklama yine adaya gider.
 - **Maskot** pencerelere oturamaz: böyle bir oturumda hiçbir programa ötekilerin pencerelerinin nerede olduğu
   söylenmez. Her yerdeki gibi gezinir, uçar, fırlatılır; ekranın zeminine düşer.
 - **Ekranıma bak** masaüstünden geçer; o da Nobi'ye izin verip vermediğini bir kez sorar. Hayır dersen GNOME

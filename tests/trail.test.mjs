@@ -1,9 +1,9 @@
-// How fast the mouse went as it let go of the mascot (src/buddy/trail.ts).
+// How fast the pointer went as it let go of the mascot, or of the island (src/core/trail.ts).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { Trail } = await import("../src/buddy/trail.ts");
+const { Trail } = await import("../src/core/trail.ts");
 
 /** Pressed at 0, and from `from` on it goes `by` pixels every 10 ms, `n` times. */
 function goes(from, by, n) {
