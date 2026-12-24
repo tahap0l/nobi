@@ -52,6 +52,9 @@ and commands too.
   web view's own folder, and that was open to every account of the computer that can look into your home folder.
 - **On your phone no command stays behind.** A request that still waited in Telegram when you quit Nobi, or was
   answered while there was no connection, stood in the chat for good.
+- **The package check asks nobody about your firm's own packages,** also where Yarn, Bun, uv, Poetry, Pipenv or
+  Cargo is told of the firm's registry. It knew only what is written for npm and pip, and asked the public
+  registries for the others by name.
 
 ## [4.6.1] - 2026-12-24
 

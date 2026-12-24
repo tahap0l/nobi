@@ -225,9 +225,10 @@ Off until you switch it on in **Settings → Safety**. When an agent asks to ins
 PyPI or crates.io, Nobi asks the registry the command would ask anyway (registry.npmjs.org, pypi.org or
 crates.io) about them by name. The ones it knows are then looked up, by name and version, on the open
 list of malicious packages at api.osv.dev. As with any request, these services see your connection's IP
-address; nothing about the command, your project or your computer is sent. When the command, an
-`.npmrc` or a `pip.conf` names a registry of its own, nobody is asked about those packages. Answers are
-kept in memory for ten minutes and are not written down.
+address; nothing about the command, your project or your computer is sent. When the command names a
+registry of its own, or the settings of npm, pnpm, Yarn, Bun, pip, uv, Poetry, Pipenv or Cargo do,
+nobody is asked about those packages. Answers are kept in memory for ten minutes and are not written
+down.
 
 ## Optional approvals on your phone
 
@@ -669,9 +670,9 @@ sonuç da kaydedilmez.
 istediğinde Nobi bu paketleri, komutun zaten soracağı kayda (registry.npmjs.org, pypi.org ya da
 crates.io) adlarıyla sorar. Orada bulunanlar, adları ve sürümleriyle, api.osv.dev'deki zararlı
 paketlerin açık listesinde aranır. Her istekte olduğu gibi bu servisler bağlantının IP adresini görür;
-komutun, projen ya da bilgisayarın hakkında hiçbir şey gönderilmez. Komut, bir `.npmrc` ya da `pip.conf`
-kendi kayıt sunucusunu gösteriyorsa o paketler kimseye sorulmaz. Cevaplar on dakika bellekte tutulur,
-bir yere yazılmaz.
+komutun, projen ya da bilgisayarın hakkında hiçbir şey gönderilmez. Komut ya da npm, pnpm, Yarn, Bun,
+pip, uv, Poetry, Pipenv veya Cargo'nun ayarları kendi kayıt sunucusunu gösteriyorsa o paketler kimseye
+sorulmaz. Cevaplar on dakika bellekte tutulur, bir yere yazılmaz.
 
 ## İsteğe bağlı telefondan onay
 
