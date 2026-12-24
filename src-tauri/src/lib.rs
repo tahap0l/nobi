@@ -1880,6 +1880,8 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         .min_inner_size(760.0, 520.0)
         .resizable(true)
         .visible(false)
+        // Made while the island is open: on Windows a web view takes the keyboard for itself as it is made, seen or not.
+        .focused(false)
         .center()
         .build()
         .inspect_err(|err| log::line(format!("settings window failed: {err}")))?;
@@ -1897,12 +1899,12 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         // the screen — right where a centred window keeps its title bar and
         // close button. Whenever the settings window is in use, the island
         // folds away (unless a request is waiting on it).
-        tauri::WindowEvent::Focused(true) => {
+        tauri::WindowEvent::Focused(true) if hidden.is_visible().unwrap_or(true) => {
             let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
             stroll::settings_moved(&handle);
         }
         // The mascot stands somewhere else than on it.
-        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(false) => {
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_) => {
             stroll::settings_moved(&handle);
         }
         _ => {}

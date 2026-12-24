@@ -12,8 +12,21 @@ and commands too.
 
 ### Fixed
 
+- **macOS: Nobi quit by itself, ten minutes after the mascot's bubble was last used**, and three minutes after
+  it had pointed at something. The window goes then to give its memory back, and WebKit could not let go of a window that
+  had been made a panel under its feet. A test on a real Mac makes such windows and has them go again.
+- **Windows: no agent reached the island on a computer without the Visual C++ runtime**, which a new Windows doesn't have.
+  The relay needed its `vcruntime140.dll`, didn't start, and could not even say so. It brings along what it needs now,
+  as the app always did.
 - **Windows: a white strip with “Nobi” or “Nobi maskotu” on it lay over the island and the mascot** after a click on
   either. 4.6.2 had taken a title bar away from these windows that nobody saw, and Windows painted one instead.
+- **Windows: the island folded by itself a second and a half after it was first opened.** The settings are made ready
+  out of sight then, and their window took the keyboard for itself: to the island, someone had gone on to the settings.
+- **Colours were missing in the settings of the app people install**, on all three systems: the marks for Allowed,
+  Denied and Unanswered in History, a calendar's colour, how far a download is. The page's own policy refused them, though
+  not in a build made to work on Nobi. A check keeps such styles out.
+- **Linux: a program that was updated while it runs is “gnome-shell” on the System card**, and no longer
+  “gnome-shell (deleted)”.
 
 ## [4.6.2] - 2026-12-24
 
