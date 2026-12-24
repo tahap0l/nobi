@@ -60,6 +60,11 @@
   setInterval(() => {
     document.querySelectorAll("video, audio").forEach(watch);
     for (const video of all) tell(`<${video.localName}> now`, about(video), 8);
+    const words = document.body?.innerText.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (words) tell("on it stands", words, 4);
+    // Vimeo's page has a list of what it can hand over, and of the keys to it; only their names are of interest.
+    const { files, drm } = window.playerConfig?.request ?? {};
+    if (files) tell("the site offers", `${Object.keys(files).join(", ")}, ${drm ? `protected (${Object.keys(drm.cdms ?? drm).join(", ")})` : "not protected"}`);
   }, 4_000);
 
   /** Has `owner[name]` do what it does, and hears what it was asked and what came of it. */
@@ -94,6 +99,18 @@
   const element = window.HTMLMediaElement.prototype;
   overhear(element, "canPlayType", ([type], says) => tell("asks a <video> for", `${type}: ${says || "no"}`, 24));
   overhear(element, "load", (_, came, video) => watch(video));
+  for (const name of ["src", "srcObject"]) {
+    const was = Object.getOwnPropertyDescriptor(element, name);
+    if (!was?.set) continue;
+    Object.defineProperty(element, name, {
+      ...was,
+      set(what) {
+        watch(this);
+        tell(`${name} becomes`, typeof what === "string" ? where(what) : what?.constructor.name ?? "nothing");
+        was.set.call(this, what);
+      },
+    });
+  }
   overhear(element, "play", (_, came, video) => {
     watch(video);
     came?.catch?.((err) => tell("play() is refused", `${err.name} ${err.message}`));
@@ -101,6 +118,11 @@
   overhear(window.navigator.mediaCapabilities, "decodingInfo", ([how], came) => {
     const type = [how?.type, how?.video?.contentType, how?.audio?.contentType, how?.keySystemConfiguration?.keySystem].filter(Boolean).join(" ");
     came?.then?.((is) => tell("asks what is decoded", `${type}: ${is.supported}`, 24), (err) => tell("asks what is decoded", `${type}: ${err.name}`, 24));
+  });
+
+  if (!window.navigator.requestMediaKeySystemAccess) tell("the web view", "has no keys to protected videos");
+  overhear(window.navigator, "requestMediaKeySystemAccess", ([system], came) => {
+    came?.then?.(() => tell("asks for the key of", `${system}: yes`, 12), (err) => tell("asks for the key of", `${system}: ${err.name}`, 12));
   });
 
   // What the network refuses, and what the player's own script stumbles over.

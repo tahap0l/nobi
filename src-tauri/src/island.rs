@@ -620,6 +620,33 @@ pub fn show(win: &WebviewWindow) {
     });
 }
 
+/// Puts the island in front of Nobi's other floating windows, for a request on it: on a small screen an open bubble
+/// lies over the corner with its buttons. The keyboard stays where it is.
+pub fn to_the_front(win: &WebviewWindow) {
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        #[cfg(target_os = "macos")]
+        crate::mac_panel::order_front(&w);
+        #[cfg(windows)]
+        if let Ok(own) = w.hwnd() {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::{
+                SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+            };
+            let stays = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
+            // SAFETY: our own live window, on its own thread.
+            let _ = unsafe { SetWindowPos(HWND(own.0), Some(HWND_TOPMOST), 0, 0, 0, 0, stays) };
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use gtk::prelude::WidgetExt;
+            if let Some(own) = w.gtk_window().ok().and_then(|w| w.window()) {
+                own.raise();
+            }
+        }
+    });
+}
+
 /// Windows: the window that was in front before the island took the
 /// keyboard (an HWND as a number; 0 = none).
 #[cfg(windows)]

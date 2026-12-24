@@ -346,10 +346,16 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 - **Fırlat onu.** Havada takla atar, ekranın kenarından seker, başı dönerek doğrulur. Bir pencerenin üst
   kenarına koyarsan orada oturur, pencereyle birlikte gezer. “Buraya gel” deyince imlecin yanına gelir, “dans
   et” deyince dans eder.
-- **Görgüsü var.** Sen yazarken kıpırdamaz, açılan adaya yer verir, ekranını bir film, oyun ya da sunum
-  kaplayınca ortadan kaybolur. Yanına yaptığın tıklama, orada duran pencereye gider.
+- **Görgüsü var.** Sen yazarken kıpırdamaz, açılan adaya ve Nobi'nin ayarlarına yer verir, ekranını bir film,
+  oyun ya da sunum kaplayınca ortadan kaybolur. Yanına yaptığın tıklama, orada duran pencereye gider.
 - **Boş durmaz.** Sen odaklanırken bere örer ve onu gece yarısına kadar takar. Şehrinde yağmur yağarken
   şemsiyesini açar, mevsime ya da senin seçimine göre giyinir, fareyle okşanınca sevinir.
+- **Arada bir kendiliğinden konuşur:** günaydın der, gününde ne olduğunu söyler; sen yokken biteni,
+  dakikalardır bekleyen ajanı, dışarı çıkmadan önce havayı haber verir. Günde en çok üç kez, bir duraklamada;
+  görüşmede ya da film izlerken hiç. İlk sabah, her sabah söyleyeyim mi diye sorar.
+- **Ona söylediğini bilir:** `bana Ada de`, `doğum günüm 5 Mayıs`, bir de `postamı aç` derken hangi uygulamayı
+  kastettiğini. Seni adınla karşılar, doğum gününde parti şapkası takar. **Ayarlar → Maskot** hepsini
+  gösterir, hepsini unutur.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-mascot-day.webp"><img src="docs/media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş ve seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri"></picture></p>
 

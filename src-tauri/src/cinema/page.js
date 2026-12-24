@@ -156,9 +156,12 @@ function cinema(what, words) {
         error(d) {
           if (what.trial) window.nobi.more = [window.nobi.more ?? [], d].flat();
           if (/^(Privacy|Password|NotFound|Unplayable)/.test(d.name)) fail(d.name);
-          if (d.name === "PlaybackError") window.setTimeout(() => { if (player && !begun) fail(d.name); }, HURT_MS);
+          if (d.name === "PlaybackError") hurt(d.name);
         },
+        // It is protected against copying, and the web view has no key to it: its player would wait for ever.
+        drminitfailed: () => hurt("drm"),
       };
+      const hurt = (why) => window.setTimeout(() => { if (player && !begun) fail(why); }, HURT_MS);
       window.addEventListener("message", (event) => {
         if (event.source !== frame.contentWindow || event.origin !== from || failed) return;
         let told = event.data;

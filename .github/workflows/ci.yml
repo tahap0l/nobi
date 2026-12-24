@@ -97,7 +97,8 @@ jobs:
   macos:
     name: Build and test (macOS)
     runs-on: ${{ inputs.mac || 'macos-latest' }}
-    timeout-minutes: 60
+    # An Intel Mac takes twice as long for the same.
+    timeout-minutes: ${{ inputs.mac == 'macos-26-intel' && 120 || 60 }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,6 +110,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # A first word in seconds, with what Perl is given and nothing of Nobi's. The whole question stands behind the build
+      # of the app, which an Intel Mac doesn't get to within the hour.
+      - name: Ask macOS who plays (without the app)
+        continue-on-error: true
+        run: node scripts/mediaremote-test.mjs
 
       # Both architectures: the app ships as one universal build.
       - name: Set up Rust (stable, with clippy, for Apple silicon and Intel)

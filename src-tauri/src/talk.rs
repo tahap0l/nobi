@@ -541,6 +541,10 @@ fn show(app: &AppHandle, wish: &Wish) {
     } else if !was_open {
         crate::island::show_bubble(&win);
     }
+    // A request on the island is not covered by it.
+    if let Some(island) = crate::island::window(app).filter(|_| app.state::<crate::pipe::Pending>().is_waiting()) {
+        crate::island::to_the_front(&island);
+    }
 }
 
 /// Away with it, and the keyboard back to where it was.

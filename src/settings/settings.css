@@ -1222,8 +1222,8 @@ code.path,
 .chart-svg .tick.today { fill: var(--text); font-weight: 600; }
 .chart-svg .col-hover { fill: rgba(var(--ink), 0.08); }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--text-2); font-size: 13px; }
-/* The chart's name stays on one line; what doesn't fit beside it goes below. */
-.card-head:has(.legend) .card-title { flex: 1 0 auto; max-width: 100%; }
+/* Beside a chart's legend, or a question whether to delete, the name stays on one line; what doesn't fit there goes below. */
+.card-head:has(.legend, .confirm) .card-title { flex: 1 0 auto; max-width: 100%; }
 .lg-item { display: inline-flex; align-items: center; gap: 7px; }
 .lg-swatch { width: 9px; height: 9px; border-radius: 50%; }
 .mini-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -1257,10 +1257,11 @@ code.path,
 .filter-line { display: flex; align-items: center; gap: 8px; }
 .filter-line .search { flex: 1; min-width: 0; }
 .filter-line .btn { flex-shrink: 0; }
-/* On one line, the agents' too, where more than one asked; in a narrow window that makes two. */
+/* On one line, the agents' too, where more than one asked; in a narrow window that makes two. Five of them share it by what
+   each says: "Entscheidung" and "プロジェクト" need more than a fifth. */
 .filter-selects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.filter-selects:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.filter-selects .select { text-overflow: ellipsis; }
+.filter-selects:has(> :nth-child(5)) { grid-template-columns: repeat(5, auto); gap: 8px 6px; }
+.filter-selects .select { field-sizing: content; text-overflow: ellipsis; }
 .table-wrap { margin: 0 -10px; overflow-x: auto; }
 /* What was asked for, with the tool and the project under it, takes what the
    level, the decision with who made it, and the time leave. Fixed, so nothing
