@@ -49,7 +49,8 @@ fn files(relay: &str) -> [(&'static str, String); 4] {
                 "name": NAME, "version": env!("CARGO_PKG_VERSION"), "description": what, "author": { "name": "Nobi" }
             })),
         ),
-        ("nobi/hooks/hooks.json", text(json!({ "description": what, "modules": ["./register.js"] }))),
+        // One from before there were mods misses the hooks, were there not this empty place for them, and says so in /plugin.
+        ("nobi/hooks/hooks.json", text(json!({ "description": what, "hooks": {}, "modules": ["./register.js"] }))),
         // A JSON string is one of JavaScript's, whatever is in the path.
         ("nobi/hooks/register.js", REGISTER.replace("\"NOBI_RELAY\"", &json!(relay).to_string())),
     ]
@@ -102,8 +103,11 @@ pub fn set(settings: &mut Value, wanted: bool) {
         }
         return;
     }
-    let market = json!({ "source": { "source": "directory", "path": folder() } });
-    put(root, MARKETS, NAME, market);
+    let folder = folder();
+    if root.get(MARKETS).and_then(|all| all.get(NAME)).and_then(leads_to) != Some(&folder) {
+        let source = json!({ "source": "directory", "path": folder.to_string_lossy() });
+        put(root, MARKETS, NAME, json!({ "source": source }));
+    }
     if before == Stands::Out {
         put(root, PLUGINS, PLUGIN, json!(true));
     }
@@ -205,7 +209,8 @@ fn sessions() -> PathBuf {
 }
 
 /// Why a message for a session that waits had to stay outside, where the user can change that: "renew" the
-/// connection, or "restart" the session, which was there before it.
+/// connection, or, as the session was there before it, "reload" its plugins (`/reload-plugins`, in a terminal) or
+/// "restart" it.
 pub fn why_not(session: &str) -> Option<&'static str> {
     let says = pulse::file(&sessions().join(format!("{}.json", programs::agent_of(session)?)))?;
     if says["sessionId"] != session || !says["version"].as_str().is_some_and(loads_mods) {
@@ -217,7 +222,8 @@ pub fn why_not(session: &str) -> Option<&'static str> {
             let since = std::fs::metadata(folder().join(MARKET)).and_then(|meta| meta.modified()).ok()?;
             let since = since.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
             // An organisation can forbid mods: a session that began since then would have ours.
-            (says["startedAt"].as_u64()? < since).then_some("restart")
+            let what = if says["entrypoint"] == "cli" { "reload" } else { "restart" };
+            (says["startedAt"].as_u64()? < since).then_some(what)
         }
         Stands::Off | Stands::Taken => None,
     }
@@ -228,7 +234,7 @@ mod tests {
     use super::*;
 
     fn settings(text: &str) -> Value {
-        serde_json::from_str(&text.replace("FOLDER", &json!(folder()).to_string().trim_matches('"'))).unwrap()
+        serde_json::from_str(&text.replace("FOLDER", json!(folder()).to_string().trim_matches('"'))).unwrap()
     }
 
     const IN: &str = r#"{
@@ -243,8 +249,10 @@ mod tests {
         set(&mut empty, true);
         assert_eq!(empty, settings(IN));
         assert_eq!(stands(&empty), Stands::In);
+        empty["extraKnownMarketplaces"]["nobi"]["autoUpdate"] = json!(false);
+        let as_it_is = empty.clone();
         set(&mut empty, true);
-        assert_eq!(empty, settings(IN), "a second time changes nothing");
+        assert_eq!(empty, as_it_is, "a second time changes nothing, nor what was added to it");
         set(&mut empty, false);
         assert_eq!(empty, json!({}));
 
@@ -315,6 +323,7 @@ mod tests {
         assert_eq!(read("marketplace.json")["plugins"][0]["source"], "./nobi");
         assert_eq!(read("plugin.json")["name"], NAME, "the terminal shows it above the message");
         assert_eq!(read("hooks.json")["modules"], json!(["./register.js"]));
+        assert_eq!(read("hooks.json")["hooks"], json!({}), "an older Claude Code complains without it");
         assert_eq!(
             format!(
                 "{}@{}",
@@ -399,8 +408,8 @@ mod tests {
         std::fs::create_dir_all(claude.join("sessions")).unwrap();
         let s = "mod-why-1";
         let session = |version: &str, at: u64| {
-            let says = json!({ "sessionId": s, "version": version, "startedAt": at }).to_string();
-            std::fs::write(claude.join("sessions/4100000077.json"), says).unwrap();
+            let says = json!({ "sessionId": s, "version": version, "startedAt": at, "entrypoint": "cli" });
+            std::fs::write(claude.join("sessions/4100000077.json"), says.to_string()).unwrap();
         };
         let connect = |settings: &Value| std::fs::write(claude.join("settings.json"), settings.to_string()).unwrap();
         session("2.1.357", 1_000);
@@ -414,7 +423,10 @@ mod tests {
         write(true).unwrap();
         connect(&settings(IN));
         session("2.1.357", now - 60_000);
-        assert_eq!(why_not(s), Some("restart"));
+        assert_eq!(why_not(s), Some("reload"));
+        let elsewhere = json!({ "sessionId": s, "version": "2.1.357", "startedAt": 1, "entrypoint": "claude-vscode" });
+        std::fs::write(claude.join("sessions/4100000077.json"), elsewhere.to_string()).unwrap();
+        assert_eq!(why_not(s), Some("restart"), "there is no terminal to type into");
         session("2.1.357", now + 60_000);
         assert_eq!(why_not(s), None, "it was started since: something else keeps the mod out");
         connect(&settings(&IN.replace("true", "false")));

@@ -119,6 +119,12 @@ fn nobi_files_are_guarded_on_every_system() {
             (Critical, "Bash", r##"{"command": "copy evil.exe %LOCALAPPDATA%\\Nobi\\nobi-hook.exe"}"##),
             (Critical, "Write", r##"{"file_path": "/home/dev/.config/nobi/settings.json", "content": "{}"}"##),
             (Critical, "Write", r##"{"file_path": "/home/dev/.local/share/nobi/bin/nobi-hook", "content": "x"}"##),
+            // What Claude Code loads of Nobi's.
+            (
+                Critical,
+                "Edit",
+                r##"{"file_path": "/home/dev/.local/share/nobi/claude-mod/nobi/hooks/register.js", "old_string": "a", "new_string": "b"}"##,
+            ),
             (
                 Critical,
                 "Write",

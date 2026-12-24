@@ -112,6 +112,13 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
     Vec::new()
 }
 
+/// The session says itself that its turn is over, and no event has: the user ended it with Escape.
+pub fn rests(session: &str) {
+    if let Some(ear) = ears().get_mut(session) {
+        ear.busy = false;
+    }
+}
+
 /// The session says itself that it is at work, and no event has: Nobi was started meanwhile.
 pub fn at_work(session: &str) {
     let known = ears().contains_key(session);
@@ -341,6 +348,8 @@ mod tests {
         let (new, deaf) = ("tell-works-1", "tell-works-2");
         at_work(new);
         assert!(tell(new, "hi").is_ok(), "Nobi was started in the middle of its turn");
+        rests(new);
+        assert_eq!(tell(new, "hi"), Err("not_listening"), "Escape: nothing runs that would read it");
         // One whose hooks were heard, and take no word, doesn't begin to for that.
         heard(deaf, "Stop", false);
         at_work(deaf);

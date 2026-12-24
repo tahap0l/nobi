@@ -872,6 +872,8 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
     match told.unwrap_or(Err("not_listening")) {
         Err("not_listening") => {}
+        // It may be in the terminal by now: nobody says it a second time.
+        Err("unsure") => return Err("not_listening".into()),
         told => return told.map_err(String::from),
     }
     match post::say(&session, &text).await {
@@ -896,8 +898,16 @@ fn queued(session: &str, text: &str) -> Result<Told, &'static str> {
 
 fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
     let agent = tell::agent_of(session);
-    if agent.as_deref() == Some("") && typing::send(session, text) {
-        return Ok(Told { way: "typed", id: None });
+    if agent.as_deref() == Some("") {
+        match typing::send(session, text) {
+            typing::Typed::Sent => return Ok(Told { way: "typed", id: None }),
+            typing::Typed::Unsure => return Err("unsure"),
+            typing::Typed::Nothing => {}
+        }
+        // Escape ends a turn, and no hook hears of it; Claude Code's own word does.
+        if pulse::says(session) == Some(pulse::Says::Idle) {
+            tell::rests(session);
+        }
     }
     let told = queued(session, text);
     if agent.as_deref() == Some("Codex") && matches!(told, Err("not_listening")) && codex::queue(session, text) {

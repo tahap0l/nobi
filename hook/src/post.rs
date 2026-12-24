@@ -11,7 +11,7 @@
 //! was uninstalled.
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -72,6 +72,10 @@ fn listen(session: &str) {
     });
     let hello = letter(session, &os::ancestors(12), None);
     let started_by = the_mod();
+    // Not in the project's folder for hours: Windows would let nobody delete or rename it.
+    if let Some(own) = std::env::current_exe().ok().as_deref().and_then(Path::parent) {
+        let _ = std::env::set_current_dir(own);
+    }
     loop {
         let mut goes_on = true;
         if let Some(pipe) = os::connect() {

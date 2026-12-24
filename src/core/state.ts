@@ -162,7 +162,7 @@ export interface Session {
   /** What stands in the box on its page. */
   draft: string;
   /** Why its last message had to be pasted, where the user can change that (claude_mod.rs `why_not`). */
-  shut: "renew" | "restart" | null;
+  shut: "renew" | "reload" | "restart" | null;
   /** The user stopped it, and it hasn't stopped yet. */
   stopping: boolean;
   /** Its last turn was ended from here: the agent's own word that it ended is no news. */

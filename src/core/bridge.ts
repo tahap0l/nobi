@@ -1332,7 +1332,7 @@ export const IslandBridge = {
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by). Rejects with `too_many` while enough of
    * them wait, and when it can be neither with `not_listening`, or with what would open
-   * the way: `renew` (the connection) or `restart` (the session).
+   * the way: `renew` (the connection), `reload` (the session's plugins) or `restart` (it).
    */
   sessionTell: (session: string, text: string) =>
     callOrThrow<{ way: "typed" | "queued"; id: number | null }>("session_tell", { session, text }),

@@ -1071,7 +1071,7 @@ export class Island {
         this.flash(t("tell.tooMany"), "warn");
         return false;
       }
-      s.shut = why.includes("renew") ? "renew" : why.includes("restart") ? "restart" : null;
+      s.shut = (["renew", "reload", "restart"] as const).find((way) => why.includes(way)) ?? null;
     }
     try {
       await navigator.clipboard.writeText(text);

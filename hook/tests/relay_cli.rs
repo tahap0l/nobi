@@ -144,6 +144,9 @@ mod whoever_waits_for_words {
             .unwrap();
         std::thread::sleep(Duration::from_millis(4_000));
         assert!(waits.try_wait().unwrap().is_none(), "it is there: it goes on looking for Nobi");
+        // Windows lets nobody delete a folder that a program stands in: not in the project's, for hours.
+        #[cfg(target_os = "linux")]
+        assert_eq!(std::fs::read_link(format!("/proc/{}/cwd", waits.id())).unwrap(), program.parent().unwrap());
         std::fs::remove_dir_all(root.join("claude-mod")).unwrap();
         assert!(ends_within(5, || waits.try_wait().unwrap().is_some_and(|how| how.success())));
         std::fs::remove_dir_all(&root).unwrap();

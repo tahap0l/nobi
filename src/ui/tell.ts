@@ -47,7 +47,7 @@ export function canStopNow(s: Session): boolean {
 }
 
 /** What has to happen for a message to go in by itself, and the way there. */
-function opensTheWay(what: "renew" | "restart", renew: () => void): HTMLElement {
+function opensTheWay(what: NonNullable<Session["shut"]>, renew: () => void): HTMLElement {
   const button = what === "renew" && h("button", { class: "btn btn-small", type: "button", text: t("tell.renewBtn"), onclick: renew });
   return h("div", { class: "tell-shut" }, h("span", { text: t(`tell.${what}`) }), button || null);
 }

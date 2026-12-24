@@ -3,7 +3,8 @@
 //! A session that waits for its user runs no hooks: whatever is to reach it then
 //! has to be typed where the user types. Two terminals let another program do that
 //! and say enough about what they show: tmux, and kitty where the user lets it be
-//! controlled. Anywhere else the message goes on the clipboard (`island.ts`).
+//! controlled. Anywhere else Claude Code's mod takes the message in (`post.rs`), or it
+//! goes on the clipboard (`island.ts`).
 //!
 //! What is typed into the wrong place does harm: a shell would run it. So nothing
 //! is typed unless the screen shows Claude Code's own input box — a line that starts
@@ -136,23 +137,37 @@ impl Terminal {
     }
 }
 
-/// Types `text` into the session's input box and sends it. False when nothing was
-/// sent: its terminal takes no orders, the box isn't on the screen, or has something
-/// in it.
-pub fn send(session: &str, text: &str) -> bool {
-    let Some(terminal) = Terminal::of(jump::place_of(session)) else { return false };
-    if !terminal.input().is_some_and(|input| input.text.is_empty()) || !terminal.paste(text) {
-        return false;
+/// What came of typing a message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Typed {
+    Sent,
+    /// Nothing was: the terminal takes no orders, the box isn't on the screen, or has something in it.
+    Nothing,
+    /// It stands in the box, or was sent and the screen doesn't show it yet. Nobody else may say it
+    /// now, or it would come twice.
+    Unsure,
+}
+
+/// Types `text` into the session's input box and sends it.
+pub fn send(session: &str, text: &str) -> Typed {
+    let Some(terminal) = Terminal::of(jump::place_of(session)) else { return Typed::Nothing };
+    if !terminal.input().is_some_and(|input| input.text.is_empty()) {
+        return Typed::Nothing;
     }
-    if !terminal.until(|input| input.holds(text)) {
+    if !terminal.paste(text) || !terminal.until(|input| input.holds(text)) {
         log::line("typing: the input box doesn't show the message — left there, not sent");
-        return false;
+        return Typed::Unsure;
     }
     // An Enter right behind a paste can be taken for a part of it.
-    (0..2).any(|_| {
+    let sent = (0..2).any(|_| {
         std::thread::sleep(LOOK);
         terminal.press(Key::Enter) && terminal.until(|input| !input.holds(text))
-    })
+    });
+    if sent {
+        Typed::Sent
+    } else {
+        Typed::Unsure
+    }
 }
 
 /// Presses Escape in the session's terminal while Claude Code works there, which
