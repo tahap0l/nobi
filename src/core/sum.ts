@@ -158,6 +158,9 @@ const names = new Map<Lang, Named>();
 const LETTER = /[\p{L}\p{M}]/u;
 /** Written without spaces between the words. */
 const TOGETHER = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+/** Korean does have spaces, and small words that hang on a measure: "피트로", but the day (일) in "메일" and "일주" is none. */
+const HANGUL = /[\uac00-\ud7af]/;
+const HANGS_ON = /^(?:으?로|은|는|이|가|을|를|에|인|야|예|입|나|정도|쯤|이면|면|의|도)/;
 /** Small letters, and the wide signs of East Asia as plain ones. */
 const fold = (text: string) => text.normalize("NFKC").replace(/İ/g, "i").toLowerCase().replace(/\u0307/g, "");
 
@@ -233,7 +236,9 @@ function tokens(line: string, lang: Lang): Token[] | null {
   const { all, stems, degree, longest } = named(lang);
   const out: Token[] = [];
   let s = line;
-  while ((s = s.trimStart())) {
+  while (s.trim()) {
+    const apart = /^\s/.test(s);
+    s = s.trimStart();
     const last = out[out.length - 1] as Token | undefined;
     // Turkish puts the sign first: %18.
     const before = /^%\s?(?=\d)/.exec(s);
@@ -269,6 +274,10 @@ function tokens(line: string, lang: Lang): Token[] | null {
       // "d'ici", "l'heure": what is left of a word, and no day or litre.
       if (/^[a-z]$/.test(head) && !counted && /^['’]\p{L}/u.test(s.slice(n))) continue;
       if (/^['"\u2033]$/.test(head) && (!counted || LETTER.test(next))) continue;
+      if (HANGUL.test(head[0]) && !counted) {
+        const rest = s.slice(n);
+        if ((!apart && last?.is === "word" && last.word !== "몇") || (HANGUL.test(rest[0] ?? "") && !HANGS_ON.test(rest))) continue;
+      }
       if (all.has(head) || degree.has(head)) name = head;
     }
     if (name) {
