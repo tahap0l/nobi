@@ -2950,5 +2950,6 @@
   "Restart this session and messages go straight in": "Reinicia esta sesión para escribirle directamente",
   "Write to a Claude Code that waits": "Escribe a un Claude Code que espera",
   "Renew its connection once, and what you write on the island goes straight in.": "Renueva la conexión una vez y lo que escribas en la isla le llegará directamente.",
-  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "El plugin Nobi está desactivado en Claude Code: los mensajes a una sesión en espera no llegan directamente."
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "El plugin Nobi está desactivado en Claude Code: los mensajes a una sesión en espera no llegan directamente.",
+  "It's in the terminal: press Enter": "Está en la terminal: pulsa Intro"
 }

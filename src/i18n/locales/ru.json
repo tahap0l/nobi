@@ -3338,5 +3338,6 @@
   "Restart this session and messages go straight in": "Перезапустите эту сессию, и сообщения пойдут напрямую",
   "Write to a Claude Code that waits": "Пишите Claude Code, когда он вас ждёт",
   "Renew its connection once, and what you write on the island goes straight in.": "Один раз обновите подключение, и всё, что вы напишете на островке, пойдёт напрямую в сессию.",
-  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Плагин Nobi в Claude Code отключён: сообщения не идут напрямую в сессию, которая вас ждёт."
+  "Nobi's plugin is off in Claude Code: messages to a waiting session don't go straight in.": "Плагин Nobi в Claude Code отключён: сообщения не идут напрямую в сессию, которая вас ждёт.",
+  "It's in the terminal: press Enter": "Текст уже в терминале: нажмите Enter"
 }
