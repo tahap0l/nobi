@@ -91,8 +91,9 @@ On the first launch a four-step **setup wizard** opens:
 | 3. Health check | See the connection work end to end. Then have Nobi send you a request to practise with, a harmless one or a dangerous one: it comes to the island as an agent's would, and nothing runs, whatever you answer. |
 | 4. Done | A few tips. Two switches say whether the mascot stays on your desktop as well, where it comes to a corner as you finish, and whether Nobi tells you about new versions. |
 
-Every step has **Skip for now**; what you choose in it is also in **Settings**. To open the wizard again:
-**Settings → About → Setup wizard**.
+**Skip for now** (or the ×) ends the setup at any step: what you chose so far stays, and it doesn't come back
+by itself. Everything in it is in **Settings**, too. To open the wizard again: **Settings → About → Setup
+wizard**.
 
 ## 5. Connect Claude Code
 

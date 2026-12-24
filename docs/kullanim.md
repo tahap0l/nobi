@@ -708,8 +708,10 @@ Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sor
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
-Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar. Orada ChatGPT ve bu bilgisayarda hazır
-olan başkaları durur; **Diğerleri**, hepsinin bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
+Kalan her şey bir sorudur; bunlardan birine yalnızca benzeyen de: `yağmur nasıl oluşur`,
+`toplantı dün 3'teydi` ya da Hava kartı tek yer bildiği için `Berlin'de hava`. İlkinde balon kimin
+yanıtlayacağını sorar. Orada ChatGPT ve bu bilgisayarda hazır olan başkaları durur; **Diğerleri**, hepsinin
+bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
 
 - **ChatGPT:** **ChatGPT ile devam et**, tarayıcında OpenAI'nin sayfasını açar. Orada giriş yapıp Nobi'nin
   planını (Plus ya da Pro) kullanmasına izin verince balon kendiliğinden devam eder. Nobi bunun için API
@@ -868,8 +870,8 @@ Kartlar** söyler.
 - **Çalışırken bir video.** Bir YouTube, Vimeo ya da Twitch bağlantısını Medya kartına ya da maskotun balonuna
   yapıştır. Sitenin kendi oynatıcısı ötekilerin üstünde duran küçük bir pencerede açılır: üstteki şeridinden
   tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür; burada oynamayan bir
-  videoyu *Tarayıcıda aç* orada açar. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde
-  açılır.
+  videoyu *Tarayıcıda aç* orada açar; Vimeo'nun kopyaya karşı korumalı videoları Linux'ta oynamaz, Mac'te de
+  oynamayabilir. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde açılır.
 - **Gün** kendi sözlerinle yazdığın notları alır, ne anladığını satırın altında gösterir; × bir parçasını geri
   verir. Tekrar eden bir not bir günden başlayabilir, `pazartesiden itibaren her sabah 8'de koşu`; günde iki
   saat, `her gün 9 ve 21'de ilaç`, iki not olur. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada

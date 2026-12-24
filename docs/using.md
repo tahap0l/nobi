@@ -698,8 +698,10 @@ bubble. What the mascot understands by itself it does at once, and asks no AI fo
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
-Anything else is a question, and with the first one it asks you who should answer. ChatGPT stands there and
-whoever else is ready on this computer; **Others** opens **Settings → AI**, where all of them are:
+Anything else is a question, and so is what only sounds like one of these: `how does rain form`,
+`the meeting was at 3 yesterday`, or `weather in Berlin`, as the Weather card speaks of one town. With the
+first one it asks you who should answer. ChatGPT stands there and whoever else is ready on this computer;
+**Others** opens **Settings → AI**, where all of them are:
 
 - **ChatGPT:** **Continue with ChatGPT** opens OpenAI's page in your browser. Sign in there and allow Nobi to
   use your plan (Plus or Pro), and the bubble goes on by itself. Nobi needs no API key for that, and sees
@@ -861,8 +863,9 @@ which ones are there.
 - **A video while you work.** Paste a link of YouTube's, Vimeo's or Twitch's on the Media card or into the
   mascot's bubble. The site's own player opens in a small window above the others: hold it by its strip to
   move it, pull at its edges to make it larger. The button with the arrow goes on in your browser, at the same
-  second; a video that can't play here opens there with *Open in the browser*. Its buttons are on the Media
-  card, too, and a request always comes up above it.
+  second; a video that can't play here opens there with *Open in the browser*, as Vimeo's copy-protected ones
+  on Linux and perhaps on a Mac. Its buttons are on the Media card, too, and a request always comes up above
+  it.
 - **Day** takes notes in your own words and shows under the line what it understood; an × gives a piece of it
   back. What comes again can begin on a day, `starting Monday every day at 8 run`; two times a day,
   `every day at 9 and 21 pills`, are two notes. A reminder nobody answers steps back to a small bell on the

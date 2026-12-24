@@ -138,7 +138,9 @@ What was tried with all this, and what wasn't, stands at the end of this version
   AIs and agents Nobi shows the icon your system has for the program, if that is installed, or else two letters.
 - **An import changes only what the file speaks of,** and you see first which protections it would loosen. An import and
   a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
-- {{CPU}}
+- **Less work for your computer.** On a Linux machine without a graphics card, where the processor paints everything,
+  the folded island takes less than half of what it took, the open one a third, and opening it half. The settings are
+  loaded ahead only while there is memory for them.
 
 ### Agents and safety
 
@@ -224,7 +226,9 @@ What was tried with all this, and what wasn't, stands at the end of this version
 - **Windows:** the pipe to the agents stopped listening for good after one failure. The graphics load is the busiest
   engine's, as in the Task Manager; a model that computes, or a film, read 0 %.
 - **macOS:** the graphics load is read in the app. Before, a program was started every two seconds.
-- **Amounts** are written as each language does: 3,1 Go in French, 3,1 ГБ in Russian.
+- **The folded island** cut its own longer messages; it says them to the end now, on a second line.
+- **Amounts, colons and quotation marks** go by the language: `3,1 Go` and `Nobi : 2` in French, `3,1 ГБ` in Russian,
+  „…“ in German.
 - **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME,
   “Show desktop” hid it together with a request.
 - **Linux:** called by its shortcut over the settings window, the island closed again at once. In a long list the scroll
@@ -237,15 +241,28 @@ By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 s
 Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The model behind each was a
 stand-in that asked for the commands.
 
-{{TESTED}}
+- *Requests* came while a line was typed, a video's window stood in the place of the card, and the mascot was in the air
+  or pointed at something: each had its card in front. The island's page was ended by force six times in eighteen
+  seconds, and the next request had its card again. Nobi quit while three agents waited, and each went on asking in its
+  own window.
+- *What the mascot's line understands* was counted. 346 everyday wishes in seventeen languages all did what they should;
+  of 114 new sentences, written afterwards and read once, 100 were taken as they were meant. They are ours, not real
+  users', and we speak only some of these languages well.
+- *A talk* was held in the app itself on Windows and macOS, in CI: in the system's web view, with a pretend microphone,
+  through the real Codex 0.180.0, which Nobi had fetched from npm's registry, and with a stand-in for OpenAI at the
+  other end.
+- *Videos,* in CI as well: Twitch played on all three systems, Vimeo on Windows. YouTube turns the computers of a data
+  centre away, with Nobi or without it.
+- *Nine minutes with everything on,* music, weather, four agents with 153 calls and the mascot about: 320 to 499 MB of
+  memory in a build for developers, without growing, and no error in the log.
+- {{RUST}} tests in Rust and {{PAGE}} of the pages pass on Windows, macOS and Linux.
 
 **Not tried:**
 
-- Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
+- Anything here by hand on Windows or macOS, where CI builds it, runs the tests, has Nobi update itself and holds the
+  talk above.
 - What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
-  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents. The talk
-  was tried in Chrome with a pretend microphone, through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded
-  and unpacked itself, on Linux; and not in the web views of Windows and macOS.
+  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
