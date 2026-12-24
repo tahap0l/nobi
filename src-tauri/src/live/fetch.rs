@@ -245,7 +245,7 @@ async fn fetch_into(
     let from = format!("{registry}/@openai/codex/-/codex-{VERSION}-{}.tgz", package.system);
     // A registry that says nothing doesn't keep the user waiting who has had enough of it.
     tokio::select! {
-        done = download(&from, package, &whole.0, told) => done?,
+        done = download(&from, package, &whole.0, stopped, told) => done?,
         why = called_off(stopped) => return Err(why),
     }
     fits(package.unpacked)?;
@@ -275,7 +275,13 @@ fn broken(said: &str) -> Why {
 }
 
 /// Brings the whole file, and makes sure that it is the one.
-async fn download(from: &str, package: &Package, to: &Path, told: impl Fn(u8)) -> Result<(), Why> {
+async fn download(
+    from: &str,
+    package: &Package,
+    to: &Path,
+    stopped: &AtomicBool,
+    told: impl Fn(u8),
+) -> Result<(), Why> {
     let lost = |err: reqwest::Error| Why::new("fetch:offline", err.without_url());
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
@@ -295,6 +301,10 @@ async fn download(from: &str, package: &Package, to: &Path, told: impl Fn(u8)) -
     let mut file = File::create_new(to).map_err(disk)?;
     let (mut sum, mut here, mut percent) = (Sha512::new(), 0u64, 0u8);
     while let Some(some) = answer.chunk().await.map_err(lost)? {
+        // Where it comes faster than it can be summed up nobody else has a turn to look.
+        if stopped.load(Ordering::Relaxed) {
+            return Err(Why::new("stopped", ""));
+        }
         here += some.len() as u64;
         if here > package.size {
             return Err(broken("it is too long"));
@@ -606,17 +616,14 @@ mod tests {
         let tgz = packed(&[(INSIDE, b'0', &(0..200_000u32).flat_map(u32::to_le_bytes).collect::<Vec<_>>())]);
         let (folder, stopped) = (Folder::new("stopped"), AtomicBool::new(false));
         let (at, _served) = registry(vec![says(tgz.len(), &tgz)]);
-        let done = fetch_into(
-            &folder.0,
-            &at,
-            package(&tgz, 800_000),
-            |_| None,
-            &stopped,
-            |_| {
-                stopped.store(true, Ordering::Relaxed);
-            },
-        );
+        let told = Mutex::new(Vec::new());
+        let tell = |percent| {
+            told.lock().unwrap().push(percent);
+            stopped.store(true, Ordering::Relaxed);
+        };
+        let done = fetch_into(&folder.0, &at, package(&tgz, 800_000), |_| None, &stopped, tell);
         assert_eq!(tauri::async_runtime::block_on(done).unwrap_err().code, "stopped");
+        assert_eq!(told.into_inner().unwrap().len(), 1, "the rest isn't fetched first, however fast it comes");
         assert_eq!(folder.holds(), [""; 0]);
     }
 
