@@ -10,6 +10,11 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.3] - 2026-12-24
+
+Mendings only, found by using Nobi on three freshly installed systems. On a Mac it no longer quits by itself, and on a new
+Windows the agents reach it.
+
 ### Fixed
 
 - **macOS: Nobi quit by itself, ten minutes after the mascot's bubble was last used**, and three minutes after
@@ -2891,7 +2896,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.2...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.3...HEAD
+[4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
 [4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
 [4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1
 [4.6.0]: https://github.com/tahap0l/nobi/compare/v4.5.0...v4.6.0
