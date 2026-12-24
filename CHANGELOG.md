@@ -10,6 +10,11 @@ and commands too.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: a white strip with “Nobi” or “Nobi maskotu” on it lay over the island and the mascot** after a click on
+  either. 4.6.2 had taken a title bar away from these windows that nobody saw, and Windows painted one instead.
+
 ## [4.6.2] - 2026-12-24
 
 Mendings only. Windows shows no empty box any more, your mascot moves when you want it to, a password in a question stays
