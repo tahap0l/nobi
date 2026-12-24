@@ -111,7 +111,15 @@ class FakeElement extends FakeNode {
     this.nodeType = 1;
     this.tagName = tag.toUpperCase();
     this.attributes = new Map();
-    this.style = Object.defineProperty({}, "setProperty", { value(name, value) { this[name] = value; } });
+    this.style = Object.defineProperties({}, {
+      setProperty: { value(name, value) { this[name] = value; } },
+      cssText: {
+        set(text) {
+          for (const name of Object.keys(this)) delete this[name];
+          for (const [, name, value] of text.matchAll(/([\w-]+)\s*:\s*([^;]+)/g)) this[name.startsWith("--") ? name : name.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value.trim();
+        },
+      },
+    });
     this.listeners = new Map();
     this.value = "";
     const el = this;
