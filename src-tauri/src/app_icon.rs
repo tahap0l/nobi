@@ -78,7 +78,7 @@ fn as_in_a_file(mut pixels: Vec<u8>) -> Vec<u8> {
 }
 
 /// Pixels (red, green, blue, how solid; the top line first) as a PNG file.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, all(test, target_os = "linux")))]
 fn png(wide: u32, pixels: &[u8]) -> Option<Vec<u8>> {
     use std::io::Write;
     let line = wide as usize * 4;

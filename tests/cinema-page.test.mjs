@@ -266,6 +266,15 @@ test("a video Vimeo's player gives up on says so, unless it finds another way", 
   late.hear("error", hurt);
   late.after(5000);
   assert.equal(late.says().error, "PlaybackError", "told to play, it says that it can't");
+
+  // One that is protected against copying: its player goes on waiting, and its page is told.
+  const guarded = vimeo();
+  guarded.hear("bufferstart");
+  guarded.hear("drminitfailed");
+  guarded.hear("play");
+  assert.equal(guarded.says().state, 3);
+  guarded.after(5000);
+  assert.deepEqual([guarded.says().error, guarded.parts.why.textContent, guarded.parts.sorry.hidden], ["drm", "Not here", false]);
 });
 
 test("Twitch is told the page's host, and where to begin", () => {

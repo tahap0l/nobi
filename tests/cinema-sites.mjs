@@ -5,9 +5,10 @@
 //   NOBI_CINEMA_AT=http://127.0.0.1:8790 <a debug build of Nobi>
 //
 // Every link works. These don't play, as on the real ones: YouTube's forbidden__ (150: its owner lets nobody frame
-// it), whoever comes without a Referer (153), Vimeo's 404, and its 500, whose player is there and gives up. And these
-// only once somebody has pressed their picture, as where a web view lets nothing begin by itself: YouTube's
-// pressme____, Vimeo's 405, Twitch's channel pressme. A link with a list has three videos.
+// it), whoever comes without a Referer (153), Vimeo's 404, its 500, whose player is there and gives up, and its 501,
+// protected against copying, which waits for a key that isn't there. And these only once somebody has pressed their
+// picture, as where a web view lets nothing begin by itself: YouTube's pressme____, Vimeo's 405, Twitch's channel
+// pressme. A link with a list has three videos.
 
 import { createServer } from "node:http";
 
@@ -67,7 +68,10 @@ addEventListener("message", ({ data: { method, value } }) => {
 ${id === "404" ? 'say({ event: "error", data: { name: "NotFoundError", message: "It is not there", method: "ready" } });' : id === "500" ? `
 told = async (what) => { if (what === "play") say({ event: "error", data: { name: "PlaybackError", message: "An error occurred during playback." } }); };
 say({ event: "ready" });
-setTimeout(told, 800, "play");` : `
+setTimeout(told, 800, "play");` : id === "501" ? `
+told = async () => {};
+say({ event: "ready" });
+for (const event of ["bufferstart", "bufferend", "drminitfailed", "play"]) say({ event, data: {} });` : `
 say({ event: "ready" });
 setInterval(() => video.on && say({ event: "timeupdate", data: { seconds: now(), duration: video.long, percent: now() / video.long } }), 250);
 setTimeout(() => { void told("play"); if (!shy) say({ event: "play", data: {} }); }, 300);`}`, id === "405");

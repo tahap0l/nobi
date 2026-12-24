@@ -111,6 +111,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      # A first word in seconds, with what Perl is given and nothing of Nobi's. The whole question stands behind the build
+      # of the app, which an Intel Mac doesn't get to within the hour.
+      - name: Ask macOS who plays (without the app)
+        continue-on-error: true
+        run: node scripts/mediaremote-test.mjs
+
       # Both architectures: the app ships as one universal build.
       - name: Set up Rust (stable, with clippy, for Apple silicon and Intel)
         run: |
