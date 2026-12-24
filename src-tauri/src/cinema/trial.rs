@@ -55,6 +55,9 @@ struct Try {
     /// Its sound is off from the start.
     #[serde(default)]
     muted: bool,
+    /// It is protected against copying: where the web view has no key to it, no other name and no other page helps.
+    #[serde(default)]
+    guarded: bool,
 }
 
 static MUTED: AtomicBool = AtomicBool::new(false);
@@ -81,18 +84,18 @@ pub fn begin(app: &AppHandle) {
         let tries: Vec<Try> = serde_json::from_str(&named).unwrap_or_default();
         // The app has its start behind it, as when somebody pastes a link.
         std::thread::sleep(Duration::from_secs(8));
-        let mut lost = None;
+        let mut lost = Vec::new();
         for one in tries.clone() {
             MUTED.store(one.muted, Ordering::Relaxed);
             let mut line = Value::Null;
             for video in one.videos {
                 leave(&app);
                 line = watch(&app, video.clone());
-                if video.site == Site::Vimeo && line["plays"] != true {
-                    lost.get_or_insert(video);
-                }
                 let error = line["last"]["error"].as_str().unwrap_or_default();
                 if line["off"] != true && !["NotFoundError", "PrivacyError"].contains(&error) {
+                    if video.site == Site::Vimeo && line["plays"] != true {
+                        lost.push((video, one.guarded));
+                    }
                     break;
                 }
             }
@@ -105,16 +108,17 @@ pub fn begin(app: &AppHandle) {
             .replace("{AV1}", &STANDARD.encode(include_bytes!("trial/av1.mp4")))
             .replace("{HEVC}", &STANDARD.encode(include_bytes!("trial/hevc.mp4")));
         write(&json!({ "own": page(&app, move |win| system::put(win, own)) }));
-        if let Some(video) = lost {
-            SPIES.store(true, Ordering::Relaxed);
-            let agents: Vec<String> =
-                serde_json::from_str(&std::env::var("NOBI_CINEMA_AGENTS").unwrap_or_default()).unwrap_or_default();
-            for name in std::iter::once(String::new()).chain(agents) {
+        SPIES.store(true, Ordering::Relaxed);
+        let agents: Vec<String> =
+            serde_json::from_str(&std::env::var("NOBI_CINEMA_AGENTS").unwrap_or_default()).unwrap_or_default();
+        for (video, guarded) in &lost {
+            let others = agents.iter().filter(|_| !guarded).cloned();
+            for name in std::iter::once(String::new()).chain(others) {
                 agent().clone_from(&name);
                 leave(&app);
                 let came = watch(&app, video.clone());
                 let plays = came["plays"] == true;
-                write(&json!({ "again": came, "agent": name }));
+                write(&json!({ "again": came, "agent": name, "guarded": guarded }));
                 if plays && !name.is_empty() {
                     // By that name everything else has to go on as well.
                     for one in tries.iter().flat_map(|one| one.videos.first()).filter(|other| other.site != video.site)
@@ -128,9 +132,10 @@ pub fn begin(app: &AppHandle) {
                 }
             }
             agent().clear();
-            if let Some(plain) = std::env::var("NOBI_CINEMA_PLAIN").ok().and_then(|at| Url::parse(&at).ok()) {
-                write(&json!({ "plain": page(&app, move |win| drop(win.navigate(plain))) }));
-            }
+        }
+        let plain = std::env::var("NOBI_CINEMA_PLAIN").ok().and_then(|at| Url::parse(&at).ok());
+        if let Some(plain) = plain.filter(|_| lost.iter().any(|(_, guarded)| !guarded)) {
+            write(&json!({ "plain": page(&app, move |win| drop(win.navigate(plain))) }));
         }
         std::thread::sleep(SHOWN);
         app.exit(0);
