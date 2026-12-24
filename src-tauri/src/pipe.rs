@@ -59,6 +59,7 @@ use crate::i18n::{both, fill, pick, say, told, Both};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
 use crate::log;
+use crate::post::News;
 use crate::risk::{Kind, Level};
 use crate::rules::{self, Outcome, SessionGrants};
 use crate::tell::{self, Word};
@@ -432,10 +433,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if event == crate::post::EVENT {
         // It stays for as long as its session does, and no request is to miss its place for that.
         drop(permit);
-        let came = |session: &str| {
-            let _ = app.emit_to(WINDOW_LABEL, "session-listens", session);
+        let tell = |news: News| {
+            let _ = match news {
+                News::Listens(session) => app.emit_to(WINDOW_LABEL, "session-listens", session),
+                News::Lost(session, text) => {
+                    app.emit_to(WINDOW_LABEL, "session-lost", json!({ "session": session, "text": text }))
+                }
+            };
         };
-        crate::post::serve(&mut pipe, &payload, parents_of(&payload), came).await;
+        crate::post::serve(&mut pipe, &payload, parents_of(&payload), tell).await;
         pipe.close().await;
         return;
     }

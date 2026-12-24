@@ -1093,6 +1093,15 @@ export class Island {
     State.notify();
   }
 
+  /** What was written to a session came to nothing after all: it stands in the box again. */
+  lost(id: string, text: string) {
+    const s = State.session(id);
+    if (!s) return;
+    s.draft = [text, s.draft].filter(Boolean).join("\n");
+    this.flash(t("tell.failed"), "error");
+    State.notify();
+  }
+
   private untell(id: string, note: number) {
     void IslandBridge.sessionUntell(id, note).then((taken) => {
       const s = State.session(id);

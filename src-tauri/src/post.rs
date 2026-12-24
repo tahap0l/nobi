@@ -11,7 +11,7 @@
 //! A message is sent once. It is good for a moment (`LASTS`): what has not begun by then never will, and the
 //! user, who is told so, can paste it without its coming twice.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -45,6 +45,15 @@ pub enum Came {
     Nobody,
 }
 
+/// What the island has to hear of.
+#[derive(Debug, PartialEq)]
+pub enum News<'a> {
+    /// A session has loaded the mod: what is written to it goes straight in.
+    Listens(&'a str),
+    /// Claude Code took a message into its queue and threw it out after all: the text is the user's again.
+    Lost(&'a str, String),
+}
+
 struct Listener {
     number: u64,
     session: String,
@@ -62,6 +71,10 @@ struct Sent {
 
 static LISTENERS: Mutex<Vec<Listener>> = Mutex::new(Vec::new());
 static SENT: LazyLock<Mutex<HashMap<u64, Sent>>> = LazyLock::new(Mutex::default);
+/// Taken into Claude Code's queue as their time was over, and not heard of since: number, session, text.
+static IN_LINE: Mutex<VecDeque<(u64, String, String)>> = Mutex::new(VecDeque::new());
+/// A queue of Claude Code's empties itself as its turn ends: nobody has more than a few in it.
+const MOST_IN_LINE: usize = 16;
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
 fn listeners() -> MutexGuard<'static, Vec<Listener>> {
@@ -72,6 +85,10 @@ fn sent() -> MutexGuard<'static, HashMap<u64, Sent>> {
     SENT.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn in_line() -> MutexGuard<'static, VecDeque<(u64, String, String)>> {
+    IN_LINE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Whether the session's Claude Code, process `agent`, started what has these processes above it: itself or
 /// through a second process of the same program. What a command of its agent's starts has a shell in between.
 fn is_from(above: &[(u32, String)], agent: u32) -> bool {
@@ -80,8 +97,8 @@ fn is_from(above: &[(u32, String)], agent: u32) -> bool {
 }
 
 /// Serves the relay that said `EVENT`, for as long as it stays: one that listens for its session, or that
-/// tells what came of a message. `came`: hears of the first kind, if it is to be believed.
-pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, String)>, came: impl FnOnce(&str)) {
+/// tells what came of a message.
+pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, String)>, tell: impl Fn(News)) {
     let session = says["session_id"].as_str().unwrap_or_default();
     if session.is_empty() || session.len() > 100 {
         return;
@@ -94,14 +111,16 @@ pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, 
             _ => Came::Unsaid,
         };
         if let Some(number) = letter["id"].as_u64().filter(|_| from_there) {
-            settle(number, |sent| sent.session == session, came);
+            if let Some(text) = settled(number, session, came) {
+                tell(News::Lost(session, text));
+            }
         }
         return;
     }
     let Ok(_place) = PLACES.try_acquire() else { return };
     let (number, mut words) = listen(session, above);
     if hears(session) {
-        came(session);
+        tell(News::Listens(session));
     }
     loop {
         tokio::select! {
@@ -143,13 +162,26 @@ pub fn hears(session: &str) -> bool {
     listeners().iter().any(|listener| listener.session == session && is_from(&listener.above, agent))
 }
 
-fn settle(number: u64, is_it: impl FnOnce(&Sent) -> bool, came: Came) {
+/// Whoever waits to hear what came of a message hears it; the message, if somebody did.
+fn settle(number: u64, is_it: impl FnOnce(&Sent) -> bool, came: Came) -> Option<String> {
     let mut all = sent();
-    if all.get(&number).is_some_and(is_it) {
-        if let Some(sent) = all.remove(&number) {
-            let _ = sent.came.send(came);
-        }
+    let sent = all.get(&number).is_some_and(is_it).then(|| all.remove(&number)).flatten()?;
+    let _ = sent.came.send(came);
+    Some(sent.text)
+}
+
+/// The same from the session's mod, which may have to take it back: the text, if a message that counted as
+/// taken came to nothing.
+fn settled(number: u64, session: &str, came: Came) -> Option<String> {
+    let text = settle(number, |sent| sent.session == session, came);
+    let mut line = in_line();
+    if let (Some(text), Came::Took) = (&text, came) {
+        line.push_back((number, session.to_string(), text.clone()));
+        let extra = line.len().saturating_sub(MOST_IN_LINE);
+        line.drain(..extra);
     }
+    let at = line.iter().position(|(n, its, _)| *n == number && its == session).filter(|_| came == Came::Unsaid)?;
+    line.remove(at).map(|(.., text)| text)
 }
 
 /// Has `text` submitted in a session that waits, and says what came of it, at most `PROOF` later.
@@ -180,6 +212,7 @@ pub async fn say(session: &str, text: &str) -> Came {
 
 /// The session was asked `prompt`. If that is what the user has just written here, it has arrived.
 pub fn asked(session: &str, prompt: &str) {
+    in_line().retain(|(_, its, text)| its != session || !is_same(text, prompt));
     let mut all = sent();
     let number = all.iter().find(|(_, sent)| sent.session == session && is_same(&sent.text, prompt)).map(|(n, _)| *n);
     if let Some(sent) = number.and_then(|number| all.remove(&number)) {
@@ -263,6 +296,19 @@ mod tests {
         asked(s, "and test it\n");
         assert_eq!(said.await.unwrap(), Came::Took);
         assert!(sent().values().all(|sent| sent.session != s));
+        // Its time was over with the message in Claude Code's queue: that counts as taken, until it is thrown out.
+        let lost = |number: u64| settled(number, s, Came::Unsaid);
+        for (heard_of, back) in [(false, Some("late".to_string())), (true, None)] {
+            let said = tokio::spawn(say(s, "late"));
+            let got = line(&mut relay).await;
+            let number = got["id"].as_u64().unwrap();
+            report(s, 4_100_000_001, &got["id"], "took").await;
+            assert_eq!(said.await.unwrap(), Came::Took);
+            if heard_of {
+                asked(s, "late");
+            }
+            assert_eq!((settled(number, "post-other", Came::Unsaid), lost(number), lost(number)), (None, back, None));
+        }
         // A command is the user's to type.
         assert_eq!(say(s, "/clear").await, Came::Nobody);
         programs::left(s);
