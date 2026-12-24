@@ -578,9 +578,10 @@ offered for copying only, so that no program can take the original away through 
 
 **A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
 the operating system's credential store and stands in no settings, no log and no export, and no window gets
-it back. It is read over HTTPS, follows at most five redirects, to HTTPS only, and takes 10 MB at most
-(`src-tauri/src/agenda/calendars/fetch.rs`). Anybody can send an invitation: its title and place are shown
-as one line of plain text, without control or direction-changing characters.
+it back. It is read over HTTPS, follows at most five redirects, to HTTPS only and without telling them the
+address it came from, and takes 10 MB at most (`src-tauri/src/agenda/calendars/fetch.rs`). Anybody can send
+an invitation: its title and place are shown as one line of plain text, without control or
+direction-changing characters.
 
 **Join** opens an address in your browser when you press it. It is there only for an `https://` address that
 is a meeting of a service Nobi knows (Zoom, Google Meet, Teams, Webex and others), by the end of its host

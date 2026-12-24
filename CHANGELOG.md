@@ -44,6 +44,8 @@ and commands too.
 - **No password in an address.** A message for ChatGPT, Claude or another AI on the web travels in the page's
   address, and that stays in the browser's history. One with a password in it is now only copied, for you to paste,
   *Search the web* leaves it out, and a page that an answer offers to open doesn't get it either.
+- **Nobody learns a calendar's secret address any more.** Where a calendar has moved, Nobi went on to the new place
+  and named the old address there, as browsers do with a link. Whoever has that address can read the calendar.
 
 ## [4.6.1] - 2026-12-24
 
