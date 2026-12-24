@@ -722,6 +722,19 @@ own. Nothing is sent before you ask. Look at the picture first, as you would bef
 that is open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name
 a button that isn't there.
 
+**It shows you where:** ask `where do I click?` or `what do I do next?`, and the answer is on the screen
+itself: a ring around the thing, its name beside it, and the mascot, which flies there with its bubble and
+holds out a wing. Several steps come one at a time: **Next** when you have done one, **Show me** for its place
+once more, **Look again** for a new picture of the same part of the screen, with the same question. The ring
+lets every click through; it goes with your next click, with Escape, as soon as something else stands there,
+or after ten seconds. If the screen has changed by the time the answer comes, the bubble says so and nothing
+is pointed at.
+
+- **Not everybody who answers knows places.** Claude and Gemini do, GPT from 5.4 on, and of the free models
+  Qwen 3.5, Gemma 3 and GLM's that see. The ring is as large as they may be off. The others answer in words.
+- **Nothing is pointed at** while an agent waits for you, on Nobi's own windows, and on Wayland, where no
+  program may look whether the screen is still the same.
+
 **Give it a file:** drop it on the mascot or on its bubble, or press **+** in the bubble; a file on the
 island's [shelf](#the-cards-under-the-sessions) only takes a press. It lies on the line, and the bubble offers
 what you may want to know: *What is this?*, *What does it want from me?*, *What should I watch out for?*,

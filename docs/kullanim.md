@@ -733,6 +733,18 @@ gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme ba
 içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz; olmayan bir düğmenin
 adını da söyleyebilir.
 
+**Yerini gösterir:** `nereye basacağım?` ya da `şimdi ne yapacağım?` diye sor, yanıt ekranın üstünde dursun:
+sorduğunun çevresinde bir halka, yanında adı, balonuyla oraya uçup kanadını uzatan maskot. Birkaç adım varsa
+tek tek gelir: birini yapınca **Sonraki**, yerini bir daha görmek için **Göster**, ekranın aynı yerinin yeni
+bir resmiyle aynı soruyu sormak için **Yeniden bak**. Halka her tıklamayı altına geçirir; bir sonraki
+tıklamanla, Escape ile, orada başka bir şey belirince ya da on saniye sonra gider. Yanıt gelene kadar ekran
+değiştiyse balon bunu söyler, hiçbir yer gösterilmez.
+
+- **Yer bilmeyen de var.** Claude ile Gemini bilir, GPT 5.4 ve sonrası da; ücretsiz modellerden Qwen 3.5,
+  Gemma 3 ve GLM'in görenleri. Halka, ne kadar yanılabileceklerse o kadar geniştir. Ötekiler sözle yanıtlar.
+- **Hiçbir yer gösterilmez:** bir ajan seni beklerken, Nobi'nin kendi pencerelerinde ve Wayland'de; orada
+  hiçbir program ekranın aynı kalıp kalmadığına bakamaz.
+
 **Dosyanı ona ver:** maskotun ya da balonunun üstüne bırak ya da balondaki **+**'ya bas; adanın
 [rafındaki](#oturumların-altındaki-kartlar) bir dosyaya basman yeter. Dosya satırda durur, balon da bilmek
 isteyebileceklerini sunar: *Bu ne?*, *Benden ne istiyor?*, *Neye dikkat etmeliyim?*, *Çevir*. Ya da kendi

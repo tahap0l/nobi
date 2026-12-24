@@ -317,6 +317,8 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   ([neleri okur](docs/kullanim.md#maskota-sorma)).
 - **Ekranını göster.** Menüsündeki ya da kendi kısayolundaki *Ekranıma bak*, farenin bulunduğu ekranı balona
   getirir. Sorduğun yeri çerçevele, yalnızca orası sorulur: bu ne, ne yapmalıyım, çevir.
+- **Yerini gösterir.** Ekranın için `nereye basacağım?` diye sor; maskot oraya uçar ve gösterir: düğmenin
+  çevresinde bir halka, yanında adı, adım adım. Kendisi tıklamaz, tıklamak sende kalır.
 - **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar.
 - **Onunla konuş,** Windows'ta ve macOS'ta. Balondaki dalgaya bas ve konuş: sesli ve kendi huyuyla yanıt
   verir, sözünü kesebilirsin, istediğini yapar: sayaç, not, müzik. OpenAI'nin ses modeliyle çalışır: **ChatGPT

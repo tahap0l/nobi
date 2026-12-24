@@ -320,6 +320,8 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **Show it your screen.** *Look at my screen*, in its menu or on a shortcut of your own, puts the display
   your mouse is on into the bubble. Drag a frame round what you mean, and only that is asked about: what is
   this, what do I do, translate it.
+- **It shows you where.** Ask `where do I click?` about your screen, and the mascot flies there and points: a
+  ring around the button, its name beside it, one step after the other. It never clicks; that stays with you.
 - **Paste a text, press a word:** fix the writing, translate, make it shorter, explain. Enter copies the
   result.
 - **Talk with it,** on Windows and macOS. Press the wave in the bubble and speak: it answers out loud and in

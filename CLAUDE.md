@@ -77,6 +77,12 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **An agent draws nothing on the island.** Its last message stands on its session's page (`src/core/answer.ts`), under its own name and gone
   with it. Cards of an agent's own were left out: they would stand in the row of the user's own things, one press away from the button that
   allows.
+- **Nobi points and never presses** (`point.rs`, `ring.html`). A place comes from the model, in the form its maker documents (one table, `mind/places.rs`: a
+  new model gets a row only with a source for its form, else it isn't asked), and is shown only as a box as large as that model may be off. Before
+  that, and four times a second while it is there, the screen is compared with the picture (`look/same.rs`); no comparison, no ring. Nothing at
+  Nobi's own windows, nothing while somebody waits for the user, and `point::makes_room` clears the island's place at once. The mascot's place
+  beside it is a pure function with tests (`point/mascot.rs`): neither it nor its bubble hides the thing. A second look goes along unseen, so it
+  is of no more of the screen than the first was (`tests/look-again.test.mjs`).
 - **The screen is looked at when the user presses for it** (`look.rs`), never by a timer, an event or an agent, and what goes along with a
   question is what the bubble shows, no more (`src/talk/look.ts`; the reckoning in `src/core/look.ts`). The picture stays in memory. Each
   system has its file in `look/`, which keeps Nobi's three floating windows out of it. On X11 a window's shape is set through `x11.rs` only:
@@ -160,7 +166,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   meant, once for the island and the bubble, and believes a switch only when it reads it back; "pause" is never a toggle. `lull.rs`
   stops the music later, `hush.rs` turns it down while Nobi listens and writes down what it was until it is back.
 - **What plays on a Mac** comes from `src-tauri/macos/mediaremote`: somebody else's sources, byte for byte (`tests/mediaremote.test.mjs` compares the
-  hashes), built by `scripts/mediaremote.mjs` before every bundle and run by `/usr/bin/perl` from `widgets/media/mac/remote.rs`. Only `get` and the
+  hashes), built by `scripts/mediaremote.mjs` before every bundle and run by `/usr/bin/perl` from `widgets/media/mac/remote.rs`. Perl never gets
+  the files in the app: they bear the mark of the download, and macOS may ask about them. The app writes their bytes into `mediaremote` in the data
+  folder itself, as with the relay, and compares them before each question; never `std::fs::copy`, which takes the mark along. Only `get` and the
   commands, never `stream`, never its `test`, and nothing built elsewhere is fetched. It must be able to fail silently: the scripts of
   `mac.rs` are what is left then.
 - **The window to watch in** (`cinema.rs`, label `cinema`) stands in no capability file and must stay that way: a site's script runs in its page

@@ -808,7 +808,7 @@ fail-closed — blocks every shell and MCP command.
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
 | How much room your disk had, one number a day for 30 days | `machine.json` in the same folder |
-| Whether this macOS tells Nobi what plays | `mediaremote.json` in the same folder |
+| What Nobi asks macOS with what plays, and whether this macOS answers | `mediaremote` and `mediaremote.json` in the same folder |
 | Who is signed in to ChatGPT (the access itself is in the keychain) | `~/Library/Application Support/Nobi/chatgpt.json` |
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |

@@ -817,7 +817,7 @@ kabuk ve MCP komutunu engeller.
 | Öteki takvimlerin ve her birinin son kopyası | aynı klasörde `calendars.json` ve `calendars` |
 | Video penceresinin durduğu yer | aynı klasörde `cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | aynı klasörde `machine.json` |
-| Bu macOS'un neyin çaldığını Nobi'ye söyleyip söylemediği | aynı klasörde `mediaremote.json` |
+| Nobi'nin macOS'a ne çaldığını sorduğu parça ve bu macOS'un yanıt verip vermediği | aynı klasörde `mediaremote` ve `mediaremote.json` |
 | ChatGPT'de kimin oturum açtığı (erişimin kendisi anahtar zincirinde) | `~/Library/Application Support/Nobi/chatgpt.json` |
 | Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |

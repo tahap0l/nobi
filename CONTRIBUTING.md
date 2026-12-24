@@ -81,7 +81,7 @@ so a fresh clone can run `npm run tauri build` directly.
 On a Mac every bundle also builds the framework that asks macOS what plays (`scripts/mediaremote.mjs`, one line
 for clang); `cargo build` alone makes an app without it, which knows Spotify and Music only.
 `node scripts/mediaremote-test.mjs <Nobi.app>` starts a small player and checks that Nobi sees it and is heard
-by it, as the macOS job of CI does.
+by it, out of a copy of the app that bears the mark of a download, as the macOS job of CI does.
 
 `cargo build --release` on its own makes a *development* build of the app: without Tauri's
 `custom-protocol` feature the app loads its pages from the dev server at `http://localhost:1420`,
@@ -183,11 +183,11 @@ yanked.
   look for `devParam()` calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
-  screen that nobody has, `&first=all` asks who should answer, `&live=on` (`opens`, `muted`, `silence`,
-  `refused:404`…) talks with nobody at the other end, and `&wishes=weather|timer 10 minutes tea` is what the
-  voice hands on there. `&press=1` presses the first of the offers above the line, so that `&give=` and `&look=`
-  have their answer, and `&under=fox` stands that mascot below the bubble. The others are listed at `demo` in
-  `src/talk/main.ts`.
+  screen that nobody has, `&point=changed` (`not`) has the place its answer speaks of not shown, `&first=all`
+  asks who should answer, `&live=on` (`opens`, `muted`, `silence`, `refused:404`…) talks with nobody at the
+  other end, and `&wishes=weather|timer 10 minutes tea` is what the voice hands on there. `&press=1` presses the
+  first of the offers above the line, so that `&give=` and `&look=` have their answer, and `&under=fox` stands
+  that mascot below the bubble. The others are listed at `demo` in `src/talk/main.ts`.
 - `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
   in for the island, and `nobiBuddy.talk(0, 0.8)` makes it speak.
 - `/tests/murmurs.html` plays the sounds to concentrate by.
@@ -235,7 +235,7 @@ echo '{"conversation_id":"demo","command":"git push --force origin main","worksp
 | `NOBI_OPENAI` | OpenAI's sign-in and its API on a ChatGPT plan |
 | `NOBI_MAKERS` | Everybody who answers with a key (`…/openai/responses`, `…/anthropic/messages`…); keys then lie in memory |
 | `NOBI_WEATHER` | Open-Meteo |
-| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture) |
+| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture; Vimeo's `500` gives up, as it does where a web view can't take what it is handed) |
 
 If you use Claude Code to work on Nobi: its sandboxed Bash tool may not reach the pipe or
 socket (the relay's same-user check refuses it there), so run these from a normal terminal.
@@ -340,18 +340,21 @@ src-tauri/src/
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs · mind/      who answers when the user asks an AI, and with what: nobody before a yes. makers.rs those with a
                        key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
-                       and what comes back
+                       and what comes back, places.rs how each family of models says where something is
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
   live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
                        OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
                        people write a password behind (passwords.txt, a line for each language's words)
-  look.rs · look/      "Look at my screen": a picture of one display, taken on a press
+  look.rs · look/      "Look at my screen": a picture of one display, taken on a press; same.rs whether it still is that one
+  point.rs · point/    the place an answer speaks of, shown on the screen: the ring, and the mascot beside it
   rates.rs             what money is worth today
   open.rs              a program, a page or a search the user named
   timers.rs            the timers set in the bubble
   controls.rs · controls/  the computer's own controls: sound, microphones, brightness, the lock…
   awake.rs             what keeps the computer awake, and when it ends
+  programs.rs · programs/  what slows the computer down: who takes how much; machine.rs what it has left
+  app_icon.rs · app_icon/  the picture the system has for a program
   hotkeys.rs           the shortcuts, and what `nobi toggle` and its like ask of the Nobi that runs;
                        hotkeys/letters.rs those that type a letter on somebody's keyboard
   keeper.rs · log.rs   settings.json and the log, written by threads of their own
@@ -727,8 +730,10 @@ Before a release that changes the window a video plays in, run **Actions → Cin
 Linux it opens a few public videos and prints what their players said. It fails when YouTube says 152 or 153,
 which means that nobody told it who frames its player, and when a page says nothing at all; anything else is a
 warning. YouTube often refuses a data centre's computer (150): then the run also prints all that its player says
-of it, and what the computer's own browser gets for the same video without Nobi. The pictures of the screens are
-kept with the run.
+of it, and what the computer's own browser gets for the same video without Nobi. A video of Vimeo's that didn't
+play is tried once more with somebody listening to its `<video>` (`cinema/trial/spy.js`), in a plain page in the
+same window and in a browser with the same engine; the log says whether it is this computer, the window or our
+page. The pictures of the screens are kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with

@@ -10,14 +10,15 @@ and commands too.
 
 ## [Unreleased]
 
-The mascot is an assistant now: click it and type, drop a letter on it, show it your screen, or, on Windows and macOS,
-talk with it. It sets reminders and timers, changes the song and the volume, opens programs, says what a file wants from
-you, and has your own ChatGPT, Claude Code or Codex answer the rest, or an AI you have a key for. The cards under the
-sessions know more of your day: calendars you keep elsewhere, with a button that joins the meeting, the weather for the
-hours you go out, a video that plays while you work, and your computer: what slows it down, and its own controls. An
-agent that clicks and types on your computer is judged step by step, a request says in one line what it will do, and a
-risky one names what its agent has just read. While you are in a call, Nobi keeps quiet. Eight new mascots are no
-animals at all, all twenty-two have something to wear and better manners, and in the settings each thing has one place.
+The mascot is an assistant now: click it and type, drop a letter on it, show it your screen and let it point at the
+place, or, on Windows and macOS, talk with it. It sets reminders and timers, changes the song and the volume, opens
+programs, says what a file wants from you, and has your own ChatGPT, Claude Code or Codex answer the rest, or an AI you
+have a key for. The cards under the sessions know more of your day: calendars you keep elsewhere, with a button that
+joins the meeting, the weather for the hours you go out, a video that plays while you work, and your computer: what
+slows it down, and its own controls. An agent that clicks and types on your computer is judged step by step, a request
+says in one line what it will do, and a risky one names what its agent has just read. While you are in a call, Nobi
+keeps quiet. Eight new mascots are no animals at all, all twenty-two have something to wear and better manners, and in
+the settings each thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -28,16 +29,16 @@ model behind each was a stand-in that asked for the commands.
 **Not tried:**
 
 - Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
-- What a real model answers, or says out loud. OpenAI, with an account, with a key and for a talk, Anthropic, Google and
-  OpenRouter were stand-ins, built after their own documents. The talk was tried in Chrome with a pretend microphone,
-  through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded and unpacked itself, on Linux; and not in the
-  web views of Windows and macOS.
+- What a real model answers, or says out loud, and how well it knows a place on the screen. OpenAI, with an account,
+  with a key and for a talk, Anthropic, Google and OpenRouter were stand-ins, built after their own documents. The talk
+  was tried in Chrome with a pretend microphone, through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded
+  and unpacked itself, on Linux; and not in the web views of Windows and macOS.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
   stores of Windows and macOS with what is new in them.
 - A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
-  “Not in shared screens” anywhere.
+  pointing at the screen, on Windows and macOS; “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
   Chrome, VLC and mpv; a screen whose brightness can be set, a battery and a Wi-Fi's name; a program ended from the
   System card on Windows, on macOS and on Wayland; what a real graphics card makes of the island on Linux, which now
@@ -67,6 +68,11 @@ model behind each was a stand-in that asked for the commands.
 - **Look at my screen.** A message nobody understands, a form in another language, a button without a name: choose it in
   the mascot's menu or behind the **+** of its bubble, or give it a shortcut. The bubble shows your screen as it is at
   that moment; draw a frame round what you mean, and ask. Nothing is sent before that.
+- **It shows you where.** Ask about your screen `where do I click?` or `what do I do next?`, and the place is shown on
+  the screen itself: a ring round the thing, its name beside it, and the mascot flies there and holds out a wing.
+  Several steps come one at a time. The ring lets every click through, and when the screen has changed meanwhile the
+  bubble says so and nothing is pointed at. Claude, Gemini and GPT from 5.4 on know places; most other models answer in
+  words.
 - **Give it a file.** Drop a PDF, a photo, a letter, a table or a text on the mascot or its bubble, and press what you
   want to know: what it is, what it wants from you, what to watch out for, or the same in your language. A day in it
   comes with a button for the reminder. Whatever stands in the file is never taken for a wish of yours.
