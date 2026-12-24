@@ -350,11 +350,18 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **Throw it.** It turns over in the air, bounces off the side of the screen and gets up a little dizzy. Put
   on the upper edge of a window, it sits there and rides along. “Come here” brings it to the pointer, and
   “dance” has it dance.
-- **It has manners.** It keeps still while you type, makes room for the open island, and is gone while a film,
-  a game or a presentation fills its screen. A click beside it goes to the window that lies there.
+- **It has manners.** It keeps still while you type, makes room for the open island and for Nobi's settings,
+  and is gone while a film, a game or a presentation fills its screen. A click beside it goes to the window
+  that lies there.
 - **It keeps busy.** It knits a hat while you focus, and wears it until midnight. It opens an umbrella while
   it rains in your town, dresses by the season, or as you choose, and is glad when you stroke it with the
   mouse.
+- **It says something by itself, rarely:** good morning with what your day holds, what ended while you were
+  away, an agent that has waited for minutes, the weather before you go out. Three times a day at most, in a
+  pause, never in a call or in front of a film; the first morning it asks whether it may.
+- **It knows what you tell it:** `call me Ada`, `my birthday is 5 May`, and which program `open my mail`
+  means. It greets you by name and wears a party hat on the day. **Settings → Mascot** shows all of it, and
+  forgets it.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, and the gallery of mascots to choose from, the animals first and the others below them"></picture></p>
 

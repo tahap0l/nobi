@@ -664,8 +664,9 @@ Terminal.
 
 ### Masaüstündeki maskot
 
-İstediğin yere koy; orada kalır, ada onun yerinde açılırsa kenara çekilir. Ekranın kenarından dışarı
-bırakırsan yalnızca yüzü görünecek biçimde saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
+İstediğin yere koy; orada kalır, ada ya da Nobi'nin ayarları onun yerinde açılırsa kenara çekilir; ayarların
+üstüne kendin koyduysan orada durur. Ekranın kenarından dışarı bırakırsan yalnızca yüzü görünecek biçimde
+saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 
 - **Tek tık** balonunu, **çift tık** adayı açar. **Sağ tık** menüsünü açar: bugün ne var, ne kadar hareketli
   olsun, ne giysin; bir de 15 dakika, bir saat, sabaha kadar ya da sen çağırana kadar gizlenmesi.
@@ -677,6 +678,15 @@ bırakırsan yalnızca yüzü görünecek biçimde saklanır. `Ctrl` (Mac'te `�
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
+- **Arada bir kendiliğinden konuşur:** günaydın der, notlarını, etkinliklerini ve anılmaya değerse havayı
+  söyler; yirmi dakika ya da daha uzun yokken biteni, üç dakikadır bekleyen ajanı, dışarı çıktığın saatlerden
+  yarım saat önce havayı haber verir. Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir
+  duraklamada: sen yazarken, görüşmedeyken, sessiz saatlerde ya da film izlerken konuşmaz. İlk sabah, her
+  sabah söyleyeyim mi diye sorar. **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot →
+  Kendiliğinden söyledikleri** de; üst üste iki kez okumadan bıraktığın bir hafta susar.
+- **Ona söylediğini bilir.** `bana Ada de`, seni adınla karşılasın; `doğum günüm 5 Mayıs`, mevsime göre
+  giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
+  **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
 
 ### Maskota sorma
 
@@ -796,9 +806,8 @@ Kısayollar**'dadır, sen atayana kadar kapalıdır.
   bilgisayar uyursa ve bir saat dolunca maskot kendisi kapatır.
 - **Konuşmada söylenen hiçbir şey bir isteğe izin vermez,** bir ajana cevap olmaz, onu durdurmaz, Nobi'yi
   duraklatmaz.
-- **Olmuyor mu?** Balon nedenini söyler ve altına `codex refused:404` gibi kısa bir kod yazar. Yardım
-  edebilmemiz için bize o kod ile Nobi'nin kayıt dosyasındaki (**Ayarlar → Hakkında**) `live:` ile başlayan
-  son satır yeter. İkisinde de konuştuklarından tek söz yoktur.
+- **Olmuyor mu?** Balon nedenini söyler. Yardım edebilmemiz için bize Nobi'nin kayıt dosyasındaki (**Ayarlar →
+  Hakkında**) `live:` ile başlayan son satırlar yeter; içlerinde konuştuklarından tek söz yoktur.
 - **Balonda dalga yok mu?** Linux'ta Nobi'nin kullandığı web görünümü böyle bir görüşme yapamıyor.
 
 ### Sesli komut

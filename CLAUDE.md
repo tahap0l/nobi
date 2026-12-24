@@ -49,7 +49,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
     the install.
   - On a press alone: the day's exchange rates (`rates.rs`: Frankfurter, all of them at once), a video in Nobi's own window (`cinema.rs`:
     YouTube, Vimeo, Twitch), the model for voice commands (`listen.rs`), once, and OpenAI's Codex from npm's registry where nobody has one to
-    talk through (`live/fetch.rs`), once.
+    talk through (`live/fetch.rs`), once for each version.
   - The assistant's other targets only open a fixed `https://` address from `assistant.rs`'s table through `sys::open_url` (http(s) only);
     Nobi itself sends nothing.
 - **What answers the mascot has no hands, and nobody is asked before a yes** (`mind.rs`). `agreed` keeps the second: signing in to
@@ -77,6 +77,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **An agent draws nothing on the island.** Its last message stands on its session's page (`src/core/answer.ts`), under its own name and gone
   with it. Cards of an agent's own were left out: they would stand in the row of the user's own things, one press away from the button that
   allows.
+- **What the mascot says by itself goes through `nudge.rs`** (the moment) and `src/island/nudges.ts` (the words): never past `quiet::reason`, never into typing, three times a
+  day at most, each reason with a switch in Settings and **Not this again** in the bubble. What the user has set themselves, a timer, a note, a meeting,
+  isn't one of these. What it knows about the user (`me.rs`, `me.json`) it was told by them: nothing is found out, nothing of it goes along with a
+  question or into an export, and Settings shows every word of it.
 - **Nobi points and never presses** (`point.rs`, `ring.html`). A place comes from the model, in the form its maker documents (one table, `mind/places.rs`: a
   new model gets a row only with a source for its form, else it isn't asked), and is shown only as a box as large as that model may be off. Before
   that, and four times a second while it is there, the screen is compared with the picture (`look/same.rs`); no comparison, no ring. Nothing at
@@ -124,6 +128,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   version, held to the size and the SHA-512 in the source for each system. A new version needs those five lines from the registry
   (`npm view @openai/codex@<version>-win32-x64 dist`, the program's length from the unpacked package), its version in `live/codex-licence.txt`,
   and a try with the real program. Its sign-in is Codex's: look whether `auth.json` is there, never into it.
+  Every Codex that Nobi starts for itself, for a talk, an answer or to ask who is signed in, is prepared by `Codex::command` in `live/own.rs`,
+  and by nothing else (a test counts): no keys from the environment, no plugins (they made it ask GitHub at each start), and its notes in the
+  folder of `live/notes.rs`, because 0.160 writes every word of a talk into them. That folder never starts empty where the user has sessions:
+  Codex would read through all of them first.
   What is asked for out loud goes through `src/core/aloud.ts`: `LINES` are the only words for what the computer does by itself, told to the
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.
   `src/talk/live-does.ts` does it, and only as a button once the web was looked at for it. What a mascot is like when it speaks (character,

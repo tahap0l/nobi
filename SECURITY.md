@@ -410,16 +410,20 @@ back goes to Codex.
 asks for some work, and Nobi ends that turn as it begins. Should one get through, it finds an empty folder,
 a sandbox that may only read, and none of your MCP servers, hooks, apps, plugins or the shell; whatever it
 asks of the program in front of it, a permission above all, is refused. API keys from the environment are
-not handed to it.
+not handed to it, nor to the Codex that answers what you type: neither may cost money on a key you didn't
+choose. It is told to look for no plugins, so it asks nobody but OpenAI.
 
 **The Codex that Nobi downloads is OpenAI's, to the last letter.** Only a press on a button that says its
 size fetches it, and only where there is none. Its version, its length and its SHA-512 for each system stand
 in the source (`src-tauri/src/live/fetch.rs`). It comes over HTTPS from npm's registry, and no answer from
 there can send Nobi anywhere else. A file that is longer than it should be, or another one, is deleted
 before anything is taken out of it. Out of the archive Nobi takes the one program it knows by its whole
-name; no name in there says where something goes. The program lies in Nobi's own folder, which only you can
-read, and not on your `PATH`; your own Codex, if you have one, always comes first. It stays the version that
-was tried with this Nobi, and a later Nobi that wants another clears it away.
+name; no name in there says where something goes. The archive is summed up once more while that is read, so
+another program can't put a file of its own in its place meanwhile. The program lies in Nobi's own folder,
+which only you can read, and not on your `PATH`; your own Codex, if you have one that starts, always comes
+first. It stays the version that was tried with this Nobi, and a later Nobi that wants another clears it
+away. When it is started Nobi looks at its length only, as 400 MB would take too long to read each time: a
+program that already runs as you can change it, as it can any other program of yours.
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program
