@@ -161,6 +161,8 @@ export interface Session {
   told: { id: number; text: string }[];
   /** What stands in the box on its page. */
   draft: string;
+  /** What has to happen for a message to go straight in while it waits (claude_mod.rs `why_not`). */
+  shut: "renew" | "reload" | "restart" | null;
   /** The user stopped it, and it hasn't stopped yet. */
   stopping: boolean;
   /** Its last turn was ended from here: the agent's own word that it ended is no news. */
@@ -503,6 +505,8 @@ class AppState {
    * that doesn't say, and in the browser preview.
    */
   hooks: HookConnections | null = null;
+  /** Claude Code's connection was made by an older Nobi, and has to be renewed once. */
+  hooksOld = false;
 
   /**
    * Whether any agent is connected, so a session can show up here. The stored
@@ -595,6 +599,7 @@ class AppState {
         hears: false,
         told: [],
         draft: "",
+        shut: null,
         stopping: false,
         stopped: false,
         traps: [],

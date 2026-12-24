@@ -95,6 +95,7 @@ export interface ViewActions {
   tell(sessionId: string, text: string): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
+  looksForTheWay(sessionId: string): void;
   /** Stops the session's agent, or with null every one that works. */
   stop(sessionId: string | null): void;
   /** A text that gives agents orders is fine, whichever session read it. */

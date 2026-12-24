@@ -53,6 +53,8 @@ export interface BootInfo {
   systemLang: Lang;
   /** Hooks were installed before but are gone from ~/.claude/settings.json now. */
   hooksLost: boolean;
+  /** They are there, from a Nobi that couldn't do with them what this one can: to be renewed. */
+  hooksOld: boolean;
   /**
    * ~/.claude/settings.json is there but can't be read or parsed, so nobody
    * can tell whether the hooks are in it. Absent from older builds.
@@ -116,8 +118,10 @@ export interface HookStatus {
   hookReady: boolean;
   /** Events that currently have a Nobi entry in ~/.claude/settings.json. */
   events: string[];
-  /** Some entry points at an old relay path. */
+  /** Some entry points at an old relay path, or one that is new is missing. */
   stale: boolean;
+  /** Nobi's mod is switched off in Claude Code: messages to a session that waits don't go in by themselves. */
+  modOff?: boolean;
   /**
    * The file is there but couldn't be read or parsed: `installed`, `events`
    * and `stale` then say nothing about it. Absent from older builds.
@@ -1333,6 +1337,12 @@ export const IslandBridge = {
    */
   sessionTell: (session: string, text: string) =>
     callOrThrow<{ way: "typed" | "queued"; id: number | null }>("session_tell", { session, text }),
+  /**
+   * What would let a message go straight into a Claude Code that waits: `renew` the connection, `reload` the
+   * session's plugins, or `restart` it. Null when it does, or when nothing the user can do would change it;
+   * undefined where there is no Rust to ask.
+   */
+  sessionShut: async (session: string) => (IS_TAURI ? call<"renew" | "reload" | "restart">("session_shut", { session }) : undefined),
   /** Takes back a message its agent hasn't read; false when it has. */
   sessionUntell: (session: string, id: number) => call<boolean>("session_untell", { session, id }),
   /** A text that gives agents orders is fine: no session is held to it any more. */

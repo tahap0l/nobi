@@ -435,6 +435,7 @@ export class Island {
       takeBack: (sessionId, id) => this.takeBack(sessionId, id),
       tell: (sessionId, text) => this.tell(sessionId, text),
       untell: (sessionId, id) => this.untell(sessionId, id),
+      looksForTheWay: (sessionId) => void this.looksForTheWay(sessionId),
       stop: (sessionId) => this.stop(sessionId),
       fine: (trapId) => this.fine(trapId),
       seen: (sessionId, what) => {
@@ -1048,9 +1049,10 @@ export class Island {
   }
 
   /**
-   * Hands what was written on a session's page to its agent. Where neither its
-   * terminal nor its hooks take it, it goes on the clipboard and the session's
-   * window comes up, a paste away. False: it went nowhere, and stays in the box.
+   * Hands what was written on a session's page to its agent. Where nothing of it
+   * takes that, it goes on the clipboard and the session's window comes up, a paste
+   * away, while its page says what would open the way. False: it went nowhere, and
+   * stays in the box.
    */
   private async tell(id: string, text: string): Promise<boolean> {
     const s = State.session(id);
@@ -1076,8 +1078,19 @@ export class Island {
       return false;
     }
     this.flash(t("tell.copied"), "info");
-    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && this.collapse());
+    await this.looksForTheWay(id);
+    // With something to read on its page the island stays open above the window.
+    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && !s.shut && this.collapse());
     return true;
+  }
+
+  /** Whether a message would go straight into a Claude Code that waits, and if not what its page says to that. */
+  private async looksForTheWay(id: string) {
+    const way = await IslandBridge.sessionShut(id);
+    const s = State.session(id);
+    if (!s || way === undefined || s.shut === way) return;
+    s.shut = way;
+    State.notify();
   }
 
   private untell(id: string, note: number) {

@@ -13,6 +13,9 @@
 // shared with somebody else's hook keeps that hook, every other key keeps its
 // place, and a settings.json that is a symlink stays one.
 //
+// Two more entries go with the hooks: they have Claude Code load Nobi's mod, which
+// takes what the user writes into a session that waits (`claude_mod.rs`).
+//
 // The command is only the quoted relay path plus the event name. On Windows
 // Claude Code runs hook commands through Git Bash, so the path uses forward
 // slashes and anything with PowerShell or cmd in it breaks; on macOS and Linux it
@@ -25,6 +28,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
+use crate::claude_mod::{self, Stands};
 use crate::i18n::{pick, say};
 use crate::settings;
 
@@ -70,8 +74,12 @@ pub struct HookStatus {
     pub hook_ready: bool,
     /// Events that currently have a Nobi entry.
     pub events: Vec<String>,
-    /// Some entry points at a different relay path (an older install location).
+    /// Some entry points at a different relay path (an older install location), or a Claude Code
+    /// that loads mods has no entry for Nobi's.
     pub stale: bool,
+    /// Nobi's mod is switched off in Claude Code: what is written to a session that waits doesn't
+    /// go in by itself.
+    pub mod_off: bool,
     /// settings.json has a status line that is not ours, and Nobi can't read along: it leaves it alone.
     pub foreign_status_line: bool,
     /// The user's own status line stays what the terminal shows: Nobi reads along, or would.
@@ -176,7 +184,7 @@ fn claude_dir(config_dir: Option<std::ffi::OsString>) -> PathBuf {
 /// Everything else — a lock held by another process, a permission problem, JSON
 /// we cannot parse — is reported, because the alternative is treating somebody's
 /// unreadable settings as an empty object and then writing that back over them.
-fn read_settings() -> Result<Value, String> {
+pub(crate) fn read_settings() -> Result<Value, String> {
     snapshot(&settings_path()).map(|(value, _)| value)
 }
 
@@ -589,9 +597,12 @@ pub fn status() -> HookStatus {
         Ok(value) => (value, None),
         Err(err) => (json!({}), Some(err)),
     };
-    let (events, stale) = installed_events(&current);
+    let (events, mut stale) = installed_events(&current);
+    let stands = claude_mod::stands(&current);
+    stale |= !events.is_empty() && stands == Stands::Out && claude_mod::is_loaded_here();
     let hook_path = settings::hook_exe_path();
     HookStatus {
+        mod_off: !events.is_empty() && stands == Stands::Off,
         foreign_status_line: status_line_owner(&current) == StatusLineOwner::Theirs && to_share(&current).is_none(),
         own_status_line: status_line_owner(&current) == StatusLineOwner::Shared || to_share(&current).is_some(),
         installed: !events.is_empty(),
@@ -610,8 +621,9 @@ pub fn status() -> HookStatus {
 fn prepare(install: bool, events: &[String]) -> Result<Change, String> {
     let path = settings_path();
     let (current, before) = snapshot(&path)?;
-    let next = if install { with_events(&current, events)? } else { without_ours(&current)? };
+    let mut next = if install { with_events(&current, events)? } else { without_ours(&current)? };
     let needs_relay = !installed_events(&next).0.is_empty();
+    claude_mod::set(&mut next, needs_relay);
     Change::new(path, before, &current, &next, install, needs_relay)
 }
 
@@ -634,16 +646,31 @@ pub fn preview(install: bool, events: &[String]) -> Result<HookPreview, String> 
 /// own editor — nothing is written (`stale_preview`), because the only thing
 /// worse than not installing the hooks is silently reverting somebody else's edit.
 pub fn apply(install: bool, fingerprint: &str) -> Result<Option<String>, String> {
-    apply_reviewed(fingerprint, install, &settings_path())
+    if install {
+        // Claude Code looks for the mod the moment it reads the entry.
+        claude_mod::write(claude_mod::stands(&read_settings()?) == Stands::Out)?;
+    }
+    let done = apply_reviewed(fingerprint, install, &settings_path());
+    settle_mod();
+    done
+}
+
+/// The mod's files go with its entries.
+fn settle_mod() {
+    if let Ok(settings) = read_settings() {
+        claude_mod::settle(&settings);
+    }
 }
 
 /// Removes every Nobi entry, with a dated backup, without a preview: the
 /// uninstaller's `--remove-hooks`. None when there was nothing of ours.
 pub fn remove_for_uninstall() -> Result<Option<String>, String> {
     let change = prepare(false, &[])?;
-    write_change(&change)
+    let done = write_change(&change)
         .map(|kept| kept.map(|p| p.to_string_lossy().into_owned()))
-        .map_err(|e| e.describe(&change.path))
+        .map_err(|e| e.describe(&change.path));
+    settle_mod();
+    done
 }
 
 // ── Reviewed writes (shared with agent_hooks) ─────────────────────────────────
@@ -918,6 +945,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
         return;
     }
     note_language();
+    settle_mod();
 
     let name = settings::HOOK_EXE;
     let mut candidates: Vec<PathBuf> = Vec::new();
@@ -1028,6 +1056,10 @@ fn refresh_legacy_relay(src: &Path, legacy: &Path) -> bool {
 /// Puts the relay `src` at `dest`; whether a new copy was written.
 #[cfg(windows)]
 fn install_relay(src: &Path, dest: &Path) -> bool {
+    for old in left_aside(dest) {
+        // One that still runs stays until another start.
+        let _ = std::fs::remove_file(old);
+    }
     let same = match (std::fs::metadata(src), std::fs::metadata(dest)) {
         (Ok(a), Ok(b)) => a.len() == b.len() && a.modified().ok() == b.modified().ok(),
         _ => false,
@@ -1035,16 +1067,53 @@ fn install_relay(src: &Path, dest: &Path) -> bool {
     if same {
         return false;
     }
-    // A hook may be running right now and hold the file open; keeping the old
-    // copy is fine, it is the same relay.
-    match std::fs::copy(src, dest) {
-        Ok(_) => true,
+    let fresh = settings::temp_beside(dest, "new");
+    match std::fs::copy(src, &fresh).and_then(|_| replace_running(&fresh, dest)) {
+        Ok(()) => true,
         Err(err) => {
-            if !dest.exists() {
-                crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
-            }
+            let _ = std::fs::remove_file(&fresh);
+            crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
             false
         }
+    }
+}
+
+/// Puts `fresh` in the place of `dest`. A relay that waits for the user's words runs for as long as its session
+/// does (hook/src/post.rs), and Windows lets nobody write over a program that runs; under another name it goes on.
+#[cfg(any(windows, test))]
+fn replace_running(fresh: &Path, dest: &Path) -> std::io::Result<()> {
+    if std::fs::rename(fresh, dest).is_ok() {
+        return Ok(());
+    }
+    let aside = settings::temp_beside(dest, "old");
+    std::fs::rename(dest, &aside)?;
+    std::fs::rename(fresh, dest).inspect_err(|_| {
+        let _ = std::fs::rename(&aside, dest);
+    })
+}
+
+/// The relays that were put aside, and copies that were never finished.
+#[cfg(any(windows, test))]
+fn left_aside(dest: &Path) -> Vec<PathBuf> {
+    let name = dest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let ours = [format!("{name}.old-"), format!("{name}.new-")];
+    let all = dest.parent().and_then(|dir| std::fs::read_dir(dir).ok()).into_iter().flatten().flatten();
+    all.filter(|entry| ours.iter().any(|start| entry.file_name().to_string_lossy().starts_with(start)))
+        .map(|entry| entry.path())
+        .collect()
+}
+
+/// For the uninstaller: waits until no relay runs that listens for a session, as Windows deletes no program
+/// that runs. Each of them looks for its mod every few seconds, and that is gone by now.
+#[cfg(windows)]
+pub fn wait_for_relays() {
+    let relay = settings::hook_exe_path();
+    let runs = |path: &PathBuf| path.exists() && std::fs::OpenOptions::new().write(true).open(path).is_err();
+    for _ in 0..40 {
+        if !left_aside(&relay).iter().chain([&relay]).any(runs) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
 }
 
@@ -1914,6 +1983,98 @@ mod tests {
         assert!(remove_for_uninstall().is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"{ broken");
         drop(home);
+    }
+
+    /// The mod comes with the hooks, shown in the same diff, and goes with them: its entries and its files.
+    #[test]
+    fn the_mod_comes_and_goes_with_the_hooks() {
+        let home = TempHome::new("claude-mod");
+        let (path, relay) = (settings_path(), settings::hook_exe_path());
+        for dir in [path.parent().unwrap().join("sessions"), relay.parent().unwrap().into()] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(&relay, b"relay").unwrap();
+        let folder = settings::local_dir().join("claude-mod");
+        let register = folder.join("nobi/hooks/register.js");
+        let own = "{\n  \"model\": \"opus\",\n  \"enabledPlugins\": {\n    \"a@b\": true\n  }\n}\n";
+        std::fs::write(&path, own).unwrap();
+        let read = || parse_settings(&std::fs::read(&path).unwrap(), WHERE).unwrap();
+        let go = |install: bool| apply(install, &preview(install, &all_events()).unwrap().fingerprint).unwrap();
+
+        let plan = preview(true, &all_events()).unwrap();
+        let added = |text: &str| plan.diff.lines().any(|line| line.starts_with('+') && line.contains(text));
+        assert!(
+            added("\"nobi@nobi\": true") && added("\"extraKnownMarketplaces\"") && added("claude-mod"),
+            "{}",
+            plan.diff
+        );
+        assert!(!folder.exists(), "nothing is written before the yes");
+        apply(true, &plan.fingerprint).unwrap();
+        let connected = read();
+        assert!(register.is_file() && !status().stale && !status().mod_off);
+        assert_eq!(connected["enabledPlugins"], json!({ "a@b": true, "nobi@nobi": true }));
+        assert_eq!(preview(true, &all_events()).unwrap().backup, None, "there is nothing left to renew");
+
+        // Connected by a Nobi that had none, beside a Claude Code that would load it.
+        std::fs::write(path.with_file_name("sessions").join("77.json"), r#"{ "version": "2.1.357" }"#).unwrap();
+        let mut old = connected.clone();
+        claude_mod::set(&mut old, false);
+        std::fs::write(&path, old.to_string()).unwrap();
+        settle_mod();
+        assert!(status().stale && !folder.exists());
+        go(true);
+        assert!(!status().stale && register.is_file());
+        assert_eq!(read(), connected);
+
+        // Switched off in Claude Code: that is no reason to renew anything, and renewing leaves it.
+        let mut off = connected.clone();
+        off["enabledPlugins"]["nobi@nobi"] = json!(false);
+        std::fs::write(&path, off.to_string()).unwrap();
+        assert!(status().mod_off && !status().stale);
+        go(true);
+        assert_eq!(read(), off);
+
+        // Every event taken off the list is the same as disconnected.
+        std::fs::write(&path, connected.to_string()).unwrap();
+        apply(true, &preview(true, &[]).unwrap().fingerprint).unwrap();
+        assert_eq!(read(), parse_settings(own.as_bytes(), WHERE).unwrap());
+        assert!(!folder.exists());
+
+        std::fs::write(&path, own).unwrap();
+        go(true);
+        go(false);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), own, "as it was, to the letter");
+        assert!(!folder.exists());
+        go(true);
+        remove_for_uninstall().unwrap().expect("a backup");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), own);
+        assert!(!folder.exists());
+        drop(home);
+    }
+
+    /// A relay that runs while a new one is to take its place keeps its file, under another name, and that goes
+    /// at a later start. (A folder stands for it here: no system lets a file be renamed over one.)
+    #[test]
+    fn a_relay_that_runs_makes_room_for_the_new_one() {
+        let dir = std::env::temp_dir().join(format!("nobi-relay-runs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (relay, fresh) = (dir.join("nobi-hook.exe"), dir.join("nobi-hook.exe.new-1-0"));
+        std::fs::create_dir_all(relay.join("running")).unwrap();
+        std::fs::write(&fresh, b"new").unwrap();
+        replace_running(&fresh, &relay).unwrap();
+        assert_eq!(std::fs::read(&relay).unwrap(), b"new");
+        let old = left_aside(&relay);
+        assert!(old.len() == 1 && old[0].join("running").exists(), "{old:?}");
+        // One that nobody runs is written over, and nothing is left beside it.
+        std::fs::write(&fresh, b"newer").unwrap();
+        replace_running(&fresh, &relay).unwrap();
+        assert_eq!((std::fs::read(&relay).unwrap(), left_aside(&relay).len()), (b"newer".to_vec(), 1));
+        // The new one is missing: the old one is where it was.
+        std::fs::remove_file(&relay).unwrap();
+        std::fs::rename(&old[0], &relay).unwrap();
+        assert!(replace_running(&fresh, &relay).is_err());
+        assert!(relay.join("running").exists() && left_aside(&relay).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// The old relay (up to 2.4.1) finds no socket of its own once Nobi

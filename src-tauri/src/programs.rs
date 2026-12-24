@@ -330,6 +330,11 @@ fn agents() -> MutexGuard<'static, Vec<(String, u32, Option<u64>)>> {
     AGENTS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// The process that is this session's agent, as its events have said.
+pub fn agent_of(session: &str) -> Option<u32> {
+    agents().iter().find(|(known, ..)| known == session).map(|(_, pid, _)| *pid)
+}
+
 /// A session was heard of; `above`: the processes above its hook.
 pub fn works_for(session: &str, above: &[(u32, String)]) {
     if let Some(pid) = crate::awake::agent_among(above).filter(|_| !session.is_empty()) {

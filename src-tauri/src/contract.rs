@@ -962,6 +962,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         settings: Settings::default(),
         system_lang: "en",
         hooks_lost: false,
+        hooks_old: false,
         hooks_unreadable: false,
         agents_lost: Vec::new(),
         screen: crate::island::ScreenInfo { x: 0.0, y: 0.0, width: 1.0, height: 1.0, scale: 1.0 },

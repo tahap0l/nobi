@@ -59,6 +59,7 @@ async function main() {
     // that does not say goes by the platform.
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
+    State.hooksOld = boot.hooksOld;
     // A page that loads anew is on watch, whatever the one before it was.
     void Bridge.islandPaused(State.paused);
   }
@@ -137,6 +138,17 @@ async function main() {
   // A connection changed (Settings connected or removed an agent's hooks).
   await onEvent<HookConnections>("hooks-changed", (hooks) => {
     State.hooks = hooks;
+    // Renewed, or taken out: a session's page asks anew what is in the way of a message.
+    State.hooksOld = false;
+    for (const s of State.sessions) s.shut = null;
+    State.notify();
+  });
+
+  // Claude Code has loaded Nobi's mod in this session: what is written to it goes straight in.
+  await onEvent<string>("session-listens", (id) => {
+    const s = State.session(id);
+    if (!s?.shut) return;
+    s.shut = null;
     State.notify();
   });
 

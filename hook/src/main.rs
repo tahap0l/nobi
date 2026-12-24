@@ -38,7 +38,8 @@
 //! `fit_frame`).
 //!
 //! Usage: `nobi-hook <EventName>`, `nobi-hook codex|cursor <EventName>`,
-//! `nobi-hook statusline` (the event name is also read from the JSON).
+//! `nobi-hook statusline`, `nobi-hook words <session>` (`post.rs`; the event name is
+//! also read from the JSON).
 
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -90,6 +91,7 @@ mod browser;
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
+mod post;
 mod result;
 mod trap;
 #[cfg(windows)]
@@ -113,6 +115,10 @@ fn main() {
     }
     if first == "statusline" {
         status_line();
+        return;
+    }
+    if first == "words" {
+        post::run(&args.collect::<Vec<_>>());
         return;
     }
     let provider = if let Some(name) = agent_flag(&first, &mut args) {

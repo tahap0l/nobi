@@ -22,6 +22,7 @@ mod busy;
 mod call;
 mod chatgpt;
 mod cinema;
+mod claude_mod;
 mod codex;
 #[cfg(test)]
 mod contract;
@@ -69,6 +70,7 @@ mod perch;
 mod phone;
 mod pipe;
 mod point;
+mod post;
 mod practice;
 mod presence;
 mod programs;
@@ -192,6 +194,8 @@ pub struct BootInfo {
     /// Hooks were installed the last time Nobi saved its settings, but are not
     /// in ~/.claude/settings.json now (removed by hand, by an uninstall, by another tool).
     hooks_lost: bool,
+    /// They are there, and from a Nobi that couldn't do with them what this one can: to be renewed.
+    hooks_old: bool,
     /// ~/.claude/settings.json is there but couldn't be read: whether the
     /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
     hooks_unreadable: bool,
@@ -317,6 +321,7 @@ fn boot(
         settings,
         system_lang: i18n::system_lang(),
         hooks_lost,
+        hooks_old: status.installed && status.stale,
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         screen,
@@ -857,26 +862,63 @@ struct Told {
 
 /// Hands the user's message to a session's agent: typed where they would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
-/// the agent's hooks are asked (`tell`), or, to a Codex that waits, by its own command
-/// (`codex::queue`). Beside the main thread: a terminal takes a moment to answer.
-#[tauri::command(async)]
-fn session_tell(session: String, text: String) -> Result<Told, String> {
+/// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
+/// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+#[tauri::command]
+async fn session_tell(session: String, text: String) -> Result<Told, String> {
     let text = tell::clean(&text);
     if text.is_empty() {
         return Err("empty".into());
     }
-    if tell::agent_of(&session).is_some_and(|agent| agent.is_empty()) && typing::send(&session, &text) {
+    let (to, what) = (session.clone(), text.clone());
+    // A terminal takes a moment to answer, and nobody's events are to wait for that.
+    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
+    match told.unwrap_or(Err("not_listening")) {
+        Err("not_listening") => {}
+        // It may be in the terminal by now: nobody says it a second time.
+        Err("unsure") => return Err("not_listening".into()),
+        told => return told.map_err(String::from),
+    }
+    match post::say(&session, &text).await {
+        post::Came::Took => Ok(Told { way: "typed", id: None }),
+        // It is at work after all: its hooks will be asked.
+        post::Came::Busy => {
+            tell::at_work(&session);
+            queued(&session, &text).map_err(String::from)
+        }
+        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+    }
+}
+
+fn queued(session: &str, text: &str) -> Result<Told, &'static str> {
+    tell::tell(session, text).map(|note| Told { way: "queued", id: Some(note.id) })
+}
+
+fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
+    let agent = tell::agent_of(session);
+    if agent.as_deref() == Some("") {
+        match typing::send(session, text) {
+            typing::Typed::Sent => return Ok(Told { way: "typed", id: None }),
+            typing::Typed::Unsure => return Err("unsure"),
+            typing::Typed::Nothing => {}
+        }
+        // Escape ends a turn, and no hook hears of it; Claude Code's own word does.
+        if pulse::says(session) == Some(pulse::Says::Idle) {
+            tell::rests(session);
+        }
+    }
+    let told = queued(session, text);
+    if agent.as_deref() == Some("Codex") && matches!(told, Err("not_listening")) && codex::queue(session, text) {
         return Ok(Told { way: "typed", id: None });
     }
-    match tell::tell(&session, &text) {
-        Ok(note) => Ok(Told { way: "queued", id: Some(note.id) }),
-        Err("not_listening")
-            if tell::agent_of(&session).is_some_and(|agent| agent == "Codex") && codex::queue(&session, &text) =>
-        {
-            Ok(Told { way: "typed", id: None })
-        }
-        Err(why) => Err(why.into()),
-    }
+    told
+}
+
+/// What has to happen for a message to go straight into a Claude Code session that waits
+/// (`claude_mod::why_not`); null when it does, or when there is nothing the user could do.
+#[tauri::command(async)]
+fn session_shut(session: String) -> Option<&'static str> {
+    (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
 /// Takes a message back that its agent hasn't read; false when it has.
@@ -1059,6 +1101,9 @@ fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Opt
     // What the file holds now, not the button that was pressed: an update with
     // every event unticked removed them all.
     let status = hooks::status();
+    if !status.installed {
+        post::over();
+    }
     let mut s = current(&app);
     s.hooks_installed = hooks_installed_now(&status, s.hooks_installed);
     let connections = hook_connections(&status, s.hooks_installed);
@@ -2022,6 +2067,8 @@ pub fn cli() -> Option<i32> {
     }
     i18n::apply("auto");
     let code = remove_all_hooks(&mut std::io::stderr());
+    #[cfg(windows)]
+    hooks::wait_for_relays();
     log::finish();
     Some(code)
 }
@@ -2141,6 +2188,7 @@ pub fn run() {
             focus_session,
             session_tell,
             session_untell,
+            session_shut,
             session_stop,
             text_fine,
             open_location,
@@ -2559,6 +2607,7 @@ mod tests {
             hook_ready: true,
             events: Vec::new(),
             stale: false,
+            mod_off: false,
             foreign_status_line: false,
             own_status_line: false,
             git_bash_only: false,
@@ -2641,6 +2690,7 @@ mod tests {
             | "focus_session"
             | "session_tell"
             | "session_untell"
+            | "session_shut"
             | "session_stop"
             | "text_fine"
             | "approval_ack"
@@ -2849,6 +2899,7 @@ mod tests {
             settings: Settings::default(),
             system_lang: "en",
             hooks_lost: false,
+            hooks_old: false,
             hooks_unreadable: false,
             agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
