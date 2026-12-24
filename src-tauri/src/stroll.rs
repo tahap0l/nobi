@@ -277,8 +277,8 @@ fn meet(a: Rect, b: Rect) -> bool {
 }
 
 /// The free place nearest to `home` while Nobi's own windows (`ours`) are there: beside one of them, on top of it or
-/// below. Behind an edge of the screen (`peeks`) it only goes up or down along that. None where they leave no
-/// room.
+/// below. Behind an edge of the screen (`peeks`) it only goes up or down along that. Where they leave no room it goes
+/// as far out of their way as the screen does; None when that is no better.
 fn aside(ours: &[Rect], home: Pair, size: Pair, room: Rect, peeks: bool) -> Option<Pair> {
     const GAP: f64 = 0.06;
     let gap = GAP * size.0;
@@ -292,7 +292,26 @@ fn aside(ours: &[Rect], home: Pair, size: Pair, room: Rect, peeks: bool) -> Opti
         across && at.1 >= room.1 && at.1 + size.1 <= room.1 + room.3 && !in_the_way(ours, *at, size)
     };
     let far = |at: &Pair| (at.0 - home.0).hypot(at.1 - home.1);
-    ours.iter().flat_map(round).filter(fits).min_by(|a, b| far(a).total_cmp(&far(b)))
+    let free = ours.iter().flat_map(round).filter(fits).min_by(|a, b| far(a).total_cmp(&far(b)));
+    if free.is_some() || peeks {
+        return free;
+    }
+    let within = |at: Pair| {
+        let x = at.0.min(room.0 + room.2 - size.0).max(room.0);
+        (x, at.1.min(room.1 + room.3 - size.1).max(room.1))
+    };
+    let covers = |at: &Pair| ours.iter().map(|window| shared(*window, (at.0, at.1, size.0, size.1))).sum::<f64>();
+    // A little more or less of it under its feet is not worth the way across the screen.
+    let much = |at: &Pair| (covers(at) / (0.15 * size.0 * size.1)).floor();
+    let least = |a: &Pair, b: &Pair| much(a).total_cmp(&much(b)).then(far(a).total_cmp(&far(b)));
+    let to = ours.iter().flat_map(round).map(within).min_by(least)?;
+    (covers(&to) < 0.5 * covers(&home)).then_some(to)
+}
+
+/// How much of `a` lies under `b`.
+fn shared(a: Rect, b: Rect) -> f64 {
+    let along = |a: f64, w: f64, b: f64, v: f64| ((a + w).min(b + v) - a.max(b)).max(0.0);
+    along(a.0, a.2, b.0, b.2) * along(a.1, a.3, b.1, b.3)
 }
 
 /// Whether a mascot of `size` at `at` stands on one of them. On top of it, its toes may hang over the edge.
@@ -369,16 +388,22 @@ fn stands_aside(app: &AppHandle) -> Option<(Pair, Why)> {
     let ((at, size), (_, body)) = (stand::mascot()?, stand::body()?);
     let home = perch::place(app).or_else(|| buddy::home(app, &s))?;
     let settings = settings(app).filter(|_| !ON_PURPOSE.load(Ordering::SeqCst));
-    let ours: Vec<Rect> = [island(app), settings].into_iter().flatten().collect();
+    // The room beside its body belongs to its window, which has to keep off the island's buttons altogether.
+    let beside = (size.0 - body.wide) / 2.0;
+    let island = island(app).map(|(x, y, w, h)| (x - beside, y, w + 2.0 * beside, h));
+    let ours: Vec<Rect> = [island, settings].into_iter().flatten().collect();
     let middle = (home.0 + size.0 / 2.0, home.1 + size.1 / 2.0);
     let holds = |a: &buddy::Area| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h;
     let room = buddy::displays(app).into_iter().find(|d| holds(&d.whole))?.work;
     let room = (room.x, room.y, room.w, room.h);
     let is_aside = ASIDE.load(Ordering::SeqCst);
-    makes_room(&ours, at, home, (size.0, body.tall), room, !s.buddy_edge.is_empty(), is_aside)
+    let of = |window: Pair| (window.0 + beside, window.1);
+    let peeks = !s.buddy_edge.is_empty();
+    let (to, why) = makes_room(&ours, of(at), of(home), (body.wide, body.tall), room, peeks, is_aside)?;
+    Some(if why == Why::Home { (home, why) } else { ((to.0 - beside, to.1), why) })
 }
 
-/// The same for one of `size` (as tall as it stands) at `at`. `is_aside`: it stands aside already.
+/// The same for a body of `size` whose upper left corner is at `at`. `is_aside`: it stands aside already.
 fn makes_room(
     ours: &[Rect],
     at: Pair,
@@ -393,11 +418,12 @@ fn makes_room(
         return (is_aside || is_in_the_way).then_some((home, Why::Home));
     }
     let to = aside(ours, home, size, room, peeks)?;
+    let far = (to.0 - at.0).hypot(to.1 - at.1);
     if is_in_the_way {
-        return Some((to, Why::InTheWay));
+        // It may be as far out of the way as it can be.
+        return (far > 2.0).then_some((to, Why::InTheWay));
     }
-    let far = (to.0 - at.0).hypot(to.1 - at.1) > 0.3 * size.0;
-    (far && is_aside).then_some((to, Why::Closer))
+    (far > 0.3 * size.0 && is_aside).then_some((to, Why::Closer))
 }
 
 /// Out of the way of Nobi's own windows, or home again; answers with what to draw. `still`: without a flight.
@@ -433,6 +459,10 @@ pub fn errand(
     let win = buddy::window(app)?;
     perch::leaves();
     let distance = (to.0 - at.0).hypot(to.1 - at.1);
+    if let Some(way) = on_foot(at, to, size.0).filter(|_| !still) {
+        stand::fit(app);
+        return carry(win, way, then);
+    }
     if still || distance < 0.5 * size.0 {
         end();
         stand::put(app, to, crate::current(app).buddy_size, "");
@@ -449,7 +479,24 @@ pub fn back(app: &AppHandle, still: bool) -> Option<Stroll> {
     let (at, size) = stand::mascot()?;
     let to = perch::place(app).or_else(|| buddy::home(app, &crate::current(app)))?;
     perch::leaves();
-    fly(app, at, to, size.0, still)
+    let Some((way, win)) = on_foot(at, to, size.0).filter(|_| !still).zip(buddy::window(app)) else {
+        return fly(app, at, to, size.0, still);
+    };
+    let handle = app.clone();
+    stand::fit(app);
+    carry(win, way, move |there| {
+        if there {
+            buddy::go_home(&handle);
+        }
+    })
+}
+
+/// A few steps along the floor, where that is all there is to go; for one as `wide` as its window.
+fn on_foot(at: Pair, to: Pair, wide: f64) -> Option<Way> {
+    let distance = (to.0 - at.0).abs();
+    let is_near = (0.05 * wide..0.5 * wide).contains(&distance) && (to.1 - at.1).abs() < 2.0;
+    let ms = (distance / (WALK * wide) * 1000.0) as u64;
+    is_near.then_some(Way { from: at, to, ms, flies: false, on: None })
 }
 
 /// How long it flies over `distance`, `wide` as it is.
@@ -758,6 +805,26 @@ mod tests {
         assert_eq!(goes(&[beside], (700.0, 500.0), false), Some((home, Why::Home)));
         // As large as the screen: there is nowhere to go.
         assert_eq!(goes(&[(0.0, 0.0, 1920.0, 1040.0)], home, false), None);
+        // Nearly as large, on a small one: as far out of its way as the screen goes, on the nearer side, though the
+        // other is a little better. There it stays until the window is gone.
+        let (room, size, home) = ((0.0, 0.0, 1180.0, 900.0), (96.0, 124.0), (1042.0, 716.0));
+        let goes = |ours: &[Rect], at, is_aside| makes_room(ours, at, home, size, room, false, is_aside);
+        let most = [(90.0, 80.0, 1002.0, 765.0)];
+        let to = (1084.0, home.1);
+        assert_eq!(goes(&most, home, false), Some((to, Why::InTheWay)));
+        assert_eq!(goes(&most, to, true), None);
+        assert_eq!(goes(&[], to, true), Some((home, Why::Home)));
+    }
+
+    #[test]
+    fn a_few_steps_are_not_worth_a_flight() {
+        let way = on_foot((1028.0, 716.0), (1070.0, 716.0), 124.0).unwrap();
+        assert!(!way.flies && (500..700).contains(&way.ms), "{way:?}");
+        for (to, why) in
+            [((1030.0, 716.0), "it is there"), ((1200.0, 716.0), "too far"), ((1070.0, 600.0), "not the floor")]
+        {
+            assert_eq!(on_foot((1028.0, 716.0), to, 124.0), None, "{why}");
+        }
     }
 
     #[test]
