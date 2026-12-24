@@ -34,7 +34,7 @@ mod system;
 #[path = "point/win.rs"]
 mod system;
 
-pub use mascot::{goes, goes_back};
+pub use mascot::{goes, goes_back, is_away};
 
 pub const LABEL: &str = "ring";
 

@@ -355,10 +355,18 @@ pub fn settings_moved(app: &AppHandle) {
 }
 
 fn look_round(app: &AppHandle) {
-    if settings(app).is_some_and(|window| crate::point::makes_room(app, window)) {
+    /// Where the window was at the last look.
+    static WAS: Mutex<Option<Rect>> = Mutex::new(None);
+    let window = settings(app);
+    let was = std::mem::replace(&mut *WAS.lock().unwrap_or_else(PoisonError::into_inner), window);
+    if window != was && window.is_some_and(|window| crate::point::makes_room(app, window)) {
         return;
     }
-    if !settings(app).zip(stand::mascot()).is_some_and(|(window, (at, size))| in_the_way(&[window], at, size)) {
+    // It has only lost the keyboard, or got it: whoever is out to show the user something goes on with that.
+    if window == was && crate::point::is_away() {
+        return;
+    }
+    if !window.zip(stand::mascot()).is_some_and(|(window, (at, size))| in_the_way(&[window], at, size)) {
         ON_PURPOSE.store(false, Ordering::SeqCst);
     }
     look(app);
