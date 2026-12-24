@@ -574,7 +574,8 @@ impl Settings {
         }
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         // Agenda and calendar are one card since 4.6: away only for who had put both away.
-        if ["agenda", "calendar"].iter().all(|old| self.island_hidden.iter().any(|page| page == old)) {
+        let away = |card: &str| self.island_hidden.iter().any(|page| page == card);
+        if away("agenda") && away("calendar") && !away("day") {
             self.island_hidden.push("day".into());
         }
         let is_card = |page: &str| crate::widgets::PAGES.contains(&page);
@@ -978,19 +979,47 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
 
 /// Until 4.6 Prompt Studio had somebody of its own to ask, and so had the island's "Here": OpenAI with the
 /// user's key, or Ollama. Whoever used one of them has them for everything now, with the same model.
+/// The other one's model comes along, where the user had chosen it.
 fn one_who_answers(settings: &mut Settings, file: &Map<String, Value>) {
+    // Written since: the old words are there for who goes back (`for_older_ones`).
+    if file.contains_key("mind") {
+        return;
+    }
     let said = |name: &str| file.get(name).and_then(Value::as_str).unwrap_or_default();
     // Both had a model from the beginning: one that the user has never touched says nothing.
-    let untouched = said("ollamaModel") == "gemma4" && said("assistantTarget") != "here";
-    let (who, model) = match said("promptProvider") {
-        "openai" => (Who::OpenAi, said("openaiModel")),
-        "ollama" if !untouched => (Who::Ollama, said("ollamaModel")),
-        _ => return,
+    let (openai, ollama) = (said("openaiModel"), said("ollamaModel"));
+    let used = match said("promptProvider") {
+        "openai" => Some(Who::OpenAi),
+        "ollama" if ollama != OLLAMA_THEN || said("assistantTarget") == "here" => Some(Who::Ollama),
+        _ => None,
     };
-    settings.mind_models.insert(who.name().into(), model.into());
-    if !file.contains_key("mind") {
+    for (who, model, then) in [(Who::OpenAi, openai, OPENAI_THEN), (Who::Ollama, ollama, OLLAMA_THEN)] {
+        if used == Some(who) || !["", then].contains(&model) {
+            settings.mind_models.insert(who.name().into(), model.into());
+        }
+    }
+    if let Some(who) = used {
         mind::choose(settings, who);
     }
+}
+
+/// The models Prompt Studio had from the beginning until 4.6.
+const OPENAI_THEN: &str = "gpt-6-luna";
+const OLLAMA_THEN: &str = "gemma4";
+
+/// The settings as the file has them: with the words 4.5 and older look for. Who goes back to one of
+/// those finds Prompt Studio as it was, and what is put away now put away there.
+fn for_older_ones(settings: &Settings) -> serde_json::Result<Value> {
+    let mut file = serde_json::to_value(settings)?;
+    let model = |who: Who, then: &str| settings.mind_models.get(who.name()).cloned().unwrap_or_else(|| then.into());
+    let asks_openai = settings.mind == Who::OpenAi.name();
+    file["promptProvider"] = if asks_openai { "openai" } else { "ollama" }.into();
+    file["openaiModel"] = model(Who::OpenAi, OPENAI_THEN).into();
+    file["ollamaModel"] = model(Who::Ollama, OLLAMA_THEN).into();
+    if let Some(away) = file["islandHidden"].as_array_mut().filter(|away| away.iter().any(|page| page == "day")) {
+        away.extend(["agenda", "calendar"].map(Value::from));
+    }
+    Ok(file)
 }
 
 /// Reads the preferences at `path`; defaults when there is no file yet (or
@@ -1314,8 +1343,8 @@ fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         private_dir(dir)?;
     }
-    let mut json =
-        serde_json::to_vec_pretty(settings).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    let json = for_older_ones(settings).and_then(|file| serde_json::to_vec_pretty(&file));
+    let mut json = json.map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     json.push(b'\n');
     let target = real_path(path);
     let temp = temp_beside(&target, "tmp");
@@ -2459,10 +2488,12 @@ mod tests {
             (s.mind, s.mind_told.join(","), models.join(","))
         };
         let is = |who: &str, model: &str| (who.to_string(), who.to_string(), format!("{who}: {model}"));
+        let and_ollama =
+            |(who, told, models): (String, String, String)| (who, told, format!("ollama: llama3.2:3b,{models}"));
         // OpenAI with a key and a model, be it the one that stood there from the beginning.
         for model in ["gpt-5.4-mini", "gpt-6-luna"] {
             let text = format!(r#"{{"promptProvider":"openai","openaiModel":"{model}","ollamaModel":"llama3.2:3b"}}"#);
-            assert_eq!(after("mind-openai", &text), is("openai", model));
+            assert_eq!(after("mind-openai", &text), and_ollama(is("openai", model)), "the other one's model, too");
         }
         // Ollama, with a model of the user's own choosing or used on the island.
         let ollama = r#"{"promptProvider":"ollama","ollamaModel":" llama3.2:3b ","openaiModel":"gpt-6-luna"}"#;
@@ -2474,9 +2505,11 @@ mod tests {
         let untouched = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","openaiModel":"gpt-6-luna","assistantTarget":"chatgpt"}"#;
         assert_eq!(after("mind-untouched", untouched), nobody);
         assert_eq!(after("mind-old", r#"{"language":"en"}"#), nobody);
+        let chosen = r#"{"promptProvider":"ollama","ollamaModel":"gemma4","openaiModel":"gpt-5.4-mini"}"#;
+        assert_eq!(after("mind-chosen", chosen), ("auto".into(), String::new(), "openai: gpt-5.4-mini".into()));
         // What the user has chosen since stands, whatever else is still in the file.
         let since = r#"{"mind":"claude","mindTold":["claude"],"promptProvider":"openai","openaiModel":"gpt-6-luna"}"#;
-        assert_eq!(after("mind-since", since), ("claude".into(), "claude".into(), "openai: gpt-6-luna".into()));
+        assert_eq!(after("mind-since", since), ("claude".into(), "claude".into(), String::new()));
         // Read once: saved, the old words are gone.
         let saved = serde_json::to_string(&load_text("mind-saved", here).settings).unwrap();
         assert!(!saved.contains("promptProvider") && !saved.contains("ollamaModel"), "{saved}");
@@ -2484,6 +2517,43 @@ mod tests {
         // Somebody else's file says nothing of who answers here.
         let file = br#"{"nobiSettings":1,"promptProvider":"openai","openaiModel":"gpt-5.4-mini"}"#;
         assert_eq!(parse_import(file, &Settings::default()).unwrap().mind, "auto");
+    }
+
+    /// 4.5 knows its own words alone and falls back to its defaults without them.
+    #[test]
+    fn who_goes_back_to_an_older_one_finds_what_it_knew() {
+        use serde_json::json;
+        let dir = scratch("back-to-older");
+        let path = dir.join("settings.json");
+        let written = |settings: &Settings| -> Value {
+            save_to(&path, settings).unwrap();
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap()
+        };
+        let had = r#"{"promptProvider":"openai","openaiModel":"gpt-5.4-mini","ollamaModel":"qwen3:8b","islandHidden":["agenda","calendar","media"]}"#;
+        let now = load_text("back-had", had).settings;
+        assert_eq!((now.mind.as_str(), now.island_hidden.as_slice()), ("openai", &["day".into(), "media".into()][..]));
+        let file = written(&now);
+        assert_eq!(
+            (&file["promptProvider"], &file["openaiModel"], &file["ollamaModel"], &file["islandHidden"]),
+            (
+                &json!("openai"),
+                &json!("gpt-5.4-mini"),
+                &json!("qwen3:8b"),
+                &json!(["day", "media", "agenda", "calendar"])
+            )
+        );
+        // Read again it is what it was, and what is chosen here since stays chosen.
+        let same = |settings: &Settings| assert_eq!(json!(load_from(&path).settings), json!(settings));
+        same(&now);
+        let mut since = now;
+        (since.mind, since.assistant_target) = ("claude".into(), "here".into());
+        since.mind_models.clear();
+        since.island_hidden.retain(|page| page != "day");
+        let file = written(&since);
+        assert_eq!((&file["promptProvider"], &file["ollamaModel"]), (&json!("ollama"), &json!("gemma4")));
+        assert_eq!(file["islandHidden"], json!(["media"]));
+        same(&since);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
