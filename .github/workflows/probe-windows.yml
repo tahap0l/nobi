@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        how: ["plain 0 8 11", "busy 1 8 12", "plain 1 8 13", "busy 0 8 14"]
+        how: ["behind"]
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -25,4 +25,4 @@ jobs:
           Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.0/Nobi-setup.exe -OutFile Nobi-setup.exe
           Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.5.0/Nobi-setup.exe -OutFile Nobi-450.exe
       - name: Look
-        run: node probe/monkey.mjs .\Nobi-setup.exe ${{ matrix.how }} .\Nobi-450.exe
+        run: node probe/behind.mjs .\Nobi-setup.exe
