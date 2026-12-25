@@ -82,8 +82,6 @@
   "Nobi {v} is out": "Вийшла версія Nobi {v}",
   "Updated to Nobi {v}": "Оновлено до Nobi {v}",
   "Back": "Назад",
-  "Enter sends · Shift+Enter new line · Esc closes": "↵ надіслати · ⇧↵ перенос · Esc закрити",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter надсилає, Shift+Enter починає новий рядок, Esc закриває спершу ідеї промптів, а потім помічника. ↑ повертає попередні повідомлення.",
   "What do you need? Type it and send it to an AI — or run a command with /": "Що потрібно? Напишіть і надішліть ШІ або виконайте команду через /",
   "Where to send it": "Куди надіслати",
   "Ask here": "Запитати тут",

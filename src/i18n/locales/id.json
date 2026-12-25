@@ -67,8 +67,6 @@
   "Nobi {v} is out": "Nobi {v} sudah rilis",
   "Updated to Nobi {v}": "Diperbarui ke Nobi {v}",
   "Back": "Kembali",
-  "Enter sends · Shift+Enter new line · Esc closes": "Enter kirim · Shift+Enter baris baru · Esc tutup",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter mengirim, Shift+Enter membuat baris baru, Esc menutup ide prompt lebih dulu, lalu asisten. ↑ memunculkan pesan sebelumnya.",
   "What do you need? Type it and send it to an AI — or run a command with /": "Butuh apa? Tulis dan kirim ke AI, atau jalankan perintah dengan /",
   "Where to send it": "Kirim ke mana",
   "Ask here": "Tanya di sini",

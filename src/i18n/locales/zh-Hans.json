@@ -71,8 +71,6 @@
   "Nobi {v} is out": "Nobi {v} 已发布",
   "Updated to Nobi {v}": "已更新到 Nobi {v}",
   "Back": "返回",
-  "Enter sends · Shift+Enter new line · Esc closes": "Enter 发送 · Shift+Enter 换行 · Esc 关闭",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter 发送，Shift+Enter 换行，Esc 先关闭提示词灵感，再关闭助手。↑ 可调出之前的消息。",
   "What do you need? Type it and send it to an AI — or run a command with /": "需要什么？写下来发给 AI，或用 / 运行命令",
   "Where to send it": "发送到哪里",
   "Ask here": "在这里问",

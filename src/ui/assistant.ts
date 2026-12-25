@@ -21,7 +21,7 @@ import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
-import { ASSISTANT_TARGETS } from "./assistant-targets";
+import { ASSISTANT_TARGETS, targetsInSight } from "./assistant-targets";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
@@ -187,6 +187,28 @@ function storeFolder(folder: string) {
   }
 }
 
+/** Where prompts went last, the newest first: a few of the ids, in the island's own storage. */
+const LATELY_KEY = "nobi.askedLately";
+
+function readLately(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(LATELY_KEY) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((id): id is string => typeof id === "string").slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+function keepLately(id: string, before: readonly string[]): string[] {
+  const now = [id, ...before.filter((x) => x !== id)].slice(0, 8);
+  try {
+    localStorage.setItem(LATELY_KEY, JSON.stringify(now));
+  } catch {
+    // Only a convenience: the chosen one is in the settings.
+  }
+  return now;
+}
+
 function folderLabel(folder: string): string {
   return folderLabels([folder]).get(folder) ?? folder;
 }
@@ -209,6 +231,15 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     placeholder: t("as.placeholder"),
   });
   const chips = h("div", { class: "asst-targets", role: "radiogroup", "aria-label": t("as.targets") });
+  // The targets that haven't been used of late: how many there are, and all of them at a press.
+  const moreCount = h("span");
+  const more = h("button", { type: "button", class: "asst-chip asst-more", "aria-expanded": "false", title: t("as.targets"), "aria-label": t("as.targets") }, moreCount, icon(DOWN_ICON, 12));
+  let showsAll = false;
+  let lately = readLately();
+  more.addEventListener("click", () => {
+    showsAll = !showsAll;
+    paintChips();
+  });
   // Where a new Claude Code session starts: shown with that target only.
   const folders = h("div", { class: "asst-folders", role: "radiogroup", "aria-label": t("as.folder"), hidden: true });
   const sendLabel = h("span");
@@ -249,12 +280,11 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       { class: "asst-head" },
       h("button", { class: "icon-btn", title: t("as.back"), onclick: () => actions.back() }, icon(BACK_ICON)),
       h("span", { class: "asst-title" }, icon(SPARK_ICON, 14), ` ${t("as.title")}`),
-      h("span", { class: "asst-keys grow", text: t("as.keys"), title: t("as.keysTitle") }),
     ),
     h("div", { class: "asst-box" }, input, tools),
     hints,
     library,
-    chips,
+    h("div", { class: "asst-where" }, chips, more),
     folders,
     status,
     answer,
@@ -351,6 +381,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const chooseTarget = (id: string) => {
     target = id;
     State.settings.assistantTarget = id;
+    lately = keepLately(id, lately);
     void Bridge.setAssistantTarget(id);
     paintChips();
     paintPlaceholder();
@@ -473,10 +504,14 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   // is); the arrow keys, Home and End move and choose.
   const paintChips = () => {
     paintedHere = hereBy();
+    const near = targetsInSight(target, lately);
+    const shown = ASSISTANT_TARGETS.filter((x) => showsAll || near.includes(x.id));
+    moreCount.textContent = showsAll ? "" : `+${ASSISTANT_TARGETS.length - near.length}`;
+    more.setAttribute("aria-expanded", String(showsAll));
     const stop = ASSISTANT_TARGETS.some((x) => x.id === target) ? target : ASSISTANT_TARGETS[0].id;
     refocus(
       chips,
-      ASSISTANT_TARGETS.map((x) => {
+      shown.map((x) => {
         const on = x.id === target;
         return h(
           "button",
@@ -493,6 +528,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
                 ? hereBy()
                 : undefined,
             onclick: () => {
+              showsAll = false;
               chooseTarget(x.id);
               input.focus();
             },
@@ -837,6 +873,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
 const FOLDER_ICON = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 const BOOK_ICON = "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5";
 export const MIC_ICON = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3";
+const DOWN_ICON = "M6 9l6 6 6-6";
 const SEND_ICON = "M5 12h13M13 6l6 6-6 6";
 const COPY_ICON = "M9 9h10v10H9zM5 15V5h10";
 const BACK_ICON = "M15 18l-6-6 6-6";

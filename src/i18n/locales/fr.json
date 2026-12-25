@@ -73,8 +73,6 @@
   "Nobi {v} is out": "Nobi {v} est sorti",
   "Updated to Nobi {v}": "Mis à jour vers Nobi {v}",
   "Back": "Retour",
-  "Enter sends · Shift+Enter new line · Esc closes": "↵ envoie · ⇧↵ ligne · Échap ferme",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Entrée envoie, Maj+Entrée va à la ligne, Échap ferme d'abord les idées de prompts, puis l'assistant. ↑ rappelle les messages précédents.",
   "What do you need? Type it and send it to an AI — or run a command with /": "De quoi avez-vous besoin ? Écrivez-le et envoyez-le à une IA, ou lancez une commande avec /",
   "Where to send it": "Où l'envoyer",
   "Ask here": "Demander ici",

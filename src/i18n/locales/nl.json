@@ -73,8 +73,6 @@
   "Nobi {v} is out": "Nobi {v} is uit",
   "Updated to Nobi {v}": "Bijgewerkt naar Nobi {v}",
   "Back": "Terug",
-  "Enter sends · Shift+Enter new line · Esc closes": "↵ verstuurt · ⇧↵ nieuwe regel · Esc sluit",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter verstuurt, Shift+Enter begint een nieuwe regel, Esc sluit eerst de promptideeën en dan de assistent. ↑ haalt eerdere berichten terug.",
   "What do you need? Type it and send it to an AI — or run a command with /": "Wat heb je nodig? Typ het en stuur het naar een AI, of voer een opdracht uit met /",
   "Where to send it": "Waar het heen gaat",
   "Ask here": "Hier vragen",

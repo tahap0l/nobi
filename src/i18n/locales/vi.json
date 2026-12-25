@@ -71,8 +71,6 @@
   "Nobi {v} is out": "Đã có Nobi {v}",
   "Updated to Nobi {v}": "Đã cập nhật lên Nobi {v}",
   "Back": "Quay lại",
-  "Enter sends · Shift+Enter new line · Esc closes": "Enter gửi · Shift+Enter xuống dòng · Esc đóng",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter để gửi, Shift+Enter để xuống dòng, Esc đóng gợi ý prompt trước rồi mới đóng trợ lý. ↑ gọi lại các tin nhắn trước.",
   "What do you need? Type it and send it to an AI — or run a command with /": "Bạn cần gì? Viết ra và gửi cho AI, hoặc chạy lệnh bằng /",
   "Where to send it": "Gửi đến đâu",
   "Ask here": "Hỏi tại đây",

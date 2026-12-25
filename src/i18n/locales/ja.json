@@ -71,8 +71,6 @@
   "Nobi {v} is out": "Nobi {v} が出ました",
   "Updated to Nobi {v}": "Nobi {v} に更新しました",
   "Back": "戻る",
-  "Enter sends · Shift+Enter new line · Esc closes": "Enter 送信 · Shift+Enter 改行 · Esc 閉じる",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter で送信、Shift+Enter で改行します。Esc はまずプロンプト集を、次にアシスタントを閉じます。↑ で以前のメッセージを呼び出せます。",
   "What do you need? Type it and send it to an AI — or run a command with /": "何をしますか？ 入力して AI に送るか、/ でコマンドを実行します",
   "Where to send it": "送り先",
   "Ask here": "ここで聞く",

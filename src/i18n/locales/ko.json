@@ -71,8 +71,6 @@
   "Nobi {v} is out": "Nobi {v} 버전이 나왔습니다",
   "Updated to Nobi {v}": "Nobi {v} 버전으로 업데이트했습니다",
   "Back": "뒤로",
-  "Enter sends · Shift+Enter new line · Esc closes": "Enter 보내기 · Shift+Enter 줄 바꿈 · Esc 닫기",
-  "Enter sends, Shift+Enter starts a new line, Esc closes the prompt ideas first, then the assistant. ↑ brings back earlier messages.": "Enter로 보내고 Shift+Enter로 줄을 바꿉니다. Esc는 먼저 프롬프트 모음을, 그다음 도우미를 닫습니다. ↑를 누르면 이전 메시지를 불러옵니다.",
   "What do you need? Type it and send it to an AI — or run a command with /": "무엇이 필요한가요? 입력해서 AI에 보내거나 /로 명령을 실행하세요",
   "Where to send it": "보낼 곳",
   "Ask here": "여기서 묻기",
