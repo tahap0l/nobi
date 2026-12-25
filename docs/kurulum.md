@@ -241,6 +241,9 @@ echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserP
 Komutun tamamını, relay'in bilgisayarındaki yoluyla birlikte, **Ayarlar → Ajanlar → Başka bir araç**'ta
 bulursun.
 
+Bir betiğin adaya bildirim bırakması ya da sana bir şey sorması için: [kendi betiklerinden bildirim ve
+soru](kullanim.md#kendi-betiklerinden-bildirim-ve-soru).
+
 ## 6. Çalıştığını deneme
 
 1. Yeni bir Claude Code oturumu başlat. Ada kısa süreliğine "oturum başladı" der; fareyi ekranın üst
@@ -382,14 +385,15 @@ Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Ajanla
 **Ayrıntılar → Bağlantıyı kaldır…** ile kaldır.
 
 ChatGPT Web köprüsünü kurduysan eklentisini de `chrome://extensions` ya da `edge://extensions`
-sayfasından kaldır.
+sayfasından kaldır. [Nobi'nin MCP sunucusunu](kullanim.md#kendi-betiklerinden-bildirim-ve-soru) verdiğin bir
+ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope user nobi`, `codex mcp remove nobi`.
 
 ## 10. Dosyalar nerede?
 
 | Ne | Nerede |
 | --- | --- |
 | Uygulama | `%LOCALAPPDATA%\Nobi\` |
-| Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
+| Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe`; betiklerin için aynısı `nobi.exe` adıyla |
 | Claude Code'un yüklediği eklenti, bekleyen oturuma mesaj için | `%LOCALAPPDATA%\Nobi\claude-mod` |
 | Ayarlar | `%APPDATA%\Nobi\settings.json` (içe aktarmadan ya da sıfırlamadan önce alınan kopyalar: `settings.bak-*.json`) |
 | Gün kartının notları ve hatırlatmaları, çalışan sayaçlar | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
@@ -846,8 +850,9 @@ kabuk ve MCP komutunu engeller.
    Bu, bağladığın her ajanın dosyasından (bkz. [Kaldırma](#9-kaldırma)) yalnızca Nobi'nin kendi
    girdilerini, her birinin yanına tarihli bir yedek bırakarak siler ve fark göstermez: her dosya için bir
    satır yazar, temizleyemediği bir dosya olursa da 1 koduyla çıkar. (Bir ajan onu çalıştırmak isterse
-   Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
-   **Ayarlar → Ajanlar**'da her ajanın kartındaki **Ayrıntılar → Bağlantıyı kaldır…**'ı kullan.
+   Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Ayarlar'da `nobi` komutunu kurduysan bağlantısı da gider.
+   Her değişikliği incelemek istersen **Ayarlar → Ajanlar**'da her ajanın kartındaki **Ayrıntılar → Bağlantıyı
+   kaldır…**'ı kullan.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat.
 3. Nobi'den menü çubuğundan çık ve uygulamayı Uygulamalar'dan Çöp Sepeti'ne taşı.
 4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil; içindeki `undo`,
@@ -880,7 +885,8 @@ kabuk ve MCP komutunu engeller.
 | Sorun yok dediğin metinlerin, emir okumuş oturumların, istemediğin kuralların ve her projenin kendiliğinden çalıştırdıklarının parmak izleri | aynı klasörde `fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json` ve `self-starts.json` |
 | Nobi'nin yeni sürüme en son ne zaman baktığı ve en son ne zaman kazayla kapandığı | aynı klasörde `update.json` ve `accident.txt` |
 | Kayıt (log) | `~/Library/Application Support/Nobi/nobi.log` |
-| Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
+| Relay | `~/Library/Application Support/Nobi/bin/nobi-hook`; betiklerin için yanındaki `nobi` |
+| Ayarlar'da kurduysan `nobi` komutu | `~/.local/bin/nobi` ya da `/usr/local/bin/nobi`, ona bir bağlantı |
 | Claude Code'un yüklediği eklenti, bekleyen oturuma mesaj için | `~/Library/Application Support/Nobi/claude-mod` |
 | Relay soketi | `~/Library/Application Support/Nobi/nobi.sock` |
 | Claude Code hook'ları | `~/.claude/settings.json` (yedekler: `settings.json.bak-*`) |
@@ -1068,8 +1074,9 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
    Bu, bağladığın her ajanın dosyasından (bkz. [Kaldırma](#9-kaldırma)) yalnızca Nobi'nin kendi
    girdilerini, her birinin yanına tarihli bir yedek bırakarak siler ve fark göstermez: her dosya için bir
    satır yazar, temizleyemediği bir dosya olursa da 1 koduyla çıkar. (Bir ajan onu çalıştırmak isterse
-   Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
-   **Ayarlar → Ajanlar**'da her ajanın kartındaki **Ayrıntılar → Bağlantıyı kaldır…**'ı kullan.
+   Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Ayarlar'da `nobi` komutunu kurduysan bağlantısı da gider.
+   Her değişikliği incelemek istersen **Ayarlar → Ajanlar**'da her ajanın kartındaki **Ayrıntılar → Bağlantıyı
+   kaldır…**'ı kullan.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat
    (`~/.config/autostart/Nobi.desktop` dosyasıdır).
 3. Nobi'den tepsiden çık, sonra `sudo apt remove nobi` çalıştır ya da AppImage'ı sil.
@@ -1091,6 +1098,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |
 | Uygulama (`.deb`) | `/usr/bin/nobi` |
+| Ayarlar'da kurduysan `nobi` komutu (AppImage) | `~/.local/bin/nobi`, `~/.local/share/nobi/bin/nobi` dosyasına bir bağlantı |
 | Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` |
 | Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 

@@ -281,6 +281,8 @@ hook/src/main.rs       the relay: reads a hook event, forwards it, prints the an
 hook/src/agents.rs     the other agents' events, tools and arguments in Claude Code's words
 hook/src/words.rs      what the app says before a call, after it and as a turn ends, in each agent's own words
 hook/src/post.rs       waits beside a Claude Code session for what the user writes to it, and says what came of it
+hook/src/say.rs        `nobi notify`, `nobi ask` and `nobi progress`, for scripts: the words, the answers, the exit codes
+hook/src/mcp.rs        the same two for agents, as an MCP server; hook/src/sender.rs who says it, by the programs above
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
@@ -303,6 +305,8 @@ src-tauri/src/
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
   post.rs              a message for a Claude Code that waits, handed to the relay beside it
   claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
+  said.rs              what scripts and agents say and ask on the island: the limits, who waits for which answer
+  command.rs           how `nobi` is called on each system, and the link that makes it a command
   trap.rs              a session that read orders: stricter until the user calls the text fine, over a restart too
   selfstart.rs         what a project has an agent or an editor run by itself: said once, never run
   practice.rs          the made-up request of the first run
@@ -379,6 +383,7 @@ src/
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
   ui/pill.ts           the folded island
+  ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on

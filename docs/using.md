@@ -17,7 +17,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   it](#writing-to-an-agent-and-stopping-it), [when something an agent read gives it
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
-  [the assistant, and a new session](#the-assistant-and-a-new-session)
+  [the assistant, and a new session](#the-assistant-and-a-new-session), [notices and questions from your
+  scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
@@ -749,6 +750,52 @@ The session runs in your own shell, so your aliases and `PATH` apply. On Windows
 npm's `claude.cmd`) in a console window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you
 set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
 Alacritty, WezTerm, foot and xterm.
+
+### Notices and questions from your scripts
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/ask-day.webp"><img src="media/en/ask.webp" width="49%" alt="A question on the island, in pink: “Claude Code asks” over a bubble with “Which region should it run in?” and five answers to choose from"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/said-day.webp"><img src="media/en/said.webp" width="49%" alt="Three lines from scripts under the sessions: make is building, 64%; deploy.sh: Deploy done; cron: Nightly backup done"></picture>
+</p>
+
+A script, a cron job or any other program on your computer can put a notice on the island, or ask you something
+and wait for the answer:
+
+```bash
+nobi notify "Deploy done"
+nobi ask "Migrate production?" && ./migrate.sh
+nobi ask "Where to?" --option Staging --option Production   # prints the one you choose
+nobi ask "What should the release be called?" --text        # prints what you write
+nobi progress "Building" 40                                 # a line that fills up, and goes at 100
+tail -20 build.log | nobi notify "Build failed" -           # the text comes from the pipe
+```
+
+**Settings → Agents → Your own scripts** has such lines as they work on your computer, to copy. On Linux the
+package brings `nobi`. On a Mac and with the AppImage a switch there makes the command, as a link in
+`~/.local/bin` or `/usr/local/bin`. On Windows the program is `%LOCALAPPDATA%\Nobi\bin\nobi.exe`, and Nobi
+doesn't touch your `PATH`. `nobi --help` has all there is on one screen.
+
+- **A notice** stands under the sessions for ten minutes, under its sender's name. A click shows all of it.
+- **A question** opens a card of its own, pink, with the name of whoever asks: **Yes** and **No**, the answers you
+  gave it, or a box to write in. After the island's shortcut a number chooses and Enter answers. **˄** or Esc sets
+  it aside: it waits in a line under the sessions. **✕** closes it without an answer.
+- **It is no request of an agent's,** and what you answer allows nothing in Nobi: the script gets it and does with
+  it what it likes. A request always comes first, and in quiet hours a question waits folded, without a sound.
+- **It ends by itself** after ten minutes, or when `--timeout 2h` says; Ctrl+C in the script takes it back. One
+  sender has ten notices and questions a minute, all of them thirty, and eight questions wait at a time.
+
+| Exit code | Means |
+| --- | --- |
+| 0 | **Yes**, or there is an answer, and it is printed. For a notice: it is on the island. |
+| 1 | **No**, or you closed the question. |
+| 2 | Nobody saw it: Nobi is closed or paused, or it was too much at once. |
+| 3 | The time ran out. |
+| 64 | Nobi doesn't understand the line, and says what is wrong with it. |
+
+**An agent can do the same.** `nobi mcp` is an MCP server with two tools, `ask` and `notify`; the lines that add it
+to Claude Code and to Codex are in the same place in Settings. Any other tool takes the program with `mcp` as its
+argument. Calls to it need no approval, as you are asked on the island anyway, unless a rule of yours, a strict
+project or the [ceiling](#rules-project-trust-and-the-ceiling) says otherwise.
 
 ## The mascot
 

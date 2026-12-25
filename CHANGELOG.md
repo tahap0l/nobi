@@ -11,6 +11,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
 
+### New
+
+- **Your scripts, cron jobs and builds can put a notice on the island and ask you something.** `nobi notify "Deploy
+  done"` leaves a line under the sessions. `nobi ask "Migrate production?" && ./migrate.sh` waits for your answer: yes
+  or no, one of those you gave it, or one you write. `nobi progress "Building" 40` is a line that fills up. A question
+  has a card, a colour and a shape of its own, so that nobody takes it for an agent's request, and your answer allows
+  nothing in Nobi. **Settings → Agents → Your own scripts** has the lines to copy, [the
+  guide](docs/using.md#notices-and-questions-from-your-scripts) the rest.
+- **Your agents can ask you there, too**, in the middle of their work: `nobi mcp` is an MCP server for Claude Code, Codex
+  and any other that takes one.
+
 ### Fixed
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
