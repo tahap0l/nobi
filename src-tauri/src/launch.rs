@@ -630,14 +630,12 @@ pub async fn launch_session(app: AppHandle, wish: Wish) -> Result<Began, String>
 /// `start` is. Only a folder a session may start in comes back.
 #[tauri::command]
 pub async fn launch_pick_folder(app: AppHandle, start: Option<String>) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    let mut dialog = app.dialog().file().set_title(pick("Choose the project folder", "Proje klasörünü seç"));
+    use crate::picker::{choose, What};
     // GTK would begin with what was opened last, and takes no folder there. The others remember where one was chosen.
-    let home = || cfg!(target_os = "linux").then(|| crate::sys::home().to_string_lossy().into_owned());
-    if let Some(dir) = start.filter(|d| valid_folder(d)).or_else(home) {
-        dialog = dialog.set_directory(dir);
-    }
-    let picked = its_project(crate::chosen(|then| dialog.pick_folder(then)).await?).to_string_lossy().into_owned();
+    let home = || cfg!(target_os = "linux").then(crate::sys::home);
+    let start = start.filter(|d| valid_folder(d)).map(PathBuf::from).or_else(home);
+    let title = pick("Choose the project folder", "Proje klasörünü seç");
+    let picked = its_project(choose(&app, title, What::Folder, start).await.pop()?).to_string_lossy().into_owned();
     valid_folder(&picked).then_some(picked)
 }
 

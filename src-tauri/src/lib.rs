@@ -78,6 +78,7 @@ mod open;
 mod packages;
 mod perch;
 mod phone;
+mod picker;
 mod pipe;
 mod place;
 mod point;
@@ -91,6 +92,7 @@ mod pulse;
 mod quiet;
 mod rates;
 mod redact;
+mod rescale;
 mod revive;
 mod risk;
 mod rules;
@@ -779,11 +781,16 @@ fn island_over(app: AppHandle, over: String) {
     store(&app, Settings { island_over: over, ..current(&app) });
 }
 
-#[tauri::command]
-fn reposition(app: AppHandle, shared: State<Shared>) {
+/// The island where the settings have it, on the displays as they are now.
+fn put_island(app: &AppHandle) {
+    let shared = app.state::<Shared>();
     let s = shared.settings.lock().unwrap().clone();
-    let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
-    apply_geometry(&app, &s, collapsed);
+    apply_geometry(app, &s, shared.gate.collapsed.load(Ordering::Relaxed));
+}
+
+#[tauri::command]
+fn reposition(app: AppHandle) {
+    put_island(&app);
     // A card that has gone to another display may lie under a hand that was about to press something else there.
     pipe::moved(&app);
 }
@@ -1388,7 +1395,11 @@ fn agent_hooks_apply(
 #[tauri::command]
 async fn agent_file_pick(app: AppHandle) -> Option<String> {
     let title = pick("Choose the tool's settings file", "Aracın ayar dosyasını seç");
-    let dialog = app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
+    let mut dialog =
+        app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
+    if let Some(win) = settings_window(&app) {
+        dialog = dialog.set_parent(&win);
+    }
     Some(chosen(|then| dialog.pick_file(then)).await?.to_string_lossy().into_owned())
 }
 
@@ -2650,6 +2661,7 @@ pub fn run() {
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
+                rescale::watch(&win, put_island);
                 island::keep_from_view(&win, &loaded);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);

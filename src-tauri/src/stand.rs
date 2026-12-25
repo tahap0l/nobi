@@ -227,6 +227,15 @@ pub fn put(app: &AppHandle, corner: Pair, percent: u32, edge: &str) {
     });
 }
 
+/// Its window once more where it was put, and as large: the system has made it another size (`rescale.rs`).
+pub fn again(app: &AppHandle) {
+    on_main(app, |_, win| {
+        if let Some(now) = now().filter(|_| !crate::hold::has_it()) {
+            bounds(win, &now);
+        }
+    });
+}
+
 /// One step of a stroll: the window that fits it is at `corner` now, on its way in the open.
 pub fn step(win: &WebviewWindow, corner: Pair) {
     {

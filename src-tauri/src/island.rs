@@ -339,8 +339,11 @@ pub fn pointer_over(app: &AppHandle, win: &WebviewWindow) -> Option<(f64, f64)> 
 /// The display the island lives on: the one it was put on (`on`, `display.rs`) while that is there, or else the
 /// primary one, or the one under the cursor.
 fn target_monitor(app: &AppHandle, pref: &str, on: &str) -> Option<Monitor> {
-    let monitors = app.available_monitors().ok()?;
-    if let Some(m) = (!on.is_empty()).then(|| crate::display::called(&monitors, on)).flatten() {
+    target_of(app, &app.available_monitors().ok()?, pref, on)
+}
+
+fn target_of(app: &AppHandle, monitors: &[Monitor], pref: &str, on: &str) -> Option<Monitor> {
+    if let Some(m) = (!on.is_empty()).then(|| crate::display::called(monitors, on)).flatten() {
         return Some(m.clone());
     }
     if pref == "cursor" {
@@ -350,7 +353,7 @@ fn target_monitor(app: &AppHandle, pref: &str, on: &str) -> Option<Monitor> {
             }
         }
     }
-    app.primary_monitor().ok().flatten().or_else(|| monitors.into_iter().next())
+    app.primary_monitor().ok().flatten().or_else(|| monitors.first().cloned())
 }
 
 /// Which of the displays it was put on; none in particular when that is empty.
@@ -485,9 +488,11 @@ pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
     }
 }
 
-/// Which of the moves of `stay_put` is the last one.
+/// Which of the moves of `stay_put` is the last one, and where to.
 #[cfg(target_os = "linux")]
 static LAST_PUT: AtomicU64 = AtomicU64::new(0);
+#[cfg(target_os = "linux")]
+static PUT_TO: Mutex<Option<tauri::PhysicalPosition<i32>>> = Mutex::new(None);
 
 /// A hand has taken the island: nothing pulls its window back to where it was.
 pub fn is_taken() {
@@ -501,6 +506,7 @@ pub fn is_taken() {
 #[cfg(target_os = "linux")]
 fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
     let this = LAST_PUT.fetch_add(1, Ordering::Relaxed) + 1;
+    *PUT_TO.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(to);
     for wait in [80, 250, 700] {
         let win = win.clone();
         gtk::glib::timeout_add_once(Duration::from_millis(wait), move || {
@@ -512,6 +518,28 @@ fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
         });
     }
 }
+
+/// GNOME on Wayland: the window takes the mouse in another place than before. GNOME Shell looks again at what the
+/// pointer is on once something on the screen has been laid out anew, and that alone is nothing to it. It went on
+/// taking the pointer for one over the desktop, and the island that had just been called back heard of no click,
+/// often for the rest of the minute, until the clock changed. A step to the side and back is something to it.
+#[cfg(target_os = "linux")]
+static STIRS: crate::later::Later = crate::later::Later::new("island-stirs", Duration::from_millis(60), |app| {
+    let handle = app.clone();
+    let _ = crate::busy::on_main(app, "island::stirs", move || {
+        let to = *PUT_TO.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let (Some(win), Some(to)) = (window(&handle), to) else { return };
+        let this = LAST_PUT.load(Ordering::Relaxed);
+        // The least there is to GTK, which counts in logical pixels.
+        let step = win.scale_factor().unwrap_or(1.0).ceil() as i32;
+        let _ = win.set_position(tauri::PhysicalPosition::new(to.x + step, to.y));
+        gtk::glib::timeout_add_once(Duration::from_millis(50), move || {
+            if LAST_PUT.load(Ordering::Relaxed) == this {
+                let _ = win.set_position(to);
+            }
+        });
+    });
+});
 
 // ── Never taking focus ───────────────────────────────────────────────────────
 
@@ -620,6 +648,11 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
 /// there, where it was tried that a dock still gets the keyboard for what the user types.
 #[cfg(target_os = "linux")]
 fn is_a_dock() -> bool {
+    is_gnome()
+}
+
+#[cfg(target_os = "linux")]
+fn is_gnome() -> bool {
     static GNOME: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
         let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
         desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome"))
@@ -988,11 +1021,11 @@ fn next_tick(r: IslandRect, x: f64, y: f64, rested: Duration) -> Duration {
 /// What `current_screen_key` compares between two checks.
 type ScreenKey = ((i32, i32, u32, u32), (i32, i32, u32, u32), u64);
 
-/// Position, size, work area and scale of the monitor the island lives on. Any
-/// change here means the island has to be placed again; the work area is in it
+/// Position, size, work area and scale of the one among `monitors` the island lives on.
+/// Any change here means the island has to be placed again; the work area is in it
 /// because a taskbar or Dock that grows, hides or changes sides moves the edge
 /// the island stands on without changing the monitor.
-fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
+fn current_screen_key(app: &AppHandle, monitors: &[Monitor]) -> Option<ScreenKey> {
     let (pref, on) = app
         .try_state::<crate::Shared>()
         .map(|shared| {
@@ -1000,7 +1033,7 @@ fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
             (s.screen.clone(), put_on(&s).to_string())
         })
         .unwrap_or_else(|| ("primary".into(), String::new()));
-    let m = target_monitor(app, &pref, &on)?;
+    let m = target_of(app, monitors, &pref, &on)?;
     let p = m.position();
     let size = m.size();
     let work = m.work_area();
@@ -1053,6 +1086,11 @@ pub fn fit_input(app: &AppHandle, gate: &PollGate) {
     let (x, y, w, h) = input_area(collapsed, through, gate.strip(), rect, crate::zoom::island());
     let region = Region::create_rectangle(&RectangleInt::new(x, y, w, h));
     gtk_window.input_shape_combine_region(Some(&region));
+    static TAKES: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
+    let was = TAKES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).replace((x, y, w, h));
+    if was != Some((x, y, w, h)) && !collapsed && is_gnome() && crate::way::is_wayland() {
+        STIRS.poke(app);
+    }
 }
 
 /// Whether the window ignores the mouse, given what the poll asked for: always while the island is hidden. What is
@@ -1096,6 +1134,8 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
             pointer(&app, main_scale)
         };
         let mut last_screen: Option<ScreenKey> = None;
+        // The mascot may be on any of them.
+        let mut last_displays = Vec::new();
         // Monitors get plugged in, unplugged, rearranged and rescaled, and an island
         // pinned to coordinates that no longer exist is an island nobody can reach.
         let mut look_at_displays = || {
@@ -1108,13 +1148,22 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                     fit_shape(&handle, &g);
                 });
             }
-            let now = current_screen_key(&app);
+            let monitors = app.available_monitors().unwrap_or_default();
+            let now = current_screen_key(&app, &monitors);
             if now.is_some() && now != last_screen {
                 let first = last_screen.is_none();
                 last_screen = now;
                 if !first {
                     crate::log::line("display layout changed — repositioning");
                     let _ = app.emit_to(WINDOW_LABEL, "screen-changed", ());
+                }
+            }
+            let now: Vec<_> = monitors.iter().map(|m| (*m.position(), *m.size(), m.scale_factor().to_bits())).collect();
+            if !now.is_empty() && now != last_displays {
+                let first = last_displays.is_empty();
+                last_displays = now;
+                if !first {
+                    crate::buddy::displays_changed(&app);
                 }
             }
         };

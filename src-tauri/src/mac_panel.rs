@@ -29,6 +29,10 @@ use tauri::WebviewWindow;
 /// NSWindowStyleMaskNonactivatingPanel.
 const NONACTIVATING_PANEL: usize = 1 << 7;
 
+/// NSWindowCollectionBehaviorStationary, and the two that it can't be together with: Managed and Transient.
+const STATIONARY: usize = 1 << 4;
+const MANAGED_OR_TRANSIENT: usize = 1 << 2 | 1 << 3;
+
 extern "C-unwind" fn yes(_this: &AnyObject, _cmd: Sel) -> Bool {
     Bool::YES
 }
@@ -177,6 +181,10 @@ pub fn make_panel(win: &WebviewWindow, keyboard: bool) {
         // Panels hide when their app deactivates unless told otherwise.
         let _: () = msg_send![window, setHidesOnDeactivate: Bool::NO];
         let _: () = msg_send![window, setFloatingPanel: Bool::YES];
+        // A click on the wallpaper puts every window aside, one that floats among them, and a request that came then
+        // would open an island nobody sees. The desktop's own stay, and so does this one.
+        let how: usize = msg_send![window, collectionBehavior];
+        let _: () = msg_send![window, setCollectionBehavior: how & !MANAGED_OR_TRANSIENT | STATIONARY];
     }
 }
 
