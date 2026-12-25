@@ -753,8 +753,8 @@ wrote is its first message. It is never read as a command, or as an option of th
   `.gitignore` stays as it is.
 
 **When an agent is done** with its worktree, one in which nothing came about goes by itself. Any other you give back
-with **Remove worktree**, on its session's page or on the launcher, where the number beside the branch shows those
-that are there. Nobi asks only when files would go that are in no commit, names them, and keeps them so that you can
+with **Remove worktree**, on its session's page or on the launcher, where those that are there stand beside the
+branch. Nobi asks only when files would go that are in no commit, names them, and keeps them so that you can
 **Restore** the worktree with them. A branch with commits of its own always stays. Nobi removes no worktree but those
 it made.
 

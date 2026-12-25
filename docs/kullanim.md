@@ -762,10 +762,10 @@ mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak 
   `.gitignore` dosyana dokunulmaz.
 
 **Ajanın işi bitince,** içinde bir şey çıkmamış bir worktree kendiliğinden kalkar. Ötekileri **Worktree'yi kaldır** ile
-geri verirsin: oturumun sayfasında ya da başlatırken; duranları orada dalın yanındaki sayı gösterir. Nobi yalnızca
-hiçbir commit'te olmayan dosyalar gidecekse sorar, onları adıyla söyler ve saklar; **Geri al** worktree'yi onlarla
-birlikte geri getirir. Kendi commit'leri olan bir dal her zaman kalır. Nobi, kendi açtıklarından başka hiçbir
-worktree'yi kaldırmaz.
+geri verirsin: oturumun sayfasında ya da başlatırken; duranlar orada dalın yanındadır. Nobi yalnızca hiçbir
+commit'te olmayan dosyalar gidecekse sorar, onları adıyla söyler ve saklar; **Geri al** worktree'yi onlarla birlikte
+geri getirir. Kendi commit'leri olan bir dal her zaman kalır. Nobi, kendi açtıklarından başka hiçbir worktree'yi
+kaldırmaz.
 
 Ajan kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir. Windows'ta Nobi programını kendi konsol
 penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta, ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME
