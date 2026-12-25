@@ -1,9 +1,9 @@
 // "Show desktop" and the folder dialog on a real Mac.   node probe/desk.mjs
 import { execFileSync, spawn } from "node:child_process";
-import { ask, end, extra, log, on, see, sleep, start, wins } from "./look-mac.mjs";
+import { ask, end, install, log, on, see, sleep, start, wins } from "./look-mac.mjs";
 const wrong = []; const say = (what, ok, more = "") => { if (!ok) wrong.push(what); console.log(`${ok ? "ok   " : "WRONG"} ${what}${more ? `: ${more}` : ""}`); };
 const floats = spawn("probe/floats", [], { stdio: "inherit" });
-await start({ language: "en", buddy: true, buddyRoam: "off", islandIdle: "pill", tone: "night", islandHidden: ["system"], quietFullscreen: false });
+install(); await start({ language: "en", buddy: true, buddyRoam: "off", islandIdle: "time", tone: "night", islandHidden: ["system"], quietFullscreen: false });
 const [W, H] = await ask("screen"); console.log("screen", W, H);
 const mine = async () => (await wins()).map((w) => `${w.title}@${w.layer} ${w.rect.map(Math.round)}`);
 const every = async () => (await ask("everything")).filter((w) => /nobi|floats|Finder|panel/i.test(w));

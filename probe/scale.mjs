@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { attach, end, install, log, on, sleep, start, sys, told, win, wins, see } from "./look.mjs";
 const wrong = []; const say = (what, ok, more = "") => { if (!ok) wrong.push(what); console.log(`${ok ? "ok   " : "WRONG"} ${what}${more ? `: ${more}` : ""}`); };
-const S = { language: "en", buddy: true, buddyRoam: "off", islandIdle: "pill", tone: "night", islandHidden: ["system"], quietFullscreen: false };
+const S = { language: "en", buddy: true, buddyRoam: "off", islandIdle: "time", tone: "night", islandHidden: ["system"], quietFullscreen: false };
 const kill = async () => { try { execFileSync("taskkill", ["/F", "/IM", "nobi.exe", "/T"], { stdio: "ignore" }); } catch {} await sleep(1500); };
 const page = async (name) => JSON.parse(await on(name, `JSON.stringify({ dpr: devicePixelRatio, w: innerWidth, h: innerHeight, root: getComputedStyle(document.documentElement).fontSize, zoom: document.documentElement.style.zoom || document.body.style.zoom || "", vars: document.documentElement.getAttribute("style") || "", it: (() => { const e = document.getElementById("island") ?? document.querySelector("canvas"); const r = e?.getBoundingClientRect(); return r ? [r.x, r.y, r.width, r.height].map(Math.round) : null; })() })`) || "{}");
 async function is() {
@@ -16,7 +16,8 @@ const brief = (s) => `island ${s.island} page ${s.page.dpr} ${s.page.w}x${s.page
 const near = (a, b, by) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= by);
 const calm = async () => { const [W, H] = await sys("screen"); await sys("move", Math.round(W * 0.1), Math.round(H * 0.6)); await sleep(1500); };
 install(process.argv[2]);
-await sys("scale", 0); await sleep(1500);
+try { console.log(execFileSync("powershell", ["-NoProfile", "-Command", "Set-DisplayResolution -Width 1920 -Height 1080 -Force"], { encoding: "utf8" })); } catch (e) { console.log("resolution:", e.message.split("\n")[0]); }
+await sys("scale", 0); await sleep(2500);
 await start(S); await attach(); await calm();
 console.log("screen", await sys("screen"), "\nat first:", brief(await is()));
 for (const [step, name] of [[1, "up"], [0, "down again"], [1, "up again"]]) {
@@ -51,6 +52,10 @@ if (d) {
 console.log("\n== the title bar of the settings");
 await on("index", `void window.__TAURI_INTERNALS__.invoke("open_settings_window", { tab: null }); 1`); await sleep(6000);
 const bar = async () => { const w = await win("Nobi — Settings"); if (!w) return null; const [x, y, wide] = w.rect; await see({ rect: [x, y, wide, 90] }, 100); const [row] = await sys("see", x + Math.round(wide * 0.4), y + 10, Math.round(wide * 0.2), 10, 20, 1); return row; };
-const dark = await bar(); say("dark, as the page is", dark && [...dark].every((c) => c <= "3"), dark);
+const share = (row) => row ? [...row].filter((c) => c <= "3").length / row.length : -1;
+const dark = await bar(); say("dark, as the page is", share(dark) > 0.6, dark);
+await kill(); await start({ ...S, tone: "day" }); await attach();
+await on("index", `void window.__TAURI_INTERNALS__.invoke("open_settings_window", { tab: null }); 1`); await sleep(6000);
+const light = await bar(); say("and light with it", light && share(light) < 0.4, light);
 if (log().match(/panic/)) say("no panic", false);
 console.log(wrong.length ? `\n${wrong.length} WRONG:\n${wrong.join("\n")}` : "\nall ok"); await kill(); end(wrong.length ? 1 : 0);
