@@ -162,11 +162,14 @@ impl Line {
     /// What follows the program's name.
     fn words(&self) -> Vec<Word> {
         let mut words = self.first.clone();
-        if !self.message.is_empty() {
+        let own = |words: &'static [&'static str]| words.iter().map(|word| Word::Own(word));
+        if self.message.is_empty() {
+            words.extend(own(self.agent.bare));
+        } else {
             let message = Word::Given(PROMPT, self.message.clone());
             match self.agent.takes {
                 Takes::Last => words.push(message),
-                Takes::After(option) => words.extend([Word::Own(option), message]),
+                Takes::After(before) => words.extend(own(before).chain([message])),
                 Takes::Piped => {}
             }
         }
@@ -405,7 +408,7 @@ fn write_command_file(dir: &Path, title: &str, script: &str) -> std::io::Result<
 #[cfg(target_os = "macos")]
 fn start(line: &Line) -> Result<String, Failure> {
     let dir = std::env::temp_dir().join("nobi-launch");
-    let script = write_command_file(&dir, line.agent.name, &command_file(line));
+    let script = write_command_file(&dir, line.agent.name(), &command_file(line));
     let script = script.map_err(|e| Failure::Start(e.to_string()))?;
     let opened = crate::sys::spawn_detached(
         std::process::Command::new("/usr/bin/open")
@@ -454,7 +457,7 @@ fn arguments(line: &Line, through_cmd: bool) -> Result<Vec<String>, Failure> {
 fn start(line: &Line) -> Result<String, Failure> {
     use std::os::windows::process::CommandExt;
     const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
-    let program = crate::found::program(line.agent.program).ok_or(Failure::NoProgram(line.agent.name))?;
+    let program = crate::found::program(line.agent.program).ok_or(Failure::NoProgram(line.agent.name()))?;
     let through_cmd = program.extension().is_some_and(|end| end.eq_ignore_ascii_case("cmd"));
     let mut cmd = std::process::Command::new(&program);
     NOT_ITS_CHILD.iter().for_each(|name| {
@@ -541,15 +544,12 @@ fn prepare(wish: &Wish, files: &[files::Given]) -> Result<Ready, Failure> {
     let named = files::named(agent, files, &place);
     let pictures = named.options.into_iter().zip(PICTURES);
     line.last = pictures.flat_map(|((option, path), name)| [Word::Own(option), Word::Given(name, path)]).collect();
-    line.message = match (asked.is_empty(), named.words.is_empty()) {
+    line.message = agent.told(match (asked.is_empty(), named.words.is_empty()) {
         (_, true) => asked,
         // A path at the very beginning would be a command (`/home/…`).
         (true, false) => format!(" {}", named.words.join(" ")),
         (false, false) => format!("{asked} {}", named.words.join(" ")),
-    };
-    if agent.waits_for_more && !line.message.is_empty() {
-        line.message.push(' ');
-    }
+    });
     Ok(Ready { line, tree, made })
 }
 
@@ -583,7 +583,7 @@ pub fn launch_agents() -> Vec<Offered> {
     if here.is_empty() {
         here.extend(who::by_id("claude"));
     }
-    here.into_iter().map(|agent| Offered { id: agent.id, name: agent.name }).collect()
+    here.into_iter().map(|agent| Offered { id: agent.id, name: agent.name() }).collect()
 }
 
 /// What came of it.
@@ -599,7 +599,7 @@ pub struct Began {
 pub async fn launch_session(app: AppHandle, wish: Wish) -> Result<Began, String> {
     // The log gets the folder's name: never its whole path, never the message.
     let name = crate::pipe::folder_name(&wish.folder);
-    let agent = who::by_id(&wish.agent).map_or("?", |agent| agent.name);
+    let agent = who::by_id(&wish.agent).map_or("?", |agent| agent.name());
     // Making a work tree writes all of the project's files once more.
     let work = tauri::async_runtime::spawn_blocking(move || {
         let files = files::all().map_err(Failure::NoFile)?;
@@ -692,10 +692,23 @@ mod tests {
             ("qwen", vec!["-i", "fix it"]),
             ("copilot", vec!["-i", "fix it"]),
             ("opencode", vec!["--prompt", "fix it "]),
+            ("grok", vec!["fix it"]),
+            ("goose", vec!["run", "--interactive", "--text", "fix it"]),
+            ("kilo", vec!["--prompt", "fix it "]),
+            ("pi", vec!["fix it"]),
+            ("vibe", vec!["fix it"]),
+            ("codebuddy", vec!["fix it"]),
+            ("commandcode", vec!["fix it"]),
         ] {
             assert_eq!(arguments(&line(agent, &dir, "fix it"), false).unwrap(), strings(&words), "{agent}");
-            assert_eq!(arguments(&line(agent, &dir, " \n"), false).unwrap(), strings(&[]), "{agent}, and no message");
+            let bare: &[&str] = if agent == "goose" { &["session"] } else { &[] };
+            assert_eq!(arguments(&line(agent, &dir, " \n"), false).unwrap(), strings(bare), "{agent}, and no message");
         }
+        // What only one of them reads as something else than words.
+        let told = |agent, message: &str| line(agent, &dir, message).message;
+        assert_eq!(told("pi", "@src/cart.ts explain it"), " @src/cart.ts explain it");
+        assert_eq!(told("goose", "!rm -rf build"), "> !rm -rf build");
+        assert_eq!((told("goose", "fix it!"), told("codex", "!ls")), ("fix it!".into(), " !ls".into()));
         #[cfg(not(windows))]
         assert_eq!(
             (line("amp", &dir, "fix it").piped(), line("amp", &dir, "fix it").words()),
@@ -1085,10 +1098,10 @@ mod tests {
             for agent in &who::AGENTS {
                 for message in NASTY {
                     let line = line(agent.id, &bench.project, message);
-                    let script = write_command_file(&launch, agent.name, &command_file(&line)).unwrap();
+                    let script = write_command_file(&launch, agent.name(), &command_file(&line)).unwrap();
                     let mode = std::fs::metadata(&script).unwrap().permissions().mode();
                     assert_eq!(mode & 0o777, 0o700);
-                    assert!(script.file_name().unwrap().to_string_lossy().starts_with(agent.name));
+                    assert!(script.file_name().unwrap().to_string_lossy().starts_with(agent.name()));
                     let status = bench.command("/bin/sh").arg(&script).status().unwrap();
                     assert!(status.success());
                     assert!(!script.exists(), "the script removed itself");

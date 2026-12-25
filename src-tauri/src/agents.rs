@@ -133,6 +133,12 @@ pub fn connection_of(agent: &str) -> String {
     }
 }
 
+/// What the sessions of a connection are called ("codex": "Codex"), for whoever has no session yet.
+pub fn name_of(connection: &str) -> &'static str {
+    let its = |row: &&Row| row.provider.is_some_and(|provider| provider.name() == connection);
+    ROWS.iter().find(its).map_or("Claude Code", |row| row.name)
+}
+
 /// How `agent` can be made to ask about a call of `level`. A hold on the island
 /// needs a platform that vouches for one: on Linux what is HIGH is decided by the
 /// agent's own question, or, where it has none, not at all.

@@ -751,7 +751,7 @@ fn give_back(own: &Own, sure: Option<&str>, days: u32) -> Result<Back, Cannot> {
     }
     if let Some((_, name)) = programs::inside(&own.path, false).unwrap_or_default().into_iter().next() {
         change(&own.path, |own| own.leaves = Some(sure.unwrap_or(&holds.print).to_string()));
-        let who = crate::launch::agent_by_program(&name).map_or(name, |agent| agent.name.to_string());
+        let who = crate::launch::agent_by_program(&name).map_or(name, |agent| agent.name().to_string());
         return Ok(Back::Waits { who });
     }
     if days > 0 && !holds.files.is_empty() && !keep(own, &holds) && sure != Some(&for_good) {
