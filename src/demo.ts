@@ -1052,8 +1052,9 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "assistant": {
-      // The assistant with a prompt typed in, and with "/" for its commands.
+      // An AI asked, with a prompt typed in, and with "/" for its commands.
       sessions(island);
+      State.settings.assistantTarget = "chatgpt";
       island.openAssistant();
       const typed = params.get("text") ?? L("Bu hafta için kısa bir çalışma planı hazırla", "Draft a short study plan for this week");
       window.setTimeout(() => {
