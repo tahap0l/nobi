@@ -46,8 +46,8 @@ export function hoodScale(front: number, { x, y, w, h: tall }: Place): number {
   return Math.max(front / r, x / left, y / top, (w - x) / (width - left), (tall - y) / (height - top));
 }
 
-/** A card that waits for an answer, among what the light falls on (island.ts `lit`). */
-const isCard = (what: string) => what.startsWith("approval");
+/** A card that waits for an answer, among what the light falls on (island.ts `lit`): a request's, or a question's. */
+const isCard = (what: string) => what.startsWith("approval") || what.startsWith("ask");
 
 /** The lantern in one colour: its beam, and what it gives off all round. */
 const lamp = () => {
