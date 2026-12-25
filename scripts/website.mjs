@@ -56,7 +56,17 @@ const lamp = (on) =>
   on ? '<td class="has"><i aria-hidden="true"></i><span class="visually-hidden" data-i18n="yes">Evet</span></td>'
     : '<td><i aria-hidden="true"></i><span class="visually-hidden" data-i18n="no">Hayır</span></td>';
 
-const agentsTable = () => agents().map((a) => `<tr><th scope="row">${text(a.name)}</th>${[a.answers, a.brake, a.tell].map(lamp).join("")}</tr>`).join("\n                ");
+/** A row for each set of abilities, the most able first: with two dozen agents it is still one look. */
+function agentsTable() {
+  const rows = new Map();
+  for (const { name, answers, brake, tell } of agents()) {
+    const key = [answers, brake, tell].map(Number).join("");
+    rows.set(key, [...(rows.get(key) ?? []), `<span>${text(name)}</span>`]);
+  }
+  const many = (key) => [...key].filter((one) => one === "1").length;
+  return [...rows].sort(([a], [b]) => many(b) - many(a))
+    .map(([key, names]) => `<tr><th scope="row">${names.join(", ")}</th>${[...key].map((one) => lamp(one === "1")).join("")}</tr>`).join("\n                ");
+}
 
 // ── Nobi beside the others ───────────────────────────────────────────────────
 

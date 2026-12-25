@@ -344,9 +344,10 @@ mark { color: inherit; background: none; border-radius: 4px 4px 0 0; }
 .crew-island { width: 100%; filter: drop-shadow(0 34px 46px rgba(var(--shadow), 0.4)); }
 .lamps-table { width: 100%; border-collapse: collapse; }
 .lamps-table thead th { padding: 0 6px 14px; vertical-align: bottom; color: var(--muted); font: 500 0.88rem/1.3 var(--sans); letter-spacing: 0; text-align: center; }
-.lamps-table tbody th { padding: 11px 0; font: 540 1.24rem/1.25 var(--display); letter-spacing: -0.025em; text-align: left; color: var(--strong); }
+.lamps-table tbody th { padding: 18px 12px 19px 0; font: 540 1.24rem/1.42 var(--display); letter-spacing: -0.025em; text-align: left; color: var(--strong); }
+.lamps-table tbody th span { white-space: nowrap; }
 .lamps-table tbody tr { border-top: 1px solid var(--line); }
-.lamps-table tbody td { width: 20%; text-align: center; }
+.lamps-table tbody td { width: 19%; text-align: center; }
 .lamps-table td i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: rgba(var(--ink), 0.13); vertical-align: middle; }
 .lamps-table .has i { background: rgb(var(--accent-rgb)); box-shadow: 0 0 calc(4px + var(--beam) * 11px) rgba(var(--accent-rgb), 0.85); }
 .crew-text { margin-top: 20px; color: var(--muted); font-size: 0.97rem; }
