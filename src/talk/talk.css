@@ -199,7 +199,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 /* It ends before the card's round corners do. */
 ::-webkit-scrollbar-track { margin-block: 18px; background: transparent; }
-::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(var(--ink), 0.2); }
+::-webkit-scrollbar-thumb { border-radius: var(--r-full); background: rgba(var(--ink), 0.2); }
 
 /* ── What was said, the newest at the line ────────────────────────────────── */
 
@@ -238,7 +238,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   margin-top: 1px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.85em;
+  font-size: var(--t-meta);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -267,7 +267,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .row + .row { border-top: 1px solid var(--line); }
 .row time { flex: none; min-width: 40px; color: var(--accent); font-weight: var(--w-bold); font-variant-numeric: tabular-nums; }
 .row span { overflow-wrap: anywhere; }
-.event-bar { flex: none; align-self: stretch; width: 3px; margin: 2px -3px 2px 0; border-radius: 2px; background: var(--cal); }
+.event-bar { flex: none; align-self: stretch; width: 3px; margin: 2px -3px 2px 0; border-radius: var(--r-full); background: var(--cal); }
 .event-bar:first-child { margin: 2px 18.5px; }
 .row .is { margin-left: auto; color: var(--muted); white-space: nowrap; }
 .rows.untimed > .row > i { margin-left: 0; margin-right: 0; }

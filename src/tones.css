@@ -214,6 +214,7 @@
   --d-state: 180ms;
   --d-move: 280ms;
   --d-light: 460ms;
+  --d-tick: 900ms; /* what glides from one second to the next */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);

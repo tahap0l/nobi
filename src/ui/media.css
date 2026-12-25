@@ -257,7 +257,7 @@ button.media-time:hover { color: var(--text); }
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: rgb(var(--accent-rgb));
-  transition: width 0.9s linear;
+  transition: width var(--d-tick) linear;
 }
 /* Under the hand it is where the hand is. */
 .media-progress-bar.is-held .media-progress-fill { transition: none; }

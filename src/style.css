@@ -64,15 +64,15 @@ button {
 #wake-strip[data-news="info"] { --lamp: var(--blue-rgb); }
 #wake-strip[data-news="warn"] { --lamp: var(--medium-rgb); }
 #wake-strip[data-news="error"] { --lamp: var(--critical-rgb); }
-#wake-strip[data-cling="bottom"]::after { inset: auto auto 0 50%; border-radius: 3px 3px 0 0; }
+#wake-strip[data-cling="bottom"]::after { inset: auto auto 0 50%; border-radius: var(--r-full) var(--r-full) 0 0; }
 #wake-strip[data-cling="left"]::after, #wake-strip[data-cling="right"]::after {
   inset: 50% auto auto 0;
   width: 3px;
   height: 56px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--r-full) var(--r-full) 0;
   transform: translateY(-50%);
 }
-#wake-strip[data-cling="right"]::after { inset: 50% 0 auto auto; border-radius: 3px 0 0 3px; }
+#wake-strip[data-cling="right"]::after { inset: 50% 0 auto auto; border-radius: var(--r-full) 0 0 var(--r-full); }
 #wake-strip[data-cling="left"]:not([data-news=""])::after, #wake-strip[data-cling="right"]:not([data-news=""])::after { width: 5px; height: 72px; }
 #wake-strip[data-cling=""]::after { inset: 50% auto auto 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); }
 #wake-strip[data-cling=""]:not([data-news=""])::after { width: 18px; height: 18px; }
@@ -461,7 +461,7 @@ button {
    and takes every press within 20 px of its edge, where the rows have their buttons. */
 .view ::-webkit-scrollbar { width: 6px; height: 6px; }
 .view ::-webkit-scrollbar-track { background: transparent; }
-.view ::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(var(--ink), 0.2); }
+.view ::-webkit-scrollbar-thumb { border-radius: var(--r-full); background: rgba(var(--ink), 0.2); }
 
 /* ── Overview ─────────────────────────────────────────────────────────────── */
 
@@ -1046,7 +1046,7 @@ svg.filled { fill: currentColor; }
 .ring-arc {
   stroke: rgb(var(--ring, var(--accent-rgb)));
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.9s var(--ease-out), stroke var(--d-move);
+  transition: stroke-dashoffset var(--d-tick) var(--ease-out), stroke var(--d-move);
 }
 
 /* The day: the week and a line to type in, then what is on. */
@@ -1197,7 +1197,7 @@ svg.filled { fill: currentColor; }
   height: 40px;
   padding: 0 0 5px;
   border: 0;
-  border-radius: var(--r-small);
+  border-radius: var(--r-control);
   background: transparent;
   color: inherit;
   line-height: 1.15;
@@ -1266,7 +1266,7 @@ svg.filled { fill: currentColor; }
   align-items: center;
   gap: var(--s-2);
   height: 40px;
-  padding: 0 18px;
+  padding: 0 var(--s-4);
   border: 0;
   border-radius: var(--r-control);
   background: var(--raised);
@@ -1291,6 +1291,10 @@ svg.filled { fill: currentColor; }
   background: var(--key-hover);
 }
 
+/* The answers themselves are said a size larger than what else can be done with a request. (Not the way back for a
+   plan: beside the hand-off and the yes it has no room for that in half of the languages.) */
+.appr-actions .btn:not(.btn-ghost, .btn-back) { font-size: var(--t-lead); }
+
 .btn-ghost {
   padding: 0 10px;
   margin-left: -10px;
@@ -1309,7 +1313,7 @@ svg.filled { fill: currentColor; }
   justify-content: center;
 }
 
-.btn-small { height: 32px; padding: 0 12px; border-radius: var(--r-small); font-size: var(--t-body); }
+.btn-small { height: 32px; padding: 0 var(--s-3); }
 .btn-small.btn-ghost { margin-left: 0; }
 
 /* Stopping an agent: the colour of a refusal, quiet until the pointer is on it. */
@@ -1551,13 +1555,19 @@ svg.filled { fill: currentColor; }
 
 /* What matters most about the request, as large as the island can say it. */
 .appr-title {
-  margin: 0 0 11px;
+  margin: 0;
   color: var(--strong);
   font: var(--w-medium) var(--t-head)/1.22 var(--display);
   letter-spacing: -0.3px;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+
+/* One grid: 8 inside a group, 16 between groups, 24 before the buttons where nothing stands above them. */
+.appr-standard { display: flex; flex-direction: column; }
+.appr-notes { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-3); }
+.appr-notes > * { min-height: 20px; }
+.appr-cmd { margin-top: var(--s-4); }
 
 /* What is asked for lies in the light, with no box round it. */
 .appr-cmd-head {
@@ -1586,7 +1596,7 @@ svg.filled { fill: currentColor; }
 }
 
 .appr-preview-box {
-  margin-top: 8px;
+  margin-top: var(--s-2);
 }
 
 .appr-target,
@@ -1631,7 +1641,7 @@ svg.filled { fill: currentColor; }
 .dl > i { display: inline-block; width: 18px; margin-left: -18px; font-style: normal; user-select: none; }
 .dl-add { background: rgba(var(--low-rgb), 0.12); color: var(--green-ink); }
 .dl-del { background: rgba(var(--critical-rgb), 0.12); color: var(--red-ink); }
-.dl > b { border-radius: var(--r-mark); font-weight: var(--w-bold); }
+.dl > b { border-radius: calc(var(--r-mark) / 2); font-weight: var(--w-bold); }
 .dl-add > b { background: rgba(var(--low-rgb), 0.3); }
 .dl-del > b { background: rgba(var(--critical-rgb), 0.3); }
 .dl-fold {
@@ -1652,20 +1662,20 @@ svg.filled { fill: currentColor; }
 .edit-label:first-child { margin-top: 0; }
 .appr-counts { display: inline-flex; flex: none; gap: var(--s-2); margin-left: auto; }
 /* Somebody's word on what it is for: below what Nobi found, and quieter. */
-.appr-why { display: flex; align-items: baseline; gap: var(--s-2); margin: -1px 0 8px; font-size: var(--t-body); }
+.appr-why { display: flex; align-items: baseline; gap: var(--s-2); margin: 0; font-size: var(--t-body); }
 .why-who { flex: none; color: var(--muted); }
 /* What somebody said keeps to its own ground: words in it can't pass for Nobi's. */
 .why-said {
   min-width: 0;
   overflow: hidden;
-  padding: 1px 8px;
-  border-radius: var(--r-mark);
+  padding: 1px 10px;
+  border-radius: var(--r-small);
   background: rgba(var(--ink), 0.07);
   color: var(--text-2);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.appr-heard { gap: var(--s-1); margin-top: -3px; }
+.appr-heard { gap: var(--s-1); }
 .appr-heard .why-who:first-child { margin-inline-end: 2px; }
 .appr-heard .short { flex: none; }
 
@@ -1700,7 +1710,7 @@ svg.filled { fill: currentColor; }
 mark {
   --at: var(--low-rgb);
   padding: 1px 1px 0;
-  border-radius: 3px 3px 0 0;
+  border-radius: calc(var(--r-mark) / 2) calc(var(--r-mark) / 2) 0 0;
   background: rgba(var(--at), 0.26);
   box-shadow: inset 0 -2px 0 rgb(var(--at));
   color: inherit;
@@ -1724,7 +1734,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   direction: ltr;
   unicode-bidi: isolate;
   padding: 0 2px;
-  border-radius: 3px;
+  border-radius: calc(var(--r-mark) / 2);
   background: #b0182c;
   color: #fff;
   box-shadow: 0 0 0 1px rgba(255, 128, 140, 0.55);
@@ -1745,18 +1755,17 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 
 .appr-findings {
   list-style: none;
-  margin: 12px 0 0;
+  margin: var(--s-4) 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
 }
 
 .appr-findings li {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  min-height: 22px;
+  min-height: 24px;
   color: var(--text-2);
   font-size: var(--t-body);
 }
@@ -1777,6 +1786,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .lvl-high > .lamp { --at: var(--high-rgb); }
 .lvl-critical > .lamp { --at: var(--critical-rgb); }
 .appr-findings .lvl-low { color: var(--muted); }
+.appr-findings:empty { display: none; }
 
 /* The foot: hints, or why the last try did not go through. */
 .appr-foot {
@@ -1788,7 +1798,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 14px;
-  margin-top: 11px;
+  margin-top: var(--s-3);
   font-size: var(--t-small);
   color: var(--muted);
 }
@@ -1814,9 +1824,10 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: flex;
   align-items: center;
   flex: none;
-  gap: 10px;
-  margin-top: 14px;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
 }
+.appr-foot[hidden] + .appr-actions { margin-top: var(--s-5); }
 
 /* A risky request is answered with "no" unless somebody holds on for "yes": the plain button is Deny. */
 .view-approval[data-level="high"] .btn-deny,
@@ -1953,7 +1964,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 9px;
   color: var(--violet-ink);
   font-size: var(--t-body);
 }
@@ -1965,17 +1975,18 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 22px;
-  margin: 3px 0 0 -3px;
+  min-height: 24px;
+  margin-left: -3px;
   color: var(--green-ink);
   font-size: var(--t-body);
 }
 .appr-undo svg { flex: none; }
+.appr-findings:empty + .appr-undo { margin-top: var(--s-4); }
 .appr-undo.no-way-back { color: var(--orange-ink); }
 
 /* Another session changed the same file: a quiet note under the path. */
 .appr-overlap {
-  margin: 9px 0;
+  margin: var(--s-3) 0 0;
   padding: 10px 13px;
   border-radius: var(--r-control);
   background: rgba(var(--blue-rgb), 0.13);
@@ -2017,7 +2028,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  margin-top: 9px;
+  min-height: 28px;
+  margin: var(--s-1) 0 -4px;
   color: var(--muted);
   font-size: var(--t-small);
   cursor: pointer;
@@ -2057,7 +2069,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .split { position: relative; display: inline-flex; }
 .split-main { padding-right: 9px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 /* No chevron (its menu would be empty): Deny is a whole button, rounded as .btn. */
-.split.solo .split-main { padding-right: 18px; border-top-right-radius: var(--r-control); border-bottom-right-radius: var(--r-control); }
+.split.solo .split-main { padding-right: var(--s-4); border-top-right-radius: var(--r-control); border-bottom-right-radius: var(--r-control); }
 .split-more { padding: 0 11px 0 7px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 
 /* Opens upward, never past the top of the screen: its height is set to the room
@@ -2118,7 +2130,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .menu-sep { height: 1px; margin: 5px 10px; background: var(--line); }
 
 @media (prefers-reduced-motion: reduce) {
-  .deny-menu { transform: none; transition: opacity 0.01s, visibility 0s linear 0.01s; }
+  .deny-menu { transform: none; transition: none; }
 }
 
 /* ── Questions, plans and the batch tray ──────────────────────────────────── */
@@ -2258,7 +2270,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   flex-direction: column;
   min-height: 46px;
   overflow: hidden;
-  margin-top: 13px;
+  margin-top: var(--s-4);
   padding: 9px 9px 9px 15px;
   border-radius: var(--r-card);
   background: rgba(var(--low-rgb), 0.12);

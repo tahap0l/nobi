@@ -1272,6 +1272,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const why = h("p", { class: "appr-why", hidden: true });
   const heard = heardRow();
   const ruleNote = h("div", { class: "appr-rule" });
+  /** What stands beside the request: somebody's words, and what a rule or a project's trust says to it. */
+  const notes = h("div", { class: "appr-notes" }, why, heard.el, ruleNote);
   /** What a delete can be taken back from, or that it can't (undo.rs). */
   const undoNote = h("div", { class: "appr-undo", hidden: true });
   const project = h("span", { class: "appr-project" });
@@ -1321,9 +1323,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     "div",
     { class: "appr-standard" },
     headline,
-    why,
-    heard.el,
-    ruleNote,
+    notes,
     h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project, counts), target, targetCue.el),
     overlapNote,
     nowLabel,
@@ -1413,7 +1413,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const termLabel = h("span");
   const termBtn = h("button", { class: "btn btn-ghost", type: "button", "data-decision": "deny" }, termIcon, termLabel);
   const sendBtn = h("button", { class: "btn btn-allow", type: "button", text: t("q.send"), "data-decision": "allow" });
-  const reviseBtn = h("button", { class: "btn btn-deny", type: "button", text: t("plan.revise"), "data-decision": "deny" });
+  const reviseBtn = h("button", { class: "btn btn-deny btn-back", type: "button", text: t("plan.revise"), "data-decision": "deny" });
   const approvePlanBtn = h("button", { class: "btn btn-allow", type: "button", text: t("plan.approve"), "data-decision": "allow" });
   const feedback = h("textarea", {
     class: "plan-feedback",
@@ -2206,6 +2206,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     status.dataset.tone = note ? note.tone : "";
     status.hidden = !parts.length;
+    foot.hidden = status.hidden && rememberRow.hidden && terminalNote.hidden;
   };
 
   /**
@@ -2529,6 +2530,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
     paintWhy(a, session);
     heard.paint((needsHold(r.level) && session?.sources) || []);
+    notes.hidden = why.hidden && heard.el.hidden && ruleNote.hidden;
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
     headline.textContent = headlineOf(a);

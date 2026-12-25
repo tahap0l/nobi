@@ -47,7 +47,7 @@
 .dock-item.waits .dock-icon { color: var(--amber-ink); }
 
 /* An event of another calendar: a bar in its calendar's colour where a note has its box, and its meeting to join. */
-.agenda-bar { flex: none; width: 3px; height: 17px; margin: 0 7px; border-radius: 2px; background: var(--cal); }
+.agenda-bar { flex: none; width: 3px; height: 17px; margin: 0 7px; border-radius: var(--r-full); background: var(--cal); }
 .agenda-event .agenda-text { cursor: default; }
 .agenda-event .agenda-at { color: var(--text-2); }
 .agenda-event.gone .agenda-text { opacity: 0.55; }
@@ -75,7 +75,7 @@
 .month-name { overflow: hidden; font: var(--w-bold) var(--t-lead)/1.2 var(--display); text-overflow: ellipsis; white-space: nowrap; }
 .month-row { display: grid; grid-template-columns: repeat(7, 29px); justify-items: center; }
 .month-row .cal-weekday { padding-bottom: 3px; line-height: 14px; }
-.month .cal-day { width: 28px; height: 29px; border-radius: var(--r-small); }
+.month .cal-day { width: 28px; height: 29px; }
 .month .cal-day strong { font-size: var(--t-body); }
 .month .cal-day.away { opacity: 0.42; }
 /* Whose colours the dots and bars are. */
