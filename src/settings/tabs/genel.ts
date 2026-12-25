@@ -283,7 +283,8 @@ function glance(s: Settings): HTMLElement {
 function basics(s: Settings): HTMLElement {
   return card(
     {},
-    row(t("genel.langTitle"), null, languagePicker("lang")),
+    // The globe says it to whoever can't read the language it is in.
+    row(h("span", { class: "row-sign" }, icon("globe", 17), t("genel.langTitle")), null, languagePicker("lang")),
     row(
       t("genel.tone"),
       s.tone === "clock" ? t("genel.toneClock") : null,

@@ -1113,6 +1113,7 @@ svg.filled { fill: currentColor; }
 .focus-name::placeholder,
 .day-input::placeholder { color: var(--muted); }
 .focus-name:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.focus-status[hidden] + .focus-ways { margin-top: var(--s-2); }
 .focus-ways { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
 .focus-length { min-width: 42px; color: var(--text-2); font-size: var(--t-body); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .focus-ways .dash-key { margin-left: 4px; }
@@ -1705,6 +1706,14 @@ svg.filled { fill: currentColor; }
 .appr-notes > * { min-height: 20px; }
 .appr-cmd { margin-top: var(--s-4); }
 
+/* Full to its last line it stands closer (views.ts `fit`): what it says goes before the room between it. */
+.tight .appr-head { margin-bottom: var(--s-1); }
+.tight .appr-notes { margin-top: 6px; }
+.tight .appr-cmd { margin-top: var(--s-2); }
+.tight .appr-findings { margin-top: var(--s-2); }
+.tight .appr-findings li, .tight .appr-undo { min-height: 22px; }
+.tight .appr-actions { margin-top: var(--s-3); }
+
 /* What is asked for lies in the light, with no box round it. */
 .appr-cmd-head {
   display: flex;
@@ -1924,15 +1933,22 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 
 /* The foot: hints, or why the last try did not go through. */
 .appr-foot {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  margin-top: var(--s-3);
 }
+.tight .appr-foot { margin-top: var(--s-2); }
 
 .appr-status {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 14px;
-  margin-top: var(--s-3);
+  min-height: 20px;
   font-size: var(--t-small);
   color: var(--muted);
 }
@@ -1984,8 +2000,17 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 }
 
 /* What is small is pressed as easily as the rest: 28 px at least, whatever is drawn. */
-.pager-btn, .check, .agenda-check { position: relative; }
-.pager-btn::before { content: ""; position: absolute; inset: -4px -3px; }
+.pager-btn, .check, .agenda-check, .day-act, .dash-step, .day-save, .agenda-later, .compact-stop, .compact-join, .dock-play, .batch-more { position: relative; }
+.pager-btn::before, .check::before, .agenda-check::before, .day-act::before, .dash-step::before, .day-save::before, .agenda-later::before, .compact-stop::before, .compact-join::before, .dock-play::before, .batch-more::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.pager-btn::before, .day-save::before, .agenda-later::before, .batch-more::before { inset: -4px -3px; }
+.dock-play::before { inset: 0 -3px; }
+/* These stand close beside one another: up and down there is room. */
+.dash-step::before { inset: -3px 0; }
+.day-strip .dash-step::before { inset: -4px -5px; }
 
 /* A card that has just come up — or a button that has just appeared or moved — takes no press for a moment. The card
    comes up with the light, which is there before that; a button that has moved says so itself. */
@@ -2150,7 +2175,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   align-items: center;
   gap: var(--s-2);
   min-height: 28px;
-  margin: var(--s-1) 0 -4px;
+  margin: -4px 0;
   color: var(--muted);
   font-size: var(--t-small);
   cursor: pointer;
@@ -2633,7 +2658,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-title { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; color: var(--strong); font: var(--w-medium) var(--t-title)/1.3 var(--display); letter-spacing: -0.2px; }
 .asst-title svg,
 .hdr-assistant svg { color: var(--violet-ink); }
-.asst-keys { min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
 
 .asst-box { padding: 6px; border-radius: var(--r-card); background: var(--raised); transition: box-shadow var(--d-state); }
 .asst-box:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -2681,8 +2705,9 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-hint:focus-visible { background: var(--raised); color: var(--text); }
 .asst-hint code { color: var(--violet-ink); font: var(--w-bold) var(--t-body) var(--mono); font-variant-ligatures: none; }
 
-/* Every target in view: the chips wrap instead of hiding in a strip the
-   mouse wheel could not scroll. */
+/* Where it goes: three of the targets, and the others at a press. They wrap, instead of hiding in a strip the mouse
+   wheel could not scroll. */
+.asst-where { display: flex; align-items: flex-start; gap: 2px; min-width: 0; }
 .asst-targets,
 .asst-folders { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
 .asst-targets { margin-left: -4px; }
@@ -2700,6 +2725,10 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   transition: background-color var(--d-state), color var(--d-state);
 }
 .asst-chip:hover { background: var(--sunk); color: var(--text); }
+.asst-more { display: inline-flex; align-items: center; gap: var(--s-1); font-variant-numeric: tabular-nums; }
+.asst-more span:empty { display: none; }
+.asst-more svg { transition: transform var(--d-state) var(--ease-out); }
+.asst-more[aria-expanded="true"] svg { transform: rotate(180deg); }
 .asst-chip.on { background: var(--raised-hover); color: var(--text); font-weight: var(--w-bold); }
 /* A target that opens its desktop app gets a small dot. */
 .asst-chip.app::after {
@@ -2812,21 +2841,35 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .recap-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-1) 20px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--text-2); font-size: var(--t-body); }
 .recap-facts li:only-child { grid-column: 1 / -1; }
 .recap-facts li { overflow-wrap: anywhere; }
-.recap-share,
-.recap-foot { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
-.recap-share { justify-content: flex-end; }
-.recap-option { display: flex; align-items: center; gap: var(--s-2); margin-right: auto; color: var(--muted); font-size: var(--t-body); cursor: pointer; }
-.recap-note { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: var(--t-small); }
+.recap-foot { display: flex; align-items: center; gap: var(--s-1); margin-top: var(--s-3); }
+.view-recap .recap-foot .btn-ghost:first-child { margin-left: -13px; }
+.recap-option { display: flex; align-items: center; gap: var(--s-2); width: max-content; min-height: 28px; margin-top: var(--s-3); color: var(--muted); font-size: var(--t-body); cursor: pointer; }
 
 /* ── What is new, once after an update (news-view.ts) ─────────────────────── */
 
 .news-title { margin: 6px 0 14px; color: var(--strong); font: var(--w-medium) var(--t-head)/1.22 var(--display); letter-spacing: -0.3px; }
-.news-heads { display: flex; gap: 10px; padding: 0; border: 0; border-radius: var(--r-shell); background: none; cursor: pointer; }
-.news-head { width: 46px; height: 46px; transition: transform var(--d-move) var(--ease-out); }
-.news-heads:hover .news-head { transform: translateY(-2px); }
-.news-who { margin: 10px 0 14px; color: var(--muted); font-size: var(--t-body); line-height: 1.45; }
+.news-heads { display: flex; justify-content: space-between; width: 100%; margin: 2px 0 var(--s-4); padding: 0; border: 0; border-radius: var(--r-shell); background: none; cursor: pointer; }
+.news-head { width: 56px; height: 56px; transition: transform var(--d-move) var(--ease-spring); }
+/* They look up one after the other as the pointer comes. */
+.news-heads:hover .news-head { transform: translateY(-4px); }
+.news-head:nth-child(2) { transition-delay: 30ms; }
+.news-head:nth-child(3) { transition-delay: 60ms; }
+.news-head:nth-child(4) { transition-delay: 90ms; }
+.news-head:nth-child(5) { transition-delay: 120ms; }
+.news-head:nth-child(6) { transition-delay: 150ms; }
+.news-head:nth-child(7) { transition-delay: 180ms; }
+.news-head:nth-child(8) { transition-delay: 210ms; }
 .news-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .news-list li { display: flex; flex-direction: column; gap: var(--s-1); color: var(--text-2); font-size: var(--t-body); line-height: 1.45; overflow-wrap: anywhere; }
+.news-line { display: flex; flex-direction: column; min-width: 0; }
+.news-list:not(.rows) .news-line { gap: var(--s-1); }
+/* Under the newcomers: a line each, with its sign. */
+.news-list.rows { grid-auto-flow: row; grid-auto-columns: auto; gap: var(--s-1); }
+.news-list.rows li { flex-direction: row; align-items: center; gap: var(--s-3); min-height: 48px; }
+.news-list.rows .news-line { flex: 1; }
+.news-list.rows .news-line span { color: var(--muted); }
+.news-list.rows .news-choices { align-self: center; flex: none; margin: 0; }
+.news-sign { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--text-2); }
 .news-list strong { color: var(--strong); font-weight: var(--w-bold); }
 /* The words Settings has for it, the chosen one lit. */
 .news-choices { display: flex; align-self: flex-start; gap: 2px; margin-top: 8px; padding: 3px; border-radius: var(--r-control); background: var(--raised); }
@@ -2866,7 +2909,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 }
 .news-renew { display: none; align-items: center; gap: var(--s-4); margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: var(--r-card); background: var(--raised); }
 .asks .news-renew { display: flex; }
-.asks .news-who, .asks .recap-foot .btn-primary { display: none; }
+.asks .recap-foot .btn-primary { display: none; }
 .asks .news-list { margin-top: 16px; }
 .asks .recap-foot { position: absolute; top: 6px; right: 14px; margin: 0; }
 .news-renew > div { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; color: var(--text-2); font-size: var(--t-body); line-height: 1.45; }
