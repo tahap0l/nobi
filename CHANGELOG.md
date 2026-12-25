@@ -11,8 +11,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
 
+### New
+
+- **The first start shows what Nobi is for,** before it asks for anything. As soon as the mascot has said hello, a
+  request comes to the island as an agent's would, marked *Practice*: nothing runs, whatever you answer. One question
+  follows, and the setup is a single page instead of four steps. The connection is tried by itself, and when you
+  finish, the island says what comes next. `Esc` puts each of these away, and none of them comes twice. If you have
+  Nobi already, you see nothing of it: **Settings → About → Setup wizard** opens the new page.
+- **Connecting an agent leaves your settings file as it is.** Nobi's entries go behind yours, a line for each hook, and
+  the rest keeps its layout and its comments. The review says so in a sentence above the diff, which no longer shows
+  your own lines as taken out and put back.
+
 ### Fixed
 
+- **Settings → General knows at once that an agent is connected.** After the setup it went on asking for one until you
+  had been on another page.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way
