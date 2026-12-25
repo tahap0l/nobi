@@ -187,6 +187,7 @@ commands.allow = [
   "update_state",
   "weather_find",
   "pick_folder",
+  "settings_tone",
   "close_settings_window",
   "settings_ready",
   "settings_visible",

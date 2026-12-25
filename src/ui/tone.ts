@@ -28,6 +28,10 @@ export function toneAt(choice: ToneChoice, now: Date, systemIsLight: boolean): T
   }
 }
 
+/** The tone a window's title bar is told of: what the user has set against the system's, null where that decides. */
+export const ownTone = (choice: ToneChoice, now: Date): Tone | null =>
+  choice === "system" ? null : toneAt(choice, now, false);
+
 /** Milliseconds until the clock changes the tone. */
 export function untilTurn(now: Date): number {
   const next = new Date(now);
@@ -44,6 +48,9 @@ let system: MediaQueryList | null = null;
 /** Windows' contrast themes: they have a ground of their own, light or dark. */
 let contrast: MediaQueryList | null = null;
 const listeners = new Set<(tone: Tone) => void>();
+/** What `onOwnTone` was told last. */
+let own: Tone | null = null;
+let tellOwn: ((own: Tone | null) => void) | null = null;
 
 /** The tone on screen. */
 export function tone(): Tone {
@@ -53,6 +60,11 @@ export function tone(): Tone {
 /** Called whenever the tone changes, for what is drawn on a canvas. */
 export function onTone(fn: (tone: Tone) => void): void {
   listeners.add(fn);
+}
+
+/** Called whenever `ownTone` changes: the title bar is the system's, and has that one's tone by itself. */
+export function onOwnTone(fn: (own: Tone | null) => void): void {
+  tellOwn = fn;
 }
 
 /** Dresses the page: in the tone the user chose, and the mascot's own colours. */
@@ -75,12 +87,15 @@ export function dress(next: { tone: ToneChoice; mascotTheme: MascotTheme }): voi
 
 function put(): void {
   const now = new Date();
-  const next = toneAt(contrast?.matches ? "system" : choice, now, system?.matches ?? false);
+  const by = contrast?.matches ? "system" : choice;
+  const next = toneAt(by, now, system?.matches ?? false);
   if (timer != null) window.clearTimeout(timer);
   timer = choice === "clock" ? window.setTimeout(put, Math.min(untilTurn(now), 3_600_000)) : null;
   document.documentElement.dataset.tone = next;
   applyMascotPalette(theme, next);
   standOn(next === "day" ? "light" : "dark");
+  const mine = ownTone(by, now);
+  if (mine !== own) tellOwn?.((own = mine));
   if (next === current) return;
   current = next;
   for (const fn of listeners) fn(next);

@@ -2427,6 +2427,7 @@ export async function createMockApi(): Promise<Api> {
       console.info("[mock] openLocation", what);
       return true;
     },
+    settingsTone: async () => undefined,
     pickFolder: async () => {
       await delay(60);
       const picks = [`${HOME}\\src\\new-project`, `${HOME}\\src\\web-shop`, `${HOME}\\Documents\\notes`];

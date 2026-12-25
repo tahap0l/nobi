@@ -1992,6 +1992,16 @@ fn is_address(tab: &str) -> bool {
     tab.bytes().all(|b| b.is_ascii_alphanumeric() || b"/:-".contains(&b))
 }
 
+/// The title bar, which the system draws: in the tone the user has set for Nobi, or without one in the system's own.
+/// On Linux the desktop has one tone for all of them.
+#[tauri::command(async)]
+fn settings_tone(app: AppHandle, tone: Option<String>) {
+    let dark = tone.map(|tone| tone == "night");
+    if let Some(win) = settings_window(&app).filter(|_| cfg!(not(target_os = "linux"))) {
+        let _ = win.set_theme(dark.map(|dark| if dark { tauri::Theme::Dark } else { tauri::Theme::Light }));
+    }
+}
+
 /// The settings window is created hidden once somebody wants it or may soon, and only
 /// ever shown and hidden afterwards. What keeps it from coming up blank on Windows
 /// is asking for the island's exact browser arguments (`BROWSER_ARGS`), whenever it
@@ -2466,6 +2476,7 @@ pub fn run() {
             audit_export,
             audit_projects,
             pick_folder,
+            settings_tone,
             settings_export,
             settings_import,
             settings_import_go,
@@ -3035,6 +3046,7 @@ mod tests {
             | "undo_forget"
             | "update_check"
             | "pick_folder"
+            | "settings_tone"
             | "close_settings_window"
             | "settings_ready"
             | "settings_visible"
