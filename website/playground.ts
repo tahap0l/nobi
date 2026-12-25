@@ -69,9 +69,18 @@ function edgeOf(el: HTMLElement, host: DOMRect): { edge: Float32Array; left: num
   return { edge, left: box.left - host.left };
 }
 
+/** A paragraph is stood on like a window: its first line is one flat edge. */
+function ledgeOf(el: HTMLElement, host: DOMRect): { edge: Float32Array; left: number } {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const line = range.getClientRects()[0] ?? el.getBoundingClientRect();
+  return { edge: new Float32Array(Math.ceil(line.width / FINE)).fill(line.top - host.top + line.height * 0.2), left: line.left - host.left };
+}
+
 export function playground(root: HTMLElement, first: MascotTheme): Playground {
   const words = [...root.querySelectorAll<HTMLElement>(".flight-words span")];
   const place = root.querySelector<HTMLElement>(".flight-words")!;
+  const text = root.querySelector<HTMLElement>(".flight-text")!;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   const el = document.createElement("button");
@@ -100,7 +109,7 @@ export function playground(root: HTMLElement, first: MascotTheme): Playground {
     body = { wide, tall: wide * TALL };
     room = { left: 0, right: host.width, top: -4 * body.tall };
     const floor = place.getBoundingClientRect().bottom - host.top;
-    const edges = words.map((word) => edgeOf(word, host)).filter((edge) => edge !== null);
+    const edges = [...words.map((word) => edgeOf(word, host)), ledgeOf(text, host)].filter((edge) => edge !== null);
     ground = [...edges.map(({ edge, left }) => standing(edge, left, FINE, FOOT * wide)), () => floor];
     fine = Math.min(2, window.devicePixelRatio || 1);
     [canvas.width, canvas.height] = [Math.round(ROOM_WIDE * wide * fine), Math.round(ROOM_TALL * wide * fine)];

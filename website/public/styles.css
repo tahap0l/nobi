@@ -43,12 +43,23 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Stands in for Geologica until that has come, as wide and as tall: the headline is painted once, and nothing moves. */
+@font-face {
+  font-family: "Geologica Near";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Roboto Medium"), local("Roboto-Medium");
+  size-adjust: 105.5%;
+  ascent-override: 92.4%;
+  descent-override: 26.1%;
+  line-gap-override: 0%;
+}
+
 /* The light's colour, as one that can go over into another. */
 @property --glow { syntax: "<color>"; inherits: true; initial-value: rgb(255, 180, 84); }
 /* How much of a level's light lies on a card. */
 @property --lit { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 :root {
+  --display: "Geologica Variable", "Geologica Near", "Onest Variable", -apple-system, system-ui, sans-serif;
   /* The island's own surface: a shade above the page it hangs over. */
   --isle: #1c1a1b;
   /* The light of the sky, cool against the lantern's. */
@@ -61,7 +72,9 @@
 :root[data-tone="day"] { --isle: #ffffff; --sky: 120, 150, 226; }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html { scroll-padding-top: 72px; }
+/* Once all of it is laid out (site.js): before, a slow way would end somewhere else. */
+html[data-whole] { scroll-behavior: smooth; }
 body {
   margin: 0;
   background: var(--bg);
@@ -158,7 +171,7 @@ code { font-family: var(--mono); font-variant-ligatures: none; }
 .isle-ways a:hover, .isle-ways a:focus-visible, .isle-ways a[aria-current] { background: var(--raised); color: var(--strong); }
 
 /* ── The lantern ──────────────────────────────────────────────────────────── */
-.lantern { position: relative; padding: 96px 0 clamp(56px, 7vw, 96px); overflow: hidden; overflow: clip; background: radial-gradient(1100px 620px at 84% -60px, rgba(var(--sky), 0.14), transparent 72%), radial-gradient(820px 460px at 4% -40px, rgba(var(--sky), 0.06), transparent 72%); }
+.lantern { position: relative; padding: 96px 0 clamp(56px, 7vw, 96px); overflow: hidden; overflow: clip; background: radial-gradient(1100px 620px at 84% -60px, rgba(var(--sky), 0.14), transparent 72%); }
 /* The light ends before the section does. */
 .lantern::after { content: ""; position: absolute; inset: auto 0 0; z-index: 0; height: 110px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
 .lantern-head { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px 40px; align-items: end; }
@@ -174,19 +187,24 @@ h1 { font-weight: 570; font-size: min(7.4vw, 11.8vh, 106px); line-height: 1; let
 .keeper-mascot { position: absolute; left: 0; bottom: 100px; z-index: 2; width: 278px; height: 315px; }
 .keeper-mascot > * { position: absolute; inset: 0; }
 .keeper-mascot img { width: 100%; height: 100%; }
-:root:not([data-mascot="owl"]) .keeper-mascot img { visibility: hidden; }
+:root[data-mascot]:not([data-mascot="owl"]) .keeper-mascot img { visibility: hidden; }
 .plinth { position: absolute; left: 0; bottom: 0; z-index: 1; width: 278px; height: 105px; padding: 21px 22px 0; border-radius: 22px; background: radial-gradient(150px 50px at 50% 0, color-mix(in srgb, var(--glow) 58%, transparent), transparent), linear-gradient(180deg, rgba(var(--ink), 0.1), rgba(var(--ink), 0.035)); box-shadow: inset 0 1px 0 rgba(var(--ink), 0.2), 0 34px 60px -34px rgba(var(--shadow), 0.9); color: var(--text-2); font-size: 0.9rem; line-height: 1.45; }
 :root[data-tone="day"] .plinth { background: radial-gradient(150px 50px at 50% 0, color-mix(in srgb, var(--glow) 42%, transparent), transparent), linear-gradient(180deg, #ffffff, #f4f2f2); box-shadow: inset 0 1px 0 #ffffff, 0 26px 50px -30px rgba(var(--shadow), 0.55), 0 0 0 1px rgba(var(--shadow), 0.06); }
 .plinth a { color: var(--muted); text-decoration-color: rgba(var(--ink), 0.28); text-underline-offset: 4px; }
 .plinth a:hover { color: var(--text); text-decoration-color: currentColor; }
 .plinth b { color: var(--text); font-weight: 600; }
 
-/* Out of the middle of the mascot. The beam is a cone out of a round light until lantern.ts has painted a finer one. */
-.light { position: absolute; left: 139px; bottom: 236px; z-index: 0; width: 0; height: 0; }
+/* Out of the middle of the mascot. It goes on when somebody holds it (lantern.ts, which paints the beam: is-live), and
+   what lies in it begins to glow; without scripts it shines from the start, a cone cut out of a round light. */
+.light { position: absolute; left: 139px; bottom: 236px; z-index: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity 0.7s; }
+.is-live .light { visibility: visible; opacity: 1; }
 .light > * { position: absolute; }
 .halo { left: -320px; top: -320px; width: 640px; height: 640px; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 36%, transparent), color-mix(in srgb, var(--glow) 11%, transparent) 42%, transparent); opacity: calc(0.12 + 0.88 * var(--beam)); pointer-events: none; }
-.beam { left: -1300px; top: -1300px; width: 2600px; height: 2600px; max-width: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 78%, transparent), color-mix(in srgb, var(--glow) 47%, transparent) 9%, color-mix(in srgb, var(--glow) 30%, transparent) 19%, color-mix(in srgb, var(--glow) 16%, transparent) 38%, color-mix(in srgb, var(--glow) 6%, transparent) 66%, transparent 94%); -webkit-mask-image: conic-gradient(from -24deg, transparent 0, #000 13deg, #000 35deg, transparent 48deg); mask-image: conic-gradient(from -24deg, transparent 0, #000 13deg, #000 35deg, transparent 48deg); transform: rotate(var(--aim, 84deg)); opacity: var(--beam); pointer-events: none; transition: opacity 0.35s; }
-.light.is-live .beam { opacity: 0; }
+.beam { display: none; left: 0; top: -420px; width: 1200px; height: 840px; background: radial-gradient(1200px circle at 0 50%, color-mix(in srgb, var(--glow) 78%, transparent), color-mix(in srgb, var(--glow) 47%, transparent) 9%, color-mix(in srgb, var(--glow) 30%, transparent) 19%, color-mix(in srgb, var(--glow) 16%, transparent) 38%, color-mix(in srgb, var(--glow) 6%, transparent) 66%, transparent 94%); -webkit-mask-image: conic-gradient(from 66deg at 0 50%, transparent 0, #000 13deg, #000 35deg, transparent 48deg); mask-image: conic-gradient(from 66deg at 0 50%, transparent 0, #000 13deg, #000 35deg, transparent 48deg); transform: rotate(var(--aim, -6deg)); transform-origin: 0 50%; opacity: var(--beam); pointer-events: none; }
+@media (scripting: none) {
+  .light { visibility: visible; opacity: 1; }
+  .beam { display: block; }
+}
 /* What lantern.ts paints: one small picture for each colour, all turned as one. */
 .beams { left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
 .beams canvas { position: absolute; left: 0; top: calc(-0.4 * var(--reach)); width: var(--reach); height: calc(0.8 * var(--reach)); max-width: none; opacity: 0; transition: opacity 0.3s; }
@@ -209,14 +227,14 @@ h1 { font-weight: 570; font-size: min(7.4vw, 11.8vh, 106px); line-height: 1; let
     radial-gradient(74% 170% at 0 55%, rgba(var(--lvl), calc(0.36 * var(--lit))), rgba(var(--lvl), calc(0.13 * var(--lit))) 46%, rgba(var(--lvl), calc(0.035 * var(--lit)))) padding-box,
     linear-gradient(180deg, color-mix(in srgb, var(--over) 92%, transparent), color-mix(in srgb, var(--bg) 90%, transparent)) padding-box,
     linear-gradient(97deg, rgba(var(--lvl), calc(0.25 + 0.7 * var(--lit))), rgba(var(--lvl), calc(0.1 + 0.2 * var(--lit))) 28%, rgba(var(--ink), 0.1) 70%) border-box;
-  box-shadow: 0 44px 80px -36px rgba(0, 0, 0, 0.95), 0 0 74px -22px rgba(var(--lvl), calc(0.6 * var(--lit)));
-  opacity: 0; transform: scale(0.982, 0.34); transform-origin: 50% 0; transition: opacity 0.22s, transform 0.62s var(--settle, ease); }
+  visibility: hidden; opacity: 0; transform: scale(0.982, 0.34); transform-origin: 50% 0; transition: opacity 0.22s, transform 0.62s var(--settle, ease), visibility 0s 0.62s, box-shadow 0.7s; }
+.is-live .line::after { box-shadow: 0 44px 80px -36px rgba(0, 0, 0, 0.95), 0 0 74px -22px rgba(var(--lvl), calc(0.6 * var(--lit))); }
 :root[data-tone="day"] .line::after { background:
     radial-gradient(74% 170% at 0 55%, rgba(var(--lvl), calc(0.3 * var(--lit))), rgba(var(--lvl), calc(0.1 * var(--lit))) 46%, rgba(var(--lvl), calc(0.02 * var(--lit)))) padding-box,
     linear-gradient(#ffffff, #fffdfb) padding-box,
-    linear-gradient(97deg, rgba(var(--lvl), calc(0.2 + 0.6 * var(--lit))), rgba(var(--lvl), calc(0.1 + 0.15 * var(--lit))) 28%, rgba(var(--shadow), 0.11) 70%) border-box;
-  box-shadow: 0 36px 70px -36px rgba(var(--shadow), 0.5), 0 0 74px -22px rgba(var(--lvl), calc(0.5 * var(--lit))); }
-.line.is-lit::after { opacity: 1; transform: none; }
+    linear-gradient(97deg, rgba(var(--lvl), calc(0.2 + 0.6 * var(--lit))), rgba(var(--lvl), calc(0.1 + 0.15 * var(--lit))) 28%, rgba(var(--shadow), 0.11) 70%) border-box; }
+:root[data-tone="day"] .is-live .line::after { box-shadow: 0 36px 70px -36px rgba(var(--shadow), 0.5), 0 0 74px -22px rgba(var(--lvl), calc(0.5 * var(--lit))); }
+.line.is-lit::after { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 
 .cmd { position: absolute; inset: 0 0 auto; display: flex; align-items: center; height: calc(var(--row) - var(--gap)); padding: 0 var(--in); border: 0; border-radius: 15px; background: none; text-align: left; pointer-events: auto; }
 .cmd code { display: block; font-size: 1.03rem; font-weight: 500; line-height: 1.5; white-space: pre; color: color-mix(in srgb, var(--text) calc(54% + 34% * var(--near)), transparent); transform-origin: 0 50%; transition: transform 0.62s var(--settle, ease), color 0.25s; }
@@ -342,27 +360,32 @@ mark { color: inherit; background: none; border-radius: 4px 4px 0 0; }
 .tries { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 28px; color: var(--muted); }
 .typed-place { position: relative; display: grid; justify-items: center; }
 .typed-place::before { content: ""; position: absolute; left: 50%; bottom: -260px; width: 1000px; height: 860px; margin-left: -500px; background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.09) 48%, transparent); opacity: var(--beam); }
-.typed-frame { position: relative; width: min(460px, 100%); height: 400px; border: 0; opacity: 0; transition: opacity 0.4s; }
+.typed-frame { position: relative; width: min(460px, 100%); height: 400px; opacity: 0; transition: opacity 0.4s; }
+.typed-frame iframe { width: 100%; height: 100%; border: 0; }
 .is-live .typed-frame { opacity: 1; }
 .typed-place .guest { width: 190px; height: 215px; margin-top: -22px; }
 
 /* ── The mascots, loose on the page ───────────────────────────────────────── */
 /* All of it is the light of whoever was picked. */
 .flight { --on: #140e07; position: relative; overflow: hidden; overflow: clip; background: radial-gradient(90% 80% at 50% 0, rgba(255, 255, 255, 0.34), transparent 60%), rgb(var(--accent-rgb)); color: var(--on); touch-action: pan-y; }
-.flight-words { position: relative; width: min(1240px, 100% - 2 * clamp(20px, 5vw, 64px)); height: 3.94em; margin-inline: auto; color: var(--on); font-size: clamp(3.2rem, 11.8vw, 10.6rem); font-weight: 640; letter-spacing: -0.06em; line-height: 1; }
-html[lang="tr"] .flight-words { font-size: clamp(3.9rem, 13.6vw, 12.2rem); }
+.flight { --big: clamp(3.2rem, 11.8vw, 10.6rem); }
+html[lang="tr"] .flight { --big: clamp(3.9rem, 13.6vw, 12.2rem); }
+.flight-field { position: relative; }
+.flight-words { height: 3.94em; color: var(--on); font-size: var(--big); font-weight: 640; letter-spacing: -0.06em; line-height: 1; }
 .flight-words span { position: absolute; white-space: nowrap; }
 .flight-words span:nth-child(1) { left: -0.04em; top: 0.8em; }
 .flight-words span:nth-child(2) { right: 0; top: 1.77em; }
 .flight-words span:nth-child(3) { left: 11%; top: 2.74em; }
-.flight-foot { position: relative; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px 48px; align-items: center; padding-block: 26px 40px; }
-.flight-foot p { font-size: 1.06rem; line-height: 1.5; font-weight: 500; }
+/* Beside the third word, and it ends on that word's line. */
+.flight-text { position: absolute; right: 0; bottom: calc(var(--big) * 0.366 - 0.5em); width: 35%; font-size: 1.12rem; line-height: 1.5; font-weight: 500; }
 .flight ::selection { background: rgba(20, 14, 7, 0.24); }
 .flight :focus-visible { outline-color: var(--on); }
 .flyer { position: absolute; left: 0; top: 0; z-index: 3; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .flyer.is-held { cursor: grabbing; }
 .flyer canvas { max-width: none; pointer-events: none; }
 .heads { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; }
+/* All of them in one row, on the floor of the section. */
+.flight .heads { position: relative; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 4px; padding-block: 30px 38px; }
 .head-choice { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 5px; border: 0; border-radius: 18px; background: transparent; transition: background-color 0.14s; }
 .head-choice canvas { width: 100%; height: 100%; }
 .head-choice:hover { background: rgba(20, 14, 7, 0.1); }
@@ -429,8 +452,9 @@ html[lang="tr"] .flight-words { font-size: clamp(3.9rem, 13.6vw, 12.2rem); }
 .site-footer nav a { text-decoration: none; }
 .site-footer nav a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 
-/* What is far down is laid out when somebody comes near. */
-.crew, .all, .get, .faq { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* What comes after the first screen is laid out after it was painted: part by part when there is time (site.js), or
+   when somebody comes near. */
+[data-page="home"] main > section ~ section { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 
 /* ── The other pages ──────────────────────────────────────────────────────── */
 /* Both languages stand on the policy and on the comparison; the one not chosen is out of sight. */
@@ -527,6 +551,8 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .act { padding: 0 18px; }
   .act.is-held { min-width: 164px; }
   .proof-grid, .get-grid, .faq-grid { column-gap: 48px; }
+  .flight-words span:nth-child(3) { left: 7%; }
+  .flight-text { width: 42%; font-size: 1rem; line-height: 1.42; }
   .all-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .is-new { grid-column: 1 / -1; margin: 0; }
   .is-new ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 30px; }
@@ -548,7 +574,7 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .stage { --reach: 1100px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
   .keeper { height: 214px; }
   .keeper-mascot { left: 4px; bottom: -4px; width: 190px; height: 215px; }
-  .light { left: 99px; bottom: 82px; }
+  .light { --aim: 72deg; left: 99px; bottom: 82px; }
   .plinth { left: 214px; bottom: 34px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; }
   :root[data-tone="day"] .plinth { background: none; box-shadow: none; }
   .halo { left: -260px; top: -260px; width: 520px; height: 520px; }
@@ -564,8 +590,8 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .typed { padding-top: 0; }
   .typed-place { margin-top: -30px; }
   .get-head h3 { margin-top: 30px; }
-  .flight-foot { grid-template-columns: minmax(0, 1fr); }
-  .flight-foot p { max-width: 36em; }
+  .flight-text { position: static; width: auto; max-width: 34em; padding-top: 22px; font-size: 1.06rem; line-height: 1.5; }
+  .flight .heads { grid-template-columns: repeat(11, minmax(0, 1fr)); }
   .lab { grid-template-columns: minmax(0, 1fr); }
   .lab-main { min-width: 0; }
   .lab-scenes { display: flex; gap: 7px; margin-inline: calc(-1 * clamp(20px, 5vw, 64px)); padding: 2px clamp(20px, 5vw, 64px); overflow-x: auto; scrollbar-width: none; }
@@ -608,7 +634,8 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .line.is-lit .cmd code { transform: none; font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .line:not(.is-lit) .cmd[data-end] { -webkit-mask-image: none; mask-image: none; }
   .line::after { border-radius: 22px; }
-  .reading { inset: 80px var(--in) 15px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 9px; }
+  /* What leaves the light is gone at once: it has another place there. */
+  .reading { transition: none; inset: 80px var(--in) 15px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 9px; }
   .line.is-lit .reading { position: static; flex: 1; margin: 13px var(--in) 15px; }
   .says { font-size: 1.36rem; line-height: 1.16; }
   .verdict { font-size: 0.92rem; }
@@ -642,9 +669,9 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .lamps-table tbody th { font-size: 1.12rem; }
   .lamps-table thead th { font-size: 0.8rem; }
   .typed-frame { height: 380px; }
-  .flight-words { font-size: 16.4vw; }
-  html[lang="tr"] .flight-words { font-size: 24vw; }
-  .heads { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; margin-inline: -6px; }
+  .flight { --big: 16.4vw; }
+  html[lang="tr"] .flight { --big: 24vw; }
+  .heads, .flight .heads { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
   .head-choice { padding: 3px; border-radius: 13px; }
 
   .all-grid, .is-new ul { grid-template-columns: minmax(0, 1fr); }
@@ -671,7 +698,7 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
 
 /* ── Asked for otherwise ──────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html[data-whole] { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
 /* Colours of the system's own: what was told by light is told by lines. */

@@ -10,10 +10,13 @@
   const root = document.documentElement;
 
   /**
-   * A frame that comes when somebody is near, not with the page. Off screen the
+   * A frame that is made when somebody is near, not with the page. Off screen the
    * browser holds its animation frames back, so its own loop rests there.
    */
-  function live(place, frame, ask) {
+  function live(place, ask, ready) {
+    const host = place.querySelector("[data-frame]");
+    const frame = document.createElement("iframe");
+    frame.dataset.i18nTitle = host.dataset.frame;
     let near = false;
     let is = "";
     const load = (again) => {
@@ -27,12 +30,17 @@
       else frame.src = next;
       is = next;
     };
-    frame.addEventListener("load", () => { if (is) place.classList.add("is-live"); });
+    frame.addEventListener("load", () => {
+      place.classList.add("is-live");
+      ready?.(frame);
+    });
     new IntersectionObserver(([entry], io) => {
       if (!entry.isIntersecting) return;
       io.disconnect();
       near = true;
       load();
+      frame.title = site.t(host.dataset.frame);
+      host.append(frame);
     }, { rootMargin: "300px" }).observe(place);
     site.onChange(load);
     new MutationObserver(load).observe(root, { attributes: true, attributeFilter: ["data-mascot"] });
@@ -69,7 +77,7 @@
   // ── The island over a desk ────────────────────────────────────────────────
   const screen = document.querySelector("[data-story]");
   if (screen) {
-    const load = live(screen, screen.querySelector("iframe"), () => ["", "demo=story"]);
+    const load = live(screen, () => ["", "demo=story"]);
     fitting(screen.querySelector(".screen-view"), 1.12);
     document.querySelector("[data-story-again]")?.addEventListener("click", () => load(true));
   }
@@ -77,11 +85,17 @@
   // ── The mascot's bubble ───────────────────────────────────────────────────
   const typed = document.querySelector("[data-typed]");
   if (typed) {
-    const frame = typed.querySelector("iframe");
-    live(typed, frame, () => ["talk.html", ""]);
-    // An example is typed into it as by a hand (src/talk/site-demo.ts).
+    // An example is typed into it as by a hand (src/talk/site-demo.ts); pressed too early, when the bubble is there.
+    let bubble = null;
+    let first = null;
+    const say = (text) => bubble.contentWindow.postMessage({ say: text }, location.origin);
+    live(typed, () => ["talk.html", ""], (frame) => {
+      bubble = frame;
+      if (first) say(first);
+      first = null;
+    });
     for (const chip of typed.querySelectorAll("[data-say]")) {
-      chip.addEventListener("click", () => frame.contentWindow.postMessage({ say: chip.textContent }, location.origin));
+      chip.addEventListener("click", () => (bubble ? say(chip.textContent) : (first = chip.textContent)));
     }
   }
 
@@ -129,7 +143,7 @@
   const view = lab.querySelector(".desk-view");
   let scene = "critical";
   const queryOf = (id) => GROUPS.flatMap(([, scenes]) => scenes).find(([name]) => name === id)[1];
-  const load = live(lab.querySelector("[data-desk]"), lab.querySelector("iframe"), () => ["", queryOf(scene)]);
+  const load = live(lab.querySelector("[data-desk]"), () => ["", queryOf(scene)]);
 
   function mark() {
     for (const button of list.querySelectorAll(".lab-scene")) button.setAttribute("aria-pressed", String(button.dataset.scene === scene));

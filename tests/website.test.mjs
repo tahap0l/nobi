@@ -23,7 +23,7 @@ const from = script.indexOf("  const COPY = {");
 const COPY = new Function(`${script.slice(from, script.indexOf("\n  };\n", from) + 5)}; return COPY;`)();
 
 /** `[attribute, key]` of everything on a page that the script translates; `data-name` is what the island at the top says of a part. */
-const keysOf = (html) => [...html.matchAll(/data-(i18n(?:-aria|-alt|-title)?|name)="(\w+)"/g)].map((m) => [m[1], m[2]]);
+const keysOf = (html) => [...html.matchAll(/data-(i18n(?:-aria|-alt|-title)?|name|frame)="(\w+)"/g)].map((m) => [m[1], m[2]]);
 
 test("both languages say the same things", () => {
   assert.deepEqual(Object.keys(COPY.en), Object.keys(COPY.tr));
@@ -130,7 +130,7 @@ test("a page asks nobody else for anything", () => {
 test("every page has the same head and foot", () => {
   const part = (html, tag) => html.match(new RegExp(`<${tag} class="site-${tag}">[\\s\\S]*?</${tag}>`))[0]
     // On the first page the ways lead down the page, and somebody waits there.
-    .replaceAll('href="/#', 'href="#').replace(/\n\s*<!--[\s\S]*?-->/g, "").replace(' data-level="critical"', "").replace(/(data-isle-says>)[^<]*/, "$1");
+    .replaceAll('href="/#', 'href="#').replace(/\n\s*<!--[\s\S]*?-->/g, "").replace(' data-level="critical"', "").replace(/(data-isle-says)[^<]*/, "$1");
   for (const tag of ["header", "footer"]) {
     for (const page of PAGES.slice(1)) assert.equal(part(read(page), tag), part(read("index.html"), tag), `${page}: ${tag}`);
   }

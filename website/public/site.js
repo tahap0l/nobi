@@ -86,7 +86,8 @@
   const pill = isle?.querySelector("summary");
   const room = isle?.querySelector(".isle-room");
   const says = isle?.querySelector("[data-isle-says]");
-  /** What the first screen has to say, and the part of the page that is being read. */
+  /** What the first screen has to say (until it does, what the page came with), and the part of the page that is being read. */
+  const came = isle && { key: says.dataset.i18n, level: isle.dataset.level ?? "" };
   let waits = null;
   let part = null;
 
@@ -94,7 +95,7 @@
   function say() {
     if (!isle) return;
     const here = part && part.dataset.name !== "isleWaits" ? { text: t(part.dataset.name), level: part.dataset.lamp ?? "" } : waits;
-    const { text, level } = here ?? { text: t("isleWatch"), level: "" };
+    const { text, level } = here ?? { text: t(came.key), level: came.level };
     if (level) isle.dataset.level = level;
     else delete isle.dataset.level;
     if (says.textContent === text) return;
@@ -174,6 +175,29 @@
     look();
   }
 
+  // ── What is further down ──────────────────────────────────────────────────
+  // It is laid out after the first screen (styles.css): part by part when there
+  // is time, or all of it for whoever wants to go somewhere, so that they get there.
+  // Only then a way is one that is seen to be gone (data-whole: smooth).
+  const rest = [...document.querySelectorAll("main > section ~ section")];
+  const lay = () => {
+    rest.shift()?.style.setProperty("content-visibility", "visible");
+    if (!rest.length) root.dataset.whole = "";
+  };
+  const whole = () => { while (!("whole" in root.dataset)) lay(); };
+  const idle = window.requestIdleCallback ?? ((then) => setTimeout(then, 200));
+  const next = () => {
+    lay();
+    if (rest.length) idle(next, { timeout: 1500 });
+  };
+  addEventListener("load", () => idle(next, { timeout: 1500 }));
+  // Who came for a part of it is brought there again, now that the way is known.
+  if (location.hash) {
+    whole();
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }
+  document.addEventListener("click", (event) => event.target instanceof Element && event.target.closest('a[href*="#"]') && whole(), true);
+
   // ── What the page itself asked for ────────────────────────────────────────
   // It says of Nobi that it asks nobody by itself. Of itself it shows it: the
   // browser's own list of what it has loaded.
@@ -185,8 +209,9 @@
     asked.hidden = !loaded.length || hosts.size !== 1 || !hosts.has(location.host);
     asked.textContent = t("checkPage").replace("{n}", loaded.length.toLocaleString(now.lang)).replace("{host}", location.host);
   }
-  if (asked && "PerformanceObserver" in window) {
-    count();
+  if (asked) {
+    // Once before anybody is near, so that its line has its place; then as it is when they come.
+    addEventListener("load", () => idle(count, { timeout: 1500 }));
     new IntersectionObserver(([entry]) => entry.isIntersecting && count(), { threshold: 0 }).observe(asked.parentElement);
   }
 
@@ -209,7 +234,7 @@
   listeners.add(() => {
     yours();
     say();
-    if (asked) count();
+    if (asked && !asked.hidden) count();
   });
   labels();
   say();

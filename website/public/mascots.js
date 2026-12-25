@@ -43,23 +43,30 @@
   const wear = (el, palette) => {
     for (const [name, value] of Object.entries(palette)) el.style.setProperty(name, value);
   };
-  /** The light, and what it fills, are the mascot's by day and by night. A part of the page that keeps a tone of its own is lit by its own guest. */
+  /** The light, and what it fills, are the mascot's by day and by night. The owl's stand in tones.css: for them nothing is worked out anew. */
   function dress() {
     const palette = engine.dress(theme, site.tone());
-    wear(root, palette);
+    if (theme !== "owl") wear(root, palette);
+    else for (const name of Object.keys(palette)) root.style.removeProperty(name);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette["--bg"]);
-    for (const part of document.querySelectorAll("[data-light]")) {
-      const who = part.querySelector("[data-guest]")?.dataset.guest ?? "own";
-      wear(part, engine.palette(who === "own" ? theme : who, part.dataset.light));
-    }
   }
+  /** A part of the page that keeps a tone of its own is lit by its own guest. */
+  for (const part of document.querySelectorAll("[data-light]")) near(part, () => wear(part, engine.palette(part.querySelector("[data-guest]").dataset.guest, part.dataset.light)));
   dress();
 
   // ── Holding the lantern ───────────────────────────────────────────────────
+  // One thing after the other from here on, with room between them: the page stays at hand while it wakes up.
+  const steps = [];
+  const wake = () => {
+    steps.shift()?.();
+    if (steps.length) setTimeout(wake);
+  };
+  requestAnimationFrame(() => setTimeout(wake));
+
   const scene = document.querySelector("[data-lantern]");
   const place = scene?.querySelector("[data-lantern-mascot]");
-  const keeper = place && mount(place);
-  const lantern = keeper && engine.lantern(scene, keeper, site);
+  let [keeper, lantern] = [null, null];
+  if (place) steps.push(() => { keeper = mount(place); }, () => { lantern = engine.lantern(scene, keeper, site); });
 
   // ── In the island at the top ──────────────────────────────────────────────
   const isle = document.querySelector("[data-isle]");
@@ -97,19 +104,21 @@
   // ── Picked: a radio group of heads, the arrow keys move the choice ────────
   const heads = [];
   for (const group of document.querySelectorAll("[data-heads]")) {
+    // Their places are there from the start, so that nothing moves; they are drawn when somebody comes near.
+    const places = ids.map((id) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "head-choice";
+      button.setAttribute("role", "radio");
+      button.dataset.theme = id;
+      button.addEventListener("click", () => choose(id));
+      return button;
+    });
+    group.append(...places);
+    heads.push(...places);
+    mark();
     near(group, () => {
-      for (const id of ids) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "head-choice";
-        button.setAttribute("role", "radio");
-        button.dataset.theme = id;
-        button.append(engine.head(id, 64));
-        button.addEventListener("click", () => choose(id));
-        group.append(button);
-        heads.push(button);
-      }
-      mark();
+      for (const button of places) button.append(engine.head(button.dataset.theme, 64));
     });
     group.addEventListener("keydown", (event) => {
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -164,7 +173,7 @@
   }
 
   root.dataset.mascot = theme;
-  face?.replaceChildren(engine.head(theme, 30));
+  if (face) steps.unshift(() => face.replaceChildren(engine.head(theme, 30)));
   site.onChange(() => {
     dress();
     mark();

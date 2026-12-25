@@ -5,7 +5,7 @@
 // needed for its sums, so that the tests can look at them (tests/website-tape.test.mjs).
 
 /** How large the website paints it, a picture for each colour. It is stretched there: turning it draws nothing anew. */
-export const BEAM = { width: 320, height: 256 } as const;
+export const BEAM = { width: 240, height: 192 } as const;
 
 /** Half of the cone, in degrees off its middle, until the light has fallen to a third. */
 const HALF = 15.5;

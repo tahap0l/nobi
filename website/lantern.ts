@@ -423,7 +423,7 @@ export function lantern(root: HTMLElement, keeper: EmbeddedMascot, site: Lantern
   shine(lines[lit].level);
   draw();
   look();
-  from.classList.add("is-live");
+  stage.classList.add("is-live");
   tell();
 
   new ResizeObserver(() => {

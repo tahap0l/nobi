@@ -34,7 +34,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geologica-latin.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/onest-latin.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/jetbrains-mono-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/jetbrains-mono-latin.woff2" fetchpriority="low" crossorigin />
     <link rel="stylesheet" href="/tones.css?v=4.6.5" />
     <link rel="stylesheet" href="/styles.css?v=4.6.5" />
     <title>Nobi · Çalışmadan önce gör</title>
@@ -55,7 +55,7 @@
            where one is; opened it is the way about the page. Without scripts it opens all the same. -->
       <nav class="isle-place" aria-label="Sayfada gez" data-i18n-aria="navMain">
         <details class="isle" data-isle data-level="critical">
-          <summary class="isle-pill"><span class="isle-face" data-isle-face aria-hidden="true"></span><span class="isle-says" data-isle-says>7 istek bekliyor</span><svg class="isle-turn" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
+          <summary class="isle-pill"><span class="isle-face" data-isle-face aria-hidden="true"></span><span class="isle-says" data-isle-says data-i18n="isleFirst">7 istek bekliyor</span><svg class="isle-turn" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>
           <div class="isle-room">
             <div class="isle-mascot" data-isle-mascot aria-hidden="true"></div>
             <ul class="isle-ways">
@@ -178,7 +178,7 @@
         </div>
         <div class="screen" data-story>
           <noscript><img src="/shots/tr/agents.webp" alt="" width="1360" height="848" /></noscript>
-          <div class="screen-view"><iframe title="Nobi'nin adası, canlı" data-i18n-title="frameTitle"></iframe></div>
+          <div class="screen-view" data-frame="frameTitle"></div>
         </div>
         <div class="container desk-foot">
           <p data-i18n="labNote">Uygulamanın gerçek arayüzü. Bilgisayarında hiçbir şey çalışmaz, hiçbir şey gönderilmez.</p>
@@ -255,7 +255,7 @@
             <div class="tries"><span data-i18n="dayTry">Dene</span><button class="chip" type="button" data-say data-i18n="day1">çay 4 dk</button><button class="chip" type="button" data-say data-i18n="day2">cuma 15'te annemi ara</button><button class="chip" type="button" data-say data-i18n="day3">240'ın yüzde 18'i</button><button class="chip" type="button" data-say data-i18n="day4">yarın hava nasıl?</button></div>
           </div>
           <div class="typed-place">
-            <iframe class="typed-frame" title="Maskotun balonu, canlı" data-i18n-title="dayFrame"></iframe>
+            <div class="typed-frame" data-frame="dayFrame"></div>
             <div class="guest" data-guest="own" aria-hidden="true"></div>
           </div>
         </div>
@@ -263,11 +263,11 @@
 
       <!-- The mascots, loose on the page (website/playground.ts): they walk on these words, and can be thrown. -->
       <section class="flight" id="mascots" data-flight data-name="navMascots">
-        <h2 class="flight-words"><span data-i18n="fly1">Tut.</span> <span data-i18n="fly2">Fırlat.</span> <span data-i18n="fly3">Konar.</span></h2>
-        <div class="flight-foot container">
-          <p data-i18n="flyText">{{mascots}} maskot, her biri kendi ağırlığında. Masaüstünde pencerelerine konar, ajanın ne yapıyorsa onu gösterir.</p>
-          <div class="heads" data-heads role="radiogroup" aria-label="Maskot seç" data-i18n-aria="flyPick"></div>
+        <div class="flight-field container">
+          <h2 class="flight-words"><span data-i18n="fly1">Tut.</span> <span data-i18n="fly2">Fırlat.</span> <span data-i18n="fly3">Konar.</span></h2>
+          <p class="flight-text" data-i18n="flyText">{{mascots}} maskot, her biri kendi ağırlığında. Masaüstünde pencerelerine konar, ajanın ne yapıyorsa onu gösterir.</p>
         </div>
+        <div class="heads container" data-heads role="radiogroup" aria-label="Maskot seç" data-i18n-aria="flyPick"></div>
       </section>
 
       <!-- All of it, in a line each, and what is new. -->

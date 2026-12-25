@@ -30,6 +30,7 @@
       navMain: "Sayfada gez",
       isleWatch: "Nöbette",
       isleWaits: "{n} istek bekliyor",
+      isleFirst: "7 istek bekliyor",
       navSame: "Aynı soru",
       navDemo: "Canlı ada",
       navCheck: "Kendin denetle",
@@ -122,7 +123,7 @@
       checkHosts: "Konuştuğu her adres gizlilik politikasında yazar.",
       checkSeven: "Yukarıdaki yedi komuta ne dendiğini risk motorunun kendisi söyler.",
       checkSum: "{{tests}} test, üç sistemde, her değişiklikte.",
-      checkPage: "Bu sayfa da kimseye bir şey sormadı: {n} dosya, hepsi {host} adresinden.",
+      checkPage: "Bu sayfa {n} dosya yükledi, hepsi {host} adresinden.",
       checkPlain: "İkinci bir göz, sandbox değil. DÜŞÜK, “göze çarpan bir şey yok” demek; “güvenli” demek değil.",
 
       // Home: what a command deleted.
@@ -260,6 +261,7 @@
       navMain: "Go about the page",
       isleWatch: "On watch",
       isleWaits: "{n} waiting",
+      isleFirst: "7 waiting",
       navSame: "The same question",
       navDemo: "The live island",
       navCheck: "Check it yourself",
@@ -347,7 +349,7 @@
       checkHosts: "Every address it speaks to is in the privacy policy.",
       checkSeven: "What the seven commands above are called is what the risk engine calls them.",
       checkSum: "{{tests:en}} tests, on three systems, with every change.",
-      checkPage: "This page asked nobody either: {n} files, all of them from {host}.",
+      checkPage: "This page has loaded {n} files, all of them from {host}.",
       checkPlain: "A second pair of eyes, not a sandbox. LOW means nothing stands out, never that it's safe.",
 
       restoreTitle: "It deleted the wrong folder.<br />You still have it.",
@@ -584,11 +586,8 @@
     };
     const handle = (records) => {
       for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (node.nodeType !== 1) continue;
-          visit(node);
-          for (const child of node.querySelectorAll(SELECTOR)) visit(child);
-        }
+        // The parser adds them one by one: each has a record of its own.
+        for (const node of record.addedNodes) if (node.nodeType === 1) visit(node);
         // The parser may still be adding text to an element translated a moment ago.
         if (translate) {
           const at = record.target.nodeType === 1 ? record.target : record.target.parentElement;
@@ -596,6 +595,8 @@
           if (host) text(host, dict, done);
         }
       }
+      // What was changed here is no news.
+      observer.takeRecords();
     };
     const observer = new MutationObserver(handle);
     observer.observe(root, { childList: true, subtree: true, characterData: true });
