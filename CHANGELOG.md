@@ -10,6 +10,49 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.6.4] - 2026-12-25
+
+The island goes where you want it, and out of your way by itself: it no longer lies on the tabs of your browser. And on
+Windows the empty box “Nobi listens” is gone, this time where it came from.
+
+### The island's place
+
+- **Drag it anywhere, on any screen.** Take the folded island, or the open one by its heading. Edges, corners and the
+  middle draw it softly; with `Ctrl` held (`⌘` on a Mac) it stays exactly where you let go. Throw it, and it flies to
+  the side you threw it to. Esc or the other mouse button puts it back while you hold it.
+- **Eight places instead of six,** the left and the right side among them, in **Settings → Island → Position** and in
+  a menu of the island's own: a right click on it. The same menu has **Back to where it was**, a rule for the program
+  in front, and the mascot's menu.
+- **It opens towards the side that has room,** and comes back to the screen you put it on, also after that was
+  unplugged for a while. A request that comes while you carry it shows its card once you let go.
+
+### Out of your way
+
+- **Over tabs, a title or buttons the folded island is only a thin line** at the edge while an agent works, over the
+  inside of a window a small one, and whole again under the mouse. In the open it leaves a dot. The line lights up
+  when an agent is done. What waits for you is always in sight. **Settings → Island → Over other windows** has
+  *Always* for whoever wants it as it was, and *Only when needed*; **In certain apps** says otherwise for a single
+  program.
+- **Out of the way** in its menu, or a turn of the mouse wheel over a folded island that lies on a window, sends it
+  off until you call it or it has something to say.
+- **A hidden island no longer takes a click.** What it left at the edge used to take those meant for a tab. Now they
+  go to the window below, and the island comes when the mouse rests there for half a second; over the bare desktop it
+  comes at once.
+
+[The guide](docs/using.md#where-the-island-is) has it all. In a Wayland session the island goes to the place you
+choose without being dragged, gives way only to the windows it can see, and may still take a click in the very moment
+the mouse arrives ([more](docs/install.md#wayland)).
+
+### Fixed
+
+- **Windows: an empty box, “Nobi listens”, stood in the corner of the screen** as soon as the mouse had been over the
+  desktop mascot, until somebody opened its bubble and closed it again. Nobi told Windows of the bubble's window that
+  shared screens may show it, and said so while the window was still hidden; Windows 11 draws a box in its place then.
+  That is said now when a window is shown, and only of one that had been kept out. 4.6.2 had made the box invisible
+  without knowing where it came from, and 4.6.3 brought it back.
+- **Windows: on a slow computer a mascot that was thrown quickly could still stay** where it was let go of. Its page
+  has seen the whole throw, and says now how fast it went.
+
 ## [4.6.3] - 2026-12-24
 
 Mendings only, found by using Nobi on three freshly installed systems. On a Mac it no longer quits by itself, and on a new
@@ -2896,7 +2939,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.3...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.4...HEAD
+[4.6.4]: https://github.com/tahap0l/nobi/compare/v4.6.3...v4.6.4
 [4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
 [4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
 [4.6.1]: https://github.com/tahap0l/nobi/compare/v4.6.0...v4.6.1

@@ -1,10 +1,10 @@
-// After an update, once: who is new, and three things worth knowing (core/news.ts).
+// After an update, once: who is new, and what is worth knowing (core/news.ts).
 
 import { drawOwlMini } from "../baykus/mini";
 import { safely } from "../baykus/safely";
 import { Bridge } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
-import { NEWCOMERS, NEWS, NEWS_OF } from "../core/news";
+import { meetsNewcomers, NEWCOMERS, NEWS_OF, type NewsLine } from "../core/news";
 import { State } from "../core/state";
 import { t } from "../i18n/island";
 import { h } from "./dom";
@@ -33,6 +33,34 @@ function head(theme: MascotTheme): HTMLCanvasElement {
   return canvas;
 }
 
+/** What a line looks like, for whoever has no eye for lines: the island on its way round a screen, and out of a window's way. */
+function picture(line: NewsLine): HTMLElement {
+  return line.asks === "over"
+    ? h("div", { class: "news-pic pic-tabs", "aria-hidden": "true" }, h("b"), h("b"), h("b"), h("b"), h("i"))
+    : h("div", { class: "news-pic pic-place", "aria-hidden": "true" }, h("i"));
+}
+
+/** Whether it steps back is the user's to say, in the words Settings has for it. */
+function overChoice(): { el: HTMLElement; sync: () => void } {
+  const choices = (["aside", "front"] as const).map((over) => ({
+    over,
+    el: h("button", {
+      type: "button",
+      class: "news-choice",
+      text: t(`news.over.${over}`),
+      onclick: () => {
+        State.settings.islandOver = over;
+        void Bridge.islandOver(over);
+        State.notify();
+      },
+    }),
+  }));
+  return {
+    el: h("div", { class: "news-choices", role: "group", "aria-label": t("news.over") }, ...choices.map((c) => c.el)),
+    sync: () => choices.forEach(({ over, el }) => el.setAttribute("aria-pressed", String(State.settings.islandOver === over))),
+  };
+}
+
 export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): ViewHost {
   // What the new version can do with Claude Code it can only once its connection is renewed.
   const renew = h(
@@ -41,21 +69,17 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     h("div", {}, h("strong", { text: t("news.renew") }), h("span", { text: t("news.renewText") })),
     h("button", { class: "btn btn-small btn-key", type: "button", text: t("tell.renewBtn"), onclick: () => actions.openSettings("ajanlar/claude") }),
   );
+  const heads = h("button", { class: "news-heads", type: "button", title: t("news.choose"), onclick: () => actions.openSettings("maskot") });
+  const who = h("p", { class: "news-who", text: t("news.mascots", { names: NEWCOMERS.map(mascotName).join(", ") }) });
+  const list = h("ul", { class: "news-list" });
+  const over = overChoice();
   const el = h(
     "div",
     { class: "view view-news" },
     h("h2", { class: "news-title", text: t("news.title", { v: NEWS_OF }) }),
-    h(
-      "button",
-      { class: "news-heads", type: "button", title: t("news.choose"), onclick: () => actions.openSettings("maskot") },
-      ...NEWCOMERS.map(head),
-    ),
-    h("p", { class: "news-who", text: t("news.mascots", { names: NEWCOMERS.map(mascotName).join(", ") }) }),
-    h(
-      "ul",
-      { class: "news-list" },
-      ...NEWS.map((line) => h("li", {}, h("strong", { text: t(line.title) }), h("span", { text: t(line.text) }))),
-    ),
+    heads,
+    who,
+    list,
     renew,
     h(
       "div",
@@ -71,7 +95,29 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     e.preventDefault();
     actions.back();
   });
-  // That takes the place of the names and of the last row, so the card stays as tall as the island can be.
-  const sync = () => void el.classList.toggle("asks", State.hooksOld);
+  let told: readonly NewsLine[] | null = null;
+  const sync = () => {
+    // The renewing takes the place of the names and of the last row, so the card stays as tall as the island can be.
+    el.classList.toggle("asks", State.hooksOld);
+    over.sync();
+    if (told === State.news) return;
+    told = State.news;
+    // The newcomers above, or a picture over each line: never both.
+    const meets = meetsNewcomers(told);
+    heads.hidden = who.hidden = !meets;
+    if (meets && !heads.childElementCount) heads.append(...NEWCOMERS.map(head));
+    list.replaceChildren(
+      ...told.map((line) =>
+        h(
+          "li",
+          {},
+          meets ? null : picture(line),
+          h("strong", { text: t(line.title) }),
+          h("span", { text: t(line.text) }),
+          line.asks === "over" ? over.el : null,
+        ),
+      ),
+    );
+  };
   return { el, height: () => Math.max(200, AROUND + el.offsetHeight), sync };
 }

@@ -6,7 +6,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 
 ## İçindekiler
 
-- [Ada](#ada): [Ada bir oturum için ne gösterir](#ada-bir-oturum-için-ne-gösterir)
+- [Ada](#ada): [Ada nerede durur](#ada-nerede-durur), [Ada bir oturum için ne
+  gösterir](#ada-bir-oturum-için-ne-gösterir)
 - [Ajanların istekleri](#ajanların-istekleri): [Onay kartı](#onay-kartı), [Sorular, planlar ve toplu
   onay](#sorular-planlar-ve-toplu-onay), [Risk seviyeleri](#risk-seviyeleri), [Kurallar, proje güveni ve
   tavan](#kurallar-proje-güveni-ve-tavan), [Nobi'nin önerdiği kurallar](#nobinin-önerdiği-kurallar),
@@ -32,8 +33,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/overview-day.webp"><img src="media/tr/overview.webp" width="760" alt="Açık ada: üç Claude Code oturumu, biten tek satırda, çalışan ikisi durumları ve son adımlarıyla; altlarında kart sırası, yanlarında dizüstünde kod yazan baykuş"></picture>
 </p>
 
-- **Gizli** — adanın kenarında (alt kenarı seçmediysen üstte) ince, görünmez bir şerit; bir şey olmazken ada
-  buraya çekilir. Fareyi oraya götürünce uyanır.
+- **Gizli** — bir şey olmazken ada kenarına çekilir; oradaki her tıklama altındaki pencereye gider. Fareyi
+  adanın durduğu yerin ortasında yarım saniye beklet, geri gelir; altında pencere yoksa hemen gelir.
 - **Kapalı** — tek satır durum ("2/3 çalışıyor", "shop-web onay bekliyor") ve söz konusu oturumların küçük
   maskotlarını taşıyan ufak bir hap. Tıklayınca açılır.
 - **Açık** — oturumların, bir oturumun detayı, asistan ya da onay kartı. Fare çıktıktan 15 sn
@@ -50,7 +51,36 @@ gider, `S` onu durdurur, `/` arar. Bunların hiçbiri bir isteğe izin vermez.
 Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Adayı aç**, **Haftalık özet**, **Bütün ajanları durdur**,
 **Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Maskot masaüstünde**
 ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman çizelgesine
-yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç takibi uykuya geçer.
+yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: hiçbir şey çizilmez, Nobi yalnızca arada bir farenin
+nerede olduğuna bakar.
+
+### Ada nerede durur
+
+**Tut ve sürükle.** Kapalı adayı, ya da açık adayı başlığının boş yerinden tutup istediğin yere, istediğin
+ekrana koy. Kenarlara, köşelere ve ortaya yaklaşınca oraya çekilir; `Ctrl` (Mac'te `⌘`) basılıyken hiçbir şey
+çekmez, tam bıraktığın yerde kalır. Fırlatırsan attığın yöndeki kenara uçar. Elindeyken Esc'e ya da öteki fare
+düğmesine basarsan eski yerine döner. Mac'te üst kenar menü çubuğunun hemen altıdır, çentik olsun olmasın.
+Ada, yer olan tarafa doğru açılır; sen onu taşırken gelen bir istek, bıraktığın anda kartını açar.
+
+**Ya da yerini seç.** Adaya sağ tıklayınca **Yeri** altında sekiz yer ve **Eski yerine** vardır; **Ayarlar →
+Ada → Konum**'da da aynı sekiz yer durur.
+
+**Önünde durmaz.** Bir ajan çalışırken kapalı ada, bir pencerenin sekmelerini, başlığını ya da düğmelerini
+kapatacağı yerde kenarda ince bir çizgiye iner; pencerenin içini kapatacaksa küçülür, bir maskot başıyla bir
+sayı olur. Fare üstüne gelince yine bütündür. Kenarlardan uzaktaysa yerinde bir nokta bırakır. Ajanın işi
+bitince çizgi ışıldar. **Seni bekleyen her zaman görünür:** bir istek kartını her zamanki gibi açar, katlasan
+da küçük adadan daha azı kalmaz.
+
+- **Ayarlar → Ada → Diğer pencerelerin üstünde** bunun ne kadar olacağını söyler. *Hep*, altında ne olursa
+  olsun adayı bütün tutar, 4.6.4'ten önceki gibi; *Engel olmadıkça* baştaki hâlidir; *Yalnızca gerekince*
+  seçiliyse adayı bir şey seni beklerken ya da bir ajan işini yeni bitirmişken görürsün.
+- Aynı sayfadaki **Bazı uygulamalarda**, başka türlü olmasını istediğin bir program içindir: hep görünür,
+  küçük kalır ya da gizlenir. O an öndeki program için adanın sağ tık menüsünde de vardır.
+- O menüdeki **Yoldan çekil** ya da bir pencerenin üstünde duran kapalı adanın üzerinde fare tekerleğini
+  çevirmek onu gönderir; sen çağırana ya da söyleyecek bir şeyi olana kadar gelmez.
+
+Wayland oturumunda ada sürüklenmez, seçtiğin yere gider; [yalnızca bazı pencerelere](kurulum.md#wayland) yer
+açar.
 
 ### Ada bir oturum için ne gösterir
 

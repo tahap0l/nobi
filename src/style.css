@@ -35,34 +35,53 @@ button {
   cursor: pointer;
 }
 
+/* What the hidden island leaves: its window is no larger than that then. (In a browser island.ts puts it
+   where the pill was.) */
 #wake-strip {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: 240px;
-  height: 6px;
+  inset: 0;
+}
+
+/* Over somebody's tabs all that is left of it is a line at the edge, in the lamp's colour; a free one leaves a dot
+   (way.ts). They stand still, and change only when something does. Clicks go through them (strip.rs). */
+#wake-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: 72px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: rgb(var(--lamp, 140, 148, 162));
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+  opacity: 0;
   transform: translateX(-50%);
+  transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s, opacity 0.25s;
+}
+#wake-strip[data-form="line"]::after, #wake-strip[data-form="dot"]::after { opacity: 1; }
+#wake-strip[data-lamp=""] { --lamp: 140, 148, 162; }
+#wake-strip:not([data-news=""])::after { width: 160px; height: 5px; }
+#wake-strip[data-news="ok"] { --lamp: var(--low-rgb); }
+#wake-strip[data-news="info"] { --lamp: var(--blue-rgb); }
+#wake-strip[data-news="warn"] { --lamp: var(--medium-rgb); }
+#wake-strip[data-news="error"] { --lamp: var(--critical-rgb); }
+#wake-strip[data-cling="bottom"]::after { inset: auto auto 0 50%; border-radius: 3px 3px 0 0; }
+#wake-strip[data-cling="left"]::after, #wake-strip[data-cling="right"]::after {
+  inset: 50% auto auto 0;
+  width: 3px;
+  height: 56px;
+  border-radius: 0 3px 3px 0;
+  transform: translateY(-50%);
+}
+#wake-strip[data-cling="right"]::after { inset: 50% 0 auto auto; border-radius: 3px 0 0 3px; }
+#wake-strip[data-cling="left"]:not([data-news=""])::after, #wake-strip[data-cling="right"]:not([data-news=""])::after { width: 5px; height: 72px; }
+#wake-strip[data-cling=""]::after { inset: 50% auto auto 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); }
+#wake-strip[data-cling=""]:not([data-news=""])::after { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  #wake-strip::after { transition: background-color 0.3s, opacity 0.25s; }
 }
 
-/* Off-centre the window hugs a screen edge, so the strip does too. */
-#wake-strip[data-position="left"] {
-  left: 0;
-  transform: none;
-}
-
-#wake-strip[data-position="right"] {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-#wake-strip[data-edge="bottom"] {
-  top: auto;
-  bottom: 0;
-}
-
-/* Its place in the panel is set from script: centre, left or right, hanging
-   from the top or standing on the bottom. */
+/* Its place in the panel is set from script (island.ts `sits`): it hangs from one of the
+   screen's sides, or floats. */
 #island {
   position: absolute;
   top: 0;
@@ -70,8 +89,26 @@ button {
   box-shadow: 0 10px 34px rgba(var(--shadow), var(--drop)), inset 0 -1px 0 rgba(var(--ink), 0.06);
 }
 
-#island[data-edge="bottom"] {
+/* Pressed, it gives a little: it opens when it is let go of, or comes along (carry.ts). */
+#island[data-pressed] { scale: 0.985; transform-origin: 50% 50%; }
+#island[data-pressed][data-cling="top"] { transform-origin: 50% 0; }
+#island[data-pressed][data-cling="bottom"] { transform-origin: 50% 100%; }
+#island[data-pressed][data-cling="left"] { transform-origin: 0 50%; }
+#island[data-pressed][data-cling="right"] { transform-origin: 100% 50%; }
+#island[data-held], #island[data-held] * { cursor: grabbing !important; }
+
+#island[data-cling="bottom"] {
   box-shadow: 0 -10px 34px rgba(var(--shadow), var(--drop)), inset 0 1px 0 rgba(var(--ink), 0.06);
+}
+#island[data-cling="left"] {
+  box-shadow: 8px 6px 30px rgba(var(--shadow), var(--drop)), inset -1px 0 0 rgba(var(--ink), 0.06);
+}
+#island[data-cling="right"] {
+  box-shadow: -8px 6px 30px rgba(var(--shadow), var(--drop)), inset 1px 0 0 rgba(var(--ink), 0.06);
+}
+/* Floating, it has an edge all round, and its shadow lies closer. */
+#island[data-cling=""] {
+  box-shadow: 0 6px 20px rgba(var(--shadow), var(--drop)), 0 1px 4px rgba(var(--shadow), var(--drop)), inset 0 0 0 1px rgba(var(--ink), 0.07);
 }
 
 #island-clip {
@@ -95,7 +132,7 @@ button {
   pointer-events: none;
   animation: folding var(--folds-for, 4s) linear var(--folds-after, 0s) forwards;
 }
-#island[data-folding][data-edge="bottom"] #island-clip::after { inset: 0 0 auto; }
+#island[data-folding][data-cling="bottom"] #island-clip::after { inset: 0 0 auto; }
 @keyframes folding {
   from { opacity: 0; transform: scaleX(1); }
   12% { opacity: 1; }
@@ -104,6 +141,33 @@ button {
 @media (prefers-reduced-motion: reduce) {
   #island[data-folding] #island-clip::after { display: none; }
 }
+
+/* What joins the island to the edge it hangs from: nothing to be seen there, a neck in a hand that is near it
+   (island.ts applyGeometry, which says where). */
+#neck {
+  position: absolute;
+  background: var(--bg);
+}
+#island[data-cling="top"] #neck, #island[data-cling="bottom"] #neck { height: var(--gap, 0); }
+#island[data-cling="left"] #neck, #island[data-cling="right"] #neck { width: var(--gap, 0); }
+#island[data-cling=""] #neck { display: none; }
+
+/* Where it meets the island: two arcs like the flares, the other way round. */
+#neck::before, #neck::after {
+  content: "";
+  position: absolute;
+  width: var(--fillet, 0);
+  height: var(--fillet, 0);
+  background: radial-gradient(circle at var(--from), transparent calc(var(--fillet, 0px) - 0.5px), var(--bg) var(--fillet, 0px));
+}
+#island[data-cling="top"] #neck::before { --from: 0 0; right: 100%; bottom: 0; }
+#island[data-cling="top"] #neck::after { --from: 100% 0; left: 100%; bottom: 0; }
+#island[data-cling="bottom"] #neck::before { --from: 0 100%; right: 100%; top: 0; }
+#island[data-cling="bottom"] #neck::after { --from: 100% 100%; left: 100%; top: 0; }
+#island[data-cling="left"] #neck::before { --from: 0 0; bottom: 100%; right: 0; }
+#island[data-cling="left"] #neck::after { --from: 0 100%; top: 100%; right: 0; }
+#island[data-cling="right"] #neck::before { --from: 100% 0; bottom: 100%; left: 0; }
+#island[data-cling="right"] #neck::after { --from: 100% 100%; top: 100%; left: 0; }
 
 /* It flares into the screen's edge: two small arcs beside it, in its colour. They
    are elements of their own because their size changes with every frame of an
@@ -124,10 +188,32 @@ button {
   transform: scaleX(-1);
 }
 
-#island[data-edge="bottom"] .flare {
+#island[data-cling="bottom"] .flare {
   top: auto;
   bottom: 0;
   background: radial-gradient(circle at 0 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+
+/* From a side of the screen one is above it and one below. */
+#island[data-cling="left"] .flare,
+#island[data-cling="right"] .flare {
+  top: auto;
+  right: auto;
+  bottom: 100%;
+  left: 0;
+  transform: none;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+#island[data-cling="right"] .flare {
+  right: 0;
+  left: auto;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+#island[data-cling="left"] .flare + .flare,
+#island[data-cling="right"] .flare + .flare {
+  top: 100%;
+  bottom: auto;
+  transform: scaleY(-1);
 }
 
 #owl-canvas {
@@ -162,13 +248,13 @@ button {
 }
 
 /* The stage's lantern, and the pill's. */
-#island [data-lamp="critical"] { --lamp: var(--critical-rgb); }
-#island [data-lamp="high"] { --lamp: var(--high-rgb); }
-#island [data-lamp="medium"] { --lamp: var(--medium-rgb); }
-#island [data-lamp="low"] { --lamp: var(--low-rgb); }
-#island [data-lamp="work"] { --lamp: var(--blue-rgb); }
-#island [data-lamp="think"] { --lamp: var(--violet-rgb); }
-#island [data-lamp="hear"] { --lamp: var(--hear-rgb); }
+:is(#island *, #wake-strip)[data-lamp="critical"] { --lamp: var(--critical-rgb); }
+:is(#island *, #wake-strip)[data-lamp="high"] { --lamp: var(--high-rgb); }
+:is(#island *, #wake-strip)[data-lamp="medium"] { --lamp: var(--medium-rgb); }
+:is(#island *, #wake-strip)[data-lamp="low"] { --lamp: var(--low-rgb); }
+:is(#island *, #wake-strip)[data-lamp="work"] { --lamp: var(--blue-rgb); }
+:is(#island *, #wake-strip)[data-lamp="think"] { --lamp: var(--violet-rgb); }
+:is(#island *, #wake-strip)[data-lamp="hear"] { --lamp: var(--hear-rgb); }
 
 /* The beam: a cone out of the lantern, bright at the mascot and gone at the far
    side, painted once for each colour (`cone` in baykus/lantern.ts) and stretched to
@@ -2337,13 +2423,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 #compact:not([data-lamp])::before,
 #compact[data-lamp=""]::before { opacity: 0; }
 
-/* Standing on the bottom edge the island grows upwards, so the pill keeps to
-   the bottom instead. */
-#island[data-edge="bottom"] #compact {
-  top: auto;
-  bottom: 0;
-}
-
 /* It arrives once a closing island has nearly shrunk to the pill (the cards are
    gone by then) and once a waking one is tall enough to hold it. */
 #compact.on {
@@ -2370,6 +2449,29 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .compact-text[data-tone="hear"] { color: var(--hear-ink); }
 .compact-text[data-tone="warn"] { color: var(--amber-ink); }
 .compact-text[data-tone="error"] { color: var(--red-ink); }
+
+/* The small form: the mascot's head and a number, or a lamp where one is enough. The words fade, and the pill
+   grows back under the pointer. */
+#compact > * { transition: opacity 0.12s; }
+.compact-few {
+  position: absolute !important;
+  left: 40px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 34px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+.compact-few[data-tone="warn"] { color: var(--amber-ink); }
+.compact-few[data-tone="error"] { color: var(--red-ink); }
+.compact-few:empty::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--lamp, 140, 148, 162)); }
+#compact[data-lamp=""] .compact-few { --lamp: 140, 148, 162; }
+#island[data-small] #compact > * { opacity: 0; pointer-events: none; }
+#island[data-small] #compact > .compact-few { opacity: 1; }
 
 /* The live edit ticker: the lines an edit added and removed. */
 .compact-delta { display: flex; flex: none; gap: 5px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -2426,7 +2528,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 /* ── A session's page ─────────────────────────────────────────────────────── */
 
 /* A long session (meters, changed files, an open diff) scrolls inside the
-   island: as tall as its content up to the panel's cap (PANEL_H − 8 − header −
+   island: as tall as its content up to the island's cap (CARD_H − header −
    6 = 442 px), never stretched to the island: views.ts measures it. */
 .view-session.on {
   max-height: 442px;
@@ -2966,9 +3068,45 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .news-head { width: 46px; height: 46px; transition: transform 0.25s ease; }
 .news-heads:hover .news-head { transform: translateY(-2px); }
 .news-who { margin: 10px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
-.news-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.news-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .news-list li { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .news-list strong { color: var(--strong); font-weight: 600; }
+/* The words Settings has for it, the chosen one lit. */
+.news-choices { display: flex; align-self: flex-start; gap: 2px; margin-top: 8px; padding: 3px; border-radius: 13px; background: var(--raised); }
+.news-choice { padding: 5px 11px; white-space: nowrap; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: 500 12.5px/1.3 var(--sans); transition: background-color 0.15s, color 0.15s; }
+.news-choice:hover { color: var(--strong); }
+.news-choice[aria-pressed="true"] { background: rgba(var(--ink), 0.13); color: var(--strong); }
+
+/* A screen, and what the island does on it. Each plays a few times and then stands still. */
+.news-pic { position: relative; height: 104px; margin-bottom: 8px; overflow: hidden; border-radius: 18px; background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-rgb), 0.06)); }
+.news-pic i { position: absolute; top: 0; left: calc(50% - 32px); width: 64px; height: 14px; border-radius: 0 0 7px 7px; background: var(--strong); }
+.pic-place i { animation: news-place 7s cubic-bezier(0.5, 0, 0.2, 1) 3 both; }
+@keyframes news-place {
+  0%, 12% { top: 0; left: calc(50% - 32px); border-radius: 0 0 7px 7px; }
+  17% { border-radius: 7px; }
+  30%, 42% { top: 45px; left: calc(100% - 64px); border-radius: 7px 0 0 7px; }
+  47% { border-radius: 7px; }
+  60%, 72% { top: 66px; left: 13%; border-radius: 7px; }
+  84% { border-radius: 7px; }
+  90%, 100% { top: 0; left: calc(50% - 32px); border-radius: 0 0 7px 7px; }
+}
+/* A window over the whole screen: its tabs, and its page below. */
+.pic-tabs { display: flex; gap: 4px; padding: 6px 8px 0; }
+.pic-tabs::before { content: ""; position: absolute; inset: 24px 0 0; background: rgba(var(--ink), 0.08); }
+.pic-tabs b { flex: 1; height: 18px; border-radius: 7px 7px 0 0; background: rgba(var(--ink), 0.12); }
+.pic-tabs b:nth-child(2) { background: rgba(var(--ink), 0.08); }
+.pic-tabs i { animation: news-tabs 7s cubic-bezier(0.4, 0, 0.2, 1) 3 both; }
+@keyframes news-tabs {
+  0%, 10% { width: 64px; height: 14px; left: calc(50% - 32px); background: var(--strong); }
+  18%, 58% { width: 34px; height: 3px; left: calc(50% - 17px); background: rgb(var(--accent-rgb)); }
+  68%, 92% { width: 132px; height: 62px; left: calc(50% - 66px); border-radius: 0 0 14px 14px; background: var(--strong); }
+  100% { width: 34px; height: 3px; left: calc(50% - 17px); background: rgb(var(--accent-rgb)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-pic i { animation: none; }
+  .pic-place i { top: 45px; left: calc(100% - 64px); border-radius: 7px 0 0 7px; }
+  .pic-tabs i { width: 34px; height: 3px; left: calc(50% - 17px); background: rgb(var(--accent-rgb)); }
+}
 .news-renew { display: none; align-items: center; gap: 16px; margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--raised); }
 .asks .news-renew { display: flex; }
 .asks .news-who, .asks .recap-foot .btn-primary { display: none; }

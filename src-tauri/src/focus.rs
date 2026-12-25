@@ -208,7 +208,6 @@ mod mac {
 /// The outermost `.app` bundle a path lives in: helpers nest their own bundles
 /// (".../Visual Studio Code.app/Contents/Frameworks/Code Helper.app/..."), and the
 /// app to bring forward is the one the user started.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn app_bundle(path: &str) -> Option<&str> {
     let end = path.find(".app/")?;
     Some(&path[..end + 4])

@@ -21,6 +21,7 @@ use std::os::raw::{c_int, c_uchar, c_uint, c_ulong};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use x11_dl::xfixes;
+use x11_dl::xinput2::{self, XInput2};
 use x11_dl::xlib::{self, Display, Xlib};
 
 pub fn xlib() -> Option<&'static Xlib> {
@@ -39,6 +40,11 @@ pub fn xlib() -> Option<&'static Xlib> {
 fn xfixes() -> Option<&'static xfixes::Xlib> {
     static LIB: OnceLock<Option<xfixes::Xlib>> = OnceLock::new();
     LIB.get_or_init(|| xfixes::Xlib::open().ok()).as_ref()
+}
+
+fn xinput() -> Option<&'static XInput2> {
+    static LIB: OnceLock<Option<XInput2>> = OnceLock::new();
+    LIB.get_or_init(|| XInput2::open().ok()).as_ref()
 }
 
 /// A short-lived connection to the X server, closed when dropped.
@@ -66,6 +72,60 @@ impl Conn {
 
     /// Where the pointer is, and whether the left button is down.
     pub fn hand(&self) -> Option<((f64, f64), bool)> {
+        self.state().map(|(at, held)| (at, held & xlib::Button1Mask != 0))
+    }
+
+    /// From now on this connection is told of every press of a mouse button, in any window; nothing is taken from
+    /// anyone. They wait until somebody asks (`presses`).
+    pub fn hears_presses(&self) -> bool {
+        let Some(xi) = xinput() else { return false };
+        // From 2.1 on they are told while another program holds the pointer, too.
+        let (mut major, mut minor) = (2, 2);
+        let mut kinds = [0_u8; (xinput2::XI_RawButtonPress as usize) / 8 + 1];
+        xinput2::XISetMask(&mut kinds, xinput2::XI_RawButtonPress);
+        let mut mask = xinput2::XIEventMask {
+            deviceid: xinput2::XIAllMasterDevices,
+            mask_len: kinds.len() as c_int,
+            mask: kinds.as_mut_ptr(),
+        };
+        // SAFETY: the mask and its bytes live until the call is over, which copies them.
+        unsafe {
+            if (xi.XIQueryVersion)(self.dpy, &mut major, &mut minor) != xlib::Success as c_int {
+                return false;
+            }
+            (xi.XISelectEvents)(self.dpy, self.root(), &mut mask, 1) == xlib::Success as c_int
+        }
+    }
+
+    /// Whether one of them has come since this was asked last. The wheel's steps are buttons, too, and don't count.
+    pub fn presses(&self) -> bool {
+        const LEFT: c_int = xlib::Button1 as c_int;
+        const RIGHT: c_int = xlib::Button3 as c_int;
+        let mut any = false;
+        // SAFETY: the event is Xlib's own, and what came with it is let go of here.
+        unsafe {
+            while (self.x.XPending)(self.dpy) > 0 {
+                let mut event = std::mem::zeroed::<xlib::XEvent>();
+                (self.x.XNextEvent)(self.dpy, &mut event);
+                let cookie = &mut event.generic_event_cookie;
+                if cookie.type_ != xlib::GenericEvent || (self.x.XGetEventData)(self.dpy, cookie) == 0 {
+                    continue;
+                }
+                let raw = cookie.data.cast::<xinput2::XIRawEvent>();
+                any |= cookie.evtype == xinput2::XI_RawButtonPress && (LEFT..=RIGHT).contains(&(*raw).detail);
+                (self.x.XFreeEventData)(self.dpy, cookie);
+            }
+        }
+        any
+    }
+
+    /// Whether Ctrl is held.
+    pub fn control(&self) -> bool {
+        self.state().is_some_and(|(_, held)| held & xlib::ControlMask != 0)
+    }
+
+    /// Where the pointer is, and which buttons and keys are held with it.
+    fn state(&self) -> Option<((f64, f64), u32)> {
         let (mut root, mut child) = (0, 0);
         let (mut x, mut y, mut in_x, mut in_y, mut held) = (0, 0, 0, 0, 0);
         let here = unsafe {
@@ -81,7 +141,7 @@ impl Conn {
                 &mut held,
             )
         };
-        (here != 0).then_some(((f64::from(x), f64::from(y)), held & xlib::Button1Mask != 0))
+        (here != 0).then_some(((f64::from(x), f64::from(y)), held))
     }
 
     /// See `compositing`.

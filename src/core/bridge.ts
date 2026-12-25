@@ -6,6 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
 import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
+import { prefersReducedMotion } from "./motion";
+import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
@@ -47,6 +49,28 @@ async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Prom
 
 // ── Types (mirror the Rust structs, camelCase) ────────────────────────────────
 
+/** The side of the screen the island hangs from; null while it floats. */
+export type Cling = "top" | "bottom" | "left" | "right" | null;
+
+/** How the island was let go of, in logical pixels (`Went` in src-tauri/src/carry.rs): how fast, a second, and how far from the press. */
+export interface Went {
+  speed: readonly [number, number];
+  by: readonly [number, number];
+}
+
+/** How the island sits in its window, in the page's pixels (`Seat` in src-tauri/src/place.rs). */
+export interface Seat {
+  /** The folded pill's middle, and its upper edge. */
+  x: number;
+  y: number;
+  cling: Cling;
+  /** The island keeps between these. */
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export interface BootInfo {
   settings: Settings;
   /** The first of the user's languages that Nobi speaks, as Rust reads them. */
@@ -68,6 +92,8 @@ export interface BootInfo {
   agentsLost: AgentProvider[];
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
+  /** How the island sits in its window; `island-at` tells of another place. */
+  seat?: Seat;
   version: string;
   hookPath: string;
   /** Which OS this is; a few labels differ ("Start with Windows" / "Start at login"). */
@@ -78,6 +104,8 @@ export interface BootInfo {
   callSupported: boolean;
   /** Rust moves the mascot's window itself while a mouse carries it, and its page goes on hearing of that (hold.rs). */
   carries: boolean;
+  /** A Wayland session: the island isn't dragged there, and sees the windows of X11 programs alone. */
+  wayland: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
@@ -1145,6 +1173,27 @@ export const Bridge = {
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
+  // ── The island in a hand (src/island/carry.ts, src-tauri/src/carry.rs): `island-at` says where it is ──
+  /** It is picked up, held so far from its middle and its upper edge. False where it can't be carried. */
+  islandLift: (grip: readonly [number, number], finger: boolean, less: boolean) => call<boolean>("island_lift", { grip, finger, less }),
+  /** The page has drawn that step: the window takes it. */
+  islandDrawn: (step: number) => call<void>("island_drawn", { step }),
+  /** The finger is so far from where it took hold of it, in CSS pixels. */
+  islandGoes: (x: number, y: number) => call<void>("island_goes", { x, y }),
+  /** Null: the system has taken the press away. */
+  islandLetGo: (went: Went | null) => call<void>("island_let_go", { went }),
+  /** To where it was picked up. */
+  islandBack: () => call<void>("island_back"),
+  /** To one of the eight places that have a name, or back to where it was last ("last"). */
+  islandPut: (place: IslandPlace | "last") => call<void>("island_put", { place, less: prefersReducedMotion() }),
+  /** Off the display it was put on, to the one these words mean. */
+  islandScreen: (screen: Settings["screen"]) => call<void>("island_screen", { screen }),
+  /** Its own menu, at the pointer; what is chosen there comes back as `island-do`, where it is the page's to do. */
+  islandMenu: (open: boolean, less: boolean) => call<void>("island_menu", { open, less }),
+  /** The programs that have a window open, for a rule of their own. */
+  appsOpen: () => call<{ app: string; name: string }[]>("apps_open"),
+  /** What it does over other windows: asked for on the island, once (news-view.ts). */
+  islandOver: (over: Settings["islandOver"]) => call<void>("island_over", { over }),
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
     /** True: the window is cut to it (Linux without a compositing manager). */

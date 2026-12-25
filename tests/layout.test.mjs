@@ -3,7 +3,8 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 
-const { fitRows, HEADER_H, islandSize, owlPlacement, PILL_LINE, PILL_MAX, setMascotScale } = await import("../src/island/layout.ts");
+const { COMPACT_H, corners, fitRows, HEADER_H, islandSize, isTall, owlPlacement, PANEL_H, PILL_LINE, PILL_MAX, reaches, rowIn, seatOf, setMascotScale, sitsAt } = await import("../src/island/layout.ts");
+const { default: SEATS } = await import("./fixtures/island-seats.json", { with: { type: "json" } });
 
 afterEach(() => setMascotScale(100));
 
@@ -80,4 +81,72 @@ test("Rust hears twice of an opening, not of every step, and no click on the isl
   assert.ok(opened <= 2, `${opened} messages for an opening`);
   const closed = move(open, pill, place(...open), (w, h) => (w.curveTowards(300, 360, 0), h.curveTowards(34, 270, 0)));
   assert.equal(closed, 1, "closing: when it is done");
+});
+
+test("wherever the island sits, the page draws it where Rust takes it to be", () => {
+  // Seat::holds in src-tauri/src/place.rs is held to the same.
+  for (const { what, seat, holds } of SEATS) {
+    for (const [w, h, x, y] of holds) {
+      const at = sitsAt(seat, w, h);
+      assert.ok(Math.abs(at.x - x) < 0.02 && Math.abs(at.y - y) < 0.02, `${what}, ${w} × ${h}: ${JSON.stringify(at)}, not ${x}, ${y}`);
+    }
+  }
+});
+
+test("the six places there were are where they were in the window", () => {
+  for (const [position, x] of [["left", 0], ["center", 230], ["right", 460]]) {
+    assert.deepEqual(sitsAt(seatOf(position, "top"), 300, 34), { x, y: 0 });
+    assert.deepEqual(sitsAt(seatOf(position, "bottom"), 300, 34), { x, y: PANEL_H - 34 });
+    assert.deepEqual(sitsAt(seatOf(position, "bottom"), 300, 0), { x, y: PANEL_H }, "gone into the edge");
+  }
+});
+
+test("the pill's own line stays where it is while the island grows round it", () => {
+  for (const { what, seat } of SEATS) {
+    const at = sitsAt(seat, 300, COMPACT_H).y;
+    for (const h of [COMPACT_H, 80, 200, 357, 492]) {
+      const row = rowIn(seat, h);
+      assert.ok(row >= 0 && row <= h - COMPACT_H, `${what}: ${row} in ${h}`);
+      assert.ok(Math.abs(sitsAt(seat, 300, h).y + row - at) < 1e-6, `${what}: at ${h} its line is ${sitsAt(seat, 300, h).y + row}, and was at ${at}`);
+    }
+  }
+  // Going, what is left of it is its upper end in the lower edge, and the other way round.
+  assert.equal(rowIn(seatOf("center", "top"), 10), 0);
+  assert.equal(rowIn(seatOf("center", "bottom"), 10), 10 - COMPACT_H);
+});
+
+test("it is square where it meets an edge, and rounds as it leaves it", () => {
+  assert.deepEqual(corners("top", 1, 16), [0, 0, 16, 16]);
+  assert.deepEqual(corners("right", 1, 16), [16, 0, 0, 16]);
+  assert.deepEqual(corners("bottom", 0.5, 16), [16, 16, 8, 8]);
+  assert.deepEqual(corners(null, 1, 16), [16, 16, 16, 16]);
+  for (const side of ["top", "bottom", "left", "right"]) assert.deepEqual(corners(side, 0, 16), [16, 16, 16, 16]);
+});
+
+test("it reaches for the edge it comes near, and lets go of it like a drop", () => {
+  assert.deepEqual(reaches(1, 300, 16, 34), { gap: 0, inset: 0, flare: 9.6, fillet: 0, joined: 1 }, "at the edge: the flares alone");
+  assert.equal(reaches(1, 300, 16, 5).flare, 5, "small while it comes out");
+  for (const near of [0, 0.1, 0.3]) assert.deepEqual(reaches(near, 300, 16, 34), { gap: 0, inset: 150, flare: 0, fillet: 0, joined: 0 });
+  let last = reaches(1, 300, 16, 34);
+  for (let near = 0.99; near > 0.3; near -= 0.01) {
+    const now = reaches(near, 300, 16, 34);
+    assert.ok(now.gap > last.gap && now.inset >= last.inset && now.flare <= 9.6, `at ${near} the neck gets longer and thinner`);
+    assert.ok(now.inset - last.inset < 8, "without a leap");
+    last = now;
+  }
+});
+
+test("going, it goes into the edge it hangs from", () => {
+  const gone = (cling) => islandSize("hidden", "overview", 0, 300, 1, cling);
+  assert.equal(gone("top").h, 0);
+  assert.equal(gone("bottom").h, 0);
+  for (const side of ["left", "right"]) assert.deepEqual(gone(side), { w: 0, h: COMPACT_H });
+  assert.deepEqual(gone(null), { w: COMPACT_H, h: 0 }, "and a free one into its middle");
+});
+
+test("a tall island's shadow gives way where the window ends", () => {
+  assert.equal(isTall(seatOf("center", "top"), 357), false);
+  assert.equal(isTall(seatOf("center", "top"), 480), true);
+  assert.equal(isTall(seatOf("center", "bottom"), 480), true);
+  assert.equal(isTall(seatOf("center", "bottom"), 357), false);
 });

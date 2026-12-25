@@ -28,7 +28,9 @@ use crate::{busy, fling, perch, presence, stand, stroll};
 /// The left button and the pointer. Thrown it stands still until somebody has seen that it is in no hand any more.
 const LOOK: Duration = Duration::from_millis(10);
 /// Its speed is that of the last moment: a hand that has stopped lets go of it still.
-const LATELY: Duration = Duration::from_millis(90);
+pub(crate) const LATELY: Duration = Duration::from_millis(90);
+/// Looks further apart than this may have missed what it did in between.
+const GAP: Duration = Duration::from_millis(40);
 /// Faster than this, in logical pixels a second, it is thrown.
 const THROWN: f64 = 600.0;
 /// The page hears that the button is up this long after the system knows it, at most.
@@ -40,6 +42,8 @@ const LONGEST: Duration = Duration::from_secs(600);
 
 #[cfg(target_os = "linux")]
 mod system {
+    use std::cell::Cell;
+
     use crate::buddy::Pair;
     use crate::x11::Conn;
 
@@ -47,16 +51,31 @@ mod system {
         std::env::var_os("WAYLAND_DISPLAY").is_some()
     }
 
-    pub struct Asks(Conn);
+    /// The second says whether this one is told of presses already.
+    pub struct Asks(Conn, Cell<bool>);
 
     impl Asks {
         /// `ours`: Nobi carries it.
         pub fn new(ours: bool) -> Option<Asks> {
-            Conn::open().filter(|_| ours || !is_wayland()).map(Asks)
+            Conn::open().filter(|_| ours || !is_wayland()).map(|conn| Asks(conn, Cell::new(false)))
+        }
+
+        /// Whether a mouse button went down since this was asked last, however briefly. The first time nobody knows.
+        pub fn clicks(&self) -> bool {
+            if self.1.get() {
+                return self.0.presses();
+            }
+            self.1.set(self.0.hears_presses());
+            false
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {
             self.0.hand()
+        }
+
+        /// The key that switches the island's magnet off (`pull.rs`).
+        pub fn frees(&self) -> bool {
+            self.0.control()
         }
     }
 }
@@ -64,7 +83,9 @@ mod system {
 #[cfg(windows)]
 mod system {
     use windows::Win32::Foundation::POINT;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON,
+    };
     use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_SWAPBUTTON};
 
     use crate::buddy::Pair;
@@ -74,6 +95,15 @@ mod system {
     impl Asks {
         pub fn new(_ours: bool) -> Option<Asks> {
             Some(Asks)
+        }
+
+        /// Whether a mouse button went down since this was asked last, however briefly. The system says it to the
+        /// first who asks, whichever program that is: a no isn't sure.
+        pub fn clicks(&self) -> bool {
+            [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON]
+                .into_iter()
+                // SAFETY: a question about one button.
+                .fold(false, |any, button| any | (unsafe { GetAsyncKeyState(i32::from(button.0)) } & 1 != 0))
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {
@@ -86,11 +116,18 @@ mod system {
                 Some(((f64::from(at.x), f64::from(at.y)), GetAsyncKeyState(i32::from(button.0)) < 0))
             }
         }
+
+        /// The key that switches the island's magnet off (`pull.rs`).
+        pub fn frees(&self) -> bool {
+            // SAFETY: a question about one key.
+            unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) < 0 }
+        }
     }
 }
 
 #[cfg(target_os = "macos")]
 mod system {
+    use std::cell::Cell;
     use std::ffi::c_void;
 
     use objc2_foundation::NSPoint;
@@ -100,6 +137,8 @@ mod system {
     #[link(name = "CoreGraphics", kind = "framework")]
     extern "C" {
         fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
+        fn CGEventSourceFlagsState(state: i32) -> u64;
+        fn CGEventSourceCounterForEventType(state: i32, event: u32) -> u32;
         fn CGEventCreate(source: *const c_void) -> *const c_void;
         fn CGEventGetLocation(event: *const c_void) -> NSPoint;
     }
@@ -114,11 +153,22 @@ mod system {
         unsafe { CGEventSourceButtonState(0, 0) }
     }
 
-    pub struct Asks;
+    /// How many presses there had been when it was asked last.
+    pub struct Asks(Cell<Option<u32>>);
 
     impl Asks {
         pub fn new(_ours: bool) -> Option<Asks> {
-            Some(Asks)
+            Some(Asks(Cell::new(None)))
+        }
+
+        /// Whether a mouse button went down since this was asked last, however briefly. The first time nobody knows.
+        pub fn clicks(&self) -> bool {
+            /// kCGEventLeftMouseDown, kCGEventRightMouseDown and kCGEventOtherMouseDown.
+            const DOWN: [u32; 3] = [1, 3, 25];
+            // SAFETY: questions without pointers.
+            let count = |event| unsafe { CGEventSourceCounterForEventType(0, event) };
+            let all = DOWN.into_iter().map(count).fold(0, u32::wrapping_add);
+            self.0.replace(Some(all)).is_some_and(|before| before != all)
         }
 
         pub fn hand(&self) -> Option<(Pair, bool)> {
@@ -133,14 +183,24 @@ mod system {
                 Some(((at.x, at.y), is_down()))
             }
         }
+
+        /// The key that switches the island's magnet off (`pull.rs`): the Command key.
+        pub fn frees(&self) -> bool {
+            /// kCGEventFlagMaskCommand.
+            const COMMAND: u64 = 0x0010_0000;
+            // SAFETY: a question without pointers.
+            unsafe { CGEventSourceFlagsState(0) & COMMAND != 0 }
+        }
     }
 }
 
 #[cfg(target_os = "macos")]
 pub use system::is_down;
+/// Whoever wants to know where the hand is, too. None where nobody says (a Wayland session).
+pub use system::Asks as Hand;
 
 /// How fast it went at the end, a second, by where the pointer was when.
-fn speed(trail: &[(Instant, Pair)]) -> Pair {
+pub(crate) fn speed(trail: &[(Instant, Pair)]) -> Pair {
     let Some(&(end, last)) = trail.last() else { return (0.0, 0.0) };
     let Some(&(from, first)) = trail.iter().find(|(at, _)| end.duration_since(*at) <= LATELY) else {
         return (0.0, 0.0);
@@ -151,6 +211,27 @@ fn speed(trail: &[(Instant, Pair)]) -> Pair {
         return (0.0, 0.0);
     }
     ((last.0 - first.0) / took, (last.1 - first.1) / took)
+}
+
+/// Whether these looks say that: they cover the last moment, and without a gap. A throw may be over before the first
+/// of them, and a slow computer keeps whoever looks from it. Then the page knows better, which has heard of the
+/// pointer since the press.
+pub(crate) fn covers(trail: &[(Instant, Pair)]) -> bool {
+    let Some(&(end, _)) = trail.last() else { return false };
+    let Some(from) = trail.iter().rposition(|(at, _)| end.duration_since(*at) >= LATELY) else { return false };
+    trail[from..].windows(2).all(|two| two[1].0.duration_since(two[0].0) <= GAP)
+}
+
+/// What the page has to say of the end, which may still be on its way.
+pub(crate) fn said<T>(says: impl Fn() -> Option<T>) -> Option<T> {
+    let start = Instant::now();
+    loop {
+        let word = says();
+        if word.is_some() || start.elapsed() >= SAID_BY {
+            return word;
+        }
+        std::thread::sleep(LOOK);
+    }
 }
 
 /// The page has seen the button come up, and how fast the pointer went then, in logical pixels a second.
@@ -166,18 +247,9 @@ pub fn buddy_let_go(speed: Pair) {
     *LET_GO.lock().unwrap_or_else(PoisonError::into_inner) = Some(speed).filter(|v| v.0.is_finite() && v.1.is_finite());
 }
 
-/// What the page says of the speed, whose word may still be on its way.
-fn said() -> Option<Pair> {
-    let start = Instant::now();
-    while let_go_at().is_none() && start.elapsed() < SAID_BY {
-        std::thread::sleep(LOOK);
-    }
-    let_go_at()
-}
-
 /// Whether a hand still has it. `down`: what the system says of the button; `seen`: it has said once that it is down;
 /// `page`: whether the page has seen it come up, where that tells.
-fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
+pub(crate) fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
     down || (!seen && page == Some(false))
 }
 
@@ -196,8 +268,10 @@ fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
         // X always says how the button stands.
         let page = (page_tells && cfg!(windows)).then(|| let_go_at().is_some());
         if !holds(down, seen, page) || now.duration_since(start) > LONGEST {
-            let late = page_tells && now.duration_since(start) < LATELY;
-            let told = late.then(said).flatten().map(|v| (v.0 * stand::scale(), v.1 * stand::scale()));
+            let told = (page_tells && !(seen && covers(&trail)))
+                .then(|| said(let_go_at))
+                .flatten()
+                .map(|v| (v.0 * stand::scale(), v.1 * stand::scale()));
             return Some((told.unwrap_or_else(|| speed(&trail)), at));
         }
         std::thread::sleep(LOOK);
@@ -297,7 +371,7 @@ impl Along {
 }
 
 /// Waits until the desktop has been drawn anew: more often nobody sees it go.
-fn next_picture() {
+pub(crate) fn next_picture() {
     #[cfg(windows)]
     {
         /// A system that doesn't wait, or doesn't say, isn't asked in a circle.
@@ -406,6 +480,31 @@ mod tests {
         assert!(!holds(false, false, None), "the system carries it, and the page hears of nothing");
         assert!(holds(true, true, Some(false)));
         assert!(!holds(false, true, Some(false)), "it saw both");
+    }
+
+    #[test]
+    fn looks_that_began_late_or_have_a_gap_dont_say_how_fast_it_went() {
+        assert!(covers(&trail(&[0.0; 8])), "112 ms, every 16 of them");
+        assert!(!covers(&trail(&[0.0; 6])), "80 ms: what went before nobody has seen");
+        assert!(!covers(&trail(&[7.0])) && !covers(&[]));
+        let mut kept = trail(&[0.0; 12]);
+        kept.drain(7..10);
+        assert!(!covers(&kept), "64 ms without a look");
+        // Long before the end it doesn't matter.
+        let mut before = trail(&[0.0; 12]);
+        before.drain(1..4);
+        assert!(covers(&before));
+    }
+
+    #[test]
+    fn the_page_s_word_is_waited_for_and_not_for_ever() {
+        let asked = std::cell::Cell::new(0);
+        let on_its_way = || {
+            asked.set(asked.get() + 1);
+            (asked.get() > 3).then_some(7)
+        };
+        assert_eq!((said(on_its_way), asked.get()), (Some(7), 4));
+        assert_eq!(said(|| None::<u8>), None, "a page that says nothing");
     }
 
     #[test]

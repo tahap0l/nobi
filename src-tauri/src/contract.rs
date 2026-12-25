@@ -241,7 +241,11 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "buddy_tell",
     "buddy_travel",
     "close_settings_window",
+    "island_back",
+    "island_drawn",
+    "island_goes",
     "island_keyboard",
+    "island_let_go",
     "open_settings_window",
     "page_scale",
     "quit_app",
@@ -1011,12 +1015,14 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hooks_unreadable: false,
         agents_lost: Vec::new(),
         screen: crate::island::ScreenInfo { x: 0.0, y: 0.0, width: 1.0, height: 1.0, scale: 1.0 },
+        seat: crate::place::Seat::as_it_was("center", "top", crate::place::PANEL_H),
         version: String::new(),
         hook_path: String::new(),
         platform: crate::sys::PLATFORM,
         fullscreen_supported: false,
         call_supported: false,
         carries: false,
+        wayland: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
         accident: None,
@@ -1237,4 +1243,17 @@ fn no_window_takes_the_keyboard_as_it_is_made() {
         }
     }
     assert!(made >= 5, "only {made} windows found: the test looks for something that is written otherwise by now");
+}
+
+/// Said of a hidden window, "pictures may have it" makes Windows 11 draw an empty box with its title on the desktop
+/// ("Nobi listens", until 4.6.4). `island/win.rs` knows when to say it, and nobody else says it.
+#[test]
+fn one_place_alone_says_who_may_have_a_window_in_a_picture() {
+    let says = |file: &String| {
+        let src = read(file);
+        let code = code_lines(&src).collect::<Vec<_>>().join("\n");
+        code.contains(concat!("SetWindowDisplay", "Affinity(")) || code.contains(concat!("content_", "protected("))
+    };
+    let all: Vec<_> = files("src-tauri/src", ".rs").into_iter().filter(says).collect();
+    assert_eq!(all, ["src-tauri/src/island.rs", "src-tauri/src/island/win.rs"], "island.rs: for macOS");
 }

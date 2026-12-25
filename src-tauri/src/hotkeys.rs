@@ -74,10 +74,29 @@ fn pressed(app: &AppHandle, action: &'static str) {
         }
         "talk" => crate::live::press(app),
         "listen" => crate::listen::press(app),
+        ESCAPES => crate::carry::back(),
         _ => {
             crate::revive::wanted(app, WINDOW_LABEL);
             let _ = app.emit_to(WINDOW_LABEL, "hotkey", action);
         }
+    }
+}
+
+/// Escape, for as long as a hand has the island.
+const ESCAPES: &str = "island-back";
+
+/// The island is in a hand (`carry.rs`): Escape is Nobi's for that long, and closes nothing in the window below. Not
+/// on the main thread (`TURN`). Another program may have it; the other button of the mouse calls it off as well.
+pub fn takes_escape(app: &AppHandle, on: bool) {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let escape = Shortcut::new(None, tauri_plugin_global_shortcut::Code::Escape);
+    if on {
+        // It may have been let go of before this came to its turn.
+        if crate::carry::holds() {
+            let _ = backend::add(app, ESCAPES, escape);
+        }
+    } else {
+        backend::remove(app, escape);
     }
 }
 
@@ -252,6 +271,14 @@ mod backend {
             })
             .map_err(|e| super::taken(Some(&e.to_string())))
     }
+
+    /// One alone, on the main thread like `clear`.
+    pub fn remove(app: &AppHandle, shortcut: Shortcut) {
+        let handle = app.clone();
+        let _ = crate::busy::on_main(app, "hotkeys::remove", move || {
+            let _ = handle.global_shortcut().unregister(shortcut);
+        });
+    }
 }
 
 /// Linux: Nobi's own grabs on X11, made on the first shortcut that is set.
@@ -270,6 +297,12 @@ mod backend {
     pub fn clear(_app: &AppHandle) {
         if let Some(Ok(grabber)) = GRABBER.get() {
             grabber.clear();
+        }
+    }
+
+    pub fn remove(_app: &AppHandle, shortcut: Shortcut) {
+        if let Some(Ok(grabber)) = GRABBER.get() {
+            grabber.remove(&shortcut);
         }
     }
 

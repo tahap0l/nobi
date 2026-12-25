@@ -25,7 +25,7 @@ import {
 import { Update, updateChip } from "../core/update";
 import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
-import { fitRows, HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
+import { CARD_H, fitRows, HEADER_H, VIEW_GAP } from "../island/layout";
 import { buildDock } from "./dock";
 import { clear, h, icon, refocus } from "./dom";
 import { heardRow } from "./heard-row";
@@ -505,7 +505,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   const layout = () => {
     const fixed = HEADER_H + list.offsetTop + LIST_PAD + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
     const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
-    return { fixed, ...fitRows(heights, PANEL_H - 8 - fixed, ROW_GAP, MORE_ROW_H) };
+    return { fixed, ...fitRows(heights, CARD_H - fixed, ROW_GAP, MORE_ROW_H) };
   };
 
   search.addEventListener("input", () => {
@@ -1128,7 +1128,7 @@ const SENDING_MS = 1500;
  */
 const HOLD_SLACK = 4;
 /** The card's tallest: the island's cap (layout.ts) less the header and that gap. */
-const CARD_MAX_H = PANEL_H - 8 - HEADER_H - VIEW_GAP;
+const CARD_MAX_H = CARD_H - HEADER_H - VIEW_GAP;
 /** The strip at the bottom of the card's body that its "there's more" cue and fade take. */
 const BODY_CUE_ROOM = 32;
 /**

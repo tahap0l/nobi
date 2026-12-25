@@ -119,6 +119,11 @@ fn kind_of(file: Option<&Path>, mine: bool) -> Kind {
     sort(path, mine, shown)
 }
 
+/// What one process is, for whoever has its window.
+pub fn kind(pid: u32) -> Option<Kind> {
+    focus::program_of(pid).map(|path| kind_of(Some(&path), true))
+}
+
 fn last(bundle: &str) -> &str {
     let name = bundle.rsplit('/').next().unwrap_or_default();
     name.strip_suffix(".app").unwrap_or(name)

@@ -380,9 +380,11 @@ ve gece**).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/idle-island-day.webp"><img src="docs/media/tr/idle-island.webp" width="760" alt="Kurt maskotlu açık ada: en üstte noktasıyla biten bir oturum, altında çalışan iki oturum, listenin altında da bir sıra kart: çalan parça, sıradaki not, hava, odak sayacı ve bilgisayar"></picture></p>
 
-- **Ada istediğin gibi.** Üst ya da alt kenarda, ortada ya da köşede, %80 ile %160 arasında bir boyutta. Bir
-  şey olmazken kenara çekilir ya da saati, havayı, sıradaki notunu gösterir. Windows'ta ve macOS'ta,
-  paylaştığın ekranda görünmemesini de seçebilirsin.
+- **Ada istediğin gibi.** İstediğin yere, istediğin ekrana sürükle ya da bir kenara fırlat: kenarlara ve
+  ortaya yapışır, %80 ile %160 arasında bir boyutta. Sekmelerinin ve düğmelerinin [önünde
+  durmaz](docs/kullanim.md#ada-nerede-durur), seni bekleyen her zaman görünür. Bir şey olmazken kenara çekilir
+  ya da saati, havayı, sıradaki notunu gösterir. Windows'ta ve macOS'ta, paylaştığın ekranda görünmemesini de
+  seçebilirsin.
 - **Tek sıra kart.** Oturumların altında **Medya**, **Gün**, **Hava**, **Odak** ve **Sistem**, her biri
   söyleyeceğini bir iki sözcükle söyler. Bir basış kartı açar; işine yaramayanı kaldırabilirsin (**Ayarlar →
   Kartlar**).

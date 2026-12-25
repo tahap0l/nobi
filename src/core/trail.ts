@@ -1,6 +1,7 @@
-// Where the mouse has been on the screen since it was pressed, and how fast it went as it let go.
+// Where the pointer has been on the screen since it was pressed, and how fast it went as it let go of what it carried.
+// The page hears of it from the press on; Rust begins to look only once it has heard that something is carried.
 
-/** The speed is that of the last moment: a hand that has stopped lets go of the mascot still (hold.rs LATELY). */
+/** The speed is that of the last moment: a hand that has stopped lets go of a thing still (hold.rs LATELY). */
 const LATELY_MS = 90;
 /** Less than this says nothing of a speed. */
 const LEAST_MS = 20;
