@@ -22,8 +22,25 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
   Claude Code 2.1.287 on). From 60 % on **Compact** stands beside it and makes room with one press.
 - **A plan's limit says when the session goes on.** Claude Code on a claude.ai plan waits for the reset and carries on by
   itself: *Goes on by itself at 14:05*. Nobi used to call that an error, and the prompt it goes on with yours.
+- **The lantern does the work.** The island opens in its mascot's light: what it reaches appears, near things first. It
+  points at what a request is about, turns away with a card and comes back for the next in that one's colour. While you
+  hold **Hold · Allow** it closes on what will run, by the time you have held; let go, and it opens again. A yes turns the
+  button green with a tick, a no stays pressed, before the card goes. The answer itself is sent as fast as ever, and with
+  reduced motion nothing of this moves.
+- **The time left, on the folded island.** A request you set aside runs down along the pill's edge, in the colour of its
+  level, and turns red for the last twenty seconds.
+- **A session that finishes** closes its ring, and its light goes back to the mascot. Folded, its small mascot hops once.
+- **One look throughout.** Sizes, weights, greys, corners and times come from one scale, by day and by night, on the
+  island, in the mascot's bubble and in the settings; signs in lines of text are drawn like every other icon.
+- **Less on a request's card**: no lines that explain or warn on every one of them. A box that goes on fades out at its
+  end, the tray of low-risk requests shows whole rows, and a full card stands closer rather than scroll a finding away.
+- **Linux:** a HIGH or CRITICAL card has **Answer in terminal** where Allow stands elsewhere.
+- **The settings have their mascot** at the head of every page, and its light on the page's name.
+- **The assistant** shows the three places you asked last; the others are a press away.
 
 ### Fixed
+
+- **Linux: the lantern's beam** no longer has steps in it.
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.

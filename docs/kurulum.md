@@ -970,9 +970,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   kapatınca ya da ada katlanınca — klavye önceden kendisinde olan pencereye geri döner.
 - **YÜKSEK ve KRİTİK terminalde onaylanır.** X11, senin hesabınla çalışan her programın gerçek fare
   üzerinden tıklamasına izin verir ve böyle bir tıklamayı seninkinden ayıran hiçbir şey yoktur; bu
-  yüzden ada Linux'ta YÜKSEK ya da KRİTİK bir isteği asla onaylamaz. Kartı nedenini söyler ve
-  **Terminale bırak** (Cursor isteğinde **Cursor'a bırak**) ile **Reddet** sunar: cevabı terminalde
-  ya da Cursor'da ver. DÜŞÜK ve ORTA istekler her yerde olduğu gibi adada onaylanır.
+  yüzden ada Linux'ta YÜKSEK ya da KRİTİK bir isteği asla onaylamaz. Kartında İzin ver'in
+  yerinde **Terminalde yanıtla** (Cursor isteğinde **Cursor'da yanıtla**) durur, nedenini ipucu söyler. DÜŞÜK ve ORTA istekler her yerde olduğu gibi adada onaylanır.
 - **Tıklama koruması** XInput2 ham olaylarını okur ve her basışta arkasındaki aygıtı X sunucusuna
   sorar: XTEST aygıtından gelen tıklamalar — `xdotool` gibi araçların kullandığı, bir programın
   sonradan eklediği dahil — reddedilir. Gerçek fare aygıtı üzerinden basan bir programı
@@ -1110,7 +1109,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
   kaldırdıysa ya da kapattıysa (`Hidden=true`, `X-GNOME-Autostart-enabled=false`) **Ayarlar →
   Genel**'deki anahtar da buna uyup kapanır. Oradan yeniden aç.
 - **YÜKSEK ya da KRİTİK bir kartta İzin ver düğmesi yok.** Linux'ta bu bilerek böyle (bkz.
-  [Linux'ta neler farklı](#linuxta-neler-farklı)): **Terminale bırak**'ı seçip terminalde cevap ver
+  [Linux'ta neler farklı](#linuxta-neler-farklı)): **Terminalde yanıtla**'ya basıp orada karar ver
   ya da isteği reddet.
 - **Onay reddedildi: fiziksel tıklama değil.** Uzak masaüstü araçları ve `xdotool` XTEST tıklamaları gönderir;
   koruma bunları reddeder. Gerçek fareyi kullan ya da **Ayarlar → Güvenlik → Yalnızca gerçek bir tıklama

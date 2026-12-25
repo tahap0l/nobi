@@ -120,7 +120,7 @@ test("no rule names a colour variable that is not there", () => {
     const css = read(path);
     for (const m of css.matchAll(/(--[\w-]+)\s*:/g)) known.add(m[1]);
     // Set from script, with nothing in the stylesheet to fall back on.
-    for (const name of ["--n", "--i", "--p", "--left", "--part", "--used", "--size", "--aim", "--flare", "--gap", "--fillet", "--from", "--x", "--y", "--c", "--h", "--w", "--d", "--lines", "--folds-for", "--folds-after", "--cal"]) known.add(name);
+    for (const name of ["--i", "--p", "--left", "--part", "--used", "--size", "--of", "--to-x", "--to-y", "--flare", "--gap", "--fillet", "--from", "--x", "--y", "--c", "--h", "--w", "--d", "--lines", "--folds-for", "--folds-after", "--cal"]) known.add(name);
     const lost = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]).filter((name) => !known.has(name)));
     assert.deepEqual([...lost], [], path);
   }

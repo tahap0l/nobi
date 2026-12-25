@@ -205,6 +205,8 @@ export class Island {
   private owlFolds = false;
   private foldsSince = 0;
   private light!: Light;
+  /** Its size changes just now: words that have no room yet are cut without dots (style.css). */
+  private onItsWay = false;
   /** On the pill: how much time is left for the request that waits. */
   private readonly edge = new EdgeClock();
   /** So far to the right of the island's own corner lies what it holds, while it isn't as wide as that. */
@@ -2481,6 +2483,7 @@ export class Island {
     this.height.step(dt, nowMs);
     this.radius.step(dt, nowMs);
     this.applyGeometry();
+    if (this.settling !== this.onItsWay) this.islandEl.toggleAttribute("data-moves", (this.onItsWay = this.settling));
 
     // By the height the island goes to: the mascot has one way there, whatever the island does meanwhile.
     const place = owlPlacement(State.mode, State.view, this.height.target);

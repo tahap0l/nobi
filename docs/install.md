@@ -965,8 +965,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   goes back to the window that had it before.
 - **HIGH and CRITICAL are approved in the terminal.** X11 lets any program running as you click
   through the real mouse, and nothing in such a click tells it from yours, so the island never
-  approves a HIGH or CRITICAL request on Linux. Its card says why and offers **Hand to terminal**
-  (**Hand to Cursor** for a Cursor request) and **Deny**: answer in the terminal, or in Cursor.
+  approves a HIGH or CRITICAL request on Linux. Where Allow stands elsewhere, its card has **Answer in terminal**
+  (**Answer in Cursor** for a Cursor request), and its tooltip says why.
   LOW and MEDIUM requests are approved on the island as everywhere else.
 - **The click guard** reads XInput2 raw events and asks the X server about the device behind every
   press: clicks from an XTEST device — what `xdotool` and similar tools use, including one a
@@ -1104,8 +1104,8 @@ command.
   `X-GNOME-Autostart-enabled=false`), the switch in **Settings → General** turns off to match.
   Switch it on again there.
 - **A HIGH or CRITICAL card has no Allow button.** That is on purpose on Linux (see
-  [What's different on Linux](#whats-different-on-linux)): choose **Hand to terminal** and answer
-  in the terminal, or deny the request.
+  [What's different on Linux](#whats-different-on-linux)): press **Answer in terminal** and
+  decide there, or deny the request.
 - **Approval refused: not a physical click.** Remote-desktop tools and `xdotool` send XTEST clicks, which the
   guard refuses. Use the real mouse, or switch off **Settings → Safety → Only a real click counts** (LOW and
   MEDIUM only). If you swapped the mouse buttons (left-handed, with `xmodmap` or `xinput`), the guard follows
