@@ -156,10 +156,10 @@ test("the agents on the page are those of the installation guide, and can do wha
     return names.split(", ").map((name) => ({ name, answers: /\bon the island/i.test(requests), brake: brake !== "—", tell: tell.startsWith("Yes") }));
   });
   assert.deepEqual(agents().map(({ id, ...agent }) => agent), told);
-  // And those the relay knows by name.
-  const relay = readFileSync(`${site}../hook/src/main.rs`, "utf8");
-  const known = ["fn shown_only", "fn agent_name"].flatMap((name) => [...relay.slice(relay.indexOf(name)).split("\n}")[0].matchAll(/"(\w+)" => /g)].map((m) => m[1]));
-  assert.deepEqual(agents().map(({ id }) => id).sort(), [...new Set(known)].sort());
+  // And those the relay has a row for.
+  const relay = readFileSync(`${site}../hook/src/table.rs`, "utf8");
+  const known = [...relay.split("pub const ROWS")[1].split("\n];")[0].matchAll(/\btag: "([\w-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(agents().map(({ id }) => id).sort(), known.sort());
 });
 
 test("what the page says can be checked is held by a test of that name", () => {
