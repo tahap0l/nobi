@@ -941,7 +941,7 @@ code.path,
 .agent-card.there .agent-mark { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
 /* A picture has a ground and corners of its own. */
 .agent-mark:has(> .app-mark) { border-radius: 0; background: none; }
-.modal .notice + .diff-stats { margin-top: 14px; }
+.modal .notice + .diff-head { margin-top: 14px; }
 
 .health { margin-top: 16px; padding: 16px 18px; border-radius: 18px; background: var(--sunk); }
 .health.running { display: flex; align-items: center; gap: 11px; color: var(--muted); }
@@ -964,16 +964,23 @@ code.path,
 .lost .notice { margin-top: 0; }
 .lost .btn-row { margin-top: 12px; }
 
-.diff-stats { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; font: 600 12.5px var(--mono); font-variant-ligatures: none; }
+.diff-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-bottom: 11px; }
+.diff-says { margin: 0; color: var(--strong); font-weight: 500; }
+.diff-stats { display: flex; gap: 10px; margin-left: auto; font: 600 12.5px var(--mono); font-variant-ligatures: none; }
 .ds-add { color: var(--green-ink); }
 .ds-del { color: var(--red-ink); }
-.diff { max-height: min(46vh, 420px); padding: 11px 0; }
-.dl { display: block; min-width: max-content; padding: 0 16px; white-space: pre; }
+.diff { max-height: min(46vh, 420px); padding: 11px 0; tab-size: 4; }
+/* A hook is one long line: all of it is there to be read, what doesn't fit under where it begins. */
+.dl { --in: 0; display: block; padding: 0 16px 0 calc(16px + (var(--in) + 2) * 1ch); overflow-wrap: anywhere; text-indent: calc((var(--in) + 2) * -1ch); white-space: pre-wrap; }
 .dl-add { background: rgba(var(--low-rgb), 0.19); }
 .dl-del { background: rgba(var(--critical-rgb), 0.16); }
 .dl-hunk { color: var(--blue-ink); }
 .dl-meta { color: var(--muted); }
 .dl-ctx { color: var(--text-2); }
+/* A comma more on a line of the user's own, or one less. */
+.comma-comes,
+.comma-goes { border-radius: 3px; background: rgba(var(--low-rgb), 0.38); color: var(--strong); }
+.comma-goes { background: rgba(var(--critical-rgb), 0.32); }
 .backup-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; color: var(--muted); }
 .backup-line code { color: var(--text); font: 500 12.5px var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
 

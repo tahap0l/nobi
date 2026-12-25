@@ -182,6 +182,14 @@ export interface HookPreview {
   settingsPath: string;
   /** Hand back to hooksApply so only the reviewed diff is ever written. */
   fingerprint: string;
+  /** So many hooks come to a file that had none of Nobi's; 0 for any other change. */
+  hooks: number;
+  /** Nobi's plugin for Claude Code comes with them. */
+  plugin: boolean;
+  /** The file is Nobi's alone. */
+  ownFile: boolean;
+  /** Whatever in the file isn't Nobi's stays as it is. */
+  kept: boolean;
 }
 
 export type AgentProvider = "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode";

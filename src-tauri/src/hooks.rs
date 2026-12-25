@@ -5,9 +5,9 @@
 // anybody else's hooks, show the diff, and write only after an explicit click.
 // What is written is exactly what the diff showed: a preview keeps the bytes it
 // was made from and the bytes it would write, and applying writes those or
-// nothing. The diff compares the file's own text with the text that replaces it,
-// written in the file's own layout (indent, line endings, BOM), so whatever else
-// a rewrite would change is visible too.
+// nothing. What is Nobi's is written into the file's own text and nothing else in
+// it moves (`jsonc::rewritten`), so the diff has Nobi's lines in it and no others;
+// it compares the two texts, and whatever else changed would be seen there.
 //
 // Uninstall removes Nobi's own commands and nothing else: a matcher group
 // shared with somebody else's hook keeps that hook, every other key keeps its
@@ -165,6 +165,35 @@ pub struct HookPreview {
     pub settings_path: String,
     /// Names this exact preview: `apply` writes what it showed, or nothing.
     pub fingerprint: String,
+    #[serde(flatten)]
+    pub sum: Sum,
+}
+
+impl HookPreview {
+    /// What the user has to look at before `change` is written; it is remembered as it is shown.
+    pub(crate) fn of(change: Change) -> HookPreview {
+        HookPreview {
+            diff: change.diff.clone(),
+            backup: change.backup_text(),
+            settings_path: change.path_text(),
+            sum: change.sum,
+            fingerprint: remember(change),
+        }
+    }
+}
+
+/// A change in a word, for the line above the diff (src/settings/review.ts).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sum {
+    /// So many hooks come to a file that had none of Nobi's.
+    pub hooks: usize,
+    /// Nobi's plugin comes with them (`claude_mod.rs`).
+    pub plugin: bool,
+    /// The file is Nobi's own, whole.
+    pub own_file: bool,
+    /// Whatever in the file isn't Nobi's stays as it is, to the letter, but for the comma before a new neighbour.
+    pub kept: bool,
 }
 
 /// Claude Code's user settings: ~/.claude/settings.json, or settings.json in
@@ -624,7 +653,37 @@ fn prepare(install: bool, events: &[String]) -> Result<Change, String> {
     let mut next = if install { with_events(&current, events)? } else { without_ours(&current)? };
     let needs_relay = !installed_events(&next).0.is_empty();
     claude_mod::set(&mut next, needs_relay);
-    Change::new(path, before, &current, &next, install, needs_relay)
+    let sum = sum_of(&current, &next)?;
+    Ok(Change::new(path, before, &current, &next, install, needs_relay)?.saying(sum))
+}
+
+/// What a change of Claude Code's settings comes to.
+fn sum_of(current: &Value, next: &Value) -> Result<Sum, String> {
+    let hooks = |settings: &Value| installed_events(settings).0.iter().filter(|event| *event != STATUS_LINE).count();
+    let has_plugin = |settings: &Value| claude_mod::stands(settings) == Stands::In;
+    let is_new = hooks(current) == 0;
+    Ok(Sum {
+        hooks: if is_new { hooks(next) } else { 0 },
+        plugin: is_new && !has_plugin(current) && has_plugin(next),
+        own_file: false,
+        kept: keeps(&theirs(current)?, &theirs(next)?),
+    })
+}
+
+/// Whether all that is in `before` is in `after`, as it was: both without what is Nobi's.
+pub(crate) fn keeps(before: &Value, after: &Value) -> bool {
+    before.as_object().into_iter().flatten().all(|(key, value)| after.get(key) == Some(value))
+}
+
+/// What in Claude Code's settings isn't Nobi's. The user's own status line is, as it stands there: with Nobi
+/// reading along it is another.
+fn theirs(settings: &Value) -> Result<Value, String> {
+    let mut rest = without_ours(settings)?;
+    claude_mod::set(&mut rest, false);
+    if status_line_owner(settings) == StatusLineOwner::Shared {
+        rest["statusLine"] = settings["statusLine"].clone();
+    }
+    Ok(rest)
 }
 
 /// The diff the user has to look at before anything is written. Remembered
@@ -634,9 +693,7 @@ pub fn preview(install: bool, events: &[String]) -> Result<HookPreview, String> 
     if change.needs_relay && !relay_ready() {
         return Err(RELAY_MISSING.into());
     }
-    let (diff, backup, settings_path) = (change.diff.clone(), change.backup_text(), change.path_text());
-    let fingerprint = remember(change);
-    Ok(HookPreview { diff, backup, settings_path, fingerprint })
+    Ok(HookPreview::of(change))
 }
 
 /// Writes exactly what the preview `fingerprint` showed, after taking a dated
@@ -694,13 +751,17 @@ pub(crate) struct Change {
     pub needs_relay: bool,
     /// The file is Nobi's own and goes away whole, after its backup is kept.
     pub delete: bool,
+    pub sum: Sum,
+    /// Written into the file's own text: what differs, and nothing else.
+    in_place: bool,
 }
 
 impl Change {
-    /// The change from `current` (parsed from `before`) to `next`, rendered in
-    /// the file's own layout. When nothing changes, nothing is rewritten. A file with
-    /// comments keeps them: only the entries that differ are written into it, and where
-    /// a comment stands inside one of those, it is left to the user.
+    /// The change from `current` (parsed from `before`) to `next`. What differs is
+    /// written into the file's own text, and nothing else in it moves; a file nobody
+    /// can do that to is written anew in its own indent, and the diff shows all of it.
+    /// Not one with comments, which would be lost: where one stands inside what would
+    /// change, it is left to the user. When nothing changes, nothing is written.
     pub(crate) fn new(
         path: PathBuf,
         before: Option<Vec<u8>>,
@@ -712,22 +773,29 @@ impl Change {
         let same = current == next;
         let layout = Layout::of(before.as_deref());
         let text = text_of(before.as_deref());
-        let after = if same {
-            before.clone().unwrap_or_default()
-        } else if crate::jsonc::has_comments(&text) {
-            layout.render_into(&text, current, next).ok_or_else(|| {
-                say!(
+        let into = if same { before.clone().or_else(|| Some(Vec::new())) } else { layout.write_into(&text, next) };
+        let in_place = into.is_some();
+        let after = match into {
+            Some(after) => after,
+            None if crate::jsonc::has_comments(&text) => {
+                return Err(say!(
                     "{path} has comments inside the entries Nobi would change. Move them out of there, then try again — Nobi won't write over them.",
                     "{path} dosyasında, Nobi'nin değiştireceği girdilerin içinde yorumlar var. Onları oradan çıkarıp tekrar dene — Nobi üzerlerine yazmayacak.",
                     path = path.display()
-                )
-            })?
-        } else {
-            layout.render(next)
+                ));
+            }
+            None => layout.render(next),
         };
-        let diff = unified_diff(&text_of(before.as_deref()), &text_of(Some(&after)));
+        let diff = unified_diff(&text, &text_of(Some(&after)));
         let backup = before.as_ref().filter(|_| !same).map(|_| backup_path(&path));
-        Ok(Change { path, before, after, diff, backup, install, needs_relay, delete: false })
+        let sum = Sum::default();
+        Ok(Change { path, before, after, diff, backup, install, needs_relay, delete: false, sum, in_place })
+    }
+
+    /// With what the review says above the diff. That nothing of the user's changes it only says of a file
+    /// whose own text was kept.
+    pub(crate) fn saying(self, sum: Sum) -> Change {
+        Change { sum: Sum { kept: sum.kept && self.in_place, ..sum }, ..self }
     }
 
     /// A file Nobi writes whole (a hook file or plugin of its own): `after`
@@ -735,7 +803,8 @@ impl Change {
     pub(crate) fn whole(path: PathBuf, before: Option<Vec<u8>>, after: Vec<u8>, needs_relay: bool) -> Change {
         let diff = unified_diff(&text_of(before.as_deref()), &text_of(Some(&after)));
         let backup = before.as_ref().filter(|now| **now != after).map(|_| backup_path(&path));
-        Change { path, before, after, diff, backup, install: true, needs_relay, delete: false }
+        let sum = Sum { own_file: true, kept: true, ..Sum::default() };
+        Change { path, before, after, diff, backup, install: true, needs_relay, delete: false, sum, in_place: false }
     }
 
     /// Taking Nobi's own file away: the diff shows every line going.
@@ -743,7 +812,9 @@ impl Change {
         let diff = unified_diff(&text_of(before.as_deref()), "");
         let backup = before.as_ref().map(|_| backup_path(&path));
         let delete = before.is_some();
-        Change { path, before, after: Vec::new(), diff, backup, install: false, needs_relay: false, delete }
+        let sum = Sum { own_file: true, kept: true, ..Sum::default() };
+        let after = Vec::new();
+        Change { path, before, after, diff, backup, install: false, needs_relay: false, delete, sum, in_place: false }
     }
 
     /// Whether applying it writes anything.
@@ -1152,10 +1223,10 @@ fn install_relay(src: &Path, dest: &Path) -> bool {
 
 // ── The file's own layout ─────────────────────────────────────────────────────
 
-/// How a JSON file is laid out, so a rewrite keeps the user's style: their
-/// indent, line endings, BOM and final newline. What serde normalises anyway (a
-/// duplicate key, the spelling of a number or an escape) shows in the diff,
-/// which compares text, not parsed values.
+/// How a JSON file is laid out: its indent, line endings, BOM and final newline.
+/// What Nobi writes into it goes by them, and so does a file that has to be written
+/// anew. What serde normalises then (a duplicate key, the spelling of a number or an
+/// escape) shows in the diff, which compares text, not parsed values.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Layout {
     bom: bool,
@@ -1209,23 +1280,22 @@ impl Layout {
 }
 
 impl Layout {
-    /// `text`, a file with comments, with the entries of its outermost object that differ
-    /// between `current` and `next` written into it, and not another letter changed.
-    fn render_into(&self, text: &str, current: &Value, next: &Value) -> Option<Vec<u8>> {
-        let (before, after) = (current.as_object()?, next.as_object()?);
-        let mut text = text.to_string();
-        for key in before.keys().filter(|key| !after.contains_key(*key)) {
-            text = crate::jsonc::with_member(&text, key, None, &self.indent)?;
-        }
-        let plain = Layout { bom: false, final_newline: false, ..self.clone() };
-        for (key, value) in after.iter().filter(|(key, value)| before.get(*key) != Some(value)) {
-            let lines = String::from_utf8(plain.render(value)).ok()?.replace('\n', &format!("\n{}", self.indent));
-            text = crate::jsonc::with_member(&text, key, Some(&lines), &self.indent)?;
-        }
-        // What was written has to say what was meant, or nothing is.
-        (crate::jsonc::parse(&text).as_ref() == Some(next)).then(|| {
+    /// `text` with what makes it say `next` written into it, and not another letter changed; None when that can't
+    /// be done. A file that isn't there yet begins with nothing in it.
+    fn write_into(&self, text: &str, next: &Value) -> Option<Vec<u8>> {
+        let new = if self.crlf { "{}\r\n" } else { "{}\n" };
+        let text = if text.trim().is_empty() { new } else { text };
+        let written = crate::jsonc::rewritten(text, next, &self.indent)?;
+        // What was written has to say what was meant, or nothing is; and to whoever takes no comments, too, where
+        // the file could be read without them.
+        let reads = if crate::jsonc::has_comments(text) {
+            crate::jsonc::parse(&written)
+        } else {
+            serde_json::from_str(&written).ok()
+        };
+        (reads.as_ref() == Some(next)).then(|| {
             let mut out = if self.bom { vec![0xEF, 0xBB, 0xBF] } else { Vec::new() };
-            out.extend_from_slice(text.as_bytes());
+            out.extend_from_slice(written.as_bytes());
             out
         })
     }
@@ -1260,14 +1330,13 @@ fn shown(line: &str) -> std::borrow::Cow<'_, str> {
 /// Settings files are short, so a plain LCS over the lines between the common
 /// head and tail is the simplest honest diff.
 ///
-/// A rewrite writes one kind of line ending throughout (`Layout`). When that
-/// changes any line's ending — a file that mixes CRLF and LF — line endings
-/// count as part of the lines, a carriage return shows as ␍, and a note on
-/// top says so: no byte changes behind a line shown as unchanged.
+/// What is written into a file keeps the endings of its lines. A file that is written
+/// anew has one kind throughout (`Layout`), and where that changes any line's — a file
+/// that mixed CRLF and LF — line endings count as part of the lines, a carriage return
+/// shows as ␍, and a note on top says so: no byte changes behind a line shown as unchanged.
 pub(crate) fn unified_diff(before: &str, after: &str) -> String {
     let (was, now) = (endings(before), endings(after));
-    let mixed = |e: (bool, bool)| e.0 && e.1;
-    let endings_change = mixed(was) || mixed(now) || (was != (false, false) && now != (false, false) && was != now);
+    let endings_change = was != (false, false) && now != (false, false) && was != now;
     fn lines(text: &str, with_endings: bool) -> Vec<&str> {
         if with_endings {
             text.split_inclusive('\n').map(|l| l.strip_suffix('\n').unwrap_or(l)).collect()
@@ -1673,16 +1742,38 @@ mod tests {
         assert_eq!(with_short_folders("nobi-hook.exe", short), None);
     }
 
-    /// A file whose lines end in CRLF and LF alike is written
-    /// with one of them throughout, and the diff shows every line that changes.
+    /// The reviewed change of a file that holds `before`, to what `next` makes of it.
+    fn change_of(before: &str, next: impl Fn(&Value) -> Value) -> Change {
+        let current = parse_settings(before.as_bytes(), WHERE).unwrap();
+        let next = next(&current);
+        Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &current, &next, true, true).unwrap()
+    }
+
+    fn with_stop(current: &Value) -> Value {
+        merged(current, &["Stop".to_string()])
+    }
+
+    /// Nobi has nothing for the middle of a list. Whoever had would write the whole file anew.
+    fn with_a_list_that_grows_inside(current: &Value) -> Value {
+        let mut next = current.clone();
+        next["list"] = json!([1, 2, 3]);
+        next
+    }
+
+    /// A file whose lines end in CRLF and LF alike keeps every one of them. Written anew it
+    /// has one of them throughout, and the diff shows every line that changes.
     #[test]
     fn a_line_ending_that_changes_shows_in_the_diff() {
-        let before = "{\r\n  \"model\": \"opus\",\n  \"theme\": \"dark\"\n}\n";
-        let current: Value = serde_json::from_str(before).unwrap();
-        let next = merged(&current, &["Stop".to_string()]);
-        let change =
-            Change::new(PathBuf::from("settings.json"), Some(before.as_bytes().to_vec()), &current, &next, true, true)
-                .unwrap();
+        let before = "{\r\n  \"model\": \"opus\",\n  \"list\": [1, 3]\n}\n";
+        let kept = change_of(before, with_stop);
+        let after = String::from_utf8(kept.after).unwrap();
+        assert!(
+            after.starts_with("{\r\n  \"model\": \"opus\",\n  \"list\": [1, 3],\r\n  \"hooks\": {\r\n"),
+            "{after:?}"
+        );
+        assert!(!kept.diff.contains('\u{240D}') && !kept.diff.starts_with("@@"), "{}", kept.diff);
+
+        let change = change_of(before, with_a_list_that_grows_inside);
         let after = String::from_utf8(change.after.clone()).unwrap();
         assert_eq!(after.matches("\r\n").count(), after.matches('\n').count(), "CRLF throughout");
         let diff = &change.diff;
@@ -1690,20 +1781,14 @@ mod tests {
         assert!(diff.contains("CRLF"), "{diff}");
         assert!(diff.contains("-   \"model\": \"opus\",\n"), "{diff}");
         assert!(diff.contains("+   \"model\": \"opus\",\u{240D}\n"), "{diff}");
-        assert!(diff.contains("-   \"theme\": \"dark\"\n"), "{diff}");
         // A file that is CRLF throughout stays CRLF and diffs as before.
         let uniform = before.replace("\r\n", "\n").replace('\n', "\r\n");
-        let current: Value = serde_json::from_str(&uniform).unwrap();
-        let next = merged(&current, &["Stop".to_string()]);
-        let change =
-            Change::new(PathBuf::from("settings.json"), Some(uniform.into_bytes()), &current, &next, true, true)
-                .unwrap();
-        assert!(!change.diff.contains('\u{240D}') && !change.diff.starts_with("@@"), "{}", change.diff);
-        assert!(
-            change.diff.contains("    \"theme\": \"dark\"") || change.diff.contains("  \"theme\""),
-            "{}",
-            change.diff
-        );
+        for change in [change_of(&uniform, with_stop), change_of(&uniform, with_a_list_that_grows_inside)] {
+            let after = String::from_utf8(change.after).unwrap();
+            assert_eq!(after.matches("\r\n").count(), after.matches('\n').count(), "{after:?}");
+            assert!(!change.diff.contains('\u{240D}') && !change.diff.starts_with("@@"), "{}", change.diff);
+            assert!(change.diff.contains("    \"model\": \"opus\""), "{}", change.diff);
+        }
         assert_eq!(unified_diff("a\r\nb\n", "a\r\nb\n"), pick("No change.", "Değişiklik yok."));
     }
 
@@ -1829,21 +1914,140 @@ mod tests {
 
     #[test]
     fn the_diff_shows_what_a_rewrite_normalises() {
-        // A duplicated key keeps only its last value once parsed; the diff is of
-        // the text, so the line that disappears is shown.
-        let before = "{\n  \"model\": \"sonnet\",\n  \"model\": \"opus\"\n}\n";
-        let value = parse_settings(before.as_bytes(), WHERE).unwrap();
-        let next = merged(&value, &["Stop".to_string()]);
-        let change =
-            Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &next, true, true).unwrap();
-        assert!(change.diff.contains("-   \"model\": \"sonnet\","), "{}", change.diff);
-        assert!(change.diff.contains("+   \"hooks\": {"), "{}", change.diff);
+        // A duplicated key keeps only its last value once parsed. It isn't touched as long as Nobi writes into
+        // the file; written anew, the line that disappears is shown, as the diff is of the text.
+        let before = "{\n  \"model\": \"sonnet\",\n  \"model\": \"opus\",\n  \"list\": [1, 3]\n}\n";
+        let kept = change_of(before, with_stop);
+        assert!(kept.diff.contains("+   \"hooks\": {") && !kept.diff.contains("-   \"model\""), "{}", kept.diff);
+        assert!(String::from_utf8_lossy(&kept.after).contains("\"sonnet\""));
+        let anew = change_of(before, with_a_list_that_grows_inside);
+        assert!(anew.diff.contains("-   \"model\": \"sonnet\","), "{}", anew.diff);
+        let claim = Sum { kept: true, ..Sum::default() };
+        assert!(kept.saying(claim).sum.kept && !anew.saying(claim).sum.kept, "nobody says of that file that it stays");
         // Nothing to change: nothing rewritten, no backup, "No change."
-        let same =
-            Change::new(PathBuf::from("x/settings.json"), Some(before.into()), &value, &value, true, false).unwrap();
+        let same = change_of(before, Value::clone);
         assert!(!same.changes());
         assert_eq!(same.backup, None);
         assert!(!same.diff.contains("\n+") && !same.diff.starts_with('+'));
+    }
+
+    /// The lines of `diff` that begin with `mark`, without it.
+    fn lines<'a>(diff: &'a str, mark: &str) -> Vec<&'a str> {
+        diff.lines().filter_map(|line| line.strip_prefix(mark)).collect()
+    }
+
+    /// The report that led to it: a list on one line stood there as removed and added again.
+    #[test]
+    fn the_diff_has_nobis_lines_in_it_and_a_comma() {
+        let _home = home_lock();
+        let own = "{\n  \"permissions\": {\n    \"allow\": [\"Bash(npm test)\", \"Bash(git status)\"]\n  },\n  \"model\": \"opus\"\n}\n";
+        let change = change_of(own, |current| {
+            let mut next = merged(current, &all_events());
+            claude_mod::set(&mut next, true);
+            next
+        });
+        assert_eq!(lines(&change.diff, "- "), ["  \"model\": \"opus\""]);
+        let added = lines(&change.diff, "+ ");
+        assert_eq!(added[0], "  \"model\": \"opus\",");
+        // A line for each hook, whole.
+        for (event, timeout) in HOOK_EVENTS {
+            let hook = json!(hook_command(event));
+            let line = format!(
+                "    \"{event}\": [{{ \"hooks\": [{{ \"type\": \"command\", \"command\": {hook}, \"timeout\": {timeout} }}] }}]"
+            );
+            assert_eq!(added.iter().filter(|added| added.trim_end_matches(',') == line).count(), 1, "{line}");
+        }
+        assert_eq!(added.len(), 1 + HOOK_EVENTS.len() + 2 + 6, "{}", change.diff);
+    }
+
+    /// What stands above the diff is counted, and that nothing of the user's changes is said only where it is so.
+    #[test]
+    fn the_review_says_what_comes_and_whether_the_rest_stays() {
+        let home = TempHome::new("sums");
+        let relay = settings::hook_exe_path();
+        for dir in [settings_path().parent().unwrap(), relay.parent().unwrap()] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(&relay, b"relay").unwrap();
+        let sum = |file: &str, install: bool, events: &[String]| {
+            std::fs::write(settings_path(), file).unwrap();
+            preview(install, events).unwrap().sum
+        };
+        let new = |hooks: usize| Sum { hooks, plugin: true, own_file: false, kept: true };
+        let own = "{\n  \"hooks\": { \"Stop\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"other\" } ] } ] },\n  \"a\": 1\n}\n";
+        for file in ["", "{}", own, "{\"a\":[1,2]}"] {
+            assert_eq!(sum(file, true, &all_events()), new(14), "{file}");
+            assert_eq!(sum(file, true, &["Stop".into(), "SessionEnd".into()]), new(2), "{file}");
+        }
+        // Connected, another choice of events, and disconnected again: nothing is new, and the rest is as it was.
+        std::fs::write(settings_path(), own).unwrap();
+        apply(true, &preview(true, &all_events()).unwrap().fingerprint).unwrap();
+        let connected = std::fs::read_to_string(settings_path()).unwrap();
+        let rest = Sum { kept: true, ..Sum::default() };
+        assert_eq!(sum(&connected, true, &["Stop".into()]), rest);
+        assert_eq!(sum(&connected, false, &[]), rest);
+        apply(false, &preview(false, &[]).unwrap().fingerprint).unwrap();
+        assert_eq!(std::fs::read_to_string(settings_path()).unwrap(), own, "to the letter");
+        // A status line of the user's own that Nobi reads along with is another line in their file, and back.
+        let line = "{ \"statusLine\": { \"type\": \"command\", \"command\": \"mine\" } }";
+        let with_line = [all_events(), vec![STATUS_LINE.to_string()]].concat();
+        assert_eq!(sum(line, true, &with_line), Sum { kept: cfg!(windows), ..new(14) });
+        assert_eq!(sum("{}", true, &with_line), new(14), "Nobi's own takes nobody's place, and is no hook");
+        #[cfg(unix)]
+        {
+            apply(
+                true,
+                &{
+                    std::fs::write(settings_path(), line).unwrap();
+                    preview(true, &with_line).unwrap()
+                }
+                .fingerprint,
+            )
+            .unwrap();
+            assert!(!preview(false, &[]).unwrap().sum.kept);
+        }
+        drop(home);
+    }
+
+    /// Whatever Claude Code's file looks like, Nobi's connection comes with nothing of it changed, and goes without
+    /// a trace.
+    #[test]
+    fn any_file_is_what_it_was_once_nobi_has_gone() {
+        use crate::jsonc::tests::{any_object, Dice, Style};
+        let _home = home_lock();
+        let hook = |command: &str| json!({ "type": "command", "command": command });
+        for seed in 1..=300 {
+            let dice = &mut Dice(seed * 0x2545_F491);
+            let mut own = any_object(dice, 2);
+            let events = ["Stop", "PreToolUse", "Other"];
+            let hooks = (0..dice.below(4)).map(|n| {
+                let group = json!([{ "matcher": "*", "hooks": [hook("~/bin/a.sh"), hook("echo nobi-hook")] }]);
+                (events[n % 3].to_string(), group)
+            });
+            let hooks: serde_json::Map<String, Value> = hooks.collect();
+            if !hooks.is_empty() {
+                own["hooks"] = Value::Object(hooks);
+            }
+            let style = Style::any(dice);
+            let file = style.write(&own, dice);
+            let connect = |current: &Value| {
+                let mut next = merged(current, &all_events());
+                claude_mod::set(&mut next, true);
+                next
+            };
+            let with = change_of(&file.text, connect);
+            let text = String::from_utf8(with.after.clone()).unwrap();
+            assert!(with.in_place && sum_of(&own, &connect(&own)).unwrap().kept, "{seed}: {text}");
+            // Taken letter by letter it is all still there.
+            let mut left = text.chars();
+            assert!(file.text.chars().all(|c| left.any(|other| other == c)), "{seed}:\n{}", with.diff);
+            let back = change_of(&text, |current| {
+                let mut next = without_ours(current).unwrap();
+                claude_mod::set(&mut next, false);
+                next
+            });
+            assert_eq!(String::from_utf8(back.after).unwrap(), file.text, "{seed}");
+        }
     }
 
     #[test]
@@ -2170,17 +2374,21 @@ mod tests {
         let next = merged(&value, &["Stop".to_string()]);
         let change = Change::new(path(), Some(before.into()), &value, &next, true, true).unwrap();
         let after = String::from_utf8(change.after.clone()).unwrap();
-        assert!(after.contains("  // my theme\n") && after.contains("\n  \"hooks\": {\n    \"Stop\": ["), "{after}");
+        assert!(after.starts_with(before.trim_end_matches("}\n")), "{after}");
+        assert!(after.contains("\n  \"hooks\": {\n    \"Stop\": [{ ") && after.ends_with("\n  },\n}\n"), "{after}");
         assert!(!change.diff.lines().any(|line| line.starts_with('-') && line.contains("theme")), "{}", change.diff);
         // And without them it is what it was.
         let with = parse_settings(after.as_bytes(), WHERE).unwrap();
         let gone = Change::new(path(), Some(after.into()), &with, &without_ours(&with).unwrap(), false, false).unwrap();
         assert_eq!(String::from_utf8(gone.after).unwrap(), before);
-        // A comment among the hooks themselves is the user's to move.
+        // A comment among the hooks stays there, too. One inside an entry of Nobi's is the user's to move.
         let inside = "{ \"hooks\": { // mine\n \"Stop\": [] } }";
-        let value = parse_settings(inside.as_bytes(), WHERE).unwrap();
-        let next = merged(&value, &["Stop".to_string()]);
-        let refused = Change::new(path(), Some(inside.into()), &value, &next, true, true).err().unwrap();
+        let after = String::from_utf8(change_of(inside, with_stop).after).unwrap();
+        assert!(after.starts_with("{ \"hooks\": { // mine\n \"Stop\": [\n"), "{after}");
+        let noted = after.replacen("\"timeout\"", "/* why? */ \"timeout\"", 1);
+        let value = parse_settings(noted.as_bytes(), WHERE).unwrap();
+        let next = without_ours(&value).unwrap();
+        let refused = Change::new(path(), Some(noted.into()), &value, &next, false, false).err().unwrap();
         assert!(refused.contains("comments"), "{refused}");
     }
 

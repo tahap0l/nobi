@@ -1,5 +1,5 @@
 {
-  "about": "Rust's diff of a settings or hooks file (hooks.rs unified_diff) and how the review dialog reads it (src/settings/review.ts diffLines). contract.rs checks the diff, tests/review-diff.test.mjs the reading. diffTr is the diff when Nobi speaks Turkish, where it differs.",
+  "about": "Rust's diff of a settings or hooks file (hooks.rs unified_diff) and how the review dialog reads it (src/settings/review.ts diffLines). contract.rs checks the diff, tests/review-diff.test.mjs the reading. view is what the dialog makes of it where that is less than all of its lines: one that only has a comma more or less stands there once, the comma marked (|,| here). diffTr is the diff when Nobi speaks Turkish, where it differs.",
   "cases": [
     {
       "name": "a plain add",
@@ -8,7 +8,37 @@
       "diff": "  {\n-   \"a\": 1\n+   \"a\": 1,\n+   \"b\": 2\n  }\n",
       "classes": ["ctx", "del", "add", "add", "ctx"],
       "added": 2,
-      "removed": 1
+      "removed": 1,
+      "view": { "classes": ["ctx", "ctx", "add", "ctx"], "commas": ["  \"a\": 1|,|"], "added": 1, "removed": 0 }
+    },
+    {
+      "name": "a hook below the user's own lines, the last of which takes a comma",
+      "before": "{\n  \"allow\": [\"npm test\"],\n  \"model\": \"opus\"\n}\n",
+      "after": "{\n  \"allow\": [\"npm test\"],\n  \"model\": \"opus\",\n  \"hooks\": { \"Stop\": [] }\n}\n",
+      "diff": "  {\n    \"allow\": [\"npm test\"],\n-   \"model\": \"opus\"\n+   \"model\": \"opus\",\n+   \"hooks\": { \"Stop\": [] }\n  }\n",
+      "classes": ["ctx", "ctx", "del", "add", "add", "ctx"],
+      "added": 2,
+      "removed": 1,
+      "view": { "classes": ["ctx", "ctx", "ctx", "add", "ctx"], "commas": ["  \"model\": \"opus\"|,|"], "added": 1, "removed": 0 }
+    },
+    {
+      "name": "the same one gone again, with a comment behind the user's line",
+      "before": "{\n  \"a\": 1, // one\n  \"hooks\": {\n  }\n}\n",
+      "after": "{\n  \"a\": 1 // one\n}\n",
+      "diff": "  {\n-   \"a\": 1, // one\n-   \"hooks\": {\n-   }\n+   \"a\": 1 // one\n  }\n",
+      "classes": ["ctx", "del", "del", "del", "add", "ctx"],
+      "added": 1,
+      "removed": 3,
+      "view": { "classes": ["ctx", "ctx", "del", "del", "ctx"], "commas": ["  \"a\": 1|,| // one"], "added": 0, "removed": 2 }
+    },
+    {
+      "name": "a line of its own into a file that mixes line endings, and goes on doing so",
+      "before": "a\r\nb\n",
+      "after": "a\r\nx\r\nb\n",
+      "diff": "  a\n+ x\n  b\n",
+      "classes": ["ctx", "add", "ctx"],
+      "added": 1,
+      "removed": 0
     },
     {
       "name": "lines that themselves start with dashes and pluses",

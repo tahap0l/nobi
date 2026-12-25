@@ -653,6 +653,12 @@ const M = {
   "claude.writeFailed": ["Yazılamadı: ", "Couldn't write: "],
   "claude.lines": ["satır", "lines"],
   "claude.backupFirst": ["Önce tarihli yedek alınacak: ", "A dated backup is made first: "],
+  "review.hooksOne": ["{n} hook eklenecek.", "Adds {n} hook."],
+  "review.hooksOther": ["{n} hook eklenecek.", "Adds {n} hooks."],
+  "review.pluginOne": ["{n} hook ve Nobi eklentisi eklenecek.", "Adds {n} hook and Nobi's plugin."],
+  "review.pluginOther": ["{n} hook ve Nobi eklentisi eklenecek.", "Adds {n} hooks and Nobi's plugin."],
+  "review.ownFile": ["Nobi'nin kendi dosyası eklenecek.", "Adds a file of Nobi's own."],
+  "review.kept": ["Senin ayarların olduğu gibi kalır.", "Nothing of yours is changed."],
   "review.noBackup": [
     "Bu dosya henüz yok: yeni oluşturulacak, yedeklenecek bir şey yok.",
     "This file doesn't exist yet: it will be created, so there is nothing to back up.",
