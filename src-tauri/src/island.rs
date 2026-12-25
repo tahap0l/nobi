@@ -488,19 +488,14 @@ pub fn hold_size(win: &WebviewWindow, (w, h): (f64, f64)) {
     }
 }
 
-/// Which of the moves of `stay_put` is the last one, and where to.
+/// Which of the moves of `stay_put` is the last one.
 #[cfg(target_os = "linux")]
 static LAST_PUT: AtomicU64 = AtomicU64::new(0);
-#[cfg(target_os = "linux")]
-static PUT_TO: Mutex<Option<tauri::PhysicalPosition<i32>>> = Mutex::new(None);
 
 /// A hand has taken the island: nothing pulls its window back to where it was.
 pub fn is_taken() {
     #[cfg(target_os = "linux")]
-    {
-        LAST_PUT.fetch_add(1, Ordering::Relaxed);
-        PUT_TO.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
-    }
+    LAST_PUT.fetch_add(1, Ordering::Relaxed);
 }
 
 /// Linux: the move arrives while the window still has the size it had, and a window manager keeps a part
@@ -509,7 +504,6 @@ pub fn is_taken() {
 #[cfg(target_os = "linux")]
 fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
     let this = LAST_PUT.fetch_add(1, Ordering::Relaxed) + 1;
-    *PUT_TO.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(to);
     for wait in [80, 250, 700] {
         let win = win.clone();
         gtk::glib::timeout_add_once(Duration::from_millis(wait), move || {
@@ -523,24 +517,28 @@ fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
 }
 
 /// GNOME on Wayland: the window takes the mouse in another place than before. GNOME Shell looks again at what the
-/// pointer is on once something on the screen has been laid out anew, and that alone is nothing to it. It went on
-/// taking the pointer for one over the desktop, and the island that had just been called back heard of no click,
-/// often for the rest of the minute, until the clock changed. A step to the side and back is something to it.
+/// pointer is on once a window has moved, and that alone is nothing to it. It went on taking the pointer for one over
+/// the desktop, and the island that had just been called back heard of no click, often for the rest of the minute,
+/// until the clock changed. So a window moves: one of a single clear pixel, there for a moment, that takes nothing.
 #[cfg(target_os = "linux")]
 static STIRS: crate::later::Later = crate::later::Later::new("island-stirs", Duration::from_millis(60), |app| {
+    use gtk::prelude::{GtkWindowExt, WidgetExt, WidgetExtManual};
     let handle = app.clone();
     let _ = crate::busy::on_main(app, "island::stirs", move || {
-        let to = *PUT_TO.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let (Some(win), Some(to)) = (window(&handle), to) else { return };
-        let this = LAST_PUT.load(Ordering::Relaxed);
-        // The least there is to GTK, which counts in logical pixels.
-        let step = win.scale_factor().unwrap_or(1.0).ceil() as i32;
-        let _ = win.set_position(tauri::PhysicalPosition::new(to.x + step, to.y));
-        gtk::glib::timeout_add_once(Duration::from_millis(50), move || {
-            if LAST_PUT.load(Ordering::Relaxed) == this {
-                let _ = win.set_position(to);
-            }
-        });
+        let Some(at) = window(&handle).and_then(|win| win.gtk_window().ok()).map(|win| win.position()) else { return };
+        let speck = gtk::Window::new(gtk::WindowType::Popup);
+        speck.set_visual(WidgetExt::screen(&speck).and_then(|screen| screen.rgba_visual()).as_ref());
+        speck.set_app_paintable(true);
+        speck.set_accept_focus(false);
+        speck.set_default_size(1, 1);
+        speck.realize();
+        speck.input_shape_combine_region(Some(&gtk::cairo::Region::create()));
+        speck.move_(at.0, at.1);
+        speck.show();
+        let moves = speck.clone();
+        gtk::glib::timeout_add_local_once(Duration::from_millis(50), move || moves.move_(at.0 + 1, at.1));
+        // SAFETY: nobody else holds it, and nothing asks it anything afterwards.
+        gtk::glib::timeout_add_local_once(Duration::from_millis(150), move || unsafe { speck.destroy() });
     });
 });
 

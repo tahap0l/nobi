@@ -45,8 +45,8 @@ fn ask(app: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>,
 /// nobody sees, with a grey field all around it. So it is asked for here, as a window of its own.
 #[cfg(target_os = "macos")]
 fn ask(_: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>, tell: Tell) {
-    // Not as `busy::on_main` does it: that is in the middle of tao's own loop, and the system goes round it once more
-    // until the dialog is there. The two would wait for one another.
+    // As the plugin does it, and not by `busy::on_main`, which is in the middle of a turn of tao's own loop: the system
+    // may take a second to make the dialog, and more turns of that until it is there.
     dispatch2::DispatchQueue::main().exec_async(move || native::open(title, what, start, tell));
 }
 
@@ -185,9 +185,8 @@ mod aside {
         let at = (f64::from(r.left), f64::from(r.top), f64::from(r.right - r.left), f64::from(r.bottom - r.top));
         let ours: Vec<_> = [crate::stroll::island(app), crate::talk::shown()].into_iter().flatten().collect();
         let middle = (at.0 + at.2 / 2.0, at.1 + at.3 / 2.0);
-        let holds = |a: &crate::buddy::Area| {
-            middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h
-        };
+        let holds =
+            |a: &crate::buddy::Area| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h;
         let Some(room) = crate::buddy::displays(app).into_iter().find(|d| holds(&d.whole)).map(|d| d.work) else {
             return;
         };

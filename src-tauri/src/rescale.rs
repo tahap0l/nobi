@@ -68,34 +68,45 @@ fn hears(win: &WebviewWindow, act: impl Fn() + Send + 'static) {
 #[cfg(target_os = "linux")]
 fn measured_anew(win: &WebviewWindow) {
     use gtk::prelude::WidgetExt;
-    type Size = (i32, i32);
-    let on_it = |act: fn(&gtk::ApplicationWindow, Size) -> Option<Size>, size: Size| {
-        let (its, (tell, told)) = (win.clone(), std::sync::mpsc::channel());
-        let _ = crate::busy::on_main(win, "rescale::measured_anew", move || {
-            let _ = tell.send(its.gtk_window().ok().and_then(|window| act(&window, size)));
-        });
-        told.recv_timeout(Duration::from_secs(5)).ok().flatten()
-    };
     for _ in 0..6 {
         // What it is meant to have, unless the X server says that it does.
-        let wanted = |window: &gtk::ApplicationWindow, _| {
+        let wanted = of_gtk(win, |window| {
             let (_, _, w, h) = window.window()?.geometry();
-            Some(window.size_request()).filter(|wanted| wanted.0 > 1 && *wanted != (w, h))
-        };
-        let Some((w, h)) = on_it(wanted, (0, 0)) else { return };
-        on_it(|window, (w, h)| Some(window.set_size_request(w + 1, h)).map(|()| (w, h)), (w, h));
+            let wanted = window.size_request();
+            (wanted.0 > 1 && wanted != (w, h)).then_some(wanted)
+        });
+        let Some((w, h)) = wanted else { return };
+        of_gtk(win, move |window| {
+            window.set_size_request(w + 1, h);
+            Some(())
+        });
         // Taken back before GTK has laid it out, it would never have been. Until then it says all sorts of sizes.
         for _ in 0..25 {
             std::thread::sleep(Duration::from_millis(40));
-            if on_it(|window, _| Some((window.allocated_width(), 0)), (0, 0)).is_none_or(|(now, _)| now == w + 1) {
+            if of_gtk(win, |window| Some(window.allocated_width())).is_none_or(|now| now == w + 1) {
                 break;
             }
         }
-        // Somebody may have given it another size since.
-        let back = |window: &gtk::ApplicationWindow, (w, h): Size| {
-            Some((w, h)).filter(|_| window.size_request() == (w + 1, h)).inspect(|_| window.set_size_request(w, h))
-        };
-        on_it(back, (w, h));
+        of_gtk(win, move |window| {
+            // Somebody may have given it another size since.
+            if window.size_request() == (w + 1, h) {
+                window.set_size_request(w, h);
+            }
+            Some(())
+        });
         std::thread::sleep(Duration::from_millis(150));
     }
+}
+
+/// Has something done with a window of GTK's, on the main thread, and waits for what comes of it.
+#[cfg(target_os = "linux")]
+fn of_gtk<T: Send + 'static>(
+    win: &WebviewWindow,
+    act: impl FnOnce(&gtk::ApplicationWindow) -> Option<T> + Send + 'static,
+) -> Option<T> {
+    let (its, (tell, told)) = (win.clone(), std::sync::mpsc::channel());
+    let _ = crate::busy::on_main(win, "rescale::of_gtk", move || {
+        let _ = tell.send(its.gtk_window().ok().and_then(|window| act(&window)));
+    });
+    told.recv_timeout(Duration::from_secs(5)).ok().flatten()
 }

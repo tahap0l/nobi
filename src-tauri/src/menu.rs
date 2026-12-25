@@ -79,7 +79,6 @@ mod native {
                 (came, last) = (true, Instant::now());
             } else if last.elapsed() > if came { LEFT } else { COMES } {
                 menu.popdown();
-                OPEN.store(false, Ordering::SeqCst);
                 return glib::ControlFlow::Break;
             }
             glib::ControlFlow::Continue
@@ -134,9 +133,14 @@ mod native {
         // SAFETY: `click` is a button event, made above and alive; GTK's event times are the monotonic clock's milliseconds.
         unsafe { (*raw).button.time = (glib::monotonic_time() / 1000) as u32 };
         let here = gdk::Rectangle::new(x, y, 0, 0);
-        menu.connect_deactivate(|_| OPEN.store(false, Ordering::SeqCst));
+        // Before the new one is there: it says that it is gone.
+        if let Some(last) = SHOWN.with(RefCell::take) {
+            last.popdown();
+        }
+        menu.connect_hide(|_| OPEN.store(false, Ordering::SeqCst));
         menu.popup_at_rect(&root, &here, gdk::Gravity::NorthWest, gdk::Gravity::NorthWest, Some(&click));
-        OPEN.store(true, Ordering::SeqCst);
+        // It isn't there where something else holds the mouse.
+        OPEN.store(menu.is_visible(), Ordering::SeqCst);
         if crate::way::is_wayland() {
             goes_by_itself(&menu, &pointer);
         }

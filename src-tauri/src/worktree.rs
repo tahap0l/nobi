@@ -924,7 +924,8 @@ mod tests {
             repo.write(path, "x", 0);
         }
         std::fs::create_dir_all(repo.at("empty/er")).unwrap();
-        let (now, says) = (tree.unknown(&repo.0, false, 1000, &|_| false, &|| false).unwrap(), repo.git(&["status", "-s"]));
+        let (now, says) =
+            (tree.unknown(&repo.0, false, 1000, &|_| false, &|| false).unwrap(), repo.git(&["status", "-s"]));
         let says = says.unwrap();
         assert!(!says.contains("lone") && !says.contains("empty") && says.contains("fresh"), "{says}");
         let said = says.lines().filter(|line| line.starts_with("?? ") && !line.ends_with(" other/")).count();
