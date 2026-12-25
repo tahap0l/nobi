@@ -1225,10 +1225,12 @@ fn the_website_reads_the_seven_commands_as_the_engine_does() {
         };
         let its = crate::rules::evaluate(&ask, &Settings::default(), &Default::default()).assessment;
         let found = |findings: Vec<Value>, level: Value| serde_json::json!({ "id": case["id"], "level": level, "findings": findings });
-        let findings = its.findings.iter().map(|f| serde_json::json!({ "level": f.level, "says": f.label, "marks": f.excerpt }));
+        let findings =
+            its.findings.iter().map(|f| serde_json::json!({ "level": f.level, "says": f.label, "marks": f.excerpt }));
         said.push(found(findings.collect(), serde_json::json!(its.level)));
         let findings = case["findings"].as_array().expect("a list of findings").iter();
-        let findings = findings.map(|f| serde_json::json!({ "level": f["level"], "says": f[its_words], "marks": f["marks"] }));
+        let findings =
+            findings.map(|f| serde_json::json!({ "level": f["level"], "says": f[its_words], "marks": f["marks"] }));
         shown.push(found(findings.collect(), case["level"].clone()));
     }
     assert_eq!(shown, said, "tests/fixtures/website-tape.json, which should say: {}", Value::Array(said.clone()));
