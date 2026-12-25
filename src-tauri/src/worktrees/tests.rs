@@ -420,6 +420,7 @@ fn a_repository_that_is_part_of_another_has_its_own() {
     desk.git_in(&lib, &["commit", "-q", "-m", "lib"]);
     let add = ["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", &lib.to_string_lossy(), "lib"];
     desk.repo.git(&add).unwrap();
+    desk.git_in(&desk.repo.at("lib"), &["config", "core.autocrlf", "false"]);
     desk.repo.commit();
     let made = desk.try_make(&desk.repo.at("lib"), "inner", NOBI, Along::default()).unwrap();
     assert_eq!(made.path, desk.repo.at("lib/.nobi/worktrees/inner"));

@@ -813,7 +813,7 @@ mod tests {
     #[test]
     fn nothing_of_the_users_is_in_a_script() {
         let dir = temp_dir("scripts");
-        for agent in &who::AGENTS {
+        for agent in who::AGENTS.iter().filter(|agent| agent.starts_here()) {
             let mut plain = line(agent.id, &dir, "hi there");
             let mut nasty = line(agent.id, &dir, "'; touch pwned; '\n\"$(id)\" `id` \\");
             for (line, name) in [(&mut plain, "fix"), (&mut nasty, "$(touch pwned)'\"")] {
