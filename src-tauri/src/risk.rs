@@ -1640,10 +1640,11 @@ fn mentions_unhook(text: &str, _at: Range<usize>) -> bool {
     shell::only_mentions(text, "--remove-hooks")
 }
 
-/// Nobi stands in the line only as the folder of the work trees it makes in a project (`worktrees.rs`): what is stopped
-/// there is an agent's own program.
+/// Nobi stands in the line only as the folder of the work trees it makes in a project (`worktrees.rs`), or as the name of
+/// one in it: what is stopped there is an agent's own program. A path that goes on from there may lead anywhere, so what
+/// comes further on in it counts.
 fn names_a_work_tree(text: &str, at: Range<usize>) -> bool {
-    static TREE: LazyLock<Regex> = LazyLock::new(|| reach::re(r#"\.nobi[\\/]+worktrees\b[^\s;&|"'`$()]*"#));
+    static TREE: LazyLock<Regex> = LazyLock::new(|| reach::re(r"\.nobi[\\/]+worktrees\b(?:[\\/]+[\w-]+)?"));
     static NAME: LazyLock<Regex> = LazyLock::new(|| reach::re(r"\b(?:nobi|nobetci)\b"));
     let from = text[..at.start].rfind('\n').map_or(0, |end| end + 1);
     let to = text[at.end..].find('\n').map_or(text.len(), |end| at.end + end);
@@ -5577,6 +5578,11 @@ mod tests {
             "pkill -f .nobi",
             "pgrep nobi | xargs kill; cd /src/shop/.nobi/worktrees/fix-login",
             "cd /src/shop/.nobi/worktrees/fix-login; taskkill /IM nobi.exe /F",
+            // Through the folder and out of it again.
+            "killall /src/shop/.nobi/worktrees/../../../../usr/bin/nobi",
+            "killall /src/shop/.nobi/worktrees/nobi/../../../../../usr/bin/nobi",
+            "lsof -t /src/shop/.nobi/worktrees/../../../../usr/bin/nobi | xargs kill",
+            "kill $(lsof -t .nobi/worktrees/../../../../Applications/Nobi.app/Contents/MacOS/nobi)",
         ] {
             assert_eq!(cmd(stops_nobi), High, "{stops_nobi}");
         }
