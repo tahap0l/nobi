@@ -50,6 +50,7 @@ mod knitted;
 mod later;
 mod launch;
 mod ledge;
+mod leftover;
 mod live;
 mod log;
 mod look;
@@ -2550,6 +2551,7 @@ pub fn run() {
             let relay = handle.clone();
             std::thread::spawn(move || {
                 hooks::ensure_hook_exe(&relay);
+                leftover::tidy();
                 live::fetch::tidy();
                 live::notes::tidy();
                 mind::tidy();
