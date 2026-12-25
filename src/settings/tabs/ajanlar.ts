@@ -304,7 +304,7 @@ const draft = { name: "", file: "" };
 const A_NAME = /^[a-z0-9][a-z0-9-]{0,23}$/;
 const TAKEN = ["claude", "claude-code", "claude-desktop", "codex", "cursor", "chatgpt", "nobi"];
 const sound = () =>
-  A_NAME.test(draft.name) && !TAKEN.includes(draft.name) && /^(?:\/|[a-z]:[\\/]|\\\\)/i.test(draft.file) &&
+  A_NAME.test(draft.name) && !TAKEN.includes(draft.name) && /^(?:~?[\\/]|[a-z]:[\\/])/i.test(draft.file) &&
   settings().otherAgents.length < OTHER_AGENTS && !settings().otherAgents.some(({ name }) => name === draft.name);
 
 /** Its line first, then its hooks: Rust reads the name and the file from the settings. */
@@ -331,7 +331,8 @@ function forgetTool(provider: AgentProvider) {
  */
 function otherTool(): HTMLElement {
   const relay = app.hookPath || "nobi-hook";
-  const command = `${/\s/.test(relay) ? `"${relay}"` : relay} --agent ${draft.name || "my-tool"} SessionStart`;
+  const words = [/\s/.test(relay) ? `"${relay}"` : relay, `--agent ${draft.name || "my-tool"}`, "SessionStart"];
+  const command = words.join(" ");
   const connect = button(t("agents.install"), { kind: "primary", small: true, icon: "download", disabled: !sound(), fk: "other-agent:add", onClick: () => void addTool() });
   const typed = (key: keyof typeof draft) => (value: string) => {
     draft[key] = value.trim();
@@ -359,7 +360,7 @@ function otherTool(): HTMLElement {
       connect,
     ),
     h("p", { class: "fold-text", text: t("agents.other.command") }),
-    h("div", { class: "cmd-row" }, h("pre", { class: "cmd-snippet", text: command }), copyButton(command, "other-agent:copy")),
+    h("div", { class: "cmd-row" }, h("pre", { class: "cmd-snippet" }, `${words[0]} `, h("span", { text: words[1] }), ` ${words[2]}`), copyButton(command, "other-agent:copy")),
   );
 }
 
