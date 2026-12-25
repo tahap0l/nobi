@@ -11,6 +11,7 @@ import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
 import { findOverlap } from "../core/file-overlap";
+import { First } from "../core/first";
 import { tone as usageTone } from "../core/limits";
 import { queueSummary } from "../core/queue-summary";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
@@ -41,6 +42,7 @@ import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { headerSign } from "./talk-sign";
+import { buildFirst } from "./first-view";
 import { buildNews } from "./news-view";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
 import { handsOn } from "../core/hands";
@@ -243,10 +245,12 @@ function buildHeader(actions: ViewActions): ViewHost {
     sync() {
       talk.sync();
       const n = State.sessions.length;
-      const waiting = State.approvals.length;
-      const needs = State.sessions.filter(needsUser).length;
+      // What nobody asked, and what is said in the first days, stands by itself: nothing is counted beside it.
+      const alone = !!State.currentApproval?.practice || State.view === "first";
+      const waiting = alone ? 0 : State.approvals.length;
+      const needs = alone ? 0 : State.sessions.filter(needsUser).length;
       const now = Date.now();
-      const working = State.paused ? 0 : State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
+      const working = State.paused || alone ? 0 : State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
       stopAll.sync(State.view === "overview" && !State.paused ? State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length : 0);
       const held = State.cardHeld ? State.approvals[0] : undefined;
       const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : "";
@@ -262,7 +266,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
-      const next = `${n}|${waiting}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
+      const next = `${n}|${waiting}|${alone}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
       upd.hidden = !chip;
@@ -283,7 +287,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const parts: string[] = waiting ? [t("hdr.waiting", { n: waiting })] : needs ? [t("hdr.needs", { n: needs })] : [];
       const wants = parts.length;
       if (working) parts.push(t("hdr.working", { n: working }));
-      if (!parts.length) parts.push(n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n }));
+      if (!parts.length && !alone) parts.push(n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n }));
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
@@ -1055,7 +1059,8 @@ function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): H
 
 function buildEmpty(actions: ViewActions): ViewHost {
   const hint = h("span");
-  const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("ajanlar") });
+  // Whoever has only just met Nobi finds the setup there, and nothing else yet.
+  const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings(First.isNew ? "hosgeldin" : "ajanlar") });
   const start = h(
     "button",
     { class: "btn btn-small btn-ghost", title: t("empty.startTitle"), onclick: () => actions.newSession() },
@@ -1066,7 +1071,21 @@ function buildEmpty(actions: ViewActions): ViewHost {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   });
   const title = h("h2", { class: "empty-title" });
-  const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, start));
+  // Violet, as the drill is: once, in the first week (core/first.ts).
+  const drill = h(
+    "button",
+    {
+      class: "empty-drill", type: "button", hidden: true,
+      onclick: () => {
+        First.note("drill");
+        actions.openSettings("guvenlik/drill");
+      },
+    },
+    h("strong", { text: t("first.drill") }),
+    h("span", { text: t("first.drillText") }),
+    icon(ICON.forward, 12),
+  );
+  const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, start), drill);
   const el = h("div", { class: "view view-empty" }, status, dock.el);
   return {
     el,
@@ -1076,7 +1095,9 @@ function buildEmpty(actions: ViewActions): ViewHost {
       dock.refresh();
       const { hooked, outOfReach } = State;
       title.textContent = outOfReach?.says ?? t("empty.title");
-      hint.textContent = outOfReach?.why ?? t(hooked ? "empty.hooked" : "empty.unhooked");
+      hint.textContent = outOfReach?.why ?? t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked");
+      drill.hidden = !!outOfReach || !First.offersDrill();
+      First.shows(drill.hidden ? null : "drill");
       setup.style.display = hooked || outOfReach ? "none" : "";
       // A session started from here shows up only through the hooks.
       start.style.display = hooked && !outOfReach ? "" : "none";
@@ -1247,7 +1268,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const pager = h("span", { class: "appr-pager" }, prevBtn, pagePos, nextBtn);
   const timeLeft = h("span");
   const timer = h("span", { class: "appr-timer" }, h("span", { class: "timer-ring", "aria-hidden": "true" }), timeLeft);
-  const head = h("div", { class: "appr-head", tabindex: -1 }, chip, who, pager, timer);
+  const head = h("div", { class: "appr-head", tabindex: -1, "data-keys-first": "" }, chip, who, pager, timer);
   // A riskier request waits behind this card: said in words, with one button
   // that opens it. It only turns the page — nothing is answered by it.
   const jumpText = h("span", { class: "appr-jump-text" });
@@ -1263,6 +1284,13 @@ function buildApproval(actions: ViewActions): ViewHost {
   let warningText = "";
   // Names where the whole request can be read: set per card in render().
   const cutText = h("span", { text: t("ap.cutBanner") });
+  /** Nobody made this one: said over all the rest, in the drill's violet. */
+  const practice = h(
+    "div",
+    { class: "appr-practice", role: "note", hidden: true },
+    h("strong", { text: t("first.practice") }),
+    h("span", { text: t("first.looks") }),
+  );
   const cutBanner = h("div", { class: "appr-cut", role: "alert" }, icon(ICON.alert, 14), cutText);
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
@@ -1461,6 +1489,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const el = h(
     "div",
     { class: "view view-approval" },
+    practice,
     head,
     jumpRow,
     warning,
@@ -2380,8 +2409,9 @@ function buildApproval(actions: ViewActions): ViewHost {
    */
   const announce = (a: Approval) => {
     const name = whoName.textContent ?? "";
-    const text =
-      a.kind === "question"
+    const text = a.practice
+      ? `${t("first.practice")}. ${t("first.looks")}`
+      : a.kind === "question"
         ? t("ap.announceQuestion", { name })
         : a.kind === "plan"
           ? t("ap.announcePlan", { name })
@@ -2424,6 +2454,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     // The countdown is right from the card's first frame, not a tick later: it
     // never shows the previous card's time, and the head does not shift.
     paintTimer();
+    practice.hidden = !a.practice;
+    // Nothing comes of it when its time is up.
+    timer.hidden = !!a.practice;
     const session = State.session(a.sessionId);
     whoName.textContent = session?.name ?? t("ap.session");
     // A session from the Claude desktop app asks in its own window, not a
@@ -2920,6 +2953,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["empty", buildEmpty(actions)],
       ["recap", buildRecap(actions)],
       ["news", buildNews(actions)],
+      ["first", buildFirst(actions)],
       ["approval", buildApproval(actions)],
       [
         "assistant",

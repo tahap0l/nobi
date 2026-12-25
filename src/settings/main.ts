@@ -56,7 +56,7 @@ import { yapayzekaTab } from "./tabs/yapayzeka";
 import { sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
-import { openWizard, wizardIsBack, wizardNews, wizardOpen } from "./wizard";
+import { openWizard, wizardIsBack, wizardLeft, wizardNews, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
@@ -832,9 +832,9 @@ function goTo({ tab, fk }: Place) {
 /** `settings-tab` payloads: where to go (`placeOf`), or the wizard. */
 function openTarget(target: string) {
   if (target === WIZARD_ID) {
-    // Rust's first-run nudge comes a few seconds after start: by then the wizard
-    // may be open already (leave it on its step) or done with (don't bring it back).
-    if (!wizardOpen() && !settings().onboarded) openWizard();
+    // The island asked for it (src/ui/first-view.ts), and the window comes once it stands.
+    openWizard(true);
+    void api.settingsReady(true);
     return;
   }
   const place = placeOf(target);
@@ -904,6 +904,8 @@ if (IS_TAURI) {
  * stops the live mascots there.
  */
 let shown = true;
+/** The settings are here, and the page stands. */
+let begun = false;
 
 function setShown(next: boolean) {
   if (next === shown) return;
@@ -921,6 +923,7 @@ function setShown(next: boolean) {
     return;
   }
   // The window is hidden, not closed: refresh what may have changed meanwhile.
+  if (begun && !settings().onboarded && !wizardOpen()) openWizard();
   wizardIsBack();
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
@@ -971,6 +974,8 @@ async function start() {
   let told = false;
   await api.onEvent<boolean>("settings-visible", (visible) => {
     told = true;
+    // Rust says so of a window that was closed, never of one that is only minimised.
+    if (!visible) wizardLeft();
     setShown(visible);
   });
   const visible = await api.settingsVisible();
@@ -999,6 +1004,8 @@ async function start() {
   installKeyboardTraps();
   setNav({
     rerender: rerenderActive,
+    changed: wizardNews,
+    leave: closeWindow,
     go: goTo,
     current: () => active,
     badges: paintBadges,
@@ -1051,7 +1058,10 @@ async function start() {
   void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 
-  if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
+  begun = true;
+  // A page made out of sight, for whoever may come, has the setup once somebody does (`setShown`).
+  if (OPENED_WITH === WIZARD_ID) openWizard(true);
+  else if (shown && !settings().onboarded) openWizard();
 
   void api.onEvent<Settings>("settings-changed", (s) => {
     const { dnd: before, mind, mindModels } = settings();
@@ -1081,7 +1091,7 @@ async function start() {
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
   await api.onEvent<string>("settings-tab", (target) => openTarget(target));
   // A window that was made because somebody wants to see it is shown now.
-  void api.settingsReady();
+  void api.settingsReady(wizardOpen());
 
   document.addEventListener("visibilitychange", () => setShown(document.visibilityState === "visible"));
   window.setInterval(() => {

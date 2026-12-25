@@ -2262,7 +2262,6 @@ export async function createMockApi(): Promise<Api> {
       emit("settings-changed", settings);
     },
     sessionGrants: async () => clone(grants),
-    practice: (risky) => new Promise((resolve) => window.setTimeout(() => resolve(risky ? "deny" : "allow"), 1500)),
     sessionGrantTakeBack: async (id: string) => {
       grants = grants.filter((g) => g.id !== id);
       return clone(grants);
@@ -2296,6 +2295,7 @@ export async function createMockApi(): Promise<Api> {
       hooksOld: q.get("stale") === "1",
       hooksUnreadable: previewError,
       agentsLost: [...lostAgents],
+      firstStart: false,
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },
       version,
       hookPath: hookStatus.hookPath,

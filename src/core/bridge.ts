@@ -89,6 +89,8 @@ export interface BootInfo {
    * after the move. Settings says so until they are connected again.
    */
   agentsLost: AgentProvider[];
+  /** Nobody has used Nobi here before: the island shows what it is for (first.ts). */
+  firstStart: boolean;
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
   /** How the island sits in its window; `island-at` tells of another place. */
@@ -1089,7 +1091,7 @@ export const Bridge = {
   buddyResetPosition: () => call<void>("buddy_reset_position"),
   /** While a mascot's size slider is dragged: it shows the size at once; the settings follow when the slider rests. */
   tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
-  /** Settings' welcome is open: the mascot stays off the desktop until it is over. */
+  /** Nobi is being met, on the island or in the setup: the mascot stays off the desktop until that is over. */
   welcoming: (on: boolean) => call<void>("welcoming", { on }),
   /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
   buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
@@ -1246,8 +1248,8 @@ export const Bridge = {
   closeSettingsWindow: () => call<void>("close_settings_window"),
   /** Whether the settings window is on screen (null outside the app). */
   settingsVisible: () => call<boolean>("settings_visible"),
-  /** The settings page has drawn itself: whoever has been waiting for the window sees it now. */
-  settingsReady: () => call<void>("settings_ready"),
+  /** The settings page has drawn itself: whoever has been waiting for the window sees it now. `setup`: with the setup over it. */
+  settingsReady: (setup: boolean) => call<void>("settings_ready", { setup }),
 
   /** Writes to nobi.log in Nobi's data folder, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
@@ -1442,6 +1444,10 @@ export const IslandBridge = {
    * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
+  /** The first start's request, which nobody made (practice.rs). Resolves once it is over; rejects when it can't come now. */
+  firstRequest: () => callOrThrow<void>("first_request"),
+  /** It has been seen, or an agent's own came first: it never comes again. */
+  firstSeen: () => call<void>("first_seen"),
   /** This page is there and works: the answer to `alive`, asked when a request was not taken (revive.rs). */
   alive: () => call<void>("alive"),
   /**

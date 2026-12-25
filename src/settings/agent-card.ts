@@ -55,6 +55,9 @@ export interface AgentFace {
   details?: (HTMLElement | null)[];
   /** What a button came to. */
   news?: (HTMLElement | null)[];
+  /** The setup says no more than it has to: what went wrong or is left to do, and a check that found something. */
+  left?: (HTMLElement | null)[];
+  failed?: HTMLElement | null;
 }
 
 /** Agents whose details are open. */
@@ -70,14 +73,43 @@ function connectionPill({ loaded, status: s, differs }: AgentFace): HTMLElement 
   return s.stale || differs ? pill("warn", t("agents.pill.old"), "warn") : pill("ok", t("agents.statusOwned"), "check");
 }
 
-/** What keeps the connection from working, if anything does. */
+/** What keeps this agent's connection from working, if anything does. */
 function troubles({ loaded, status: s, lost }: AgentFace): (HTMLElement | null)[] {
   return [
     lost ? stateNotice("warn", lost) : null,
     loaded && !s ? notice("warn", t("agents.readFailed")) : null,
     s?.readError ? stateNotice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: s.readError })) : null,
-    s && !s.hookReady ? stateNotice("error", t("err.relayMissing")) : null,
   ];
+}
+
+/** Its entries are there, and are those it should have. */
+export const isConnected = ({ status: s, differs }: AgentFace) => !!s?.installed && !s.stale && !differs;
+
+/**
+ * An agent in the setup (wizard.ts): connected, or the button for it, and what keeps it from working. `first`: the
+ * one to begin with. `again`: its check found something, and only then is it seen that another one runs.
+ */
+export function setupRow(a: AgentFace, first: boolean, again: boolean): HTMLElement {
+  const { id, status: s } = a;
+  const running = a.testing && again;
+  const act = (label: MsgKey, icon: IconName, onClick: () => void, off = false) =>
+    button(t(label), { kind: first ? "primary" : "ghost", small: true, icon, disabled: a.busy || off, fk: `setup:${id}`, onClick });
+  const old = !!s?.installed && !isConnected(a);
+  return h(
+    "li",
+    {},
+    agentMark(a),
+    h("strong", { text: a.title }),
+    h("span", { class: "spacer" }),
+    a.failed ? pill("bad", t("agents.health.attention"), "warn")
+    : !a.loaded || isConnected(a) ? connectionPill(a)
+    : !s || s.readError ? act("claude.btn.recheck", "reset", a.reread)
+    : act(old ? "agents.update" : "agents.install", old ? "reset" : "download", () => a.change(true), !s.hookReady),
+    ...troubles(a),
+    ...(a.left ?? []),
+    running ? h("div", { class: "health running" }, h("span", { class: "spinner" }), h("span", { text: t("agents.testing") })) : (a.failed ?? null),
+    running || a.failed ? button(t("wz.health.again"), { kind: "ghost", small: true, icon: "pulse", busy: running, fk: `setup:${id}:again`, onClick: a.test }) : null,
+  );
 }
 
 export const agentMark = ({ id, mark, title }: Pick<AgentFace, "id" | "mark" | "title">) => h("span", { class: "agent-mark", "aria-hidden": "true" }, ...appMark("agents", id, mark, title));
@@ -132,7 +164,7 @@ export function agentCard(a: AgentFace): HTMLElement {
   const words = h("span");
   details.append(words);
 
-  const trouble = troubles(a).filter(Boolean);
+  const trouble = [...troubles(a), s && !s.hookReady ? stateNotice("error", t("err.relayMissing")) : null].filter(Boolean);
   const news = (a.news ?? []).filter(Boolean);
   const rows = (a.rows ?? []).filter(Boolean);
   const el = card(

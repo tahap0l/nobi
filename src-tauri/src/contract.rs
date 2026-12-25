@@ -1207,11 +1207,11 @@ fn the_drill_says_of_the_engine_what_the_engine_says() {
     assert_eq!(kept, said, "src/drill-said.json, which should say: {}", Value::Object(said.clone()));
 }
 
-/// The island folds when the setup's trial request is over, so that the setup's next step can be read.
+/// A request nobody made says so on the island, by a word that only Rust puts there.
 #[test]
-fn the_island_hears_that_the_trial_request_is_over() {
-    let heard = format!("onEvent<string>(\"{}\"", crate::practice::OVER_EVENT);
-    assert!(read("src/island/island.ts").contains(&heard), "src/island/island.ts doesn't listen: {heard}");
+fn the_island_knows_the_first_request_by_rusts_word_for_it() {
+    let read_there = format!("p.{}", crate::practice::MARK);
+    assert!(read("src/island/hooks.ts").contains(&read_there), "src/island/hooks.ts doesn't read {read_there}");
 }
 
 /// On Windows a web view takes the keyboard for itself as it is made, whether its window is shown or not. The settings,

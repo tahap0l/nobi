@@ -20,6 +20,7 @@ export function drillWaits(waits: boolean): void {
 }
 
 export function openDrill(): void {
+  if (drill) return;
   const project = `${getPlatform() === "macos" ? "/Users" : "/home"}/you/shop-web`;
   const its = (drill = buildDrill({
     theme: settings().mascotTheme,

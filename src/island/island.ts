@@ -15,6 +15,7 @@ import type { LiveNews } from "../core/live";
 import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsFor, seenNews } from "../core/news";
+import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
 import { handsOn } from "../core/hands";
@@ -50,7 +51,6 @@ import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
   OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
-import { Trial } from "./trial";
 import { form, gives, isOut, isShy, type Below, type Form } from "./way";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -62,6 +62,8 @@ type Counted = "approved" | "denied" | null;
 const QUIET_POLL_MS = 60_000;
 /** The first start's word about an update waits until the owl has said hello. */
 const AFTER_GREETING_MS = 5_000;
+/** The greeting stands for so long at most while the first request is on its way. */
+const FIRST_WITHIN_MS = 2_500;
 /**
  * A blur this soon after the island gave the keyboard back is that hand-back
  * itself (the window stops being focusable), not the user going elsewhere.
@@ -305,8 +307,8 @@ export class Island {
   private settleQueued = false;
   /** Opened to show its mascot's size: until this timer folds it again. */
   private sizeTimer: number | null = null;
-  /** The setup's trial request. */
-  private readonly trial = new Trial();
+  /** The first start's request has been asked for. */
+  private firstAsked = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -315,7 +317,9 @@ export class Island {
     this.wireInput();
     this.owl.overhang = OWL_OVERHANG;
     this.owl.onDizzy = () => Sound.play("dizzy");
-    this.greeting.onComplete = () => this.fsm.greetComplete();
+    this.greeting.onComplete = () => {
+      if (!this.firstRequest()) this.fsm.greetComplete();
+    };
     State.subscribe(() => {
       this.dirty = true;
       this.ensureRunning();
@@ -383,15 +387,56 @@ export class Island {
     void onEvent<{ requestId?: string; decision?: string }>("approval-answered", (p) => {
       if (typeof p?.requestId === "string") this.answeredOnPhone(p.requestId, p.decision !== "allow");
     });
-    void onEvent<string>("practice-over", (session) => {
-      this.trial.ended(session);
-      if (this.trial.leaves(State.approvals)) this.clearSetup();
-    });
   }
 
-  /** The setup goes on, and stands behind the open island. */
-  private clearSetup() {
-    if (State.mode === "expanded" && !this.keyboardOn) this.collapse();
+  /**
+   * The mascot has said hello, and at the first start a request nobody made comes next, before any window: it
+   * shows what Nobi is for (core/first.ts). The greeting stands until it is up. False: there is nothing to show.
+   */
+  private firstRequest(): boolean {
+    if (this.firstAsked || !First.due) return false;
+    this.firstAsked = true;
+    const goOn = () => this.fsm.greetComplete();
+    window.setTimeout(goOn, FIRST_WITHIN_MS);
+    // It didn't come, or nobody was there to see it: the island is as at any other start, and so is the next one.
+    const over = () => {
+      goOn();
+      if (First.due) void Bridge.welcoming(false);
+    };
+    void IslandBridge.firstRequest().then(over, over);
+    return true;
+  }
+
+  /**
+   * The request nobody made goes, if it is there. `answered`: a question comes in its place (`first`). `away`: the
+   * user has put it away or goes elsewhere, and is asked nothing. `unseen`: its time is up, or its relay gone.
+   */
+  private endPractice(how: "answered" | "away" | "unseen"): boolean {
+    const a = State.approvals.find((x) => x.practice);
+    if (!a) return false;
+    State.removeApproval(a.requestId);
+    State.endSession(a.sessionId);
+    Speech.hush();
+    if (State.cardWarning?.requestId === a.requestId) State.cardWarning = null;
+    if (how !== "answered") void Bridge.approvalDecline(a.requestId, "expired");
+    if (how !== "unseen") this.nobodyIsNew();
+    if (how === "answered") First.asks();
+    else void Bridge.welcoming(false);
+    State.notify();
+    return true;
+  }
+
+  /** The first request has been seen, or isn't needed any more: it never comes again. */
+  private nobodyIsNew() {
+    First.note("seen");
+    void IslandBridge.firstSeen();
+  }
+
+  /** An agent asks something itself: nobody has to be shown what that looks like. */
+  agentAsks() {
+    if (this.endPractice("away")) return;
+    this.nobodyIsNew();
+    void Bridge.welcoming(false);
   }
 
   /**
@@ -401,7 +446,9 @@ export class Island {
    * so nobody asks about it any more.
    */
   dropApproval(requestId: string, note: string, settled = false) {
-    if (State.approvals.some((a) => a.requestId === requestId)) this.finishApproval(requestId, note, undefined, false, settled);
+    const a = State.approvals.find((x) => x.requestId === requestId);
+    if (a?.practice && this.endPractice("unseen")) this.collapse();
+    else if (a) this.finishApproval(requestId, note, undefined, false, settled);
     else this.markUndelivered(requestId);
   }
 
@@ -560,7 +607,7 @@ export class Island {
           if (from === "selam") {
             this.greeting.interrupt();
             // What is new, or a Monday's recap, comes once the greeting has had its moment.
-            window.setTimeout(() => this.showNews() || void this.showRecap(false), 1200);
+            if (!this.firstRequest()) window.setTimeout(() => this.showNews() || void this.showRecap(false), 1200);
           } else if (from === "hidden") Sound.play("peek");
           this.requestedView = null;
           this.foldedAt = Date.now();
@@ -569,14 +616,18 @@ export class Island {
           break;
         case "home": {
           // A card or a view asked for during the greeting ends it.
-          if (from === "selam") this.greeting.interrupt();
+          if (from === "selam") {
+            this.greeting.interrupt();
+            this.firstRequest();
+          }
           // The session page left open is where one was, for a while; hours later it is the list.
           if (Date.now() - this.foldedAt > PAGE_KEPT_MS) State.detailId = null;
           const view = this.requestedView ?? State.defaultView();
           this.requestedView = null;
           this.expand(view);
           if (!this.wasInIsland) this.fsm.mouseLeft();
-          if (view !== "approval" && !this.settingsSoon) {
+          // While an agent waits the machine is its own; one that is only practised leads to the setup.
+          if ((view !== "approval" || State.currentApproval?.practice) && !this.settingsSoon) {
             this.settingsSoon = true;
             window.setTimeout(() => void Bridge.settingsSoon(), SETTINGS_SOON_MS);
           }
@@ -605,6 +656,8 @@ export class Island {
     if (prev === "expanded" && mode !== "expanded") {
       Sound.play("close");
       this.resumeAssistant = false;
+      // The question was the last of the first start.
+      if (First.folds()) void Bridge.welcoming(false);
     }
     this.updateWindowCollapsed();
     // How tall it gets is measured now: what the view missed while the island was folded comes first.
@@ -645,6 +698,7 @@ export class Island {
 
   /** Opens the assistant and hands it the keyboard. */
   openAssistant() {
+    this.endPractice("away");
     if (!(State.mode === "expanded" && State.view === "assistant")) {
       // From the pill (its hotkey), closing the assistant folds back to the pill;
       // from the open island, it goes back to the overview.
@@ -827,6 +881,7 @@ export class Island {
    * no press for a moment.
    */
   foldApproval() {
+    if (this.endPractice("away")) return this.collapse();
     if (!State.approvals.length || State.mode !== "expanded") return;
     // The user went elsewhere: the assistant does not come back after the card.
     this.resumeAssistant = false;
@@ -950,7 +1005,9 @@ export class Island {
   }
 
   openSettings(tab?: string) {
-    this.yieldToSettings();
+    // The setup's window comes once it has something to show (`settings-focused`): until then the island stands.
+    if (tab === "hosgeldin") First.yes();
+    else this.yieldToSettings();
     void Bridge.openSettingsWindow(tab);
   }
 
@@ -965,6 +1022,7 @@ export class Island {
 
   /** Another Nobi window needs the top of the screen; a waiting card stays. */
   private yieldToSettings() {
+    this.endPractice("away");
     if (State.approvals.length || State.mode !== "expanded") return;
     this.collapse();
   }
@@ -1124,7 +1182,8 @@ export class Island {
     if (State.approvals.length) return;
     const gone = view === "session" && !(State.detailId && State.session(State.detailId));
     if (view === "session" && !gone) return;
-    if (view !== "session" && view !== "overview" && view !== "empty") return;
+    if (view === "first" && State.firstWord) return;
+    if (view !== "session" && view !== "overview" && view !== "empty" && view !== "first") return;
     // Text being typed on the empty view's cards (the agenda) is not taken away.
     if (view !== "session" && this.typing) return;
     const next: IslandView = State.sessions.length ? "overview" : "empty";
@@ -1315,6 +1374,12 @@ export class Island {
     });
   }
 
+  /** Asked for by key, it is used by key: nothing else gives them the island's rows and buttons. */
+  takesKeys() {
+    this.keysHere = this.fsm.pinned = true;
+    this.syncKeyboard();
+  }
+
   /** Whether this request's card has been up for long enough to have been seen; undefined while it isn't up. */
   private cardSeen(a: Approval): boolean | undefined {
     if (State.mode !== "expanded" || State.view !== "approval") return undefined;
@@ -1329,9 +1394,7 @@ export class Island {
       case "toggle":
         if (State.mode !== "expanded") {
           this.setView(State.defaultView());
-          // Asked for by key, it is used by key: nothing else gives them the island's rows and buttons.
-          this.keysHere = this.fsm.pinned = true;
-          this.syncKeyboard();
+          this.takesKeys();
         } else if (State.approvals.length) this.foldApproval();
         else this.collapse();
         break;
@@ -1379,8 +1442,6 @@ export class Island {
    * `answeredHere`: the last card was answered on the island, with a click.
    */
   afterApprovalChange(answeredHere = false) {
-    // Asked in any case: with another card waiting, the trial has no part in what comes after that one.
-    const trialLeft = this.trial.leaves(State.approvals);
     if (State.approvals.length) {
       if (State.view !== "approval") this.showApprovals();
       return;
@@ -1405,7 +1466,6 @@ export class Island {
       // Nothing left to decide: fold back unless the mouse is on the island.
       if (!this.wasInIsland) this.fsm.mouseLeft();
     }
-    if (trialLeft) this.clearSetup();
   }
 
   /**
@@ -1493,6 +1553,7 @@ export class Island {
   }
 
   togglePause() {
+    this.endPractice("away");
     State.paused = !State.paused;
     void Bridge.islandPaused(State.paused);
     if (State.paused) {
@@ -1728,6 +1789,12 @@ export class Island {
    */
   private finishApproval(requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false, settled = !!sent) {
     const a = State.approvals.find((x) => x.requestId === requestId);
+    if (a?.practice && this.endPractice("answered")) {
+      this.afterApprovalChange(answeredHere);
+      // The button that was pressed is gone, and the keys go on at the question's.
+      window.setTimeout(() => this.refocusField(), 80);
+      return;
+    }
     State.removeApproval(requestId);
     // "Needs your approval" is no news any more.
     Speech.hush();
@@ -2125,7 +2192,7 @@ export class Island {
       if (State.cardLarge && (State.view === "overview" || State.view === "empty")) {
         State.cardLarge = false;
         State.notify();
-      } else if (State.view === "overview" || State.view === "empty" || State.view === "recap" || State.view === "news") this.collapse();
+      } else if (["overview", "empty", "recap", "news", "first"].includes(State.view)) this.collapse();
     });
     document.addEventListener("keydown", (e) => {
       if (!this.keysHere || State.mode !== "expanded" || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -2755,6 +2822,8 @@ export class Island {
         return !State.approvals.length && !this.typing && State.sessions.length > 0;
       case "recap":
         return !State.recap;
+      case "first":
+        return !State.approvals.length && !State.firstWord;
       default:
         return false;
     }

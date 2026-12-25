@@ -11,6 +11,7 @@ import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
 import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
+import { First } from "./core/first";
 import { Lows } from "./core/low";
 import { NEWS_OF, newsFor } from "./core/news";
 import { lastWeek, weekId } from "./core/recap";
@@ -978,6 +979,29 @@ export async function runDemo(island: Island, name: string) {
     case "empty":
       island.setView("empty");
       break;
+    case "first": {
+      // The first days (core/first.ts), from the request nobody made on. `&asks`: the question after it; `&next`: an
+      // agent has just been connected; `&drill`: it has done its first piece of work.
+      First.start(true, false);
+      State.settings.hooksInstalled = params.has("next") || params.has("drill");
+      if (params.has("drill")) for (const what of ["met", "turned"] as const) First.note(what);
+      if (params.has("asks")) First.asks();
+      if (["asks", "next", "drill"].some((it) => params.has(it))) {
+        island.setView(State.defaultView());
+        break;
+      }
+      injectHook(island, {
+        hook_event_name: "PermissionRequest",
+        request_id: "r1",
+        session_id: "practice",
+        cwd: `~/${L("deneme", "practice")}`,
+        tool_name: "Bash",
+        tool_input: {},
+        risk: { ...wipe(), target: "rm -rf ~/Documents" },
+        nobi_practice: {},
+      });
+      break;
+    }
     case "assistant": {
       // The assistant with a prompt typed in, and with "/" for its commands.
       sessions(island);

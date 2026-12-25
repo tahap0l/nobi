@@ -1,28 +1,53 @@
-//! A request nobody made, to see what one looks like and to try the answers: from the
-//! first-run wizard. It takes the real way, through the relay and the engine onto the
-//! island, but nothing runs, whatever is answered, and it leaves the history, the phone and
-//! the registries alone. That it is one is known by its session's name, made up here for
-//! this once: no agent can call its own request practice.
+//! A request nobody made: what Nobi is for, shown before anything is asked of the user. It comes once, at the
+//! first start, as soon as the mascot has said hello (src/core/first.ts). It takes the real way, through the
+//! relay and the engine onto the island, but nothing runs, whatever is answered, and it leaves the history, the
+//! phone and the registries alone. That it is one is known by its session's name, made up here for this once: no
+//! agent can call its own request practice, nor say so on it (`mark`).
 
 use std::io::Write as _;
 use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 use crate::i18n::pick;
-use crate::island::WINDOW_LABEL;
 use crate::settings::{self, Settings};
 
-static SESSION: Mutex<Option<String>> = Mutex::new(None);
+/// What the island reads on a request that is practice, and on no other.
+pub const MARK: &str = "nobi_practice";
 
-/// Tells the island that it is over, by its session: the setup goes on behind it, and it folds (src/island/trial.ts).
-pub const OVER_EVENT: &str = "practice-over";
+/// What it asks for: what nobody would want to happen unasked. On Linux its card says as well that a request
+/// like it is allowed in the terminal.
+const COMMAND: &str = "rm -rf ~/Documents";
 
-/// Whether `session` is the one practised with just now.
-pub fn is(session: &str) -> bool {
-    !session.is_empty() && SESSION.lock().unwrap_or_else(PoisonError::into_inner).as_deref() == Some(session)
+/// At the very first start the relay is still on its way into its place.
+const RELAY_WITHIN: Duration = Duration::from_secs(8);
+
+/// The one that is on the island.
+struct Practice {
+    session: String,
+    /// Nobody is writing anywhere: the keys may go to the island, so that Escape puts it away.
+    keys: bool,
+}
+
+static ON: Mutex<Option<Practice>> = Mutex::new(None);
+
+fn on() -> std::sync::MutexGuard<'static, Option<Practice>> {
+    ON.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Says on an event whether it is practice, whatever a program has written into its own.
+pub fn mark(payload: &mut Value) -> bool {
+    let Some(fields) = payload.as_object_mut() else { return false };
+    fields.remove(MARK);
+    let session = fields.get("session_id").and_then(Value::as_str).unwrap_or_default();
+    let Some(keys) = on().as_ref().filter(|it| it.session == session).map(|it| it.keys) else { return false };
+    fields.insert(MARK.into(), json!({ "keys": keys }));
+    // Nobi is no agent, and lives in nobody's terminal.
+    fields.remove("nobi_parents");
+    true
 }
 
 /// The user's settings without what a request leaves behind, or asks of others.
@@ -34,60 +59,75 @@ pub fn harmless(mut s: Settings) -> Settings {
     s
 }
 
-/// Asks for something harmless, or, with `risky`, for something that isn't. Answers with what
-/// the agent would have heard: "allow", "deny", or "none" when it would ask in its own window.
+/// Whether the user writes somewhere just now. A single look can't tell a key from the mouse: the first one is
+/// taken as Nobi starts.
+pub fn is_typing(app: &AppHandle) -> bool {
+    crate::stroll::mouse(app).is_some_and(crate::hands::type_now)
+}
+
+/// Asks it, and answers once it is over. Not for whoever has been welcomed, nor while the user is not to be
+/// disturbed: the island folds then as it does at any other start.
+#[tauri::command]
+pub async fn first_request(app: AppHandle) -> Result<(), String> {
+    // As long as the user takes for it: not on a thread that every agent's events wait for.
+    let asked = tauri::async_runtime::spawn_blocking(move || ask(&app)).await;
+    asked.map_err(|err| err.to_string())?.inspect_err(|why| crate::log::line(format!("the first request: {why}")))
+}
+
+/// Somebody has seen it, or has an agent's own request before them: it never comes again.
 #[tauri::command(async)]
-pub fn practice(app: AppHandle, risky: bool) -> Result<&'static str, String> {
+pub fn first_seen(app: AppHandle) {
+    crate::presence::keep(&app, |s| s.onboarded = true);
+}
+
+fn ask(app: &AppHandle) -> Result<(), String> {
+    let settings = crate::current(app);
+    if settings.onboarded {
+        return Err("nobody new is here".into());
+    }
+    if let Some(why) = crate::quiet::reason(&settings) {
+        return Err(format!("not now ({why})"));
+    }
+    let since = Instant::now();
+    while !crate::hooks::relay_ready() {
+        if since.elapsed() > RELAY_WITHIN {
+            return Err("the relay isn't there".into());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
     let mut bytes = [0u8; 12];
     getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
     let session = format!("nobi-practice-{}", bytes.map(|b| format!("{b:02x}")).concat());
-    {
-        let mut now = SESSION.lock().unwrap_or_else(PoisonError::into_inner);
-        if now.is_some() {
-            return Err("busy".into());
-        }
-        *now = Some(session.clone());
+    let its = Practice { session: session.clone(), keys: !is_typing(app) };
+    if on().get_or_insert(its).session != session {
+        return Err("one is on the island already".into());
     }
-    let answer = ask(&session, risky);
-    let _ = app.emit_to(WINDOW_LABEL, OVER_EVENT, &session);
-    // Its row goes with it, and what it was allowed until its end.
+    let asked = tell("PermissionRequest", &request(&session));
+    // What was noted of its session goes with it.
     let _ = tell("SessionEnd", &json!({ "hook_event_name": "SessionEnd", "session_id": session }));
-    *SESSION.lock().unwrap_or_else(PoisonError::into_inner) = None;
-    answer
+    *on() = None;
+    asked
 }
 
-fn ask(session: &str, risky: bool) -> Result<&'static str, String> {
-    let command = if risky { "rm -rf ~/Documents" } else { "echo \"Hello from Nobi\"" };
-    let why = pick("Only practice: nothing runs", "Yalnızca deneme: hiçbir şey çalışmaz");
-    let request = json!({
+fn request(session: &str) -> Value {
+    json!({
         "hook_event_name": "PermissionRequest",
         "session_id": session,
         "cwd": crate::sys::home().join(pick("practice", "deneme")),
         "tool_name": "Bash",
-        "tool_input": { "command": command, "description": why },
-    });
-    tell("PermissionRequest", &request).map(|said| answered(&said))
+        "tool_input": { "command": COMMAND },
+    })
 }
 
-/// Hands `payload` to the relay the way an agent does, and waits for what it says.
-fn tell(event: &str, payload: &Value) -> Result<Vec<u8>, String> {
+/// Hands `payload` to the relay the way an agent does, and waits until it is done with it.
+fn tell(event: &str, payload: &Value) -> Result<(), String> {
     let mut relay = crate::sys::command(settings::hook_exe_path());
-    relay.arg(event).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    relay.arg(event).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut child = crate::quiet_spawn(&mut relay).spawn().map_err(|e| e.to_string())?;
     if let Some(mut stdin) = child.stdin.take() {
         stdin.write_all(payload.to_string().as_bytes()).map_err(|e| e.to_string())?;
     }
-    child.wait_with_output().map(|out| out.stdout).map_err(|e| e.to_string())
-}
-
-/// What the relay told the agent.
-fn answered(said: &[u8]) -> &'static str {
-    let said: Value = serde_json::from_slice(said).unwrap_or_default();
-    match said["hookSpecificOutput"]["decision"]["behavior"].as_str() {
-        Some("allow") => "allow",
-        Some("deny") => "deny",
-        _ => "none",
-    }
+    child.wait().map(|_| ()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -104,17 +144,17 @@ mod tests {
 
     #[test]
     fn only_the_session_made_up_for_it_is_practice() {
-        assert!(!is("") && !is("nobi-practice-1"));
-        *SESSION.lock().unwrap() = Some("nobi-practice-1".into());
-        assert!(is("nobi-practice-1") && !is("nobi-practice-2") && !is(""));
-        *SESSION.lock().unwrap() = None;
-    }
-
-    #[test]
-    fn what_the_agent_would_hear() {
-        let said = |behavior: &str| {
-            answered(json!({ "hookSpecificOutput": { "decision": { "behavior": behavior } } }).to_string().as_bytes())
+        let says_so = |session: &str| {
+            let mut event = json!({ "session_id": session, "nobi_parents": [], MARK: { "keys": true } });
+            let marked = mark(&mut event);
+            assert_eq!((marked, marked), (event.get(MARK).is_some(), event.get("nobi_parents").is_none()));
+            event.get(MARK).cloned()
         };
-        assert_eq!((said("allow"), said("deny"), answered(b"")), ("allow", "deny", "none"));
+        assert_eq!((says_so(""), says_so("nobi-practice-1")), (None, None), "there is none");
+        *on() = Some(Practice { session: "nobi-practice-1".into(), keys: false });
+        assert_eq!(says_so("nobi-practice-1"), Some(json!({ "keys": false })), "in Nobi's words, not in the event's");
+        assert_eq!((says_so("nobi-practice-2"), says_so("")), (None, None), "an agent can't say so of itself");
+        *on() = None;
+        assert_eq!(says_so("nobi-practice-1"), None, "it is over");
     }
 }
