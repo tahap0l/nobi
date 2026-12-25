@@ -93,6 +93,10 @@ küçülür ve Nobi saatin yanındaki bildirim alanından (tepsi) nöbet tutar.
 | 3. Sağlık testi | Bağlantının uçtan uca çalıştığını gör. Sonra Nobi'den, denemen için, zararsız ya da tehlikeli bir istek göndermesini iste: adaya bir ajanınki gibi gelir, ne cevap verirsen ver hiçbir şey çalışmaz. |
 | 4. Hazır | Kısa ipuçları ve iki anahtar: maskot masaüstünde de dursun mu (bitirince ekranın köşesine gelir), Nobi yeni sürüm çıkınca haber versin mi. |
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/wizard-day.webp"><img src="media/tr/wizard.webp" width="760" alt="İlk açılışta gelen hoş geldin sihirbazı: dört adım (Hoş geldin, Bağlantı, Sağlık testi, Hazır), dil seçimi ve seçilecek maskotlar"></picture>
+</p>
+
 **Şimdilik atla** (ya da ×) kurulumu hangi adımda olursan ol bitirir: o ana kadar seçtiklerin kalır, kurulum
 bir daha kendiliğinden gelmez. Buradaki her şey **Ayarlar**'da da var. Sihirbazı yeniden açmak için: **Ayarlar
 → Hakkında → Kurulum sihirbazı**.

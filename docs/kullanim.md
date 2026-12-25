@@ -26,6 +26,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   tutmak](#ajan-çalışırken-bilgisayarı-uyanık-tutmak)
 - [Sessizlik](#sessizlik): [Görüşmede sessizlik ve paylaşılan ekran](#görüşmede-sessizlik-ve-paylaşılan-ekran)
 - [Kısayollar](#kısayollar)
+- [Nasıl çalışır](#nasıl-çalışır): [Kimse cevap vermezse](#kimse-cevap-vermezse)
+- [Sık sorulanlar](#sık-sorulanlar)
 
 ## Ada
 
@@ -53,6 +55,17 @@ Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Adayı aç**, **Haftalık 
 ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman çizelgesine
 yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: hiçbir şey çizilmez, Nobi yalnızca arada bir farenin
 nerede olduğuna bakar.
+
+**Görünüşü sana kalmış.** Gündüz açık, gece koyu renktir, bilgisayarının ayarına ya da saate göre (**Ayarlar →
+Genel → Gündüz ve gece**); boyutu %80 ile %160 arasında değişir (**Ayarlar → Ada**). Bir şey olmazken kenara
+çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**).
+
+**On yedi dil konuşur:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe,
+Portekizce (Brezilya), Rusça, Ukraynaca, Endonezce, Vietnamca, Japonca, Korece, Basitleştirilmiş ve Geleneksel
+Çince. Dili **Ayarlar → Genel** değiştirir. İlk ikisi dışındakileri henüz ana dili o olan biri okumadı;
+[düzeltmelerin işimize yarar](../CONTRIBUTING.md).
+
+<p align="center"><img src="media/languages.webp" width="760" alt="Aynı kritik istek dört adada: Almanca, Japonca, Portekizce ve Ukraynaca, her biri kendi maskotuyla"></p>
 
 ### Ada nerede durur
 
@@ -93,6 +106,12 @@ bakmadığın oturumun bir noktası vardır, dinlenen tek satıra iner. Satır, 
 `/rename` ile verdiğin ya da Claude Code'un verdiği; başlık yoksa oturumun başladığı klasörle. Claude Code'a
 terminalinde cevap verirsen, orada Esc'e basarsan ya da onu kapatırsan ada bunu bilir. Bir dosyayı düzenlerken
 kapalı ada dosyanın adını, eklenen ve silinen satırları gösterir (**Ayarlar → Ada**'dan kapatılır).
+
+**Oturumun nerede çalıştığı fark etmez.** Terminalden, VS Code'dan ve Claude masaüstü uygulamasının **Code**
+sekmesinden açılanların hepsi görünür, hangisi olduğunu sayfası söyler. Beklediği alt ajanlar çalışırken bir
+oturum bitti sayılmaz; Nobi yeniden başlayınca liste yine oradadır. Bir ajan bilgisayarında ya da tarayıcında
+tıklayıp yazıyorsa kapalı ada bunu söyler, yanında **Durdur** ile. Windows'ta ada, Chrome ya da Edge'deki
+ChatGPT'nin yanıt verip vermediğini de gösterebilir ([kurulumu](../integrations/chatgpt-web/README.tr.md)).
 
 **Satıra tıklayınca** oturumun sayfası açılır: ona yazacağın kutu ve **Durdur**, komutlarının sildikleri,
 farklarıyla değiştirdiği dosyalar, adımlarının zaman çizelgesi, sayaçlar ve **Pencereye git** oradadır. Bir
@@ -181,6 +200,11 @@ de:
 - **Diğer ajanların kartlarında** cevap vermediğinde olan değişir. Çoğu o zaman kendi penceresinde sorar.
   Fren, sormadan yapacağı bir çağrıyı bekletiyorsa sormayacak bir ajanın kartında **Terminale bırak**
   yoktur: süre dolunca çağrı reddedilir.
+
+**Fark eder miydin?** **Ayarlar → Güvenlik**'teki *Kendini dene*, bir ajanın isteyebileceği beş şeyi önüne
+getirir. Her birini çalıştırır ya da durdurursun; sonra ne yapacağını ve Nobi'nin ona ne dediğini görürsün.
+Her turda Nobi'nin de göremediği bir tane vardır, çünkü bir betiğin içini okumaz: DÜŞÜK hiçbir zaman güvenli
+demek değildi. Hiçbir şey çalışmaz.
 
 ### Sorular, planlar ve toplu onay
 
@@ -467,6 +491,10 @@ reddeden, soran ya da riski yükselten bir kural her yazılışı kapsar.
 belirler. YÜKSEK ve KRİTİK asla otomatik onaylanmaz: sınır Rust'ta durur ve elle düzenlenmiş bir
 ayar dosyası onu kaldıramaz.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-security-day.webp"><img src="media/tr/settings-security.webp" width="760" alt="Ayarlar'daki Güvenlik sayfası: Sadece DÜŞÜK'e ayarlı otomatik izin ve her risk seviyesinin ne istediği; altında, ajan kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı fren"></picture>
+</p>
+
 ### Nobi'nin önerdiği kurallar
 
 **Ayarlar → Kurallar**, son 30 gündeki cevaplarından çıkan kurallarla başlar: en az iki ayrı günde beş ya da
@@ -555,6 +583,11 @@ Yine de kimseye sorulmadan çalışanlar oturumun sayfasında sayılır. YÜKSEK
 işaretlenir ve **Ayarlar → Geçmiş**'te yer alır.
 
 ### Ajanın sildiğini geri alma
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/delete-day.webp"><img src="media/tr/delete.webp" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/restore-day.webp"><img src="media/tr/restore.webp" width="49%" alt="Turu bitmiş bir oturumun sayfası: kopyalama düğmesiyle ajanın son cevabı ve Geri alınabilir başlığının altında, her birinin yanında Geri al düğmesi olan iki silme"></picture>
+</p>
 
 Bir komut dosya silmeden ya da git'e değişikliklerini attırmadan önce (`git reset --hard`,
 `git checkout -- .`, `git restore .`, `git clean`) Nobi onları saklar. Yerlerine koymak için **Geri al**'a
@@ -659,6 +692,11 @@ kez söyler. **Göster** o dosyayı açar.
 
 ### Paketler ve MCP sunucuları
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/package-day.webp"><img src="media/tr/package.webp" width="49%" alt="npm install zod acme-cart-helpers için YÜKSEK bir kart: acme-cart-helpers çok yeni bir paket, ilk sürümü 2 gün önce çıkmış; zod 6 yıldır npm kaydında ve kurulum betiği yok"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/mcp-day.webp"><img src="media/tr/mcp.webp" width="49%" alt="github MCP sunucusunun bir aracı için YÜKSEK bir kart: sunucu daha önce izin verilenle aynı değil; önce npx -y @acme/github-mcp@1.4.0 idi, şimdi node ./tools/gh.js"></picture>
+</p>
+
 **Paket denetimi** (**Ayarlar → Güvenlik**; sen açana kadar kapalı) bir ajanın kurmak istediğini npm'e,
 PyPI'ye ya da crates.io'ya sorar. Kart da böyle bir paketin olup olmadığını, ne kadar eski olduğunu ve
 kurulurken bir betik çalıştırıp çalıştırmadığını yazar. Bir aydan yeni bir ad, çok bilinen bir paketinkine
@@ -697,6 +735,28 @@ Terminal.
 
 ## Maskot
 
+**Yirmi iki maskottan birini seçersin,** **Ayarlar → Maskot**'ta: on dördü hayvan, baykuştan tilkiye,
+Kangal'dan küçük bir ejderhaya; sekizi değil, robot, bulut, fener ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
+pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi ürettiği bir sesi vardır.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-mascot-day.webp"><img src="media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş, seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri, ve bir sıra kıyafet"></picture>
+</p>
+
+**Olan biteni gösterir.** İstekte el sallar, risklisinde kabarır, oturum bitince zıplar. Ajan çalışırken kitap
+okur, dizüstünde yazar, büyüteçle bakar.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/activities-day.webp"><img src="media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture>
+</p>
+
+**Yalnızca gösterir.** Onaylayınca yeşil bir tikin altında gülümser, reddedince kırmızı bir çarpının altında
+kaşlarını çatar. Kararın kendisi hep adadaki kartta verilir.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/reactions-day.webp"><img src="media/tr/reactions.webp" width="760" alt="Kararlara tepki veren altı maskot: baykuş, tilki ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; Kangal, aslan ve ejderha retten sonra kırmızı çarpının altında kaşlarını çatıyor"></picture>
+</p>
+
 ### Masaüstündeki maskot
 
 İstediğin yere koy; orada kalır, ada ya da Nobi'nin ayarları onun yerinde açılırsa kenara çekilir; ayarların
@@ -715,6 +775,9 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
   Sistemin hareketi azaltacak biçimde ayarlıysa, orada ya da menüsünde daha fazlasını seçene kadar *Sakin*'dir.
+- **Görgüsü var.** Sen yazarken kıpırdamaz, ekranını bir film, oyun ya da sunum kaplayınca ortadan kaybolur.
+  Yanına yaptığın tıklama orada duran pencereye gider.
+- **Giyinir,** mevsime ya da senin seçimine göre; fareyle okşanınca sevinir.
 - **Arada bir kendiliğinden konuşur:** günaydın der, notlarını, etkinliklerini ve anılmaya değerse havayı
   söyler; yirmi dakika ya da daha uzun yokken biteni, üç dakikadır bekleyen ajanı, dışarı çıktığın saatlerden
   yarım saat önce havayı haber verir. Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir
@@ -787,6 +850,10 @@ yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi 
 gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık duran bir sohbet de
 içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz; olmayan bir düğmenin
 adını da söyleyebilir.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/look-day.webp"><img src="media/tr/look.webp" width="49%" alt="Tilkinin üstünde maskotun balonu, içinde ekranda çerçevelenen yer: “Güncelleme yüklenemedi” diyen bir ileti. Altında tek basış uzakta dört soru: Bu ne?, Ne yapmalıyım?, Yazısını çıkar ve Çevir"></picture>
+</p>
 
 **Yerini gösterir:** `nereye basacağım?` ya da `şimdi ne yapacağım?` diye sor, yanıt ekranın üstünde dursun:
 sorduğunun çevresinde bir halka, yanında adı, balonuyla oraya uçup kanadını uzatan maskot. Birkaç adım varsa
@@ -904,6 +971,13 @@ Her birinin başka söyleniş biçimleri de var ve Nobi'nin her dilinin kendi s�
 
 Oturumların altındaki sırada bir basış kartı açar, ikincisi kapatır; hangilerinin orada olacağını **Ayarlar →
 Kartlar** söyler.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/idle-island-day.webp"><img src="media/tr/idle-island.webp" width="49%" alt="Kurt maskotlu açık ada: en üstte noktasıyla biten bir oturum, altında çalışan iki oturum, listenin altında da bir sıra kart: çalan parça, sıradaki not, hava, odak sayacı ve bilgisayar"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-day-day.webp"><img src="media/tr/card-day.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-focus-day.webp"><img src="media/tr/card-focus.webp" width="49%" alt="Odak kartı: içinde 25:00 yazan bir halka, sürenin ne için olduğunun yazıldığı kutu, süreyi kısaltıp uzatan düğmeler ve Başlat"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-system-day.webp"><img src="media/tr/card-system.webp" width="49%" alt="Sistem kartı: “İşlemciyi Google Chrome yoruyor: %58”, altında Chrome ile Visual Studio Code ve her birinin ne kadar kullandığı, yanında işlemci, bellek ve ekran kartı çubukları; en altta bilgisayarın kendi düğmeleri: ses, kulaklık, mikrofon, uyanık tutan fincan, koyu ya da açık görünüm, parlaklık, kilit ve ekran görüntüsü"></picture>
+</p>
 
 - **Medya** ne çaldığını oynatıcının kendi düğmeleriyle gösterir: şarkıda karıştırma ve tekrar; filmde, derste
   on saniye geri, on saniye ileri ve hız. Birden çok oynatıcı açıksa simgeleri yan yana durur: birine basınca
@@ -1053,8 +1127,19 @@ programla bir kez dene.
 
 ## Kısayollar
 
-Hangileri olduğu ve baştaki tuşları [README'de](../README.tr.md#kısayollar) yazar; **Ayarlar → Kısayollar** onları
-değiştirir.
+Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur.
+
+| Eylem | Baştaki tuşu |
+| --- | --- |
+| Adayı aç/kapat | `Ctrl+Alt+N` |
+| İsteği reddet | `Ctrl+Alt+D` |
+| Maskota sor | `Ctrl+Alt+Space` |
+| Ekranıma bak: maskota ekranını sor | Atanmamış |
+| Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
+| Maskotu gizle/çağır | Atanmamış |
+| Ajanları durdur | Atanmamış |
+| Rahatsız etmeyi aç/kapat | Atanmamış |
+| DÜŞÜK isteğe izin ver | Atanmamış |
 
 - **Linux'ta bir Wayland oturumunda** Nobi'ye yalnız bir X11 penceresi odaktayken ulaşırlar. Orada masaüstünün kendi
   klavye ayarında `nobi toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look`, `nobi listen` ve
@@ -1066,3 +1151,99 @@ değiştirir.
   DÜŞÜK'ün üstünde bulduğu hiçbir şeyi onaylamaz, bir kural onu ne yapmış olursa olsun; bunu Rust zorlar. Önünde olmayan
   bir kartı da onaylamaz: ada kapalıyken, sessizken ya da başka bir görünümdeyken ilk basış kartı açar, ikincisi izin
   verir.
+
+## Nasıl çalışır
+
+```mermaid
+flowchart LR
+    CC["Claude Code<br/>(terminal ya da IDE)"]
+    R["nobi-hook<br/>küçük relay"]
+    subgraph APP["Nobi (tepsi / menü çubuğu uygulaması)"]
+        direction TB
+        E["Risk motoru + kuralların<br/>(Rust)"]
+        I["Ada<br/>onay kartı"]
+    end
+    CC -- "hook olayı, stdin'de JSON" --> R
+    R -- "named pipe ya da Unix soketi,<br/>sadece senin hesabın" --> E
+    E -- "bir insan gerekiyor" --> I
+    I -- "izin ya da ret" --> E
+    E -- "karar" --> R
+    R -- "stdout'ta karar JSON'u" --> CC
+```
+
+Claude Code, Nobi'nin kayıtlı olduğu her hook olayında küçük bir relay çalıştırır: `nobi-hook`. Relay olayı
+yalnızca senin hesabının açabildiği bir kanaldan iletir: Windows'ta bir named pipe, macOS'ta Library
+klasöründeki, Linux'ta `~/.local/state/nobi` altındaki bir Unix soketi.
+
+- **İzin isteği** cevabını bekler. Risk motoru onu puanlar, ilk sözü kuralların söyler: bir kural, güvenilir
+  bir proje ya da oturum izni kararı anında verebilir. Gerisi adada bir karta dönüşür, senin kararın da aynı
+  yoldan geri döner.
+- **Diğer her çağrıdan önce** relay tek bir söz için kısa bir an bekler: devam et ya da önce sor. Fren budur;
+  Nobi, bir komutun silmek üzere olduklarını da o anda saklar.
+- **Bir çağrıdan sonra ve tur biterken** bir kez daha sorar. Adada yazdığın mesaj ajana böyle ulaşır;
+  durmasını istediğini de böyle duyar.
+
+Diğer ajanlar da kendi hook'larıyla, OpenCode ve Amp küçük bir eklentiyle, aynı relay'i kullanır.
+
+### Kimse cevap vermezse
+
+Her beklemenin bir sonu vardır. Ondan sonra ajan, Nobi yokmuş gibi kendi penceresinde sorar ya da devam eder;
+başka türlü olan yerler tabloda.
+
+| Durum | Ne olur |
+| --- | --- |
+| Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, çıktı vermeden hemen çıkar, ajan her zamanki gibi sorar. Var olan ama meşgul bir kanal için en fazla **300 ms** bekler. |
+| Nobi duraklatılmış ya da on iki istek bekliyor | Yeni istekler doğrudan terminale gider. Nobi duraklatılmışken fren hiçbir şeyi durdurmaz. |
+| Ajan bir şey çalıştırmak üzere | Relay tek bir söz bekler: birkaç milisaniye. Komutun sileceği çok sayıda dosya saklanırken 2,5 sn'ye, paket denetimi açıkken bir şey kuran komutta 3 sn'ye kadar. **3 sn** içinde (Nobi daha çok zaman istediyse 8 sn) söz gelmezse çağrı devam eder. |
+| Ajan bir şeyi çalıştırdı ya da turu bitiyor | Relay senden mesaj olup olmadığını, durup durmayacağını sorar: birkaç milisaniye, en çok **1,5 sn**. |
+| Diğer bütün olaylar | Bağlan, yaz, çık: en çok **2 sn**. |
+| Nobi donmuş | Aynı sınırlar geçerlidir; bir izin isteği, terminal sormadan önce relay'in tam **110 sn**'sini bekler. |
+| Ada kartı gösteremiyor | Kartın ekranda ya da sırada olduğunu doğrulamak için **800 ms**'si vardır. Sonra istek terminale döner, geç doğrulanan kart da adadan kalkar. |
+| Kimse cevap vermiyor | Süre dolmadan yirmi saniye önce ada bunu bir kez daha söyler. Nobi **108 sn**, relay **110 sn** sonra bırakır (hook 120 sn ile kayıtlıdır). Ardından Claude Code terminalde sorar. |
+| İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan kart adadan hemen kalkar; geçmişte **Başka yerde yanıtlandı** yazar. |
+| Qwen Code | Bir hook'u en çok **60 sn** bekler; ada bu yüzden 55 sn sonra bırakır, Qwen kendi penceresinde sorar. |
+| Frenin beklettiği Codex, Copilot CLI ya da OpenCode | **108 sn** cevapsız kalan çağrı reddedilir, ajana önce sana sorması söylenir. Başka kimse sormayacağı için bunlardan kırka kadarı sırada bekler. Ada kartı gösteremiyorsa, Nobi duraklatılmış ya da kapalıysa çağrı devam eder. |
+| Cursor cevap alamıyor | Sana kendisi sorar. Yalnızca, sana sorulup da izin vermediğin bir MCP çağrısı reddedilir, çünkü Cursor onu Auto-review modunda yapardı. Relay hiç çalışamıyorsa, örneğin klasörü silindiyse, Cursor hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
+| Claude masaüstü uygulaması | Nobi orada uygulamanın kendi denetiminden önce sorar; Claude'daki kurallarının zaten izin verdikleri de bekler, en çok **108 sn**. Böyle bir oturumu başında kimse olmadan bırakmadan önce Nobi'yi duraklat ([ayrıntısı](kurulum.md#claude-masaüstü-uygulamasında-komutlar-adayı-bekliyor)). Plan modunda hiçbir komutu ve düzenlemeyi bekletmez; Claude'un soruları ve planı yine adaya gelir. |
+
+## Sık sorulanlar
+
+**Nobi ajanlarımı yavaşlatır ya da engeller mi?** Hayır. Relay, her olayı teslim edip çıkan küçük, yerel bir
+program; bunun senin bilgisayarında ne kadar sürdüğünü **Ayarlar → Ajanlar**'da, Claude Code'un kartındaki
+**Sağlık testi** gösterir. Yalnızca izin isteği daha uzun bekler, o da kartı ekranındayken, ve her beklemenin
+[bir sonu var](#kimse-cevap-vermezse).
+
+**Nobi kapalıysa, duraklatılmışsa ya da çökerse ne olur?** Ajanların, Nobi hiç kurulmamış gibi devam eder, her
+biri kendi penceresinde sorar. O sırada adada bekleyen bir istek de böyle devam eder. Engelleyen tek şey,
+relay'i silinmiş bir Cursor hook'udur; bu yüzden Nobi'yi silmeden önce [hook'larını
+çıkar](kurulum.md#9-kaldırma).
+
+**Claude Code'u otomatik modda kullanıyorum. Nobi o zaman ne yapar?** Her çağrıyı çalışmasından hemen önce
+okur. `git push --force`, `rm -rf src` ya da `curl … | bash` için Claude Code'a sordurur; `ls`, bir düzenleme
+ya da `rm -rf node_modules` sessizce geçer ([ayrıntısı](#claude-code-otomatik-moddayken)).
+
+**Ajan bana gereken bir şeyi sildi. Geri alabilir miyim?** Nobi çalışırken ajanın bir komutu sildiyse büyük
+olasılıkla evet: [Geri al](#ajanın-sildiğini-geri-alma) onu yerine koyar. Claude Code'un kendi
+düzenlediklerini kendi `/rewind`'i geri getirir.
+
+**Bir web sayfası ya da dosya ajanımı kandırabilir mi?** Deneyebilir: ajan için sayfadaki bir cümle seninkine
+çok benzer. Nobi [böyle emirleri arar](#ajanın-okuduğu-bir-metin-ona-emir-veriyorsa); bilinen yolları tanır,
+hepsini değil. Sonunda seni koruyan, geri alınamayacak olanın seni beklemesidir.
+
+**Claude kendi isteklerini Nobi üzerinden onaylayabilir mi?** Adada hayır: onay fiziksel bir tıklama ister,
+izin veren kısayol baştan kapalıdır ve yalnızca DÜŞÜK içindir, YÜKSEK ve KRİTİK basılı tutma, Linux'ta ise
+terminal ister. Sesli söylenen hiçbir şey bir isteğe izin vermez; bağladığın telefon da yalnızca DÜŞÜK ve
+ORTA'ya izin verir. Ama onaylanmış bir komutun başlattığı her şey senin yetkilerinle çalışır. Claude Code'un
+ayarlarını değiştirebilir, Nobi'nin hook'larını kaldırabilir; böyle istekler bu yüzden KRİTİK'tir. Ayrıntılar
+[tehdit modelinde](../SECURITY.md#threat-model) (İngilizce).
+
+**Nobi bir yere veri gönderiyor mu?** Telemetrisi, hata raporu ya da kendi hesabı yok. Dışarı çıkan, senin
+istediğin ya da açtığındır: bir soru, yanıtlasın diye seçtiğine; maskotla konuşurken sesin OpenAI'ye; hava
+kartının yerleri Open-Meteo'ya; yeni sürüm sorusu GitHub'a. [Gizlilik
+politikası](../PRIVACY.md#nobi-gizlilik-politikası) her adresi, ne zaman sorulduğunu ve neyin gittiğini sayar.
+
+**VS Code, Cursor, Windows Terminal, Terminal.app ya da iTerm2 ile çalışır mı?** Evet. Nobi doğrudan Claude
+Code'a bağlanır, oturumun nerede çalıştığı fark etmez. **Pencereye git** tmux'ta, kitty'de, WezTerm'de,
+Terminal.app'te ve iTerm2'de oturumun kendi sekmesini ya da bölmesini açar. Başka yerde pencereyi (Mac'te
+uygulamayı) öne getirir, bulamazsa proje klasörünü açar. kitty'nin buna [izin vermesi
+gerekir](kurulum.md#pencereye-git-terminali-açıyor-ama-doğru-sekmeyi-değil).
