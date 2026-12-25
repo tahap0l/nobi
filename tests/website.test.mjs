@@ -156,9 +156,10 @@ test("the agents on the page are those of the installation guide, and can do wha
     return names.split(", ").map((name) => ({ name, answers: /\bon the island/i.test(requests), brake: brake !== "—", tell: tell.startsWith("Yes") }));
   });
   assert.deepEqual(agents().map(({ id, ...agent }) => agent), told);
-  // And those the relay knows by name.
-  const relay = readFileSync(`${site}../hook/src/main.rs`, "utf8");
-  const known = ["fn shown_only", "fn agent_name"].flatMap((name) => [...relay.slice(relay.indexOf(name)).split("\n}")[0].matchAll(/"(\w+)" => /g)].map((m) => m[1]));
+  // And those the relay knows by name: in its table of agents, or where it names them one by one.
+  const relay = ["main", "table"].map((file) => `${site}../hook/src/${file}.rs`).filter(existsSync).map((file) => readFileSync(file, "utf8")).join("\n");
+  const rows = [...relay.matchAll(/^\s+(?:Row \{ )?tag: "(\w+)"/gm)].map((m) => m[1]);
+  const known = rows.length ? rows : ["fn shown_only", "fn agent_name"].flatMap((name) => [...relay.slice(relay.indexOf(name)).split("\n}")[0].matchAll(/"(\w+)" => /g)].map((m) => m[1]));
   assert.deepEqual(agents().map(({ id }) => id).sort(), [...new Set(known)].sort());
 });
 
