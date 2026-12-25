@@ -534,7 +534,7 @@ all of them
 
 exit code: 0 yes, 1 no, 2 Nobi isn't there, 3 time ran out, 64 wrong use
 
-  nobi toggle, launch, deny, stop, assistant, look, mascot   the island's shortcuts
+  nobi toggle, launch, deny, stop, assistant, look, mascot   as its shortcuts
 ";
 
 const YARDIM: &str = "\
@@ -558,7 +558,7 @@ hepsi
 
 çıkış kodu: 0 evet, 1 hayır, 2 Nobi yok, 3 süre doldu, 64 yanlış kullanım
 
-  nobi toggle, launch, deny, stop, assistant, look, mascot   adanın kısayolları
+  nobi toggle, launch, deny, stop, assistant, look, mascot   kısayolları gibi
 ";
 
 /// Whether this program was called by its short name.

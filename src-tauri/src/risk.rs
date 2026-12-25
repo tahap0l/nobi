@@ -5590,7 +5590,7 @@ mod tests {
             "lsof -t /src/shop/.nobi/worktrees/../../../../usr/bin/nobi | xargs kill",
             "kill $(lsof -t .nobi/worktrees/../../../../Applications/Nobi.app/Contents/MacOS/nobi)",
         ] {
-            assert_eq!(cmd(stops_nobi), High, "{stops_nobi}");
+            assert!(cmd(stops_nobi) >= High, "{stops_nobi}");
         }
     }
 

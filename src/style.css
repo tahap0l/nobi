@@ -268,6 +268,9 @@ button {
   height: 1480px;
   margin: -740px 0 0 -740px;
   transition: opacity var(--d-light);
+  /* On a layer of its own: turning it paints nothing, and WebKitGTK leaves a hole in a turned picture that is painted
+     in parts, as it is when a clock beside it ticks. */
+  will-change: transform;
 }
 
 /* A yes is being held: where the light falls on what will run (island/light.ts puts it there). */
