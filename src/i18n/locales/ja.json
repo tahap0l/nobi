@@ -625,8 +625,6 @@
   "Resume timer": "タイマーを再開",
   "Start timer": "タイマーを開始",
   "What for? (optional)": "何をしますか？（省略可）",
-  "Enter starts it; what finishes meanwhile keeps quiet": "Enter で開始。集中している間は、完了のお知らせを控えます",
-  "Enter starts it": "Enter で開始",
   "Pause": "一時停止",
   "Go on": "再開",
   "+5 min": "+5分",

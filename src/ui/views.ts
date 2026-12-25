@@ -1433,7 +1433,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const rememberText = h("span", { id: "appr-remember-text" });
   const remember = h("input", { type: "checkbox", class: "check", "aria-labelledby": "appr-remember-text" }) as HTMLInputElement;
   const rememberRow = h("div", { class: "appr-remember", "data-decision": "modifier" }, remember, rememberText);
-  const foot = h("div", { class: "appr-foot" }, status, rememberRow);
+  const foot = h("div", { class: "appr-foot" }, rememberRow, status);
 
   // ── The decisions ────────────────────────────────────────────────────────────
   const holdFill = h("span", { class: "hold-fill" });
@@ -2687,8 +2687,13 @@ function buildApproval(actions: ViewActions): ViewHost {
   const fit = () => {
     const boxes = [target, preview, planBox].filter((b): b is HTMLElement => !!b && b.offsetParent !== null);
     if (refit) {
-      // New content: start from the stylesheet's heights.
+      // New content: start from the stylesheet's heights. What it says goes before the room between it: a card that
+      // would be too tall with that has less of it.
       refit = false;
+      el.classList.remove("tight");
+      for (const b of boxes) b.style.maxHeight = "";
+      scroller.style.minHeight = "";
+      el.classList.toggle("tight", el.offsetHeight - body.clientHeight + body.scrollHeight > CARD_MAX_H);
       for (const b of boxes) {
         b.style.maxHeight = "";
         baseHeight.set(b, parseFloat(getComputedStyle(b).maxHeight) || 0);
@@ -2909,8 +2914,8 @@ function buildRecap(actions: ViewActions): ViewHost {
     tiles,
     bars,
     facts,
-    h("div", { class: "recap-share" }, withProjectRow, save),
-    h("div", { class: "recap-foot" }, h("span", { class: "grow" }), history, close),
+    withProjectRow,
+    h("div", { class: "recap-foot" }, save, history, h("span", { class: "grow" }), close),
   );
   let shown = "";
 
