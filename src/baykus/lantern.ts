@@ -51,6 +51,13 @@ export function beam({ rgb, beam: seen }: Lantern, { long, near, far, left = 0 }
   return canvas;
 }
 
+/**
+ * For a picture that is drawn once and then stretched. On a Linux with a GPU to its name WebKit keeps a canvas of this
+ * size as a texture of its own, and stretches that in steps to be seen; one that is to be read stays an image like any
+ * other, and is stretched smoothly.
+ */
+const STRETCHED: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
 /** The island's beam: so many pixels to a side has its picture, and so far it reaches (px on the page, from its middle). */
 const CONE = 370;
 export const REACH = 740;
@@ -157,7 +164,7 @@ const SHADE = [52, 48, 74];
  */
 export function cone(canvas: HTMLCanvasElement, rgb: string, day = false): void {
   if (canvas.width !== CONE) canvas.width = canvas.height = CONE;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", STRETCHED);
   if (!ctx) return;
   const { much, more } = lit.get(day) ?? light(day);
   if (!lit.has(day)) lit.set(day, { much, more });
@@ -203,7 +210,7 @@ export const HOOD = { r: 32, left: 64, top: 64, width: 384, height: 256 } as con
 export function hood(canvas: HTMLCanvasElement, colour: string): void {
   const { r, left, top, width, height } = HOOD;
   if (canvas.width !== width) [canvas.width, canvas.height] = [width, height];
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", STRETCHED);
   if (!ctx) return;
   // The browser reads the colour, whatever way the page writes it.
   ctx.fillStyle = colour;
