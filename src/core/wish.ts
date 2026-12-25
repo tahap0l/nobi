@@ -6,12 +6,12 @@
 // Enter does the first of them, so a wish only comes first where it is likelier than a question:
 // a line that asks something, or wants work for the head done, is no note because of a time in it.
 
-import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
 import { saysNot, withoutForget } from "./not";
+import PHRASES from "./own-phrases.json";
 import { workOut, type Worked } from "./sum";
 import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
@@ -28,8 +28,8 @@ export type PlayerDeed = (typeof PLAYER_DEEDS)[number];
 export const forPlayer = (deed: Deed): deed is PlayerDeed => (PLAYER_DEEDS as readonly string[]).includes(deed);
 
 /**
- * The voice commands that may be typed as well: those about the mascot and what it shows. What
- * answers a request, or tells an agent or Nobi itself to stop, is none of the bubble's business.
+ * What the mascot is told about itself and what it shows (own-phrases.json). What is said there to answer a
+ * request, or to have an agent or Nobi itself stop, is none of the bubble's business.
  */
 export const OWN = ["hide", "come", "dance", "trick", "quiet", "sound", "open", "waiting", "settings", "close"] as const;
 export type Own = (typeof OWN)[number];
