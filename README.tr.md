@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://tahap0l.github.io/nobi/demo/"><b>Tarayıcında dene</b></a> · <a href="https://tahap0l.github.io/nobi/">Web sitesi</a> · <a href="docs/kurulum.md">Kurulum</a> · <a href="docs/kullanim.md">Kılavuz</a> · <a href="CHANGELOG.md">4.6.5</a> · <a href="README.md">English</a> · <b>Türkçe</b>
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Tarayıcında dene</b></a> · <a href="https://tahap0l.github.io/nobi/">Web sitesi</a> · <a href="docs/kurulum.md">Kurulum</a> · <a href="docs/kullanim.md">Kılavuz</a> · <a href="CHANGELOG.md">4.6.6</a> · <a href="README.md">English</a> · <b>Türkçe</b>
 </p>
 
 <p align="center"><sub>Ücretsiz, MIT · hesap yok, telemetri yok · Windows, macOS, Linux · Claude Code, Codex, Cursor ve 21 ajan daha · 17 dil</sub></p>
