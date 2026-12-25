@@ -190,6 +190,7 @@ commands.allow = [
   "agent_hooks_status",
   "agent_hooks_preview",
   "agent_hooks_apply",
+  "agent_file_pick",
   "rules_test",
   "rule_pattern_check",
   "rule_suggestions",

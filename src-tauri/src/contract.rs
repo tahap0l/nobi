@@ -881,11 +881,16 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(cues, rust_cues, "sound.ts SOUNDS");
     // The agents whose turn "Deny and stop" can't end, and the longest message to one.
     let go_on = strings(&ts_value(&read("src/ui/views.ts"), "GO_ON", &none));
-    let known = ["", "Codex", "Cursor", "Qwen", "Gemini", "Copilot", "OpenCode"];
-    let rust_go_on: Vec<&str> = known.into_iter().filter(|agent| !crate::agents::can_stop(agent)).collect();
+    let rust_go_on: Vec<&str> = crate::agents::names().filter(|agent| !crate::agents::can_stop(agent)).collect();
     assert_eq!(go_on, rust_go_on, "views.ts GO_ON");
     let longest = number(&ts_value(&read("src/ui/tell.ts"), "MAX_TOLD", &none));
     assert_eq!(longest, crate::tell::MAX_TEXT as f64, "tell.ts MAX_TOLD");
+    // The agents that can be connected, and how many tools of the user's own.
+    let agents = strings(&ts_value(&read("src/settings/agent-state.ts"), "AGENT_PROVIDERS", &none));
+    let rust_agents: Vec<&str> = crate::agent_hooks::Provider::all().map(|provider| provider.name()).collect();
+    assert_eq!(agents, rust_agents, "agent-state.ts AGENT_PROVIDERS");
+    let others = number(&ts_value(&read("src/core/settings-model.ts"), "OTHER_AGENTS", &none));
+    assert_eq!(others, settings::OTHER_AGENTS as f64, "settings-model.ts OTHER_AGENTS");
     // Where the brake may stand, in the order the settings window shows.
     let brake = strings(&ts_value(&read("src/core/settings-model.ts"), "BRAKE", &none));
     assert_eq!(brake, settings::BRAKE, "settings-model.ts BRAKE");
@@ -965,6 +970,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         (rust_fields(&settings::Hotkeys::default()), "export interface Hotkeys"),
         (rust_fields(&settings::UserRule::default()), "export interface UserRule"),
         (rust_fields(&settings::ProjectPolicy::default()), "export interface ProjectPolicy"),
+        (rust_fields(&crate::agent_hooks::Tool::default()), "export interface OtherAgent"),
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }

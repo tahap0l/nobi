@@ -6,7 +6,7 @@ import { appMark } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { cache } from "./data";
 import { t, type MsgKey } from "./i18n";
-import type { IconName } from "./icons";
+import { icon, type IconName } from "./icons";
 import { button, card, notice, pill, stateNotice, type BtnOpts } from "./ui";
 
 /** What the status of every agent says, Claude Code's too. */
@@ -117,8 +117,27 @@ export const agentMark = ({ id, mark, title }: Pick<AgentFace, "id" | "mark" | "
 /** Not connected, and nowhere on this computer: a look that found nothing says no more than that. */
 export const nowhere = (s: Connection | null) => !!s && !s.installed && !s.readError && s.found === false;
 
-/** The same in one line, for an agent that isn't here: its name, and the way to connect it all the same. */
-export function agentRow(a: AgentFace): HTMLElement {
+/** Where its questions are answered, where that isn't the island. */
+const elsewhereAnswered = ({ answered }: Pick<AgentFace, "answered">) =>
+  answered === "island" ? null : ([t(`agents.pill.${answered}`), answered === "showOnly" ? "eye" : "external"] as const);
+
+type Named = Pick<AgentFace, "id" | "mark" | "title" | "answered">;
+
+/** An agent in one line: its name, where it is answered, and what can be done about it. */
+export function lineOf(a: Named, ...does: (HTMLElement | null)[]): HTMLElement {
+  const where = elsewhereAnswered(a);
+  return h(
+    "div",
+    { class: "row agent-row", "data-fk": a.id },
+    agentMark(a),
+    h("div", { class: "row-text" }, h("div", { class: "row-label", text: a.title })),
+    where ? h("span", { class: "agent-where" }, icon(where[1], 14), where[0]) : null,
+    ...does,
+  );
+}
+
+/** One that isn't connected, with the way to connect it. */
+export function agentRow(a: AgentFace, more: HTMLElement | null = null): HTMLElement {
   const connect = button(t("agents.install"), {
     kind: "ghost",
     small: true,
@@ -127,11 +146,13 @@ export function agentRow(a: AgentFace): HTMLElement {
     fk: `agent:${a.id}:install`,
     onClick: () => a.change(true),
   });
-  return h("div", { class: "row agent-row", "data-fk": a.id }, agentMark(a), h("div", { class: "row-text" }, h("div", { class: "row-label", text: a.title })), connect);
+  // Among those that aren't here only the names count.
+  return lineOf(nowhere(a.status) ? { ...a, answered: "island" } : a, connect, more);
 }
 
 export function agentCard(a: AgentFace): HTMLElement {
   const { id, status: s } = a;
+  const where = elsewhereAnswered(a);
   const act = (what: string, label: MsgKey, icon: IconName, kind: BtnOpts["kind"], onClick: () => void, off = false) =>
     button(t(label), { kind, icon, small: true, disabled: off, fk: `agent:${id}:${what}`, onClick });
   const cannot = a.busy || !s?.hookReady;
@@ -178,7 +199,7 @@ export function agentCard(a: AgentFace): HTMLElement {
       "div",
       { class: "pill-row" },
       connectionPill(a),
-      nowhere(s) || a.answered === "island" ? null : pill("muted", t(`agents.pill.${a.answered}`), a.answered === "showOnly" ? "eye" : "external"),
+      nowhere(s) || !where ? null : pill("muted", ...where),
     ),
     ...rows,
     ...trouble,

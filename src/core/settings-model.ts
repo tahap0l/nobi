@@ -27,6 +27,14 @@ export interface ProjectPolicy {
   note: string;
 }
 
+/** A tool the user added on the page Agents: what it is called on the island, and the settings file with its hooks. */
+export interface OtherAgent {
+  name: string;
+  file: string;
+}
+/** How many of them there can be (settings.rs OTHER_AGENTS). */
+export const OTHER_AGENTS = 12;
+
 export interface Hotkeys {
   toggle: string;
   deny: string;
@@ -204,6 +212,8 @@ export interface Settings {
   // Claude Code
   hooksInstalled: boolean;
   hookEvents: string[];
+  /** Tools with Claude Code's hooks that Nobi has no name for (agent_hooks.rs `Tool`). */
+  otherAgents: OtherAgent[];
   /** Answer Claude's questions and approve its plans on the island. */
   islandQuestions: boolean;
   // Safety
@@ -381,6 +391,7 @@ export const DEFAULT_SETTINGS: Settings = {
   search: "google",
   hooksInstalled: false,
   hookEvents: [...DEFAULT_EVENTS],
+  otherAgents: [],
   islandQuestions: true,
   holdMs: 1200,
   holdCriticalMs: 2400,

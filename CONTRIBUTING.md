@@ -323,8 +323,9 @@ src-tauri/src/
   quiet.rs · call.rs   when nothing may pop up, sound or speak: do not disturb, quiet hours, a full screen, a call
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
-  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
-                       (the last two through a plugin of ours, src-tauri/plugins/)
+  agent_hooks.rs       the same for every other agent (agent_hooks/table.rs: a row each; agent_hooks/lines.rs: those
+                       with a TOML file; Amp, OpenCode, its relatives and Pi through a plugin of ours, src-tauri/plugins/)
+                       and for the user's own tools
   jsonc.rs             JSON with comments: read, and changed without touching them
   found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            a new Claude Code session in the user's own terminal
@@ -523,7 +524,8 @@ card itself always shows the request in full. The CSV export must stay formula-s
 
 The relay and the app speak a small JSON line
 (`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`). Only the relay knows the agents' hook output
-formats: `hook/src/main.rs` for the answer to a permission request, `hook/src/words.rs` for everything else.
+formats: `hook/src/table.rs` has a row for each agent, `hook/src/main.rs` writes the answer to a permission
+request and `hook/src/words.rs` everything else.
 The app always sends `interrupt` explicitly: a
 plain deny — the button, a reason, the hotkey or a rule — is `false`, so Claude reads the message
 and carries on; **Deny and stop Claude** is `true` with `stop: true`.

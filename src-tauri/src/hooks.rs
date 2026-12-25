@@ -807,6 +807,12 @@ impl Change {
         Change { path, before, after, diff, backup, install: true, needs_relay, delete: false, sum, in_place: false }
     }
 
+    /// Lines of Nobi's put into a text file that is somebody else's, or taken out of it:
+    /// `after` is `before` but for them.
+    pub(crate) fn edited(path: PathBuf, before: Option<Vec<u8>>, after: Vec<u8>, install: bool) -> Change {
+        Change { install, sum: Sum::default(), in_place: true, ..Self::whole(path, before, after, install) }
+    }
+
     /// Taking Nobi's own file away: the diff shows every line going.
     pub(crate) fn removal(path: PathBuf, before: Option<Vec<u8>>) -> Change {
         let diff = unified_diff(&text_of(before.as_deref()), "");
@@ -1455,6 +1461,13 @@ impl TempHome {
             "QWEN_HOME",
             "COPILOT_HOME",
             "XDG_CONFIG_HOME",
+            "GROK_HOME",
+            "CODEBUDDY_CONFIG_DIR",
+            "MIMOCODE_HOME",
+            "PI_CODING_AGENT_DIR",
+            "KIMI_CODE_HOME",
+            "VIBE_HOME",
+            "APPDATA",
         ];
         let saved = vars.iter().map(|v| (*v, std::env::var_os(v))).collect();
         std::env::set_var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, &dir);
@@ -1467,6 +1480,13 @@ impl TempHome {
             "QWEN_HOME",
             "COPILOT_HOME",
             "XDG_CONFIG_HOME",
+            "GROK_HOME",
+            "CODEBUDDY_CONFIG_DIR",
+            "MIMOCODE_HOME",
+            "PI_CODING_AGENT_DIR",
+            "KIMI_CODE_HOME",
+            "VIBE_HOME",
+            "APPDATA",
         ] {
             std::env::remove_var(var);
         }

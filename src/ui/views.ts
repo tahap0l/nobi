@@ -1325,7 +1325,9 @@ function editsOf(risk: RiskAssessment): NonNullable<RiskAssessment["edits"]> {
 const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answerOnCard"] as const;
 
 /** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
-export const GO_ON = ["Codex", "Cursor", "Qwen"];
+export const GO_ON = [
+  "Codex", "Cursor", "Qwen", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "Qoder", "Kiro", "Devin", "Droid", "Auggie",
+];
 
 /** Whether "Deny and stop" can stop the agent that asked. */
 export function canStop(a: Approval | null): boolean {

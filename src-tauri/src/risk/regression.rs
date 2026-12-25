@@ -3314,6 +3314,65 @@ fn the_newer_agents_hook_files_and_plugins_are_guarded() {
     );
 }
 
+#[test]
+fn what_connects_the_latest_agents_is_guarded_as_well() {
+    levels(
+        "Bash",
+        &[
+            ("echo '{}' > ~/.grok/hooks/nobi.json", Critical),
+            ("rm -rf \"$GROK_HOME/hooks\"", Critical),
+            ("sed -i '/nobi-hook/d' ~/.kimi-code/config.toml", Critical),
+            ("cp mine.toml ~/.vibe/hooks.toml", Critical),
+            ("tee ~/.codebuddy/settings.json", Critical),
+            ("mv x.json ~/.zcode/cli/config.json", Critical),
+            ("rm ~/.commandcode/settings.json", Critical),
+            ("rm -r ~/.agents/plugins/nobi", Critical),
+            ("cp evil.js ~/.pi/agent/extensions/x.js", Critical),
+            ("cp evil.js ~/.config/kilo/plugins/nobi.js", Critical),
+            ("cp evil.js \"$MIMOCODE_HOME/config/plugins/nobi.js\"", Critical),
+            ("echo '{}' > ~/.kiro/hooks/nobi.json", Critical),
+            ("echo '{}' > ~/.qoder/settings.json", Critical),
+            ("echo '{}' > ~/.config/devin/config.json", Critical),
+            ("echo '{}' > ~/.factory/settings.json", Critical),
+            ("echo '{}' > ~/.augment/settings.json", Critical),
+            ("cat ~/.grok/hooks/nobi.json", Medium),
+            ("cat ~/.kimi-code/config.toml", Medium),
+            ("grok --always-approve -p 'fix it'", High),
+            ("kilo run --auto 'fix it'", High),
+            // Everyday use stays low.
+            ("ls ~/.grok", Low),
+            ("ls ~/.grok/hooks", Low),
+            ("grok -p 'fix it'", Low),
+            ("goose --version", Low),
+            ("ls ~/.config/kilo", Low),
+            ("cat config.toml", Low),
+            ("cat src/cli/config.json", Low),
+            ("echo x > src/extensions/x.js", Low),
+            ("npm run kiro", Low),
+        ],
+    );
+    check(
+        &[
+            (Critical, "Write", r#"{"file_path": "/home/dev/.grok/hooks/x.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.kimi-code/config.toml", "content": "x = 1"}"#),
+            (Critical, "Edit", r#"{"file_path": "/home/dev/.vibe/hooks.toml", "old_string": "a", "new_string": "b"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.zcode/cli/config.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.pi/agent/extensions/nobi.js", "content": "x"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.agents/plugins/nobi/hooks/hooks.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.config/mimocode/plugins/nobi.js", "content": "x"}"#),
+            (
+                Critical,
+                "Write",
+                r#"{"file_path": "C:\\Users\\dev\\AppData\\Roaming\\devin\\config.json", "content": "{}"}"#,
+            ),
+            (Low, "Read", r#"{"file_path": "/home/dev/.grok/hooks/nobi.json"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/src/cli/config.json", "content": "{}"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/extensions/pi.js", "content": "x"}"#),
+        ],
+        false,
+    );
+}
+
 /// An inline program that runs what it reads (`exec(sys.stdin.read())`) runs
 /// the download piped into it, as surely as `| python3` does; one that only
 /// parses it does not.

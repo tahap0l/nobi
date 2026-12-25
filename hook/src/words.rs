@@ -20,24 +20,16 @@
 //! from the island: `context`, a message, or `stop`. After a call there may be a `note`
 //! as well, Nobi's own words about its result.
 //!
-//! What each agent takes was tried with the real thing (docs/install.md names the
-//! versions):
-//!
-//! | | may be made to ask | a stop after a call | a message after a call | goes on at the end |
-//! |---|---|---|---|---|
-//! | Claude Code | itself | `continue: false` | `additionalContext` | `additionalContext` |
-//! | Codex | no | no (and `continue` beside a deny voids the deny) | `additionalContext` | `decision: block` |
-//! | Qwen Code | itself | `continue: false` | `additionalContext` | `decision: block` |
-//! | Gemini CLI | itself | `continue: false` | `additionalContext` | `decision: deny` |
-//! | Copilot CLI | itself | no | `additionalContext`, unwrapped | `decision: block` |
-//! | OpenCode | no | its plugin does what the word says, all of it | | |
+//! Which of these words an agent takes, and how it wants to hear them, is in its row in
+//! `table.rs`.
 
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::{clean_message, pre_tool_use_json, DECISION_BUDGET, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
+use crate::table::{self, Allow, Ask, Deny, End, Halt, Row, Tell};
+use crate::{clean_message, pre_tool_use_json, APPROVED, DECISION_BUDGET, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
 
 /// How long the app gets for its first word on a call that is about to run. It
 /// takes a few milliseconds; this is for a busy computer.
@@ -53,15 +45,15 @@ const MAX_TOLD: usize = 9_500;
 /// Whether the app gets a word in. `asks`: this event is a request already, and
 /// is answered as one.
 pub fn wanted(provider: &str, event: &str, asks: bool) -> bool {
-    let hears = matches!(provider, "claude" | "codex" | "qwen" | "gemini" | "copilot" | "opencode");
-    !asks && hears && matches!(event, "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "Stop")
+    !asks && table::row(provider).hears(event)
 }
 
 /// What to print for the word the app says over `rx`, waited for since `started`.
 pub fn listen(rx: &mpsc::Receiver<String>, started: Instant, provider: &str, event: &str) -> Option<String> {
+    let row = table::row(provider);
     if event != "PreToolUse" {
         let word = serde_json::from_str::<Value>(&rx.recv_timeout(AFTERWORD).ok()?).ok()?;
-        return if event == "Stop" { as_it_ends(provider, &word) } else { after(provider, event, &word) };
+        return if event == "Stop" { as_it_ends(row, &word) } else { after(row, event, &word) };
     }
     let mut patience = FIRST_WORD;
     let mut unanswered = None;
@@ -75,11 +67,11 @@ pub fn listen(rx: &mpsc::Receiver<String>, started: Instant, provider: &str, eve
             "hold" => {
                 patience = DECISION_BUDGET.saturating_sub(started.elapsed()).min(ms.unwrap_or(DECISION_BUDGET));
                 // The app went away meanwhile: the agent asks, where it can.
-                unanswered = ask(provider, &word);
+                unanswered = ask(row, &word);
             }
-            "ask" => return ask(provider, &word),
-            "deny" => return deny(provider, &word),
-            "allow" => return allow(provider),
+            "ask" => return ask(row, &word),
+            "deny" => return deny(row, &word),
+            "allow" => return allow(row),
             _ => return None,
         }
     }
@@ -91,55 +83,63 @@ fn stops(word: &Value) -> bool {
 }
 
 /// Has the agent ask the user, with the reason it shows.
-fn ask(provider: &str, word: &Value) -> Option<String> {
+fn ask(row: &Row, word: &Value) -> Option<String> {
     let why = clean_message(word.get("message"), DEFAULT_ASK);
-    let out = match provider {
-        "claude" | "qwen" => json!({
+    let out = match row.ask {
+        Ask::Claude => json!({
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "ask",
                 "permissionDecisionReason": why
             }
         }),
-        "gemini" => json!({ "decision": "ask", "reason": why, "systemMessage": why }),
+        Ask::Gemini => json!({ "decision": "ask", "reason": why, "systemMessage": why }),
         // Said only to one that can (`nobi_can_ask`).
-        "opencode" => json!({ "behavior": "ask", "message": why }),
-        // Codex takes no such answer, and Copilot CLI asks the hook that is running
-        // right now, or nobody.
-        _ => return None,
+        Ask::Plugin => json!({ "behavior": "ask", "message": why }),
+        Ask::No => return None,
     };
     Some(out.to_string())
 }
 
 /// Refuses the call, and ends the turn where the word says so and a hook can.
-fn deny(provider: &str, word: &Value) -> Option<String> {
+fn deny(row: &Row, word: &Value) -> Option<String> {
     let why = clean_message(word.get("message"), DEFAULT_DENY);
-    let out = match provider {
-        "claude" => return pre_tool_use_json(&word.to_string()),
-        // A `continue: false` beside it would have Codex run the call after all,
-        // and Qwen Code goes on either way.
-        "codex" | "qwen" => json!({
+    let out = match row.deny {
+        Deny::Claude => return pre_tool_use_json(&word.to_string()),
+        Deny::Plain => json!({
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
                 "permissionDecisionReason": why
             }
         }),
-        "gemini" if stops(word) => {
+        Deny::Gemini if stops(word) => {
             json!({ "decision": "deny", "reason": why, "continue": false, "stopReason": why })
         }
-        "gemini" => json!({ "decision": "deny", "reason": why }),
-        "copilot" => json!({ "behavior": "deny", "message": why, "interrupt": stops(word) }),
-        "opencode" => json!({ "behavior": "deny", "message": why, "stop": stops(word) }),
-        _ => return None,
+        Deny::Gemini => json!({ "decision": "deny", "reason": why }),
+        Deny::Copilot => json!({ "behavior": "deny", "message": why, "interrupt": stops(word) }),
+        Deny::Decision(no) => json!({ "decision": no, "reason": why }),
+        Deny::Plugin => json!({ "behavior": "deny", "message": why, "stop": stops(word) }),
+        Deny::No => return None,
     };
     Some(out.to_string())
 }
 
-/// Copilot CLI's one hook decides the request: its own question is then spared.
+/// Copilot CLI's one hook decides the request, and Droid's spares it its own question.
 /// For the others there is nothing to say; whatever they would ask, they still do.
-fn allow(provider: &str) -> Option<String> {
-    (provider == "copilot").then(|| json!({ "behavior": "allow" }).to_string())
+fn allow(row: &Row) -> Option<String> {
+    let out = match row.allow {
+        Allow::Copilot => json!({ "behavior": "allow" }),
+        Allow::Claude => json!({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "allow",
+                "permissionDecisionReason": APPROVED
+            }
+        }),
+        Allow::No => return None,
+    };
+    Some(out.to_string())
 }
 
 /// What the user wrote to the agent (`context`), or Nobi has to say (`note`), for the
@@ -150,46 +150,49 @@ fn told(word: &Value, key: &str) -> Option<String> {
 }
 
 /// After a call: a message beside its result, or the end of the turn.
-fn after(provider: &str, event: &str, word: &Value) -> Option<String> {
+fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
     let stop = stops(word).then(|| clean_message(word.get("message"), STOPPED));
     let (message, note) = (told(word, "context"), told(word, "note"));
-    if provider == "opencode" {
+    if row.tell == Tell::Plugin {
         // The message becomes the user's next prompt; the note belongs to the result.
         return (stop.is_some() || message.is_some() || note.is_some())
             .then(|| json!({ "stop": stop.is_some(), "context": message, "note": note }).to_string());
     }
     if let Some(why) = stop {
-        return matches!(provider, "claude" | "qwen" | "gemini")
-            .then(|| json!({ "continue": false, "stopReason": why }).to_string());
+        return (row.halt == Halt::Claude).then(|| json!({ "continue": false, "stopReason": why }).to_string());
     }
     let text = match (note, message) {
         (Some(note), Some(message)) => format!("{note}\n\n{message}"),
         (note, message) => note.or(message)?,
     };
-    Some(
-        match provider {
-            "copilot" => json!({ "additionalContext": text }),
-            _ => {
-                let event = if provider == "gemini" { "AfterTool" } else { event };
-                json!({ "hookSpecificOutput": { "hookEventName": event, "additionalContext": text } })
-            }
-        }
-        .to_string(),
-    )
+    let out = match row.tell {
+        Tell::Hook(name) => json!({
+            "hookSpecificOutput": { "hookEventName": name.unwrap_or(event), "additionalContext": text }
+        }),
+        Tell::Bare => json!({ "additionalContext": text }),
+        Tell::Vibe => json!({ "hook_specific_output": { "additional_context": text } }),
+        Tell::Plugin | Tell::No => return None,
+    };
+    Some(out.to_string())
 }
 
 /// As a turn ends: a message has the agent go on with it.
-fn as_it_ends(provider: &str, word: &Value) -> Option<String> {
+fn as_it_ends(row: &Row, word: &Value) -> Option<String> {
     let text = told(word, "context")?;
-    Some(
-        match provider {
-            "claude" => json!({ "hookSpecificOutput": { "hookEventName": "Stop", "additionalContext": text } }),
-            "gemini" => json!({ "decision": "deny", "reason": text }),
-            "opencode" => json!({ "context": text }),
-            _ => json!({ "decision": "block", "reason": text }),
-        }
-        .to_string(),
-    )
+    let out = match row.end {
+        End::Claude => json!({ "hookSpecificOutput": { "hookEventName": "Stop", "additionalContext": text } }),
+        End::Decision(no) => json!({ "decision": no, "reason": text }),
+        End::Kimi => json!({
+            "hookSpecificOutput": {
+                "hookEventName": "Stop",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": text
+            }
+        }),
+        End::Plugin => json!({ "context": text }),
+        End::No => return None,
+    };
+    Some(out.to_string())
 }
 
 #[cfg(test)]
@@ -313,6 +316,74 @@ mod tests {
         let long = json!({ "context": "x".repeat(20_000) }).to_string();
         let said = heard("claude", "PostToolUse", &[&long]).unwrap();
         assert_eq!(said["hookSpecificOutput"]["additionalContext"].as_str().unwrap().len(), MAX_TOLD);
+    }
+
+    #[test]
+    fn the_newer_agents_hear_each_word_as_they_take_it() {
+        let before = |kind: &str, why: &str| {
+            json!({ "hookSpecificOutput": {
+                "hookEventName": "PreToolUse", "permissionDecision": kind, "permissionDecisionReason": why
+            } })
+        };
+        let ask = r#"{"behavior":"ask","message":"Nobi: HIGH"}"#;
+        for asks in ["codebuddy", "zcode", "grok", "qoder"] {
+            assert_eq!(heard(asks, "PreToolUse", &[ask]), Some(before("ask", "Nobi: HIGH")), "{asks}");
+        }
+        for never in ["kimi", "vibe", "commandcode", "goose", "kiro", "devin", "droid", "auggie", "pi"] {
+            assert_eq!(heard(never, "PreToolUse", &[ask]), None, "{never}: it would run the call");
+        }
+
+        let no = r#"{"behavior":"deny","message":"Not here."}"#;
+        for plain in ["codebuddy", "zcode", "grok", "kimi", "commandcode", "qoder", "droid", "auggie"] {
+            assert_eq!(heard(plain, "PreToolUse", &[no]), Some(before("deny", "Not here.")), "{plain}");
+        }
+        for (own, word) in [("vibe", "deny"), ("goose", "block"), ("devin", "block")] {
+            let said = json!({ "decision": word, "reason": "Not here." });
+            assert_eq!(heard(own, "PreToolUse", &[no]), Some(said), "{own}");
+        }
+        assert_eq!(heard("kiro", "PreToolUse", &[no]), None);
+
+        let stop = r#"{"behavior":"deny","message":"Stopped.","stop":true}"#;
+        for hard in ["codebuddy", "grok"] {
+            assert_eq!(heard(hard, "PreToolUse", &[stop]).unwrap()["continue"], false, "{hard}");
+        }
+        for soft in ["zcode", "kimi", "vibe", "commandcode", "goose", "qoder", "devin", "droid", "auggie"] {
+            assert!(heard(soft, "PreToolUse", &[stop]).unwrap().get("continue").is_none(), "{soft}");
+        }
+        let after = r#"{"stop":true,"message":"Stopped."}"#;
+        for hard in ["grok", "commandcode"] {
+            assert_eq!(heard(hard, "PostToolUse", &[after]).unwrap()["continue"], false, "{hard}");
+        }
+        for soft in ["codebuddy", "zcode", "kimi", "vibe", "goose", "qoder", "kiro", "devin", "droid", "auggie"] {
+            assert_eq!(heard(soft, "PostToolUse", &[after]), None, "{soft}");
+        }
+
+        let note = r#"{"context":"Use pnpm."}"#;
+        for told in ["codebuddy", "zcode", "grok", "commandcode", "qoder", "kiro", "devin", "droid", "auggie"] {
+            let said = heard(told, "PostToolUse", &[note]).unwrap();
+            assert_eq!(said["hookSpecificOutput"]["additionalContext"], "Use pnpm.", "{told}");
+        }
+        let vibe = json!({ "hook_specific_output": { "additional_context": "Use pnpm." } });
+        assert_eq!(heard("vibe", "PostToolUse", &[note]), Some(vibe));
+        for deaf in ["kimi", "goose"] {
+            assert_eq!(heard(deaf, "PostToolUse", &[note]), None, "{deaf}");
+        }
+        for (own, word) in [("codebuddy", "block"), ("zcode", "block"), ("grok", "block"), ("vibe", "deny")] {
+            let said = json!({ "decision": word, "reason": "Use pnpm." });
+            assert_eq!(heard(own, "Stop", &[note]), Some(said), "{own}");
+        }
+        let kimi = heard("kimi", "Stop", &[note]).unwrap();
+        assert_eq!(kimi["hookSpecificOutput"]["permissionDecision"], "deny", "goes on, with the message");
+        for over in ["kiro", "auggie"] {
+            assert_eq!(heard(over, "Stop", &[note]), None, "{over}");
+        }
+
+        // The user's own yes to a held call spares Droid its question, and nobody else.
+        let held = [r#"{"behavior":"hold"}"#, r#"{"behavior":"allow"}"#];
+        for row in crate::table::ROWS.iter().filter(|row| row.deny != Deny::No) {
+            let said = heard(row.tag, "PreToolUse", &held);
+            assert_eq!(said.is_some(), ["copilot", "droid"].contains(&row.tag), "{}", row.tag);
+        }
     }
 
     #[test]

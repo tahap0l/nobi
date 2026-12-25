@@ -5632,6 +5632,9 @@ fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
         "agy" => Some("antigravity"),
         "amp" | "@sourcegraph/amp" => Some("amp"),
         "opencode" | "opencode-ai" => Some("opencode"),
+        // Made from OpenCode, with its options.
+        "kilo" | "kilocode" | "@kilocode/cli" | "mimo" | "@mimo-ai/cli" => Some("opencode"),
+        "grok" | "@xai-official/grok" => Some("grok"),
         _ => None,
     };
     if let Some(a) = agent(name) {
@@ -5772,6 +5775,10 @@ fn agent_unguarded(agent: &str, args: &[String]) -> bool {
         "antigravity" => has("--dangerously-skip-permissions"),
         "amp" => has("--dangerously-allow-all"),
         "opencode" => has("--auto") || has("--dangerously-skip-permissions"),
+        "grok" => {
+            has("--always-approve")
+                || values_of(args, &["--permission-mode"], false).iter().any(|v| lower(v) == "bypasspermissions")
+        }
         _ => false,
     }
 }

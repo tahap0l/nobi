@@ -2,9 +2,9 @@
 // and the notices. Kept apart from data.ts, which loads the api, so the
 // front-end tests can import it.
 
-import type { AgentHookStatus, AgentProvider } from "../core/bridge";
+import type { AgentHookStatus, AgentProvider, KnownAgent } from "../core/bridge";
 
-export const AGENT_PROVIDERS: readonly AgentProvider[] = [
+export const AGENT_PROVIDERS: readonly KnownAgent[] = [
   "codex",
   "cursor",
   "gemini",
@@ -13,7 +13,25 @@ export const AGENT_PROVIDERS: readonly AgentProvider[] = [
   "antigravity",
   "amp",
   "opencode",
+  "kilo",
+  "mimo",
+  "pi",
+  "grok",
+  "codebuddy",
+  "zcode",
+  "kimi",
+  "vibe",
+  "commandcode",
+  "goose",
+  "qoder",
+  "kiro",
+  "devin",
+  "droid",
+  "auggie",
 ];
+
+/** The name of a tool the user has added; null for an agent Nobi knows. */
+export const toolName = (provider: AgentProvider): string | null => (provider.startsWith("other:") ? provider.slice("other:".length) : null);
 
 type Status = Pick<AgentHookStatus, "installed" | "stale" | "hookReady" | "readError" | "mentionsUs">;
 

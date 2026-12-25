@@ -798,7 +798,7 @@ function handle(island: Island, p: HookPayload) {
       // A message that waited for the end of the last turn begins the next without an event of its own.
       if (s.over) beginTurn(s);
       s.tools++;
-      if (tool === CODEX_ASKS) {
+      if (ASKS_THERE[s.agent] === tool) {
         // Its question has no other event, and only its own window can take the answer.
         const line = placed("fl.asksThere", handBackTo(s), { name: s.name });
         const question = firstQuestion(p.tool_input);
@@ -1157,8 +1157,8 @@ export function giveUp(island: Island, now: number): boolean {
 /** What a hook is started through: the agent is the nearest process above it that isn't one of these. */
 const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
 
-/** Codex's tool for asking its user with choices; a hook there can refuse it, never answer. */
-const CODEX_ASKS = "request_user_input";
+/** The tool some agents ask their user with, choices and all; a hook there can refuse it, never answer. */
+const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
 
 function turnIsOver(s: Session) {
   s.failing = null;

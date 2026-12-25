@@ -193,8 +193,8 @@ it says so, with **Stop** beside it.
   pause.
 - **Deny** refuses the request and tells Claude, which carries on another way. The arrow next to it opens
   ready-made reasons that go along (edit them in Settings → Rules) and **Deny and stop Claude**, which also
-  ends Claude's turn so it waits for you. Codex, Cursor and Qwen Code can't be stopped with a refusal, so
-  their cards offer the reasons alone.
+  ends Claude's turn so it waits for you. Some agents can't be stopped with a refusal, Codex, Cursor and Qwen
+  Code among them: their cards offer the reasons alone.
 - **Don't ask again this session for …** is offered only where the auto-allow ceiling allows it: LOW with the
   default ceiling, LOW and MEDIUM with *LOW + MEDIUM*, never with the ceiling off. The box says what it
   covers: this exact command, changes to this file, this address, or this tool with the same arguments. A
@@ -284,9 +284,8 @@ redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file w
 - **Gone for good:** formatting or overwriting a disk (`diskutil erase…`, `wipefs -a`, `zpool destroy`);
   deleting a WSL distribution (`wsl --unregister`), the home folder, a drive or the root; deleting a GitHub
   repository or making it public.
-- **What watches over your agents:** changing Claude Code's permission or hook settings, Codex's and Cursor's
-  hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks folder, Antigravity's `hooks.json`
-  or Amp's or OpenCode's plugins folder; changing Nobi's own files, programs or relay, whichever command does
+- **What watches over your agents:** changing Claude Code's permission or hook settings, or the file or folder in
+  which another agent has its hooks or plugins; changing Nobi's own files, programs or relay, whichever command does
   the writing; removing Nobi's hooks (`nobi --remove-hooks`).
 
 **Commands that are HIGH**
@@ -367,9 +366,8 @@ redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file w
 trigger these rules.
 
 - **CRITICAL:** Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names),
-  Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, the files in Copilot CLI's
-  hooks folder, Antigravity's `hooks.json`, Amp's and OpenCode's plugins folders, Nobi's own files and
-  anything under `~/.ssh`.
+  the files and folders the other agents have their hooks and plugins in, Nobi's own files and anything under
+  `~/.ssh`.
 - **HIGH:** Claude Code hooks, agents, commands, skills and plugins (and Gemini CLI's and Qwen Code's commands
   and extensions, a project's `.opencode` or `.amp` plugins and `.github/hooks`), `.mcp.json`, git hooks and
   git config, shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS
@@ -624,8 +622,8 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
 
 - **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is full
   the oldest go first.
-- **Whose:** every command of Claude Code, Codex, Qwen Code, Gemini CLI, Copilot CLI and OpenCode, and those
-  of Cursor that Nobi is asked about. Nobi has to be running; paused is fine.
+- **Whose:** every command of your agents but Antigravity's and Amp's; of Cursor's and Kiro's, those that Nobi is
+  asked about. Nobi has to be running; paused is fine.
 - **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
   script deletes on its own; a file the command names through a variable or another command's output; what
   goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
@@ -661,8 +659,9 @@ the top of the page.
   for you to paste: with any other agent that waits, and in Claude Code with a message that begins with `/`,
   as a plugin may start no command.
 - **Stop** lets the step the agent is at finish, and ends its turn there; then it waits for your next message.
-  Claude Code in tmux or kitty stops at once, in the middle of a command too, as when you press Esc. Codex and
-  Copilot CLI can only be told to stop, and are refused every further step until they do.
+  Claude Code in tmux or kitty stops at once, in the middle of a command too, as when you press Esc. Codex,
+  Copilot CLI and [some others](install.md#other-agents-optional) can only be told to stop, and are refused every
+  further step until they do.
 - **To stop every agent** that is working, press the red button at the top of the island, and once more within
   three seconds. The tray menu has **Stop every agent**, and **Settings → Shortcuts** a shortcut for it, not
   set until you choose one.
@@ -1205,7 +1204,7 @@ folder on macOS and in `~/.local/state/nobi` on Linux.
 - **After a call, and as a turn ends,** it asks once more. That is how the agent gets a message you wrote on
   the island, or hears that you want it to stop.
 
-The other agents use the same relay through their own hooks, OpenCode and Amp through a small plugin.
+The other agents use the same relay through their own hooks, some of them through a small plugin.
 
 ### When nobody answers
 
@@ -1224,7 +1223,7 @@ that is different, the table says so.
 | Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **110 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the card leaves the island at once, and the history says **Answered elsewhere**. |
 | Qwen Code | It waits **60 s** at most for a hook, so the island lets go after 55 s and Qwen asks in its own window. |
-| Codex, Copilot CLI or OpenCode, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. Up to forty of these wait, as nobody else would ask. When the island can't show the card, or Nobi is paused or closed, the call goes on. |
+| An agent that wouldn't have asked, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. Up to forty of these wait, as nobody else would ask. When the island can't show the card, or Nobi is paused or closed, the call goes on. |
 | Cursor gets no answer | It asks you itself. Only a call to an MCP server that you were asked about and didn't allow is refused, as Cursor would make it in its Auto-review mode. If the relay itself can't run, for example after its folder was deleted, Cursor blocks shell and MCP commands until the hooks are removed. |
 | The Claude desktop app | Nobi asks there before the app's own check, so what your Claude rules already allow waits as well, up to **108 s**: pause Nobi before you leave such a session unattended ([more](install.md#in-the-claude-desktop-app-commands-wait-for-the-island)). In plan mode it holds no command and no edit; Claude's questions and the plan still come to the island. |
 

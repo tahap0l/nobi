@@ -151,6 +151,9 @@ pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
 /// What the mascot wears (`src/core/outfit.ts` OUTFIT_PREFS): nothing, what the season asks for, or one piece.
 pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"];
 
+/// Most tools the user can add on the page Agents.
+pub const OTHER_AGENTS: usize = 12;
+
 /// The focus timer's length in minutes, lowest and highest: the island's − / +,
 /// the settings slider and the assistant's /focus keep to it as well.
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
@@ -349,6 +352,11 @@ pub struct Settings {
     /// Answer Claude's questions and approve its plans on the island.
     pub island_questions: bool,
 
+    // ── Other agents ──────────────────────────────────────────────────────────
+    /// Tools with Claude Code's hooks that Nobi has no name for: the user's name for each,
+    /// and its settings file.
+    pub other_agents: Vec<crate::agent_hooks::Tool>,
+
     // ── Safety ────────────────────────────────────────────────────────────────
     /// How long Allow must be held for a high-risk request, ms.
     pub hold_ms: u32,
@@ -506,6 +514,7 @@ impl Default for Settings {
 
             hooks_installed: false,
             hook_events: default_events(),
+            other_agents: Vec::new(),
             island_questions: true,
 
             hold_ms: 1200,
@@ -752,6 +761,9 @@ impl Settings {
             .collect();
         self.deny_reasons.retain(|r| !r.trim().is_empty());
         self.deny_reasons.truncate(12);
+        let mut named = std::collections::HashSet::new();
+        self.other_agents.retain(|tool| tool.is_sound() && named.insert(tool.name.clone()));
+        self.other_agents.truncate(OTHER_AGENTS);
         // Folders compare as written: a quoted or padded one (an import, a
         // hand-edited file, a path pasted from a terminal) would match nothing.
         for project in &mut self.projects {
@@ -1996,6 +2008,8 @@ mod tests {
             let fields = file.pointer_mut(of).and_then(Value::as_object_mut).unwrap();
             assert!(fields.remove(gone).is_some(), "the file has {of}/{gone}");
         }
+        // What has come since.
+        file["otherAgents"] = serde_json::json!([]);
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
         assert_eq!(loaded.problem, None);

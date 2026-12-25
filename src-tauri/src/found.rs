@@ -106,14 +106,31 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
         "antigravity" => (&["agy", "antigravity"], ".gemini/config", &["Antigravity.app"]),
         "amp" => (&["amp"], ".config/amp", &[]),
         "opencode" => (&["opencode", "opencode2"], ".config/opencode", &[]),
+        "kilo" => (&["kilo", "kilocode"], ".config/kilo", &[]),
+        "mimo" => (&["mimo"], ".config/mimocode", &[]),
+        "pi" => (&["pi"], ".pi", &[]),
+        "grok" => (&["grok"], ".grok", &[]),
+        "codebuddy" => (&["codebuddy"], ".codebuddy", &[]),
+        "zcode" => (&["zcode"], ".zcode", &["ZCode.app"]),
+        "kimi" => (&["kimi"], ".kimi-code", &[]),
+        "vibe" => (&["vibe"], ".vibe", &[]),
+        "commandcode" => (&["commandcode", "command-code"], ".commandcode", &[]),
+        "goose" => (&["goose"], ".config/goose", &["Goose.app"]),
+        "qoder" => (&["qodercli", "qoder"], ".qoder", &["Qoder.app"]),
+        "kiro" => (&["kiro-cli", "kiro"], ".kiro", &["Kiro.app"]),
+        "devin" => (&["devin"], ".config/devin", &["Devin.app"]),
+        "droid" => (&["droid"], ".factory", &["Factory.app"]),
+        "auggie" => (&["auggie"], ".augment", &[]),
         _ => (&[], "", &[]),
     }
 }
 
-/// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then.
+/// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then,
+/// and so are Qoder and Kiro.
 pub fn is_agent(program: &str) -> bool {
-    let agents = ["claude", "codex", "cursor", "gemini", "qwen", "copilot", "antigravity", "amp", "opencode"];
-    program != "cursor" && agents.iter().any(|agent| known(agent).0.contains(&program))
+    let editor = matches!(program, "cursor" | "qoder" | "kiro");
+    let mut agents = std::iter::once("claude").chain(crate::agent_hooks::Provider::all().map(|agent| agent.name()));
+    !editor && agents.any(|agent| known(agent).0.contains(&program))
 }
 
 /// Whether `agent` seems to be here. `ours`: the file Nobi connects it with.
@@ -212,8 +229,7 @@ mod tests {
 
     #[test]
     fn every_agent_nobi_connects_is_looked_for() {
-        use crate::agent_hooks::Provider::*;
-        for provider in [Codex, Cursor, Gemini, Qwen, Copilot, Antigravity, Amp, Opencode] {
+        for provider in crate::agent_hooks::Provider::all() {
             let (programs, folder, _) = known(provider.name());
             assert!(!programs.is_empty() && !folder.is_empty(), "{provider:?}");
         }

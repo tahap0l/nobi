@@ -129,8 +129,8 @@ export interface BootInfo {
   hooks?: HookConnections;
 }
 
-/** Which agents are connected to Nobi right now (lib.rs `HookConnections`). */
-export interface HookConnections {
+/** Which agents are connected to Nobi right now (lib.rs `HookConnections`): of those that came later only the ones that are. */
+export interface HookConnections extends Partial<Record<AgentProvider, boolean>> {
   claude: boolean;
   codex: boolean;
   cursor: boolean;
@@ -194,7 +194,13 @@ export interface HookPreview {
   kept: boolean;
 }
 
-export type AgentProvider = "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode";
+/** The agents that Nobi knows by name (agent_hooks/table.rs). */
+export type KnownAgent =
+  | "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode"
+  | "kilo" | "mimo" | "pi" | "grok" | "codebuddy" | "zcode" | "kimi" | "vibe" | "commandcode" | "goose"
+  | "qoder" | "kiro" | "devin" | "droid" | "auggie";
+/** …or a tool of the user's own, by the name they gave it (`Settings.otherAgents`). */
+export type AgentProvider = KnownAgent | `other:${string}`;
 
 export interface AgentHookStatus {
   provider: AgentProvider;

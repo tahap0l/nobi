@@ -172,11 +172,26 @@ what the agent lets a hook do:
 | Copilot CLI | On the island after a session's first one | The island asks | Yes; it ends its turn itself | 1.0.129 |
 | OpenCode | On the island and in its own window | The island asks | Yes | 1.0.224, 1.2.27, 1.19.6 and a preview of 2 |
 | Gemini CLI | In its own window | Gemini asks, in its own window | Yes | 0.74.1 |
+| Kilo Code | On the island and in its own window | The island asks | Yes | 7.11.3 |
+| MiMo Code | On the island and in its own window | The island asks | Yes | 0.1.15, without its window |
+| Pi | It asks about nothing | The island asks | Yes | 1.11.0 |
+| ZCode | On the island and in its own window | ZCode asks | Yes; it ends its turn itself | 0.18.4, without its window |
+| CodeBuddy Code | On the island | The island asks | Yes | 2.191.9 |
+| Grok Build CLI | In its own window | Grok asks, in its own window | Yes | 1.0.116 |
+| Command Code | In its own window | The island asks, where it was told never to | Yes | 1.100.3 |
+| Mistral Vibe | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | 3.2.9 |
+| Kimi Code | In its own window | The island asks, where it was told never to | A message as its turn ends; it ends its turn itself | 2.11.0 |
+| Goose | In its own window | The island asks, where it was told never to | A message as its turn ends; it ends its turn itself | 1.64.0 |
+| Qoder | On the island | The island asks | Yes; it ends its turn itself | By its documents; not tried |
+| Devin CLI | On the island | — | Yes; it ends its turn itself | By its documents; not tried |
+| Kiro | On the island | — | Yes; it ends its turn itself | By its documents; not tried |
+| Factory Droid | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | By its documents; not tried |
+| Auggie | In its own window | — | A message after a call; it ends its turn itself | By its documents; not tried |
 | Antigravity, Amp | In their own window | — | On the clipboard; no Stop | Not yet |
 
-They were tried on Linux. There the island may not approve HIGH and CRITICAL, so for those Qwen Code and
-OpenCode 2 ask in their own window, and Codex, Copilot CLI and OpenCode 1 decide by themselves; a rule that
-denies holds everywhere.
+They were tried on Linux. There the island may not approve HIGH and CRITICAL, so for those Qwen Code, CodeBuddy
+Code and OpenCode 2 ask in their own window, and whoever has no such question decides by itself. A rule that
+denies holds with all but Antigravity and Amp, and with Kiro in what it asks about.
 
 - **Codex and ChatGPT Work:** **Settings → Agents → Codex → Connect…** writes Nobi's hooks into Codex's
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
@@ -213,6 +228,24 @@ denies holds everywhere.
   `~/.config`, the same for OpenCode 1 and 2; restart OpenCode after connecting it or updating the
   connection. What it asks shows in both places, and the first answer counts. As it comes, OpenCode asks
   about next to nothing, so the brake is what brings its HIGH and CRITICAL calls to you.
+- **Kilo Code, MiMo Code and Pi:** a small plugin as well (`kilo/plugins/nobi.js` and `mimocode/plugins/nobi.js`
+  under `$XDG_CONFIG_HOME` or `~/.config`, or in `$MIMOCODE_HOME/config`; Pi's in `~/.pi/agent/extensions`, or in
+  `$PI_CODING_AGENT_DIR`). Restart them after connecting. Pi has no permission requests of its own: what the
+  brake stops is all you are asked about there.
+- **Grok Build CLI:** xAI's `grok`. Nobi writes a file of its own, `~/.grok/hooks/nobi.json` (or in
+  `$GROK_HOME`). Grok also runs the hooks in Claude Code's `settings.json` by itself: with only Claude Code
+  connected its sessions show already, as Grok, and with both connected nothing comes twice.
+- **CodeBuddy Code, Command Code, Qoder, Factory Droid and Auggie:** their own `settings.json`, in
+  `~/.codebuddy` (or `$CODEBUDDY_CONFIG_DIR`), `~/.commandcode`, `~/.qoder`, `~/.factory` and `~/.augment`.
+- **ZCode:** `~/.zcode/cli/config.json`. Its hooks are off until somebody switches them on in that file, so the diff
+  has that line as well; it goes again with the last hook.
+- **Kimi Code and Mistral Vibe:** `~/.kimi-code/config.toml` (or in `$KIMI_CODE_HOME`) and `~/.vibe/hooks.toml` (or
+  in `$VIBE_HOME`). Nobi adds its `[[hooks]]` tables at the end and leaves the rest of the file as it is.
+- **Goose:** a plugin folder of Nobi's, `~/.agents/plugins/nobi`. As it comes, Goose asks about nothing
+  (`GOOSE_MODE` is `auto`), so the brake is what brings its HIGH and CRITICAL calls to you.
+- **Kiro and Devin CLI:** a file of Nobi's in `~/.kiro/hooks`, for the CLI from 3.4 and the editor from 1.4.236; and
+  `~/.config/devin/config.json`, or `%APPDATA%\devin\config.json`. Devin, too, runs the hooks in Claude Code's
+  `settings.json` by itself, and shows as Devin.
 - **Antigravity and Amp:** only shown. Nobi writes an entry named `nobi` in Antigravity's
   `~/.gemini/config/hooks.json`, and a plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or
   `~/.config`. These two follow each tool's documentation and have not been run against a live install yet, so
@@ -220,13 +253,18 @@ denies holds everywhere.
   rows leave the island after the time set in **Settings → Island → Take idle sessions off the list** (45
   minutes unless you change it).
 
-When the brake held a call and you don't answer within 108 seconds, Codex, Copilot CLI and OpenCode are
-refused it and told to ask you first: they would have made the call without a word. With Nobi closed or
-paused nothing is held.
+When the brake held a call on the island and you don't answer within 108 seconds, an agent that would have made
+it without a word is refused it and told to ask you first; Qwen Code, CodeBuddy Code and Qoder ask in their own
+window. With Nobi closed or paused nothing is held.
 
 ### Any other tool
 
-A tool that can run a command on its events can show its sessions too: put `--agent <name>` before
+A tool that took Claude Code's hooks over, in a JSON file with a `hooks` object, is connected like the others:
+**Settings → Agents → Any other tool**, a name for the island and the tool's settings file, then **Connect…**
+and the reviewed diff. **Details → Remove connection…** on its card takes Nobi's entries out again, and so
+does removing Nobi.
+
+Any tool that can run a command on its events can show its sessions too: put `--agent <name>` before
 the event name and pass the event's JSON on stdin, or nothing. The name is lowercase letters, digits
 or dashes, up to 24 characters; `claude`, `codex`, `cursor`, `chatgpt` and Nobi's own names are taken.
 Event names are Claude Code's (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`,
@@ -345,10 +383,9 @@ Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10
 choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there changes nothing at all;
-2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from `~/.claude/settings.json`,
-   from Codex's `hooks.json`, from `~/.cursor/hooks.json`, from Gemini CLI's and Qwen Code's `settings.json`
-   and from Antigravity's `hooks.json`, and deletes the files that are Nobi's alone (Copilot CLI's
-   `nobi.json`, the Amp and OpenCode plugins), after saving a dated backup next to each one
+2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from `~/.claude/settings.json`
+   and from the settings of every other agent you connected ([which files](#other-agents-optional)), and deletes
+   the files that are Nobi's alone (a `nobi.json`, a plugin), after saving a dated backup next to each one
    (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing else in those files changes. This is the one write to
    them without a diff on screen. The plugin Claude Code loads goes too; with a session open that can take
    some seconds, until the relay beside it has ended;
@@ -357,9 +394,8 @@ choose **Uninstall**. The uninstaller:
    registration with Chrome and Edge.
 
 If the hooks can't be removed (a read-only or locked file, for example), the uninstaller keeps the
-relay and the log, so Claude Code, Codex, Cursor, Gemini CLI and Qwen Code go on working, and shows which
-entries to delete by hand; the log says what went wrong. `nobi.exe --remove-hooks` opens no console
-window, so nothing it prints shows up: each file it cleans, or fails to clean, is noted in
+relay and the log, so your agents go on working, and shows which entries to delete by hand; the log
+says what went wrong. `nobi.exe --remove-hooks` opens no console window, so nothing it prints shows up: each file it cleans, or fails to clean, is noted in
 `%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads its exit status — 1 when a file couldn't
 be cleaned, 0 when no entry of Nobi's is left. To see that status when you run it yourself, start it
 from PowerShell like this:
@@ -414,7 +450,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Cursor hooks | `%USERPROFILE%\.cursor\hooks.json` (backups: `hooks.json.bak-*`) |
 | Gemini CLI hooks | `%GEMINI_CLI_HOME%\.gemini\settings.json`, or `%USERPROFILE%\.gemini\settings.json` (backups: `settings.json.bak-*`) |
 | Qwen Code hooks | `%QWEN_HOME%\settings.json`, or `%USERPROFILE%\.qwen\settings.json` (backups: `settings.json.bak-*`) |
-| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
+| The other agents' | the files named under [Other agents](#other-agents-optional) |
 
 The buttons on **Settings → About** show these files in File Explorer.
 
@@ -885,7 +921,7 @@ fail-closed — blocks every shell and MCP command.
 | Codex and Cursor hooks | `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`; `~/.cursor/hooks.json` (backups: `hooks.json.bak-*`) |
 | Gemini CLI hooks | `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json` (backups: `settings.json.bak-*`) |
 | Qwen Code hooks | `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` (backups: `settings.json.bak-*`) |
-| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
+| The other agents' | the files named under [Other agents](#other-agents-optional) |
 
 Finder hides `~/Library`: choose **Go → Go to Folder…** (⇧⌘G) and paste the path, or use the
 buttons on **Settings → About**.
@@ -1090,7 +1126,7 @@ command.
 | Start at login | `~/.config/autostart/Nobi.desktop` |
 | The app (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` |
-| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
+| The other agents' | the files named under [Other agents](#other-agents-optional) |
 
 ### Troubleshooting on Linux
 

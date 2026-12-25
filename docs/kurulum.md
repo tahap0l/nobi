@@ -173,11 +173,26 @@ yapabileceği, ajanın bir hook'a neye izin verdiğine bağlıdır:
 | Copilot CLI | Oturumun ilk sorusundan sonra adada | Ada sorar | Var; turunu kendisi bitirir | 1.0.129 |
 | OpenCode | Adada ve kendi penceresinde | Ada sorar | Var | 1.0.224, 1.2.27, 1.19.6 ve 2'nin bir ön sürümü |
 | Gemini CLI | Kendi penceresinde | Gemini kendi penceresinde sorar | Var | 0.74.1 |
+| Kilo Code | Adada ve kendi penceresinde | Ada sorar | Var | 7.11.3 |
+| MiMo Code | Adada ve kendi penceresinde | Ada sorar | Var | 0.1.15, penceresi olmadan |
+| Pi | Hiçbir şey sormaz | Ada sorar | Var | 1.11.0 |
+| ZCode | Adada ve kendi penceresinde | ZCode sorar | Var; turunu kendisi bitirir | 0.18.4, penceresi olmadan |
+| CodeBuddy Code | Adada | Ada sorar | Var | 2.191.9 |
+| Grok Build CLI | Kendi penceresinde | Grok kendi penceresinde sorar | Var | 1.0.116 |
+| Command Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var | 1.100.3 |
+| Mistral Vibe | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | 3.2.9 |
+| Kimi Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Mesaj turun sonunda; turunu kendisi bitirir | 2.11.0 |
+| Goose | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Mesaj turun sonunda; turunu kendisi bitirir | 1.64.0 |
+| Qoder | Adada | Ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
+| Devin CLI | Adada | — | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
+| Kiro | Adada | — | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
+| Factory Droid | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
+| Auggie | Kendi penceresinde | — | Mesaj bir çağrıdan sonra; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Antigravity, Amp | Kendi penceresinde | — | Panoya; Durdur yok | Henüz yok |
 
-Denemeler Linux'ta yapıldı. Orada ada YÜKSEK ve KRİTİK'i onaylayamaz; bu yüzden bunları Qwen Code ve
-OpenCode 2 kendi penceresinde sorar, Codex, Copilot CLI ve OpenCode 1 ise kendisi karar verir. Reddeden bir
-kural her yerde geçerlidir.
+Denemeler Linux'ta yapıldı. Orada ada YÜKSEK ve KRİTİK'i onaylayamaz; bu yüzden bunları Qwen Code, CodeBuddy
+Code ve OpenCode 2 kendi penceresinde sorar, böyle bir sorusu olmayan ise kendisi karar verir. Reddeden bir
+kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sorduğu şeylerde.
 
 - **Codex ve ChatGPT Work:** **Ayarlar → Ajanlar → Codex → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex` altında) yazar.
@@ -215,6 +230,26 @@ kural her yerde geçerlidir.
   güncelledikten sonra OpenCode'u yeniden başlat. Sorduğu şey iki yerde de görünür, ilk cevap geçerli
   olur. OpenCode kurulduğu hâliyle neredeyse hiçbir şey sormaz; YÜKSEK ve KRİTİK çağrılarını sana getiren
   frendir.
+- **Kilo Code, MiMo Code ve Pi:** onlara da küçük bir eklenti yazılır (`$XDG_CONFIG_HOME` ya da `~/.config`
+  altında `kilo/plugins/nobi.js` ve `mimocode/plugins/nobi.js`, ya da `$MIMOCODE_HOME/config` içinde; Pi'ninki
+  `~/.pi/agent/extensions` ya da `$PI_CODING_AGENT_DIR` içinde). Bağladıktan sonra yeniden başlat. Pi'nin kendi
+  izin isteği yoktur: orada sana sorulan, frenin durdurduğundan ibarettir.
+- **Grok Build CLI:** xAI'ın `grok` programı. Nobi kendi dosyasını yazar: `~/.grok/hooks/nobi.json` (ya da
+  `$GROK_HOME` içinde). Grok, Claude Code'un `settings.json` dosyasındaki hook'ları da kendiliğinden çalıştırır:
+  yalnız Claude Code bağlıyken de oturumları Grok adıyla görünür, ikisi birden bağlıyken hiçbir şey iki kez
+  gelmez.
+- **CodeBuddy Code, Command Code, Qoder, Factory Droid ve Auggie:** kendi `settings.json` dosyaları; `~/.codebuddy`
+  (ya da `$CODEBUDDY_CONFIG_DIR`), `~/.commandcode`, `~/.qoder`, `~/.factory` ve `~/.augment` içinde.
+- **ZCode:** `~/.zcode/cli/config.json`. Hook'ları o dosyada biri açana kadar kapalıdır; bu yüzden farkta o satır da
+  vardır, son hook'la birlikte o da gider.
+- **Kimi Code ve Mistral Vibe:** `~/.kimi-code/config.toml` (ya da `$KIMI_CODE_HOME` içinde) ve
+  `~/.vibe/hooks.toml` (ya da `$VIBE_HOME` içinde). Nobi `[[hooks]]` tablolarını sona ekler, dosyanın gerisine
+  dokunmaz.
+- **Goose:** Nobi'nin kendi eklenti klasörü, `~/.agents/plugins/nobi`. Goose kurulduğu hâliyle hiçbir şey sormaz
+  (`GOOSE_MODE` `auto`'dur); YÜKSEK ve KRİTİK çağrılarını sana getiren frendir.
+- **Kiro ve Devin CLI:** `~/.kiro/hooks` içinde Nobi'nin bir dosyası (CLI'da 3.4'ten, düzenleyicide 1.4.236'dan
+  itibaren) ve `~/.config/devin/config.json` ya da `%APPDATA%\devin\config.json`. Devin de Claude Code'un
+  `settings.json` dosyasındaki hook'ları kendiliğinden çalıştırır ve Devin olarak görünür.
 - **Antigravity ve Amp:** yalnızca gösterilir. Nobi, Antigravity'nin `~/.gemini/config/hooks.json`
   dosyasına `nobi` adlı bir girdi, Amp için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir eklenti
   (`amp/plugins/nobi.ts`) yazar. Bu ikisi araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
@@ -222,11 +257,16 @@ kural her yerde geçerlidir.
   kalan her oturum gibi onların satırları da **Ayarlar → Ada → Duran oturumu listeden kaldır**'daki süre
   dolunca (değiştirmediysen 45 dakika) adadan çıkar.
 
-Frenin beklettiği bir çağrıya 108 saniye içinde cevap vermezsen Codex, Copilot CLI ve OpenCode için çağrı
-reddedilir ve önce sana sorması söylenir; yoksa çağrıyı tek söz etmeden yapacaklardı. Nobi kapalıyken ya da
-duraklatılmışken hiçbir şey bekletilmez.
+Frenin adada beklettiği bir çağrıya 108 saniye içinde cevap vermezsen, onu tek söz etmeden yapacak olan ajanın
+çağrısı reddedilir ve önce sana sorması söylenir; Qwen Code, CodeBuddy Code ve Qoder ise kendi penceresinde
+sorar. Nobi kapalıyken ya da duraklatılmışken hiçbir şey bekletilmez.
 
 ### Başka bir araç
+
+Claude Code'un hook'larını almış, bunları bir JSON dosyasındaki `hooks` nesnesinde tutan bir araç ötekiler gibi
+bağlanır: **Ayarlar → Ajanlar → Başka bir araç**, adada görünecek adı ve aracın ayar dosyası, ardından
+**Bağla…** ve incelenmiş fark. Kartındaki **Ayrıntılar → Bağlantıyı kaldır…** Nobi'nin girdilerini geri çıkarır;
+Nobi'yi kaldırmak da öyle.
 
 Olaylarında bir komut çalıştırabilen bir araç da oturumlarını gösterebilir: olay adının önüne
 `--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey verme. Ad küçük harf, rakam ya da
@@ -348,11 +388,10 @@ kalanlar:
 **Nobi**'yi bulup **Kaldır**'a tıkla. Kaldırıcı:
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** hiçbir şeyi değiştirmez;
-2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan, Codex'in `hooks.json`
-   dosyasından, `~/.cursor/hooks.json`'dan, Gemini CLI ile Qwen Code'un `settings.json` dosyalarından ve
-   Antigravity'nin `hooks.json` dosyasından **yalnızca Nobi'ye ait** girdileri, her birinin yanına tarihli bir
-   yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`) siler; yalnızca Nobi'nin olan dosyaları da
-   (Copilot CLI'deki `nobi.json`, Amp ve OpenCode eklentileri) kaldırır. Bu dosyalarda başka hiçbir şey
+2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan ve bağladığın öteki ajanların
+   ayarlarından ([hangi dosyalar](#diğer-ajanlar-isteğe-bağlı)) **yalnızca Nobi'ye ait** girdileri, her birinin
+   yanına tarihli bir yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`) siler; yalnızca Nobi'nin
+   olan dosyaları da (bir `nobi.json`, bir eklenti) kaldırır. Bu dosyalarda başka hiçbir şey
    değişmez. Onlara ekranda fark göstermeden yapılan tek yazma budur. Claude Code'un yüklediği eklenti de
    gider; açık bir oturum varsa, yanındaki relay kapanana kadar birkaç saniye sürebilir;
 3. uygulamayı, relay'i, kayıt dosyasını, **Windows açılınca başlat** girdilerini, konuşmak için indirdiği
@@ -360,8 +399,8 @@ kalanlar:
    Edge'deki kaydını siler.
 
 Hook'lar kaldırılamazsa (örneğin salt okunur ya da kilitli bir dosya yüzünden) kaldırıcı relay'i ve
-kayıt dosyasını yerinde bırakır; böylece Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code çalışmaya devam
-eder. Hangi girdileri elle sileceğini de gösterir; neyin ters gittiğini kayıt dosyası söyler.
+kayıt dosyasını yerinde bırakır; böylece ajanların çalışmaya devam eder. Hangi girdileri elle sileceğini de
+gösterir; neyin ters gittiğini kayıt dosyası söyler.
 `nobi.exe --remove-hooks` konsol penceresi açmaz, bu yüzden yazdığı hiçbir şey görünmez: temizlediği
 ya da temizleyemediği her dosyayı `%LOCALAPPDATA%\Nobi\nobi.log` dosyasına not eder, çıkış kodunu da
 kaldırıcı okur — temizleyemediği bir dosya olursa 1, Nobi'ye ait hiçbir girdi kalmadıysa 0. Kendin
@@ -417,7 +456,7 @@ sayfasından kaldır.
 | Cursor hook'ları | `%USERPROFILE%\.cursor\hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Gemini CLI hook'ları | `%GEMINI_CLI_HOME%\.gemini\settings.json` ya da `%USERPROFILE%\.gemini\settings.json` (yedekler: `settings.json.bak-*`) |
 | Qwen Code hook'ları | `%QWEN_HOME%\settings.json` ya da `%USERPROFILE%\.qwen\settings.json` (yedekler: `settings.json.bak-*`) |
-| Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
+| Öteki ajanlarınki | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 
 **Ayarlar → Hakkında** sayfasındaki butonlar bu dosyaları Dosya Gezgini'nde gösterir.
 
@@ -890,7 +929,7 @@ kabuk ve MCP komutunu engeller.
 | Codex ve Cursor hook'ları | `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`; `~/.cursor/hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Gemini CLI hook'ları | `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json` (yedekler: `settings.json.bak-*`) |
 | Qwen Code hook'ları | `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` (yedekler: `settings.json.bak-*`) |
-| Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
+| Öteki ajanlarınki | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 
 Finder `~/Library` klasörünü gizler: **Git → Klasöre Git…** (⇧⌘G) ile yolu yapıştır ya da
 **Ayarlar → Hakkında**'daki butonları kullan.
@@ -1094,7 +1133,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |
 | Uygulama (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` |
-| Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
+| Öteki ajanlarınki | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 
 ### Linux'ta sorun giderme
 

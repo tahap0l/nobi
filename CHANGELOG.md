@@ -45,16 +45,24 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
 - **Connecting an agent leaves your settings file as it is.** Nobi's entries go behind yours, a line for each hook, and
   the rest keeps its layout and its comments. The review says so in a sentence above the diff, which no longer shows
   your own lines as taken out and put back.
+- **Fifteen more agents** on the island: Kilo Code, MiMo Code, Pi, ZCode, CodeBuddy Code, Grok Build CLI, Kimi Code,
+  Mistral Vibe, Command Code, Goose, Qoder, Kiro, Devin CLI, Factory Droid and Auggie. Connect them under **Settings →
+  Agents**, which now shows the ones on this computer first and folds the rest away. How far Nobi reaches with each
+  is [in the guide](docs/install.md#other-agents-optional); ten were tried with the real program, the last five are
+  made by their makers' documents.
+- **Any other tool with Claude Code's hooks** can be connected as well: a name, its settings file, the same reviewed
+  diff. It shows on the island and is never answered.
 
 ### Fixed
 
 - **Linux: the lantern's beam** no longer has steps in it.
-
 - **Settings → General knows at once that an agent is connected.** After the setup it went on asking for one until you
   had been on another page.
 - **Linux: the mascot on the folded island** is drawn anew. It used to be a squeezed picture of the one on the open island,
   with the face it had there, until the island was opened again.
 - **Linux: Settings has the keyboard as it opens**, from the island as well. `Tab` and `Esc` went to whatever was behind it.
+- **Grok's sessions carry Grok's name.** Grok Build runs the hooks in Claude Code's settings by itself, so its sessions
+  came up as Claude Code's. The same goes for Devin and Cursor's app.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way
