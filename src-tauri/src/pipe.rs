@@ -540,6 +540,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         pipe.close().await;
         return;
     }
+    if crate::post::is_errand(&payload) {
+        pipe.close().await;
+        return;
+    }
     if !event.is_empty() {
         let agent = str_of(&payload, "agent_name").split(' ').next().unwrap_or_default().to_lowercase();
         let agent = if agent.is_empty() { "claude".into() } else { agent };

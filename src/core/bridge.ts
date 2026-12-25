@@ -1380,6 +1380,32 @@ export interface StandingSession {
   since: number | null;
 }
 
+/** A session somebody looks at, for what it left running (running.rs). */
+export interface LookAt {
+  session: string;
+  /** What its agent says it has in the back; null from one that doesn't say. */
+  tasks: { id: string; command: string }[] | null;
+  /** Its turn is over. */
+  over: boolean;
+}
+
+/** A command or a server that goes on after its agent's turn. */
+export interface Left {
+  /** Stands for its process; 0 where only the agent knows of it. */
+  id: number;
+  /** What the agent calls it, "" for what it doesn't know of. */
+  task: string;
+  command: string;
+  /** Those that `localhost` leads to, the smallest first. */
+  ports: number[];
+  /** When it began, in ms; 0: nobody knows. */
+  since: number;
+  /** It can be ended from here. */
+  stop: boolean;
+}
+
+export type CompactWay = "asks" | "types" | "copies";
+
 export const IslandBridge = {
   /** The sessions that run already; of `known`, which still do. */
   sessionsStanding: (known: { id: string; pid: number; at: number }[]) =>
@@ -1414,6 +1440,21 @@ export const IslandBridge = {
    * undefined where there is no Rust to ask.
    */
   sessionShut: async (session: string) => (IS_TAURI ? call<"renew" | "reload" | "restart">("session_shut", { session }) : undefined),
+  /** What each of these sessions left running, in their order; null where there is no Rust to ask. */
+  sessionsLeft: (sessions: LookAt[]) => call<Left[][]>("sessions_left", { sessions }),
+  /** Opens the port of something a session left running in the browser; false when nothing listens there any more. */
+  sessionLeftOpen: (session: string, id: number, port: number) =>
+    call<boolean>("session_left_open", { session, id, port }),
+  /** Ends it, and waits a few seconds for what comes of that. */
+  sessionLeftStop: (session: string, left: Left) =>
+    call<End>("session_left_stop", { session, id: left.id, task: left.task }),
+  /**
+   * Which way "Compact" goes for a session: its agent does it at once, it is typed into the terminal, or the
+   * user pastes the command there. Undefined where there is no Rust to ask.
+   */
+  sessionCompacts: async (session: string) => (IS_TAURI ? call<CompactWay>("session_compacts", { session }) : undefined),
+  /** `stands`: the command may stand in the terminal's box, not sent. `no`: it is the user's to type. */
+  sessionCompact: (session: string) => call<"began" | "stands" | "no">("session_compact", { session }),
   /** Takes back a message its agent hasn't read; false when it has. */
   sessionUntell: (session: string, id: number) => call<boolean>("session_untell", { session, id }),
   /** A text that gives agents orders is fine: no session is held to it any more. */

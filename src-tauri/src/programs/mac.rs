@@ -10,6 +10,7 @@ use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{msg_send, sel};
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
+use super::ports::{in_socket_info, SOCKET_INFO};
 use super::{Kind, Process, Row, Strain, KEEP_SHELLS, SETTLED, SHELLS, STARTERS};
 use crate::{focus, open};
 
@@ -165,6 +166,43 @@ pub fn memory(its: &[&Process]) -> Option<u64> {
         }
     };
     Some(its.iter().map(|p| real(p).unwrap_or(p.memory)).sum())
+}
+
+/// Who waits to be called, and at which port of this computer's. Each process tells of its own sockets, one by one.
+pub struct Listening;
+
+impl Listening {
+    pub fn now() -> Self {
+        Self
+    }
+
+    pub fn of(&self, pid: u32) -> Vec<u16> {
+        const ABOUT_A_SOCKET: i32 = 3;
+        const ONE: usize = std::mem::size_of::<libc::proc_fdinfo>();
+        let pid = pid as i32;
+        // SAFETY: with no room to write to it says how much it needs.
+        let needs = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDLISTFDS, 0, std::ptr::null_mut(), 0) };
+        let nothing = libc::proc_fdinfo { proc_fd: 0, proc_fdtype: 0 };
+        let mut open = vec![nothing; usize::try_from(needs).unwrap_or(0) / ONE];
+        // SAFETY: as much room as is said.
+        let wrote = unsafe {
+            let into = open.as_mut_ptr().cast::<c_void>();
+            libc::proc_pidinfo(pid, libc::PROC_PIDLISTFDS, 0, into, (open.len() * ONE) as i32)
+        };
+        open.truncate(usize::try_from(wrote).unwrap_or(0) / ONE);
+        let about = |file: &libc::proc_fdinfo| {
+            let mut info = [0u64; SOCKET_INFO.div_ceil(8)];
+            // SAFETY: as much room as is said, and read as the plain bytes it is.
+            let bytes = unsafe {
+                let into = info.as_mut_ptr().cast::<c_void>();
+                let wrote = libc::proc_pidfdinfo(pid, file.proc_fd, ABOUT_A_SOCKET, into, SOCKET_INFO as i32);
+                let wrote = usize::try_from(wrote).unwrap_or(0).min(SOCKET_INFO);
+                std::slice::from_raw_parts(info.as_ptr().cast::<u8>(), wrote)
+            };
+            in_socket_info(bytes)
+        };
+        open.iter().filter(|file| file.proc_fdtype == libc::PROX_FDTYPE_SOCKET as u32).filter_map(about).collect()
+    }
 }
 
 /// The app a process is, if the system knows it as one, and how it shows itself: 0 in the Dock, 1 in

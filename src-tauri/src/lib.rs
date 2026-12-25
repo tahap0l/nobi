@@ -960,6 +960,37 @@ fn session_shut(session: String) -> Option<&'static str> {
     (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
+/// Which way a "Compact" pressed on a session's page would go: Claude Code does it at once ("asks") or has it typed
+/// into its terminal ("types"); else the user pastes it there ("copies").
+#[tauri::command(async)]
+fn session_compacts(session: String) -> &'static str {
+    if post::runs_errands(&session) {
+        "asks"
+    } else if typing::can(&session) {
+        "types"
+    } else {
+        "copies"
+    }
+}
+
+/// Has a session that waits compact its conversation: "began", or "stands" when the command may stand in the terminal's
+/// box and nobody has sent it, or "no" when it is the user's to type.
+#[tauri::command]
+async fn session_compact(session: String) -> &'static str {
+    const COMMAND: &str = "/compact";
+    match post::ask(&session, post::Errand::Compact).await {
+        post::Came::Took => return "began",
+        post::Came::Nobody => {}
+        _ => return "no",
+    }
+    let typed = tauri::async_runtime::spawn_blocking(move || typing::send(&session, COMMAND)).await;
+    match typed {
+        Ok(typing::Typed::Sent) => "began",
+        Ok(typing::Typed::Unsure) => "stands",
+        _ => "no",
+    }
+}
+
 /// Takes a message back that its agent hasn't read; false when it has.
 #[tauri::command]
 fn session_untell(session: String, id: u64) -> bool {
@@ -2280,7 +2311,12 @@ pub fn run() {
             session_tell,
             session_untell,
             session_shut,
+            session_compacts,
+            session_compact,
             session_stop,
+            programs::running::sessions_left,
+            programs::running::session_left_open,
+            programs::running::session_left_stop,
             text_fine,
             open_location,
             update::update_check,
@@ -2798,7 +2834,12 @@ mod tests {
             | "session_tell"
             | "session_untell"
             | "session_shut"
+            | "session_compacts"
+            | "session_compact"
             | "session_stop"
+            | "sessions_left"
+            | "session_left_open"
+            | "session_left_stop"
             | "text_fine"
             | "approval_ack"
             | "approval_shown"

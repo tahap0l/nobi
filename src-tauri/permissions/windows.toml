@@ -58,7 +58,13 @@ commands.allow = [
   "session_tell",
   "session_untell",
   "session_shut",
+  "session_compacts",
+  "session_compact",
   "session_stop",
+  # What a session left running: to see it, to open its page, to have it end.
+  "sessions_left",
+  "session_left_open",
+  "session_left_stop",
   "text_fine",
   "open_settings_window",
   "settings_soon",

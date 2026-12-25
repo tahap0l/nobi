@@ -1024,6 +1024,57 @@ fn codex_usage(transcript: &Transcript) -> Option<serde_json::Value> {
     Some(usage)
 }
 
+/// A claude.ai plan has stopped the session (`StopFailure`): when its limit resets, and whether Claude Code goes on
+/// by itself then. It has written both into its transcript by the time it runs the hook: the limit as an error of its
+/// own, and, as it sets itself to wait, a notice. Where it goes on and runs into the limit again there is no second
+/// notice, but the prompt it went on with is its own; after three of those it gives up. None when nothing there says
+/// so: a transcript Claude Code writes in another way one day is no reason to claim anything.
+fn plan_limit(transcript: &Transcript) -> Option<serde_json::Value> {
+    const LIMIT: &str = "usage_limit_reached";
+    const TRIES: usize = 3;
+    let lines = transcript.tail.split(|b| *b == b'\n').skip(usize::from(transcript.tail_cut));
+    let marks: [&[u8]; 3] = [LIMIT.as_bytes(), b"\"informational\"", b"\"origin\""];
+    let speaks = |line: &&[u8]| marks.iter().any(|mark| line.windows(mark.len()).any(|w| w == *mark));
+    let lines: Vec<&[u8]> = lines.filter(speaks).collect();
+    let mut records = lines.into_iter().rev().filter_map(|line| serde_json::from_slice::<serde_json::Value>(line).ok());
+    // What a notice says of it: that it waits, or that it no longer does.
+    let notice = |record: &serde_json::Value| {
+        let says = record["content"].as_str().filter(|_| record["subtype"] == "informational")?.to_ascii_lowercase();
+        let waits = ["continue automatically", "continuing automatically"].iter().any(|words| says.contains(words));
+        says.contains("automatic").then_some(waits)
+    };
+    let mut waits = None;
+    let limit = records.by_ref().find(|record| {
+        // The newest notice counts: one that was set to wait may have been told not to.
+        waits = waits.or_else(|| notice(record));
+        record["apiError"] == LIMIT && record["isSidechain"] != true
+    })?;
+    let resets = &limit["apiErrorParams"]["rate_limit_info"]["resetsAt"];
+    let went_on = || {
+        let mut tries = 0;
+        for record in records {
+            if tries == 0 && notice(&record) == Some(false) {
+                return false;
+            }
+            let Some(whose) = record["origin"]["kind"].as_str().filter(|_| record["type"] == "user") else { continue };
+            if whose != "auto-continuation" {
+                break;
+            }
+            tries += 1;
+        }
+        (1..TRIES).contains(&tries)
+    };
+    Some(serde_json::json!({ "resets_at": resets.as_f64(), "goes_on": waits.unwrap_or_else(went_on) }))
+}
+
+/// What Claude Code calls a command it lets go on in the back, and a watch it keeps: the name to end it by.
+fn background_task(map: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
+    let result = map.get("tool_response")?;
+    let id = ["backgroundTaskId", "taskId"].iter().find_map(|key| result.get(key)?.as_str())?;
+    let plain = (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b));
+    plain.then(|| id.to_string())
+}
+
 /// The longest answer passed on, in bytes: a long one is read in the terminal.
 const MAX_ANSWER: usize = 16 * 1024;
 
@@ -1281,6 +1332,9 @@ fn prepare(
     }
 
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
+    if let Some(task) = (provider == "claude" && event == "PostToolUse").then(|| background_task(map)).flatten() {
+        map.insert("nobi_task".into(), serde_json::Value::String(task));
+    }
 
     result::read(map, &event, provider);
 
@@ -1299,6 +1353,14 @@ fn prepare(
             if let Some(first) = first_message(&transcript) {
                 map.insert("nobi_first".into(), serde_json::Value::String(first));
             }
+        }
+    }
+
+    if provider == "claude" && event == "StopFailure" && map.get("error").is_some_and(|error| error == "rate_limit") {
+        let path = map.get("transcript_path").and_then(|v| v.as_str()).filter(|p| !p.is_empty());
+        let transcript = context.transcript.zip(path).and_then(|(read, path)| read(path));
+        if let Some(limit) = transcript.and_then(|transcript| plan_limit(&transcript)) {
+            map.insert("nobi_limit".into(), limit);
         }
     }
 
@@ -3502,6 +3564,74 @@ mod tests {
         assert_eq!(usage(bare.into(), false), Some(serde_json::json!({ "context_used": null })));
         assert_eq!(usage(line(1000, 3.0, "codex"), true), None);
         assert_eq!(usage(String::new(), false), None);
+    }
+
+    #[test]
+    fn a_plan_s_limit_says_when_it_resets_and_whether_the_session_goes_on_by_itself() {
+        // As 2.1.358 wrote them, less what says nothing here.
+        let prompt = |kind: &str| format!(r#"{{"type":"user","isSidechain":false,"origin":{{"kind":"{kind}"}}}}"#);
+        let error = |at: u64, side: bool| {
+            format!(
+                r#"{{"isSidechain":{side},"type":"assistant","apiError":"usage_limit_reached","apiErrorParams":{{"rate_limit_info":{{"status":"rejected","resetsAt":{at},"rateLimitType":"five_hour"}}}}}}"#
+            )
+        };
+        let notice = |says: &str| format!(r#"{{"type":"system","subtype":"informational","content":"{says}"}}"#);
+        let set = notice("Usage limit reached · set to continue automatically at 6:38am");
+        let read = |lines: &[String]| {
+            let limit = plan_limit(&ends(&[], lines, false))?;
+            Some((limit["resets_at"].as_f64()?, limit["goes_on"].as_bool()?))
+        };
+        let (human, own) = (prompt("human"), prompt("auto-continuation"));
+        assert_eq!(read(&[human.clone(), error(90, false), set.clone()]), Some((90.0, true)));
+        assert_eq!(read(&[human.clone(), error(90, false)]), Some((90.0, false)), "it waits for nobody");
+        let cancelled = notice("Automatic continue cancelled · /rate-limit-options to wait again");
+        assert_eq!(read(&[human.clone(), error(90, false), set.clone(), cancelled]), Some((90.0, false)));
+        // It went on, and ran into it again: no second notice, but it waits again. Three times, and no more.
+        let goes = notice("Usage limit reset · Continuing automatically");
+        let mut lines = vec![human.clone(), error(90, false), set.clone(), goes, own.clone(), error(190, false)];
+        assert_eq!(read(&lines), Some((190.0, true)));
+        lines.extend([own.clone(), error(290, false), own.clone(), error(390, false)]);
+        assert_eq!(read(&lines), Some((390.0, false)));
+        // It says so too, before it writes the error down.
+        let stopped = notice("Automatic continue stopped after repeated usage limit hits · This task will not resume");
+        let early = [human.clone(), error(90, false), set.clone(), own.clone(), stopped, error(190, false)];
+        assert_eq!(read(&early), Some((190.0, false)));
+        lines.extend([human.clone(), error(490, false)]);
+        assert_eq!(read(&lines), Some((490.0, false)), "the user began anew, without a notice");
+        // A subagent's isn't the session's, and a record that only quotes one is none.
+        let quoted = r#"{"type":"user","message":{"content":"\"apiError\":\"usage_limit_reached\""}}"#.to_string();
+        assert_eq!(read(&[human, error(90, true), quoted]), None);
+        // Another Claude Code's, that doesn't say when.
+        let bare = r#"{"type":"assistant","apiError":"usage_limit_reached"}"#.to_string();
+        let limit = plan_limit(&ends(&[], &[bare, set], false)).unwrap();
+        assert_eq!((limit["resets_at"].is_null(), limit["goes_on"].as_bool()), (true, Some(true)));
+    }
+
+    #[test]
+    fn a_command_in_the_back_is_named_as_claude_code_does() {
+        let named =
+            |result: serde_json::Value| background_task(serde_json::json!({ "tool_response": result }).as_object()?);
+        assert_eq!(
+            named(serde_json::json!({ "stdout": "", "backgroundTaskId": "bhf8vac8v" })).as_deref(),
+            Some("bhf8vac8v")
+        );
+        assert_eq!(
+            named(serde_json::json!({ "taskId": "b4zrgsbnq", "persistent": false })).as_deref(),
+            Some("b4zrgsbnq")
+        );
+        for nothing in [
+            serde_json::json!({ "stdout": "backgroundTaskId" }),
+            serde_json::json!("Command running in background with ID: x"),
+            serde_json::json!({ "backgroundTaskId": "" }),
+            serde_json::json!({ "backgroundTaskId": "a b" }),
+            serde_json::json!({ "backgroundTaskId": 7 }),
+        ] {
+            assert_eq!(named(nothing.clone()), None, "{nothing}");
+        }
+        let event = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"npm run dev","run_in_background":true},"tool_response":{"backgroundTaskId":"b1"}}"#;
+        let sent = prepare(event, "claude", "PostToolUse".into(), None, &Context::default()).unwrap().line;
+        let sent: serde_json::Value = serde_json::from_str(&sent).unwrap();
+        assert_eq!((sent["nobi_task"].as_str(), sent.get("tool_response")), (Some("b1"), None));
     }
 
     #[test]

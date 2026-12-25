@@ -29,6 +29,8 @@ mod here;
 #[cfg(windows)]
 #[path = "programs/win.rs"]
 mod here;
+mod ports;
+pub mod running;
 
 /// What a process is, as far as its row goes.
 #[derive(Clone, Debug, PartialEq)]
@@ -652,7 +654,7 @@ fn is_first(row: &Row, pid: u32) -> bool {
     matches!(row, Row::Job { pid: first, .. } if *first == pid)
 }
 
-/// The sampler goes once nobody has asked for a while.
+/// The sampler goes once nobody has asked for a while, and what `running` keeps.
 fn over_soon() {
     static WAITS: Mutex<bool> = Mutex::new(false);
     let mut waits = WAITS.lock().unwrap_or_else(PoisonError::into_inner);
@@ -666,8 +668,10 @@ fn over_soon() {
         let asked = sampler.as_ref().and_then(|sampler| sampler.watch.at);
         if asked.is_none_or(|at| at.elapsed() >= OVER) {
             *sampler = None;
-            *waits = false;
-            return;
+            if running::forget_after(OVER) {
+                *waits = false;
+                return;
+            }
         }
     });
     *waits = begun.is_ok();

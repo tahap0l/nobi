@@ -175,5 +175,9 @@ mod whoever_waits_for_words {
         for args in [&["words"][..], &["words", "../x"], &["words", "a", "1", "maybe"], &["words", "a", "x", "took"]] {
             assert_eq!(relay(args, b""), (Vec::new(), 0), "{args:?}");
         }
+        // Figures are taken for the session they are of, and nothing is said to whoever brings them.
+        for figures in [&b""[..], b"not json", br#"{"session_id":"b","context_window":{"used_percentage":7}}"#] {
+            assert_eq!(relay(&["words", "a", "usage"], figures), (Vec::new(), 0));
+        }
     }
 }

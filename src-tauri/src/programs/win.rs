@@ -9,10 +9,12 @@ use std::path::Path;
 use sysinfo::System;
 use windows::core::{w, PCWSTR};
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
-use windows::Win32::Foundation::{STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING};
+use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, NO_ERROR, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING};
+use windows::Win32::NetworkManagement::IpHelper::{GetExtendedTcpTable, TCP_TABLE_OWNER_PID_LISTENER};
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 
+use super::ports::in_tcp_table;
 use super::{Kind, Process, Row, Strain, SHELLS};
 use crate::focus;
 
@@ -260,6 +262,41 @@ fn told_name(file: &str) -> Option<String> {
 /// The list already says how much of its memory is each one's own.
 pub fn memory(_: &[&Process]) -> Option<u64> {
     None
+}
+
+/// Who waits to be called, and at which port of this computer's: by process.
+pub struct Listening(Vec<(u32, u16)>);
+
+impl Listening {
+    pub fn now() -> Self {
+        // AF_INET and AF_INET6, with the length of their addresses.
+        let both = [(2, 4), (23, 16)];
+        Self(both.iter().flat_map(|(family, address)| in_tcp_table(&listeners(*family), *address)).collect())
+    }
+
+    pub fn of(&self, pid: u32) -> Vec<u16> {
+        self.0.iter().filter(|(whose, _)| *whose == pid).map(|(_, port)| *port).collect()
+    }
+}
+
+/// The system's table of those, for one kind of address.
+fn listeners(family: u32) -> Vec<u8> {
+    let (mut room, mut size) = (Vec::<u32>::new(), 0u32);
+    for _ in 0..4 {
+        let into = (!room.is_empty()).then(|| room.as_mut_ptr().cast::<c_void>());
+        // SAFETY: as much room as is said, or none, and then it says how much it needs.
+        let answer = unsafe { GetExtendedTcpTable(into, &mut size, false, family, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+        if answer == NO_ERROR.0 && into.is_some() {
+            return room.iter().flat_map(|part| part.to_le_bytes()).collect();
+        }
+        if answer != ERROR_INSUFFICIENT_BUFFER.0 {
+            return Vec::new();
+        }
+        // Some more: others begin while this one asks.
+        size += 1024;
+        room = vec![0; (size as usize).div_ceil(4)];
+    }
+    Vec::new()
 }
 
 /// Which of `pids` have a window, as Alt+Tab would show them.
