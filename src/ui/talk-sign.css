@@ -11,11 +11,11 @@
   margin-right: 6px;
   padding: 0 9px 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: rgba(var(--hear-rgb), 0.18);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 550;
+  font-size: var(--t-body);
+  font-weight: var(--w-medium);
   white-space: nowrap;
   cursor: pointer;
 }

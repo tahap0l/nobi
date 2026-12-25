@@ -12,11 +12,11 @@
   padding-left: 6px;
   color: inherit;
 }
-.tile-play svg { width: 16px; height: 16px; fill: currentColor; transition: transform 0.12s ease; }
+.tile-play svg { width: 16px; height: 16px; fill: currentColor; transition: transform var(--d-fast) var(--ease-out); }
 .tile-play:hover svg { transform: scale(1.18); }
-.tile-play:focus-visible { border-radius: 14px; outline-offset: -4px; }
+.tile-play:focus-visible { border-radius: var(--r-control); outline-offset: -4px; }
 .tile-art.covered { color: #fff; }
-.covered::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background: rgba(0, 0, 0, 0.42); }
+.covered::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-small); background: rgba(0, 0, 0, 0.42); }
 .covered .tile-play { z-index: 1; }
 
 .song-main .acts { margin-top: 8px; }

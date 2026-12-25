@@ -1,9 +1,10 @@
-/* Day and night: what the island, the settings window and the welcome share.
+/* Day and night, and the sizes: what the island, the settings window and the welcome share.
  *
  * Nobi is a lantern. At night the page is dark and the mascot's light falls on
  * what matters; by day the page is light and the same beam colours it. A tone is
  * nothing but the values below: every rule elsewhere names one of them, so a
- * colour written out in a rule is a colour that is wrong half of the time.
+ * colour written out in a rule is a colour that is wrong half of the time. Below
+ * the tones stand the sizes, the corners and the times everything goes by.
  * `src/ui/tone.ts` sets data-tone; the mascot's own colours are worked out for
  * both tones in `src/core/mascot-theme.ts`. */
 
@@ -43,9 +44,8 @@
   --text: #f0eee9;
   --strong: #ffffff;
   --text-2: rgba(240, 238, 233, 0.84);
-  --muted: rgba(240, 238, 233, 0.68);
-  /* Secondary text (ages, times, hints): at least 4.8:1 on every surface. */
-  --faint: rgba(240, 238, 233, 0.6);
+  /* What stands beside something (ages, times, hints): at least 4.8:1 on every surface. */
+  --muted: rgba(240, 238, 233, 0.64);
 
   /* The one button that answers. */
   --key: #f3efe7;
@@ -129,8 +129,7 @@
   --text: #141826;
   --strong: #05070f;
   --text-2: rgba(20, 24, 38, 0.86);
-  --muted: rgba(20, 24, 38, 0.7);
-  --faint: rgba(20, 24, 38, 0.65);
+  --muted: rgba(20, 24, 38, 0.67);
 
   --key: #141826;
   --key-hover: #000000;
@@ -178,6 +177,58 @@
 
   --beam: 0.62;
   --drop: 0.24;
+}
+
+/* Sizes, corners, room and time: the same by day and by night. */
+:root {
+  /* Six sizes and a number, each by what stands in it. A seventh is a decision, and tests/styles.test.mjs asks for it. */
+  --t-meta: 11px; /* a count, a key, a unit */
+  --t-small: 12px; /* beside something: when, whose, what for */
+  --t-body: 13px; /* what is read */
+  --t-lead: 15px; /* a row's name, an answer to choose */
+  --t-title: 19px; /* a page, a question */
+  --t-head: 24px; /* the one thing it is about */
+  --t-number: 30px; /* a number that says it all */
+  --w-book: 400;
+  --w-medium: 500;
+  --w-bold: 600;
+
+  /* Corners, each inside the next: a mark or a key, what stands in a row, whatever is pressed or typed in, a card, and
+     what lies on nothing: the island, a dialog. */
+  --r-mark: 6px;
+  --r-small: 10px;
+  --r-control: 14px;
+  --r-card: 20px;
+  --r-shell: 30px;
+  --r-full: 999px;
+
+  /* Room: inside a group, between groups, before what is pressed. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+
+  /* Time: a press, and what leaves; a state; what comes; the light. (`src/core/tempo.ts` has the same for script.) */
+  --d-fast: 120ms;
+  --d-state: 180ms;
+  --d-move: 280ms;
+  --d-light: 460ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+/* The settings, the welcome and the mascot's bubble are read at more ease than the island, which is glanced at: the same
+   names, a size larger. (`data-roomy` on the page, or on a part of one.) */
+[data-roomy] {
+  --t-meta: 12px;
+  --t-small: 13px;
+  --t-body: 14px;
+  --t-lead: 17px;
+  --t-title: 21px;
+  --t-head: 30px;
+  --t-number: 44px;
 }
 
 /* What a command says is shown letter by letter: a font that draws "!=" or "=>"

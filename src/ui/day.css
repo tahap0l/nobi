@@ -3,10 +3,10 @@
 
 /* What was understood of the words in the field, each to be taken off; it takes the line below the field. */
 .day-head.typing { align-items: center; height: 21px; padding-top: 3px; }
-.day-pieces { display: flex; flex: none; gap: 4px; max-width: 100%; overflow: hidden; }
-.day-pieces .day-chip { height: 18px; padding: 0 6px; font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+.day-pieces { display: flex; flex: none; gap: var(--s-1); max-width: 100%; overflow: hidden; }
+.day-pieces .day-chip { height: 18px; padding: 0 6px; font-size: var(--t-small); line-height: 16px; white-space: nowrap; }
 /* The bell only says how early; nothing of the note hangs on it. */
-.day-pieces .day-early { background: var(--raised); color: var(--text-2); font-weight: 500; }
+.day-pieces .day-early { background: var(--raised); color: var(--text-2); font-weight: var(--w-medium); }
 .day-pieces .day-early:hover { background: var(--raised-hover); color: var(--text); }
 
 /* No scroll bar: WebKitGTK's floats over the list and takes every press within 20 px of its edge, where the bin
@@ -26,21 +26,21 @@
   margin-left: -3px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-mark);
   background: var(--raised);
   color: var(--text);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--t-small);
+  font-weight: var(--w-bold);
   white-space: nowrap;
 }
 .agenda-later:hover { background: var(--raised-hover); }
 
 /* It comes again: a sign beside its words, and in the box's place on a day it has not come to yet. */
-.agenda-text > svg { flex: none; color: var(--faint); }
-.agenda-comes { display: grid; flex: none; place-items: center; width: 17px; height: 17px; color: var(--faint); }
+.agenda-text > svg { flex: none; color: var(--muted); }
+.agenda-comes { display: grid; flex: none; place-items: center; width: 17px; height: 17px; color: var(--muted); }
 .agenda-item .agenda-star[aria-pressed="true"] { opacity: 1; color: var(--amber-ink); }
 .agenda-item .agenda-star[aria-pressed="true"] svg path { fill: currentColor; }
-.agenda-off { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.agenda-off { display: inline-flex; align-items: center; gap: var(--s-1); font-variant-numeric: tabular-nums; }
 .agenda-first { display: block; margin-top: 3px; color: var(--text-2); }
 
 .dock-item.waits .dock-text,
@@ -51,7 +51,7 @@
 .agenda-event .agenda-text { cursor: default; }
 .agenda-event .agenda-at { color: var(--text-2); }
 .agenda-event.gone .agenda-text { opacity: 0.55; }
-.agenda-place { flex: 0 2 auto; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-place { flex: 0 2 auto; min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
 .agenda-event .agenda-join { margin-left: 0; }
 /* It is on, or about to begin. */
 .agenda-event.on .agenda-join { background: rgb(var(--accent-rgb)); color: var(--on-accent); }
@@ -64,23 +64,23 @@
 .day-top .day-form { margin-left: 24px; }
 /* The example of what can be typed is a whole sentence, and there is little room beside the week. */
 .day-top .day-input { padding-right: 0; }
-.day-top .day-input::placeholder { font-size: 12px; letter-spacing: -0.01em; }
+.day-top .day-input::placeholder { font-size: var(--t-small); letter-spacing: -0.01em; }
 
 /* Opened large: a month at the left, the line, the day and what follows it at the right. */
-.day-wide { flex-direction: row; gap: 12px; padding: 9px 8px 0 12px; }
+.day-wide { flex-direction: row; gap: var(--s-3); padding: 9px 8px 0 12px; }
 .day-side { display: flex; flex: none; flex-direction: column; align-items: flex-start; gap: 6px; width: 203px; padding-bottom: 11px; }
 .day-side .day-act { margin-left: 6px; }
 .month { width: 100%; }
 .month-head { display: flex; align-items: center; justify-content: space-between; height: 28px; margin-bottom: 2px; }
-.month-name { overflow: hidden; font: 600 14px/1.2 var(--display); text-overflow: ellipsis; white-space: nowrap; }
+.month-name { overflow: hidden; font: var(--w-bold) var(--t-lead)/1.2 var(--display); text-overflow: ellipsis; white-space: nowrap; }
 .month-row { display: grid; grid-template-columns: repeat(7, 29px); justify-items: center; }
 .month-row .cal-weekday { padding-bottom: 3px; line-height: 14px; }
-.month .cal-day { width: 28px; height: 29px; border-radius: 10px; }
-.month .cal-day strong { font-size: 13px; }
+.month .cal-day { width: 28px; height: 29px; border-radius: var(--r-small); }
+.month .cal-day strong { font-size: var(--t-body); }
 .month .cal-day.away { opacity: 0.42; }
 /* Whose colours the dots and bars are. */
-.month-legend { display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; gap: 3px 11px; min-height: 0; margin: 0; padding: 3px 6px 0; overflow: hidden; color: var(--muted); font-size: 11.5px; line-height: 16px; list-style: none; }
-.month-legend li { display: flex; align-items: center; gap: 5px; max-width: 100%; }
+.month-legend { display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; gap: 3px var(--s-3); min-height: 0; margin: 0; padding: 3px 6px 0; overflow: hidden; color: var(--muted); font-size: var(--t-small); line-height: 16px; list-style: none; }
+.month-legend li { display: flex; align-items: center; gap: var(--s-1); max-width: 100%; }
 .month-legend i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cal); }
 .month-legend span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .day-beside { display: flex; flex: 1; flex-direction: column; min-width: 0; }
@@ -89,9 +89,9 @@
 .day-beside .day-head { flex-wrap: wrap; row-gap: 0; }
 .day-beside .day-says { white-space: normal; }
 .day-beside .agenda-list { padding-bottom: 10px; }
-.agenda-day { display: flex; align-items: baseline; flex: none; gap: 8px; padding: 11px 9px 3px; font-size: 12px; line-height: 17px; }
+.agenda-day { display: flex; align-items: baseline; flex: none; gap: var(--s-2); padding: 11px 9px 3px; font-size: var(--t-small); line-height: 17px; }
 .agenda-day:first-child { padding-top: 7px; }
-.agenda-day h3 { margin: 0; color: var(--strong); font: 600 13px/17px var(--display); }
+.agenda-day h3 { margin: 0; color: var(--strong); font: var(--w-bold) var(--t-body)/17px var(--display); }
 .agenda-day span { color: var(--muted); }
 /* A narrower list: what can be done with a note takes the place of how long it is to it, under the pointer. */
 .day-beside .agenda-item:not(:hover):not(:focus-within):not(.waits) .dash-step:not([aria-pressed="true"]) { display: none; }
@@ -111,11 +111,11 @@
   height: 22px;
   padding: 0 11px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: rgb(var(--accent-rgb));
   color: var(--on-accent);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--t-small);
+  font-weight: var(--w-bold);
   white-space: nowrap;
   pointer-events: auto;
 }
@@ -130,9 +130,9 @@
 .focus.with-timers { position: relative; }
 .focus.with-timers .focus-name { width: auto; }
 .focus.with-timers :is(.focus-name, .focus-title, .focus-status) { margin-right: 172px; }
-.timers { position: absolute; top: 10px; right: 12px; display: grid; gap: 4px; width: 164px; margin: 0; padding: 0; list-style: none; }
-.timers li { display: flex; align-items: center; gap: 7px; min-width: 0; height: 23px; padding: 0 2px 0 9px; border-radius: 9px; background: var(--raised); }
-.timer-left { flex: none; color: var(--accent); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.timer-name { flex: 1; min-width: 0; overflow: hidden; color: var(--text-2); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.timer-more { flex: none; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.timers { position: absolute; top: 10px; right: 12px; display: grid; gap: var(--s-1); width: 164px; margin: 0; padding: 0; list-style: none; }
+.timers li { display: flex; align-items: center; gap: var(--s-2); min-width: 0; height: 23px; padding: 0 2px 0 9px; border-radius: var(--r-small); background: var(--raised); }
+.timer-left { flex: none; color: var(--accent); font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.timer-name { flex: 1; min-width: 0; overflow: hidden; color: var(--text-2); font-size: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+.timer-more { flex: none; color: var(--muted); font-size: var(--t-small); font-weight: var(--w-bold); }
 .timers .dash-step { width: 20px; height: 20px; }

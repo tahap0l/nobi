@@ -16,28 +16,28 @@
 .live-bar[data-state="opens"] .tool { opacity: 0.55; cursor: default; }
 .live-bar[data-state="muted"] .tool { background: var(--raised); color: var(--muted); }
 .live-bar[data-state="muted"] .tool:hover { background: var(--raised-hover); color: var(--strong); }
-.live-state { flex: 0 1 auto; display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0 6px 0 4px; white-space: nowrap; }
-.live-state span { overflow: hidden; text-overflow: ellipsis; color: var(--hear-ink); font-weight: 550; }
-.live-state time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.live-state { flex: 0 1 auto; display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; padding: 0 6px 0 4px; white-space: nowrap; }
+.live-state span { overflow: hidden; text-overflow: ellipsis; color: var(--hear-ink); font-weight: var(--w-medium); }
+.live-state time { flex: none; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .live-bar[data-state="opens"] .live-state span { animation: breathe 1.5s ease-in-out infinite; }
 .live-bar[data-state="muted"] .live-state span { color: var(--muted); }
 /* However long the words are, the wave keeps enough to be seen. */
 .live-wave { flex: 1 1 0; min-width: 57px; height: 28px; margin-right: 4px; }
 .live-bar:is([data-state="opens"], [data-state="muted"]) .live-wave { visibility: hidden; }
 
-.live-said { display: flex; flex-direction: column; gap: 9px; }
+.live-said { display: flex; flex-direction: column; gap: var(--s-2); }
 .live-said > .note { padding-top: 2px; }
 /* What was done meanwhile: a slip among what was said, with its button at the end of the line. */
-.live-did { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 14px; background: rgba(var(--accent-rgb), 0.07); box-shadow: inset 0 0 0 1px var(--line); }
+.live-did { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: var(--r-control); background: rgba(var(--accent-rgb), 0.07); box-shadow: inset 0 0 0 1px var(--line); }
 .live-did > .art { flex: none; display: flex; color: var(--accent); }
-.live-did > :last-child { flex: 1 1 0; min-width: 0; min-height: 28px; display: flex; flex-flow: row wrap; align-items: center; gap: 4px 12px; }
-.live-did .answer { flex: 1 1 auto; font-size: 13px; }
-.live-did .answer.big { flex: none; margin-right: auto; font-size: 17px; }
+.live-did > :last-child { flex: 1 1 0; min-width: 0; min-height: 28px; display: flex; flex-flow: row wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.live-did .answer { flex: 1 1 auto; font-size: var(--t-small); }
+.live-did .answer.big { flex: none; margin-right: auto; font-size: var(--t-lead); }
 .live-did :is(.rows, .song, .note, .about) { flex: 1 0 100%; }
 .live-did .about + .answer { color: var(--muted); }
-.live-did .act { padding: 5px 11px; font-size: 12.5px; }
-.live-get { height: 6px; margin: 2px 0 4px; overflow: hidden; border-radius: 999px; background: var(--raised); }
-.live-get span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.25s linear; }
+.live-did .act { padding: 5px 11px; font-size: var(--t-small); }
+.live-get { height: 6px; margin: 2px 0 4px; overflow: hidden; border-radius: var(--r-full); background: var(--raised); }
+.live-get span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--d-move) linear; }
 
 @media (prefers-reduced-motion: reduce) {
   .live-bar[data-state="opens"] .live-state span { animation: none; }
