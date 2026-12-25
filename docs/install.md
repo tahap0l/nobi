@@ -134,10 +134,12 @@ command is about to delete. Leave it on.
 
 **A small plugin** comes with the connection, by two entries at the end of that diff: `extraKnownMarketplaces`
 → `nobi` and `enabledPlugins` → `nobi@nobi`. Claude Code loads it from Nobi's own folder; nothing is
-downloaded for it. It takes what you write on the island into a session that waits for you, and does nothing
-else: it starts Nobi's relay beside the session and submits a message when the relay prints one, or, after
-your Esc, puts it into the prompt if that is empty. It reads no file, no setting and nothing of the
-conversation, and opens no connection. You can read it, it is one short file:
+downloaded for it. It takes what you write on the island into a session that waits for you: it starts Nobi's
+relay beside the session and submits a message when the relay prints one, or, after your Esc, puts it into the
+prompt if that is empty. When you press for it on the session's page it compacts the conversation, or ends a
+command that was left running. And it says how full the context is, how much of your plan is used and what the
+session has cost. It does nothing else, reads no file, no setting and nothing of the conversation, and opens no
+connection. You can read it, it is one short file:
 `claude-mod/nobi/hooks/register.js` in [Nobi's data folder](#10-where-things-live).
 
 Claude Code loads the plugin from version 2.1.287 on, as a session starts, or when you type `/reload-plugins`
@@ -148,10 +150,11 @@ card. **Remove connection…** takes both entries and the folder away. In a list
 (`~/.claude/plugins/known_marketplaces.json`) Claude Code goes on knowing the name `nobi`, and loads nothing
 by it.
 
-**Context use, cost and your plan's limits** come with one more entry, off until you switch on **Show your
-plan's limits and context use on the island** on Claude Code's card: Claude Code's status line. If you have a
-line of your own, it stays what your terminal shows; Nobi only reads along beside it, and taking Nobi out
-leaves it as it was. On Windows that can't be done: there Nobi leaves your line alone and shows no limits.
+**Context use, cost and your plan's limits** come with the plugin. A Claude Code from before 2.1.287 loads none:
+for that one there is one more entry, its status line, off until you switch on **Limits and context of an
+older Claude Code too** on Claude Code's card. If you have a line of your own, it stays what your terminal
+shows; Nobi only reads along beside it, and taking Nobi out leaves it as it was. On Windows that can't be done:
+there Nobi leaves your line alone.
 
 ### Other agents (optional)
 
@@ -275,7 +278,7 @@ automatically.
 | Deleted files | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](using.md#getting-back-what-an-agent-deleted). |
 | Who answers you | Settings → AI | Your own ChatGPT, Claude Code, Codex, a model with Ollama, or an API key of your own; the bubble asks you with your first question, and has it under **+**. [How to](using.md#asking-the-mascot). |
 | Shortcuts | Settings → Shortcuts | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
-| Your plan's limits and context use | Settings → Agents | Off until you switch it on. Shows how full a session's context is and how much of your plan is left, by way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |
+| Limits and context of an older Claude Code | Settings → Agents | Off until you switch it on, and needed only before 2.1.287: from then on they come by themselves. By way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |
 | Do not disturb | The button in the island's header, or the tray menu; for an hour or until the morning in Settings → Notifications | During a presentation or a game. Full screen goes quiet by itself. |
 
 Looking for one of them? The field over the pages (`Ctrl+K`, `⌘K` on a Mac) finds a setting by the words

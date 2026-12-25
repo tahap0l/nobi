@@ -138,11 +138,12 @@ dosyaları da o anda saklar. Açık bırak.
 
 Bağlantıyla birlikte **küçük bir eklenti** de gelir; farkın sonundaki iki girdi onundur:
 `extraKnownMarketplaces` → `nobi` ve `enabledPlugins` → `nobi@nobi`. Claude Code onu Nobi'nin kendi
-klasöründen yükler; onun için bir şey indirilmez. Adada yazdığını, seni bekleyen oturuma o ulaştırır ve başka
-bir şey yapmaz: oturumun yanında Nobi'nin relay'ini başlatır, o bir mesaj yazdırınca mesajı gönderir ya da,
-sen Esc'e bastıysan ve kutu boşsa, kutuya koyar. Hiçbir dosyayı, ayarı ya da konuşmayı okumaz, hiçbir yere
-bağlanmaz. Tek bir kısa dosyadır, okuyabilirsin: [Nobi'nin veri klasöründe](#10-dosyalar-nerede)
-`claude-mod/nobi/hooks/register.js`.
+klasöründen yükler; onun için bir şey indirilmez. Adada yazdığını, seni bekleyen oturuma o ulaştırır:
+oturumun yanında Nobi'nin relay'ini başlatır, o bir mesaj yazdırınca mesajı gönderir ya da, sen Esc'e bastıysan
+ve kutu boşsa, kutuya koyar. Oturumun sayfasında sen bastığında konuşmayı sıkıştırır ya da arkada kalmış bir
+komutu bitirir. Bağlamın ne kadar dolduğunu, planından ne kadar kullanıldığını ve oturumun maliyetini de o
+söyler. Başka bir şey yapmaz; hiçbir dosyayı, ayarı ya da konuşmayı okumaz, hiçbir yere bağlanmaz. Tek bir kısa
+dosyadır, okuyabilirsin: [Nobi'nin veri klasöründe](#10-dosyalar-nerede) `claude-mod/nobi/hooks/register.js`.
 
 Claude Code eklentiyi 2.1.287'den itibaren yükler: bir oturum açılırken ya da terminalde açık olan bir oturuma
 `/reload-plugins` yazınca. VS Code panelinde ve Claude masaüstü uygulamasında oturumu yeniden başlat. Daha
@@ -151,10 +152,11 @@ Claude Code'da `/plugin` altından **nobi**'yi kapat: Nobi onu kapalı bırakır
 **Bağlantıyı kaldır…** iki girdiyi de klasörü de siler. Claude Code `nobi` adını kendi listesinde
 (`~/.claude/plugins/known_marketplaces.json`) tutmayı sürdürür, ama oradan hiçbir şey yüklemez.
 
-**Bağlam kullanımı, maliyet ve plan limitlerin** bir girdi daha ister: Claude Code'un durum satırı. Claude
-Code kartındaki **Planının limitleri ve bağlam adada görünsün**'ü sen açana kadar kapalıdır. Kendi durum
-satırın varsa terminalinde yine o görünür; Nobi yanında yalnızca birlikte okur, Nobi'yi çıkarınca satırın
-olduğu gibi kalır. Windows'ta bu yapılamıyor: orada Nobi satırına dokunmaz, limitleri de gösteremez.
+**Bağlam kullanımı, maliyet ve plan limitlerin** eklentiyle gelir. 2.1.287'den eski bir Claude Code eklenti
+yüklemez; onun için bir girdi daha var, durum satırı. Claude Code kartındaki **Eski bir Claude Code'un limitleri
+ve bağlamı da görünsün**'ü sen açana kadar kapalıdır. Kendi durum satırın varsa terminalinde yine o görünür;
+Nobi yanında yalnızca birlikte okur, Nobi'yi çıkarınca satırın olduğu gibi kalır. Windows'ta bu yapılamıyor:
+orada Nobi satırına dokunmaz.
 
 ### Diğer ajanlar (isteğe bağlı)
 
@@ -279,7 +281,7 @@ mesajlarını otomatik okumaz ya da göndermez.
 | Silinen dosyalar | Ayarlar → Geçmiş | **7 gün** (varsayılan). Ajanların komutlarının sildikleri bu süre boyunca geri konabilir; [neleri kapsar](kullanim.md#ajanın-sildiğini-geri-alma). |
 | Sorularını kim yanıtlasın | Ayarlar → Yapay zekâ | Kendi ChatGPT'n, Claude Code, Codex, Ollama ile bir model ya da kendi API anahtarın; balon da ilk sorunda sorar, sonra **+**'nın altında durur. [Nasıl](kullanim.md#maskota-sorma). |
 | Kısayollar | Ayarlar → Kısayollar | Ctrl+Alt+N adayı açar, Ctrl+Alt+D karttaki isteği reddeder. |
-| Planının limitleri ve bağlam | Ayarlar → Ajanlar | Sen açana kadar kapalı. Bir oturumun bağlamının ne kadar dolduğunu, planından ne kaldığını Claude Code'un durum satırından okuyup gösterir; kendi satırın yerinde kalır ([ayrıntısı](#5-claude-codea-bağlama)). |
+| Eski bir Claude Code'un limitleri ve bağlamı | Ayarlar → Ajanlar | Sen açana kadar kapalı ve yalnızca 2.1.287'den önce gerekir: ondan sonra kendiliğinden gelirler. Claude Code'un durum satırından okur; kendi satırın yerinde kalır ([ayrıntısı](#5-claude-codea-bağlama)). |
 | Rahatsız etme | Adanın başlığındaki buton ya da tepsi menüsü; bir saatliğine ya da sabaha kadar Ayarlar → Bildirimler | Sunum ya da oyun sırasında. Tam ekranda zaten kendiliğinden sessizleşir. |
 
 Birini mi arıyorsun? Sayfaların üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir ayarı insanların ona verdiği

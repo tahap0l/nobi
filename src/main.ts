@@ -11,6 +11,7 @@ import "./ui/cards/controls.css";
 import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
+import "./ui/session.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";

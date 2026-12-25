@@ -27,6 +27,7 @@ import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { agentName, canStopNow } from "./tell";
 import { pillSign, talkLine } from "./talk-sign";
+import { overLine } from "./turn-line";
 
 /** Small mascots on the pill; the rest of the sessions are a "+3". */
 const MINIS = 4;
@@ -87,7 +88,7 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   if (flash) return say(flash.text, flash.tone);
   if (State.paused) return { ...say(t("cp.paused")), news: false };
   const asking = askingElsewhere(sessions);
-  if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
+  if (asking.length === 1) return say(asking[0].limit ? overLine(asking[0], now) : placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
   // Somebody talks with the mascot. The sign for the microphone stands beside whatever else is said here.
   if (State.talk) return say(talkLine(), State.talk.state === "muted" ? "" : "hear");
@@ -125,7 +126,7 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   if (done.length > 1) return say(t("cp.done", { n: done.length }), "ok");
   if (done.length) {
     const failed = done[0].state === "error" || done[0].state === "ratelimit";
-    return say(t(failed ? "fl.failed" : "fl.finished", { name: done[0].name }), failed ? "error" : "ok", done[0]);
+    return say(overLine(done[0], now), failed ? (done[0].limit?.goesOn ? "warn" : "error") : "ok", done[0]);
   }
   return { text: calm() || t("cp.sessions", { n: sessions.length }), tone: "", who: null, news: false };
 }

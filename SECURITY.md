@@ -526,8 +526,10 @@ with them, and a plugin you switch off in Claude Code stays off. Any plugin runs
 may do. This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay
 beside it, without a shell, and submits the text that the relay prints as your message while the session
 waits; after an Esc of yours it looks whether the prompt is empty and puts the text there, for you to send.
-It decides about no request, and starts no command: Claude Code refuses a text of a plugin's that begins
-with `/`. Nobi hands a message only to a relay that the session's own process started, the one its events
+When you press for it on the session's page it compacts the conversation, which Claude Code does under no
+turn, or ends one background command by the name Claude Code has given it. And it hands the relay the figures
+Claude Code gives a status line. It decides about no request, and starts no command: Claude Code refuses a
+text of a plugin's that begins with `/`. Nobi hands a message only to a relay that the session's own process started, the one its events
 have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between and
 hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
 their sessions, and their connections have places of their own, so that a request finds one however many

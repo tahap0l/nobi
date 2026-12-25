@@ -10,6 +10,8 @@ const { MAX_QUEUE, State, plainName } = await import("../src/core/state.ts");
 const { Bridge } = await import("../src/core/bridge.ts");
 const { failureText, giveUp, injectHook, leaveToAgent, onPulse, taskNote } = await import("../src/island/hooks.ts");
 const { byNeed } = await import("../src/core/attention.ts");
+const { leftOf, stillRunning } = await import("../src/core/left.ts");
+const { overLine } = await import("../src/ui/turn-line.ts");
 const { pillSays } = await import("../src/ui/pill.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 
@@ -247,8 +249,28 @@ test("a helper's request stays on the island when the agent that sent it out sto
 
 test("a dev server in the back holds no turn open, and is named", () => {
   send("UserPromptSubmit", { prompt: "start it" });
-  send("Stop", { background_tasks: [{ id: "b1", type: "shell", status: "running", command: "npm run dev" }] });
-  assert.deepEqual([s1().state, s1().running, notified.length], ["finished", 1, 1]);
+  // It is known as soon as it begins, and by the end of the turn at the latest.
+  send("PostToolUse", { tool_name: "Bash", tool_input: { command: "npm run dev", run_in_background: true }, nobi_task: "b1" });
+  assert.deepEqual(leftOf(s1()).map((left) => [left.task, left.command]), [["b1", "npm run dev"]]);
+  const server = { id: "b1", type: "shell", status: "running", command: "npm run dev", description: "Start it" };
+  send("Stop", { background_tasks: [server, { id: "b0", type: "shell", status: "completed", command: "make" }] });
+  assert.deepEqual([s1().state, stillRunning(s1()), notified.length], ["finished", 1, 1]);
+  assert.deepEqual([notified[0].title, flashed[0]], ["✓ app finished · 1 still running", ["✓ app finished · 1 still running", "ok"]]);
+  assert.equal(pillSays(Date.now(), () => undefined).text, "✓ app finished · 1 still running");
+  // What Nobi has seen since counts more: it was stopped, and another one got loose that the agent has forgotten.
+  const loose = { id: 7, task: "", command: "python3 -m http.server", ports: [8000], since: 1, stop: true };
+  s1().left = [loose, { ...loose, id: 8 }];
+  assert.equal(overLine(s1()), "✓ app finished · 2 still running");
+  s1().left = [];
+  assert.equal(overLine(s1()), "✓ app finished");
+  // The next turn's end says anew what there is; an agent that says nothing leaves it as it was.
+  send("UserPromptSubmit", { prompt: "go on" });
+  send("Stop", { background_tasks: [server] });
+  assert.deepEqual([s1().left, stillRunning(s1())], [null, 1]);
+  send("Stop", { background_tasks: [] });
+  assert.equal(stillRunning(s1()), 0);
+  send("SessionStart", { source: "resume" });
+  assert.equal(s1().tasks, null, "another process: what the one before had in the back went with it");
 });
 
 test("what Claude Code writes to itself is read for its one line", () => {
@@ -281,10 +303,68 @@ test("a failed turn says why, in words and with the agent's own sentence", () =>
   assert.equal(s1().failure, null);
 });
 
-test("a limit that is over and an agent that goes on by itself is no trouble", () => {
+/** The plan's limit, as the relay reads it in Claude Code's transcript, 40 minutes from now. */
+const limited = (goes_on, extra = {}) =>
+  send("StopFailure", { error: "rate_limit", last_assistant_message: "You've hit your 5-hour limit", nobi_limit: { resets_at: Date.now() / 1000 + 2_400, goes_on }, ...extra });
+const GOES_ON = "Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached; do not repeat work that is already complete.";
+const fired = () => send("Notification", { notification_type: "quota_auto_resume_fired", message: "Usage limit reset — Claude is continuing your task" });
+
+test("a plan's limit says when the session goes on by itself, and its going on is not the user's doing", () => {
+  for (const [first, second] of [[fired, () => send("UserPromptSubmit", { prompt: GOES_ON })], [() => send("UserPromptSubmit", { prompt: GOES_ON }), fired]]) {
+    send("UserPromptSubmit", { prompt: "go" });
+    flashed.length = 0;
+    limited(true);
+    assert.equal(s1().state, "ratelimit");
+    assert.match(flashed[0][0], /^app · limit reached, goes on at \d\d:\d\d$/);
+    assert.equal(flashed[0][1], "warn");
+    assert.notEqual(State.mood, "question", "nobody is asked anything");
+    // Its two events come within a few milliseconds of each other, in either order.
+    first();
+    second();
+    assert.deepEqual([s1().prompt, s1().limit, s1().over], ["go", null, false]);
+    assert.deepEqual(s1().steps.filter((step) => /went on by itself/i.test(step.text)).length, 1);
+    assert.deepEqual(flashed.at(-1), ["app went on by itself", "info"]);
+    assert.doesNotMatch(s1().steps.map((step) => step.text).join(), /usage limit has reset/);
+    State.sessions = [];
+  }
+});
+
+test("where nobody goes on by itself nobody says so", () => {
   send("UserPromptSubmit", { prompt: "go" });
-  send("Notification", { notification_type: "quota_auto_resume_fired", message: "Continuing" });
-  assert.deepEqual([s1().state, flashed], ["working", []]);
+  limited(false);
+  assert.deepEqual([s1().limit.goesOn, flashed[0]], [false, ["app · hit a usage limit", "error"]]);
+  assert.equal(State.mood, "question");
+  // It went on three times and ran into it each time: 40 ms after the limit it says that this was it.
+  send("UserPromptSubmit", { prompt: "go" });
+  limited(true);
+  send("Notification", { notification_type: "quota_auto_resume_disabled", message: "Automatic continue stopped" });
+  assert.deepEqual([s1().state, s1().limit.goesOn, last()], ["ratelimit", false, "Won't go on by itself any more"]);
+  // The computer slept through the reset: it wants Enter, there.
+  notified.length = 0;
+  send("Notification", { notification_type: "quota_auto_resume_stale", message: "Press Enter to continue" });
+  assert.deepEqual([s1().state, s1().limit.wantsEnter, notified.length], ["elsewhere", true, 1]);
+  assert.equal(overLine(s1()), "app · press Enter in its window to go on");
+  send("UserPromptSubmit", { prompt: GOES_ON });
+  assert.deepEqual([s1().state, s1().limit, s1().prompt], ["thinking", null, "go"], "somebody pressed it");
+  assert.doesNotMatch(last(), /by itself$/);
+  // Another agent, or a relay from before: no more than that there is a limit.
+  limited(true, { nobi_limit: undefined });
+  assert.deepEqual([s1().limit.at, s1().limit.goesOn], [null, false]);
+});
+
+test("the way a compaction leaves the context is told by nobody", () => {
+  send("UserPromptSubmit", { prompt: "go" });
+  const figures = (context_used) => injectHook(island, { hook_event_name: "StatusLine", session_id: "s1", model: "Opus 5.6", context_used, cost_usd: 0.2 });
+  figures(63);
+  assert.equal(s1().usage.context, 63);
+  send("PreCompact", { trigger: "auto" });
+  send("PostCompact", { trigger: "auto" });
+  assert.deepEqual([s1().usage.context, s1().usage.costUsd], [null, 0.2]);
+  // The status line says 0 until there is an answer to go by.
+  figures(0);
+  assert.equal(s1().usage.context, null);
+  figures(8);
+  assert.equal(s1().usage.context, 8);
 });
 
 test("a compaction asked for at the prompt leaves the session as it was", () => {

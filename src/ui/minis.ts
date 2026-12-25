@@ -31,7 +31,8 @@ export function isStale(session: Session, now: number): boolean {
 
 /** The mascot of one session: asleep while paused, calm once the session went quiet. */
 export function sessionMood(session: Session, now: number): OwlMood {
-  if (State.paused) return "sleeping";
+  // It sleeps until its plan's limit resets, and goes on by itself then.
+  if (State.paused || (session.state === "ratelimit" && session.limit?.goesOn)) return "sleeping";
   return isStale(session, now) ? "idle" : STATE_MOOD[session.state];
 }
 

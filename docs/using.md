@@ -125,10 +125,11 @@ some windows](install.md#wayland).
 (**Settings → Island** switches that off). When an agent clicks and types on your computer or in your browser,
 it says so, with **Stop** beside it.
 
-**A click on the row** opens the session's page: a box to write to it, **Stop**, what its commands deleted,
-the files it changed with their diffs, a timeline of its steps, counters, **Go to window**, and:
+**A click on the row** opens the session's page: what it is doing or what came of it, a box to write to it,
+**Stop**, what its commands deleted, the files it changed with their diffs, **Steps** with all it did,
+**Go to window**, and:
 
-- **What the agent said last,** and a line on its last turn: files changed, lines added and removed, files
+- **What the agent said last,** and what its last turn came to: files changed, lines added and removed, files
   deleted, tools used, requests allowed, denied and decided automatically, what ran unasked, and how long it
   took. These are counts, never a file name or a command. Like the answer they are kept in memory, and are
   gone when Nobi closes. A turn that failed says why, and **Try again** tells the agent to.
@@ -136,10 +137,20 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   silenced, new packages, a changed workflow, a key written into a file, a file more than a hundred lines
   shorter, work left unfinished. Nobi tells it from the diffs it has seen, and knows nothing of what a command
   changed.
-- **How full things are.** With the [status line](install.md#5-connect-claude-code) switched on: the session's
-  context and cost, and your 5-hour and weekly plan limits. Codex's limits come by themselves. The island's
-  header names whichever window is nearer its cap, the folded island shows it from 80 % on, and a word comes
-  at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **Still running:** the servers and commands that go on after the turn, for how long already, with the ports
+  they wait at. A press on `localhost:5173` opens it in your browser, **Stop** ends it, politely and without
+  waking the agent. The list and the folded island say it too: *Done · 1 still running*. Claude Code tells Nobi
+  what it has in the back; a server that got loose (`nohup … &`) Nobi finds itself, for Codex too. Not shown is
+  what an agent started in a tmux of its own, and on Windows only what Claude Code knows of can be stopped.
+- **How full things are:** the session's context and cost, and your 5-hour and weekly plan limits, as Claude Code
+  itself reckons them. From 60 % on, once the turn is over, **Compact** stands beside the context: it makes room
+  as `/compact` does. Where Nobi can't have that done the button says **Copy /compact**, and brings up the window
+  to paste it in. (An older Claude Code needs [its status line](install.md#5-connect-claude-code) for these
+  figures.) The island's header names whichever limit is nearer its cap, the folded island shows it from 80 % on,
+  and a word comes at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **A plan's limit.** When it stops a session, the page says until when. On a claude.ai plan Claude Code waits
+  and goes on by itself, and Nobi says when: *Goes on by itself at 14:05*. If the computer slept through that,
+  it waits for Enter in its window. Nobi sends nothing for you.
 
 ## Requests
 

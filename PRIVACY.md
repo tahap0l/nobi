@@ -71,6 +71,11 @@ which sessions still run, and in which terminal, by the list of running programs
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
 own; that is never kept.
 
+What a session left running, a server for instance, Nobi looks up while you have the session in front of you,
+and once as its turn ends: which programs its agent started, how they were started, and at which ports of
+this computer they wait. One that nobody owns any more it tells by the session's number, which some agents put
+into the environment of all they start; nothing else is taken from there. None of this is kept.
+
 So that the island doesn't lie on what you work with, and the mascot on your desktop can go when something
 fills its screen, and can sit on a window and ride along, Nobi asks the system where the windows are and which
 program each belongs to, never for their titles or for what is in them. On a Mac, from the first time the
@@ -110,8 +115,10 @@ memory only.
 
 A message you write to an agent on the island goes to that agent and nowhere else: through its hook, through
 the small plugin of Nobi's that Claude Code loads, typed into its terminal, by Codex's own command, or by
-your clipboard. That plugin reads nothing of your conversation and sends nothing anywhere; it only hands
-your message in. Nobi keeps the message in memory until it is delivered. While Codex's command runs, for a
+your clipboard. That plugin reads nothing of your conversation and sends nothing anywhere. It hands your
+message in, compacts the conversation or ends a command when you press for it, and tells Nobi, on your
+computer, what Claude Code tells a status line: how full the context is, how much of your plan is used, what
+the session has cost. Nobi keeps the message in memory until it is delivered. While Codex's command runs, for a
 moment, the message stands in the list of running programs, where on macOS and Linux other accounts of the
 computer can read it. The agent sends it to its own model's provider, as it does with everything you type
 there.
@@ -511,6 +518,11 @@ oturumların sürdüğünü ve hangi terminalde olduklarını çalışan program
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
 
+Bir oturumun arkada çalışır bıraktığına, örneğin bir sunucuya, Nobi o oturum önündeyken ve turu bitince bir kez
+bakar: ajanın hangi programları başlattığına, nasıl başlatıldıklarına ve bu bilgisayarın hangi portlarında
+beklediklerine. Artık kimsenin olmayanı, bazı ajanların başlattıkları her şeyin ortamına koyduğu oturum
+numarasından tanır; oradan başka hiçbir şey almaz. Bunların hiçbiri saklanmaz.
+
 Ada üstünde çalıştığın şeyi kapatmasın, masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir
 pencereye oturup onunla gezebilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
 olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Mac'te, maskot ilk kez bir pencereye
@@ -549,8 +561,10 @@ yalnızca bellekte durur.
 
 Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, Claude Code'un yüklediği küçük Nobi
 eklentisiyle, terminaline yazılarak, Codex'in kendi komutuyla ya da panonla. O eklenti konuşmandan hiçbir
-şey okumaz, hiçbir yere bir şey göndermez; yalnızca mesajını içeri verir. Nobi mesajı ulaşana kadar bellekte
-tutar. Codex'in komutu çalıştığı o kısa an mesaj, çalışan programların listesinde durur; macOS'ta ve
+şey okumaz, hiçbir yere bir şey göndermez. Mesajını içeri verir, sen bastığında konuşmayı sıkıştırır ya da bir
+komutu bitirir, bir de Claude Code'un bir durum satırına söylediğini, senin bilgisayarında, Nobi'ye söyler:
+bağlamın ne kadar dolduğunu, planından ne kadar kullanıldığını, oturumun maliyetini. Nobi mesajı ulaşana kadar
+bellekte tutar. Codex'in komutu çalıştığı o kısa an mesaj, çalışan programların listesinde durur; macOS'ta ve
 Linux'ta bilgisayardaki başka hesaplar onu orada okuyabilir. Ajan, oraya yazdığın her şeyde olduğu gibi,
 mesajı kendi modelinin sağlayıcısına gönderir.
 

@@ -20,7 +20,7 @@ import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, plainName, terminalOnly,
-  type Approval, type FlashTone, type IslandView, type Session, type SessionDelete,
+  type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type Step,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
 import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
@@ -33,11 +33,14 @@ import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, diffView, reviewList, reviewText, usageView } from "./interactive";
-import { limitSummary } from "./limit-text";
+import { gauges } from "./gauges";
+import { changeList, diffView, reviewList, reviewText } from "./interactive";
+import { buildLeftList, type LeftActions } from "./left-list";
+import { limitSummary, stopText } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
+import { signIcon, signOf, stepList } from "./session-steps";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { headerSign } from "./talk-sign";
@@ -47,6 +50,8 @@ import { handsOn } from "../core/hands";
 import { fateOf, headlineOf } from "../core/headline";
 import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
+import { leftOf, stillRunning } from "../core/left";
+import { lookAtList, lookAtPage } from "../island/left";
 
 export interface ViewHost {
   el: HTMLElement;
@@ -60,7 +65,7 @@ export interface ViewHost {
   seen?(requestId: string): boolean;
 }
 
-export interface ViewActions {
+export interface ViewActions extends LeftActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
@@ -84,6 +89,8 @@ export interface ViewActions {
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   looksForTheWay(sessionId: string): void;
+  /** Has the session's conversation compacted, or its command copied where that is the user's to do. */
+  compact(sessionId: string): void;
   /** Stops the session's agent, or with null every one that works. */
   stop(sessionId: string | null): void;
   /** A text that gives agents orders is fine, whichever session read it. */
@@ -115,7 +122,10 @@ export interface ViewActions {
 // ── Labels ────────────────────────────────────────────────────────────────────
 
 function stateLabel(s: Session): string {
-  return s.state === "elsewhere" ? placed("state.elsewhere", handBackTo(s)) : t(`state.${s.state}`);
+  if (s.limit) return t(s.limit.wantsEnter ? "limit.enterLabel" : "limit.reached");
+  if (s.state === "elsewhere") return placed("state.elsewhere", handBackTo(s));
+  const left = s.state === "finished" ? stillRunning(s) : 0;
+  return left ? t("state.finishedLeft", { n: left }) : t(`state.${s.state}`);
 }
 
 function quietLabel(why: string): string {
@@ -142,11 +152,6 @@ function mmss(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function clock(t: number): string {
-  const d = new Date(t);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 // ── Icons (24×24 paths) ───────────────────────────────────────────────────────
 
 const ICON = {
@@ -166,6 +171,7 @@ const ICON = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   info: "M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
   chevron: "M6 9l6 6 6-6",
+  clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
   branch: "M6 4v11M18 8a2 2 0 100-4 2 2 0 000 4zM6 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18 8c0 5-5 4.5-10.5 7.5",
   copy: "M9 9h10v11H9zM5 15V4h10",
   undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
@@ -400,6 +406,7 @@ interface SessionRow {
   age: HTMLElement;
   branch: HTMLElement;
   flag: HTMLElement;
+  sign: HTMLElement;
   step: HTMLElement;
   act: HTMLButtonElement;
   go: HTMLElement;
@@ -568,12 +575,13 @@ function buildOverview(actions: ViewActions): ViewHost {
     // How many of its changes deserve a look (review.ts).
     const flagCount = h("span");
     const flag = h("span", { class: "session-flag", hidden: true }, icon(ICON.flag, 11), flagCount);
+    const sign = h("span", { class: "session-sign", "aria-hidden": "true", hidden: true });
     const step = h("span", { class: "session-text" });
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
       mini(s, 32),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, step)),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, h("span", { class: "session-last" }, sign, step))),
       h("span", { class: "session-side" }, added, removed, context, age),
     );
     const tool = (path: string, label: string, cls: string, press: () => void) =>
@@ -586,7 +594,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       else actions.focusSession(s.id);
     } });
     const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
-    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
+    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, sign, step, act, go, stop };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -641,14 +649,17 @@ function buildOverview(actions: ViewActions): ViewHost {
       }
     }
     const alert = alertLine(s);
-    r.step.classList.toggle("is-alert", !!alert);
+    r.step.parentElement!.classList.toggle("is-alert", !!alert);
     r.step.classList.toggle("is-code", !alert && card?.kind === "permission");
     // What it asks for; once it is done, what it said, which tells more than how many tools it took.
     const step = alert || (card?.kind === "permission" && card.risk.target.replace(/\s+/g, " ").trim())
-      || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
-    if (r.step.textContent !== step) {
-      r.step.textContent = step;
+      || (s.limit && stopText(s.limit, now)) || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
+    if (r.step.title !== step) {
+      const { sign, text } = signOf({ text: step });
+      r.step.textContent = text;
       r.step.title = step;
+      r.sign.hidden = !sign;
+      r.sign.replaceChildren(...(sign ? [signIcon(sign, 12)] : []));
     }
     const act = !wants ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
     r.act.hidden = !act;
@@ -729,6 +740,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     tick() {
       dock.refresh();
       const now = Date.now();
+      lookAtList();
       for (const r of rows.values()) paintRow(r, now);
       updateMore();
     },
@@ -737,47 +749,64 @@ function buildOverview(actions: ViewActions): ViewHost {
 
 // ── Session detail ────────────────────────────────────────────────────────────
 
-const TIMELINE_ROWS = 7;
+/** The latest steps on the page while a turn runs; all that are kept are a press away. */
+const NOW_ROWS = 4;
+/** A longer name than this has the words on the button beside it give way. */
+const SHORT_NAME = 10;
 /** Things to look at first: more than a few would be another list nobody reads. */
 const REVIEW_ROWS = 5;
+
+/** A path's own part, for a line that has no room for all of it. */
+const folderName = (cwd: string) => cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd;
 
 function buildSession(actions: ViewActions): ViewHost {
   const owlSlot = h("span", { class: "detail-mini" });
   const name = h("span", { class: "detail-name" });
   const no = h("span", { class: "session-no", hidden: true });
   const state = h("span", { class: "session-state" });
-  const meta = h("div", { class: "detail-meta" });
-  const usageSlot = h("div", { class: "detail-usage" });
-  const turnSlot = h("div", { class: "detail-turn" });
-  const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const branch = h("span", { class: "branch", hidden: true });
+  const folder = h("span", { class: "detail-folder" });
+  const terminal = h("span", { class: "detail-place" });
+  const age = h("span", { class: "detail-age" });
+  const meta = h("div", { class: "detail-meta" }, folder, branch, terminal, age);
+  const nowSlot = h("div", { class: "detail-now", hidden: true });
+  const answerSlot = h("div", { class: "detail-answer", hidden: true });
+  const gaugeSlot = h("div", { class: "detail-gauges" });
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
-  const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
+  // Everything it did, for whoever asks: a press away, and folded again on another session's page.
+  const stepsSaid = h("span", { class: "steps-said" });
+  const stepsSlot = h("div", { class: "steps-all", id: "session-steps", hidden: true });
+  const stepsBtn = h("button", { class: "steps-fold", type: "button", "aria-expanded": "false", "aria-controls": "session-steps" },
+    h("span", { text: t("sd.steps") }), icon(ICON.chevron, 12), h("span", { class: "grow" }), stepsSaid);
+  const steps = h("div", { class: "detail-steps" }, stepsBtn, stepsSlot);
+  let stepsOpen = false;
+  stepsBtn.addEventListener("click", () => {
+    stepsOpen = !stepsOpen;
+    State.notify();
+  });
   const goText = h("span", { text: t("sd.goto") });
   const goBtn = h("button", { class: "btn btn-small", "aria-label": t("sd.goto") }, icon(ICON.window, 13), goText);
-  const folderBtn = h(
-    "button",
-    { class: "btn btn-small btn-ghost", title: t("sd.folder"), "aria-label": t("sd.folder") },
-    icon(ICON.folder, 13),
-  );
+  const folderBtn = h("button", { class: "btn btn-small btn-ghost", "aria-label": t("sd.folder") }, icon(ICON.folder, 13));
   const newBtn = h(
     "button",
     { class: "btn btn-small btn-ghost", title: t("sd.newSessionTitle"), "aria-label": t("sd.newSessionTitle") },
     icon(ICON.plus, 13),
   );
-  const forgetBtn = h("button", { class: "btn btn-small btn-ghost", title: t("sd.forget") }, icon(ICON.trash, 13));
-  const stopText = h("span");
-  const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopText);
+  const forgetBtn = h("button", { class: "btn btn-small btn-ghost", title: t("sd.forget"), "aria-label": t("sd.forget") }, icon(ICON.trash, 13));
+  const stopWord = h("span");
+  const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopWord);
   const tell = buildTell(actions);
   const alerts = buildAlerts(actions);
-  // It stands still until somebody answers it in a window of its own: what it asks, and the way there.
+  const left = buildLeftList(actions, duration);
+  // It stands still until somebody answers it in a window of its own, or a plan's limit is over: what it is, and the way there.
+  const asksClock = h("span", { class: "asks-clock", "aria-hidden": "true" }, icon(ICON.clock, 16));
+  const asksTitle = h("strong", { class: "asks-title" });
   const asksWhat = h("p", { class: "asks-what" });
   const asksGo = h("button", { class: "btn btn-small btn-key", type: "button", text: t("sd.goto") });
-  const asksSlot = h("div", { class: "detail-asks", role: "status", hidden: true },
-    h("div", { class: "asks-text" }, h("strong", { class: "asks-title" }), asksWhat), asksGo);
+  const asksSlot = h("div", { class: "detail-asks", role: "status", hidden: true }, asksClock, h("div", { class: "asks-text" }, asksTitle, asksWhat), asksGo);
   asksGo.addEventListener("click", () => shownId && actions.focusSession(shownId));
   const el = h(
     "div",
@@ -798,22 +827,28 @@ function buildSession(actions: ViewActions): ViewHost {
       forgetBtn,
     ),
     meta,
+    // Does it need me, what does it do or what came of it, what did it change; the rest below, and more quietly.
     asksSlot,
     alerts.el,
+    nowSlot,
     answerSlot,
     tell.el,
-    reviewSlot,
-    turnSlot,
+    left.el,
     deletesSlot,
-    usageSlot,
+    gaugeSlot,
+    reviewSlot,
     changesSlot,
-    timeline,
+    steps,
   );
-  const age = h("span", { class: "detail-age" });
   const paintAge = (s: Session) => {
-    const text = t("sd.started", { d: duration(Date.now() - s.startedAt) });
-    if (age.textContent !== text) age.textContent = text;
+    const text = duration(Date.now() - s.startedAt);
+    if (age.textContent === text) return;
+    age.textContent = text;
+    age.title = t("sd.started", { d: text });
   };
+  /** The end of the page fades while there is more of it below. */
+  const paintEnd = () => el.classList.toggle("fade-end", el.scrollHeight - el.clientHeight - el.scrollTop > 2);
+  el.addEventListener("scroll", paintEnd, { passive: true });
   /** Opens a file's edits and brings them into view. */
   const showEdits = (file: string) => {
     openDiffs.add(file);
@@ -825,7 +860,8 @@ function buildSession(actions: ViewActions): ViewHost {
   };
   const paintState = (s: Session) => {
     const now = Date.now();
-    const label = sessionLabel(s, now);
+    // What it left running stands below.
+    const label = s.state === "finished" && !State.paused && !isStale(s, now) ? t("state.finished") : sessionLabel(s, now);
     if (state.textContent !== label) state.textContent = label;
     // Not watched, or long silent: the colour of what it last did would say more than is known.
     const cls = `session-state ${State.paused || isStale(s, now) ? "st-unknown" : `st-${s.state}`}`;
@@ -835,11 +871,13 @@ function buildSession(actions: ViewActions): ViewHost {
   let key = "";
   /** The answer on the page; drawn once, not with every step. */
   let shownAnswer: Session["answer"] | string = null;
+  let shownTurn: Session["lastTurn"] = null;
   const paintAnswer = (s: Session) => {
-    // A turn that failed says why, whole: what went wrong is why the page was opened.
-    const answer = s.failure ?? s.answer;
-    if (answer === shownAnswer) return;
+    // A turn that failed says why, whole: what went wrong is why the page was opened. A plan's limit has its own card.
+    const answer = s.limit ? null : s.failure ?? s.answer;
+    if (answer === shownAnswer && s.lastTurn === shownTurn) return;
     shownAnswer = answer;
+    shownTurn = s.lastTurn;
     answerSlot.hidden = !answer;
     answerSlot.classList.toggle("failed", !!s.failure);
     if (!answer) return answerSlot.replaceChildren();
@@ -861,16 +899,36 @@ function buildSession(actions: ViewActions): ViewHost {
       again.disabled = true;
       void actions.tell(s.id, t("sd.againText")).then((went) => { again.disabled = went; });
     });
-    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: title }), h("span", { class: "grow" }), said, copy, again), body);
+    // What it was asked stands over what it said to that.
+    const asked = !s.failure && s.prompt ? askedLine(s.prompt) : h("span", { class: "turn-title", text: title });
+    const chips = s.lastTurn ? h("div", { class: "answer-turn" }, ...turnChips(s.lastTurn)) : null;
+    answerSlot.replaceChildren(h("div", { class: "answer-head" }, asked, h("span", { class: "grow" }), said, copy, again), body, ...(chips ? [chips] : []));
+  };
+
+  /** While a turn runs: what it was asked, and what it is at, the latest first. */
+  const paintNow = (s: Session) => {
+    const asked = oneLine(s.prompt);
+    const isAsked = (step: Step) => !!asked && step.text === `» ${asked}`;
+    // While it asks somewhere else its question stands above, and nothing goes on.
+    const asks = s.state === "elsewhere";
+    const steps = asks ? s.steps.slice(0, -1) : s.steps;
+    const rows = steps.filter((step) => step.t >= s.turn.at && !isAsked(step)).slice(-NOW_ROWS);
+    // It has only just begun: that it thinks is all there is to see.
+    if (!s.over && !asks && !rows.length) rows.push({ t: s.stateSince, text: stateLabel(s) });
+    const shown = !shownAnswer && (s.over || asks ? rows.length > 1 || (asks && !!asked) : true);
+    nowSlot.hidden = !shown;
+    if (!shown) return nowSlot.replaceChildren();
+    nowSlot.replaceChildren(...(asked ? [h("p", { class: "now-asked", title: s.prompt, text: asked })] : []), stepList(rows, !s.over && !asks && !State.paused));
   };
 
   const paintStop = (s: Session) => {
     stopBtn.hidden = !canStopNow(s);
-    // The two of them leave no room for the session's name.
-    goText.hidden = !stopBtn.hidden;
+    // The two of them leave no room for the session's name, and a long one needs it.
+    goText.hidden = !stopBtn.hidden || plainName(s).length > SHORT_NAME;
+    goBtn.classList.toggle("btn-ghost", goText.hidden);
     stopBtn.disabled = s.stopping;
     const text = t(s.stopping ? "stop.going" : "stop.one");
-    if (stopText.textContent !== text) stopText.textContent = text;
+    if (stopWord.textContent !== text) stopWord.textContent = text;
     stopBtn.title = s.stopping ? t("stop.goingTitle", { agent: agentName(s) }) : t("stop.oneTitle", { agent: agentName(s) });
   };
   stopBtn.addEventListener("click", () => shownId && actions.stop(shownId));
@@ -907,12 +965,16 @@ function buildSession(actions: ViewActions): ViewHost {
     sync() {
       const s = State.detailId ? State.session(State.detailId) : undefined;
       if (!s) return;
+      const now = Date.now();
       if (s.id !== shownId) {
         shownId = s.id;
         owlSlot.replaceChildren(mini(s, 28));
         openDiffs.clear();
+        stepsOpen = false;
+        el.scrollTop = 0;
         key = "";
       }
+      lookAtPage(s);
       paintName(name, no, s);
       // Short enough to stand whole, and to take no more room than it needs.
       name.classList.toggle("short", plainName(s).length < 7);
@@ -923,38 +985,52 @@ function buildSession(actions: ViewActions): ViewHost {
       paintAnswer(s);
       paintStop(s);
       const asks = s.state === "elsewhere" && !State.paused;
-      asksSlot.hidden = !asks;
-      if (asks) {
-        asksSlot.querySelector(".asks-title")!.textContent = stateLabel(s);
-        const what = State.lastStep(s);
+      const stands = !!s.limit && !State.paused;
+      asksSlot.hidden = !asks && !stands;
+      // It goes on by itself: nobody has to do anything.
+      asksSlot.classList.toggle("is-calm", stands && !asks && s.limit!.goesOn);
+      asksClock.hidden = !stands;
+      if (asks || stands) {
+        asksTitle.textContent = stateLabel(s);
+        const what = s.limit ? stopText(s.limit, now) : State.lastStep(s);
         if (asksWhat.textContent !== what) asksWhat.textContent = what;
-        asksWhat.title = s.steps[s.steps.length - 1]?.title ?? what;
-        asksGo.hidden = !s.parents.length;
+        asksWhat.hidden = !what;
+        asksWhat.title = s.limit ? s.failure ?? "" : s.steps[s.steps.length - 1]?.title ?? what;
+        asksGo.hidden = !asks || !s.parents.length;
       }
       // One way there is enough.
       if (asks) goBtn.style.display = "none";
       alerts.sync(s);
       tell.sync(s);
+      left.sync(s.id, leftOf(s));
       paintBranch(branch, s.branch);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
+      folderBtn.title = s.cwd || t("sd.folder");
+      folderBtn.style.display = s.cwd ? "" : "none";
+      const where = folderName(s.cwd);
+      folder.textContent = where;
+      folder.title = s.cwd;
+      // A session that goes by its folder's name says so already ("Codex · shop").
+      folder.hidden = !where || where === plainName(s).split(" · ").pop();
+      terminal.textContent = s.terminal;
+      terminal.hidden = !s.terminal;
 
+      const way = s.over && !s.before && !State.paused ? s.compacts : null;
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.running}:${s.usage?.at ?? 0}:${State.limitsOf(s)?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
-      if (next === key) return;
+      const next = JSON.stringify([
+        s.id, s.steps.map((step) => step.text), s.steps[s.steps.length - 1]?.t, stepsOpen, s.state, s.over, s.prompt, State.paused, way, s.approved, s.denied, s.automatic, s.unasked, s.subagents.size,
+        s.usage?.at, s.usage?.context, State.limitsOf(s)?.at, s.changes[0]?.t, [...openDiffs], s.lastTurn && turnLine(s.lastTurn), !shownAnswer,
+        s.deletes.map((d) => d.id + d.state + d.left),
+      ]);
+      if (next === key) return paintEnd();
       key = next;
-      turnSlot.replaceChildren(
-        ...(s.lastTurn
-          ? [
-              h("span", { class: "turn-title", text: t("turn.title") }),
-              ...turnParts(s.lastTurn).map((text) => h("span", { class: "turn-chip", text })),
-            ]
-          : []),
-      );
+      paintAge(s);
+      paintNow(s);
       const notes = reviewOf(s.changes);
       reviewSlot.replaceChildren(...(notes.length ? [reviewList(notes.slice(0, REVIEW_ROWS), (file) => showEdits(file))] : []));
-      const usage = usageView(s.usage, State.limitsOf(s));
-      usageSlot.replaceChildren(...(usage ? [usage] : []));
+      const usage = gauges(s.usage, State.limitsOf(s), way, () => actions.compact(s.id));
+      refocus(gaugeSlot, usage ? [usage] : []);
       changesSlot.replaceChildren(
         ...(s.changes.length
           ? [
@@ -968,48 +1044,51 @@ function buildSession(actions: ViewActions): ViewHost {
           : []),
       );
       refocus(deletesSlot, deleteList(s.deletes, (id) => actions.takeBack(s.id, id)));
-      const bits = [
-        s.terminal || null,
-        t("sd.tools", { n: s.tools }),
+      // What became of its requests, and who works for it: seldom asked, and with the steps they belong to.
+      stepsSaid.textContent = [
         s.subagents.size ? t("sd.subagents", { n: s.subagents.size }) : null,
-        s.running ? t("sd.running", { n: s.running }) : null,
         s.approved ? t("sd.allowed", { n: s.approved }) : null,
         s.denied ? t("sd.denied", { n: s.denied }) : null,
         s.automatic ? t("sd.auto", { n: s.automatic }) : null,
         s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
-      ].filter(Boolean);
-      meta.replaceChildren(
-        h("span", { class: "detail-cwd", text: s.cwd || "—" }),
-        branch,
-        h("span", { class: "detail-stats", text: bits.join(" · ") }),
-        age,
-      );
-      // Now, not with the next tick: it can take a second line, and the island
-      // is sized for what the view holds here.
-      paintAge(s);
-      timeline.replaceChildren(
-        ...s.steps
-          .slice(-TIMELINE_ROWS)
-          .reverse()
-          .map((st) =>
-            h(
-              "li",
-              { title: st.title ?? st.text, class: st.level ? `lvl-${st.level}` : undefined },
-              h("span", { class: "tl-time", text: clock(st.t) }),
-              h("span", { class: "tl-text", text: st.text }),
-            ),
-          ),
-      );
+      ].filter(Boolean).join(" · ");
+      steps.hidden = !s.steps.length;
+      stepsBtn.setAttribute("aria-expanded", String(stepsOpen));
+      stepsSlot.hidden = !stepsOpen;
+      stepsSlot.replaceChildren(...(stepsOpen ? [stepList(s.steps, false)] : []));
+      paintEnd();
     },
     tick() {
       const session = State.session(shownId);
-      if (session) {
-        paintState(session);
-        state.title = t("ov.lastEvent", { age: ago(Date.now() - session.lastEventAt) });
-      }
-      if (session) paintAge(session);
+      if (!session) return;
+      paintState(session);
+      state.title = t("ov.lastEvent", { age: ago(Date.now() - session.lastEventAt) });
+      paintAge(session);
+      left.tick(Date.now());
+      lookAtPage(session);
+      // The time it speaks of may have come.
+      const what = session.limit && !State.paused ? stopText(session.limit, Date.now()) : null;
+      if (what !== null && asksWhat.textContent !== what) asksWhat.textContent = what;
     },
   };
+}
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** What the user asked, over what came of it. */
+function askedLine(prompt: string): HTMLElement {
+  return h("span", { class: "turn-asked", title: prompt, text: oneLine(prompt) });
+}
+
+/** What a turn came to, each number a thing of its own; lines that came and went in their colours. */
+function turnChips(sum: NonNullable<Session["lastTurn"]>): HTMLElement[] {
+  return turnParts(sum).map((text) => {
+    const lines = /^\+(\d+) \u2212(\d+)$/.exec(text);
+    if (!lines) return h("span", { class: "turn-chip", text });
+    const [, added, removed] = lines;
+    return h("span", { class: "turn-chip" },
+      Number(added) ? h("span", { class: "change-add", text: `+${added}` }) : null, Number(removed) ? h("span", { class: "change-del", text: `\u2212${removed}` }) : null);
+  });
 }
 
 /** What the session's commands deleted, each with its way back. */

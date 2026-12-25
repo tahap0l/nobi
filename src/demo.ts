@@ -469,6 +469,29 @@ function deleted(island: Island) {
   gone("d3", "git reset --hard", ["src/settings/main.ts", "src/style.css", "README.md"], 3, 3);
 }
 
+/** A dev server its agent left running, a watch, and a server that got loose (`programs/running.rs`). */
+function leftRunning(id: string) {
+  const s = State.session(id);
+  if (!s) return;
+  const ago = (minutes: number) => Date.now() - minutes * 60_000;
+  s.left = [
+    { id: 1, task: "b1", command: "npm run dev", ports: [5173], since: ago(12), stop: true },
+    { id: 2, task: "b2", command: "tail -f logs/api.log | grep --line-buffered ERROR", ports: [], since: ago(12), stop: true },
+    { id: 3, task: "", command: "python3 -m http.server 8000", ports: [8000], since: ago(74), stop: true },
+  ].slice(0, Number(new URLSearchParams(location.search).get("left")) || 3);
+  s.tasks = s.left.filter((l) => l.task).map((l) => ({ id: l.task, command: l.command, what: "" }));
+}
+
+/** A plan's limit has stopped it (`plan-stop.ts`): it goes on by itself, it doesn't, or it wants Enter first. */
+function limited(island: Island, how: string | null) {
+  const at = Math.floor(Date.now() / 60_000) * 60 + 42 * 60;
+  injectHook(island, {
+    hook_event_name: "StopFailure", session_id: "a", cwd: P.app, error: "rate_limit",
+    last_assistant_message: "You've hit your 5-hour limit", nobi_limit: { resets_at: at, goes_on: how !== "resets" },
+  });
+  if (how === "enter") injectHook(island, { hook_event_name: "Notification", session_id: "a", cwd: P.app, nobi_branch: "settings-tabs", notification_type: "quota_auto_resume_stale" });
+}
+
 /** Its project has two programs run by themselves (`selfstart.rs`). */
 function selfStarting(island: Island) {
   onSelfStarts(island, {
@@ -861,9 +884,10 @@ export async function runDemo(island: Island, name: string) {
       (await import("./baykus/social")).renderSocial();
       break;
     case "overview":
-      // `&many`: eight of them, one of each kind.
+      // `&many`: eight of them, one of each kind. `&left`: the one that is done has left things running.
       sessions(island);
       if (params.has("many")) crowd(island);
+      if (params.has("left")) leftRunning("c");
       handsOn();
       island.setView("overview");
       break;
@@ -1042,9 +1066,20 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("circle")) circling(island);
       // `&deleted` has a command of it delete something Nobi keeps.
       if (params.has("deleted")) deleted(island);
+      // `&left` has it leave things running (`&left=1`: so many), `&full` fills its context, `&full=copies` where only its user can compact it.
+      if (params.has("left")) leftRunning("a");
+      if (params.has("full")) {
+        const s = State.session("a");
+        if (s?.usage) [s.usage, s.compacts] = [{ ...s.usage, context: 78 }, params.get("full") === "copies" ? "copies" : "asks"];
+      }
+      // `&limit=<goes|resets|enter>`: its plan's limit is reached.
+      if (params.has("limit")) limited(island, params.get("limit"));
       // `&turn` ends the turn, so the detail shows its summary.
       if (params.has("turn")) {
+        const { tasks, left } = State.session("a") ?? {};
         injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_branch: "settings-tabs", nobi_answer: { text: answer(), cut: false } });
+        // Nobody looks for it here.
+        Object.assign(State.session("a") ?? {}, { tasks, left });
       }
       handsOn();
       island.showSession("a");

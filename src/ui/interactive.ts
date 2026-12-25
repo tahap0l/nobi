@@ -6,15 +6,14 @@
 // innerHTML.
 
 import { IslandBridge } from "../core/bridge";
-import { current, tone, type PlanLimits, type WindowKey } from "../core/limits";
 import type { ReviewNote } from "../core/review";
-import type { Edit, FileChange, SessionUsage } from "../core/state";
-import { colon, fmtNum, fmtPercent } from "../i18n/core";
+import type { Edit, FileChange } from "../core/state";
+import { colon } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
 import { h, icon } from "./dom";
 import { revealed } from "./island-reveal";
-import { hm, resetNote } from "./limit-text";
+import { hm } from "./limit-text";
 
 // ── Changed files ─────────────────────────────────────────────────────────────
 
@@ -33,6 +32,8 @@ export function diffView(c: Pick<FileChange, "diff" | "cut">): HTMLElement {
   return pre;
 }
 
+const OUT = "M8 16L17 7M9.5 7H17v7.5";
+
 /** The session's changed files; a click on one opens or closes its diff. */
 export function changeList(changes: FileChange[], open: Set<string>, toggle: (file: string) => void): HTMLElement {
   const list = h("div", { class: "changes" });
@@ -43,18 +44,16 @@ export function changeList(changes: FileChange[], open: Set<string>, toggle: (fi
       h("span", { class: "change-file", text: lastPathComponent(c.file) }),
       c.created ? h("span", { class: "change-new", text: t("ch.new") }) : null,
       h("span", { class: "grow" }),
-      h("span", { class: "change-add", text: `+${c.added}` }),
-      h("span", { class: "change-del", text: `−${c.removed}` }),
+      c.added ? h("span", { class: "change-add", text: `+${c.added}` }) : null,
+      c.removed ? h("span", { class: "change-del", text: `−${c.removed}` }) : null,
     );
     row.addEventListener("click", () => toggle(c.file));
     // Open the file itself in the editor: a separate button, not part of the row.
-    const open_ = h("button", {
-      class: "change-open",
-      type: "button",
-      title: t("ch.openFile"),
-      "aria-label": t("ch.openFile") + colon() + lastPathComponent(c.file),
-      text: "↗",
-    });
+    const open_ = h(
+      "button",
+      { class: "change-open", type: "button", title: t("ch.openFile"), "aria-label": t("ch.openFile") + colon() + lastPathComponent(c.file) },
+      icon(OUT, 13),
+    );
     open_.addEventListener("click", (ev) => {
       ev.stopPropagation();
       void IslandBridge.openChangedFile(c.file);
@@ -118,47 +117,3 @@ export function reviewList(notes: ReviewNote[], show: (file: string) => void): H
 }
 
 const FLAG = "M5 21V4M5 4h11l-2 4 2 4H5";
-
-// ── Usage ─────────────────────────────────────────────────────────────────────
-
-function meter(label: string, pct: number, note: string): HTMLElement {
-  const p = Math.max(0, Math.min(100, pct));
-  const fill = h("span", { class: `meter-fill ${tone(p)}` });
-  fill.style.width = `${p}%`;
-  return h(
-    "div",
-    { class: "meter", title: note },
-    h("span", { class: "meter-label", text: label }),
-    h("span", { class: "meter-pct", text: fmtPercent(p) }),
-    h("span", { class: "meter-bar" }, fill),
-  );
-}
-
-const WINDOW_LABEL: Record<WindowKey, "use.fiveHour" | "use.sevenDay"> = { fiveHour: "use.fiveHour", sevenDay: "use.sevenDay" };
-
-/**
- * Context use for a session and the plan's 5-hour and weekly windows. A window
- * that has reset since Claude Code last reported it is left out: its numbers
- * belong to the window before.
- */
-export function usageView(usage: SessionUsage | null, limits: PlanLimits | null, now = Date.now()): HTMLElement | null {
-  const rows: HTMLElement[] = [];
-  if (usage?.context != null) rows.push(meter(t("use.context"), usage.context, usage.model));
-  for (const key of ["fiveHour", "sevenDay"] as const) {
-    const w = current(limits, key, now);
-    if (w) rows.push(meter(t(WINDOW_LABEL[key]), w.used, w.resetsAt ? resetNote(w.resetsAt) : ""));
-  }
-  if (!rows.length) return null;
-  if (usage?.costUsd != null && usage.costUsd > 0) {
-    const usd = fmtNum(usage.costUsd, 2);
-    rows.push(
-      h(
-        "div",
-        { class: "meter", title: t("use.cost", { usd }) },
-        h("span", { class: "meter-label", text: t("use.costLabel") }),
-        h("span", { class: "meter-cost", text: `≈ $${usd}` }),
-      ),
-    );
-  }
-  return h("div", { class: "usage" }, ...rows);
-}

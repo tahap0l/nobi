@@ -1,6 +1,8 @@
 // What the island says about a plan's limits: how much of a window is used, whose plan
 // it is, and when the window starts anew.
 
+import { stopSays } from "../core/plan-stop";
+import type { PlanStop } from "../core/state";
 import { PILL_FROM, nearestOf, tone, type LimitWindow, type PlanName, type Plans, type WindowKey } from "../core/limits";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -57,3 +59,17 @@ export function limitChip(plans: Plans, now = Date.now()): { text: string; title
     tone: tone(pct),
   };
 }
+
+/** What a plan's limit that has stopped a session means for it now. */
+export function stopText(stop: PlanStop, now = Date.now()): string {
+  switch (stopSays(stop, now)) {
+    case "enter": return t("limit.enter");
+    case "goesOn": return stop.at === null ? t("limit.goesOnSoon") : t("limit.goesOn", { at: hm(stop.at) });
+    case "resets": return sentence(resetNote(stop.at!, new Date(now)));
+    case "over": return t("limit.over");
+    case "nothing": return "";
+  }
+}
+
+/** A note that stands alone begins as a sentence does. */
+const sentence = (text: string) => text.charAt(0).toLocaleUpperCase(getLang()) + text.slice(1);

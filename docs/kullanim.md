@@ -122,11 +122,11 @@ açar.
 (**Ayarlar → Ada**'dan kapatılır). Bir ajan bilgisayarında ya da tarayıcında tıklayıp yazıyorsa bunu da
 söyler, yanında **Durdur** ile.
 
-**Satıra tıklayınca** oturumun sayfası açılır: ona yazacağın kutu ve **Durdur**, komutlarının sildikleri,
-farklarıyla değiştirdiği dosyalar, adımlarının zaman çizelgesi, sayaçlar ve **Pencereye git** oradadır. Bir
-de:
+**Satıra tıklayınca** oturumun sayfası açılır: ne yaptığı ya da ne çıkardığı, ona yazacağın kutu ve **Durdur**,
+komutlarının sildikleri, farklarıyla değiştirdiği dosyalar, bütün yaptıklarıyla **Adımlar** ve **Pencereye git**
+oradadır. Bir de:
 
-- **Ajanın son söylediği** ve son turu için tek satır: kaç dosya değişti, kaç satır eklendi ve silindi, kaç
+- **Ajanın son söylediği** ve son turundan çıkan: kaç dosya değişti, kaç satır eklendi ve silindi, kaç
   dosya silindi, kaç araç kullanıldı, kaç isteğe izin verildi, kaçı reddedildi, kaçı otomatik karara bağlandı,
   ne sorulmadan çalıştı ve ne kadar sürdü. Bunlar yalnızca sayılardır, hiçbir zaman bir dosya adı ya da komut
   değil. Cevap gibi bellekte tutulur, Nobi kapanınca gider. Hatayla biten bir tur nedenini söyler; **Yeniden
@@ -134,10 +134,20 @@ de:
 - **Önce buna bak** bakmaya değeni söyler: yok olan ya da kapatılan testler, susturulan denetimler, yeni
   paketler, değişen bir iş akışı, dosyaya yazılmış bir anahtar, yüz satırdan fazla kısalmış bir dosya, yarım
   bırakılmış iş. Nobi bunu gördüğü farklardan çıkarır; bir komutun değiştirdiğini bilmez.
-- **Ne kadar dolduğu.** [Durum satırını](kurulum.md#5-claude-codea-bağlama) açtıysan oturumun bağlamı ve
-  maliyeti, 5 saatlik ve haftalık plan limitlerin. Codex'in limitleri kendiliğinden gelir. Adanın üst satırı
-  sınırına daha yakın olanı söyler, kapalı ada onu %80'den itibaren gösterir, %80'de ve %95'te de haber verir.
-  Son değerler, sıfırlanana kadar Nobi yeniden başlasa da kalır.
+- **Arkada çalışıyor:** tur bittikten sonra da süren sunucular ve komutlar, ne zamandır sürdükleri ve
+  bekledikleri portlarla. `localhost:5173`'e basınca tarayıcında açılır, **Durdur** onu nazikçe ve ajanı
+  uyandırmadan bitirir. Liste ve kapalı ada da söyler: *Bitti · 1 komut sürüyor*. Claude Code arkada ne olduğunu
+  Nobi'ye kendisi söyler; başıboş kalan bir sunucuyu (`nohup … &`) Nobi kendisi bulur, Codex'inkini de. Bir
+  ajanın kendi tmux'unda başlattığı görünmez; Windows'ta yalnızca Claude Code'un bildiği durdurulabilir.
+- **Ne kadar dolduğu:** oturumun bağlamı ve maliyeti, 5 saatlik ve haftalık plan limitlerin, Claude Code'un
+  hesapladığı gibi. %60'tan itibaren, tur bitince, bağlamın yanında **Sıkıştır** durur: `/compact` gibi yer açar.
+  Nobi'nin bunu yaptıramadığı yerde düğme **/compact kopyala** der ve yapıştıracağın pencereyi öne getirir. (Eski
+  bir Claude Code bu değerler için [durum satırını](kurulum.md#5-claude-codea-bağlama) ister.) Adanın üst satırı
+  sınırına daha yakın olan limiti söyler, kapalı ada onu %80'den itibaren gösterir, %80'de ve %95'te de haber
+  verir. Son değerler, sıfırlanana kadar Nobi yeniden başlasa da kalır.
+- **Plan limiti.** Bir oturumu durdurduğunda sayfası ne zamana kadar olduğunu söyler. claude.ai planında Claude
+  Code bekler ve kendiliğinden devam eder, Nobi de saatini yazar: *14:05 gibi kendiliğinden devam edecek*.
+  Bilgisayar o sırada uyuduysa penceresinde Enter'ı bekler. Nobi senin yerine hiçbir şey göndermez.
 
 ## Ajanların istekleri
 

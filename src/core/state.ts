@@ -11,9 +11,12 @@ import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { DeletedFiles, HookConnections, HotkeyStatus, KeptNote, OutOfReach, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type {
+  CompactWay, DeletedFiles, HookConnections, HotkeyStatus, KeptNote, Left, OutOfReach, QuietReason, RiskAssessment, RiskLevel,
+} from "./bridge";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
+import type { BackTask } from "./left";
 import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
@@ -39,6 +42,9 @@ export type SessionState =
   | "error"
   | "ratelimit";
 
+/** What a step without a sign of its own is about. */
+export type StepKind = Activity | "gone" | "back";
+
 export interface Step {
   /** ms since epoch */
   t: number;
@@ -47,6 +53,18 @@ export interface Step {
   title?: string;
   /** How risky the call was, from HIGH on: the timeline marks it. */
   level?: RiskLevel;
+  /** What the call looks like, where it is one, or that files went or came back: the timeline's sign for it. */
+  kind?: StepKind;
+}
+
+/** A plan's limit that has stopped a session. */
+export interface PlanStop {
+  /** When it resets, in ms; null when nobody says. */
+  at: number | null;
+  /** Its agent waits for that, and goes on by itself. */
+  goesOn: boolean;
+  /** The computer slept through it: it goes on once somebody presses Enter there. */
+  wantsEnter: boolean;
 }
 
 /** Text that gives an agent orders, in something it read (trap.rs). */
@@ -110,8 +128,10 @@ export interface Session {
   subagentAt: number;
   /** Agents still at work for it after it stopped talking itself: its turn ends with the last of them. */
   helpers: number;
-  /** Commands it left running in the back (a dev server). */
-  running: number;
+  /** What its agent says it has in the back (a dev server); null from one that doesn't say. */
+  tasks: BackTask[] | null;
+  /** What goes on of that, and of what the agent has lost sight of, as Nobi saw it last; null: nobody has looked. */
+  left: Left[] | null;
   approved: number;
   denied: number;
   automatic: number;
@@ -134,6 +154,8 @@ export interface Session {
   failure: string | null;
   /** Its model's service refused a request, and nothing has followed yet. */
   failing: { at: number; why: string | null } | null;
+  /** The plan's limit that has stopped it; null when none has. */
+  limit: PlanStop | null;
   /** What the user last asked of it, as they typed it. */
   prompt: string;
   /** What it has read lately from outside its project (heard-from.ts). */
@@ -164,6 +186,8 @@ export interface Session {
   draft: string;
   /** What has to happen for a message to go straight in while it waits (claude_mod.rs `why_not`). */
   shut: "renew" | "reload" | "restart" | null;
+  /** Which way "Compact" would go; null while nobody has asked. */
+  compacts: CompactWay | null;
   /** The user stopped it, and it hasn't stopped yet. */
   stopping: boolean;
   /** Its last turn was ended from here: the agent's own word that it ended is no news. */
@@ -586,7 +610,8 @@ class AppState {
         subagents: new Set(),
         subagentAt: 0,
         helpers: 0,
-        running: 0,
+        tasks: null,
+        left: null,
         approved: 0,
         denied: 0,
         automatic: 0,
@@ -601,6 +626,7 @@ class AppState {
         answer: null,
         failure: null,
         failing: null,
+        limit: null,
         prompt: "",
         sources: [],
         root: cwd,
@@ -616,6 +642,7 @@ class AppState {
         told: [],
         draft: "",
         shut: null,
+        compacts: null,
         stopping: false,
         stopped: false,
         traps: [],
@@ -640,11 +667,13 @@ class AppState {
     s.stateSince = Date.now();
   }
 
-  /** `whole`: what the step says in full, where its line is cut. */
-  step(s: Session, text: string, level?: RiskLevel, whole?: string) {
+  /** `whole`: what the step says in full, where its line is cut. `kind`: what the call looks like. */
+  step(s: Session, text: string, level?: RiskLevel, whole?: string, kind?: StepKind | null) {
     const t = text.replace(/\s+/g, " ").trim();
     if (!t) return;
-    s.steps.push({ t: Date.now(), text: t, ...(whole && whole !== t ? { title: whole } : {}), ...(level && needsHold(level) ? { level } : {}) });
+    s.steps.push({
+      t: Date.now(), text: t, ...(whole && whole !== t ? { title: whole } : {}), ...(level && needsHold(level) ? { level } : {}), ...(kind ? { kind } : {}),
+    });
     if (s.steps.length > MAX_STEPS) s.steps.shift();
   }
 
@@ -749,7 +778,8 @@ class AppState {
     const recent = (s: Session) => now - s.stateSince < MOOD_FLASH_MS;
     const live = (s: Session) => now - s.lastEventAt < SESSION_QUIET_MS;
     if (this.sessions.some((s) => s.state === "error" && recent(s))) return "error";
-    const asks = (s: Session) => s.state === "question" || s.state === "elsewhere" || s.state === "ratelimit";
+    // One that goes on by itself once its plan's limit resets asks nothing of anybody.
+    const asks = (s: Session) => s.state === "question" || s.state === "elsewhere" || (s.state === "ratelimit" && !s.limit?.goesOn);
     if (this.sessions.some((s) => asks(s) && live(s))) return "question";
     if (this.sessions.some((s) => s.state === "finished" && recent(s))) return "finished";
     if (this.sessions.some((s) => s.state === "working" && live(s))) return "working";

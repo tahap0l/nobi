@@ -11,6 +11,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
 
+### New
+
+- **A session's page answers at a glance:** whether the session needs you, what it is at or what came of it, and what it
+  changed. What you asked stands over the work, the step it is at is lit, and the rest is quieter or a press away.
+- **What a session left running** stands on that page: its servers and watchers, for how long they have been going, a link
+  to the port they wait at, and **Stop**, which doesn't wake the agent. The list and the folded island say it too: *Done ·
+  1 still running*. A server that got loose (`nohup … &`) is found as well, and Codex's background terminals.
+- **How full the context is, for every Claude Code session,** and your plan's limits, without the status line (from
+  Claude Code 2.1.287 on). From 60 % on **Compact** stands beside it and makes room with one press.
+- **A plan's limit says when the session goes on.** Claude Code on a claude.ai plan waits for the reset and carries on by
+  itself: *Goes on by itself at 14:05*. Nobi used to call that an error, and the prompt it goes on with yours.
+
 ### Fixed
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click

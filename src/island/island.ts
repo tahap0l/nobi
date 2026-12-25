@@ -9,9 +9,10 @@ import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Seat } from "../core/bridge";
+import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
+import { sameLeft } from "../core/left";
 import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsFor, seenNews } from "../core/news";
@@ -46,6 +47,7 @@ import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/view
 import { Hand, type IslandAt } from "./carry";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
+import { look } from "./left";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
   OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
@@ -468,6 +470,9 @@ export class Island {
       tell: (sessionId, text) => this.tell(sessionId, text),
       untell: (sessionId, id) => this.untell(sessionId, id),
       looksForTheWay: (sessionId) => void this.looksForTheWay(sessionId),
+      compact: (sessionId) => void this.compacts(sessionId),
+      openPort: (sessionId, left, port) => void this.openPort(sessionId, left, port),
+      stopLeft: (sessionId, left) => this.stopLeft(sessionId, left),
       stop: (sessionId) => this.stop(sessionId),
       fine: (trapId) => this.fine(trapId),
       seen: (sessionId, what) => {
@@ -1145,7 +1150,7 @@ export class Island {
           d.back += files;
           d.left = left;
           d.state = left ? "part" : "back";
-          if (files) State.step(s, t("step.takenBack", { name: d.name, n: files }));
+          if (files) State.step(s, t("step.takenBack", { name: d.name, n: files }), undefined, undefined, "back");
         },
         (err: unknown) => (d.state = String(err).includes("undo_gone") ? "gone" : "failed"),
       )
@@ -1225,6 +1230,51 @@ export class Island {
       if (taken) s.draft = [text, s.draft].filter(Boolean).join("\n");
       State.notify();
     });
+  }
+
+  /**
+   * Has a session's conversation compacted: by its Claude Code itself, or typed into its terminal. Where neither can
+   * be, the command goes on the clipboard and its window comes up, a paste away.
+   */
+  private async compacts(id: string) {
+    const s = State.session(id);
+    if (!s) return;
+    const came = s.compacts === "copies" ? "no" : await IslandBridge.sessionCompact(id);
+    // What it does then its own events tell.
+    if (came === "began") return Sound.play("blip");
+    if (came === "stands") {
+      this.says(t("tell.filled"), "info");
+      return this.goesTo(s);
+    }
+    try {
+      await navigator.clipboard.writeText("/compact");
+    } catch {
+      return this.says(t("as.failed"), "error");
+    }
+    this.says(t("compact.copied"), "info");
+    this.goesTo(s);
+  }
+
+  /** The page of something a session left running, in the browser. */
+  private async openPort(id: string, left: Left, port: number) {
+    if (await IslandBridge.sessionLeftOpen(id, left.id, port)) return;
+    this.says(t("left.closed", { place: `localhost:${port}` }), "warn");
+    const s = State.session(id);
+    if (s) void look([s]);
+  }
+
+  /** Ends something a session left running. Nobody else says that it is gone: its agent hears nothing of it. */
+  private async stopLeft(id: string, left: Left) {
+    const came = (await IslandBridge.sessionLeftStop(id, left)) ?? "no";
+    const s = State.session(id);
+    if (!s) return;
+    if (came === "gone") {
+      s.left = s.left?.filter((one) => !sameLeft(one, left)) ?? null;
+      s.tasks = s.tasks?.filter((task) => task.id !== left.task) ?? null;
+      State.step(s, t("left.gone", { name: left.command }));
+    } else this.says(t("left.stays", { name: left.command }), "warn");
+    State.notify();
+    void look([s]);
   }
 
   /** Stops a session's agent, or with null every one that works. */
