@@ -7,7 +7,7 @@ import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
 import { fmtPercent } from "../../i18n/core";
 import { t, tn, type MsgKey } from "../i18n";
-import { appIcon, type IconName } from "../icons";
+import { appIcon, icon, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { revealed } from "../revealed";
 import { flush, replaceAll, settings, update as change } from "../store";
@@ -336,6 +336,21 @@ function render(): HTMLElement {
   );
 }
 
+/** What only opens something elsewhere: a plain row each, not a button beside buttons. */
+type Way = readonly [label: string, icon: IconName, open: () => unknown, here?: boolean];
+
+function wayList(ways: readonly Way[]): HTMLElement {
+  return h(
+    "ul",
+    { class: "ways" },
+    ...ways.map(([label, ic, open, here]) => {
+      const go = h("button", { type: "button", class: "way", "data-fk": `way:${label}` }, icon(ic, 17), h("span", { class: "way-name", text: label }), here ? null : icon("external", 14));
+      go.addEventListener("click", () => void open());
+      return h("li", {}, go);
+    }),
+  );
+}
+
 function helpCard(): HTMLElement {
   const ways: readonly (readonly [MsgKey, IconName, () => unknown])[] = [
     ["about.help.guide", "file", () => api.openLocation("guide")],
@@ -349,7 +364,7 @@ function helpCard(): HTMLElement {
   ];
   return card(
     { title: t("about.help"), icon: "question" },
-    h("div", { class: "btn-row" }, ...ways.map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() }))),
+    wayList(ways.map(([label, ic, open]) => [t(label), ic, open, label === "about.reopenWizard"])),
   );
 }
 
@@ -386,13 +401,11 @@ function filesCard(): HTMLElement {
       }),
     ),
     messageView(),
-    h(
-      "div",
-      { class: "btn-row" },
-      button(t("about.settingsFile"), { kind: "ghost", icon: "genel", onClick: () => void api.openLocation("settings") }),
-      button(t("about.log"), { kind: "ghost", icon: "file", onClick: () => void api.openLocation("log") }),
-      button(t("about.data"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("data") }),
-    ),
+    h("div", { class: "ways-under" }, wayList([
+      [t("about.settingsFile"), "genel", () => api.openLocation("settings")],
+      [t("about.log"), "file", () => api.openLocation("log")],
+      [t("about.data"), "folder", () => api.openLocation("data")],
+    ])),
   );
 }
 

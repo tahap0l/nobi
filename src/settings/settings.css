@@ -99,7 +99,6 @@ button:disabled { cursor: default; }
 .nav-item .ico { flex-shrink: 0; }
 .nav-item:hover { background: var(--sunk); color: var(--text); }
 .nav-item.on { background: var(--raised); color: var(--text); font-weight: var(--w-bold); }
-.nav-item.on .ico { color: var(--accent); }
 .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-badge { display: none; }
 .nav-badge.count { display: inline-block; color: var(--muted); font-size: var(--t-small); font-weight: var(--w-medium); font-variant-numeric: tabular-nums; }
@@ -167,23 +166,35 @@ button:disabled { cursor: default; }
   .search-glow { animation: none; box-shadow: 0 0 0 2px var(--accent); }
 }
 
-/* It sits on the do-not-disturb row, in its own light; a short window has no room for it. */
-.side-mascot { height: 112px; margin: 0 0 -12px; background: radial-gradient(closest-side at 50% 62%, rgba(var(--accent-rgb), 0.24), transparent); cursor: pointer; }
 .side-foot { display: flex; flex-direction: column; flex-shrink: 0; gap: var(--s-2); margin-top: auto; }
 /* Nobi keeps quiet now: why, and the way to the page that says when. */
 .side-quiet { display: flex; align-items: center; gap: var(--s-3); min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--r-control); background: rgba(var(--accent-rgb), 0.2); color: var(--text); font: var(--w-medium) var(--t-body)/1.25 var(--sans); text-align: left; cursor: pointer; }
 .side-quiet .ico { flex: none; color: var(--accent); }
 .side-meta { padding: 0 12px; color: var(--muted); font-size: var(--t-meta); }
 
-/* The page's own light falls from its upper right corner. */
 .main {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: radial-gradient(760px 420px at 88% -120px, rgba(var(--accent-rgb), calc(var(--beam) * 0.17)), transparent);
 }
+/* Where a page has its mascot in a card, that one's light is enough, with a little from above. */
+.main.lamp-away { background: radial-gradient(760px 300px at 88% -120px, rgba(var(--accent-rgb), calc(var(--beam) * 0.17)), transparent); }
+
+/* The mascot stands on the page's first card, and its lantern lights the page's name (lamp.ts). */
+.head-lamp { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.head-lamp > * { position: absolute; right: max(44px, calc((100% - 900px) / 2 + 44px)); }
+.head-mascot { top: 6px; width: 92px; height: 95px; pointer-events: auto; cursor: pointer; }
+.head-beam {
+  /* Its lantern is the middle of the mascot. */
+  top: 62px;
+  width: 1480px;
+  height: 1480px;
+  margin: -740px -694px 0 0;
+  opacity: calc(var(--beam) * 0.9);
+}
+.head > *, .content { position: relative; }
 .head {
   display: flex;
   align-items: flex-start;
@@ -195,26 +206,12 @@ button:disabled { cursor: default; }
 .head-text { min-width: 0; }
 .head-title { margin: 0; color: var(--strong); font: var(--w-medium) var(--t-head)/1.18 var(--display); letter-spacing: -0.6px; }
 .head-sub { margin: 3px 0 0; overflow: hidden; color: var(--muted); font-size: var(--t-body); text-overflow: ellipsis; }
-.head-right { display: flex; align-items: center; flex-shrink: 0; gap: 14px; padding-top: 1px; }
-.save-state { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--muted); font-size: var(--t-small); transition: opacity var(--d-light); }
+/* Beside the mascot, which says nothing. */
+.save-state { display: inline-flex; align-items: center; flex-shrink: 0; margin: 8px 0 0; gap: var(--s-2); color: var(--muted); font-size: var(--t-small); transition: opacity var(--d-light); }
+.head-lamp:not([hidden]) + .head > .save-state { margin-right: 116px; }
 .save-state.idle { opacity: 0; }
 .save-state.saved { color: var(--green-ink); }
 .save-state.error { color: var(--red-ink); }
-.close-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 36px;
-  padding: 0 14px 0 9px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: var(--raised);
-  color: var(--text);
-  font-weight: var(--w-bold);
-  transition: background-color var(--d-fast);
-}
-.close-btn:hover { background: var(--raised-hover); }
-
 /* What scrolls away fades out under the head instead of ending at a line. */
 .content {
   /* Holds what is placed absolutely in it (the texts for screen readers): else
@@ -258,6 +255,8 @@ button:disabled { cursor: default; }
 .card > .row:last-child { padding-bottom: 2px; }
 .row-text { flex: 1; min-width: 0; }
 .row-label { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-body); font-weight: var(--w-medium); }
+.row-sign { display: inline-flex; align-items: center; gap: var(--s-2); }
+.row-sign .ico { color: var(--muted); }
 .row-hint { margin-top: 1px; color: var(--muted); font-size: var(--t-small); }
 .row-ctl { flex-shrink: 0; max-width: 100%; }
 /* A switch with long words would leave the row's own a column of one word a line: it goes below them there. */
@@ -305,6 +304,29 @@ button:disabled { cursor: default; }
 .btn-subtle:hover:not(:disabled) { background: var(--raised); color: var(--text); }
 .btn-danger { background: rgba(var(--critical-rgb), 0.16); color: var(--red-ink); }
 .btn-danger:hover:not(:disabled) { background: rgba(var(--critical-rgb), 0.27); }
+/* Ways elsewhere: rows with a sign before and an arrow behind, two beside each other. */
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px var(--s-5); margin: 0 -12px -8px; padding: 0; list-style: none; }
+.way {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text);
+  font-weight: var(--w-medium);
+  text-align: left;
+  transition: background-color var(--d-fast);
+}
+.ways-under { margin-top: 14px; padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.way:hover { background: var(--raised); }
+.way-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.way .ico { flex: none; color: var(--muted); }
+.way .ico:last-child { transition: transform var(--d-fast) var(--ease-out); }
+.way:hover .ico:last-child { color: var(--text); transform: translate(2px, -2px); }
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: 16px; }
 /* Working, not disabled: the busy button keeps its full colour and spins. */
 .btn.is-busy:disabled { opacity: 1; cursor: progress; }
@@ -1525,8 +1547,7 @@ code.path,
   .brand-text,
   .nav-label,
   .side-quiet span,
-  .side-meta,
-  .side-mascot { display: none; }
+  .side-meta { display: none; }
   .nav { width: 100%; }
   .nav-item { flex-basis: 44px; justify-content: center; padding: 0; }
   /* The search is its magnifier until it is used, and then opens over the page. */
@@ -1562,8 +1583,6 @@ code.path,
   .head-title { font-size: var(--t-head); }
   .content-inner { padding: 12px 24px 48px; }
   .content-alerts { padding: 14px 24px 0; }
-  .close-kbd { display: none; }
-  .close-btn { padding: 0 14px 0 11px; }
   .slider { width: 230px; }
   .event-grid { grid-template-columns: minmax(0, 1fr); }
   .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1604,7 +1623,6 @@ code.path,
 .card.later { content-visibility: hidden; contain-intrinsic-size: auto 300px; }
 
 /* The tabs keep their places in a short window: the mascot makes way first, then the small print. */
-@media (max-height: 860px) { .side-mascot { display: none; } }
 @media (max-height: 790px) { .side { gap: 14px; } }
 @media (max-height: 640px) {
   .side { gap: 10px; padding-top: 12px; padding-bottom: 10px; }
@@ -1625,7 +1643,7 @@ code.path,
    strip, the hold demo's fill — vanishes. System colours are kept: a chosen
    item is Highlight with HighlightText, as everywhere else in the system. */
 @media (forced-colors: active) {
-  .btn, .close-btn, .input, .select, .check, .recorder, .ap-btn, .play-btn, .seg, .spots { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .btn, .input, .select, .check, .recorder, .ap-btn, .play-btn, .seg, .spots { outline: 1px solid ButtonText; outline-offset: -1px; }
   .btn[aria-disabled="true"] { outline-color: GrayText; color: GrayText; }
   .check-box,
   .spot span { background: GrayText; }
