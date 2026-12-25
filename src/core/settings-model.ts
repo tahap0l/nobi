@@ -43,6 +43,8 @@ export interface Hotkeys {
   stop: string;
   /** Send the desktop mascot away, or call it back. */
   mascot: string;
+  /** Open the assistant to start an agent. */
+  launch: string;
 }
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
@@ -415,7 +417,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

@@ -163,7 +163,7 @@ const WHO_WORDS: Partial<Record<Who, string>> = {
 /** Where the web view can hold a call. */
 const CALLS: readonly Platform[] = ["windows", "macos"];
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "launch", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General

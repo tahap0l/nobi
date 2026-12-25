@@ -13,7 +13,7 @@ import { rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, fold, kbd } from "../ui";
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "launch", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
@@ -354,7 +354,7 @@ function hotkeysCard(): HTMLElement {
 
 // ── Inside Nobi ───────────────────────────────────────────────────────────────
 
-/** What a key or a gesture does, in the window it works in. `keys`: as `kbd` writes them, or words. */
+/** What a key or a gesture does, in the window it works in. `keys`: as `kbd` writes them ("Mod" is Ctrl, on a Mac ⌘), or words. */
 const INSIDE: readonly (readonly [where: MsgKey, rows: readonly (readonly [what: MsgKey, keys: string | MsgKey])[]])[] = [
   [
     "keys.mascot",
@@ -380,12 +380,15 @@ const INSIDE: readonly (readonly [where: MsgKey, rows: readonly (readonly [what:
       ["keys.island.find", "Ctrl+F"],
       ["keys.island.send", "Enter"],
       ["keys.island.line", "Shift+Enter"],
+      ["keys.island.agent", "Mod+1–9"],
+      ["keys.island.project", "Alt+1–9"],
+      ["keys.island.tree", "Alt+0"],
     ],
   ],
   [
     "keys.settings",
     [
-      ["keys.settings.find", "Ctrl+K"],
+      ["keys.settings.find", "Mod+K"],
       ["keys.settings.tab", "Ctrl+1–9"],
       ["keys.settings.close", "Esc"],
     ],
@@ -396,7 +399,7 @@ function insideCard(): HTMLElement {
   const mac = getPlatform() === "macos";
   const other: MsgKey = settings().buddyClick === "talk" ? "keys.mascot.poke" : "keys.mascot.talk";
   const said = (keys: string) =>
-    keys.startsWith("keys.") ? h("span", { class: "keys-word", text: t(keys as MsgKey) }) : kbd(mac && keys === "Ctrl+K" ? "Cmd+K" : keys);
+    keys.startsWith("keys.") ? h("span", { class: "keys-word", text: t(keys as MsgKey) }) : kbd(keys.replace("Mod", mac ? "Cmd" : "Ctrl"));
   return card(
     { title: t("keys.title"), icon: "cursor" },
     ...INSIDE.map(([where, rows]) =>

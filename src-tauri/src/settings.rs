@@ -126,6 +126,8 @@ pub struct Hotkeys {
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
     pub mascot: String,
+    /// Open the assistant to start an agent (`launch`), and hand it the keyboard.
+    pub launch: String,
 }
 
 impl Default for Hotkeys {
@@ -141,6 +143,7 @@ impl Default for Hotkeys {
             talk: String::new(),
             stop: String::new(),
             mascot: String::new(),
+            launch: "Ctrl+Alt+Shift+Space".into(),
         }
     }
 }
