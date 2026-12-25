@@ -4,6 +4,7 @@
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 
+globalThis.requestAnimationFrame = (now) => (now(), 0);
 await import("./fake-window.mjs");
 const { fire } = await import("./fake-dom.mjs");
 const { State } = await import("../src/core/state.ts");
@@ -69,6 +70,7 @@ test("the answer is told by its place, whatever stands in it", () => {
 test("whoever asks is named, all they say is text, and nothing of a request is on the card", () => {
   const view = card(said(1, "ask", { from: "Claude Code", title: "<b>Allow</b> rm -rf ~?", body: "<img src=x onerror=alert(1)>\u200B" }));
   assert.equal(only(view.el, "ask-who").textContent, "Claude Code asks");
+  assert.equal(only(view.el, "sr-only").textContent, "Claude Code asks: <b>Allow</b> rm -rf ~?", "a screen reader hears of it");
   assert.equal(only(view.el, "ask-place").textContent, "shop-api");
   assert.equal(only(view.el, "ask-title").textContent, "<b>Allow</b> rm -rf ~?");
   assert.equal(only(view.el, "ask-body").textContent, "<img src=x onerror=alert(1)>⟦U+200B⟧");

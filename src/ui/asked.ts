@@ -9,10 +9,11 @@
 
 import { columnsFor, nextOf, questions, secondsLeft, shortName, type Said, type SaidAnswer } from "../core/said";
 import { State } from "../core/state";
+import { colon } from "../i18n/core";
 import { t } from "../i18n/island";
 import { CARD_H, HEADER_H, VIEW_GAP } from "../island/layout";
 import { h, icon, rovingKeys } from "./dom";
-import { revealed } from "./island-reveal";
+import { plainly, revealed } from "./island-reveal";
 import type { ViewHost } from "./views";
 
 export interface AskedActions {
@@ -71,11 +72,14 @@ export function buildAsked(actions: AskedActions): ViewHost {
   }) as HTMLTextAreaElement;
   const send = h("button", { class: "ask-send", type: "submit", title: t("said.send"), "aria-label": t("said.send") }, icon(SEND, 14));
   const form = h("form", { class: "ask-form", "data-typing": "" }, box, send);
+  // Out of sight: what a screen reader says when a question comes up.
+  const announcer = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
   const el = h(
     "div",
-    { class: "view view-ask", tabindex: "-1" },
+    { class: "view view-ask", tabindex: "-1", role: "group", "aria-labelledby": "ask-title" },
     h("div", { class: "ask-head" }, h("span", { class: "ask-mark", "aria-hidden": "true" }, icon(SAYS, 16)), who, place, h("span", { class: "grow" }), left, next, go, close),
     h("div", { class: "ask-bubble" }, title, body, answers, form),
+    announcer,
   );
 
   let shown: Said | null = null;
@@ -177,7 +181,11 @@ export function buildAsked(actions: AskedActions): ViewHost {
     sync() {
       const s = State.asked;
       const up = State.mode === "expanded" && State.view === "ask";
-      if (up && (!isUp || s?.id !== shown?.id)) armedAt = performance.now() + ARM_MS;
+      if (up && s && (!isUp || s.id !== shown?.id)) {
+        armedAt = performance.now() + ARM_MS;
+        announcer.textContent = "";
+        requestAnimationFrame(() => (announcer.textContent = `${t("said.asks", { name: saidBy(s) })}${colon()}${plainly(s.title)}`));
+      }
       isUp = up;
       if (s && s.id !== shown?.id) {
         shown = s;
