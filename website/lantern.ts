@@ -182,7 +182,8 @@ export function lantern(root: HTMLElement, keeper: EmbeddedMascot, site: Lantern
     lit = line;
     place();
     look();
-    reads = true;
+    // Not before the hand has set off for it: the light may still be on its way to another.
+    reads = false;
     if (still.matches || !seen) {
       hand.set(aimAt(line));
       lamp.set(hand.value);
@@ -193,6 +194,7 @@ export function lantern(root: HTMLElement, keeper: EmbeddedMascot, site: Lantern
     keeper.setMood("idle");
     later = window.setTimeout(() => {
       hand.target = aimAt(line);
+      reads = true;
       swing();
     }, HAND_LATER);
   }
@@ -462,7 +464,7 @@ export function lantern(root: HTMLElement, keeper: EmbeddedMascot, site: Lantern
   return {
     dress() {
       for (const line of lines) renew(line);
-      shine(lit < lines.length && !reads ? lines[lit].level : "own");
+      shine(lines[lit]?.el.classList.contains("is-read") ? lines[lit].level : "own");
       tell();
       measure();
       draw();
