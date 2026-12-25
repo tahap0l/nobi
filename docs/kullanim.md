@@ -26,6 +26,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   tutmak](#ajan-çalışırken-bilgisayarı-uyanık-tutmak)
 - [Sessizlik](#sessizlik): [Görüşmede sessizlik ve paylaşılan ekran](#görüşmede-sessizlik-ve-paylaşılan-ekran)
 - [Kısayollar](#kısayollar)
+- [Nasıl çalışır](#nasıl-çalışır): [Kimse cevap vermezse](#kimse-cevap-vermezse)
+- [Sık sorulanlar](#sık-sorulanlar)
 
 ## Ada
 
@@ -40,19 +42,34 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 - **Açık** — oturumların, bir oturumun detayı, asistan ya da onay kartı. Fare çıktıktan 15 sn
   sonra (ayarlanabilir) küçülür; bekleyen bir istek varken asla.
 
-Ada klavyeyi almaz: ona tıklamak terminalini ya da editörünü etkin bırakır; Windows'ta ne o ne de masaüstü
-maskotu Alt-Tab'da görünür. Maskotun balonu sen içine yazarken klavyeyi alır, kapanınca geri verir. Adanın
-yazı kutuları — asistan, ajana mesaj kutusu, oturum araması, gün kartı ile odak sayacı ve soru ile plan
-kartlarındaki cevap ve not kutuları — onu yalnızca sen içlerine yazarken alır. Bir de adanın kendi kısayolu
-klavyeyi ona verir: adayı `Ctrl+Alt+N` ile açarsan oklar oturumlar arasında gezer, Enter birini açar, `Ctrl+F`
-arar, `1`–`9` bir soruyu cevaplar, Esc adayı yeniden küçültür. Oklarla geldiğin oturumda `G` penceresine
-gider, `S` onu durdurur, `/` arar. Bunların hiçbiri bir isteğe izin vermez.
+**Klavye terminalinde ya da editöründe kalır:** adaya tıklamak onu almaz; Windows'ta ne ada ne de masaüstü
+maskotu Alt-Tab'da görünür. Adanın yazı kutuları klavyeyi sen içlerine yazarken, maskotun balonu kapanana
+kadar alır. Adayı kendi kısayoluyla açarsan şu tuşları dinler; hiçbiri bir isteğe izin vermez:
 
-Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Adayı aç**, **Haftalık özet**, **Bütün ajanları durdur**,
-**Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Maskot masaüstünde**
-ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman çizelgesine
-yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: hiçbir şey çizilmez, Nobi yalnızca arada bir farenin
-nerede olduğuna bakar.
+| Tuş | Ne yapar |
+| --- | --- |
+| `↑` ve `↓`, sonra Enter | Oturumlar arasında gezer, birini açar |
+| `G`, `S` | Oklarla geldiğin oturumun penceresine gider, onu durdurur |
+| `Ctrl+F`, bir oturumdayken `/` da | Oturumlarda arar |
+| `1`–`9` | Bir soruyu cevaplar |
+| Esc | Adayı küçültür |
+
+**Tepsi simgesinde** (Mac'te menü çubuğu simgesinde) **Adayı aç**, **Haftalık özet**, **Bütün ajanları
+durdur**, **Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Maskot
+masaüstünde** ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman
+çizelgesine yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: Nobi yalnızca arada bir farenin nerede
+olduğuna bakar.
+
+**Görünüşü sana kalmış.** Gündüz açık, gece koyu renktir, bilgisayarının ayarına ya da saate göre (**Ayarlar →
+Genel → Gündüz ve gece**); boyutu %80 ile %160 arasında değişir (**Ayarlar → Ada**). Bir şey olmazken kenara
+çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**).
+
+**On yedi dil konuşur:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe,
+Portekizce (Brezilya), Rusça, Ukraynaca, Endonezce, Vietnamca, Japonca, Korece, Basitleştirilmiş ve Geleneksel
+Çince. Dili **Ayarlar → Genel** değiştirir. İlk ikisi dışındakileri henüz ana dili o olan biri okumadı;
+[düzeltmelerin işimize yarar](../CONTRIBUTING.md).
+
+<p align="center"><img src="media/languages.webp" width="760" alt="Aynı kritik istek dört adada: Almanca, Japonca, Portekizce ve Ukraynaca, her biri kendi maskotuyla"></p>
 
 ### Ada nerede durur
 
@@ -72,8 +89,8 @@ bitince çizgi ışıldar. **Seni bekleyen her zaman görünür:** bir istek kar
 da küçük adadan daha azı kalmaz.
 
 - **Ayarlar → Ada → Diğer pencerelerin üstünde** bunun ne kadar olacağını söyler. *Hep*, altında ne olursa
-  olsun adayı bütün tutar, 4.6.4'ten önceki gibi; *Engel olmadıkça* baştaki hâlidir; *Yalnızca gerekince*
-  seçiliyse adayı bir şey seni beklerken ya da bir ajan işini yeni bitirmişken görürsün.
+  olsun adayı bütün tutar; *Engel olmadıkça* baştaki hâlidir; *Yalnızca gerekince* seçiliyse adayı bir şey
+  seni beklerken ya da bir ajan işini yeni bitirmişken görürsün.
 - Aynı sayfadaki **Bazı uygulamalarda**, başka türlü olmasını istediğin bir program içindir: hep görünür,
   küçük kalır ya da gizlenir. O an öndeki program için adanın sağ tık menüsünde de vardır.
 - O menüdeki **Yoldan çekil** ya da bir pencerenin üstünde duran kapalı adanın üzerinde fare tekerleğini
@@ -88,11 +105,22 @@ açar.
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/session-day.webp"><img src="media/tr/session.webp" width="49%" alt="Çalışan bir ajanın oturum detayı: üstte Durdur düğmesi, ona yazmak için bir kutu, bağlam ve plan limiti ölçerleri, eklenen ve silinen satırlarıyla değişen dosyalar ve son adımların zaman çizelgesi"></picture>
 </p>
 
-**Listede** seni bekleyen oturumlar en üstte durur, ajan kendi terminalinde sorduğunda da. Biten ama daha
-bakmadığın oturumun bir noktası vardır, dinlenen tek satıra iner. Satır, oturumun başlığıyla adlanır,
-`/rename` ile verdiğin ya da Claude Code'un verdiği; başlık yoksa oturumun başladığı klasörle. Claude Code'a
-terminalinde cevap verirsen, orada Esc'e basarsan ya da onu kapatırsan ada bunu bilir. Bir dosyayı düzenlerken
-kapalı ada dosyanın adını, eklenen ve silinen satırları gösterir (**Ayarlar → Ada**'dan kapatılır).
+**Listede:**
+
+- Seni bekleyen en üstte durur, ajan kendi terminalinde sorduğunda da. Biten ama daha bakmadığın oturumun bir
+  noktası vardır, dinlenen tek satıra iner.
+- Satır oturumun başlığıyla adlanır, `/rename` ile verdiğin ya da Claude Code'un verdiği; başlık yoksa
+  oturumun başladığı klasörle.
+- Terminalden, VS Code'dan ve Claude masaüstü uygulamasının **Code** sekmesinden açılanların hepsi görünür,
+  hangisi olduğunu oturumun sayfası söyler. Claude Code'a orada cevap verirsen, Esc'e basarsan ya da onu
+  kapatırsan ada bunu bilir.
+- Beklediği alt ajanlar çalışırken bir oturum bitti sayılmaz. Nobi yeniden başlayınca liste yine oradadır.
+- Windows'ta ada, Chrome ya da Edge'deki ChatGPT'nin yanıt verip vermediğini de gösterebilir
+  ([kurulumu](../integrations/chatgpt-web/README.tr.md)).
+
+**Kapalı adada** Claude Code'un düzenlediği dosyanın adı, eklenen ve silinen satırlarla birlikte görünür
+(**Ayarlar → Ada**'dan kapatılır). Bir ajan bilgisayarında ya da tarayıcında tıklayıp yazıyorsa bunu da
+söyler, yanında **Durdur** ile.
 
 **Satıra tıklayınca** oturumun sayfası açılır: ona yazacağın kutu ve **Durdur**, komutlarının sildikleri,
 farklarıyla değiştirdiği dosyalar, adımlarının zaman çizelgesi, sayaçlar ve **Pencereye git** oradadır. Bir
@@ -119,68 +147,66 @@ de:
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/low-day.webp"><img src="media/tr/low.webp" width="760" alt="DÜŞÜK bir istek için onay kartı: npm test komutunu çalıştırmak istiyor; üstünde senin ondan ne istediğin, altında İzin ver, Reddet, Terminale bırak ve bu oturumda tekrar sormama kutusu"></picture>
 </p>
 
-- **Başlıkta** risk seviyesi, oturum ve araç (MCP aracında sunucusu da), sıradaki yerin ve
-  terminalin devralmasına kalan süre görünür. Birden fazla istek bekliyorsa sayının yanındaki
-  oklarla, cevap vermeden diğerlerine bakabilirsin.
+- **Başlıkta** risk seviyesi, oturum ve araç (MCP aracında sunucusu da), sıradaki yerin ve terminalin
+  devralmasına kalan süre görünür. Birden fazla istek bekliyorsa sayının yanındaki oklarla, cevap vermeden
+  diğerlerine bakabilirsin.
 - **İlk satır** ne olacağını söyler: motorun bulduğu en kötü şeyi, bulmadıysa isteğin ne olduğunu. Altında ne
   için olduğu durur, ajanın söylediği ya da senin istediğin biçimde.
+- **İstek** eksiksiz gösterilir: komut, URL, MCP argümanları ya da değişikliğiyle (çoklu düzenlemenin her
+  düzenlemesiyle) veya yeni içeriğiyle dosya. Her bulgunun dayandığı kısım vurgulanır, gizli karakterler ve
+  uzun boşluklar işaretlerle görünür. Üstüne yazılacak bir dosyada kaç satır olduğu ve kaç satır kalacağı
+  yazar. Kutu kaydırılacak kadar uzunsa bunu söyler. Bütün olarak taşınamayacak kadar uzun bir istek kesildi
+  diye işaretlenir ve YÜKSEK sayılır.
+- **Bulgular** her gerekçeyi seviyesiyle, varsa kural ya da proje notunu (“Sıkı proje” ya da izin vermek
+  isteyip tavana takılan bir kural gibi) ve isteği fren sordurduysa onu da yazar. Altlarında, bir şey silen
+  istek Nobi'nin kaç dosyayı sakladığını söyler; yalnızca bir kısmını saklayabiliyorsa ya da hiçbirini
+  saklayamıyorsa onu da.
+- **Az önce okudu**, YÜKSEK ve KRİTİK bir kartta durur: ajanın son iki mesajından beri okuduğu sayfalar,
+  issue'lar, başka klasörlerin dosyaları, bağlı servisler. O komutu sen hiç istemediysen fikir buradan gelmiş
+  olabilir. Bu bir bulgu değil, bilgidir: seviyeyi yükseltmez, satırın olmaması da bir şey kanıtlamaz. Adada
+  soran ajanlardan yalnızca Cursor ne okuduğunu bildirmez.
+- **“Başka bir oturum bu dosyayı değiştirdi”**, dosya yazacak bir kartta, başka bir oturum aynı dosyayı son
+  beş dakika içinde değiştirdiyse çıkar: hangi oturum, ne kadar önce, başka kaç oturum daha. **Son değişikliği
+  göster** o değişikliği, şimdi istenenin üstünde, salt okunur açar. Reddet'in altındaki gerekçelere o zaman
+  **Dosyayı yeniden oku ve değişikliği güncel sürüme göre hazırla.** da eklenir. Bu bir nottur, çakışma
+  denetimi değil: seviyeyi yükseltmez, Nobi yalnızca oturumlarının bildirdiği değişiklikleri bilir, otomatik
+  izin verilen bir istek de notu taşıyacak bir kart açmaz.
+- **İzin ver**, DÜŞÜK ve ORTA için tek tıklamadır. YÜKSEK ve KRİTİK'te buton **Basılı tut · İzin ver** olur:
+  çubuk dolana kadar basılı tut. Gerçek bir fare tıklaması ister; Enter ya da Boşluk tuşu yetmez. Linux'ta
+  YÜKSEK ya da KRİTİK bir kartta İzin ver yoktur: kart nedenini söyler; önce **Terminale bırak** (Cursor'da
+  **Cursor'a bırak**), sonra Reddet gelir.
+- **Kazara izin verilmez.** Yeni açılan bir kart bir an tıklama almaz; bir karta yönelik çift tıklama
+  sıradakini onaylayamaz. Adada bir şey yazarken gelen kart da sen ara verene kadar bekler.
+- **Reddet** isteği geri çevirir ve Claude'a söyler; Claude başka bir yoldan devam eder. Yanındaki ok,
+  birlikte gidecek hazır gerekçeleri (Ayarlar → Kurallar'dan düzenlenir) ve **Reddet ve Claude'u durdur**'u
+  açar; bu ikincisi Claude'un turunu da bitirir, Claude seni bekler. Codex, Cursor ve Qwen Code bir retle
+  durdurulamaz, onların kartları yalnızca gerekçeleri sunar.
+- **Bu oturumda … için tekrar sorma** yalnızca otomatik izin tavanının izin verdiği yerde çıkar: varsayılan
+  tavanda DÜŞÜK için, *DÜŞÜK + ORTA* tavanında DÜŞÜK ve ORTA için; tavan kapalıyken hiç çıkmaz. Kutu neyi
+  kapsadığını söyler: tam olarak bu komut, bu dosyadaki değişiklikler, bu adres ya da aynı argümanlarla bu
+  araç. Bir komut ya da MCP çağrısı yalnızca izin verildiği klasörde kapsanır, çünkü `./build.sh` bir sonraki
+  depoda başka kod çalıştırır. O oturumda, Nobi yeniden başlayana ya da sen **Ayarlar → Kurallar**'da **Yine
+  sorsun**'a basana kadar geçerlidir. Sonraki her istek yine puanlanır; tavanın üstündeki her şey sana geri
+  gelir.
+- **Terminale bırak**, soruyu Claude Code'un terminaline geri verir ve o oturumun penceresini öne getirir
+  (Mac'te belirli bir sekmeyi ya da pencereyi değil, uygulamayı). Pencere bulunamazsa istek yine geri verilir.
+- **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma / kapatma
+  kısayolu kartı kenara koyar. Ada küçülür ve bir isteğin beklediğini söylemeyi sürdürür; ona tıklamak kartı
+  geri getirir, yeni bir istek adayı yeniden açar. Süre işler, dolunca Claude Code her zamanki gibi terminalde
+  sorar.
 - **Arkada bekleyen daha riskli istek** öndekinin arkasında kaybolmaz. Kapalı ada kaç isteğin beklediğini ve
   bunların kaçının KRİTİK olduğunu söyler (hiç yoksa YÜKSEK): *1 kritik, 2 istek daha*. Daha düşük seviyeli
   bir kartta bir satır aynı şeyi söyler ve **Kritik isteğe git** (ya da **Yüksek riskli isteğe git**) butonunu
-  sunar: tek tıklama, en yüksek seviyedeki en eski isteği açar. Yalnızca kartı açar — hiçbir şey cevaplanmaz,
-  sıra değişmez; o kartın basılı tutma ve tıklama denetimleri her zamanki gibi geçerlidir. Sorular ve planlar
-  toplamda sayılır, risk sayımına girmez.
-- **"Başka bir oturum bu dosyayı değiştirdi."** Dosya yazacak bir kart, başka bir oturum aynı
-  dosyada son beş dakika içinde bir değişikliği bitirdiyse bunu söyler: oturum, ne kadar önce,
-  dosya yolu ve kaç oturumun daha değiştirdiği. **Son değişikliği göster**, o oturumun son
-  diff'ini salt okunur olarak, şimdi istenenin üstünde açar. Bu bir bilgi notudur, çakışma
-  denetimi değildir ve risk seviyesini değiştirmez: Nobi yalnızca kendisine ulaşan olayları
-  karşılaştırır (Edit, MultiEdit, Write, NotebookEdit; her olayın kendi klasörüne göre çözülen
-  mutlak yollar) ve hiçbir dosyayı okumaz; bu oturumların dışında yapılan bir değişikliği görmez,
-  otomatik izin verilen bir istek de notu taşıyacak bir kart açmaz. İki yol güvenilir biçimde
-  karşılaştırılamıyorsa hiçbir iddiada bulunulmaz. Böyle bir kartta Reddet'in altındaki gerekçeler
-  arasında **Dosyayı yeniden oku ve değişikliği güncel sürüme göre hazırla.** da çıkar — ajana yalnızca bu
-  sözler gider, o da sen seçersen.
-- **İstek** eksiksiz gösterilir — komut, değişikliğiyle (çoklu düzenlemenin her düzenlemesiyle) ya da yeni
-  dosyanın içeriğiyle birlikte dosya yolu, URL ya da MCP argümanları — ve her bulgunun dayandığı kısım
-  vurgulanır. Üstüne yazılacak bir dosyada kaç satır olduğu ve kaç satır kalacağı yazar. Kutu kaydırılacak
-  kadar uzunsa bunu söyler. Bütün olarak taşınamayacak kadar uzun bir istek kesildi diye işaretlenir ve
-  YÜKSEK sayılır.
-- **Bulgular** her gerekçeyi seviyesiyle listeler; varsa kural ya da proje notu da çıkar ("Sıkı
-  proje" ya da izin vermek isteyip tavana takılan bir kural gibi), isteği fren sordurduysa o da yazar.
-  Altlarında, bir şey silen istek Nobi'nin kaç dosyayı sakladığını söyler; yalnızca bir kısmını
-  saklayabiliyorsa ya da hiçbirini saklayamıyorsa onu da.
-- **Az önce okudu**, YÜKSEK ve KRİTİK bir kartta durur: ajanın son iki mesajından beri okuduğu sayfalar,
-  issue'lar, başka klasörlerin dosyaları, bağlı servisler. Bu bir bulgu değil, bilgidir: seviyeyi yükseltmez,
-  satırın olmaması da bir şey kanıtlamaz. Araçlarını bildiren bir ajan ister: Claude Code, Codex, Gemini CLI,
-  Qwen Code, Copilot CLI ve OpenCode bildirir.
-- **İzin ver**, DÜŞÜK ve ORTA için tek tıklamadır. YÜKSEK ve KRİTİK'te buton **Basılı tut · İzin
-  ver** olur: çubuk dolana kadar basılı tut. Onay gerçek bir fare tıklaması ister; Enter ya da
-  Boşluk tuşu yetmez. Linux'ta YÜKSEK ya da KRİTİK bir kartta İzin ver yoktur: kart nedenini
-  söyler; önce **Terminale bırak** (Cursor'da **Cursor'a bırak**), sonra Reddet gelir.
-- **Reddet** isteği geri çevirir ve Claude'a söyler; Claude başka bir yoldan devam eder. Yanındaki
-  ok, Claude'a iletilen hazır gerekçeleri (Ayarlar → Kurallar'dan düzenlenir) ve **Reddet ve
-  Claude'u durdur**'u açar; bu ikincisi Claude'un turunu da bitirir, Claude seni bekler. Codex, Cursor ve
-  Qwen Code bir retle durdurulamaz; bu yüzden onların kartları yalnızca gerekçeleri sunar, bütün
-  gerekçeler silinmişse ok hiç çıkmaz.
-- **Bu oturumda … için tekrar sorma** yalnızca otomatik izin tavanının izin verdiği yerde çıkar:
-  varsayılan tavanda DÜŞÜK için, *DÜŞÜK + ORTA* tavanında DÜŞÜK ve ORTA için; tavan kapalıyken hiç çıkmaz.
-  Kutu neyi kapsadığını söyler — tam olarak bu komut, bu dosyadaki değişiklikler, bu adres ya da aynı
-  argümanlarla bu araç — ve o oturumda, Nobi yeniden başlayana ya da sen **Ayarlar → Kurallar**'da **Yine
-  sorsun**'a basana kadar geçerlidir. Bir komut ya da MCP çağrısı yalnızca izin verildiği klasörde
-  kapsanır: `./build.sh` ya da `make install` bir sonraki depoda başka kod çalıştırır. Sonraki her istek
-  yine puanlanır; tavanın üstündeki her şey sana geri gelir.
-- **Terminale bırak**, soruyu Claude Code'un terminaline geri verir. Bir isteği geri vermek —
-  terminale, Cursor'a ya da uygulamaya — o oturumun penceresini de öne getirir (Mac'te belirli bir
-  sekmeyi ya da pencereyi değil, uygulamayı); böylece sorunun sorulduğu yere varırsın. Pencere
-  bulunamazsa istek yine geri verilir, başka bir şey olmaz.
-- **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma / kapatma
-  kısayolu kartı kenara koyar: ada küçülür, bir isteğin beklediğini söylemeyi sürdürür ve istek beklemeye
-  devam eder — süresi işler, dolunca Claude Code her zamanki gibi terminalde sorar. Ona tıklamak kartı geri
-  getirir; kart, ilk geldiği zamanki gibi bir an tıklama almaz. Yeni bir istek adayı yeniden açar.
+  sunar. O, en yüksek seviyedeki en eski isteği açar, hiçbir şeyi cevaplamaz. Sorular ve planlar toplamda
+  sayılır, risk sayımına girmez.
 - **Diğer ajanların kartlarında** cevap vermediğinde olan değişir. Çoğu o zaman kendi penceresinde sorar.
-  Fren, sormadan yapacağı bir çağrıyı bekletiyorsa sormayacak bir ajanın kartında **Terminale bırak**
-  yoktur: süre dolunca çağrı reddedilir.
+  Fren, sormadan yapacağı bir çağrıyı bekletiyorsa sormayacak bir ajanın kartında **Terminale bırak** yoktur:
+  süre dolunca çağrı reddedilir.
+
+**Fark eder miydin?** **Ayarlar → Güvenlik**'teki *Kendini dene*, bir ajanın isteyebileceği beş şeyi önüne
+getirir. Her birini çalıştırır ya da durdurursun; sonra ne yapacağını ve Nobi'nin ona ne dediğini görürsün.
+Her turda Nobi'nin de göremediği bir tane vardır, çünkü bir betiğin içini okumaz: DÜŞÜK hiçbir zaman güvenli
+demek değildi. Hiçbir şey çalışmaz.
 
 ### Sorular, planlar ve toplu onay
 
@@ -227,147 +253,166 @@ CRITICAL.
 <details>
 <summary><b>Risk motoru neye bakar</b></summary>
 
-**Komutlar** (Bash ve PowerShell)
+Komut, içinde kelime aranarak değil komut olarak okunur. `git commit -m "graceful shutdown"`,
+`npm publish --dry-run`, `cat .env.example` ve `curl … | python3 -m json.tool` (indirileni çalıştırmıyor, veri
+olarak okuyor) DÜŞÜK kalır. Kendi API'ni denediğin `curl -d … http://localhost:3000/…` ile oraya yapılan
+`curl -X DELETE` ve kendi kaydını gösterdiğin `npm config set registry http://localhost:4873` da öyle. Dosya
+yazan bir komut (yönlendirme, `tee`, `cp`, `curl -o`, `sed -i`, tek satırlık bir betik) o yola yapılan dosya
+yazımı gibi değerlendirilir.
 
-- **KRİTİK** — internetten inen kodu doğrudan çalıştırmak (`curl … | sh`, `bash -c "$(curl …)"`,
-  `bash <(curl …)`, `iex (irm …)`, `powershell -c "…"` içinde de) ve web sayfası dışında bir yoldan gelen
-  kodu çalıştırmak: bir DNS kaydı (`dig +short TXT … | sh`, `nslookup … | iex`), `finger`, bir gist,
-  cmd'nin `for /f` döngüsü; ters kabuk, yani kabuğunu uzaktaki birine açmak (`bash -i >& /dev/tcp/…`,
+**KRİTİK komutlar** (Bash ve PowerShell)
+
+- **İnternetten inip doğrudan çalışan kod:** `curl … | sh`, `bash -c "$(curl …)"`, `bash <(curl …)`,
+  `iex (irm …)`, `powershell -c "…"` içinde de; web sayfası dışında bir yoldan gelen kod da: bir DNS kaydı
+  (`dig +short TXT … | sh`, `nslookup … | iex`), `finger`, bir gist, cmd'nin `for /f` döngüsü.
+- **Klasik saldırılar:** ters kabuk, yani kabuğunu uzaktaki birine açmak (`bash -i >& /dev/tcp/…`,
   `nc -e /bin/sh …`, onu bir sokete bağlayan tek satırlık bir betik); kodlanmış ya da base64 ile gizlenmiş
-  komutlar; Defender'ı ya da güvenlik duvarını kapatmak, gölge kopyaları ya da olay günlüklerini silmek,
+  komutlar; SSH `authorized_keys`'e dokunmak.
+- **Korumayı kapatmak:** Defender ya da güvenlik duvarı, silinen gölge kopyalar ya da olay günlükleri,
   `bcdedit`; macOS'ta Gatekeeper'ı (`spctl --master-disable`), SIP'i, uygulama güvenlik duvarını ya da
-  karantinayı kapatmak, gizlilik izinlerini sıfırlamak (`tccutil reset`) ya da birleşik günlüğü silmek;
-  diski biçimlendirmek ya da üzerine yazmak (`diskutil erase…`, `wipefs -a`, `zpool destroy`); bir WSL
-  dağıtımını silmek (`wsl --unregister`); ev dizinini, bir sürücüyü ya da kökü silmek; bir GitHub deposunu
-  silmek ya da herkese açmak; Claude Code'un izin ya da hook ayarlarını, Codex'in ya da Cursor'un hook
-  ayarlarını, Gemini CLI'nin ya da Qwen Code'un ayarlarını, Copilot CLI'nin hook klasörünü,
-  Antigravity'nin `hooks.json` dosyasını ya da Amp'in ya da OpenCode'un eklenti klasörünü değiştirmek;
-  Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve
-  Linux'ta, yazma işini hangi komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak
-  (`nobi --remove-hooks`); SSH `authorized_keys`'e dokunmak.
-- **YÜKSEK** — Nobi'yi kapatmaya ya da kaldırmaya çalışmak; özyinelemeli silme; zorla push, uzak depodaki
-  ortak bir dalı silen push (`git push origin --delete main`, `--mirror`), işlenmemiş değişiklikleri atan
-  git komutları (`git restore .`, `git checkout -f`, `git clean --force`) ve geri alınamaz diğer git
-  işlemleri; paket, konteyner imajı ya da sürüm yayınlamak ya da yayınlananı geri çekmek (`podman push`,
-  `npm unpublish`, `cargo yank`, `gh release delete`); `sudo`, `doas`, `pkexec`, `su`, `runas`, `gsudo` ve
-  AppleScript'in `with administrator privileges`'ı; kalıcılık (zamanlanmış görevler, Run anahtarları,
-  servisler, başlangıç klasörleri, cron ve `crontab`, kullanıcı birimleri dahil systemd, LaunchAgents ve
-  LaunchDaemons, oturum açma öğeleri) ve kalıcı erişim vermek (`net user … /add`, `useradd` ya da
-  `usermod -aG sudo` ile yeni kullanıcı ya da yönetici, `gh ssh-key add` ile anahtar, `npm owner add` ile
-  paket sahibi); macOS karantina işaretini kaldırmak (`xattr -d`); macOS anahtar zincirini okumak
-  (`security find-generic-password`, `dump-keychain`); başka pencerelere sahte tıklama ya da tuş gönderen
-  programlar (`xdotool`, `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput yükleyen bir betik);
-  bir ajanı onayları ya da hook'ları kapalı başlatmak (`claude --dangerously-skip-permissions`,
-  `claude --bare`, `codex --yolo`, `gemini -y`, `qwen -y`, `copilot --allow-all-tools`,
-  `cursor-agent --force`, `opencode --auto`, `amp --dangerously-allow-all`,
-  `agy --dangerously-skip-permissions`) ve bir ajanın komut satırıyla MCP sunucusu, eklenti ya da uzantı
-  eklemek (`claude mcp add`, `claude plugin install`, `gemini extensions install`); git'e komutun seçtiği
-  bir programı çalıştırtmak (`git -c diff.external=…`, `git config core.pager …`,
-  `git -c protocol.ext.allow=always …`); sahip olduğun tüm süreçlere sinyal göndermek (`kill -1`);
+  karantinayı kapatmak, gizlilik izinlerini sıfırlamak (`tccutil reset`), birleşik günlüğü silmek.
+- **Geri gelmeyecek olan:** diski biçimlendirmek ya da üzerine yazmak (`diskutil erase…`, `wipefs -a`,
+  `zpool destroy`); bir WSL dağıtımını (`wsl --unregister`), ev dizinini, bir sürücüyü ya da kökü silmek; bir
+  GitHub deposunu silmek ya da herkese açmak.
+- **Ajanlarının başındaki nöbet:** Claude Code'un izin ya da hook ayarlarını, Codex'in ve Cursor'un hook
+  ayarlarını, Gemini CLI'nin ya da Qwen Code'un ayarlarını, Copilot CLI'nin hook klasörünü, Antigravity'nin
+  `hooks.json` dosyasını ya da Amp'in ya da OpenCode'un eklenti klasörünü değiştirmek; yazma işini hangi komut
+  yaparsa yapsın, Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek; Nobi'nin hook'larını
+  kaldırmak (`nobi --remove-hooks`).
+
+**YÜKSEK komutlar**
+
+- **Silme ve git:** özyinelemeli silme; ev klasöründeki her şeyi birden taşımak ya da değiştirmek
+  (`mv ~/* …`); zorla push, uzak depodaki ortak bir dalı silen push (`git push origin --delete main`,
+  `--mirror`), işlenmemiş değişiklikleri atan git komutları (`git restore .`, `git checkout -f`,
+  `git clean --force`) ve geri alınamaz diğer git işlemleri.
+- **Veritabanları:** birini SQL ile (`DROP`, `TRUNCATE`, `WHERE`'siz `DELETE` ya da `UPDATE`), bir çatının
+  komutuyla (`rails db:drop`, `artisan migrate:fresh`, `supabase db reset`) ya da `dropDatabase()` ile
+  boşaltmak.
+- **Yayınlamak:** paket, konteyner imajı ya da sürüm yayınlamak ya da yayınlananı geri çekmek (`podman push`,
+  `npm unpublish`, `cargo yank`, `gh release delete`).
+- **Bulut:** kaynak silmek (`terraform destroy`, `kubectl delete`, `aws … delete-…`, `railway volume delete`,
+  `fly apps destroy`, `wrangler d1 delete` ve benzerleri); bir şeyi herkese açmak ya da yönetici yetkisi
+  vermek (`aws … --acl public-read`, `aws iam attach-user-policy … AdministratorAccess`); başka bir makinedeki
+  web servisinden (`curl -X DELETE`, silen bir GraphQL mutation'ı) ya da GitHub API'sinden silme istemek.
+- **Ana makineye uzanan konteynerler** (`--privileged`, kökün, bir sistem klasörünün ya da ev dizininin
+  bağlanması, motorun soketi, eklenen yetkiler ya da ham disklerle Docker, Podman ya da nerdctl), Docker
+  temizlikleri ve `docker compose down -v`.
+- **Daha çok yetki:** `sudo`, `doas`, `pkexec`, `su`, `runas`, `gsudo` ve AppleScript'in
+  `with administrator privileges`'ı; aşırı geniş izinler (`chmod 777`, `chmod 4755`, `icacls … Everyone:F`,
+  `takeown`).
+- **Geride kalan:** zamanlanmış görevler, Run anahtarları, servisler, başlangıç klasörleri, cron ve `crontab`,
+  kullanıcı birimleri dahil systemd, LaunchAgents ve LaunchDaemons, oturum açma öğeleri; yeni bir kullanıcı ya
+  da yöneticiyle (`net user … /add`, `useradd`, `usermod -aG sudo`), bir anahtarla (`gh ssh-key add`) ya da
+  paket sahibiyle (`npm owner add`) verilen kalıcı erişim.
+- **Sırlar:** kimlik ve sır dosyaları, özel anahtarlar, anahtar depoları ve kabuk geçmişi, onları Read aracı
+  değil de bir komut okusa da (`cat server.key`); bir programa `--env-file` ile yüklenen `.env`, çünkü program
+  onu ekrana yazdırabilir; macOS anahtar zinciri (`security find-generic-password`, `dump-keychain`); yalnızca
+  kendi servisine gitmiyorsa, bir araca yazdırılan anahtar ya da şifreler (`gh auth token`, `vault kv get`,
+  `kubectl get secret … -o yaml`); bilinen veri sızdırma servisleri (paste siteleri, istek yakalayıcılar,
+  tüneller, sohbet webhook'ları).
+- **Başıboş ajanlar:** bir ajanı onayları ya da hook'ları kapalı başlatmak
+  (`claude --dangerously-skip-permissions`, `claude --bare`, `codex --yolo`, `gemini -y`, `qwen -y`,
+  `copilot --allow-all-tools`, `cursor-agent --force`, `opencode --auto`, `amp --dangerously-allow-all`,
+  `agy --dangerously-skip-permissions`); bir ajanın komut satırıyla MCP sunucusu, eklenti ya da uzantı eklemek
+  (`claude mcp add`, `claude plugin install`, `gemini extensions install`); Nobi'yi kapatmaya ya da kaldırmaya
+  çalışmak.
+- **Hileler:** başka pencerelere sahte tıklama ya da tuş gönderen programlar (`xdotool`, `ydotool`, `xte`,
+  `xinput create-master`, XTest ya da uinput yükleyen bir betik); git'e komutun seçtiği bir programı
+  çalıştırtmak (`git -c diff.external=…`, `git config core.pager …`, `git -c protocol.ext.allow=always …`);
   `mshta`, `regsvr32 /i:`, `certutil -urlcache` ya da `bitsadmin /transfer` gibi şüpheli yerleşik Windows
-  araçları ve internetteki bir klasörü ağ sürücüsü gibi açmak (`\\host@SSL\…`); PowerShell betik
-  politikasını devre dışı bırakmak; kimlik ve sır dosyaları, özel anahtarlar, anahtar depoları ve kabuk
-  geçmişi (onları Read aracı değil de bir komut okusa da: `cat server.key`), bir programa `--env-file` ile
-  yüklenen `.env` (program yüklediğini ekrana yazdırabilir) ve bir araca yazdırılan anahtar ya da şifreler
-  (`gh auth token`, `vault kv get`, `kubectl get secret … -o yaml`), yalnızca o aracın kendi servisine
-  gitmiyorsa; bilinen veri sızdırma servisleri (paste siteleri, istek yakalayıcılar, tüneller, sohbet
-  webhook'ları); aşırı geniş izinler (`chmod 777`, `chmod 4755`, `icacls … Everyone:F`, `takeown`);
-  buluttaki bir şeyi herkese açmak ya da yönetici yetkisi vermek (`aws … --acl public-read`,
-  `aws iam attach-user-policy … AdministratorAccess`); ev klasöründeki her şeyi birden taşımak ya da
-  değiştirmek (`mv ~/* …`); bilgisayarı kapatmak ya da yeniden başlatmak; bir veritabanını boşaltmak: SQL
-  ile (`DROP`, `TRUNCATE`, `WHERE`'siz `DELETE` ya da `UPDATE`), bir çatının komutuyla (`rails db:drop`,
-  `artisan migrate:fresh`, `supabase db reset`) ya da `dropDatabase()` ile; ana makineye uzanan
-  konteynerler (`--privileged`, kökün, bir sistem klasörünün ya da ev dizininin bağlanması, motorun
-  soketi, eklenen yetkiler ya da ham disklerle Docker, Podman ya da nerdctl), Docker temizlikleri ve
-  `docker compose down -v`; bulutta kaynak silmek (`terraform destroy`, `kubectl delete`, `aws … delete-…`
-  ve platformların kendi araçları: `railway volume delete`, `fly apps destroy`, `wrangler d1 delete` ve
-  benzerleri); başka bir makinedeki web servisinden (`curl -X DELETE`, silen bir GraphQL mutation'ı) ya da
-  GitHub API'sinden silme istemek; bir terminali bağlantıyı bilen herkese açmak (`tmate`, `sshx`,
-  `ttyd bash`); görünmez ya da yön değiştiren karakterler; uzun boş satır ya da boşluk dizileriyle gözden
-  kaçırılan içerik.
-- **ORTA** — bu bilgisayarda yalnızca sonraki kurulumun ya da derlemenin yeniden yapacağını silmek:
-  `node_modules`, bir önbellek ya da git'in yok saydığı `dist`, `build`, `target`; dışarı veri göndermek
-  (`curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, `ssh`'a verilen bir dosya, FTP, `Send-MailMessage`);
-  ortam değişkenlerini dökmek; bir ajanın MCP sunucularının anahtarlarını taşıyabilen ayar dosyası
-  (`~/.claude.json`); adına göre veritabanını sıfırlayan bir betik (`npm run db:reset`); hedefte dosya
-  silen eşitlemeler (`aws s3 sync --delete`, `rsync --delete`); bulutta kimin neye erişebileceğini
-  değiştirmek (`aws iam create-user`); kayıt defteri değişiklikleri ve `setx`; süreçleri zorla ya da
-  adıyla sonlandırmak (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); paket kurmak ya da
-  paket deposundan indirip doğrudan çalıştırmak (`npm i`, `npx -y`, `pip install`, `cargo add`,
-  `winget install`, `brew install` …); bilgisayarı internete açmak (`ngrok`, `cloudflared tunnel run`,
-  `code tunnel`, `tailscale funnel`, `ssh -R`); kurulumları, bir modelin isteklerini ya da bütün trafiği
-  başka bir sunucudan geçirmek (`npm config set registry …`, `pip install --index-url …`,
-  `ANTHROPIC_BASE_URL=…`, bir proxy); sunucunun sertifikasını denetlememek (`curl -k`,
-  `NODE_TLS_REJECT_UNAUTHORIZED=0`, `git config http.sslVerify false`); dinamik kod (`iex`, `eval`,
-  `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak
-  gibi GitHub'da herkesin göreceği işlemler; Claude Code ayarlarına dokunmak; çok uzun komutlar.
-- **DÜŞÜK**, bağlam için — ağ erişimi, tek tek dosya silmek ya da taşımak, git geçmişini yeniden
-  yazmak.
+  araçları ve internetteki bir klasörü ağ sürücüsü gibi açmak (`\\host@SSL\…`); PowerShell betik politikasını
+  devre dışı bırakmak; macOS karantina işaretini kaldırmak (`xattr -d`); bir terminali bağlantıyı bilen
+  herkese açmak (`tmate`, `sshx`, `ttyd bash`); uzun boş satır ya da boşluk dizileriyle gözden kaçırılan
+  içerik.
+- **Bilgisayar:** kapatmak, yeniden başlatmak, sahip olduğun tüm süreçlere sinyal göndermek (`kill -1`).
 
-Komut, içinde kelime aranarak değil komut olarak okunur: `git commit -m "graceful shutdown"`,
-`npm publish --dry-run`, `cat .env.example` ve `curl … | python3 -m json.tool` (indirileni çalıştırmıyor,
-veri olarak okuyor) DÜŞÜK kalır; kendi API'ni denediğin `curl -d … http://localhost:3000/…` ile oraya
-yapılan `curl -X DELETE` ve kendi kaydını gösterdiğin `npm config set registry http://localhost:4873` da
-öyle. Dosya yazan bir komut — yönlendirme, `tee`, `cp`, `curl -o`, `sed -i`, tek satırlık bir betik — o
-yola yapılan dosya yazımı gibi değerlendirilir.
+**ORTA komutlar**
 
-**Dosya yazma** — yollar önce oturumun klasörüne göre çözülür; böylece `.claude//settings.json`,
+- **Yeniden yapılacak olanı silmek:** bu bilgisayarda yalnızca `node_modules`, bir önbellek ya da git'in yok
+  saydığı `dist`, `build`, `target`.
+- **Dışarı veri göndermek:** `curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, `ssh`'a verilen bir dosya, FTP,
+  `Send-MailMessage`.
+- **Paket kurmak** ya da paket deposundan indirip doğrudan çalıştırmak (`npm i`, `npx -y`, `pip install`,
+  `cargo add`, `winget install`, `brew install` …).
+- **Verin için başka yollar:** bilgisayarı internete açmak (`ngrok`, `cloudflared tunnel run`, `code tunnel`,
+  `tailscale funnel`, `ssh -R`); kurulumları, bir modelin isteklerini ya da bütün trafiği başka bir sunucudan
+  geçirmek (`npm config set registry …`, `pip install --index-url …`, `ANTHROPIC_BASE_URL=…`, bir proxy);
+  sunucunun sertifikasını denetlememek (`curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`,
+  `git config http.sslVerify false`).
+- **Başkalarının göreceği:** `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak gibi GitHub'da
+  herkese açık işlemler.
+- **Ayarlar ve süreçler:** kayıt defteri değişiklikleri ve `setx`; süreçleri zorla ya da adıyla sonlandırmak
+  (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); Claude Code ayarlarına dokunmak; bir ajanın
+  MCP sunucularının anahtarlarını taşıyabilen ayar dosyası (`~/.claude.json`); ortam değişkenlerini dökmek.
+- **Başka yerdeki veri:** hedefte dosya silen eşitlemeler (`aws s3 sync --delete`, `rsync --delete`), bulutta
+  kimin neye erişebileceğini değiştirmek (`aws iam create-user`), adına göre veritabanını sıfırlayan bir betik
+  (`npm run db:reset`).
+- **Okuması zor olan:** dinamik kod (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`) ve çok uzun
+  komutlar.
+
+**DÜŞÜK**, bağlam için: ağ erişimi, tek tek dosya silmek ya da taşımak, git geçmişini yeniden yazmak.
+
+**Dosya yazma.** Yollar önce oturumun klasörüne göre çözülür: `.claude//settings.json`,
 `./.git/hooks/pre-commit` ya da `../../usr/local/bin/git` düz yazılışlarıyla aynı kurallara takılır,
-`~/../../etc/cron.d/x` ya da `$HOME/../..` da gerçekte vardığı yere sayılır. Claude Code ayar
-dosyaları (`~/.claude` içinde ya da `CLAUDE_CONFIG_DIR`'in gösterdiği klasörde), Codex'in ve
-Cursor'un hook dosyaları, Gemini CLI'nin ve Qwen Code'un `settings.json` dosyaları, Copilot CLI'nin
-hook klasöründeki dosyalar, Antigravity'nin `hooks.json` dosyası, Amp'in ve OpenCode'un eklenti
-klasörleri, Nobi'nin kendi dosyaları ve `~/.ssh` altındaki her şey için KRİTİK; Claude Code hook,
-agent, komut, skill ve eklentileri (Gemini CLI'nin ve Qwen Code'un komut ve eklentileri, bir
-projenin `.opencode` ya da `.amp` eklentileri ve `.github/hooks` da), `.mcp.json`, git hook'ları ve
-git ayarı, kabuk profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları
-(macOS anahtar zinciri dahil) ve özel anahtar, ters kabuk ya da görünmez karakter içeren içerik için
-YÜKSEK; CI iş akışları, `CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall`
-ve bir `package.json`'daki `prepare`), sonradan bir şeyi kendiliğinden çalıştıranlar (`folderOpen` taşıyan
-bir VS Code görevi, direnv'in `.envrc`'si, bir dev container'ın `initializeCommand`'ı,
-`.pre-commit-config.yaml`, `lefthook.yml`), koda gömülmüş görünen sırlar ve proje klasörü dışındaki her
-şey için ORTA; `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK.
-`.env.example` gibi şablonlar yol kurallarını tetiklemez.
+`~/../../etc/cron.d/x` ya da `$HOME/../..` da gerçekte vardığı yere sayılır. `.env.example` gibi şablonlar bu
+kuralları tetiklemez.
 
-**Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları ve diğer özel anahtarlar, `.env`, kimlik dosyaları,
-bulut ve Kubernetes ayarları, kabuk geçmişi, tarayıcı çerezleri, kayıtlı girişler ve ne olursa olsun
-Nobi'nin sakladığı silinmiş dosyalar), MCP sunucularının anahtarlarını taşıyabilen ajan ayarları için ORTA
+- **KRİTİK:** Claude Code ayar dosyaları (`~/.claude` içinde ya da `CLAUDE_CONFIG_DIR`'in gösterdiği
+  klasörde), Codex'in ve Cursor'un hook dosyaları, Gemini CLI'nin ve Qwen Code'un `settings.json` dosyaları,
+  Copilot CLI'nin hook klasöründeki dosyalar, Antigravity'nin `hooks.json` dosyası, Amp'in ve OpenCode'un
+  eklenti klasörleri, Nobi'nin kendi dosyaları ve `~/.ssh` altındaki her şey.
+- **YÜKSEK:** Claude Code hook, agent, komut, skill ve eklentileri (Gemini CLI'nin ve Qwen Code'un komut ve
+  eklentileri, bir projenin `.opencode` ya da `.amp` eklentileri ve `.github/hooks` da), `.mcp.json`, git
+  hook'ları ve git ayarı, kabuk profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır
+  dosyaları (macOS anahtar zinciri dahil) ve özel anahtar, ters kabuk ya da görünmez karakter içeren içerik.
+- **ORTA:** CI iş akışları, `CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall` ve bir
+  `package.json`'daki `prepare`), sonradan bir şeyi kendiliğinden çalıştıranlar (`folderOpen` taşıyan bir VS
+  Code görevi, direnv'in `.envrc`'si, bir dev container'ın `initializeCommand`'ı, `.pre-commit-config.yaml`,
+  `lefthook.yml`), koda gömülmüş görünen sırlar ve proje klasörü dışındaki her şey.
+- **DÜŞÜK:** `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları.
+
+**Dosya okuma.** Sırlar için YÜKSEK (SSH anahtarları ve diğer özel anahtarlar, `.env`, kimlik dosyaları, bulut
+ve Kubernetes ayarları, kabuk geçmişi, tarayıcı çerezleri, kayıtlı girişler ve ne olursa olsun Nobi'nin
+sakladığı silinmiş dosyalar), MCP sunucularının anahtarlarını taşıyabilen ajan ayarları için ORTA
 (`~/.claude.json`, `.cursor/mcp.json`).
 
-**Web** — bilinen veri sızdırma servisleri için YÜKSEK, çıplak IP adresleri ve çok uzun sorgu
-dizgileri için ORTA, şifresiz `http://` için DÜŞÜK.
+**Web.** Bilinen veri sızdırma servisleri için YÜKSEK, çıplak IP adresleri ve çok uzun sorgu dizgileri için
+ORTA, şifresiz `http://` için DÜŞÜK.
 
-**MCP araçları** — araç adının (sunucu adından sonraki) kelimelerine bakılır: silme, kaldırma, çöpe
-atma, yok etme, düşürme, temizleme, sıfırlama, sonlandırma, iptal gibi bir şey söylüyorsa (delete,
-remove, trash, destroy, drop, purge, wipe, terminate, revoke…) YÜKSEK; bir şey gönderiyor,
-yayınlıyor, itiyor, oluşturuyor, güncelliyor, yüklüyor, ödüyor, dağıtıyor, taşıyor ya da
-çalıştırıyorsa ORTA; gerisi DÜŞÜK. Argümanları da denetlenir: bir komut, bir URL, bir dosya yolu ya
-da SQL (`execute_sql` çağrısındaki `DROP TABLE`, `TRUNCATE users` ya da `WHERE`'siz bir `UPDATE`
-YÜKSEK). Nobi'nin tanımadığı bir araç bütün argümanlarıyla gösterilir ve eşleştirilir.
+**MCP araçlarında** araç adının (sunucu adından sonraki) kelimelerine bakılır: silme, kaldırma, çöpe atma, yok
+etme, düşürme, temizleme, sıfırlama, sonlandırma, iptal gibi bir şey söylüyorsa (delete, remove, trash,
+destroy, drop, purge, wipe, terminate, revoke…) YÜKSEK; bir şey gönderiyor, yayınlıyor, itiyor, oluşturuyor,
+güncelliyor, yüklüyor, ödüyor, dağıtıyor, taşıyor ya da çalıştırıyorsa ORTA; gerisi DÜŞÜK. Argümanları da
+denetlenir: bir komut, bir URL, bir dosya yolu ya da SQL (`execute_sql` çağrısındaki `DROP TABLE`,
+`TRUNCATE users` ya da `WHERE`'siz bir `UPDATE` YÜKSEK). Nobi'nin tanımadığı bir araç bütün argümanlarıyla
+gösterilir ve eşleştirilir.
 
-**Bilgisayar kullanımı** — Claude'un `computer-use`'u, `claude-in-chrome`'u ve uygulamasındaki tarayıcı
-bölmesi ile Codex'inki ve Copilot CLI'ninki için aracın adına değil, adımın ne yaptığına bakılır. Ekran
-görüntüsü almak, kaydırmak, imleci gezdirmek, tıklamak ve yazmak DÜŞÜK. YÜKSEK: ajanın kendi cümlesine göre,
-cümlenin ilk sözüyle, gönderen, yayınlayan, ödeyen, sipariş veren, para aktaran, silen ya da imzalayan adım
-(*Sends the reply to Anna* öyle, *Opens the Delete menu* değil); cümlesinde parola, kod ya da kart geçen adım;
-kart numarası ya da anahtar yazan adım. ORTA: bir formu göndermek, kabul etmek, kurmak ve paylaşmak, bir
-sayfaya dosya vermek, sayfada iş yapan kod, Codex'in ve Copilot CLI'nin kodla yaptığı her şey ve programdan
-çıkaran kısayollar (`Win+R`, `Cmd+Boşluk`, `Alt+F4`). Yazılan bir komut, terminalde KRİTİK olacaksa burada da
-sayılır; toplu adımlarda en kötüsü geçerlidir. Cümle seviyeyi yükseltebilir, hiç düşüremez. Nobi ekranı
-görmez: yanında cümle olmayan ya da cümlesi İngilizce olmayan bir *Öde* tıklaması herhangi bir tıklamadır;
-Codex'in ve Copilot CLI'nin kodunun içindekiler de öyle.
+**Bilgisayar kullanımında** (Claude'un `computer-use`'u, `claude-in-chrome`'u ve uygulamasındaki tarayıcı
+bölmesi ile Codex'inki ve Copilot CLI'ninki) aracın adına değil, adımın ne yaptığına bakılır:
 
-**Görünmez karakterler** — görünmez ya da yön değiştiren bir karakter nerede olursa olsun YÜKSEK:
-bir komutta, yazılan içerikte, bir dosya yolunda ya da glob'da, bir web adresinde ya da aramada,
-ya da bir aracın argümanlarında. İşi olan birkaçı (bir emojinin ya da Farsça bir kelimenin içindeki
-birleştirici, bir emojinin seçicisi, İngiltere, İskoçya ve Galler bayrakları) sıradan metindir.
+- **YÜKSEK:** ajanın kendi cümlesine göre, cümlenin ilk sözüyle, gönderen, yayınlayan, ödeyen, sipariş veren,
+  para aktaran, silen ya da imzalayan adım (*Sends the reply to Anna* öyle, *Opens the Delete menu* değil);
+  cümlesinde parola, kod ya da kart geçen adım; kart numarası ya da anahtar yazan adım.
+- **ORTA:** bir formu göndermek, kabul etmek, kurmak ve paylaşmak, bir sayfaya dosya vermek, sayfada iş yapan
+  kod, Codex'in ve Copilot CLI'nin kodla yaptığı her şey ve programdan çıkaran kısayollar (`Win+R`,
+  `Cmd+Boşluk`, `Alt+F4`).
+- **DÜŞÜK:** ekran görüntüsü almak, kaydırmak, imleci gezdirmek, tıklamak ve yazmak.
+- Yazılan bir komut, terminalde KRİTİK olacaksa burada da sayılır; toplu adımlarda en kötüsü geçerlidir.
+- Cümle seviyeyi yükseltebilir, hiç düşüremez. Nobi ekranı görmez: yanında cümle olmayan ya da cümlesi
+  İngilizce olmayan bir *Öde* tıklaması herhangi bir tıklamadır; Codex'in ve Copilot CLI'nin kodunun
+  içindekiler de öyle.
 
-**Birleşimler** — aynı istekte bir sır ve dışarı giden bir yol varsa KRİTİK; sır gövdede de olsa
-adreste de olsa (`curl "https://…/?k=$(cat ~/.ssh/id_rsa)"`). Sığması için kesilmek zorunda kalınan
-bir istek YÜKSEK; motorun tamamını okuyamayacağı kadar karışık bir komut da YÜKSEK (hepsini kendin
-kontrol et). Bu üçü kapatılamaz, onları oluşturan kategoriler kapatılsa bile; diğer bütün
-kategoriler **Ayarlar → Güvenlik → Risk kategorileri**'nden tek tek kapatılabilir. Aynı sayfada, her
-araç için bir isteği motorun yapacağı gibi puanlayan bir test alanı da var.
+**Görünmez karakterler.** Görünmez ya da yön değiştiren bir karakter nerede olursa olsun YÜKSEK'tir: bir
+komutta, yazılan içerikte, bir dosya yolunda ya da glob'da, bir web adresinde ya da aramada, bir aracın
+argümanlarında. İşi olan birkaçı (bir emojinin ya da Farsça bir kelimenin içindeki birleştirici, bir emojinin
+seçicisi, İngiltere, İskoçya ve Galler bayrakları) sıradan metindir.
+
+**Kapatılamayan üç şey:** aynı istekte bir sır ve dışarı giden bir yol varsa KRİTİK, sır gövdede de olsa
+adreste de olsa (`curl "https://…/?k=$(cat ~/.ssh/id_rsa)"`); sığması için kesilmek zorunda kalınan bir istek
+YÜKSEK; motorun tamamını okuyamayacağı kadar karışık bir komut da YÜKSEK (hepsini kendin kontrol et). Diğer
+her kategorinin **Ayarlar → Güvenlik → Risk kategorileri**'nde bir anahtarı var. Aynı sayfada, her araç için
+bir isteği motorun yapacağı gibi puanlayan bir test alanı da var.
 
 </details>
 
@@ -377,11 +422,11 @@ araç için bir isteği motorun yapacağı gibi puanlayan bir test alanı da var
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-rules-day.webp"><img src="media/tr/settings-rules.webp" width="760" alt="Ayarlar'daki Kurallar sayfası: her birinde isteklerine kaç kez izin verildiği ya da kaç kez reddedildiği yazan ve Kuralı ekle düğmesi olan üç önerilen kural, altında aracı, deseni ve eylemiyle numaralı kurallar"></picture>
 </p>
 
-Kurallar, kart gösterilmeden önce yukarıdan aşağı denenir; ilk eşleşen kazanır — bir yolun
-çözülmesi reddetme kuralını hiçbir zaman bir soruya çevirmesin diye tek bir istisnayla: eşleşen ilk
-kural bir dosya yolunu yalnızca vardığı yerle (yazıldığı hâliyle değil) ya da bir MCP aracının
-argümanlarındaki bir yolu yalnızca tek başına yakalamışsa ve reddetmiyorsa, aşağıda isteği kapsayan
-bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını verir).
+Kurallar, kart gösterilmeden önce yukarıdan aşağı denenir; ilk eşleşen kazanır. Tek bir istisna vardır, bir
+yolun çözülmesi reddetme kuralını hiçbir zaman bir soruya çevirmesin diye. Eşleşen ilk kural bir dosya yolunu
+yalnızca vardığı yerle (yazıldığı hâliyle değil) ya da bir MCP aracının argümanlarındaki bir yolu yalnızca tek
+başına yakalamışsa ve reddetmiyorsa, aşağıda isteği kapsayan bir reddetme kuralı karar verir. Kural test
+alanındaki not ikisinin de adını verir.
 
 Aynı sayfadaki **Kural dosyası**, kurallarını tek bir dosyaya aktarır ve başkasınınkini içe alır.
 Dışa aktarılan dosyada kuralların klasörü yer almaz. İçe alma, dosyadaki kuralları listeler ve
@@ -398,53 +443,53 @@ kapalı gelir, yani paylaşılan bir dosya sen kuralı okuyup açana kadar hiçb
 <details>
 <summary><b>Desenler nasıl eşleşir</b></summary>
 
-- **İle başlar** bir kelime sınırında biter: `npm test`, `npm test -- --watch` ile eşleşir,
-  `npm testing` ile eşleşmez.
-- **Glob** (`*` ve `?`) satır sonlarının da üstünden geçer; böylece komuta eklenen bir satır sonu
-  bir yasak kuralını atlatamaz. Düzenleyici glob ve regex desenlerini kuralların kullandığı motorla
-  denetler ve hatalı yeri gösterir.
-- **İzin veren ya da seviyeyi düşüren bir kural tek bir komutu kapsar.** *İle başlar*, *içerir*,
-  glob ya da boş desenle kurulan bir izin kuralı (ya da seviyeyi düşüren bir kural), komut desenin
-  kendisinin içerdiğinden fazla komut çalıştırıyorsa eşleşmez: satır sonu, `;`, `&&`, `||`, `|`,
-  `&`, ters tırnak, `$(`, `<(` ve `>(` ya da PowerShell, fish ve zsh'in içinde komut çalıştırdığı
-  ayraçlar — `( )`, `@( )`, `{ }`, `=( )` ve glob niteleyicileri; böylece `npm test` yanında
-  `(iwr …)` taşıyamaz. Regex ile kurulan bir izin kuralı yalnızca eşleştiği kısmı kapsar, komutun
-  onun ötesinde çalıştırdığı hiçbir şeyi kapsamaz: `^git status`, `git status; rm -rf ~`'a izin
-  vermez. *Tam eşit* desenler tam olarak yazdıklarını söyler; yasaklayan, her zaman sorduran ve
-  seviyeyi yükselten kurallar her yerde eşleşir.
-- **Boş desen** o aracın her isteğiyle eşleşir ("MCP araçları için her seferinde sor" şablonu buna
-  dayanır); her araç için boş desenli bir kuralı kaydetmeden önce düzenleyici seni uyarır.
-- **Bir yol, vardığı yer sayılır.** Nobi bir yolun gerçekte nereye vardığını çıkarır: `..`, `.`,
-  `~` ve `$HOME` (`%USERPROFILE%`) çözülür, göreli yollar oturumun klasöründen başlar. Bir dosya
-  için izin veren ya da seviyeyi düşüren bir kural (ve bir "tekrar sorma" izni) yolla hem yazıldığı
-  hâliyle hem de vardığı yerle eşleşmek zorundadır; böylece `..` bir kuralın gösterdiği klasörden
-  dışarı tırmanamaz: `Write /work/app/*`, `/work/app/../../etc/hosts`'u kapsamaz; `Write ~/*` da
-  aslında `/etc/x` olan `~/../../etc/x`'i kapsamaz. Nobi'nin yerini bilemediği bir klasörün
-  (başka bir kullanıcının `~bob`'u, `%APPDATA%`) üstüne tırmanan bir yol böyle bir kuralla asla
-  geçmez. Yasaklayan, her zaman sorduran ve seviyeyi yükselten kuralların ise yolla yazıldığı ya da
-  vardığı hâliyle eşleşmesi yeter; böylece klasörlerine tırmanarak giren bir yolu da yakalarlar ve
-  projeye göre yazılmış böyle bir kural (`src/secrets/*`) aynı dosyayı tam yoluyla yazıldığında da
-  yakalar. Bu kurallar yolun şu başka yazılışlarıyla da eşleşir: baştaki fazladan eğik çizgiler
-  (`//etc/x`), Linux'ta bir sürecin kök klasörü (`/proc/self/root/etc/x`), macOS'ta `/private/etc/x`,
-  Windows aygıt ve nesne yöneticisi yolları (`\\?\C:\x`, `\\.\C:\x`, `\??\C:\x`,
-  `\\?\UNC\sunucu\paylasim\x`), bu bilgisayarın yönetim paylaşımları (`\\localhost\C$\x`,
-  `\\127.0.0.1\C$\x`), Windows adlarının sonundaki nokta, boşluk ve `::$DATA` (`C:\Windows.\x`) ve
-  kuralın adını verdiği bir klasörün ya da dosyanın 8.3 kısa adı (`C:\Program Files\*` için
-  `C:\PROGRA~1\x`). Başkası değil: bağlantılar (symlink), junction'lar, bağlama noktaları, subst
-  sürücüleri, bilgisayarın kendi adıyla ulaşılan paylaşımlar ve kuralın adını vermediği klasörlerin
-  kısa adları izlenmez; bir komut kuralı da komutun metniyle yazıldığı gibi eşleşir. Göreli bir yol
-  için "tekrar sorma" izni yalnızca o dosyayı kapsar, başka bir klasördeki aynı adı değil; bir Glob
-  isteği de klasörünün altına yazılmış deseniyle (`/work/app/src/**/*.rs`) gösterilir ve
-  eşleştirilir.
-- **Bir MCP aracının yolları da sayılır.** Bir MCP aracına (ya da Nobi'nin tanımadığı bir araca)
-  yazılmış kural, argümanlarla yazıldıkları gibi, bütün olarak eşleşir. Deseni olan, izin veren ya
-  da seviyeyi düşüren bir kural, argümanlardaki bir yol `..` ile yukarı çıkıyorsa geri çekilir
-  (`file://` adresi gösterdiği yol olarak okunur, `%2e%2e` dahil): `mcp__filesystem__*` için
-  `/work/app/` içeren kuralı `{"path": "/work/app/../other/x"}` isteğini kapsamaz, o istek sana
-  gelir. Yasaklayan, her zaman sorduran ve seviyeyi yükselten kurallar argümanlardaki her yolla tek
-  başına da eşleşir — yazıldığı gibi, vardığı yerde ve yukarıdaki başka yazılışlarıyla — böylece
-  `/etc/*`, `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar. Boş desenli bir kural,
-  eskisi gibi aracın her isteğini kapsar.
+- **İle başlar** bir kelime sınırında biter: `npm test`, `npm test -- --watch` ile eşleşir, `npm testing` ile
+  eşleşmez.
+- **Glob** (`*` ve `?`) satır sonlarının da üstünden geçer; böylece komuta eklenen bir satır sonu bir yasak
+  kuralını atlatamaz. Düzenleyici glob ve regex desenlerini kuralların kullandığı motorla denetler ve hatalı
+  yeri gösterir.
+- **Boş desen** o aracın her isteğiyle eşleşir ("MCP araçları için her seferinde sor" şablonu buna dayanır);
+  her araç için boş desenli bir kuralı kaydetmeden önce düzenleyici seni uyarır.
+- **İzin veren ya da seviyeyi düşüren bir kural tek bir komutu kapsar.** *İle başlar*, *içerir*, glob ya da
+  boş desenle, komut desenin kendisinin içerdiğinden fazla komut çalıştırıyorsa eşleşmez: satır sonu, `;`,
+  `&&`, `||`, `|`, `&`, ters tırnak, `$(`, `<(` ve `>(` ya da PowerShell, fish ve zsh'in içinde komut
+  çalıştırdığı ayraçlar (`( )`, `@( )`, `{ }`, `=( )` ve glob niteleyicileri); böylece `npm test` yanında
+  `(iwr …)` taşıyamaz. Regex yalnızca eşleştiği kısmı kapsar, komutun onun ötesinde çalıştırdığı hiçbir şeyi
+  kapsamaz: `^git status`, `git status; rm -rf ~`'a izin vermez. *Tam eşit* tam olarak yazdığını söyler.
+- **Yasaklayan, her zaman sorduran ya da seviyeyi yükselten bir kural** her yerde eşleşir.
+
+**Bir yol, vardığı yer sayılır.** `..`, `.`, `~` ve `$HOME` (`%USERPROFILE%`) çözülür, göreli yollar oturumun
+klasöründen başlar.
+
+- **İzin vermek ya da düşürmek için** bir kural (ve bir "tekrar sorma" izni) yolla hem yazıldığı hâliyle hem
+  de vardığı yerle eşleşmek zorundadır; böylece `..` bir kuralın gösterdiği klasörden dışarı tırmanamaz:
+  `Write /work/app/*`, `/work/app/../../etc/hosts`'u kapsamaz; `Write ~/*` da aslında `/etc/x` olan
+  `~/../../etc/x`'i kapsamaz. Nobi'nin yerini bilemediği bir klasörün (başka bir kullanıcının `~bob`'u,
+  `%APPDATA%`) üstüne tırmanan bir yol böyle bir kuralla asla geçmez.
+- **Yasaklamak, sordurmak ya da yükseltmek için** ikisinden biri yeter. Böyle bir kural, klasörüne tırmanarak
+  giren bir yolu da yakalar; projeye göre yazılmışsa (`src/secrets/*`) aynı dosyayı tam yoluyla yazıldığında
+  da yakalar.
+- **Böyle bir kural şu başka yazılışları da tanır:** baştaki fazladan eğik çizgiler (`//etc/x`), Linux'ta bir
+  sürecin kök klasörü (`/proc/self/root/etc/x`), macOS'ta `/private/etc/x`, Windows aygıt ve nesne yöneticisi
+  yolları (`\\?\C:\x`, `\\.\C:\x`, `\??\C:\x`, `\\?\UNC\sunucu\paylasim\x`), bu bilgisayarın yönetim
+  paylaşımları (`\\localhost\C$\x`, `\\127.0.0.1\C$\x`), Windows adlarının sonundaki nokta, boşluk ve
+  `::$DATA` (`C:\Windows.\x`) ve kuralın adını verdiği bir klasörün ya da dosyanın 8.3 kısa adı
+  (`C:\Program Files\*` için `C:\PROGRA~1\x`).
+- **İzlenmeyenler:** bağlantılar (symlink), junction'lar, bağlama noktaları, subst sürücüleri, bilgisayarın
+  kendi adıyla ulaşılan paylaşımlar ve kuralın adını vermediği klasörlerin kısa adları. Bir komut kuralı da
+  komutun metniyle yazıldığı gibi eşleşir.
+- **Göreli bir yol için "tekrar sorma" izni** yalnızca o dosyayı kapsar, başka bir klasördeki aynı adı değil.
+  Bir Glob isteği klasörünün altına yazılmış deseniyle (`/work/app/src/**/*.rs`) gösterilir ve eşleştirilir.
+
+**Bir MCP aracının yolları da sayılır.** Bir MCP aracına (ya da Nobi'nin tanımadığı bir araca) yazılmış kural,
+argümanlarla yazıldıkları gibi, bütün olarak eşleşir; deseni boşsa aracın her isteğini kapsar.
+
+- **İzin vermek ya da düşürmek için** yazılmış, deseni olan bir kural, argümanlardaki bir yol `..` ile yukarı
+  çıkıyorsa geri çekilir (`file://` adresi gösterdiği yol olarak okunur, `%2e%2e` dahil): `mcp__filesystem__*`
+  için `/work/app/` içeren kuralı `{"path": "/work/app/../other/x"}` isteğini kapsamaz, o istek sana gelir.
+- **Yasaklamak, sordurmak ya da yükseltmek için** yazılmış bir kural argümanlardaki her yolla tek başına da
+  eşleşir, yazıldığı gibi, vardığı yerde ve yukarıdaki başka yazılışlarıyla; böylece `/etc/*`,
+  `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar.
 
 </details>
 
@@ -453,19 +498,26 @@ ve paket yayınlamayı yasakla, Claude'un `.env` dosyalarını Read ile okuması
 yollar yine karta gelir: motor onları YÜKSEK sayar), `rm -rf`'yi her zaman KRİTİK say, MCP
 araçları için her seferinde sor.
 
-**Proje güveni** (Ayarlar → Kurallar) — *güvenilir*: DÜŞÜK istekler tavan izin veriyorsa kendiliğinden geçer;
-*normal*: varsayılan; *sıkı*: her istek bir seviye yüksek sayılır (ORTA YÜKSEK'e, YÜKSEK KRİTİK'e çıkar).
+**Proje güveni** (Ayarlar → Kurallar) üç kademelidir:
+
+- *güvenilir*: DÜŞÜK istekler tavan izin veriyorsa kendiliğinden geçer;
+- *normal*: varsayılan;
+- *sıkı*: her istek bir seviye yüksek sayılır (ORTA YÜKSEK'e, YÜKSEK KRİTİK'e çıkar).
+
 Bilgisayarın tamamı, yani `/` ya da ev klasörünün bulunduğu sürücü, güvenilir yapılamaz. İç içe klasörlerde en
-özel olan geçerlidir; aynı klasör için iki kayıt (`/w/app` ve `/w/app/`) sıraları ne olursa olsun daha sıkı
-olan sayılır. Tırnak ya da boşluklarla yapıştırılan veya içe aktarılan bir klasör (`"C:\src\app"`) önce
-temizlenir. `/srv/App` ile `/srv/app`'in iki ayrı klasör olduğu Linux'ta güven — ve bir klasörde izin veren ya
-da riski düşüren bir kural — yalnızca tam yazıldığı gibi büyük/küçük harfli klasör için geçerlidir; sıkılık ve
-reddeden, soran ya da riski yükselten bir kural her yazılışı kapsar.
+özel olan geçerlidir; aynı klasör için iki kayıt (`/w/app` ve `/w/app/`) daha sıkı olan sayılır. `/srv/App`
+ile `/srv/app`'in iki ayrı klasör olduğu Linux'ta güven ve izin veren ya da riski düşüren bir kural yalnızca
+tam yazıldığı gibi büyük/küçük harfli klasör için geçerlidir; sıkılık ve reddeden, soran ya da yükselten bir
+kural her yazılışı kapsar.
 
 **Otomatik izin** (Ayarlar → Güvenlik) — *Kapalı*, *Sadece DÜŞÜK* (varsayılan) ya da
 *DÜŞÜK + ORTA*. Kuralların, güvenilir projelerin ve oturum izinlerinin sensiz onaylayabileceği en yüksek riski
 belirler. YÜKSEK ve KRİTİK asla otomatik onaylanmaz: sınır Rust'ta durur ve elle düzenlenmiş bir
 ayar dosyası onu kaldıramaz.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-security-day.webp"><img src="media/tr/settings-security.webp" width="760" alt="Ayarlar'daki Güvenlik sayfası: Sadece DÜŞÜK'e ayarlı otomatik izin ve her risk seviyesinin ne istediği; altında, ajan kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı fren"></picture>
+</p>
 
 ### Nobi'nin önerdiği kurallar
 
@@ -506,22 +558,21 @@ bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi ön
 En üstte, ajanların komutlarının sildikleri ya da git'e attırdıkları durur, her birinin yanında **Geri al**
 ile ([Nobi neleri, ne kadar saklar](#ajanın-sildiğini-geri-alma)).
 
-Her izin isteği kayda geçer: ne zaman, hangi ajan, hangi proje ve araç, hedef (en fazla 4.000 karakter,
-sırlar maskeli), risk ve bulgular, karar, kararı kimin verdiği ve ne kadar sürdüğü — süresi dolan,
-terminale giden ya da cevabı Claude Code'a hiç ulaşmayan istekler dahil. Sözcükleri hangi sırayla, Türkçe
-harflerle ya da onlarsız yazarsan yaz arayabilir (`infra` yazınca `İNFRA-scripts` de bulunur), ajana,
-seviyeye ya da karara göre filtreleyebilir, günlük grafiklere — gün, yaz saati geçişleri dahil senin yerel
-takvim günündür — ve en sık görülen projelere, bulgulara ve araçlara bakabilirsin; eşleşen her şeyi CSV ya
-da JSON olarak dışa aktarabilirsin. CSV virgülle ya da — noktalı virgül bekleyen dillerdeki tablo
-programları için (örneğin Türkçe Excel) — noktalı virgülle ayrılır ve açması güvenlidir: formül gibi
-okunacak hücreler etkisiz hâle getirilir.
+**Her izin isteği kayda geçer:** ne zaman, hangi ajan, hangi proje ve araç, hedef (en fazla 4.000 karakter,
+sırlar maskeli), risk ve bulgular, karar, kararı kimin verdiği ve ne kadar sürdüğü. Süresi dolan, terminale
+giden ya da cevabı Claude Code'a hiç ulaşmayan istekler de içindedir.
 
-Geçmiş, [Nobi'nin veri klasöründeki](kurulum.md#10-dosyalar-nerede) `audit.jsonl` dosyasında durur;
-dosya 10 MB'a ulaşınca eski kayıtlar `audit.1.jsonl`'e taşınır. **Ayarlar → Geçmiş**'ten
-kapatılabilir ya da temizlenebilir. Bozuk bir satır dosyanın tamamını değil yalnız kendini kaybettirir;
-macOS ve Linux'ta dosyayı yalnız senin hesabın okuyabilir. Unix izinleri olmayan bir dosya sistemi (FAT,
-exFAT, bazı ağ paylaşımları) bunun dışındadır: orada Nobi klasörü olduğu gibi kullanır ve bunu kayıt
-dosyasına yazar.
+- **Ara:** sözcükleri hangi sırayla, Türkçe harflerle ya da onlarsız yazarsan yaz (`infra` yazınca
+  `İNFRA-scripts` de bulunur); ajana, seviyeye ya da karara göre filtrele.
+- **Grafikler** günleri yerel takvimine göre, en sık görülen projeleri, bulguları ve araçları da gösterir.
+- **Dışa aktar:** eşleşen her şey CSV ya da JSON olur. CSV virgülle ya da noktalı virgül bekleyen dillerdeki
+  tablo programları için (örneğin Türkçe Excel) noktalı virgülle ayrılır ve açması güvenlidir: formül gibi
+  okunacak hücreler etkisiz hâle getirilir.
+- **Yeri** [Nobi'nin veri klasöründeki](kurulum.md#10-dosyalar-nerede) `audit.jsonl` dosyasıdır; 10 MB'a
+  ulaşınca eski kayıtlar `audit.1.jsonl`'e taşınır. **Ayarlar → Geçmiş**'ten kapatılabilir ya da
+  temizlenebilir. Bozuk bir satır dosyanın tamamını değil yalnız kendini kaybettirir. macOS ve Linux'ta
+  dosyayı yalnız senin hesabın okuyabilir; Unix izinleri olmayan bir dosya sistemi (FAT, exFAT, bazı ağ
+  paylaşımları) bunun dışındadır, orada Nobi klasörü olduğu gibi kullanır ve bunu kayıt dosyasına yazar.
 
 **Haftalık özet** geçen haftanın sayılarını geçmişinden bir kez gösterir: pazartesi sabahından sonra, ada boş
 olduğu ilk anda. Tepsi menüsündeki **Haftalık özet** onu her gün açar, **Ayarlar → Geçmiş** kapatır. **Görsel
@@ -555,6 +606,11 @@ Yine de kimseye sorulmadan çalışanlar oturumun sayfasında sayılır. YÜKSEK
 işaretlenir ve **Ayarlar → Geçmiş**'te yer alır.
 
 ### Ajanın sildiğini geri alma
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/delete-day.webp"><img src="media/tr/delete.webp" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/restore-day.webp"><img src="media/tr/restore.webp" width="49%" alt="Turu bitmiş bir oturumun sayfası: kopyalama düğmesiyle ajanın son cevabı ve Geri alınabilir başlığının altında, her birinin yanında Geri al düğmesi olan iki silme"></picture>
+</p>
 
 Bir komut dosya silmeden ya da git'e değişikliklerini attırmadan önce (`git reset --hard`,
 `git checkout -- .`, `git restore .`, `git clean`) Nobi onları saklar. Yerlerine koymak için **Geri al**'a
@@ -595,19 +651,20 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
   her biri en çok 4.000 karakterdir.
 - **Turu bittiyse** Claude Code mesajını, hangi terminalde çalışırsa çalışsın, oraya sen yazmışsın gibi hemen
   alır; üstünde *Prompt from the nobi plugin* yazar. Terminaldeki taslağına dokunulmaz. Bunun için Claude Code
-  2.1.287 ya da yenisi ve Nobi 4.6'dan beri yapılmış ya da yenilenmiş bir bağlantı gerekir: eksik olanı
-  kutunun altındaki satır söyler. Claude Code'u Esc ile durdurduysan kendiliğinden hiçbir şeye başlamaz: o
-  zaman mesaj, boşsa, terminalin kendi kutusunda durur, Enter gönderir. tmux'ta ve uzaktan kumandası açık
-  kitty'de Nobi boş kutuya kendisi yazar, Claude Code eski olsa da. Codex mesajı, sürümünde varsa, hangi
-  terminalde olursa olsun kendi komutuyla (`codex queue`) alır.
+  2.1.287 ya da yenisi ve güncel bir bağlantı gerekir: eksik olanı kutunun altındaki satır söyler.
+  - Claude Code'u Esc ile durdurduysan kendiliğinden hiçbir şeye başlamaz. O zaman mesaj, boşsa, terminalin
+    kendi kutusunda durur, Enter gönderir.
+  - tmux'ta ve uzaktan kumandası açık kitty'de Nobi boş kutuya kendisi yazar, Claude Code eski olsa da.
+  - Codex mesajı, sürümünde varsa, hangi terminalde olursa olsun kendi komutuyla (`codex queue`) alır.
 - **Bunların hiçbiri olmuyorsa** mesaj panoya konur, oturumun penceresi öne gelir, sen yapıştırırsın: bekleyen
   öteki ajanlarda ve Claude Code'da `/` ile başlayan bir mesajda böyledir, çünkü bir eklenti komut başlatamaz.
-- **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır. tmux'taki ya da
-  kitty'deki Claude Code ise, Esc'e basmışsın gibi, bir komutun ortasında bile hemen durur. Adanın üstündeki
-  kırmızı düğme, üç saniye içinde ikinci bir tıklamayla, çalışan bütün ajanları durdurur; bunun kısayolu
-  **Ayarlar → Kısayollar**'dadır ve sen seçene kadar boştur, tepsi menüsünde de **Bütün ajanları durdur** var.
-  Duran ajan bir sonraki mesajını bekler. Codex'e ve Copilot CLI'ye yalnızca durması söylenebilir; durana
-  kadar her adımları reddedilir.
+- **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır; ajan sonra bir sonraki
+  mesajını bekler. tmux'taki ya da kitty'deki Claude Code ise, Esc'e basmışsın gibi, bir komutun ortasında
+  bile hemen durur. Codex'e ve Copilot CLI'ye yalnızca durması söylenebilir; durana kadar her adımları
+  reddedilir.
+- **Çalışan bütün ajanları durdurmak için** adanın üstündeki kırmızı düğmeye bas, üç saniye içinde bir daha
+  bas. Tepsi menüsünde de **Bütün ajanları durdur** var; kısayolu **Ayarlar → Kısayollar**'dadır, sen seçene
+  kadar boştur.
 - **Cursor, Antigravity, Amp** ve kendi bağladığın araçlar çalışırken dinlemez: onlarda mesaj hep panoya
   gider, **Durdur** da yoktur.
 
@@ -659,6 +716,11 @@ kez söyler. **Göster** o dosyayı açar.
 
 ### Paketler ve MCP sunucuları
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/package-day.webp"><img src="media/tr/package.webp" width="49%" alt="npm install zod acme-cart-helpers için YÜKSEK bir kart: acme-cart-helpers çok yeni bir paket, ilk sürümü 2 gün önce çıkmış; zod 6 yıldır npm kaydında ve kurulum betiği yok"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/mcp-day.webp"><img src="media/tr/mcp.webp" width="49%" alt="github MCP sunucusunun bir aracı için YÜKSEK bir kart: sunucu daha önce izin verilenle aynı değil; önce npx -y @acme/github-mcp@1.4.0 idi, şimdi node ./tools/gh.js"></picture>
+</p>
+
 **Paket denetimi** (**Ayarlar → Güvenlik**; sen açana kadar kapalı) bir ajanın kurmak istediğini npm'e,
 PyPI'ye ya da crates.io'ya sorar. Kart da böyle bir paketin olup olmadığını, ne kadar eski olduğunu ve
 kurulurken bir betik çalıştırıp çalıştırmadığını yazar. Bir aydan yeni bir ad, çok bilinen bir paketinkine
@@ -678,24 +740,50 @@ değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi gör
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, Claude Code, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
 </p>
 
-Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. Esc ya da ✕ onu kapatır. Claude, ChatGPT,
-Perplexity ya da Copilot uygulaman varsa o, yoksa sitesi açılır; mesajın panoya da kopyalanır. Hangisinin
-mesajı hemen aldığını, hangisinde yapıştırmanın sana kaldığını [gizlilik
-politikası](../PRIVACY.md#ada-asistanı) söyler. **Burada sor**'u adada, **Ayarlar → Yapay zekâ**'da kimi
-seçtiysen o yanıtlar. **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 sisteminin diktesini
-başlatır (Windows ve macOS). Aynı kutuda `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki`
-ve `/ayarlar` Nobi'yi yönetir; ↑ ve ↓ önceki mesajları geri getirir.
+Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. ChatGPT, Claude, Gemini, Perplexity, Copilot,
+Grok, DeepSeek ya da Mistral olabilir: Claude, ChatGPT, Perplexity ya da Copilot uygulaman varsa o, yoksa
+sitesi açılır; mesajın panoya da kopyalanır. Hangisinin mesajı hemen aldığını, hangisinde yapıştırmanın sana
+kaldığını [gizlilik politikası](../PRIVACY.md#ada-asistanı) söyler.
+
+- **Burada sor**'u adada, **Ayarlar → Yapay zekâ**'da kimi seçtiysen o yanıtlar.
+- **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 sisteminin diktesini başlatır (Windows
+  ve macOS).
+- `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki` ve `/ayarlar` Nobi'yi yönetir; ↑ ve ↓
+  önceki mesajları geri getirir. Kutuyu Esc ya da ✕ kapatır.
 
 **Yeni bir Claude Code oturumu** oradan **Claude Code** ile, bir oturumun sayfasındaki **+** ile ya da hiç
 oturum yokken **Oturum başlat** ile başlar. Oturumlarının klasörlerinden birini ya da **Başka klasör…**'ü seç
-ve **Başlat**'a bas: terminalin orada `claude` ile açılır, yazdığın da ilk mesajı olur. Oturum kendi kabuğunda
-çalışır, yani takma adların ve `PATH`'in geçerlidir; Windows'ta Nobi `claude.exe`'yi (ya da npm'in
-`claude.cmd`'sini) kendi konsol penceresinde başlatır. Mesaj hiçbir zaman bir komut ya da `claude`'un bir
-seçeneği olarak okunmaz. Linux'ta terminal, ayarladıysan `$TERMINAL`; yoksa x-terminal-emulator, GNOME
-Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot ve xterm'den ilk bulunan; Mac'te
-Terminal.
+ve **Başlat**'a bas: terminalin orada `claude` ile açılır, yazdığın da ilk mesajı olur. O mesaj hiçbir zaman
+bir komut ya da `claude`'un bir seçeneği olarak okunmaz.
+
+Oturum kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir. Windows'ta Nobi `claude.exe`'yi
+(ya da npm'in `claude.cmd`'sini) kendi konsol penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta,
+ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
+Alacritty, WezTerm, foot ve xterm'den ilk bulduğunu.
 
 ## Maskot
+
+**Yirmi iki maskottan birini seçersin,** **Ayarlar → Maskot**'ta: on dördü hayvan, baykuştan tilkiye,
+Kangal'dan küçük bir ejderhaya; sekizi değil, robot, bulut, fener ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
+pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi ürettiği bir sesi vardır.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-mascot-day.webp"><img src="media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş, seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri, ve bir sıra kıyafet"></picture>
+</p>
+
+**Olan biteni gösterir.** İstekte el sallar, risklisinde kabarır, oturum bitince zıplar. Ajan çalışırken kitap
+okur, dizüstünde yazar, büyüteçle bakar.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/activities-day.webp"><img src="media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture>
+</p>
+
+**Yalnızca gösterir.** Onaylayınca yeşil bir tikin altında gülümser, reddedince kırmızı bir çarpının altında
+kaşlarını çatar. Kararın kendisi hep adadaki kartta verilir.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/reactions-day.webp"><img src="media/tr/reactions.webp" width="760" alt="Kararlara tepki veren altı maskot: baykuş, tilki ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; Kangal, aslan ve ejderha retten sonra kırmızı çarpının altında kaşlarını çatıyor"></picture>
+</p>
 
 ### Masaüstündeki maskot
 
@@ -715,12 +803,17 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
   Sistemin hareketi azaltacak biçimde ayarlıysa, orada ya da menüsünde daha fazlasını seçene kadar *Sakin*'dir.
+- **Görgüsü var.** Sen yazarken kıpırdamaz, ekranını bir film, oyun ya da sunum kaplayınca ortadan kaybolur.
+  Yanına yaptığın tıklama orada duran pencereye gider.
+- **Giyinir,** mevsime ya da senin seçimine göre; fareyle okşanınca sevinir.
 - **Arada bir kendiliğinden konuşur:** günaydın der, notlarını, etkinliklerini ve anılmaya değerse havayı
   söyler; yirmi dakika ya da daha uzun yokken biteni, üç dakikadır bekleyen ajanı, dışarı çıktığın saatlerden
-  yarım saat önce havayı haber verir. Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir
-  duraklamada: sen yazarken, görüşmedeyken, sessiz saatlerde ya da film izlerken konuşmaz. İlk sabah, her
-  sabah söyleyeyim mi diye sorar. **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot →
-  Kendiliğinden söyledikleri** de; üst üste iki kez okumadan bıraktığın bir hafta susar.
+  yarım saat önce havayı haber verir.
+  - Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir duraklamada: sen yazarken,
+    görüşmedeyken, sessiz saatlerde ya da film izlerken konuşmaz. İlk sabah, her sabah söyleyeyim mi diye
+    sorar.
+  - **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot → Kendiliğinden söyledikleri** de. Üst üste
+    iki kez okumadan bıraktığın bir hafta susar.
 - **Ona söylediğini bilir.** `bana Ada de`, seni adınla karşılasın; `doğum günüm 5 Mayıs`, mevsime göre
   giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
   **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
@@ -728,10 +821,13 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 ### Maskota sorma
 
 Masaüstündeki maskota tıkla ya da `Ctrl+Alt+Space`'e bas ve yaz. Sen yazarken balon, Enter'ın ne yapacağını ve
-başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin, Shift+Enter yeni satıra geçer. Balonu köşesindeki ✕
-kapatır; Esc, maskota bir daha tıklamak ve yeniden `Ctrl+Alt+Space` de. Bir konuşma, sen başka yerde
-çalışırken de kapatana kadar açık kalır; beş dakika içinde dönersen hâlâ oradadır. Maskot kendi anladığını
-hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
+başka ne olabileceğini gösterir; ↓ ve ↑ ile seçersin, Shift+Enter yeni satıra geçer. Masaüstünde maskot yoksa
+balon adanın yanında açılır.
+
+Balonu köşesindeki ✕ kapatır; Esc, maskota bir daha tıklamak ve yeniden `Ctrl+Alt+Space` de. Bir konuşma, sen
+başka yerde çalışırken de kapatana kadar açık kalır; beş dakika içinde dönersen hâlâ oradadır.
+
+Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için hiçbir yapay zekâya sormaz:
 
 | Yaz | Ne olur |
 | --- | --- |
@@ -783,18 +879,23 @@ Maskot** söyler.
 **Ekranını göster:** maskotun menüsünden ya da balonundaki **+**'nın altından **Ekranıma bak**'ı seç ya da ona
 bir kısayol ver (**Ayarlar → Kısayollar**). Balon, farenin bulunduğu ekranı Nobi'nin kendi pencereleri olmadan
 gösterir; birden çok ekranın varsa ötekine de geçebilirsin. Sorduğun yeri çerçevele ya da üstüne tıkla:
-yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi sorunu yaz. Sen sormadan hiçbir şey
-gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık duran bir sohbet de
-içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz; olmayan bir düğmenin
-adını da söyleyebilir.
+yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi sorunu yaz.
+
+Sen sormadan hiçbir şey gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık
+duran bir sohbet de içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz;
+olmayan bir düğmenin adını da söyleyebilir.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/look-day.webp"><img src="media/tr/look.webp" width="49%" alt="Tilkinin üstünde maskotun balonu, içinde ekranda çerçevelenen yer: “Güncelleme yüklenemedi” diyen bir ileti. Altında tek basış uzakta dört soru: Bu ne?, Ne yapmalıyım?, Yazısını çıkar ve Çevir"></picture>
+</p>
 
 **Yerini gösterir:** `nereye basacağım?` ya da `şimdi ne yapacağım?` diye sor, yanıt ekranın üstünde dursun:
 sorduğunun çevresinde bir halka, yanında adı, balonuyla oraya uçup kanadını uzatan maskot. Birkaç adım varsa
 tek tek gelir: birini yapınca **Sonraki**, yerini bir daha görmek için **Göster**, ekranın aynı yerinin yeni
-bir resmiyle aynı soruyu sormak için **Yeniden bak**. Halka her tıklamayı altına geçirir; bir sonraki
-tıklamanla, Escape ile, orada başka bir şey belirince ya da on saniye sonra gider. Yanıt gelene kadar ekran
-değiştiyse balon bunu söyler, hiçbir yer gösterilmez.
+bir resmiyle aynı soruyu sormak için **Yeniden bak**.
 
+- **Halka** her tıklamayı altına geçirir. Bir sonraki tıklamanla, Escape ile, orada başka bir şey belirince ya
+  da on saniye sonra gider. Yanıt gelene kadar ekran değiştiyse balon bunu söyler, hiçbir yer gösterilmez.
 - **Yer bilmeyen de var.** Claude ile Gemini bilir, GPT 5.4 ve sonrası da; ücretsiz modellerden Qwen 3.5,
   Gemma 3 ve GLM'in görenleri. Halka, ne kadar yanılabileceklerse o kadar geniştir. Ötekiler sözle yanıtlar.
 - **Hiçbir yer gösterilmez:** bir ajan seni beklerken, Nobi'nin kendi pencerelerinde ve Wayland'de; orada
@@ -803,10 +904,11 @@ değiştiyse balon bunu söyler, hiçbir yer gösterilmez.
 **Dosyanı ona ver:** maskotun ya da balonunun üstüne bırak ya da balondaki **+**'ya bas; adanın
 [rafındaki](#oturumların-altındaki-kartlar) bir dosyaya basman yeter. Dosya satırda durur, balon da bilmek
 isteyebileceklerini sunar: *Bu ne?*, *Benden ne istiyor?*, *Neye dikkat etmeliyim?*, *Çevir*. Ya da kendi
-sorunu yaz. Yapıştırdığın, bir satırdan uzun bir metin de öyle durur; onun için *Yazımını düzelt*, *Çevir*,
-*Kısalt* ve *Açıkla* vardır. Sonra Enter sonucu kopyalar ve balonu kapatır. Bir metinde parola ya da anahtar
-gibi görünen bilgisayarında kalır, sonuçta yerine konur.
+sorunu yaz.
 
+- **Yapıştırdığın,** bir satırdan uzun bir metin de öyle durur; onun için *Yazımını düzelt*, *Çevir*, *Kısalt*
+  ve *Açıkla* vardır. Sonra Enter sonucu kopyalar ve balonu kapatır. Metinde parola ya da anahtar gibi görünen
+  bilgisayarında kalır, sonuçta yerine konur.
 - **Okudukları:** 7 MB'a kadar PDF; resim (HEIC yalnızca Mac'te); 50 MB'a kadar Word, Excel, PowerPoint ve
   OpenDocument, web sayfası ve her türlü metin; bunların sözlerinden ilk 90 KB gider. Codex'e, Ollama'ya ve
   kendi sunucuna PDF gitmez.
@@ -816,9 +918,11 @@ gibi görünen bilgisayarında kalır, sonuçta yerine konur.
 
 **Ayarlar → Yapay zekâ** ya da balonda **+**'nın altındaki *Kim yanıtlasın?*, **Burada sor** ve Mesaj Atölyesi
 için de, kimin yanıtlayacağını değiştirir. Hangi modelle ve ne kadar düşünerek yanıtlayacağını, seçilebildiği
-yerde, o sayfada belirlersin; oradaki **Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir dosya,
-bir metin, ekranının resmi ya da gününle ilgili bir soruda notların ve takvimlerinin önündeki iki haftası,
-web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş dakika olunca konuşma unutulur.
+yerde, o sayfada belirlersin; oradaki **Kimse** yanıtları kapatır.
+
+Sana ait bir şey de gidiyorsa, bir dosya, bir metin, ekranının resmi ya da gününle ilgili bir soruda notların
+ve takvimlerinin önündeki iki haftası, web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı
+beş dakika olunca konuşma unutulur.
 
 ### Maskotla konuşma
 
@@ -905,11 +1009,22 @@ Her birinin başka söyleniş biçimleri de var ve Nobi'nin her dilinin kendi s�
 Oturumların altındaki sırada bir basış kartı açar, ikincisi kapatır; hangilerinin orada olacağını **Ayarlar →
 Kartlar** söyler.
 
-- **Medya** ne çaldığını oynatıcının kendi düğmeleriyle gösterir: şarkıda karıştırma ve tekrar; filmde, derste
-  on saniye geri, on saniye ileri ve hız. Birden çok oynatıcı açıksa simgeleri yan yana durur: birine basınca
-  kart onun olur, bir daha basınca penceresi öne gelir. Ay düğmesi müziği bu şarkı bitince ya da 15, 30, 60
-  dakika sonra durdurur. Windows'ta ve Linux'ta kapağın üstünde tekerleği çevirmek yalnızca çalan programın
-  sesini açar, kısar.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/idle-island-day.webp"><img src="media/tr/idle-island.webp" width="49%" alt="Kurt maskotlu açık ada: en üstte noktasıyla biten bir oturum, altında çalışan iki oturum, listenin altında da bir sıra kart: çalan parça, sıradaki not, hava, odak sayacı ve bilgisayar"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-day-day.webp"><img src="media/tr/card-day.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-focus-day.webp"><img src="media/tr/card-focus.webp" width="49%" alt="Odak kartı: içinde 25:00 yazan bir halka, sürenin ne için olduğunun yazıldığı kutu, süreyi kısaltıp uzatan düğmeler ve Başlat"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/card-system-day.webp"><img src="media/tr/card-system.webp" width="49%" alt="Sistem kartı: “İşlemciyi Google Chrome yoruyor: %58”, altında Chrome ile Visual Studio Code ve her birinin ne kadar kullandığı, yanında işlemci, bellek ve ekran kartı çubukları; en altta bilgisayarın kendi düğmeleri: ses, kulaklık, mikrofon, uyanık tutan fincan, koyu ya da açık görünüm, parlaklık, kilit ve ekran görüntüsü"></picture>
+</p>
+
+- **Medya** ne çaldığını, kapağı ve oynatıcının kendi düğmeleriyle gösterir: şarkıda karıştırma ve tekrar;
+  filmde, derste on saniye geri, on saniye ileri ve hız. Sen açana kadar kapalıdır. Açınca Windows'a ve
+  Linux'a ne çaldığını söyleyen her oynatıcıyı tanır; Mac'te Denetim Merkezi ne gösteriyorsa onu, yanında da
+  Spotify ile Müzik'i.
+  - Birden çok oynatıcı açıksa simgeleri yan yana durur: birine basınca kart onun olur, bir daha basınca
+    penceresi öne gelir.
+  - Ay düğmesi müziği bu şarkı bitince ya da 15, 30, 60 dakika sonra durdurur. Yer imi şarkıyı günün notlarına
+    ekler.
+  - Windows'ta ve Linux'ta kapağın üstünde tekerleği çevirmek yalnızca çalan programın sesini açar, kısar.
 - **Çalışırken bir video.** Bir YouTube, Vimeo ya da Twitch bağlantısını Medya kartına ya da maskotun balonuna
   yapıştır. Sitenin kendi oynatıcısı ötekilerin üstünde duran küçük bir pencerede açılır: üstteki şeridinden
   tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür; burada oynamayan bir
@@ -917,18 +1032,22 @@ Kartlar** söyler.
   oynamayabilir. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde açılır.
 - **Gün** kendi sözlerinle yazdığın notları alır, ne anladığını satırın altında gösterir; × bir parçasını geri
   verir. Tekrar eden bir not bir günden başlayabilir, `pazartesiden itibaren her sabah 8'de koşu`; günde iki
-  saat, `her gün 9 ve 21'de ilaç`, iki not olur. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada
-  küçük bir zile çekilir ve kartın en üstünde bekler. Önceki günden açık kalanı tek basışla bugüne taşırsın.
-  Haftanın yanındaki oklar kartı büyütür: noktalarıyla bir ay, gün ve ardından gelenler, ne kadar kaldığıyla.
-- **Hava** adını yazdığın her yer için çalışır, °C ya da °F ile. Büyütülünce dışarı çıktığın dört saate kadar
-  alır, işe, köpekle, bisikletle, ve her birinde seni neyin beklediğini söyler; dört başka yere kadar da;
-  **Göster** ile hava kalitesi ve polen de gelir. Şehrinde yağmur yağarken maskot şemsiyesini açar.
+  saat, `her gün 9 ve 21'de ilaç`, iki not olur. Hatırlatma sen yanıtlayana kadar kalır: yapıldı, 10 dakika
+  sonra, bir saat sonra, yarın. Bir saat sonra kapalı adada küçük bir zile çekilir ve kartın en üstünde
+  bekler. Önceki günden açık kalanı tek basışla bugüne taşırsın. Haftanın yanındaki oklar kartı büyütür:
+  noktalarıyla bir ay, gün ve ardından gelenler, ne kadar kaldığıyla.
+- **Hava** adını yazdığın her yer için çalışır, °C ya da °F ile: gün bir cümlede, altında önündeki on iki
+  saat. Büyütülünce dışarı çıktığın dört saate kadar alır, işe, köpekle, bisikletle, ve her birinde seni neyin
+  beklediğini söyler; dört başka yere kadar da; **Göster** ile hava kalitesi ve polen de gelir. Şehrinde
+  yağmur yağarken maskot şemsiyesini açar.
 - **Odak** 25 dakikadır, istersen 5 ile 180 arası. Düğmelerinin yanındaki dalgalar yağmur, rüzgâr, deniz ya da
   uğultu ekler; sesler bilgisayarında üretilir, sayaçla başlayıp onunla biter, sana ihtiyacı olan bir şey
-  olunca geri çekilir. O sırada maskot bir bere örer ve gece yarısına kadar takar.
+  olunca geri çekilir. O işlerken yalnızca sana ihtiyacı olan ses çıkarır, süre dolunca mola önerir. O sırada
+  maskot bir bere örer ve gece yarısına kadar takar.
 - **Sistem** [bilgisayarını neyin yavaşlattığını](#bilgisayarını-ne-yavaşlatıyor), işlemcinin, belleğin ve
-  ekran kartının ne kadar dolu olduğunu söyler. Altındaki düğmeler bilgisayarının kendi düğmeleridir,
-  [fincan](#ajan-çalışırken-bilgisayarı-uyanık-tutmak) da.
+  ekran kartının ne kadar dolu olduğunu söyler. Altındakiler bilgisayarının kendi düğmeleridir: ses ve
+  hoparlör, tek basışla bütün mikrofonlar, koyu ya da açık, parlaklık, kilit, ekran görüntüsü ve onu uyanık
+  tutan [fincan](#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
 - **Raf,** üstünde bir şey durduğu sürece oradadır. Adanın üstüne dosya ya da klasör bırak, elliye kadar;
   gerekince birini ya da *Hepsi*'ni bir e-postaya, başka bir klasöre ya da ajanının penceresine sürükle. Başka
   bir programın aldığı raftan iner; küçük çarpı birini, *Rafı boşalt* hepsini kaldırır. Bir dosyaya basınca
@@ -959,10 +1078,12 @@ Fareyle üstüne gelince bir programın satırında iki düğme çıkar:
   de. Windows'ta penceresi olmayan bir program da kapatılamaz.
 
 Kart büyüyünce disklerinde kalan yer görünür, yer düzenli azalıyorsa kaç günde dolacağı da; pil ve ne kadar
-dayanacağı; ağ ve ondan ne geçtiği. Kablo takılı değilken bir ajan çalışır ve pil %15'in altına inerse, ya da
-ev klasörünün bulunduğu diskte 5 GB'tan az yer kalırsa, oturumların altındaki satır bunu düzelene kadar yazar,
-kapalı ada da bir kez söyler; görüşmedeysen ya da film izliyorsan bittikten sonra. Bilmek istemezsen Sistem
-kartını **Ayarlar → Kartlar**'dan kaldır.
+dayanacağı; ağ ve ondan ne geçtiği.
+
+Kablo takılı değilken bir ajan çalışır ve pil %15'in altına inerse, ya da ev klasörünün bulunduğu diskte 5
+GB'tan az yer kalırsa, oturumların altındaki satır bunu düzelene kadar yazar, kapalı ada da bir kez söyler;
+görüşmedeysen ya da film izliyorsan bittikten sonra. Bilmek istemezsen Sistem kartını **Ayarlar →
+Kartlar**'dan kaldır.
 
 ### Öteki takvimlerin
 
@@ -1024,17 +1145,23 @@ kapalı adada küçük bir fincan görünür.
 
 ## Sessizlik
 
-**Rahatsız etme** (adadaki ay butonu, tepsi menüsü ya da kısayol; bir saat, sabaha kadar ya da sen kapatana
-kadar), **sessiz saatler** (örneğin 23:00–08:00), **tam ekranda sessizlik** (varsayılan olarak açık; oyun,
-sunum ve tam ekran video için; içinde ajan çalışan bir terminal ya da editör sayılmaz) ve **görüşmede
-sessizlik** (varsayılan olarak açık; bir uygulama mikrofonunu kullanırken; [Nobi bunu nasıl
-anlar](#görüşmede-sessizlik-ve-paylaşılan-ekran)). Sessizken ses çalmaz, bildirim gelmez, ada kendiliğinden
-açılmaz — ama istekler yine sıraya girer ve kapalı ada bekleyen bir istek olduğunu söyler. Başlangıcı ve
-bitişi aynı olan sessiz saatler hiç sessizlik demektir; bütün gün sessizlik için Rahatsız etme'yi kullan.
+Sessizken ses çalmaz, bildirim gelmez, ada kendiliğinden açılmaz. İstekler yine sıraya girer ve kapalı ada
+bekleyen bir istek olduğunu söyler. Nobi'yi dört şey susturur:
+
+- **Rahatsız etme:** adadaki ay butonu, tepsi menüsü ya da kısayol; bir saat, sabaha kadar ya da sen kapatana
+  kadar.
+- **Sessiz saatler,** örneğin 23:00–08:00. Başlangıcı ve bitişi aynıysa hiç sessizlik olmaz; bütün gün
+  sessizlik için Rahatsız etme'yi kullan.
+- **Tam ekranda sessizlik** (baştan açık): oyun, sunum ve tam ekran video için; içinde ajan çalışan bir
+  terminal ya da editör sayılmaz.
+- **Görüşmede sessizlik** (baştan açık): bir uygulama mikrofonunu kullanırken; [Nobi bunu nasıl
+  anlar](#görüşmede-sessizlik-ve-paylaşılan-ekran).
+
 Kendi kurduğun bir sayaç yine de çalar; bağladığın telefon da yalnızca ilk ikisine uyar.
 
-Bunların hiçbiri açık değilken de, tam önünde duran pencerede biten bir tur ses çıkarmaz; odak sayacı
-işlerken biten işler de. İkisini de **Ayarlar → Bildirimler**'den kapatabilirsin.
+Bunların hiçbiri yokken biten ya da hata veren işi bir bildirim, bir ses ve maskot söyler. Ama tam önünde
+duran pencerede biten bir tur ses çıkarmaz; odak sayacı işlerken biten işler de. İkisini de **Ayarlar →
+Bildirimler**'den kapatabilirsin.
 
 ### Görüşmede sessizlik ve paylaşılan ekran
 
@@ -1053,8 +1180,19 @@ programla bir kez dene.
 
 ## Kısayollar
 
-Hangileri olduğu ve baştaki tuşları [README'de](../README.tr.md#kısayollar) yazar; **Ayarlar → Kısayollar** onları
-değiştirir.
+Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur.
+
+| Eylem | Baştaki tuşu |
+| --- | --- |
+| Adayı aç/kapat | `Ctrl+Alt+N` |
+| İsteği reddet | `Ctrl+Alt+D` |
+| Maskota sor | `Ctrl+Alt+Space` |
+| Ekranıma bak: maskota ekranını sor | Atanmamış |
+| Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
+| Maskotu gizle/çağır | Atanmamış |
+| Ajanları durdur | Atanmamış |
+| Rahatsız etmeyi aç/kapat | Atanmamış |
+| DÜŞÜK isteğe izin ver | Atanmamış |
 
 - **Linux'ta bir Wayland oturumunda** Nobi'ye yalnız bir X11 penceresi odaktayken ulaşırlar. Orada masaüstünün kendi
   klavye ayarında `nobi toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look`, `nobi listen` ve
@@ -1066,3 +1204,99 @@ değiştirir.
   DÜŞÜK'ün üstünde bulduğu hiçbir şeyi onaylamaz, bir kural onu ne yapmış olursa olsun; bunu Rust zorlar. Önünde olmayan
   bir kartı da onaylamaz: ada kapalıyken, sessizken ya da başka bir görünümdeyken ilk basış kartı açar, ikincisi izin
   verir.
+
+## Nasıl çalışır
+
+```mermaid
+flowchart LR
+    CC["Claude Code<br/>(terminal ya da IDE)"]
+    R["nobi-hook<br/>küçük relay"]
+    subgraph APP["Nobi (tepsi / menü çubuğu uygulaması)"]
+        direction TB
+        E["Risk motoru + kuralların<br/>(Rust)"]
+        I["Ada<br/>onay kartı"]
+    end
+    CC -- "hook olayı, stdin'de JSON" --> R
+    R -- "named pipe ya da Unix soketi,<br/>sadece senin hesabın" --> E
+    E -- "bir insan gerekiyor" --> I
+    I -- "izin ya da ret" --> E
+    E -- "karar" --> R
+    R -- "stdout'ta karar JSON'u" --> CC
+```
+
+Claude Code, Nobi'nin kayıtlı olduğu her hook olayında küçük bir relay çalıştırır: `nobi-hook`. Relay olayı
+yalnızca senin hesabının açabildiği bir kanaldan iletir: Windows'ta bir named pipe, macOS'ta Library
+klasöründeki, Linux'ta `~/.local/state/nobi` altındaki bir Unix soketi.
+
+- **İzin isteği** cevabını bekler. Risk motoru onu puanlar, ilk sözü kuralların söyler: bir kural, güvenilir
+  bir proje ya da oturum izni kararı anında verebilir. Gerisi adada bir karta dönüşür, senin kararın da aynı
+  yoldan geri döner.
+- **Diğer her çağrıdan önce** relay tek bir söz için kısa bir an bekler: devam et ya da önce sor. Fren budur;
+  Nobi, bir komutun silmek üzere olduklarını da o anda saklar.
+- **Bir çağrıdan sonra ve tur biterken** bir kez daha sorar. Adada yazdığın mesaj ajana böyle ulaşır;
+  durmasını istediğini de böyle duyar.
+
+Diğer ajanlar da kendi hook'larıyla, OpenCode ve Amp küçük bir eklentiyle, aynı relay'i kullanır.
+
+### Kimse cevap vermezse
+
+Her beklemenin bir sonu vardır. Ondan sonra ajan, Nobi yokmuş gibi kendi penceresinde sorar ya da devam eder;
+başka türlü olan yerler tabloda.
+
+| Durum | Ne olur |
+| --- | --- |
+| Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, çıktı vermeden hemen çıkar, ajan her zamanki gibi sorar. Var olan ama meşgul bir kanal için en fazla **300 ms** bekler. |
+| Nobi duraklatılmış ya da on iki istek bekliyor | Yeni istekler doğrudan terminale gider. Nobi duraklatılmışken fren hiçbir şeyi durdurmaz. |
+| Ajan bir şey çalıştırmak üzere | Relay tek bir söz bekler: birkaç milisaniye. Komutun sileceği çok sayıda dosya saklanırken 2,5 sn'ye, paket denetimi açıkken bir şey kuran komutta 3 sn'ye kadar. **3 sn** içinde (Nobi daha çok zaman istediyse 8 sn) söz gelmezse çağrı devam eder. |
+| Ajan bir şeyi çalıştırdı ya da turu bitiyor | Relay senden mesaj olup olmadığını, durup durmayacağını sorar: birkaç milisaniye, en çok **1,5 sn**. |
+| Diğer bütün olaylar | Bağlan, yaz, çık: en çok **2 sn**. |
+| Nobi donmuş | Aynı sınırlar geçerlidir; bir izin isteği, terminal sormadan önce relay'in tam **110 sn**'sini bekler. |
+| Ada kartı gösteremiyor | Kartın ekranda ya da sırada olduğunu doğrulamak için **800 ms**'si vardır. Sonra istek terminale döner, geç doğrulanan kart da adadan kalkar. |
+| Kimse cevap vermiyor | Süre dolmadan yirmi saniye önce ada bunu bir kez daha söyler. Nobi **108 sn**, relay **110 sn** sonra bırakır (hook 120 sn ile kayıtlıdır). Ardından Claude Code terminalde sorar. |
+| İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan kart adadan hemen kalkar; geçmişte **Başka yerde yanıtlandı** yazar. |
+| Qwen Code | Bir hook'u en çok **60 sn** bekler; ada bu yüzden 55 sn sonra bırakır, Qwen kendi penceresinde sorar. |
+| Frenin beklettiği Codex, Copilot CLI ya da OpenCode | **108 sn** cevapsız kalan çağrı reddedilir, ajana önce sana sorması söylenir. Başka kimse sormayacağı için bunlardan kırka kadarı sırada bekler. Ada kartı gösteremiyorsa, Nobi duraklatılmış ya da kapalıysa çağrı devam eder. |
+| Cursor cevap alamıyor | Sana kendisi sorar. Yalnızca, sana sorulup da izin vermediğin bir MCP çağrısı reddedilir, çünkü Cursor onu Auto-review modunda yapardı. Relay hiç çalışamıyorsa, örneğin klasörü silindiyse, Cursor hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
+| Claude masaüstü uygulaması | Nobi orada uygulamanın kendi denetiminden önce sorar; Claude'daki kurallarının zaten izin verdikleri de bekler, en çok **108 sn**. Böyle bir oturumu başında kimse olmadan bırakmadan önce Nobi'yi duraklat ([ayrıntısı](kurulum.md#claude-masaüstü-uygulamasında-komutlar-adayı-bekliyor)). Plan modunda hiçbir komutu ve düzenlemeyi bekletmez; Claude'un soruları ve planı yine adaya gelir. |
+
+## Sık sorulanlar
+
+**Nobi ajanlarımı yavaşlatır ya da engeller mi?** Hayır. Relay, her olayı teslim edip çıkan küçük, yerel bir
+program; bunun senin bilgisayarında ne kadar sürdüğünü **Ayarlar → Ajanlar**'da, Claude Code'un kartındaki
+**Sağlık testi** gösterir. Yalnızca izin isteği daha uzun bekler, o da kartı ekranındayken, ve her beklemenin
+[bir sonu var](#kimse-cevap-vermezse).
+
+**Nobi kapalıysa, duraklatılmışsa ya da çökerse ne olur?** Ajanların, Nobi hiç kurulmamış gibi devam eder, her
+biri kendi penceresinde sorar. O sırada adada bekleyen bir istek de böyle devam eder. Engelleyen tek şey,
+relay'i silinmiş bir Cursor hook'udur; bu yüzden Nobi'yi silmeden önce [hook'larını
+çıkar](kurulum.md#9-kaldırma).
+
+**Claude Code'u otomatik modda kullanıyorum. Nobi o zaman ne yapar?** Her çağrıyı çalışmasından hemen önce
+okur. `git push --force`, `rm -rf src` ya da `curl … | bash` için Claude Code'a sordurur; `ls`, bir düzenleme
+ya da `rm -rf node_modules` sessizce geçer ([ayrıntısı](#claude-code-otomatik-moddayken)).
+
+**Ajan bana gereken bir şeyi sildi. Geri alabilir miyim?** Nobi çalışırken ajanın bir komutu sildiyse büyük
+olasılıkla evet: [Geri al](#ajanın-sildiğini-geri-alma) onu yerine koyar. Claude Code'un kendi
+düzenlediklerini kendi `/rewind`'i geri getirir.
+
+**Bir web sayfası ya da dosya ajanımı kandırabilir mi?** Deneyebilir: ajan için sayfadaki bir cümle seninkine
+çok benzer. Nobi [böyle emirleri arar](#ajanın-okuduğu-bir-metin-ona-emir-veriyorsa); bilinen yolları tanır,
+hepsini değil. Sonunda seni koruyan, geri alınamayacak olanın seni beklemesidir.
+
+**Claude kendi isteklerini Nobi üzerinden onaylayabilir mi?** Adada hayır: onay fiziksel bir tıklama ister,
+izin veren kısayol baştan kapalıdır ve yalnızca DÜŞÜK içindir, YÜKSEK ve KRİTİK basılı tutma, Linux'ta ise
+terminal ister. Sesli söylenen hiçbir şey bir isteğe izin vermez; bağladığın telefon da yalnızca DÜŞÜK ve
+ORTA'ya izin verir. Ama onaylanmış bir komutun başlattığı her şey senin yetkilerinle çalışır. Claude Code'un
+ayarlarını değiştirebilir, Nobi'nin hook'larını kaldırabilir; böyle istekler bu yüzden KRİTİK'tir. Ayrıntılar
+[tehdit modelinde](../SECURITY.md#threat-model) (İngilizce).
+
+**Nobi bir yere veri gönderiyor mu?** Telemetrisi, hata raporu ya da kendi hesabı yok. Dışarı çıkan, senin
+istediğin ya da açtığındır: bir soru, yanıtlasın diye seçtiğine; maskotla konuşurken sesin OpenAI'ye; hava
+kartının yerleri Open-Meteo'ya; yeni sürüm sorusu GitHub'a. [Gizlilik
+politikası](../PRIVACY.md#nobi-gizlilik-politikası) her adresi, ne zaman sorulduğunu ve neyin gittiğini sayar.
+
+**VS Code, Cursor, Windows Terminal, Terminal.app ya da iTerm2 ile çalışır mı?** Evet. Nobi doğrudan Claude
+Code'a bağlanır, oturumun nerede çalıştığı fark etmez. **Pencereye git** tmux'ta, kitty'de, WezTerm'de,
+Terminal.app'te ve iTerm2'de oturumun kendi sekmesini ya da bölmesini açar. Başka yerde pencereyi (Mac'te
+uygulamayı) öne getirir, bulamazsa proje klasörünü açar. kitty'nin buna [izin vermesi
+gerekir](kurulum.md#pencereye-git-terminali-açıyor-ama-doğru-sekmeyi-değil).
