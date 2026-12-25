@@ -40,6 +40,10 @@
 //! Usage: `nobi-hook <EventName>`, `nobi-hook codex|cursor <EventName>`,
 //! `nobi-hook statusline`, `nobi-hook words <session>` (`post.rs`; the event name is
 //! also read from the JSON).
+//!
+//! It is also what stands behind `nobi notify`, `nobi ask`, `nobi progress` (`say.rs`) and
+//! `nobi mcp` (`mcp.rs`): the words of whoever writes a script, or of any agent. Those do
+//! wait, and say how it ended in their exit code.
 
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -91,8 +95,11 @@ mod browser;
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
+mod mcp;
 mod post;
 mod result;
+mod say;
+mod sender;
 mod trap;
 #[cfg(windows)]
 mod win;
@@ -107,7 +114,13 @@ use mac as os;
 use win as os;
 
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let mut all = std::env::args_os();
+    let called = all.next();
+    let words: Vec<String> = all.map(|word| word.to_string_lossy().into_owned()).collect();
+    if let Some(code) = say::run(called.as_deref(), &words) {
+        std::process::exit(code);
+    }
+    let mut args = words.into_iter();
     let first = args.next().unwrap_or_default();
     if first.starts_with("chrome-extension://") {
         browser::run();
@@ -1660,15 +1673,17 @@ const WORDS: [(&str, Words); 17] = [
 /// The app's language, from the file it leaves next to this program
 /// (`RELAY_LANG` in src-tauri/src/hooks.rs). Read from the relay's own folder,
 /// never through $HOME, a variable or an argument a project's settings could
-/// set; a few bytes at most, and anything amiss is English.
+/// set; a few bytes at most, and anything amiss is English. It may have been
+/// started through a link (`nobi`), which stands somewhere else.
+fn app_lang() -> Option<Vec<u8>> {
+    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let mut bytes = Vec::new();
+    std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
+    Some(bytes)
+}
+
 fn app_words() -> &'static Words {
-    let read = || -> Option<Vec<u8>> {
-        let exe = std::env::current_exe().ok()?;
-        let mut bytes = Vec::new();
-        std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
-        Some(bytes)
-    };
-    words_in(read().as_deref())
+    words_in(app_lang().as_deref())
 }
 
 /// The words of exactly the language named; of anything else, or nothing, English.

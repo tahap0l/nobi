@@ -163,6 +163,11 @@ pub fn ancestors(max: usize) -> Vec<(u32, String)> {
     out
 }
 
+/// The words a program was started with (`sender.rs`): Windows has no documented way to ask, so its name has to do.
+pub fn words_of(_pid: u32) -> Option<Vec<String>> {
+    None
+}
+
 /// `FILE_FLAG_OPEN_REPARSE_POINT`: a symbolic link or junction is opened as
 /// itself instead of being followed.
 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
