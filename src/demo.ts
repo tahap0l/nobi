@@ -1265,15 +1265,6 @@ function showCard(page: string) {
   }
 }
 
-/**
- * The website's hero: a loop through what the island does — sessions, a
- * critical request, the cards, the assistant — a few seconds each.
- *
- * It plays whenever it is loaded, "reduce motion" or not: the page decides.
- * With reduce motion the website shows a still scene and loads the tour only
- * when the visitor asks for it (Play, or the lab's Tour), so refusing here
- * would break exactly that request (live-demo.js).
- */
 /** The agent's own terminal, on the desk behind the island: made up, and only for the film. */
 function terminal() {
   const box = h("div");
@@ -1337,6 +1328,15 @@ function film(island: Island) {
   Object.assign(window, { nobiFilm: steps });
 }
 
+/**
+ * The website's hero: a loop through what the island does — sessions, a
+ * critical request, the cards, the assistant — a few seconds each.
+ *
+ * It plays whenever it is loaded, "reduce motion" or not: the page decides.
+ * With reduce motion the website shows a still scene and loads the tour only
+ * when the visitor asks for it (Play, or the lab's Tour), so refusing here
+ * would break exactly that request (live-demo.js).
+ */
 function tour(island: Island) {
   // Nobody hovers a frame on a web page: keep the island open.
   const keepOpen = () => {
