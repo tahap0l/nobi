@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.6.5] - 2026-12-25
+
+Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
+
 ### Fixed
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
@@ -564,7 +568,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.4...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.5...HEAD
+[4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5
 [4.6.4]: https://github.com/tahap0l/nobi/compare/v4.6.3...v4.6.4
 [4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
 [4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
