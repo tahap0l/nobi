@@ -107,7 +107,7 @@ const footer = [
   "",
   "[Installation guide](https://github.com/tahap0l/nobi/blob/main/docs/install.md) · " +
   "[User guide](https://github.com/tahap0l/nobi/blob/main/docs/using.md) · " +
-    "[Code signing policy](https://github.com/tahap0l/nobi/blob/main/CODE_SIGNING_POLICY.md)",
+    "[Security](https://github.com/tahap0l/nobi/blob/main/SECURITY.md)",
   // The release workflow adds which files this release has signed: only it knows.
 ].join("\n");
 

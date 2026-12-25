@@ -18,8 +18,6 @@
       desc_demo: "Nobi'nin gerçek arayüzünü tarayıcında dene: izin kartları, sorular ve planlar, asistan, gün, odak, hava ve sistem kartları.",
       title_privacy: "Gizlilik politikası — Nobi",
       desc_privacy: "Nobi'nin gizlilik politikası: yerel kayıtlar, isteğe bağlı yapay zekâ mesaj incelemesi, ada asistanı ve veri tercihlerin.",
-      title_signing: "Kod imzalama politikası — Nobi",
-      desc_signing: "Nobi'nin kod imzalama politikası: güncel durum, neler imzalanır, sürümler nasıl imzalanır ve ekip rolleri.",
       title_404: "Sayfa bulunamadı — Nobi",
       desc_404: "Aradığın sayfa burada yok.",
 
@@ -41,7 +39,6 @@
       footerNav: "Alt gezinme",
       footerHome: "Ana sayfa",
       footerPrivacy: "Gizlilik",
-      footerSigning: "Kod imzalama politikası",
       footerChanges: "Sürüm notları",
       footerLicense: "MIT lisansı",
       footerContact: "İletişim",
@@ -263,8 +260,7 @@
       linuxReq: "x86-64; X11 ya da XWayland üzerinden Wayland, pencere bileşikleştiricisi açık. Debian ve Ubuntu için .deb, her dağıtım için AppImage. Yüksek ve kritik istekler terminalde onaylanır.",
       linuxNext: "Paketi <code>sudo apt install</code> ile kur ya da AppImage'ı çalıştırılabilir yapıp aç. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#linux\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
       dlNote: "Her dosyanın sağlama toplamı SHA256SUMS.txt'de. 4.6.0'dan itibaren herkese açık bir kayıt, nerede derlendiğini de söyler. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>",
-      dlUnsigned: "Uyarıların nedeni: Nobi henüz kod imzalı değil (SignPath Foundation'ın ücretsiz imzalama programına başvurduk), macOS sürümünü de Apple onaylamadı.",
-      dlSigning: "Kod imzalama politikası",
+      dlUnsigned: "Uyarıların nedeni: Nobi kod imzalı değil, macOS sürümünü de Apple onaylamadı.",
       dlAll: "Bütün dosyalar ve sürüm notu",
 
       // Home: questions, and the end.
@@ -293,8 +289,6 @@
       desc_demo: "Try Nobi's real interface in your browser: approval cards, questions and plans, the assistant, and the day, focus, weather and system cards.",
       title_privacy: "Privacy policy — Nobi",
       desc_privacy: "Nobi's privacy policy: local records, optional AI message review, the island assistant and your choices.",
-      title_signing: "Code signing policy — Nobi",
-      desc_signing: "Nobi's code signing policy: the current status, what is signed, how a release is signed and the team's roles.",
       title_404: "Page not found — Nobi",
       desc_404: "The page you're looking for isn't here.",
 
@@ -315,7 +309,6 @@
       footerNav: "Footer",
       footerHome: "Home",
       footerPrivacy: "Privacy",
-      footerSigning: "Code signing policy",
       footerChanges: "Release notes",
       footerLicense: "MIT license",
       footerContact: "Contact",
@@ -528,8 +521,7 @@
       linuxReq: "x86-64; X11, or Wayland through XWayland, with a compositor running. A .deb for Debian and Ubuntu, an AppImage for any distribution. High and critical requests are approved in the terminal.",
       linuxNext: "Install the package with <code>sudo apt install</code>, or make the AppImage executable and open it. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#linux\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
       dlNote: "Every file's checksum is in SHA256SUMS.txt. From 4.6.0 on, a public record also says where it was built. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>",
-      dlUnsigned: "Why the warnings: Nobi isn't code-signed yet (it has applied for SignPath Foundation's free code signing), and Apple hasn't notarized the macOS app.",
-      dlSigning: "Code signing policy",
+      dlUnsigned: "Why the warnings: Nobi isn't code-signed, and Apple hasn't notarized the macOS app.",
       dlAll: "All files and the release notes",
 
       faqTitle: "Questions",

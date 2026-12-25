@@ -63,13 +63,12 @@ kılavuzu](kullanim.md) anlatır.
    yalnızca indirdiğinin eksiksiz olduğunu gösterir; bu kayıt nereden geldiğini söyler. `.dmg`, `.deb` ve
    AppImage için de aynı komut çalışır.
 
-Sürümler henüz kod imzalı olmadığı için (bkz. [kod imzalama politikası](../CODE_SIGNING_POLICY.md))
-dosyanın yayımlanan dosya olduğunu sana bu kontroller söyler.
+Sürümler kod imzalı olmadığı için dosyanın yayımlanan dosya olduğunu sana bu kontroller söyler.
 
 ## 3. Kurulum
 
 1. `Nobi-x.y.z-setup.exe` dosyasına çift tıkla.
-2. **"Windows bilgisayarınızı korudu"** uyarısı çıkarsa: sürümler henüz kod imzalı olmadığı için
+2. **"Windows bilgisayarınızı korudu"** uyarısı çıkarsa: sürümler kod imzalı olmadığı için
    SmartScreen yeni dosyayı tanımıyor. Parmak izini doğruladıysan **Ek bilgi → Yine de çalıştır**'a
    tıkla.
 3. Kurulum birkaç saniye sürer ve `%LOCALAPPDATA%\Nobi` klasörüne yapılır. Başlat menüsünde
@@ -769,8 +768,8 @@ olanları anlatır.
 
 1. Disk görüntüsünü aç, baykuşu **Uygulamalar** (Applications) klasörüne sürükle, sonra disk
    görüntüsünü çıkar. (Diskte `/Applications/Nobi.app` olarak durur.)
-2. Uygulamayı Uygulamalar'dan ya da Spotlight'tan aç. Sürümler henüz Apple tarafından
-   onaylanmadığı (notarize edilmediği) için macOS ilk seferde durdurur:
+2. Uygulamayı Uygulamalar'dan ya da Spotlight'tan aç. Sürümler Apple tarafından onaylanmadığı
+   (notarize edilmediği) için macOS ilk seferde durdurur:
    - **macOS 15 Sequoia ve sonrası:** Apple'ın uygulamanın zararlı yazılım içermediğini
      doğrulayamadığını söyleyen bir mesaj çıkar. **Bitti**'yi seç. **Sistem Ayarları → Gizlilik
      ve Güvenlik**'i aç, uygulamanın Mac'ini korumak için engellendiğini söyleyen satıra in, **Yine
@@ -823,7 +822,7 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
   yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon**). Kapalı bir oynatıcı
   asla başlatılmaz. Bir macOS yanıt vermezse kartta yalnızca Spotify ile Müzik olur.
 - **Ekranıma bak** için ayrı bir izin gerekir. macOS onu ilk seferinde sorar (**Sistem Ayarları → Gizlilik ve
-  Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi henüz bir Apple
+  Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi bir Apple
   sertifikasıyla imzalanmadığı için macOS her güncellemeyi başka bir program sayar: anahtar hâlâ açık görünür
   ama izin geçmez. Nobi'yi listeden **−** ile çıkar ve yeniden ekle.
 - **Bilgisayarının kendi düğmeleri** Sistem kartında hiçbir izin istemez. Kilit, yerleşik ekranın parlaklığı

@@ -17,6 +17,14 @@ and commands too.
 - **Windows: a program that ended while its window was being moved** left the island out of the way for good, until the
   next window was moved.
 - **An export of the settings** no longer says where the island is on this desk.
+- **The privacy policy** names what the Windows installer may download: WebView2, from Microsoft, where Windows
+  lacks it. It has always done so, and the policy didn't say it.
+
+### Removed
+
+- **The code signing policy** and its page on the website. They spoke of signed Windows installers, and there never
+  was one: releases go out without a code signature, as before. The guide says [how to check a
+  download](docs/install.md#2-download-and-verify).
 
 ## [4.6.4] - 2026-12-25
 

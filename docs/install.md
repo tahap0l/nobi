@@ -62,14 +62,13 @@ Nobi](using.md).
    download is whole; this says where it comes from. It works the same for the `.dmg`, the `.deb` and the
    AppImage.
 
-Releases aren't code-signed yet (see the [code signing policy](../CODE_SIGNING_POLICY.md)), so these
-checks are what tells you the file is the one that was published.
+Releases aren't code-signed, so these checks are what tells you the file is the one that was published.
 
 ## 3. Install
 
 1. Double-click `Nobi-x.y.z-setup.exe`.
-2. **"Windows protected your PC"?** Releases aren't code-signed yet, so SmartScreen doesn't know the
-   file. Once you've checked the fingerprint, choose **More info → Run anyway**.
+2. **"Windows protected your PC"?** Releases aren't code-signed, so SmartScreen doesn't know the file.
+   Once you've checked the fingerprint, choose **More info → Run anyway**.
 3. Installation takes a few seconds and goes into `%LOCALAPPDATA%\Nobi`. It shows up in the Start
    menu as **Nobi**. The installer speaks your Windows's language where Nobi does, and English
    everywhere else.
@@ -764,8 +763,8 @@ way on a Mac. This section covers what's different.
 
 1. Open the disk image, drag the owl into **Applications**, then eject the disk image. (On disk it
    is `/Applications/Nobi.app`.)
-2. Open it from Applications or Spotlight. Releases aren't notarized by Apple yet, so the first
-   time macOS stops it:
+2. Open it from Applications or Spotlight. Releases aren't notarized by Apple, so the first time
+   macOS stops it:
    - **macOS 15 Sequoia and later:** a message says Apple could not verify that the app is free of
      malware. Choose **Done**. Open **System Settings → Privacy & Security**, scroll down to the
      line saying the app was blocked to protect your Mac, click **Open Anyway**, confirm with your
@@ -818,7 +817,7 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
   macOS give no answer, the card has Spotify and Music only.
 - **Look at my screen** needs a permission of its own. macOS asks for it the first time (**System Settings →
   Privacy & Security → Screen & System Audio Recording**) and wants Nobi to be started again after that.
-  Nobi's builds are not signed with an Apple certificate yet, so macOS takes each update for another program:
+  Nobi's builds are not signed with an Apple certificate, so macOS takes each update for another program:
   the switch still looks on, and nothing is allowed. Take Nobi out of the list with **−** and add it again.
 - **Your computer's own controls** on the System card ask for no permission. For the lock, the brightness of
   the built-in screen and dark or light, macOS has only functions of Apple's own, which a new version may take

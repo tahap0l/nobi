@@ -933,8 +933,8 @@ download is the file on the release page — not that the release page itself wa
 that there is, from 4.6.0 on, a signed record in a public log of which repository, workflow and commit
 each file was built from; `gh attestation verify <file> --repo tahap0l/nobi` checks a download
 against it, and a file that was put on the page by hand has none. What the record can't say is that the
-commit it names is a good one. Releases are not code-signed yet (the macOS app is only ad-hoc signed and
-not notarized); see the [code signing policy](CODE_SIGNING_POLICY.md).
+commit it names is a good one. Releases are not code-signed (the macOS app is only ad-hoc signed and not
+notarized).
 
 ### The rules that keep it this way
 

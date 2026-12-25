@@ -614,7 +614,7 @@ Languages written from right to left need more than that, as the windows are lai
 left to right.
 
 The documentation follows the same rule where people read it to use the app: the README, the installation guide,
-the user guide, the privacy and code signing policies exist in both languages.
+the user guide and the privacy policy exist in both languages.
 
 If you don't speak Turkish, write the English and say so in the pull request; a maintainer will
 help with the Turkish.
@@ -697,32 +697,36 @@ like the rest of the project.
    files) and on the island: `src/core/news.ts` holds what its card says once after an update. For a version
    with news, put its first two numbers into `NEWS_OF` and write the lines (`news.…` in `src/i18n/island.ts`);
    leave it as it is, and the new version says nothing. If the privacy policy changed, `PRIVACY.md` and
-   `website/privacy.html` say the same, with the same date; once a release is code-signed, the
-   signing-status notes in `README.md`, `README.tr.md`, `CODE_SIGNING_POLICY.md` and
-   `website/code-signing.html` say from which version.
+   `website/privacy.html` say the same, with the same date.
 3. Commit, and get the commit onto `main`.
 4. Start the release by hand: **Actions → Release → Run workflow**, on `main`, with the tag
-   `vx.y.z`. Don't push the tag yourself: the workflow creates it on the commit it built. This is
-   the only release path — it is the one the [code signing policy](CODE_SIGNING_POLICY.md)
-   describes, and SignPath signs only for `main`.
+   `vx.y.z`. Don't push the tag yourself: the workflow creates it on the commit it built. There is no
+   other way to a release.
 
 The [release workflow](.github/workflows/release.yml) checks that the tag matches all three versions,
-builds and tests everything on Windows, macOS and Linux from the sources alone, has the Windows programs
-and then the installer signed (once SignPath is switched on) and the macOS app signed and notarized (once
-there is an Apple Developer ID), writes `SHA256SUMS.txt`, leaves a signed record in a public log of the
-repository, workflow and commit every file in that list was built from, and publishes a GitHub release
-with that version's CHANGELOG section as its notes. The notes also say whether the release's files are
-signed and notarized. Every file is published twice: with the version in its name, and without it
-(`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), so a
-page can link to the newest one through `releases/latest/download/<name>`. A tag with a `-` in it (for
-example `v0.3.0-beta.1`) becomes a pre-release; its notes may come from **Unreleased**. A run from another
-branch builds and tests everything but publishes nothing.
+builds and tests everything on Windows, macOS and Linux from the sources alone, writes `SHA256SUMS.txt`,
+leaves a signed record in a public log of the repository, workflow and commit every file in that list was
+built from, and publishes a GitHub release with that version's CHANGELOG section as its notes. The notes
+also say that the Windows files are not code-signed, and whether Apple has notarized the macOS app. Every
+file is published twice: with the version in its name, and without it (`Nobi-setup.exe`,
+`Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), so a page can link to the
+newest one through `releases/latest/download/<name>`. A tag with a `-` in it (for example `v0.3.0-beta.1`)
+becomes a pre-release; its notes may come from **Unreleased**. A run from another branch builds and tests
+everything but publishes nothing.
 
 **From the sources alone** means that a release restores no cache, for npm or for cargo: one that everyday CI
 has written could bring something along that nobody has read. Nor does any npm package run an install script
 there or in CI (`npm ci --ignore-scripts`). That takes some minutes more. Keep it so when you touch the
 workflow, and pin every action to a commit. Afterwards, `gh attestation verify Nobi-setup.exe --repo
 tahap0l/nobi` on a downloaded file shows whether its record is there.
+
+The macOS app goes out signed ad hoc. With an Apple Developer ID, the `sign-macos` job signs and notarizes it:
+it takes the secrets `APPLE_CERTIFICATE` (the *Developer ID Application* certificate, a `.p12` in base64),
+`APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` (the certificate's name), and for the notarization
+`APPLE_ID`, `APPLE_PASSWORD` (one made for this app) and `APPLE_TEAM_ID`. Only a run from `main` hands them to
+it. That is written in the workflow, which a branch can change. To keep the secrets themselves from other
+branches, put them into an environment that allows `main` alone, and name it in the jobs that sign, never in
+one that runs npm or cargo.
 
 When GitHub has no Apple silicon runner free, the macOS job ends after 15 minutes as "not acquired by
 Runner". **Re-run failed jobs** tries again and keeps what the other systems built; a new run (CI's or the

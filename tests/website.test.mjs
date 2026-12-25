@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const site = fileURLToPath(new URL("../website/", import.meta.url));
 const read = (name) => readFileSync(`${site}${name}`, "utf8");
-const PAGES = ["index.html", "404.html", "privacy.html", "code-signing.html", "public/demo/index.html"];
+const PAGES = ["index.html", "404.html", "privacy.html", "public/demo/index.html"];
 
 /** The texts as the script holds them, without running the rest of it. */
 const script = read("public/i18n.js");

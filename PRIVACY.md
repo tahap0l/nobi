@@ -427,11 +427,10 @@ Nothing is downloaded until you click **Update now** (or **Update** on the islan
 list of that release's files and the one for your system from there too, checks its signature and installs
 it. When it last asked, and which version it was told, stay on your computer in an `update.json` file.
 
-## Installer and code signing
+## Installer
 
-The installer does not collect or send information. Windows releases are not code-signed yet; once
-signing through SignPath is switched on, it happens when a release is built and involves no data from
-your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
+The installer does not collect or send information. On a Windows without WebView2, which draws Nobi's
+windows, it downloads that from Microsoft (go.microsoft.com).
 
 ## Your choices
 
@@ -875,11 +874,10 @@ hakkında hiçbir şey, kullandığın sürüm bile gönderilmez.
 listesini ve sistemine uygun dosyayı da oradan alır, imzasını doğrular ve kurar. En son ne zaman sorduğu ve
 hangi sürümü öğrendiği bilgisayarındaki `update.json` dosyasında kalır.
 
-## Kurulum dosyası ve kod imzalama
+## Kurulum dosyası
 
-Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod imzalı değil; SignPath
-üzerinden imzalama açıldığında bu iş sürüm derlenirken yapılır ve bilgisayarından hiçbir veri içermez
-(bkz. [kod imzalama politikası](CODE_SIGNING_POLICY.md)).
+Kurulum dosyası bilgi toplamaz ve göndermez. Windows'ta Nobi'nin pencerelerini çizen WebView2 yoksa onu
+Microsoft'tan (go.microsoft.com) indirir.
 
 ## Seçimlerin
 
