@@ -11,9 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
-- **Windows: a program that ended while its window was being moved** left the island out of the way for good, until the
-  next window was moved.
-- **An export of the settings** no longer says where the island is on this desk.
+- **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way
+  until the next window was moved.
+- **An export of the settings** no longer says where the island is on this desk, and a file that 4.6.4 exported no longer
+  moves it.
 - **The privacy policy** names what the Windows installer may download: WebView2, from Microsoft, where Windows
   lacks it. It has always done so, and the policy didn't say it.
 
@@ -22,7 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The voice commands**: holding `Ctrl+Alt+V` to say “stop”, “deny” or “what's it doing?”. If you want to talk, talk with
   the mascot: press the wave in its bubble (Windows and macOS). It answers, sets timers, opens programs and more, but
   answers no request and stops no agent: for that there are the buttons and the shortcuts under **Settings →
-  Shortcuts**, *Stop the agents* and *Deny the request* among them.
+  Shortcuts**, *Stop the agents* and *Deny the request* among them. The island's microphone is gone with them. On
+  Linux, where the mascot can't be talked with yet, Nobi listens to nothing now.
 - **`Ctrl+Alt+V` is free again**, for other programs or, if you set it there, to begin and end a talk with the mascot. A
   key that you bound to `nobi listen` on Wayland now only opens the island.
 - **The 80 MB they had downloaded** are deleted by themselves at the first start. Your settings stay as they are.

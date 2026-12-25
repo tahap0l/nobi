@@ -412,8 +412,9 @@ it. When it last asked, and which version it was told, stay on your computer in 
 
 ## Installer
 
-The installer does not collect or send information. On a Windows without WebView2, which draws Nobi's
-windows, it downloads that from Microsoft (go.microsoft.com).
+The installer itself collects and sends no information. On a Windows without WebView2, which draws
+Nobi's windows, it downloads Microsoft's installer for it (go.microsoft.com), which fetches the rest
+from Microsoft. As with any download, Microsoft sees your IP address.
 
 ## Your choices
 
@@ -843,8 +844,9 @@ hangi sürümü öğrendiği bilgisayarındaki `update.json` dosyasında kalır.
 
 ## Kurulum dosyası
 
-Kurulum dosyası bilgi toplamaz ve göndermez. Windows'ta Nobi'nin pencerelerini çizen WebView2 yoksa onu
-Microsoft'tan (go.microsoft.com) indirir.
+Kurulum dosyasının kendisi bilgi toplamaz ve göndermez. Windows'ta Nobi'nin pencerelerini çizen WebView2
+yoksa Microsoft'un onun için hazırladığı kurulum dosyasını (go.microsoft.com) indirir, kalanını da o
+Microsoft'tan alır. Her indirmede olduğu gibi Microsoft IP adresini görür.
 
 ## Seçimlerin
 
