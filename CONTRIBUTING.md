@@ -148,28 +148,34 @@ yanked.
 
 **In the browser** (`npm run dev`, or `npx vite` without Rust):
 
-- `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things, which
-  the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow), `package`
-  (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from the phone
-  after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part` one of which
-  only a part is), `reset` (changes git throws away), `click` (a step on the screen; `&hands=computer` or
-  `browser` with `overview`, `compact` or `session` has an agent at work there), `write`, `edit` (`&tray` with
-  small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
-  request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
-  `question` and `plan`, `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
-  `focus` or `system` opens that card; `&many=all` the picture on the website, several agents by name), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
-  Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
-  `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
-  what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+- `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things,
+  which the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow),
+  `package` (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from
+  the phone after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part`
+  one of which only a part is), `reset` (changes git throws away), `click` (a step on the screen;
+  `&hands=computer` or `browser` with `overview`, `compact` or `session` has an agent at work there), `write`,
+  `edit` (`&tray` with small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`,
+  `review` (a CRITICAL request behind a LOW one, and an edit to a file another session just changed: the one to
+  try by hand), `question` and `plan`, `ask` (a script's question; `&with=options` or `text` for its answers)
+  and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
+  of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
+  on the website, several agents by name; `&trees`: side by side on one project), `agent`, `recap`, `news` (the
+  card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
+  gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
+  `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
+  `&left` has things still running, `&full` its context nearly full, `&limit=goes`, `resets` or `enter` its
+  plan's limit reached, `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an agent;
-  `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`), `compact` (`&edit` runs the live edit ticker), `empty`,
-  `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `pastimes`
-  (what they knit; `&rain` with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so
-  many, `&near` while one is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*;
-  `&waits` while a real request waits), `story` (the website's: an agent in a terminal, and the island that
-  opens over it and waits for an answer), `reactions`, `languages`, `social` (the website's link preview), and
-  `app-icon` and `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
+  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an
+  agent; `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`),
+  `compact` (`&edit` runs the live edit ticker), `empty`, `first` (the first start's request; `&asks`, `&next`
+  and `&drill` what comes after it), `tour`, `film` (the one at the head of the README), `mascots` (every
+  mascot side by side), `activities` (what the agent does, in their hands), `pastimes` (what they knit; `&rain`
+  with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so many, `&near` while one
+  is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*; `&waits` while a real
+  request waits), `story` (the website's: an agent in a terminal, and the island that opens over it and waits
+  for an answer), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
+  `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
   `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
