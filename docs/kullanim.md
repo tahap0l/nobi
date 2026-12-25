@@ -58,7 +58,8 @@ kadar alır. Adayı kendi kısayoluyla açarsan şu tuşları dinler; hiçbiri b
 **Tepsi simgesinde** (Mac'te menü çubuğu simgesinde) **Adayı aç**, **Haftalık özet**, **Bütün ajanları
 durdur**, **Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Maskot
 masaüstünde** ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman
-çizelgesine yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: Nobi yalnızca arada bir farenin nerede
+çizelgesine yazar. Tepsinin olmadığı yerde adanın kendi menüsünde (adaya sağ tıklayınca) ve **Ayarlar →
+Genel**'de de vardır. Gizli bir ada neredeyse hiç kaynak harcamaz: Nobi yalnızca arada bir farenin nerede
 olduğuna bakar.
 
 **Görünüşü sana kalmış.** Gündüz açık, gece koyu renktir, bilgisayarının ayarına ya da saate göre (**Ayarlar →

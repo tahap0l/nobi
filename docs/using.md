@@ -60,7 +60,8 @@ which allows a request:
 **The tray icon** (the menu bar icon on a Mac) has **Open the island**, **Weekly recap**, **Stop every
 agent**, **Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop
 mascot** and **Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
-timeline. A hidden island costs next to nothing: Nobi only looks now and then where the mouse is.
+timeline. Where there is no tray, it stands in the island's own menu (a right click on it) and in **Settings →
+General**. A hidden island costs next to nothing: Nobi only looks now and then where the mouse is.
 
 **Its looks are up to you.** It is light by day and dark by night, as your computer is or by the clock
 (**Settings → General → Day and night**), and between 80 and 160 % of its usual size (**Settings → Island**).
