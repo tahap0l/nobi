@@ -180,7 +180,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   // So many files lie on the shelf.
   const things = h("span");
   const shelf = h("span", { class: "compact-shelf", hidden: true, onpointerdown: () => { Shelf.open = true; } }, icon(LINE_ICONS.shelf, 13), things);
-  // So much was said that the user hasn't seen, or has set aside.
+  // So many questions the user has set aside, or so much was said that they haven't seen.
   const linesSaid = h("span");
   const saidSign = h("span", { class: "compact-says", hidden: true }, icon(SAYS, 13), linesSaid);
   const row = h("span", { class: "compact-minis" });
@@ -282,7 +282,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const [aside, news] = [State.waitingAsk ? 0 : asked, unseen(State.said, State.saidSeen)];
       // Not beside the words it stands for.
       saidSign.hidden = !(aside + news) || said.tone === "said";
-      put(linesSaid, String(aside + news));
+      put(linesSaid, String(aside || news));
       saidSign.title = aside ? t("said.many", { n: aside }) : t("said.new", { n: news });
       const chip = limitChip(State.plans, now);
       limit.hidden = !chip;
