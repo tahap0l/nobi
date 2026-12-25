@@ -74,7 +74,7 @@ function build(version, pub) {
   try {
     fs.writeFileSync(cargo, String(kept[1][1]).replace(/^version = "[^"]+"/m, `version = "${version}"`));
     const args = ["--debug", "--bundles", KINDS.map((k) => k.bundles).join(","), "--features", "update-test", "--config", overrides];
-    // As the release does, so that it cannot break a code signature.
+    // As the release does (release.yml, "Build the installer").
     if (win) args.push("--no-binary-patching");
     run("npx", ["tauri", "build", ...args], { env: { ...process.env, NOBI_TEST_UPDATE_KEY: pub, NOBI_TEST_UPDATE_FILES: FILES } });
   } finally {

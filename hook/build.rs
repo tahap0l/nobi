@@ -1,6 +1,6 @@
 // Gives the Windows relay a version resource, so it carries the same product
-// name and version as the app and the installer. Code signing checks these
-// (SignPath's metadata restrictions), and Windows shows them under Properties.
+// name and version as the app and the installer. Windows shows them under
+// Properties, and the release workflow stops when one of them is off.
 //
 // And has it bring its own Visual C++ runtime. Without `vcruntime140.dll`, which a new Windows doesn't have, it didn't
 // start at all until 4.6.2, and no agent ever reached the island.
