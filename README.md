@@ -91,10 +91,11 @@ about what Nobi stops, and five ask in their own window.
 | **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Factory Droid** | Sessions, prompts and tool calls | What Nobi stops before it runs |
 | **Gemini CLI**, **Grok Build CLI**, **Auggie**, **Antigravity**, **Amp** | Sessions, prompts and tool calls | Nothing: each asks in its own window |
 
-All of them but Cursor, Antigravity and Amp also read what you write to them on the island while they work, and
-can be stopped there. Most were tried with the real program; the last ones to come, Qoder, Kiro, Devin CLI, Factory
-Droid and Auggie, are done by their makers' documents. The guide says [what to expect of each](docs/install.md#other-agents-optional), and how
-[any other tool](docs/install.md#any-other-tool) can show its sessions.
+All of them but Cursor, Antigravity and Amp also read what you write to them on the island while they work,
+and can be stopped there. Most were tried with the real program; the last ones to come, Qoder, Kiro, Devin
+CLI, Factory Droid and Auggie, are done by their makers' documents. The guide says [what to expect of
+each](docs/install.md#other-agents-optional), and how [any other tool](docs/install.md#any-other-tool) can
+show its sessions.
 
 ## Mascots
 

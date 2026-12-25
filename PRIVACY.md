@@ -820,16 +820,16 @@ masaüstü hizmetinden ister. Resmî tatiller uygulamanın içindeki bir tabloda
 **Medya ve Sistem** internete hiç sormaz. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden
 cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçük bir yardımcı sorar: Nobi onu
 kendi klasörüne (`mediaremote`) koyar, bir anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt
-verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Sistem kartı işlemcinin, belleğin ve ekran
-kartının ne kadar dolu olduğunu, bunun çoğunu hangi programların ve hangi ajanlarının kullandığını,
-disklerinde kalan yeri, pili, ağının adını ve ağdan ne kadar veri geçtiğini cihazda okur. Bunu yalnızca kart
-ekrandayken ya da maskota bilgisayarını sorduğunda yapar; 40 saniye sonra programları unutur, hangilerinin
-çalıştığını hiçbir yere yazmaz. Maskotla konuşurken bu yanıtlar balonunda yazar, OpenAI'deki sese söylenmez.
-Nobi kendiliğinden yalnızca üç dakikada bir pile ve diskinde kalan yere bakar, biri azalınca sana bir kez
-söylemek için. İnternet olup olmadığını sistemden öğrenir, dışarıda kimseye sormaz. Altındaki düğmeler (ses,
-mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
-balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
-resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
+verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Sistem
+kartı işlemcinin, belleğin ve ekran kartının ne kadar dolu olduğunu, bunun çoğunu hangi programların ve hangi
+ajanlarının kullandığını, disklerinde kalan yeri, pili, ağının adını ve ağdan ne kadar veri geçtiğini cihazda
+okur. Bunu yalnızca kart ekrandayken ya da maskota bilgisayarını sorduğunda yapar; 40 saniye sonra programları
+unutur, hangilerinin çalıştığını hiçbir yere yazmaz. Maskotla konuşurken bu yanıtlar balonunda yazar,
+OpenAI'deki sese söylenmez. Nobi kendiliğinden yalnızca üç dakikada bir pile ve diskinde kalan yere bakar,
+biri azalınca sana bir kez söylemek için. İnternet olup olmadığını sistemden öğrenir, dışarıda kimseye sormaz.
+Altındaki düğmeler (ses, mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık
+tutma) kartta da maskotun balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez
+ve kaydetmez, ekranın resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
 
 ## Video izlemek
 

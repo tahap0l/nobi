@@ -87,13 +87,13 @@ Fixes land in the latest release only. Please update before reporting.
 
 ### What Nobi is
 
-Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
-otherwise ask about in a terminal — and those of the other agents as far as their hooks allow
-([which can be answered](docs/install.md#other-agents-optional); the rest it only shows) — scores each one with a set of heuristics, and
-passes your decision back. What an agent would run without asking, it stops and asks about when it can't
-be undone, again as far as that agent lets a hook go. It runs as you, on your machine. It decides on its
-own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
-risk.
+Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would otherwise ask
+about in a terminal — and those of the other agents as far as their hooks allow ([which can be
+answered](docs/install.md#other-agents-optional); the rest it only shows) — scores each one with a set of
+heuristics, and passes your decision back. What an agent would run without asking, it stops and asks about
+when it can't be undone, again as far as that agent lets a hook go. It runs as you, on your machine. It
+decides on its own only where you told it to — a rule, a trusted project or a session grant — and never above
+MEDIUM risk.
 
 Network access is limited to what you ask for or switch on:
 
@@ -177,21 +177,20 @@ or CRITICAL request from the island, click, hold or key alike (`terminal_only`):
 waiting until you deny it or hand it to the terminal. There is no "always allow" anywhere — not in
 the app, and not in what the relay understands.
 
-**Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask again
-in this session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow ceiling can be
-off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
-(`src-tauri/src/settings.rs` sanitises it on load): a ceiling it doesn't recognise, such as `"off"`
-or `"high"`, is off. A settings file that can be read only in part can't widen anything either: when
-a rule that was switched on, or a project that wasn't trusted, can't be read, allow rules and rules
-that lower a risk to LOW are off and trusted projects count as normal until the file is fixed, and a
-ceiling that can't be read is off. An imported file changes only what it speaks of, and whatever it would
-loosen (switch a protection off, allow more, take away a rule that denies or asks or put a milder one before
-it, or take away a strict folder) is named first and can be left out. On Linux, whose folder names tell letter case apart, a trusted
-project and a folder-scoped rule that allows or lowers a risk hold only for the folder in the case
-it is written in; strictness and denials match every spelling. A rule may re-score a false alarm,
-but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's own level: a
-request the engine scored HIGH that a rule lowered to LOW becomes a plain click — never an automatic
-pass, never something the allow hotkey or a batch approval can take. Rules may always deny.
+**Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask again in this
+session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow ceiling can be off, LOW or
+MEDIUM, and a hand-edited settings file can't raise it further (`src-tauri/src/settings.rs` sanitises it on
+load): a ceiling it doesn't recognise, such as `"off"` or `"high"`, is off. A settings file that can be read
+only in part can't widen anything either: when a rule that was switched on, or a project that wasn't trusted,
+can't be read, allow rules and rules that lower a risk to LOW are off and trusted projects count as normal
+until the file is fixed, and a ceiling that can't be read is off. An imported file changes only what it speaks
+of, and whatever it would loosen (switch a protection off, allow more, take away a rule that denies or asks or
+put a milder one before it, or take away a strict folder) is named first and can be left out. On Linux, whose
+folder names tell letter case apart, a trusted project and a folder-scoped rule that allows or lowers a risk
+hold only for the folder in the case it is written in; strictness and denials match every spelling. A rule may
+re-score a false alarm, but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's
+own level: a request the engine scored HIGH that a rule lowered to LOW becomes a plain click — never an
+automatic pass, never something the allow hotkey or a batch approval can take. Rules may always deny.
 
 **A plan can bring its edits along, the harmless ones.** Where Claude Code shows a plan, the card can let
 that session edit files of the project without asking again. This covers changes to files and nothing
@@ -463,15 +462,16 @@ the turn once the step that runs is done: it is no emergency brake, and a batch 
 agent's own clicks aren't physical ones, so on Windows and macOS they can't press Nobi's Allow; on Linux
 HIGH and CRITICAL are approved in the terminal anyway.
 
-**The other agents get the same brake, as far as each lets a hook go** ([a table](docs/install.md#other-agents-optional)
-says how far; `src-tauri/src/agents.rs` has it as code). Some can be made to ask in their own window, others wait
-while the island asks, a few of them only where they were told never to ask; the answer there is the decision, so the same
-levels, holds and physical clicks apply to it as to any request. When nobody answers, or forty such calls
-wait already, an agent that would have made the call without a word is refused it; when Nobi is paused or
-closed or can't show the card, the call goes on. On Linux, where the island may not approve a hold, a HIGH
-or CRITICAL call of an agent that can't be made to ask itself (Codex, Copilot CLI and OpenCode 1 among them)
-isn't held: the agent decides, and the history says that it ran. A rule of yours that denies is enforced for all
-of them but Antigravity and Amp, and with Kiro in what it asks about.
+**The other agents get the same brake, as far as each lets a hook go** ([a
+table](docs/install.md#other-agents-optional) says how far; `src-tauri/src/agents.rs` has it as code). Some
+can be made to ask in their own window, others wait while the island asks, a few of them only where they were
+told never to ask; the answer there is the decision, so the same levels, holds and physical clicks apply to it
+as to any request. When nobody answers, or forty such calls wait already, an agent that would have made the
+call without a word is refused it; when Nobi is paused or closed or can't show the card, the call goes on. On
+Linux, where the island may not approve a hold, a HIGH or CRITICAL call of an agent that can't be made to ask
+itself (Codex, Copilot CLI and OpenCode 1 among them) isn't held: the agent decides, and the history says that
+it ran. A rule of yours that denies is enforced for all of them but Antigravity and Amp, and with Kiro in what
+it asks about.
 
 **An agent on another's hooks goes by its own name.** Grok Build and Devin run the hooks in Claude Code's
 `settings.json` as if they were theirs, and so may Cursor's app. The relay tells them apart by what only they send
@@ -527,21 +527,21 @@ agent's next hook collects it, marked as your words, and is written to neither t
 
 A Claude Code that waits runs no hooks. For it Claude Code loads a small plugin of Nobi's
 (`src-tauri/src/claude_mod/register.js`), which Nobi writes into its own folder, open to your account alone.
-The two entries in Claude Code's settings.json that lead there stand in the same diff as the hooks and go
-with them, and a plugin you switch off in Claude Code stays off. Any plugin runs with all that your account
-may do. This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay
-beside it, without a shell, and submits the text that the relay prints as your message while the session
-waits; after an Esc of yours it looks whether the prompt is empty and puts the text there, for you to send.
-When you press for it on the session's page it compacts the conversation, which Claude Code does under no
-turn, or ends one background command by the name Claude Code has given it. And it hands the relay the figures
-Claude Code gives a status line. It decides about no request, and starts no command: Claude Code refuses a
-text of a plugin's that begins with `/`. Nobi hands a message only to a relay that the session's own process started, the one its events
-have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between and
-hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
+The two entries in Claude Code's settings.json that lead there stand in the same diff as the hooks and go with
+them, and a plugin you switch off in Claude Code stays off. Any plugin runs with all that your account may do.
+This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay beside it,
+without a shell, and submits the text that the relay prints as your message while the session waits; after an
+Esc of yours it looks whether the prompt is empty and puts the text there, for you to send. When you press for
+it on the session's page it compacts the conversation, which Claude Code does under no turn, or ends one
+background command by the name Claude Code has given it. And it hands the relay the figures Claude Code gives
+a status line. It decides about no request, and starts no command: Claude Code refuses a text of a plugin's
+that begins with `/`. Nobi hands a message only to a relay that the session's own process started, the one its
+events have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between
+and hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
 their sessions, and their connections have places of their own, so that a request finds one however many
 sessions wait. What runs under your account could pass itself off as such a relay, as it could read the
-session's transcript: Nobi doesn't protect your account from itself. An agent that wants to change one of
-the plugin's files gets the CRITICAL card that all of Nobi's own files have.
+session's transcript: Nobi doesn't protect your account from itself. An agent that wants to change one of the
+plugin's files gets the CRITICAL card that all of Nobi's own files have.
 
 Into a terminal Nobi types only in tmux and kitty, and only when the screen shows Claude Code's own empty
 prompt with the cursor in it; Enter follows once the text stands there, so it can't end up as a shell's

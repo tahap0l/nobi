@@ -1016,10 +1016,11 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   birine (asistan, ajana mesaj kutusu, oturum araması, gün kartı, odak sayacı, soru ile plan kartlarındaki
   cevap ve not kutuları) yazarken ya da adayı kendi kısayoluyla açtığında alır. Kutudan çıkınca — onu
   kapatınca ya da ada katlanınca — klavye önceden kendisinde olan pencereye geri döner.
-- **YÜKSEK ve KRİTİK terminalde onaylanır.** X11, senin hesabınla çalışan her programın gerçek fare
-  üzerinden tıklamasına izin verir ve böyle bir tıklamayı seninkinden ayıran hiçbir şey yoktur; bu
-  yüzden ada Linux'ta YÜKSEK ya da KRİTİK bir isteği asla onaylamaz. Kartında İzin ver'in
-  yerinde **Terminalde yanıtla** (Cursor isteğinde **Cursor'da yanıtla**) durur, nedenini ipucu söyler. DÜŞÜK ve ORTA istekler her yerde olduğu gibi adada onaylanır.
+- **YÜKSEK ve KRİTİK terminalde onaylanır.** X11, senin hesabınla çalışan her programın gerçek fare üzerinden
+  tıklamasına izin verir ve böyle bir tıklamayı seninkinden ayıran hiçbir şey yoktur; bu yüzden ada Linux'ta
+  YÜKSEK ya da KRİTİK bir isteği asla onaylamaz. Kartında İzin ver'in yerinde **Terminalde yanıtla** (Cursor
+  isteğinde **Cursor'da yanıtla**) durur, nedenini ipucu söyler. DÜŞÜK ve ORTA istekler her yerde olduğu gibi
+  adada onaylanır.
 - **Tıklama koruması** XInput2 ham olaylarını okur ve her basışta arkasındaki aygıtı X sunucusuna
   sorar: XTEST aygıtından gelen tıklamalar — `xdotool` gibi araçların kullandığı, bir programın
   sonradan eklediği dahil — reddedilir. Gerçek fare aygıtı üzerinden basan bir programı
@@ -1058,9 +1059,9 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Genel kısayollar** yalnızca bir X11 (XWayland) penceresi odaktayken çalışır. Önde yerel bir Wayland
   penceresi varken tepsi menüsünü kullan ya da adaya tıkla. Ya da masaüstünün kendi klavye ayarlarında bir
   tuşa bir komut ver (GNOME'da Klavye sayfasındaki özel kısayollar, KDE Plasma'da Kısayollar sayfasında yeni
-  bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi launch` onu ajan başlatmaya açar, `nobi deny` karttaki isteği
-  reddeder, `nobi stop` çalışan ajanları durdurur, `nobi assistant` maskotun balonunu açar, `nobi look` onu
-  ekranının resmiyle açar, `nobi mascot` masaüstü maskotunu çağırır ya da
+  bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi launch` onu ajan başlatmaya
+  açar, `nobi deny` karttaki isteği reddeder, `nobi stop` çalışan ajanları durdurur, `nobi assistant` maskotun
+  balonunu açar, `nobi look` onu ekranının resmiyle açar, `nobi mascot` masaüstü maskotunu çağırır ya da
   gönderir. (AppImage kullanıyorsan `nobi` yerine onun yolunu yaz.) Hiçbir komut bir isteğe izin vermez: onu
   her program çalıştırabilirdi.
 - **Pencereye git**, doğrudan Wayland'de çalışan terminalleri ve editörleri (GNOME Terminal,

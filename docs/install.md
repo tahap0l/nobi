@@ -396,12 +396,12 @@ choose **Uninstall**. The uninstaller:
    through and, if you set up the [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its
    registration with Chrome and Edge.
 
-If the hooks can't be removed (a read-only or locked file, for example), the uninstaller keeps the
-relay and the log, so your agents go on working, and shows which entries to delete by hand; the log
-says what went wrong. `nobi.exe --remove-hooks` opens no console window, so nothing it prints shows up: each file it cleans, or fails to clean, is noted in
-`%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads its exit status — 1 when a file couldn't
-be cleaned, 0 when no entry of Nobi's is left. To see that status when you run it yourself, start it
-from PowerShell like this:
+If the hooks can't be removed (a read-only or locked file, for example), the uninstaller keeps the relay and
+the log, so your agents go on working, and shows which entries to delete by hand; the log says what went
+wrong. `nobi.exe --remove-hooks` opens no console window, so nothing it prints shows up: each file it cleans,
+or fails to clean, is noted in `%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads its exit status — 1
+when a file couldn't be cleaned, 0 when no entry of Nobi's is left. To see that status when you run it
+yourself, start it from PowerShell like this:
 
 ```powershell
 (Start-Process "$env:LOCALAPPDATA\Nobi\nobi.exe" -ArgumentList '--remove-hooks' -Wait -PassThru).ExitCode
@@ -1055,9 +1055,9 @@ on XWayland and sees only what X11 shows it:
   island, when a native Wayland window is in front. Or bind a key to a command in your desktop's own keyboard
   settings (GNOME: *Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts*; KDE: *System
   Settings → Shortcuts → Add New → Command*), which works everywhere: `nobi toggle` opens and folds the
-  island, `nobi launch` opens it to start an agent, `nobi deny` denies the request on its card, `nobi stop` stops the agents that work, `nobi assistant`
-  opens the mascot's bubble, `nobi look` opens it with a picture of your screen
-  and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
+  island, `nobi launch` opens it to start an agent, `nobi deny` denies the request on its card, `nobi stop`
+  stops the agents that work, `nobi assistant` opens the mascot's bubble, `nobi look` opens it with a picture
+  of your screen and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
   path for `nobi`.) No command allows a request: any program could run it.
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
   Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's

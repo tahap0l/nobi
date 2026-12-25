@@ -260,8 +260,8 @@ Nothing runs.
 | 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
-[Linux](install.md#whats-different-on-linux)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA, YÜKSEK and KRİTİK
-in Turkish.
+[Linux](install.md#whats-different-on-linux)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA,
+YÜKSEK and KRİTİK in Turkish.
 
 <details>
 <summary><b>What the risk engine looks for</b></summary>
