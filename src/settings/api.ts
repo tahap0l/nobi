@@ -160,6 +160,8 @@ const settingsCommands = {
     invokeOrThrow<HookPreview>("agent_hooks_preview", { provider, install }),
   agentHooksApply: (provider: AgentProvider, install: boolean, fingerprint: string) =>
     invokeOrThrow<string | null>("agent_hooks_apply", { provider, install, fingerprint }),
+  /** The system's file dialog, for the settings file of a tool Nobi has no name for. */
+  agentFilePick: () => invokeOrNull<string>("agent_file_pick"),
   /** Opens a save dialog; exports everything matching. Resolves to the path, or null if cancelled. */
   auditExport: (filter: AuditFilter, format: "csv" | "json", separator: CsvSeparator = ",") =>
     invokeOrThrow<string | null>("audit_export", {

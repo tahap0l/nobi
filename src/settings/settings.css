@@ -938,6 +938,18 @@ code.path,
 .agent-mark { display: grid; flex: none; place-items: center; width: 34px; height: 34px; margin: -4px 0; border-radius: 11px; background: var(--raised); color: var(--text-2); font: 600 14.5px/1 var(--display); letter-spacing: 0; }
 .agent-row { gap: 12px; padding: 7px 0; }
 .agent-row .agent-mark { margin: 0; }
+.agent-where { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.folds > .agent-row { min-height: 44px; border: 0; }
+.folds > .agent-row + .fold { padding-top: 0; border: 0; }
+/* Those that aren't connected, one line each; two beside each other where nothing else stands in them. */
+.agent-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; }
+.agent-list > .agent-row { padding: 7px 0; border: 0; }
+/* A tool Nobi has no name for: its name, its file, and in. */
+.tool-form { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 24fr) auto; align-items: end; gap: 14px; margin-bottom: 20px; }
+.tool-form .field-row { flex-wrap: nowrap; }
+.tool-form .field-row > .input { min-width: 0; }
+.tool-form .input { width: 100%; }
+.tool-form > .btn { margin-bottom: 4px; }
 .agent-card.there .agent-mark { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
 /* A picture has a ground and corners of its own. */
 .agent-mark:has(> .app-mark) { border-radius: 0; background: none; }

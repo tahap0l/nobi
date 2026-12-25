@@ -31,19 +31,27 @@ const MOST: usize = 40 * 1024;
 
 /// The AIs and agents that may be a program here, by the name the system lists it under. Whom each stands for is said
 /// in `PROGRAMS` (src/ui/app-mark.ts), which contract.rs holds to this.
-pub const APPS: [&str; 12] = [
+pub const APPS: [&str; 20] = [
     "Amp",
     "Antigravity",
     "ChatGPT",
     "Claude",
+    "CodeBuddy",
     "Codex",
     "Cursor",
+    "Devin",
+    "Factory",
     "Gemini",
     "GitHub Copilot",
+    "Goose",
     "Grok",
+    "Kimi",
+    "Kiro",
     "Ollama",
     "OpenCode",
+    "Qoder",
     "Qwen",
+    "ZCode",
 ];
 
 /// The pictures of those that are installed, by that name. They are looked for once.

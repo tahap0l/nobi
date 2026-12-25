@@ -35,6 +35,21 @@ tint, an edge or a movement of its own.
 | amp | Amp | [Its page](https://ampcode.com/press-kit) hands files out and doesn't say who may show them: amp-devs@ampcode.com |
 | opencode | OpenCode | Nothing: [its page](https://opencode.ai/brand) hands files out. But its rules (16 × 20 pixels at the least in steps of 4 × 5, clear space of half its width all round, no words beside it) don't fit the square and the name beside it here. |
 | qwen | Qwen Code | no page found |
+| kilo | Kilo Code | nobody has looked for its owner's page yet |
+| mimo | MiMo Code | nobody has looked for its owner's page yet |
+| pi | Pi | nobody has looked for its owner's page yet |
+| grok | Grok Build CLI | nobody has looked for its owner's page yet |
+| codebuddy | CodeBuddy Code | nobody has looked for its owner's page yet |
+| zcode | ZCode | nobody has looked for its owner's page yet |
+| kimi | Kimi Code | nobody has looked for its owner's page yet |
+| vibe | Mistral Vibe | nobody has looked for its owner's page yet |
+| commandcode | Command Code | nobody has looked for its owner's page yet |
+| goose | Goose | nobody has looked for its owner's page yet |
+| qoder | Qoder | nobody has looked for its owner's page yet |
+| kiro | Kiro | nobody has looked for its owner's page yet |
+| devin | Devin CLI | nobody has looked for its owner's page yet |
+| droid | Factory Droid | nobody has looked for its owner's page yet |
+| auggie | Auggie | nobody has looked for its owner's page yet |
 
 ## Putting one in
 

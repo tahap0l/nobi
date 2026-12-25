@@ -12,7 +12,7 @@ import { settings } from "./store";
 export const cache: {
   hookStatus: HookStatus | null;
   hookStatusLoaded: boolean;
-  /** Codex's, Cursor's, Gemini CLI's and Qwen Code's connections as last read; absent until read, null when the read failed. */
+  /** The connections of all but Claude Code as last read; absent until read, null when the read failed. */
   agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
   /** No agent can reach Nobi, however well they are connected; null: they can. */
   outOfReach: OutOfReach | null;
@@ -45,9 +45,12 @@ export async function loadHookStatus(): Promise<HookStatus | null> {
   return cache.hookStatus;
 }
 
+/** Claude Code aside: the agents Nobi knows, then the tools the user has added. */
+export const everyAgent = (): AgentProvider[] => [...AGENT_PROVIDERS, ...settings().otherAgents.map(({ name }) => `other:${name}` as const)];
+
 export async function loadAgentStatuses(): Promise<void> {
   await Promise.all(
-    AGENT_PROVIDERS.map(async (provider) => {
+    everyAgent().map(async (provider) => {
       cache.agentStatus[provider] = await api.agentHooksStatus(provider);
     }),
   );
@@ -69,13 +72,13 @@ export function claudeDiffers(): boolean {
 /** Any connection does, Claude Code's among them: the mark in the sidebar. */
 export function agentsNeedAttention(): boolean {
   const claude = cache.hookStatus;
-  return !!cache.outOfReach || needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || AGENT_PROVIDERS.some(agentNeedsAttention);
+  return !!cache.outOfReach || needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || everyAgent().some(agentNeedsAttention);
 }
 
 /** All of them were looked at, and none is connected: Nobi has nobody to watch. */
 export function watchesNobody(): boolean {
   if (!cache.hookStatusLoaded || !AGENT_PROVIDERS.every((p) => p in cache.agentStatus)) return false;
-  return !cache.hookStatus?.installed && !AGENT_PROVIDERS.some((p) => cache.agentStatus[p]?.installed);
+  return !cache.hookStatus?.installed && !everyAgent().some((p) => cache.agentStatus[p]?.installed);
 }
 
 export async function loadCategories(): Promise<CategoryInfo[]> {

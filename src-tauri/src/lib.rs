@@ -252,7 +252,7 @@ pub struct BootInfo {
 
 /// Which agents are connected: their hooks are in their own files now (Claude
 /// Code's as `hooks_installed_now` reads it).
-#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct HookConnections {
     claude: bool,
@@ -264,6 +264,9 @@ struct HookConnections {
     antigravity: bool,
     amp: bool,
     opencode: bool,
+    /// Those that came later, each only where it is connected.
+    #[serde(flatten)]
+    more: std::collections::BTreeMap<&'static str, bool>,
 }
 
 fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
@@ -278,6 +281,13 @@ fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnectio
         antigravity: agent_hooks::status(Provider::Antigravity).installed,
         amp: agent_hooks::status(Provider::Amp).installed,
         opencode: agent_hooks::status(Provider::Opencode).installed,
+        more: Provider::all()
+            .skip_while(|provider| *provider != Provider::Opencode)
+            .skip(1)
+            .chain(agent_hooks::tools())
+            .filter(|provider| agent_hooks::status(*provider).installed)
+            .map(|provider| (provider.name(), true))
+            .collect(),
     }
 }
 
@@ -414,6 +424,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         std::mem::replace(&mut *cur, next.clone())
     };
     keeper::changed(app);
+    agent_hooks::tools_are(&next.other_agents);
     if prev.buddy_size != next.buddy_size {
         stand::resize(app, next.buddy_size);
     }
@@ -1252,7 +1263,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
     let started = Instant::now();
     let mut command = sys::command(&exe);
     if let Some(provider) = provider {
-        command.arg(provider.name());
+        command.args(provider.told_by());
     }
     command.arg(pipe::PING_EVENT).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let spawned = quiet_spawn(&mut command).spawn();
@@ -1323,6 +1334,14 @@ fn agent_hooks_apply(
     let recorded = current(&app).hooks_installed;
     tell_hooks(&app, hook_connections(&hooks::status(), recorded));
     Ok(backup)
+}
+
+/// The settings file of a tool that Nobi has no name for, chosen by the user (`Settings::other_agents`).
+#[tauri::command]
+async fn agent_file_pick(app: AppHandle) -> Option<String> {
+    let title = pick("Choose the tool's settings file", "Aracın ayar dosyasını seç");
+    let dialog = app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
+    Some(chosen(|then| dialog.pick_file(then)).await?.to_string_lossy().into_owned())
 }
 
 // ── Permission requests ───────────────────────────────────────────────────────
@@ -2121,10 +2140,9 @@ fn settings_are_closed(app: &AppHandle) {
 ///
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
-/// settings.json, Codex's and Cursor's hooks.json, Gemini CLI's and Qwen
-/// Code's settings.json and Antigravity's hooks.json, and removes the files
-/// that are Nobi's alone (Copilot CLI's hook file, Amp's and OpenCode's
-/// plugin), each with a dated backup, and leaves every other setting and every
+/// settings.json and every other agent's file (`agent_hooks/table.rs`), and removes the
+/// files that are Nobi's alone (hook files, plugins), each with a dated backup, and
+/// leaves every other setting and every
 /// other tool's hooks as they are. Hooks pointing at a relay that no
 /// longer exists make each tool report an error (Gemini CLI a warning) on every
 /// event, and Cursor's would refuse every command.
@@ -2148,17 +2166,11 @@ pub fn cli() -> Option<i32> {
 
 fn remove_all_hooks(out: &mut impl Write) -> i32 {
     let mut failed = false;
-    for (name, result) in [
-        ("Claude Code", hooks::remove_for_uninstall()),
-        ("Codex", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Codex)),
-        ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
-        ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
-        ("Qwen Code", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Qwen)),
-        ("Copilot CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Copilot)),
-        ("Antigravity", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Antigravity)),
-        ("Amp", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Amp)),
-        ("OpenCode", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Opencode)),
-    ] {
+    agent_hooks::tools_are(&settings::load().other_agents);
+    let others = agent_hooks::Provider::all()
+        .chain(agent_hooks::tools())
+        .map(|provider| (provider.title(), agent_hooks::remove_for_uninstall(provider)));
+    for (name, result) in std::iter::once(("Claude Code", hooks::remove_for_uninstall())).chain(others) {
         let line = match result {
             Ok(Some(backup)) => {
                 log::line(format!("uninstall: {name} hooks removed (backup {backup})"));
@@ -2207,6 +2219,7 @@ pub fn run() {
     // A shortcut nobody chose must not take a letter from the keyboard (Windows).
     let hotkey_letters = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
+    agent_hooks::tools_are(&loaded.other_agents);
     let gate = Arc::new(PollGate::new());
     let context = context();
     #[cfg(target_os = "linux")]
@@ -2310,6 +2323,7 @@ pub fn run() {
             cinema::cinema_open,
             agent_hooks_preview,
             agent_hooks_apply,
+            agent_file_pick,
             prompts::rewrite_prompt,
             approval_decision,
             approval_ack,
@@ -2905,6 +2919,7 @@ mod tests {
             | "agent_hooks_status"
             | "agent_hooks_preview"
             | "agent_hooks_apply"
+            | "agent_file_pick"
             | "rules_test"
             | "rule_pattern_check"
             | "rule_suggestions"

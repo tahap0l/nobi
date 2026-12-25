@@ -1,24 +1,26 @@
-// User-level hook installation for Codex, Cursor, Gemini CLI and Qwen Code, and
-// for the agents that are connected through a file of Nobi's own (Copilot CLI's
-// hook file, Amp's and OpenCode's plugin) or one entry in a shared file
-// (Antigravity). Like Claude's installer,
+// User-level hook installation for every agent but Claude Code: entries in the
+// agent's own settings, a file of Nobi's own (a hook file, a plugin) or one entry
+// in a shared file; `agent_hooks/table.rs` says which. Like Claude's installer,
 // this previews a merge in the file's own layout, backs up the original and
 // writes exactly the previewed bytes, only while the file still holds what the
 // preview was made from, so unrelated settings are never silently overwritten.
 // Removing takes out Nobi's own commands and nothing else.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{json, Value};
 
 use crate::hooks::{self, Change};
 use crate::i18n::say;
 use crate::settings;
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
+mod lines;
+mod table;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
     Codex,
     Cursor,
@@ -35,6 +37,100 @@ pub enum Provider {
     Amp,
     /// OpenCode: through a plugin of Nobi's own.
     Opencode,
+    /// Kilo Code and MiMo Code: made from OpenCode, and connected by the same plugin.
+    Kilo,
+    Mimo,
+    /// Pi: through an extension of Nobi's own.
+    Pi,
+    /// Grok Build in the terminal: asks in its own window; its calls can be refused.
+    Grok,
+    /// CodeBuddy Code: answered.
+    Codebuddy,
+    /// ZCode: answered.
+    Zcode,
+    /// Kimi Code, Mistral Vibe, Command Code and Goose: their requests are nobody's but
+    /// theirs, their calls can be refused.
+    Kimi,
+    Vibe,
+    Commandcode,
+    Goose,
+    /// Qoder, Kiro and Devin: answered, by their makers' documents.
+    Qoder,
+    Kiro,
+    Devin,
+    /// Factory Droid and Auggie: their calls can be refused, by their makers' documents.
+    Droid,
+    Auggie,
+    /// Any other tool with Claude Code's hooks, by the name and the file the user gave it:
+    /// shown, and never answered.
+    Other(&'static Tool),
+}
+
+/// A tool of the user's (`Settings::other_agents`).
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Tool {
+    /// What its sessions are called on the island: what the relay takes for one (`agent_tag`
+    /// in hook/src/main.rs).
+    pub name: String,
+    /// The settings file it reads its hooks from.
+    pub file: String,
+}
+
+impl Tool {
+    /// 1 to 24 of a–z, 0–9 and `-`, not starting with `-`, and no name that Nobi answers to.
+    pub fn is_sound(&self) -> bool {
+        const TAKEN: &[&str] = &["claude", "claude-code", "claude-desktop", "codex", "cursor", "chatgpt", "nobi"];
+        let name = &self.name;
+        (1..=24).contains(&name.len())
+            && !name.starts_with('-')
+            && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            && !TAKEN.contains(&name.as_str())
+            && Path::new(&self.file).is_absolute()
+            && self.file.len() <= 1024
+            && !self.file.chars().any(char::is_control)
+    }
+}
+
+/// The user's tools, each once for as long as Nobi runs: there are a handful in a lifetime.
+static TOOLS: Mutex<Vec<&'static Tool>> = Mutex::new(Vec::new());
+
+/// The user's tools are these now.
+pub fn tools_are(tools: &[Tool]) {
+    let mut kept = TOOLS.lock().unwrap_or_else(PoisonError::into_inner);
+    let now = tools.iter().map(|tool| {
+        let known = kept.iter().find(|have| **have == tool).copied();
+        known.unwrap_or_else(|| Box::leak(Box::new(tool.clone())))
+    });
+    *kept = now.collect();
+}
+
+/// Every one of them.
+pub fn tools() -> Vec<Provider> {
+    TOOLS.lock().unwrap_or_else(PoisonError::into_inner).iter().map(|tool| Provider::Other(tool)).collect()
+}
+
+/// How a page names one of them.
+const OTHER: &str = "other:";
+
+impl Serialize for Provider {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Other(tool) => to.collect_str(&format_args!("{OTHER}{}", tool.name)),
+            known => to.serialize_str(known.name()),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Provider {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let name = String::deserialize(from)?;
+        let known = match name.strip_prefix(OTHER) {
+            Some(name) => tools().into_iter().find(|tool| tool.name() == name),
+            None => Provider::all().find(|provider| provider.name() == name),
+        };
+        known.ok_or_else(|| serde::de::Error::custom("no agent is called that"))
+    }
 }
 
 /// How an agent's connection is kept on disk.
@@ -46,6 +142,8 @@ enum Shape {
     Owned,
     /// One entry under Nobi's name in a file other tools share.
     Named,
+    /// Tables in the agent's own TOML file (`lines.rs`).
+    Lines,
 }
 
 /// First line of a plugin Nobi wrote: how it knows the file is its own.
@@ -57,146 +155,83 @@ const NAMED_KEY: &str = "nobi";
 const QWEN_NO_MATCHER: &[&str] = &["UserPromptSubmit", "Stop"];
 
 impl Provider {
+    /// Every agent there is a connection for.
+    pub fn all() -> impl Iterator<Item = Provider> {
+        table::ROWS.iter().map(|row| row.provider)
+    }
+
+    fn row(self) -> &'static table::Row {
+        table::ROWS.iter().find(|row| row.provider == self).expect("every agent has a row")
+    }
+
     pub fn name(self) -> &'static str {
         match self {
-            Self::Codex => "codex",
-            Self::Cursor => "cursor",
-            Self::Gemini => "gemini",
-            Self::Qwen => "qwen",
-            Self::Copilot => "copilot",
-            Self::Antigravity => "antigravity",
-            Self::Amp => "amp",
-            Self::Opencode => "opencode",
+            Self::Other(tool) => &tool.name,
+            _ => self.row().name,
+        }
+    }
+
+    /// What people call it.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Other(tool) => &tool.name,
+            _ => self.row().title,
+        }
+    }
+
+    /// The words on the relay's command line that say whose event it is.
+    pub fn told_by(self) -> Vec<&'static str> {
+        match self {
+            Self::Other(tool) => vec!["--agent", tool.name.as_str()],
+            _ => vec![self.name()],
         }
     }
 
     fn shape(self) -> Shape {
         match self {
-            Self::Codex | Self::Cursor | Self::Gemini | Self::Qwen => Shape::Merged,
-            Self::Copilot | Self::Amp | Self::Opencode => Shape::Owned,
-            Self::Antigravity => Shape::Named,
+            Self::Other(_) => Shape::Merged,
+            _ => self.row().shape,
         }
     }
 
     pub(crate) fn events(self) -> &'static [(&'static str, u64)] {
         match self {
-            Self::Codex => &[
-                ("SessionStart", 10),
-                ("SessionEnd", 3),
-                ("UserPromptSubmit", 10),
-                // The island asks from there about what Codex wouldn't.
-                ("PreToolUse", 120),
-                ("PostToolUse", 10),
-                ("PreCompact", 10),
-                ("PostCompact", 10),
-                ("PermissionRequest", 120),
-                ("Stop", 10),
-                ("SubagentStart", 10),
-                ("SubagentStop", 10),
-                // Escape (since 0.150), and a model that refuses (since 0.180): nothing else
-                // tells of them. A Codex that doesn't know a name passes over that entry.
-                ("Interrupt", 3),
-                ("PreModelRequest", 3),
-                ("PostModelRequest", 3),
-            ],
-            Self::Cursor => &[
-                ("sessionStart", 10),
-                ("sessionEnd", 10),
-                ("beforeSubmitPrompt", 10),
-                ("beforeShellExecution", 120),
-                ("beforeMCPExecution", 120),
-                ("afterShellExecution", 10),
-                ("afterMCPExecution", 10),
-                ("afterAgentResponse", 10),
-            ],
-            // Milliseconds, as Gemini CLI reads them. The relay waits for a word of
-            // the app's here and never for a person, so none of them holds Gemini up.
-            Self::Gemini => &[
-                ("SessionStart", 10_000),
-                ("SessionEnd", 3_000),
-                ("BeforeAgent", 10_000),
-                ("AfterAgent", 10_000),
-                ("BeforeTool", 10_000),
-                ("AfterTool", 10_000),
-                ("PreCompress", 10_000),
-                ("Notification", 10_000),
-            ],
-            // Seconds, as Qwen Code reads a command hook's timeout. It gives up on
-            // one after a minute, whatever stands here.
-            Self::Qwen => &[
-                ("SessionStart", 10),
-                ("SessionEnd", 3),
-                ("UserPromptSubmit", 10),
-                ("PreToolUse", 60),
-                ("PostToolUse", 10),
-                ("PostToolUseFailure", 10),
-                ("PermissionRequest", 60),
-                ("Notification", 10),
-                ("Stop", 10),
-                ("StopFailure", 10),
-                ("SubagentStart", 10),
-                ("SubagentStop", 10),
-                ("PreCompact", 10),
-                ("PostCompact", 10),
-            ],
-            // Seconds (`timeoutSec`). `PermissionRequest` runs before every call that
-            // could need one; `PreToolUse` would add nothing to it.
-            Self::Copilot => &[
-                ("SessionStart", 10),
-                ("SessionEnd", 10),
-                ("UserPromptSubmit", 10),
-                ("PermissionRequest", 120),
-                ("PostToolUse", 10),
-                ("PostToolUseFailure", 10),
-                ("Notification", 10),
-                ("Stop", 10),
-                ("SubagentStop", 10),
-                ("PreCompact", 10),
-            ],
-            // Seconds. Antigravity's own names; the relay renames them.
-            Self::Antigravity => {
-                &[("SessionStart", 10), ("PreInvocation", 10), ("PreToolUse", 10), ("PostToolUse", 10), ("Stop", 10)]
-            }
-            // What the plugins report, under the names the island knows; the number
-            // is unused (Amp's doesn't wait, and OpenCode puts no limit to its own).
-            Self::Amp => &[("SessionStart", 0), ("UserPromptSubmit", 0), ("PostToolUse", 0), ("Stop", 0)],
-            Self::Opencode => &[
-                ("SessionStart", 0),
-                ("SessionEnd", 0),
-                ("UserPromptSubmit", 0),
-                ("PreToolUse", 0),
-                ("PermissionRequest", 0),
-                ("PostToolUse", 0),
-                ("PostToolUseFailure", 0),
-                ("PostCompact", 0),
-                ("Stop", 0),
-            ],
+            Self::Other(_) => table::OF_OTHERS,
+            _ => self.row().events,
         }
     }
 
-    /// The file each one reads: `CODEX_HOME` moves Codex's folder itself,
-    /// `GEMINI_CLI_HOME` the folder Gemini CLI's `.gemini` lies in, `QWEN_HOME`
-    /// Qwen Code's `.qwen` itself. A relative
-    /// one is ignored: it would be read from wherever the agent starts.
     fn settings_path(self) -> PathBuf {
         match self {
-            Self::Codex => codex_home().join("hooks.json"),
-            Self::Cursor => crate::sys::home().join(".cursor").join("hooks.json"),
-            Self::Gemini => {
-                moved("GEMINI_CLI_HOME").unwrap_or_else(crate::sys::home).join(".gemini").join("settings.json")
-            }
-            Self::Qwen => moved("QWEN_HOME").unwrap_or_else(|| crate::sys::home().join(".qwen")).join("settings.json"),
-            // Every `*.json` in the folder is loaded; this one is Nobi's.
-            Self::Copilot => moved("COPILOT_HOME")
-                .unwrap_or_else(|| crate::sys::home().join(".copilot"))
-                .join("hooks")
-                .join("nobi.json"),
-            Self::Antigravity => crate::sys::home().join(".gemini").join("config").join("hooks.json"),
-            Self::Amp | Self::Opencode => moved("XDG_CONFIG_HOME")
-                .unwrap_or_else(|| crate::sys::home().join(".config"))
-                .join(if self == Self::Amp { "amp" } else { "opencode" })
-                .join("plugins")
-                .join(if self == Self::Amp { "nobi.ts" } else { "nobi.js" }),
+            Self::Other(tool) => PathBuf::from(&tool.file),
+            _ => (self.row().file)(),
+        }
+    }
+
+    /// Where in the file the events are: a word for each step down to them.
+    fn place(self) -> &'static [&'static str] {
+        if self == Self::Zcode {
+            &["hooks", "events"]
+        } else {
+            &["hooks"]
+        }
+    }
+
+    /// What a hook calls the time it gets.
+    fn time_key(self) -> &'static str {
+        if self == Self::Zcode {
+            "timeoutMs"
+        } else {
+            "timeout"
+        }
+    }
+
+    /// How a hook is written in the agent's TOML file.
+    fn form(self) -> lines::Form {
+        if self == Self::Vibe {
+            lines::Form { event: "type", named: true }
+        } else {
+            lines::Form { event: "event", named: false }
         }
     }
 }
@@ -264,15 +299,14 @@ fn relay_command(provider: Provider, event: &str) -> String {
         Provider::Codex | Provider::Gemini | Provider::Qwen | Provider::Copilot => {
             format!("& '{}'", exe.replace('\'', "''"))
         }
-        // Antigravity's shell on Windows isn't documented; this form runs in
-        // both cmd and PowerShell-free shells. The plugins never use it.
-        Provider::Cursor | Provider::Antigravity | Provider::Amp | Provider::Opencode => {
-            format!("\"{}\"", exe.replace('\\', "/"))
-        }
+        // Antigravity's shell on Windows isn't documented, nor is that of most others;
+        // this form runs in both cmd and PowerShell-free shells, and Grok Build makes a
+        // program of it in PowerShell. The plugins never use it.
+        _ => format!("\"{}\"", exe.replace('\\', "/")),
     };
     #[cfg(not(windows))]
     let quoted = format!("'{}'", exe.replace('\'', r"'\''"));
-    format!("{quoted} {} {event}", provider.name())
+    format!("{quoted} {} {event}", provider.told_by().join(" "))
 }
 
 /// The hooks of one entry: a Codex, Gemini or Qwen matcher group's `hooks`, or Cursor's entry itself.
@@ -290,14 +324,14 @@ fn entry_is_ours(provider: Provider, event: &str, entry: &Value) -> bool {
 /// Runs the relay (see `hooks::runs_relay`) for this agent and event.
 fn hook_is_ours(provider: Provider, event: &str, hook: &Value) -> bool {
     hook.get("command").and_then(Value::as_str).is_some_and(|command| {
-        hooks::runs_relay(command) && command.ends_with(&format!(" {} {event}", provider.name()))
+        hooks::runs_relay(command) && command.ends_with(&format!(" {} {event}", provider.told_by().join(" ")))
     })
 }
 
 fn hook_is_stale(provider: Provider, event: &str, hook: &Value) -> bool {
     hook_is_ours(provider, event, hook)
         && (hook["command"].as_str() != Some(command(provider, event).as_str())
-            || hook["timeout"].as_u64()
+            || hook[provider.time_key()].as_u64()
                 != provider.events().iter().find_map(|(name, timeout)| (*name == event).then_some(*timeout))
             // Without it Qwen Code would run the PowerShell command in its default shell.
             || (cfg!(windows) && provider == Provider::Qwen && hook["shell"].as_str() != Some("powershell")))
@@ -341,14 +375,53 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
     if provider.shape() != Shape::Merged {
         return Ok(existing.clone());
     }
+    let [key, within @ ..] = provider.place() else { return Ok(existing.clone()) };
+    if let [within] = within {
+        return switched_on(provider, existing, (key, within), install);
+    }
+    merged_in(provider, existing, key, install)
+}
+
+/// ZCode has its events one step down, beside a switch for all of them.
+fn switched_on(
+    provider: Provider,
+    existing: &Value,
+    (key, within): (&str, &str),
+    install: bool,
+) -> Result<Value, String> {
+    let before = match existing.get(key) {
+        Some(value @ Value::Object(_)) => value.clone(),
+        None | Some(Value::Null) => json!({}),
+        Some(_) if !install => return Ok(existing.clone()),
+        Some(_) => return Err(crate::hooks::not_an_object(key)),
+    };
+    let after = merged_in(provider, &before, within, install)?;
+    if after == before && (!install || before["enabled"] == json!(true)) {
+        return Ok(existing.clone());
+    }
     let mut root = existing.as_object().cloned().unwrap_or_default();
-    let original = match root.get("hooks") {
+    let mut hooks = after.as_object().cloned().unwrap_or_default();
+    if install {
+        hooks.insert("enabled".into(), json!(true));
+    } else if hooks.keys().all(|key| key == "enabled") {
+        // Nothing is left for it to switch.
+        root.shift_remove(key);
+        return Ok(Value::Object(root));
+    }
+    root.insert(key.into(), Value::Object(hooks));
+    Ok(Value::Object(root))
+}
+
+/// `merged` for the events under `key`.
+fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> Result<Value, String> {
+    let mut root = existing.as_object().cloned().unwrap_or_default();
+    let original = match root.get(key) {
         Some(Value::Object(map)) => Some(map.clone()),
         None | Some(Value::Null) => None,
         // Somebody else's value; none of ours can be in it.
         Some(_) if !install => return Ok(existing.clone()),
         Some(_) => {
-            return Err(crate::hooks::not_an_object("hooks"));
+            return Err(crate::hooks::not_an_object(key));
         }
     };
     let mut hooks = original.clone().unwrap_or_default();
@@ -364,9 +437,6 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
     if install {
         for (event, timeout) in provider.events() {
             let entry = match provider {
-                Provider::Codex => json!({
-                    "hooks": [{ "type": "command", "command": command(provider, event), "timeout": timeout }]
-                }),
                 // `*` matches every tool and every trigger; the name is what
                 // Gemini CLI's `/hooks` lists and turns off.
                 Provider::Gemini => json!({
@@ -405,7 +475,7 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
                     // `ask`, so Cursor asks the user itself instead of blocking.
                     "failClosed": *timeout == 120
                 }),
-                Provider::Copilot | Provider::Antigravity | Provider::Amp | Provider::Opencode => continue,
+                _ => group(provider, event, *timeout),
             };
             match hooks.get_mut(*event) {
                 Some(Value::Array(list)) => list.push(entry),
@@ -413,7 +483,7 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
                     hooks.insert((*event).to_string(), Value::Array(vec![entry]));
                 }
                 Some(_) => {
-                    return Err(crate::hooks::not_a_list(&format!("hooks.{event}")));
+                    return Err(crate::hooks::not_a_list(&format!("{key}.{event}")));
                 }
             }
             touched.push((*event).to_string());
@@ -426,18 +496,25 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
     }
     match original {
         Some(before) if hooks.is_empty() && !before.is_empty() => {
-            root.shift_remove("hooks");
+            root.shift_remove(key);
         }
         Some(before) if before == hooks => {}
         _ if hooks.is_empty() => {}
         _ => {
-            root.insert("hooks".into(), Value::Object(hooks));
+            root.insert(key.into(), Value::Object(hooks));
         }
     }
     if install && provider == Provider::Cursor {
         root.entry("version").or_insert(json!(1));
     }
     Ok(Value::Object(root))
+}
+
+/// A hook as Claude Code's format has it: a group with one command, for whatever comes.
+fn group(provider: Provider, event: &str, timeout: u64) -> Value {
+    let mut hook = json!({ "type": "command", "command": command(provider, event) });
+    hook[provider.time_key()] = json!(timeout);
+    json!({ "hooks": [hook] })
 }
 
 fn snapshot(path: &Path) -> Result<(Value, Option<Vec<u8>>), String> {
@@ -450,7 +527,12 @@ fn snapshot(path: &Path) -> Result<(Value, Option<Vec<u8>>), String> {
 fn installed_events(provider: Provider, settings: &Value) -> (Vec<String>, bool) {
     let mut events = Vec::new();
     let mut stale = false;
-    if let Some(hooks) = settings.get("hooks").and_then(Value::as_object) {
+    let at = provider.place().iter().try_fold(settings, |at, key| at.get(*key));
+    // ZCode's hooks all stand still while they are switched off.
+    if provider == Provider::Zcode && settings["hooks"]["enabled"] != json!(true) {
+        return (events, stale);
+    }
+    if let Some(hooks) = at.and_then(Value::as_object) {
         for (event, list) in hooks {
             let ours: Vec<&Value> =
                 list.as_array().into_iter().flatten().filter(|entry| entry_is_ours(provider, event, entry)).collect();
@@ -466,8 +548,8 @@ fn installed_events(provider: Provider, settings: &Value) -> (Vec<String>, bool)
     (events, stale)
 }
 
-/// The file Nobi writes whole for `provider`: Copilot CLI's hook file, or the
-/// plugin Amp and OpenCode load. The relay's path is part of it, so a moved
+/// The file Nobi writes whole for `provider`: a hook file, or the plugin that Amp,
+/// OpenCode and those made from it load. The relay's path is part of it, so a moved
 /// relay shows as out of date.
 fn owned_file(provider: Provider) -> Vec<u8> {
     let relay = settings::hook_exe_path();
@@ -476,6 +558,27 @@ fn owned_file(provider: Provider) -> Vec<u8> {
     match provider {
         Provider::Amp => AMP_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Opencode => OPENCODE_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
+        Provider::Kilo | Provider::Mimo => opencodes_plugin_for(provider).replace("__RELAY__", &relay_js).into_bytes(),
+        Provider::Pi => PI_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
+        Provider::Kiro => {
+            let hook = |(event, timeout): &(&str, u64)| {
+                json!({
+                    "name": format!("nobi-{event}"),
+                    "trigger": event,
+                    "action": { "type": "command", "command": command(provider, event) },
+                    "timeout": timeout,
+                    "enabled": true
+                })
+            };
+            let hooks: Vec<Value> = provider.events().iter().map(hook).collect();
+            file_of(&json!({ "version": "v1", "hooks": hooks }))
+        }
+        Provider::Grok | Provider::Goose => {
+            let groups = provider.events().iter().map(|(event, timeout)| {
+                ((*event).to_string(), json!([group(provider, event, *timeout)]))
+            });
+            file_of(&json!({ "hooks": groups.collect::<serde_json::Map<_, _>>() }))
+        }
         _ => {
             let shell = if cfg!(windows) { "powershell" } else { "bash" };
             let mut hooks = serde_json::Map::new();
@@ -486,11 +589,28 @@ fn owned_file(provider: Provider) -> Vec<u8> {
                 hook.insert("timeoutSec".into(), json!(timeout));
                 hooks.insert((*event).into(), json!([hook]));
             }
-            let mut text = serde_json::to_string_pretty(&json!({ "version": 1, "hooks": hooks })).unwrap_or_default();
-            text.push('\n');
-            text.into_bytes()
+            file_of(&json!({ "version": 1, "hooks": hooks }))
         }
     }
+}
+
+fn file_of(value: &Value) -> Vec<u8> {
+    let mut text = serde_json::to_string_pretty(value).unwrap_or_default();
+    text.push('\n');
+    text.into_bytes()
+}
+
+/// OpenCode's plugin as Kilo Code and MiMo Code load it. Both were made from OpenCode 1 and
+/// kept what a plugin is given there; the file is told whose it is, and MiMo Code, which
+/// doesn't say in its environment that it is like OpenCode 1, is given that half alone.
+fn opencodes_plugin_for(provider: Provider) -> String {
+    let (name, title) = (provider.name(), provider.title());
+    let mut text = OPENCODE_PLUGIN.replace("OpenCode", title).replace("\"opencode\"", &format!("\"{name}\""));
+    text = text.replacen(&format!("{PLUGIN_MARK} opencode"), &format!("{PLUGIN_MARK} {name}"), 1);
+    if provider == Provider::Mimo {
+        text = text.replace("export default isFirst ? first : { id: \"nobi\", setup }", "export default first");
+    }
+    text
 }
 
 /// Copilot CLI's command without what keeps it from failing (`command`).
@@ -502,6 +622,13 @@ fn bare(command: &str) -> &str {
 /// Whether a file at an owned path is one Nobi wrote (any version of it).
 fn owned_is_ours(provider: Provider, bytes: &[u8]) -> bool {
     let text = String::from_utf8_lossy(settings::strip_bom(bytes));
+    if matches!(provider, Provider::Grok | Provider::Goose | Provider::Kiro) {
+        let tag = format!(" {} ", provider.name());
+        let Ok(value) = serde_json::from_str::<Value>(&text) else { return false };
+        let mut commands = Vec::new();
+        commands_in(&value, &mut commands);
+        return !commands.is_empty() && commands.iter().all(|c| hooks::runs_relay(c) && c.contains(&tag));
+    }
     if provider != Provider::Copilot {
         return text.lines().next().is_some_and(|line| line.trim_end() == format!("{PLUGIN_MARK} {}", provider.name()));
     }
@@ -587,6 +714,14 @@ fn other_state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
             Ok(_) => (Vec::new(), false, None),
             Err(err) => (Vec::new(), false, Some(err)),
         },
+        Shape::Lines => match in_lines(provider, &path) {
+            Ok((_, hooks)) if hooks.is_empty() => (Vec::new(), false, None),
+            Ok((_, hooks)) => {
+                let stale = hooks != wanted_lines(provider);
+                (hooks.into_iter().map(|hook| hook.event).collect(), stale, None)
+            }
+            Err(err) => (Vec::new(), false, Some(err)),
+        },
         _ => match snapshot(&path) {
             Ok((current, _)) => match current.get(NAMED_KEY).filter(|entry| named_is_ours(provider, entry)) {
                 Some(entry) => (named_events(entry), *entry != named_entry(provider), None),
@@ -609,6 +744,18 @@ fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
             // Not there, or somebody else's: nothing of ours to take out.
             (false, _) => Ok(Change::removal(path, None)),
         };
+    }
+    if provider.shape() == Shape::Lines {
+        let (before, _) = in_lines(provider, &path)?;
+        let text = String::from_utf8_lossy(before.as_deref().unwrap_or_default()).into_owned();
+        let hooks = if install { wanted_lines(provider) } else { Vec::new() };
+        let ours = |command: &str| is_ours(provider, command);
+        let after = lines::with(&text, &provider.form(), &ours, &hooks, &path.display().to_string())?;
+        // What held nothing but Nobi's hooks was made for them.
+        if !install && after.trim().is_empty() && !text.trim().is_empty() {
+            return Ok(Change::removal(path, before));
+        }
+        return Ok(Change::text(path, before, after.into_bytes(), install));
     }
     let (current, before) = snapshot(&path)?;
     let mut next = current.as_object().cloned().unwrap_or_default();
@@ -633,9 +780,42 @@ fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
     Change::new(path, before, &current, &Value::Object(next), install, install)
 }
 
-/// The plugins, as Amp and OpenCode load them but for the path of the relay.
+/// Whether a command runs the relay for this agent.
+fn is_ours(provider: Provider, command: &str) -> bool {
+    hooks::runs_relay(command) && command.contains(&format!(" {} ", provider.name()))
+}
+
+/// Nobi's hooks as they would be written into the agent's TOML file now.
+fn wanted_lines(provider: Provider) -> Vec<lines::Hook> {
+    let hook = |(event, timeout): &(&str, u64)| lines::Hook {
+        event: (*event).to_string(),
+        command: command(provider, event),
+        timeout: *timeout,
+    };
+    provider.events().iter().map(hook).collect()
+}
+
+/// The agent's TOML file, and Nobi's hooks in it.
+fn in_lines(provider: Provider, path: &Path) -> Result<(Option<Vec<u8>>, Vec<lines::Hook>), String> {
+    let bytes = hooks::settings_bytes(path)?;
+    let not_toml = |why: &str| {
+        say!(
+            "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.",
+            "{path} geçerli bir TOML değil ({err}). Düzeltip ya da taşıyıp tekrar dene — Nobi üzerine yazmayacak.",
+            path = path.display(),
+            err = why
+        )
+    };
+    let text = std::str::from_utf8(bytes.as_deref().unwrap_or_default()).map_err(|_| not_toml("UTF-8"))?;
+    let found = lines::ours_in(text, &provider.form(), &|command| is_ours(provider, command))
+        .map_err(|why| not_toml(why.lines().next().unwrap_or_default()))?;
+    Ok((bytes, found))
+}
+
+/// The plugins, as Amp, OpenCode and Pi load them but for the path of the relay.
 const AMP_PLUGIN: &str = include_str!("../plugins/amp.ts");
 const OPENCODE_PLUGIN: &str = include_str!("../plugins/opencode.js");
+const PI_PLUGIN: &str = include_str!("../plugins/pi.js");
 
 /// How long `provider` waits for Nobi's hook on `event`, as its file says right now:
 /// a connection made by an older Nobi has none to spare for a person. Read when a
@@ -697,7 +877,10 @@ pub fn status(provider: Provider) -> Status {
 }
 
 fn found(provider: Provider) -> bool {
-    crate::found::agent(provider.name(), &provider.settings_path())
+    match provider {
+        Provider::Other(tool) => Path::new(&tool.file).exists(),
+        _ => crate::found::agent(provider.name(), &provider.settings_path()),
+    }
 }
 
 fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
@@ -1461,6 +1644,132 @@ mod tests {
         std::fs::write(&path, "{ \"ui\": ").unwrap();
         assert!(preview(Provider::Gemini, true).is_err());
         drop(home);
+    }
+
+    #[test]
+    fn every_agent_has_one_name_for_the_pages_and_the_relay() {
+        let mut names = std::collections::HashSet::new();
+        for provider in Provider::all() {
+            assert!(names.insert(provider.name()) && !provider.title().is_empty() && !provider.events().is_empty());
+            let sent = serde_json::to_value(provider).unwrap();
+            assert_eq!(sent, provider.name());
+            assert_eq!(serde_json::from_value::<Provider>(sent).unwrap(), provider);
+        }
+        for nobody in ["claude", "aider", "other:aider", ""] {
+            assert!(serde_json::from_value::<Provider>(json!(nobody)).is_err(), "{nobody}");
+        }
+    }
+
+    /// Writes the reviewed change, as the page does.
+    fn change(provider: Provider, install: bool) {
+        let plan = preview(provider, install).unwrap();
+        apply(provider, install, &plan.fingerprint).unwrap();
+    }
+
+    /// Whoever came after OpenCode: in, seen as it is, renewed when the relay moves, and out
+    /// again with every byte of what was there before.
+    #[test]
+    fn a_newer_agent_is_connected_and_let_go_without_a_trace() {
+        let home = home_with_relay("newer-agents");
+        for provider in Provider::all().skip_while(|provider| *provider != Provider::Kilo) {
+            let path = provider.settings_path();
+            assert!(path.starts_with(&home.dir), "{path:?}");
+            let name = provider.name();
+            assert!(!status(provider).installed && status(provider).read_error.is_none(), "{name}");
+            let before = match provider.shape() {
+                Shape::Merged => Some("{\n  \"theme\": \"dark\",\n  \"list\": [1]\n}\n"),
+                Shape::Lines => Some("theme = \"dark\" # mine\n\n[[hooks]]\nevent = \"Stop\"\ncommand = \"done\"\n"),
+                Shape::Owned | Shape::Named => None,
+            };
+            if let Some(text) = before {
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, text).unwrap();
+            }
+            change(provider, true);
+            let now = status(provider);
+            assert!(now.installed && !now.stale, "{name}: {now:?}", now = now.events);
+            assert_eq!(now.events.len(), provider.events().len(), "{name}");
+            let written = std::fs::read_to_string(&path).unwrap();
+            assert!(written.contains("nobi-hook") && written.contains(name), "{written}");
+            assert!(preview(provider, true).unwrap().diff.contains("No change"), "{name}: once is enough");
+
+            // Another relay than the one that is here now.
+            let old = written.replace(&*settings::hook_exe_path().to_string_lossy(), "/opt/old/nobi-hook");
+            if !cfg!(windows) {
+                assert_ne!(old, written, "{name}");
+                std::fs::write(&path, &old).unwrap();
+                assert!(status(provider).installed && status(provider).stale, "{name}");
+                change(provider, true);
+                assert_eq!(std::fs::read_to_string(&path).unwrap(), written, "{name}");
+            }
+
+            remove_for_uninstall(provider).unwrap();
+            assert_eq!(std::fs::read_to_string(&path).ok().as_deref(), before, "{name}");
+            assert!(!status(provider).installed, "{name}");
+            assert!(remove_for_uninstall(provider).unwrap().is_none(), "{name}: nothing is left to take out");
+
+            // Somebody else's file in Nobi's place stays.
+            if provider.shape() == Shape::Owned {
+                std::fs::write(&path, "{\"hooks\": {}}\n").unwrap();
+                assert!(preview(provider, true).is_err() && remove_for_uninstall(provider).unwrap().is_none(), "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn zcodes_hooks_need_their_switch() {
+        let _home = hooks::home_lock();
+        let on = merged(Provider::Zcode, &json!({ "a": 1 }), true).unwrap();
+        assert_eq!(on["hooks"]["enabled"], true);
+        let hook = &on["hooks"]["events"]["PreToolUse"][0]["hooks"][0];
+        assert_eq!((&hook["timeoutMs"], &hook["timeout"]), (&json!(120_000), &Value::Null));
+        assert_eq!(merged(Provider::Zcode, &on, false).unwrap(), json!({ "a": 1 }));
+        // Switched off, they all stand still: that isn't connected.
+        let mut off = on.clone();
+        off["hooks"]["enabled"] = json!(false);
+        assert!(installed_events(Provider::Zcode, &off).0.is_empty());
+        assert_eq!(merged(Provider::Zcode, &off, true).unwrap(), on);
+        // Hooks of the user's keep theirs.
+        let theirs = json!({ "hooks": { "enabled": true, "events": { "Stop": [{ "hooks": [{ "command": "x" }] }] } } });
+        let both = merged(Provider::Zcode, &theirs, true).unwrap();
+        assert_eq!(merged(Provider::Zcode, &both, false).unwrap(), theirs);
+    }
+
+    #[test]
+    fn opencodes_plugin_is_told_whose_it_is() {
+        for provider in [Provider::Kilo, Provider::Mimo] {
+            let text = opencodes_plugin_for(provider);
+            let name = provider.name();
+            assert!(text.starts_with(&format!("{PLUGIN_MARK} {name}\n")) && text.contains(&format!("[\"{name}\", type]")));
+            assert!(!text.contains("OpenCode's sessions"), "{name}");
+            assert_eq!(text.contains("export default first\n"), provider == Provider::Mimo, "{name}");
+        }
+    }
+
+    /// A tool Nobi has no name for: by the name and the file its user gives it.
+    #[test]
+    fn any_other_tool_is_connected_the_same_way_and_only_shown() {
+        let home = home_with_relay("other-tool");
+        let tool = |name: &str, file: &Path| Tool { name: name.into(), file: file.to_string_lossy().into_owned() };
+        let file = home.dir.join(".my-tool").join("settings.json");
+        assert!(tool("my-tool", &file).is_sound());
+        for (name, file) in [("My", &*file), ("-x", &*file), ("claude", &*file), ("", &*file), ("x", Path::new("a.json"))] {
+            assert!(!tool(name, file).is_sound(), "{name} {file:?}");
+        }
+        tools_are(&[tool("my-tool", &file)]);
+        let provider = serde_json::from_value::<Provider>(json!("other:my-tool")).unwrap();
+        assert_eq!(serde_json::to_value(provider).unwrap(), "other:my-tool");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "{ \"theme\": \"dark\" }\n").unwrap();
+        change(provider, true);
+        let now = status(provider);
+        assert!(now.installed && !now.stale && now.found);
+        let written = std::fs::read_to_string(&file).unwrap();
+        assert!(written.contains("--agent my-tool PermissionRequest") && written.contains("\"dark\""), "{written}");
+        remove_for_uninstall(provider).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ \"theme\": \"dark\" }\n");
+        tools_are(&[]);
+        assert!(serde_json::from_value::<Provider>(json!("other:my-tool")).is_err());
     }
 
     #[test]

@@ -541,8 +541,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         return;
     }
     if !event.is_empty() {
-        let agent = str_of(&payload, "agent_name").split(' ').next().unwrap_or_default().to_lowercase();
-        let agent = if agent.is_empty() { "claude".into() } else { agent };
+        let agent = agents::connection_of(str_of(&payload, "agent_name"));
         let health = app.state::<Health>();
         let mut heard = health.heard.lock().unwrap();
         // Tools of any name may speak to Nobi: only so many are kept.
