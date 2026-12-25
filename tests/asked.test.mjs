@@ -88,6 +88,14 @@ test("the answer is told by its place, whatever stands in it", () => {
   assert.deepEqual(did, [["answer", 1, { option: 1 }]]);
 });
 
+test("the words of a request's card are only quoted", () => {
+  const view = card(said(1, "ask", { options: ["Allow", "deny", "Allow it"] }));
+  assert.deepEqual(answers(view).map((a) => a.textContent), ["“Allow”", "“deny”", "Allow it"]);
+  setLang("tr");
+  const inTurkish = card(said(2, "ask", { options: ["İzin ver", "Allow", "Olur"] }));
+  assert.deepEqual(answers(inTurkish).map((a) => a.textContent), ["“İzin ver”", "“Allow”", "Olur"]);
+});
+
 test("whoever asks is named, all they say is text, and nothing of a request is on the card", () => {
   const view = card(said(1, "ask", { from: "Claude Code", title: "<b>Allow</b> rm -rf ~?", body: "<img src=x onerror=alert(1)>\u200B" }));
   assert.equal(only(view.el, "ask-who").textContent, "Claude Code asks");

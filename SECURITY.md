@@ -554,27 +554,28 @@ the moment the command runs.
 
 **A question from a script can't pass for a request.** With `nobi notify` and `nobi ask`, or through the MCP
 server `nobi mcp`, any program that runs as you, and so an agent too, can put its words on the island. They
-stand in a bubble under the name of whoever sent them, in a colour that no request has, with answers of their
-own: no level, no hold and no **Allow**. The name is what the sender gives, or the script it runs in, and
-nobody can go by Nobi's. The words are text and nothing else, and a character that no screen shows is marked.
-Such a question never covers a request and never answers one, and comes up only when none waits. The answer
-goes back to whoever asked and allows nothing in Nobi, so the click guard doesn't watch its buttons: a program
-that fakes a press there can answer another program, and no more.
+stand in a bubble under the name of whoever sent them, in a colour that no request has, with answers of
+their own: no level, no hold and no **Allow**, or only in quotes where a script offers that very word. The
+name is what the sender gives, or the script it runs in, and nobody can go by Nobi's, not in another
+alphabet's letters that look the same either. The words are text and nothing else, and a character that no
+screen shows is marked. Such a question never covers a request and never answers one, and comes up only when
+none waits. The answer goes back to whoever asked and allows nothing in Nobi, so the click guard doesn't
+watch its buttons: a program that fakes a press there can answer another program, and no more.
 
 **There is an end to it.** Ten notices and questions a minute from one sender, thirty from all of them, eight
 questions waiting at once and twenty notices on the island: what comes beyond that is turned away, and the
 script is told (`src-tauri/src/said.rs`). A title is one line, a text ends after 1,000 characters, and in
 quiet hours nothing pops up or makes a sound. All of it is in memory only.
 
-**Only your own settings make a server Nobi's own.** A call of `nobi mcp` goes through without a card, as all
-that comes of it is a line on this island. For that it has to be `ask` or `notify` of a server called `nobi`,
-with what these two take and nothing else; your own settings of that agent (`~/.claude.json`,
+**Only your own settings make a server Nobi's own.** A call of `nobi mcp` goes through without a card, as
+all that comes of it is a line on this island. For that it has to be `ask` or `notify` of a server called
+`nobi`, with what these two take and nothing else; your own settings of that agent (`~/.claude.json`,
 `~/.codex/config.toml`, `~/.cursor/mcp.json`) have to start one of Nobi's programs under that name, with
 nothing beside it that could load other code; and no file of a project may have a server of that name. What
-a project's file says can only speak against it, or a repository could pass your GitHub server off as Nobi's.
-A rule of yours about it, a strict project and an auto-allow ceiling that is off still have it ask first, and
-the history has it either way. A server that only calls itself `nobi` is MEDIUM, and the card says so
-(`src-tauri/src/mcp.rs`).
+a project's file says can only speak against it, or a repository could pass your GitHub server off as
+Nobi's. A rule of yours about it, a strict project and an auto-allow ceiling that is off still have it ask
+first, and the history has it either way. A server that only calls itself `nobi` is MEDIUM, and the card
+says so (`src-tauri/src/mcp.rs`).
 
 #### What the mascot may do
 

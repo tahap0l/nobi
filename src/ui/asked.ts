@@ -136,6 +136,16 @@ export function buildAsked(actions: AskedActions): ViewHost {
   const cue = () => [body, answers].forEach((box) => box.classList.toggle("runs-on", box.scrollHeight - box.scrollTop - box.clientHeight > 4));
   for (const box of [body, answers]) box.addEventListener("scroll", cue, { passive: true });
 
+  /** An answer in the sender's words. Those of a request's card stand in quotes: this allows nothing. */
+  const offered = (option: string) => {
+    const words = revealed(option, "prose");
+    const cards = [t("ap.allow"), t("ap.deny"), "Allow", "Deny"].map((word) => word.toLowerCase());
+    if (cards.includes(option.trim().toLowerCase())) {
+      words.prepend("“");
+      words.append("”");
+    }
+    return words;
+  };
   const answer = (label: string | DocumentFragment, says: SaidAnswer) => {
     const button = h("button", { class: "ask-answer", type: "button", onclick: () => reply(says, button) }, h("span", {}, label));
     return button;
@@ -156,7 +166,7 @@ export function buildAsked(actions: AskedActions): ViewHost {
     answers.replaceChildren(
       ...(isPlain
         ? [answer(t("said.yes"), { yes: true }), answer(t("said.no"), { yes: false })]
-        : s.options.map((option, i) => answer(revealed(option, "prose"), { option: i }))),
+        : s.options.map((option, i) => answer(offered(option), { option: i }))),
     );
     answers.hidden = !isPlain && !s.options.length;
     answers.dataset.columns = isPlain ? "half" : columnsFor(s.options);

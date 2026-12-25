@@ -261,7 +261,7 @@ fn lines(text: &str) -> String {
 fn sender(name: &str) -> String {
     let shown: String = name.chars().filter(|c| c.is_whitespace() || !crate::risk::is_hidden(*c)).collect();
     let name = one_line(&shown, MAX_NAME);
-    let letters = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+    let letters = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).map(as_seen).collect::<String>();
     let is_ours =
         [name.as_str(), name.split(' ').next().unwrap_or_default()].map(letters).contains(&"nobi".to_string());
     if is_ours {
@@ -269,6 +269,32 @@ fn sender(name: &str) -> String {
     } else {
         name
     }
+}
+
+/// The letter of Nobi's name that somebody takes this one for: the twins it has in other alphabets, here as they are
+/// when small, and the same one with a sign on it or in another shape. Any other is itself.
+fn as_seen(c: char) -> char {
+    const TWINS: [(char, &str); 4] = [
+        ('n', "ñńņňṅṇǹŉŋɲɴⁿηνոռп"),
+        ('o', "0òóôõöøōŏőơǒǫọỏṓɵᴏοоօөӧᎾ०੦૦๐໐"),
+        ('b', "8ḃḅḇƀɓɃʙᏏβвьƅъ"),
+        ('i', "1lìíîïĩīĭįıǐỉịɪɩιίϊіїӏлⅰ"),
+    ];
+    let code = c as u32;
+    // Wide ones, circled ones, and those for formulas: 13 alphabets of 26 capital and 26 small letters.
+    let plain = match code {
+        0xFF21..=0xFF3A => code - 0xFF21,
+        0xFF41..=0xFF5A => code - 0xFF41,
+        0x24B6..=0x24CF => code - 0x24B6,
+        0x24D0..=0x24E9 => code - 0x24D0,
+        0x1D400..=0x1D6A3 => (code - 0x1D400) % 26,
+        _ => u32::MAX,
+    };
+    if let Some(letter) = u8::try_from(plain).ok().filter(|at| *at < 26) {
+        return char::from(b'a' + letter);
+    }
+    let small = c.to_lowercase().next().unwrap_or(c);
+    TWINS.iter().find(|(_, twins)| twins.contains(small)).map_or(small, |(letter, _)| *letter)
 }
 
 /// The folder's name, but for a home folder or the root of a disk: a cron job is started there, and it says nothing.
@@ -632,7 +658,14 @@ mod tests {
         for name in ["Nobi", " nobi ", "NOBI:", "N\u{200B}obi", "N-o-b-i", "Nobi Security", "\u{202E}"] {
             assert_eq!(sender(name), "", "{name:?}");
         }
-        for name in ["nobi.sh", "deploy.sh", "Claude Code", "Nobita", "işe yarar.sh", "定时任务"] {
+        // The same to whoever reads it: Cyrillic, Greek, digits, another I, wide, for formulas, with a sign on it.
+        let twins = ["N\u{43E}bi Security", "\u{39D}\u{39F}\u{392}\u{399}", "Nob\u{456}", "Nob\u{131}", "NOB\u{130}"];
+        for name in twins.into_iter().chain(["N0b1", "NOBl", "Nöbi", "Ｎｏｂｉ", "𝐍𝐨𝐛𝐢 alert", "𝓝𝓸𝓫𝓲", "Ⓝⓞⓑⓘ"])
+        {
+            assert_eq!(sender(name), "", "{name:?}");
+        }
+        for name in ["nobi.sh", "deploy.sh", "Claude Code", "Nobita", "işe yarar.sh", "定时任务", "Новини", "Noble"]
+        {
             assert_eq!(sender(name), name);
         }
         assert_eq!(sender("a\u{202E}b\n c"), "ab c");
