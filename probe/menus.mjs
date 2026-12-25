@@ -18,7 +18,7 @@ const isOpen = async () => (await rect("#island"))[3] > 80;
 const go = async (p) => { await sys("move", p[0], p[1] + 4); await sleep(250); await sys("move", ...p); await sleep(700); };
 await page(`window.heard = []; for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup"]) document.addEventListener(t, (e) => heard.push(t + e.button), true); return 1;`);
 const heard = async () => String(await page(`return heard.splice(0);`));
-const fold = async () => { if (!await isOpen()) return; for (let i = 0; i < 3 && await isOpen(); i++) { await page(`document.querySelector("#header [data-act=close], #header button:last-of-type")?.click(); return 1;`); await sleep(1500); } };
+const fold = async () => { if (!await isOpen()) return; for (let i = 0; i < 3 && await isOpen(); i++) { await page(`document.querySelector("#header .icon-btn[title=Close]")?.click(); return 1;`); await sleep(1500); } };
 await calm(); await sleep(6000);
 for (let i = 0; i < 2; i++) {
   await go(await place("#island")); await heard(); await sys("click"); await sleep(1500); say(`a click opens it`, await isOpen(), await heard()); await fold(); say("it folds", !await isOpen());
@@ -35,7 +35,10 @@ await sys("move", Math.round(W / 2), 60); await sleep(300); for (const y of [20,
 await sleep(1800); const there = await shown(); console.log("  called:", JSON.stringify(there), JSON.stringify((await isle())?.rect));
 const p = await place("#island"); if (p) { await go(p); await sys("click", "right"); await sleep(1200); await sys("move", p[0] + 60, p[1] + 120); const seen = []; for (let i = 0; i < 8; i++) { await sleep(1000); const s = await shown(); seen.push(Math.round(s.h) + (s.o === "1" ? "" : `(${s.o})`)); }
   say("the pill stays for as long as its menu is open", (await isle())?.rect[2] === undefined || seen.every((h) => h === seen[0]), `${seen} ${JSON.stringify((await isle())?.rect)}`);
-  await sys("keys", "1B"); await calm(); await sleep(6000); console.log("  after it:", JSON.stringify(await shown()), JSON.stringify((await isle())?.rect)); }
+  const menus = async () => (await wins()).filter((w) => w.class === "#32768" && w.visible || w.layer === 101).length;
+  console.log("  menus:", await menus()); await sys("keys", "1B"); await sleep(400); let left = await menus(); console.log("  menus after Escape:", left);
+  if (left) { await sys("move", Math.round(W * 0.15), Math.round(H * 0.7)); await sys("click"); await sleep(400); left = await menus(); console.log("  and after a click beside it:", left); }
+  await calm(); const t0 = Date.now(); let gone = 0; while (Date.now() - t0 < 12000 && !gone) { await sleep(300); if ((await shown()).h < 20) gone = Date.now() - t0; } say("once it is gone, the pill goes, too", gone > 0, `${gone} ms ${JSON.stringify(await shown())}`); }
 if (MAC) {
   console.log("\n== off the shelf");
   await sys("move", Math.round(W / 2), 60); { const w = await isle(); if (w) for (const y of [20, 8, 4, 1]) { await sys("move", Math.round(W / 2), w.rect[1] + y); await sleep(120); } } await sleep(1500);

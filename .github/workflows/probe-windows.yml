@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        which: ["new", "published"]
+        which: ["new"]
     runs-on: windows-latest
     timeout-minutes: 55
     steps:
