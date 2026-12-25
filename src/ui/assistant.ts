@@ -259,7 +259,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   let historyAt = -1;
   /** Targets with a desktop app on this computer, and the app's name. */
   let apps = new Map<string, string>();
-  let category = PROMPT_LIBRARY[0].id;
+  /** The group of prompt ideas somebody chose; none yet: those for what the box does. */
+  let category = "";
 
   const refreshApps = () => {
     void Bridge.assistantApps().then((list) => {
@@ -309,6 +310,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     if ((id === "start") === starts()) return;
     if (status.dataset.kind) say("");
     chooseTarget(id === "start" ? START : askedLast());
+    if (!library.hidden) paintLibrary();
   };
   rovingKeys(tabs, '[role="tab"]', (tab) => turnTo(tab.dataset.key === "start" ? "start" : "ask"), false);
   // An arrow key chooses where the focus lands and keeps it there (a click goes
@@ -359,7 +361,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   // One Tab stop for the categories (the shown one); Left, Right, Home and End
   // move between them and show theirs.
   const paintLibrary = () => {
-    const cat = PROMPT_LIBRARY.find((c) => c.id === category) ?? PROMPT_LIBRARY[0];
+    const cat = PROMPT_LIBRARY.find((c) => c.id === (category || (starts() ? "code" : ""))) ?? PROMPT_LIBRARY[0];
     refocus(libraryCats, PROMPT_LIBRARY.map((c) => {
       const on = c.id === cat.id;
       return h("button", {
