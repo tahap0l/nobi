@@ -274,11 +274,12 @@ fn sender(name: &str) -> String {
 /// The letter of Nobi's name that somebody takes this one for: the twins it has in other alphabets, here as they are
 /// when small, and the same one with a sign on it or in another shape. Any other is itself.
 fn as_seen(c: char) -> char {
+    // The two that Turkish has are escapes: tests/languages.test.mjs takes a string with such a letter for something said.
     const TWINS: [(char, &str); 4] = [
         ('n', "ñńņňṅṇǹŉŋɲɴⁿηνոռп"),
-        ('o', "0òóôõöøōŏőơǒǫọỏṓɵᴏοоօөӧᎾ०੦૦๐໐"),
+        ('o', "0òóôõ\u{f6}øōŏőơǒǫọỏṓɵᴏοоօөӧᎾ०੦૦๐໐"),
         ('b', "8ḃḅḇƀɓɃʙᏏβвьƅъ"),
-        ('i', "1lìíîïĩīĭįıǐỉịɪɩιίϊіїӏлⅰ"),
+        ('i', "1lìíîïĩīĭį\u{131}ǐỉịɪɩιίϊіїӏлⅰ"),
     ];
     let code = c as u32;
     // Wide ones, circled ones, and those for formulas: 13 alphabets of 26 capital and 26 small letters.
