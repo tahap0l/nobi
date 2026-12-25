@@ -463,13 +463,13 @@ pub fn update_install(app: AppHandle, version: String) -> bool {
         s.failed = None;
     });
     tauri::async_runtime::spawn(async move {
-        if let Err((fault, why)) = install(&app, copy, &version).await {
+        if let Err(Unfinished { fault, why }) = install(&app, copy, &version).await {
             log::line(format!("update: {version} was not installed: {why}"));
             keep_note(|n| n.installing = None);
             stands(&app, |s| {
                 s.step = Step::Idle;
                 s.percent = None;
-                s.failed = Some(fault);
+                s.failed = fault;
             });
         }
         BUSY.store(false, Ordering::Release);
@@ -477,7 +477,20 @@ pub fn update_install(app: AppHandle, version: String) -> bool {
     true
 }
 
-async fn install(app: &AppHandle, copy: Copy, version: &str) -> Result<(), (Fault, String)> {
+/// An install that came to nothing. Without a `fault` the user thought better of it, and is told nothing of it.
+#[derive(Debug, PartialEq)]
+struct Unfinished {
+    fault: Option<Fault>,
+    why: String,
+}
+
+impl From<(Fault, String)> for Unfinished {
+    fn from((fault, why): (Fault, String)) -> Self {
+        Self { fault: Some(fault), why }
+    }
+}
+
+async fn install(app: &AppHandle, copy: Copy, version: &str) -> Result<(), Unfinished> {
     let because = |err: UpdaterError| (fault_of(&err), err.to_string());
     let asked = version.to_string();
     let list = manifest(version).parse().map_err(|err| (Fault::Missing, format!("{err}")))?;
@@ -525,12 +538,11 @@ async fn install(app: &AppHandle, copy: Copy, version: &str) -> Result<(), (Faul
         match copy {
             #[cfg(target_os = "linux")]
             Copy::Deb => install_deb("pkexec", &bytes),
-            _ => found.install(&bytes).map_err(|err| err.to_string()),
+            _ => found.install(&bytes).map_err(|err| (Fault::Install, err.to_string()).into()),
         }
     })
     .await
-    .map_err(|err| (Fault::Install, err.to_string()))?
-    .map_err(|why| (Fault::Install, why))?;
+    .map_err(|err| (Fault::Install, err.to_string()))??;
     app.restart()
 }
 
@@ -538,9 +550,12 @@ async fn install(app: &AppHandle, copy: Copy, version: &str) -> Result<(), (Faul
 /// Root reads it from this process, where it was checked, and keeps it in a
 /// folder of its own: no file another program could swap lies in between.
 #[cfg(target_os = "linux")]
-fn install_deb(as_root: &str, bytes: &[u8]) -> Result<(), String> {
+fn install_deb(as_root: &str, bytes: &[u8]) -> Result<(), Unfinished> {
     use std::io::Write;
     use std::process::Stdio;
+
+    /// pkexec(1): the user closed the password window.
+    const CLOSED: i32 = 126;
 
     const SCRIPT: &str = r#"set -e
 dir=$(mktemp -d)
@@ -556,13 +571,16 @@ if command -v apt-get > /dev/null; then apt-get install -y "$dir/nobi.deb"; else
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|err| format!("{as_root}: {err}"))?;
+        .map_err(|err| (Fault::Install, format!("{as_root}: {err}")))?;
     // Refused or closed, the window leaves nobody to read: the exit code says so.
     let sent = child.stdin.take().map(|mut stdin| stdin.write_all(bytes));
-    let status = child.wait().map_err(|err| err.to_string())?;
+    let status = child.wait().map_err(|err| (Fault::Install, err.to_string()))?;
     match sent {
         Some(Ok(())) if status.success() => Ok(()),
-        _ => Err(format!("the package manager ended with {status}")),
+        _ if status.code() == Some(CLOSED) => {
+            Err(Unfinished { fault: None, why: "the password window was closed".into() })
+        }
+        _ => Err((Fault::Install, format!("the package manager ended with {status}")).into()),
     }
 }
 
@@ -757,9 +775,10 @@ mod tests {
         let file = asked.trim().strip_prefix("install -y ").expect(&asked);
         assert!(file.ends_with("/nobi.deb") && !Path::new(file).exists(), "{file} is gone");
 
-        let refused = script("refused", "exit 126".into());
-        assert!(install_deb(&refused, &package).is_err(), "the password window was closed");
-        assert!(install_deb("/no/such/program", &package).is_err());
+        let fault = |as_root: &str| install_deb(as_root, &package).unwrap_err().fault;
+        assert_eq!(fault(&script("closed", "exit 126".into())), None, "the user thought better of it");
+        assert_eq!(fault(&script("refused", "exit 127".into())), Some(Fault::Install));
+        assert_eq!(fault("/no/such/program"), Some(Fault::Install));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
