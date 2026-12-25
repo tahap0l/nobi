@@ -1,39 +1,28 @@
-<div align="center">
-
-<img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="Nobi's owl">
-
-# Nobi
-
-**Know what your AI agent is about to run.**<br>
-Nobi reads what Claude Code, Codex, Cursor and other coding agents ask to do, tells you how risky<br>
-it is and why, and leaves the decision to you.
-
-[![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
-[![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
-[![Linux .deb](https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb)
-[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage)
-
-<sub>Check a download against [`SHA256SUMS.txt`](https://github.com/tahap0l/nobi/releases/latest/download/SHA256SUMS.txt) before you run it — the [install guide](docs/install.md#2-download-and-verify) shows how.</sub>
-
-[![Latest release](https://img.shields.io/github/v/release/tahap0l/nobi?style=flat-square&label=release&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/tahap0l/nobi/total?style=flat-square&label=downloads&color=2EA043)](https://github.com/tahap0l/nobi/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2EA043?style=flat-square)](LICENSE)
-
-[Website](https://tahap0l.github.io/nobi/) · [Live demo](https://tahap0l.github.io/nobi/demo/) · [Install
-guide](docs/install.md) · [User guide](docs/using.md) · [Changelog](CHANGELOG.md) · **English** ·
-[Türkçe](README.tr.md)
-
-</div>
+<h1 align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="44" height="44" alt="" valign="middle">&nbsp; Nobi
+</h1>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/critical-day.webp"><img src="docs/media/en/critical.webp" width="760" alt="Nobi's approval card for a CRITICAL request. Its first line says what would happen: it runs code downloaded from the internet. Below it the command, which pipes a script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and three findings listed, a Deny button and a Hold · Allow button"></picture>
+  <b>See what your AI agent is about to run.</b><br>
+  One line says what would happen, a level says how risky it is, and the decision stays yours.
 </p>
 
 <p align="center">
-  <b>New in 4.6:</b> the mascot answers your questions and points at the place to click, and the island goes
-  wherever you put it. <a href="CHANGELOG.md">What changed</a>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/nobi-day.webp"><img src="docs/media/en/nobi.webp" width="760" alt="Twelve seconds of Nobi. An agent works; the island opens at the top of the screen on a CRITICAL request, “Runs code downloaded from the internet”, and marks the risky parts of the command one by one. It is denied. A LOW request, npm test, is allowed with one click, and the island folds to “shop-web finished”."></picture>
 </p>
+
+<p align="center">
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe"><img src="https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge" alt="Download for Windows"></a>
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg"><img src="https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge" alt="Download for macOS"></a>
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb"><img src="https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge" alt="Download the .deb"></a>
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge" alt="Download the AppImage"></a>
+</p>
+
+<p align="center">
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.6.5</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
+</p>
+
+<p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and six more agents · 17 languages</sub></p>
 
 ## What it does
 
