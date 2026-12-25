@@ -91,6 +91,7 @@ mod pulse;
 mod quiet;
 mod rates;
 mod redact;
+mod rescale;
 mod revive;
 mod risk;
 mod rules;
@@ -779,11 +780,16 @@ fn island_over(app: AppHandle, over: String) {
     store(&app, Settings { island_over: over, ..current(&app) });
 }
 
-#[tauri::command]
-fn reposition(app: AppHandle, shared: State<Shared>) {
+/// The island where the settings have it, on the displays as they are now.
+fn put_island(app: &AppHandle) {
+    let shared = app.state::<Shared>();
     let s = shared.settings.lock().unwrap().clone();
-    let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
-    apply_geometry(&app, &s, collapsed);
+    apply_geometry(app, &s, shared.gate.collapsed.load(Ordering::Relaxed));
+}
+
+#[tauri::command]
+fn reposition(app: AppHandle) {
+    put_island(&app);
     // A card that has gone to another display may lie under a hand that was about to press something else there.
     pipe::moved(&app);
 }
@@ -2650,6 +2656,7 @@ pub fn run() {
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
+                rescale::watch(&win, put_island);
                 island::keep_from_view(&win, &loaded);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);

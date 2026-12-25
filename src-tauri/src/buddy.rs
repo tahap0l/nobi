@@ -228,6 +228,7 @@ pub fn build(app: &AppHandle, url: WebviewUrl, browser_args: &str, size: u32) ->
 pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
     crate::revive::guard(win);
     crate::given::watch(win);
+    crate::rescale::watch(win, stand::again);
     crate::island::keep_from_view(win, s);
     crate::island::make_non_activating(win, Floating::Mascot);
     if let Some(at) = home(app, s) {
@@ -255,6 +256,14 @@ pub fn go_home(app: &AppHandle) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
     crate::stroll::was_put(app);
+}
+
+/// The displays are others than before, or have another scale: it may stand on none of them now, or in a window of the
+/// size it had on the old ones. One that is in a hand stands where that lets go of it (`stand::taken`).
+pub fn displays_changed(app: &AppHandle) {
+    if !crate::hold::has_it() {
+        go_home(app);
+    }
 }
 
 /// What the island tells the mascot: its mood, a reaction or its colour — a
