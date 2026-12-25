@@ -93,6 +93,7 @@ mod redact;
 mod revive;
 mod risk;
 mod rules;
+mod said;
 mod selfstart;
 mod settings;
 mod shelf;
@@ -611,6 +612,9 @@ fn set_dnd(app: AppHandle, on: bool, long: Option<String>) {
 #[tauri::command]
 fn island_paused(app: AppHandle, paused: bool) {
     brake::set_paused(paused);
+    if paused {
+        said::paused(&app);
+    }
     let _ = app.emit_to("settings", "paused", paused);
 }
 
@@ -2292,6 +2296,9 @@ pub fn run() {
             speech::speech_voices,
             speech::speech_say,
             practice::practice,
+            said::said_now,
+            said::said_answer,
+            said::said_away,
             quit_app,
             hooks_status,
             hooks_preview,

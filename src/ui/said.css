@@ -1,0 +1,285 @@
+/* What scripts and agents say and ask (asked.ts, said-rows.ts, pill.ts): somebody else's words. They have a light that
+   nothing of Nobi's has (--said in tones.css), and a question a shape that no request has: a bubble under the name of
+   whoever holds it up, with its answers in it. */
+
+:is(#island *, #wake-strip)[data-lamp="said"],
+#wake-strip[data-news="said"] { --lamp: var(--said-rgb); }
+.compact-text[data-tone="said"],
+.compact-few[data-tone="said"],
+.hdr-status[data-tone="said"] { color: var(--said-ink); }
+.hdr-held.asks { background: rgba(var(--said-rgb), 0.18); color: var(--said-ink); }
+.hdr-held.asks:hover { background: rgba(var(--said-rgb), 0.28); }
+
+/* ── A question ───────────────────────────────────────────────────────────── */
+
+.view-ask { outline: none; }
+.ask-head { display: flex; align-items: center; gap: 2px; height: 32px; margin-right: -8px; }
+.ask-mark { display: inline-flex; flex: none; margin-right: 8px; color: var(--said-ink); }
+/* A name is cut before what stands beside it goes. */
+.ask-who {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--said-ink);
+  font: 600 15px/1.3 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-place { flex: none; max-width: 130px; margin-left: 9px; overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ask-left { flex: none; margin-right: 6px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ask-next {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  height: 26px;
+  margin-right: 3px;
+  padding: 0 7px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--said-rgb), 0.16);
+  color: var(--said-ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ask-next:hover { background: rgba(var(--said-rgb), 0.28); }
+
+.ask-bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  max-height: 382px;
+  margin-top: 9px;
+  padding: 15px 18px 18px;
+  border-radius: 20px;
+  background: rgba(var(--said-rgb), 0.12);
+}
+/* It hangs from the name above it. */
+.ask-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 13px;
+  width: 24px;
+  height: 11px;
+  background: inherit;
+  clip-path: path("M4 11C7 7.5 6.6 3.4 3.4 0C9 1.6 14.6 6 18.6 11Z");
+}
+.ask-title,
+.ask-body,
+.ask-answer { overflow-wrap: anywhere; unicode-bidi: isolate; }
+.ask-title {
+  flex: none;
+  color: var(--strong);
+  font: 500 19px/1.3 var(--display);
+  letter-spacing: -0.2px;
+  text-wrap: balance;
+  user-select: text;
+}
+/* The one part of it that gives way when there isn't room for all. */
+.ask-body {
+  flex: 0 1 auto;
+  min-height: 19px;
+  margin-top: -6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.ask-body:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 3px; border-radius: 4px; }
+
+.ask-body.runs-on, .ask-answers.runs-on {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+
+.ask-answers {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 8px;
+  max-height: 194px;
+  /* Room for the ring round the one that has the keys. */
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  counter-reset: answer;
+}
+.ask-answers[data-columns="half"] { grid-template-columns: 1fr 1fr; }
+.ask-answers[data-columns="wide"] { grid-template-columns: 1fr; }
+/* Nothing to read above them: the room is theirs. */
+.ask-body[hidden] + .ask-answers { max-height: 270px; }
+.ask-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1.5px solid rgba(var(--said-rgb), 0.55);
+  border-radius: 21px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  counter-increment: answer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.ask-answer:hover { border-color: rgb(var(--said-rgb)); background: rgba(var(--said-rgb), 0.2); }
+.ask-answer:active { background: rgba(var(--said-rgb), 0.32); }
+.ask-answer:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 2px; background: rgba(var(--said-rgb), 0.2); }
+/* The island has the keyboard: a number chooses, and Enter answers. */
+#island[data-keys] .ask-answer::before {
+  content: counter(answer);
+  flex: none;
+  color: var(--said-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ask-form {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  gap: 6px;
+  padding: 5px 5px 5px 16px;
+  border-radius: 21px;
+  background: var(--sheet);
+}
+.ask-form:focus-within { box-shadow: inset 0 0 0 1.5px rgb(var(--said-rgb)); }
+.ask-box {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+  resize: none;
+  user-select: text;
+}
+.ask-box::placeholder { color: var(--muted); }
+.ask-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--said-rgb));
+  color: var(--on-level);
+  transition: background-color 0.15s, opacity 0.15s;
+}
+.ask-send:disabled { background: rgba(var(--said-rgb), 0.2); color: var(--muted); cursor: default; }
+.ask-send:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 2px; }
+
+/* ── What was said, under the sessions ────────────────────────────────────── */
+
+/* Rows as those of a session that rests (.session.rests), four of them at once. Of more than that the last one in
+   sight is cut in half, and says so. */
+.said-rows {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 126px;
+  margin: 2px -10px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.said-rows.many { max-height: 111px; }
+/* One of them is being read. */
+.said-rows.reads { max-height: 190px; }
+/* Without a session a card may be open below them: they give way to it. */
+.view.view-empty.on { display: flex; flex-direction: column; max-height: 442px; }
+.view-empty > .said-rows { flex: 0 1 auto; min-height: 94px; }
+.said-row { position: relative; display: flex; flex: none; flex-wrap: wrap; align-items: center; border-radius: 14px; }
+.said-row:hover { background: var(--raised); }
+.said-line {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+}
+.said-line:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.said-mark { display: grid; place-items: center; flex: none; width: 20px; margin-right: 9px; color: var(--said-ink); }
+.said-from { flex: none; max-width: 38%; overflow: hidden; color: var(--text-2); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.said-text { flex: 1; min-width: 0; overflow: hidden; color: var(--text-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.said-more { margin-left: 9px; color: var(--muted); }
+.said-side { flex: none; min-width: 42px; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.said-away { position: absolute; top: 3px; right: 9px; height: 24px; opacity: 0; pointer-events: none; }
+.said-row:hover .said-away,
+.said-row:focus-within .said-away { opacity: 1; pointer-events: auto; }
+.said-row:hover .said-side,
+.said-row:focus-within .said-side { visibility: hidden; }
+
+/* So far it has come: a ring that closes. */
+.said-row[data-kind="progress"] .said-mark::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(rgb(var(--said-rgb)) calc(var(--done, 0) * 1turn), rgba(var(--ink), 0.16) 0);
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 3.8px), #000 calc(100% - 3.2px));
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 3.8px), #000 calc(100% - 3.2px));
+}
+.said-row[data-kind="progress"] .said-side { color: var(--said-ink); font-weight: 600; }
+
+/* A question that was set aside. */
+.said-row[data-kind="ask"] { background: rgba(var(--said-rgb), 0.12); }
+.said-row[data-kind="ask"]:hover { background: rgba(var(--said-rgb), 0.19); }
+.said-row[data-kind="ask"] .said-side { display: none; }
+.said-act { flex: none; height: 24px; margin-right: 6px; border-radius: 9px; background: rgba(var(--said-rgb), 0.24); color: var(--said-ink); }
+.said-act:hover { background: rgb(var(--said-rgb)); color: var(--on-level); }
+
+/* All of it, once its row was pressed: the words move from the row to their own place. */
+.said-line[aria-expanded="true"] .said-text { visibility: hidden; }
+.said-whole { flex: 0 0 100%; padding: 0 44px 9px 54px; color: var(--text); font-size: 13px; line-height: 1.42; overflow-wrap: anywhere; user-select: text; }
+.said-body { margin-top: 3px; color: var(--text-2); white-space: pre-wrap; }
+
+/* ── On the pill ──────────────────────────────────────────────────────────── */
+
+.compact-says { display: inline-flex; align-items: center; flex: none; gap: 4px; color: var(--said-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* How far a script has come: a line along the pill's lower edge, inside its corners. */
+#compact.fills::after {
+  content: "";
+  position: absolute;
+  right: 17px;
+  bottom: 2px;
+  left: 17px;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, rgb(var(--said-rgb)) calc(var(--done, 0) * 100%), rgba(var(--ink), 0.16) 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-answer, .ask-send { transition: none; }
+}
+
+/* A shade is all that tells the bubble and the field from what they lie on, and of a ring the number says the same. */
+@media (forced-colors: active) {
+  .ask-bubble, .ask-form { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .ask-form:focus-within { outline: 2px solid Highlight; }
+  .ask-bubble::before,
+  .said-row[data-kind="progress"] .said-mark::before { display: none; }
+}

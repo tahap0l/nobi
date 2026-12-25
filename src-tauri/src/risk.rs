@@ -1441,7 +1441,7 @@ const BREAK: &str = r"(\r\n|[\n\r\x0B\x0C\x{85}\x{2028}\x{2029}])";
 
 static HIDDEN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(HIDDEN).expect("bad pattern"));
 
-fn is_hidden(c: char) -> bool {
+pub(crate) fn is_hidden(c: char) -> bool {
     let mut buf = [0u8; 4];
     HIDDEN_RE.is_match(c.encode_utf8(&mut buf))
 }

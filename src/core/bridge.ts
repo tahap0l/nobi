@@ -10,6 +10,7 @@ import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
+import type { Said, SaidAnswer } from "./said";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { LiveSigning, LiveStanding, Way } from "./live";
@@ -1434,6 +1435,12 @@ export const IslandBridge = {
    * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
+  // What scripts and agents say (src-tauri/src/said.rs); `said` tells of every change.
+  saidNow: () => call<Said[]>("said_now"),
+  /** The user's answer. False: the question no longer waits. */
+  saidAnswer: (id: number, answer: SaidAnswer) => call<boolean>("said_answer", { id, answer }),
+  /** Puts a line away, or a question without an answer. */
+  saidAway: (id: number) => call<void>("said_away", { id }),
   /** This page is there and works: the answer to `alive`, asked when a request was not taken (revive.rs). */
   alive: () => call<void>("alive"),
   /**

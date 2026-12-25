@@ -184,11 +184,11 @@ pub fn hear(lines: &mpsc::Receiver<String>, says: &Says, mut waits: impl FnMut(D
     let read = |line: String| serde_json::from_str::<Value>(&line).unwrap_or_default();
     // An app that hangs up without a word is an older one, or one that is just closing.
     let Ok(first) = lines.recv_timeout(FIRST_WORD).map(read) else { return Came::NotThere(Why::NotRunning) };
-    match first["unavailable"].as_str() {
-        Some("paused") => return Came::NotThere(Why::Paused),
-        Some(_) => return Came::NotThere(Why::TooMany),
-        None if first["taken"] != true => return Came::NotThere(Why::NotRunning),
-        None => {}
+    if let Some(came) = not_there(&first) {
+        return came;
+    }
+    if first["taken"] != true {
+        return Came::NotThere(Why::NotRunning);
     }
     if says.kind != Kind::Ask {
         return Came::Sent;
@@ -214,8 +214,17 @@ pub fn hear(lines: &mpsc::Receiver<String>, says: &Says, mut waits: impl FnMut(D
 
 const NOW_AND_THEN: Duration = Duration::from_secs(20);
 
-/// The answer in a line of the app's, if there is one that fits the question.
+/// Nobody is to see it, if this line of the app's says so.
+fn not_there(line: &Value) -> Option<Came> {
+    Some(Came::NotThere(if line["unavailable"].as_str()? == "paused" { Why::Paused } else { Why::TooMany }))
+}
+
+/// The end of a question in a line of the app's, if there is one that fits it.
 fn answer(line: &Value, says: &Says) -> Option<Came> {
+    // The user has paused Nobi over it.
+    if let Some(came) = not_there(line) {
+        return Some(came);
+    }
     match line["over"].as_str() {
         Some("time") => return Some(Came::TimeOver),
         Some(_) => return Some(Came::Closed),
@@ -862,6 +871,8 @@ mod tests {
             assert_eq!(came(&line, lines), Came::NotThere(why));
         }
         assert_eq!(came(&question, &[r#"{"taken":true}"#]), Came::NotThere(Why::NotRunning));
+        let over = came(&question, &[r#"{"taken":true}"#, r#"{"unavailable":"paused"}"#]);
+        assert_eq!(over, Came::NotThere(Why::Paused), "paused over the question");
         let sent = came(&line, &[r#"{"taken":true}"#]);
         assert_eq!((sent.code(), sent.json().to_string().as_str()), (0, r#"{"status":"sent"}"#));
     }

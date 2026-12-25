@@ -20,12 +20,13 @@ import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
+import { atHand, questions, type Said } from "./said";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "news";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "assistant" | "recap" | "news";
 
 export type SessionState =
   | "idle"
@@ -317,7 +318,8 @@ export interface Approval {
   fileKey?: string | null;
 }
 
-export type FlashTone = "ok" | "warn" | "error" | "info";
+/** `said`: a script's or an agent's own words (said.ts), in a colour nothing of Nobi's has. */
+export type FlashTone = "ok" | "warn" | "error" | "info" | "said";
 
 interface Flash {
   text: string;
@@ -491,6 +493,12 @@ class AppState {
   cardHeld = false;
   /** What is told of a new version, once: the view `news` (news.ts). */
   news: readonly NewsLine[] = [];
+  /** What scripts and agents have said and asked (said.ts), as Rust last told it. */
+  said: readonly Said[] = [];
+  /** The questions the user has set aside, the one they have turned to, and the last line they have seen. */
+  askLater = new Set<number>();
+  askId: number | null = null;
+  saidSeen = 0;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
   /** What the last press on a card was made with (`PointerEvent.pointerType`). */
@@ -731,6 +739,16 @@ class AppState {
     this.approvals = this.approvals.filter((a) => a.requestId !== requestId);
   }
 
+  /** The question on its card: the one the user has turned to, else the oldest they haven't set aside. */
+  get asked(): Said | null {
+    return questions(this.said).find((s) => s.id === this.askId) ?? this.waitingAsk;
+  }
+
+  /** A script's or an agent's question that the user hasn't answered or set aside. */
+  get waitingAsk(): Said | null {
+    return atHand(this.said, this.askLater);
+  }
+
   // ── Derived ───────────────────────────────────────────────────────────────
 
   /**
@@ -745,6 +763,7 @@ class AppState {
     if (a) return a.kind !== "permission" ? "question" : needsHold(a.risk.level) ? "danger" : "approval";
     // Paused: nobody is on watch, whatever the sessions were last seen doing.
     if (this.paused) return "sleeping";
+    if (this.waitingAsk) return "question";
     const now = Date.now();
     const recent = (s: Session) => now - s.stateSince < MOOD_FLASH_MS;
     const live = (s: Session) => now - s.lastEventAt < SESSION_QUIET_MS;
@@ -812,7 +831,7 @@ class AppState {
    * event can change it.
    */
   moodChangeIn(): number | null {
-    if (this.currentApproval || this.paused) return null;
+    if (this.currentApproval || this.paused || this.waitingAsk) return null;
     const now = Date.now();
     let next = Infinity;
     const until = (left: number) => {
@@ -828,6 +847,7 @@ class AppState {
 
   defaultView(): IslandView {
     if (this.approvals.length) return "approval";
+    if (this.waitingAsk) return "ask";
     if (this.detailId && this.session(this.detailId)) return "session";
     return this.sessions.length ? "overview" : "empty";
   }

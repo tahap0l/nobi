@@ -117,6 +117,10 @@ commands.allow = [
   "shelf_put_away",
   "shelf_ask",
   "shelf_drag",
+  # What scripts and agents say there, and the answer to what they ask (said.rs).
+  "said_now",
+  "said_answer",
+  "said_away",
   # The computer's own controls, and staying awake.
   "controls",
   "control",

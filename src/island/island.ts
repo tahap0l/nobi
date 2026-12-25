@@ -21,6 +21,7 @@ import { handsOn } from "../core/hands";
 import { Wardrobe, wornNow } from "../core/outfit";
 import { asTold, asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
+import { questions, type SaidAnswer } from "../core/said";
 import { Shelf, type ShelfNews } from "../core/shelf";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
@@ -434,6 +435,13 @@ export class Island {
     this.ensureRunning();
   }
 
+  /** Somebody has said something: the mascot looks at the words, and wakes for them. */
+  glance() {
+    State.lastActivity = performance.now();
+    this.owl.glance();
+    this.ensureRunning();
+  }
+
   /** Hours of work without a break: both of them yawn. */
   yawn() {
     this.owl.yawn();
@@ -478,6 +486,11 @@ export class Island {
       openSettings: (tab) => this.openSettings(tab),
       collapse: () => this.collapse(),
       foldApproval: () => this.foldApproval(),
+      answer: (id, answer) => this.answerAsked(id, answer),
+      putAway: (id) => this.putAway(id),
+      turnTo: (id) => this.turnTo(id),
+      askLater: () => this.askLater(),
+      goThere: (parents) => void Bridge.focusSession("", parents).then((ok) => !ok && this.says(t("fl.noWindow"), "warn")),
       togglePause: () => this.togglePause(),
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
@@ -717,7 +730,7 @@ export class Island {
     // Whoever types sees that it goes here, and not to the window behind.
     this.islandEl.toggleAttribute("data-keys", on && this.keysHere);
     if (on === this.keyboardOn) return;
-    if (!on && State.view === "approval" && State.mode === "expanded" && this.lingers()) return;
+    if (!on && (State.view === "approval" || State.view === "ask") && State.mode === "expanded" && this.lingers()) return;
     this.keyboardOn = on;
     if (on) {
       // Rust makes the window the keyboard focus; the field takes it
@@ -731,7 +744,7 @@ export class Island {
     if (!on) {
       this.moodOverride = null;
       this.dirty = true;
-      if (!State.approvals.length) {
+      if (!State.approvals.length && State.view !== "ask") {
         this.fsm.pinned = false;
         // The pin held the island open; with the mouse already elsewhere, the
         // usual fold timer starts now rather than at the next hover.
@@ -772,7 +785,7 @@ export class Island {
     State.cardHeld = true;
     this.heldTimer ??= window.setInterval(() => {
       const waited = performance.now() - (this.heldAt ?? 0);
-      if (!State.approvals.length) this.letCardGo();
+      if (!State.approvals.length && !State.waitingAsk) this.letCardGo();
       else if (!this.writing || waited > HOLD_CARD_MS) this.showHeldCard();
     }, 150);
   }
@@ -787,7 +800,7 @@ export class Island {
 
   private showHeldCard() {
     this.letCardGo();
-    this.showApprovals(true);
+    this.showApprovals(true, State.approvals.length ? "approval" : "ask");
   }
 
   /** A text field the new view does not show cannot be typed into any more. */
@@ -844,7 +857,7 @@ export class Island {
 
   /** The user is needed: that is seen wherever the island is, and whatever lies below it. */
   private get isNeeded(): boolean {
-    if (State.approvals.length || State.outOfReach) return true;
+    if (State.approvals.length || State.outOfReach || questions(State.said).length) return true;
     const now = new Date();
     if (!State.isQuiet && (Agenda.calling(now).length || Events.waiting(now).length)) return true;
     return State.sessions.some((s) => handsOn(s, now.getTime()));
@@ -854,7 +867,7 @@ export class Island {
   private get goesOn(): boolean {
     const now = Date.now();
     // Music keeps it out, but doesn't fetch it: it may play all day.
-    if (State.tick || (State.music && (State.mode !== "hidden" || this.aside))) return true;
+    if (State.tick || State.said.length || (State.music && (State.mode !== "hidden" || this.aside))) return true;
     // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
@@ -992,8 +1005,9 @@ export class Island {
    * Opens on the approval card and keeps the island open until it is answered.
    * While quiet a new card only peeks out — the compact island says a request
    * is waiting — unless the user asked for it (`explicit`: a shortcut).
+   * What a script asks (`ask`) comes up in the same way, and after every request.
    */
-  showApprovals(explicit = false) {
+  showApprovals(explicit = false, view: "approval" | "ask" = "approval") {
     if (!explicit && this.writing) {
       this.holdCard();
       State.notify();
@@ -1009,16 +1023,75 @@ export class Island {
     if (State.mode === "expanded" && State.view === "assistant") {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
-    if (State.mode === "expanded") this.setView("approval");
+    if (State.mode === "expanded") this.setView(view);
     else if (((State.isQuiet || isShy(State.way)) && !explicit) || this.hand.holds) {
-      State.view = "approval";
+      State.view = view;
       this.reveal();
       // In a hand the pill says so, and the card opens where it is put.
-      if (this.hand.holds) this.onLanding = () => this.showApprovals(explicit);
+      if (this.hand.holds) this.onLanding = () => this.showApprovals(explicit, view);
     } else {
-      this.setView("approval");
+      this.setView(view);
     }
     State.notify();
+  }
+
+  // ── What scripts and agents ask (core/said.ts) ──────────────────────────────
+
+  /** A question waits: its card comes up, unless a request does, or another question is being answered. */
+  asks() {
+    if (State.approvals.length || !State.waitingAsk) return;
+    if (!(State.mode === "expanded" && State.view === "ask")) this.showApprovals(false, "ask");
+  }
+
+  /** The user turns to this one, wherever it stood. */
+  private turnTo(id: number) {
+    State.askId = id;
+    State.askLater.delete(id);
+    if (!State.approvals.length) this.showApprovals(true, "ask");
+  }
+
+  /** The user sets them all aside: they wait as rows under the sessions, and on the pill. */
+  private askLater() {
+    for (const s of questions(State.said)) State.askLater.add(s.id);
+    State.askId = null;
+    this.endTyping();
+    this.keysHere = false;
+    this.fsm.pinned = false;
+    State.view = State.defaultView();
+    this.collapse();
+    this.syncKeyboard();
+  }
+
+  private answerAsked(id: number, answer: SaidAnswer) {
+    this.react("approve");
+    void IslandBridge.saidAnswer(id, answer).then((took) => {
+      // Rust tells what stands there now; without it (the browser preview) it is gone at once.
+      if (!IS_TAURI) this.lacks(id);
+      else if (took === false) this.says(t("said.gone"), "info");
+    });
+  }
+
+  private putAway(id: number) {
+    void IslandBridge.saidAway(id).then(() => !IS_TAURI && this.lacks(id));
+  }
+
+  private lacks(id: number) {
+    State.said = State.said.filter((s) => s.id !== id);
+    State.notify();
+  }
+
+  /** The question on the card is answered or gone: the next one, or back to what was there. */
+  private afterAsked() {
+    State.askId = null;
+    if (this.typing && !document.activeElement?.closest?.("[data-typing]")) this.endTyping();
+    const next = State.defaultView();
+    this.fsm.pinned = this.keyboardOn || next === "ask";
+    if (State.mode !== "expanded") {
+      State.view = next;
+      return;
+    }
+    this.setView(next);
+    if (next !== "ask" && !this.wasInIsland) this.fsm.mouseLeft();
   }
 
   /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
@@ -1118,6 +1191,10 @@ export class Island {
     const view = State.view;
     if (view === "approval") {
       if (!State.currentApproval) this.afterApprovalChange();
+      return;
+    }
+    if (view === "ask") {
+      if (!State.asked) this.afterAsked();
       return;
     }
     // A waiting card comes first; showing it is afterApprovalChange's job.
@@ -1333,7 +1410,14 @@ export class Island {
           this.keysHere = this.fsm.pinned = true;
           this.syncKeyboard();
         } else if (State.approvals.length) this.foldApproval();
-        else this.collapse();
+        else if (State.view === "ask") {
+          // It came up by itself: the shortcut gives it the keys first, and sets it aside next.
+          if (this.keysHere) this.askLater();
+          else {
+            this.keysHere = this.fsm.pinned = true;
+            this.syncKeyboard();
+          }
+        } else this.collapse();
         break;
       case "deny":
         // As with the card's own button: pressed as one card makes way for the next, it was meant for the one that went.
@@ -1399,12 +1483,13 @@ export class Island {
     this.fsm.pinned = this.keyboardOn;
     if (State.mode === "expanded" && State.view === "approval") {
       // Back to what the card interrupted: the assistant, or the default view.
-      if (resume) this.fsm.pinned = true;
-      this.setView(resume ? "assistant" : State.defaultView());
+      const next = resume ? "assistant" : State.defaultView();
+      if (resume || next === "ask") this.fsm.pinned = true;
+      this.setView(next);
       if (resume) this.focusAssistant();
       // Nothing left to decide: fold back unless the mouse is on the island.
-      if (!this.wasInIsland) this.fsm.mouseLeft();
-    }
+      if (!this.wasInIsland && next !== "ask") this.fsm.mouseLeft();
+    } else this.asks();
     if (trialLeft) this.clearSetup();
   }
 
@@ -1440,7 +1525,7 @@ export class Island {
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
-    if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
+    if (shown && warns && (tone === "ok" || tone === "info" || tone === "said") && shown.until - now > 3000) return;
     State.flash = { text, tone, until: now + ms, word };
     this.sentAway = false;
     // Over somebody's tabs an agent's news are told by the line alone.
@@ -1516,6 +1601,8 @@ export class Island {
         if (s) leaveToAgent(s, a);
       }
       if (State.cardWarning) State.cardWarning = null;
+      // What scripts ask ends as well (said.rs), and what fills up.
+      State.said = State.said.filter((s) => s.kind === "notify");
       this.fsm.pinned = this.keyboardOn;
       this.resumeAssistant = false;
       if (State.view === "approval") State.view = State.defaultView();
@@ -2615,6 +2702,8 @@ export class Island {
   private lamp(mood: OwlMood): string {
     const card = State.view === "approval" ? State.approvals[0] : undefined;
     if (card?.kind === "permission") return card.risk.level;
+    // Somebody else's words stand in a light of their own.
+    if (mood === "question" && !State.approvals.length && State.waitingAsk) return "said";
     switch (mood) {
       case "danger":
       case "error":
@@ -2666,6 +2755,8 @@ export class Island {
     setMascotScale(State.settings.islandMascotSize);
     const expanded = State.mode === "expanded";
     const greetingOn = expanded && State.view === "greeting";
+    // The lines under the sessions are before the user's eyes.
+    if (expanded && (State.view === "overview" || State.view === "empty")) State.saidSeen = Math.max(State.saidSeen, ...State.said.map((s) => s.id));
 
     this.islandEl.dataset.mode = State.mode;
     this.islandEl.dataset.quiet = State.isQuiet ? "1" : "";
@@ -2747,6 +2838,8 @@ export class Island {
     switch (State.view) {
       case "approval":
         return !State.currentApproval;
+      case "ask":
+        return !State.asked;
       case "session":
         return !State.approvals.length && !(State.detailId && State.session(State.detailId));
       case "overview":

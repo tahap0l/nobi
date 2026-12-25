@@ -80,6 +80,8 @@
   --violet-ink: #cfc2ff;
   /* The microphone is open: a colour nothing else has. */
   --hear-ink: #8fe9e1;
+  /* A script or an agent speaks: another such colour, for words that aren't Nobi's. */
+  --said-ink: #ffb0dd;
 
   /* The calendars kept elsewhere: a bar beside an event, a dot under its day. */
   --cal-0: var(--blue);
@@ -100,6 +102,7 @@
   --blue-rgb: 106, 174, 255;
   --violet-rgb: 179, 155, 255;
   --hear-rgb: 79, 214, 204;
+  --said-rgb: 255, 116, 196;
 
   /* How much of the beam is seen, and how dark a shadow the island throws. */
   --beam: 1;
@@ -157,6 +160,7 @@
   --blue-ink: #1656b8;
   --violet-ink: #5836c0;
   --hear-ink: #06625d;
+  --said-ink: #96125f;
 
   --cal-0: var(--blue);
   --cal-1: var(--low);
@@ -175,6 +179,7 @@
   --blue-rgb: 38, 116, 230;
   --violet-rgb: 112, 80, 224;
   --hear-rgb: 8, 150, 142;
+  --said-rgb: 205, 40, 142;
 
   --beam: 0.62;
   --drop: 0.24;
