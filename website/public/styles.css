@@ -171,9 +171,9 @@ code { font-family: var(--mono); font-variant-ligatures: none; }
 .isle-ways a:hover, .isle-ways a:focus-visible, .isle-ways a[aria-current] { background: var(--raised); color: var(--strong); }
 
 /* ── The lantern ──────────────────────────────────────────────────────────── */
-.lantern { position: relative; padding: 96px 0 clamp(56px, 7vw, 96px); overflow: hidden; overflow: clip; background: radial-gradient(1100px 620px at 84% -60px, rgba(var(--sky), 0.14), transparent 72%); }
-/* The light ends before the section does. */
-.lantern::after { content: ""; position: absolute; inset: auto 0 0; z-index: 0; height: 110px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.lantern { --foot: clamp(56px, 7vw, 96px); position: relative; padding: 96px 0 var(--foot); overflow: hidden; overflow: clip; background: radial-gradient(1100px 620px at 84% -60px, rgba(var(--sky), 0.14), transparent 72%); }
+/* The light ends before the section does. (There with the light, not before: while the page comes in its foot moves.) */
+.stage.is-live::after { content: ""; position: absolute; inset: auto calc(50% - 50vw) calc(-1 * var(--foot)); z-index: 0; height: 110px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
 .lantern-head { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px 40px; align-items: end; }
 h1 { font-weight: 570; font-size: min(7.4vw, 11.8vh, 106px); line-height: 1; letter-spacing: -0.052em; text-wrap: initial; }
 .lantern h1 { margin-left: -0.04em; }
@@ -620,7 +620,7 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .isle-room { grid-template-columns: 116px minmax(0, 1fr); padding-right: 8px; }
   .isle-mascot { height: 140px; }
 
-  .lantern { padding: 82px 0 44px; }
+  .lantern { --foot: 44px; padding-top: 82px; }
   .lantern-head { gap: 18px; }
   h1 { font-size: min(15.6vw, 4.6rem); }
   .lede { font-size: 1.06rem; }

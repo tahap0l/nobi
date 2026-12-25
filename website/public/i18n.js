@@ -595,12 +595,11 @@
       for (const record of records) {
         // The parser adds them one by one: each has a record of its own.
         for (const node of record.addedNodes) if (node.nodeType === 1) visit(node);
-        // The parser may still be adding text to an element translated a moment ago.
-        if (translate) {
-          const at = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-          const host = at?.closest("[data-i18n]");
-          if (host) text(host, dict, done);
-        }
+        // The parser may still be adding text to an element translated a moment ago, or named after the system.
+        const at = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        const host = at?.closest("[data-i18n]");
+        if (host && "osLabel" in host.dataset) download(host, dict);
+        else if (host && translate) text(host, dict, done);
       }
       // What was changed here is no news.
       observer.takeRecords();
