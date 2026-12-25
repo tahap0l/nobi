@@ -1,10 +1,7 @@
 //! How loud one program is, in the system's own mixer: PulseAudio's or PipeWire's on Linux, the
-//! sessions of Windows, the two players' own volume on macOS. `hush` asks for it, and the wheel over the card's
-//! cover.
+//! sessions of Windows. The wheel over the card's cover asks for it. macOS has none.
 //!
 //! What can't be read or set stays as it is.
-
-use std::time::{Duration, Instant};
 
 use super::{name_in, Media};
 
@@ -18,19 +15,15 @@ pub struct Stream {
     /// What else the program calls itself.
     pub names: Vec<String>,
     pub pid: u32,
-    /// It can be heard now.
-    pub sounds: bool,
     /// A number for each channel, as the mixer counts them.
     pub level: Vec<f64>,
 }
-
-pub use system::{streams, QUIET};
 
 /// Makes the program of `player` louder by so many percent, or quieter, and says how loud it is then. None: it has
 /// no sound now that could be told, or the mixer can't be asked.
 pub fn louder(player: &Media, by: f64) -> Option<u32> {
     let full = system::FULL;
-    let its = of(player, &streams(), crate::jump::parents);
+    let its = of(player, &system::streams(), crate::jump::parents);
     let levels = its.iter().map(|stream| {
         let level = turned(&stream.level, by / 100.0 * full, full);
         system::set(stream, &level);
@@ -53,7 +46,7 @@ fn turned(level: &[f64], by: f64, full: f64) -> Vec<f64> {
 
 /// The sounds of `player`: those of its process and of the ones it started. A player that lives in a
 /// box of its own (Flatpak, Snap) doesn't know its real number: it is found by its name.
-pub fn of(player: &Media, all: &[Stream], parents: impl Fn(u32) -> Vec<u32>) -> Vec<Stream> {
+fn of(player: &Media, all: &[Stream], parents: impl Fn(u32) -> Vec<u32>) -> Vec<Stream> {
     let its = |s: &&Stream| player.pid != 0 && s.pid != 0 && parents(s.pid).contains(&player.pid);
     let by_process: Vec<Stream> = all.iter().filter(its).cloned().collect();
     if !by_process.is_empty() {
@@ -77,29 +70,6 @@ pub fn same_program(known: &str, program: &str) -> bool {
     !a.is_empty() && !b.is_empty() && (a == b || within(&a, &b) || within(&b, &a) || a_word())
 }
 
-/// From one loudness to another it takes so long, in steps: a jump would be heard. On macOS a script of
-/// its own is needed each time, and one has to do.
-const FADE: Duration = Duration::from_millis(if cfg!(target_os = "macos") { 0 } else { 160 });
-const STEP: Duration = Duration::from_millis(40);
-
-/// Brings every one of them to the level beside it. Where the mixer is slow it takes fewer steps.
-pub fn fade(all: &[(Stream, Vec<f64>)]) {
-    let began = Instant::now();
-    loop {
-        let round = Instant::now();
-        let gone = (began.elapsed() + STEP).as_secs_f64();
-        let share = if gone < FADE.as_secs_f64() { gone / FADE.as_secs_f64() } else { 1.0 };
-        for (stream, to) in all {
-            let level: Vec<f64> = stream.level.iter().zip(to).map(|(from, to)| from + (to - from) * share).collect();
-            system::set(stream, &level);
-        }
-        if all.is_empty() || share >= 1.0 {
-            return;
-        }
-        std::thread::sleep(STEP.saturating_sub(round.elapsed()));
-    }
-}
-
 #[cfg(target_os = "linux")]
 mod system {
     use std::collections::HashMap;
@@ -109,8 +79,6 @@ mod system {
 
     use super::Stream;
 
-    /// 20 dB less, which is a quarter as loud to the ear. The mixer counts in cube roots.
-    pub const QUIET: f64 = 0.464;
     /// What it calls 100 %.
     pub const FULL: f64 = 65_536.0;
     const PATIENCE: Duration = Duration::from_millis(800);
@@ -118,8 +86,6 @@ mod system {
     #[derive(Deserialize)]
     struct Input {
         index: u32,
-        #[serde(default)]
-        corked: bool,
         /// The channels in their order, which `volume` doesn't keep.
         channel_map: String,
         volume: HashMap<String, Channel>,
@@ -131,7 +97,7 @@ mod system {
         value: u32,
     }
 
-    /// `pactl` speaks to PulseAudio and to PipeWire alike. Where it is missing nothing gets quieter.
+    /// `pactl` speaks to PulseAudio and to PipeWire alike. Where it is missing nothing gets louder.
     fn pactl(args: &[&str]) -> Option<Vec<u8>> {
         let mut command = crate::sys::command("pactl");
         // In a locale without them, it says "(null)" for names with other letters.
@@ -153,7 +119,6 @@ mod system {
                 id: input.index.to_string(),
                 program: property("application.process.binary").or_else(|| names.first().cloned())?,
                 pid: property("application.process.id").and_then(|pid| pid.parse().ok()).unwrap_or(0),
-                sounds: !input.corked,
                 level: input.channel_map.split(',').map(channel).collect::<Option<_>>()?,
                 names,
             })
@@ -177,8 +142,8 @@ mod system {
 mod system {
     use windows::core::{Interface, Result};
     use windows::Win32::Media::Audio::{
-        eRender, AudioSessionStateActive, AudioSessionStateExpired, IAudioSessionControl2, IAudioSessionManager2,
-        IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+        eRender, AudioSessionStateExpired, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
+        ISimpleAudioVolume, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
     };
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
@@ -186,8 +151,6 @@ mod system {
 
     use super::Stream;
 
-    /// 20 dB less, which is a quarter as loud to the ear. The mixer counts what comes out.
-    pub const QUIET: f64 = 0.1;
     /// What it calls 100 %.
     pub const FULL: f64 = 1.0;
 
@@ -231,14 +194,7 @@ mod system {
             let own = id.to_string().unwrap_or_default();
             CoTaskMemFree(Some(id.0 as *const _));
             let level = vec![f64::from(volume.GetMasterVolume()?)];
-            Ok(Some(Stream {
-                id: own,
-                program,
-                names: Vec::new(),
-                pid,
-                sounds: state == AudioSessionStateActive,
-                level,
-            }))
+            Ok(Some(Stream { id: own, program, names: Vec::new(), pid, level }))
         }
     }
 
@@ -276,30 +232,16 @@ mod system {
 
 #[cfg(target_os = "macos")]
 mod system {
-    use super::super::mac;
     use super::Stream;
 
-    /// The players' own sliders count much as the ear does.
-    pub const QUIET: f64 = 0.45;
-    pub const FULL: f64 = 100.0;
+    pub const FULL: f64 = 1.0;
 
-    /// Only of the two that can be told.
+    /// There is no mixer that could be asked.
     pub fn streams() -> Vec<Stream> {
-        let stream = |(app, sounds, level): (&str, bool, f64)| Stream {
-            id: app.into(),
-            program: app.into(),
-            sounds,
-            level: vec![level],
-            ..Stream::default()
-        };
-        mac::volumes().into_iter().map(stream).collect()
+        Vec::new()
     }
 
-    pub fn set(stream: &Stream, level: &[f64]) {
-        if let Some(level) = level.first() {
-            mac::set_volume(&stream.id, *level);
-        }
-    }
+    pub fn set(_stream: &Stream, _level: &[f64]) {}
 }
 
 #[cfg(test)]
@@ -381,9 +323,9 @@ mod tests {
             {"index":"nine"}]"#;
         let all = system::read(said);
         assert_eq!(all.len(), 2, "what it can't read it leaves out");
-        assert_eq!((all[0].program.as_str(), all[0].pid, all[0].sounds), ("chrome", 23155, true));
+        assert_eq!((all[0].program.as_str(), all[0].pid), ("chrome", 23155));
         assert_eq!((all[0].id.as_str(), all[0].level.as_slice()), ("1", [65536.0].as_slice()));
-        assert_eq!((all[1].program.as_str(), all[1].sounds), ("Film", false));
+        assert_eq!(all[1].program, "Film");
         assert_eq!(all[1].level, [1.0, 2.0, 3.0], "in the order of its loudspeakers");
         assert!(system::read(b"not json").is_empty());
     }

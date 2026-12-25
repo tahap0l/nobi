@@ -2553,7 +2553,6 @@ pub fn run() {
                 live::fetch::tidy();
                 live::notes::tidy();
                 mind::tidy();
-                widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());
