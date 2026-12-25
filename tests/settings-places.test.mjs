@@ -128,7 +128,7 @@ test("the cards have the names here that they have on the island", () => {
 });
 
 /** What has a name here and on the island: [here, there]. */
-const ON_THE_ISLAND = [["now.pause", "hdr.pause"], ["now.resume", "hdr.resume"], ["hk.dnd", "as.cmd.dnd"]];
+const ON_THE_ISLAND = [["now.pause", "hdr.pauseHint"], ["now.resume", "hdr.resume"], ["hk.dnd", "as.cmd.dnd"]];
 /** What has a name here and in the tray's menu (tray.rs). */
 const IN_THE_TRAY = ["now.island", "quiet.dnd"];
 /** One event, with a sound and a notification of its own. */
@@ -138,7 +138,7 @@ test("a thing has the same name here, on the island and in the tray", () => {
   const wrong = [];
   for (const lang of LANGS) {
     setLang(lang);
-    for (const [here, there] of ON_THE_ISLAND) if (t(here) !== islandText(there)) wrong.push(`${lang}: “${t(here)}” here, “${islandText(there)}” on the island (${there})`);
+    for (const [here, there] of ON_THE_ISLAND) if (t(here) !== islandText(there).split(":")[0]) wrong.push(`${lang}: “${t(here)}” here, “${islandText(there)}” on the island (${there})`);
     for (const [sound, toast] of EVENTS) if (t(sound) !== t(toast)) wrong.push(`${lang}: “${t(sound)}” is heard, “${t(toast)}” is shown`);
   }
   const tray = text("src-tauri/src/tray.rs");
@@ -286,7 +286,7 @@ test("a page named in one of Nobi's texts is a page there is", () => {
 
 /** What reads "Settings → …" in the documents and is another program's: Windows', the ChatGPT app's, GNOME's and GitHub's. */
 const THEIRS = /^(Apps|Uygulamalar|Privacy & [Ss]ecurity|Gizlilik ve güvenlik|Hooks|Keyboard|Secrets and variables|Environments)\b/;
-const DOCUMENTS = ["README.md", "README.tr.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "NOTICE.md", "docs/install.md", "docs/kurulum.md", "docs/using.md", "docs/kullanim.md", "website/privacy.html", ".github/workflows/voice-model.yml"];
+const DOCUMENTS = ["README.md", "README.tr.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "NOTICE.md", "docs/install.md", "docs/kurulum.md", "docs/using.md", "docs/kullanim.md", "website/privacy.html"];
 
 test("a path in the documents leads to a page, and each further step to a name there is", () => {
   const plain = (words) => words.replace(/\s+/g, " ").replace(/[….:,]+$/, "").trim().toLowerCase();

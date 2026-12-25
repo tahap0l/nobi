@@ -37,16 +37,15 @@ const YOUTUBE = { site: "youtube", script: "https://www.youtube.com/iframe_api",
 function youtube(what = {}, more) {
   const it = open({ ...YOUTUBE, ...what }, more);
   const said = [];
-  const now = { state: -1, at: 0, rate: 1, volume: 80, list: null, index: -1, name: "Me at the zoo", live: false };
+  const now = { state: -1, at: 0, rate: 1, list: null, index: -1, name: "Me at the zoo", live: false };
   const tell = (name) => (...args) => said.push([name, ...args].join(" "));
   let options;
   it.world.YT = {
     Player: class {
       constructor(id, o) { options = o; assert.equal(id, "player"); }
       getPlayerState() { return now.state; } getCurrentTime() { return now.at; } getDuration() { return 19.04; } getPlaybackRate() { return now.rate; }
-      getVolume() { return now.volume; } getVideoData() { return { title: now.name, author: "jawed", isLive: now.live }; } getPlaylist() { return now.list; } getPlaylistIndex() { return now.index; }
+      getVideoData() { return { title: now.name, author: "jawed", isLive: now.live }; } getPlaylist() { return now.list; } getPlaylistIndex() { return now.index; }
       playVideo = tell("play"); pauseVideo = tell("pause"); seekTo = tell("seek"); setPlaybackRate = tell("rate"); nextVideo = tell("next"); previousVideo = tell("previous");
-      setVolume(v) { now.volume = v; said.push(`volume ${Math.round(v)}`); }
     },
   };
   it.world.onYouTubeIframeAPIReady?.();
@@ -91,21 +90,6 @@ test("Rust's calls reach the player", () => {
   const { nobi } = it.world;
   nobi.play(); nobi.pause(); nobi.to(12.5); nobi.rate(1.5); nobi.next(); nobi.previous();
   assert.deepEqual(it.said, ["play", "pause", "seek 12.5 true", "rate 1.5", "next", "previous"]);
-});
-
-test("it gets quieter while Nobi listens, and as loud as before", () => {
-  const it = youtube();
-  it.options.events.onReady();
-  const { nobi } = it.world;
-  nobi.hush(1);
-  nobi.hush(0.5);
-  nobi.hush(0.5);
-  nobi.hush(1);
-  assert.deepEqual(it.said, ["volume 40", "volume 80"], "once each");
-  nobi.hush(0.5);
-  it.now.volume = 65;
-  nobi.hush(1);
-  assert.equal(it.now.volume, 65, "somebody turned it meanwhile: that stays");
 });
 
 test("what doesn't play here says so, and offers the browser", () => {
@@ -224,8 +208,8 @@ test("Vimeo's player talks by messages, and nobody else is heard", () => {
   assert.deepEqual(it.says(), { state: 1, at: 70, long: 100, rate: 1, rates: true, name: "The New Vimeo Player", by: "" });
   told.length = 0;
   const { nobi } = it.world;
-  nobi.pause(); nobi.to(5); nobi.rate(2); nobi.next(); nobi.hush(0.5);
-  assert.deepEqual(told.map((m) => `${m.method} ${m.value ?? ""}`.trim()), ["pause", "setCurrentTime 5", "setPlaybackRate 2", "setVolume 0.5"]);
+  nobi.pause(); nobi.to(5); nobi.rate(2); nobi.next();
+  assert.deepEqual(told.map((m) => `${m.method} ${m.value ?? ""}`.trim()), ["pause", "setCurrentTime 5", "setPlaybackRate 2"]);
   hear({ event: "error", data: { name: "NotAllowedError", method: "play" } });
   assert.equal(it.says().error, undefined, "a press on it is all it wants");
   hear({ event: "error", data: { name: "PasswordError", method: "ready" } });
@@ -282,7 +266,7 @@ test("Twitch is told the page's host, and where to begin", () => {
     const it = open({ site: "twitch", script: "https://player.twitch.tv/js/embed/v1.js", host: "https://player.twitch.tv", list: "", key: "", channel: false, at: 0, ...what });
     const hears = {};
     let options;
-    const p = { getCurrentTime: () => 8, getDuration: () => 60, getVolume: () => 1 };
+    const p = { getCurrentTime: () => 8, getDuration: () => 60 };
     it.world.Twitch = { Player: Object.assign(function (_, o) { options = o; Object.assign(this, p, { addEventListener: (event, f) => { hears[event] = f; } }); }, Object.fromEntries(["READY", "PLAY", "PLAYING", "PAUSE", "ENDED", "OFFLINE", "PLAYBACK_BLOCKED"].map((n) => [n, n.toLowerCase()]))) };
     it.script.onload();
     return { ...it, hears, options };

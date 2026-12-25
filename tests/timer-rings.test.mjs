@@ -30,14 +30,6 @@ test("it is heard while everything else is quiet, unless its sound is off", () =
   assert.equal(names().length, 1);
 });
 
-test("while Nobi listens it waits, and rings when that is over", () => {
-  Sound.hold(true);
-  Sound.play("timer");
-  assert.deepEqual(names(), []);
-  Sound.hold(false);
-  assert.deepEqual(names(), ["timer"]);
-});
-
 test("whoever answers it, or closes the bubble, has heard it", async () => {
   const over = mock.method(Timers, "over", () => {});
   const set = mock.method(Timers, "set", async () => null);

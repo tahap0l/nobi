@@ -17,7 +17,6 @@ const { followUpdate, hakkindaTab } = await import("../src/settings/tabs/hakkind
 const { guvenlikTab } = await import("../src/settings/tabs/guvenlik.ts");
 const { kartlarTab } = await import("../src/settings/tabs/kartlar.ts");
 const { bildirimlerTab } = await import("../src/settings/tabs/bildirimler.ts");
-const { followListening, sesliTab } = await import("../src/settings/tabs/sesli.ts");
 const { kurallarTab } = await import("../src/settings/tabs/kurallar.ts");
 const { gecmisTab, historyChanged } = await import("../src/settings/tabs/gecmis.ts");
 const { genelTab } = await import("../src/settings/tabs/genel.ts");
@@ -60,7 +59,7 @@ beforeEach(() => {
   Object.assign(api, {
     onEvent: async (name, fn) => void (heard[name] = fn),
     riskCategories: async () => [], ruleSuggestions: async () => [], sessionGrants: async () => [], agentHooksStatus: async () => null, auditStats: async () => null,
-    watchPaused: async () => false, liveStanding: async () => null, liveSigning: async () => null, listenPhrases: async () => [], customSounds: async () => null,
+    watchPaused: async () => false, liveStanding: async () => null, liveSigning: async () => null, customSounds: async () => null,
     calendars: async () => [{ id: "a", name: "Work", color: 0, host: "calendar.google.com", early: 5, read: 0, trouble: null, ahead: 3 }],
     calendarsOffered: async () => [], phoneStatus: async () => ({ bot: null, name: null, pairing: null, trouble: null }), updateState: async () => null,
   });
@@ -132,17 +131,6 @@ test("a place that was looked for and not chosen isn't the city when somebody co
   assert.equal(at("islandWeatherCity").value, was);
   assert.equal(at("weatherPlace"), undefined);
   assert.equal(settings().islandWeatherCity, was);
-});
-
-test("what came of trying a voice command goes with the window", async () => {
-  api.listenStanding = async () => ({ ready: true, percent: null, megabytes: 80 });
-  await followListening();
-  await show(sesliTab);
-  heard["listen-trial"]({ state: "unknown" });
-  const [told, rest] = [says(), "Say it, and it's done"];
-  assert.ok(!told.includes(rest));
-  assert.equal(away(), true);
-  assert.ok(says().includes(rest));
 });
 
 test("that a notification wasn't shown because it is quiet goes once that is changed, here or elsewhere", async () => {

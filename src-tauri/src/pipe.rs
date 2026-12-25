@@ -2643,16 +2643,7 @@ fn response_reply(
 
 /// Answers a question or a plan from the island. Backed by a real click on the
 /// island like any approval when the click guard is on.
-/// `said`: "send it" was said into the microphone, and nobody pressed anything. Only what
-/// Nobi itself has just heard counts, once, and only for the answers to a question.
-pub fn respond(
-    app: &AppHandle,
-    request_id: &str,
-    response: Response,
-    anchor: Option<Anchor>,
-    said: bool,
-) -> Result<(), String> {
-    let heard = said && matches!(response, Response::Answers(_)) && crate::listen::sends();
+pub fn respond(app: &AppHandle, request_id: &str, response: Response, anchor: Option<Anchor>) -> Result<(), String> {
     let edits = matches!(response, Response::ApprovePlan { edits: true });
     let (kind, input, since, session, cwd) = {
         let pending = app.state::<Pending>();
@@ -2669,9 +2660,7 @@ pub fn respond(
         }
     };
     let (reply, decision, message) = response_reply(kind, &input, response).map_err(str::to_string)?;
-    if heard {
-        log::line(format!("answer id={request_id}: said"));
-    } else if decision == "allow" {
+    if decision == "allow" {
         let guard = app.state::<crate::Shared>().settings.lock().unwrap().input_guard;
         let backing = Backing::Click { hold: Duration::ZERO, guard, anchor };
         back_allow(app, &format!("answer id={request_id}"), since, backing)?;

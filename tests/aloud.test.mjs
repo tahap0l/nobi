@@ -8,7 +8,7 @@ const { characterOf, voiceOf } = await import("../src/core/character.ts");
 const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 const { question, readLines } = await import("../src/core/mind.ts");
 const { LANGS } = await import("../src/i18n/core.ts");
-const PHRASES = (await import("../ears/phrases.json", { with: { type: "json" } })).default;
+const PHRASES = (await import("../src/core/own-phrases.json", { with: { type: "json" } })).default;
 
 const NOW = new Date(2026, 11, 23, 19, 5);
 const order = (line, ...langs) => orderIn(line, NOW, ...(langs.length ? langs : ["en"]));

@@ -469,13 +469,6 @@ pub fn tell(act: Act) -> bool {
     }
 }
 
-/// So many times as loud as it is, while Nobi listens (`media::hush`); 1: as before.
-pub fn hush(share: f64) {
-    if is_open() {
-        call(&format!("hush({share})"));
-    }
-}
-
 // ── The window ───────────────────────────────────────────────────────────────
 
 /// Plays `video` in the window: made when it isn't there, and the one it had gives way.

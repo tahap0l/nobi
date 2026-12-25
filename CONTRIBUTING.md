@@ -156,8 +156,7 @@ yanked.
   `browser` with `overview`, `compact` or `session` has an agent at work there), `write`, `edit` (`&tray` with
   small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
   request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
-  `question` and `plan`, `listen` (a voice command; `&at=` says how far it is, on `question` too:
-  `&at=option1`), `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
+  `question` and `plan`, `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
   `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
   Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
   `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
@@ -334,13 +333,12 @@ src-tauri/src/
   codex.rs             where a Codex session really runs, and a message to one that waits
   update.rs            looking for a new version and installing it, only when asked
   settings.rs          preferences, defaults and the limits they're clamped to
-  migrate.rs           what an install from before 3.0 left, brought over once
+  migrate.rs           what an install from before 3.0 left, brought over once; leftover.rs what an older Nobi left that goes
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
   widgets/media/mac/remote.rs  what plays on a Mac, whoever plays it, through macos/mediaremote (Jonas van den Berg's)
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
-  listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
   hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
                        ledge.rs what there is to stand on
@@ -376,8 +374,6 @@ src-tauri/src/
   knitted.rs           what the mascot has knitted this month
   assistant.rs · prompts.rs · sounds.rs · speech.rs
   island.rs · zoom.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
-ears/                  what understands a voice command on this computer: the microphone, Whisper, the phrases
-                       (phrases.json, also.json and answers.json, each with every language)
 src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
@@ -386,8 +382,7 @@ src/
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
-  island/              state machine, hook event handling, geometry; listening.ts does what a voice command says,
-                       standing.ts keeps which sessions there were
+  island/              state machine, hook event handling, geometry; standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
@@ -409,8 +404,7 @@ src/
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
                        and mascots come from src/ when it is built (vite.config.ts)
 dev/                   a page for drawing mascots (see below)
-scripts/               packaging, icons, screenshots, the license list, the invisible-character check;
-                       voice/ makes the file for voice commands and has the systems' voices try it
+scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
 
 ### Adding a mascot
@@ -497,10 +491,9 @@ anything is left. The risk engine scores any command that runs it as CRITICAL. T
   Rust accepts it only right after a real press of the shortcut. Batch approval covers LOW only,
   the same way, only the requests the island listed, with one physical click
   (`pipe::allow_low`); never medium or above, never a question or a plan.
-- No voice command, and no word a second start hands over (`nobi stop`, `BY_COMMAND` in `hotkeys.rs`), may
-  allow a request, pause Nobi or lower the watch: anybody in the room can say the one, any program start the
-  other. The only thing a voice may send is the answer to a question, and only when `listen.rs` has just heard
-  it itself (`listen::sends`).
+- Nothing said in a talk with the mascot, and no word a second start hands over (`nobi stop`, `BY_COMMAND` in
+  `hotkeys.rs`), may allow a request, pause Nobi or lower the watch: anybody in the room can say the one, any
+  program start the other.
 - The phone (`phone.rs`, `pipe::answer_from_phone`) is the one approval without a press on this
   computer. It allows LOW and MEDIUM only, by the engine's own level as well as the current one,
   only the paired person's press counts, and only on a message that shows the whole request. Don't
@@ -589,7 +582,7 @@ it under that message's key (`{"other": …, "@hist.kpi.denied": …}`). To see 
 browser preview with `&lang=de`. A language Nobi doesn't have yet also needs its line in `LANGS`
 (`src/i18n/core.ts`, `src-tauri/src/i18n.rs`), `WORDS` (`hook/src/main.rs`), the installer
 (`src-tauri/nsis/languages.nsh`, `tauri.conf.json`) and `src-tauri/macos/`; the tests name what is
-missing. Voice commands take their phrases from `ears/` (`phrases.json`, `also.json`, `answers.json`).
+missing. What people tell the mascot about itself ("come here") stands in `src/core/own-phrases.json`.
 Languages written from right to left need more than that, as the windows are laid out from
 left to right.
 
@@ -745,16 +738,6 @@ If the tag or the release already exists, the run stops rather than publish file
 another commit. To rebuild a published version without a new number, run it again with
 **replace**: the tag moves to the commit just built and the release's files and notes are
 replaced (or the release is created, if only the tag was there).
-
-### The file for voice commands
-
-Voice commands are understood with a file of 80 MB that no installer holds: the app downloads it when the
-user switches them on, from the [`voice-1`](https://github.com/tahap0l/nobi/releases/tag/voice-1) release,
-and uses it only if its size and SHA-256 are the ones in `listen.rs`. **Actions → Voice model** puts it
-together from the published model, checks it against those two, has the voices of Windows and macOS say every
-phrase to it, and, run on `main` with **publish**, makes that release. A changed file needs a new name and
-release (`voice-2`), as older versions of Nobi go on fetching theirs, and has to be up before the version
-that asks for it.
 
 ### The update key
 

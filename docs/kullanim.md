@@ -19,7 +19,7 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   çalıştırıyorsa](#bir-proje-kendiliğinden-program-çalıştırıyorsa), [Paketler ve MCP
   sunucuları](#paketler-ve-mcp-sunucuları), [Asistan ve yeni oturum](#asistan-ve-yeni-oturum)
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
-  konuşma](#maskotla-konuşma), [Sesli komut](#sesli-komut)
+  konuşma](#maskotla-konuşma)
 - [Günün ve bilgisayarın](#günün-ve-bilgisayarın): [Oturumların altındaki
   kartlar](#oturumların-altındaki-kartlar), [Bilgisayarını ne yavaşlatıyor](#bilgisayarını-ne-yavaşlatıyor),
   [Öteki takvimlerin](#öteki-takvimlerin), [Ajan çalışırken bilgisayarı uyanık
@@ -218,9 +218,7 @@ demek değildi. Hiçbir şey çalışmaz.
 - **Sorular.** Claude çoktan seçmeli bir soru sorduğunda bir ya da birkaç seçenek seç veya kendi
   cevabını yaz ve gönder. Bir seçenek seçince cevaplanmamış sıradaki soru kendiliğinden gelir. Klavye
   adadayken `1`–`9` tuşları da seçer: kendiliğinden açılmış bir kartı adanın kısayolu küçültür, bir daha
-  basınca klavyeyle açar. Sesli komut açıksa seçeneği ya da “ikincisi” gibi yerini söyle, sonra “gönder”;
-  bu yalnızca Nobi onu az önce kendisi duyduysa geçerlidir. Bunları yalnız sen cevaplarsın; hiçbir kural
-  cevaplamaz.
+  basınca klavyeyle açar. Bunları yalnız sen cevaplarsın; hiçbir kural cevaplamaz.
 - **Planlar.** Claude bir planı bitirdiğinde onu kartta oku ve **Planı onayla**'ya bas ya da neyin değişmesi
   gerektiğini yazıp **Notla geri gönder**: Claude notu okur ve planlamaya devam eder. **Bu projede dosya
   düzenlerken bir daha sorma**, oturumun o andan sonra projenin dosyalarını, riskin DÜŞÜK olduğu yerlerde,
@@ -839,7 +837,7 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `bilgisayarım neden yavaş`, `ne kadar yer kaldı`, `pil ne kadar`, `wifi adım ne` | Bilgisayarına bakar ve söyler; en çok yoran programların yanında **Göster** ve **Kapat** durur |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
-| `sessiz ol`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Aynı adlı [sesli komut](#sesli-komut) ne yapıyorsa onu. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
+| `sessiz ol`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
@@ -958,49 +956,6 @@ Kısayollar**'dadır, sen atayana kadar kapalıdır.
 - **Olmuyor mu?** Balon nedenini söyler. Yardım edebilmemiz için bize Nobi'nin kayıt dosyasındaki (**Ayarlar →
   Hakkında**) `live:` ile başlayan son satırlar yeter; içlerinde konuştuklarından tek söz yoktur.
 - **Balonda dalga yok mu?** Linux'ta Nobi'nin kullandığı web görünümü böyle bir görüşme yapamıyor.
-
-### Sesli komut
-
-Bir kısayola basılı tut, “durdur” de, bırak: Nobi birkaç sözü bilgisayarında kendisi anlar.
-
-1. **Ayarlar → Konuşma**'yı aç ve **İndir ve aç**'a bas. Söylediklerini anlayan dosya (80 MB) Nobi'nin
-   GitHub'daki sürümlerinden bir kez iner; ondan sonra bunun hiçbiri bağlantı istemez.
-2. **Bir dene**'ye bas ve o sayfadaki sözlerden birini söyle. Nobi orada yalnızca ne anladığını gösterir.
-3. Artık her pencerede `Ctrl+Alt+V`'ye basılı tutup konuş ya da bir kez basıp konuş: sustuğunda anlar. Adanın
-   dinlediğini söylemesini bekle; bunu mikrofon açılınca söyler. Adadaki mikrofon düğmesi de aynı işi görür.
-   Bir Wayland oturumunda kısayol Nobi'ye yalnızca bir X11 penceresi odaktayken ulaşır: orada o düğmeye bas ya
-   da `nobi listen` komutuna bir tuş ver ([Wayland](kurulum.md#wayland)).
-
-| Söyle | Ne yapar |
-| --- | --- |
-| “Durdur”, “Hepsini durdur” | Çalışan ajanı durdurur; birden çok ajan çalışıyorsa “durdur” hangisi olduğunu sorar |
-| “Reddet” | Karttaki isteği reddeder |
-| “Ne yapıyor”, “Kim bekliyor” | Ajanların ne yaptığını söyler; seni bekleyeni açar |
-| “Claude'a yaz” | En son çalışan ajanın mesaj kutusunu açar; Windows'ta ve macOS'ta sistemin diktesi de başlar |
-| “Sessiz ol”, “Sesini aç” | Rahatsız etmeyi bir saatliğine açar; yeniden kapatır |
-| “Bir”, “İkincisi” ya da cevabın kendi sözleri | Karttaki soruda, ilk dört cevaptan o cevabı seçer |
-| “Gönder” | Her soru cevaplanınca seçtiğin cevabı gönderir |
-| “Duraklat”, “Devam et” | Bir tıkla onayladıktan sonra Nobi'yi duraklatır; yeniden nöbete koyar |
-| “Saklan”, “Buraya gel”, “Dans et”, “Numaranı yap” | Masaüstündeki maskot için |
-| “Adayı aç”, “Kapat”, “Asistanı aç”, “Ayarları aç”, “Sayacı başlat” | Adı üstünde |
-
-Her birinin başka söyleniş biçimleri de var ve Nobi'nin her dilinin kendi sözleri var: hepsi o sayfada.
-
-- **Hiçbir söz bir isteğe izin vermez,** hiçbiri bir planı onaylamaz. Ses bir videodan da gelebilir. “İzin
-  ver” kartı açar, basmayı sana bırakır.
-- **Bir cevap iki adımda gider.** Söyle, neyin seçildiğine bak, sonra “gönder” de. Bu beş saniye içinde, tek
-  bir cevap için ve yalnızca Nobi onu kendisi duyduysa geçerlidir.
-- **Yalnızca o sırada dinler.** Mikrofon, basmandan sözün sonuna kadar, en çok 12 saniye açıktır ve ada bunu
-  hep gösterir. Ses, yaklaşık bir saniye sonra anlaşılana kadar bellekte durur. Hiçbir zaman yazılmaz ya da
-  gönderilmez; kayıt dosyasına yalnızca hangi komut olduğu yazılır.
-- **Nobi dinlerken çalan şey kısılır,** sonra eski sesine döner: Mac'te medya kartı açıkken, Linux'ta `pactl`
-  varsa (`pulseaudio-utils` paketi, Arch'ta `libpulse`).
-- **Seni duymuyor mu?** Windows'ta **Ayarlar → Gizlilik ve güvenlik → Mikrofon**'a, Mac'te **Sistem Ayarları →
-  Gizlilik ve Güvenlik → Mikrofon**'a bak. Linux'ta Nobi, hangisi varsa `parec` (`pulseaudio-utils`),
-  `pw-record` (`pipewire`) ya da `arecord` (`alsa-utils`) ile dinler.
-- **Bir sözü başkasıyla mı karıştırıyor?** Şimdiye kadar yalnızca yapay seslerle denendi, on yedi dilin
-  hepsinde. Ne söylediğini ve hangi dilde olduğunu [bize yaz](https://github.com/tahap0l/nobi/issues).
-- Aynı sayfada *İndirilen dosya*'nın yanındaki **Sil** 80 MB yer açar ve sesli komutu kapatır.
 
 ## Günün ve bilgisayarın
 
@@ -1195,7 +1150,7 @@ Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. 
 | DÜŞÜK isteğe izin ver | Atanmamış |
 
 - **Linux'ta bir Wayland oturumunda** Nobi'ye yalnız bir X11 penceresi odaktayken ulaşırlar. Orada masaüstünün kendi
-  klavye ayarında `nobi toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look`, `nobi listen` ve
+  klavye ayarında `nobi toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` ve
   `nobi mascot` komutlarına tuş ver ([nasıl yapılır](kurulum.md#wayland)).
 - **Windows'ta** AltGr, `Ctrl+Alt` demektir; klavyenden bir harfi alacak bir varsayılan bu yüzden başka bir tuşa geçer ve
   Nobi hangisine geçtiğini söyler. Windows'ta ve Linux'ta bir harf, klavye düzeninin tuşun üstüne yazdığı harftir; macOS

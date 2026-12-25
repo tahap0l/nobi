@@ -376,17 +376,6 @@ button {
 .hdr-status[data-tone="ok"] { color: var(--green-ink); }
 .hdr-status[data-tone="error"] { color: var(--red-ink); }
 .hdr-status[data-tone="info"] { color: var(--text); }
-.hdr-status[data-tone="hear"] { color: var(--hear-ink); }
-.hdr-status[data-tone="hear"]::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: rgb(var(--hear-rgb));
-  animation: vo-pulse 1.1s ease-in-out infinite;
-}
 
 .grow {
   flex: 1;
@@ -452,8 +441,6 @@ button {
 .icon-btn:hover { background: var(--raised); color: var(--text); }
 .icon-btn:active { transform: scale(0.9); }
 .icon-btn.on { background: rgba(var(--medium-rgb), 0.18); color: var(--amber-ink); }
-/* The microphone while it is open. */
-.icon-btn.live { background: rgba(var(--hear-rgb), 0.2); color: var(--hear-ink); }
 /* The assistant's button while a request waits: it opens once the card is answered. */
 .icon-btn.deferred { opacity: 0.55; }
 
@@ -1269,55 +1256,6 @@ svg.filled { fill: currentColor; }
 .empty-title { margin: 0; color: var(--strong); font: 500 23px/1.22 var(--display); letter-spacing: -0.3px; }
 .empty-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 36px; margin-top: 2px; color: var(--muted); font-size: 13.5px; }
 .empty-line .btn { flex: none; margin-left: auto; }
-
-/* ── A voice command ──────────────────────────────────────────────────────── */
-
-.view-listen.on {
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
-  height: max-content;
-  min-height: 136px;
-}
-.vo-title { margin: 0; color: var(--strong); font: 500 23px/1.25 var(--display); letter-spacing: -0.3px; }
-.view-listen[data-tone="warn"] .vo-title { font-size: 20px; }
-
-/* The voice, the newest at the right end; what was said longer ago fades out. */
-.vo-wave {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 54px;
-  margin-top: 6px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
-  mask-image: linear-gradient(90deg, transparent, #000 45%);
-}
-.vo-wave i {
-  flex: 1;
-  height: 100%;
-  border-radius: 99px;
-  background: rgb(var(--hear-rgb));
-  transform: scaleY(0.07);
-  transition: transform 90ms linear;
-}
-.view-listen[data-phase="thinking"] .vo-wave { animation: vo-pulse 0.9s ease-in-out infinite; }
-
-.vo-answer { margin: 5px 0 0; color: var(--text-2); font-size: 14.5px; line-height: 1.5; white-space: pre-line; }
-.vo-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.vo-choices .btn { max-width: 100%; margin-left: 0; }
-.vo-hints { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 8px; font-size: 13px; }
-.vo-hints-lead { color: var(--faint); }
-.vo-hint { color: var(--hear-ink); }
-
-@keyframes vo-pulse {
-  50% { opacity: 0.35; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hdr-status[data-tone="hear"]::before,
-  .view-listen[data-phase="thinking"] .vo-wave { animation: none; }
-  .vo-wave i { transition: none; }
-}
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 
@@ -2260,7 +2198,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 /* The island has the keyboard: 1 to 9 choose, and these are the numbers. */
 .q-opts { counter-reset: option; }
 .q-opt { counter-increment: option; }
-:is(#island[data-keys], .by-number) .at-hand .q-opt-label::before { content: counter(option) "  "; color: var(--blue-ink); }
+#island[data-keys] .at-hand .q-opt-label::before { content: counter(option) "  "; color: var(--blue-ink); }
 .q-opt.on::before {
   content: "";
   position: absolute;
@@ -3196,7 +3134,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   /* Text on Highlight: left to the theme, it would get a Canvas-coloured
      plate behind it, the same colour as HighlightText. */
   .icon-btn.on,
-  .icon-btn.live,
   .dock-item[aria-expanded="true"],
   .cal-day.today,
   .asst-chip.on,
@@ -3209,7 +3146,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
     box-shadow: none;
   }
   .icon-btn.on *,
-  .icon-btn.live *,
   .dock-item[aria-expanded="true"] *,
   .cal-day.today *,
   .asst-chip.on *,
@@ -3229,8 +3165,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   .timer-ring,
   .session-context::before { display: none; }
   .timeline li::before,
-  .timeline li::after,
-  .vo-wave i { background: CanvasText; }
+  .timeline li::after { background: CanvasText; }
   /* As many as the level has. */
   .risk-lamps i { background: GrayText; }
   .risk-lamps i:nth-child(1),

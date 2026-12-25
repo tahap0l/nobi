@@ -12,7 +12,6 @@ import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
-import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
 import { tellScale } from "./core/page-scale";
@@ -182,11 +181,6 @@ async function main() {
 
   // An agent is about to run out of battery, or out of room (machine.rs): said once.
   await Lows.load(() => island.says(Lows.says(room, false), "warn", 12_000));
-
-  // Voice commands: the microphone is open, and what was said (listen.rs).
-  await onEvent<ListenNews>("listen", (news) => island.listening.news(news));
-  // "Try it" in Settings: what it understood is shown there, that the microphone is open here as well.
-  await onEvent<ListenNews>("listen-trial", ({ state }) => island.tries(state === "opening" || state === "listening"));
 
   // Somebody talks with the mascot out loud: its microphone is open (live.rs).
   await onEvent<LiveNews>("live", (news) => island.talks(news));

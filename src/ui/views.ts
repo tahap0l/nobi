@@ -32,7 +32,7 @@ import { heardRow } from "./heard-row";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
-import { MIC_ICON, SPARK_ICON, buildAssistant } from "./assistant";
+import { SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, diffView, reviewList, reviewText, usageView } from "./interactive";
 import { limitSummary } from "./limit-text";
 import { isStale, mini } from "./minis";
@@ -40,7 +40,6 @@ import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
-import { buildListen, hearingLine } from "./listen-view";
 import { headerSign } from "./talk-sign";
 import { buildNews } from "./news-view";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
@@ -59,19 +58,6 @@ export interface ViewHost {
   key?(key: string): boolean;
   /** Whether this request is up here, and has been for long enough to have been seen. */
   seen?(requestId: string): boolean;
-  /** What may be said to this view besides the commands: the options of a question. */
-  asks?(): Asks | null;
-  /** Takes the option `n` (from 1) that was said, as a press on it does. */
-  pick?(n: number): boolean;
-  /** "Send it" was said: the answers go out. False while a question is still open. */
-  sendSaid?(): boolean;
-}
-
-/** The question in front on a card. */
-export interface Asks {
-  options: string[];
-  /** Everything is answered, and the answer can go out. */
-  ready: boolean;
 }
 
 export interface ViewActions {
@@ -82,8 +68,8 @@ export interface ViewActions {
   handToTerminal(requestId: string): void;
   /** Brings up the card that waits for the user to pause in what they write. */
   showCard(): void;
-  /** Answers a question or a plan. `anchor`: the button pressed; null: it was said, and nothing pressed. */
-  respond(requestId: string, response: InteractiveResponse, anchor: Anchor | null): void;
+  /** Answers a question or a plan (`anchor`: the button pressed). */
+  respond(requestId: string, response: InteractiveResponse, anchor: Anchor): void;
   /** Allows, with one click, exactly the low-risk requests the batch tray listed. */
   allowLow(anchor: Anchor, ids: string[]): void;
   openFolder(cwd: string): void;
@@ -117,10 +103,6 @@ export interface ViewActions {
   openAssistant(): void;
   /** The assistant, set to start a new Claude Code session (in `folder` when given). */
   newSession(folder?: string): void;
-  /** Listens for a voice command; while it does, that was all there is to say. */
-  listen(): void;
-  /** Never mind: the microphone is closed. */
-  dropListening(): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
@@ -209,7 +191,6 @@ function buildHeader(actions: ViewActions): ViewHost {
     { class: "icon-btn hdr-assistant", title: t("hdr.assistant"), onclick: () => actions.openAssistant() },
     icon(SPARK_ICON),
   );
-  const micBtn = h("button", { class: "icon-btn hdr-mic", title: t("vo.button"), "aria-label": t("vo.button"), onclick: () => actions.listen() }, icon(MIC_ICON));
   // While a request waits, ✕ becomes "Later": it folds the card away, and the
   // request keeps waiting.
   const closeBtn = h(
@@ -249,7 +230,6 @@ function buildHeader(actions: ViewActions): ViewHost {
     h("span", { class: "grow" }),
     upd,
     talk.el,
-    micBtn,
     assistantBtn,
     dndBtn,
     pauseBtn,
@@ -279,14 +259,10 @@ function buildHeader(actions: ViewActions): ViewHost {
       // own refusals, nor over the greeting.
       const f = State.flash;
       const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
-      // The microphone is open: said here wherever the view does not say it itself.
-      const hearing = State.view === "listen" ? null : State.hearing;
-      const heard = hearing ? hearingLine(hearing) : State.trying ? t("vo.listening") : "";
-      const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : heard ? heard : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
+      const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
-      const mic = `${State.settings.listen && !State.talk}|${State.hearing?.phase === "listening"}`;
-      const next = `${n}|${waiting}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
+      const next = `${n}|${waiting}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
       upd.hidden = !chip;
@@ -311,8 +287,8 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
-      const line = heard || flash?.text || "";
-      const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : State.trying ? "hear" : flash?.tone;
+      const line = flash?.text ?? "";
+      const tone = flash?.tone;
       status.replaceChildren(...(line ? [line] : parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part])));
       status.title = line;
       if (tone) status.dataset.tone = tone;
@@ -320,8 +296,6 @@ function buildHeader(actions: ViewActions): ViewHost {
       status.hidden = !!held;
       heldBtn.hidden = !held;
       if (held) heldBtn.textContent = t("hdr.held", { name: heldFor });
-      micBtn.hidden = !State.settings.listen || !!State.talk;
-      micBtn.classList.toggle("live", State.hearing?.phase === "listening");
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title =
         State.settings.dnd && State.settings.dndUntil
@@ -1963,14 +1937,6 @@ function buildApproval(actions: ViewActions): ViewHost {
     syncSpecial();
     State.notify();
   });
-  /** Sends what is chosen; false while a question is still open. */
-  const sendAnswers = (anchor: Anchor | null): boolean => {
-    const answers = shown?.kind === "question" && form?.answers();
-    if (!shown || !answers) return false;
-    const id = shown.requestId;
-    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
-    return true;
-  };
   sendBtn.addEventListener("click", (e) => {
     const v = verdict(e, sendBtn);
     if (v === "keys") {
@@ -1978,15 +1944,21 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     if (v !== "act" || !shown) return;
-    if (sendAnswers(rect(sendBtn))) return;
-    setNote(t("q.sendTitle"), "warn", 4000);
-    // Shows the first question still open and marks it; the focus stays
-    // put (its answer box would take the keyboard from the terminal).
-    const open = form?.progress().open;
-    if (open) {
-      open.classList.add("missing");
-      revealInBody(open);
+    const answers = form?.answers();
+    if (!answers) {
+      setNote(t("q.sendTitle"), "warn", 4000);
+      // Shows the first question still open and marks it; the focus stays
+      // put (its answer box would take the keyboard from the terminal).
+      const open = form?.progress().open;
+      if (open) {
+        open.classList.add("missing");
+        revealInBody(open);
+      }
+      return;
     }
+    const id = shown.requestId;
+    const anchor = rect(sendBtn);
+    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
   });
   approvePlanBtn.addEventListener("click", (e) => {
     const v = verdict(e, approvePlanBtn);
@@ -2679,13 +2651,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
     seen: (id) => front === id && performance.now() >= armedAt,
-    asks: () => (shown?.kind === "question" && form ? { options: form.options(), ready: !!form.answers() } : null),
-    pick: (n) => shown?.kind === "question" && !!form?.pick(n),
-    sendSaid: () => sendAnswers(null),
     sync() {
       const a = State.currentApproval;
-      // "The second one": the options of a question show their numbers to whoever may say them.
-      el.classList.toggle("by-number", State.settings.listen);
       if (!a) {
         // Answered: nothing here can act any more while the island moves on.
         shown = null;
@@ -2953,7 +2920,6 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["empty", buildEmpty(actions)],
       ["recap", buildRecap(actions)],
       ["news", buildNews(actions)],
-      ["listen", buildListen(actions)],
       ["approval", buildApproval(actions)],
       [
         "assistant",

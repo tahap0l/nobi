@@ -2,8 +2,8 @@
 //
 // Network access is limited to what Settings → About lists: whoever answers for an AI (chatgpt.rs,
 // mind/makers.rs) or talks out loud (live.rs), the opt-in weather card (widgets/weather.rs), the calendars the
-// user has added (agenda/calendars.rs), the exchange rates (rates.rs), the update check (update.rs), the file for
-// voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
+// user has added (agenda/calendars.rs), the exchange rates (rates.rs), the update check (update.rs), the opt-in
+// package check (packages.rs) and the opt-in phone (phone.rs).
 // Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
 
@@ -50,7 +50,7 @@ mod knitted;
 mod later;
 mod launch;
 mod ledge;
-mod listen;
+mod leftover;
 mod live;
 mod log;
 mod look;
@@ -440,7 +440,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         }
         pipe::tell_reach(app);
     }
-    if prev.hotkeys != next.hotkeys || prev.listen != next.listen || prev.language != next.language {
+    if prev.hotkeys != next.hotkeys || prev.language != next.language {
         hotkeys::apply(app, &next);
     }
     if prev.undo_days != next.undo_days {
@@ -1389,14 +1389,13 @@ fn approval_respond(
     request_id: String,
     response: ResponseIn,
     anchor: Option<pipe::Anchor>,
-    said: Option<bool>,
 ) -> Result<(), String> {
     let response = match response {
         ResponseIn::Answers { answers } => pipe::Response::Answers(answers),
         ResponseIn::ApprovePlan { edits } => pipe::Response::ApprovePlan { edits },
         ResponseIn::Revise { feedback } => pipe::Response::Revise(feedback),
     };
-    pipe::respond(&app, &request_id, response, anchor, said == Some(true))
+    pipe::respond(&app, &request_id, response, anchor)
 }
 
 /// Allows, with one click, the low-risk requests the island listed in its batch
@@ -2292,14 +2291,6 @@ pub fn run() {
             sounds::custom_sounds,
             speech::speech_voices,
             speech::speech_say,
-            listen::listen_phrases,
-            listen::listen_standing,
-            listen::listen_fetch,
-            listen::listen_fetch_stop,
-            listen::listen_forget,
-            listen::listen_start,
-            listen::listen_drop,
-            listen::listen_options,
             practice::practice,
             quit_app,
             hooks_status,
@@ -2560,11 +2551,10 @@ pub fn run() {
             let relay = handle.clone();
             std::thread::spawn(move || {
                 hooks::ensure_hook_exe(&relay);
-                listen::tidy();
+                leftover::tidy();
                 live::fetch::tidy();
                 live::notes::tidy();
                 mind::tidy();
-                widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());
@@ -2770,14 +2760,12 @@ mod tests {
             "boot" | "me_read" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
-            "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
-            "listen_options" | "settings_soon" | "machine_low" => ISLAND,
-            "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
+            "settings_soon" | "machine_low" => ISLAND,
             "practice" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
             "weather_air" => ISLAND,
             // "Come here", "be quiet", "go away", typed to the mascot.
-            "buddy_do" => ISLAND_AND_TALK,
+            "buddy_do" => TALK,
             "set_dnd" => &["island", "settings", "talk"],
             "page_scale" => ISLAND_AND_BUDDY,
             "island_put" | "island_screen" | "apps_open" => SETTINGS,

@@ -50,7 +50,7 @@ test("it listens with a wing at its ear while there is something to hear, and no
   assert.ok(run(0.9).wing > 0.6, "it begins by showing that it listens");
   assert.ok(run(4).wing < 0.1, "nobody says anything");
   assert.ok(run(0.8, 0, 0.6).wing > 0.6, "somebody does");
-  // A voice command is over in seconds: there the wing stays up.
+  // Outside of a talk, in a picture of it, the wing stays up.
   engine.voice = null;
   for (let i = 0; i < 300; i++) engine.update(1 / 60);
   assert.ok(engine.springs[WING].value > 0.75);

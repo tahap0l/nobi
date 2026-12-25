@@ -12,7 +12,6 @@ import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
-import type { Sayable } from "./listen";
 import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
@@ -1294,9 +1293,9 @@ export const Bridge = {
         anchor: opts.anchor ?? null,
       },
     }),
-  /** Answers a question or a plan; `anchor` is the button pressed. `said`: "send it" was said, and nothing pressed. */
-  approvalRespond: (requestId: string, response: InteractiveResponse, anchor?: Anchor, said = false) =>
-    callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null, said }),
+  /** Answers a question or a plan; `anchor` is the button pressed. */
+  approvalRespond: (requestId: string, response: InteractiveResponse, anchor?: Anchor) =>
+    callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null }),
   /**
    * Allows, with one click, the waiting requests the batch row listed (`ids`);
    * Rust skips any that are no longer pending or not low by both levels.
@@ -1385,13 +1384,6 @@ export const IslandBridge = {
   /** The sessions that run already; of `known`, which still do. */
   sessionsStanding: (known: { id: string; pid: number; at: number }[]) =>
     call<{ sessions: StandingSession[]; alive: string[] }>("sessions_standing", { known }),
-  /** Listens for a voice command (`listen` events), or, while it does, takes what was said as all of it. */
-  listenStart: () => call<void>("listen_start"),
-  /** Closes the microphone, and nothing is made of what it heard. */
-  listenDrop: () => call<void>("listen_drop"),
-  /** The question on the card that is up: what it may be answered with, and whether the answer can go out. */
-  listenOptions: (options: string[], ready: boolean) => call<void>("listen_options", { options, ready }),
-  listenPhrases: () => call<Sayable[]>("listen_phrases"),
   // The shelf (src-tauri/src/shelf.rs), whose things have a number each.
   shelfTiles: () => call<Tile[]>("shelf_tiles"),
   /** Those that aren't there any more. */

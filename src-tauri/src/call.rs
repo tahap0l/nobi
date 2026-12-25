@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use tauri::AppHandle;
 
-use crate::{controls, listen, live};
+use crate::{controls, live};
 
 /// So long one look serves: an agent's news come in bursts.
 const HOLDS: Duration = Duration::from_secs(5);
@@ -91,10 +91,10 @@ impl Look {
     }
 }
 
-/// For a voice command, or a talk with the mascot. Linux names the microphone and not who listens to it, and a
-/// talk goes through a web view, a program of its own: Nobi would take itself for somebody else.
+/// During a talk with the mascot. Linux names the microphone and not who listens to it, and a talk goes through a
+/// web view, a program of its own: Nobi would take itself for somebody else.
 fn nobi_listens() -> bool {
-    listen::is_open() || live::is_on()
+    live::has_microphone()
 }
 
 /// Learns who always listens, once, a while after the start.

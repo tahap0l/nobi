@@ -17,11 +17,11 @@
   <string>Nobi keeps the files an agent deletes here, so that you can restore them. · Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.</string>
   <key>NSDownloadsFolderUsageDescription</key>
   <string>Nobi keeps the files an agent deletes here, so that you can restore them. · Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.</string>
-  <!-- Voice commands (listen.rs) and talking with the mascot (live.rs): macOS asks the
+  <!-- Talking with the mascot (live.rs): macOS asks the
        first time the microphone is wanted, and shows this. The hardened runtime needs
        the audio-input entitlement for it. -->
   <key>NSMicrophoneUsageDescription</key>
-  <string>Nobi listens here only while you say a voice command or talk with it. · Nobi buradan yalnızca sen sesli komut verirken ya da onunla konuşurken dinler.</string>
+  <string>Nobi listens here only while you talk with it. · Nobi buradan yalnızca sen onunla konuşurken dinler.</string>
   <!-- The bundle is Nobi.app (ASCII, like every path the app uses), but Finder,
        the Dock and the disk image show "Nobi" from macos/*.lproj/InfoPlist.strings,
        which also carry the text above in each language. -->

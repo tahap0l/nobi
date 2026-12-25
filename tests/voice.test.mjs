@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MASCOT_THEMES } from "../src/core/mascot-theme.ts";
 import { toneOf } from "../src/core/character.ts";
-import { pickVoice, spoken, voicesFor } from "../src/core/speech.ts";
+import { Speech, pickVoice, spoken, voicesFor } from "../src/core/speech.ts";
 import { VOICE_MOODS, VOICE_RATE, loudness, renderVoice } from "../src/core/voice.ts";
 
 const THEMES = Object.keys(MASCOT_THEMES);
@@ -147,4 +147,21 @@ test("each mascot talks in a tone every engine can speak", () => {
     assert.ok(pitch >= 0.5 && pitch <= 2 && rate >= 0.8 && rate <= 1.25, theme);
   }
   assert.ok(toneOf("canary").pitch > toneOf("lion").pitch);
+});
+
+test("while somebody talks with the mascot nothing is read out, and the last news of that time is told after it", () => {
+  const said = [];
+  const { later } = Speech;
+  Speech.later = (line) => void said.push(line);
+  Speech.apply({ speak: true, soundEnabled: true, soundVolume: 0.35, speakVoice: "", mascotTheme: "owl" }, "en");
+  try {
+    Speech.hold(true);
+    Speech.say("shop needs approval", 0.5, true);
+    Speech.say("bank finished");
+    assert.deepEqual(said, []);
+    Speech.hold(false);
+    assert.deepEqual(said, ["shop needs approval"], "a request before other news");
+  } finally {
+    Speech.later = later;
+  }
 });

@@ -1160,10 +1160,9 @@ async function main() {
   }
   await onEvent<Settings>("settings-changed", applySettings);
   await onEvent<OwlMood>("buddy-mood", islandSays);
-  // A voice command is being said, and this loudly. Or it is talked with: so loud are the user and its own voice, until that is over (null).
-  await onEvent<number | [number, number] | null>("buddy-loud", (level) => {
-    if (typeof level === "number") owl.loud = level;
-    else [owl.loud, owl.voice] = level ?? [0, null];
+  // It is talked with: so loud are the user and its own voice, until that is over (null).
+  await onEvent<[number, number] | null>("buddy-loud", (level) => {
+    [owl.loud, owl.voice] = level ?? [0, null];
     wake();
   });
   await onEvent<boolean>("buddy-cut", (on) => {

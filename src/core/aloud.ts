@@ -4,8 +4,8 @@
 // ready as a button. And what an agent asks for, Nobi's watch, messages to agents and the settings are not to be had
 // here at all: there is no wish for them, and whoever says so is told that it takes a click.
 
-import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
+import PHRASES from "./own-phrases.json";
 import { fold } from "./when";
 import { plainWish, type PlainWish } from "./wish";
 
@@ -27,7 +27,7 @@ export const LINES = [
 /** What a line asks for. "timers": those that run. "time": what time it is. "click": it is nothing for a voice. */
 export type Order = { do: "wish"; wish: PlainWish } | { do: "timers" } | { do: "time" } | { do: "click" };
 
-/** The voice commands (ears/phrases.json) that are not to be had in a talk. */
+/** What of own-phrases.json is not to be had in a talk. */
 const CLICKS = ["stop", "stopAll", "deny", "allow", "pause", "resume", "write"] as const;
 
 /** Whether it is done as soon as it is said. If not, it lies ready as a button. */

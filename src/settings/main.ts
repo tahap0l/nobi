@@ -24,6 +24,7 @@ import { t, tn } from "./i18n";
 import { mindChanged } from "./mind";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
+import { followLive } from "./live";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
 import { SEARCH_INDEX, searchSettings, type Hit, type Named, type TabText } from "./search";
 import {
@@ -52,7 +53,7 @@ import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
 import { promptsTab, rewriterChanged } from "./tabs/prompts";
 import { yapayzekaTab } from "./tabs/yapayzeka";
-import { followListening, sesliTab } from "./tabs/sesli";
+import { sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
 import { openWizard, wizardIsBack, wizardNews, wizardOpen } from "./wizard";
@@ -954,7 +955,6 @@ function hotkeysAre(now: HotkeyStatus[] | null) {
   if (same(cache.shortcuts, now)) return;
   cache.shortcuts = now;
   rerenderSoon("kisayollar");
-  rerenderSoon("sesli");
   wizardNews();
 }
 
@@ -1072,7 +1072,7 @@ async function start() {
   // A real request waits on the island: the drill steps aside for it.
   void api.onEvent<boolean>("request-waits", drillWaits);
   void api.onEvent<boolean>("paused", watchChanged);
-  void followListening();
+  void followLive();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void api.onEvent<null>("calendars-changed", () => void loadCalendars());
   void api.onEvent<null>("chatgpt-changed", () => otherMind());

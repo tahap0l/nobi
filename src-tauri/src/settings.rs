@@ -126,8 +126,6 @@ pub struct Hotkeys {
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
     pub mascot: String,
-    /// Say a command: held or tapped (`listen`). Taken only while `listen` is on.
-    pub listen: String,
 }
 
 impl Default for Hotkeys {
@@ -143,7 +141,6 @@ impl Default for Hotkeys {
             talk: String::new(),
             stop: String::new(),
             mascot: String::new(),
-            listen: "Ctrl+Alt+V".into(),
         }
     }
 }
@@ -402,10 +399,6 @@ pub struct Settings {
     pub speak: bool,
     /// The voice it speaks with, by the engine's name for it; "" = the first that speaks the language.
     pub speak_voice: String,
-    /// Commands can be said (`listen.rs`): its shortcut, and a microphone on the island.
-    pub listen: bool,
-    /// The language they are said in; "" = the one Nobi speaks.
-    pub listen_lang: String,
     /// A talk with the mascot ends when nobody has said anything for so many seconds.
     pub talk_silence: u32,
     /// Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own.
@@ -537,8 +530,6 @@ impl Default for Settings {
             mascot_voice: true,
             speak: false,
             speak_voice: String::new(),
-            listen: false,
-            listen_lang: String::new(),
             talk_silence: 60,
             talk_voice: String::new(),
             toast_enabled: true,
@@ -1992,6 +1983,25 @@ mod tests {
         assert!(s.assistant_use_apps);
         let huge: Settings = serde_json::from_str(r#"{"buddySize":900}"#).unwrap();
         assert_eq!(huge.sanitized().buddy_size, 200);
+    }
+
+    /// What somebody had in 4.6.4, with the three fields for commands said aloud, which nothing reads any more.
+    #[test]
+    fn a_file_with_fields_that_are_gone_loses_nothing_else() {
+        const OLD: &str = include_str!("../../tests/fixtures/settings-4.6.4.json");
+        let mut file: Value = serde_json::from_str(OLD).unwrap();
+        for (of, gone) in [("", "listen"), ("", "listenLang"), ("/hotkeys", "listen")] {
+            let fields = file.pointer_mut(of).and_then(Value::as_object_mut).unwrap();
+            assert!(fields.remove(gone).is_some(), "the file has {of}/{gone}");
+        }
+        let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
+        let loaded = load_text("gone-fields", OLD);
+        assert_eq!(loaded.problem, None);
+        assert_eq!(kept(&loaded.settings), file);
+        // As an export, and as the copy that lies beside an import.
+        let export = OLD.replacen('{', "{\n  \"nobiSettings\": 1,", 1);
+        assert_eq!(kept(&parse_import(export.as_bytes(), &Settings::default()).unwrap()), file);
+        assert_eq!(kept(&parse_copy(OLD.as_bytes()).unwrap()), file);
     }
 
     #[test]

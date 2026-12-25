@@ -39,7 +39,6 @@ import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
-import { Listening } from "./listening";
 import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
@@ -70,8 +69,6 @@ const AFTER_GREETING_MS = 5_000;
 const RELEASE_BLUR_MS = 400;
 /** Opened to show its mascot's size, the island folds again this long after the last change. */
 const SIZE_SHOWN_MS = 2_600;
-/** So long at least the island shows what the mascot was asked to do, even if that keeps still. */
-const SHOWS_MS = 2_600;
 /** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
 
@@ -232,8 +229,6 @@ export class Island {
   private readonly stroke = new Stroke();
   /** The song it nods to, or nodded to last (`State.media.since`). */
   private nodsTo = 0;
-  /** The question Rust was last told of (`tellAsked`). */
-  private toldAsked = "[[],false]";
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
   /** The window is cut to the island (Linux without a compositing manager): it has to hear of every step. */
   private cut = false;
@@ -310,10 +305,6 @@ export class Island {
   private settleQueued = false;
   /** Opened to show its mascot's size: until this timer folds it again. */
   private sizeTimer: number | null = null;
-  /** Voice commands. */
-  readonly listening = new Listening(this);
-  /** The mascot shows off, whatever is going on: until this timer. */
-  private playTimer: number | null = null;
   /** The setup's trial request. */
   private readonly trial = new Trial();
 
@@ -485,8 +476,6 @@ export class Island {
         State.notify();
       },
       openSettings: (tab) => this.openSettings(tab),
-      listen: () => this.listening.ask(),
-      dropListening: () => this.listening.drop(),
       collapse: () => this.collapse(),
       foldApproval: () => this.foldApproval(),
       togglePause: () => this.togglePause(),
@@ -817,8 +806,6 @@ export class Island {
   }
 
   collapse() {
-    // Closed while it listens: never mind, then.
-    if (State.hearing) this.listening.drop();
     // A waiting request keeps the island open; closing would hide the card while
     // Claude Code waits on it. Hand it to the terminal instead if that is meant.
     if (State.approvals.length) return;
@@ -882,7 +869,7 @@ export class Island {
       waits: this.isNeeded,
       sent: this.sentAway,
       called:
-        this.wasInIsland || this.hand.holds || Shelf.near || !!State.hearing || !!State.talk || !!flash?.word ||
+        this.wasInIsland || this.hand.holds || Shelf.near || !!State.talk || !!flash?.word ||
         performance.now() - this.leftAt < LINGERS_MS,
       news: !!flash,
       busy: this.goesOn,
@@ -919,7 +906,7 @@ export class Island {
     const is = this.folded;
     this.showForm(is);
     if (State.mode === "hidden") {
-      const comes = this.aside || this.goesOn || this.isNeeded || State.hearing || State.talk || State.flash;
+      const comes = this.aside || this.goesOn || this.isNeeded || State.talk || State.flash;
       if (comes && isOut(is) && !State.paused) this.reveal();
       return;
     }
@@ -969,11 +956,10 @@ export class Island {
 
   /**
    * The user has turned to the settings window. X11 also gives the window in front the focus
-   * anew as a shortcut is let go of: the island that was just called stays, and so does one that
-   * listens, for a command may be tried from that very window.
+   * anew as a shortcut is let go of: the island that was just called stays.
    */
   settingsFocused() {
-    if (State.hearing || performance.now() - this.calledAt < CALLED_MS) return;
+    if (performance.now() - this.calledAt < CALLED_MS) return;
     this.yieldToSettings();
   }
 
@@ -1014,8 +1000,6 @@ export class Island {
       return;
     }
     if (State.cardHeld) this.letCardGo();
-    // What a voice command came to makes way; one being said goes on, and the card's header says so.
-    if (State.hearing?.phase === "done") this.listening.forget();
     this.fsm.pinned = true;
     // The assistant comes back after the card only if it was in use when the
     // card came: it had the keyboard and the island the focus. If the user had
@@ -1243,8 +1227,8 @@ export class Island {
     });
   }
 
-  /** Stops a session's agent, or with null every one that works. `told`: who asked says so. */
-  stop(id: string | null, told = false) {
+  /** Stops a session's agent, or with null every one that works. */
+  stop(id: string | null) {
     void IslandBridge.sessionStop(id).then((stopping) => {
       const names: string[] = [];
       for (const { session, unread } of stopping ?? []) {
@@ -1260,27 +1244,9 @@ export class Island {
       if (stopping?.length) Sound.play("deny");
       else this.says(t(id ? "stop.cannot" : "stop.none"), "warn");
       // From the tray or a shortcut nothing else would say so.
-      if (!id && !told && names.length) this.says(t("fl.stopping", { names: names.join(", ") }), "info");
+      if (!id && names.length) this.says(t("fl.stopping", { names: names.join(", ") }), "info");
       State.notify();
     });
-  }
-
-  // ── For voice commands (listening.ts) ───────────────────────────────────────
-
-  /** The island stays open while it listens and says what came of it. */
-  awaits(on: boolean) {
-    this.fsm.pinned = on || this.keyboardOn || State.approvals.length > 0;
-    if (!this.fsm.pinned && this.fsm.state === "home" && !this.wasInIsland) this.fsm.mouseLeft();
-  }
-
-  /** The microphone is open for Settings, or no longer: seen on the pill and the mascot, whatever covers that window. */
-  tries(on: boolean) {
-    if (on === State.trying) return;
-    State.trying = on;
-    if (on && State.mode === "hidden") this.reveal();
-    this.dirty = true;
-    this.ensureRunning();
-    State.notify();
   }
 
   /** How loud the user is in a talk. The mascot's own voice is the engine's to know. */
@@ -1304,7 +1270,7 @@ export class Island {
     this.talkHears = 0;
     this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
     Speech.hold(!!State.talk);
-    Murmur.hush("talk", !!State.talk);
+    Murmur.hush(!!State.talk);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
     else if (!State.talk && State.paused && !State.approvals.length) this.fsm.forceHidden();
@@ -1313,67 +1279,9 @@ export class Island {
     State.notify();
   }
 
-  /** The question on the card that is up. */
-  asks() {
-    return State.view === "approval" ? (this.views.get("approval")?.asks?.() ?? null) : null;
-  }
-
-  /** The option `n` (from 0) of that question was said, which was then called `label`: chosen as by a press on it. */
-  pickSaid(n: number, label: string): boolean {
-    return this.asks()?.options[n] === label && !!this.views.get("approval")?.pick?.(n + 1);
-  }
-
-  /** "Send it" was said; false when there is nothing to send. */
-  sendSaid(): boolean {
-    return !!this.asks() && !!this.views.get("approval")?.sendSaid?.();
-  }
-
-  /** Rust listens for the question's options along with the commands. */
-  private tellAsked() {
-    const { options, ready } = (State.settings.listen && this.asks()) || { options: [], ready: false };
-    const told = JSON.stringify([options, ready]);
-    if (told === this.toldAsked) return;
-    this.toldAsked = told;
-    void IslandBridge.listenOptions(options, ready);
-  }
-
   /** The pointer is on the island. */
   get isUnderPointer(): boolean {
     return this.wasInIsland;
-  }
-
-  /** The mascot does the trick only its kind does, or it dances. For how long it minds nothing else, in milliseconds. */
-  perform(what: "own" | "dance"): number {
-    if (this.playTimer != null) window.clearTimeout(this.playTimer);
-    this.lastMood = "idle";
-    this.owl.setMood("idle");
-    const ms = Math.max(SHOWS_MS, 1000 * this.owl.perform(what) + 300);
-    this.playTimer = window.setTimeout(() => {
-      this.playTimer = null;
-      this.dirty = true;
-      this.ensureRunning();
-    }, ms);
-    this.dirty = true;
-    this.ensureRunning();
-    return ms;
-  }
-
-  /** A session's message box, with the keyboard in it; where the system can take dictation, it does. */
-  writeTo(id: string) {
-    this.showSession(id);
-    window.setTimeout(() => {
-      const box = State.view === "session" ? this.views.get("session")?.el.querySelector<HTMLElement>(".tell-box") : null;
-      if (!box?.offsetParent) return;
-      this.typing = true;
-      this.typingField = box;
-      this.fsm.pinned = true;
-      this.syncKeyboard();
-      window.setTimeout(() => {
-        box.focus();
-        // On Linux there is none: the box is there to type in.
-        Bridge.assistantDictate().catch(() => {});
-      }, 60);
-    }, 80);
   }
 
   /** A text that gives agents orders is fine, as the user says: for every session that read it. */
@@ -1413,12 +1321,6 @@ export class Island {
     return !!this.views.get("approval")?.seen?.(a.requestId);
   }
 
-  /** Denies the request in front, asked by key or by voice. */
-  denyFront() {
-    const a = State.currentApproval;
-    if (a) this.decide(a.requestId, "deny", { via: "hotkey" });
-  }
-
   /** Global shortcuts, registered in Rust. */
   onHotkey(action: string) {
     this.calledAt = performance.now();
@@ -1435,7 +1337,7 @@ export class Island {
         break;
       case "deny":
         // As with the card's own button: pressed as one card makes way for the next, it was meant for the one that went.
-        if (a && this.cardSeen(a) !== false) this.denyFront();
+        if (a && this.cardSeen(a) !== false) this.decide(a.requestId, "deny", { via: "hotkey" });
         break;
       case "stop":
         this.stop(null);
@@ -1667,12 +1569,12 @@ export class Island {
   }
 
   /** A question answered or a plan approved / sent back from its card. */
-  private respond(requestId: string, response: InteractiveResponse, anchor: Anchor | null) {
+  private respond(requestId: string, response: InteractiveResponse, anchor: Anchor) {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     void Bridge.log(`respond ${response.kind} req=${requestId}`);
     if (response.kind !== "revise") expectResult(a);
-    Bridge.approvalRespond(requestId, response, anchor ?? undefined, !anchor)
+    Bridge.approvalRespond(requestId, response, anchor)
       .then(() => {
         const back = response.kind === "revise";
         Sound.play(back ? "blip" : "allow");
@@ -2596,10 +2498,6 @@ export class Island {
 
   /** The mood to show: the island's, unless it is calm and the user is writing. */
   private get moodNow(): OwlMood {
-    if (this.playTimer != null) return "idle";
-    const hears = State.hearing?.phase;
-    if (hears === "listening" || hears === "thinking") return hears;
-    if (State.trying) return "listening";
     if (this.moodOverride) return this.moodOverride;
     const page = this.pageSession;
     const mood = page ? sessionMood(page, Date.now()) : this.moodOfAll;
@@ -2653,8 +2551,7 @@ export class Island {
     const rect = this.islandRect();
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
-    const levels = State.hearing?.levels ?? [];
-    this.owl.loud = levels[levels.length - 1] ?? this.talkHears;
+    this.owl.loud = this.talkHears;
     // The engine takes no more than a twentieth of a second at once.
     for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
     this.owl.setSkin(State.settings.mascotTheme);
@@ -2756,7 +2653,7 @@ export class Island {
 
   /**
    * Brings the view up to date. A request's card is, folded too (`folded`): which one
-   * is in front, and what may be said to it, hang on it.
+   * is in front hangs on it.
    */
   private syncView(folded: boolean) {
     const name = State.view;
@@ -2784,7 +2681,6 @@ export class Island {
     this.wasOpen = expanded;
     if (seen) this.attempt("header", () => this.header.sync());
     this.syncView(!seen);
-    this.tellAsked();
     this.attempt("pill", () => {
       this.compact.sync();
       this.fitPill();

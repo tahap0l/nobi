@@ -460,9 +460,9 @@ pub fn to_the_corner(app: &AppHandle) {
     });
 }
 
-/// Something is asked of the mascot. The settings window: what its menu offers
-/// too, "edge", "home" or "nap". A voice command: "hide", until it is called,
-/// "come", which brings one that is there to the pointer, its "trick", or a "dance".
+/// Something is asked of the mascot, in its bubble: "hide", until it is called,
+/// "come", which brings one that is there to the pointer, its "trick" or a "dance";
+/// or what its menu offers too, "edge", "home" or "nap".
 #[tauri::command]
 pub fn buddy_do(app: AppHandle, what: String) {
     match what.as_str() {

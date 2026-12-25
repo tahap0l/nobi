@@ -17,7 +17,6 @@ import type { Source } from "./heard-from";
 import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
-import type { Hearing } from "./listen";
 import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
@@ -26,7 +25,7 @@ import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-su
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "listen" | "news";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "news";
 
 export type SessionState =
   | "idle"
@@ -479,12 +478,8 @@ class AppState {
   }
   /** The weekly recap on screen: its week (`starts`: the eight local midnights) and numbers. */
   recap: { week: string; starts: number[]; data: Recap } | null = null;
-  /** The microphone is open for a trial in Settings, which shows what comes of it: the island says that it is open. */
-  trying = false;
   /** A talk with the mascot out loud (live.rs), and how it stands; null while there is none. */
   talk: { id: number; state: "opens" | "on" | "muted"; works: boolean } | null = null;
-  /** A voice command being said, or what has just come of one (listening.ts). */
-  hearing: Hearing | null = null;
   flash: Flash | null = null;
   /** What lies below the folded island, as Rust sees it (way.ts). */
   way: Below = NOTHING_BELOW;

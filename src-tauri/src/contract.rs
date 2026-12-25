@@ -906,20 +906,6 @@ fn the_lists_both_sides_keep_are_the_same() {
     let pages = strings(&ts_value(&read("src/core/settings-model.ts"), "ISLAND_PAGES", &none));
     assert_eq!(pages, crate::widgets::PAGES, "settings-model.ts ISLAND_PAGES");
 
-    let listen = read("src/core/listen.ts");
-    assert_eq!(strings(&ts_value(&listen, "COMMANDS", &none)), crate::listen::COMMANDS, "listen.ts COMMANDS");
-    assert_eq!(strings(&ts_value(&listen, "ANSWERS", &none)), crate::listen::ANSWERS, "listen.ts ANSWERS");
-    // What each way of not hearing is called, on both sides.
-    let faults = listen.split("export type ListenFault =").nth(1).expect("ListenFault").split(';').next().unwrap();
-    for why in crate::listen::FAULTS {
-        assert!(faults.contains(&format!("\"{why}\"")), "listen.ts ListenFault has no {why}");
-    }
-    assert_eq!(faults.matches('"').count(), 2 * crate::listen::FAULTS.len(), "ListenFault: {faults}");
-    assert_eq!(
-        rust_fields(&crate::listen::Standing::default()),
-        ts_fields(&read("src/settings/api.ts"), "export interface ListenStanding"),
-        "settings/api.ts `ListenStanding`"
-    );
     // The days a deleted file may be kept for.
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
