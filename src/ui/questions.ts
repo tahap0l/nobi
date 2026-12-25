@@ -59,10 +59,8 @@ export interface QuestionForm {
   answers(): Record<string, string> | null;
   /** How far along the form is, and the first question still without an answer. */
   progress(): { answered: number; total: number; open: HTMLElement | null };
-  /** The `n`th option of the question at hand, by key or by voice; false when there is none. */
+  /** The `n`th option of the question at hand, by key; false when there is none. */
   pick(n: number): boolean;
-  /** The options of the question at hand, as they are shown. */
-  options(): string[];
 }
 
 export interface QuestionFormHooks {
@@ -93,7 +91,7 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
   /** For each question, takes one of its options by label, or takes it back where several may be chosen. */
   const choose: ((label: string) => void)[] = [];
   const el = h("div", { class: "q-form" });
-  /** The question the keys and the voice speak to: the first that is open, or the one touched last. */
+  /** The question the keys speak to: the first that is open, or the one touched last. */
   let hand = 0;
 
   /** The one after `i` that has no answer, or an earlier one; -1 when all have. */
@@ -217,15 +215,13 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
   });
 
   if (blocks.length) turnTo(0);
-  const options = () => (questions[hand]?.options ?? []).map((o) => o.label);
 
   return {
     el,
-    options,
     pick(n) {
-      const label = options()[n - 1];
-      if (label == null) return false;
-      choose[hand](label);
+      const option = questions[hand]?.options[n - 1];
+      if (!option) return false;
+      choose[hand](option.label);
       return true;
     },
     answers() {

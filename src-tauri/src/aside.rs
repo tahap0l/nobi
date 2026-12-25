@@ -127,9 +127,10 @@ pub fn look(app: &AppHandle, panes: &[Pane]) {
             let _ = app.emit_to(island::WINDOW_LABEL, "island-way", way);
         }
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     if TAKEN.load(Ordering::SeqCst) {
-        // Nobody tells of the button coming up over another program's window.
+        // On Linux nobody tells of the button coming up over another program's window, and on Windows that word is
+        // lost with a program that ends while its window is moved.
         let is_down = crate::hold::Hand::new(false).and_then(|hand| hand.hand()).is_some_and(|(_, down)| down);
         TAKEN.store(is_down, Ordering::SeqCst);
         AGAIN.poke(app);

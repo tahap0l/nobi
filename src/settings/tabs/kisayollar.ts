@@ -13,7 +13,7 @@ import { rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, fold, kbd } from "../ui";
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot", "listen"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
@@ -320,7 +320,7 @@ export function usedEverywhere(accel: string): boolean {
 }
 
 /** Why Nobi hasn't got the shortcut that is set for `action`; null as long as it has. */
-export function refused(action: keyof Hotkeys): HTMLElement | null {
+function refused(action: keyof Hotkeys): HTMLElement | null {
   const accel = settings().hotkeys[action].trim();
   const st = cache.shortcuts?.find((s) => s.action === action);
   if (!accel || !st || st.ok || st.accel.toLowerCase() !== accel.toLowerCase()) return null;
@@ -330,13 +330,12 @@ export function refused(action: keyof Hotkeys): HTMLElement | null {
 
 /** What records a shortcut, and, where something is wrong with it, what. */
 function hotkeyControl(action: keyof Hotkeys): HTMLElement {
-  const { hotkeys: hk, listen } = settings();
+  const hk = settings().hotkeys;
   const accel = hk[action].trim();
   const st = cache.shortcuts?.find((s) => s.action === action);
   const dup = accel && HOTKEYS.find((o) => o !== action && hk[o].trim().toLowerCase() === accel.toLowerCase());
   let status: HTMLElement | null = null;
   if (dup) status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.same", { name: hotkeyLabel(dup) }));
-  else if (action === "listen" && !listen) status = accel ? h("span", { class: "hk-status muted" }, t("hk.listenOff")) : null;
   else if (st && st.accel.toLowerCase() === accel.toLowerCase() && accel) status = refused(action);
   else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
   else if (accel && hotkeysSaveFailed)

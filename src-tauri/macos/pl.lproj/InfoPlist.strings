@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
 "NSDocumentsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
 "NSDownloadsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
-"NSMicrophoneUsageDescription" = "Nobi słucha tu tylko wtedy, gdy wypowiadasz polecenie głosowe lub z nim rozmawiasz.";
+"NSMicrophoneUsageDescription" = "Nobi słucha tu tylko wtedy, gdy z nim rozmawiasz.";

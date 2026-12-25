@@ -41,7 +41,7 @@ export type OwlMood =
   | "finished"
   | "sleeping"
   | "dizzy"
-  /** The microphone is open for a command of the user's: a wing behind the ear. */
+  /** The microphone is open, and it is talked with: a wing behind the ear. */
   | "listening";
 
 /**

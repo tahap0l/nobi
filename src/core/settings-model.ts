@@ -43,8 +43,6 @@ export interface Hotkeys {
   stop: string;
   /** Send the desktop mascot away, or call it back. */
   mascot: string;
-  /** Say a command: held or tapped. Taken only while `listen` is on. */
-  listen: string;
 }
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
@@ -248,10 +246,6 @@ export interface Settings {
   speak: boolean;
   /** The voice it speaks with, by the engine's name for it; "" = the first that speaks the language. */
   speakVoice: string;
-  /** Commands can be said: with their shortcut, or the microphone on the island. Off by default. */
-  listen: boolean;
-  /** The language they are said in; "" = the one Nobi speaks. */
-  listenLang: string;
   /** A talk with the mascot ends when nobody has said anything for so many seconds. */
   talkSilence: number;
   /** Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own. */
@@ -409,8 +403,6 @@ export const DEFAULT_SETTINGS: Settings = {
   mascotVoice: true,
   speak: false,
   speakVoice: "",
-  listen: false,
-  listenLang: "",
   talkSilence: 60,
   talkVoice: "",
   toastEnabled: true,
@@ -423,7 +415,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

@@ -298,7 +298,7 @@ jobs:
       - name: Check every page was built
         run: |
           set -euo pipefail
-          for page in index.html privacy.html code-signing.html 404.html demo/index.html island/index.html mascot-engine.js; do
+          for page in index.html privacy.html 404.html demo/index.html island/index.html mascot-engine.js; do
             test -f "dist/$page" || { echo "::error::The website build made no $page."; exit 1; }
           done
           echo "Every page of the website was built."

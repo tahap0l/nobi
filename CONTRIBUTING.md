@@ -114,7 +114,6 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run check:talk` | The mascot's bubble in a real browser with a pretended Rust: what leaves with a question. Passwords stay here, a question keeps to the file it was put with, nobody hears what was said with another account or with a model on this computer. Half a minute. |
 | `npm run check:mascot` | The mascot on the desktop in a real browser with a pretended Rust: that it moves once its user has chosen that, though the system asks for less movement, and keeps still when nobody has; when it falls asleep; that a mouse which only lies there keeps it from nothing; what a hand on it does. A good minute. |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
-| `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
 | `npm run pack:linux` | Linux: builds the `.deb` and the AppImage into `release/`. |
 | `npm run icons` | Draws the app's icons (`src/baykus/app-icon.ts`) with a headless browser from a running dev server and packs them into `src-tauri/icons`, and the browser extension's. |
@@ -157,8 +156,7 @@ yanked.
   `browser` with `overview`, `compact` or `session` has an agent at work there), `write`, `edit` (`&tray` with
   small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
   request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
-  `question` and `plan`, `listen` (a voice command; `&at=` says how far it is, on `question` too:
-  `&at=option1`), `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
+  `question` and `plan`, `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
   `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
   Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
   `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
@@ -335,13 +333,12 @@ src-tauri/src/
   codex.rs             where a Codex session really runs, and a message to one that waits
   update.rs            looking for a new version and installing it, only when asked
   settings.rs          preferences, defaults and the limits they're clamped to
-  migrate.rs           what an install from before 3.0 left, brought over once
+  migrate.rs           what an install from before 3.0 left, brought over once; leftover.rs what an older Nobi left that goes
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
   widgets/media/mac/remote.rs  what plays on a Mac, whoever plays it, through macos/mediaremote (Jonas van den Berg's)
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
-  listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
   hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
                        ledge.rs what there is to stand on
@@ -377,8 +374,6 @@ src-tauri/src/
   knitted.rs           what the mascot has knitted this month
   assistant.rs · prompts.rs · sounds.rs · speech.rs
   island.rs · zoom.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
-ears/                  what understands a voice command on this computer: the microphone, Whisper, the phrases
-                       (phrases.json, also.json and answers.json, each with every language)
 src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
@@ -387,8 +382,7 @@ src/
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
-  island/              state machine, hook event handling, geometry; listening.ts does what a voice command says,
-                       standing.ts keeps which sessions there were
+  island/              state machine, hook event handling, geometry; standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
@@ -410,8 +404,7 @@ src/
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
                        and mascots come from src/ when it is built (vite.config.ts)
 dev/                   a page for drawing mascots (see below)
-scripts/               packaging, icons, screenshots, the license list, the invisible-character check;
-                       voice/ makes the file for voice commands and has the systems' voices try it
+scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
 
 ### Adding a mascot
@@ -444,20 +437,13 @@ useful it is otherwise.
 
 ### 1. Never block Claude Code
 
-Claude Code runs the relay on every hook event, so the relay must be fast and must give up
-gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
-pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and an
-event nobody waits on gets a hard 2-second budget. Before a call an agent makes (`PreToolUse`),
-the relay waits for one word from the app: "ask", "deny", or go on. That takes milliseconds, 3
-seconds at most, or 8 when the app asked for more time (the package check, a delete with many files
-to keep); no word, and the call goes on. After a call, and as a turn ends, it waits 1.5 seconds at most for
-what the user has to say (`hook/src/words.rs`). Only a permission request waits for a person, and only once
-the island has confirmed that the card is on screen or queued (800 ms); the app lets go after 108 s
-and the relay after 110 s. An app that is frozen — suspended, or stopped in a debugger — still has
-its connections queued by the system but answers nothing, so a permission request then waits the
-relay's full 110 s. Every failure ends the same way: no output, and Claude Code asks in the
-terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user itself; its hooks
-stay fail-closed for a relay that can't run.
+Claude Code runs the relay on every hook event, so the relay must be fast and must give up gracefully. Every
+wait has an end, and every failure ends the same way: no output, and the agent goes on or asks as it would
+have without Nobi. Only a permission request waits for a person, and only once the island has confirmed that
+the card is on screen or queued. How long each wait may be, and what follows when it is over, is in the [user
+guide](docs/using.md#when-nobody-answers); the numbers are constants in `hook/src/main.rs`, `hook/src/words.rs` and
+`src-tauri/src/pipe.rs`. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user itself; its
+hooks stay fail-closed for a relay that can't run.
 
 Three kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
 desktop app, which never runs `PermissionRequest`, a tool that would ask (`desktop_gate` in
@@ -505,10 +491,9 @@ anything is left. The risk engine scores any command that runs it as CRITICAL. T
   Rust accepts it only right after a real press of the shortcut. Batch approval covers LOW only,
   the same way, only the requests the island listed, with one physical click
   (`pipe::allow_low`); never medium or above, never a question or a plan.
-- No voice command, and no word a second start hands over (`nobi stop`, `BY_COMMAND` in `hotkeys.rs`), may
-  allow a request, pause Nobi or lower the watch: anybody in the room can say the one, any program start the
-  other. The only thing a voice may send is the answer to a question, and only when `listen.rs` has just heard
-  it itself (`listen::sends`).
+- Nothing said in a talk with the mascot, and no word a second start hands over (`nobi stop`, `BY_COMMAND` in
+  `hotkeys.rs`), may allow a request, pause Nobi or lower the watch: anybody in the room can say the one, any
+  program start the other.
 - The phone (`phone.rs`, `pipe::answer_from_phone`) is the one approval without a press on this
   computer. It allows LOW and MEDIUM only, by the engine's own level as well as the current one,
   only the paired person's press counts, and only on a message that shows the whole request. Don't
@@ -545,22 +530,10 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 ### 8. No telemetry; network only when the user switches it on
 
-No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after switching
-that on, and installs one only on a click. What the user asks an AI, in the bubble, with **Ask here** or in
-Prompt Studio, goes to the one the user chose, and to nobody before a yes (`mind.rs`, `agreed`); a talk with the
-mascot goes to OpenAI, from the press of the wave to its end (`live.rs`); the exchange rates are fetched when it
-is asked what money is worth (`rates.rs`), all of them at once. The weather card asks Open-Meteo only once a
-place is picked, for the air there only once the user has asked to see it, and for a town by name only when the
-user presses **Find**; other calendars are read from the addresses the user gave (`agenda/calendars/fetch.rs`),
-a video comes from its site in the window the user opened for it (`cinema.rs`); the file for voice commands is
-fetched once, on the click that switches them on; the package check (`packages.rs`) asks the registries and OSV
-only when it is on, by package name and nothing else; the phone (`phone.rs`) reaches `api.telegram.org` only
-once one is connected and only while a request waits. The assistant's other targets only open a fixed `https://`
-address from `assistant.rs`. Nothing listens on a port, but for `127.0.0.1` while the user signs in to ChatGPT.
-Keep drafts, questions and answers out of logs, settings and history; keep API keys, what renews the ChatGPT
-access and the bot's token in the OS credential store, and a calendar's address with them. Whatever is new here
-gets its line in the privacy policy, in both languages: the exact host, when it is asked and what goes along
-(`tests/what-goes-online.test.mjs` looks for the hosts).
+No analytics, no crash reports, and nothing on the network but what the user asks for or switches on. A new host
+gets a line in [SECURITY.md](SECURITY.md#what-nobi-is) and in both languages of the [privacy policy](PRIVACY.md):
+when it is asked and what goes along (`tests/what-goes-online.test.mjs` looks). Drafts, questions and answers stay
+out of settings, logs and history; keys, tokens and calendars' addresses lie in the OS credential store alone.
 
 ### 9. Idle means idle
 
@@ -609,12 +582,12 @@ it under that message's key (`{"other": …, "@hist.kpi.denied": …}`). To see 
 browser preview with `&lang=de`. A language Nobi doesn't have yet also needs its line in `LANGS`
 (`src/i18n/core.ts`, `src-tauri/src/i18n.rs`), `WORDS` (`hook/src/main.rs`), the installer
 (`src-tauri/nsis/languages.nsh`, `tauri.conf.json`) and `src-tauri/macos/`; the tests name what is
-missing. Voice commands take their phrases from `ears/` (`phrases.json`, `also.json`, `answers.json`).
+missing. What people tell the mascot about itself ("come here") stands in `src/core/own-phrases.json`.
 Languages written from right to left need more than that, as the windows are laid out from
 left to right.
 
 The documentation follows the same rule where people read it to use the app: the README, the installation guide,
-the user guide, the privacy and code signing policies exist in both languages.
+the user guide and the privacy policy exist in both languages.
 
 If you don't speak Turkish, write the English and say so in the pull request; a maintainer will
 help with the Turkish.
@@ -697,32 +670,36 @@ like the rest of the project.
    files) and on the island: `src/core/news.ts` holds what its card says once after an update. For a version
    with news, put its first two numbers into `NEWS_OF` and write the lines (`news.…` in `src/i18n/island.ts`);
    leave it as it is, and the new version says nothing. If the privacy policy changed, `PRIVACY.md` and
-   `website/privacy.html` say the same, with the same date; once a release is code-signed, the
-   signing-status notes in `README.md`, `README.tr.md`, `CODE_SIGNING_POLICY.md` and
-   `website/code-signing.html` say from which version.
+   `website/privacy.html` say the same, with the same date.
 3. Commit, and get the commit onto `main`.
 4. Start the release by hand: **Actions → Release → Run workflow**, on `main`, with the tag
-   `vx.y.z`. Don't push the tag yourself: the workflow creates it on the commit it built. This is
-   the only release path — it is the one the [code signing policy](CODE_SIGNING_POLICY.md)
-   describes, and SignPath signs only for `main`.
+   `vx.y.z`. Don't push the tag yourself: the workflow creates it on the commit it built. There is no
+   other way to a release.
 
 The [release workflow](.github/workflows/release.yml) checks that the tag matches all three versions,
-builds and tests everything on Windows, macOS and Linux from the sources alone, has the Windows programs
-and then the installer signed (once SignPath is switched on) and the macOS app signed and notarized (once
-there is an Apple Developer ID), writes `SHA256SUMS.txt`, leaves a signed record in a public log of the
-repository, workflow and commit every file in that list was built from, and publishes a GitHub release
-with that version's CHANGELOG section as its notes. The notes also say whether the release's files are
-signed and notarized. Every file is published twice: with the version in its name, and without it
-(`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), so a
-page can link to the newest one through `releases/latest/download/<name>`. A tag with a `-` in it (for
-example `v0.3.0-beta.1`) becomes a pre-release; its notes may come from **Unreleased**. A run from another
-branch builds and tests everything but publishes nothing.
+builds and tests everything on Windows, macOS and Linux from the sources alone, writes `SHA256SUMS.txt`,
+leaves a signed record in a public log of the repository, workflow and commit every file in that list was
+built from, and publishes a GitHub release with that version's CHANGELOG section as its notes. The notes
+also say that the Windows files are not code-signed, and whether Apple has notarized the macOS app. Every
+file is published twice: with the version in its name, and without it (`Nobi-setup.exe`,
+`Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), so a page can link to the
+newest one through `releases/latest/download/<name>`. A tag with a `-` in it (for example `v0.3.0-beta.1`)
+becomes a pre-release; its notes may come from **Unreleased**. A run from another branch builds and tests
+everything but publishes nothing.
 
 **From the sources alone** means that a release restores no cache, for npm or for cargo: one that everyday CI
 has written could bring something along that nobody has read. Nor does any npm package run an install script
 there or in CI (`npm ci --ignore-scripts`). That takes some minutes more. Keep it so when you touch the
 workflow, and pin every action to a commit. Afterwards, `gh attestation verify Nobi-setup.exe --repo
 tahap0l/nobi` on a downloaded file shows whether its record is there.
+
+The macOS app goes out signed ad hoc. With an Apple Developer ID, the `sign-macos` job signs and notarizes it:
+it takes the secrets `APPLE_CERTIFICATE` (the *Developer ID Application* certificate, a `.p12` in base64),
+`APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` (the certificate's name), and for the notarization
+`APPLE_ID`, `APPLE_PASSWORD` (one made for this app) and `APPLE_TEAM_ID`. Only a run from `main` hands them to
+it. That is written in the workflow, which a branch can change. To keep the secrets themselves from other
+branches, put them into an environment that allows `main` alone, and name it in the jobs that sign, never in
+one that runs npm or cargo.
 
 When GitHub has no Apple silicon runner free, the macOS job ends after 15 minutes as "not acquired by
 Runner". **Re-run failed jobs** tries again and keeps what the other systems built; a new run (CI's or the
@@ -762,24 +739,13 @@ another commit. To rebuild a published version without a new number, run it agai
 **replace**: the tag moves to the commit just built and the release's files and notes are
 replaced (or the release is created, if only the tag was there).
 
-### The file for voice commands
-
-Voice commands are understood with a file of 80 MB that no installer holds: the app downloads it when the
-user switches them on, from the [`voice-1`](https://github.com/tahap0l/nobi/releases/tag/voice-1) release,
-and uses it only if its size and SHA-256 are the ones in `listen.rs`. **Actions → Voice model** puts it
-together from the published model, checks it against those two, has the voices of Windows and macOS say every
-phrase to it, and, run on `main` with **publish**, makes that release. A changed file needs a new name and
-release (`voice-2`), as older versions of Nobi go on fetching theirs, and has to be up before the version
-that asks for it.
-
 ### The update key
 
 One-click updates are signed with a key of Nobi's own (minisign, the format Tauri's updater reads).
-Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi since
-4.4.0; the private half is a secret of the release workflow, used only by the `sign-update` job, which
-checks its own signatures with the public half before anything is published. In a fork whose `update.pub`
-holds no key, releases go out without signatures and **Update now** is not offered: the button opens the
-releases page.
+Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi; the
+private half is a secret of the release workflow, used only by the `sign-update` job, which checks its own
+signatures with the public half before anything is published. In a fork whose `update.pub` holds no key,
+releases go out without signatures and **Update now** is not offered: the button opens the releases page.
 
 To set one up, once, the repository's owner:
 

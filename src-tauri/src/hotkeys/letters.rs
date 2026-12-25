@@ -16,7 +16,6 @@ const INSTEAD: &[(&str, &[&str])] = &[
     ("toggle", &["Ctrl+Alt+N", "Ctrl+Alt+K", "Ctrl+Alt+J", "Ctrl+Alt+Y", "Ctrl+Alt+F9"]),
     ("deny", &["Ctrl+Alt+D", "Ctrl+Alt+R", "Ctrl+Alt+X", "Ctrl+Alt+F10"]),
     ("assistant", &["Ctrl+Alt+Space", "Ctrl+Alt+F11"]),
-    ("listen", &["Ctrl+Alt+V", "Ctrl+Alt+T", "Ctrl+Alt+H", "Ctrl+Alt+F12"]),
 ];
 
 fn field<'h>(hotkeys: &'h mut Hotkeys, action: &str) -> Option<&'h mut String> {
@@ -24,13 +23,12 @@ fn field<'h>(hotkeys: &'h mut Hotkeys, action: &str) -> Option<&'h mut String> {
         "toggle" => Some(&mut hotkeys.toggle),
         "deny" => Some(&mut hotkeys.deny),
         "assistant" => Some(&mut hotkeys.assistant),
-        "listen" => Some(&mut hotkeys.listen),
         _ => None,
     }
 }
 
-fn all(h: &Hotkeys) -> [&String; 10] {
-    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.look, &h.talk, &h.stop, &h.mascot, &h.listen]
+fn all(h: &Hotkeys) -> [&String; 9] {
+    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.look, &h.talk, &h.stop, &h.mascot]
 }
 
 /// Moves the shortcuts nobody has chosen, and that are letters here, to keys that type
@@ -52,8 +50,7 @@ pub fn settle(s: &mut Settings, typed: impl Fn(&str) -> Option<String>) -> Vec<(
         }
     }
     for accel in all(&s.hotkeys) {
-        // The one for voice commands does nothing anyway while they are off.
-        if let Some(letter) = typed(accel).filter(|_| s.listen || *accel != s.hotkeys.listen) {
+        if let Some(letter) = typed(accel) {
             letters.push((accel.clone(), String::new(), letter));
         }
     }
@@ -203,12 +200,6 @@ mod tests {
         let told = [("Ctrl+Alt+E".to_string(), String::new(), "€".to_string())];
         assert_eq!(settle(&mut s, euro), told, "it stays, and the user hears of it");
         assert_eq!(s.hotkeys.toggle, "Ctrl+Alt+E");
-        // The one for voice commands only while they are on.
-        let mut s = Settings::default();
-        s.hotkeys.listen = "Ctrl+Alt+E".into();
-        assert!(!s.listen && settle(&mut s, euro).is_empty());
-        s.listen = true;
-        assert_eq!(settle(&mut s, euro), told);
         assert!(settle(&mut Settings::default(), |_| None).is_empty());
     }
 

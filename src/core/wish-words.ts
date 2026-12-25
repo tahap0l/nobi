@@ -1,5 +1,5 @@
-// What people say to the mascot, besides the times (`when-words.ts`) and the phrases the voice
-// commands know (`ears/phrases.json`): the words that tell one wish from another.
+// What people say to the mascot, besides the times (`when-words.ts`) and what they tell it about
+// itself (`own-phrases.json`): the words that tell one wish from another.
 //
 // A wish that asks something (the weather, the day) is told by one of its words standing in a
 // short line; one that does something only by the whole line, so that "play with the kids"

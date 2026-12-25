@@ -26,7 +26,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Threading",
 ] }
 
-# The relay's version resource (product name and version), read by code signing.
+# The relay's version resource (product name and version), which the release workflow checks.
 [target.'cfg(windows)'.build-dependencies]
 tauri-winres = "0.3"
 # What a program built with Visual C++ needs of `vcruntime140.dll` goes into the relay itself, as into the app

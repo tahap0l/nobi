@@ -122,12 +122,9 @@ test("it gives way to news, and is gone while Nobi listens", async () => {
   Murmur.under(0.05);
   assert.ok(loud() > 0 && loud() < 0.3);
   await until(() => loud() === 1);
-  Murmur.hush("listen", true);
-  Murmur.hush("talk", true);
+  Murmur.hush(true);
   assert.equal(loud(), 0);
-  Murmur.hush("listen", false);
-  assert.equal(loud(), 0, "the talk goes on");
-  Murmur.hush("talk", false);
+  Murmur.hush(false);
   assert.equal(loud(), 1);
 });
 

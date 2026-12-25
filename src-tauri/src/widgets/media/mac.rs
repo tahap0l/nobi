@@ -234,23 +234,6 @@ pub fn tell(media: &Media, act: Act) -> bool {
     running(app) && osascript(&script).is_some_and(|answer| answer == "ok")
 }
 
-/// Whether each plays, and how loud it is by its own slider, 0 to 100. For `volume`.
-pub fn volumes() -> Vec<(&'static str, bool, f64)> {
-    let ask = |app: &&'static str| {
-        let body = "return (player state as string) & (character id 31) & (sound volume as string)";
-        let answer = running(app).then(|| osascript(&script_for(app, body))).flatten()?;
-        let (state, volume) = answer.split_once(SEP)?;
-        Some((*app, state == "playing", number(volume)?))
-    };
-    APPS.iter().filter_map(ask).collect()
-}
-
-pub fn set_volume(app: &str, to: f64) {
-    if let Some(app) = APPS.iter().find(|known| **known == app).filter(|app| running(app)) {
-        osascript(&script_for(app, &format!("set sound volume to {}", to.clamp(0.0, 100.0).round())));
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

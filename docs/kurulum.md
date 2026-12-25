@@ -58,18 +58,17 @@ kılavuzu](kullanim.md) anlatır.
    gh attestation verify .\Nobi-x.y.z-setup.exe --repo tahap0l/nobi
    ```
 
-   4.6'dan itibaren her kurulum dosyasının herkese açık bir kayıtta, hangi iş akışından ve hangi commit'ten
-   derlendiğini söyleyen imzalı bir kaydı var. Parmak izleri dosyalarla aynı sayfada durur, bu yüzden
-   yalnızca indirdiğinin eksiksiz olduğunu gösterir; bu kayıt nereden geldiğini söyler. `.dmg`, `.deb` ve
-   AppImage için de aynı komut çalışır.
+   Her kurulum dosyasının herkese açık bir kayıtta, hangi iş akışından ve hangi commit'ten derlendiğini
+   söyleyen imzalı bir kaydı var. Parmak izleri dosyalarla aynı sayfada durur, bu yüzden yalnızca
+   indirdiğinin eksiksiz olduğunu gösterir; bu kayıt nereden geldiğini söyler. `.dmg`, `.deb` ve AppImage
+   için de aynı komut çalışır.
 
-Sürümler henüz kod imzalı olmadığı için (bkz. [kod imzalama politikası](../CODE_SIGNING_POLICY.md))
-dosyanın yayımlanan dosya olduğunu sana bu kontroller söyler.
+Sürümler kod imzalı olmadığı için dosyanın yayımlanan dosya olduğunu sana bu kontroller söyler.
 
 ## 3. Kurulum
 
 1. `Nobi-x.y.z-setup.exe` dosyasına çift tıkla.
-2. **"Windows bilgisayarınızı korudu"** uyarısı çıkarsa: sürümler henüz kod imzalı olmadığı için
+2. **"Windows bilgisayarınızı korudu"** uyarısı çıkarsa: sürümler kod imzalı olmadığı için
    SmartScreen yeni dosyayı tanımıyor. Parmak izini doğruladıysan **Ek bilgi → Yine de çalıştır**'a
    tıkla.
 3. Kurulum birkaç saniye sürer ve `%LOCALAPPDATA%\Nobi` klasörüne yapılır. Başlat menüsünde
@@ -92,6 +91,10 @@ küçülür ve Nobi saatin yanındaki bildirim alanından (tepsi) nöbet tutar.
 | 2. Bağlantı | Claude Code'u (ayrıntısı aşağıda) ve Nobi'nin bu bilgisayarda bulduğu diğer ajanları bağla. |
 | 3. Sağlık testi | Bağlantının uçtan uca çalıştığını gör. Sonra Nobi'den, denemen için, zararsız ya da tehlikeli bir istek göndermesini iste: adaya bir ajanınki gibi gelir, ne cevap verirsen ver hiçbir şey çalışmaz. |
 | 4. Hazır | Kısa ipuçları ve iki anahtar: maskot masaüstünde de dursun mu (bitirince ekranın köşesine gelir), Nobi yeni sürüm çıkınca haber versin mi. |
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/wizard-day.webp"><img src="media/tr/wizard.webp" width="760" alt="İlk açılışta gelen hoş geldin sihirbazı: dört adım (Hoş geldin, Bağlantı, Sağlık testi, Hazır), dil seçimi ve seçilecek maskotlar"></picture>
+</p>
 
 **Şimdilik atla** (ya da ×) kurulumu hangi adımda olursan ol bitirir: o ana kadar seçtiklerin kalır, kurulum
 bir daha kendiliğinden gelmez. Buradaki her şey **Ayarlar**'da da var. Sihirbazı yeniden açmak için: **Ayarlar
@@ -178,10 +181,9 @@ kural her yerde geçerlidir.
   Ardından hook'ları ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde inceleyip güvenilir olarak
   işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip listeyi yenile) ya da Codex CLI'da `/hooks`
   komutunu kullan. Yeni bir yerel sohbette mesaj gönder ve geldiğini görmek için **Sağlık testi**'ni çalıştır.
-  Kart sonradan bağlantının yenilenmesi gerektiğini söylerse (4.6'dan eski bir sürümden geliyorsan söyler)
-  **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları yeniden güvenilir olarak işaretle: Codex değişen bir
-  hook'u o zamana kadar çalıştırmaz. Work Cloud yerel hook'ları çalıştırmaz. Codex planından ne kaldığı adada
-  kendiliğinden görünür.
+  Kart sonradan bağlantının yenilenmesi gerektiğini söylerse **Bağlantıyı güncelle…**'yi seç ve değişen
+  hook'ları yeniden güvenilir olarak işaretle: Codex değişen bir hook'u o zamana kadar çalıştırmaz. Work Cloud
+  yerel hook'ları çalıştırmaz. Codex planından ne kaldığı adada kendiliğinden görünür.
 - **Cursor / Grok Build:** Cursor'un ajanının adı artık Grok Build. **Ayarlar → Ajanlar → Cursor / Grok Build
   → Bağla…** `~/.cursor/hooks.json` dosyasını Cursor'un belgelerine göre yazar; uygulamanın kendisiyle henüz
   denenmedi. Nobi bir kabuk isteğine cevap vermezse — kapalı ya da duraklatılmışsa, isteği geri verdiysen ya
@@ -276,7 +278,6 @@ mesajlarını otomatik okumaz ya da göndermez.
 | Telefondan onay | Ayarlar → Güvenlik | Sen bir telefon bağlayana kadar kapalı. Ajan çalışırken bilgisayarın başından kalkıyorsan işe yarar; [nasıl bağlanır](kullanim.md#telefondan-onay). |
 | Silinen dosyalar | Ayarlar → Geçmiş | **7 gün** (varsayılan). Ajanların komutlarının sildikleri bu süre boyunca geri konabilir; [neleri kapsar](kullanim.md#ajanın-sildiğini-geri-alma). |
 | Sorularını kim yanıtlasın | Ayarlar → Yapay zekâ | Kendi ChatGPT'n, Claude Code, Codex, Ollama ile bir model ya da kendi API anahtarın; balon da ilk sorunda sorar, sonra **+**'nın altında durur. [Nasıl](kullanim.md#maskota-sorma). |
-| Sesli komutlar | Ayarlar → Konuşma | Sen açana kadar kapalı. Fareye uzanmak yerine “durdur” ya da “ne yapıyor” de; [nasıl](kullanim.md#sesli-komut). |
 | Kısayollar | Ayarlar → Kısayollar | Ctrl+Alt+N adayı açar, Ctrl+Alt+D karttaki isteği reddeder. |
 | Planının limitleri ve bağlam | Ayarlar → Ajanlar | Sen açana kadar kapalı. Bir oturumun bağlamının ne kadar dolduğunu, planından ne kaldığını Claude Code'un durum satırından okuyup gösterir; kendi satırın yerinde kalır ([ayrıntısı](#5-claude-codea-bağlama)). |
 | Rahatsız etme | Adanın başlığındaki buton ya da tepsi menüsü; bir saatliğine ya da sabaha kadar Ayarlar → Bildirimler | Sunum ya da oyun sırasında. Tam ekranda zaten kendiliğinden sessizleşir. |
@@ -296,9 +297,7 @@ getirir; sıfırlama hook'larına dokunmaz ve kurulum sihirbazını geri getirme
 
 ## 8. Güncelleme
 
-Nobi 4.4'ten itibaren kendini tek tıkla güncelleyebilir. Daha eski bir sürüm bunu yapamaz: orada düğme
-sürümler sayfasını açar, son sürümü resimlerin altında anlatıldığı gibi bir kez elle kurarsın. Sonrasında şöyle
-olur:
+Nobi kendini tek tıkla günceller:
 
 1. **Ayarlar → Hakkında**'yı aç ve **Güncellemeleri denetle**'ye bas. Ya da orada **Yeni sürüm çıkınca
    haber ver**'i aç: Nobi günde bir kez GitHub'a sorar ve yeni sürümü adada gösterir.
@@ -323,19 +322,7 @@ ayarların, notların ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Q
 olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Ajanlar** hangi bağlantının yenilenmesi
-gerektiğini söyler; farkı inceleyip orada güncelle. 4.4 ya da 4.5'ten geliyorsan Claude Code, Codex ve
-OpenCode için böyle olur; üçü de o zamana kadar çalışmayı sürdürür:
-
-- **Claude Code** (2.1.287 ya da yenisi) artık seni beklerken de [adada yazdığını
-  alır](kullanim.md#ajana-yazma-ve-durdurma); kendi durum satırınla plan limitleri de bir arada olur.
-  Yenilikler kartındaki **Yenile** seni oraya götürür. Terminalde açık olan oturumlara `/reload-plugins` yaz
-  ya da onları yeniden başlat.
-- **Codex**, onu Escape ile durdurduğunu ve bir turun neden başarısız olduğunu da Nobi'ye bildirir. Değişen
-  hook'ları bir kez daha güvenilir olarak işaretle, oturumlarını yeniden başlat.
-- **OpenCode** 2 de çalışır. Oturumlarını yeniden başlat.
-
-4.4'ten eski bir sürümden geliyorsan Qwen Code ve Copilot CLI için de böyledir; hepsini güncelleyene kadar ada
-onların çağrılarını soramaz.
+gerektiğini söyler; farkı inceleyip orada güncelle.
 
 ### 2.x'ten geçiş
 
@@ -415,7 +402,6 @@ sayfasından kaldır.
 | Kendi seslerin | `%APPDATA%\Nobi\sounds` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `%LOCALAPPDATA%\Nobi\undo` |
-| İndirdiysen sesli komut dosyası | `%LOCALAPPDATA%\Nobi\voice` |
 | Nobi'nin konuşmak için indirdiği Codex ve oturumu | `%LOCALAPPDATA%\Nobi\codex` |
 | Bir Codex'in Nobi için çalışırken yazdıkları, kapanana kadar | `%LOCALAPPDATA%\Nobi\codex-notes` |
 | İzin verdiğin hâliyle MCP sunucuları | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
@@ -769,8 +755,8 @@ olanları anlatır.
 
 1. Disk görüntüsünü aç, baykuşu **Uygulamalar** (Applications) klasörüne sürükle, sonra disk
    görüntüsünü çıkar. (Diskte `/Applications/Nobi.app` olarak durur.)
-2. Uygulamayı Uygulamalar'dan ya da Spotlight'tan aç. Sürümler henüz Apple tarafından
-   onaylanmadığı (notarize edilmediği) için macOS ilk seferde durdurur:
+2. Uygulamayı Uygulamalar'dan ya da Spotlight'tan aç. Sürümler Apple tarafından onaylanmadığı
+   (notarize edilmediği) için macOS ilk seferde durdurur:
    - **macOS 15 Sequoia ve sonrası:** Apple'ın uygulamanın zararlı yazılım içermediğini
      doğrulayamadığını söyleyen bir mesaj çıkar. **Bitti**'yi seç. **Sistem Ayarları → Gizlilik
      ve Güvenlik**'i aç, uygulamanın Mac'ini korumak için engellendiğini söyleyen satıra in, **Yine
@@ -823,7 +809,7 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
   yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon**). Kapalı bir oynatıcı
   asla başlatılmaz. Bir macOS yanıt vermezse kartta yalnızca Spotify ile Müzik olur.
 - **Ekranıma bak** için ayrı bir izin gerekir. macOS onu ilk seferinde sorar (**Sistem Ayarları → Gizlilik ve
-  Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi henüz bir Apple
+  Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi bir Apple
   sertifikasıyla imzalanmadığı için macOS her güncellemeyi başka bir program sayar: anahtar hâlâ açık görünür
   ama izin geçmez. Nobi'yi listeden **−** ile çıkar ve yeniden ekle.
 - **Bilgisayarının kendi düğmeleri** Sistem kartında hiçbir izin istemez. Kilit, yerleşik ekranın parlaklığı
@@ -839,11 +825,10 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 
 ### Güncelleme
 
-4.4'ten itibaren bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar;
-Nobi'nin Uygulamalar'da olması gerekir (disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni
-disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle
-ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların, notların,
-geçmişin ve hook'ların korunur.
+Bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar; Nobi'nin Uygulamalar'da olması gerekir
+(disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni disk görüntüsünü indirip doğrula, Nobi'den
+menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez
+daha onaylaman gerekebilir. Ayarların, notların, geçmişin ve hook'ların korunur.
 
 ### Kaldırma
 
@@ -889,7 +874,6 @@ kabuk ve MCP komutunu engeller.
 | Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `~/Library/Application Support/Nobi/undo` |
-| İndirdiysen sesli komut dosyası | `~/Library/Application Support/Nobi/voice` |
 | Nobi'nin konuşmak için indirdiği Codex ve oturumu | `~/Library/Application Support/Nobi/codex` |
 | Bir Codex'in Nobi için çalışırken yazdıkları, kapanana kadar | `~/Library/Application Support/Nobi/codex-notes` |
 | İzin verdiğin hâliyle MCP sunucuları | `~/Library/Application Support/Nobi/mcp-servers.json` |
@@ -995,9 +979,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   ister. tmux'ta, WezTerm'de ve kitty'de (uzaktan kumandası açıksa) önce oturumun kendi bölmesini açar.
 - **Medya kartı** MPRIS destekleyen her oynatıcıyla çalışır: Spotify, VLC, Firefox, Chromium, MPRIS eklentili
   mpv. Yalnızca zaten çalışan bir oynatıcıyla konuşur; hiçbirini kendisi başlatmaz. Oynatıcının gösterip de
-  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur. Bir oynatıcının sesini açıp kısmak için,
-  kapağının üstündeki tekerlekle ya da Nobi seni dinlerken kendiliğinden, `pactl` gerekir (`pulseaudio-utils`
-  paketi).
+  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur. Bir oynatıcının sesini kapağının
+  üstündeki tekerlekle açıp kısmak için `pactl` gerekir (`pulseaudio-utils` paketi).
 - **Video izlemek** için WebKitGTK ile gelmeyen iki paket gerekir: `gstreamer1.0-libav` ve
   `gstreamer1.0-plugins-bad` (Debian, Ubuntu; `.deb` ikisini de önerir), `gstreamer1-plugin-libav` ve
   `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` ve `gst-plugins-bad` (Arch) ya da
@@ -1011,8 +994,7 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   LXQt'te; parlaklık dizüstünün kendi ekranında çalışır. Masaüstünün sunmadığının düğmesi yoktur.
 - **Yavaşlatan programlar.** Wayland'de Nobi, Wayland'le çizen programların pencerelerini göremez: böyle bir
   programın adı yazar, **Göster** ve **Kapat** düğmesi olmaz. Wi-Fi'nin adı NetworkManager'dan gelir.
-- **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok. [Sesli
-  komut](kullanim.md#sesli-komut) yine de çalışır: onu Nobi kendisi dinler ve anlar.
+- **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok.
 - **Bildirimler** bir komutu, bildirim sunucusu biçimlendirme okusa bile düz metin olarak gösterir:
   içindeki hiçbir şey bağlantıya dönüşemez.
 - **Gizli bilgiler** (API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar, takvimlerinin
@@ -1029,7 +1011,7 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
   tuşa bir komut ver (GNOME'da Klavye sayfasındaki özel kısayollar, KDE Plasma'da Kısayollar sayfasında yeni
   bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi deny` karttaki isteği
   reddeder, `nobi stop` çalışan ajanları durdurur, `nobi assistant` maskotun balonunu açar, `nobi look` onu
-  ekranının resmiyle açar, `nobi listen` sesli komutu dinler, `nobi mascot` masaüstü maskotunu çağırır ya da
+  ekranının resmiyle açar, `nobi mascot` masaüstü maskotunu çağırır ya da
   gönderir. (AppImage kullanıyorsan `nobi` yerine onun yolunu yaz.) Hiçbir komut bir isteğe izin vermez: onu
   her program çalıştırabilirdi.
 - **Pencereye git**, doğrudan Wayland'de çalışan terminalleri ve editörleri (GNOME Terminal,
@@ -1061,7 +1043,7 @@ istekler X11'de de terminalde onaylanır.
 
 ### Güncelleme
 
-4.4'ten itibaren bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem AppImage
+Bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem AppImage
 için: `.deb`'de sistemin parolanı sorar, AppImage olduğu yerde değiştirilir. Elle yapmak için: yeni
 dosyaları indirip yukarıdaki gibi doğrula. Nobi'den tepsiden çık, sonra yeni `.deb`'i
 `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` ile kur ya da AppImage'ı değiştir. **Oturum açınca
@@ -1104,7 +1086,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), maskotun senin hakkında bildikleri (`me.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`), ve indirdiysen sesli komut dosyası (`voice`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

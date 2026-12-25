@@ -5,7 +5,7 @@ import { accelText } from "../../ui/keys";
 import { NO_UPDATE, type Looser, type Replaced, type UpdateCheck, type UpdateState } from "../../core/bridge";
 import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
-import { fmtPercent, getPlatform } from "../../i18n/core";
+import { fmtPercent } from "../../i18n/core";
 import { t, tn, type MsgKey } from "../i18n";
 import { appIcon, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
@@ -178,7 +178,6 @@ function updateCard(): HTMLElement {
         ? button(t(here ? "about.updateNotes" : "about.updateOpen"), { kind: v && !here ? "primary" : "ghost", icon: "external", onClick: () => void api.updateOpen() })
         : null,
     ),
-    v && !s.here && !running && getPlatform() === "windows" ? h("p", { class: "row-hint update-how", text: t("about.updateStore") }) : null,
     row(
       t("about.updateNotify"),
       null,

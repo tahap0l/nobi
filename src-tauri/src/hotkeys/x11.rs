@@ -70,10 +70,9 @@ pub struct Grabber {
 }
 
 impl Grabber {
-    /// Connects to the X server and starts the thread that calls `on_key` with
-    /// a shortcut's action each time its keys are pressed (true), and when its
-    /// key is let go of (false).
-    pub fn start(on_key: impl Fn(&'static str, bool) + Send + 'static) -> Result<Self, String> {
+    /// Connects to the X server and starts the thread that calls `on_press`
+    /// with a shortcut's action each time its keys are pressed.
+    pub fn start(on_press: impl Fn(&'static str) + Send + 'static) -> Result<Self, String> {
         let (conn, screen) = RustConnection::connect(None).map_err(|err| err.to_string())?;
         let root = conn.setup().roots.get(screen).ok_or("the X server has no such screen")?.root;
         // With detectable auto-repeat every release is a real one; without it,
@@ -93,7 +92,7 @@ impl Grabber {
         let (c, g) = (conn.clone(), grabs.clone());
         std::thread::Builder::new()
             .name("nobi-hotkeys".into())
-            .spawn(move || listen(&c, &g, pairs, on_key))
+            .spawn(move || listen(&c, &g, pairs, on_press))
             .map_err(|err| err.to_string())?;
         Ok(Self { conn, root, num_lock, grabs })
     }
@@ -257,54 +256,31 @@ fn num_lock_bit(conn: &RustConnection) -> Option<u16> {
 
 /// Waits for presses of the grabbed keys, for as long as the connection lasts.
 /// `pairs`: the server reports a held key as release + press pairs.
-fn listen(conn: &RustConnection, grabs: &Mutex<Vec<Grab>>, pairs: bool, on_key: impl Fn(&'static str, bool)) {
-    // A release that may be the first half of such a pair: the press that makes
-    // it one comes in the same breath, so whatever else comes next settles it.
-    let mut maybe: Option<(&'static str, Keycode, u32)> = None;
+fn listen(conn: &RustConnection, grabs: &Mutex<Vec<Grab>>, pairs: bool, on_press: impl Fn(&'static str)) {
     loop {
-        let event = match maybe {
-            None => conn.wait_for_event().map(Some),
-            Some(_) => {
-                std::thread::sleep(PAIR);
-                conn.poll_for_event()
-            }
-        };
-        let event = match event {
+        let event = match conn.wait_for_event() {
             Ok(event) => event,
             Err(err) => {
                 crate::log::line(format!("hotkeys: the X connection ended ({err}); shortcuts stop"));
                 return;
             }
         };
-        if let Some((action, keycode, time)) = maybe.take() {
-            let again = matches!(&event, Some(Event::KeyPress(e)) if e.detail == keycode && e.time == time);
-            if !again {
-                on_key(action, false);
-            }
-        }
-        let (pressed, let_go) = {
+        let fired = {
             let mut grabs = grabs.lock().unwrap_or_else(PoisonError::into_inner);
             match event {
-                Some(Event::KeyPress(e)) => (press(&mut grabs, e.detail, u16::from(e.state), e.time, pairs), None),
-                Some(Event::KeyRelease(e)) => {
-                    (None, release(&mut grabs, e.detail, e.time).map(|action| (action, e.detail, e.time)))
+                Event::KeyPress(e) => press(&mut grabs, e.detail, u16::from(e.state), e.time, pairs),
+                Event::KeyRelease(e) => {
+                    release(&mut grabs, e.detail, e.time);
+                    None
                 }
-                _ => (None, None),
+                _ => None,
             }
         };
-        if let Some(action) = pressed {
-            on_key(action, true);
-        }
-        match let_go {
-            Some(_) if pairs => maybe = let_go,
-            Some((action, ..)) => on_key(action, false),
-            None => {}
+        if let Some(action) = fired {
+            on_press(action);
         }
     }
 }
-
-/// How long the press may take that follows a release in a held key's pair.
-const PAIR: std::time::Duration = std::time::Duration::from_millis(12);
 
 /// A press of `keycode` with the modifiers in `state`: the action to run, if
 /// it is a shortcut's and not the same press held down. `pairs`: the server
@@ -318,15 +294,11 @@ fn press(grabs: &mut [Grab], keycode: Keycode, state: u16, time: u32, pairs: boo
 }
 
 /// A release of `keycode`: whatever modifiers are still down, the press is over.
-/// The action that was held by it.
-fn release(grabs: &mut [Grab], keycode: Keycode, time: u32) -> Option<&'static str> {
-    let mut held = None;
+fn release(grabs: &mut [Grab], keycode: Keycode, time: u32) {
     for grab in grabs.iter_mut().filter(|g| g.keycode == keycode && g.down) {
         grab.down = false;
         grab.released = Some(time);
-        held = Some(grab.action);
     }
-    held
 }
 
 /// The first keycode whose keysyms include `keysym`, as global-hotkey looks.
@@ -520,8 +492,7 @@ mod tests {
         assert_eq!(press(&mut grabs, 57, chord, 100, false), Some("toggle"));
         assert_eq!(press(&mut grabs, 57, chord, 600, false), None);
         assert_eq!(press(&mut grabs, 57, chord, 633, false), None);
-        assert_eq!(release(&mut grabs, 57, 700), Some("toggle"), "let go of");
-        assert_eq!(release(&mut grabs, 57, 710), None, "it is not held any more");
+        release(&mut grabs, 57, 700);
         assert_eq!(press(&mut grabs, 57, chord, 900, false), Some("toggle"), "a new press");
         release(&mut grabs, 57, 950);
         // Every release is real then, even one a program follows with a press
@@ -687,9 +658,8 @@ mod tests {
         use x11_dl::xlib;
 
         let (tx, rx) = channel();
-        let (gone, let_go) = channel();
-        let grabber = Grabber::start(move |action, down| {
-            let _ = if down { tx.send(action) } else { gone.send(action) };
+        let grabber = Grabber::start(move |action| {
+            let _ = tx.send(action);
         })
         .expect("an X server");
         let toggle: Shortcut = "Ctrl+Alt+N".parse().unwrap();
@@ -715,9 +685,7 @@ mod tests {
         set(n, true);
         set(n, true);
         quiet("the same press, held");
-        assert!(let_go.try_recv().is_err(), "it is still down");
         set(n, false);
-        assert_eq!(let_go.recv_timeout(Duration::from_secs(2)), Ok("toggle"), "let go of");
         set(n, true);
         assert_eq!(next(), Ok("toggle"), "pressed again");
         set(n, false);
@@ -748,7 +716,7 @@ mod tests {
         assert!(woke <= 1, "the listener woke {woke} times in 2 s with nothing pressed");
 
         // Another program can't have it; once let go, it can.
-        let other = Grabber::start(|_, _| {}).expect("a second connection");
+        let other = Grabber::start(|_| {}).expect("a second connection");
         assert_eq!(other.add("toggle", &toggle), Err(GrabError::Taken));
         grabber.clear();
         assert_eq!(other.add("toggle", &toggle), Ok(()));

@@ -57,19 +57,17 @@ Nobi](using.md).
    gh attestation verify .\Nobi-x.y.z-setup.exe --repo tahap0l/nobi
    ```
 
-   From 4.6 on, every installer has a signed record in a public log that names the workflow and the
-   commit it was built from. The checksums lie on the same page as the files, so they only say that the
-   download is whole; this says where it comes from. It works the same for the `.dmg`, the `.deb` and the
-   AppImage.
+   Every installer has a signed record in a public log that names the workflow and the commit it was built
+   from. The checksums lie on the same page as the files, so they only say that the download is whole; this
+   says where it comes from. It works the same for the `.dmg`, the `.deb` and the AppImage.
 
-Releases aren't code-signed yet (see the [code signing policy](../CODE_SIGNING_POLICY.md)), so these
-checks are what tells you the file is the one that was published.
+Releases aren't code-signed, so these checks are what tells you the file is the one that was published.
 
 ## 3. Install
 
 1. Double-click `Nobi-x.y.z-setup.exe`.
-2. **"Windows protected your PC"?** Releases aren't code-signed yet, so SmartScreen doesn't know the
-   file. Once you've checked the fingerprint, choose **More info → Run anyway**.
+2. **"Windows protected your PC"?** Releases aren't code-signed, so SmartScreen doesn't know the file.
+   Once you've checked the fingerprint, choose **More info → Run anyway**.
 3. Installation takes a few seconds and goes into `%LOCALAPPDATA%\Nobi`. It shows up in the Start
    menu as **Nobi**. The installer speaks your Windows's language where Nobi does, and English
    everywhere else.
@@ -90,6 +88,10 @@ On the first launch a four-step **setup wizard** opens:
 | 2. Connect | Connect Claude Code (details below) and the other agents Nobi finds on this computer. |
 | 3. Health check | See the connection work end to end. Then have Nobi send you a request to practise with, a harmless one or a dangerous one: it comes to the island as an agent's would, and nothing runs, whatever you answer. |
 | 4. Done | A few tips. Two switches say whether the mascot stays on your desktop as well, where it comes to a corner as you finish, and whether Nobi tells you about new versions. |
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/wizard-day.webp"><img src="media/en/wizard.webp" width="760" alt="The welcome wizard that opens on first launch: four steps (Welcome, Connect, Health check, Done), the language choice and the mascots to pick from"></picture>
+</p>
 
 **Skip for now** (or the ×) ends the setup at any step: what you chose so far stays, and it doesn't come back
 by itself. Everything in it is in **Settings**, too. To open the wizard again: **Settings → About → Setup
@@ -175,10 +177,9 @@ denies holds everywhere.
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
   the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty, add a local project
   in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a message in a new local chat and
-  run **Health check** to see it arrive. If the card says later that the connection needs renewing, as it does
-  when you come from a version before 4.6, choose **Update connection…** and trust the changed hooks again:
-  Codex doesn't run a changed hook before that. Work Cloud doesn't run local hooks. What is left of Codex's
-  plan shows on the island by itself.
+  run **Health check** to see it arrive. If the card says later that the connection needs renewing, choose
+  **Update connection…** and trust the changed hooks again: Codex doesn't run a changed hook before that. Work
+  Cloud doesn't run local hooks. What is left of Codex's plan shows on the island by itself.
 - **Cursor / Grok Build:** Cursor's agent is called Grok Build now. **Settings → Agents → Cursor / Grok Build
   → Connect…** writes `~/.cursor/hooks.json`, as Cursor's documentation has it; the app itself hasn't been
   tried with it. When Nobi gives no answer for a shell request — it is closed or paused, you handed the
@@ -273,7 +274,6 @@ automatically.
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](using.md#approvals-on-your-phone). |
 | Deleted files | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](using.md#getting-back-what-an-agent-deleted). |
 | Who answers you | Settings → AI | Your own ChatGPT, Claude Code, Codex, a model with Ollama, or an API key of your own; the bubble asks you with your first question, and has it under **+**. [How to](using.md#asking-the-mascot). |
-| Voice commands | Settings → Voice | Off until you switch them on. Say “stop” or “what's it doing?” instead of reaching for the mouse; [how to](using.md#voice-commands). |
 | Shortcuts | Settings → Shortcuts | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Your plan's limits and context use | Settings → Agents | Off until you switch it on. Shows how full a session's context is and how much of your plan is left, by way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |
 | Do not disturb | The button in the island's header, or the tray menu; for an hour or until the morning in Settings → Notifications | During a presentation or a game. Full screen goes quiet by itself. |
@@ -293,9 +293,7 @@ alone and doesn't bring the setup wizard back.
 
 ## 8. Update
 
-From 4.4 on, Nobi can update itself with one click. An older version can't: there the button opens the
-releases page, and you install the latest by hand once, as described below the pictures. After that it goes like
-this:
+Nobi updates itself with one click:
 
 1. Open **Settings → About** and click **Check for updates**. Or switch on **Tell me about new
    versions** there: Nobi then asks GitHub once a day and shows a new one on the island.
@@ -321,19 +319,7 @@ settings, notes and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwe
 uninstall, on the page the installer shows when you run the version you already have, removes them.
 
 If a new version changes what the hooks need, **Settings → Agents** says which connection needs renewing;
-review the diff and update it there. When you come from 4.4 or 4.5, that is so for Claude Code, Codex and
-OpenCode, and all three go on working until then:
-
-- **Claude Code** (2.1.287 or newer) then takes [what you write on the
-  island](using.md#writing-to-an-agent-and-stopping-it) while it waits for you, and a status line of your own
-  goes together with the plan limits. **Renew** on the card about what is new leads there. Type
-  `/reload-plugins` into the sessions that are open in a terminal, or start them again.
-- **Codex** also tells Nobi when you stop it with Escape and why a turn failed. Trust the changed hooks once
-  more, and restart its sessions.
-- **OpenCode** 2 works, too. Restart its sessions.
-
-When you come from a version before 4.4, it is so for Qwen Code and Copilot CLI too, and until you update all
-of them the island can't ask about their calls.
+review the diff and update it there.
 
 ### Coming from 2.x
 
@@ -411,7 +397,6 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
-| The file for voice commands, once downloaded | `%LOCALAPPDATA%\Nobi\voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `%LOCALAPPDATA%\Nobi\codex` |
 | What a Codex writes down while it runs for Nobi, until it ends | `%LOCALAPPDATA%\Nobi\codex-notes` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
@@ -764,8 +749,8 @@ way on a Mac. This section covers what's different.
 
 1. Open the disk image, drag the owl into **Applications**, then eject the disk image. (On disk it
    is `/Applications/Nobi.app`.)
-2. Open it from Applications or Spotlight. Releases aren't notarized by Apple yet, so the first
-   time macOS stops it:
+2. Open it from Applications or Spotlight. Releases aren't notarized by Apple, so the first time
+   macOS stops it:
    - **macOS 15 Sequoia and later:** a message says Apple could not verify that the app is free of
      malware. Choose **Done**. Open **System Settings → Privacy & Security**, scroll down to the
      line saying the app was blocked to protect your Mac, click **Open Anyway**, confirm with your
@@ -818,7 +803,7 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
   macOS give no answer, the card has Spotify and Music only.
 - **Look at my screen** needs a permission of its own. macOS asks for it the first time (**System Settings →
   Privacy & Security → Screen & System Audio Recording**) and wants Nobi to be started again after that.
-  Nobi's builds are not signed with an Apple certificate yet, so macOS takes each update for another program:
+  Nobi's builds are not signed with an Apple certificate, so macOS takes each update for another program:
   the switch still looks on, and nothing is allowed. Take Nobi out of the list with **−** and add it again.
 - **Your computer's own controls** on the System card ask for no permission. For the lock, the brightness of
   the built-in screen and dark or light, macOS has only functions of Apple's own, which a new version may take
@@ -833,10 +818,10 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it from 4.4 on, if Nobi sits
-in Applications (and not while it runs from the disk image). By hand: download the new disk image and
-check it, quit Nobi from the menu bar, drag the new app into Applications and choose **Replace**. You
-may have to confirm **Open Anyway** once more. Your settings, notes, history and hooks stay.
+[One click](#8-update) in **Settings → About** does it, if Nobi sits in Applications (and not while it runs
+from the disk image). By hand: download the new disk image and check it, quit Nobi from the menu bar, drag
+the new app into Applications and choose **Replace**. You may have to confirm **Open Anyway** once more. Your
+settings, notes, history and hooks stay.
 
 ### Uninstall
 
@@ -882,7 +867,6 @@ fail-closed — blocks every shell and MCP command.
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
-| The file for voice commands, once downloaded | `~/Library/Application Support/Nobi/voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `~/Library/Application Support/Nobi/codex` |
 | What a Codex writes down while it runs for Nobi, until it ends | `~/Library/Application Support/Nobi/codex-notes` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
@@ -990,9 +974,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   there first.
 - **The media card** works with every MPRIS player: Spotify, VLC, Firefox, Chromium, mpv with its MPRIS
   plugin. It only talks to a player that is already running; it never starts one. A button that a player
-  offers and doesn't obey goes away until you start that player again. To make a player louder or quieter,
-  with the wheel over its cover or by itself while Nobi listens to you, it takes `pactl` (package
-  `pulseaudio-utils`).
+  offers and doesn't obey goes away until you start that player again. To make a player louder or quieter
+  with the wheel over its cover, it takes `pactl` (package `pulseaudio-utils`).
 - **Watching a video** needs two packages that WebKitGTK doesn't bring along: `gstreamer1.0-libav` and
   `gstreamer1.0-plugins-bad` (Debian, Ubuntu; the `.deb` recommends both), `gstreamer1-plugin-libav` and
   `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` and `gst-plugins-bad` (Arch), or
@@ -1006,8 +989,7 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   brightness on a laptop's own screen. What your desktop doesn't offer has no button.
 - **What slows it down.** Under Wayland Nobi can't see the windows of programs that draw through it: such a
   program is named, and has no **Show** or **Quit**. The name of a Wi-Fi comes from NetworkManager.
-- **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there. [Voice
-  commands](using.md#voice-commands) work all the same: those Nobi hears and understands itself.
+- **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there.
 - **Notifications** show a command as plain text, even where the notification server reads
   markup: nothing in it can turn into a link.
 - **Secrets** (API keys, the sign-in to ChatGPT, the token of your phone's bot, your calendars' addresses) go
@@ -1024,8 +1006,8 @@ on XWayland and sees only what X11 shows it:
   settings (GNOME: *Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts*; KDE: *System
   Settings → Shortcuts → Add New → Command*), which works everywhere: `nobi toggle` opens and folds the
   island, `nobi deny` denies the request on its card, `nobi stop` stops the agents that work, `nobi assistant`
-  opens the mascot's bubble, `nobi look` opens it with a picture of your screen, `nobi listen` listens for a
-  voice command and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
+  opens the mascot's bubble, `nobi look` opens it with a picture of your screen
+  and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
   path for `nobi`.) No command allows a request: any program could run it.
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
   Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's
@@ -1054,8 +1036,8 @@ are approved in the terminal on X11 too.
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it from 4.4 on, for the `.deb` and the AppImage: for
-the `.deb` your system asks for your password, and an AppImage is replaced where it lies. By hand:
+[One click](#8-update) in **Settings → About** does it, for the `.deb` and the AppImage: for the `.deb`
+your system asks for your password, and an AppImage is replaced where it lies. By hand:
 download the new files and check them as above. Quit Nobi from the tray, then install the new `.deb` with
 `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If **Start at login** is on and
 the new AppImage has a different file name, start the new one once by hand: Nobi points its login entry at
@@ -1097,7 +1079,7 @@ command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

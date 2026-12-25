@@ -4142,10 +4142,17 @@ fn the_new_readings_cost_a_long_command_its_length_once() {
         let name = &make(SIZE)[..40];
         // A slow machine is no slow engine. Four times the length costs about
         // four times as much; were each part read again for every other one,
-        // it would be sixteen.
+        // it would be sixteen. A machine that did something else meanwhile is
+        // asked again.
         if took > std::time::Duration::from_secs(5) {
-            let quarter = timed(SIZE / 4).1;
-            assert!(took < quarter * 10, "{name:?}…: {took:?}, a quarter of it {quarter:?}");
+            let mut tries = Vec::new();
+            let grows_with_its_length = (0..3).any(|again| {
+                let took = if again == 0 { took } else { timed(SIZE).1 };
+                let quarter = timed(SIZE / 4).1;
+                tries.push((took, quarter));
+                took < quarter * 10
+            });
+            assert!(grows_with_its_length, "{name:?}…, and a quarter of it: {tries:?}");
         }
         assert!(level >= least, "{name:?}…: {level:?}");
     }

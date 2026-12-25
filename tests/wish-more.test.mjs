@@ -216,7 +216,7 @@ const NO_WISH = {
   ],
 };
 
-/** Its own commands, typed: the phrases are the voice commands' (`ears/phrases.json`). */
+/** What it is told about itself: the phrases of `src/core/own-phrases.json`. */
 const OWN = {
   en: [["go away", "own hide"], ["Come here!", "own come"], ["where are you?", "own come"], ["dance", "own dance"], ["do your trick", "own trick"], ["be quiet", "own quiet"], ["you can talk", "own sound"], ["who's waiting?", "own waiting"], ["settings", "own settings"], ["close", "own close"]],
   tr: [["saklan", "own hide"], ["buraya gel", "own come"], ["Neredesin?", "own come"], ["dans et", "own dance"], ["numaranı yap", "own trick"], ["bir numara yap", "own trick"], ["sus", "own quiet"], ["ayarlar", "own settings"], ["adayı aç", "own open"]],
@@ -225,7 +225,7 @@ const OWN = {
   "zh-Hans": [["过来", "own come"], ["躲起来", "own hide"]],
 };
 
-/** An answer to a request, or a word that stops an agent or the watch: typed here it is talk, whatever the voice may do with it. */
+/** An answer to a request, or a word that stops an agent or the watch: typed here it is talk. */
 const NEVER = { en: ["allow", "yes", "approve it", "deny", "no", "stop", "stop everything", "take a break", "carry on"], tr: ["izin ver", "evet", "reddet", "hayır", "durdur", "hepsini durdur", "mola ver"], de: ["erlauben", "ja", "ablehnen", "nein"], es: ["permitir", "sí", "denegar", "no"] };
 
 /** English is typed in every language. */
@@ -242,7 +242,7 @@ const right = (all, lang) => assert.equal(wrong(all, lang).length, 0, `\n  ${wro
 
 for (const [lang, all] of Object.entries(LINES)) test(`${lang}: what a line asks for`, () => right(all, lang));
 for (const [lang, all] of Object.entries(NO_WISH)) test(`${lang}: a question, or work for the head, goes to the agent`, () => right(all.map((line) => [line, "ask"]), lang));
-for (const [lang, all] of Object.entries(OWN)) test(`${lang}: its own commands can be typed`, () => right(all, lang));
+for (const [lang, all] of Object.entries(OWN)) test(`${lang}: what it is told about itself`, () => right(all, lang));
 
 test("nothing typed here answers a request or stops an agent", () => {
   for (const [lang, all] of Object.entries(NEVER)) for (const line of all) assert.ok(!understand(line, NOW, lang).some((w) => w.do === "own"), `${lang}: ${line}`);

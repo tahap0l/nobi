@@ -184,8 +184,8 @@ let playing: Playing | null = null;
 /** The one that is being made or played; "" for none. */
 let wanted: MurmurName | "" = "";
 let runs = false;
-/** Who has the microphone open: a voice command, a talk. */
-const listening = new Set<string>();
+/** The microphone is open, for a talk. */
+let listening = false;
 /** Under a cue until then (`performance.now()`). */
 let under = 0;
 let taste: number | undefined;
@@ -203,7 +203,7 @@ function read(): MurmurName | "" {
 let chosen: MurmurName | "" | undefined;
 
 /** How loud it is to be now, of all it could. */
-const level = () => (!wanted || listening.size ? 0 : performance.now() < under ? UNDER : 1);
+const level = () => (!wanted || listening ? 0 : performance.now() < under ? UNDER : 1);
 
 function set(seconds: number): void {
   if (!playing) return;
@@ -306,11 +306,10 @@ export const Murmur = {
     window.clearTimeout(louder);
     louder = window.setTimeout(() => set(FADE_S), under - performance.now() + 20);
   },
-  /** `who` listens, or doesn't any more: nothing of Nobi's own is to be heard meanwhile. */
-  hush(who: string, on: boolean): void {
-    if (on === listening.has(who)) return;
-    if (on) listening.add(who);
-    else listening.delete(who);
+  /** Nobi listens, or doesn't any more: nothing of its own is to be heard meanwhile. */
+  hush(on: boolean): void {
+    if (on === listening) return;
+    listening = on;
     set(on ? 0.2 : FADE_S);
   },
 };

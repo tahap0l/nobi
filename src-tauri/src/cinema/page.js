@@ -100,8 +100,6 @@ function cinema(what, words) {
             rate: (r) => p.setPlaybackRate(r),
             next: () => p.nextVideo(),
             previous: () => p.previousVideo(),
-            loud: () => p.getVolume() / 100,
-            louder: (v) => p.setVolume(v * 100),
           });
           say();
         }
@@ -112,7 +110,6 @@ function cinema(what, words) {
     // Its player and the page around it talk by messages; no script of theirs is needed here.
     vimeo() {
       const now = { state: -1, at: 0, long: 0, rate: 1, rates: false, name: "", by: "" };
-      let loud = 1;
       const frame = document.createElement("iframe");
       const how = new URLSearchParams({ autoplay: "1", playsinline: "1", dnt: "1", ...(what.key && { h: what.key }) });
       frame.src = `${what.host}/video/${what.id}?${how}${what.at ? `#t=${what.at}s` : ""}`;
@@ -126,15 +123,13 @@ function cinema(what, words) {
       const HEARD = {
         ready() {
           for (const event of ["play", "playing", "pause", "ended", "bufferstart", "bufferend", "timeupdate", "seeked", "playbackratechange"]) tell("addEventListener", event);
-          for (const ask of ["getVideoTitle", "getDuration", "getPlaybackRate", "getVolume"]) tell(ask);
+          for (const ask of ["getVideoTitle", "getDuration", "getPlaybackRate"]) tell(ask);
           there({
             now: () => now,
             play: () => tell("play"),
             pause: () => tell("pause"),
             to: (s) => tell("setCurrentTime", s),
             rate: (r) => tell("setPlaybackRate", r),
-            loud: () => loud,
-            louder: (v) => { loud = v; tell("setVolume", v); },
           });
         },
         play: () => stands({ on: true, waits: true }), playing: () => stands({ on: true, waits: false }),
@@ -153,7 +148,6 @@ function cinema(what, words) {
         getDuration: (v) => { now.long = round(v); },
         // Whether it may be changed is up to who put the video there; whoever says how fast it is has the button.
         getPlaybackRate: (v) => { [now.rate, now.rates] = [Number(v) || 1, true]; },
-        getVolume: (v) => { loud = Number(v); },
         error(d) {
           if (what.trial) window.nobi.more = [window.nobi.more ?? [], d].flat();
           if (/^(Privacy|Password|NotFound|Unplayable)/.test(d.name)) fail(d.name);
@@ -199,8 +193,6 @@ function cinema(what, words) {
             play: () => p.play(),
             pause: () => p.pause(),
             to: (s) => p.seek(s),
-            loud: () => p.getVolume(),
-            louder: (v) => p.setVolume(v),
           });
           say();
         });
@@ -211,8 +203,6 @@ function cinema(what, words) {
   const clock = (s = 0) => `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60)}m${s % 60}s`;
 
   // ── What Rust tells it ──
-  /** How loud it was before Nobi listened. */
-  let before = null;
   window.nobi = {
     play: () => player?.play(),
     pause: () => player?.pause(),
@@ -220,18 +210,6 @@ function cinema(what, words) {
     rate: (r) => player?.rate?.(r),
     next: () => player?.next?.(),
     previous: () => player?.previous?.(),
-    /** So many times as loud as it is, and with 1 as loud as it was, unless somebody has touched it since. */
-    hush(share) {
-      if (!player) return;
-      const is = player.loud();
-      if (share < 1 && before === null) {
-        before = { was: is, is: is * share };
-        player.louder(before.is);
-      } else if (share >= 1 && before !== null) {
-        if (Math.abs(is - before.is) < 0.03) player.louder(before.was);
-        before = null;
-      }
-    },
   };
 
   // ── What is pressed ──

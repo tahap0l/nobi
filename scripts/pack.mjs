@@ -1,9 +1,7 @@
 // Copies the installer Tauri buries under target/ into release/, with the name
-// it ships under. The Store flavor is kept in release/store so it cannot be
-// mistaken for the regular online installer.
+// it ships under.
 //
 //   Windows  release/Nobi-<version>-setup.exe  (+ Nobi-setup.exe)
-//   Store    release/store/Nobi-<version>-setup.exe
 //   macOS    release/Nobi-<version>-macos-<universal|arm64|x64>.dmg
 //   Linux    release/Nobi-<version>-linux-<amd64|arm64>.deb and .AppImage
 
@@ -13,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = join(root, "release", process.argv.includes("--store") ? "store" : "");
+const outDir = join(root, "release");
 const { version } = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8"));
 
 /** The command that builds this platform's package from scratch. */

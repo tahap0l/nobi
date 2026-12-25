@@ -220,7 +220,7 @@ pub async fn fetch(stopped: &AtomicBool, told: impl Fn(u8)) -> Result<(), Why> {
         return Ok(());
     }
     // A developer's build can be sent to another registry.
-    let from = crate::listen::tried("NOBI_CODEX_FROM");
+    let from = super::tried("NOBI_CODEX_FROM");
     let registry = from.as_deref().unwrap_or("https://registry.npmjs.org");
     fetch_into(&folder(), registry, package, room, stopped, told).await
 }

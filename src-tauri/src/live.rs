@@ -115,6 +115,24 @@ pub fn is_on() -> bool {
     call().is_some()
 }
 
+/// When the last talk ended.
+static ENDED: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Whether Nobi has the microphone, or had it until just now: PulseAudio lets go of it five seconds later.
+pub fn has_microphone() -> bool {
+    let ended = *ENDED.lock().unwrap_or_else(PoisonError::into_inner);
+    is_on() || ended.is_some_and(|at| at.elapsed() < Duration::from_secs(6))
+}
+
+/// For trying it out, a build of one's own takes an address from here.
+fn tried(name: &str) -> Option<String> {
+    if cfg!(debug_assertions) {
+        std::env::var(name).ok()
+    } else {
+        None
+    }
+}
+
 /// How a talk stands, as the bubble and the island hear it (`LiveNews` in src/core/live.ts).
 #[derive(Clone, Debug, Serialize)]
 struct News<'a> {
@@ -281,7 +299,7 @@ fn over(app: &AppHandle, id: u64, why: &Why) {
         }
     };
     let Some(ended) = ended else { return };
-    crate::listen::let_go();
+    *ENDED.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
     log::line(format!("live: {}, {} s: {}", ended.about, ended.began.elapsed().as_secs(), why.in_a_line()));
     tell(app, News { id, state: "over", works: false, why: &why.code });
     mascot(app, None);
@@ -374,8 +392,6 @@ async fn beside<T: Send + 'static>(what: impl FnOnce() -> Result<T, Why> + Send 
 #[tauri::command]
 pub async fn live_open(app: AppHandle) -> Result<Opened, String> {
     end(&app, "again");
-    // A voice command that is just being said has the microphone: it isn't one any more.
-    crate::listen::listen_drop();
     let id = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
     let now = Instant::now();
     *call() = Some(Call { id, server: None, about: "nobody yet".into(), began: now, seen: now, works: false });

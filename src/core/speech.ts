@@ -141,7 +141,7 @@ class Speaker {
     if (on) return this.hush();
     const late = this.kept;
     this.kept = null;
-    // A talk with the mascot takes longer than a command: what came up at its beginning is old news by then.
+    // A talk may take long: what came up at its beginning is old news by then.
     if (late && Date.now() - late.at < STALE_MS) this.say(late.line, late.wait, late.urgent);
   }
 

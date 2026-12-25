@@ -49,12 +49,12 @@ test("the numbers go to the question at hand, and one answer leads on to the nex
   const form = questionForm(two, { ...hooks, reveal: (block) => shown.push(block) });
   const [first, second] = form.el.byClass("q-block");
   const atHand = () => form.el.byClass("at-hand");
-  assert.deepEqual([form.options(), atHand()], [["Left", "Right"], [first]]);
+  assert.deepEqual(atHand(), [first]);
   assert.equal(form.pick(3), false, "there is no third");
   assert.equal(form.pick(2), true);
-  assert.deepEqual([form.options(), atHand(), shown], [["Dark", "Light", "System"], [second], [second]]);
+  assert.deepEqual([atHand(), shown], [[second], [second]]);
   assert.equal(form.answers(), null);
-  // Several may be chosen here: it stays, and a number said twice takes its answer back.
+  // Several may be chosen here: it stays, and a number pressed twice takes its answer back.
   for (const n of [1, 3, 2, 3]) form.pick(n);
   assert.deepEqual([form.answers(), atHand()], [{ "Where?": "Right", "Which?": "Dark, Light" }, [second]]);
   // Whoever changes an answer stays at that question.

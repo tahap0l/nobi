@@ -253,21 +253,6 @@ for some ten minutes, and after a crash the message stays until you delete it. T
 your chat's number and your first name are kept in your operating system's credential store; **Disconnect**
 deletes them there. The bot and the chat stay in Telegram until you delete them.
 
-## Optional voice commands
-
-Off until you switch them on in **Settings → Voice**. Your click there downloads the file that understands
-them (about 80 MB) from Nobi's releases on GitHub, once (github.com, which hands it out from a file server
-of its own); GitHub receives your connection's IP address, as with any download. After that, nothing of it
-goes online.
-
-Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`, and
-closes it when you have said the command, after 12 seconds at the latest. The island shows that it is open
-the whole time. The sound stays in Nobi's memory for the moment it takes to compare it with the phrases Nobi
-knows, and with the options of a question an agent is asking, on your computer. It is never saved or sent,
-and no text is made of it: Nobi's log says which command was understood, that it was an answer, or that
-nothing was understood. **Delete**, beside *The downloaded file* on the same page, takes it off your
-computer again.
-
 ## Talking with the mascot
 
 On Windows and macOS you can talk with the mascot. The microphone opens when you press the wave in its
@@ -363,9 +348,7 @@ app.
 operating system on your device, without sending or storing it. On a Mac a small helper that comes with Nobi
 asks the system: Nobi puts it into its own folder (`mediaremote`), it runs for a moment, prints the answer
 and ends; whether this macOS answers it stands in `mediaremote.json`. A song you keep with its bookmark
-becomes a note in your agenda, like any other. While Nobi listens for a voice command it asks the system
-which player is playing and turns it down; the volume it had stands in a file in Nobi's own folder
-(`hushed.json`) until it is back. The system card reads on your device how busy processor, memory and
+becomes a note in your agenda, like any other. The system card reads on your device how busy processor, memory and
 graphics are, which programs and which of your agents take most of that, the room on your disks, the
 battery, and the name of your network with how much goes through it. It does so only while it is on screen
 or when you ask the mascot about your computer; 40 seconds later Nobi has forgotten the programs, and which
@@ -427,19 +410,19 @@ Nothing is downloaded until you click **Update now** (or **Update** on the islan
 list of that release's files and the one for your system from there too, checks its signature and installs
 it. When it last asked, and which version it was told, stay on your computer in an `update.json` file.
 
-## Installer and code signing
+## Installer
 
-The installer does not collect or send information. Windows releases are not code-signed yet; once
-signing through SignPath is switched on, it happens when a release is built and involves no data from
-your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
+The installer itself collects and sends no information. On a Windows without WebView2, which draws
+Nobi's windows, it downloads Microsoft's installer for it (go.microsoft.com), which fetches the rest
+from Microsoft. As with any download, Microsoft sees your IP address.
 
 ## Your choices
 
 You can use Nobi with nobody to answer you, have a model on your own computer answer, or choose somebody
 else with your account or your own key. In **Settings → AI** you can sign out of ChatGPT and remove a saved
-key. You can switch the package check off and disconnect your phone in **Settings → Safety**, remove a
-calendar and put the weather away in **Settings → Cards**, and switch voice commands off on their own page.
-You control the local history, what is kept of deleted files and the settings from the app.
+key. You can switch the package check off and disconnect your phone in **Settings → Safety**, and
+remove a calendar or put the weather away in **Settings → Cards**. You control the local history, what is
+kept of deleted files and the settings from the app.
 
 ## This website
 
@@ -704,20 +687,6 @@ içermeyen tek bir satırla değiştirir; bağlantı yoksa on dakika kadar yenid
 silene kadar kalır. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında
 tutulur; **Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
 
-## İsteğe bağlı sesli komut
-
-**Ayarlar → Konuşma**'dan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
-dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner (github.com, dosyayı kendi dosya
-sunucusundan verir); her indirmede olduğu gibi GitHub bağlantının IP adresini görür. Ondan sonra bunun
-hiçbir parçası internete çıkmaz.
-
-Nobi mikrofonu sen kısayola ya da bir mikrofon düğmesine bastığında veya `nobi listen`'ı çalıştırdığında
-açar, komutu söyleyince, en geç 12 saniye sonra kapatır. Açık olduğunu ada hep gösterir. Ses, Nobi'nin
-bildiği sözlerle ve o an bir ajanın sorduğu sorunun seçenekleriyle bilgisayarında karşılaştırıldığı o
-kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve yazıya dökülmez:
-Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı, söylenenin bir cevap olduğu ya da hiçbir şeyin
-anlaşılmadığı yazılır. Aynı sayfada *İndirilen dosya*'nın yanındaki **Sil** onu bilgisayarından kaldırır.
-
 ## Maskotla konuşmak
 
 Windows'ta ve macOS'ta maskotla konuşabilirsin. Mikrofon, sen balonundaki dalgaya basınca ya da menüsünden
@@ -810,9 +779,7 @@ masaüstü hizmetinden ister. Resmî tatiller uygulamanın içindeki bir tabloda
 **Medya ve Sistem** internete hiç sormaz. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden
 cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçük bir yardımcı sorar: Nobi onu
 kendi klasörüne (`mediaremote`) koyar, bir anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt
-verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi
-sesli komutu dinlerken hangi oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar
-Nobi'nin kendi klasöründe bir dosyada (`hushed.json`) durur. Sistem kartı işlemcinin, belleğin ve ekran
+verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Sistem kartı işlemcinin, belleğin ve ekran
 kartının ne kadar dolu olduğunu, bunun çoğunu hangi programların ve hangi ajanlarının kullandığını,
 disklerinde kalan yeri, pili, ağının adını ve ağdan ne kadar veri geçtiğini cihazda okur. Bunu yalnızca kart
 ekrandayken ya da maskota bilgisayarını sorduğunda yapar; 40 saniye sonra programları unutur, hangilerinin
@@ -875,20 +842,19 @@ hakkında hiçbir şey, kullandığın sürüm bile gönderilmez.
 listesini ve sistemine uygun dosyayı da oradan alır, imzasını doğrular ve kurar. En son ne zaman sorduğu ve
 hangi sürümü öğrendiği bilgisayarındaki `update.json` dosyasında kalır.
 
-## Kurulum dosyası ve kod imzalama
+## Kurulum dosyası
 
-Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod imzalı değil; SignPath
-üzerinden imzalama açıldığında bu iş sürüm derlenirken yapılır ve bilgisayarından hiçbir veri içermez
-(bkz. [kod imzalama politikası](CODE_SIGNING_POLICY.md)).
+Kurulum dosyasının kendisi bilgi toplamaz ve göndermez. Windows'ta Nobi'nin pencerelerini çizen WebView2
+yoksa Microsoft'un onun için hazırladığı kurulum dosyasını (go.microsoft.com) indirir, kalanını da o
+Microsoft'tan alır. Her indirmede olduğu gibi Microsoft IP adresini görür.
 
 ## Seçimlerin
 
 Nobi'yi yapay zekâya hiç sormadan kullanabilir, soruları kendi bilgisayarındaki bir modele yanıtlatabilir ya
 da hesabınla veya kendi anahtarınla başkasını seçebilirsin. **Ayarlar → Yapay zekâ**'da ChatGPT'den çıkış
 yapabilir, kayıtlı bir anahtarı kaldırabilirsin. Paket denetimini kapatabilir, telefonunun bağlantısını
-**Ayarlar → Güvenlik**'ten, bir takvimi ya da hava kartını **Ayarlar → Kartlar**'dan kaldırabilir, sesli
-komutu kendi sayfasından kapatabilirsin. Yerel geçmişini, silinen dosyalardan saklananları ve ayarlarını
-uygulama içinden yönetirsin.
+**Ayarlar → Güvenlik**'ten, bir takvimi ya da hava kartını **Ayarlar → Kartlar**'dan kaldırabilirsin. Yerel
+geçmişini, silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
 
 ## Bu web sitesi
 

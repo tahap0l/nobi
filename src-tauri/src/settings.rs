@@ -126,8 +126,6 @@ pub struct Hotkeys {
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
     pub mascot: String,
-    /// Say a command: held or tapped (`listen`). Taken only while `listen` is on.
-    pub listen: String,
 }
 
 impl Default for Hotkeys {
@@ -143,7 +141,6 @@ impl Default for Hotkeys {
             talk: String::new(),
             stop: String::new(),
             mascot: String::new(),
-            listen: "Ctrl+Alt+V".into(),
         }
     }
 }
@@ -402,10 +399,6 @@ pub struct Settings {
     pub speak: bool,
     /// The voice it speaks with, by the engine's name for it; "" = the first that speaks the language.
     pub speak_voice: String,
-    /// Commands can be said (`listen.rs`): its shortcut, and a microphone on the island.
-    pub listen: bool,
-    /// The language they are said in; "" = the one Nobi speaks.
-    pub listen_lang: String,
     /// A talk with the mascot ends when nobody has said anything for so many seconds.
     pub talk_silence: u32,
     /// Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own.
@@ -537,8 +530,6 @@ impl Default for Settings {
             mascot_voice: true,
             speak: false,
             speak_voice: String::new(),
-            listen: false,
-            listen_lang: String::new(),
             talk_silence: 60,
             talk_voice: String::new(),
             toast_enabled: true,
@@ -1606,12 +1597,15 @@ pub const EXPORT_MARKER: &str = "nobiSettings";
 /// of them, so a file that does is never imported.
 const CLAUDE_KEYS: &[&str] = &["hooks", "permissions", "env", "model", "statusLine"];
 
-/// The export file: the marker first, then every setting.
+/// The export file: the marker first, then every setting but the island's spot, which is of this desk alone.
 pub fn export_json(settings: &Settings) -> Result<String, String> {
     let mut body = Map::new();
     body.insert(EXPORT_MARKER.into(), Value::from(1));
     match serde_json::to_value(settings).map_err(|e| e.to_string())? {
-        Value::Object(fields) => body.extend(fields),
+        Value::Object(mut fields) => {
+            fields.remove("islandSpot");
+            body.extend(fields);
+        }
         _ => return Err("settings did not serialise as an object".into()),
     }
     let mut text = serde_json::to_string_pretty(&Value::Object(body)).map_err(|e| e.to_string())?;
@@ -1645,7 +1639,9 @@ pub fn parse_copy(bytes: &[u8]) -> Result<Settings, String> {
 /// A file picked for import, on top of the settings `now`: what it doesn't say stays as it is.
 /// Somebody's file with a tone in it, or one from an older Nobi, takes nobody's rules away.
 pub fn parse_import(bytes: &[u8], now: &Settings) -> Result<Settings, String> {
-    let file = read_import(bytes)?;
+    let mut file = read_import(bytes)?;
+    // 4.6.4 still wrote it down: where the island is on the desk the file comes from.
+    file.remove("islandSpot");
     let Ok(Value::Object(mut all)) = serde_json::to_value(now) else { return Err(invalid(String::new())) };
     for (key, value) in file {
         match (all.get_mut(&key), value) {
@@ -1989,6 +1985,25 @@ mod tests {
         assert!(s.assistant_use_apps);
         let huge: Settings = serde_json::from_str(r#"{"buddySize":900}"#).unwrap();
         assert_eq!(huge.sanitized().buddy_size, 200);
+    }
+
+    /// What somebody had in 4.6.4, with the three fields for commands said aloud, which nothing reads any more.
+    #[test]
+    fn a_file_with_fields_that_are_gone_loses_nothing_else() {
+        const OLD: &str = include_str!("../../tests/fixtures/settings-4.6.4.json");
+        let mut file: Value = serde_json::from_str(OLD).unwrap();
+        for (of, gone) in [("", "listen"), ("", "listenLang"), ("/hotkeys", "listen")] {
+            let fields = file.pointer_mut(of).and_then(Value::as_object_mut).unwrap();
+            assert!(fields.remove(gone).is_some(), "the file has {of}/{gone}");
+        }
+        let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
+        let loaded = load_text("gone-fields", OLD);
+        assert_eq!(loaded.problem, None);
+        assert_eq!(kept(&loaded.settings), file);
+        // As an export, and as the copy that lies beside an import.
+        let export = OLD.replacen('{', "{\n  \"nobiSettings\": 1,", 1);
+        assert_eq!(kept(&parse_import(export.as_bytes(), &Settings::default()).unwrap()), file);
+        assert_eq!(kept(&parse_copy(OLD.as_bytes()).unwrap()), file);
     }
 
     #[test]
@@ -2750,6 +2765,7 @@ mod tests {
         };
         let text = export_json(&s).unwrap();
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
+        assert!(!text.contains("islandSpot"), "where it is on this desk is nothing for another one");
         let back = parse_import(text.as_bytes(), &Settings::default()).unwrap();
         assert_eq!((back.hold_ms, back.buddy_motion.as_str(), &back.rules), (1700, "on", &s.rules));
         // With a BOM, as Notepad would save an edited copy.

@@ -19,14 +19,15 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
   [the assistant, and a new session](#the-assistant-and-a-new-session)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
-  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [voice
-  commands](#voice-commands)
+  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
   sessions](#the-cards-under-the-sessions), [what slows your computer down](#what-slows-your-computer-down),
   [your other calendars](#your-other-calendars), [keeping the computer awake while an agent
   works](#keeping-the-computer-awake-while-an-agent-works)
 - [Quiet](#quiet): [quiet in a call, and screens you share](#quiet-in-a-call-and-screens-you-share)
 - [Shortcuts](#shortcuts)
+- [How it works](#how-it-works): [when nobody answers](#when-nobody-answers)
+- [Questions people ask](#questions-people-ask)
 
 ## The island
 
@@ -42,20 +43,35 @@ What there is on the island, what a card asks of you, what the mascot can do, an
 - **Expanded** — your sessions, a session's detail, the assistant, or the approval card. It folds
   back 15 s after the mouse leaves (adjustable), but never while a request is waiting.
 
-The island doesn't take the keyboard: clicking it leaves your terminal or editor active, and on Windows
-neither it nor the desktop mascot shows up in Alt-Tab. The mascot's bubble has the keyboard while you type in
-it, and gives it back as it closes. Of the island only the text boxes — the assistant, the box for a message
-to an agent, the session search, the day card and the focus timer, and the answer and note boxes on question
-and plan cards — take it, while you type in them. And its own shortcut gives it the keyboard: open the island
-with `Ctrl+Alt+N`, and the arrows walk through the sessions, Enter opens one, `Ctrl+F` searches, `1` to `9`
-answer a question, and Esc folds the island again. On a session the arrows brought you to, `G` goes to its
-window, `S` stops it and `/` searches. None of these allows a request.
+**The keyboard stays with your terminal or editor** when you click the island, and on Windows neither it nor
+the desktop mascot shows up in Alt-Tab. The island's text boxes have the keyboard while you type in them, the
+mascot's bubble until it closes. Open the island by its own shortcut, and it listens to these keys, none of
+which allows a request:
 
-The tray icon (the menu bar icon on a Mac) has **Open the island**, **Weekly recap**, **Stop every agent**,
-**Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop mascot** and
-**Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
-timeline. A hidden island costs next to nothing: nothing is drawn, and Nobi only looks now and then where the
-mouse is.
+| Key | What it does |
+| --- | --- |
+| `↑` and `↓`, then Enter | Walks through the sessions, opens one |
+| `G`, `S` | On a session the arrows brought you to: goes to its window, stops it |
+| `Ctrl+F`, or `/` on a session | Searches the sessions |
+| `1` to `9` | Answers a question |
+| Esc | Folds the island |
+
+**The tray icon** (the menu bar icon on a Mac) has **Open the island**, **Weekly recap**, **Stop every
+agent**, **Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop
+mascot** and **Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
+timeline. A hidden island costs next to nothing: Nobi only looks now and then where the mouse is.
+
+**Its looks are up to you.** It is light by day and dark by night, as your computer is or by the clock
+(**Settings → General → Day and night**), and between 80 and 160 % of its usual size (**Settings → Island**).
+While nothing goes on it can also show the time, the weather or your next note instead of stepping back
+(**Settings → Island → While nothing goes on**).
+
+**It speaks seventeen languages:** English, Turkish, German, Spanish, French, Italian, Dutch, Polish,
+Portuguese (Brazil), Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and
+traditional. **Settings → General** changes it. All but the first two still wait for a native reader;
+[corrections are welcome](../CONTRIBUTING.md).
+
+<p align="center"><img src="media/languages.webp" width="760" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
 
 ### Where the island is
 
@@ -76,8 +92,8 @@ an agent is done. **What waits for you is always in sight:** a request brings it
 is never less than the small island.
 
 - **Settings → Island → Over other windows** says how far this goes. *Always* keeps the island whole, whatever
-  lies below, as before 4.6.4; *Unless in the way* is how it is at first; with *Only when needed* you see it
-  when something waits for you or an agent has just finished.
+  lies below; *Unless in the way* is how it is at first; with *Only when needed* you see it when something
+  waits for you or an agent has just finished.
 - **In certain apps**, on the same page, is for a program where it should be otherwise: always there, small,
   or hidden. For the program in front of you the island's right-click menu has it too.
 - **Out of the way**, in that menu, or a turn of the mouse wheel over a folded island that lies on a window,
@@ -92,12 +108,22 @@ some windows](install.md#wayland).
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/session-day.webp"><img src="media/en/session.webp" width="49%" alt="Session detail of an agent at work: a Stop button at the top, a box to write to it, context and plan-limit meters, the changed files with lines added and removed, and a timeline of recent steps"></picture>
 </p>
 
-**In the list,** the sessions that wait for you stand on top, also when an agent asks in its own terminal. One
-that is done and that you haven't looked at has a dot, and one that rests takes a single line. A row is named
-after the session's title, the one you gave it with `/rename` or else the one Claude Code made for it, or
-after the folder it started in. Answer Claude Code in its terminal, press Esc there or close it, and the
-island knows. While it edits a file, the folded island shows the file's name and the lines added and removed
-(**Settings → Island** switches that off).
+**In the list:**
+
+- What waits for you stands on top, also when an agent asks in its own terminal. A session that is done and
+  that you haven't looked at has a dot, and one that rests takes a single line.
+- A row is named after the session's title, the one you gave it with `/rename` or else the one Claude Code
+  made for it, or after the folder it started in.
+- The terminal, VS Code and the **Code** tab of the Claude desktop app all show, and a session's page says
+  which one it is. Answer Claude Code there, press Esc or close it, and the island knows.
+- A session isn't called done while subagents it waits for are at work. The list is there again after a
+  restart.
+- On Windows the island can also show whether ChatGPT in Chrome or Edge is still answering
+  ([setup](../integrations/chatgpt-web/README.md)).
+
+**On the folded island** you see the name of the file that Claude Code edits, with the lines added and removed
+(**Settings → Island** switches that off). When an agent clicks and types on your computer or in your browser,
+it says so, with **Stop** beside it.
 
 **A click on the row** opens the session's page: a box to write to it, **Stop**, what its commands deleted,
 the files it changed with their diffs, a timeline of its steps, counters, **Go to window**, and:
@@ -123,70 +149,65 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/low-day.webp"><img src="media/en/low.webp" width="760" alt="An approval card for a LOW request: it wants to run a command, npm test, what you had asked for stands above it, and below it are Allow, Deny, Hand to terminal and a box not to be asked again in this session"></picture>
 </p>
 
-- **The header** shows the risk level, the session and tool (for an MCP tool, its server too),
-  your place in the queue and a countdown to when the terminal takes over. With more than one
-  request waiting, the arrows next to the count let you look at the others without answering.
+- **The header** shows the risk level, the session and tool (for an MCP tool, its server too), your place in
+  the queue and a countdown to when the terminal takes over. With more than one request waiting, the arrows
+  next to the count let you look at the others without answering.
 - **The first line** says what would happen: the worst the engine found in it, or else what it is. Under it
   stands what for, as the agent said it or as you asked for it.
+- **The request** is shown in full: the command, the URL, the MCP arguments, or the file with its change
+  (every edit of a multi-edit) or its new content. The parts behind each finding are highlighted, and hidden
+  characters and long blanks show as markers. A file that would be written over says how many lines it has and
+  will have. If the box has to scroll, it says so. A request that was too long to carry whole is marked as
+  cut, and scored HIGH.
+- **The findings** list every reason with its level, any rule or project note (“Strict project”, or a rule
+  that wanted to allow the request but hit the ceiling), and whether the brake asked for it. Under them, a
+  request that deletes something says how many files Nobi keeps, or that it can keep only a part, or nothing.
+- **Just read** stands on a HIGH or CRITICAL card: the pages, issues, files of other folders and connected
+  services its agent has read since your last two messages. If you never wanted that command, this may be
+  where the idea came from. It is a fact and no finding: it raises no level, and where the line is missing,
+  that proves nothing. Of the agents that ask on the island only Cursor doesn't report what it reads.
+- **“Another session changed this file”** stands on a card that would write a file which a different session
+  has changed within the last five minutes, with the session, how long ago, and how many more did. **Show the
+  last change** opens that change, read-only, above what is asked now. The reasons under Deny then include
+  **Read the file again and prepare the change against its current version.** This is a note, not a conflict
+  check: it raises no level, Nobi knows only the changes its sessions reported, and a request that is allowed
+  automatically opens no card to carry it.
+- **Allow** is a click for LOW and MEDIUM. For HIGH and CRITICAL it reads **Hold · Allow**: keep it pressed
+  until the bar fills. It takes a real mouse click, not Enter or Space. On Linux a HIGH or CRITICAL card has
+  no Allow: it says why, with **Hand to terminal** (**Hand to Cursor** for Cursor) first, then Deny.
+- **Nothing is allowed by accident.** A card that has just appeared takes no click for a moment, so that a
+  double-click meant for one can't approve the next. While you write on the island, a new card waits until you
+  pause.
+- **Deny** refuses the request and tells Claude, which carries on another way. The arrow next to it opens
+  ready-made reasons that go along (edit them in Settings → Rules) and **Deny and stop Claude**, which also
+  ends Claude's turn so it waits for you. Codex, Cursor and Qwen Code can't be stopped with a refusal, so
+  their cards offer the reasons alone.
+- **Don't ask again this session for …** is offered only where the auto-allow ceiling allows it: LOW with the
+  default ceiling, LOW and MEDIUM with *LOW + MEDIUM*, never with the ceiling off. The box says what it
+  covers: this exact command, changes to this file, this address, or this tool with the same arguments. A
+  command or an MCP call is covered only in the folder it was allowed in, as `./build.sh` runs other code in
+  the next repository. It holds in that session, until Nobi restarts or you press **Ask again** under
+  **Settings → Rules**. Each later request is still scored, and anything above the ceiling comes back to you.
+- **Hand to terminal** lets Claude Code ask in the terminal instead, and brings that session's window to the
+  front (on a Mac, the app rather than one tab or window). If the window can't be found, the request is handed
+  back all the same.
+- **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or the open/fold
+  shortcut sets the card aside. The island folds and goes on saying that a request waits; a click on it brings
+  the card back, and a new request opens it again. The time runs on, and when it is up Claude Code asks in the
+  terminal as usual.
 - **A riskier request further back** is never hidden behind the one in front. The folded island says how many
   wait and how many of them are CRITICAL (HIGH when none is): *1 critical, 2 more waiting*. On a card of a
-  lower level, a line says the same with **Go to the critical request** (or **Go to the high-risk request**):
-  one click opens the oldest request of the highest level. It only opens the card — nothing is answered, the
-  queue keeps its order, and that card's own hold and click checks apply as usual. Questions and plans count
-  in the total, never in the risk.
-- **"Another session changed this file."** A card that would write a file says so when a
-  different session finished a change to that same file within the last five minutes: the
-  session, how long ago, the path, and how many more sessions did. **Show the last change** opens
-  that session's last diff, read-only, above what is asked now. It is a note, not a conflict
-  check, and it changes no risk level: Nobi compares only the events that reached it (Edit,
-  MultiEdit, Write, NotebookEdit; absolute paths resolved against each event's own folder) and
-  reads no file, so a change made outside these sessions is not seen, and a request that is
-  allowed automatically opens no card to carry the note. When the two paths can't be compared
-  reliably, nothing is claimed.
-  On such a card the reasons under Deny include **Read the file again and prepare the change
-  against its current version.** — only those words are sent to the agent, and only if you pick
-  them.
-- **The request** is shown in full — the command, the file path with the change (every edit of a
-  multi-edit) or with the content of a new file, the URL or the MCP arguments — with the parts behind each
-  finding highlighted. A file that would be written over says how many lines it has and will have. If the
-  box has to scroll, it says so. A request that was too long to carry whole is marked as cut, and scored
-  HIGH.
-- **The findings** list every reason with its level, plus any rule or project note ("Strict
-  project", or a rule that wanted to allow the request but hit the ceiling), and whether the brake
-  asked for it. Under them, a request that deletes something says how many files Nobi keeps, or that it
-  can keep only a part, or nothing.
-- **Just read** stands on a HIGH or CRITICAL card: the pages, issues, files of other folders and connected
-  services its agent has read since your last two messages. It is a fact and no finding: it raises no level,
-  and where the line is missing, that proves nothing. It needs an agent that reports its tools: Claude Code,
-  Codex, Gemini CLI, Qwen Code, Copilot CLI and OpenCode do.
-- **Allow** is a click for LOW and MEDIUM. For HIGH and CRITICAL it reads **Hold · Allow**: keep
-  it pressed until the bar fills. Approvals take a real mouse click, not Enter or Space. On Linux a
-  HIGH or CRITICAL card has no Allow: it says why, with **Hand to terminal** (**Hand to Cursor**
-  for Cursor) first, then Deny.
-- **Deny** refuses the request and tells Claude, which carries on another way. The arrow next to
-  it opens ready-made reasons that are passed on to Claude (edit them in Settings → Rules) and
-  **Deny and stop Claude**, which also ends Claude's turn so it waits for you. Codex, Cursor and Qwen
-  Code can't be stopped with a refusal, so their cards offer the reasons without it, and no arrow at all
-  once every reason has been deleted.
-- **Don't ask again this session for …** is offered only where the auto-allow ceiling allows it: LOW with
-  the default ceiling, LOW and MEDIUM with *LOW + MEDIUM*, never with the ceiling off. The box says what
-  it covers — this exact command, changes to this file, this address, or this tool with the same arguments
-  — in that session, until Nobi restarts or you press **Ask again** under **Settings → Rules**. A command
-  or an MCP call is covered only in the folder it was allowed in: `./build.sh` or `make install` runs
-  other code in the next repository. Each later request is still scored, and anything above the ceiling
-  comes back to you.
-- **Hand to terminal** lets Claude Code ask in the terminal instead. Handing a request back —
-  to the terminal, to Cursor or to the app — also brings that session's window to the front (on a
-  Mac, the app rather than one tab or window), so you land where the question is being asked; if
-  the window can't be found, the request is still handed back and nothing else happens.
-- **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or the open/fold
-  shortcut sets the card aside: the island folds and goes on saying that a request waits, and the request keeps
-  waiting — its time runs on, and when it is up Claude Code asks in the terminal as usual. A click on it
-  brings the card back, which takes no click for a moment, as when it first came up. A new request opens the
-  island again.
-- **The other agents' cards** differ in what happens without your answer. Most agents ask in their own
-  window then. Where one wouldn't, because the brake held a call it was about to make, the card has no
-  **Hand to terminal**: the call is refused when the time is up.
+  lower level, a line says the same with **Go to the critical request** (or **Go to the high-risk request**).
+  That opens the oldest one of the highest level and answers nothing. Questions and plans count in the total,
+  never in the risk.
+- **The other agents' cards** differ in what happens without your answer. Most agents ask in their own window
+  then. Where one wouldn't, because the brake held a call it was about to make, the card has no **Hand to
+  terminal**: the call is refused when the time is up.
+
+**Would you have noticed?** *Test yourself* in **Settings → Safety** plays five requests an agent might make.
+You let each run or stop it, and see what it would have done and what Nobi says to it. In every round there is
+one that Nobi doesn't see through either, as it doesn't read the inside of a script: LOW never meant safe.
+Nothing runs.
 
 ### Questions, plans and batches
 
@@ -198,8 +219,7 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
 - **Questions.** When Claude asks a multiple-choice question, pick one or more options or write
   your own answer, and send it. With one option chosen the next open question comes up by itself. The keys
   `1` to `9` choose too, once the island has the keyboard: its shortcut folds a card that came by itself, and
-  pressed again opens it with the keyboard. With voice commands on, say the option or “the second one”, then
-  “send it”: that counts only when Nobi itself has just heard it. Only you answer these; no rule does.
+  pressed again opens it with the keyboard. Only you answer these; no rule does.
 - **Plans.** When Claude finishes a plan, read it on the card and **Approve plan**, or write what to change
   and **Send back with note**: Claude reads the note and keeps planning. **Don't ask again for file edits in
   this project** lets the session change the project's files from then on without asking, where the risk is
@@ -231,141 +251,163 @@ in Turkish.
 <details>
 <summary><b>What the risk engine looks for</b></summary>
 
-**Commands** (Bash and PowerShell)
+A command is read as a command, not searched for words. `git commit -m "graceful shutdown"`,
+`npm publish --dry-run`, `cat .env.example` and `curl … | python3 -m json.tool` (a download read as data, not
+run) stay LOW. So do `curl -d … http://localhost:3000/…` and `curl -X DELETE` there, tests of your own API,
+and `npm config set registry http://localhost:4873`, a registry of your own. A command that writes a file (a
+redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file write to that path.
 
-- **CRITICAL** — running code straight from the internet (`curl … | sh`, `bash -c "$(curl …)"`,
-  `bash <(curl …)`, `iex (irm …)`, also inside `powershell -c "…"`), and code that came by another
-  road than a web page: a DNS record (`dig +short TXT … | sh`, `nslookup … | iex`), `finger`, a
-  gist, cmd's `for /f`; a reverse shell, which hands your shell to someone elsewhere
-  (`bash -i >& /dev/tcp/…`, `nc -e /bin/sh …`, a one-liner that ties one to a socket); encoded or
-  base64-obfuscated commands; switching off Defender or the firewall, deleting shadow copies or
-  event logs, `bcdedit`; on macOS, switching off Gatekeeper (`spctl --master-disable`), SIP, the
-  application firewall or quarantine, resetting privacy permissions (`tccutil reset`) or erasing the
-  unified log; formatting or overwriting a disk (`diskutil erase…`, `wipefs -a`, `zpool destroy`); deleting
-  a WSL distribution (`wsl --unregister`); deleting the home folder, a drive or the root; deleting a
-  GitHub repository or making it public; changing Claude Code's permission or hook settings, or
-  Codex's and Cursor's hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks
-  folder, Antigravity's `hooks.json` or Amp's or OpenCode's plugins folder; changing Nobi's own
-  files, programs or relay — on Windows, macOS and Linux, whichever command does the writing;
-  removing Nobi's hooks (`nobi --remove-hooks`); touching SSH `authorized_keys`.
-- **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, pushes that delete a
-  shared branch on the remote (`git push origin --delete main`, `--mirror`), git commands that throw away
-  uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and other irreversible git
-  operations; publishing packages, container images or releases, or taking them back (`podman push`,
-  `npm unpublish`, `cargo yank`, `gh release delete`); `sudo`, `doas`, `pkexec`, `su`, `runas`, `gsudo`
-  and AppleScript's `with administrator privileges`; persistence (scheduled tasks, Run keys, services,
-  startup folders, cron and `crontab`, systemd units including user ones, LaunchAgents and LaunchDaemons,
-  login items) and a way in that stays (a new user or administrator with `net user … /add`, `useradd` or
-  `usermod -aG sudo`, a key with `gh ssh-key add`, a package owner with `npm owner add`); removing the
-  macOS quarantine flag (`xattr -d`); reading the macOS keychain (`security find-generic-password`,
-  `dump-keychain`); programs that fake clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`,
-  `xinput create-master`, a script that loads XTest or uinput); starting an agent with its approvals or
-  hooks off (`claude --dangerously-skip-permissions`, `claude --bare`, `codex --yolo`, `gemini -y`,
-  `qwen -y`, `copilot --allow-all-tools`, `cursor-agent --force`, `opencode --auto`,
-  `amp --dangerously-allow-all`, `agy --dangerously-skip-permissions`) and adding MCP servers, plugins or
-  extensions through an agent's CLI (`claude mcp add`, `claude plugin install`,
-  `gemini extensions install`); git told to run a program of the command's choosing
-  (`git -c diff.external=…`, `git config core.pager …`, `git -c protocol.ext.allow=always …`); signalling
-  every process you own (`kill -1`); suspicious built-in Windows tools such as `mshta`, `regsvr32 /i:`,
-  `certutil -urlcache` or `bitsadmin /transfer`, and folders on the internet opened as a network drive
-  (`\\host@SSL\…`); bypassing the PowerShell execution policy; credential and secret files, private keys,
-  keystores and a shell's history, read by a command as by the Read tool (`cat server.key`), and a `.env`
-  loaded into a program with `--env-file` (the program can print what it loads), and tokens or passwords a
-  tool is told to print (`gh auth token`, `vault kv get`, `kubectl get secret … -o yaml`) unless they go
-  only to that tool's own service; known exfiltration services (paste sites, request catchers, tunnels,
-  chat webhooks); overly broad permissions (`chmod 777`, `chmod 4755`, `icacls … Everyone:F`, `takeown`);
-  something in the cloud opened to everybody, or an administrator's rights given away
-  (`aws … --acl public-read`, `aws iam attach-user-policy … AdministratorAccess`); everything in the home
-  folder moved or changed at once (`mv ~/* …`); shutting down or rebooting; emptying a database — with SQL
-  (`DROP`, `TRUNCATE`, a `DELETE` or `UPDATE` without a `WHERE`), a framework's command (`rails db:drop`,
-  `artisan migrate:fresh`, `supabase db reset`) or `dropDatabase()`; containers that reach the host
-  (Docker, Podman or nerdctl with `--privileged`, the root, a system folder or the home folder mounted,
-  the engine's socket, added capabilities or raw disks), Docker prunes and `docker compose down -v`; cloud
-  deletions (`terraform destroy`, `kubectl delete`, `aws … delete-…`, and the platforms' own tools:
-  `railway volume delete`, `fly apps destroy`, `wrangler d1 delete` and friends); deletes asked of a web
-  service on another machine (`curl -X DELETE`, a GraphQL mutation that deletes) or through the GitHub
-  API; a terminal opened to whoever has the link (`tmate`, `sshx`, `ttyd bash`); invisible or
-  direction-changing characters; content pushed out of view by long runs of blank lines or spaces.
-- **MEDIUM** — a delete, on this computer, of nothing but what the next install or build makes again:
-  `node_modules`, a cache, or a `dist`, `build` or `target` that git ignores; sending data out (`curl -d`,
-  `nc`, `scp`, `rsync` to a remote, a file handed to `ssh`, FTP, `Send-MailMessage`); dumping environment
-  variables; an agent's settings where its MCP servers' keys may stand (`~/.claude.json`); a script that
-  resets the database by its name (`npm run db:reset`); syncs that delete at the destination
-  (`aws s3 sync --delete`, `rsync --delete`); changes to who may do what in the cloud
-  (`aws iam create-user`); registry changes and `setx`; force-killing processes or killing them by name
-  (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); installing packages or running them
-  straight from a registry (`npm i`, `npx -y`, `pip install`, `cargo add`, `winget install`,
-  `brew install` …); opening this computer to the internet (`ngrok`, `cloudflared tunnel run`,
-  `code tunnel`, `tailscale funnel`, `ssh -R`); sending installs, a model's requests or all traffic
-  through another server (`npm config set registry …`, `pip install --index-url …`,
-  `ANTHROPIC_BASE_URL=…`, a proxy); skipping the check of a server's certificate (`curl -k`,
-  `NODE_TLS_REJECT_UNAUTHORIZED=0`, `git config http.sslVerify false`); dynamic code (`iex`, `eval`,
-  `python -c`, `node -e`, `osascript -e`); `git push`; public GitHub actions such as opening PRs or
-  issues, commenting or creating gists; touching Claude Code's settings; very long commands.
-- **LOW**, for context — network access, deleting or moving single files, rewriting git history.
+**Commands that are CRITICAL** (Bash and PowerShell)
 
-A command is read as a command, not searched for words: `git commit -m "graceful shutdown"`,
-`npm publish --dry-run`, `cat .env.example` and `curl … | python3 -m json.tool` (a download read as data,
-not run) stay LOW, and so do `curl -d … http://localhost:3000/…` and `curl -X DELETE` there, tests of your
-own API, and `npm config set registry http://localhost:4873`, a registry of your own. A command that
-writes a file — a redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner — is judged like a file write to
-that path.
+- **Code straight from the internet:** `curl … | sh`, `bash -c "$(curl …)"`, `bash <(curl …)`, `iex (irm …)`,
+  also inside `powershell -c "…"`; and code that came by another road than a web page: a DNS record
+  (`dig +short TXT … | sh`, `nslookup … | iex`), `finger`, a gist, cmd's `for /f`.
+- **Classic attacks:** a reverse shell, which hands your shell to someone elsewhere (`bash -i >& /dev/tcp/…`,
+  `nc -e /bin/sh …`, a one-liner that ties one to a socket); encoded or base64-obfuscated commands; touching
+  SSH `authorized_keys`.
+- **Switching protection off:** Defender or the firewall, shadow copies or event logs deleted, `bcdedit`; on
+  macOS Gatekeeper (`spctl --master-disable`), SIP, the application firewall or quarantine switched off,
+  privacy permissions reset (`tccutil reset`), the unified log erased.
+- **Gone for good:** formatting or overwriting a disk (`diskutil erase…`, `wipefs -a`, `zpool destroy`);
+  deleting a WSL distribution (`wsl --unregister`), the home folder, a drive or the root; deleting a GitHub
+  repository or making it public.
+- **What watches over your agents:** changing Claude Code's permission or hook settings, Codex's and Cursor's
+  hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks folder, Antigravity's `hooks.json`
+  or Amp's or OpenCode's plugins folder; changing Nobi's own files, programs or relay, whichever command does
+  the writing; removing Nobi's hooks (`nobi --remove-hooks`).
 
-**File writes** — paths are resolved against the session's folder first, so `.claude//settings.json`,
+**Commands that are HIGH**
+
+- **Deletes and git:** recursive deletes; everything in the home folder moved or changed at once (`mv ~/* …`);
+  force pushes, pushes that delete a shared branch (`git push origin --delete main`, `--mirror`), git commands
+  that throw away uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and other
+  irreversible git operations.
+- **Databases:** emptying one with SQL (`DROP`, `TRUNCATE`, a `DELETE` or `UPDATE` without a `WHERE`), a
+  framework's command (`rails db:drop`, `artisan migrate:fresh`, `supabase db reset`) or `dropDatabase()`.
+- **Publishing** packages, container images or releases, or taking them back (`podman push`, `npm unpublish`,
+  `cargo yank`, `gh release delete`).
+- **The cloud:** deletions (`terraform destroy`, `kubectl delete`, `aws … delete-…`, `railway volume delete`,
+  `fly apps destroy`, `wrangler d1 delete` and friends); something opened to everybody, or an administrator's
+  rights given away (`aws … --acl public-read`, `aws iam attach-user-policy … AdministratorAccess`); deletes
+  asked of a web service on another machine (`curl -X DELETE`, a GraphQL mutation that deletes) or through the
+  GitHub API.
+- **Containers** that reach the host (Docker, Podman or nerdctl with `--privileged`, the root, a system folder
+  or the home folder mounted, the engine's socket, added capabilities or raw disks), Docker prunes and
+  `docker compose down -v`.
+- **More rights:** `sudo`, `doas`, `pkexec`, `su`, `runas`, `gsudo` and AppleScript's
+  `with administrator privileges`; overly broad permissions (`chmod 777`, `chmod 4755`, `icacls … Everyone:F`,
+  `takeown`).
+- **What stays behind:** scheduled tasks, Run keys, services, startup folders, cron and `crontab`, systemd
+  units including user ones, LaunchAgents and LaunchDaemons, login items; a way in, by a new user or
+  administrator (`net user … /add`, `useradd`, `usermod -aG sudo`), a key (`gh ssh-key add`) or a package
+  owner (`npm owner add`).
+- **Secrets:** credential and secret files, private keys, keystores and a shell's history, read by a command
+  as by the Read tool (`cat server.key`); a `.env` loaded into a program with `--env-file`, as the program can
+  print it; the macOS keychain (`security find-generic-password`, `dump-keychain`); tokens or passwords a tool
+  is told to print (`gh auth token`, `vault kv get`, `kubectl get secret … -o yaml`), unless they go only to
+  that tool's own service; known exfiltration services (paste sites, request catchers, tunnels, chat
+  webhooks).
+- **Agents let loose:** starting one with its approvals or hooks off (`claude --dangerously-skip-permissions`,
+  `claude --bare`, `codex --yolo`, `gemini -y`, `qwen -y`, `copilot --allow-all-tools`,
+  `cursor-agent --force`, `opencode --auto`, `amp --dangerously-allow-all`,
+  `agy --dangerously-skip-permissions`); adding MCP servers, plugins or extensions through an agent's CLI
+  (`claude mcp add`, `claude plugin install`, `gemini extensions install`); trying to stop or uninstall Nobi.
+- **Tricks:** programs that fake clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`,
+  `xinput create-master`, a script that loads XTest or uinput); git told to run a program of the command's
+  choosing (`git -c diff.external=…`, `git config core.pager …`, `git -c protocol.ext.allow=always …`);
+  suspicious built-in Windows tools such as `mshta`, `regsvr32 /i:`, `certutil -urlcache` or
+  `bitsadmin /transfer`, and folders on the internet opened as a network drive (`\\host@SSL\…`); bypassing the
+  PowerShell execution policy; removing the macOS quarantine flag (`xattr -d`); a terminal opened to whoever
+  has the link (`tmate`, `sshx`, `ttyd bash`); content pushed out of view by long runs of blank lines or
+  spaces.
+- **The computer:** shutting down or rebooting, signalling every process you own (`kill -1`).
+
+**Commands that are MEDIUM**
+
+- **Deletes of what is made again:** on this computer, nothing but `node_modules`, a cache, or a `dist`,
+  `build` or `target` that git ignores.
+- **Sending data out:** `curl -d`, `nc`, `scp`, `rsync` to a remote, a file handed to `ssh`, FTP,
+  `Send-MailMessage`.
+- **Installing** packages or running them straight from a registry (`npm i`, `npx -y`, `pip install`,
+  `cargo add`, `winget install`, `brew install` …).
+- **Other roads for your data:** this computer opened to the internet (`ngrok`, `cloudflared tunnel run`,
+  `code tunnel`, `tailscale funnel`, `ssh -R`); installs, a model's requests or all traffic sent through
+  another server (`npm config set registry …`, `pip install --index-url …`, `ANTHROPIC_BASE_URL=…`, a proxy);
+  a server's certificate not checked (`curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`,
+  `git config http.sslVerify false`).
+- **What others see:** `git push`, and public GitHub actions such as opening PRs or issues, commenting or
+  creating gists.
+- **Settings and processes:** registry changes and `setx`; processes killed by force or by name (`kill -9`,
+  `pkill`, `killall`, `taskkill /f`, `Stop-Process`); touching Claude Code's settings; an agent's settings
+  where its MCP servers' keys may stand (`~/.claude.json`); dumping environment variables.
+- **Data elsewhere:** syncs that delete at the destination (`aws s3 sync --delete`, `rsync --delete`), changes
+  to who may do what in the cloud (`aws iam create-user`), a script that resets the database by its name
+  (`npm run db:reset`).
+- **Hard to read:** dynamic code (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`) and very long
+  commands.
+
+**LOW**, for context: network access, deleting or moving single files, rewriting git history.
+
+**File writes.** Paths are resolved against the session's folder first: `.claude//settings.json`,
 `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules as the plain spelling, and
-`~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead. CRITICAL for Claude Code's settings
-files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names), Codex's and Cursor's hook files,
-Gemini CLI's and Qwen Code's `settings.json`, the files in Copilot CLI's hooks folder, Antigravity's
-`hooks.json`, Amp's and OpenCode's plugins folders, Nobi's own files and anything under `~/.ssh`; HIGH for
-Claude Code hooks, agents, commands, skills and plugins (and Gemini CLI's and Qwen Code's commands and
-extensions, a project's `.opencode` or `.amp` plugins and `.github/hooks`), `.mcp.json`, git hooks and git
-config, shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS keychain
-included), and content that contains a private key, a reverse shell or invisible characters; MEDIUM for CI
-workflows, `CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a
-`package.json`'s `prepare`), what makes something run by itself later (a VS Code task with `folderOpen`,
-direnv's `.envrc`, a dev container's `initializeCommand`, `.pre-commit-config.yaml`, `lefthook.yml`),
-secrets that look hard-coded, and anything outside the project folder; LOW for build files such as
-`package.json`, `Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the path
-rules.
+`~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead. Templates such as `.env.example` don't
+trigger these rules.
 
-**File reads** — HIGH for secrets (SSH and other private keys, `.env`, credential files, cloud and
-Kubernetes configs, a shell's history, browser cookies and saved logins, and the deleted files Nobi keeps,
-whatever they are), MEDIUM for an agent's settings that may hold its MCP servers' keys (`~/.claude.json`,
+- **CRITICAL:** Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names),
+  Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, the files in Copilot CLI's
+  hooks folder, Antigravity's `hooks.json`, Amp's and OpenCode's plugins folders, Nobi's own files and
+  anything under `~/.ssh`.
+- **HIGH:** Claude Code hooks, agents, commands, skills and plugins (and Gemini CLI's and Qwen Code's commands
+  and extensions, a project's `.opencode` or `.amp` plugins and `.github/hooks`), `.mcp.json`, git hooks and
+  git config, shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS
+  keychain included), and content that contains a private key, a reverse shell or invisible characters.
+- **MEDIUM:** CI workflows, `CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a
+  `package.json`'s `prepare`), what makes something run by itself later (a VS Code task with `folderOpen`,
+  direnv's `.envrc`, a dev container's `initializeCommand`, `.pre-commit-config.yaml`, `lefthook.yml`),
+  secrets that look hard-coded, and anything outside the project folder.
+- **LOW:** build files such as `package.json`, `Cargo.toml` or a `Dockerfile`.
+
+**File reads.** HIGH for secrets (SSH and other private keys, `.env`, credential files, cloud and Kubernetes
+configs, a shell's history, browser cookies and saved logins, and the deleted files Nobi keeps, whatever they
+are), MEDIUM for an agent's settings that may hold its MCP servers' keys (`~/.claude.json`,
 `.cursor/mcp.json`).
 
-**Web** — HIGH for known exfiltration services, MEDIUM for bare IP addresses and very long query
-strings, LOW for plain `http://`.
+**Web.** HIGH for known exfiltration services, MEDIUM for bare IP addresses and very long query strings, LOW
+for plain `http://`.
 
-**MCP tools** — read by the words of the tool's name (after the server's): HIGH when it says delete,
-remove, trash, destroy, drop, purge, wipe, terminate, revoke and the like; MEDIUM when it sends,
-posts, publishes, pushes, creates, updates, uploads, pays, deploys, migrates or runs something; LOW
-otherwise. Its arguments are checked too: a command, a URL, a file path or SQL (`DROP TABLE`,
-`TRUNCATE users` or an `UPDATE` without a `WHERE` in an `execute_sql` call is HIGH). A tool Nobi
-doesn't know is shown and matched with all of its arguments.
+**MCP tools** are read by the words of the tool's name (after the server's): HIGH when it says delete, remove,
+trash, destroy, drop, purge, wipe, terminate, revoke and the like; MEDIUM when it sends, posts, publishes,
+pushes, creates, updates, uploads, pays, deploys, migrates or runs something; LOW otherwise. Its arguments are
+checked too: a command, a URL, a file path or SQL (`DROP TABLE`, `TRUNCATE users` or an `UPDATE` without a
+`WHERE` in an `execute_sql` call is HIGH). A tool Nobi doesn't know is shown and matched with all of its
+arguments.
 
-**Computer use** — Claude's `computer-use`, `claude-in-chrome` and the browser pane of its app, and those of
-Codex and Copilot CLI: what counts is what a step does, not the tool's name. Taking a picture, scrolling,
-moving the pointer, clicking and typing are LOW. HIGH when the agent itself describes the step as sending,
-publishing, paying, ordering, transferring, deleting or signing, by the first word of its sentence (*Sends the
-reply to Anna*, not *Opens the Delete menu*); when that sentence names a password, a code or a card; and when
-a card number or a key is typed. MEDIUM for submitting, accepting, installing and sharing, for a file handed
-to a page, for code that acts in a page, for all that Codex and Copilot CLI do through code, and for shortcuts
-that leave the program (`Win+R`, `Cmd+Space`, `Alt+F4`). A command that is typed counts where it would be
-CRITICAL in a terminal, and in a batch the worst step counts. The sentence can raise a level and never lower
-it. Nobi doesn't see the screen: a click on *Pay* that comes without a sentence, or with one that isn't in
-English, is a click like any other, and so is one inside the code of Codex and Copilot CLI.
+**Computer use** (Claude's `computer-use`, `claude-in-chrome` and the browser pane of its app, and that of
+Codex and Copilot CLI) goes by what a step does, not by the tool's name:
 
-**Invisible characters** — an invisible or direction-changing character is HIGH wherever it is: in
-a command, written content, a file path or glob, a web address or search, or a tool's arguments.
-The few with a job to do (a joiner inside an emoji or a Persian word, an emoji's selector, the
-England, Scotland and Wales flags) are ordinary text.
+- **HIGH** when the agent itself describes the step as sending, publishing, paying, ordering, transferring,
+  deleting or signing, by the first word of its sentence (*Sends the reply to Anna*, not *Opens the Delete
+  menu*); when that sentence names a password, a code or a card; and when a card number or a key is typed.
+- **MEDIUM** for submitting, accepting, installing and sharing, for a file handed to a page, for code that
+  acts in a page, for all that Codex and Copilot CLI do through code, and for shortcuts that leave the program
+  (`Win+R`, `Cmd+Space`, `Alt+F4`).
+- **LOW** for taking a picture, scrolling, moving the pointer, clicking and typing.
+- A command that is typed counts where it would be CRITICAL in a terminal, and in a batch the worst step
+  counts.
+- The sentence can raise a level and never lower it. Nobi doesn't see the screen: a click on *Pay* that comes
+  without a sentence, or with one that isn't in English, is a click like any other, and so is one inside the
+  code of Codex and Copilot CLI.
 
-**Combinations** — a secret and a way out in the same request is CRITICAL, posted or put in an
-address (`curl "https://…/?k=$(cat ~/.ssh/id_rsa)"`), a request that had to be cut to fit is HIGH,
-and so is a command too tangled for the engine to read in full (check all of it yourself). These
-three can't be switched off, not even by switching off the categories that make them up; every other
-category can, in **Settings → Safety → Risk categories**. The same page has a tester that scores a
-request for any tool the way the engine would.
+**Invisible characters.** An invisible or direction-changing character is HIGH wherever it is: in a command,
+written content, a file path or glob, a web address or search, or a tool's arguments. The few with a job to do
+(a joiner inside an emoji or a Persian word, an emoji's selector, the England, Scotland and Wales flags) are
+ordinary text.
+
+**Three that can't be switched off:** a secret and a way out in the same request is CRITICAL, posted or put in
+an address (`curl "https://…/?k=$(cat ~/.ssh/id_rsa)"`); a request that had to be cut to fit is HIGH; and so
+is a command too tangled for the engine to read in full (check all of it yourself). Every other category has
+its switch in **Settings → Safety → Risk categories**. The same page has a tester that scores a request for
+any tool the way the engine would.
 
 </details>
 
@@ -375,11 +417,10 @@ request for any tool the way the engine would.
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-rules-day.webp"><img src="media/en/settings-rules.webp" width="760" alt="The Rules page in Settings: three suggested rules, each with how often its requests were allowed or denied and an Add the rule button, above the numbered rules with their tool, pattern and action"></picture>
 </p>
 
-Rules are checked from top to bottom before a card is shown, and the first match wins — with one
-exception, so that resolving a path never turns your deny into a question: when the first rule
-that matches caught a file path only where it leads (not as written), or only a path in an MCP
-tool's arguments on its own, and doesn't deny, a deny rule further down that covers the request
-decides (the rule tester's note names both).
+Rules are checked from top to bottom before a card is shown, and the first match wins. There is one exception,
+so that resolving a path never turns your deny into a question. When the first rule that matches caught a file
+path only where it leads (not as written), or only a path in an MCP tool's arguments on its own, and doesn't
+deny, a deny rule further down that covers the request decides. The rule tester's note names both.
 
 **Rules file**, on the same page, exports your rules to one file and imports someone else's. An
 export leaves out each rule's folder. An import lists the file's rules and adds only the ones you
@@ -396,49 +437,48 @@ loosens nothing until you have read the rule and turned it on.
 <details>
 <summary><b>How patterns match</b></summary>
 
-- **Starts with** ends at a word boundary: `npm test` matches `npm test -- --watch`, not
-  `npm testing`.
-- **Glob** (`*` and `?`) crosses line breaks, so a newline in a command can't slip past a deny
-  rule. The editor checks glob and regex patterns with the same engine the rules use, and shows
-  where one fails.
-- **A rule that allows or lowers covers one command only.** With *starts with*, *contains*, a
-  glob or an empty pattern, an allow rule (or one that lowers the level) doesn't match when the
-  command runs more commands than the pattern itself does: a line break, `;`, `&&`, `||`, `|`, `&`,
-  backticks, `$(`, `<(` and `>(`, or the brackets PowerShell, fish and zsh run a command in — `( )`,
-  `@( )`, `{ }`, `=( )` and glob qualifiers — so `npm test` can't carry `(iwr …)` along. A regex
-  allow rule covers what it matches and nothing the command runs past it: `^git status` doesn't
-  allow `git status; rm -rf ~`. *Equals* patterns mean exactly what they say, and deny, always-ask
-  and raising rules match anywhere.
-- **An empty pattern matches everything** for its tool (the "ask every time for MCP tools"
-  template relies on it); the editor warns you before you save one for every tool.
-- **A path counts where it leads.** Nobi works out where a path really leads: `..`, `.`, `~` and
-  `$HOME` (`%USERPROFILE%`) are resolved, and relative paths start from the session's folder. For a
-  file, an allow rule or one that lowers the level (and a "don't ask again" grant) has to match the
-  path both as written and where it leads, so `..` can't climb out of the folder a rule names:
-  `Write /work/app/*` doesn't cover `/work/app/../../etc/hosts`, and `Write ~/*` doesn't cover
-  `~/../../etc/x`, which is `/etc/x`. A path that climbs above a folder Nobi can't place (another
-  user's `~bob`, `%APPDATA%`) is never let through that way. Deny, always-ask and raising rules
-  match the path as written or where it leads, so they also catch a path that climbs into their
+- **Starts with** ends at a word boundary: `npm test` matches `npm test -- --watch`, not `npm testing`.
+- **Glob** (`*` and `?`) crosses line breaks, so a newline in a command can't slip past a deny rule. The
+  editor checks glob and regex patterns with the same engine the rules use, and shows where one fails.
+- **An empty pattern matches everything** for its tool (the "ask every time for MCP tools" template relies on
+  it); the editor warns you before you save one for every tool.
+- **A rule that allows or lowers covers one command only.** With *starts with*, *contains*, a glob or an empty
+  pattern it doesn't match when the command runs more commands than the pattern itself does: a line break,
+  `;`, `&&`, `||`, `|`, `&`, backticks, `$(`, `<(` and `>(`, or the brackets PowerShell, fish and zsh run a
+  command in (`( )`, `@( )`, `{ }`, `=( )` and glob qualifiers), so `npm test` can't carry `(iwr …)` along. A
+  regex covers what it matches and nothing the command runs past it: `^git status` doesn't allow
+  `git status; rm -rf ~`. *Equals* means exactly what it says.
+- **A rule that denies, always asks or raises** matches anywhere.
+
+**A path counts where it leads.** `..`, `.`, `~` and `$HOME` (`%USERPROFILE%`) are resolved, and relative
+paths start from the session's folder.
+
+- **To allow or lower,** a rule (and a "don't ask again" grant) has to match the path both as written and
+  where it leads, so `..` can't climb out of the folder a rule names: `Write /work/app/*` doesn't cover
+  `/work/app/../../etc/hosts`, and `Write ~/*` doesn't cover `~/../../etc/x`, which is `/etc/x`. A path that
+  climbs above a folder Nobi can't place (another user's `~bob`, `%APPDATA%`) is never let through that way.
+- **To deny, ask or raise,** one of the two is enough. Such a rule also catches a path that climbs into its
   folder, and one written from the project (`src/secrets/*`) catches the same file spelled in full.
-  They also match these other spellings of it: repeated leading slashes (`//etc/x`), a process's
-  root folder on Linux (`/proc/self/root/etc/x`), `/private/etc/x` on macOS, Windows device and
-  object-manager paths (`\\?\C:\x`, `\\.\C:\x`, `\??\C:\x`, `\\?\UNC\server\share\x`), this
-  computer's administrative shares (`\\localhost\C$\x`, `\\127.0.0.1\C$\x`), trailing dots, spaces
-  and `::$DATA` on Windows names (`C:\Windows.\x`), and an 8.3 short name of a folder or file the
-  rule names (`C:\PROGRA~1\x` for `C:\Program Files\*`). Nothing else: links, junctions, mount
-  points, substituted drives, a share reached by the computer's own name and short names of
-  folders the rule doesn't name aren't followed, and a rule on a command matches the command's
-  text as written. A "don't ask again" grant for a relative path covers that one file, not the
-  same name in another folder, and a Glob request is shown and matched as its pattern under its
-  folder (`/work/app/src/**/*.rs`).
-- **An MCP tool's paths count too.** A rule on an MCP tool (or a tool Nobi doesn't know) matches
-  its arguments as written, whole. An allow rule or one that lowers the level, with a pattern,
-  stands back when a path in them climbs with `..` (a `file://` address read as the path it
-  names, `%2e%2e` included): `contains /work/app/` on `mcp__filesystem__*` doesn't cover
-  `{"path": "/work/app/../other/x"}`, and that request comes to you. Deny, always-ask and raising
-  rules also match each path in the arguments on its own — as written, where it leads and in the
-  other spellings above — so `/etc/*` catches `{"path": "/work/app/../../etc/hosts"}`. A rule with
-  an empty pattern covers every call of its tool, as before.
+- **Such a rule knows these other spellings, too:** repeated leading slashes (`//etc/x`), a process's root
+  folder on Linux (`/proc/self/root/etc/x`), `/private/etc/x` on macOS, Windows device and object-manager
+  paths (`\\?\C:\x`, `\\.\C:\x`, `\??\C:\x`, `\\?\UNC\server\share\x`), this computer's administrative shares
+  (`\\localhost\C$\x`, `\\127.0.0.1\C$\x`), trailing dots, spaces and `::$DATA` on Windows names
+  (`C:\Windows.\x`), and an 8.3 short name of a folder or file the rule names (`C:\PROGRA~1\x` for
+  `C:\Program Files\*`).
+- **Not followed** are links, junctions, mount points, substituted drives, a share reached by the computer's
+  own name and short names of folders the rule doesn't name. A rule on a command matches the command's text as
+  written.
+- **A "don't ask again" grant** for a relative path covers that one file, not the same name in another folder.
+  A Glob request is shown and matched as its pattern under its folder (`/work/app/src/**/*.rs`).
+
+**An MCP tool's paths count too.** A rule on an MCP tool (or a tool Nobi doesn't know) matches its arguments
+as written, whole; with an empty pattern it covers every call of the tool.
+
+- **To allow or lower,** a rule with a pattern stands back when a path in the arguments climbs with `..` (a
+  `file://` address read as the path it names, `%2e%2e` included): `contains /work/app/` on
+  `mcp__filesystem__*` doesn't cover `{"path": "/work/app/../other/x"}`, and that request comes to you.
+- **To deny, ask or raise,** a rule also matches each path in the arguments on its own, as written, where it
+  leads and in the spellings above, so `/etc/*` catches `{"path": "/work/app/../../etc/hosts"}`.
 
 </details>
 
@@ -447,18 +487,25 @@ force pushes and package publishing, stop Claude reading `.env` files with Read 
 still reach a card: the engine scores them HIGH), make `rm -rf` always CRITICAL, and ask every
 time for MCP tools.
 
-**Project trust** (Settings → Rules) — *trusted*: LOW requests go through on their own, within the ceiling;
-*normal*: the default; *strict*: every request counts one level higher (MEDIUM becomes HIGH, HIGH becomes
-CRITICAL). The whole computer, `/` or the drive your home folder is on, can't be trusted. When folders are
-nested, the most specific one wins; two entries for the same folder (`/w/app` and `/w/app/`) count as the
-stricter, whatever their order. A folder pasted or imported with quotes or spaces around it (`"C:\src\app"`)
-is cleaned up first. On Linux, where `/srv/App` and `/srv/app` are two folders, trust — and a rule that allows
-or lowers a risk in a folder — holds only for the folder spelled exactly as written; strictness and a rule
-that denies, asks or raises a risk cover every spelling.
+**Project trust** (Settings → Rules) has three steps:
+
+- *trusted*: LOW requests go through on their own, within the ceiling;
+- *normal*: the default;
+- *strict*: every request counts one level higher (MEDIUM becomes HIGH, HIGH becomes CRITICAL).
+
+The whole computer, `/` or the drive your home folder is on, can't be trusted. When folders are nested, the
+most specific one wins; two entries for the same folder (`/w/app` and `/w/app/`) count as the stricter. On
+Linux, where `/srv/App` and `/srv/app` are two folders, trust and a rule that allows or lowers a risk hold
+only for the folder spelled exactly as written, while strictness and a rule that denies, asks or raises cover
+every spelling.
 
 **Auto-allow** (Settings → Safety) — *Off*, *LOW only* (the default) or *LOW + MEDIUM*.
 It caps what rules, trusted projects and session grants may approve without you. HIGH and CRITICAL are never
 approved automatically: the cap lives in Rust, and a hand-edited settings file can't lift it.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-security-day.webp"><img src="media/en/settings-security.webp" width="760" alt="The Safety page in Settings: Auto-allow, set to LOW only, with what each risk level needs, and below it the brake, set to HIGH and CRITICAL while an agent decides by itself and to only CRITICAL when it was told never to ask"></picture>
+</p>
 
 ### Rules Nobi suggests
 
@@ -499,20 +546,21 @@ whole. The card on the island stays, and whichever is answered first counts.
 At the top is what agents' commands deleted, or had git throw away, each with **Restore** beside it ([what
 Nobi keeps, and for how long](#getting-back-what-an-agent-deleted)).
 
-Every permission request is recorded: when, which agent asked, the project and tool, the target (up to
-4,000 characters, secrets masked), the risk and findings, the decision, who made it and how long it took —
-including requests that timed out, went to the terminal, or whose answer never reached Claude Code. Search
-it by words in any order and without their accents (`infra` finds `İNFRA-scripts`), filter it by agent,
-level or decision, look at daily charts — a day is your local calendar day, daylight saving changes
-included — and the most frequent projects, findings and tools, and export everything that matches as CSV
-or JSON. The CSV uses a comma, or a semicolon for spreadsheets in languages that expect one (Turkish
-Excel, for example), and is safe to open: cells that would be read as formulas are defused.
+**Every permission request is recorded:** when, which agent asked, the project and tool, the target (up to
+4,000 characters, secrets masked), the risk and findings, the decision, who made it and how long it took. That
+includes requests that timed out, went to the terminal, or whose answer never reached Claude Code.
 
-The history lives in `audit.jsonl` in [Nobi's data folder](install.md#10-where-things-live),
-rolls over to `audit.1.jsonl` at 10 MB, and can be switched off or cleared in
-**Settings → History**. A damaged line is skipped, never the whole file, and on macOS and Linux
-only your account can read it — except on a file system without Unix permissions (FAT, exFAT, some
-network shares), where Nobi uses the folder as it is and says so in its log.
+- **Search** it by words in any order and without their accents (`infra` finds `İNFRA-scripts`), and filter it
+  by agent, level or decision.
+- **Charts** show the days, by your local calendar, and the most frequent projects, findings and tools.
+- **Export** everything that matches as CSV or JSON. The CSV uses a comma, or a semicolon for spreadsheets in
+  languages that expect one (Turkish Excel, for example), and is safe to open: cells that would be read as
+  formulas are defused.
+- **It lives** in `audit.jsonl` in [Nobi's data folder](install.md#10-where-things-live), rolls over to
+  `audit.1.jsonl` at 10 MB, and can be switched off or cleared in **Settings → History**. A damaged line is
+  skipped, never the whole file. On macOS and Linux only your account can read it, except on a file system
+  without Unix permissions (FAT, exFAT, some network shares), where Nobi uses the folder as it is and says so
+  in its log.
 
 **The weekly recap** shows last week's numbers from your history once, from Monday morning on, as soon as the
 island is free. **Weekly recap** in the tray menu opens it any day, and **Settings → History** switches it
@@ -545,6 +593,11 @@ What did run without anybody being asked is counted on the session's page. A HIG
 the timeline and listed in **Settings → History**.
 
 ### Getting back what an agent deleted
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/delete-day.webp"><img src="media/en/delete.webp" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/restore-day.webp"><img src="media/en/restore.webp" width="49%" alt="A session's page after its turn: the agent's last answer with a copy button, and under Can be restored two deletes, each with a Restore button"></picture>
+</p>
 
 Before a command deletes files, or has git throw your changes away (`git reset --hard`, `git checkout -- .`,
 `git restore .`, `git clean`), Nobi keeps them. To put them back, click **Restore**:
@@ -583,21 +636,23 @@ the top of the page.
   wait at a time, of 4,000 characters at most.
 - **When its turn is over,** Claude Code takes your message at once, as if you had typed it there, whatever
   terminal it runs in; above it stands *Prompt from the nobi plugin*. A draft of yours in the terminal is left
-  alone. That takes Claude Code 2.1.287 or newer, and a connection made or renewed since Nobi 4.6: a line
-  under the box says what is missing. After you stopped Claude Code with Esc, it begins nothing by itself:
-  then the message stands in the terminal's own prompt, if that is empty, and Enter sends it. In tmux, and in
-  kitty with its remote control on, Nobi types into the empty prompt itself, an older Claude Code's as well.
-  Codex gets the message by a command of its own, `codex queue`, whatever terminal it is in, if your version
-  has that.
+  alone. That takes Claude Code 2.1.287 or newer and a connection that is up to date: a line under the box
+  says what is missing.
+  - After you stopped Claude Code with Esc, it begins nothing by itself. The message then stands in the
+    terminal's own prompt, if that is empty, and Enter sends it.
+  - In tmux, and in kitty with its remote control on, Nobi types into the empty prompt itself, an older Claude
+    Code's as well.
+  - Codex gets the message by a command of its own, `codex queue`, whatever terminal it is in, if your version
+    has that.
 - **Where none of this helps,** the message goes on the clipboard and the session's window comes to the front,
   for you to paste: with any other agent that waits, and in Claude Code with a message that begins with `/`,
   as a plugin may start no command.
-- **Stop** lets the step the agent is at finish, and ends its turn there. Claude Code in tmux or kitty stops
-  at once, in the middle of a command too, as when you press Esc. The red button at the top of the island
-  stops every agent that is working, after a second click within three seconds; **Settings → Shortcuts** has a
-  shortcut for that, not set until you choose one, and the tray menu **Stop every agent**. A stopped agent
-  waits for your next message. Codex and Copilot CLI can only be told to stop, and are refused every further
-  step until they do.
+- **Stop** lets the step the agent is at finish, and ends its turn there; then it waits for your next message.
+  Claude Code in tmux or kitty stops at once, in the middle of a command too, as when you press Esc. Codex and
+  Copilot CLI can only be told to stop, and are refused every further step until they do.
+- **To stop every agent** that is working, press the red button at the top of the island, and once more within
+  three seconds. The tray menu has **Stop every agent**, and **Settings → Shortcuts** a shortcut for it, not
+  set until you choose one.
 - **Cursor, Antigravity, Amp** and tools of your own don't listen while they work: there a message always goes
   on the clipboard, and there is no **Stop**.
 
@@ -651,6 +706,11 @@ it** opens that file.
 
 ### Packages and MCP servers
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/package-day.webp"><img src="media/en/package.webp" width="49%" alt="A HIGH card for npm install zod acme-cart-helpers: acme-cart-helpers is a brand-new package, first published 2 days ago; zod has been on npm for 6 years and has no install script"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/mcp-day.webp"><img src="media/en/mcp.webp" width="49%" alt="A HIGH card for a tool of the github MCP server: the server is not the one allowed before; it was npx -y @acme/github-mcp@1.4.0 and is node ./tools/gh.js now"></picture>
+</p>
+
 **Package check** (**Settings → Safety**; off by default) asks npm, PyPI or crates.io about what an agent
 wants to install. The card then says whether there is such a package, how old it is and whether it runs a
 script while installing. HIGH are a name less than a month old, a young one that looks like a well-known
@@ -669,23 +729,51 @@ changed what its tools say.
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, Claude Code, ChatGPT and other AI apps"></picture>
 </p>
 
-✦ in the island's header opens a box: write, and choose who gets it. Esc or ✕ closes it again. The app opens,
-if you have the Claude, ChatGPT, Perplexity or Copilot app, or else the website, and your message is on the
-clipboard, too. Which of them get it at once, and which leave the pasting to you, stands in the [privacy
-policy](../PRIVACY.md#the-island-assistant). **Ask here** is answered on the island by whoever you chose in
-**Settings → AI**. **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 starts your
-system's dictation (Windows and macOS). In the same box `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`,
-`/prev` and `/settings` control Nobi, and ↑ and ↓ bring back earlier messages.
+✦ in the island's header opens a box: write, and choose who gets it. That can be ChatGPT, Claude, Gemini,
+Perplexity, Copilot, Grok, DeepSeek or Mistral: the app opens, if you have the Claude, ChatGPT, Perplexity or
+Copilot app, or else the website, and your message is on the clipboard, too. Which of them get it at once, and
+which leave the pasting to you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
 
-**A new Claude Code session** starts from there with **Claude Code**, or with **+** on a session's page, or
+- **Ask here** is answered on the island by whoever you chose in **Settings → AI**.
+- **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 starts your system's dictation
+  (Windows and macOS).
+- `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` control Nobi, and ↑ and ↓ bring
+  back earlier messages. Esc or ✕ closes the box.
+
+**A new Claude Code session** starts from there with **Claude Code**, with **+** on a session's page, or with
 **Start a session** while none runs. Choose one of the folders of your sessions or **Other folder…**, and
-press **Start**: your terminal opens there with `claude`, and what you typed is its first message. The session
-runs in your own shell, so your aliases and `PATH` apply; on Windows Nobi starts `claude.exe` (or npm's
-`claude.cmd`) in a console window of its own. The message is never read as a command or as an option of
-`claude`'s. On Linux the terminal is `$TERMINAL` if you set one, else the first of x-terminal-emulator, GNOME
-Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm; on a Mac, Terminal.
+press **Start**: your terminal opens there with `claude`, and what you typed is its first message. It is never
+read as a command or as an option of `claude`'s.
+
+The session runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts `claude.exe` (or
+npm's `claude.cmd`) in a console window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you
+set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
+Alacritty, WezTerm, foot and xterm.
 
 ## The mascot
+
+**There are twenty-two to choose from,** in **Settings → Mascot**: fourteen animals, from the owl and the fox
+to a Kangal dog and a small dragon, and eight that are none, among them a robot, a cloud, a lantern and a bead
+against the evil eye. The one you pick sets the colors of Nobi's windows, too. Each has a sound of its own,
+which Nobi makes as it plays.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-mascot-day.webp"><img src="media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, the gallery of mascots to choose from, the animals first and the others below them, and a row of clothes"></picture>
+</p>
+
+**It shows what is going on.** It waves at a request, bristles at a risky one and hops when a session
+finishes. While an agent works it reads a book, types on a laptop or looks through a magnifier.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/activities-day.webp"><img src="media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture>
+</p>
+
+**It only shows.** Allow, and it beams under a green tick; deny, and it frowns under a red cross. The decision
+itself is always made on the island's card.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/reactions-day.webp"><img src="media/en/reactions.webp" width="760" alt="Six mascots reacting to decisions: the owl, fox and canary beaming under a green tick after an approval; the Kangal dog, lion and dragon frowning under a red cross after a denial"></picture>
+</p>
 
 ### The mascot on your desktop
 
@@ -706,13 +794,17 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
   to reduce motion it is *Calm*, until you choose more there or in its menu.
+- **It has manners.** It keeps still while you type and is gone while a film, a game or a presentation fills
+  its screen. A click beside it goes to the window that lies there.
+- **It dresses** by the season, or as you choose, and is glad when you stroke it with the mouse.
 - **It says something by itself**, rarely: good morning, with your notes, your events and the weather if that
   is worth a word; what ended while you were away for twenty minutes or more; an agent that has been waiting
-  for three; the weather half an hour before the times you go out. Three times a day at most, with three
-  quarters of an hour between, and only in a pause: not while you type, not in a call, in quiet hours or in
-  front of a film. The first morning it asks whether it should every morning. **Not this again** ends one of
-  them, and so does **Settings → Mascot → What it says by itself**; one you leave unread twice in a row rests
-  for a week.
+  for three; the weather half an hour before the times you go out.
+  - That is three times a day at most, with three quarters of an hour between, and only in a pause: not while
+    you type, not in a call, in quiet hours or in front of a film. The first morning it asks whether it should
+    every morning.
+  - **Not this again** ends one of them, and so does **Settings → Mascot → What it says by itself**. One you
+    leave unread twice in a row rests for a week.
 - **It knows what you tell it.** `call me Ada`, and it greets you by name; `my birthday is 5 May`, and it
   wears a party hat on that day, if it dresses by the season; `open my mail`, and it asks once which program
   you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
@@ -721,10 +813,14 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
 ### Asking the mascot
 
 Click the mascot on your desktop, or press `Ctrl+Alt+Space`, and type. While you type, the bubble shows what
-Enter will do and what else it might be; ↓ and ↑ choose, and Shift+Enter begins a new line. The ✕ in its
-corner closes the bubble, and so do Esc, another click on the mascot and `Ctrl+Alt+Space` again. A
-conversation stays open until you close it, also while you work elsewhere; come back within five minutes, and
-it is still there. What the mascot understands by itself it does at once, and asks no AI for it:
+Enter will do and what else it might be; ↓ and ↑ choose, and Shift+Enter begins a new line. With no mascot on
+the desktop, the bubble opens at the island.
+
+The ✕ in its corner closes the bubble, and so do Esc, another click on the mascot and `Ctrl+Alt+Space` again.
+A conversation stays open until you close it, also while you work elsewhere; come back within five minutes,
+and it is still there.
+
+What the mascot understands by itself, in all seventeen languages, it does at once and asks no AI for it:
 
 | Type | What happens |
 | --- | --- |
@@ -736,7 +832,7 @@ it is still there. What the mascot understands by itself it does at once, and as
 | `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
-| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | What the [voice commands](#voice-commands) of that name do. A request can't be answered and an agent can't be stopped by typing here. |
+| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
@@ -777,18 +873,24 @@ search engine.
 or give it a shortcut (**Settings → Shortcuts**). The bubble shows the display your mouse is on, without
 Nobi's own windows, and another one if you have several. Drag a frame round what you mean, or click on it:
 that part is all that is asked about. The questions people have most often are one press away, or type your
-own. Nothing is sent before you ask. Look at the picture first, as you would before you send a photo: a chat
-that is open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name
-a button that isn't there.
+own.
+
+Nothing is sent before you ask. Look at the picture first, as you would before you send a photo: a chat that is
+open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name a button
+that isn't there.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/look-day.webp"><img src="media/en/look.webp" width="49%" alt="The mascot's bubble above the fox, with what was marked on the screen in it: a message that says “The update couldn't be installed”. Below it four questions wait for a press: What is this?, What do I do?, Write out its text and Translate"></picture>
+</p>
 
 **It shows you where:** ask `where do I click?` or `what do I do next?`, and the answer is on the screen
 itself: a ring around the thing, its name beside it, and the mascot, which flies there with its bubble and
 holds out a wing. Several steps come one at a time: **Next** when you have done one, **Show me** for its place
-once more, **Look again** for a new picture of the same part of the screen, with the same question. The ring
-lets every click through; it goes with your next click, with Escape, as soon as something else stands there,
-or after ten seconds. If the screen has changed by the time the answer comes, the bubble says so and nothing
-is pointed at.
+once more, **Look again** for a new picture of the same part of the screen, with the same question.
 
+- **The ring** lets every click through. It goes with your next click, with Escape, as soon as something else
+  stands there, or after ten seconds. If the screen has changed by the time the answer comes, the bubble says
+  so and nothing is pointed at.
 - **Not everybody who answers knows places.** Claude and Gemini do, GPT from 5.4 on, and of the free models
   Qwen 3.5, Gemma 3 and GLM's that see. The ring is as large as they may be off. The others answer in words.
 - **Nothing is pointed at** while an agent waits for you, on Nobi's own windows, and on Wayland, where no
@@ -797,11 +899,11 @@ is pointed at.
 **Give it a file:** drop it on the mascot or on its bubble, or press **+** in the bubble; a file on the
 island's [shelf](#the-cards-under-the-sessions) only takes a press. It lies on the line, and the bubble offers
 what you may want to know: *What is this?*, *What does it want from me?*, *What should I watch out for?*,
-*Translate*. Or type a question of your own. A text you paste, longer than a line, lies there the same way,
-with *Fix the writing*, *Translate*, *Make it shorter* and *Explain it*; Enter then copies the result and
-closes the bubble. What looks like a password or a key in a text stays on your computer and is back in its
-place in the result.
+*Translate*. Or type a question of your own.
 
+- **A text you paste,** longer than a line, lies there the same way, with *Fix the writing*, *Translate*, *Make
+  it shorter* and *Explain it*; Enter then copies the result and closes the bubble. What looks like a password
+  or a key in a text stays on your computer and is back in its place in the result.
 - **What it reads:** PDFs up to 7 MB; pictures (HEIC only on a Mac); Word, Excel, PowerPoint and OpenDocument,
   web pages and any text, up to 50 MB, of which the first 90 KB of words go along. Codex, Ollama and a server
   of your own get no PDFs.
@@ -810,10 +912,11 @@ place in the result.
 
 **Settings → AI**, or *Who should answer?* under **+** in the bubble, changes who answers, for **Ask here**
 and Prompt Studio, too. The page also says with which model and with how much thought, where there is a
-choice, and with **Nobody** switches the answers off. When something of yours goes along, a file, a text, a
-picture of your screen or, with a question about your day, your notes and the next two weeks of your
-calendars, nothing is looked up on the web. Neither question nor answer is kept: the talk is forgotten five
-minutes after the bubble was closed.
+choice, and with **Nobody** switches the answers off.
+
+When something of yours goes along, a file, a text, a picture of your screen or, with a question about your
+day, your notes and the next two weeks of your calendars, nothing is looked up on the web. Neither question nor
+answer is kept: the talk is forgotten five minutes after the bubble was closed.
 
 ### Talking with the mascot
 
@@ -851,49 +954,6 @@ Shortcuts**, off until you set one.
   with `live:` (**Settings → About**). They hold no word of what was said.
 - **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
 
-### Voice commands
-
-Hold a shortcut, say “stop”, let go: Nobi understands a few phrases, on your computer.
-
-1. Open **Settings → Voice** and click **Download and turn on**. The file that understands you (80 MB) comes
-   from Nobi's releases on GitHub, once; after that, none of this needs a connection.
-2. Click **Try it** and say one of the phrases on that page. There Nobi only shows what it understood.
-3. From then on, hold `Ctrl+Alt+V` in any window and speak, or tap it and speak: it knows when you are done.
-   Wait for the island to say that it listens; it does so once the microphone is open. The microphone button
-   on the island does the same. On a Wayland session the shortcut reaches Nobi only while an X11 window has
-   the focus: use that button there, or bind a key to `nobi listen` ([Wayland](install.md#wayland)).
-
-| Say | What it does |
-| --- | --- |
-| “Stop”, “Stop everything” | Stops the agent that is working; with several at work, “stop” asks which one |
-| “Deny” | Denies the request on the card |
-| “What's it doing”, “Who's waiting” | Says what the agents are at; opens what waits for you |
-| “Write to Claude” | Opens the message box of the agent that worked last; on Windows and macOS the system's dictation starts, too |
-| “Be quiet”, “Sound on” | Do not disturb for an hour; off again |
-| “One”, “The second one”, or an answer's own words | Chooses that answer to the question on the card, among the first four |
-| “Send it” | Sends the answer you have chosen, once every question has one |
-| “Pause”, “Resume” | Pauses Nobi, once you have clicked to confirm it; puts it back on watch |
-| “Go away”, “Come here”, “Dance”, “Do your trick” | For the mascot on your desktop |
-| “Open the island”, “Close”, “Open the assistant”, “Open the settings”, “Start the timer” | What they say |
-
-Each has other ways to say it, and all of Nobi's languages have phrases of their own: the page lists them.
-
-- **No phrase allows a request,** and none approves a plan. A voice may as well come out of a video. “Allow”
-  opens the card and leaves the press to you.
-- **An answer goes out in two steps.** Say it, look at what was chosen, then say “send it”. That counts within
-  five seconds, for one answer, and only when Nobi itself has heard it.
-- **It listens only then.** The microphone is open from your press to the end of the phrase, 12 seconds at
-  most, and the island shows it all the while. The sound is kept in memory until it is understood, about a
-  second later. It is never written down or sent; the log says which command it was, and no more.
-- **What plays gets quieter while Nobi listens,** and is as loud as before afterwards: on a Mac while the
-  media card is on, on Linux with `pactl` (package `pulseaudio-utils`, or `libpulse` on Arch).
-- **It doesn't hear you?** On Windows, look under **Settings → Privacy & security → Microphone**; on a Mac,
-  under **System Settings → Privacy & Security → Microphone**. On Linux Nobi records with `parec`
-  (`pulseaudio-utils`), `pw-record` (`pipewire`) or `arecord` (`alsa-utils`), whichever is there.
-- **It takes one phrase for another?** So far it has been tried with synthetic voices only, in all seventeen
-  languages. [Tell us](https://github.com/tahap0l/nobi/issues) what you said and in which language.
-- **Delete**, beside *The downloaded file* on the same page, frees the 80 MB and switches voice commands off.
-
 ## Your day and your computer
 
 ### The cards under the sessions
@@ -901,11 +961,23 @@ Each has other ways to say it, and all of Nobi's languages have phrases of their
 A press on the row under the sessions opens a card, a second press closes it, and **Settings → Cards** says
 which ones are there.
 
-- **Media** shows what plays, with the player's own buttons: shuffle and repeat for a song, ten seconds back
-  and forth and the speed for a film or a lecture. With several players open, their icons stand side by side:
-  a press gives one the card, a second brings its window to the front. The moon stops the music after this
-  song or in 15, 30 or 60 minutes. On Windows and Linux the wheel over the cover makes the program that plays
-  louder or quieter, and nothing else.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/idle-island-day.webp"><img src="media/en/idle-island.webp" width="49%" alt="The open island with the wolf mascot: a finished session with a dot on top, two at work below it, and under the list a row of cards: the song that plays, the next note, the weather, the focus timer and the computer"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/card-day-day.webp"><img src="media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/card-focus-day.webp"><img src="media/en/card-focus.webp" width="49%" alt="The Focus card: a ring with 25:00 in it, a box for what the time is for, buttons for a shorter or longer run, and Start"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/card-system-day.webp"><img src="media/en/card-system.webp" width="49%" alt="The System card: “Google Chrome keeps the processor busy: 58%”, under it Chrome and Visual Studio Code with what each takes, bars for processor, memory and graphics beside them, and below them the computer's own controls: volume, headphones, microphone, the cup that keeps it awake, dark or light, brightness, lock and screenshot"></picture>
+</p>
+
+- **Media** shows what plays, with its cover and the player's own buttons: shuffle and repeat for a song, ten
+  seconds back and forth and the speed for a film or a lecture. It is off until you turn it on. Then it knows
+  every player that tells Windows or Linux what it plays, and on a Mac whatever Control Center shows, with
+  Spotify and Music beside that.
+  - With several players open, their icons stand side by side: a press gives one the card, a second brings its
+    window to the front.
+  - The moon stops the music after this song or in 15, 30 or 60 minutes. The bookmark keeps a song among the
+    day's notes.
+  - On Windows and Linux the wheel over the cover makes the program that plays louder or quieter, and nothing
+    else.
 - **A video while you work.** Paste a link of YouTube's, Vimeo's or Twitch's on the Media card or into the
   mascot's bubble. The site's own player opens in a small window above the others: hold it by its strip to
   move it, pull at its edges to make it larger. The button with the arrow goes on in your browser, at the same
@@ -914,19 +986,22 @@ which ones are there.
   it.
 - **Day** takes notes in your own words and shows under the line what it understood; an × gives a piece of it
   back. What comes again can begin on a day, `starting Monday every day at 8 run`; two times a day,
-  `every day at 9 and 21 pills`, are two notes. A reminder nobody answers steps back to a small bell on the
-  folded island after an hour, and waits at the top of the card. What an earlier day left undone moves to
-  today with one press. The arrows beside the week open the card large: a month with dots, the day, and what
-  comes after it, with how far off it is.
-- **Weather** is for any town you name, in °C or °F. Opened large, it takes up to four times you go out, to
-  work, with the dog, by bike, and says what awaits you at each; up to four other places; and, with **Show
-  it**, the air and its pollen. While it rains in your town, the mascot holds an umbrella.
+  `every day at 9 and 21 pills`, are two notes. A reminder stays until you answer it: done, in 10 minutes, in
+  an hour, tomorrow. After an hour it steps back to a small bell on the folded island, and waits at the top of
+  the card. What an earlier day left undone moves to today with one press. The arrows beside the week open the
+  card large: a month with dots, the day, and what comes after it, with how far off it is.
+- **Weather** is for any town you name, in °C or °F: the day in a sentence, and the next twelve hours. Opened
+  large, it takes up to four times you go out, to work, with the dog, by bike, and says what awaits you at
+  each; up to four other places; and, with **Show it**, the air and its pollen. While it rains in your town,
+  the mascot holds an umbrella.
 - **Focus** runs 25 minutes, or 5 to 180. The waves beside its buttons add rain, wind, the sea or brown noise,
-  made on your computer: they begin and end with the timer, and step back when something needs you. Meanwhile
-  the mascot knits a hat, and wears it until midnight.
+  made on your computer: they begin and end with the timer, and step back when something needs you. While it
+  runs, only what needs you is heard, and when it is over it offers a break. Meanwhile the mascot knits a hat,
+  and wears it until midnight.
 - **System** says what [slows your computer down](#what-slows-your-computer-down), and how busy processor,
-  memory and graphics are. The controls below that are your computer's own, and so is the
-  [cup](#keeping-the-computer-awake-while-an-agent-works).
+  memory and graphics are. The controls below that are your computer's own: volume and loudspeaker, all
+  microphones off with one press, dark or light, brightness, lock, screenshot, and the
+  [cup](#keeping-the-computer-awake-while-an-agent-works) that keeps it awake.
 - **Shelf** is there for as long as something lies on it. Drop files or folders on the island, up to fifty,
   and drag them out again when you need them, one of them or *All*, into a mail, another folder or your
   agent's window. What another program has taken is off the shelf; the small cross puts one away, *Clear the
@@ -957,10 +1032,11 @@ Under the pointer, a program's row has two buttons:
   an agent runs in; on Windows, nor a program without a window.
 
 Opened large, the card also has the room on your disks and, if it goes down steadily, in how many days there
-is none left; the battery and how long it lasts; and the network, with what goes through it. When an agent
-works without a cable and the battery falls under 15 %, or the disk your home folder is on has less than 5 GB
-left, the row under the sessions says so for as long as it lasts, and the folded island once, after your call
-or your film. Take the System card off in **Settings → Cards** if you don't want to know.
+is none left; the battery and how long it lasts; and the network, with what goes through it.
+
+When an agent works without a cable and the battery falls under 15 %, or the disk your home folder is on has
+less than 5 GB left, the row under the sessions says so for as long as it lasts, and the folded island once,
+after your call or your film. Take the System card off in **Settings → Cards** if you don't want to know.
 
 ### Your other calendars
 
@@ -1023,17 +1099,23 @@ meanwhile. A small cup on the folded island says that the computer is kept awake
 
 ## Quiet
 
-**Do not disturb** (the moon button on the island, the tray menu or a shortcut; for an hour, until the
-morning, or until you turn it off), **quiet hours** (for example 23:00–08:00), **quiet in full screen** (on by
-default, for games, presentations and full-screen video, not for a terminal or editor with an agent in it) and
-**quiet in a call** (on by default, while an app uses your microphone; [how Nobi can
-tell](#quiet-in-a-call-and-screens-you-share)). While it's quiet there are no sounds and no notifications, and
-the island doesn't pop open — but requests still queue, and the folded island tells you one is waiting. Quiet
-hours with the same start and end time mean no quiet hours at all; for a whole quiet day, use Do not disturb.
+While it is quiet there are no sounds and no notifications, and the island doesn't pop open. Requests still
+queue, and the folded island tells you one is waiting. Four things make it quiet:
+
+- **Do not disturb:** the moon button on the island, the tray menu or a shortcut; for an hour, until the
+  morning, or until you turn it off.
+- **Quiet hours,** for example 23:00–08:00. The same start and end time mean no quiet hours at all; for a
+  whole quiet day, use Do not disturb.
+- **Quiet in full screen** (on by default): for games, presentations and full-screen video, not for a terminal
+  or editor with an agent in it.
+- **Quiet in a call** (on by default): while an app uses your microphone; [how Nobi can
+  tell](#quiet-in-a-call-and-screens-you-share).
+
 A timer you set yourself rings all the same, and a phone you connected keeps to the first two.
 
-Without any of these, a turn that ends in the window in front of you makes no noise, and neither does what
-finishes while a focus timer runs. Both can be switched off in **Settings → Notifications**.
+Without any of these, what finishes or fails is told by a notification, a sound and the mascot. A turn that
+ends in the window in front of you makes no noise, though, and neither does what finishes while a focus timer
+runs. Both can be switched off in **Settings → Notifications**.
 
 ### Quiet in a call, and screens you share
 
@@ -1052,11 +1134,23 @@ try it once with yours.
 
 ## Shortcuts
 
-Which there are, and what they are at first, stands in the [README](../README.md#shortcuts); **Settings →
-Shortcuts** changes them.
+They work from any window, and **Settings → Shortcuts** changes them. On a Mac, Ctrl is ⌃ Control and Alt is
+⌥ Option.
+
+| Action | At first |
+| --- | --- |
+| Open/close the island | `Ctrl+Alt+N` |
+| Deny the request | `Ctrl+Alt+D` |
+| Ask the mascot | `Ctrl+Alt+Space` |
+| Look at my screen: ask the mascot about it | Not set |
+| Talk with the mascot, and hang up | Not set (Windows, macOS) |
+| Hide/call the mascot | Not set |
+| Stop the agents | Not set |
+| Do not disturb on/off | Not set |
+| Allow a LOW request | Not set |
 
 - **On a Linux Wayland session** they reach Nobi only while an X11 window has the focus. Bind keys to `nobi
-  toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look`, `nobi listen` and `nobi mascot` in your
+  toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` and `nobi mascot` in your
   desktop's own keyboard settings there ([how](install.md#wayland)).
 - **On Windows,** where AltGr is `Ctrl+Alt`, a default that would take a letter away from your keyboard moves to
   another key, and Nobi says to which. On Windows and Linux a letter is the one your keyboard layout prints on the
@@ -1065,3 +1159,99 @@ Shortcuts** changes them.
   the risk engine itself scored above LOW, whatever a rule made of it; that is enforced in Rust. Nor does it approve a
   card that isn't in front of you: with the island folded, quiet or on another view, the first press opens the card and
   the next one allows it.
+
+## How it works
+
+```mermaid
+flowchart LR
+    CC["Claude Code<br/>(terminal or IDE)"]
+    R["nobi-hook<br/>small relay"]
+    subgraph APP["Nobi (tray / menu bar app)"]
+        direction TB
+        E["Risk engine + your rules<br/>(Rust)"]
+        I["Island<br/>approval card"]
+    end
+    CC -- "hook event, JSON on stdin" --> R
+    R -- "named pipe or Unix socket,<br/>your account only" --> E
+    E -- "needs a person" --> I
+    I -- "allow or deny" --> E
+    E -- "decision" --> R
+    R -- "decision JSON on stdout" --> CC
+```
+
+For every hook event Nobi is registered for, Claude Code runs a small relay, `nobi-hook`. It hands the event
+over on a channel that only your account can open: a named pipe on Windows, a Unix socket in your Library
+folder on macOS and in `~/.local/state/nobi` on Linux.
+
+- **A permission request** waits for its answer. The risk engine scores it, and your rules get the first word:
+  a rule, a trusted project or a session grant can settle it on the spot. Everything else becomes a card on
+  the island, and your decision travels back the same way.
+- **Before any other call** the relay waits a moment for a single word: go on, or ask first. That is the
+  brake, and it is when Nobi keeps what a command is about to delete.
+- **After a call, and as a turn ends,** it asks once more. That is how the agent gets a message you wrote on
+  the island, or hears that you want it to stop.
+
+The other agents use the same relay through their own hooks, OpenCode and Amp through a small plugin.
+
+### When nobody answers
+
+Every wait has an end. After it, the agent asks in its own window or goes on, as it would without Nobi; where
+that is different, the table says so.
+
+| Situation | What happens |
+| --- | --- |
+| Nobi isn't running | The relay finds nobody listening and exits at once with no output, and the agent asks as usual. A channel that is there but busy gets **300 ms** at most. |
+| Nobi is paused, or twelve requests are waiting | New requests go straight to the terminal. While Nobi is paused the brake stops nothing. |
+| An agent is about to run something | The relay waits for one word: a few milliseconds. While many files that a command deletes are kept, up to 2.5 s; with the package check on, up to 3 s for a command that installs. No word within **3 s** (8 s when Nobi asked for more), and the call goes on. |
+| It has run something, or its turn ends | The relay asks for a message from you, or a stop: a few milliseconds, **1.5 s** at most. |
+| Any other event | Connect, write, exit, within **2 s**. |
+| Nobi is frozen | The same ends hold, and a permission request waits the relay's full **110 s** before the terminal asks. |
+| The island can't show the card | It has **800 ms** to confirm that the card is on screen or queued. After that the request goes back to the terminal, and a card confirmed too late leaves the island. |
+| Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **110 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
+| The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the card leaves the island at once, and the history says **Answered elsewhere**. |
+| Qwen Code | It waits **60 s** at most for a hook, so the island lets go after 55 s and Qwen asks in its own window. |
+| Codex, Copilot CLI or OpenCode, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. Up to forty of these wait, as nobody else would ask. When the island can't show the card, or Nobi is paused or closed, the call goes on. |
+| Cursor gets no answer | It asks you itself. Only a call to an MCP server that you were asked about and didn't allow is refused, as Cursor would make it in its Auto-review mode. If the relay itself can't run, for example after its folder was deleted, Cursor blocks shell and MCP commands until the hooks are removed. |
+| The Claude desktop app | Nobi asks there before the app's own check, so what your Claude rules already allow waits as well, up to **108 s**: pause Nobi before you leave such a session unattended ([more](install.md#in-the-claude-desktop-app-commands-wait-for-the-island)). In plan mode it holds no command and no edit; Claude's questions and the plan still come to the island. |
+
+## Questions people ask
+
+**Does Nobi slow my agents down, or block them?** No. The relay is a small native program that hands each
+event over and exits; **Health check**, on Claude Code's card in **Settings → Agents**, shows how long that
+takes on your computer. Only a permission request waits longer, while its card is on your screen, and every
+wait [has an end](#when-nobody-answers).
+
+**What happens if Nobi is closed, paused or crashes?** Your agents carry on as if it weren't installed, and
+each asks in its own window. A request that waits on the island at that moment goes on the same way. One thing
+blocks: a Cursor hook whose relay is gone, so [take the hooks out](install.md#9-uninstall) before you delete
+Nobi.
+
+**I run Claude Code in auto mode. What does Nobi still do?** It reads each call just before it runs. For
+`git push --force`, `rm -rf src` or `curl … | bash` it has Claude Code ask you; `ls`, an edit or
+`rm -rf node_modules` pass without a word ([more](#claude-code-in-auto-mode)).
+
+**An agent deleted something I need. Can I get it back?** If one of its commands did it while Nobi was
+running, most likely: [Restore](#getting-back-what-an-agent-deleted) puts it back. What Claude Code itself
+edited, its own `/rewind` brings back.
+
+**Can a web page or a file trick my agent into something?** It can try: to an agent, a sentence on a page
+looks much like one of yours. Nobi [looks for such orders](#when-something-an-agent-read-gives-it-orders), and
+knows the usual ways, not every one. What protects you in the end is that what can't be undone waits for you.
+
+**Could Claude approve its own requests through Nobi?** Not on the island: an approval takes a physical click,
+the shortcut that allows is off by default and for LOW only, and HIGH and CRITICAL need a hold, or on Linux
+the terminal. Nothing said out loud allows a request, and a phone you connected allows LOW and MEDIUM only.
+But whatever an approved command starts runs with your rights. It could edit Claude Code's settings or remove
+Nobi's hooks, which is why such requests are CRITICAL. The [threat model](../SECURITY.md#threat-model) has the
+details.
+
+**Does Nobi send anything anywhere?** It has no telemetry, no crash reports and no accounts of its own. What
+goes out is what you ask for or switch on: a question to whoever you chose to answer it, your voice to OpenAI
+while you talk with the mascot, the places of your weather card to Open-Meteo, a look for a new version to
+GitHub. The [privacy policy](../PRIVACY.md) names every address, when it is asked and what goes along.
+
+**Does it work with VS Code, Cursor, Windows Terminal, Terminal.app or iTerm2?** Yes. Nobi hooks into Claude
+Code itself, so it doesn't matter where a session runs. **Go to window** opens the session's own tab or pane
+in tmux, kitty, WezTerm, Terminal.app and iTerm2. Elsewhere it brings the window to the front (on a Mac, the
+app), and opens the project folder if it can't find one. kitty has to be [told to allow
+it](install.md#go-to-window-opens-the-terminal-but-not-the-right-tab).

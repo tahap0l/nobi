@@ -21,7 +21,6 @@ use tauri::{AppHandle, Emitter};
 
 use crate::cinema;
 
-pub mod hush;
 pub mod lull;
 mod volume;
 
@@ -576,7 +575,6 @@ fn watch(app: &AppHandle) {
 /// goes along, because that is shown also where the card is off.
 pub fn changed(app: &AppHandle) {
     lull::nudge();
-    hush::mend();
     for page in [crate::island::WINDOW_LABEL, crate::talk::LABEL] {
         let _ = app.emit_to(page, CHANGED, cinema::is_open());
     }

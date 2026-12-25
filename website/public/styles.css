@@ -277,8 +277,6 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .releases > .release h3 { color: var(--strong); font-size: 2.3rem; }
 .releases > .release li { font-size: 1.12rem; }
 .releases > .release li::before { background: rgb(var(--accent-rgb)); }
-.older summary { width: max-content; padding: 6px 0; color: var(--text); font-weight: 600; cursor: pointer; }
-.older .release { margin-top: 30px; }
 
 /* ── Download ─────────────────────────────────────────────────────────────── */
 .downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -355,7 +353,6 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .policy-content code { padding: 2px 6px; border-radius: 6px; background: var(--raised); font-size: 0.88em; overflow-wrap: anywhere; }
 .policy-content .policy-date { color: var(--muted); }
 .policy-content .policy-intro { font-size: 1.2rem; }
-.policy-status { padding: 20px 24px; border-radius: 22px; background: var(--panel); }
 .policy-back { display: inline-block; margin-top: 44px; font-weight: 600; }
 /* Both languages are in the page; the one not chosen stays out of sight. */
 html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] { display: none; }
