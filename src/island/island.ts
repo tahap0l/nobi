@@ -2840,6 +2840,13 @@ export class Island {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     // Its CSS size, or the display's scale (the window moved), changed.
     if (this.canvasPx !== w || this.canvasDpr !== dpr) {
+      // WebKitGTK made the canvas a layer before the window stood on a display, with one pixel to a pixel, and keeps it:
+      // at twice the scale every picture came out blurred. Taken out and put back it gets one of the display's own.
+      if (this.canvasDpr !== dpr && getPlatform() === "linux") {
+        this.owlCanvas.style.display = "none";
+        void this.owlCanvas.offsetWidth;
+        this.owlCanvas.style.display = "";
+      }
       this.canvasPx = w;
       this.canvasDpr = dpr;
       this.owlCanvas.width = Math.round(cw * dpr);
