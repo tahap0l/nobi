@@ -24,9 +24,8 @@ const SHELLS: [&str; 12] =
 const READERS: [&str; 11] =
     ["python", "node", "nodejs", "deno", "bun", "ruby", "perl", "php", "lua", "Rscript", "osascript"];
 /// What stays above a command only to run it; Nobi's own MCP server above its question, too.
-const PASS_ON: [&str; 12] = [
-    "sudo", "doas", "timeout", "gtimeout", "time", "xargs", "parallel", "flock", "env", "script", "nobi", "nobi-hook",
-];
+const PASS_ON: [&str; 12] =
+    ["sudo", "doas", "timeout", "gtimeout", "time", "xargs", "parallel", "flock", "env", "script", "nobi", "nobi-hook"];
 
 /// The agents whose program is called otherwise than Nobi calls them (`table::Row::tag`).
 const PROGRAMS: [(&str, &str); 7] = [

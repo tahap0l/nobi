@@ -114,7 +114,8 @@ impl Says {
         let text = |key: &str| told[key].as_str().unwrap_or_default();
         let mut says = Says::new(Kind::Ask, text("title"), text("body"));
         says.from = clean_name(text("from"), sender::MAX_NAME);
-        says.options = told["options"].as_array()?.iter().map(|one| one.as_str().map(String::from)).collect::<Option<_>>()?;
+        says.options =
+            told["options"].as_array()?.iter().map(|one| one.as_str().map(String::from)).collect::<Option<_>>()?;
         says.text = told["text"] == true;
         says.sound = told["sound"].as_bool();
         says.within = Duration::from_secs(told["within"].as_u64()?).clamp(Duration::from_secs(1), MOST_PATIENCE);

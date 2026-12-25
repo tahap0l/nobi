@@ -796,7 +796,9 @@ mod tests {
     fn only_what_nobi_s_own_server_takes_is_a_call_of_it() {
         let ask = |input: Value| is_our_call("mcp__nobi__ask", &input);
         assert!(ask(json!({ "question": "Go on?" })));
-        assert!(ask(json!({ "question": "Where?", "details": null, "options": ["A"], "text": true, "timeout_seconds": 9 })));
+        assert!(ask(
+            json!({ "question": "Where?", "details": null, "options": ["A"], "text": true, "timeout_seconds": 9 })
+        ));
         let others = [("details", json!(1)), ("options", json!(["A", 2])), ("to", json!("x")), ("text", json!("y"))];
         for (key, value) in others {
             let mut input = json!({ "question": "Go on?" });
