@@ -1,9 +1,11 @@
 // Draws the app's icons (src/baykus/app-icon.ts) with headless Edge or Chrome
 // from a running dev server, and packs them for each system:
 //
-//   src-tauri/icons/    32x32.png, 128x128.png and 128x128@2x.png (Linux, the readmes,
-//                       the website and Settings), icon.ico (Windows and its installer),
+//   src-tauri/icons/    32x32.png, 128x128.png and 128x128@2x.png (Linux, the readmes
+//                       and Settings), icon.ico (Windows and its installer),
 //                       icon.icns (macOS) and tray-template.png (the macOS menu bar)
+//   website/public/     favicon.ico, icon-192.png, apple-touch-icon.png, and keeper.webp,
+//                       the owl of the first page until its engine runs
 //   integrations/chatgpt-web/extension/icons/    the browser extension's
 //
 //   npm run dev                   # terminal 1
@@ -19,6 +21,7 @@ import { dirname, join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const icons = join(root, "src-tauri", "icons");
+const website = join(root, "website", "public");
 const extension = join(root, "integrations", "chatgpt-web", "extension", "icons");
 const url = `${process.env.NOBI_URL ?? "http://127.0.0.1:1420"}/?demo=app-icon&lang=en&still=1`;
 const browser =
@@ -82,9 +85,10 @@ function bitmap(size) {
 /**
  * Windows: bitmaps up to 128 px and a PNG at 256, which every reader of icons
  * knows. Tauri takes the first one for the tray and the windows: the 32 px one.
+ * `light`: every one a PNG, as every browser reads them.
  */
-function ico(sizes) {
-  const files = sizes.map((size) => (size < 256 ? bitmap(size) : png(`win-${size}`)));
+function ico(sizes, light = false) {
+  const files = sizes.map((size) => (size < 256 && !light ? bitmap(size) : png(`win-${size}`)));
   const head = Buffer.alloc(6 + 16 * sizes.length);
   head.writeUInt16LE(1, 2); // icon
   head.writeUInt16LE(sizes.length, 4);
@@ -161,6 +165,10 @@ const files = [
     ["ic11", png("mac-32")], ["ic12", png("mac-64")], ["ic13", png("mac-256")], ["ic14", png("mac-512")],
   ])],
   [icons, "tray-template.png", png("glyph-36")],
+  [website, "favicon.ico", ico([16, 32, 48], true)],
+  [website, "icon-192.png", png("win-192")],
+  [website, "apple-touch-icon.png", png("whole-180")],
+  [website, "keeper.webp", png("keeper")],
   ...[16, 32, 48, 128].map((size) => [extension, `${size}.png`, png(`win-${size}`)]),
 ];
 for (const [dir, name, data] of files) {

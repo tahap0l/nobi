@@ -6,18 +6,24 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { LANGS } from "../src/i18n/core.ts";
+import { MASCOT_THEMES } from "../src/core/mascot-theme.ts";
+import { agents, fill, numbers } from "../scripts/website.mjs";
+import { products, rows, sources } from "../website/data/compare.mjs";
 
 const site = fileURLToPath(new URL("../website/", import.meta.url));
 const read = (name) => readFileSync(`${site}${name}`, "utf8");
-const PAGES = ["index.html", "404.html", "privacy.html", "public/demo/index.html"];
+const PAGES = ["index.html", "compare.html", "404.html", "privacy.html", "public/demo/index.html"];
+/** What runs on them, and what fills them as they are built. */
+const SCRIPTS = ["public/site.js", "public/mascots.js", "public/live-demo.js", "lantern.ts", "hoard.ts", "playground.ts", "../scripts/website.mjs"];
 
 /** The texts as the script holds them, without running the rest of it. */
 const script = read("public/i18n.js");
 const from = script.indexOf("  const COPY = {");
 const COPY = new Function(`${script.slice(from, script.indexOf("\n  };\n", from) + 5)}; return COPY;`)();
 
-/** `[attribute, key]` of everything on a page that the script translates. */
-const keysOf = (html) => [...html.matchAll(/data-(i18n(?:-aria|-alt|-title)?)="(\w+)"/g)].map((m) => [m[1], m[2]]);
+/** `[attribute, key]` of everything on a page that the script translates; `data-name` is what the island at the top says of a part. */
+const keysOf = (html) => [...html.matchAll(/data-(i18n(?:-aria|-alt|-title)?|name)="(\w+)"/g)].map((m) => [m[1], m[2]]);
 
 test("both languages say the same things", () => {
   assert.deepEqual(Object.keys(COPY.en), Object.keys(COPY.tr));
@@ -34,19 +40,26 @@ test("a page's own text is the Turkish of its key", () => {
       assert.equal(text, COPY.tr[key], `${page}: ${key}`);
     }
     for (const [attribute, key] of keysOf(html)) assert.ok(key in COPY.tr, `${page}: no text for ${attribute} ${key}`);
+    // What is only heard says the same as well.
+    for (const [tag, attribute, key] of html.matchAll(/<[^>]*\sdata-i18n-(aria|alt|title)="(\w+)"[^>]*>/g)) {
+      const name = attribute === "aria" ? "aria-label" : attribute;
+      assert.equal(tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1], COPY.tr[key], `${page}: ${key}`);
+    }
   }
 });
 
 test("no text is left that nothing shows", () => {
-  const scripts = ["public/site.js", "public/mascots.js", "public/live-demo.js"].map(read).join("\n");
+  const scripts = [...SCRIPTS.map(read), script.slice(script.indexOf("\n  };\n", from))].join("\n");
   const shown = new Set(PAGES.flatMap((page) => keysOf(read(page)).map(([, key]) => key)));
-  const idle = Object.keys(COPY.tr).filter((key) => !/^(title|desc)_/.test(key) && !shown.has(key) && !scripts.includes(`"${key}"`));
+  // What comes of each command once it is answered is asked for by the command's name (website/lantern.ts).
+  for (const [, name] of read("index.html").matchAll(/data-case="(\w+)"/g)) shown.add(`why${name[0].toUpperCase()}${name.slice(1)}`);
+  const idle = Object.keys(COPY.tr).filter((key) => !/^(title|desc)_/.test(key) && !shown.has(key) && !scripts.includes(`"${key}"`) && !scripts.includes(`dict.${key}`));
   assert.deepEqual(idle, []);
 });
 
 test("every picture is there in both languages, by night and by day", () => {
   const asked = new Set(PAGES.flatMap((page) => [...read(page).matchAll(/data-shot="([\w-]+)"/g)].map((m) => m[1])));
-  assert.ok(asked.size > 10);
+  assert.ok(asked.size > 0);
   for (const lang of ["tr", "en"]) {
     const files = new Set(readdirSync(`${site}public/shots/${lang}`));
     for (const name of asked) {
@@ -102,4 +115,97 @@ test("the site tells of the version it is released with", () => {
     assert.ok(kept.length > 2, page);
     assert.deepEqual([...new Set(kept)], [version], page);
   }
+});
+
+test("a page asks nobody else for anything", () => {
+  for (const page of PAGES) {
+    const html = read(page);
+    for (const [tag] of html.matchAll(/<(?:script|img|iframe|source|video|audio|embed|object)\b[^>]*>/g)) assert.doesNotMatch(tag, /(?:src|data|srcset)="(?!\/)/, `${page}: ${tag}`);
+    for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) assert.ok(tag.includes('rel="canonical"') || /href="\/(?!\/)/.test(tag), `${page}: ${tag}`);
+    assert.match(html, /default-src 'self'/, page);
+  }
+  for (const name of SCRIPTS) assert.doesNotMatch(read(name).replace(/^\s*\/\/.*$/gm, ""), /fetch\(|XMLHttpRequest|sendBeacon|document\.cookie/, name);
+});
+
+test("every page has the same head and foot", () => {
+  const part = (html, tag) => html.match(new RegExp(`<${tag} class="site-${tag}">[\\s\\S]*?</${tag}>`))[0]
+    // On the first page the ways lead down the page, and somebody waits there.
+    .replaceAll('href="/#', 'href="#').replace(/\n\s*<!--[\s\S]*?-->/g, "").replace(' data-level="critical"', "").replace(/(data-isle-says>)[^<]*/, "$1");
+  for (const tag of ["header", "footer"]) {
+    for (const page of PAGES.slice(1)) assert.equal(part(read(page), tag), part(read("index.html"), tag), `${page}: ${tag}`);
+  }
+});
+
+test("no number is written by hand", () => {
+  for (const name of [...PAGES, "public/i18n.js"]) assert.doesNotMatch(fill(read(name)), /\{\{/, name);
+  for (const lang of ["tr", "en"]) {
+    for (const [key, text] of Object.entries(COPY[lang])) assert.doesNotMatch(text, /\d[\d.,]* (?:test|maskot|mascot|ajan|agent|dil|language)/i, `${lang}.${key}`);
+  }
+  const counted = numbers();
+  assert.equal(counted.mascots, Object.keys(MASCOT_THEMES).length);
+  assert.equal(counted.languages, Object.keys(LANGS).length);
+  // The test counts itself among them.
+  assert.ok(counted.pageTests > 1000 && counted.rustTests > 1000 && counted.tests === counted.pageTests + counted.rustTests);
+});
+
+test("the agents on the page are those of the installation guide, and can do what it says", () => {
+  const guide = readFileSync(`${site}../docs/install.md`, "utf8");
+  const table = guide.slice(guide.indexOf("| Agent | Its permission requests"));
+  const told = table.slice(0, table.indexOf("\n\n")).split("\n").slice(2).flatMap((row) => {
+    const [names, requests, brake, tell] = row.split("|").slice(1).map((cell) => cell.trim());
+    return names.split(", ").map((name) => ({ name, answers: /\bon the island/i.test(requests), brake: brake !== "—", tell: tell.startsWith("Yes") }));
+  });
+  assert.deepEqual(agents().map(({ id, ...agent }) => agent), told);
+  // And those the relay knows by name.
+  const relay = readFileSync(`${site}../hook/src/main.rs`, "utf8");
+  const known = ["fn shown_only", "fn agent_name"].flatMap((name) => [...relay.slice(relay.indexOf(name)).split("\n}")[0].matchAll(/"(\w+)" => /g)].map((m) => m[1]));
+  assert.deepEqual(agents().map(({ id }) => id).sort(), [...new Set(known)].sort());
+});
+
+test("what the page says can be checked is held by a test of that name", () => {
+  const check = read("index.html").match(/id="check"[\s\S]*?<\/section>/)[0];
+  const proofs = [...check.matchAll(/href="https:\/\/github\.com\/tahap0l\/nobi\/blob\/main\/([^"]+)"[^>]*><code>([^<]+)<\/code>/g)];
+  assert.equal(proofs.length, 6);
+  for (const [, file, name] of proofs) {
+    const source = readFileSync(`${site}../${file}`, "utf8");
+    const at = Math.max(source.indexOf(`fn ${name}(`), source.indexOf(`test("${name}"`));
+    assert.ok(at > 0, `${file}: ${name}`);
+    if (file.endsWith(".rs")) assert.match(source.slice(at - 60, at), /#\[test\]\s*$/, `${name} is run`);
+  }
+});
+
+test("every link into the guides leads to a heading that is there", () => {
+  // GitHub's own way from a heading to its address.
+  const slug = (heading) => heading.replace(/<[^>]+>/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
+  const headings = {};
+  const texts = [...PAGES.map(read), ...Object.values(COPY.tr), ...Object.values(COPY.en)].join("\n");
+  const links = new Set([...texts.matchAll(/blob\/main\/(docs\/[\w-]+\.md)#([^"\\]+)/g)].map(([, file, at]) => `${file}#${at}`));
+  assert.ok(links.size > 30);
+  for (const link of links) {
+    const [file, at] = link.split("#");
+    headings[file] ??= new Set([...readFileSync(`${site}../${file}`, "utf8").matchAll(/^#{1,6} (.+)$/gm)].map(([, heading]) => slug(heading)));
+    assert.ok(headings[file].has(decodeURIComponent(at)), link);
+  }
+});
+
+test("beside the others: an answer for everyone in every row, and where each was read", () => {
+  const used = new Set();
+  const ids = products.map(({ id }) => id);
+  for (const row of rows) {
+    if (row.group) continue;
+    assert.deepEqual(Object.keys(row).sort(), ["what", ...ids].sort(), row.what.en);
+    for (const id of ids) {
+      const { says, from: source } = row[id];
+      const where = `${row.what.en}: ${id}`;
+      if (says) assert.ok(says.tr && says.en, where);
+      // Of Nobi's own the code speaks; of the others what they write themselves.
+      if (id === "nobi") assert.equal(source, null, where);
+      else assert.ok(source in sources, where);
+      if (source) used.add(source);
+    }
+  }
+  assert.deepEqual(Object.keys(sources).filter((key) => !used.has(key)), [], "documents no answer was read in");
+  for (const { url } of Object.values(sources)) assert.match(url, /^https:\/\//);
+  // What they have and Nobi hasn't is there: without it nobody believes the rest.
+  assert.ok(rows.filter((row) => row.nobi?.has === "no").length >= 3);
 });

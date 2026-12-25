@@ -1,0 +1,35 @@
+/* The desk under the island in the website's story (demo-story.ts): a terminal, in the island's own colours. The panel
+   keeps its place in the middle of a frame that is as wide as the page. */
+body[data-story] { overflow: hidden; }
+body[data-story] #root { position: relative; width: 760px; margin: 0 auto; }
+.story-window {
+  position: absolute; z-index: -1; left: 50%; bottom: -14px; width: min(940px, 100% - 56px); height: 372px; translate: -50% 0; border-radius: 16px;
+  background: color-mix(in srgb, var(--page) 90%, transparent); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(var(--ink), 0.16), inset 0 0 0 1px rgba(var(--ink), 0.05);
+  color: var(--text-2); font: 500 14.5px/1.62 var(--mono); font-variant-ligatures: none;
+}
+.story-bar { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 17px; border-bottom: 1px solid rgba(var(--ink), 0.07); }
+.story-bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(var(--ink), 0.16); }
+.story-bar span { flex: 1; margin-right: 47px; font: 600 13px var(--sans); color: var(--muted); text-align: center; }
+/* The latest is at the foot of it, as in a terminal. */
+.story-lines { position: absolute; inset: 42px 0 14px; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px 20px; overflow: hidden; }
+.story-lines p { margin: 0; padding-left: 22px; text-indent: -22px; white-space: pre-wrap; overflow-wrap: anywhere; animation: story-line 0.24s ease-out; }
+.story-lines p + .is-says, .story-lines .is-runs { margin-top: 8px; }
+.story-lines .is-asked { color: var(--text); }
+.story-lines .is-asked::before { content: "> "; color: var(--accent); }
+.story-lines .is-runs { color: var(--text); }
+.story-lines .is-runs::before { content: "$ "; color: var(--muted); }
+.story-lines .is-says, .story-lines .is-ends { padding-left: 0; text-indent: 0; font-family: var(--sans); font-size: 15px; }
+.story-lines .is-does { color: var(--muted); }
+.story-lines .is-waits { color: var(--accent); }
+.story-lines .is-waits, .story-lines .is-denied, .story-lines .is-allowed { text-indent: 0; }
+.story-lines .is-denied { color: var(--red-ink); }
+.story-lines .is-allowed { color: var(--green-ink); }
+@keyframes story-line { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .story-lines p { animation: none; } }
+/* On a phone the page shows the part of the panel where its words are: the terminal's stand there too. */
+@media (max-width: 800px) {
+  .story-window { left: 208px; width: 486px; translate: 0; }
+  /* Folded, the island is in the middle of that. */
+  body[data-story] #root { transition: transform 0.45s cubic-bezier(0.3, 1.2, 0.4, 1); }
+  body[data-story] #root:has(> #island:not([data-mode="expanded"])) { transform: translateX(71px); }
+}

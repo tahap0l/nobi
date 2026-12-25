@@ -198,21 +198,22 @@ function hands(island: Island, on: "computer" | "browser") {
   injectHook(island, { ...call, hook_event_name: "PostToolUse" });
 }
 
-/** Five more sessions, so that the list has one in every state a day brings. */
-function crowd(island: Island) {
+/** Five more sessions, so that the list has one in every state a day brings. `several`: other agents' too. */
+function crowd(island: Island, several = false) {
   const ev = (session_id: string, project: string, rest: Record<string, unknown>) =>
     injectHook(island, { session_id, cwd: `${P.web.slice(0, P.web.lastIndexOf("\\"))}\\${project}`, nobi_parents: [{ pid: 40, name: "claude.exe" }], ...rest });
+  const of = (agent_name: string) => (several ? { agent_name } : {});
   ev("api", "api", { hook_event_name: "UserPromptSubmit", prompt: L("sürümü yayınla", "publish the release"), agent_name: "Codex" });
   ev("api", "api", { hook_event_name: "PreToolUse", tool_name: "request_user_input", agent_name: "Codex", tool_input: { questions: [{ question: L("Hangi kanala yayınlansın?", "Which channel should it go to?") }] } });
-  ev("infra", "infra", { hook_event_name: "UserPromptSubmit", prompt: "plan" });
-  ev("infra", "infra", { hook_event_name: "PreToolUse", tool_name: "Bash", nobi_check: true, tool_input: { command: "terraform plan -out=plan.bin" } });
-  ev("docs", "docs", { hook_event_name: "UserPromptSubmit", prompt: L("geçiş rehberini yaz", "write the migration guide") });
-  ev("docs", "docs", { hook_event_name: "Stop", nobi_answer: { text: L("Geçiş rehberini yazdım; üç dosya değişti.", "Wrote the migration guide; three files changed."), cut: false } });
-  ev("mobile", "mobile", { hook_event_name: "UserPromptSubmit", prompt: L("testleri çalıştır", "run the tests") });
-  ev("mobile", "mobile", { hook_event_name: "Stop", nobi_answer: { text: L("212 testin hepsi iki simülatörde de geçti.", "All 212 tests pass on both simulators now."), cut: false } });
+  ev("infra", "infra", { hook_event_name: "UserPromptSubmit", prompt: "plan", ...of("Cursor") });
+  ev("infra", "infra", { hook_event_name: "PreToolUse", tool_name: "Bash", nobi_check: true, tool_input: { command: "terraform plan -out=plan.bin" }, ...of("Cursor") });
+  ev("docs", "docs", { hook_event_name: "UserPromptSubmit", prompt: L("geçiş rehberini yaz", "write the migration guide"), ...of("OpenCode") });
+  ev("docs", "docs", { hook_event_name: "Stop", nobi_answer: { text: L("Geçiş rehberini yazdım; üç dosya değişti.", "Wrote the migration guide; three files changed."), cut: false }, ...of("OpenCode") });
+  ev("mobile", "mobile", { hook_event_name: "UserPromptSubmit", prompt: L("testleri çalıştır", "run the tests"), ...of("Gemini") });
+  ev("mobile", "mobile", { hook_event_name: "Stop", nobi_answer: { text: L("212 testin hepsi iki simülatörde de geçti.", "All 212 tests pass on both simulators now."), cut: false }, ...of("Gemini") });
   const seen = State.session("mobile");
   if (seen) Object.assign(seen, { fresh: false, lastEventAt: Date.now() - 21 * 60_000 });
-  ev("auth", "auth", { hook_event_name: "SessionStart" });
+  ev("auth", "auth", { hook_event_name: "SessionStart", ...of("Copilot") });
 }
 
 /** An edit of a file, with both sides known: the card shows what changes. */
@@ -861,9 +862,9 @@ export async function runDemo(island: Island, name: string) {
       (await import("./baykus/social")).renderSocial();
       break;
     case "overview":
-      // `&many`: eight of them, one of each kind.
+      // `&many`: eight of them, one of each kind; `&many=all`: of several agents.
       sessions(island);
-      if (params.has("many")) crowd(island);
+      if (params.has("many")) crowd(island, params.get("many") === "all");
       handsOn();
       island.setView("overview");
       break;
@@ -892,6 +893,10 @@ export async function runDemo(island: Island, name: string) {
       State.news = newsFor(NEWS_OF, params.get("seen"), params.has("wayland"));
       sessions(island);
       island.setView("news");
+      break;
+    case "story":
+      // The website's: an agent at work in a terminal, and what it wants to run on the island above it.
+      (await import("./demo-story")).story(island);
       break;
     case "recap": {
       // Last week's numbers as the history would give them (no Rust here).

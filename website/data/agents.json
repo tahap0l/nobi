@@ -1,0 +1,11 @@
+[
+  { "id": "claude", "name": "Claude Code", "answers": true, "brake": true, "tell": true },
+  { "id": "codex", "name": "Codex", "answers": true, "brake": true, "tell": true },
+  { "id": "cursor", "name": "Cursor / Grok Build", "answers": true, "brake": false, "tell": false },
+  { "id": "qwen", "name": "Qwen Code", "answers": true, "brake": true, "tell": true },
+  { "id": "copilot", "name": "Copilot CLI", "answers": true, "brake": true, "tell": true },
+  { "id": "opencode", "name": "OpenCode", "answers": true, "brake": true, "tell": true },
+  { "id": "gemini", "name": "Gemini CLI", "answers": false, "brake": true, "tell": true },
+  { "id": "antigravity", "name": "Antigravity", "answers": false, "brake": false, "tell": false },
+  { "id": "amp", "name": "Amp", "answers": false, "brake": false, "tell": false }
+]

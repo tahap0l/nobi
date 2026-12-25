@@ -1,236 +1,216 @@
-// Nobi website: the language and day-or-night buttons, the menu, the topic
-// lists and the small motions. Plain script, no build step. Every string is in
-// i18n.js, which also chose the visitor's language and tone before the page was
-// painted.
+// Nobi website: the island at the top of every page, the language and
+// day-or-night buttons, and what the page knows of the visitor's system. Plain
+// script, no build step. Every string is in i18n.js, which also chose the
+// visitor's language and tone before the page was painted.
 
-const root = document.documentElement;
-const I18N = window.NobiI18n;
-const { t } = I18N;
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const listeners = new Set();
+(() => {
+  const root = document.documentElement;
+  const I18N = window.NobiI18n;
+  const { t, now } = I18N;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const listeners = new Set();
 
-/** What the other scripts ask for. */
-window.NobiSite = {
-  base: I18N.base,
-  t,
-  lang: () => I18N.now.lang,
-  tone: () => I18N.now.tone,
-  /** Runs after the language or the tone changed. */
-  onChange: (fn) => listeners.add(fn),
-  /** Lets the corner companion show, once a mascot stands in it. */
-  showCompanion: () => {},
-};
+  // ── Language and tone ─────────────────────────────────────────────────────
+  function labels() {
+    const { lang, tone } = now;
+    for (const button of document.querySelectorAll("[data-language-toggle]")) {
+      const other = lang === "tr" ? "en" : "tr";
+      button.textContent = other.toUpperCase();
+      button.lang = other;
+      button.setAttribute("aria-label", t("langLabel"));
+    }
+    for (const button of document.querySelectorAll("[data-tone-toggle]")) {
+      const label = t(tone === "day" ? "toneNight" : "toneDay");
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+  }
 
-// ── Language and tone ───────────────────────────────────────────────────────
-function labels() {
-  const { lang, tone } = I18N.now;
+  function change(next) {
+    I18N.apply(next);
+    labels();
+    for (const fn of listeners) fn();
+  }
+
+  function keep(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* storage is optional */ }
+  }
+
   for (const button of document.querySelectorAll("[data-language-toggle]")) {
-    const other = lang === "tr" ? "en" : "tr";
-    button.textContent = other.toUpperCase();
-    button.lang = other;
-    button.setAttribute("aria-label", t("langLabel"));
+    button.addEventListener("click", () => {
+      const lang = now.lang === "tr" ? "en" : "tr";
+      keep("nobi-lang", lang);
+      change({ lang });
+    });
   }
   for (const button of document.querySelectorAll("[data-tone-toggle]")) {
-    const label = t(tone === "day" ? "toneNight" : "toneDay");
-    button.setAttribute("aria-label", label);
-    button.title = label;
+    button.addEventListener("click", () => {
+      const tone = now.tone === "day" ? "night" : "day";
+      keep("nobi-tone", tone);
+      change({ tone });
+    });
   }
-  labelDownload();
-  syncMenu();
-}
+  // The system turns to its other tone: the page goes along, unless the visitor chose one here.
+  I18N.light.addEventListener("change", () => {
+    const tone = I18N.decideTone();
+    if (tone !== now.tone) change({ tone });
+  });
 
-function change(next) {
-  I18N.apply(next);
+  // ── The visitor's system ──────────────────────────────────────────────────
+  /** The files of theirs are the open ones. */
+  function yours() {
+    const mine = document.querySelector(`[data-system="${now.os}"]`);
+    if (!mine || mine.open) return;
+    for (const other of document.querySelectorAll("[data-system]")) other.open = other === mine;
+  }
+  yours();
+  // Browsers that report a reduced user agent still tell the architecture when asked.
+  if (now.os === "linux") {
+    navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then(({ architecture }) => {
+      if (architecture === "arm") change({ os: null });
+    }).catch(() => {});
+  }
+  // Nobi doesn't run on a phone: there the button sends the page on, to where it does.
+  for (const link of document.querySelectorAll("[data-download]")) {
+    link.addEventListener("click", (event) => {
+      if (now.os !== "phone") return;
+      event.preventDefault();
+      navigator.share({ title: document.title, url: location.origin + I18N.base }).catch(() => {});
+    });
+  }
+
+  // ── The island ────────────────────────────────────────────────────────────
+  // Folded it says what waits for the visitor, or where on the page they are;
+  // opened it is the way about. It is a <details>: without this it works too.
+  const isle = document.querySelector("[data-isle]");
+  const pill = isle?.querySelector("summary");
+  const room = isle?.querySelector(".isle-room");
+  const says = isle?.querySelector("[data-isle-says]");
+  /** What the first screen has to say, and the part of the page that is being read. */
+  let waits = null;
+  let part = null;
+
+  /** Another word on the pill: it grows or shrinks to it, as the app's island does. */
+  function say() {
+    if (!isle) return;
+    const here = part && part.dataset.name !== "isleWaits" ? { text: t(part.dataset.name), level: part.dataset.lamp ?? "" } : waits;
+    const { text, level } = here ?? { text: t("isleWatch"), level: "" };
+    if (level) isle.dataset.level = level;
+    else delete isle.dataset.level;
+    if (says.textContent === text) return;
+    const was = pill.offsetWidth;
+    says.textContent = text;
+    if (isle.open || still.matches) return;
+    const is = pill.offsetWidth;
+    if (was !== is) pill.animate([{ width: `${was}px` }, { width: `${is}px` }], { duration: 560, easing: "cubic-bezier(.3,1.35,.45,1)" });
+    says.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  }
+
+  if (isle) {
+    let moving = null;
+    /** It opens with a spring and folds without one (src/core/anim.ts, `Tracked`). */
+    const turn = (open) => {
+      if (isle.open === open) return;
+      const was = isle.getBoundingClientRect();
+      moving?.cancel();
+      isle.open = open;
+      if (still.matches) return;
+      const is = isle.getBoundingClientRect();
+      if (!open) isle.open = true;
+      isle.style.overflow = "clip";
+      const frames = [{ width: `${was.width}px`, height: `${was.height}px` }, { width: `${is.width}px`, height: `${is.height}px` }];
+      moving = isle.animate(frames, open ? { duration: 520, easing: "cubic-bezier(.24,1.3,.4,1)" } : { duration: 300, easing: "cubic-bezier(.45,0,.2,1)" });
+      room.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: open ? 260 : 160, fill: "both" });
+      moving.onfinish = () => {
+        isle.style.overflow = "";
+        if (!open) isle.open = false;
+      };
+    };
+    pill.addEventListener("click", (event) => {
+      event.preventDefault();
+      turn(!isle.open);
+    });
+    room.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) turn(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !isle.open) return;
+      turn(false);
+      pill.focus();
+    });
+    // A press anywhere else folds it, and so does tabbing on.
+    document.addEventListener("pointerdown", (event) => {
+      if (isle.open && event.target instanceof Node && !isle.contains(event.target)) turn(false);
+    });
+    isle.addEventListener("focusout", (event) => {
+      if (isle.open && event.relatedTarget instanceof Node && !isle.contains(event.relatedTarget)) turn(false);
+    });
+
+    // Which part of the page lies in the middle of the window.
+    const parts = document.querySelectorAll("[data-name]");
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) part = entry.target;
+      }
+      for (const link of isle.querySelectorAll("a")) {
+        if (part && link.hash === `#${part.id}`) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+      say();
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    for (const one of parts) io.observe(one);
+  }
+
+  // Further down only the island stays at the top.
+  const header = document.querySelector(".site-header");
+  const above = document.querySelector("main");
+  if (header && above) {
+    let away = false;
+    const look = () => {
+      const is = scrollY > 120;
+      if (is !== away) header.classList.toggle("is-away", (away = is));
+    };
+    addEventListener("scroll", look, { passive: true });
+    look();
+  }
+
+  // ── What the page itself asked for ────────────────────────────────────────
+  // It says of Nobi that it asks nobody by itself. Of itself it shows it: the
+  // browser's own list of what it has loaded.
+  const asked = document.querySelector("[data-asked]");
+  function count() {
+    const loaded = performance.getEntriesByType("resource").map(({ name }) => new URL(name));
+    const hosts = new Set(loaded.map(({ host }) => host));
+    // Were there ever another host in it, it would say nothing rather than something untrue.
+    asked.hidden = !loaded.length || hosts.size !== 1 || !hosts.has(location.host);
+    asked.textContent = t("checkPage").replace("{n}", loaded.length.toLocaleString(now.lang)).replace("{host}", location.host);
+  }
+  if (asked && "PerformanceObserver" in window) {
+    count();
+    new IntersectionObserver(([entry]) => entry.isIntersecting && count(), { threshold: 0 }).observe(asked.parentElement);
+  }
+
+  /** What the other scripts ask for. */
+  window.NobiSite = {
+    base: I18N.base,
+    t,
+    lang: () => now.lang,
+    tone: () => now.tone,
+    /** Runs after the language, the tone or the system changed. */
+    onChange: (fn) => listeners.add(fn),
+    /** The first screen's word for the island: how many wait, and how risky the one in the light is. */
+    isle(text, level) {
+      waits = { text, level };
+      say();
+    },
+    keep,
+  };
+
+  listeners.add(() => {
+    yours();
+    say();
+    if (asked) count();
+  });
   labels();
-  for (const fn of listeners) fn();
-}
-
-function keep(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* storage is optional */ }
-}
-
-for (const button of document.querySelectorAll("[data-language-toggle]")) {
-  button.addEventListener("click", () => {
-    const lang = I18N.now.lang === "tr" ? "en" : "tr";
-    keep("nobi-lang", lang);
-    change({ lang });
-  });
-}
-for (const button of document.querySelectorAll("[data-tone-toggle]")) {
-  button.addEventListener("click", () => {
-    const tone = I18N.now.tone === "day" ? "night" : "day";
-    keep("nobi-tone", tone);
-    change({ tone });
-  });
-}
-// The system turns to its other tone: the page goes along, unless the visitor chose one here.
-I18N.light.addEventListener("change", () => {
-  const tone = I18N.decideTone();
-  if (tone !== I18N.now.tone) change({ tone });
-});
-
-// ── Download button: name the visitor's system ──────────────────────────────
-function detectOs() {
-  const platform = `${navigator.userAgentData?.platform ?? ""} ${navigator.platform ?? ""}`;
-  const all = `${platform} ${navigator.userAgent}`.toLowerCase();
-  // Phones, tablets and Chromebooks can't run the app: no system is named.
-  if (navigator.userAgentData?.mobile || /android|iphone|ipad|ipod|cros/.test(all)) return null;
-  // iPadOS asks for desktop pages as a Mac; its touch screen gives it away.
-  if (all.includes("mac") && navigator.maxTouchPoints > 1) return null;
-  if (all.includes("win")) return "windows";
-  if (all.includes("mac")) return "mac";
-  // The Linux packages are x86-64 only.
-  if (/linux|x11/.test(all)) return /aarch64|armv|arm64/.test(all) ? null : "linux";
-  return null;
-}
-let OS = detectOs();
-const OS_NAMES = { windows: "Windows", mac: "macOS", linux: "Linux" };
-function labelDownload() {
-  const label = document.querySelector("[data-os-label]");
-  if (label) label.textContent = OS ? t("downloadFor").replace("{os}", OS_NAMES[OS]) : t("download");
-  for (const card of document.querySelectorAll(".os-card")) card.classList.toggle("is-yours", card.dataset.os === OS);
-}
-// Browsers that report a reduced user agent still tell the architecture when asked.
-if (OS === "linux") {
-  navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then(({ architecture }) => {
-    if (architecture === "arm") {
-      OS = null;
-      labelDownload();
-    }
-  }).catch(() => {});
-}
-
-// ── Header, menu ────────────────────────────────────────────────────────────
-const header = document.querySelector(".site-header");
-const onScroll = () => header?.classList.toggle("is-scrolled", scrollY > 8);
-addEventListener("scroll", onScroll, { passive: true });
-onScroll();
-
-const menuButton = document.querySelector(".menu-toggle");
-const nav = document.querySelector(".nav-links");
-const menuOpen = () => !!nav?.classList.contains("is-open");
-function syncMenu() {
-  if (!menuButton) return;
-  const open = menuOpen();
-  menuButton.setAttribute("aria-expanded", String(open));
-  menuButton.querySelector("[data-menu-label]").textContent = t(open ? "menuClose" : "menu");
-}
-function setMenu(open) {
-  nav?.classList.toggle("is-open", open);
-  syncMenu();
-}
-menuButton?.addEventListener("click", () => setMenu(!menuOpen()));
-nav?.addEventListener("click", (event) => {
-  if (event.target instanceof Element && event.target.closest("a")) setMenu(false);
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !menuOpen()) return;
-  setMenu(false);
-  menuButton?.focus();
-});
-// A tap anywhere else closes it, as does growing past the phone layout.
-document.addEventListener("pointerdown", (event) => {
-  if (!menuOpen() || !(event.target instanceof Node)) return;
-  if (nav.contains(event.target) || menuButton?.contains(event.target)) return;
-  setMenu(false);
-});
-matchMedia("(min-width: 861px)").addEventListener("change", (event) => {
-  if (event.matches) setMenu(false);
-});
-
-// ── Topics: beside the list there is room for one picture ───────────────────
-// `<details name>` keeps one open where the browser knows it; this does it
-// everywhere, and keeps the last one from closing while its picture stands
-// beside the list (below 1021 px it stands under the text, and may close).
-const beside = matchMedia("(min-width: 1021px)");
-for (const list of document.querySelectorAll("[data-topics]")) {
-  const topics = [...list.querySelectorAll(".topic")];
-  for (const topic of topics) {
-    topic.querySelector("summary").addEventListener("click", (event) => {
-      if (topic.open && beside.matches) event.preventDefault();
-    });
-    topic.addEventListener("toggle", () => {
-      if (topic.open) for (const other of topics) if (other !== topic) other.open = false;
-    });
-  }
-}
-beside.addEventListener("change", () => {
-  if (!beside.matches) return;
-  for (const list of document.querySelectorAll("[data-topics]")) {
-    if (!list.querySelector(".topic[open]")) list.querySelector(".topic").open = true;
-  }
-});
-
-// ── The cards' pictures: one tab each ───────────────────────────────────────
-const carousel = document.querySelector("[data-carousel]");
-const tabs = [...document.querySelectorAll("[data-carousel-tabs] button")];
-tabs.forEach((tab, index) => tab.addEventListener("click", () => {
-  carousel.querySelectorAll("img").forEach((image, i) => image.classList.toggle("on", i === index));
-  tabs.forEach((other) => other.setAttribute("aria-pressed", String(other === tab)));
-}));
-
-// ── The lantern's beam leans to the pointer ─────────────────────────────────
-// A few degrees only, and only while the lantern is on screen: the light stays
-// on the words. The mascot's eyes follow the pointer on their own (the engine).
-const lantern = document.querySelector("[data-lantern]");
-if (lantern && matchMedia("(hover: hover) and (min-width: 681px)").matches && !reduced.matches) {
-  addEventListener("pointermove", (event) => {
-    const box = lantern.getBoundingClientRect();
-    if (box.bottom < 0) return;
-    const angle = Math.atan2(event.clientY - (box.top + box.height * 0.44), Math.max(260, event.clientX - (box.left + box.width / 2)));
-    const lean = Math.max(-9, Math.min(13, (angle * 180) / Math.PI * 0.5));
-    lantern.style.setProperty("--aim", `${(90 + lean).toFixed(1)}deg`);
-  }, { passive: true });
-}
-
-// ── Mascot companion ────────────────────────────────────────────────────────
-// Shown once the app's mascot stands in it (mascots.js), and only where no other
-// mascot is on screen: the lantern's, the live island's, the show's, the last
-// one. Where the window has no free margin for it, it also steps away while the
-// page scrolls down and comes back on the way up, so it never sits on the text
-// being read.
-const companion = document.querySelector(".companion");
-if (companion && "IntersectionObserver" in window) {
-  // Below this width the corner overlaps the content column (styles.css, .container).
-  const narrow = matchMedia("(max-width: 1399px)");
-  const onScreen = new Set();
-  let live = false;
-  let ducked = false;
-  let hideTimer = 0;
-  const update = () => {
-    const away = !live || onScreen.size > 0 || ducked;
-    if (away === companion.classList.contains("is-away") && companion.hidden === away) return;
-    clearTimeout(hideTimer);
-    if (away) {
-      companion.classList.add("is-away");
-      // Out of the tab order and the accessibility tree once it has faded.
-      hideTimer = setTimeout(() => { companion.hidden = true; }, 320);
-    } else {
-      companion.hidden = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => companion.classList.remove("is-away")));
-    }
-  };
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) onScreen.add(entry.target);
-      else onScreen.delete(entry.target);
-    }
-    update();
-  }, { rootMargin: "-60px 0px -60px 0px" });
-  for (const other of document.querySelectorAll("[data-lantern], [data-desk], [data-mascot-show], .closing")) io.observe(other);
-  let lastY = scrollY;
-  addEventListener("scroll", () => {
-    const y = scrollY;
-    if (!narrow.matches) ducked = false;
-    else if (y > lastY + 8) ducked = true;
-    else if (y < lastY - 8) ducked = false;
-    lastY = y;
-    update();
-  }, { passive: true });
-  window.NobiSite.showCompanion = () => {
-    live = true;
-    update();
-  };
-}
-
-labels();
+  say();
+})();

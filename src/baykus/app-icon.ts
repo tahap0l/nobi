@@ -53,7 +53,8 @@ function blank(size: number): CanvasRenderingContext2D {
   return ctx;
 }
 
-function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean): void {
+/** `whole`: up to the corners, for a home screen that rounds them itself. */
+function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean, whole = false): void {
   const c = size / 2;
   // Even, so that the straight edges fall on whole pixels.
   const half = mac ? Math.ceil((size * MAC_BODY) / 2) : c;
@@ -72,8 +73,10 @@ function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean):
   }
 
   ctx.save();
-  body(ctx, c, half);
-  ctx.clip();
+  if (!whole) {
+    body(ctx, c, half);
+    ctx.clip();
+  }
 
   // The night.
   ctx.fillStyle = near
@@ -114,6 +117,7 @@ function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean):
     ctx.fillRect(0, 0, size, size);
   }
   ctx.restore();
+  if (whole) return;
 
   // The edge catches the light from above.
   const lw = Math.max(0.7, half * 0.014);
@@ -160,6 +164,29 @@ function drawGlyph(ctx: CanvasRenderingContext2D, size: number): void {
 
 const base64 = (ctx: CanvasRenderingContext2D) => ctx.canvas.toDataURL("image/png").split(",")[1];
 
+/**
+ * The owl as the website shows it until its engine runs, or where no script does (`.keeper-mascot` in
+ * website/index.html): calm, its eyes on what lies in the light. As `mountMascot` (embed.ts) draws it in that place.
+ */
+function keeper(): string {
+  const [w, h, fine] = [278, 315, 1.8];
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [Math.round(w * fine), Math.round(h * fine)];
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no 2d context");
+  const engine = new OwlEngine(7);
+  engine.reducedMotion = false;
+  engine.ambient = false;
+  engine.setSkin("owl");
+  [engine.lookX, engine.lookY] = [0.86, -0.08];
+  for (let i = 0; i < 240; i++) engine.update(1 / 60);
+  const size = Math.min(w / 1.2, h / 1.36);
+  ctx.scale(fine, fine);
+  ctx.translate((w - size) / 2, h - 1.36 * size);
+  engine.draw(ctx, size, 1.64 * size);
+  return canvas.toDataURL("image/webp", 0.86).split(",")[1];
+}
+
 /** A canvas's pixels, four bytes each (red, green, blue, alpha), row by row from the top. */
 function pixels(ctx: CanvasRenderingContext2D): string {
   const { data } = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -172,7 +199,8 @@ function pixels(ctx: CanvasRenderingContext2D): string {
  * Draws every size and puts the pictures, as JSON of name → base64, in
  * <pre id="art">: `win-32` fills its square, `mac-32` follows Apple's grid and
  * `glyph-36` is the one-colour owl for the menu bar, each a PNG. `win-32-raw`
- * and `mac-32-raw` are the bare pixels of the small ones.
+ * and `mac-32-raw` are the bare pixels of the small ones. `whole-180` and `keeper`
+ * are the website's.
  */
 export function renderAppIcons(): void {
   const art: Record<string, string> = {};
@@ -182,9 +210,11 @@ export function renderAppIcons(): void {
     art[`${name}-${size}`] = base64(ctx);
     if (size < 256) art[`${name}-${size}-raw`] = pixels(ctx);
   };
-  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 256]) draw("win", size, (ctx) => drawAppIcon(ctx, size, false));
+  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 192, 256]) draw("win", size, (ctx) => drawAppIcon(ctx, size, false));
   for (const size of [16, 32, 64, 128, 256, 512, 1024]) draw("mac", size, (ctx) => drawAppIcon(ctx, size, true));
   draw("glyph", 36, (ctx) => drawGlyph(ctx, 36));
+  draw("whole", 180, (ctx) => drawAppIcon(ctx, 180, false, true));
+  art.keeper = keeper();
   const pre = document.createElement("pre");
   pre.id = "art";
   pre.textContent = JSON.stringify(art);
