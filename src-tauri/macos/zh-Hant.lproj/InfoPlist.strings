@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi 會保留代理在這裡刪除的檔案，方便你還原。";
 "NSDocumentsFolderUsageDescription" = "Nobi 會保留代理在這裡刪除的檔案，方便你還原。";
 "NSDownloadsFolderUsageDescription" = "Nobi 會保留代理在這裡刪除的檔案，方便你還原。";
-"NSMicrophoneUsageDescription" = "只有在你說語音指令或與 Nobi 交談時，Nobi 才會在這裡聆聽。";
+"NSMicrophoneUsageDescription" = "只有在你與 Nobi 交談時，Nobi 才會在這裡聆聽。";

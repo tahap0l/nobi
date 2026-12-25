@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";
 "NSDocumentsFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";
 "NSDownloadsFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";
-"NSMicrophoneUsageDescription" = "Nobi buradan yalnızca sen sesli komut verirken ya da onunla konuşurken dinler.";
+"NSMicrophoneUsageDescription" = "Nobi buradan yalnızca sen onunla konuşurken dinler.";
