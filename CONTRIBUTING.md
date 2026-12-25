@@ -443,20 +443,13 @@ useful it is otherwise.
 
 ### 1. Never block Claude Code
 
-Claude Code runs the relay on every hook event, so the relay must be fast and must give up
-gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
-pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and an
-event nobody waits on gets a hard 2-second budget. Before a call an agent makes (`PreToolUse`),
-the relay waits for one word from the app: "ask", "deny", or go on. That takes milliseconds, 3
-seconds at most, or 8 when the app asked for more time (the package check, a delete with many files
-to keep); no word, and the call goes on. After a call, and as a turn ends, it waits 1.5 seconds at most for
-what the user has to say (`hook/src/words.rs`). Only a permission request waits for a person, and only once
-the island has confirmed that the card is on screen or queued (800 ms); the app lets go after 108 s
-and the relay after 110 s. An app that is frozen — suspended, or stopped in a debugger — still has
-its connections queued by the system but answers nothing, so a permission request then waits the
-relay's full 110 s. Every failure ends the same way: no output, and Claude Code asks in the
-terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user itself; its hooks
-stay fail-closed for a relay that can't run.
+Claude Code runs the relay on every hook event, so the relay must be fast and must give up gracefully. Every
+wait has an end, and every failure ends the same way: no output, and the agent goes on or asks as it would
+have without Nobi. Only a permission request waits for a person, and only once the island has confirmed that
+the card is on screen or queued. How long each wait may be, and what follows when it is over, is in the [user
+guide](docs/using.md#when-nobody-answers); the numbers are constants in `hook/src/main.rs`, `hook/src/words.rs` and
+`src-tauri/src/pipe.rs`. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user itself; its
+hooks stay fail-closed for a relay that can't run.
 
 Three kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
 desktop app, which never runs `PermissionRequest`, a tool that would ask (`desktop_gate` in
@@ -544,22 +537,10 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 ### 8. No telemetry; network only when the user switches it on
 
-No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after switching
-that on, and installs one only on a click. What the user asks an AI, in the bubble, with **Ask here** or in
-Prompt Studio, goes to the one the user chose, and to nobody before a yes (`mind.rs`, `agreed`); a talk with the
-mascot goes to OpenAI, from the press of the wave to its end (`live.rs`); the exchange rates are fetched when it
-is asked what money is worth (`rates.rs`), all of them at once. The weather card asks Open-Meteo only once a
-place is picked, for the air there only once the user has asked to see it, and for a town by name only when the
-user presses **Find**; other calendars are read from the addresses the user gave (`agenda/calendars/fetch.rs`),
-a video comes from its site in the window the user opened for it (`cinema.rs`); the file for voice commands is
-fetched once, on the click that switches them on; the package check (`packages.rs`) asks the registries and OSV
-only when it is on, by package name and nothing else; the phone (`phone.rs`) reaches `api.telegram.org` only
-once one is connected and only while a request waits. The assistant's other targets only open a fixed `https://`
-address from `assistant.rs`. Nothing listens on a port, but for `127.0.0.1` while the user signs in to ChatGPT.
-Keep drafts, questions and answers out of logs, settings and history; keep API keys, what renews the ChatGPT
-access and the bot's token in the OS credential store, and a calendar's address with them. Whatever is new here
-gets its line in the privacy policy, in both languages: the exact host, when it is asked and what goes along
-(`tests/what-goes-online.test.mjs` looks for the hosts).
+No analytics, no crash reports, and nothing on the network but what the user asks for or switches on. A new host
+gets a line in [SECURITY.md](SECURITY.md#what-nobi-is) and in both languages of the [privacy policy](PRIVACY.md):
+when it is asked and what goes along (`tests/what-goes-online.test.mjs` looks). Drafts, questions and answers stay
+out of settings, logs and history; keys, tokens and calendars' addresses lie in the OS credential store alone.
 
 ### 9. Idle means idle
 
