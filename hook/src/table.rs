@@ -57,8 +57,6 @@ pub enum Deny {
     Copilot,
     /// `decision: deny` or `block`, whichever word it has for that.
     Decision(&'static str),
-    /// Cline's `cancel`, which ends the turn as well; the agent isn't told why.
-    Cancel,
     Plugin,
 }
 
@@ -82,8 +80,6 @@ pub enum Tell {
     Bare,
     /// The same as Claude Code's in Mistral Vibe's spelling.
     Vibe,
-    /// Cline's `contextModification`.
-    Cline,
     Plugin,
 }
 
@@ -93,8 +89,6 @@ pub enum Halt {
     No,
     /// `continue: false`.
     Claude,
-    /// Cline's `cancel`.
-    Cancel,
 }
 
 /// How the agent is made to go on as its turn ends.
@@ -287,6 +281,7 @@ pub const ROWS: &[Row] = &[
     Row {
         tag: "grok",
         name: "Grok",
+        events: spelling::GROK_EVENTS,
         spells: spelling::GROK,
         read: spelling::grok,
         // It says that it asks and not about what, and takes no answer.
@@ -344,18 +339,6 @@ pub const ROWS: &[Row] = &[
         answer: Answer::Word,
         deny: Deny::Decision("block"),
         end: End::Decision("block"),
-        ..SHOWN
-    },
-    Row {
-        tag: "cline",
-        name: "Cline",
-        events: spelling::CLINE_EVENTS,
-        spells: spelling::CLINE,
-        read: spelling::cline,
-        answer: Answer::Word,
-        deny: Deny::Cancel,
-        tell: Tell::Cline,
-        halt: Halt::Cancel,
         ..SHOWN
     },
     // The rest by their makers' documents: they need an account to be tried.

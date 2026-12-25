@@ -105,11 +105,16 @@ pub fn gemini_event(row: &Row, map: &mut Fields, source: &str) -> Option<String>
 /// Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
 pub fn qwen_event(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
     gemini_tool_names(map);
-    // Its own questions and plans want more than a yes: it asks them itself.
-    if matches!(text_of(map, "tool_name"), "ask_user_question" | "exit_plan_mode") {
+    asks_them_itself(row, map);
+    renamed(row, map, source)
+}
+
+/// An agent's own questions and plans want more than a yes: it asks them itself.
+pub fn asks_them_itself(row: &Row, map: &mut Fields) {
+    if matches!(text_of(map, "tool_name"), "ask_user_question" | "exit_plan_mode" | "AskUserQuestion" | "ExitPlanMode")
+    {
         map.insert("nobi_agent".into(), Value::String(row.name.into()));
     }
-    renamed(row, map, source)
 }
 
 /// Gemini CLI's tools under the names Nobi knows from Claude Code, where the

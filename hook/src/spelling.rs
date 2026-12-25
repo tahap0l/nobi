@@ -8,7 +8,7 @@
 
 use serde_json::{json, Value};
 
-use crate::agents::{add_keys, opencode_event, renamed, text_of, Fields, Names};
+use crate::agents::{add_keys, asks_them_itself, opencode_event, renamed, text_of, Fields, Names};
 use crate::table::Row;
 
 /// An agent's own words, each with Claude Code's. Nothing on the right: a field that says
@@ -60,6 +60,7 @@ pub fn spelled(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
     if map.get("tool_response").is_some_and(says_it_failed) {
         map.insert("failed".into(), true.into());
     }
+    asks_them_itself(row, map);
     renamed(row, map, source)
 }
 
@@ -73,17 +74,6 @@ fn says_it_failed(result: &Value) -> bool {
         || result.get("structuredContent").is_some_and(says_it_failed)
 }
 
-/// Takes the first text there is at one of these places.
-fn first_text(map: &Fields, places: &[&[&str]]) -> Option<String> {
-    places.iter().find_map(|path| {
-        let (first, rest) = path.split_first()?;
-        let found = rest.iter().try_fold(map.get(*first)?, |at, key| at.get(*key))?;
-        // A list of folders: the first is the project.
-        let found = found.as_array().map_or(Some(found), |all| all.first())?;
-        found.as_str().filter(|text| !text.is_empty()).map(str::to_string)
-    })
-}
-
 /// An MCP server's tool that an agent calls "server__tool", as Claude Code calls it.
 fn of_a_server(map: &mut Fields) {
     let name = text_of(map, "tool_name");
@@ -95,6 +85,8 @@ fn of_a_server(map: &mut Fields) {
 
 // ── Grok Build ────────────────────────────────────────────────────────────────
 
+/// Escape has an event of its own there.
+pub const GROK_EVENTS: Names = &[("StopCancelled", "Interrupt")];
 pub const GROK: Spells = Spells {
     tools: &[
         ("run_terminal_command", "Bash"),
@@ -164,8 +156,9 @@ pub const CURSOR_APP: Spells = Spells {
 
 pub fn cursor_app(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
     if text_of(map, "cwd").is_empty() {
-        let root = first_text(map, &[&["workspace_roots"]]);
-        root.into_iter().for_each(|root| drop(map.insert("cwd".into(), root.into())));
+        // A list of folders: the first is the project.
+        let root = map.get("workspace_roots").and_then(|roots| roots.get(0)).cloned();
+        root.into_iter().for_each(|root| drop(map.insert("cwd".into(), root)));
     }
     spelled(row, map, source)
 }
@@ -415,56 +408,6 @@ pub fn goose(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
     spelled(row, map, source)
 }
 
-// ── Cline ─────────────────────────────────────────────────────────────────────
-
-pub const CLINE_EVENTS: Names = &[
-    ("TaskStart", "UserPromptSubmit"),
-    ("TaskResume", "UserPromptSubmit"),
-    ("TaskComplete", "Stop"),
-    ("TaskCancel", "Interrupt"),
-    ("TaskError", "StopFailure"),
-    ("SessionShutdown", "SessionEnd"),
-];
-pub const CLINE: Spells = Spells {
-    tools: &[
-        ("run_commands", "Bash"),
-        ("read_files", "Read"),
-        ("editor", "Edit"),
-        ("search_codebase", "Grep"),
-        ("fetch_web_content", "WebFetch"),
-        ("spawn_agent", "Task"),
-    ],
-    ..AS_CLAUDE
-};
-
-/// Cline wraps the call and its result up twice, and calls a turn a task.
-pub fn cline(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
-    let session = first_text(map, &[&["sessionContext", "rootSessionId"], &["taskId"]])?;
-    let cwd = first_text(map, &[&["workspaceInfo", "rootPath"], &["workspaceRoots"]]);
-    let call = map.remove("tool_call").or_else(|| map.remove("tool_result"));
-    // Every agent has a name there. Only a helper has one above it.
-    let helper = map.get("parent_agent_id").is_some_and(Value::is_string);
-    map.retain(|key, _| key.starts_with("nobi_") || key == "agent_name" || (key == "agent_id" && helper));
-    map.insert("session_id".into(), session.into());
-    cwd.into_iter().for_each(|cwd| drop(map.insert("cwd".into(), cwd.into())));
-    if let Some(Value::Object(mut call)) = call {
-        let mut input = call.remove("input").unwrap_or_default();
-        // Several commands at once, which run one after the other.
-        if let Some(all) = input.get("commands").and_then(Value::as_array) {
-            let lines: Vec<&str> = all.iter().filter_map(Value::as_str).collect();
-            input = json!({ "command": lines.join("\n") });
-        }
-        for (own, ours) in [("id", "tool_use_id"), ("name", "tool_name"), ("output", "tool_response")] {
-            call.remove(own).into_iter().for_each(|value| drop(map.insert(ours.into(), value)));
-        }
-        if call.contains_key("error") {
-            map.insert("failed".into(), true.into());
-        }
-        map.insert("tool_input".into(), input);
-    }
-    spelled(row, map, source)
-}
-
 // ── Pi, through Nobi's own extension ──────────────────────────────────────────
 
 pub const PI: Spells =
@@ -580,6 +523,19 @@ mod tests {
     }
 
     #[test]
+    fn a_question_with_choices_is_left_to_whoever_asks_it() {
+        for (tag, name) in [("codebuddy", "CodeBuddy"), ("zcode", "ZCode"), ("qoder", "Qoder")] {
+            for tool in ["AskUserQuestion", "ExitPlanMode"] {
+                let (event, map) =
+                    read(tag, "PermissionRequest", json!({ "session_id": "s", "tool_name": tool })).unwrap();
+                assert_eq!((event.as_str(), &map["nobi_agent"]), ("PermissionRequest", &json!(name)), "{tool}");
+            }
+        }
+        let (_, map) = read("zcode", "PermissionRequest", json!({ "session_id": "s", "tool_name": "Bash" })).unwrap();
+        assert!(!map.contains_key("nobi_agent"), "it gets a card");
+    }
+
+    #[test]
     fn kimis_main_agent_is_nobodys_helper() {
         let prompt = json!([{ "type": "text", "text": "fix" }, { "type": "image" }, { "type": "text", "text": "it" }]);
         let (_, map) =
@@ -629,7 +585,7 @@ mod tests {
     }
 
     #[test]
-    fn goose_and_cline_name_neither_the_event_nor_the_folder_as_the_others_do() {
+    fn goose_calls_the_prompt_and_the_folder_something_else() {
         let prompt = json!({ "event": "UserPromptSubmit", "session_id": "s", "matcher_context": "hi", "message": "hi", "working_dir": "/w" });
         let (_, map) = read("goose", "UserPromptSubmit", prompt).unwrap();
         assert_eq!(Value::Object(map), json!({ "session_id": "s", "prompt": "hi", "cwd": "/w" }));
@@ -639,25 +595,6 @@ mod tests {
         });
         assert_eq!(read("goose", "PostToolUse", after).unwrap().1["failed"], true);
         assert_eq!(call("goose", json!({ "tool_name": "slack__post", "tool_input": {} })).0, "mcp__slack__post");
-
-        let before = json!({
-            "taskId": "conv_1", "sessionContext": { "rootSessionId": "17" }, "workspaceRoots": ["/w"],
-            "workspaceInfo": { "rootPath": "/w" }, "userId": "me", "agent_id": "agent_6", "parent_agent_id": null,
-            "hookName": "tool_call", "nobi_x": 1,
-            "tool_call": { "id": "call_1", "name": "run_commands", "input": { "commands": ["cd dist", "rm -rf ."] } },
-            "preToolUse": { "toolName": "run_commands", "parameters": { "commands": "[…]" } }
-        });
-        let (event, map) = read("cline", "PreToolUse", before).unwrap();
-        assert_eq!(event, "PreToolUse");
-        let said = json!({
-            "session_id": "17", "cwd": "/w", "tool_name": "Bash", "tool_use_id": "call_1",
-            "tool_input": { "command": "cd dist\nrm -rf ." }, "nobi_x": 1
-        });
-        assert_eq!(Value::Object(map), said, "all it runs, and nothing twice");
-        let helper = json!({ "taskId": "conv_1", "agent_id": "agent_7", "parent_agent_id": "agent_6" });
-        let (event, map) = read("cline", "TaskStart", helper).unwrap();
-        assert_eq!((event.as_str(), &map["agent_id"]), ("UserPromptSubmit", &json!("agent_7")));
-        assert!(read("cline", "TaskStart", json!({})).is_none(), "whose?");
     }
 
     #[test]

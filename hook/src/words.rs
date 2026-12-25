@@ -119,7 +119,6 @@ fn deny(row: &Row, word: &Value) -> Option<String> {
         Deny::Gemini => json!({ "decision": "deny", "reason": why }),
         Deny::Copilot => json!({ "behavior": "deny", "message": why, "interrupt": stops(word) }),
         Deny::Decision(no) => json!({ "decision": no, "reason": why }),
-        Deny::Cancel => json!({ "cancel": true, "errorMessage": why }),
         Deny::Plugin => json!({ "behavior": "deny", "message": why, "stop": stops(word) }),
         Deny::No => return None,
     };
@@ -160,12 +159,7 @@ fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
             .then(|| json!({ "stop": stop.is_some(), "context": message, "note": note }).to_string());
     }
     if let Some(why) = stop {
-        let out = match row.halt {
-            Halt::Claude => json!({ "continue": false, "stopReason": why }),
-            Halt::Cancel => json!({ "cancel": true, "errorMessage": why }),
-            Halt::No => return None,
-        };
-        return Some(out.to_string());
+        return (row.halt == Halt::Claude).then(|| json!({ "continue": false, "stopReason": why }).to_string());
     }
     let text = match (note, message) {
         (Some(note), Some(message)) => format!("{note}\n\n{message}"),
@@ -177,7 +171,6 @@ fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
         }),
         Tell::Bare => json!({ "additionalContext": text }),
         Tell::Vibe => json!({ "hook_specific_output": { "additional_context": text } }),
-        Tell::Cline => json!({ "contextModification": text }),
         Tell::Plugin | Tell::No => return None,
     };
     Some(out.to_string())
@@ -323,6 +316,74 @@ mod tests {
         let long = json!({ "context": "x".repeat(20_000) }).to_string();
         let said = heard("claude", "PostToolUse", &[&long]).unwrap();
         assert_eq!(said["hookSpecificOutput"]["additionalContext"].as_str().unwrap().len(), MAX_TOLD);
+    }
+
+    #[test]
+    fn the_newer_agents_hear_each_word_as_they_take_it() {
+        let before = |kind: &str, why: &str| {
+            json!({ "hookSpecificOutput": {
+                "hookEventName": "PreToolUse", "permissionDecision": kind, "permissionDecisionReason": why
+            } })
+        };
+        let ask = r#"{"behavior":"ask","message":"Nobi: HIGH"}"#;
+        for asks in ["codebuddy", "zcode", "grok", "qoder"] {
+            assert_eq!(heard(asks, "PreToolUse", &[ask]), Some(before("ask", "Nobi: HIGH")), "{asks}");
+        }
+        for never in ["kimi", "vibe", "commandcode", "goose", "kiro", "devin", "droid", "auggie", "pi"] {
+            assert_eq!(heard(never, "PreToolUse", &[ask]), None, "{never}: it would run the call");
+        }
+
+        let no = r#"{"behavior":"deny","message":"Not here."}"#;
+        for plain in ["codebuddy", "zcode", "grok", "kimi", "commandcode", "qoder", "droid", "auggie"] {
+            assert_eq!(heard(plain, "PreToolUse", &[no]), Some(before("deny", "Not here.")), "{plain}");
+        }
+        for (own, word) in [("vibe", "deny"), ("goose", "block"), ("devin", "block")] {
+            let said = json!({ "decision": word, "reason": "Not here." });
+            assert_eq!(heard(own, "PreToolUse", &[no]), Some(said), "{own}");
+        }
+        assert_eq!(heard("kiro", "PreToolUse", &[no]), None);
+
+        let stop = r#"{"behavior":"deny","message":"Stopped.","stop":true}"#;
+        for hard in ["codebuddy", "grok"] {
+            assert_eq!(heard(hard, "PreToolUse", &[stop]).unwrap()["continue"], false, "{hard}");
+        }
+        for soft in ["zcode", "kimi", "vibe", "commandcode", "goose", "qoder", "devin", "droid", "auggie"] {
+            assert!(heard(soft, "PreToolUse", &[stop]).unwrap().get("continue").is_none(), "{soft}");
+        }
+        let after = r#"{"stop":true,"message":"Stopped."}"#;
+        for hard in ["grok", "commandcode"] {
+            assert_eq!(heard(hard, "PostToolUse", &[after]).unwrap()["continue"], false, "{hard}");
+        }
+        for soft in ["codebuddy", "zcode", "kimi", "vibe", "goose", "qoder", "kiro", "devin", "droid", "auggie"] {
+            assert_eq!(heard(soft, "PostToolUse", &[after]), None, "{soft}");
+        }
+
+        let note = r#"{"context":"Use pnpm."}"#;
+        for told in ["codebuddy", "zcode", "grok", "commandcode", "qoder", "kiro", "devin", "droid", "auggie"] {
+            let said = heard(told, "PostToolUse", &[note]).unwrap();
+            assert_eq!(said["hookSpecificOutput"]["additionalContext"], "Use pnpm.", "{told}");
+        }
+        let vibe = json!({ "hook_specific_output": { "additional_context": "Use pnpm." } });
+        assert_eq!(heard("vibe", "PostToolUse", &[note]), Some(vibe));
+        for deaf in ["kimi", "goose"] {
+            assert_eq!(heard(deaf, "PostToolUse", &[note]), None, "{deaf}");
+        }
+        for (own, word) in [("codebuddy", "block"), ("zcode", "block"), ("grok", "block"), ("vibe", "deny")] {
+            let said = json!({ "decision": word, "reason": "Use pnpm." });
+            assert_eq!(heard(own, "Stop", &[note]), Some(said), "{own}");
+        }
+        let kimi = heard("kimi", "Stop", &[note]).unwrap();
+        assert_eq!(kimi["hookSpecificOutput"]["permissionDecision"], "deny", "goes on, with the message");
+        for over in ["kiro", "auggie"] {
+            assert_eq!(heard(over, "Stop", &[note]), None, "{over}");
+        }
+
+        // The user's own yes to a held call spares Droid its question, and nobody else.
+        let held = [r#"{"behavior":"hold"}"#, r#"{"behavior":"allow"}"#];
+        for row in crate::table::ROWS.iter().filter(|row| row.deny != Deny::No) {
+            let said = heard(row.tag, "PreToolUse", &held);
+            assert_eq!(said.is_some(), ["copilot", "droid"].contains(&row.tag), "{}", row.tag);
+        }
     }
 
     #[test]

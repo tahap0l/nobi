@@ -348,6 +348,18 @@ test("Codex: a question with choices is news, and says what it asks", () => {
   assert.equal(s1().state, "working");
 });
 
+test("Grok's question has no other event either, and Qwen Code's has", () => {
+  const question = { tool_name: "ask_user_question", tool_input: { questions: [{ question: "Which one?", options: [] }] } };
+  send("PreToolUse", { agent_name: "Grok", ...question });
+  assert.deepEqual([s1().state, last()], ["elsewhere", "Which one?"]);
+  assert.equal(notified.length, 1);
+  send("PostToolUse", { agent_name: "Grok", ...question });
+  assert.equal(s1().state, "working");
+  notified.length = 0;
+  send("PreToolUse", { session_id: "q", agent_name: "Qwen", ...question });
+  assert.deepEqual(notified, [], "its request says so");
+});
+
 test("Codex: Escape, and a model that refuses for good", () => {
   mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
   send("UserPromptSubmit", { ...codex, prompt: "go" });
