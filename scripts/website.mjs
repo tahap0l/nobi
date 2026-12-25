@@ -22,7 +22,7 @@ const count = (names, what) => names.reduce((sum, name) => sum + (read(name).mat
 /** The agents Nobi knows, as the table on the page shows them. */
 export const agents = () => json("website/data/agents.json");
 
-/** Counted from the code; `website/data/agents.json` is held to it by tests/website-numbers.test.mjs. */
+/** Counted from the code; `website/data/agents.json` is held to it by tests/website.test.mjs. */
 export function numbers() {
   const rust = ["src-tauri/src", "hook/src", "hook/tests"].flatMap((folder) => files(folder, ".rs"));
   // One that is run by hand only (it asks a real service, say) isn't one that watches over anything.
