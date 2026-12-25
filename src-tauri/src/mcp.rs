@@ -23,7 +23,7 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -431,17 +431,18 @@ fn slashes(path: &str) -> String {
 /// The servers a configuration file defines, as `{"mcpServers": …, "projects":
 /// {path: {"mcpServers": …}}}`; None when there is no file, or none that can be
 /// read. The last ones read are kept: `~/.claude.json` can be megabytes and is
-/// looked at for every MCP request.
+/// looked at for every MCP request. They are known by what is in them: whoever
+/// swaps a server can set the file's time back, and two writes may share one.
 fn read(path: &Path) -> Option<Value> {
-    type Read = (PathBuf, SystemTime, u64, Value);
+    type Read = (PathBuf, [u8; 32], Value);
     static LAST: Mutex<Vec<Read>> = Mutex::new(Vec::new());
-    let meta = std::fs::metadata(path).ok().filter(|m| m.is_file() && m.len() <= LONGEST)?;
-    let (changed, len) = (meta.modified().ok()?, meta.len());
+    std::fs::metadata(path).ok().filter(|m| m.is_file() && m.len() <= LONGEST)?;
+    let bytes = std::fs::read(path).ok()?;
+    let print: [u8; 32] = Sha256::digest(&bytes).into();
     let last = || LAST.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((.., value)) = last().iter().find(|(p, at, l, _)| p == path && *at == changed && *l == len) {
+    if let Some((.., value)) = last().iter().find(|(p, known, _)| p == path && *known == print) {
         return Some(value.clone());
     }
-    let bytes = std::fs::read(path).ok()?;
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
     // Codex's word for them, and everybody else's: under the other's an agent looks for none.
     let (whole, word): (Value, _) = if path.extension().is_some_and(|e| e == "toml") {
@@ -465,7 +466,7 @@ fn read(path: &Path) -> Option<Value> {
     if last.len() >= 8 {
         last.remove(0);
     }
-    last.push((path.to_path_buf(), changed, len, value.clone()));
+    last.push((path.to_path_buf(), print, value.clone()));
     Some(value)
 }
 
@@ -672,7 +673,11 @@ mod tests {
         let server = |command: &str| json!({ "github": { "command": command } });
         d.mcp_json(server("old"));
         d.allow(TOOL);
+        let file = d.project.join(".mcp.json");
+        let then = std::fs::metadata(&file).unwrap().modified().unwrap();
         d.mcp_json(server("new"));
+        // As long as it was, and from the same moment.
+        std::fs::File::options().write(true).open(&file).unwrap().set_modified(then).unwrap();
         // Another session's call, another tool and a request that was never
         // about a change say nothing.
         left("s-terminal", TOOL, d.look(TOOL));
