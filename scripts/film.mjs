@@ -52,7 +52,10 @@ async function studio() {
       // Gone already.
     }
   };
-  process.once("exit", end);
+  process.once("exit", () => {
+    end();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
   let version;
   for (let i = 0; i < 150 && !version; i++) {
     await sleep(200);
@@ -115,7 +118,6 @@ async function studio() {
     close: () => {
       socket.close();
       end();
-      setTimeout(() => rmSync(profile, { recursive: true, force: true }), 300);
     },
   };
 }
