@@ -837,7 +837,12 @@ function buildSession(actions: ViewActions): ViewHost {
   stepsBtn.addEventListener("click", () => {
     stepsOpen = !stepsOpen;
     State.notify();
+    if (stepsOpen) intoSight(() => steps);
   });
+  /** Brings a part of the page to its top, once it is drawn. */
+  const intoSight = (find: () => Element | undefined) => window.setTimeout(() => {
+    find()?.scrollIntoView({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, 60);
   const goText = h("span", { text: t("sd.goto") });
   const goBtn = h("button", { class: "btn btn-small", "aria-label": t("sd.goto") }, icon(ICON.window, 13), goText);
   const folderBtn = h("button", { class: "btn btn-small btn-ghost", "aria-label": t("sd.folder") }, icon(ICON.folder, 13));
@@ -904,10 +909,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const showEdits = (file: string) => {
     openDiffs.add(file);
     State.notify();
-    window.setTimeout(() => {
-      const line = [...changesSlot.querySelectorAll<HTMLElement>(".change-line")].find((x) => x.dataset.file === file);
-      line?.scrollIntoView({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    }, 60);
+    intoSight(() => [...changesSlot.querySelectorAll<HTMLElement>(".change-line")].find((x) => x.dataset.file === file));
   };
   const paintState = (s: Session) => {
     const now = Date.now();

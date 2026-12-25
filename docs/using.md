@@ -140,8 +140,9 @@ it says so, with **Stop** beside it.
 - **Still running:** the servers and commands that go on after the turn, for how long already, with the ports
   they wait at. A press on `localhost:5173` opens it in your browser, **Stop** ends it, politely and without
   waking the agent. The list and the folded island say it too: *Done · 1 still running*. Claude Code tells Nobi
-  what it has in the back; a server that got loose (`nohup … &`) Nobi finds itself, for Codex too. Not shown is
-  what an agent started in a tmux of its own, and on Windows only what Claude Code knows of can be stopped.
+  what it has in the back; a server that got loose (`nohup … &`) and Codex's background terminals Nobi finds
+  itself. Not shown is what an agent started in a tmux of its own, and on Windows only what Claude Code knows of
+  can be stopped.
 - **How full things are:** the session's context and cost, and your 5-hour and weekly plan limits, as Claude Code
   itself reckons them. From 60 % on, once the turn is over, **Compact** stands beside the context: it makes room
   as `/compact` does. Where Nobi can't have that done the button says **Copy /compact**, and brings up the window

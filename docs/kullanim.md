@@ -137,8 +137,9 @@ oradadır. Bir de:
 - **Arkada çalışıyor:** tur bittikten sonra da süren sunucular ve komutlar, ne zamandır sürdükleri ve
   bekledikleri portlarla. `localhost:5173`'e basınca tarayıcında açılır, **Durdur** onu nazikçe ve ajanı
   uyandırmadan bitirir. Liste ve kapalı ada da söyler: *Bitti · 1 komut sürüyor*. Claude Code arkada ne olduğunu
-  Nobi'ye kendisi söyler; başıboş kalan bir sunucuyu (`nohup … &`) Nobi kendisi bulur, Codex'inkini de. Bir
-  ajanın kendi tmux'unda başlattığı görünmez; Windows'ta yalnızca Claude Code'un bildiği durdurulabilir.
+  Nobi'ye kendisi söyler; başıboş kalan bir sunucuyu (`nohup … &`) ve Codex'in arka plan terminallerini Nobi
+  kendisi bulur. Bir ajanın kendi tmux'unda başlattığı görünmez; Windows'ta yalnızca Claude Code'un bildiği
+  durdurulabilir.
 - **Ne kadar dolduğu:** oturumun bağlamı ve maliyeti, 5 saatlik ve haftalık plan limitlerin, Claude Code'un
   hesapladığı gibi. %60'tan itibaren, tur bitince, bağlamın yanında **Sıkıştır** durur: `/compact` gibi yer açar.
   Nobi'nin bunu yaptıramadığı yerde düğme **/compact kopyala** der ve yapıştıracağın pencereyi öne getirir. (Eski
