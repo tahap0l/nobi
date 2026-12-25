@@ -1639,7 +1639,9 @@ pub fn parse_copy(bytes: &[u8]) -> Result<Settings, String> {
 /// A file picked for import, on top of the settings `now`: what it doesn't say stays as it is.
 /// Somebody's file with a tone in it, or one from an older Nobi, takes nobody's rules away.
 pub fn parse_import(bytes: &[u8], now: &Settings) -> Result<Settings, String> {
-    let file = read_import(bytes)?;
+    let mut file = read_import(bytes)?;
+    // 4.6.4 still wrote it down: where the island is on the desk the file comes from.
+    file.remove("islandSpot");
     let Ok(Value::Object(mut all)) = serde_json::to_value(now) else { return Err(invalid(String::new())) };
     for (key, value) in file {
         match (all.get_mut(&key), value) {

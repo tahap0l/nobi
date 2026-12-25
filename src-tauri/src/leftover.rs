@@ -10,6 +10,8 @@ const FOLDER: &str = "voice";
 const FILE: &str = "nobi-ears-1.bin";
 /// A download that was cut short.
 const BEGUN: &str = "nobi-ears-1.bin.part";
+/// How loud the players were that they made quieter while somebody spoke: there only if they were cut short, too.
+const NOTE: &str = "hushed.json";
 
 pub fn tidy() {
     if clear(&settings::local_dir()) {
@@ -19,6 +21,7 @@ pub fn tidy() {
 
 /// Whether it was there, and has gone.
 fn clear(data: &Path) -> bool {
+    let _ = std::fs::remove_file(data.join(NOTE));
     let folder = data.join(FOLDER);
     let [whole, begun] = [FILE, BEGUN].map(|name| std::fs::remove_file(folder.join(name)).is_ok());
     let gone = whole || begun;
@@ -66,6 +69,7 @@ mod tests {
         assert_eq!(names(&data), kept);
 
         put("voice/nobi-ears-1.bin");
+        put("hushed.json");
         assert!(clear(&data));
         assert_eq!(names(&data), kept, "its folder went with it");
         assert!(!clear(&data), "once");
