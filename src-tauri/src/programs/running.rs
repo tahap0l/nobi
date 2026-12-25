@@ -216,17 +216,22 @@ impl Asked {
 }
 
 /// The box that an agent shuts a command in is a part of the command, though it may be the very program of the agent:
-/// nobody is to take it for one.
+/// nobody is to take it for one. It is known by its name, or by standing right below an agent as a helper of its own;
+/// an agent that a command started has a shell above it.
 fn unbox(all: &mut [Process]) {
-    let named = |p: &Process, is: &dyn Fn(&str) -> bool| matches!(&p.kind, Kind::Tool(name) if is(name));
-    let is_box = |name: &str| BOXES.iter().any(|the_box| name.starts_with(the_box));
+    let is_box =
+        |p: &Process| matches!(&p.kind, Kind::Tool(name) if BOXES.iter().any(|the_box| name.starts_with(the_box)));
+    for process in all.iter_mut().filter(|p| is_box(p)) {
+        process.kind = Kind::Helper;
+    }
     let by_pid: HashMap<u32, &Process> = all.iter().map(|p| (p.pid, p)).collect();
-    let boxes: HashSet<u32> = all.iter().filter(|p| named(p, &is_box)).map(|p| p.pid).collect();
-    let inside = |p: &&Process| {
-        boxes.contains(&p.pid)
-            || named(p, &crate::found::is_agent) && line_of(p.pid, &by_pid).iter().any(|up| boxes.contains(up))
+    let is_agent = |p: &Process| matches!(&p.kind, Kind::Tool(name) if crate::found::is_agent(name));
+    let boxed = |p: &&Process| {
+        let above: Vec<&Process> = line_of(p.pid, &by_pid).iter().skip(1).map(|pid| by_pid[pid]).collect();
+        let helpers = above.iter().take_while(|up| up.kind == Kind::Helper).count();
+        helpers > 0 && above.get(helpers).is_some_and(|up| is_agent(up))
     };
-    let parts: HashSet<u32> = all.iter().filter(|_| !boxes.is_empty()).filter(inside).map(|p| p.pid).collect();
+    let parts: HashSet<u32> = all.iter().filter(|p| is_agent(p)).filter(boxed).map(|p| p.pid).collect();
     for process in all.iter_mut().filter(|p| parts.contains(&p.pid)) {
         process.kind = Kind::Helper;
     }
@@ -560,6 +565,31 @@ mod tests {
         // An agent that is gone, or runs where Nobi can't look, has nothing below it but by its name.
         let [below, loose] = marked(&all, &tree, None, &asked).map(|its| its.iter().map(|p| p.pid).collect::<Vec<_>>());
         assert_eq!((below, loose), (vec![60, 101], vec![70, 72]));
+    }
+
+    /// As Codex 0.180 starts them where its window is its server as well: the box is one more of the same program, and has
+    /// no name of its own.
+    #[test]
+    fn a_box_of_the_agent_s_own_program_is_no_agent() {
+        let mut all = vec![
+            process(50, 1, tool("codex")),
+            process(51, 50, Kind::Helper),
+            process(52, 51, Kind::Helper),
+            process(53, 52, tool("codex")),
+            process(54, 53, tool("python3")),
+            // A command of the same session's that starts a Codex.
+            process(60, 50, Kind::Helper),
+            process(61, 60, tool("codex")),
+            process(62, 61, shell()),
+            process(63, 62, tool("codex")),
+        ];
+        unbox(&mut all);
+        let tree = Tree::of(&all);
+        assert_eq!([1, 5].map(|n| meant(&all[n], &tree).pid), [54, 63]);
+        let free = |root: usize| {
+            is_nobodys_home(&tree.all_of(&all[root]).iter().map(|p| p.pid).collect(), &all, &HashMap::new())
+        };
+        assert!(free(1) && !free(5) && !free(0));
     }
 
     #[test]
