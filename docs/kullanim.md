@@ -804,7 +804,8 @@ kopyalarsın. Linux'ta `nobi` paketle gelir. Mac'te ve AppImage'da komutu oradak
 **Bir ajan da aynısını yapabilir.** `nobi mcp`, iki aracı olan bir MCP sunucusudur: `ask` ve `notify`. Onu Claude
 Code'a ve Codex'e ekleyen satırlar Ayarlar'da aynı yerdedir; başka bir araca programı, argümanı `mcp` olarak
 verirsin. Bu çağrılar için ayrıca onay istenmez, sana zaten adada sorulur; bir kuralın, sıkı bir proje ya da
-[tavan](#kurallar-proje-güveni-ve-tavan) başka bir şey diyorsa o geçerlidir.
+[tavan](#kurallar-proje-güveni-ve-tavan) başka bir şey diyorsa o geçerlidir. Codex bir soruyu beş dakika sonra
+geri çeker; `config.toml` dosyasında `[mcp_servers.nobi]` altına yazacağın `tool_timeout_sec = 900` bunu uzatır.
 
 ## Maskot
 

@@ -795,7 +795,8 @@ doesn't touch your `PATH`. `nobi --help` has all there is on one screen.
 **An agent can do the same.** `nobi mcp` is an MCP server with two tools, `ask` and `notify`; the lines that add it
 to Claude Code and to Codex are in the same place in Settings. Any other tool takes the program with `mcp` as its
 argument. Calls to it need no approval, as you are asked on the island anyway, unless a rule of yours, a strict
-project or the [ceiling](#rules-project-trust-and-the-ceiling) says otherwise.
+project or the [ceiling](#rules-project-trust-and-the-ceiling) says otherwise. Codex takes a question back after
+five minutes; `tool_timeout_sec = 900` under `[mcp_servers.nobi]` in its `config.toml` gives you more.
 
 ## The mascot
 
