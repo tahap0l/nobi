@@ -399,6 +399,13 @@ pub fn give_focus(before: Option<c_ulong>, island: c_ulong) {
     }
 }
 
+/// Asks the window manager to give `win` the keyboard, once it knows that window.
+pub fn ask_for_focus(win: c_ulong) {
+    if let Some(c) = Conn::open().filter(|c| c.longs(c.root(), "_NET_CLIENT_LIST").contains(&win)) {
+        activate(&c, win);
+    }
+}
+
 /// Whether a compositing manager runs on the default screen: it owns the
 /// `_NET_WM_CM_S<n>` selection. Without one, X shows a window's transparent
 /// pixels as black. None when X cannot be asked.

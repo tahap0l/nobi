@@ -269,6 +269,17 @@ const tr = {
   "empty.start": "Oturum başlat",
   "empty.startTitle": "Bir proje klasöründe yeni bir Claude Code oturumu başlat",
 
+  // The first days (core/first.ts)
+  "first.practice": "Deneme",
+  "first.looks": "Bir istek böyle görünür. Hiçbir şey çalışmaz.",
+  "first.title": "Ben bunun için varım.",
+  "first.ask": "Ajanlarına göz kulak olayım mı?",
+  "first.connect": "Bağla…",
+  "first.next": "Bir ajan oturumu başlat, ilk isteğini sana göstereyim.",
+  "first.key": "adayı açar",
+  "first.drill": "Fark eder miydin?",
+  "first.drillText": "Beş istek, hiçbir şey çalışmaz.",
+
   // Approval card
   "ap.hiddenChar": "Görünmez karakter",
   "ap.bidiChar": "Yazının yönünü değiştiren görünmez karakter",
@@ -1254,6 +1265,16 @@ const en: { [K in keyof typeof tr]: string } = {
   "empty.install": "Connect",
   "empty.start": "Start a session",
   "empty.startTitle": "Start a new Claude Code session in a project folder",
+
+  "first.practice": "Practice",
+  "first.looks": "This is what a request looks like. Nothing runs.",
+  "first.title": "That's what I'm for.",
+  "first.ask": "Shall I watch your agents?",
+  "first.connect": "Connect…",
+  "first.next": "Start an agent session and I'll show you its first request.",
+  "first.key": "opens the island",
+  "first.drill": "Would you have noticed?",
+  "first.drillText": "Five requests, nothing runs.",
 
   "ap.hiddenChar": "Invisible character",
   "ap.bidiChar": "Invisible character that changes the text's direction",

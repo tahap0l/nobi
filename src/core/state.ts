@@ -14,6 +14,7 @@ import type { HandBackPlace } from "../i18n/island";
 import type {
   CompactWay, DeletedFiles, HookConnections, HotkeyStatus, KeptNote, Left, OutOfReach, QuietReason, RiskAssessment, RiskLevel,
 } from "./bridge";
+import { First } from "./first";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
 import type { BackTask } from "./left";
@@ -28,7 +29,7 @@ import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-su
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "news";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "news" | "first";
 
 export type SessionState =
   | "idle"
@@ -333,6 +334,8 @@ export interface Approval {
   mayEdit?: boolean;
   /** Its time is nearly up, and the user has been called once more. */
   lastCall?: boolean;
+  /** Nobody made it: it shows what a request looks like, and nothing runs (practice.rs). */
+  practice?: boolean;
   /**
    * The file a write asks for, as one comparable absolute path from the
    * request's own cwd (file-overlap.ts `requestFileKey`); absent or null when
@@ -858,8 +861,14 @@ class AppState {
     return Number.isFinite(next) ? next : null;
   }
 
+  /** What the first days have the island say by itself; nothing while no agent can reach it. */
+  get firstWord(): ReturnType<typeof First.word> {
+    return this.outOfReach ? null : First.word(this.hooked);
+  }
+
   defaultView(): IslandView {
     if (this.approvals.length) return "approval";
+    if (this.firstWord) return "first";
     if (this.detailId && this.session(this.detailId)) return "session";
     return this.sessions.length ? "overview" : "empty";
   }

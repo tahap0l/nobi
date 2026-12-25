@@ -855,6 +855,28 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
     }
 }
 
+/// Linux: a window that the user has just asked for is to have the keyboard. The island may hold it at that moment, and
+/// gives it back to whoever had it before; and a window shown just now can't be given it yet. Asked until it has it.
+#[cfg(target_os = "linux")]
+pub fn hand_keys_to(win: &WebviewWindow) {
+    fn ask(win: WebviewWindow, left: u32) {
+        gtk::glib::timeout_add_once(Duration::from_millis(60), move || {
+            let own = win.title().ok().and_then(|title| crate::x11::own_window(&title));
+            if left == 0 || !win.is_visible().unwrap_or(false) || own.is_some_and(crate::x11::focus_within) {
+                return;
+            }
+            if let Some(own) = own {
+                crate::x11::ask_for_focus(own);
+            }
+            // As with the island: without a widget that has the focus every key is dropped.
+            let webview: &tauri::Webview = win.as_ref();
+            let _ = webview.set_focus();
+            ask(win, left - 1);
+        });
+    }
+    ask(win.clone(), 20);
+}
+
 /// The window that had the keyboard before the mascot's bubble took it (Windows: an HWND, Linux: an X window).
 #[cfg(not(target_os = "macos"))]
 static BEFORE_TALK: AtomicU64 = AtomicU64::new(0);

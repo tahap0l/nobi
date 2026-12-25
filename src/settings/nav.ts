@@ -97,6 +97,8 @@ export const app = {
 
 let impl = {
   rerender: () => {},
+  changed: () => {},
+  leave: () => {},
   go: (_place: Place) => {},
   current: (): TabId => "genel",
   badges: () => {},
@@ -104,13 +106,14 @@ let impl = {
   announce: (_text: string) => {},
 };
 
-export function setNav(i: typeof impl) {
-  impl = i;
+export function setNav(i: Partial<typeof impl>) {
+  impl = { ...impl, ...i };
 }
 
-/** Rebuild the visible tab (only if it is `only`), keeping scroll and focus. */
+/** Rebuild the visible tab (only if it is `only`), keeping scroll and focus; and the setup over it, which shows some of the same. */
 export function rerender(only?: TabId) {
   if (!only || only === impl.current()) impl.rerender();
+  impl.changed();
 }
 
 /** Tabs whose data came in: drawn together, a moment later. */
@@ -137,6 +140,11 @@ export function go(to: Address) {
 
 export function currentTab(): TabId {
   return impl.current();
+}
+
+/** Closes the window, as its own button does. */
+export function leaveWindow() {
+  impl.leave();
 }
 
 /** Gives the keyboard to the page: the current tab's button in the sidebar. */

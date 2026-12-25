@@ -1,15 +1,15 @@
 // Claude Code's card on the page "Agents": its connection, a check of the whole way,
 // whether its questions come to the island, and which events it reports, always written
-// through a reviewed diff. The preview and the health check are shared with the wizard.
+// through a reviewed diff. The setup has a row of it (`claudeFace`).
 
 import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
-import { agentCard } from "../agent-card";
+import { agentCard, type AgentFace } from "../agent-card";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
 import { cache, claudeDiffers, loadHookStatus } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { app, devParam, refreshBadges, rerender } from "../nav";
+import { app, devParam, refreshBadges, rerender, rerenderSoon } from "../nav";
 import { reviewDialog } from "../review";
 import { flush, onExternalChange, onLocalChange, same, settings, update } from "../store";
 import { button, checkbox, notice, row, stateNotice, toggle } from "../ui";
@@ -41,10 +41,12 @@ async function refresh() {
   await loadHookStatus();
   refreshBadges();
   rerender("ajanlar");
+  // It says who is watched, and may be what is under the setup.
+  rerenderSoon("genel");
 }
 
 /** Runs the end-to-end check (after saving, since Rust compares with the saved events). */
-export async function checkHealth(): Promise<HealthReport | null> {
+async function checkHealth(): Promise<HealthReport | null> {
   await flush();
   const report = await api.hooksHealth();
   await loadHookStatus();
@@ -71,18 +73,11 @@ function errorMessage(err: unknown): NonNullable<typeof message> {
   return { kind: "error", text: () => (coded ? errText(err) : text), rust: !coded };
 }
 
-export interface PreviewHooks {
-  /** After the write landed and the status was reread. */
-  onApplied?: () => void;
-  /** The preview could not be made; without it the error shows on the card. */
-  onError?: (text: string) => void;
-}
-
 /**
  * Preview → diff → "Onayla ve bağla". Nothing is written without that click, and
  * Rust writes exactly what was previewed, refusing if settings.json changed.
  */
-export async function openPreview(install: boolean, hooks: PreviewHooks = {}): Promise<void> {
+async function openPreview(install: boolean): Promise<void> {
   if (busy) return;
   busy = true;
   message = null;
@@ -92,12 +87,8 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
     p = await api.hooksPreview(install);
   } catch (err) {
     busy = false;
-    const m = errorMessage(err);
-    if (hooks.onError) hooks.onError(m.text());
-    else {
-      message = m;
-      rerender("ajanlar");
-    }
+    message = errorMessage(err);
+    rerender("ajanlar");
     return;
   }
   busy = false;
@@ -118,9 +109,8 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
       health = null;
       if (install) app.hooksLost = false;
       await refresh();
-      hooks.onApplied?.();
     },
-    again: () => void openPreview(install, hooks),
+    again: () => void openPreview(install),
     watch: install
       ? (invalidate) => {
           const check = () => {
@@ -141,7 +131,7 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
  * Hooks were installed once but someone rewrote settings.json without them.
  * A file that can't be read says nothing either way (the card says so).
  */
-export function hooksLost(): boolean {
+function hooksLost(): boolean {
   return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed && !cache.hookStatus?.readError;
 }
 
@@ -150,21 +140,21 @@ export function hooksLost(): boolean {
  * is set (hooks.rs `settings_path`), as the status says; the usual place while
  * there is no status to say it.
  */
-export function claudeSettingsPath(): string {
+function claudeSettingsPath(): string {
   return cache.hookStatus?.settingsPath ?? "~/.claude/settings.json";
 }
 
 /**
  * Windows: no spelling of the relay's path runs in both Git Bash and PowerShell,
  * so the hooks are quoted for Git Bash, and a hook Claude Code runs in
- * PowerShell never reaches Nobi (hooks.rs git_bash_only). Shared with the wizard.
+ * PowerShell never reaches Nobi (hooks.rs git_bash_only).
  */
-export function gitBashNote(s: HookStatus | null): HTMLElement | null {
+function gitBashNote(s: HookStatus | null): HTMLElement | null {
   if (!s?.gitBashOnly) return null;
   return stateNotice("warn", t("claude.gitBashOnly"));
 }
 
-export function healthRunningView(): HTMLElement {
+function healthRunningView(): HTMLElement {
   return h(
     "div",
     { class: "health running" },
@@ -181,11 +171,11 @@ function approvalGaps(): { permission: boolean; preTool: boolean } {
 
 /**
  * Whether a health report is all good — what the checklist's head says, and
- * what ticks the wizard's Health step: the hooks, the relay, the round trip,
- * the click guard, and both routes approvals take (PermissionRequest and
+ * when the setup says nothing: the hooks, the relay, the round trip, the
+ * click guard, and both routes approvals take (PermissionRequest and
  * PreToolUse selected).
  */
-export function healthPasses(r: HealthReport): boolean {
+function healthPasses(r: HealthReport): boolean {
   const gaps = approvalGaps();
   return (
     r.relayExists &&
@@ -377,11 +367,13 @@ function pluginOff(): HTMLElement {
   return row(h("span", { text: t("claude.modOff") }), null, null);
 }
 
-export function claudeCard(): HTMLElement {
+/** Claude Code as its card has it, and its row in the setup. */
+export function claudeFace(): AgentFace {
   dropStale();
   const hs = cache.hookStatus;
   const there = !!hs?.installed;
-  return agentCard({
+  const said = message ? notice(message.kind === "ok" ? "ok" : "error", h("span", { class: "verbatim", text: message.text() })) : null;
+  return {
     id: "claude",
     title: t("claude.title"),
     mark: "Cl",
@@ -398,12 +390,13 @@ export function claudeCard(): HTMLElement {
     show: () => void api.openLocation("claude"),
     rows: there ? [questionsRow(), limitsRow(), hs?.modOff ? pluginOff() : null, gitBashNote(hs)] : [gitBashNote(hs)],
     details: [...(there ? [] : [questionsRow(), limitsRow()]), eventPicker()],
-    news: [
-      message ? notice(message.kind === "ok" ? "ok" : "error", h("span", { class: "verbatim", text: message.text() })) : null,
-      healthBlock(),
-    ],
-  });
+    news: [said, healthBlock()],
+    left: [gitBashNote(hs), message?.kind === "error" ? said : null],
+    failed: healthFailed || (health && !healthPasses(health)) ? healthBlock() : null,
+  };
 }
+
+export const claudeCard = (): HTMLElement => agentCard(claudeFace());
 
 let devDone = false;
 

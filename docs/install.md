@@ -77,25 +77,26 @@ Releases aren't code-signed, so these checks are what tells you the file is the 
 
 ## 4. First run and the setup wizard
 
-Start Nobi from the Start menu. An owl appears at the top centre of the screen and says hello,
-then the island folds away and Nobi keeps watch from the notification area next to the clock.
+Start Nobi from the Start menu. An owl appears at the top centre of the screen, says hello, and shows you on the
+first launch what it is for: a request comes to the island as an agent's would. The violet stripes over it say
+**Practice**: nobody made it, and nothing runs, whatever you answer. An agent's own request always comes before it.
 
-On the first launch a four-step **setup wizard** opens:
+When you have answered, Nobi asks whether to watch your agents. **Connect…** opens the **setup wizard**, a single
+page:
 
-| Step | What you do |
-| --- | --- |
-| 1. Welcome | Pick a mascot and the language: Automatic (follows Windows) or one of seventeen. |
-| 2. Connect | Connect Claude Code (details below) and the other agents Nobi finds on this computer. |
-| 3. Health check | See the connection work end to end. Then have Nobi send you a request to practise with, a harmless one or a dangerous one: it comes to the island as an agent's would, and nothing runs, whatever you answer. |
-| 4. Done | A few tips. Two switches say whether the mascot stays on your desktop as well, where it comes to a corner as you finish, and whether Nobi tells you about new versions. |
+- **Your agents**: Claude Code (details below) and the others Nobi finds on this computer, each with a **Connect…**
+  of its own. Nobi then tries the whole way to the island by itself, and speaks of it only when something is wrong.
+- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 22.
+- **Tell me about new versions**: off until you switch it on.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/wizard-day.webp"><img src="media/en/wizard.webp" width="760" alt="The welcome wizard that opens on first launch: four steps (Welcome, Connect, Health check, Done), the language choice and the mascots to pick from"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/wizard-day.webp"><img src="media/en/wizard.webp" width="760" alt="The setup wizard, one page: the agents found on this computer with a button to connect each, and under them the language, the mascot and whether to be told of new versions"></picture>
 </p>
 
-**Skip for now** (or the ×) ends the setup at any step: what you chose so far stays, and it doesn't come back
-by itself. Everything in it is in **Settings**, too. To open the wizard again: **Settings → About → Setup
-wizard**.
+**Finish** closes the window, the island says what comes next, and Nobi keeps watch from the notification area next
+to the clock. **Skip for now**, the × and `Esc`, here as on the island before, leave all this for good: what you chose
+so far stays, and nothing of it comes back by itself. Everything in the wizard is in **Settings**, too. To open it
+again: **Settings → About → Setup wizard**.
 
 ## 5. Connect Claude Code
 
@@ -106,11 +107,11 @@ itself sees it: an app started from the Start menu doesn't see a variable set on
 set it for your Windows account (**Edit environment variables for your account**). **Settings → Agents** shows
 the file Nobi uses, under **Details** on Claude Code's card.
 
-1. Start from the wizard's **Connect** step, or **Settings → Agents → Claude Code → Connect…**.
-2. Nobi shows the change to the file as a **diff**: added lines in green. Your other settings, your
-   comments and other tools' hooks stay as they are. (Only where a comment stands inside an entry Nobi has to
-   change, Nobi says so and writes nothing.) The diff is worked out on the file's own text, so if the
-   write would reformat anything else, you see that too. While the preview is open, nothing else on
+1. Start from the wizard, or **Settings → Agents → Claude Code → Connect…**.
+2. Nobi shows the change to the file as a **diff**: added lines in green, and above them how many hooks come. They
+   go behind your own entries, a line each. Your other settings, their layout, your comments and other tools' hooks
+   stay as they are, and Nobi says so above the diff only when it is true. (Where a comment stands inside an entry
+   Nobi has to change, Nobi says so and writes nothing.) While the preview is open, nothing else on
    the page can change what will be written. A hook whose program is Nobi's relay counts as
    Nobi's: give a command of your own a hook entry of its own, which updates and removal keep,
    rather than adding it after the relay's. Nobi's status line keeps your `padding` and any other
@@ -119,7 +120,8 @@ the file Nobi uses, under **Details** on Claude Code's card.
    (`settings.json.bak-YYYYMMDD-HHMMSS`; none when there is no file yet). Exactly the previewed
    change is written; if the file changed after the preview, Nobi refuses and offers a fresh
    preview.
-4. Press **Settings → Agents → Claude Code → Health check**. Every line should be ✓:
+4. The wizard now tries the connection by itself. You can do so any time with **Settings → Agents → Claude Code →
+   Health check**. Every line should be ✓:
    - the hooks are in `settings.json`, `PermissionRequest` and `PreToolUse` among them,
    - the relay (`nobi-hook.exe`) is in place,
    - a ping gets through the pipe (a few milliseconds),
@@ -774,7 +776,7 @@ way on a Mac. This section covers what's different.
 4. Allow notifications when macOS asks. You can change it later in **System Settings →
    Notifications**.
 
-The owl says hello just below the menu bar, and the setup wizard opens — carry on with
+The owl says hello just below the menu bar and shows you a first request — carry on with
 [section 4](#4-first-run-and-the-setup-wizard).
 
 ### What's different on a Mac

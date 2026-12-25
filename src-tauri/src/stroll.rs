@@ -651,7 +651,7 @@ pub fn buddy_halt() {
 }
 
 /// Where the mouse is, in the unit places are saved in.
-fn mouse(app: &AppHandle) -> Option<(f64, f64)> {
+pub fn mouse(app: &AppHandle) -> Option<(f64, f64)> {
     let mouse = app.cursor_position().ok()?;
     // macOS: tao makes these pixels from points with the main display's scale.
     let k = if buddy::IN_POINTS { app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor()) } else { 1.0 };

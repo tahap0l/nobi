@@ -1,5 +1,5 @@
 // The mascots to choose from: a radio group of still portraits, animals first
-// and the others under them, on the Mascot tab and on the wizard's first step.
+// and the others under them, on the Mascot tab and in the setup.
 
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
@@ -37,7 +37,7 @@ function draw(theme: MascotTheme, dpr: number): HTMLCanvasElement {
   return canvas;
 }
 
-function portrait(theme: MascotTheme): HTMLCanvasElement {
+export function portrait(theme: MascotTheme): HTMLCanvasElement {
   const from = draw(theme, Math.min(2, window.devicePixelRatio || 1));
   const canvas = h("canvas", { width: from.width, height: from.height, "aria-hidden": "true" });
   canvas.getContext("2d")?.drawImage(from, 0, 0);

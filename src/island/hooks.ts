@@ -18,6 +18,7 @@ import {
   type PlanName, type WindowKey,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
 import { headlineOf } from "../core/headline";
@@ -126,6 +127,8 @@ interface HookPayload {
   nobi_may_edit?: boolean;
   /** `PreToolUse`: the call is held before its agent has asked anything itself. */
   nobi_via?: string;
+  /** Nobody made it (set by Rust alone, practice.rs). `keys`: nobody types elsewhere, so the island may have the keyboard. */
+  nobi_practice?: { keys?: boolean };
   nobi_parents?: { pid: number; name: string }[];
   nobi_quiet?: QuietReason;
   /** The relay had to cut a field of this event. */
@@ -540,7 +543,7 @@ const LAST_CALL_MS = 20_000;
  * Not whoever has the pointer on it.
  */
 export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: number): boolean {
-  const due = State.approvals.filter((a) => !a.lastCall && a.expiresAt - now <= LAST_CALL_MS);
+  const due = State.approvals.filter((a) => !a.lastCall && !a.practice && a.expiresAt - now <= LAST_CALL_MS);
   if (!due.length) return false;
   for (const a of due) a.lastCall = true;
   if (island.isUnderPointer && State.mode === "expanded") return true;
@@ -598,7 +601,9 @@ export function registerHookHandlers(island: Island) {
 
     let changed = false;
     for (const a of [...State.approvals]) {
-      if (now >= a.expiresAt) {
+      if (now >= a.expiresAt && a.practice) {
+        island.dropApproval(a.requestId, "");
+      } else if (now >= a.expiresAt) {
         State.removeApproval(a.requestId);
         // The countdown ran out here: Rust hands it to the terminal right away and
         // records a timeout, rather than keep waiting on a card nobody sees.
@@ -655,6 +660,8 @@ const AFTER_JOY_MS = 7_500;
 
 function handle(island: Island, p: HookPayload) {
   const event = p.hook_event_name ?? "";
+  // Its session has gone with its card.
+  if (p.nobi_practice && event !== "PermissionRequest") return;
   applyQuiet(p);
   if (event === "PreToolUse" || event === "UserPromptSubmit") day.works(Date.now());
   if (event === "Stop" && day.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
@@ -683,6 +690,7 @@ function handle(island: Island, p: HookPayload) {
   // of a session doesn't bring it back.
   if (!known && !OPENS.has(event) && Date.now() - (endedAt.get(id) ?? -Infinity) < TRAILS_MS) return;
   const s = sessionFor(p);
+  First.note("met");
   const quiet = State.isQuiet;
   if (p.nobi_check) s.hears = true;
   if (p.nobi_usage) onUsage(island, id, "codex", { ...p.nobi_usage, model: p.model });
@@ -1059,6 +1067,7 @@ function beginTurn(s: Session) {
 
 /** The turn is over and came to something: said once, and kept until it has been looked at. */
 function finish(island: Island, s: Session) {
+  First.note("turned");
   turnIsOver(s);
   s.fresh = !onItsPage(s);
   State.setState(s, "finished");
@@ -1249,6 +1258,13 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   // can both bring it. Checked before the queue is full, which would decline
   // a request whose card is still up.
   if (State.approvals.some((a) => a.requestId === requestId)) return false;
+  const practice = !!p.nobi_practice;
+  // An agent's own request comes before one that nobody made.
+  if (!practice && First.due) island.agentAsks();
+  if (practice && State.approvals.length) {
+    void Bridge.approvalDecline(requestId, "resolved");
+    return false;
+  }
 
   // Paused means paused: hand it to the terminal at once instead of letting the
   // relay wait for a card nobody will see.
@@ -1272,6 +1288,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   }
 
   const s = sessionFor(p);
+  if (!practice) First.note("met");
   const now = Date.now();
   const kind = p.nobi_kind ?? "permission";
   const said = asksFor(p.risk, p.tool_input ?? {});
@@ -1295,6 +1312,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     // Claude Code shows a request in its own window too, for as long as its hook runs. A call
     // held before it runs (`nobi_via`) hasn't been asked about anywhere else yet.
     asksThere: !p.agent_name && !p.nobi_via && !p.nobi_here_only,
+    practice,
     signature: callSignature(p),
     receivedAt: now - waited,
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
@@ -1318,7 +1336,11 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   waitsForLeave(s);
   const first = State.approvals.length === 1;
   const risky = needsHold(p.risk.level);
-  if (first) {
+  if (practice) {
+    // Nobody is to be alarmed by it, nor told of it anywhere else.
+    Sound.play("approval");
+    island.react("surprised");
+  } else if (first) {
     announce(
       risky ? "danger" : kind === "permission" ? "approval" : "hoot",
       t(risky ? "say.danger" : kind === "permission" ? "toast.approval" : kind === "plan" ? "toast.plan" : "toast.question", {
@@ -1332,7 +1354,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     Sound.play("blip");
   }
   // A restored card was announced when it first arrived.
-  if (!restored) {
+  if (!restored && !practice) {
     const shown = State.mode === "expanded";
     if (kind === "permission") {
       toast(
@@ -1347,7 +1369,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       toast("waiting", title, kind === "question" ? firstQuestion(p.tool_input) : t("toast.planBody"), shown, true);
     }
   }
-  island.showApprovals();
+  // The island opens for it whatever lies below: Nobi has just been started.
+  island.showApprovals(practice);
+  if (p.nobi_practice?.keys) island.takesKeys();
   return true;
 }
 

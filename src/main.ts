@@ -17,6 +17,7 @@ import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
 import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
+import { First } from "./core/first";
 import { Murmur } from "./core/murmur";
 import { Sound } from "./core/sound";
 import { markNewsSeen } from "./core/news";
@@ -55,8 +56,13 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
     State.version = boot.version;
-    // Whoever meets Nobi for the first time has no news to be told.
-    if (!boot.settings.onboarded) markNewsSeen();
+    First.start(boot.firstStart, boot.settings.onboarded);
+    if (!boot.settings.onboarded) {
+      // Whoever meets Nobi for the first time has no news to be told.
+      markNewsSeen();
+      // They have met before, and left the setup alone: the mascot doesn't wait for it any more.
+      if (!First.due) void Bridge.welcoming(false);
+    }
     setSystemLang(boot.systemLang);
     setPlatform(boot.platform, boot.wayland);
     // Where the click guard cannot vouch for a hold (Linux), HIGH and

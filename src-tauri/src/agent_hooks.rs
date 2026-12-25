@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::hooks::{self, Change};
+use crate::hooks::{self, Change, Sum};
 use crate::i18n::say;
 use crate::settings;
 
@@ -230,16 +230,7 @@ pub struct Status {
     pub found: bool,
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Preview {
-    pub diff: String,
-    /// Where the current file is copied before the write; null when there is no file yet.
-    pub backup: Option<String>,
-    pub settings_path: String,
-    /// Names this exact preview: `apply` writes what it showed, or nothing.
-    pub fingerprint: String,
-}
+pub use hooks::HookPreview as Preview;
 
 fn command(provider: Provider, event: &str) -> String {
     let run = relay_command(provider, event);
@@ -630,7 +621,9 @@ fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
         }
         (false, _) => {}
     }
-    Change::new(path, before, &current, &Value::Object(next), install, install)
+    let next = Value::Object(next);
+    let sum = Sum { hooks: if install && !ours { provider.events().len() } else { 0 }, kept: true, ..Sum::default() };
+    Ok(Change::new(path, before, &current, &next, install, install)?.saying(sum))
 }
 
 /// The plugins, as Amp and OpenCode load them but for the path of the relay.
@@ -707,8 +700,13 @@ fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
     let path = provider.settings_path();
     let (current, before) = snapshot(&path)?;
     let next = merged(provider, &current, install)?;
-    let needs_relay = !installed_events(provider, &next).0.is_empty();
-    Change::new(path, before, &current, &next, install, needs_relay)
+    let count = |settings: &Value| installed_events(provider, settings).0.len();
+    let sum = Sum {
+        hooks: if count(&current) == 0 { count(&next) } else { 0 },
+        kept: hooks::keeps(&merged(provider, &current, false)?, &merged(provider, &next, false)?),
+        ..Sum::default()
+    };
+    Ok(Change::new(path, before, &current, &next, install, count(&next) > 0)?.saying(sum))
 }
 
 /// The diff to review before anything is written, remembered with the exact
@@ -718,9 +716,7 @@ pub fn preview(provider: Provider, install: bool) -> Result<Preview, String> {
     if change.needs_relay && !hooks::relay_ready() {
         return Err(hooks::RELAY_MISSING.into());
     }
-    let (diff, backup, settings_path) = (change.diff.clone(), change.backup_text(), change.path_text());
-    let fingerprint = hooks::remember(change);
-    Ok(Preview { diff, backup, settings_path, fingerprint })
+    Ok(Preview::of(change))
 }
 
 /// Writes exactly what the preview `fingerprint` showed (`stale_preview` when

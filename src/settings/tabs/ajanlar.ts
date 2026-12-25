@@ -52,8 +52,6 @@ const agents = AGENT_PROVIDERS.map(
     seq: 0,
   }),
 );
-const stateOf = (provider: AgentProvider) => agents.find((a) => a.provider === provider)!;
-
 /** What is left to do, or good to know, once an agent is connected; the guide has the rest. */
 const NOTE: Partial<Record<AgentProvider, MsgKey>> = { codex: "agents.codexTrust", copilot: "agents.copilotNote" };
 
@@ -84,9 +82,11 @@ async function refresh(state: ProviderState) {
   }
   state.status = status;
   state.loaded = true;
-  // The sidebar badge follows what was just read (an update, a removal, an edit by hand).
+  // The sidebar badge follows what was just read (an update, a removal, an edit by hand), and General says who is watched.
+  const was = cache.agentStatus[state.provider]?.installed;
   cache.agentStatus[state.provider] = status;
   refreshBadges();
+  if (status?.installed !== was) rerenderSoon("genel");
 }
 
 /** The page is shown: what it says of its agents may be old. It is drawn again only if it was. */
@@ -107,7 +107,7 @@ function errorMessage(prefix: MsgKey | null, err: unknown): Message {
   };
 }
 
-async function openPreview(state: ProviderState, install: boolean, after?: () => void) {
+async function openPreview(state: ProviderState, install: boolean) {
   if (state.busy) return;
   state.busy = true;
   state.message = null;
@@ -141,9 +141,8 @@ async function openPreview(state: ProviderState, install: boolean, after?: () =>
       const said = !install ? "agents.removed" : state.provider === "codex" ? "agents.codexTrust" : "agents.written";
       state.message = { ok: true, text: () => t(said) };
       rerender("ajanlar");
-      after?.();
     },
-    again: () => void openPreview(state, install, after),
+    again: () => void openPreview(state, install),
   });
 }
 
@@ -160,6 +159,9 @@ async function checkHealth(state: ProviderState) {
     rerender("ajanlar");
   }
 }
+
+/** The whole way to the island is open. */
+const works = (r: HealthReport) => r.roundtripMs != null && r.installed && !r.stale && !r.eventsMissing.length;
 
 /** The health check as a ✓/✗ list, like Claude Code's. */
 function healthView(state: ProviderState): HTMLElement | null {
@@ -179,8 +181,7 @@ function healthView(state: ProviderState): HTMLElement | null {
   const activity = r.lastEvent;
   const agent = providerTitle(state.provider);
   const at = activity ? dateFormat({ hour: "2-digit", minute: "2-digit" }).format(activity.at) : "";
-  const pass =
-    r.roundtripMs != null && r.installed && !r.stale && !r.eventsMissing.length && (!codex || !!activity);
+  const pass = works(r) && (!codex || !!activity);
   return h(
     "div",
     { class: `health ${pass ? "pass" : "fail"}` },
@@ -243,6 +244,9 @@ function faceOf(state: ProviderState): AgentFace {
       note ? h("p", { class: "agent-note", text: t(note) }) : null,
     ],
     news: [messageView(state), healthView(state)],
+    // Codex runs nothing of Nobi's before the user has said yes to it there.
+    left: [state.message && (!state.message.ok || provider === "codex") ? messageView(state) : null],
+    failed: state.healthFailed || (state.health && !works(state.health)) ? healthView(state) : null,
   };
 }
 
@@ -255,34 +259,13 @@ function inOrder(): ProviderState[] {
   return [...agents].sort((a, b) => rank(a) - rank(b));
 }
 
-// ── For the wizard ────────────────────────────────────────────────────────────
+// ── For the setup ─────────────────────────────────────────────────────────────
 
 /** The agents, Claude Code aside, that are connected or on this computer, as last read. */
-export function agentsHere(): { provider: AgentProvider; connected: boolean; ready: boolean }[] {
-  return inOrder()
-    .filter(({ status }) => status?.installed || status?.found)
-    .map(({ provider, status }) => ({ provider, connected: !!status?.installed && !status.stale, ready: !!status?.hookReady }));
-}
+export const agentsHere = (): AgentFace[] => agents.filter(({ status }) => status?.installed || status?.found).map(faceOf);
 
 export async function readAgents(): Promise<void> {
   await Promise.all(agents.map(refresh));
-}
-
-/** The reviewed change, asked for from elsewhere; `after` once something came of it. */
-export function connectAgent(provider: AgentProvider, after: () => void) {
-  void openPreview(stateOf(provider), true, after).then(after);
-}
-
-/** What went wrong with it, or right, in the words of its card. */
-export const agentMessage = (provider: AgentProvider) => messageView(stateOf(provider));
-
-/** Its health check, and the button that runs it: what the card shows. */
-export const agentHealth = (provider: AgentProvider) => healthView(stateOf(provider));
-
-export function tryAgent(provider: AgentProvider, after: () => void) {
-  const done = checkHealth(stateOf(provider));
-  after();
-  void done.then(after);
 }
 
 /** ChatGPT in the browser, by an extension whose bridge only Windows can register today. */

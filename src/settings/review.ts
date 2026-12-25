@@ -8,7 +8,7 @@
 
 import { h } from "../ui/dom";
 import { errCode, errText, type HookPreview } from "./api";
-import { t } from "./i18n";
+import { t, tn } from "./i18n";
 import { icon } from "./icons";
 import { button, modal, notice, type ModalHandle } from "./ui";
 
@@ -38,11 +38,81 @@ export function diffLines(diff: string): { lines: { cls: DiffClass; text: string
   return { lines, added, removed };
 }
 
+/** Where `long` has a comma that `short` hasn't, and is the same line otherwise; -1 where that isn't so. */
+function commaIn(long: string, short: string): number {
+  let at = 0;
+  while (at < short.length && long[at] === short[at]) at++;
+  return long[at] === "," && long.slice(at + 1) === short.slice(at) ? at : -1;
+}
+
+/** So wide is a tab (.diff in settings.css). */
+const TAB = 4;
+
+/** A line of the view. `comma`: where one comes to a line of the user's, or (`goes`) goes from it, as JSON wants one between two entries. */
+interface Row {
+  cls: DiffClass;
+  text: string;
+  comma?: number;
+  goes?: boolean;
+}
+
+/**
+ * The lines as they are shown. One that only has a comma more than before is the user's own line and stands there
+ * once, with the comma marked: not as one that goes and another that comes.
+ */
+export function diffRows(lines: { cls: DiffClass; text: string }[]): Row[] {
+  const rows: Row[] = [];
+  for (let from = 0; from < lines.length; ) {
+    let to = from;
+    while (lines[to]?.cls === "add" || lines[to]?.cls === "del") to++;
+    if (to === from) {
+      rows.push(lines[from++]);
+      continue;
+    }
+    // One stretch of changes: what went of it, and what came.
+    const block: (Row | null)[] = lines.slice(from, to);
+    block.forEach((del, i) => {
+      if (del?.cls !== "del") return;
+      const was = del.text.slice(1);
+      const j = block.findIndex((add) => add?.cls === "add" && Math.max(commaIn(add.text.slice(1), was), commaIn(was, add.text.slice(1))) >= 0);
+      if (j < 0) return;
+      const now = block[j]!.text.slice(1);
+      const goes = now.length < was.length;
+      const text = goes ? was : now;
+      // Where it goes with a hook above or below it, it is the user's line that keeps its place.
+      block[i] = { cls: "ctx", text: ` ${text}`, comma: 1 + (goes ? commaIn(was, now) : commaIn(now, was)), goes };
+      block[j] = null;
+    });
+    rows.push(...block.filter((row) => row !== null));
+    from = to;
+  }
+  return rows;
+}
+
 export function diffView(diff: string): { el: HTMLElement; added: number; removed: number } {
   const pre = h("pre", { class: "diff", tabindex: "0", "aria-label": t("claude.diffAria") });
-  const { lines, added, removed } = diffLines(diff);
-  for (const { cls, text } of lines) pre.append(h("span", { class: `dl dl-${cls}`, text: text || " " }));
-  return { el: pre, added, removed };
+  const rows = diffRows(diffLines(diff).lines);
+  for (const { cls, text, comma, goes } of rows) {
+    const line = h("span", { class: `dl dl-${cls}` });
+    if (comma == null) line.append(text || " ");
+    else line.append(text.slice(0, comma), h("b", { class: goes ? "comma-goes" : "comma-comes", text: "," }), text.slice(comma + 1));
+    // Too long for the window it goes on below its own beginning.
+    const lead = /^.\s*/.exec(text)?.[0].replaceAll("\t", " ".repeat(TAB)) ?? "";
+    if (lead) line.style.setProperty("--in", String(lead.length));
+    pre.append(line);
+  }
+  const count = (cls: DiffClass) => rows.filter((row) => row.cls === cls).length;
+  return { el: pre, added: count("add"), removed: count("del") };
+}
+
+/** What it comes to, in a sentence or two; null where there is nothing more to say than what the title does. */
+export function reviewSays({ hooks, plugin, ownFile, kept }: HookPreview, install: boolean): string | null {
+  const comes = !install ? null
+    : ownFile ? t("review.ownFile")
+    : !hooks ? null
+    : plugin ? tn(hooks, "review.pluginOne", "review.pluginOther")
+    : tn(hooks, "review.hooksOne", "review.hooksOther");
+  return [comes, kept ? t("review.kept") : null].filter(Boolean).join(" ") || null;
 }
 
 /** A refused write because the file changed after the preview (also the wording older builds used). */
@@ -57,6 +127,7 @@ export interface ReviewOptions {
   title: string;
   preview: HookPreview;
   confirmLabel: string;
+  /** It takes the connection out. */
   danger?: boolean;
   /** Writes the previewed content; resolves to the backup path (null: there was no file). */
   apply: (fingerprint: string) => Promise<string | null>;
@@ -73,6 +144,7 @@ export interface ReviewOptions {
 export function reviewDialog(o: ReviewOptions): ModalHandle {
   const { el: diff, added, removed } = diffView(o.preview.diff);
   const nothing = added === 0 && removed === 0;
+  const says = nothing ? null : reviewSays(o.preview, !o.danger);
   const status = h("div", { class: "modal-msg", "aria-live": "polite" });
   let stale = false;
 
@@ -158,13 +230,20 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
     wide: true,
     cls: "modal-diff",
     body: [
-      h(
-        "div",
-        { class: "diff-stats" },
-        h("span", { class: "ds-add", text: `+${added}` }),
-        h("span", { class: "ds-del", text: `−${removed}` }),
-        h("span", { class: "muted", text: t("claude.lines") }),
-      ),
+      nothing
+        ? null
+        : h(
+            "div",
+            { class: "diff-head" },
+            says ? h("p", { class: "diff-says", text: says }) : null,
+            h(
+              "span",
+              { class: "diff-stats" },
+              added ? h("span", { class: "ds-add", text: `+${added}` }) : null,
+              removed ? h("span", { class: "ds-del", text: `−${removed}` }) : null,
+              h("span", { class: "muted", text: t("claude.lines") }),
+            ),
+          ),
       nothing ? notice("info", o.noChange) : diff,
       backupLine,
     ],

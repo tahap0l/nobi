@@ -57,7 +57,7 @@ const KEPT = {
 };
 
 /** What the wizard asks for, too: nobody can answer that for the user. The language and the mascot come with their pages' own pickers. */
-const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
+const ASKED_FIRST = ["onboarded", "updateNotify"];
 
 /** Commands that change a setting in Rust. */
 const COMMANDS = { islandPut: ["islandSpot", "position", "edge"], islandScreen: ["screen", "islandSpot"], setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };

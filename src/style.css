@@ -1347,6 +1347,19 @@ svg.filled { fill: currentColor; }
 .empty-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 36px; margin-top: 2px; color: var(--muted); font-size: var(--t-body); }
 .empty-line .btn { flex: none; margin-left: auto; }
 
+/* The drill, once in the first week, in its own colour. */
+.empty-drill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; max-width: 100%; margin-top: 10px; padding: 9px 14px; border: 0; border-radius: 14px; background: rgba(var(--violet-rgb), 0.15); color: var(--violet-ink); font: inherit; font-size: 13.5px; text-align: left; transition: background-color 0.12s; }
+.empty-drill:hover { background: rgba(var(--violet-rgb), 0.24); }
+.empty-drill strong { font-weight: 600; }
+
+/* ── The first days (first-view.ts): one thing, and the button for it ─────── */
+
+.view-first.on { display: flex; align-items: center; gap: 22px; min-height: 130px; }
+.first-says { flex: 1; min-width: 0; }
+.first-line { margin: 5px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; text-wrap: balance; }
+.first-key { margin: 9px 0 0; color: var(--muted); font-size: 12.5px; }
+.view-first .btn { flex: none; max-width: 45%; }
+
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 
 .btn {
@@ -1536,6 +1549,12 @@ svg.filled { fill: currentColor; }
   min-height: 24px;
   margin: 4px 0 8px;
 }
+
+/* Nobody made this request: over all the rest, with the drill's violet and its stripes. No agent's looks like this. */
+.appr-practice { display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 1px 11px; margin: 4px -8px 10px; padding: 9px 16px; border-radius: 14px; background: repeating-linear-gradient(-45deg, rgba(var(--violet-rgb), 0.3) 0 11px, rgba(var(--violet-rgb), 0.16) 11px 22px); color: var(--violet-ink); font-size: 13.5px; line-height: 1.4; }
+/* It brings the keyboard along, and nobody has pressed a key yet: no frame round the first thing they see. */
+.appr-practice:not([hidden]) ~ .appr-head:focus { outline: none; }
+.appr-practice strong { font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
 
 /* The level: a word, its colour, and one lamp for LOW up to four for CRITICAL. */
 .risk-chip {
@@ -1955,7 +1974,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 
 .appr-key { white-space: nowrap; }
 
-.appr-key kbd {
+.appr-key kbd,
+.first-key kbd {
   padding: 1px 6px;
   border-radius: var(--r-mark);
   background: var(--raised);

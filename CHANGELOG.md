@@ -37,11 +37,24 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
 - **Linux:** a HIGH or CRITICAL card has **Answer in terminal** where Allow stands elsewhere.
 - **The settings have their mascot** at the head of every page, and its light on the page's name.
 - **The assistant** shows the three places you asked last; the others are a press away.
+- **The first start shows what Nobi is for,** before it asks for anything. As soon as the mascot has said hello, a
+  request comes to the island as an agent's would, marked *Practice*: nothing runs, whatever you answer. One question
+  follows, and the setup is a single page instead of four steps. The connection is tried by itself, and when you
+  finish, the island says what comes next. `Esc` puts each of these away, and none of them comes twice. If you have
+  Nobi already, you see nothing of it: **Settings → About → Setup wizard** opens the new page.
+- **Connecting an agent leaves your settings file as it is.** Nobi's entries go behind yours, a line for each hook, and
+  the rest keeps its layout and its comments. The review says so in a sentence above the diff, which no longer shows
+  your own lines as taken out and put back.
 
 ### Fixed
 
 - **Linux: the lantern's beam** no longer has steps in it.
 
+- **Settings → General knows at once that an agent is connected.** After the setup it went on asking for one until you
+  had been on another page.
+- **Linux: the mascot on the folded island** is drawn anew. It used to be a squeezed picture of the one on the open island,
+  with the face it had there, until the island was opened again.
+- **Linux: Settings has the keyboard as it opens**, from the island as well. `Tab` and `Esc` went to whatever was behind it.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way

@@ -73,6 +73,9 @@ const ACK_TIMEOUT: Duration = Duration::from_millis(800);
 /// The same for a call nobody else would ask about: it is made the moment the island is
 /// given up on, and a page that has just woken with its computer is only slow.
 const ACK_OR_IT_RUNS: Duration = Duration::from_secs(3);
+/// And for one that is only practised: no agent stands still for it, and on a slow computer the island that has
+/// just been made takes its time.
+const ACK_OF_PRACTICE: Duration = Duration::from_secs(20);
 const MAX_PAYLOAD: usize = 1 << 20;
 const FRAME_TIMEOUT: Duration = Duration::from_secs(2);
 /// How long writing an answer may take. The relay is already reading by then;
@@ -510,6 +513,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if !payload.is_object() {
         return;
     }
+    let practised = crate::practice::mark(&mut payload);
     // A request the relay could not read: history only — before any card,
     // rule or grant could see it. Nothing waits for an answer.
     if payload.get(UNREADABLE).and_then(Value::as_bool) == Some(true) {
@@ -544,7 +548,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         pipe.close().await;
         return;
     }
-    if !event.is_empty() {
+    // No agent said this one: Settings would call Claude Code heard from.
+    if !event.is_empty() && !practised {
         let agent = str_of(&payload, "agent_name").split(' ').next().unwrap_or_default().to_lowercase();
         let agent = if agent.is_empty() { "claude".into() } else { agent };
         let health = app.state::<Health>();
@@ -682,7 +687,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
-    let settings = if crate::practice::is(&session) { crate::practice::harmless(settings) } else { settings };
+    let settings = if practised { crate::practice::harmless(settings) } else { settings };
     let call = str_of(&payload, "tool_use_id").to_string();
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
@@ -838,6 +843,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
     }
 
+    // Beside an agent's own request nobody is shown what one looks like.
+    if practised && app.state::<Pending>().is_waiting() {
+        pipe.close().await;
+        return;
+    }
     let (tx, mut rx) = mpsc::channel::<Reply>(4);
     {
         let pending = app.state::<Pending>();
@@ -869,6 +879,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     crate::cinema::make_way(&app);
     let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
+    if !practised {
+        practice_makes_room(&app);
+    }
     tell_waits(&app);
     // The connected phone hears of it too, when nobody answers it here first.
     let phone = crate::phone::offer(
@@ -887,7 +900,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         },
     );
 
-    let up = if payload["nobi_here_only"] == true { ACK_OR_IT_RUNS } else { ACK_TIMEOUT };
+    let up = if practised {
+        ACK_OF_PRACTICE
+    } else if payload["nobi_here_only"] == true {
+        ACK_OR_IT_RUNS
+    } else {
+        ACK_TIMEOUT
+    };
     let outcome = wait_or_gone(&id, &mut pipe, &mut rx, (up, DECISION_TIMEOUT.saturating_sub(spent))).await;
     forget(&app, &id);
     // A decision that came in as the relay went was still given: it goes the
@@ -1854,7 +1873,9 @@ pub fn left_behind(app: &AppHandle) {
     let settings = crate::current(app);
     for w in waiting {
         let _ = w.tx.try_send(Reply::Decline(QUIT));
-        record(app, &settings, unanswered_at_the_end(w.entry, audit::now_ms()));
+        if w.payload.get(crate::practice::MARK).is_none() {
+            record(app, &settings, unanswered_at_the_end(w.entry, audit::now_ms()));
+        }
     }
 }
 
@@ -2041,6 +2062,19 @@ fn unseen_press(app: &AppHandle) -> bool {
     );
     crate::island::comes_forward(app);
     true
+}
+
+/// An agent's own request has come: the one that is only practised goes, wherever it stands.
+fn practice_makes_room(app: &AppHandle) {
+    let practised = {
+        let pending = app.state::<Pending>();
+        let map = pending.0.lock().unwrap();
+        map.iter().find(|(_, w)| w.payload.get(crate::practice::MARK).is_some()).map(|(id, _)| id.clone())
+    };
+    if let Some(id) = practised {
+        decline(app, &id, "resolved");
+        let _ = app.emit_to(WINDOW_LABEL, GONE_EVENT, request_notice(&id));
+    }
 }
 
 /// Hands `reply` to the request's wait; false when nothing waits for it any more.

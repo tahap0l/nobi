@@ -637,11 +637,12 @@ Cursor refuse the command rather than run it unreviewed.
 
 #### Practice
 
-**The request to practise with runs nothing.** The setup can show a made-up request, a harmless one or a
-dangerous one. It takes the way of an agent's, through the relay and the engine onto the island, but no
-agent waits for the answer and nothing runs, whatever it is. No rule answers it, and it goes into no
-history and to no phone. What makes it practice is the name of its session, drawn at random for that one
-time, so an agent can't pass a request of its own off as one (`src-tauri/src/practice.rs`).
+**The first request is practice, and runs nothing.** At the very first start Nobi shows a made-up request. It
+takes the way of an agent's, through the relay and the engine onto the island, but no agent waits for the
+answer and nothing runs, whatever it is. No rule answers it, and it goes into no history and to no phone. A
+real request makes it go at once. What makes it practice is the name of its session, drawn at random for that
+one time; only Nobi puts that word on it, and throws the word away on anything else that comes in, so an agent
+can't pass a request of its own off as practice (`src-tauri/src/practice.rs`).
 
 **The drill can't be taken for a request, nor answer one.** *Test yourself* shows made-up requests in the
 settings window and never on the island. That window may ask the engine what it thinks of a command; it has

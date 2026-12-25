@@ -80,25 +80,25 @@ Sürümler kod imzalı olmadığı için dosyanın yayımlanan dosya olduğunu s
 
 ## 4. Kurulum sihirbazı (ilk açılış)
 
-Nobi'yi Başlat menüsünden aç. Ekranın üst ortasında bir baykuş belirip seni selamlar, ardından ada
-küçülür ve Nobi saatin yanındaki bildirim alanından (tepsi) nöbet tutar.
+Nobi'yi Başlat menüsünden aç. Ekranın üst ortasında bir baykuş belirip seni selamlar ve ilk açılışta ne işe
+yaradığını gösterir: adaya, bir ajandan gelir gibi, bir istek gelir. Üstündeki mor çizgiler **Deneme** der: isteği
+kimse yapmadı, ne cevap verirsen ver hiçbir şey çalışmaz. Bir ajanın kendi isteği hep ondan önce gelir.
 
-İlk açılışta dört adımlık bir **kurulum sihirbazı** açılır:
+Cevap verince Nobi, ajanlarına göz kulak olsun mu diye sorar. **Bağla…** tek sayfalık **kurulum sihirbazını** açar:
 
-| Adım | Ne yaparsın |
-| --- | --- |
-| 1. Hoş geldin | Maskotunu ve dili seç: Otomatik (Windows diline göre) ya da on yedi dilden biri. |
-| 2. Bağlantı | Claude Code'u (ayrıntısı aşağıda) ve Nobi'nin bu bilgisayarda bulduğu diğer ajanları bağla. |
-| 3. Sağlık testi | Bağlantının uçtan uca çalıştığını gör. Sonra Nobi'den, denemen için, zararsız ya da tehlikeli bir istek göndermesini iste: adaya bir ajanınki gibi gelir, ne cevap verirsen ver hiçbir şey çalışmaz. |
-| 4. Hazır | Kısa ipuçları ve iki anahtar: maskot masaüstünde de dursun mu (bitirince ekranın köşesine gelir), Nobi yeni sürüm çıkınca haber versin mi. |
+- **Ajanların**: Claude Code (ayrıntısı aşağıda) ve Nobi'nin bu bilgisayarda bulduğu diğerleri, her birinin yanında
+  kendi **Bağla…** düğmesi. Nobi ardından adaya kadar bütün yolu kendisi dener, yalnız bir sorun varsa söz eder.
+- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 22 maskottan biri.
+- **Yeni sürüm çıkınca haber ver**: sen açana kadar kapalı.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/wizard-day.webp"><img src="media/tr/wizard.webp" width="760" alt="İlk açılışta gelen hoş geldin sihirbazı: dört adım (Hoş geldin, Bağlantı, Sağlık testi, Hazır), dil seçimi ve seçilecek maskotlar"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/wizard-day.webp"><img src="media/tr/wizard.webp" width="760" alt="Tek sayfalık kurulum sihirbazı: bu bilgisayarda bulunan ajanlar ve her birini bağlayan düğme, altında dil, maskot ve yeni sürüm haberi"></picture>
 </p>
 
-**Şimdilik atla** (ya da ×) kurulumu hangi adımda olursan ol bitirir: o ana kadar seçtiklerin kalır, kurulum
-bir daha kendiliğinden gelmez. Buradaki her şey **Ayarlar**'da da var. Sihirbazı yeniden açmak için: **Ayarlar
-→ Hakkında → Kurulum sihirbazı**.
+**Bitir** pencereyi kapatır, ada sırada ne olduğunu söyler, Nobi de saatin yanındaki bildirim alanından (tepsi) nöbet
+tutar. **Şimdilik atla**, × ve `Esc`, burada da öncesinde adada da, bunların hepsini kapatır: o ana kadar seçtiklerin
+kalır, hiçbiri bir daha kendiliğinden gelmez. Sihirbazdaki her şey **Ayarlar**'da da var. Yeniden açmak için:
+**Ayarlar → Hakkında → Kurulum sihirbazı**.
 
 ## 5. Claude Code'a bağlama
 
@@ -110,11 +110,11 @@ terminalin profilinde tanımlanmış bir değişkeni görmez. Bu yüzden onu Win
 menüsünde "ortam değişkenleri" diye arat). Nobi'nin kullandığı dosyayı **Ayarlar → Ajanlar**'da, Claude Code
 kartının **Ayrıntılar**'ında görürsün.
 
-1. Sihirbazın **Bağlantı** adımında ya da **Ayarlar → Ajanlar → Claude Code → Bağla…** ile başlat.
-2. Nobi dosyada yapılacak değişikliği **fark (diff)** olarak gösterir: eklenen satırlar yeşil. Diğer
-   ayarların, yorumların ve başka araçların hook'ları olduğu gibi kalır. (Yalnız, Nobi'nin değiştireceği
-   bir girdinin içinde yorum varsa Nobi bunu söyler ve bir şey yazmaz.) Fark dosyanın kendi metni
-   üzerinden çıkarılır; yazma işlemi başka bir şeyin biçimini değiştirecekse onu da görürsün. Önizleme
+1. Sihirbazdan ya da **Ayarlar → Ajanlar → Claude Code → Bağla…** ile başlat.
+2. Nobi dosyada yapılacak değişikliği **fark (diff)** olarak gösterir: eklenen satırlar yeşil, üstlerinde kaç hook
+   ekleneceği. Hook'lar senin girdilerinin arkasına, her biri bir satıra gelir. Diğer ayarların, onların düzeni,
+   yorumların ve başka araçların hook'ları olduğu gibi kalır; Nobi bunu farkın üstünde, yalnız doğruysa söyler.
+   (Nobi'nin değiştireceği bir girdinin içinde yorum varsa Nobi bunu söyler ve bir şey yazmaz.) Önizleme
    açıkken sayfadaki başka hiçbir şey yazılacak olanı değiştiremez. Programı Nobi'nin relay'i olan hook
    Nobi'nin sayılır: kendi komutunu relay'inkinin arkasına eklemek yerine ayrı bir hook girdisine yaz,
    güncelleme ve kaldırma ona dokunmaz. Nobi'nin durum satırı, ona eklediğin `padding` ve diğer ayarları
@@ -123,7 +123,8 @@ kartının **Ayrıntılar**'ında görürsün.
    alınır (`settings.json.bak-YYYYMMDD-HHMMSS`; henüz dosya yoksa yedek de olmaz). Yalnızca
    önizlemede gördüğün değişiklik yazılır; dosya önizlemeden sonra değiştiyse Nobi yazmayı
    reddeder ve yeni bir önizleme sunar.
-4. **Ayarlar → Ajanlar → Claude Code → Sağlık testi**'ne bas. Tüm satırlar ✓ olmalı:
+4. Sihirbaz bağlantıyı şimdi kendisi dener. Sen de istediğin zaman **Ayarlar → Ajanlar → Claude Code → Sağlık
+   testi** ile deneyebilirsin. Tüm satırlar ✓ olmalı:
    - hook'lar `settings.json`'da, `PermissionRequest` ve `PreToolUse` da aralarında,
    - relay (`nobi-hook.exe`) yerinde,
    - pipe üzerinden ping ulaşıyor (birkaç milisaniye),
@@ -779,7 +780,7 @@ olanları anlatır.
 4. macOS sorduğunda bildirimlere izin ver. Sonradan **Sistem Ayarları → Bildirimler**'den
    değiştirebilirsin.
 
-Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açılır —
+Baykuş menü çubuğunun hemen altında selam verir ve sana ilk isteği gösterir —
 [4. bölümden](#4-kurulum-sihirbazı-ilk-açılış) devam et.
 
 ### Mac'te neler farklı
