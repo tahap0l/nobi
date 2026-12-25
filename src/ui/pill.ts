@@ -25,6 +25,7 @@ import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
+import { sayIn, signOf } from "./signs";
 import { agentName, canStopNow } from "./tell";
 import { pillSign, talkLine } from "./talk-sign";
 
@@ -213,7 +214,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const said = pillSays(now, calm);
       // The next minute begins, give or take a frame.
       if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
-      put(text, said.text);
+      sayIn(text, said.text);
       box.dataset.tone = said.tone;
       mover = said.hands ? said.who : null;
       stopBtn.hidden = !mover;
@@ -231,7 +232,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
         put(removed, edit.removed);
         removed.hidden = !edit.removed;
       }
-      const whole = edit ? `${edit.label} ${edit.added} ${edit.removed}`.trimEnd() : said.text;
+      const whole = signOf(edit ? `${edit.label} ${edit.added} ${edit.removed}`.trimEnd() : said.text).text;
       if (box.title !== whole) box.title = whole;
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");

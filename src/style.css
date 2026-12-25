@@ -411,6 +411,10 @@ button {
 .hdr-status[data-tone="error"] { color: var(--red-ink); }
 .hdr-status[data-tone="info"] { color: var(--text); }
 
+/* What a line begins with, drawn (ui/signs.ts). */
+.sign { display: inline-block; height: 1em; margin-inline-end: 0.42em; vertical-align: -0.12em; }
+.sign svg { display: block; }
+
 .grow {
   flex: 1;
 }

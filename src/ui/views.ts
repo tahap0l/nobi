@@ -41,6 +41,7 @@ import { isStale, mini } from "./minis";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
+import { sayIn, signOf } from "./signs";
 import { alertLine, buildAlerts } from "./alerts";
 import { headerSign } from "./talk-sign";
 import { buildNews } from "./news-view";
@@ -317,13 +318,17 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
       const line = flash?.text ?? "";
       const tone = flash?.tone;
-      status.replaceChildren(...(line ? [line] : parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part])));
-      status.title = line;
+      if (line) sayIn(status, line);
+      else {
+        sayIn(status, "");
+        status.replaceChildren(...parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part]));
+      }
+      status.title = signOf(line).text;
       if (tone) status.dataset.tone = tone;
       else delete status.dataset.tone;
       status.hidden = !!held;
       heldBtn.hidden = !held;
-      if (held) heldBtn.textContent = t("hdr.held", { name: heldFor });
+      if (held) sayIn(heldBtn, t("hdr.held", { name: heldFor }));
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title =
         State.settings.dnd && State.settings.dndUntil
@@ -679,9 +684,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     // What it asks for; once it is done, what it said, which tells more than how many tools it took.
     const step = alert || (card?.kind === "permission" && card.risk.target.replace(/\s+/g, " ").trim())
       || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
-    if (r.step.textContent !== step) {
-      r.step.textContent = step;
-      r.step.title = step;
+    if (r.step.title !== signOf(step).text) {
+      sayIn(r.step, step, 12);
+      r.step.title = signOf(step).text;
     }
     const act = !wants ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
     r.act.hidden = !act;
