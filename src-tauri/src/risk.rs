@@ -147,13 +147,17 @@ impl Assessment {
     /// A step on the screen as its agent says it, where it does (`screen`): its arguments
     /// are a place on the screen, or what is typed.
     pub fn in_words(&self) -> Option<&str> {
-        let of_a_step = |f: &&Finding| f.category.starts_with("screen_") || f.category == "mcp_info";
+        let of_a_step = |f: &&Finding| f.category.starts_with("screen_") || f.category == MCP_TOOL;
         self.findings.iter().find(of_a_step).map(|f| f.detail.as_str()).filter(|says| !says.is_empty())
     }
 
     /// Takes in what was learned about the request from somewhere else than its
     /// own text (`crate::packages`). It can raise the level, never lower it.
     pub fn learn(&mut self, found: &[Finding]) {
+        // Whoever knows the server says better what its tool does than the tool's name can.
+        if found.iter().any(|f| f.category == MCP_TOOL) {
+            self.findings.retain(|f| f.category != MCP_TOOL);
+        }
         self.findings.extend(found.iter().cloned());
         self.findings.sort_by_key(|f| std::cmp::Reverse(f.level));
         self.level = self.findings.first().map_or(self.level, |f| f.level.max(self.level));
@@ -4033,10 +4037,13 @@ fn mcp_level(tool: &str) -> Level {
     level
 }
 
+/// The category of an MCP tool whose name says nothing that could do harm.
+pub const MCP_TOOL: &str = "mcp_info";
+
 /// `mcp_level`, as the card says it.
 fn name_finding(tool: &str) -> Finding {
     let (category, level, label) = match mcp_level(tool) {
-        Low => ("mcp_info", Low, i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor")),
+        Low => (MCP_TOOL, Low, i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor")),
         High => ("mcp", High, i18n::pick("Deletes something in an external service", "Dış serviste silme işlemi")),
         level => {
             ("mcp", level, i18n::pick("Changes something in an external service", "Dış serviste değişiklik yapıyor"))

@@ -797,6 +797,19 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         return;
     }
 
+    // Nobi's own server: what comes of the call is a line or a question on this very island, and nobody is asked
+    // whether they may be asked. Whatever raises it, a rule of the user's or the brake still has its say.
+    if server.ours && stopped.is_none() && rules::lets_ours(&eval, &settings) {
+        if deliver(&mut pipe, &json!({ "behavior": "allow" })).await {
+            (entry.decision, entry.by) = ("allow".into(), "own".into());
+        } else {
+            undelivered(&mut entry, "allow", &agent);
+        }
+        pipe.close().await;
+        record(&app, &settings, entry);
+        return;
+    }
+
     // A rule, a trusted project or a session grant decided: answer now.
     if eval.outcome != Outcome::Ask {
         let allowed = eval.outcome == Outcome::Allow;

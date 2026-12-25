@@ -974,6 +974,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
         return;
     };
     install_relay(&src, &dest);
+    name_relay(&dest);
     // Every start, not only the one that migrated: installs moved by 3.0.0
     // still have the old relay in place.
     if let Some(legacy) = crate::migrate::legacy_relay_path() {
@@ -1075,6 +1076,40 @@ fn install_relay(src: &Path, dest: &Path) -> bool {
             crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
             false
         }
+    }
+}
+
+/// Has the relay answer to its short name beside it (`command.rs`). A copy of its own: an agent has that one open for
+/// as long as its session lasts (`nobi mcp`), and nothing is to wait for it that waits for the relay.
+#[cfg(windows)]
+fn name_relay(relay: &Path) {
+    let short = crate::command::short_path();
+    for old in left_aside(&short) {
+        let _ = std::fs::remove_file(old);
+    }
+    let is = |path: &Path| std::fs::metadata(path).ok().map(|of| (of.len(), of.modified().ok()));
+    if is(relay) == is(&short) {
+        return;
+    }
+    let fresh = settings::temp_beside(&short, "new");
+    if let Err(err) = std::fs::copy(relay, &fresh).and_then(|_| replace_running(&fresh, &short)) {
+        let _ = std::fs::remove_file(&fresh);
+        crate::log::line(format!("the relay has no short name at {}: {err}", short.display()));
+    }
+}
+
+/// Has the relay answer to its short name beside it (`command.rs`).
+#[cfg(not(windows))]
+fn name_relay(relay: &Path) {
+    let short = crate::command::short_path();
+    if std::fs::read_link(&short).is_ok_and(|to| Some(to.as_os_str()) == relay.file_name()) {
+        return;
+    }
+    let fresh = settings::temp_beside(&short, "new");
+    let made = std::os::unix::fs::symlink(settings::HOOK_EXE, &fresh).and_then(|()| std::fs::rename(&fresh, &short));
+    if let Err(err) = made {
+        let _ = std::fs::remove_file(&fresh);
+        crate::log::line(format!("the relay has no short name at {}: {err}", short.display()));
     }
 }
 

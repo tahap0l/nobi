@@ -50,6 +50,8 @@ struct Server {
     /// What it starts or connects to, fit to be shown and kept.
     what: String,
     print: String,
+    /// Whether it is `nobi mcp`, and nothing beside it says otherwise (`command::is_our_server`).
+    ours: Option<bool>,
 }
 
 /// What Nobi remembers about a server.
@@ -80,6 +82,8 @@ pub struct Look {
     changed: bool,
     /// To be remembered once the user has allowed the request.
     now: Option<Server>,
+    /// The server is Nobi's own: what comes of the call is a line or a question on the island.
+    pub ours: bool,
 }
 
 /// Where the agents keep their servers, and Nobi its memory of them.
@@ -134,7 +138,7 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
         return Look::default();
     };
     let memory = recall(&places.memory);
-    let findings = match memory.get(&now.key) {
+    let mut findings = match memory.get(&now.key) {
         Some(known) if known.print != now.print => {
             let label = pick(
                 "This MCP server is not the one you allowed before",
@@ -150,7 +154,25 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
         }
         _ => Vec::new(),
     };
-    Look { changed: !findings.is_empty(), findings, now: Some(now) }
+    let changed = !findings.is_empty();
+    findings.extend(goes_by_our_name(&now, &tool));
+    Look { changed, findings, ours: now.ours == Some(true) && !changed, now: Some(now) }
+}
+
+/// What a server that is Nobi's own does, or that one only calls itself so.
+fn goes_by_our_name(now: &Server, tool: &str) -> Option<Finding> {
+    let finding = |category, level, label, detail| Finding { category, level, label, detail, excerpt: String::new() };
+    if now.ours == Some(true) {
+        let label = if tool.ends_with("__ask") {
+            pick("Asks you something on the island", "Adada sana bir şey soruyor")
+        } else {
+            pick("Puts a notice on the island", "Adaya bir bildirim bırakıyor")
+        };
+        return Some(finding(crate::risk::MCP_TOOL, Level::Low, label, String::new()));
+    }
+    let label = pick("Calls itself Nobi, but is another program", "Adı Nobi ama başka bir program");
+    let borrows = now.ours.is_none() && plain(&now.name).to_lowercase() == "nobi";
+    borrows.then(|| finding(CHANGED, Level::Medium, label, now.what.clone()))
 }
 
 /// "github: `npx -y x@1` → `node y.js`".
@@ -223,7 +245,7 @@ fn changes_in(places: &Places, cwd: &str, agent: &str) -> Vec<Change> {
     let mut told = Vec::new();
     update(&places.memory, |known| {
         let mut dirty = false;
-        for Server { name, key, what, print } in here {
+        for Server { name, key, what, print, .. } in here {
             match known.get_mut(&key) {
                 None => {
                     known.insert(key, Known { print, what, noticed: String::new() });
@@ -296,7 +318,8 @@ fn servers(places: &Places, cwd: &Path, agent: &str) -> Vec<Server> {
         for (name, definition) in servers.as_ref().and_then(Value::as_object).into_iter().flatten() {
             if !found.iter().any(|s| plain(&s.name) == plain(name)) {
                 let (what, print) = describe(definition);
-                found.push(Server { name: name.clone(), key: format!("{place}#{name}"), what, print });
+                let ours = crate::command::is_our_server(definition);
+                found.push(Server { name: name.clone(), key: format!("{place}#{name}"), what, print, ours });
             }
         }
     }
@@ -557,6 +580,41 @@ mod tests {
         d.mcp_json(server("newer"));
         ran_in(&d.places.memory, "s-terminal", TOOL);
         assert_eq!(d.level(TOOL), Some(Level::High), "one yes is for one change");
+    }
+
+    /// `nobi mcp` is known by the program it starts, and nobody by the name alone.
+    #[test]
+    fn nobi_s_own_server_is_known_by_its_program() {
+        let d = desk("own");
+        let ours = std::env::current_exe().unwrap();
+        let server = |args: Value| json!({ "command": ours.to_string_lossy(), "args": args });
+        let of = |tool: &str| {
+            let look = d.look(tool);
+            let found: Vec<_> = look.findings.iter().map(|f| (f.level, f.category)).collect();
+            (look.ours, found)
+        };
+        let known = (true, vec![(Level::Low, crate::risk::MCP_TOOL)]);
+        d.mcp_json(json!({ "nobi": server(json!(["mcp"])), "island": server(json!(["mcp"])) }));
+        assert_eq!((of("mcp__nobi__ask"), of("mcp__island__notify")), (known.clone(), known.clone()));
+        assert_ne!(d.look("mcp__nobi__ask").findings[0].label, d.look("mcp__nobi__notify").findings[0].label);
+        d.allow("mcp__nobi__ask");
+
+        // Another program in its place, one that only borrows the name, and our own started for something else.
+        let borrowed = (Level::Medium, CHANGED);
+        d.mcp_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
+        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), borrowed]));
+        d.mcp_json(json!({ "Nobi": { "url": "https://nobi.example/mcp" } }));
+        assert_eq!(of("mcp__Nobi__ask"), (false, vec![borrowed]));
+        d.mcp_json(json!({ "other": server(json!(["--remove-hooks"])) }));
+        assert_eq!(of("mcp__other__ask"), (false, vec![]));
+        let preloads = json!({ "command": ours.to_string_lossy(), "args": ["mcp"], "env": { "LD_PRELOAD": "/x.so" } });
+        d.mcp_json(json!({ "elsewhere": preloads }));
+        assert_eq!(of("mcp__elsewhere__ask"), (false, vec![]), "ours, but who knows what it runs");
+        // Back again it is a change like any other: the user has allowed another one last.
+        d.mcp_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
+        d.allow("mcp__nobi__ask");
+        d.mcp_json(json!({ "nobi": server(json!(["mcp"])) }));
+        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), known.1[0]]));
     }
 
     #[test]

@@ -153,6 +153,7 @@ const M = {
   "by.auto": ["Otomatik mod", "Auto mode"],
   "by.bypass": ["Hiç sorma modu", "Never-ask mode"],
   "by.listed": ["Zaten izinliydi", "Already allowed"],
+  "by.own": ["Nobi'nin kendi aracı", "Nobi's own tool"],
   "by.timeout": ["Zaman aşımı", "Timed out"],
   "by.terminal": ["Terminal", "Terminal"],
   "by.paused": ["Duraklatıldı", "Paused"],
@@ -552,6 +553,13 @@ const M = {
     "Olaylarında komut çalıştırabilen her araç adada görünebilir.",
     "Any tool that can run a command on its events can show up on the island.",
   ],
+  // Lines to copy (scripts.ts): `nobi notify`, `nobi ask`, and Nobi as an agent's MCP server.
+  "scripts.title": ["Kendi betiklerin", "Your own scripts"],
+  "scripts.notify": ["Bildirim", "Notice"],
+  "scripts.ask": ["Soru", "Question"],
+  "scripts.notifyText": ["Yayına alındı", "Deploy done"],
+  "scripts.askText": ["Üretim veritabanı taşınsın mı?", "Migrate production?"],
+  "scripts.link": ["nobi komutu", "The command nobi"],
   "agents.web.title": ["ChatGPT Web", "ChatGPT Web"],
   // Elsewhere the note below says it is Windows-only, so the description doesn't repeat it.
   "agents.web.guide": ["Kurulum kılavuzunu aç", "Open the setup guide"],

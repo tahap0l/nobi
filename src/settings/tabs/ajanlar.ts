@@ -14,6 +14,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { reviewDialog } from "../review";
+import { scriptsFold, scriptsShown } from "../scripts";
 import { button, card, copyButton, fold, notice, pill, stateNotice } from "../ui";
 import { claudeCard, claudeLang, claudeShown, forgetClaude } from "./claude";
 
@@ -330,6 +331,7 @@ function render(): HTMLElement {
       { cls: "folds" },
       rest.length ? fold("elsewhere", t("agents.pill.nowhere"), rest.map((s) => providerTitle(s.provider)).join(", "), ...rest.map((s) => agentRow(faceOf(s)))) : null,
       otherTool(),
+      scriptsFold(),
     ),
   );
 }
@@ -343,6 +345,7 @@ export const ajanlarTab: Tab = {
   onShow: () => {
     claudeShown();
     void reread(agents);
+    void scriptsShown();
   },
   // What a button came to, an hour ago or yesterday, is no news.
   onAway: () => {

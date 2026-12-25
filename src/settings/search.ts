@@ -105,6 +105,8 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.antigravity": "antigravity",
   "agents.amp": "amp",
   "agents.opencode": "opencode",
+  "scripts.title": "script; notify; ask; mcp; cron; terminal; command line; cli; nobi notify; nobi ask; betik; bildir; sor; komut satırı",
+  "scripts.link": "path; symlink; command; komut; bağlantı",
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
@@ -299,6 +301,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "ajanlar", title: "agents.web.title", fk: "chatgpt-web" },
   { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
   { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
+  { tab: "ajanlar", title: "scripts.title", fk: "fold:scripts", rows: [{ label: "scripts.link", fk: "scripts:link", on: ["macos", "linux"] }] },
 
   // Prompt Studio
   { tab: "prompts", rows: [{ label: "prompts.agent" }] },

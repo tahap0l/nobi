@@ -144,6 +144,9 @@ commands.allow = [
   "custom_sounds",
   "speech_voices",
   "speech_say",
+  # How `nobi` is called from a script, and the link for it (command.rs).
+  "command_how",
+  "command_link",
   "live_sign_in",
   "live_sign_in_stop",
   "live_signing",
