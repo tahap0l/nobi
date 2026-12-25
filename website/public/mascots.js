@@ -32,8 +32,8 @@
 
   /** Once, when somebody comes near. */
   function near(el, then) {
-    new IntersectionObserver(([entry], io) => {
-      if (!entry.isIntersecting) return;
+    new IntersectionObserver((entries, io) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
       io.disconnect();
       then();
     }, { rootMargin: "500px" }).observe(el);

@@ -35,13 +35,16 @@
       place.classList.add("is-live");
       ready?.(frame);
     });
-    new IntersectionObserver(([{ isIntersecting: near }]) => {
+    new IntersectionObserver((entries) => {
+      // A busy page hears of several at once: the last one is how it is.
+      const near = entries.at(-1).isIntersecting;
       host.style.setProperty("content-visibility", near ? "visible" : "hidden");
       if (!near || made) return;
       made = true;
       load();
       frame.title = site.t(host.dataset.frame);
       host.append(frame);
+      pan(host);
     }, { rootMargin: "300px" }).observe(place);
     site.onChange(load);
     new MutationObserver(load).observe(root, { attributes: true, attributeFilter: ["data-mascot"] });
@@ -64,7 +67,13 @@
     const scale = pans ? Math.min(0.78, wide / (WORDS.to - WORDS.from)) : Math.min(most, whole);
     view.style.setProperty("--scale", scale.toFixed(4));
     view.classList.toggle("is-pannable", pans);
-    if (pans) view.scrollLeft = Math.round(((WORDS.from + WORDS.to) / 2) * scale - wide / 2);
+    pan(view);
+  }
+  /** Its words into view; there is something to move once the frame is in it. */
+  function pan(view) {
+    if (!view.classList.contains("is-pannable")) return;
+    const scale = Number(view.style.getPropertyValue("--scale"));
+    view.scrollLeft = Math.round(((WORDS.from + WORDS.to) / 2) * scale - view.clientWidth / 2);
   }
   function fitting(view, most) {
     let was = 0;

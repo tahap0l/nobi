@@ -213,7 +213,7 @@
       step1: "Aç.",
       step2: "Ajanını bağla. Ayar dosyasına ne yazılacağını önce görürsün.",
       step3: "Ajanına bir iş ver. İlk isteği adada.",
-      dlNote: "Kod imzası yok, uyarılar o yüzden. Sağlama toplamları SHA256SUMS.txt'de. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>",
+      dlNote: "Kod imzası yok, uyarılar o yüzden. Sağlama toplamları SHA256SUMS.txt'de. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>.",
       dlAll: "Bütün dosyalar",
 
       // Home: questions.
@@ -433,7 +433,7 @@
       step1: "Open it.",
       step2: "Connect your agent. You see what goes into its settings file first.",
       step3: "Give your agent something to do. Its first request is on the island.",
-      dlNote: "It isn't code-signed, hence the warnings. The checksums are in SHA256SUMS.txt. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>",
+      dlNote: "It isn't code-signed, hence the warnings. The checksums are in SHA256SUMS.txt. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>.",
       dlAll: "All files",
 
       faqTitle: "Questions",

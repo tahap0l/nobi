@@ -11,8 +11,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
 
+### New
+
+- **The website shows what Nobi does** instead of telling it: a lantern reads out seven commands an agent wants to run,
+  the real island answers one of them, and a page puts Nobi beside [four others](https://tahap0l.github.io/nobi/compare.html),
+  with what they have and it hasn't. The installers stand in the same light.
+
 ### Fixed
 
+- **The island no longer flashes up far too large** on a busy computer, for a moment as it opened.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way

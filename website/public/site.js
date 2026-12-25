@@ -212,7 +212,7 @@
   if (asked) {
     // Once before anybody is near, so that its line has its place; then as it is when they come.
     addEventListener("load", () => idle(count, { timeout: 1500 }));
-    new IntersectionObserver(([entry]) => entry.isIntersecting && count(), { threshold: 0 }).observe(asked.parentElement);
+    new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && count(), { threshold: 0 }).observe(asked.parentElement);
   }
 
   /** What the other scripts ask for. */

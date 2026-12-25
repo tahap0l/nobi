@@ -346,7 +346,7 @@ mark { color: inherit; background: none; border-radius: 4px 4px 0 0; }
 .lamps-table thead th { padding: 0 6px 14px; vertical-align: bottom; color: var(--muted); font: 500 0.88rem/1.3 var(--sans); letter-spacing: 0; text-align: center; }
 .lamps-table tbody th { padding: 11px 0; font: 540 1.24rem/1.25 var(--display); letter-spacing: -0.025em; text-align: left; color: var(--strong); }
 .lamps-table tbody tr { border-top: 1px solid var(--line); }
-.lamps-table td { width: 21%; text-align: center; }
+.lamps-table tbody td { width: 20%; text-align: center; }
 .lamps-table td i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: rgba(var(--ink), 0.13); vertical-align: middle; }
 .lamps-table .has i { background: rgb(var(--accent-rgb)); box-shadow: 0 0 calc(4px + var(--beam) * 11px) rgba(var(--accent-rgb), 0.85); }
 .crew-text { margin-top: 20px; color: var(--muted); font-size: 0.97rem; }
@@ -551,6 +551,8 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .act { padding: 0 18px; }
   .act.is-held { min-width: 164px; }
   .proof-grid, .get-grid, .faq-grid { column-gap: 48px; }
+  .crew-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+  .lamps-table tbody th { font-size: 1.12rem; }
   .flight-words span:nth-child(3) { left: 7%; }
   .flight-text { width: 42%; font-size: 1rem; line-height: 1.42; }
   .all-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -579,7 +581,7 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   :root[data-tone="day"] .plinth { background: none; box-shadow: none; }
   .halo { left: -260px; top: -260px; width: 520px; height: 520px; }
   /* It passes over the lines above the lit one: their words lie in the light. */
-  .line:has(~ .is-lit) .cmd code, :root[data-tone="day"] .line:has(~ .is-lit) .cmd code { color: var(--text); }
+  .line:has(~ .is-lit) .cmd code, :root[data-tone="day"] .line:has(~ .is-lit) .cmd code { color: var(--strong); }
   .cmd code { font-size: clamp(0.8rem, 1.86vw, 0.98rem); }
   .tape-over { width: 100%; }
 

@@ -359,8 +359,8 @@ export function playground(root: HTMLElement, first: MascotTheme): Playground {
 
   // ── There, and gone ────────────────────────────────────────────────────────
 
-  const watch = new IntersectionObserver(([entry]) => {
-    seen = entry.isIntersecting;
+  const watch = new IntersectionObserver((entries) => {
+    seen = entries[entries.length - 1].isIntersecting;
     if (!seen) return;
     if (!there) drop();
     wake();

@@ -435,9 +435,10 @@ export function lantern(root: HTMLElement, keeper: EmbeddedMascot, site: Lantern
   }).observe(tape);
 
   // Off screen nothing goes on; back on it, the light rests a while where it is.
-  new IntersectionObserver(([entry]) => {
+  new IntersectionObserver((entries) => {
     const was = seen;
-    seen = entry.isIntersecting;
+    // A busy page hears of several at once: the last one is how it is.
+    seen = entries[entries.length - 1].isIntersecting;
     if (seen === was) return;
     if (!seen) return void window.clearTimeout(onward);
     if (lit < lines.length && !lines[lit].end) {

@@ -101,8 +101,8 @@ export function story(island: Island): void {
   ]);
   // It begins once it is seen: the page loads it a little earlier.
   if (still) return begin();
-  new IntersectionObserver(([entry], io) => {
-    if (!entry.isIntersecting) return;
+  new IntersectionObserver((entries, io) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
     io.disconnect();
     begin();
   }, { threshold: 0.35 }).observe(screen);
