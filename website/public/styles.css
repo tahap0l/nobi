@@ -677,8 +677,8 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .hoard-line code { font-size: 0.97rem; padding: 12px 16px; }
   .hoard-says { flex-basis: 100%; }
 
-  .lamps-table tbody th { font-size: 1.12rem; }
-  .lamps-table thead th { font-size: 0.8rem; }
+  .lamps-table tbody th { padding-right: 8px; font-size: 1.06rem; }
+  .lamps-table thead th { padding-inline: 2px; font-size: 0.78rem; }
   .typed-frame { height: 380px; }
   .flight { --big: 16.4vw; }
   html[lang="tr"] .flight { --big: 24vw; }
@@ -705,6 +705,12 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .lantern { padding-top: 84px; }
   .tape { --row: 45px; --gap: 6px; }
   .stage { --open: 124px; margin-top: 18px; }
+}
+
+/* The narrowest phones. */
+@media (max-width: 350px) {
+  .lamps-table tbody th span { white-space: normal; }
+  .lamps-table thead th { hyphens: auto; }
 }
 
 /* ── Asked for otherwise ──────────────────────────────────────────────────── */
