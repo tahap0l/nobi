@@ -708,7 +708,7 @@ agent of a fixed list; the files that go along are only those you dropped, picke
 fixed arguments, and with the repository's own hooks, filters and file-system monitor switched off, as an agent can
 write those (`src-tauri/src/worktrees/git.rs`). It makes no worktree where a link leads out of the project, copies a
 file git doesn't have only when you or the project's `.worktreeinclude` say so, removes only worktrees it made itself,
-and asks before a file goes that is in no commit.
+and asks before a file goes that is in no commit, one git ignores too, unless an install or a build makes it again.
 
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after

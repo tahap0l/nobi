@@ -773,11 +773,12 @@ mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak 
   `.claude/worktrees/` içinde. İkisini de git yalnızca senin bilgisayarında atlar (`.git/info/exclude`);
   `.gitignore` dosyana dokunulmaz.
 
-**Ajanın işi bitince,** içinde bir şey çıkmamış bir worktree kendiliğinden kalkar. Ötekileri **Worktree'yi kaldır** ile
-geri verirsin: oturumun sayfasında ya da başlatırken; duranlar orada dalın yanındadır. Nobi yalnızca hiçbir
-commit'te olmayan dosyalar gidecekse sorar, onları adıyla söyler ve saklar; **Geri al** worktree'yi onlarla birlikte
-geri getirir. Kendi commit'leri olan bir dal her zaman kalır. Nobi, kendi açtıklarından başka hiçbir worktree'yi
-kaldırmaz.
+**Ajanın işi bitince,** içinde bir şey çıkmamış bir worktree kendiliğinden kalkar. Ötekileri **Worktree'yi kaldır**
+ile geri verirsin: oturumun sayfasında ya da başlatırken; duranlar orada dalın yanındadır. Nobi yalnızca hiçbir
+commit'te olmayan dosyalar gidecekse sorar, git'in yok saydıklarında da (`.env.local`, bir veritabanı); onları
+adıyla söyler ve saklar, **Geri al** worktree'yi onlarla birlikte geri getirir. `node_modules` gibi, bir kurulumun
+ya da derlemenin yeniden yaptığı şeyler için sormaz. Kendi commit'leri olan bir dal her zaman kalır. Nobi, kendi
+açtıklarından başka hiçbir worktree'yi kaldırmaz.
 
 Ajan kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir. Windows'ta Nobi programını kendi konsol
 penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta, ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME

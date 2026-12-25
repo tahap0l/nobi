@@ -768,9 +768,10 @@ wrote is its first message. It is never read as a command, or as an option of th
 
 **When an agent is done** with its worktree, one in which nothing came about goes by itself. Any other you give back
 with **Remove worktree**, on its session's page or on the launcher, where those that are there stand beside the
-branch. Nobi asks only when files would go that are in no commit, names them, and keeps them so that you can
-**Restore** the worktree with them. A branch with commits of its own always stays. Nobi removes no worktree but those
-it made.
+branch. Nobi asks only when files would go that are in no commit, those git ignores too (an `.env.local`, a
+database), names them, and keeps them so that you can **Restore** the worktree with them. For what an install or a
+build makes again, like `node_modules`, it doesn't ask. A branch with commits of its own always stays. Nobi removes
+no worktree but those it made.
 
 The agent runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts its program in a console
 window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you set one, else the first of

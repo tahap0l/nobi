@@ -1,5 +1,6 @@
-//! What Claude Code itself has been told about work trees. It opens one by its name (`claude --worktree <name>`) and
-//! puts it away as its session ends, so it is started that way wherever it lets itself be.
+//! What Claude Code itself has been told about work trees. `claude --worktree <name>` makes one, or opens the one that is
+//! there, and takes it away as its session ends: with every file git ignores, as 2.1.357 calls that "no changes". So it is
+//! started that way only where the user has told it how to make them; in one of Nobi's it starts like any other agent.
 
 use std::path::{Path, PathBuf};
 

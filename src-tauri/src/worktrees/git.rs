@@ -60,30 +60,39 @@ pub struct Git {
     at: PathBuf,
     /// Settings that switch off the repository's own filters.
     filters: Vec<(String, String)>,
+    /// So long may it look.
+    patience: Duration,
 }
 
 impl Git {
     pub fn at(folder: &Path) -> Result<Self, Trouble> {
         let program = crate::found::program("git").ok_or(Trouble::NoGit)?;
-        let mut git = Self { program, at: folder.to_path_buf(), filters: Vec::new() };
+        let mut git = Self { program, at: folder.to_path_buf(), filters: Vec::new(), patience: LOOKING };
         git.filters = git.own_filters();
         Ok(git)
     }
 
     /// The same git and settings, in another folder of the repository.
     pub fn from(&self, folder: &Path) -> Self {
-        Self { program: self.program.clone(), at: folder.to_path_buf(), filters: self.filters.clone() }
+        Self { program: self.program.clone(), at: folder.to_path_buf(), filters: self.filters.clone(), ..*self }
+    }
+
+    /// The same, out of time as soon as it begins.
+    #[cfg(test)]
+    pub fn too_slow(mut self) -> Self {
+        self.patience = Duration::ZERO;
+        self
     }
 
     /// What git prints, without the line's end.
     pub fn say<S: AsRef<OsStr>>(&self, args: &[S]) -> Result<String, Trouble> {
-        let out = self.run(args, LOOKING)?;
+        let out = self.run(args, self.patience)?;
         Ok(String::from_utf8_lossy(&out).trim_end().to_string())
     }
 
     /// The parts of what it prints that a zero ends (`-z`).
     pub fn list<S: AsRef<OsStr>>(&self, args: &[S]) -> Result<Vec<String>, Trouble> {
-        let out = self.run(args, LOOKING)?;
+        let out = self.run(args, self.patience)?;
         let parts = out.split(|b| *b == 0).filter(|part| !part.is_empty());
         Ok(parts.map(|part| String::from_utf8_lossy(part).into_owned()).collect())
     }

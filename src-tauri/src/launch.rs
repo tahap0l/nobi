@@ -519,14 +519,18 @@ fn prepare(wish: &Wish, files: &[files::Given]) -> Result<Ready, Failure> {
         let claudes = agent.id == "claude";
         let kind = if claudes { worktrees::CLAUDE } else { worktrees::NOBI };
         let wanted = worktrees::Wanted { folder: &folder, task: &task, agent: agent.id, kind, along: wish.along };
-        // Claude Code opens a work tree by its name, from the project's own folder, where it is trusted.
+        // Claude Code makes one itself where the user has told it how: from the project's own folder, and where it is
+        // trusted.
         let whole = Tree::around(&folder).filter(|tree| claudes && tree.root == folder);
         let project = whole.and_then(|tree| tree.main()).filter(|project| claude::trusts(project));
-        let makes_it = project.as_ref().is_some_and(|project| claude::has_a_way(project));
-        let name = if makes_it && wish.along == Along::default() {
+        let project = project.filter(|project| wish.along == Along::default() && claude::has_a_way(project));
+        let name = if let Some(project) = project {
             // Nobody knows yet where that will be: files are told of by their whole paths.
             place.folder = PathBuf::new();
-            worktrees::name_for(&wanted).map_err(Failure::Tree)?
+            let name = worktrees::name_for(&wanted).map_err(Failure::Tree)?;
+            line.folder = project.to_string_lossy().into_owned();
+            line.first = vec![Word::Own("--worktree"), Word::Given(TREE, name.clone())];
+            name
         } else {
             let own = worktrees::make(&wanted).map_err(Failure::Tree)?;
             line.folder = own.folder.to_string_lossy().into_owned();
@@ -534,16 +538,15 @@ fn prepare(wish: &Wish, files: &[files::Given]) -> Result<Ready, Failure> {
             place.moved = Some((own.from.clone(), own.path.clone()));
             made.insert(own).name.clone()
         };
-        if let Some(project) = project {
-            line.folder = project.to_string_lossy().into_owned();
-            line.first = vec![Word::Own("--worktree"), Word::Given(TREE, name.clone())];
-        }
         tree = Some(name);
     }
     if files.iter().any(|file| file.is_copied_for(agent)) {
         place.copies = worktrees::place_for_files(&place.folder, made.is_some());
     }
     let named = files::named(agent, files, &place);
+    if let Some(copies) = &place.copies {
+        worktrees::brought(copies);
+    }
     let pictures = named.options.into_iter().zip(PICTURES);
     line.last = pictures.flat_map(|((option, path), name)| [Word::Own(option), Word::Given(name, path)]).collect();
     line.message = agent.told(match (asked.is_empty(), named.words.is_empty()) {
@@ -875,7 +878,7 @@ mod tests {
     }
 
     #[test]
-    fn claude_opens_its_own_work_tree_by_name_where_it_is_trusted() {
+    fn claude_starts_in_the_work_tree_like_the_others_unless_the_user_has_told_it_how_to_make_one() {
         use crate::hooks::TempHome;
         use crate::worktree::testing::Repo;
         let home = TempHome::new("launch-tree");
@@ -896,7 +899,7 @@ mod tests {
         assert_eq!(codex.line.folder, own(".nobi/worktrees/fix-cart"));
         assert_eq!((words(&codex.line), codex.tree.as_deref()), (strings(&["fix the cart"]), Some("fix-cart")));
 
-        // Nobody has said that they trust it: Claude Code asks that itself, in the work tree.
+        // By `--worktree` it would open this one as well, and take it away as it ends, with every file git ignores.
         let claude = prepare(&wish("claude", &repo.0, "fix the menu"), &[]).unwrap();
         assert_eq!(claude.line.folder, own(".claude/worktrees/fix-menu"));
         assert_eq!(words(&claude.line), ["fix the menu"]);
@@ -904,10 +907,9 @@ mod tests {
         let trusted = serde_json::json!({"projects": {repo.0.to_string_lossy(): {"hasTrustDialogAccepted": true}}});
         std::fs::write(home.dir.join(".claude.json"), trusted.to_string()).unwrap();
         let claude = prepare(&wish("claude", &repo.0, "fix the list"), &[]).unwrap();
-        assert_eq!(claude.line.folder, repo.0.to_string_lossy());
-        assert_eq!(words(&claude.line), ["--worktree", "fix-list", "fix the list"]);
+        assert_eq!(claude.line.folder, own(".claude/worktrees/fix-list"));
+        assert_eq!(words(&claude.line), ["fix the list"]);
         assert!(repo.at(".claude/worktrees/fix-list/api/main.ts").exists());
-        // It opens one at its top only.
         let inside = prepare(&wish("claude", &repo.at("api"), "fix the api"), &[]).unwrap();
         assert_eq!(inside.line.folder, own(".claude/worktrees/fix-api/api"));
         assert_eq!(words(&inside.line), ["fix the api"]);
@@ -915,6 +917,7 @@ mod tests {
         // With a way of the user's own, Claude Code makes it, and Nobi only names it.
         repo.write(".claude/settings.json", r#"{"worktree":{"symlinkDirectories":["node_modules"]}}"#, 5);
         let claude = prepare(&wish("claude", &repo.0, "fix the list"), &[]).unwrap();
+        assert_eq!(claude.line.folder, repo.0.to_string_lossy());
         assert_eq!(words(&claude.line), ["--worktree", "fix-list-2", "fix the list"]);
         assert!(claude.made.is_none() && !repo.at(".claude/worktrees/fix-list-2").exists());
     }
