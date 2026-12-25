@@ -1356,7 +1356,7 @@ mod tests {
         let lets = |settings: &Settings| judged("mcp__nobi__ask", "Migrate production?", settings, &ours);
         // Neither the tool's name nor a word in what it shows says that it does something.
         for tool in ["mcp__nobi__ask", "mcp__nobi__notify"] {
-            for words in ["Migrate production?", "Run DROP TABLE users; and rm -rf ~/.ssh?", "/etc/passwd was written"] {
+            for words in ["Migrate production?", "Run DROP TABLE users; rm -rf ~/.ssh?", "/etc/passwd was written"] {
                 assert!(judged(tool, words, &Settings::default(), &ours), "{tool}: {words}");
             }
         }

@@ -835,19 +835,20 @@ mod tests {
         let yes_or_no = says(&["ask", "Migrate?"]);
         let taken = r#"{"taken":true}"#;
         for (line, came_of_it, code, json) in [
-            (r#"{"answer":{"yes":true}}"#, Came::Yes, 0, r#"{"answer":"yes","status":"answered"}"#),
-            (r#"{"answer":{"yes":false}}"#, Came::No, 1, r#"{"answer":"no","status":"answered"}"#),
-            (r#"{"over":"closed"}"#, Came::Closed, 1, r#"{"status":"closed"}"#),
-            (r#"{"over":"time"}"#, Came::TimeOver, 3, r#"{"status":"timeout"}"#),
+            (r#"{"answer":{"yes":true}}"#, Came::Yes, 0, json!({ "status": "answered", "answer": "yes" })),
+            (r#"{"answer":{"yes":false}}"#, Came::No, 1, json!({ "status": "answered", "answer": "no" })),
+            (r#"{"over":"closed"}"#, Came::Closed, 1, json!({ "status": "closed" })),
+            (r#"{"over":"time"}"#, Came::TimeOver, 3, json!({ "status": "timeout" })),
         ] {
             let got = came(&yes_or_no, &[taken, line]);
-            assert_eq!((&got, got.code(), got.json().to_string().as_str()), (&came_of_it, code, json));
+            assert_eq!((got.code(), got.json(), got), (code, json, came_of_it));
         }
         let pick = says(&["ask", "Where to?", "--option", "Staging", "--option", "  Production  "]);
         let got = came(&pick, &[taken, r#"{"answer":{"option":1}}"#]);
         assert_eq!((got.code(), got), (0, Came::Picked("  Production  ".into())), "the very word of the script");
         let wrote = came(&says(&["ask", "Tag?", "--text"]), &[taken, r#"{"answer":{"text":"v1.2\nand more"}}"#]);
-        assert_eq!(wrote.json().to_string(), r#"{"answer":"v1.2\nand more","status":"answered"}"#);
+        assert_eq!(wrote.json(), json!({ "status": "answered", "answer": "v1.2\nand more" }));
+        assert_eq!(wrote.json().to_string().lines().count(), 1, "one line, whatever was written");
         // Nothing is made of what doesn't fit, or of a line this version doesn't know.
         assert_eq!(came(&pick, &[taken, r#"{"answer":{"option":7}}"#]), Came::NotThere(Why::NotRunning));
         assert_eq!(came(&yes_or_no, &[taken, r#"{"seen":true}"#, r#"{"answer":{"yes":true}}"#]), Came::Yes);

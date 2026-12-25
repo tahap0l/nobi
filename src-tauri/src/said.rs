@@ -339,7 +339,11 @@ pub(crate) async fn serve<C: Conn>(app: &AppHandle, pipe: &mut C, frame: &Value,
     // hand: `paused` below ends what has come to stand there before.
     let took = {
         let mut board = board();
-        if brake::paused() { Err("paused") } else { board.put(said, within, asks, Instant::now()).ok_or("too-many") }
+        if brake::paused() {
+            Err("paused")
+        } else {
+            board.put(said, within, asks, Instant::now()).ok_or("too-many")
+        }
     };
     let stands = match took {
         Ok(stands) => stands,
