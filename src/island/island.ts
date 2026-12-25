@@ -1793,8 +1793,13 @@ export class Island {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (a?.practice && this.endPractice("answered")) {
       this.afterApprovalChange(answeredHere);
-      // The button that was pressed is gone, and the keys go on at the question's.
-      window.setTimeout(() => this.refocusField(), 80);
+      // The button that was pressed is gone, and the keys go on at the question's. Answered with the mouse, they go
+      // back to where they were: the island would never fold by itself while it has them.
+      if (performance.now() - this.keyAt < PAUSE_MS) window.setTimeout(() => this.refocusField(), 80);
+      else {
+        this.keysHere = false;
+        this.syncKeyboard();
+      }
       return;
     }
     State.removeApproval(requestId);
