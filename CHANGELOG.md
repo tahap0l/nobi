@@ -72,8 +72,8 @@ scripts ask you there, too.
 - **macOS: the card for what plays goes on without a picture** when the system doesn't hand out the player's. It waited
   for it, however long that took.
 - **Linux: Settings has the keyboard as it opens.** `Tab` and `Esc` went to whatever was behind it.
-- **Linux: the mascot on the folded island** is drawn for its size, not squeezed out of the large one, and the light has
-  no steps in it.
+- **Linux: the mascot on the folded island** is drawn for its size, not squeezed out of the large one, and as sharp as the
+  words beside it on a screen of twice the scale. The light has no steps in it.
 - **An export of the settings** no longer says where the island is on this desk, and one from 4.6.4 no longer moves it.
 - **The privacy policy** names what the Windows installer may download, as it always has: WebView2, from Microsoft,
   where Windows lacks it.
