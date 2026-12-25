@@ -28,6 +28,7 @@ import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
 
 export interface AssistantActions {
   back(): void;
+  openAssistant(): void;
   togglePause(): void;
   toggleDnd(): void;
   openSettings(tab?: string): void;
@@ -199,6 +200,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const chips = h("div", { class: "asst-targets", role: "radiogroup", "aria-label": t("as.targets") });
   const launcher = buildLauncher({
     focus: () => input.focus({ preventScroll: true }),
+    back: () => actions.openAssistant(),
     say: (text, kind, ...more) => say(text, kind, ...more),
     changed: () => {
       paintSend();
@@ -517,7 +519,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     paintSend();
     const { ok, stays } = await launcher.start(text);
     busy = false;
-    actions.react(ok ? "approve" : "surprised");
+    if (ok !== null) actions.react(ok ? "approve" : "surprised");
     if (ok) setInput("");
     paintSend();
     if (ok && !stays) window.setTimeout(() => { if (onScreen() && !draft && !busy) actions.back(); }, STARTED_MS);
@@ -746,6 +748,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       }
       const { mind, mindTold, mindAddress } = State.settings;
       if ([mind, mindTold, mindAddress].join() !== askedFor) refreshHere();
+      // "… is starting" was for then: it doesn't stand here the next time.
+      if (!onScreen() && status.dataset.kind === "ok" && starts()) say("");
       // The sessions' folders come and go with the sessions.
       launcher.open(starts() && onScreen());
       launcher.sync();

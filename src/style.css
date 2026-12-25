@@ -729,7 +729,7 @@ button {
   white-space: nowrap;
 }
 /* The worktree is a part of the session's name: it tells it from the others of its project. */
-.branch.tree { align-items: baseline; flex: 0 1 auto; max-width: 190px; color: var(--text-2); font-size: 12.5px; }
+.branch.tree { align-items: baseline; flex: 0 3 auto; max-width: 190px; color: var(--text-2); font-size: 12.5px; }
 .branch.tree svg { align-self: center; }
 
 /* "+3 more ↓" on its own line under a list that scrolls (MORE_ROW_H in views.ts). */

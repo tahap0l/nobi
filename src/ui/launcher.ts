@@ -16,6 +16,8 @@ import { buildWorktree } from "./worktree";
 export interface LaunchHost {
   /** The cursor goes back to the message. */
   focus(): void;
+  /** The same after a window of the system's, behind which the island may have folded. */
+  back(): void;
   say(text: string, kind?: "ok" | "error" | "", ...more: Node[]): void;
   /** The button says something else, or all of it is taller or smaller. */
   changed(): void;
@@ -37,8 +39,11 @@ export interface Launcher {
   aim(folder?: string, agent?: string): void;
   button(): { text: string; title: string; ready: boolean };
   hasFiles(): boolean;
-  /** Starts it; false when nothing came of it, and why has been said. `stays`: there is something left to do here. */
-  start(text: string): Promise<{ ok: boolean; stays: boolean }>;
+  /**
+   * Starts it: false when nothing came of that, and why has been said; null when the folder had to be chosen first.
+   * `stays`: there is something left to do here.
+   */
+  start(text: string): Promise<{ ok: boolean | null; stays: boolean }>;
   /** A key pressed anywhere in the view; true when it was one of its own. */
   key(e: KeyboardEvent): boolean;
   paste(e: ClipboardEvent): boolean;
@@ -156,10 +161,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
   };
   const filesEl = h("div", { class: "asst-files", role: "list", "aria-label": t("as.files"), hidden: true });
   const clip = h("button", { type: "button", class: "icon-btn asst-clip", title: t("as.files"), "aria-label": t("as.files") }, icon(CLIP_ICON, 15));
-  clip.addEventListener("click", () => {
-    void IslandBridge.launchFilesPick();
-    host.focus();
-  });
+  clip.addEventListener("click", () => void IslandBridge.launchFilesPick().finally(host.back));
   let on = false;
   let busy = false;
   let unfolded = false;
@@ -212,7 +214,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       host.say("");
       chooseFolder(picked);
     }
-    host.focus();
+    host.back();
   }
 
   interface Chip {
@@ -265,7 +267,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
     if (!at) return void (given || treeLine.show(null));
     const chosen = now(at);
     const trees = idleTrees(at.left, State.sessions);
-    const seen = trees.filter((tree) => unfolded || same(chosen, { path: tree.path }));
+    // One alone needs no unfolding.
+    const seen = trees.filter((tree) => unfolded || trees.length < 2 || same(chosen, { path: tree.path }));
     const other = chosen === "new" ? "here" : "new";
     const more = h("button", {
       type: "button", class: "asst-chip asst-more", title: trees.map((tree) => tree.name).join("\n"), "aria-label": t("as.trees", { n: trees.length }),
@@ -274,7 +277,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     refocus(place_, [
       chip({ key: "new", text: t("as.newTree"), title: t("as.newTreeTitle", { from: at.from }), on: chosen === "new", digit: other === "new" ? "0" : undefined, press: () => choose("new") }),
       chip({ key: "here", text: at.from, title: t("as.hereTitle"), on: chosen === "here", digit: other === "here" ? "0" : undefined, press: () => choose("here") }),
-      ...(trees.length ? [more] : []),
+      ...(trees.length > 1 ? [more] : []),
       ...seen.map((tree) => chip({ key: tree.path, text: tree.name, title: tree.path, on: same(chosen, { path: tree.path }), press: () => choose({ path: tree.path }) })),
     ]);
     paintAlong(chosen === "new" ? at : null);
@@ -402,11 +405,11 @@ export function buildLauncher(host: LaunchHost): Launcher {
 
   // ── It starts ──────────────────────────────────────────────────────────────
 
-  async function start(text: string): Promise<{ ok: boolean; stays: boolean }> {
+  async function start(text: string): Promise<{ ok: boolean | null; stays: boolean }> {
     const nothing = { ok: false, stays: true };
     if (!folder) {
-      host.say(t("as.pickFolder"), "error");
-      return nothing;
+      await pickFolder();
+      return { ok: null, stays: true };
     }
     const [its, in_] = [agent(), folder];
     busy = true;
@@ -472,8 +475,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
     },
     button() {
       const { name } = agent();
-      const title = folder ? t("as.startIn", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder }) : t("as.pickFolder");
-      return { text: agents.length > 1 ? t("as.start") : t("as.startWho", { agent: name }), title, ready: !busy && !!folder };
+      const title = folder ? t("as.startIn", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder }) : t("as.otherFolderTitle");
+      return { text: agents.length > 1 ? t("as.start") : t("as.startWho", { agent: name }), title, ready: !busy };
     },
     hasFiles: () => files.length > 0,
     start,
