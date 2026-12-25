@@ -935,7 +935,7 @@ export async function runDemo(island: Island, name: string) {
     case "news":
       // `&renew`: Claude Code's connection is from an older Nobi. `&seen=4.6`: whoever comes from that one; `&wayland`: in such a session.
       State.hooksOld = params.has("renew");
-      State.news = newsFor(NEWS_OF, params.get("seen"), params.has("wayland"));
+      State.news = newsFor(NEWS_OF, params.get("seen"), params.has("wayland"), params.has("voice"));
       sessions(island);
       island.setView("news");
       break;

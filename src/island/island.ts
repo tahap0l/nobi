@@ -1199,7 +1199,7 @@ export class Island {
 
   /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
   showNews(): boolean {
-    const lines = newsFor(State.version, seenNews(), isWayland());
+    const lines = newsFor(State.version, seenNews(), isWayland(), State.voiceGone);
     if (!lines.length || !this.freeForRecap()) return false;
     State.news = lines;
     markNewsSeen();

@@ -8,6 +8,7 @@ import { meetsNewcomers, NEWCOMERS, NEWS_OF, type NewsLine } from "../core/news"
 import { State } from "../core/state";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
+import { accelText } from "./keys";
 import { mascotName } from "./labels";
 import type { ViewActions, ViewHost } from "./views";
 
@@ -40,13 +41,27 @@ const SIGNS: Partial<Record<NewsLine["title"], string>> = {
   "news.cards": "M12 21s7.5-3.8 7.5-9.5V5.3L12 2.8 4.5 5.3v6.2C4.5 17.2 12 21 12 21zM8.8 11.8l2.3 2.3 4.2-4.4",
   "news.place": "M12 3v18M3 12h18M9 5.8L12 3l3 2.8M9 18.2L12 21l3-2.8M5.8 9L3 12l2.8 3M18.2 9l2.8 3-2.8 3",
   "news.tabs": "M3.5 8.5h17V20h-17zM3.5 8.5V5h6v3.5M12 5h5v3.5",
+  "news.start": "M5 7.5l4 4-4 4M12 16h7",
+  "news.voice": "M5 12h.01M8.5 9.5v5M12 12h.01M15.5 9.5v5M19 12h.01",
+  "news.left": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5h5v5h-5z",
+  "news.scripts": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.9h.01",
 };
 
-/** What a line looks like, for whoever has no eye for lines: the island on its way round a screen, and out of a window's way. */
+/** What a line looks like, for whoever has no eye for lines (style.css): the scene, and the parts it has beside the island. */
+const PICTURES: Partial<Record<NewsLine["title"], [string, number]>> = {
+  "news.place": ["place", 0], "news.tabs": ["tabs", 4], "news.start": ["start", 3], "news.voice": ["voice", 5], "news.left": ["left", 2],
+  "news.scripts": ["ask", 2],
+};
+
 function picture(line: NewsLine): HTMLElement {
-  return line.asks === "over"
-    ? h("div", { class: "news-pic pic-tabs", "aria-hidden": "true" }, h("b"), h("b"), h("b"), h("b"), h("i"))
-    : h("div", { class: "news-pic pic-place", "aria-hidden": "true" }, h("i"));
+  const [scene, parts] = PICTURES[line.title] ?? ["place", 0];
+  return h("div", { class: `news-pic pic-${scene}`, "aria-hidden": "true" }, ...Array.from({ length: parts }, () => h("b")), h("i"));
+}
+
+/** The words to a line. The key that opens the island for an agent is the user's own, if they have one for it. */
+function words(line: NewsLine): string {
+  const keys = accelText(State.settings.hotkeys.launch, true);
+  return t(line.text === "news.startText" && !keys ? "news.startOpen" : line.text, { keys, was: accelText("Ctrl+Alt+V", true) });
 }
 
 /** Whether it steps back is the user's to say, in the words Settings has for it. */
@@ -122,7 +137,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
           "li",
           {},
           meets ? h("i", { class: "news-sign", "aria-hidden": "true" }, icon(SIGNS[line.title] ?? SIGNS["news.cards"]!, 17)) : picture(line),
-          h("div", { class: "news-line" }, h("strong", { text: t(line.title) }), h("span", { text: t(line.text) })),
+          h("div", { class: "news-line" }, h("strong", { text: t(line.title) }), h("span", { text: words(line) })),
           line.asks === "over" ? over.el : null,
         ),
       ),

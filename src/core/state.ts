@@ -562,6 +562,8 @@ class AppState {
   hooks: HookConnections | null = null;
   /** Claude Code's connection was made by an older Nobi, and has to be renewed once. */
   hooksOld = false;
+  /** Spoken commands were in use here until this start, and the news say that they have gone. */
+  voiceGone = false;
   /** No agent can reach Nobi, and why, in Rust's words (`out-of-reach`); null: they can. */
   outOfReach: OutOfReach | null = null;
 

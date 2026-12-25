@@ -74,6 +74,7 @@ async function main() {
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
     State.hooksOld = boot.hooksOld;
+    State.voiceGone = !!boot.voiceGone;
     if (boot.seat) island.sits(boot.seat);
     // A page that loads anew is on watch, whatever the one before it was.
     void Bridge.islandPaused(State.paused);

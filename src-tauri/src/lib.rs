@@ -221,6 +221,8 @@ pub struct BootInfo {
     agents_lost: Vec<agent_hooks::Provider>,
     /// Nobody has used Nobi here before: the island shows what it is for (`practice.rs`).
     first_start: bool,
+    /// Spoken commands were in use here until this start (`leftover.rs`).
+    voice_gone: bool,
     screen: ScreenInfo,
     /// How the island sits in its window (`place.rs`).
     seat: place::Seat,
@@ -367,6 +369,7 @@ fn boot(
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         first_start,
+        voice_gone: leftover::voice_gone(),
         screen,
         seat: shared.gate.seat(),
         version: env!("CARGO_PKG_VERSION").to_string(),
@@ -3141,6 +3144,7 @@ mod tests {
         let info = BootInfo {
             settings: Settings::default(),
             first_start: false,
+            voice_gone: false,
             system_lang: "en",
             hooks_lost: false,
             hooks_old: false,

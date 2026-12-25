@@ -2984,10 +2984,47 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   68%, 92% { width: 132px; height: 62px; left: calc(50% - 66px); border-radius: 0 0 var(--r-control) var(--r-control); background: var(--strong); }
   100% { width: 34px; height: 3px; left: calc(50% - 17px); background: rgb(var(--accent-rgb)); }
 }
+/* The island takes a line, and one after the other the windows of three agents come up. */
+.pic-start i { left: calc(50% - 46px); width: 92px; height: 24px; border-radius: 0 0 var(--r-control) var(--r-control); }
+.pic-start i::after { content: ""; position: absolute; left: 12px; bottom: 9px; width: 60px; height: 4px; border-radius: var(--r-full); background: rgb(var(--accent-rgb)); transform-origin: left; animation: news-types 7s steps(9) 3 both; }
+.pic-start b { position: absolute; bottom: 14px; width: 26%; height: 38px; border-radius: var(--r-mark); background: rgba(var(--ink), 0.12); animation: news-starts 7s var(--ease-out) 3 both; }
+.pic-start b:nth-child(1) { left: 7%; }
+.pic-start b:nth-child(2) { left: 37%; animation-delay: 180ms; }
+.pic-start b:nth-child(3) { left: 67%; animation-delay: 360ms; }
+.pic-start b::before { content: ""; position: absolute; left: 7px; top: 9px; width: 45%; height: 4px; border-radius: var(--r-full); background: rgba(var(--ink), 0.34); box-shadow: 0 9px 0 rgba(var(--ink), 0.16); }
+@keyframes news-types { 0%, 6% { transform: scaleX(0); } 26%, 100% { transform: none; } }
+@keyframes news-starts { 0%, 30% { opacity: 0; transform: translateY(12px); } 38%, 100% { opacity: 1; transform: none; } }
+/* A line that goes on after the others are done, and the way to end it. */
+.pic-left i { top: 36px; left: 8%; width: 84%; height: 32px; border-radius: var(--r-control); background: rgba(var(--ink), 0.12); }
+.pic-left i::before { content: ""; position: absolute; left: 30px; top: 14px; width: 42%; height: 4px; border-radius: var(--r-full); background: rgba(var(--ink), 0.4); }
+.pic-left b { position: absolute; z-index: 1; }
+.pic-left b:nth-child(1) { top: 48px; left: calc(8% + 12px); width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--low-rgb)); animation: news-goes-on 1.75s var(--ease-out) 12 both; }
+.pic-left b:nth-child(2) { top: 44px; right: calc(8% + 9px); width: 16px; height: 16px; border-radius: var(--r-mark); background: rgb(var(--critical-rgb)); }
+@keyframes news-goes-on { 0% { box-shadow: 0 0 0 0 rgba(var(--low-rgb), 0.5); } 70%, 100% { box-shadow: 0 0 0 9px rgba(var(--low-rgb), 0); } }
+/* A script's question in its own colour, and one of its answers given. */
+.pic-ask i { top: 18px; left: 11%; width: 78%; height: 68px; border-radius: var(--r-card); background: rgba(var(--said-rgb), 0.24); }
+.pic-ask i::before { content: ""; position: absolute; left: 13px; top: 15px; width: 58%; height: 5px; border-radius: var(--r-full); background: rgba(var(--ink), 0.5); }
+.pic-ask b { position: absolute; z-index: 1; top: 53px; width: 27%; height: 20px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1px rgba(var(--said-rgb), 0.8); }
+.pic-ask b:nth-child(1) { left: calc(11% + 12px); animation: news-answers 7s var(--ease-out) 3 both; }
+.pic-ask b:nth-child(2) { right: calc(11% + 12px); }
+@keyframes news-answers { 0%, 44% { background: rgba(var(--said-rgb), 0); } 52%, 100% { background: rgb(var(--said-rgb)); } }
+/* What used to listen has gone quiet. */
+.pic-voice { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.pic-voice b { width: 6px; height: 40px; border-radius: var(--r-full); background: rgb(var(--hear-rgb)); animation: news-quiet 3.5s ease-in-out both; }
+.pic-voice b:nth-child(odd) { height: 22px; }
+.pic-voice b:nth-child(3) { height: 58px; }
+.pic-voice i { display: none; }
+@keyframes news-quiet {
+  0%, 24%, 48% { transform: none; }
+  12%, 36% { transform: scaleY(0.45); }
+  80%, 100% { transform: scaleY(0.1); background: rgba(var(--ink), 0.4); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .news-pic i { animation: none; }
+  .news-pic :is(b, i, i::after) { animation: none; }
   .pic-place i { top: 45px; left: calc(100% - 64px); border-radius: var(--r-mark) 0 0 var(--r-mark); }
   .pic-tabs i { width: 34px; height: 3px; left: calc(50% - 17px); background: rgb(var(--accent-rgb)); }
+  .pic-ask b:nth-child(1) { background: rgb(var(--said-rgb)); }
+  .pic-voice b { height: 4px; background: rgba(var(--ink), 0.4); }
 }
 .news-renew { display: none; align-items: center; gap: var(--s-4); margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: var(--r-card); background: var(--raised); }
 .asks .news-renew { display: flex; }

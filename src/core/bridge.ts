@@ -93,6 +93,8 @@ export interface BootInfo {
   agentsLost: AgentProvider[];
   /** Nobody has used Nobi here before: the island shows what it is for (first.ts). */
   firstStart: boolean;
+  /** Spoken commands were in use here until this start (leftover.rs). */
+  voiceGone?: boolean;
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
   /** How the island sits in its window; `island-at` tells of another place. */
