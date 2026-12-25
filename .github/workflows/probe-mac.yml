@@ -33,4 +33,4 @@ jobs:
           cargo build --release --locked -p nobi-hook
           npx tauri build --no-bundle
       - name: Look
-        run: node probe/desk.mjs
+        run: node probe/menus.mjs

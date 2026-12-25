@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter, WebviewWindow};
 
 pub use native::show;
 
@@ -29,6 +29,15 @@ pub fn is_open() -> bool {
     OPEN.load(Ordering::SeqCst)
 }
 
+<<<<<<< HEAD
+=======
+/// The page it was asked from hears that it is there, and that it is gone.
+fn opens(window: &WebviewWindow, open: bool) {
+    OPEN.store(open, Ordering::SeqCst);
+    let _ = window.emit_to(window.label(), "menu-open", open);
+}
+
+>>>>>>> onar
 /// Something was chosen in a menu; false for one of the tray's items. Each menu's ids begin with its own word.
 pub fn chosen(app: &AppHandle, id: &str) -> bool {
     crate::mascot_menu::chosen(app, id) || crate::island_menu::chosen(app, id)
@@ -38,7 +47,10 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
 #[cfg(target_os = "linux")]
 mod native {
     use std::cell::RefCell;
+<<<<<<< HEAD
     use std::sync::atomic::Ordering;
+=======
+>>>>>>> onar
     use std::time::{Duration, Instant};
 
     use gtk::gdk::{self, prelude::*};
@@ -46,7 +58,12 @@ mod native {
     use gtk::prelude::*;
     use tauri::{AppHandle, WebviewWindow};
 
+<<<<<<< HEAD
     use super::{Entry, OPEN};
+=======
+    use super::{opens, Entry};
+    use crate::let_go::{self, Button};
+>>>>>>> onar
 
     thread_local! {
         /// The menu on the screen: gone as soon as nobody holds it.
@@ -119,7 +136,7 @@ mod native {
         menu
     }
 
-    pub fn show(app: &AppHandle, _: &WebviewWindow, entries: Vec<Entry>) {
+    pub fn show(app: &AppHandle, window: &WebviewWindow, entries: Vec<Entry>) {
         let Some(root) = gdk::Screen::default().and_then(|screen| screen.root_window()) else { return };
         let Some(pointer) = root.display().default_seat().and_then(|seat| seat.pointer()) else { return };
         let menu = made(app, entries);
@@ -137,10 +154,19 @@ mod native {
         if let Some(last) = SHOWN.with(RefCell::take) {
             last.popdown();
         }
+<<<<<<< HEAD
         menu.connect_hide(|_| OPEN.store(false, Ordering::SeqCst));
         menu.popup_at_rect(&root, &here, gdk::Gravity::NorthWest, gdk::Gravity::NorthWest, Some(&click));
         // It isn't there where something else holds the mouse.
         OPEN.store(menu.is_visible(), Ordering::SeqCst);
+=======
+        let its = window.clone();
+        menu.connect_hide(move |_| opens(&its, false));
+        menu.popup_at_rect(&root, &here, gdk::Gravity::NorthWest, gdk::Gravity::NorthWest, Some(&click));
+        // It isn't there where something else holds the mouse.
+        opens(window, menu.is_visible());
+        let_go::tell(window, Button::Right);
+>>>>>>> onar
         if crate::way::is_wayland() {
             goes_by_itself(&menu, &pointer);
         }
@@ -154,9 +180,13 @@ mod native {
     use tauri::menu::{CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
     use tauri::{AppHandle, WebviewWindow, Wry};
 
+<<<<<<< HEAD
     use std::sync::atomic::Ordering;
 
     use super::{Entry, OPEN};
+=======
+    use super::{opens, Entry};
+>>>>>>> onar
     use crate::log;
 
     fn fill(
@@ -190,11 +220,21 @@ mod native {
             // Windows gives a menu's window the foreground; the one that had it gets it back.
             #[cfg(windows)]
             let before = crate::island::foreground();
+<<<<<<< HEAD
             OPEN.store(true, Ordering::SeqCst);
             if let Err(err) = menu.popup(window.as_ref().window()) {
                 log::line(format!("a menu: {err}"));
             }
             OPEN.store(false, Ordering::SeqCst);
+=======
+            opens(&window, true);
+            if let Err(err) = menu.popup(window.as_ref().window()) {
+                log::line(format!("a menu: {err}"));
+            }
+            opens(&window, false);
+            #[cfg(target_os = "macos")]
+            crate::let_go::tell(&window, crate::let_go::Button::Right);
+>>>>>>> onar
             #[cfg(windows)]
             if let Ok(hwnd) = window.hwnd() {
                 crate::island::give_back(before, hwnd.0 as isize);
