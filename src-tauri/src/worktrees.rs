@@ -3,8 +3,7 @@
 //!
 //! git keeps many work trees of one repository: folders with all of its files, each on a branch of its own. Nobi puts
 //! its own at `.nobi/worktrees/<name>` on `nobi/<name>`, and Claude Code's where that has them itself,
-//! `.claude/worktrees/<name>` on `worktree-<name>`, since it opens one there by its name (`--worktree`) and then
-//! keeps its session to it. Inside the repository, as an agent that may work in that may work there, too, and as what
+//! `.claude/worktrees/<name>` on `worktree-<name>`. Inside the repository, as an agent that may work in that may work there, too, and as what
 //! is installed in the folder above (`node_modules`) is found from below. The main checkout says nothing of them: the
 //! line for that goes into `.git/info/exclude`, which is this computer's alone, and never into a `.gitignore`.
 //!
@@ -12,13 +11,16 @@
 //! along, as with Claude Code and Codex; anything else only when the user says so for this project, by its name.
 //!
 //! Nobi takes away only what it made, which it knows by a list (`worktrees.json`), and only once nobody works in it.
-//! It asks when something would go with it, and says what. The branch stays while it has commits nobody else has, and
-//! changes in no commit are kept as those of any other delete (`undo`). One with nothing in it goes by itself.
+//! It asks when something would go with it, and says what: whatever is in no commit, what git was told to ignore
+//! (`.env.local`, a database) as well, but not what an install or a build makes again. That is kept as what any other
+//! command deletes is (`undo`), and the branch stays while it has commits nobody else has. One with nothing in it goes by
+//! itself, and only then: where git or the disk doesn't say, there is something in it.
 
 mod git;
 mod name;
 
-use std::collections::HashSet;
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -57,11 +59,15 @@ const SETTINGS: [&str; 6] =
 const FOR_ALL: [&str; 8] = ["example", "sample", "template", "dist", "defaults", "schema", "test", "ci"];
 /// How deep below the project's folder a `.env` is looked for: `apps/web/.env`.
 const DEEP: usize = 3;
-/// More than this doesn't come along.
+/// Where Nobi puts a copy of what came along with a message.
+const FILES: &str = ".nobi/files";
+/// More than this doesn't come along, and isn't compared with what is in the checkout.
 const MOST_FILES: usize = 20_000;
 const MOST_BYTES: u64 = 2 << 30;
 /// So long may a look at a project take before the island says nothing of it.
 const LOOK: Duration = Duration::from_millis(1500);
+/// So long is one looked through for what is only in there. What wasn't seen by then is taken for that.
+const SEARCH: Duration = Duration::from_secs(10);
 /// So long may copying take: the agent waits for it.
 const COPY: Duration = Duration::from_secs(60);
 /// Of these files Nobi remembers how they came along, to see whether anybody has changed them.
@@ -292,10 +298,6 @@ pub fn make(wanted: &Wanted) -> Result<Made, Cannot> {
         log::line(format!("worktrees: info/exclude could not be written: {err}"));
     }
     if let Err(why) = check_out(&git, &path, &branch, &began) {
-        // Whatever there is of it by now.
-        if is_linked(&path) {
-            let _ = git.work(&[os(&["worktree", "remove", "-f"]), vec![path.clone().into_os_string()]].concat());
-        }
         drop_branch(&git, &branch);
         return Err(why.into());
     }
@@ -320,11 +322,17 @@ pub fn make(wanted: &Wanted) -> Result<Made, Cannot> {
 }
 
 /// The place first, and its files by themselves: what the repository's settings say may be another thing in there, and
-/// `Git::at` looks at that anew.
+/// `Git::at` looks at that anew. What there is of it by then goes again where that fails, but for one that somebody else
+/// has just made in the same place.
 fn check_out(git: &Git, path: &Path, branch: &str, commit: &str) -> Result<(), Trouble> {
     let place = vec![path.as_os_str().to_os_string(), commit.into()];
-    git.work(&[os(&["worktree", "add", "--quiet", "--no-checkout", "--no-track", "-b", branch]), place].concat())?;
-    Git::at(path)?.work(&["reset", "--hard", "--quiet"])
+    let add = [os(&["worktree", "add", "--quiet", "--no-checkout", "--no-track", "-b", branch]), place].concat();
+    let added = git.work(&add);
+    let done = added.clone().and_then(|()| Git::at(path)?.work(&["reset", "--hard", "--quiet"]));
+    if done.is_err() && !matches!(added, Err(Trouble::Said(_) | Trouble::NoGit)) && is_linked(path) {
+        let _ = git.work(&[os(&["worktree", "remove", "-f"]), vec![path.as_os_str().to_os_string()]].concat());
+    }
+    done
 }
 
 fn os(args: &[&str]) -> Vec<OsString> {
@@ -352,8 +360,7 @@ pub fn name_for(wanted: &Wanted) -> Result<String, Cannot> {
 /// what came along lies in a folder by its time, and goes after a week.
 pub fn place_for_files(folder: &Path, own: bool) -> Option<PathBuf> {
     let tree = checkout(folder)?;
-    let nobis = folder.join(".nobi");
-    let files = nobis.join("files");
+    let (nobis, files) = (folder.join(".nobi"), folder.join(FILES));
     let is_link = |path: &Path| std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink());
     if is_link(&nobis) || is_link(&files) || leave_out(&tree.common(), NOBI.left_out).is_err() {
         return None;
@@ -365,11 +372,41 @@ pub fn place_for_files(folder: &Path, own: bool) -> Option<PathBuf> {
     for old in std::fs::read_dir(&files).into_iter().flatten().flatten() {
         let name = old.file_name();
         let at = name.to_str().filter(|name| name.len() == 11).and_then(|name| u64::from_str_radix(name, 16).ok());
-        if at.is_some_and(|at| at < week_ago) && old.file_type().is_ok_and(|kind| kind.is_dir()) {
+        let is_over = at.is_some_and(|at| at < week_ago && nobody_wrote_in(&old.path(), at));
+        if is_over && old.file_type().is_ok_and(|kind| kind.is_dir()) {
             let _ = std::fs::remove_dir_all(old.path());
         }
     }
     Some(files.join(format!("{:011x}", now_ms())))
+}
+
+/// Whether all that is in `folder` is still as it was put there at `at`: an agent may have gone on with a copy it was
+/// given, and then that is the only one.
+pub fn nobody_wrote_in(folder: &Path, at: u64) -> bool {
+    let long_after = std::time::UNIX_EPOCH + Duration::from_millis(at.saturating_add(60_000));
+    let as_it_was = |entry: std::fs::DirEntry| match entry.metadata() {
+        Ok(meta) if meta.is_dir() => nobody_wrote_in(&entry.path(), at),
+        Ok(meta) => meta.modified().is_ok_and(|then| then <= long_after),
+        Err(_) => false,
+    };
+    std::fs::read_dir(folder).is_ok_and(|mut all| all.all(|entry| entry.is_ok_and(as_it_was)))
+}
+
+/// Nobi has just put these files in `folder`. In one of its work trees it remembers them: the copies go with it, and what
+/// somebody makes of them doesn't without a word.
+pub fn brought(folder: &Path) {
+    let Some(own) = own(folder) else { return };
+    let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let came: Vec<_> = files
+        .filter_map(|file| {
+            let (path, meta) = (file.path(), file.metadata().ok().filter(std::fs::Metadata::is_file)?);
+            Some((path.strip_prefix(&own.path).ok()?.to_path_buf(), Stamp::of(&meta)?))
+        })
+        .collect();
+    change(&own.path, |own| {
+        own.along.retain(|(known, _)| !came.iter().any(|(path, _)| path == known));
+        own.along.extend(came);
+    });
 }
 
 /// A name that no work tree and no branch has, and the branch for it. Whoever gave one away lately, and a branch of
@@ -467,7 +504,7 @@ fn bring_along(git: &Git, from: &Tree, to: &Path, along: Along) -> Vec<(PathBuf,
     };
     let came = std::mem::take(&mut room.came).into_iter().take(MOST_REMEMBERED).filter_map(stamp).collect();
     if along.changes {
-        for change in changes(git, true).unwrap_or_default() {
+        for change in changes(git).unwrap_or_default() {
             let change = change.trim_end_matches('/');
             let (here, there) = (from.root.join(change), to.join(change));
             match std::fs::symlink_metadata(&here) {
@@ -488,13 +525,17 @@ fn bring_along(git: &Git, from: &Tree, to: &Path, along: Along) -> Vec<(PathBuf,
     came
 }
 
-/// What is in no commit, from the top of the work tree: files with changes, and new ones, or the folder that is new with all
-/// that is in it. `each`: every file by itself. Of a repository inside it only that it is on another commit: git would look
-/// into that one by its own settings, which `Git::at` hasn't seen.
-fn changes(git: &Git, each: bool) -> Result<Vec<String>, Trouble> {
-    let new = if each { "--untracked-files=all" } else { "--untracked-files=normal" };
-    let args = ["status", "--porcelain=v1", "-z", new, "--no-renames", "--ignore-submodules=dirty"];
-    Ok(git.list(&args)?.iter().filter_map(|line| line.get(3..)).map(str::to_string).collect())
+/// What is in no commit, from the top of the work tree: files with changes, and new ones, each by itself.
+fn changes(git: &Git) -> Result<Vec<String>, Trouble> {
+    Ok(status(git, &["--untracked-files=all"])?.into_iter().map(|(_, name)| name).collect())
+}
+
+/// Each with git's two letters for it. Of a repository inside it only that it is on another commit: git would look into
+/// that one by its own settings, which `Git::at` hasn't seen.
+fn status(git: &Git, more: &[&str]) -> Result<Vec<(String, String)>, Trouble> {
+    let args = [&["status", "--porcelain=v1", "-z", "--no-renames", "--ignore-submodules=dirty"], more].concat();
+    let told = |line: &String| Some((line.get(..2)?.to_string(), line.get(3..)?.to_string()));
+    Ok(git.list(&args)?.iter().filter_map(told).collect())
 }
 
 /// Room for what comes along, and the files that have come.
@@ -621,7 +662,7 @@ fn look(tree: &Tree) -> Option<Place> {
         |path: PathBuf| path.strip_prefix(&tree.root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
     let settings = settings.map(from_the_top).take(20).collect();
     let changed = tree.changed(&late).map(|files| files.iter().filter(|file| file.sure).count());
-    let remade = |path: &Path| path.is_dir() && risk::is_remade(path, &tree.root.to_string_lossy());
+    let remade = |path: &Path| path.is_dir() && risk::nobody_misses(path, &tree.root);
     let counts = |path: &&PathBuf| !path.is_dir() || holds_a_file(path, &late);
     let unknown = tree.unknown(&tree.root, false, 500, &remade, &late).map(|all| all.iter().filter(counts).count());
     let home = tree.main().unwrap_or_else(|| tree.root.clone());
@@ -647,16 +688,16 @@ pub fn worktree_of(folder: String) -> Option<Left> {
 /// What a work tree holds that nothing else does.
 #[derive(Debug, Default, PartialEq)]
 struct Holds {
-    /// Files, and folders of them, that are otherwise than any commit has them, and than the checkout it came from has
-    /// them; and another repository in it with commits nobody else has. As git names them.
+    /// Files, and folders of them, that are in no commit and not in the checkout it came from: those git was told to
+    /// ignore as well (`.env.local`, a database), and a repository in it with anything of its own. As git names them.
     files: Vec<String>,
     /// So many commits that are on no other branch, and the branch that has them.
     commits: u32,
     branch: String,
     /// They are on no branch at all.
     loose: bool,
-    /// Among `files` is another repository, and what is only there goes for good.
-    repositories: bool,
+    /// Among `files` is something that no copy of files brings back.
+    for_good: bool,
     /// The commit it stands on.
     head: String,
     /// All of it, to tell whether it is still the same later.
@@ -680,6 +721,8 @@ pub enum Back {
 
 /// Files named in the question; of more only the number.
 const MOST_NAMED: usize = 12;
+/// The files in a folder are counted up to here.
+const MOST_COUNTED: usize = 9_999;
 
 /// The user is done with a work tree. `sure`: they were asked about what is in it, and this is what they saw.
 #[tauri::command]
@@ -747,11 +790,11 @@ fn give_back(own: &Own, sure: Option<&str>, days: u32) -> Result<Back, Cannot> {
     // Whoever says yes to what can come back hasn't said yes to losing it.
     let for_good = format!("{}!", holds.print);
     let asks = |days: u32| {
-        let files = holds.files.iter().take(MOST_NAMED).cloned().collect();
+        let files = holds.files.iter().take(MOST_NAMED).map(|file| shown(&own.path, file)).collect();
         let print = if days == 0 { for_good.clone() } else { holds.print.clone() };
         Ok(Back::Asks { files, more: holds.files.len().saturating_sub(MOST_NAMED), print, kept_days: days })
     };
-    let days = if holds.repositories { 0 } else { days };
+    let days = if holds.for_good { 0 } else { days };
     let all_right = holds.files.is_empty() || sure == Some(&for_good) || days > 0 && sure == Some(&holds.print);
     if !all_right {
         return asks(days);
@@ -768,36 +811,39 @@ fn give_back(own: &Own, sure: Option<&str>, days: u32) -> Result<Back, Cannot> {
     Ok(Back::Gone { branch, commits: holds.commits, kept })
 }
 
+/// A folder with the number of files in it, as its name alone doesn't say how much that is.
+fn shown(top: &Path, file: &str) -> String {
+    fn count(folder: &Path, files: &mut usize) {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            if *files > MOST_COUNTED {
+                return;
+            }
+            match entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                true if entry.file_name() == ".git" => {}
+                true => count(&entry.path(), files),
+                false => *files += 1,
+            }
+        }
+    }
+    let mut files = 0;
+    if file.ends_with('/') {
+        count(&top.join(file), &mut files);
+    }
+    match files {
+        0 | 1 => file.to_string(),
+        2..=MOST_COUNTED => format!("{file} ({files})"),
+        _ => format!("{file} ({MOST_COUNTED}+)"),
+    }
+}
+
 fn held(git: &Git, own: &Own) -> Result<Holds, Cannot> {
-    let mut inner = Vec::new();
-    repositories(git, &own.path, "", &mut inner);
-    let repositories = !inner.is_empty();
-    let mut files = Vec::new();
-    let top = own.path.to_string_lossy();
-    for change in changes(git, false)? {
-        let bare = change.trim_end_matches('/');
-        let (here, there) = (own.path.join(bare), own.from.join(bare));
-        // Another repository is looked at by itself. What a build makes again nobody misses, nor what was brought along
-        // from there, or has been taken over there since.
-        let is_inner = here.join(".git").exists() || inner.iter().any(|path| path == bare);
-        let made_again = here.is_dir() && risk::is_remade(&here, &top);
-        let mut most = MOST_FILES;
-        if !is_inner && !made_again && !same(&here, &there, &mut most) {
-            files.push(change);
-        }
-    }
-    for (file, then) in &own.along {
-        let here = own.path.join(file);
-        let now = std::fs::symlink_metadata(&here).ok().and_then(|meta| Stamp::of(&meta));
-        let name = slashed(file);
-        let changed = now.is_some_and(|now| now != *then) && !same(&here, &own.from.join(file), &mut 1);
-        if changed && !files.contains(&name) {
-            files.push(name);
-        }
-    }
-    files.extend(inner);
+    let started = Instant::now();
+    let (late, room) = (|| started.elapsed() > SEARCH, Cell::new(MOST_FILES));
+    let along = own.along.iter().cloned().collect();
+    let search = Search { here: own.path.clone(), there: own.from.clone(), along, late: &late, room: &room };
+    let Lost { files, for_good } = search.through(git)?;
     let head = git.say(&["rev-parse", "HEAD"])?;
-    let on = git.say(&["symbolic-ref", "--quiet", "--short", "HEAD"]).unwrap_or_default();
+    let on = stands(git)?;
     let nobody_elses = |of: &str, but: &str| -> Result<u32, Trouble> {
         let but = format!("--exclude={but}");
         let mut args = vec!["rev-list", "--count", of, "--not"];
@@ -811,33 +857,178 @@ fn held(git: &Git, own: &Own) -> Result<Holds, Cannot> {
     files.iter().for_each(|file| mark(&own.path.join(file), &mut marks, &mut room));
     let print = crate::noted::print_of(&marks);
     let branch = if commits > 0 && !on.is_empty() { on.clone() } else { String::new() };
-    Ok(Holds { files, commits, branch, loose: commits > 0 && on.is_empty(), repositories, head, print })
+    Ok(Holds { files, commits, branch, loose: commits > 0 && on.is_empty(), for_good, head, print })
+}
+
+/// The branch it is on, "" for none.
+fn stands(git: &Git) -> Result<String, Trouble> {
+    match git.say(&["symbolic-ref", "--quiet", "--short", "HEAD"]) {
+        Err(Trouble::Said(words)) if words.is_empty() => Ok(String::new()),
+        said => said,
+    }
+}
+
+/// Looks through a work tree for what would be lost with it. Whatever it can't tell, or not in time, would be.
+struct Search<'a> {
+    here: PathBuf,
+    /// The checkout it came from.
+    there: PathBuf,
+    /// What Nobi has brought along, as it was then.
+    along: HashMap<PathBuf, Stamp>,
+    late: &'a dyn Fn() -> bool,
+    /// So many more files are compared.
+    room: &'a Cell<usize>,
+}
+
+#[derive(Default)]
+struct Lost {
+    files: Vec<String>,
+    /// Some of it no copy of files brings back.
+    for_good: bool,
+}
+
+impl Search<'_> {
+    fn through(&self, git: &Git) -> Result<Lost, Trouble> {
+        let mut lost = Lost::default();
+        let mut named = HashSet::new();
+        let index = git.list(&["ls-files", "-v", "--stage", "-z"])?;
+        // "H 100644 0a1b… 0\tcart.ts"
+        let index = index.iter().filter_map(|entry| entry.split_once('\t'));
+        for (told, name) in index {
+            let mut told = told.split(' ');
+            let (tag, mode) = (told.next().unwrap_or_default(), told.next().unwrap_or_default());
+            let is_told_to_pass = tag == "S" || tag.starts_with(|c: char| c.is_ascii_lowercase());
+            let path = self.here.join(name);
+            if !(is_told_to_pass || mode == "160000") || std::fs::symlink_metadata(&path).is_err() {
+                continue;
+            }
+            let file = if mode == "160000" && path.join(".git").exists() {
+                // Another repository in it: git says nothing of what is in there.
+                if self.nothing_in(name) {
+                    continue;
+                }
+                lost.for_good = true;
+                name.to_string()
+            } else if mode == "160000" && !self.is_elsewhere(&path) {
+                // Nor of files in the empty folder where one is to come.
+                format!("{name}/")
+            } else if mode != "160000" && !self.is_a_copy(&path) {
+                // Nor of a file it was told to pass over, changed or not.
+                name.to_string()
+            } else {
+                continue;
+            };
+            named.insert(name.to_string());
+            lost.files.push(file);
+        }
+        for (state, name) in status(git, &["--untracked-files=normal", "--ignored=matching"])? {
+            let bare = name.trim_end_matches('/');
+            let path = self.here.join(bare);
+            let is_lost = match std::fs::symlink_metadata(&path) {
+                // Deleted, and git still has it. If it isn't in the checkout either, that has been taken over there.
+                Err(_) if matches!(state.as_str(), " D" | "D " | "DD") => {
+                    std::fs::symlink_metadata(self.there.join(bare)).is_ok()
+                }
+                // Only git's index has it, or its name is none that can be asked for again.
+                Err(_) => {
+                    lost.for_good = true;
+                    true
+                }
+                // A repository in it that stands on another commit than the project has noted.
+                Ok(meta) if meta.is_dir() && !matches!(state.as_str(), "??" | "!!") => {
+                    lost.for_good = true;
+                    true
+                }
+                Ok(_) if state == "??" => !self.is_elsewhere(&path),
+                Ok(_) if state == "!!" => !self.is_elsewhere(&path) && !self.is_in_what_nobody_misses(&path),
+                // Changed, wherever it lies: somebody has put it in a commit. Changed once more since it was staged, and
+                // back to what the checkout has: only git's index knows of what was in between.
+                Ok(_) if self.is_a_copy(&path) => {
+                    let is_staged = !state.contains(' ');
+                    lost.for_good |= is_staged;
+                    is_staged
+                }
+                Ok(_) => true,
+            };
+            if is_lost && named.insert(bare.to_string()) {
+                lost.files.push(name);
+            }
+        }
+        // What was brought along into a folder that a build writes to, and has been changed there.
+        for (file, then) in &self.along {
+            let path = self.here.join(file);
+            let now = std::fs::symlink_metadata(&path).ok().and_then(|meta| Stamp::of(&meta));
+            let is_named = file.ancestors().any(|part| named.contains(&slashed(part)));
+            if now.is_some_and(|now| now != *then) && !is_named && !self.is_elsewhere(&path) {
+                lost.files.push(slashed(file));
+            }
+        }
+        Ok(lost)
+    }
+
+    /// Whether the repository `name` in it has no commit that isn't on a server, and nothing else either.
+    fn nothing_in(&self, name: &str) -> bool {
+        let (here, there) = (self.here.join(name), self.there.join(name));
+        let inner = Search { here, there, along: HashMap::new(), late: self.late, room: self.room };
+        let Ok(git) = Git::at(&inner.here) else { return false };
+        let commits = git.say(&["rev-list", "--count", "--all", "HEAD", "--not", "--remotes"]);
+        commits.is_ok_and(|count| count == "0") && inner.through(&git).is_ok_and(|lost| lost.files.is_empty())
+    }
+
+    /// Whether all that is at `path` is in the checkout as well, or is made again by an install or a build, or came
+    /// from there and is as it was then.
+    fn is_elsewhere(&self, path: &Path) -> bool {
+        if risk::nobody_misses(path, &self.here) {
+            return true;
+        }
+        if std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir()) {
+            let inside = std::fs::read_dir(path);
+            return inside.is_ok_and(|mut all| all.all(|one| one.is_ok_and(|one| self.is_elsewhere(&one.path()))));
+        }
+        self.is_a_copy(path)
+    }
+
+    /// Whether the checkout has the file at `path`, too, or Nobi has brought it along and nobody has written in it since.
+    fn is_a_copy(&self, path: &Path) -> bool {
+        let (Ok(meta), Ok(rest)) = (std::fs::symlink_metadata(path), path.strip_prefix(&self.here)) else {
+            return false;
+        };
+        let there = self.there.join(rest);
+        let as_it_came = self.along.get(rest).is_some_and(|then| Stamp::of(&meta) == Some(*then));
+        // The user may have deleted theirs since. What came along with a message lies elsewhere.
+        let came_with_a_message = rest.ancestors().any(|folder| folder.ends_with(FILES));
+        if as_it_came && (came_with_a_message || std::fs::symlink_metadata(&there).is_ok()) {
+            return true;
+        }
+        let room = self.room.get();
+        self.room.set(room.saturating_sub(1));
+        room > 0 && !(self.late)() && same(path, &there)
+    }
+
+    /// `tmp/*` in a `.gitignore` has git name every file in there by itself.
+    fn is_in_what_nobody_misses(&self, path: &Path) -> bool {
+        let above = path.ancestors().skip(1).take_while(|folder| *folder != self.here);
+        above.into_iter().any(|folder| risk::nobody_misses(folder, &self.here))
+    }
 }
 
 fn slashed(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-/// Whether all of `one` is in `other` as well, byte for byte: a file, or a folder with what is in it. Gives up, and says no,
-/// after `most` files.
-fn same(one: &Path, other: &Path, most: &mut usize) -> bool {
+/// Whether two files are the same, byte for byte, or two links lead to the same place.
+fn same(one: &Path, other: &Path) -> bool {
     let kind = |path: &Path| std::fs::symlink_metadata(path).ok();
     match (kind(one), kind(other)) {
-        // Deleted in both.
-        (None, None) => true,
-        (Some(a), Some(b)) if a.is_dir() && b.is_dir() => {
-            let Ok(inside) = std::fs::read_dir(one) else { return false };
-            inside.flatten().all(|entry| same(&entry.path(), &other.join(entry.file_name()), most))
+        (Some(a), Some(b)) if a.file_type() != b.file_type() || a.is_dir() => false,
+        (Some(a), Some(b)) if a.is_file() => {
+            let small = a.len() == b.len() && a.len() <= 64 << 20;
+            small && matches!((std::fs::read(one), std::fs::read(other)), (Ok(a), Ok(b)) if a == b)
         }
-        (Some(a), Some(b)) if *most > 0 && a.file_type() == b.file_type() => {
-            *most -= 1;
-            if a.is_file() {
-                let small = a.len() == b.len() && a.len() <= 64 << 20;
-                return small && matches!((std::fs::read(one), std::fs::read(other)), (Ok(a), Ok(b)) if a == b);
-            }
+        (Some(_), Some(_)) => {
             let to = |path| std::fs::read_link(path).ok();
             let end = |path| std::fs::canonicalize(path).ok();
-            to(one) == to(other) || end(one).is_some() && end(one) == end(other)
+            to(one).is_some() && to(one) == to(other) || end(one).is_some() && end(one) == end(other)
         }
         _ => false,
     }
@@ -853,30 +1044,6 @@ fn mark(path: &Path, marks: &mut String, most: &mut usize) {
             std::fs::read_dir(path).into_iter().flatten().flatten().map(|e| e.path()).collect();
         inside.sort();
         inside.iter().for_each(|path| mark(path, marks, most));
-    }
-}
-
-/// The repositories inside one (submodules) with changes, or with commits that no server has. What git keeps of them lies
-/// in its folder for this work tree, and goes with it. `way`: how one gets from the top to `at`.
-fn repositories(git: &Git, at: &Path, way: &str, found: &mut Vec<String>) {
-    if !at.join(".gitmodules").is_file() {
-        return;
-    }
-    let entries = git.list(&["ls-files", "--stage", "-z"]).unwrap_or_default();
-    for (_, path) in entries.iter().filter(|e| e.starts_with("160000")).filter_map(|e| e.split_once('\t')) {
-        let (inner, name) = (at.join(path), format!("{way}{path}"));
-        if !inner.join(".git").exists() {
-            continue;
-        }
-        // One that can't be looked at may well have some.
-        let has_none = |git: &Git| {
-            let commits = git.say(&["rev-list", "--count", "--all", "HEAD", "--not", "--remotes"]);
-            commits.is_ok_and(|count| count == "0") && changes(git, false).is_ok_and(|all| all.is_empty())
-        };
-        match Git::at(&inner) {
-            Ok(git) if has_none(&git) => repositories(&git, &inner, &format!("{name}/"), found),
-            _ => found.push(name),
-        }
     }
 }
 
@@ -1038,23 +1205,45 @@ pub fn over(folder: &str) {
     });
 }
 
-/// One goes that has nothing in it, no change and no commit of its own, and that nobody is in, not even a shell.
+/// One goes that has nothing in it, and that nobody is in, not even a shell.
 fn clear(own: &Own) {
     let _in_turn = AT_WORK.lock().unwrap_or_else(PoisonError::into_inner);
     if !programs::inside(&own.path, true).is_some_and(|all| all.is_empty()) {
         return;
     }
     let Ok(git) = Git::at(&own.path) else { return };
-    let nothing = |holds: &Holds| holds.files.is_empty() && holds.commits == 0;
-    if let Some(holds) = held(&git, own).ok().filter(nothing).filter(|_| ours(&git, own)) {
+    if let Some(holds) = nothing_came(&git, own) {
         let _ = take_away(&git, own, &holds);
     }
 }
 
-/// It is on the branch it was made with, or on none: on another one somebody has plans for it.
-fn ours(git: &Git, own: &Own) -> bool {
-    let on = git.say(&["symbolic-ref", "--quiet", "--short", "HEAD"]).unwrap_or_default();
-    on.is_empty() || on == own.branch
+/// What there is to say of one that nothing came of: no file, no commit, and nobody had plans for it. None where
+/// something did, and where git doesn't say, or not in time: what is in doubt stays until the user gives it back.
+fn nothing_came(git: &Git, own: &Own) -> Option<Holds> {
+    let holds = held(git, own).ok()?;
+    let on = stands(git).ok()?;
+    let nothing = holds.files.is_empty() && holds.commits == 0;
+    let ours = on.is_empty() || on == own.branch;
+    (nothing && ours && !is_under_way(&own.path) && !knows_more(git)).then_some(holds)
+}
+
+/// git stopped in the middle of something here (`git rebase`, a merge), and somebody is to go on with it.
+fn is_under_way(path: &Path) -> bool {
+    let marks = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG", "rebase-merge", "rebase-apply"];
+    Tree::around(path).is_none_or(|tree| marks.iter().any(|mark| tree.git_folder().join(mark).exists()))
+}
+
+/// Commits were made here that no branch has any more (`git reset`, `git commit --amend`): only this work tree's own log
+/// still leads to them.
+fn knows_more(git: &Git) -> bool {
+    let Ok(log) = git.say(&["rev-list", "--walk-reflogs", "HEAD"]) else { return true };
+    let stood: HashSet<&str> = log.lines().collect();
+    if stood.is_empty() || stood.len() > 200 {
+        return !stood.is_empty();
+    }
+    let but = ["--not", "--branches", "--tags", "--remotes"];
+    let args: Vec<&str> = ["rev-list", "--count"].into_iter().chain(stood).chain(but).collect();
+    git.say(&args).as_deref() != Ok("0")
 }
 
 // ── It comes back ────────────────────────────────────────────────────────────

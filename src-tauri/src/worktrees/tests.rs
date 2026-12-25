@@ -541,16 +541,278 @@ fn files_from_elsewhere_have_a_place_git_passes_over() {
     write(&place.join("plan.md"), "plan\n");
     assert_eq!(desk.status(), "");
     // A week later nobody needs it, and what isn't Nobi's stays.
-    let old = api.join(".nobi/files").join(format!("{:011x}", now_ms() - 2 * WEEK));
-    write(&old.join("plan.md"), "plan\n");
+    let two_weeks = i64::try_from(2 * WEEK / 1000).unwrap();
+    let [old, gone_on] = [0, 1].map(|more| format!("api/.nobi/files/{:011x}", now_ms() - 2 * WEEK - more));
+    desk.repo.write(&format!("{old}/plan.md"), "plan\n", two_weeks);
+    desk.repo.write(&format!("{gone_on}/plan.md"), "plan, and how it went\n", 3600);
     write(&api.join(".nobi/files/mine/plan.md"), "plan\n");
     place_for_files(&api, false).unwrap();
-    assert!(!old.exists() && place.exists() && api.join(".nobi/files/mine").exists());
+    assert!(!desk.repo.at(&old).exists() && place.exists() && api.join(".nobi/files/mine").exists());
+    assert!(desk.repo.at(&gone_on).exists(), "an agent has written in the copy, and it is the only one");
+
     let made = desk.make("cart");
-    assert_eq!(place_for_files(&made.path, true), Some(made.path.join(".nobi/files")));
-    write(&made.path.join(".nobi/files/plan.md"), "plan\n");
+    let files = made.path.join(".nobi/files");
+    assert_eq!(place_for_files(&made.path, true), Some(files.clone()));
+    write(&files.join("plan.md"), "plan\n");
+    brought(&files);
+    write(&files.join("notes.md"), "the agent's own\n");
+    assert_eq!(asked(desk.back(&made, None)).0, [".nobi/ (2)"]);
+    std::fs::remove_file(files.join("notes.md")).unwrap();
+    write(&files.join("plan.md"), "plan, and how it went\n");
+    assert_eq!(asked(desk.back(&made, None)).0, [".nobi/"]);
+    write(&files.join("plan.md"), "plan\n");
+    brought(&files);
     assert!(matches!(desk.back(&made, None), Ok(Back::Gone { .. })), "it is a copy, and goes with the rest");
+    // An agent that starts in a folder of the project has them there.
+    let made = desk.make("menu");
+    let files = made.path.join("api/.nobi/files");
+    write(&files.join("plan.md"), "plan\n");
+    brought(&files);
+    assert!(matches!(desk.back(&made, None), Ok(Back::Gone { .. })));
     let plain = desk._home.dir.join("plain");
     std::fs::create_dir_all(&plain).unwrap();
     assert_eq!(place_for_files(&plain, false), None);
+}
+
+/// Nobi doesn't take it away by itself, and names what is in it to whoever wants it gone.
+fn stays_and_asks(desk: &Desk, made: &Made) -> (Vec<String>, String, u32) {
+    clear(&own(&made.path).unwrap());
+    assert!(made.path.exists(), "{} went by itself", made.name);
+    asked(desk.back(made, None))
+}
+
+fn goes_by_itself(made: &Made) -> bool {
+    clear(&own(&made.path).unwrap());
+    !made.path.exists()
+}
+
+#[test]
+fn a_file_git_ignores_is_a_file_all_the_same() {
+    let Some(desk) = Desk::new("ignored") else { return };
+    let made = desk.make("cart");
+    write(&made.path.join(".env.local"), "KEY=typed in here\n");
+    assert_eq!(desk.git_in(&made.path, &["status", "--porcelain"]), "", "git says nothing of it");
+    let seen = worktree_look(made.path.to_string_lossy().into_owned());
+    assert_eq!(seen, Some(Seen { files: 1, commits: 0 }));
+    let (files, print, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec![".env.local".to_string()], 7));
+    let Ok(Back::Gone { kept: Some(id), .. }) = desk.back(&made, Some(&print)) else { panic!("gone, and kept") };
+    assert!(!made.path.exists() && again(&made.path));
+    undo::tests_restore(&id);
+    fill(&made.path);
+    assert_eq!(text(&made.path.join(".env.local")), "KEY=typed in here\n");
+    assert_eq!(text(&made.path.join("cart.ts")), "one\ntwo\n");
+}
+
+#[test]
+fn an_ignored_folder_is_one_name_with_a_number_and_kept_as_far_as_there_is_room() {
+    let Some(desk) = Desk::new("data") else { return };
+    desk.repo.write(".gitignore", "data/\nmany/*\n", 60);
+    desk.repo.commit();
+    let made = desk.make("cart");
+    (0..150).for_each(|n| write(&made.path.join(format!("data/{}/{n}.json", n % 3)), "{}\n"));
+    let (files, print, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec!["data/ (150)".to_string()], 7));
+    let Ok(Back::Gone { kept: Some(id), .. }) = desk.back(&made, Some(&print)) else { panic!("gone, and kept") };
+    assert_eq!(undo::undo_list().into_iter().find(|deleted| deleted.id == id).unwrap().files, 150);
+
+    // More than the store has room for goes only for good, and only once that has been said.
+    let made = desk.make("large");
+    write(&made.path.join("data/dump.sql"), "");
+    let file = std::fs::OpenOptions::new().write(true).open(made.path.join("data/dump.sql")).unwrap();
+    file.set_len(600 << 20).unwrap();
+    drop(file);
+    let (_, print, days) = stays_and_asks(&desk, &made);
+    assert_eq!(days, 7);
+    let (files, for_good, days) = asked(desk.back(&made, Some(&print)));
+    assert_eq!((files, days), (vec!["data/".to_string()], 0));
+    assert!(made.path.join("data/dump.sql").exists());
+    assert!(matches!(desk.back(&made, Some(&for_good)), Ok(Back::Gone { kept: None, .. })));
+
+    // Where git names each by itself, only a few are named.
+    let made = desk.make("many");
+    (0..40).for_each(|n| write(&made.path.join(format!("many/{n}.json")), "{}\n"));
+    let Ok(Back::Asks { files, more, .. }) = desk.back(&made, None) else { panic!("it should ask") };
+    assert_eq!((files.len(), more), (MOST_NAMED, 40 - MOST_NAMED));
+}
+
+#[test]
+fn what_an_install_or_a_build_makes_again_goes_without_a_word() {
+    let Some(desk) = Desk::new("built") else { return };
+    desk.repo.write(".gitignore", "node_modules/\ntarget/\n.venv/\ntmp/*\n!tmp/.keep\n*.pyc\n.DS_Store\n", 60);
+    desk.repo.write("tmp/.keep", "", 60);
+    desk.repo.commit();
+    let made = desk.make("cart");
+    for file in [
+        "node_modules/left/index.js",
+        "apps/web/node_modules/left/index.js",
+        "target/debug/cart",
+        ".venv/pyvenv.cfg",
+        ".venv/bin/python",
+        "tmp/cache.bin",
+        "a.pyc",
+        ".DS_Store",
+    ] {
+        write(&made.path.join(file), "x\n");
+    }
+    // As Claude Code leaves it behind.
+    std::fs::create_dir_all(made.path.join(".claude/worktrees")).unwrap();
+    assert!(goes_by_itself(&made));
+    // What somebody has put in a commit isn't, wherever it lies.
+    desk.repo.write("target/kept.toml", "one\n", 60);
+    desk.repo.git(&["add", "-f", "target/kept.toml"]).unwrap();
+    desk.repo.commit();
+    let made = desk.make("kept");
+    write(&made.path.join("target/debug/cart"), "x\n");
+    assert_eq!(text(&made.path.join("target/kept.toml")), "one\n");
+    write(&made.path.join("target/kept.toml"), "two\n");
+    assert_eq!(stays_and_asks(&desk, &made).0, ["target/kept.toml"]);
+    // `out` is a build's only where the project says so.
+    let made = desk.make("out");
+    write(&made.path.join("out/report.csv"), "1\n");
+    assert_eq!(stays_and_asks(&desk, &made).0, ["out/"]);
+}
+
+#[test]
+fn a_copy_nobi_brought_along_is_no_reason_to_stay() {
+    let Some(desk) = Desk::new("copies") else { return };
+    desk.repo.write(".env", "KEY=1\n", 100);
+    desk.repo.write("certs/dev.pem", "pem\n", 100);
+    desk.repo.write(".worktreeinclude", "certs/\n", 100);
+    let make = |task: &str| {
+        let made = desk.try_make(desk.root(), task, NOBI, Along { settings: true, changes: false }).unwrap();
+        assert!(made.path.join(".env").exists() && made.path.join("certs/dev.pem").exists());
+        made
+    };
+    let made = make("copied");
+    assert!(goes_by_itself(&made));
+    // The user has another one by now: that is the one they want.
+    let made = make("newer");
+    desk.repo.write(".env", "KEY=2\n", 0);
+    assert!(goes_by_itself(&made));
+    let made = make("changed");
+    write(&made.path.join("certs/dev.pem"), "another\n");
+    assert_eq!(stays_and_asks(&desk, &made).0, ["certs/"]);
+    // Theirs is gone: this may be the last one.
+    let made = make("last");
+    std::fs::remove_file(desk.repo.at(".env")).unwrap();
+    assert_eq!(stays_and_asks(&desk, &made).0, [".env"]);
+}
+
+#[test]
+fn what_git_cannot_say_in_time_stays() {
+    let Some(desk) = Desk::new("slow") else { return };
+    let made = desk.make("cart");
+    let its = own(&made.path).unwrap();
+    let git = || Git::at(&made.path).unwrap();
+    assert_eq!(held(&git().too_slow(), &its), Err(Cannot::Slow));
+    assert_eq!(nothing_came(&git().too_slow(), &its), None);
+    assert!(knows_more(&git().too_slow()) && stands(&git().too_slow()).is_err());
+    assert!(nothing_came(&git(), &its).is_some(), "with time enough there is nothing in it");
+    // And what Nobi itself didn't get to look at is taken for something.
+    write(&made.path.join("copy.ts"), "one\ntwo\n");
+    write(&desk.repo.at("copy.ts"), "one\ntwo\n");
+    for (late, room, elsewhere) in [(false, 9, true), (true, 9, false), (false, 0, false)] {
+        let (late, room) = (|| late, Cell::new(room));
+        let (here, there) = (made.path.clone(), made.from.clone());
+        let search = Search { here, there, along: HashMap::new(), late: &late, room: &room };
+        assert_eq!(search.is_elsewhere(&made.path.join("copy.ts")), elsewhere);
+    }
+}
+
+#[test]
+fn a_repository_somebody_has_put_in_it_is_no_reason_to_look_away() {
+    let Some(desk) = Desk::new("cloned") else { return };
+    let start = |at: &Path| {
+        write(&at.join("lib.ts"), "lib\n");
+        desk.git_in(at, &["init", "-q", "-b", "main"]);
+        desk.git_in(at, &["add", "-A"]);
+        desk.git_in(at, &["commit", "-q", "-m", "lib"]);
+    };
+    let made = desk.make("cloned");
+    start(&made.path.join("lib"));
+    let (files, print, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec!["lib/".to_string()], 7));
+    let Ok(Back::Gone { kept: Some(id), .. }) = desk.back(&made, Some(&print)) else { panic!("gone, and kept") };
+    assert!(again(&made.path));
+    undo::tests_restore(&id);
+    assert_eq!(desk.git_in(&made.path.join("lib"), &["log", "--format=%s"]).trim(), "lib", "it comes back whole");
+
+    // `git add -A` takes such a one in as no more than a number, and git calls that clean.
+    let made = desk.make("nested");
+    start(&made.path.join("lib"));
+    desk.git_in(&made.path, &["-c", "advice.addEmbeddedRepo=false", "add", "-A"]);
+    desk.git_in(&made.path, &["commit", "-q", "-m", "work"]);
+    assert_eq!(desk.git_in(&made.path, &["status", "--porcelain"]), "");
+    let (files, _, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec!["lib".to_string()], 0));
+
+    // Where one is to come git leaves an empty folder, and doesn't look into it.
+    desk.repo.git(&["merge", "-q", "nobi/nested"]).unwrap();
+    let made = desk.make("empty");
+    assert!(goes_by_itself(&made));
+    let made = desk.make("notes");
+    write(&made.path.join("lib/notes.md"), "notes\n");
+    assert_eq!(desk.git_in(&made.path, &["status", "--porcelain"]), "");
+    let (files, _, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec!["lib/".to_string()], 7));
+}
+
+#[test]
+fn what_git_was_told_not_to_say_is_found_all_the_same() {
+    let Some(desk) = Desk::new("hidden") else { return };
+    for (task, flag) in [("skip", "--skip-worktree"), ("assume", "--assume-unchanged")] {
+        let made = desk.make(task);
+        desk.git_in(&made.path, &["update-index", flag, "cart.ts"]);
+        assert!(nothing_came(&Git::at(&made.path).unwrap(), &own(&made.path).unwrap()).is_some());
+        write(&made.path.join("cart.ts"), "only here\n");
+        assert_eq!(desk.git_in(&made.path, &["status", "--porcelain"]), "");
+        assert_eq!(stays_and_asks(&desk, &made).0, ["cart.ts"]);
+    }
+    // Staged, and deleted since: only git's index has it, and that goes, too.
+    let made = desk.make("staged");
+    write(&made.path.join("new.ts"), "new\n");
+    desk.git_in(&made.path, &["add", "new.ts"]);
+    std::fs::remove_file(made.path.join("new.ts")).unwrap();
+    let (files, _, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec!["new.ts".to_string()], 0));
+    // Or put back as it was.
+    let made = desk.make("index");
+    write(&made.path.join("cart.ts"), "only staged\n");
+    desk.git_in(&made.path, &["add", "cart.ts"]);
+    write(&made.path.join("cart.ts"), "one\ntwo\n");
+    let (files, _, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files, days), (vec!["cart.ts".to_string()], 0));
+}
+
+/// A name that is no text can't be asked for again.
+#[test]
+#[cfg(target_os = "linux")]
+fn a_file_whose_name_is_no_text_is_found_all_the_same() {
+    use std::os::unix::ffi::OsStrExt;
+    let Some(desk) = Desk::new("latin") else { return };
+    let made = desk.make("cart");
+    std::fs::write(made.path.join(std::ffi::OsStr::from_bytes(b"caf\xe9.ts")), "x\n").unwrap();
+    let (files, _, days) = stays_and_asks(&desk, &made);
+    assert_eq!((files.len(), days), (1, 0));
+}
+
+#[test]
+fn work_that_no_branch_shows_keeps_one_from_going_by_itself() {
+    let Some(desk) = Desk::new("log") else { return };
+    // Commits taken back: this one's own log is all that leads to them.
+    let made = desk.make("reset");
+    desk.commit_in(&made, "cart.ts", "done\n");
+    desk.git_in(&made.path, &["reset", "-q", "--hard", "HEAD~1"]);
+    assert!(!goes_by_itself(&made));
+    // Once they are on another branch, that has them.
+    let made = desk.make("merged");
+    desk.commit_in(&made, "menu.ts", "done\n");
+    desk.repo.git(&["merge", "-q", "nobi/merged"]).unwrap();
+    assert!(goes_by_itself(&made));
+    // git stopped in the middle of something.
+    let made = desk.make("half");
+    desk.repo.git(&["commit", "-q", "--allow-empty", "-m", "on"]).unwrap();
+    desk.git_in(&made.path, &["merge", "-q", "--no-commit", "--no-ff", "main"]);
+    assert!(is_under_way(&made.path) && !goes_by_itself(&made));
 }

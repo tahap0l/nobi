@@ -4847,6 +4847,12 @@ pub fn is_remade(path: &std::path::Path, cwd: &str) -> bool {
     remade::made_again(&path.to_string_lossy(), cwd, &user_folders().0)
 }
 
+/// The same of what lies in the project `top`, for whoever asks whether anything would be lost with it, not whether a
+/// command needs a hold.
+pub fn nobody_misses(path: &std::path::Path, top: &std::path::Path) -> bool {
+    remade::nobody_misses(path, top)
+}
+
 /// The user's home folder, or "" when unknown.
 fn home_dir() -> String {
     let home = crate::sys::home().to_string_lossy().to_string();

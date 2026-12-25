@@ -204,8 +204,12 @@ fn keep(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = old.file_name().to_string_lossy().into_owned();
         let ours = name.len() == 16 && name.bytes().all(|b| b.is_ascii_hexdigit());
-        let age = old.metadata().and_then(|meta| meta.modified()).ok().and_then(|at| at.elapsed().ok());
-        if ours && old.file_type().is_ok_and(|kind| kind.is_dir()) && age.is_some_and(|age| age > KEPT) {
+        let at = old.metadata().and_then(|meta| meta.modified()).ok();
+        let is_over = at.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > KEPT);
+        let made = at.and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map(|at| at.as_millis() as u64);
+        // An agent may have written in the picture it was given.
+        let as_it_was = made.is_some_and(|at| crate::worktrees::nobody_wrote_in(&old.path(), at));
+        if ours && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_over && as_it_was {
             let _ = std::fs::remove_dir_all(old.path());
         }
     }
@@ -443,11 +447,19 @@ mod tests {
         let own = first.parent().unwrap();
         #[cfg(unix)]
         {
-            std::fs::File::open(own).unwrap().set_modified(long_ago).unwrap();
+            let made_then = |file: &Path| {
+                std::fs::File::open(file).unwrap().set_modified(long_ago).unwrap();
+                std::fs::File::open(file.parent().unwrap()).unwrap().set_modified(long_ago).unwrap();
+            };
+            made_then(&first);
+            let drawn_on = keep(&desk.0, "plan.png", b"png").unwrap();
+            made_then(&drawn_on);
+            std::fs::write(&drawn_on, b"with an arrow").unwrap();
             let users = desk.file("mine/notes.txt");
             std::fs::File::open(users.parent().unwrap()).unwrap().set_modified(long_ago).unwrap();
             keep(&desk.0, "b.png", b"png").unwrap();
             assert!(!own.exists());
+            assert!(drawn_on.exists(), "an agent has gone on with it since");
             assert!(users.exists(), "nothing but what was pasted goes");
         }
         #[cfg(not(unix))]

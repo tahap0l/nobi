@@ -308,12 +308,30 @@ pub(super) fn made_again(resolved: &str, cwd: &str, home: &str) -> bool {
     if !in_project(&path, cwd, home) || !stays_in(&path, Path::new(cwd)) {
         return false;
     }
+    by_an_install_or_a_build(&path, cwd)
+}
+
+fn by_an_install_or_a_build(path: &str, cwd: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or_default();
     ALWAYS.contains(&name)
         || name.ends_with(".egg-info")
-        || OFTEN.contains(&name) && (ignored(&path, cwd) || tagged(Path::new(&path)))
+        || OFTEN.contains(&name) && (ignored(path, cwd) || tagged(Path::new(path)))
         // A virtual environment says so itself; nothing else has this file.
-        || matches!(name, "venv" | ".venv" | "env" | ".env") && Path::new(&path).join("pyvenv.cfg").is_file()
+        || matches!(name, "venv" | ".venv" | "env" | ".env") && Path::new(path).join("pyvenv.cfg").is_file()
+}
+
+/// Whether nothing is lost with what lies at `path` in the project `top`, as the next install or build makes it again.
+/// `made_again` answers for a command: it takes all that is in a temporary folder for passing, a project there too, and
+/// can't read a path with a space in it.
+pub(super) fn nobody_misses(path: &Path, top: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(path) else { return false };
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    if meta.is_dir() {
+        let plain = |path: &Path| plain(&path.to_string_lossy());
+        return path.starts_with(top) && path != top && by_an_install_or_a_build(&plain(path), &plain(top));
+    }
+    let litter = |pattern: &&str| pattern.strip_prefix('*').map_or(*pattern == name, |end| name.ends_with(end));
+    ALWAYS.contains(&&*name) || FILES.iter().any(litter) || name == "desktop.ini"
 }
 
 /// Something in a folder that is made again, or all of it: `target/debug`, `dist/*`. The
@@ -493,6 +511,39 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn what_nobody_misses_is_told_wherever_the_project_lies() {
+        // Below the folder for temporary files, and with a space in its name.
+        let top = std::env::temp_dir().join(format!("nobi remade {}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&top);
+        for folder in
+            ["node_modules/x", "app/node_modules", "dist", "out", "data/out", "src", ".venv", "venv", "target"]
+        {
+            std::fs::create_dir_all(top.join(folder)).unwrap();
+        }
+        for (file, text) in [
+            (".gitignore", "dist/\ndata/\n"),
+            (".venv/pyvenv.cfg", "home = /usr/bin\n"),
+            ("target/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n"),
+            (".env.local", "KEY=1\n"),
+            (".DS_Store", ""),
+            ("a.pyc", ""),
+            (".eslintcache", ""),
+            ("dev.sqlite3", ""),
+        ] {
+            std::fs::write(top.join(file), text).unwrap();
+        }
+        for again in
+            ["node_modules", "app/node_modules", "dist", ".venv", "target", ".DS_Store", "a.pyc", ".eslintcache"]
+        {
+            assert!(nobody_misses(&top.join(again), &top), "{again}");
+        }
+        for missed in ["src", "out", "data", "data/out", "venv", ".env.local", "dev.sqlite3", "", "gone", "../x"] {
+            assert!(!nobody_misses(&top.join(missed), &top), "{missed}");
+        }
+        std::fs::remove_dir_all(&top).unwrap();
     }
 
     #[test]
