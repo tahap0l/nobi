@@ -178,7 +178,7 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 
 /* ── The live island ──────────────────────────────────────────────────────── */
 .lab { display: grid; grid-template-columns: 244px minmax(0, 1fr); align-items: start; gap: 28px; }
-.lab-group { margin: 14px 0 4px; padding-left: 12px; color: var(--faint); font-size: 0.9rem; }
+.lab-group { margin: 14px 0 4px; padding-left: 12px; color: var(--muted); font-size: 0.9rem; }
 .lab-group:first-child { margin-top: 0; }
 .lab-scene { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 6px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text-2); font-size: 1rem; font-weight: 500; text-align: left; transition: background-color 0.12s; }
 .lab-scene:hover { background: var(--raised); }

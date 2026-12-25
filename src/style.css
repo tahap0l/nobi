@@ -1984,8 +1984,17 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 }
 
 /* What is small is pressed as easily as the rest: 28 px at least, whatever is drawn. */
-.pager-btn, .check, .agenda-check { position: relative; }
-.pager-btn::before { content: ""; position: absolute; inset: -4px -3px; }
+.pager-btn, .check, .agenda-check, .day-act, .dash-step, .day-save, .agenda-later, .compact-stop, .compact-join, .dock-play, .batch-more { position: relative; }
+.pager-btn::before, .check::before, .agenda-check::before, .day-act::before, .dash-step::before, .day-save::before, .agenda-later::before, .compact-stop::before, .compact-join::before, .dock-play::before, .batch-more::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.pager-btn::before, .day-save::before, .agenda-later::before, .batch-more::before { inset: -4px -3px; }
+.dock-play::before { inset: 0 -3px; }
+/* These stand close beside one another: up and down there is room. */
+.dash-step::before { inset: -3px 0; }
+.day-strip .dash-step::before { inset: -4px -5px; }
 
 /* A card that has just come up — or a button that has just appeared or moved — takes no press for a moment. The card
    comes up with the light, which is there before that; a button that has moved says so itself. */

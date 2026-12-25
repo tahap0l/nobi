@@ -882,7 +882,7 @@ export async function runDemo(island: Island, name: string) {
       // (contract.rs holds it to the engine). `&waits`: a real request has come.
       const [{ buildDrill }, { default: said }] = await Promise.all([import("./ui/drill"), import("./drill-said.json"), import("./ui/drill.css")]);
       const its = buildDrill({ theme: State.settings.mascotTheme, judge: async ({ id }) => ({ level: said[id].level as RiskLevel, says: L(said[id].tr, said[id].en) }) });
-      document.body.append(h("main", { class: "drill-scene" }, its.el));
+      document.body.append(h("main", { class: "drill-scene", "data-roomy": "" }, its.el));
       its.waits(params.has("waits"));
       break;
     }
