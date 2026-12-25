@@ -38,6 +38,8 @@ export function numbers() {
     braked: which("brake"),
     told: which("tell"),
     toldLater: which("tell") - 1,
+    // Who can be started from the island.
+    started: read("src-tauri/src/launch/who.rs").match(/\bagent\("\w+",/g).length,
     // Turkish and English are in the code, the others are a file each.
     languages: files("src/i18n/locales", ".json").length + 2,
     rustTests,

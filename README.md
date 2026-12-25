@@ -79,8 +79,8 @@ covered.
 
 ## Agents
 
-Twenty-four agents show their sessions on the island. Nineteen of them can be answered there; five ask in their own
-window.
+Twenty-four agents show their sessions on the island. Thirteen can be answered there, with six more the island asks
+about what Nobi stops, and five ask in their own window.
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |

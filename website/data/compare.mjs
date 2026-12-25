@@ -5,8 +5,7 @@
 // "Not mentioned" is all that can be said of what they don't write about: it is never put as "no".
 //
 // Whoever changes something here reads the document again and puts the new day at the top of that column.
-// SETTLE marks an answer of Nobi's that work under way is about to change. {{agents}} and its like are counted from
-// the code (numbers() in scripts/website.mjs).
+// {{agents}} and its like are counted from the code (numbers() in scripts/website.mjs).
 
 const answer = (has) => (tr, en = tr, from = null) => ({ has, says: tr && { tr, en }, from });
 /** It has it; in part; it says itself that it hasn't. */
@@ -55,7 +54,7 @@ export const rows = [
   { group: { tr: "Bir istek gelince", en: "When a request comes" } },
   {
     what: { tr: "İsteği adada cevaplanan ajanlar", en: "Agents whose requests are answered on the island" },
-    nobi: is("{{agents}} ajanın {{answered}} tanesi", "{{answered:en}} of {{agents:en}}"), // SETTLE: more agents (61)
+    nobi: is("{{agents}} ajanın {{answered}} tanesi", "{{answered:en}} of {{agents:en}}"),
     openbar: is("31 ajanın 26 tanesi, bir kısmı terminalinde basılan tuşlarla", "26 of 31, some by keys pressed in their terminal", "obDocs"),
     codeisland: is("Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode ve en az 8 başkası", "Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode and at least 8 more", "ciReadme"),
     coucou: is("Claude Code, Codex, OpenCode, Antigravity'nin komutları", "Claude Code, Codex, OpenCode, Antigravity's commands", "ccLog"),
@@ -69,7 +68,7 @@ export const rows = [
   },
   {
     what: { tr: "Ajan sormayacakken sorulması", en: "Asks where the agent wouldn't" },
-    nobi: yes("Otomatik modda, geri alınamayanlar için: {{braked}} ajan", "In auto mode, about what can't be undone: {{braked:en}} agents"), // SETTLE: more agents (61)
+    nobi: yes("Otomatik modda, geri alınamayanlar için: {{braked}} ajan", "In auto mode, about what can't be undone: {{braked:en}} agents"),
     openbar: partly("Senin yazdığın “Sor” kuralı otomatik modda da sorar", "An Ask rule of yours asks in auto mode too", "obLog"),
     codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"), vibe: unsaid("viHome"),
   },
@@ -133,12 +132,12 @@ export const rows = [
   { group: { tr: "Ajanlar çalışırken", en: "While agents work" } },
   {
     what: { tr: "Tanıdığı ajanlar", en: "Agents it knows" },
-    nobi: is("{{agents}}", "{{agents:en}}"), // SETTLE: more agents (61)
+    nobi: is("{{agents}}", "{{agents:en}}"),
     openbar: is("31", "31", "obReadme"), codeisland: is("30'dan fazla", "30 and more", "ciReadme"), coucou: is("10", "10", "ccReadme"), vibe: is("30", "30", "viHome"),
   },
   {
     what: { tr: "Tanımadığı bir ajan", en: "An agent it doesn't know" },
-    nobi: partly("Bir satırla eklenir, yalnızca gösterilir", "Added with one line; only shown"), // SETTLE: more agents (61)
+    nobi: partly("Claude Code'unki gibi hook'u varsa adıyla; yalnızca gösterilir", "By its name, if it has hooks like Claude Code's; only shown"),
     openbar: partly("Betiklerin yolundan haber verir, sorar", "Can tell and ask the way scripts do", "obDocs"),
     codeisland: yes("Claude'unki gibi hook'u varsa", "If it has hooks like Claude's", "ciReadme"),
     coucou: yes("Adıyla", "By its name", "ccReadme"),
@@ -146,7 +145,7 @@ export const rows = [
   },
   {
     what: { tr: "Oturuma yazma", en: "Writing to a session" },
-    nobi: yes("Claude Code'a hangi terminalde olursa olsun; {{toldLater}} ajana daha, sonraki adımında", "To Claude Code in any terminal; to {{toldLater:en}} more agents at their next step"), // SETTLE: more agents (61)
+    nobi: yes("Claude Code'a hangi terminalde olursa olsun; {{toldLater}} ajana daha, sonraki adımında", "To Claude Code in any terminal; to {{toldLater:en}} more agents at their next step"),
     openbar: yes("Yazarak ya da sesle, terminaline; resim de", "Typed or spoken, into its terminal; pictures too", "obDocs"),
     codeisland: unsaid("ciReadme"),
     coucou: partly("Telefondan", "From the phone", "ccReadme"),
@@ -154,7 +153,7 @@ export const rows = [
   },
   {
     what: { tr: "Durdurma", en: "Stopping one" },
-    nobi: yes("{{told}} ajan; hepsi birden de", "{{told:en}} agents; all at once, too"), // SETTLE: more agents (61)
+    nobi: yes("{{told}} ajan; hepsi birden de", "{{told:en}} agents; all at once, too"),
     openbar: yes("Claude Code", undefined, "obLog"), codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"), vibe: unsaid("viDocs"),
   },
   {
@@ -167,7 +166,7 @@ export const rows = [
   },
   {
     what: { tr: "Bağlamın doluluğu", en: "How full its context is" },
-    nobi: partly("Claude Code'da, durum satırı bağlıysa; Codex", "Claude Code with its status line connected; Codex"), // SETTLE: context for all
+    nobi: yes("Claude Code, Codex; Claude Code adadan sıkıştırılır da", "Claude Code, Codex; Claude Code is compacted from the island, too"),
     openbar: yes("Claude Code, her satırda; adadan sıkıştırılır da", "Claude Code, on every row; compacted from the island, too", "obLog"),
     codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"), vibe: unsaid("viLog"),
   },
@@ -180,21 +179,21 @@ export const rows = [
   },
   {
     what: { tr: "Limit yenilenince", en: "When a limit resets" },
-    nobi: no(), // SETTLE: Claude Code's own way of going on, shown
+    nobi: partly("Claude Code kendi sürer, ada saatini söyler", "Claude Code goes on by itself; the island says when"),
     openbar: yes("Açarsan Claude Code kaldığı yerden sürer", "Claude Code goes on by itself, if you switch it on", "obLog"),
     codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"),
     vibe: partly("Haber verir", "Tells you", "viLog"),
   },
   {
     what: { tr: "Oturumun açık bıraktıkları", en: "What a session left running" },
-    nobi: partly("Kaç tane olduğu", "How many there are"), // SETTLE: what a session left running (63)
+    nobi: yes("Komutlar ve portları; durdurulur", "The commands and their ports, with Stop"),
     openbar: yes("Komutlar ve portları; durdurulur", "The commands and their ports, with Stop", "obLog"),
     codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"),
     vibe: yes("Komutlar ve portları; durdurulur. İlkinde kapalı", "The commands and their ports, with Stop. Off at first", "viTasks"),
   },
   {
     what: { tr: "Yeni oturum", en: "A new session" },
-    nobi: partly("Claude Code, seçtiğin klasörde", "Claude Code, in the folder you pick"), // SETTLE: the launcher (64)
+    nobi: yes("{{started}} ajan; projesi, dosyaları ve ilk mesajıyla", "{{started:en}} agents, with project, files and first message"),
     openbar: yes("Ajanı, modeli ve ilk mesajıyla", "With its agent, model and first message", "obDocs"),
     codeisland: unsaid("ciReadme"),
     coucou: partly("Claude Code, seçtiğin projede", "Claude Code, in the project you pick", "ccLog"),
@@ -202,7 +201,7 @@ export const rows = [
   },
   {
     what: { tr: "Her birine kendi git worktree'si", en: "A git worktree for each" },
-    nobi: no(), // SETTLE: worktrees (64)
+    nobi: yes(),
     openbar: yes(null, null, "obTrees"),
     codeisland: partly("Hangisinde çalıştığını gösterir", "Shows which one it works in", "ciReadme"),
     coucou: partly("Kendi yardımcıları için", "For its own helpers", "ccLog"),
@@ -218,7 +217,7 @@ export const rows = [
   },
   {
     what: { tr: "Betiklerden kullanma", en: "Used from scripts" },
-    nobi: no(), // SETTLE: nobi notify, nobi ask, MCP (62)
+    nobi: yes("Haber, soru ve MCP sunucusu", "Notices, questions and an MCP server"),
     openbar: yes("Haber, soru ve MCP sunucusu", "Notices, questions and an MCP server", "obScripts"),
     codeisland: partly("Olayları verdiğin adrese gönderir", "Sends its events to an address of yours", "ciReadme"),
     coucou: partly("Hafızasının MCP sunucusu", "An MCP server for its memory", "ccLog"),

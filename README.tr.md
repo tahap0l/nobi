@@ -78,7 +78,8 @@ Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs
 
 ## Ajanlar
 
-Yirmi dört ajanın oturumları adada görünür. On dokuzunu oradan cevaplarsın, beşi kendi penceresinde sorar.
+Yirmi dört ajanın oturumları adada görünür. On üçünü oradan cevaplarsın, altısında ada yalnızca Nobi'nin durdurduğunu
+sorar, beşi kendi penceresinde sorar.
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |
