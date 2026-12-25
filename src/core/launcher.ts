@@ -145,3 +145,10 @@ export function idleTrees(left: readonly Worktree[], sessions: readonly { cwd: s
   const under = (folder: string, tree: string) => folder === tree || folder.startsWith(`${tree}/`) || folder.startsWith(`${tree}\\`);
   return left.filter((tree) => !sessions.some((s) => under(s.cwd, tree.path))).sort((a, b) => b.at - a.at);
 }
+
+/**
+ * Whether what `agent` does shows on the island. `hooks`: who is connected, null where nobody knows; of the agents that
+ * came later it names only those that are.
+ */
+export const showsHere = (agent: string, hooks: object | null): boolean =>
+  !hooks || (hooks as Record<string, boolean | undefined>)[agent] === true;

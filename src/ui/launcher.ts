@@ -6,7 +6,7 @@ import { IslandBridge, onEvent } from "../core/bridge";
 import { First } from "../core/first";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import {
-  comesAlong, idleTrees, readHabits, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
+  comesAlong, idleTrees, readHabits, showsHere, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
 } from "../core/launcher";
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
@@ -434,7 +434,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       const name = folderLabels([in_]).get(in_) ?? in_;
       const own = began?.tree ?? (typeof to === "object" ? at?.left.find((it) => it.path === to.path)?.name : undefined);
       const said = t("as.started", { agent: its.name, place: own ? `${name} · ${own}` : name });
-      const connected = State.hooks?.[its.id as keyof typeof State.hooks] !== false;
+      const connected = showsHere(its.id, State.hooks);
       const connect = h("button", { type: "button", class: "btn btn-small", text: t("empty.install"), onclick: () => host.openSettings("ajanlar") });
       host.say(said, "ok", ...(connected ? [] : [h("div", { class: "asst-next" }, t("as.notConnected"), " ", connect)]));
       void askPlace(in_);

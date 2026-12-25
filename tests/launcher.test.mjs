@@ -2,8 +2,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
-import { atHome, comesAlong, idleTrees, readHabits, treeIn, treeName, withHabit } from "../src/core/launcher.ts";
+import { atHome, comesAlong, idleTrees, readHabits, showsHere, treeIn, treeName, withHabit } from "../src/core/launcher.ts";
 import { aloud, plainName, sessionName } from "../src/core/state.ts";
 
 test("a worktree in its project's folder says whose it is, whichever tool made it", () => {
@@ -69,4 +70,16 @@ test("a worktree where somebody works isn't offered", () => {
   assert.deepEqual(names(), ["fix-2", "menu", "fix"]);
   assert.deepEqual(names("/src/shop/.nobi/worktrees/fix/api", "/src/shop"), ["fix-2", "menu"]);
   assert.deepEqual(names("/src/shop/.nobi/worktrees/menu"), ["fix-2", "fix"]);
+});
+
+test("an agent that is started and not connected is known for one, the later ones too", () => {
+  const hooks = { claude: true, codex: false, goose: true };
+  assert.deepEqual(["claude", "codex", "goose", "pi"].map((id) => showsHere(id, hooks)), [true, false, true, false]);
+  assert.equal(showsHere("pi", null), true, "nobody knows");
+  // Rust speaks of them by the names of its other table.
+  const read = (file) => readFileSync(new URL(`../src-tauri/src/${file}`, import.meta.url), "utf8");
+  const started = [...read("launch/who.rs").matchAll(/\bagent\("(\w+)",/g)].map(([, id]) => id);
+  const known = new Set(["claude", ...[...read("agent_hooks/table.rs").matchAll(/^ {8}name: "(\w+)",/gm)].map(([, name]) => name)]);
+  assert.ok(started.length >= 15);
+  assert.deepEqual(started.filter((id) => !known.has(id)), []);
 });
