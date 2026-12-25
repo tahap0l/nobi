@@ -372,6 +372,8 @@ const MORE_ROW_H = 28;
 /** The view's padding under the row of cards, and what that row takes, its gap to the list included, before it has been laid out (.foot). */
 const VIEW_PAD_BOTTOM = 14;
 const FOOT_GUESS = 42;
+/** Between the sessions and what scripts have said (.said-rows). */
+const SAID_GAP = 2;
 /** One session or two: the mascot and its words need this much all the same. */
 const OVERVIEW_MIN_H = 192;
 /** From so many sessions on a search stands in the row; Ctrl+F and "/" bring it whenever. */
@@ -525,7 +527,8 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const fixed = HEADER_H + list.offsetTop + LIST_PAD + said.el.offsetHeight + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const says = said.el.offsetHeight;
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + (says && says + SAID_GAP) + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
     const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
     return { fixed, ...fitRows(heights, CARD_H - fixed, ROW_GAP, MORE_ROW_H) };
   };
@@ -2004,6 +2007,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     // button allows; the reasons scroll past that.
     const room = Math.floor(denyGroup.getBoundingClientRect().top) - 6 - 8;
     denyMenu.style.maxHeight = `${Math.max(96, Math.min(300, room))}px`;
+    // A few pixels short of all of it, its rows stand closer.
+    denyMenu.classList.remove("tight");
+    denyMenu.classList.toggle("tight", denyMenu.scrollHeight > denyMenu.clientHeight);
     denyMenu.scrollTop = 0;
     denyMenu.classList.add("open");
     denyMore.setAttribute("aria-expanded", "true");

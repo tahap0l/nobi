@@ -3,7 +3,7 @@
 
 const { test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
-const { TONES, toneAt, untilTurn } = await import("../src/ui/tone.ts");
+const { TONES, ownTone, toneAt, untilTurn } = await import("../src/ui/tone.ts");
 
 const at = (h, m = 0) => new Date(2026, 11, 23, h, m);
 
@@ -43,4 +43,11 @@ test("the next turn is where the clock says", () => {
   assert.equal(untilTurn(at(22)), 9 * 60 * minute);
   // Never a timer that fires at once, again and again.
   assert.ok(untilTurn(new Date(2026, 11, 23, 6, 59, 59, 999)) >= 1000);
+});
+
+test("a title bar is told of a tone of the user's own, and otherwise left to the system", () => {
+  assert.equal(ownTone("system", at(12)), null);
+  assert.equal(ownTone("night", at(12)), "night");
+  assert.equal(ownTone("clock", at(12)), "day");
+  assert.equal(ownTone("clock", at(22)), "night");
 });

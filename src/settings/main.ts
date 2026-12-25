@@ -55,7 +55,7 @@ import { maskotTab } from "./tabs/maskot";
 import { promptsTab, rewriterChanged } from "./tabs/prompts";
 import { yapayzekaTab } from "./tabs/yapayzeka";
 import { sesliTab } from "./tabs/sesli";
-import { dress } from "../ui/tone";
+import { dress, onOwnTone } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
 import { openWizard, wizardIsBack, wizardLeft, wizardNews, wizardOpen } from "./wizard";
 
@@ -958,6 +958,7 @@ async function start() {
   }
   const boot = await api.boot();
   initSettings(boot?.settings ?? DEFAULT_SETTINGS);
+  onOwnTone((own) => void api.settingsTone(own));
   dress(settings());
   app.version = boot?.version ?? "";
   app.hookPath = boot?.hookPath ?? "";
