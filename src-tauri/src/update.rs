@@ -532,7 +532,7 @@ async fn install(app: &AppHandle, copy: Copy, version: &str) -> Result<(), Unfin
     keep_note(|n| n.installing = Some(version.to_string()));
     let handle = app.clone();
     // On Windows this ends here: the installer closes Nobi and starts it again.
-    tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || -> Result<(), Unfinished> {
         crate::keeper::finish(&handle);
         log::finish();
         match copy {
