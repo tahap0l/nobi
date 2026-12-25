@@ -337,10 +337,10 @@ fn arguments(pid: u32) -> Vec<String> {
     args.unwrap_or_default()
 }
 
-/// The programs that work in `folder` or below it, by the names people know, without the shells that stand there: whoever
-/// wants to take the folder away asks first. None where the system doesn't say. Goes through all processes: beside the
-/// main thread.
-pub fn inside(folder: &std::path::Path) -> Option<Vec<(u32, String)>> {
+/// The programs that work in `folder` or below it, by the names people know: whoever wants to take the folder away asks
+/// first. `shells`: and those that only stand there. None where the system doesn't say. Goes through all processes:
+/// beside the main thread.
+pub fn inside(folder: &std::path::Path, shells: bool) -> Option<Vec<(u32, String)>> {
     // A link on the way there isn't on the system's own.
     let real = std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
     let plain = |path: &std::path::Path| path.to_string_lossy().trim_start_matches(r"\\?\").to_string();
@@ -358,8 +358,9 @@ pub fn inside(folder: &std::path::Path) -> Option<Vec<(u32, String)>> {
         let args: Vec<String> = process.cmd().iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
         let known = runs(&name, &args);
         // `bash build.sh` is somebody's work, a shell that waits for the user isn't.
-        let plain_shell = known.is_none() && SHELLS.contains(&name.to_ascii_lowercase().trim_start_matches('-'));
-        if !plain_shell && !matches!(name.as_str(), "conhost" | "OpenConsole" | "cmd" | "powershell") {
+        let only_stands = known.is_none() && SHELLS.contains(&name.to_ascii_lowercase().trim_start_matches('-'))
+            || matches!(name.as_str(), "conhost" | "OpenConsole" | "cmd" | "powershell");
+        if shells || !only_stands {
             found.push((pid.as_u32(), known.unwrap_or(name)));
         }
     }

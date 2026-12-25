@@ -691,6 +691,23 @@ pub async fn worktree_give_back(app: AppHandle, path: String, sure: Option<Strin
     done.await.map_err(|err| err.to_string())?
 }
 
+/// What is in a work tree, in a line.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Seen {
+    /// Files, and new folders, that are in no commit.
+    files: usize,
+    /// Commits that are on no other branch.
+    commits: u32,
+}
+
+/// What there is in one of Nobi's that nothing else has. Asks git: beside the main thread, and only while somebody looks.
+#[tauri::command(async)]
+pub fn worktree_look(path: String) -> Option<Seen> {
+    let own = own(Path::new(&path))?;
+    let holds = held(&Git::at(&own.path).ok()?, &own).ok()?;
+    Some(Seen { files: holds.files.len(), commits: holds.commits })
+}
+
 /// Not yet, after all.
 #[tauri::command(async)]
 pub fn worktree_keep(path: String) {
@@ -732,7 +749,7 @@ fn give_back(own: &Own, sure: Option<&str>, days: u32) -> Result<Back, Cannot> {
     if !all_right {
         return asks(days);
     }
-    if let Some((_, name)) = programs::inside(&own.path).unwrap_or_default().into_iter().next() {
+    if let Some((_, name)) = programs::inside(&own.path, false).unwrap_or_default().into_iter().next() {
         change(&own.path, |own| own.leaves = Some(sure.unwrap_or(&holds.print).to_string()));
         let who = crate::launch::agent_by_program(&name).map_or(name, |agent| agent.name.to_string());
         return Ok(Back::Waits { who });
@@ -949,7 +966,7 @@ fn wait_for_it(app: &AppHandle, path: PathBuf) {
     let _ = std::thread::Builder::new().name("nobi-worktree".into()).spawn(move || {
         while own(&path).is_some_and(|own| own.leaves.is_some()) {
             // As long as those that are in it now run, there is nothing to look at but them.
-            let inside = programs::inside(&path).unwrap_or_default();
+            let inside = programs::inside(&path, false).unwrap_or_default();
             if inside.is_empty() {
                 leave(&app, &path);
                 return;
@@ -998,18 +1015,32 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-/// Takes away those that have nothing in them: no change, no commit of their own, nobody at work. Looks at one after the
-/// other, and lets whoever wants to start something in between.
+/// Takes away those that nothing came of. Looks at one after the other, and lets whoever wants to start something in
+/// between.
 pub fn clear_away() {
     let old = now_ms().saturating_sub(NEW);
-    for own in there().into_iter().filter(|own| own.at < old && own.leaves.is_none()) {
-        let _in_turn = AT_WORK.lock().unwrap_or_else(PoisonError::into_inner);
-        let Ok(git) = Git::at(&own.path) else { return };
-        let Ok(holds) = held(&git, &own) else { continue };
-        let nothing = holds.files.is_empty() && holds.commits == 0;
-        if nothing && ours(&git, &own) && programs::inside(&own.path).is_some_and(|all| all.is_empty()) {
-            let _ = take_away(&git, &own, &holds);
-        }
+    there().iter().filter(|own| own.at < old && own.leaves.is_none()).for_each(clear);
+}
+
+/// A session that worked in `folder` is over: if nothing came of it, its work tree goes as soon as its agent has ended.
+pub fn over(folder: &str) {
+    let Some(own) = own(Path::new(folder)).filter(|own| own.leaves.is_none()) else { return };
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        clear(&own);
+    });
+}
+
+/// One goes that has nothing in it, no change and no commit of its own, and that nobody is in, not even a shell.
+fn clear(own: &Own) {
+    let _in_turn = AT_WORK.lock().unwrap_or_else(PoisonError::into_inner);
+    if !programs::inside(&own.path, true).is_some_and(|all| all.is_empty()) {
+        return;
+    }
+    let Ok(git) = Git::at(&own.path) else { return };
+    let nothing = |holds: &Holds| holds.files.is_empty() && holds.commits == 0;
+    if let Some(holds) = held(&git, own).ok().filter(nothing).filter(|_| ours(&git, own)) {
+        let _ = take_away(&git, own, &holds);
     }
 }
 

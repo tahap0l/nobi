@@ -629,6 +629,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         crate::pulse::forget(str_of(&payload, "session_id"));
         crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
+        crate::worktrees::over(str_of(&payload, "cwd"));
     }
     // The island asks on this connection, for so long, about a call that is about
     // to run: the agent has no request of its own for it.

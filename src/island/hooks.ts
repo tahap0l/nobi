@@ -22,6 +22,7 @@ import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
 import { headlineOf } from "../core/headline";
 import { sourcesOf, withMessage, withSources } from "../core/heard-from";
+import { treeIn, treeName, type TreeName } from "../core/launcher";
 import { LongDay } from "../core/long-day";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
@@ -136,6 +137,8 @@ interface HookPayload {
   nobi_root?: string;
   /** The git branch of the session's folder; only on the events of `BRANCH_EVENTS`. */
   nobi_branch?: string;
+  /** The worktree that folder is, or lies in; on the same events. */
+  nobi_tree?: TreeName;
   /** Stop: the agent's last words, taken out of the event by the relay. */
   nobi_answer?: { text: string; cut: boolean };
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
@@ -368,12 +371,24 @@ function whilePaused(s: Session | undefined, event: string, p: HookPayload) {
   }
 }
 
+/** Where the user stands as they write to an agent is where it works. What it looks at in between isn't. */
+const PLACE_EVENTS = new Set(["SessionStart", "UserPromptSubmit"]);
+
+/** It works in a worktree, or in another one than before, or has come out of it. */
+function movesTo(s: Session, tree: TreeName | null, p: HookPayload) {
+  if (!tree && !(p.nobi_branch !== undefined && PLACE_EVENTS.has(p.hook_event_name ?? ""))) return;
+  if (tree?.of === s.tree?.of && tree?.name === s.tree?.name) return;
+  s.tree = tree;
+  if (!s.title) Object.assign(s, uniqueName(s.id, sessionName({ root: p.nobi_root, cwd: s.cwd, agent: s.agent, tree }, t("session.generic"))));
+}
+
 export function sessionFor(p: HookPayload): Session {
   const cwd = p.cwd ?? "";
   const id = idOf(p);
   const existing = State.session(id);
   const title = p.nobi_title?.trim() ?? "";
-  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name };
+  const tree = treeIn(cwd) ?? (p.nobi_tree ? treeName(p.nobi_tree.of, p.nobi_tree.name) : null);
+  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name, tree };
   const { name, no } = existing ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
   s.no = no;
@@ -392,6 +407,8 @@ export function sessionFor(p: HookPayload): Session {
   const term = terminalName(p);
   if (term) s.terminal = term;
   if (p.agent_name) s.agent = p.agent_name;
+  if (existing) movesTo(s, tree, p);
+  else s.tree = tree;
   if (p.nobi_branch !== undefined || BRANCH_EVENTS.has(p.hook_event_name ?? "")) s.branch = p.nobi_branch ?? "";
   return s;
 }

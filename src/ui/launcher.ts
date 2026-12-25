@@ -1,0 +1,468 @@
+// Putting an agent to work from the island: who does it, in which project, and whether in a worktree of its own. What it
+// is to do stands in the assistant's box above (assistant.ts), where the cursor is; all else was chosen last time, and is
+// one press or one key away. Rust starts it in the user's terminal (src-tauri/src/launch.rs).
+
+import { IslandBridge, onEvent } from "../core/bridge";
+import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
+import {
+  comesAlong, idleTrees, readHabits, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
+} from "../core/launcher";
+import { State } from "../core/state";
+import { getLang, getPlatform } from "../i18n/core";
+import { t } from "../i18n/island";
+import { h, icon, refocus, rovingKeys } from "./dom";
+import { buildWorktree } from "./worktree";
+
+export interface LaunchHost {
+  /** The cursor goes back to the message. */
+  focus(): void;
+  say(text: string, kind?: "ok" | "error" | "", ...more: Node[]): void;
+  /** The button says something else, or all of it is taller or smaller. */
+  changed(): void;
+  openSettings(tab: string): void;
+}
+
+export interface Launcher {
+  /** Above the tools of the box: the files that go along. */
+  files: HTMLElement;
+  /** Among the tools: adds one. */
+  clip: HTMLElement;
+  /** Below the box. */
+  rows: HTMLElement;
+  /** It is on the screen, or no longer. */
+  open(on: boolean): void;
+  /** Draws what has changed; the first time all of it. */
+  sync(): void;
+  /** Set to this project, and to this agent. */
+  aim(folder?: string, agent?: string): void;
+  button(): { text: string; title: string; ready: boolean };
+  hasFiles(): boolean;
+  /** Starts it; false when nothing came of it, and why has been said. `stays`: there is something left to do here. */
+  start(text: string): Promise<{ ok: boolean; stays: boolean }>;
+  /** A key pressed anywhere in the view; true when it was one of its own. */
+  key(e: KeyboardEvent): boolean;
+  paste(e: ClipboardEvent): boolean;
+  /** Takes back a question that stands there; false when there is none. */
+  calm(): boolean;
+}
+
+// ── What was chosen last ─────────────────────────────────────────────────────
+
+/** In the island's own storage: only a convenience, so a full or missing one is no trouble. */
+const KEYS = { agent: "nobi.launchAgent", agents: "nobi.launchAgents", folders: "nobi.launchFolders", habits: "nobi.launchHabits" };
+
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* off or full */
+  }
+}
+
+function readAgents(): LaunchAgent[] {
+  try {
+    const all: unknown = JSON.parse(stored(KEYS.agents) ?? "[]");
+    return Array.isArray(all) ? all.filter((a): a is LaunchAgent => typeof a?.id === "string" && typeof a?.name === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+const CLAUDE: LaunchAgent = { id: "claude", name: "Claude Code" };
+/** The agents on this computer, as of last time until Rust has looked again. */
+let agents: LaunchAgent[] = readAgents();
+let agentId = stored(KEYS.agent) ?? CLAUDE.id;
+let folders = readFolders(stored(KEYS.folders));
+let habits = readHabits(stored(KEYS.habits));
+/** The project it starts in; null until there is one to offer. */
+let folder: string | null = null;
+/** Chosen for this once; null: as always in this project. */
+let where: Where | null = null;
+/** The changes in no commit come along this once. */
+let changesToo = false;
+/** What a worktree would begin with, by folder; null where there can be none. */
+const places = new Map<string, LaunchPlace | null>();
+let files: LaunchFile[] = [];
+
+const agent = () => agents.find((a) => a.id === agentId) ?? agents[0] ?? CLAUDE;
+const place = () => (folder ? places.get(folder) ?? null : null);
+
+/** Asks which agents are here. */
+async function refreshAgents(): Promise<void> {
+  const here = await IslandBridge.launchAgents();
+  if (!here?.length) return;
+  agents = here;
+  store(KEYS.agents, JSON.stringify(here));
+}
+void refreshAgents();
+
+/** The agent a session of this name would be started as from here ("" is Claude Code); undefined when it can't be. */
+export const startable = (name: string): LaunchAgent | undefined =>
+  (agents.length ? agents : [CLAUDE]).find((a) => (name ? a.name === name : a.id === CLAUDE.id));
+
+let listens = false;
+/** Whoever shows them now. */
+let filesChanged = () => {};
+
+const FOLDER_ICON = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+const TREE_ICON = "M6 4v11M18 8a2 2 0 100-4 2 2 0 000 4zM6 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18 8c0 5-5 4.5-10.5 7.5";
+const CLIP_ICON = "M20 11.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l8.8-8.8a3.3 3.3 0 0 1 4.7 4.7l-8.8 8.8a1.7 1.7 0 0 1-2.4-2.4l8-8";
+const FILE_ICONS: Record<LaunchFile["what"], string> = {
+  picture: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M15.5 9.5h.01",
+  folder: FOLDER_ICON,
+  file: "M7 3h7l4 4v14H7zM14 3v4h4",
+};
+const AGENT_ICON = "M5 7l5 5-5 5M13 17h6";
+const DOWN_ICON = "M6 9l6 6 6-6";
+const CHECK_ICON = "M5 12.5l4.5 4.5L19 7";
+const PLUS_ICON = "M12 5v14M5 12h14";
+/** The digits show up once a key is held for so long: whoever knows them, or pastes, sees nothing flicker. */
+const HELD_MS = 260;
+
+const same = (a: Where, b: Where) => (typeof a === "object" && typeof b === "object" ? a.path === b.path : a === b);
+
+export function buildLauncher(host: LaunchHost): Launcher {
+  const choices = (label: string) => h("div", { class: "asst-choices", role: "radiogroup", "aria-label": label });
+  const [who, project, place_] = [choices(t("as.agent")), choices(t("as.folder")), choices(t("as.where"))];
+  const alongRow = h("div", { class: "asst-along", role: "group", "aria-label": t("as.along") });
+  const agentRow = h("div", { class: "asst-row", "data-row": "agents" }, icon(AGENT_ICON, 14), who);
+  const folderRow = h("div", { class: "asst-row", "data-row": "folders" }, icon(FOLDER_ICON, 14), project);
+  const placeRow = h("div", { class: "asst-row", "data-row": "folders", hidden: true }, icon(TREE_ICON, 14), place_, alongRow);
+  const treeLine = buildWorktree(() => host.changed(), (gone) => {
+    // It is chosen no longer: the next message isn't for it.
+    if (folder) void askPlace(folder);
+    if (!gone.leaves) return;
+    where = null;
+    paintPlace();
+  });
+  const rows = h("div", { class: "asst-rows" }, agentRow, folderRow, placeRow, treeLine.el);
+  const filesEl = h("div", { class: "asst-files", role: "list", "aria-label": t("as.files"), hidden: true });
+  const clip = h("button", { type: "button", class: "icon-btn asst-clip", title: t("as.files"), "aria-label": t("as.files") }, icon(CLIP_ICON, 15));
+  clip.addEventListener("click", () => {
+    void IslandBridge.launchFilesPick();
+    host.focus();
+  });
+  let on = false;
+  let busy = false;
+  let unfolded = false;
+  /** What the rows show, so that a chip under the mouse stays the same element. */
+  let shown = "";
+  /** The look at the chosen folder that is under way. */
+  let looking: Promise<void> = Promise.resolve();
+
+  const now = (at: LaunchPlace | null): Where => {
+    if (!at) return "here";
+    if (typeof where === "object" && where && !at.left.some((tree) => tree.path === (where as { path: string }).path)) where = null;
+    return where ?? (habits.get(at.home)?.here ? "here" : "new");
+  };
+
+  const askPlace = (of: string): Promise<void> => {
+    looking = IslandBridge.launchPlace(of).then((its) => {
+      places.set(of, its);
+      if (of === folder) paint();
+    });
+    return looking;
+  };
+
+  function chooseAgent(id: string) {
+    agentId = id;
+    paint();
+  }
+
+  function chooseFolder(to: string) {
+    if (to !== folder) [folder, where, changesToo, unfolded] = [to, null, false, false];
+    void askPlace(to);
+    paint();
+  }
+
+  function choose(to: Where) {
+    where = to;
+    const at = place();
+    if (at && typeof to === "string") {
+      habits = withHabit(habits, at.home, { here: to === "here" });
+      store(KEYS.habits, JSON.stringify([...habits]));
+    }
+    paint();
+  }
+
+  /** "Other folder…": the system's picker; a folder chosen there is the one. */
+  async function pickFolder() {
+    const picked = await IslandBridge.launchPickFolder(folder);
+    if (picked && plausibleFolder(picked)) {
+      host.say("");
+      chooseFolder(picked);
+    }
+    host.focus();
+  }
+
+  interface Chip {
+    key: string;
+    text: string;
+    title?: string;
+    on: boolean;
+    /** The digit that chooses it, with the row's key held. */
+    digit?: string;
+    press(): void;
+  }
+
+  const chip = (c: Chip) =>
+    h("button", {
+      type: "button", class: `asst-chip${c.on ? " on" : ""}`, role: "radio", "aria-checked": String(c.on), tabindex: c.on ? 0 : -1,
+      "data-key": c.key, "data-digit": c.digit, title: c.title,
+      onclick: () => {
+        c.press();
+        host.focus();
+      },
+    }, c.text);
+
+  /** With an arrow key the choice goes where the focus goes; a press gives the cursor back to the message. */
+  const roving = (row: HTMLElement, press: (key: string) => void) => rovingKeys(row, '[role="radio"]', (it) => it.dataset.key && press(it.dataset.key));
+  roving(who, chooseAgent);
+  roving(project, chooseFolder);
+  roving(place_, (key) => choose(key === "new" || key === "here" ? key : { path: key }));
+
+  function paintAgents() {
+    const chosen = agent().id;
+    // One needs no choosing: the button says who it is.
+    agentRow.hidden = agents.length < 2;
+    refocus(who, agents.map((a, i) =>
+      chip({ key: a.id, text: a.name, on: a.id === chosen, digit: i < 9 ? String(i + 1) : undefined, press: () => chooseAgent(a.id) })));
+  }
+
+  function paintFolders(list: string[]) {
+    const labels = folderLabels(list);
+    // Folders are absolute paths, so no folder's key is "other".
+    refocus(project, [
+      ...list.map((path, i) =>
+        chip({ key: path, text: labels.get(path) ?? path, title: path, on: path === folder, digit: String(i + 1), press: () => chooseFolder(path) })),
+      h("button", { type: "button", class: "asst-chip", title: t("as.otherFolderTitle"), "data-key": "other", onclick: () => void pickFolder() }, t("as.otherFolder")),
+    ]);
+  }
+
+  function paintPlace() {
+    const at = place();
+    placeRow.hidden = !at;
+    if (!at) return void treeLine.show(null);
+    const chosen = now(at);
+    const trees = idleTrees(at.left, State.sessions);
+    const seen = trees.filter((tree) => unfolded || same(chosen, { path: tree.path }));
+    const other = chosen === "new" ? "here" : "new";
+    const more = h("button", {
+      type: "button", class: "asst-chip asst-more", title: trees.map((tree) => tree.name).join("\n"), "aria-label": t("as.trees", { n: trees.length }),
+      "aria-expanded": String(unfolded), "data-key": "more", onclick: () => { unfolded = !unfolded; paint(); },
+    }, String(trees.length), icon(DOWN_ICON, 11));
+    refocus(place_, [
+      chip({ key: "new", text: t("as.newTree"), title: t("as.newTreeTitle", { from: at.from }), on: chosen === "new", digit: other === "new" ? "0" : undefined, press: () => choose("new") }),
+      chip({ key: "here", text: at.from, title: t("as.hereTitle"), on: chosen === "here", digit: other === "here" ? "0" : undefined, press: () => choose("here") }),
+      ...(trees.length ? [more] : []),
+      ...seen.map((tree) => chip({ key: tree.path, text: tree.name, title: tree.path, on: same(chosen, { path: tree.path }), press: () => choose({ path: tree.path }) })),
+    ]);
+    paintAlong(chosen === "new" ? at : null);
+    const tree = typeof chosen === "object" ? trees.find((it) => it.path === chosen.path) : undefined;
+    treeLine.show(tree ?? null, tree ? lead(tree) : "");
+  }
+
+  /** Whose it was, and since when it is there. */
+  function lead(tree: Worktree): string {
+    const minutes = Math.max(0, Math.round((Date.now() - tree.at) / 60_000));
+    const age = minutes < 60 ? t("time.min", { n: minutes }) : minutes < 48 * 60 ? t("time.h", { n: Math.round(minutes / 60) }) : t("time.d", { n: Math.round(minutes / 1440) });
+    return [agents.find((a) => a.id === tree.agent)?.name, age].filter(Boolean).join(" · ");
+  }
+
+  /** What git doesn't have, and a new worktree wouldn't either. */
+  function paintAlong(at: LaunchPlace | null) {
+    const toggle = (key: string, text: string, title: string, is: boolean, press: () => void) =>
+      h("button", { type: "button", class: `asst-chip asst-with${is ? " on" : ""}`, "aria-pressed": String(is), "data-key": key, title, onclick: () => { press(); host.focus(); } },
+        icon(is ? CHECK_ICON : PLUS_ICON, 11), h("span", { text }));
+    const chips: HTMLElement[] = [];
+    if (at?.settings.length) {
+      const its = habits.get(at.home);
+      const is = comesAlong(at.settings, its);
+      const [first] = at.settings;
+      const text = at.settings.length > 1 ? `${first} +${at.settings.length - 1}` : first;
+      chips.push(toggle("settings", text, t("as.alongSettings", { files: at.settings.join("\n") }), is, () => {
+        habits = withHabit(habits, at.home, { along: is ? [] : at.settings });
+        store(KEYS.habits, JSON.stringify([...habits]));
+        paint();
+      }));
+    }
+    if (at?.changes) {
+      chips.push(toggle("changes", t("as.changes", { n: at.changes }), t("as.changesTitle"), changesToo, () => {
+        changesToo = !changesToo;
+        paint();
+      }));
+    }
+    alongRow.hidden = !chips.length;
+    refocus(alongRow, chips);
+  }
+
+  function paint() {
+    const list = offeredFolders(folders, State.sessions, folder);
+    if (!folder || !list.includes(folder)) {
+      folder = list[0] ?? null;
+      if (folder && on) void askPlace(folder);
+    }
+    const at = place();
+    const trees = at ? idleTrees(at.left, State.sessions) : [];
+    const key = JSON.stringify([getLang(), agents, agent().id, list, folder, at, now(at), changesToo, unfolded, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
+    if (key === shown) return;
+    shown = key;
+    paintAgents();
+    paintFolders(list);
+    paintPlace();
+    host.changed();
+  }
+
+  function paintFiles() {
+    filesEl.hidden = !files.length;
+    filesEl.replaceChildren(...files.map((file) => {
+      const off = t("as.fileOff", { name: file.name });
+      return h("span", { class: "asst-file", role: "listitem", title: file.name }, icon(FILE_ICONS[file.what], 12), h("span", { text: file.name }),
+        h("button", { type: "button", title: off, "aria-label": off, onclick: () => { void IslandBridge.launchFilesDrop(file.id); host.focus(); } }, icon("M6 6l12 12M18 6L6 18", 10)));
+    }));
+    host.changed();
+  }
+  filesChanged = paintFiles;
+  if (!listens) {
+    listens = true;
+    void onEvent<LaunchFile[]>("launch-files", (all) => {
+      files = all;
+      filesChanged();
+    });
+  }
+
+  // ── The digits ─────────────────────────────────────────────────────────────
+
+  /** Ctrl (⌘) with a digit is an agent, Alt (⌥) one of the folders, and with 0 the worktree or the checkout. */
+  const holds = (e: KeyboardEvent) => ({ agents: getPlatform() === "macos" ? e.metaKey : e.ctrlKey, folders: e.altKey });
+  let held: number | undefined;
+  const digits = (row: "agents" | "folders" | null) => {
+    window.clearTimeout(held);
+    if (row) held = window.setTimeout(() => (rows.dataset.digits = row), HELD_MS);
+    else delete rows.dataset.digits;
+  };
+  window.addEventListener("keyup", (e) => { if (!/^Digit/.test(e.code)) digits(null); });
+  window.addEventListener("blur", () => digits(null));
+
+  function key(e: KeyboardEvent): boolean {
+    const { agents: forAgents, folders: forFolders } = holds(e);
+    if (forAgents === forFolders || e.shiftKey) return digits(null), false;
+    if (["Control", "Meta", "Alt"].includes(e.key)) return digits(forAgents ? "agents" : "folders"), false;
+    // By its place on the keyboard: what Alt types there is another sign on every one.
+    const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
+    if (n === undefined) return digits(null), false;
+    const row = forAgents ? who : n === "0" ? place_ : project;
+    const it = row.querySelector<HTMLElement>(`[data-digit="${n}"]`);
+    if (!it || it.closest("[hidden]")) return false;
+    e.preventDefault();
+    if (!e.repeat) it.click();
+    return true;
+  }
+
+  // ── Files ──────────────────────────────────────────────────────────────────
+
+  const inBase64 = (file: File) => new Promise<string>((done, failed) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result).replace(/^[^,]*,/, ""));
+    reader.onerror = () => failed(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+  /** Words go into the box as ever. A picture or a file goes along, and Rust looks where the page isn't told what it is. */
+  function paste(e: ClipboardEvent): boolean {
+    if (e.clipboardData?.getData("text/plain")) return false;
+    const pasted = [...(e.clipboardData?.files ?? [])];
+    if (!pasted.length && getPlatform() !== "linux") return false;
+    if (!pasted.length) {
+      void IslandBridge.launchFilesPaste().then((words) => { if (words) document.execCommand("insertText", false, words); });
+    }
+    for (const file of pasted) void inBase64(file).then((base64) => IslandBridge.launchFilesPaste(file.name, base64)).catch(() => host.say(t("as.failed"), "error"));
+    return true;
+  }
+
+  // ── It starts ──────────────────────────────────────────────────────────────
+
+  async function start(text: string): Promise<{ ok: boolean; stays: boolean }> {
+    const nothing = { ok: false, stays: true };
+    if (!folder) {
+      host.say(t("as.pickFolder"), "error");
+      return nothing;
+    }
+    const [its, in_] = [agent(), folder];
+    busy = true;
+    host.changed();
+    // A terminal is quick, and the files of a large project aren't.
+    const slow = window.setTimeout(() => host.say(t("as.starting")), 500);
+    try {
+      await looking;
+      const at = places.get(in_) ?? null;
+      const to = now(at);
+      const tree = to === "new";
+      const along = { settings: tree && comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined), changes: tree && changesToo };
+      const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: text, agent: its.id, tree, along });
+      folders = rememberFolder(folders, in_);
+      store(KEYS.folders, JSON.stringify(folders));
+      store(KEYS.agent, its.id);
+      [where, changesToo] = [null, false];
+      const name = folderLabels([in_]).get(in_) ?? in_;
+      const own = began?.tree ?? (typeof to === "object" ? at?.left.find((it) => it.path === to.path)?.name : undefined);
+      const said = t("as.started", { agent: its.name, place: own ? `${name} · ${own}` : name });
+      const connected = State.hooks?.[its.id as keyof typeof State.hooks] !== false;
+      const connect = h("button", { type: "button", class: "btn btn-small", text: t("empty.install"), onclick: () => host.openSettings("ajanlar") });
+      host.say(connected ? said : `${said} ${t("as.notConnected")}`, "ok", ...(connected ? [] : [connect]));
+      void askPlace(in_);
+      return { ok: true, stays: !connected };
+    } catch (err) {
+      const why = (err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim();
+      host.say(why || t("as.failed"), "error");
+      return nothing;
+    } finally {
+      window.clearTimeout(slow);
+      busy = false;
+      host.changed();
+    }
+  }
+
+  return {
+    files: filesEl,
+    clip,
+    rows,
+    open(is) {
+      if (is === on) return;
+      on = is;
+      void IslandBridge.launchFiles(is).then((all) => {
+        if (!all) return;
+        files = all;
+        paintFiles();
+      });
+      if (!is) return digits(null);
+      void refreshAgents().then(paint);
+      paint();
+      if (folder) void askPlace(folder);
+    },
+    sync: paint,
+    aim(to, id) {
+      if (id && agents.some((a) => a.id === id)) agentId = id;
+      if (to && plausibleFolder(to)) chooseFolder(to);
+      else paint();
+    },
+    button() {
+      const { name } = agent();
+      const title = folder ? t("as.startIn", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder }) : t("as.pickFolder");
+      return { text: agents.length > 1 ? t("as.start") : t("as.startWho", { agent: name }), title, ready: !busy && !!folder };
+    },
+    hasFiles: () => files.length > 0,
+    start,
+    key,
+    paste,
+    calm: () => treeLine.calm(),
+  };
+}

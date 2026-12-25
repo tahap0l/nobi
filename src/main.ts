@@ -19,6 +19,7 @@ import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Murmur } from "./core/murmur";
 import { Sound } from "./core/sound";
 import { markNewsSeen } from "./core/news";
+import type { WorktreeLeft } from "./core/launcher";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
 import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
@@ -126,6 +127,13 @@ async function main() {
   // A file is held over Nobi, or has come: the bubble has it now (given.rs).
   await onEvent<boolean>("file-near", (near) => island.reach(near));
   await onEvent<null>("file-taken", () => island.collapse());
+
+  // A worktree that was to go once nobody works in it has gone, or stays after all.
+  await onEvent<WorktreeLeft>("worktree-left", (tree) => {
+    const { name, gone, branch, commits } = tree;
+    if (!gone) island.says(t("fl.treeStays", { name }), "warn");
+    else island.says(branch ? `${name}: ${t("wt.branchStays", { branch, n: commits })}` : t("fl.treeGone", { name }), "ok");
+  });
 
   await onEvent<null>("screen-changed", () => void Bridge.reposition());
 

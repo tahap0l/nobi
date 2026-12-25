@@ -12,6 +12,7 @@ import {
 } from "../core/bridge";
 import { findOverlap } from "../core/file-overlap";
 import { tone as usageTone } from "../core/limits";
+import { atHome } from "../core/launcher";
 import { queueSummary } from "../core/queue-summary";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
 import { reviewOf } from "../core/review";
@@ -33,6 +34,7 @@ import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
+import { startable } from "./launcher";
 import { changeList, diffView, reviewList, reviewText, usageView } from "./interactive";
 import { limitSummary } from "./limit-text";
 import { isStale, mini } from "./minis";
@@ -47,6 +49,7 @@ import { handsOn } from "../core/hands";
 import { fateOf, headlineOf } from "../core/headline";
 import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
+import { buildWorktree } from "./worktree";
 
 export interface ViewHost {
   el: HTMLElement;
@@ -101,8 +104,8 @@ export interface ViewActions {
   toggleDnd(): void;
   /** The assistant view, with the keyboard. */
   openAssistant(): void;
-  /** The assistant, set to start a new Claude Code session (in `folder` when given). */
-  newSession(folder?: string): void;
+  /** The assistant, set to start an agent: in the project of `folder` and as `agent` when they are given. */
+  newSession(folder?: string, agent?: string): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
@@ -339,20 +342,23 @@ const SEARCH_FROM = 6;
 /** How full a session's context is before its row says so, percent. */
 const CONTEXT_FROM = 70;
 
-/** The git branch beside a session's steps; hidden outside a repository. */
-function paintBranch(el: HTMLElement, branch: string) {
-  if (el.title === branch && el.hidden === !branch) return;
+/** The git branch beside a session's steps, or the worktree beside its name; hidden where there is none. */
+function paintBranch(el: HTMLElement, branch: string, tip = branch) {
+  if (el.title === tip && el.hidden === !branch) return;
   el.hidden = !branch;
-  el.title = branch;
+  el.title = tip;
   el.replaceChildren(icon(ICON.branch, 10), h("span", { class: "branch-name", text: branch }));
 }
+
+/** A branch that is called after its worktree says nothing that the worktree doesn't. */
+const ownBranch = (s: Session) => (s.tree && s.branch.endsWith(s.tree.name) ? "" : s.branch);
 
 /** A session's name, and which one of it when there are several: the name may be cut, the number never is. */
 function paintName(name: HTMLElement, no: HTMLElement, s: Session) {
   const plain = plainName(s);
   if (name.textContent !== plain) name.textContent = plain;
   name.title = nameTip(s);
-  no.hidden = plain === s.name;
+  no.hidden = s.no < 2;
   if (!no.hidden) no.textContent = String(s.no);
 }
 
@@ -393,6 +399,7 @@ interface SessionRow {
   session: Session;
   name: HTMLElement;
   no: HTMLElement;
+  tree: HTMLElement;
   state: HTMLElement;
   added: HTMLElement;
   removed: HTMLElement;
@@ -559,6 +566,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   const makeRow = (s: Session): SessionRow => {
     const name = h("span", { class: "session-name" });
     const no = h("span", { class: "session-no", hidden: true });
+    const tree = h("span", { class: "branch tree", hidden: true });
     const state = h("span", { class: "session-state" });
     const added = h("span", { class: "change-add" });
     const removed = h("span", { class: "change-del" });
@@ -573,7 +581,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
       mini(s, 32),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, step)),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, tree, state), h("span", { class: "session-step" }, branch, flag, step)),
       h("span", { class: "session-side" }, added, removed, context, age),
     );
     const tool = (path: string, label: string, cls: string, press: () => void) =>
@@ -586,7 +594,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       else actions.focusSession(s.id);
     } });
     const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
-    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
+    return { el: row, button, session: s, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -597,7 +605,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     else short.delete(s.id);
     const card = State.approvals.find((a) => a.sessionId === s.id);
     const wants = !State.paused && needsUser(s);
-    const cls = `session state-${s.state}${State.paused ? " paused" : stale ? " stale" : ""}${s.fresh ? " fresh" : ""}${small ? " rests" : ""}`;
+    const cls = `session state-${s.state}${State.paused ? " paused" : stale ? " stale" : ""}${s.fresh ? " fresh" : ""}${small ? " rests" : ""}${s.tree ? " in-tree" : ""}`;
     if (r.button.className !== cls) r.button.className = cls;
     r.el.classList.toggle("needs", wants);
     paintName(r.name, r.no, s);
@@ -629,7 +637,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     const since = wants ? ago(now - s.stateSince) : small ? last : ago(now - s.turn.at);
     if (r.age.textContent !== since) r.age.textContent = since;
     r.age.title = t("ov.lastEvent", { age: last });
-    paintBranch(r.branch, small ? "" : s.branch);
+    paintBranch(r.tree, s.tree?.name ?? "", s.branch);
+    paintBranch(r.branch, small ? "" : ownBranch(s));
     // Told once the turn is over: what an agent leaves half done on its way is its own business.
     const notes = s.over ? reviewOf(s.changes) : [];
     r.flag.hidden = !notes.length;
@@ -751,6 +760,20 @@ function buildSession(actions: ViewActions): ViewHost {
   const turnSlot = h("div", { class: "detail-turn" });
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const branch = h("span", { class: "branch", hidden: true });
+  const tree = h("span", { class: "branch tree", hidden: true });
+  // Its worktree, where Nobi made it: what is in there, and the way to give it back.
+  const treeLine = buildWorktree(() => State.notify(), () => {});
+  let treeOf = "";
+  const paintTree = (s: Session) => {
+    paintBranch(tree, s.tree?.name ?? "", s.cwd);
+    paintBranch(branch, ownBranch(s));
+    // Asked anew as each turn ends: something may have come of it.
+    const now = s.tree && s.over && !needsUser(s) ? `${s.cwd}|${s.lastEventAt}` : "";
+    if (now === treeOf) return;
+    treeOf = now;
+    if (!now) return treeLine.show(null);
+    void IslandBridge.worktreeOf(s.cwd).then((its) => { if (treeOf === now) treeLine.show(its); });
+  };
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
@@ -801,6 +824,7 @@ function buildSession(actions: ViewActions): ViewHost {
     asksSlot,
     alerts.el,
     answerSlot,
+    treeLine.el,
     tell.el,
     reviewSlot,
     turnSlot,
@@ -880,10 +904,10 @@ function buildSession(actions: ViewActions): ViewHost {
     if (s?.cwd) actions.openFolder(s.cwd);
   });
   forgetBtn.addEventListener("click", () => shownId && actions.forgetSession(shownId));
-  // Another session in the same project, from the assistant's Claude Code target.
+  // Another agent in the same project, and in its own folder where this one is in a worktree.
   newBtn.addEventListener("click", () => {
     const s = State.session(shownId);
-    actions.newSession(s?.cwd || undefined);
+    actions.newSession(s?.cwd ? atHome(s.cwd) : undefined, startable(s?.agent ?? "")?.id);
   });
 
   // Esc goes back, as it does from the assistant. Wherever the focus is on the
@@ -918,8 +942,7 @@ function buildSession(actions: ViewActions): ViewHost {
       name.classList.toggle("short", plainName(s).length < 7);
       paintState(s);
       goBtn.style.display = s.parents.length ? "" : "none";
-      // Only Claude Code's own sessions: another agent's folder is its business.
-      newBtn.style.display = s.cwd && !s.agent ? "" : "none";
+      newBtn.style.display = s.cwd && startable(s.agent) ? "" : "none";
       paintAnswer(s);
       paintStop(s);
       const asks = s.state === "elsewhere" && !State.paused;
@@ -935,12 +958,12 @@ function buildSession(actions: ViewActions): ViewHost {
       if (asks) goBtn.style.display = "none";
       alerts.sync(s);
       tell.sync(s);
-      paintBranch(branch, s.branch);
+      paintTree(s);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.running}:${s.usage?.at ?? 0}:${State.limitsOf(s)?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.running}:${s.usage?.at ?? 0}:${State.limitsOf(s)?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.tree?.name}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -979,7 +1002,8 @@ function buildSession(actions: ViewActions): ViewHost {
         s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
       ].filter(Boolean);
       meta.replaceChildren(
-        h("span", { class: "detail-cwd", text: s.cwd || "—" }),
+        h("span", { class: "detail-cwd", title: s.cwd, text: atHome(s.cwd) || "—" }),
+        tree,
         branch,
         h("span", { class: "detail-stats", text: bits.join(" · ") }),
         age,
@@ -1058,9 +1082,9 @@ function buildEmpty(actions: ViewActions): ViewHost {
   const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("ajanlar") });
   const start = h(
     "button",
-    { class: "btn btn-small btn-ghost", title: t("empty.startTitle"), onclick: () => actions.newSession() },
+    { class: "btn btn-small btn-ghost", onclick: () => actions.newSession() },
     icon(ICON.plus, 13),
-    ` ${t("empty.start")}`,
+    ` ${t("as.tabStart")}`,
   );
   const dock = buildDock("empty", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),

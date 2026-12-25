@@ -42,6 +42,7 @@ import { canStopNow } from "../ui/tell";
 import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
+import type { buildAssistant } from "../ui/assistant";
 import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
 import { Hand, type IslandAt } from "./carry";
 import { IslandStateMachine } from "./fsm";
@@ -481,7 +482,7 @@ export class Island {
       togglePause: () => this.togglePause(),
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
-      newSession: (folder) => this.newSession(folder),
+      newSession: (folder, agent) => this.newSession(folder, agent),
       assistantMood: (m) => {
         this.moodOverride = m;
         this.dirty = true;
@@ -663,14 +664,18 @@ export class Island {
     this.focusAssistant();
   }
 
-  /** The assistant, set to start a Claude Code session (in `folder` when given). */
-  newSession(folder?: string) {
-    (this.views.get("assistant") as (ViewHost & { startSession?(folder?: string): void }) | undefined)?.startSession?.(folder);
+  private get assistant() {
+    return this.views.get("assistant") as ReturnType<typeof buildAssistant> | undefined;
+  }
+
+  /** The assistant, set to start an agent: in the project of `folder` and as `agent` when they are given. */
+  newSession(folder?: string, agent?: string) {
+    this.assistant?.startSession(folder, agent);
     this.openAssistant();
   }
 
   private focusAssistant() {
-    (this.views.get("assistant") as (ViewHost & { focus?(): void }) | undefined)?.focus?.();
+    this.assistant?.focus();
   }
 
   /**
@@ -1346,6 +1351,10 @@ export class Island {
         if (State.mode === "expanded" && State.view === "assistant") this.backToOverview();
         else this.openAssistant();
         break;
+      case "launch":
+        if (State.mode === "expanded" && State.view === "assistant" && this.assistant?.starts()) this.backToOverview();
+        else this.newSession();
+        break;
       case "allow":
         if (!a) break;
         // A refusal opens the card even while quiet, so it says why: on the
@@ -1460,8 +1469,10 @@ export class Island {
 
   /** A file is held over the island: the pill, or the row under the open one, says that it can stay here. */
   reach(near: boolean) {
-    // What is on its way out was here all the while.
-    Shelf.near = near && !Shelf.carried.length;
+    // What is on its way out was here all the while. On the launcher it goes along with the message.
+    const goesAlong = State.mode === "expanded" && State.view === "assistant" && !!this.assistant?.starts();
+    this.islandEl.toggleAttribute("data-takes", near && goesAlong);
+    Shelf.near = near && !Shelf.carried.length && !goesAlong;
     const here = t("fl.drop");
     if (Shelf.near && !this.showsCards) this.says(here, "info", 60_000);
     else if (State.flash?.text === here) State.flash = null;

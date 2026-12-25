@@ -149,6 +149,8 @@ enum Word {
 struct Line {
     agent: &'static Agent,
     folder: String,
+    /// The terminal itself starts here, in the user's own folder: it isn't to stand in a work tree that may go.
+    window: String,
     message: String,
     /// Before the message.
     first: Vec<Word>,
@@ -354,10 +356,10 @@ fn start(line: &Line) -> Result<String, Failure> {
             window.env_remove(name);
         });
         window
-            .args(terminal_args(&candidate, &line.folder, &command))
+            .args(terminal_args(&candidate, &line.window, &command))
             .env(DIR, &line.folder)
             .envs(line.given())
-            .current_dir(&line.folder)
+            .current_dir(&line.window)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
@@ -496,8 +498,14 @@ fn prepare(wish: &Wish, files: &[files::Given]) -> Result<Ready, Failure> {
         return Err(Failure::TooLong);
     }
     let folder = PathBuf::from(&wish.folder);
-    let mut line =
-        Line { agent, folder: wish.folder.clone(), message: String::new(), first: Vec::new(), last: Vec::new() };
+    let mut line = Line {
+        agent,
+        folder: wish.folder.clone(),
+        window: wish.folder.clone(),
+        message: String::new(),
+        first: Vec::new(),
+        last: Vec::new(),
+    };
     let mut place = files::Place { folder: folder.clone(), ..files::Place::default() };
     let (mut tree, mut made) = (None, None);
     if wish.tree {

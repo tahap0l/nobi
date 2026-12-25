@@ -2284,6 +2284,7 @@ pub fn run() {
             launch::files::launch_files_drop,
             worktrees::launch_place,
             worktrees::worktree_of,
+            worktrees::worktree_look,
             worktrees::worktree_give_back,
             worktrees::worktree_keep,
             focus_session,
@@ -2812,6 +2813,7 @@ mod tests {
             | "launch_files_paste"
             | "launch_files_drop"
             | "worktree_of"
+            | "worktree_look"
             | "worktree_give_back"
             | "worktree_keep"
             | "focus_session"

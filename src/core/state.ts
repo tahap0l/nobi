@@ -14,6 +14,7 @@ import type { HandBackPlace } from "../i18n/island";
 import type { DeletedFiles, HookConnections, HotkeyStatus, KeptNote, OutOfReach, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
+import type { TreeName } from "./launcher";
 import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
@@ -156,6 +157,8 @@ export interface Session {
   asked: CallSignature | null;
   /** The git branch its folder is on, "" outside a repository. */
   branch: string;
+  /** The worktree it works in, beside its project's own folder; null in that. */
+  tree: TreeName | null;
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
   hears: boolean;
   /** What the user wrote to it and it hasn't read yet, oldest first. */
@@ -195,10 +198,16 @@ export function outcomeStep(note: string, a: Approval): [text: string, level: un
   return [`${note} · ${short || a.tool}`, undefined, `${note} · ${target || a.tool}`];
 }
 
-/** A session's name without the number that tells it from its namesakes. */
+/** `shop · fix-login` without its worktree, which stands beside it. */
+function withoutTree(name: string, tree?: TreeName | null): string {
+  const tail = tree ? ` · ${tree.name}` : "";
+  return tail && name.endsWith(tail) ? name.slice(0, -tail.length) : name;
+}
+
+/** A session's name without what tells it from its namesakes: the number, and the worktree it works in. */
 export function plainName(s: Session): string {
   const tail = ` (${s.no})`;
-  return s.no > 1 && s.name.endsWith(tail) ? s.name.slice(0, -tail.length) : s.name;
+  return withoutTree(s.no > 1 && s.name.endsWith(tail) ? s.name.slice(0, -tail.length) : s.name, s.tree);
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -421,26 +430,30 @@ export interface NameSource {
   cwd?: string;
   /** An agent other than Claude Code. */
   agent?: string;
+  tree?: TreeName | null;
 }
 
 /**
  * A session's name: its title, else the folder it started in — the agent may
- * have moved into a subfolder since — under the agent's own name for any agent
- * but Claude Code.
+ * have moved into a subfolder since — or its project's and its worktree's, under
+ * the agent's own name for any agent but Claude Code.
  */
 export function sessionName(from: NameSource, generic: string): string {
   const title = from.title?.trim();
   if (title) return title;
-  const folder = lastPathComponent(from.root || from.cwd || "") || generic;
+  const folder = from.tree ? `${from.tree.of} · ${from.tree.name}` : lastPathComponent(from.root || from.cwd || "") || generic;
   return from.agent ? `${from.agent} · ${folder}` : folder;
 }
 
 /** So long may a name be when it is said: what happened comes after it. */
 const SAID_NAME = 60;
 
-/** What a session is called in the hearing of others: by its folder, never by a title. */
-export function aloud(s: Pick<Session, "title" | "cwd" | "name">): string {
-  const name = (s.title && lastPathComponent(s.cwd)) || s.name;
+/**
+ * What a session is called in the hearing of others: by its project, never by a title, nor by a worktree, which is
+ * called after what its agent was asked.
+ */
+export function aloud(s: Pick<Session, "title" | "cwd" | "name"> & { tree?: TreeName | null }): string {
+  const name = (s.title && (s.tree?.of ?? lastPathComponent(s.cwd))) || withoutTree(s.name.replace(s.tree ? / \(\d+\)$/ : "", ""), s.tree);
   return Array.from(name).slice(0, SAID_NAME).join("");
 }
 
@@ -612,6 +625,7 @@ class AppState {
         watched: false,
         asked: null,
         branch: "",
+        tree: null,
         hears: false,
         told: [],
         draft: "",

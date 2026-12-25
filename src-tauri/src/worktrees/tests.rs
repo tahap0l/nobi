@@ -345,6 +345,7 @@ fn it_asks_before_a_change_goes_and_brings_the_whole_of_it_back() {
     write(&made.path.join("src/new.ts"), "new\n");
     write(&made.path.join(".env"), "KEY=1\nMORE=2\n");
     std::fs::remove_file(made.path.join("api/main.ts")).unwrap();
+    assert_eq!(worktree_look(made.path.to_string_lossy().into_owned()), Some(Seen { files: 4, commits: 0 }));
     let (mut files, first, days) = asked(desk.back(&made, None));
     files.sort();
     assert_eq!(files, [".env", "api/main.ts", "cart.ts", "src/"]);
@@ -477,6 +478,8 @@ fn it_waits_for_whoever_works_in_it() {
     let Some(desk) = Desk::new("busy") else { return };
     let made = desk.make("cart");
     let mut child = std::process::Command::new("sleep").arg("60").current_dir(&made.path).spawn().unwrap();
+    clear(&own(&made.path).unwrap());
+    assert!(made.path.exists(), "it doesn't go by itself");
     let inside = desk.back(&made, None);
     assert_eq!(inside, Ok(Back::Waits { who: "sleep".into() }));
     let leaves = own(&made.path).unwrap().leaves.expect("it goes later");
@@ -489,7 +492,14 @@ fn it_waits_for_whoever_works_in_it() {
     asked(give_back(&own(&made.path).unwrap(), Some(&leaves), 7));
     std::fs::remove_file(made.path.join("cart.ts")).unwrap();
     desk.git_in(&made.path, &["checkout", "-q", "--", "cart.ts"]);
+    // A shell only stands there: the user may take the folder away from under it, Nobi by itself doesn't.
+    let mut shell =
+        std::process::Command::new("sh").current_dir(&made.path).stdin(std::process::Stdio::piped()).spawn().unwrap();
+    clear(&own(&made.path).unwrap());
+    assert!(made.path.exists());
     assert!(matches!(desk.back(&made, Some(&leaves)), Ok(Back::Gone { .. })));
+    shell.kill().unwrap();
+    shell.wait().unwrap();
 }
 
 #[test]

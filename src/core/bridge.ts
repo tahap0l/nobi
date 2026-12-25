@@ -1413,6 +1413,8 @@ export const IslandBridge = {
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
   /** The worktree of Nobi's that a session's folder is in. */
   worktreeOf: (folder: string) => call<Worktree>("worktree_of", { folder }),
+  /** What is in it that nothing else has: files in no commit, and commits on no other branch. */
+  worktreeLook: (path: string) => call<{ files: number; commits: number }>("worktree_look", { path }),
   /** Takes one away; `sure`: the user has said yes to what goes with it (`GivenBack.print`). Rejects with a sentence to show. */
   worktreeGiveBack: (path: string, sure?: string) => callOrThrow<GivenBack>("worktree_give_back", { path, sure }),
   /** One that was to go once nobody works in it stays after all. */
