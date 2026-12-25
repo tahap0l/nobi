@@ -3147,11 +3147,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   }
   .appr-target.pointing mark.on { background: Highlight; color: HighlightText; }
 
-  .meter-bar { outline: 1px solid GrayText; }
-  .meter-fill,
-  .meter-fill.ok,
-  .meter-fill.warm,
-  .meter-fill.hot { background: CanvasText; }
+  .gauge-bar { outline: 1px solid GrayText; }
+  .gauge-fill[class] { background: CanvasText; }
   .recap-fill { background: CanvasText; }
   .recap-day.top .recap-fill { background: Highlight; }
 }
