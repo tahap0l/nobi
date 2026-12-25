@@ -2111,6 +2111,8 @@ fn bring_up(app: &AppHandle, tab: Option<&str>) {
     let _ = win.unminimize();
     let _ = win.show();
     let _ = win.set_focus();
+    #[cfg(target_os = "linux")]
+    island::hand_keys_to(&win);
     let _ = app.emit_to("settings", "settings-visible", true);
     stroll::settings_moved(app);
 }
@@ -3039,6 +3041,7 @@ mod tests {
     fn boot_says_whether_the_island_may_approve_holds() {
         let info = BootInfo {
             settings: Settings::default(),
+            first_start: false,
             system_lang: "en",
             hooks_lost: false,
             hooks_old: false,

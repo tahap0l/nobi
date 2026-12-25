@@ -981,7 +981,7 @@ export async function runDemo(island: Island, name: string) {
       break;
     case "first": {
       // The first days (core/first.ts), from the request nobody made on. `&asks`: the question after it; `&next`: an
-      // agent has just been connected; `&drill`: it has done its first piece of work.
+      // agent has just been connected; `&drill`: it has done its first piece of work; `&keys`: it brings the keyboard along.
       First.start(true, false);
       State.settings.hooksInstalled = params.has("next") || params.has("drill");
       if (params.has("drill")) for (const what of ["met", "turned"] as const) First.note(what);
@@ -998,7 +998,7 @@ export async function runDemo(island: Island, name: string) {
         tool_name: "Bash",
         tool_input: {},
         risk: { ...wipe(), target: "rm -rf ~/Documents" },
-        nobi_practice: {},
+        nobi_practice: { keys: params.has("keys") },
       });
       break;
     }

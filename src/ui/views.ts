@@ -1096,7 +1096,8 @@ function buildEmpty(actions: ViewActions): ViewHost {
       const { hooked, outOfReach } = State;
       title.textContent = outOfReach?.says ?? t("empty.title");
       hint.textContent = outOfReach?.why ?? t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked");
-      drill.hidden = !!outOfReach || !First.offersDrill();
+      // One thing at a time: with no agent connected that comes first.
+      drill.hidden = !!outOfReach || !hooked || !First.offersDrill();
       First.shows(drill.hidden ? null : "drill");
       setup.style.display = hooked || outOfReach ? "none" : "";
       // A session started from here shows up only through the hooks.

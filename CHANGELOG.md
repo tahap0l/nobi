@@ -26,6 +26,9 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
 
 - **Settings → General knows at once that an agent is connected.** After the setup it went on asking for one until you
   had been on another page.
+- **Linux: the mascot on the folded island** is drawn anew. It used to be a squeezed picture of the one on the open island,
+  with the face it had there, until the island was opened again.
+- **Linux: Settings has the keyboard as it opens**, from the island as well. `Tab` and `Esc` went to whatever was behind it.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way
