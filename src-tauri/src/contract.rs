@@ -1002,6 +1002,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     let info = crate::BootInfo {
         settings: Settings::default(),
         first_start: false,
+        voice_gone: false,
         system_lang: "en",
         hooks_lost: false,
         hooks_old: false,
