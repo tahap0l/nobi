@@ -7,11 +7,11 @@
  *   node scripts/film.mjs [en|tr] [night|day] [--keep DIR]
  *
  * The browser's clock is stepped by hand, a sixtieth of a second at a time, so every frame is there and every run is the
- * same, however slow the machine. Needs a headless Chromium (CHROMIUM=…, else scripts/browser.mjs finds one) and ffmpeg
- * with libwebp.
+ * same, however slow the machine. Needs a headless Chromium (CHROMIUM=…) and img2webp, which comes with
+ * libwebp's tools (the package `webp`).
  */
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,7 +41,8 @@ async function studio() {
     CHROMIUM,
     ["--no-sandbox", "--hide-scrollbars", "--no-first-run", "--force-color-profile=srgb", "--no-proxy-server", "--enable-begin-frame-control",
       "--run-all-compositor-stages-before-draw", "--disable-new-content-rendering-timeout", "--disable-threaded-animation", "--disable-threaded-scrolling",
-      "--disable-checker-imaging", "--disable-image-animation-resync", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"],
+      "--disable-checker-imaging", "--disable-image-animation-resync",
+      `--force-device-scale-factor=${SCALE}`, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"],
     { stdio: "ignore", detached: true },
   );
   const end = () => {
@@ -222,7 +223,9 @@ async function film(lang, tone) {
   s.close();
 
   const out = join(root, "docs/media", lang, `nobi${tone === "day" ? "-day" : ""}.webp`);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(60 / EVERY), "-i", join(frames, "%04d.png"), "-c:v", "libwebp_anim", "-lossless", "0", "-quality", "78", "-compression_level", "6", "-loop", "0", out]);
+  // A whole picture every now and then: what lies between two is only what has changed, and leaves shades behind.
+  const pictures = readdirSync(frames).sort().map((name) => join(frames, name));
+  execFileSync("img2webp", ["-loop", "0", "-kmin", "9", "-kmax", "17", "-d", String((EVERY * FRAME).toFixed()), "-lossy", "-q", "82", "-m", "4", ...pictures, "-o", out], { stdio: "ignore" });
   console.log(`${lang} ${tone}: ${kept} pictures, ${(at * FRAME / 1000).toFixed(1)} s, ${(statSync(out).size / 1e6).toFixed(2)} MB  ${out}`);
   if (!keep) rmSync(frames, { recursive: true });
 }
