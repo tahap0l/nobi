@@ -138,7 +138,8 @@ fn all() -> MutexGuard<'static, Option<Vec<Own>>> {
     let (before, month_ago) = (list.len(), now_ms().saturating_sub(MONTH));
     list.retain(|own| match &own.gone {
         Some((at, _)) => *at > month_ago,
-        None => own.path.is_absolute() && is_linked(&own.path),
+        // With its project it may be on a disk that isn't there just now.
+        None => own.path.is_absolute() && (is_linked(&own.path) || !own.home.exists()),
     });
     if list.len() != before {
         save(list);
@@ -148,7 +149,7 @@ fn all() -> MutexGuard<'static, Option<Vec<Own>>> {
 
 /// Those that are there.
 fn there() -> Vec<Own> {
-    all().iter().flatten().filter(|own| own.gone.is_none()).cloned().collect()
+    all().iter().flatten().filter(|own| own.gone.is_none() && own.home.exists()).cloned().collect()
 }
 
 fn save(list: &[Own]) {
@@ -635,10 +636,10 @@ impl From<&Own> for Left {
 
 /// Reads git's own files and writes nothing: the user has only chosen a folder. None where no work tree can be had: no
 /// repository, one without a commit, a bare one.
-#[tauri::command(async)]
-pub fn launch_place(folder: String) -> Option<Place> {
+#[tauri::command]
+pub async fn launch_place(folder: String) -> Option<Place> {
     let folder = Some(folder).filter(|folder| crate::launch::valid_folder(folder))?;
-    look(&checkout(Path::new(&folder))?)
+    tauri::async_runtime::spawn_blocking(move || look(&checkout(Path::new(&folder))?)).await.ok()?
 }
 
 /// The branch a checkout is on, or its commit where it is on none.
@@ -662,7 +663,7 @@ fn look(tree: &Tree) -> Option<Place> {
         |path: PathBuf| path.strip_prefix(&tree.root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
     let settings = settings.map(from_the_top).take(20).collect();
     let changed = tree.changed(&late).map(|files| files.iter().filter(|file| file.sure).count());
-    let remade = |path: &Path| path.is_dir() && risk::nobody_misses(path, &tree.root);
+    let remade = |path: &Path| path.is_dir() && risk::nobody_misses(path, &tree.root, true);
     let counts = |path: &&PathBuf| !path.is_dir() || holds_a_file(path, &late);
     let unknown = tree.unknown(&tree.root, false, 500, &remade, &late).map(|all| all.iter().filter(counts).count());
     let home = tree.main().unwrap_or_else(|| tree.root.clone());
@@ -751,9 +752,13 @@ pub struct Seen {
 }
 
 /// What there is in one of Nobi's that nothing else has. Asks git: beside the main thread, and only while somebody looks.
-#[tauri::command(async)]
-pub fn worktree_look(path: String) -> Option<Seen> {
-    let own = own(Path::new(&path))?;
+#[tauri::command]
+pub async fn worktree_look(path: String) -> Option<Seen> {
+    tauri::async_runtime::spawn_blocking(move || seen(Path::new(&path))).await.ok()?
+}
+
+fn seen(path: &Path) -> Option<Seen> {
+    let own = own(path)?;
     let holds = held(&Git::at(&own.path).ok()?, &own).ok()?;
     Some(Seen { files: holds.files.len(), commits: holds.commits })
 }
@@ -909,7 +914,7 @@ impl Search<'_> {
                 }
                 lost.for_good = true;
                 name.to_string()
-            } else if mode == "160000" && !self.is_elsewhere(&path) {
+            } else if mode == "160000" && !self.is_elsewhere(&path, false) {
                 // Nor of files in the empty folder where one is to come.
                 format!("{name}/")
             } else if mode != "160000" && !self.is_a_copy(&path) {
@@ -939,8 +944,8 @@ impl Search<'_> {
                     lost.for_good = true;
                     true
                 }
-                Ok(_) if state == "??" => !self.is_elsewhere(&path),
-                Ok(_) if state == "!!" => !self.is_elsewhere(&path) && !self.is_in_what_nobody_misses(&path),
+                Ok(_) if state == "??" => !self.is_elsewhere(&path, false),
+                Ok(_) if state == "!!" => !self.is_elsewhere(&path, true) && !self.is_in_what_nobody_misses(&path),
                 // Changed, wherever it lies: somebody has put it in a commit. Changed once more since it was staged, and
                 // back to what the checkout has: only git's index knows of what was in between.
                 Ok(_) if self.is_a_copy(&path) => {
@@ -959,7 +964,7 @@ impl Search<'_> {
             let path = self.here.join(file);
             let now = std::fs::symlink_metadata(&path).ok().and_then(|meta| Stamp::of(&meta));
             let is_named = file.ancestors().any(|part| named.contains(&slashed(part)));
-            if now.is_some_and(|now| now != *then) && !is_named && !self.is_elsewhere(&path) {
+            if now.is_some_and(|now| now != *then) && !is_named && !self.is_elsewhere(&path, true) {
                 lost.files.push(slashed(file));
             }
         }
@@ -976,14 +981,15 @@ impl Search<'_> {
     }
 
     /// Whether all that is at `path` is in the checkout as well, or is made again by an install or a build, or came
-    /// from there and is as it was then.
-    fn is_elsewhere(&self, path: &Path) -> bool {
-        if risk::nobody_misses(path, &self.here) {
+    /// from there and is as it was then. `is_ignored`: git passes over all of it.
+    fn is_elsewhere(&self, path: &Path, is_ignored: bool) -> bool {
+        if risk::nobody_misses(path, &self.here, is_ignored) {
             return true;
         }
         if std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir()) {
             let inside = std::fs::read_dir(path);
-            return inside.is_ok_and(|mut all| all.all(|one| one.is_ok_and(|one| self.is_elsewhere(&one.path()))));
+            return inside
+                .is_ok_and(|mut all| all.all(|one| one.is_ok_and(|one| self.is_elsewhere(&one.path(), is_ignored))));
         }
         self.is_a_copy(path)
     }
@@ -1008,7 +1014,7 @@ impl Search<'_> {
     /// `tmp/*` in a `.gitignore` has git name every file in there by itself.
     fn is_in_what_nobody_misses(&self, path: &Path) -> bool {
         let above = path.ancestors().skip(1).take_while(|folder| *folder != self.here);
-        above.into_iter().any(|folder| risk::nobody_misses(folder, &self.here))
+        above.into_iter().any(|folder| risk::nobody_misses(folder, &self.here, true))
     }
 }
 

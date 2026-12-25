@@ -60,6 +60,8 @@ scripts ask you there, too.
 
 - **An MCP server that became another one is noticed by what its file says.** A file that was changed to one just as
   long, with its old time put back, passed for the one you had allowed.
+- **Deleting a folder that `.gitignore` takes something out of again** (`out/*`, then `!out/results/`) is held like any
+  other delete. Its name alone made it pass for a build's.
 - **A request's card that goes to another display,** because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way

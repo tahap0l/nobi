@@ -347,7 +347,7 @@ fn it_asks_before_a_change_goes_and_brings_the_whole_of_it_back() {
     write(&made.path.join("src/new.ts"), "new\n");
     write(&made.path.join(".env"), "KEY=1\nMORE=2\n");
     std::fs::remove_file(made.path.join("api/main.ts")).unwrap();
-    assert_eq!(worktree_look(made.path.to_string_lossy().into_owned()), Some(Seen { files: 4, commits: 0 }));
+    assert_eq!(seen(&made.path), Some(Seen { files: 4, commits: 0 }));
     let (mut files, first, days) = asked(desk.back(&made, None));
     files.sort();
     assert_eq!(files, [".env", "api/main.ts", "cart.ts", "src/"]);
@@ -543,7 +543,8 @@ fn files_from_elsewhere_have_a_place_git_passes_over() {
     assert_eq!(desk.status(), "");
     // A week later nobody needs it, and what isn't Nobi's stays.
     let two_weeks = i64::try_from(2 * WEEK / 1000).unwrap();
-    let [old, gone_on] = [0, 1].map(|more| format!("api/.nobi/files/{:011x}", now_ms() - 2 * WEEK - more));
+    let then = now_ms() - 2 * WEEK;
+    let [old, gone_on] = [0, 1].map(|more| format!("api/.nobi/files/{:011x}", then - more));
     desk.repo.write(&format!("{old}/plan.md"), "plan\n", two_weeks);
     desk.repo.write(&format!("{gone_on}/plan.md"), "plan, and how it went\n", 3600);
     write(&api.join(".nobi/files/mine/plan.md"), "plan\n");
@@ -593,7 +594,7 @@ fn a_file_git_ignores_is_a_file_all_the_same() {
     let made = desk.make("cart");
     write(&made.path.join(".env.local"), "KEY=typed in here\n");
     assert_eq!(desk.git_in(&made.path, &["status", "--porcelain"]), "", "git says nothing of it");
-    let seen = worktree_look(made.path.to_string_lossy().into_owned());
+    let seen = seen(&made.path);
     assert_eq!(seen, Some(Seen { files: 1, commits: 0 }));
     let (files, print, days) = stays_and_asks(&desk, &made);
     assert_eq!((files, days), (vec![".env.local".to_string()], 7));
@@ -640,8 +641,12 @@ fn an_ignored_folder_is_one_name_with_a_number_and_kept_as_far_as_there_is_room(
 #[test]
 fn what_an_install_or_a_build_makes_again_goes_without_a_word() {
     let Some(desk) = Desk::new("built") else { return };
-    desk.repo.write(".gitignore", "node_modules/\ntarget/\n.venv/\ntmp/*\n!tmp/.keep\n*.pyc\n.DS_Store\n", 60);
-    desk.repo.write("tmp/.keep", "", 60);
+    desk.repo.write(
+        ".gitignore",
+        "node_modules/\ntarget/\n.venv/\nbuild/*\n!build/.keep\nout/\n*.pyc\n.DS_Store\n",
+        60,
+    );
+    desk.repo.write("build/.keep", "", 60);
     desk.repo.commit();
     let made = desk.make("cart");
     for file in [
@@ -650,7 +655,7 @@ fn what_an_install_or_a_build_makes_again_goes_without_a_word() {
         "target/debug/cart",
         ".venv/pyvenv.cfg",
         ".venv/bin/python",
-        "tmp/cache.bin",
+        "build/cart.js",
         "a.pyc",
         ".DS_Store",
     ] {
@@ -668,10 +673,24 @@ fn what_an_install_or_a_build_makes_again_goes_without_a_word() {
     assert_eq!(text(&made.path.join("target/kept.toml")), "one\n");
     write(&made.path.join("target/kept.toml"), "two\n");
     assert_eq!(stays_and_asks(&desk, &made).0, ["target/kept.toml"]);
-    // `out` is a build's only where the project says so.
+    // In `out` somebody's results lie as often as a build's, whatever the project says of it.
     let made = desk.make("out");
     write(&made.path.join("out/report.csv"), "1\n");
     assert_eq!(stays_and_asks(&desk, &made).0, ["out/"]);
+}
+
+/// What the project's ignore file takes back in is no build's to git, whatever the folder is called.
+#[test]
+fn what_an_ignore_file_takes_back_in_is_found() {
+    let Some(desk) = Desk::new("back-in") else { return };
+    desk.repo.write(".gitignore", "build/*\n!build/results/\ndist/*\n!results/\n", 30);
+    desk.repo.commit();
+    for folder in ["build", "dist"] {
+        let made = desk.make(folder);
+        write(&made.path.join(folder).join("cart.js"), "x\n");
+        write(&made.path.join(folder).join("results/r.json"), "{}\n");
+        assert!(!stays_and_asks(&desk, &made).0.is_empty(), "{folder}");
+    }
 }
 
 #[test]
@@ -717,7 +736,7 @@ fn what_git_cannot_say_in_time_stays() {
         let (late, room) = (|| late, Cell::new(room));
         let (here, there) = (made.path.clone(), made.from.clone());
         let search = Search { here, there, along: HashMap::new(), late: &late, room: &room };
-        assert_eq!(search.is_elsewhere(&made.path.join("copy.ts")), elsewhere);
+        assert_eq!(search.is_elsewhere(&made.path.join("copy.ts"), true), elsewhere);
     }
 }
 

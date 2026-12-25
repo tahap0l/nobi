@@ -379,18 +379,24 @@ pub fn undo_list() -> Vec<Deleted> {
 
 /// Puts a delete back. Rejects with `undo_gone` when it is no longer kept. `beside`: a
 /// file whose name another one has by now goes next to that one, under a name of its own.
-#[tauri::command(async)]
-pub fn undo_restore(app: AppHandle, id: String, beside: Option<bool>) -> Result<Restored, String> {
+#[tauri::command]
+pub async fn undo_restore(app: AppHandle, id: String, beside: Option<bool>) -> Result<Restored, String> {
+    // It may take minutes, and whoever answers the agents has only a few threads: not on one of those.
+    let done = tauri::async_runtime::spawn_blocking(move || taken_back(&id, beside == Some(true))).await;
+    let _ = app.emit(CHANGED, ());
+    done.unwrap_or_else(|_| Err(GONE.into()))
+}
+
+fn taken_back(id: &str, beside: bool) -> Result<Restored, String> {
     // With a work tree that was taken away, that comes back: its files alone would be of no use to git.
-    let tree = UNDO.store().read(&id).map(|kept| kept.cwd).filter(|cwd| crate::worktrees::again(cwd));
-    let done = UNDO.store().restore(&id, beside == Some(true));
+    let tree = UNDO.store().read(id).map(|kept| kept.cwd).filter(|cwd| crate::worktrees::again(cwd));
+    let done = UNDO.store().restore(id, beside);
     if let Some(tree) = tree {
         crate::worktrees::fill(&tree);
     }
     if let Ok(back) = &done {
         crate::log::line(format!("a delete was taken back: {} files, {} left", back.files, back.left));
     }
-    let _ = app.emit(CHANGED, ());
     done
 }
 
@@ -401,9 +407,9 @@ pub fn tests_restore(id: &str) {
 }
 
 /// Lets one go for good, or, without an id, all of them.
-#[tauri::command(async)]
-pub fn undo_forget(app: AppHandle, id: Option<String>) {
-    UNDO.forget(id.as_deref());
+#[tauri::command]
+pub async fn undo_forget(app: AppHandle, id: Option<String>) {
+    let _ = tauri::async_runtime::spawn_blocking(move || UNDO.forget(id.as_deref())).await;
     let _ = app.emit(CHANGED, ());
 }
 

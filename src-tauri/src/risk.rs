@@ -4850,8 +4850,8 @@ pub fn is_remade(path: &std::path::Path, cwd: &str) -> bool {
 
 /// The same of what lies in the project `top`, for whoever asks whether anything would be lost with it, not whether a
 /// command needs a hold.
-pub fn nobody_misses(path: &std::path::Path, top: &std::path::Path) -> bool {
-    remade::nobody_misses(path, top)
+pub fn nobody_misses(path: &std::path::Path, top: &std::path::Path, is_ignored: bool) -> bool {
+    remade::nobody_misses(path, top, is_ignored)
 }
 
 /// The user's home folder, or "" when unknown.

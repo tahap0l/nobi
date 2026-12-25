@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::table::{self, Allow, Ask, Deny, End, Halt, Row, Tell};
-use crate::{clean_message, pre_tool_use_json, APPROVED, DECISION_BUDGET, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
+use crate::{clean_message, pre_tool_use_json, APPROVED, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
 
 /// How long the app gets for its first word on a call that is about to run. It
 /// takes a few milliseconds; this is for a busy computer.
@@ -65,7 +65,7 @@ pub fn listen(rx: &mpsc::Receiver<String>, started: Instant, provider: &str, eve
         match word.get("behavior").and_then(Value::as_str).unwrap_or_default() {
             "wait" => patience = ms.unwrap_or_default().min(LONGEST_WAIT),
             "hold" => {
-                patience = DECISION_BUDGET.saturating_sub(started.elapsed()).min(ms.unwrap_or(DECISION_BUDGET));
+                patience = row.patience.saturating_sub(started.elapsed()).min(ms.unwrap_or(row.patience));
                 // The app went away meanwhile: the agent asks, where it can.
                 unanswered = ask(row, &word);
             }
