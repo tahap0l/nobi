@@ -55,7 +55,7 @@ use table::{Answer, Deny};
 /// Whole-run budget for an event nobody waits on: connect and write, no more.
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
 /// How long a permission prompt may stay on screen before the terminal takes over.
-const DECISION_BUDGET: Duration = Duration::from_secs(110);
+const DECISION_BUDGET: Duration = Duration::from_secs(113);
 /// The same for Qwen Code, which gives up on a permission hook after 60 s,
 /// whatever its timeout says, and asks in its own window.
 const QWEN_BUDGET: Duration = Duration::from_secs(57);

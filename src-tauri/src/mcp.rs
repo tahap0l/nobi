@@ -477,6 +477,7 @@ pub(crate) fn loads_code(name: &str) -> bool {
         "NODE_OPTIONS",
         "NODE_PATH",
         "LD_PRELOAD",
+        "LD_AUDIT",
         "LD_LIBRARY_PATH",
         "DYLD_INSERT_LIBRARIES",
         "DYLD_LIBRARY_PATH",

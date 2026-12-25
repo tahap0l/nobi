@@ -1290,9 +1290,9 @@ başka türlü olan yerler tabloda.
 | Ajan bir şey çalıştırmak üzere | Relay tek bir söz bekler: birkaç milisaniye. Komutun sileceği çok sayıda dosya saklanırken 2,5 sn'ye, paket denetimi açıkken bir şey kuran komutta 3 sn'ye kadar. **3 sn** içinde (Nobi daha çok zaman istediyse 8 sn) söz gelmezse çağrı devam eder. |
 | Ajan bir şeyi çalıştırdı ya da turu bitiyor | Relay senden mesaj olup olmadığını, durup durmayacağını sorar: birkaç milisaniye, en çok **1,5 sn**. |
 | Diğer bütün olaylar | Bağlan, yaz, çık: en çok **2 sn**. |
-| Nobi donmuş | Aynı sınırlar geçerlidir; bir izin isteği, terminal sormadan önce relay'in tam **110 sn**'sini bekler. |
+| Nobi donmuş | Aynı sınırlar geçerlidir; bir izin isteği, terminal sormadan önce relay'in tam **113 sn**'sini bekler. |
 | Ada kartı gösteremiyor | Kartın ekranda ya da sırada olduğunu doğrulamak için **800 ms**'si vardır. Sonra istek terminale döner, geç doğrulanan kart da adadan kalkar. |
-| Kimse cevap vermiyor | Süre dolmadan yirmi saniye önce ada bunu bir kez daha söyler. Nobi **108 sn**, relay **110 sn** sonra bırakır (hook 120 sn ile kayıtlıdır). Ardından Claude Code terminalde sorar. |
+| Kimse cevap vermiyor | Süre dolmadan yirmi saniye önce ada bunu bir kez daha söyler. Nobi **108 sn**, relay **113 sn** sonra bırakır (hook 120 sn ile kayıtlıdır). Ardından Claude Code terminalde sorar. |
 | İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan kart adadan hemen kalkar; geçmişte **Başka yerde yanıtlandı** yazar. |
 | Qwen Code | Bir hook'u en çok **60 sn** bekler; ada bu yüzden 55 sn sonra bırakır, Qwen kendi penceresinde sorar. |
 | Frenin beklettiği, yoksa sormayacak olan bir ajan | **108 sn** cevapsız kalan çağrı reddedilir, ajana önce sana sorması söylenir. Başka kimse sormayacağı için bunlardan kırka kadarı sırada bekler. Ada kartı gösteremiyorsa, Nobi duraklatılmış ya da kapalıysa çağrı devam eder. |

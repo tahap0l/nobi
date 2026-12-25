@@ -447,7 +447,14 @@ fn end(its: &[Process], asked: bool) -> End {
         }
         if !told && (!asked || begun.elapsed() >= A_MOMENT) {
             told = true;
-            if !tell(&left) {
+            // Some seconds have gone by since they were looked up: a number may be somebody else's by now.
+            let Some((now, _)) = everything() else { return End::No };
+            let still: Vec<Process> =
+                left.into_iter().filter(|p| now.iter().any(|n| (n.pid, n.began) == (p.pid, p.began))).collect();
+            if still.is_empty() {
+                return End::Gone;
+            }
+            if !tell(&still) {
                 return End::No;
             }
         }
@@ -694,6 +701,9 @@ mod tests {
         assert!(again("running-test-of-another", row.id).is_none() && again(&session, u32::MAX).is_none());
         let its = again(&session, row.id).unwrap();
         assert_eq!(its.len(), 2, "the shell, and what it runs");
+        let of_another: Vec<Process> = its.iter().cloned().map(|p| Process { began: p.began + 1, ..p }).collect();
+        assert_eq!(end(&of_another, false), End::Gone, "who has the number now is told nothing");
+        assert!(its.iter().all(|p| crate::pulse::alive(p.pid)));
         assert_eq!(end(&its, false), End::Gone);
         assert!(at(&known).is_empty());
         assert_eq!(again(&session, row.id).map(|its| its.len()), Some(0));

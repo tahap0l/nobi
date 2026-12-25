@@ -32,7 +32,7 @@
 //     the terminal takes over.
 // What none of this covers is this process frozen (suspended, stopped in a
 // debugger): the kernel still queues the relay's connection and frame, nothing
-// here reads them, and a permission request waits the relay's full 110 s.
+// here reads them, and a permission request waits the relay's full 113 s.
 //
 // What we write back is a small JSON line (`{"behavior":"deny","message":…,
 // "interrupt":…,"stop":…}`). Turning that into the documented hookSpecificOutput
@@ -66,7 +66,7 @@ use crate::tell::{self, Word};
 use crate::trap::Met;
 use crate::{undo, Shared};
 
-/// Slightly under nobi-hook's own 110 s wait, so we always answer first.
+/// Slightly under nobi-hook's own 113 s wait, so we always answer first.
 pub(crate) const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
 /// How long the island gets to say "the card is up" (or "it is queued").
 const ACK_TIMEOUT: Duration = Duration::from_millis(800);
@@ -1281,8 +1281,9 @@ fn as_a_request(payload: &mut Value, input: Value) {
     payload["tool_input"] = input;
 }
 
-/// The relay gives up on a call it holds this long after the island does.
-const HOLD_SLACK: Duration = Duration::from_secs(2);
+/// The relay gives up on a call it holds this long after the island does. Some agents run the call then: on a machine
+/// with its hands full the island's word may take a while.
+const HOLD_SLACK: Duration = Duration::from_secs(5);
 
 /// What becomes of a call the island held and nobody answered.
 enum Unanswered {

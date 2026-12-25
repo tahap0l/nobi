@@ -1292,9 +1292,9 @@ that is different, the table says so.
 | An agent is about to run something | The relay waits for one word: a few milliseconds. While many files that a command deletes are kept, up to 2.5 s; with the package check on, up to 3 s for a command that installs. No word within **3 s** (8 s when Nobi asked for more), and the call goes on. |
 | It has run something, or its turn ends | The relay asks for a message from you, or a stop: a few milliseconds, **1.5 s** at most. |
 | Any other event | Connect, write, exit, within **2 s**. |
-| Nobi is frozen | The same ends hold, and a permission request waits the relay's full **110 s** before the terminal asks. |
+| Nobi is frozen | The same ends hold, and a permission request waits the relay's full **113 s** before the terminal asks. |
 | The island can't show the card | It has **800 ms** to confirm that the card is on screen or queued. After that the request goes back to the terminal, and a card confirmed too late leaves the island. |
-| Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **110 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
+| Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **113 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the card leaves the island at once, and the history says **Answered elsewhere**. |
 | Qwen Code | It waits **60 s** at most for a hook, so the island lets go after 55 s and Qwen asks in its own window. |
 | An agent that wouldn't have asked, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. Up to forty of these wait, as nobody else would ask. When the island can't show the card, or Nobi is paused or closed, the call goes on. |

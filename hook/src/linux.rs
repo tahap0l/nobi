@@ -19,7 +19,7 @@ use std::time::Duration;
 /// How long a connect may wait for room in the app's listen queue. A Nobi that
 /// is suspended or stuck accepts nothing, and Linux makes a connect to a full
 /// queue wait for as long as the socket's send timeout lets it — without one,
-/// for the event's whole budget (110 s for a permission request). The same
+/// for the event's whole budget (113 s for a permission request). The same
 /// 300 ms Windows gives a busy pipe.
 const CONNECT_WAIT: Duration = Duration::from_millis(300);
 

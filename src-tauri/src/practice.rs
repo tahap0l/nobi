@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use tauri::AppHandle;
 
 use crate::i18n::pick;
-use crate::settings::{self, Settings};
+use crate::settings::Settings;
 
 /// What the island reads on a request that is practice, and on no other.
 pub const MARK: &str = "nobi_practice";
@@ -121,7 +121,7 @@ fn request(session: &str) -> Value {
 
 /// Hands `payload` to the relay the way an agent does, and waits until it is done with it.
 fn tell(event: &str, payload: &Value) -> Result<(), String> {
-    let mut relay = crate::sys::command(settings::hook_exe_path());
+    let mut relay = crate::hooks::own_relay();
     relay.arg(event).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut child = crate::quiet_spawn(&mut relay).spawn().map_err(|e| e.to_string())?;
     if let Some(mut stdin) = child.stdin.take() {

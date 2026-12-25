@@ -887,6 +887,14 @@ pub(crate) fn relay_ready() -> bool {
     settings::hook_exe_path().is_file()
 }
 
+/// The relay as Nobi itself runs it. Started from Cursor's terminal or by Devin, Nobi has their variables, and with them
+/// the relay would take what it is told for theirs (hook/src/foreign.rs).
+pub(crate) fn own_relay() -> std::process::Command {
+    let mut relay = crate::sys::command(settings::hook_exe_path());
+    relay.env_remove("CURSOR_VERSION").env_remove("DEVIN_PROJECT_DIR");
+    relay
+}
+
 /// Writes the change previewed under `key`, if it is one for `file` and
 /// `install` and the file still holds what it was made from.
 pub(crate) fn apply_reviewed(key: &str, install: bool, file: &Path) -> Result<Option<String>, String> {
@@ -1552,6 +1560,13 @@ mod tests {
 
     fn merged(existing: &Value, events: &[String]) -> Value {
         with_events(existing, events).unwrap()
+    }
+
+    #[test]
+    fn whoever_started_nobi_is_not_taken_for_who_speaks_to_its_relay() {
+        let relay = own_relay();
+        let without: Vec<_> = relay.get_envs().filter(|(_, value)| value.is_none()).map(|(name, _)| name).collect();
+        assert!(["CURSOR_VERSION", "DEVIN_PROJECT_DIR"].iter().all(|name| without.contains(&std::ffi::OsStr::new(name))));
     }
 
     #[test]

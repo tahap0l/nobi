@@ -1309,7 +1309,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
     let nonce = format!("{:x}-{}", audit::now_ms(), std::process::id());
     let payload = serde_json::json!({ "hook_event_name": pipe::PING_EVENT, "nonce": nonce, "cwd": "." }).to_string();
     let started = Instant::now();
-    let mut command = sys::command(&exe);
+    let mut command = hooks::own_relay();
     if let Some(provider) = provider {
         command.args(provider.told_by());
     }
