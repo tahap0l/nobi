@@ -212,9 +212,9 @@ async function main() {
   } else {
     // Requests still waiting when the island (re)loaded come back first, without
     // the greeting: Claude Code is waiting on them. So does a card whose
-    // hook event came in while the island booted: the greeting would fold it away.
+    // hook event came in while the island booted, and a script's question: the greeting would fold it away.
     const restored = IS_TAURI ? await restorePending(island) : 0;
-    if (!restored && !State.approvals.length) island.launch();
+    if (!restored && !State.approvals.length && !State.waitingAsk) island.launch();
   }
 
   if (!IS_TAURI) {
