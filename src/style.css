@@ -2830,6 +2830,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-status:empty { display: none; }
 .asst-status[data-kind="ok"] { color: var(--green-ink); }
 .asst-status[data-kind="error"] { color: var(--red-ink); }
+.asst-next { margin-top: var(--s-1); color: var(--muted); }
+.asst-next .btn { margin-left: var(--s-1); }
 
 .asst-answer { display: flex; flex-direction: column; padding: 14px 8px 6px 17px; border-radius: var(--r-card); background: var(--sunk); }
 .asst-answer-text {

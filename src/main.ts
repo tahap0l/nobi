@@ -25,7 +25,7 @@ import { markNewsSeen } from "./core/news";
 import type { WorktreeLeft } from "./core/launcher";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
-import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
+import { colon, dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
@@ -141,7 +141,7 @@ async function main() {
   await onEvent<WorktreeLeft>("worktree-left", (tree) => {
     const { name, gone, branch, commits } = tree;
     if (!gone) island.says(t("fl.treeStays", { name }), "warn");
-    else island.says(branch ? `${name}: ${t("wt.branchStays", { branch, n: commits })}` : t("fl.treeGone", { name }), "ok");
+    else island.says(branch ? name + colon() + t("wt.branchStays", { branch, n: commits }) : t("fl.treeGone", { name }), "ok");
   });
 
   await onEvent<null>("screen-changed", () => void Bridge.reposition());

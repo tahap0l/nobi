@@ -433,7 +433,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       const said = t("as.started", { agent: its.name, place: own ? `${name} · ${own}` : name });
       const connected = State.hooks?.[its.id as keyof typeof State.hooks] !== false;
       const connect = h("button", { type: "button", class: "btn btn-small", text: t("empty.install"), onclick: () => host.openSettings("ajanlar") });
-      host.say(connected ? said : `${said} ${t("as.notConnected")}`, "ok", ...(connected ? [] : [connect]));
+      host.say(said, "ok", ...(connected ? [] : [h("div", { class: "asst-next" }, t("as.notConnected"), " ", connect)]));
       void askPlace(in_);
       return { ok: true, stays: !connected };
     } catch (err) {

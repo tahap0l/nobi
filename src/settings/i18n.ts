@@ -408,8 +408,8 @@ const M = {
   "grants.back": ["Yine sorsun", "Ask again"],
   "hk.cardTitle": ["Her yerde çalışanlar", "Anywhere on your computer"],
   "hk.wayland": [
-    "Wayland'de masaüstünün kendi kısayol ayarına şunları ver: nobi toggle, nobi assistant, nobi look, nobi deny, nobi stop, nobi mascot.",
-    "On Wayland, give your desktop's own shortcuts these commands: nobi toggle, nobi assistant, nobi look, nobi deny, nobi stop, nobi mascot.",
+    "Wayland'de masaüstünün kendi kısayol ayarına şunları ver: nobi toggle, nobi launch, nobi assistant, nobi look, nobi deny, nobi stop, nobi mascot.",
+    "On Wayland, give your desktop's own shortcuts these commands: nobi toggle, nobi launch, nobi assistant, nobi look, nobi deny, nobi stop, nobi mascot.",
   ],
   "hk.subtitle": ["Her pencerede çalışan kısayollar ve Nobi'nin içindeki tuşlar", "Shortcuts that work in any window, and the keys inside Nobi"],
   "voice.title": ["Konuşma", "Voice"],
@@ -663,8 +663,8 @@ const M = {
   ],
   "claude.ev.PostCompact": ["Bağlam sıkıştırıldı.", "The context was compacted."],
   "claude.statusLineTaken": [
-    "Kendi durum satırın duruyor; onun limitleri görünmez.",
-    "Your own status line stays, so its limits don't show.",
+    "Kendi durum satırın duruyor; Claude Code'un limitleri görünmez.",
+    "Your own status line stays, so Claude Code's limits don't show.",
   ],
   "claude.modOff": [
     "Nobi eklentisi Claude Code'da kapalı: bekleyen oturuma yazdığın doğrudan gitmez.",

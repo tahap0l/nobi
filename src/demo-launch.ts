@@ -28,6 +28,8 @@ export function pretendLaunch(params: URLSearchParams, web: string): void {
     ? [{ id: "1", name: L("Ekran Görüntüsü 12.png", "Screenshot 12.png"), what: "picture" }, { id: "2", name: "checkout-spec.md", what: "file" }]
     : [];
   IslandBridge.launchFiles = async () => files;
+  // `&apart`: they aren't connected, so what starts wouldn't show.
+  if (params.has("apart")) State.hooks = { claude: false, codex: false, gemini: false, opencode: false } as typeof State.hooks;
   IslandBridge.launchPickFolder = async () => null;
   IslandBridge.worktreeOf = async (folder) => left.find((it) => folder.startsWith(it.path)) ?? tree(folder.split("\\").pop() ?? "", "codex", 1);
   IslandBridge.worktreeLook = async () => ({ files: 2, commits: 1 });
