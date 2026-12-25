@@ -152,14 +152,16 @@ pub fn launch_files(open: bool) -> Vec<Shown> {
     shown()
 }
 
-#[tauri::command(async)]
-pub fn launch_files_pick(app: AppHandle) {
-    let to = app.clone();
+/// The system's picker. It comes back once that is closed.
+#[tauri::command]
+pub async fn launch_files_pick(app: AppHandle) {
+    let (tell, told) = tokio::sync::oneshot::channel();
     let dialog = app.dialog().file().set_title(pick("Files for the agent", "Ajan için dosyalar"));
     dialog.pick_files(move |files| {
-        let paths = files.unwrap_or_default().into_iter().filter_map(|file| file.into_path().ok()).collect();
-        take(&to, paths);
+        let _ = tell.send(files);
     });
+    let files = told.await.ok().flatten().unwrap_or_default();
+    take(&app, files.into_iter().filter_map(|file| file.into_path().ok()).collect());
 }
 
 /// Something was pasted: a file with its `name` and what is in it, in base64. Without one the page wasn't told what it is
