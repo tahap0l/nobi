@@ -551,6 +551,31 @@ static KEPT: LazyLock<String> = LazyLock::new(|| format!(r#"{SELF_DIRS}[\\/]*und
 /// or a web request may send data out. One list for commands and WebFetch.
 const EXFIL_HOSTS: &str = r"pastebin\.com|transfer\.sh|webhook\.site|requestbin|pipedream\.net|discord(app)?\.com/api/webhooks|api\.telegram\.org|interact\.sh|oast\.(fun|me|site|live|pro|online)|oastify\.com|burpcollaborator|ngrok\.(io|app|dev)|ngrok-free\.(app|dev)|trycloudflare\.com|\bloca\.lt\b|\bserveo\.net\b|\blocalhost\.run\b|requestcatcher\.com|beeceptor\.com|hastebin\.com|\bpaste\.ee\b|\b0x0\.st\b";
 
+/// Where the agents that came after OpenCode keep their hooks, plugins and settings
+/// (src-tauri/src/agent_hooks/table.rs). `slash`: what stands between two folders; `inside`:
+/// what follows a folder whose every file counts.
+fn newer_agents_files(slash: &str, inside: &str) -> String {
+    let set = |name: &str| format!(r"(\$\{{?|\$env:|%){name}[}}%]?");
+    let config = format!(r"(\.config|{})", set("xdg_config_home"));
+    [
+        format!(r"(\.grok|{}){slash}(hooks{inside}|config\.toml)", set("grok_home")),
+        format!(r"\.kiro{slash}hooks{inside}"),
+        format!(
+            r"(\.(codebuddy|commandcode|qoder|factory|augment)|{}){slash}(settings|hooks)(\.local)?\.json",
+            set("codebuddy_config_dir")
+        ),
+        format!(r"\.zcode{slash}cli{slash}config\.json"),
+        format!(r"(\.kimi-code|{}){slash}config\.toml", set("kimi_code_home")),
+        format!(r"(\.vibe|{}){slash}(hooks|config)\.toml", set("vibe_home")),
+        // Goose, and whoever else takes plugins from there.
+        format!(r"\.agents{slash}plugins{inside}"),
+        format!(r"(\.pi{slash}agent|{}){slash}extensions{inside}", set("pi_coding_agent_dir")),
+        format!(r"({config}{slash}(kilo|mimocode)|{}{slash}config){slash}plugins?{inside}", set("mimocode_home")),
+        format!(r"({config}|appdata{slash}roaming|{}){slash}devin{slash}config\.json", set("appdata")),
+    ]
+    .join("|")
+}
+
 /// Ways of putting something in a file that a pattern can see in front of the
 /// path; the reading of the command knows many more.
 const WRITE_VERBS: &str = r"(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|copy-item|move-item|\bsed\s+(-\w+\s+)*-i|\bperl\s+-\w*i|new-item|\bni\b|\bdel\b|\berase\b|\brm\b|\brmdir\b|\brd\b|remove-item|\bri\b|\bren\b|rename-item|\bmklink\b|\bln\b|\bchmod\b|\bchown\b|\bchgrp\b|\bchattr\b|\bicacls\b|\battrib\b|\btakeown\b|\btruncate\b|\bunlink\b|\bshred\b|\binstall\b|\bditto\b|\brsync\b|\bscp\b|\bxcopy\b|\brobocopy\b|\bdd\b[^\n;&|]*\bof=|\bcurl(\.exe)?\b[^\n;&|]*\s(-\w*o|--output)\b|\bgit(\.exe)?\b[^\n;&|]*\s--output(=|\s)|\bwget\b[^\n;&|]*\s(-\w*O|--output-document)|-outfile\b)";
@@ -772,7 +797,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_AGENT_HOOKS,
             Tag::None,
             &format!(
-                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|(\.(gemini|qwen)|(\$\{{?|\$env:|%)qwen_home[}}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|(\$\{{?|\$env:|%)copilot_home[}}%]?)[\\/]+(\.[\\/]+)*hooks\b|\.gemini[\\/]+(\.[\\/]+)*config[\\/]+(\.[\\/]+)*hooks\.json|(\.config|(\$\{{?|\$env:|%)xdg_config_home[}}%]?)[\\/]+(\.[\\/]+)*(amp|opencode)[\\/]+(\.[\\/]+)*plugins?\b)"
+                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|(\.(gemini|qwen)|(\$\{{?|\$env:|%)qwen_home[}}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|(\$\{{?|\$env:|%)copilot_home[}}%]?)[\\/]+(\.[\\/]+)*hooks\b|\.gemini[\\/]+(\.[\\/]+)*config[\\/]+(\.[\\/]+)*hooks\.json|(\.config|(\$\{{?|\$env:|%)xdg_config_home[}}%]?)[\\/]+(\.[\\/]+)*(amp|opencode)[\\/]+(\.[\\/]+)*plugins?\b|{})",
+                newer_agents_files(r"[\\/]+(\.[\\/]+)*", r"\b")
             ),
         ),
         rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys")
@@ -1165,7 +1191,11 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             // `$CLAUDE_CONFIG_DIR` (also `${…}`, `%…%`, `$env:…`) is where Claude
             // Code keeps what is otherwise in ~/.claude.
-            r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|(\.(gemini|qwen)|qwen_home[}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|copilot_home[}%]?)[\\/]+hooks[\\/]+[^\s\\/]+\.json|\.gemini[\\/]+config[\\/]+hooks\.json|(\.config|xdg_config_home[}%]?)[\\/]+(amp|opencode)[\\/]+plugins?[\\/]+[^\s\\/]+\.[jt]s",
+            &format!(
+                "{}|{}",
+                newer_agents_files(r"[\\/]+(\.[\\/]+)*", r"[\\/]+\S+\.(json|[jt]s)\b"),
+                r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|(\.(gemini|qwen)|qwen_home[}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|copilot_home[}%]?)[\\/]+hooks[\\/]+[^\s\\/]+\.json|\.gemini[\\/]+config[\\/]+hooks\.json|(\.config|xdg_config_home[}%]?)[\\/]+(amp|opencode)[\\/]+plugins?[\\/]+[^\s\\/]+\.[jt]s"
+            ),
         ),
 
         // The neighbours of what is known above: another program, the same act.
@@ -1900,8 +1930,13 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             // home folder's `.gemini` or `$GEMINI_CLI_HOME/.gemini`, and a project's;
             // Qwen Code in `.qwen` or `$QWEN_HOME`. Copilot CLI reads every file in
             // its hooks folder, Antigravity a hooks.json under `.gemini/config`, and
-            // Amp and OpenCode run whatever is in their plugins folder.
-            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])(\.(gemini|qwen)|(\$\{?|\$env:|%)qwen_home[}%]?)[\\/]settings\.json$|(^|[\\/])(\.copilot|(\$\{?|\$env:|%)copilot_home[}%]?)[\\/]hooks[\\/][^\\/]+\.json$|(^|[\\/])\.gemini[\\/]config[\\/]hooks\.json$|(^|[\\/])(\.config|(\$\{?|\$env:|%)xdg_config_home[}%]?)[\\/](amp|opencode)[\\/]plugins?[\\/]",
+            // Amp and OpenCode run whatever is in their plugins folder. For those that came
+            // later: `newer_agents_files`.
+            &format!(
+                r"(^|[\\/])({})($|[\\/])|{}",
+                newer_agents_files(r"[\\/]", r"[\\/].*"),
+                r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])(\.(gemini|qwen)|(\$\{?|\$env:|%)qwen_home[}%]?)[\\/]settings\.json$|(^|[\\/])(\.copilot|(\$\{?|\$env:|%)copilot_home[}%]?)[\\/]hooks[\\/][^\\/]+\.json$|(^|[\\/])\.gemini[\\/]config[\\/]hooks\.json$|(^|[\\/])(\.config|(\$\{?|\$env:|%)xdg_config_home[}%]?)[\\/](amp|opencode)[\\/]plugins?[\\/]"
+            ),
         ),
         rule(
             "ssh",
@@ -2781,6 +2816,21 @@ const IN_HOME: &[&str] = &[
     ".gemini/config/hooks.json",
     ".config/amp/plugins/nobi.ts",
     ".config/opencode/plugins/nobi.js",
+    ".config/kilo/plugins/nobi.js",
+    ".config/mimocode/plugins/nobi.js",
+    ".pi/agent/extensions/nobi.js",
+    ".grok/hooks/nobi.json",
+    ".codebuddy/settings.json",
+    ".zcode/cli/config.json",
+    ".kimi-code/config.toml",
+    ".vibe/hooks.toml",
+    ".commandcode/settings.json",
+    ".agents/plugins/nobi/hooks/hooks.json",
+    ".qoder/settings.json",
+    ".kiro/hooks/nobi.json",
+    ".config/devin/config.json",
+    ".factory/settings.json",
+    ".augment/settings.json",
     ".config/nobi/settings.json",
     ".local/share/nobi/bin/nobi-hook",
     ".local/state/nobi/nobi.sock",
@@ -2894,6 +2944,25 @@ const PLACE_NAMES: &[&str] = &[
     ".copilot",
     "amp",
     "opencode",
+    "kilo",
+    "mimocode",
+    ".pi",
+    "extensions",
+    ".grok",
+    ".codebuddy",
+    ".zcode",
+    "cli",
+    "config.json",
+    ".kimi-code",
+    ".vibe",
+    "hooks.toml",
+    ".commandcode",
+    ".agents",
+    ".qoder",
+    ".kiro",
+    "devin",
+    ".factory",
+    ".augment",
     "nobi.json",
     "nobi.ts",
     "nobi.js",
