@@ -2378,7 +2378,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "Nie udało się zainstalować Nobi {v}; twoja wersja nadal tu jest. Nową możesz zainstalować ze strony wydań. Szczegóły są w pliku dziennika.",
   "Tell me about new versions": "Powiadamiaj o nowych wersjach",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "Raz dziennie pyta GitHub o numer najnowszego wydania i pokazuje nowsze na wyspie. Nic więcej nie jest wysyłane i nic nie instaluje się samo.",
-  "Installed from the Microsoft Store? The Store brings the update.": "Masz Nobi z Microsoft Store? Aktualizację przyniesie Store.",
   "Files": "Pliki",
   "All plain text; they open in File Explorer.": "Wszystkie to zwykły tekst; otwierają się w Eksploratorze plików.",
   "All plain text; they open in Finder.": "Wszystkie to zwykły tekst; otwierają się w Finderze.",

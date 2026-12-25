@@ -114,7 +114,6 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run check:talk` | The mascot's bubble in a real browser with a pretended Rust: what leaves with a question. Passwords stay here, a question keeps to the file it was put with, nobody hears what was said with another account or with a model on this computer. Half a minute. |
 | `npm run check:mascot` | The mascot on the desktop in a real browser with a pretended Rust: that it moves once its user has chosen that, though the system asks for less movement, and keeps still when nobody has; when it falls asleep; that a mouse which only lies there keeps it from nothing; what a hand on it does. A good minute. |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
-| `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
 | `npm run pack:linux` | Linux: builds the `.deb` and the AppImage into `release/`. |
 | `npm run icons` | Draws the app's icons (`src/baykus/app-icon.ts`) with a headless browser from a running dev server and packs them into `src-tauri/icons`, and the browser extension's. |

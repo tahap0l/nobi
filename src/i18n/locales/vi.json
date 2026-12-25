@@ -2034,7 +2034,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "Không cài được Nobi {v}; phiên bản bạn đang có vẫn còn. Bạn có thể cài bản mới từ trang phát hành. Chi tiết nằm trong tệp nhật ký.",
   "Tell me about new versions": "Báo cho tôi khi có phiên bản mới",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "Mỗi ngày hỏi GitHub một lần số của bản phát hành mới nhất và hiện bản mới hơn trên đảo. Không gửi gì khác, và không có gì tự cài.",
-  "Installed from the Microsoft Store? The Store brings the update.": "Cài từ Microsoft Store? Store sẽ mang bản cập nhật đến.",
   "Files": "Tệp",
   "All plain text; they open in File Explorer.": "Đều là văn bản thuần; mở trong File Explorer.",
   "All plain text; they open in Finder.": "Đều là văn bản thuần; mở trong Finder.",

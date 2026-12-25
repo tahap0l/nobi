@@ -2041,7 +2041,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "無法安裝 Nobi {v}；你現有的版本仍在。你可以從發布頁面安裝新版本。詳情見記錄檔。",
   "Tell me about new versions": "有新版本時通知我",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "每天向 GitHub 查詢一次最新版本號，有新版本時顯示在浮島上。不會傳送其他內容，也不會自行安裝。",
-  "Installed from the Microsoft Store? The Store brings the update.": "從 Microsoft Store 安裝的？更新由 Store 提供。",
   "Files": "檔案",
   "All plain text; they open in File Explorer.": "都是純文字，在檔案總管中開啟。",
   "All plain text; they open in Finder.": "都是純文字，在 Finder 中開啟。",

@@ -2039,7 +2039,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "Nobi {v} 버전을 설치하지 못했습니다. 지금 버전은 그대로 있습니다. 새 버전은 릴리스 페이지에서 설치할 수 있습니다. 자세한 내용은 로그 파일에 있습니다.",
   "Tell me about new versions": "새 버전 알리기",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "하루에 한 번 GitHub에 최신 릴리스 번호를 묻고, 더 새로운 것이 있으면 아일랜드에 보여 줍니다. 다른 것은 보내지 않으며, 저절로 설치되지도 않습니다.",
-  "Installed from the Microsoft Store? The Store brings the update.": "Microsoft Store에서 설치했나요? 업데이트는 Store가 가져옵니다.",
   "Files": "파일",
   "All plain text; they open in File Explorer.": "모두 일반 텍스트이며 파일 탐색기에서 열립니다.",
   "All plain text; they open in Finder.": "모두 일반 텍스트이며 Finder에서 열립니다.",

@@ -1820,10 +1820,6 @@ const M = {
     "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.",
   ],
   "about.updateNotify": ["Yeni sürüm çıkınca haber ver", "Tell me about new versions"],
-  "about.updateStore": [
-    "Microsoft Store'dan kurduysan güncellemeyi Store getirir.",
-    "Installed from the Microsoft Store? The Store brings the update.",
-  ],
   "about.files": ["Ayarlar ve dosyalar", "Settings and files"],
   "about.log": ["Günlük", "Log file"],
   "about.data": ["Veri klasörü", "Data folder"],

@@ -2050,7 +2050,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "Nobi {v} kon niet worden geïnstalleerd; je huidige versie is er nog. Je kunt de nieuwe installeren via de pagina met releases. De details staan in het logbestand.",
   "Tell me about new versions": "Laat me nieuwe versies weten",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "Vraagt GitHub eens per dag om het nummer van de nieuwste release en toont een nieuwere op het eiland. Verder wordt er niets verstuurd, en niets installeert zichzelf.",
-  "Installed from the Microsoft Store? The Store brings the update.": "Geïnstalleerd via de Microsoft Store? Dan brengt de Store de update.",
   "Files": "Bestanden",
   "All plain text; they open in File Explorer.": "Allemaal platte tekst; ze openen in Verkenner.",
   "All plain text; they open in Finder.": "Allemaal platte tekst; ze openen in Finder.",

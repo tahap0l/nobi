@@ -25,6 +25,8 @@ and commands too.
 - **The code signing policy** and its page on the website. They spoke of signed Windows installers, and there never
   was one: releases go out without a code signature, as before. The guide says [how to check a
   download](docs/install.md#2-download-and-verify).
+- **Windows: the line about the Microsoft Store** in **Settings → About**. Nobi was never there, and the way to it goes
+  from the repository.
 
 ## [4.6.4] - 2026-12-25
 

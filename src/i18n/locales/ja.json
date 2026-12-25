@@ -2049,7 +2049,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "Nobi {v} をインストールできませんでした。今のバージョンはそのまま残っています。リリースページから新しいものをインストールできます。詳細はログファイルにあります。",
   "Tell me about new versions": "新しいバージョンを知らせる",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "1日 1回、GitHub に最新リリースの番号を問い合わせ、新しいものがあればアイランドに表示します。ほかには何も送らず、勝手にインストールすることもありません。",
-  "Installed from the Microsoft Store? The Store brings the update.": "Microsoft Store からインストールした場合は、Store が更新します。",
   "Files": "ファイル",
   "All plain text; they open in File Explorer.": "すべてただのテキストで、エクスプローラーで開きます。",
   "All plain text; they open in Finder.": "すべてただのテキストで、Finder で開きます。",

@@ -1371,7 +1371,6 @@ code.path,
 /* The third-party licence texts, as plain text. */
 .notices { max-height: min(52vh, 460px); margin-top: 12px; padding: 13px 16px; color: var(--text-2); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.update-how { margin: 9px 0 0; }
 .update-notify { margin-top: 12px; }
 /* An update on its way: what it is doing, and how much of it is here. */
 .update-run { display: grid; gap: 11px; padding: 16px 18px; border-radius: 18px; background: var(--sunk); }

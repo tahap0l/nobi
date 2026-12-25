@@ -2000,7 +2000,6 @@
   "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.": "Nobi {v} tidak bisa dipasang; versi yang kamu punya masih ada. Kamu bisa memasang yang baru dari halaman rilis. Detailnya ada di file log.",
   "Tell me about new versions": "Beri tahu aku tentang versi baru",
   "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.": "Menanyakan nomor rilis terbaru ke GitHub sekali sehari dan menampilkan yang lebih baru di pulau. Tidak ada lagi yang dikirim, dan tidak ada yang terpasang sendiri.",
-  "Installed from the Microsoft Store? The Store brings the update.": "Dipasang dari Microsoft Store? Store yang membawa pembaruannya.",
   "Files": "File",
   "All plain text; they open in File Explorer.": "Semuanya teks biasa; terbuka di File Explorer.",
   "All plain text; they open in Finder.": "Semuanya teks biasa; terbuka di Finder.",

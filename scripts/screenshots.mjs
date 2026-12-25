@@ -21,8 +21,6 @@
 //                  wide, twice the 760 the README and the website show it at)
 //   NOBI_OUT    output directory, relative to the repo root (default docs/media);
 //                  with it nothing is written for the website
-//   NOBI_FORMAT png, for a place that takes no WebP (the Microsoft Store); use it
-//                  with NOBI_OUT
 //
 // Dependency-free on purpose: Node built-ins and the Edge that ships with Windows
 // (browser.mjs drives it).
@@ -53,7 +51,6 @@ const outRoot = resolve(root, process.env.NOBI_OUT || "docs/media");
 
 const base = (process.env.NOBI_URL || "http://127.0.0.1:1420").replace(/\/*$/, "/");
 const scale = process.env.NOBI_SCALE ? Number(process.env.NOBI_SCALE) : null;
-const format = process.env.NOBI_FORMAT === "png" ? "png" : "webp";
 const edge = findBrowser();
 
 /** The island panel (PANEL_W × PANEL_H in src/island/layout.ts). */
@@ -113,8 +110,6 @@ const SHOTS = [
   // The installation guide's: a newer version, offered on the island and in About.
   { name: "update", path: "?demo=overview&update=newer", size: ISLAND },
   { name: "settings-update", path: "settings.html?tab=hakkinda&updating=offer", size: SETTINGS },
-  // For the Microsoft Store listing (docs/microsoft-store.md), not the README: made only when named.
-  { name: "settings-prompts", path: "settings.html?tab=prompts", size: SETTINGS, onRequest: true },
   { name: "wizard", path: "settings.html?tab=hosgeldin", size: SETTINGS },
   // The website's link preview (src/baykus/social.ts), one for both languages. A JPEG: every app that
   // shows a preview reads it, and some skip one over 600 KB.
@@ -123,7 +118,7 @@ const SHOTS = [
 /** How wide a picture is, in pixels: twice what the README and the website show it at. */
 const WIDTH = 1520;
 /** By file name: what the browser is asked for. */
-const FORMATS = { png: { format: "png" }, jpg: { format: "jpeg", quality: 92 }, webp: { format: "webp", quality: 86 } };
+const FORMATS = { jpg: { format: "jpeg", quality: 92 }, webp: { format: "webp", quality: 86 } };
 
 /** ?tone= picks the tone, and what a file of it is called after its name. */
 const TONES = { night: "", day: "-day" };
@@ -185,7 +180,6 @@ async function serverUp(url) {
 /** Whether the file starts like the picture its name says it is. */
 function isPicture(file) {
   const head = readFileSync(file).subarray(0, 12).toString("latin1");
-  if (file.endsWith(".png")) return head.startsWith("\x89PNG\r\n\x1a\n");
   return file.endsWith(".jpg") ? head.startsWith("\xff\xd8\xff") : head.startsWith("RIFF") && head.endsWith("WEBP");
 }
 
@@ -333,7 +327,7 @@ async function main() {
         const reducedMotion = !shot.motion;
         const own = shot.file && !process.env.NOBI_OUT;
         const dpr = own ? 1 : (scale ?? WIDTH / shot.size.width);
-        const name = `${shot.name}${shot.once ? "" : TONES[tone]}.${format}`;
+        const name = `${shot.name}${shot.once ? "" : TONES[tone]}.webp`;
         const files = [own ? join(root, shot.file) : join(shot.once ? outRoot : outDir, name)];
         if (shot.site && !process.env.NOBI_OUT) files.push(join(root, "website/public/shots", lang, name));
         for (const file of files) mkdirSync(dirname(file), { recursive: true });
