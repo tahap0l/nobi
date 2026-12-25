@@ -65,22 +65,35 @@ fn hears(win: &WebviewWindow, act: impl Fn() + Send + 'static) {
 #[cfg(target_os = "linux")]
 fn measured_anew(win: &WebviewWindow) {
     use gtk::prelude::WidgetExt;
-    let was = Arc::new(std::sync::Mutex::new(None));
-    for goes_back in [false, true] {
-        let (its, was) = (win.clone(), was.clone());
+    let (tell, told) = std::sync::mpsc::channel();
+    let on_it = |act: fn(&gtk::ApplicationWindow, Option<(i32, i32)>) -> Option<(i32, i32)>, was| {
+        let (its, tell) = (win.clone(), tell.clone());
         let _ = crate::busy::on_main(win, "rescale::measured_anew", move || {
-            let Some(window) = its.gtk_window().ok() else { return };
-            let now = window.size_request();
-            let mut was = was.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !goes_back && now.0 > 1 {
-                *was = Some(now);
-                window.set_size_request(now.0 + 1, now.1);
-            }
-            // Somebody may have given it another size since.
-            if let Some((w, h)) = was.filter(|(w, h)| goes_back && now == (w + 1, *h)) {
-                window.set_size_request(w, h);
-            }
+            let _ = tell.send(its.gtk_window().ok().and_then(|window| act(&window, was)));
         });
-        std::thread::sleep(Duration::from_millis(60));
+        told.recv_timeout(Duration::from_secs(5)).ok().flatten()
+    };
+    let was = on_it(
+        |window, _| {
+            let (w, h) = window.size_request();
+            (w > 1).then(|| window.set_size_request(w + 1, h)).map(|()| (w, h))
+        },
+        None,
+    );
+    let Some((w, h)) = was else { return };
+    // Taken back before GTK has laid it out, it would never have been.
+    for _ in 0..25 {
+        std::thread::sleep(Duration::from_millis(40));
+        if on_it(|window, _| Some((window.allocated_width(), 0)), None).is_none_or(|(now, _)| now > w) {
+            break;
+        }
     }
+    on_it(
+        |window, was| {
+            // Somebody may have given it another size since.
+            let was = was.filter(|(w, h)| window.size_request() == (w + 1, *h));
+            was.inspect(|(w, h)| window.set_size_request(*w, *h))
+        },
+        Some((w, h)),
+    );
 }
