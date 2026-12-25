@@ -24,6 +24,20 @@ test("a movement ends when nobody could see the rest of it, and ends where it sh
   }
 });
 
+test("a frame that is older than what woke it moves nothing", () => {
+  const way = new Tracked(192);
+  way.springTo(680, 0.4, 0.7);
+  way.step(-0.3);
+  assert.equal(way.value, 192);
+  let widest = 0;
+  for (let i = 0; way.animating && i < 300; i++) {
+    way.step(1 / 60);
+    widest = Math.max(widest, way.value);
+  }
+  assert.equal(way.value, 680);
+  assert.ok(widest < 710, `${widest} px`);
+});
+
 test("a pose is exact to a hundredth, a place to what can be seen", () => {
   const s = new Spring(0);
   s.target = 0.1;

@@ -16,6 +16,7 @@ on:
       - src-tauri/tauri.macos.conf.json
       - src-tauri/tauri.windows.conf.json
       - src/baykus/installer-art.ts
+      - src/baykus/lantern-light.ts
       - src/baykus/night.ts
       - scripts/installer-art.mjs
       - scripts/dmg-background.mjs

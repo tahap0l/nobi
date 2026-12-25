@@ -60,6 +60,9 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
   guide](docs/using.md#notices-and-questions-from-your-scripts) the rest.
 - **Your agents can ask you there, too**, in the middle of their work: `nobi mcp` is an MCP server for Claude Code, Codex
   and any other that takes one.
+- **The website shows what Nobi does** instead of telling it: a lantern reads out seven commands an agent wants to run,
+  the real island answers one of them, and a page puts Nobi beside [four others](https://tahap0l.github.io/nobi/compare.html),
+  with what they have and it hasn't. The installers stand in the same light.
 
 ### Fixed
 
@@ -71,6 +74,7 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
 - **Linux: Settings has the keyboard as it opens**, from the island as well. `Tab` and `Esc` went to whatever was behind it.
 - **Grok's sessions carry Grok's name.** Grok Build runs the hooks in Claude Code's settings by itself, so its sessions
   came up as Claude Code's. The same goes for Devin and Cursor's app.
+- **The island no longer flashes up far too large** on a busy computer, for a moment as it opened.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way

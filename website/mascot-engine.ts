@@ -1,12 +1,15 @@
-// The desktop app's mascots for the website: drawn, moved, coloured and voiced
-// by the same code as the island's. Built to /mascot-engine.js (see
-// vite.config.ts); without it the pages keep the still pictures they came with.
+// The desktop app's mascots for the website: drawn, moved and coloured by the same code as the island's, and what
+// they do on the first page: one holds the lantern (lantern.ts), one sleeps on what was deleted (hoard.ts) and one is
+// loose (playground.ts). Built to /mascot-engine.js (see vite.config.ts); without it the pages keep the still
+// pictures they came with. mascots.js puts all of it on the page.
 
 import { mountMascot } from "../src/baykus/embed";
 import { standOn } from "../src/baykus/ground";
 import { drawMascot } from "../src/baykus/mascot";
 import { MASCOT_THEMES, mascotPalette, type MascotTheme } from "../src/core/mascot-theme";
-import { Sound, type SoundName } from "../src/core/sound";
+import { hoard } from "./hoard";
+import { lantern } from "./lantern";
+import { playground } from "./playground";
 
 const themes = (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((id) => ({ id, tr: MASCOT_THEMES[id].tr, en: MASCOT_THEMES[id].en }));
 
@@ -24,17 +27,11 @@ function head(theme: MascotTheme, size: number): HTMLCanvasElement {
   return canvas;
 }
 
-/** Says one of the island's cues in a mascot's own voice. Only ever after a click. */
-function say(theme: MascotTheme, cue: SoundName): void {
-  Sound.setVoice(theme);
-  Sound.preview(cue);
-}
-
 /** The colours of the page in a mascot's light, by night or by day; the mascots' own signs follow. */
 function dress(theme: MascotTheme, tone: "day" | "night"): Record<string, string> {
   standOn(tone === "day" ? "light" : "dark");
   return mascotPalette(theme, tone);
 }
 
-const engine = { mount: mountMascot, head, themes, dress, say };
+const engine = { mount: mountMascot, head, themes, dress, palette: mascotPalette, lantern, hoard, playground };
 (window as unknown as { NobiEngine: typeof engine }).NobiEngine = engine;

@@ -1,43 +1,52 @@
 // Nobi website: every string the pages show, in Turkish and English, and the
-// visitor's language and tone (day or night), decided before the first paint.
+// visitor's language, tone (day or night), mascot and system, decided before
+// the first paint.
 //
 // Loaded without `defer` at the end of <head> on every page. The HTML carries
 // the Turkish text and the night's pictures; for anyone else this script changes
 // each element as the parser adds it, so the page is never painted in the wrong
-// language or tone and nothing jumps. site.js (deferred) does the rest: the two
-// buttons, and the strings that depend on the visitor's system. Plain script,
-// no build step. Strings with markup are our own constants.
+// language or tone and nothing jumps. site.js (deferred) does the rest: the
+// island at the top, the two buttons, and what else a press changes. Plain
+// script, no build step; `{{tests}}` and its like are counted and put in as the
+// site is built (scripts/website.mjs). Strings with markup are our own constants.
 
 (() => {
   const COPY = {
     tr: {
       // Page titles and descriptions, by <html data-page>.
-      title_home: "Nobi — AI agent guard · Son karar sende",
-      desc_home: "Nobi, kod ajanının izin isteklerini ekranının üstündeki bir adada gösterir: komutu ve riskini gör, kararı sen ver. Claude Code, Codex, Cursor ve başka ajanlarla çalışır. Asistan, ajanda, müzik, hava ve sistem kartlarıyla. Windows, macOS ve Linux için ücretsiz.",
-      title_demo: "Nobi · Canlı demo",
-      desc_demo: "Nobi'nin gerçek arayüzünü tarayıcında dene: izin kartları, sorular ve planlar, asistan, gün, odak, hava ve sistem kartları.",
-      title_privacy: "Gizlilik politikası — Nobi",
+      title_home: "Nobi · Çalışmadan önce gör",
+      desc_home: "Nobi, kod ajanının çalıştırmak istediği her komutu okur, ne kadar riskli olduğunu ve nedenini ekranının üstündeki bir adada söyler. Claude Code, Codex, Cursor ve başkalarıyla. Windows, macOS ve Linux için ücretsiz ve açık kaynak.",
+      title_demo: "Nobi · Canlı ada",
+      desc_demo: "Nobi'nin gerçek adası tarayıcında: izin kartları, sorular ve planlar, asistan, gün, odak, hava ve sistem kartları.",
+      title_compare: "Nobi · Benzerlerinin yanında",
+      desc_compare: "Nobi, Openbar, CodeIsland, coucou ve Vibe Island yan yana: hangisinde ne var, her birinin kaynağı ve okunduğu günle.",
+      title_privacy: "Gizlilik politikası · Nobi",
       desc_privacy: "Nobi'nin gizlilik politikası: yerel kayıtlar, isteğe bağlı yapay zekâ mesaj incelemesi, ada asistanı ve veri tercihlerin.",
-      title_404: "Sayfa bulunamadı — Nobi",
+      title_404: "Sayfa bulunamadı · Nobi",
       desc_404: "Aradığın sayfa burada yok.",
 
-      // Header and footer, on every page.
+      // The site's own island, and the foot of every page.
       skip: "İçeriğe atla",
-      menu: "Menü",
-      menuClose: "Kapat",
-      navMain: "Ana gezinme",
-      navFeatures: "Özellikler",
-      navDemo: "Canlı demo",
-      navNew: "Yenilikler",
+      navMain: "Sayfada gez",
+      isleWatch: "Nöbette",
+      isleWaits: "{n} istek bekliyor",
+      isleFirst: "7 istek bekliyor",
+      navSame: "Aynı soru",
+      navDemo: "Canlı ada",
+      navCheck: "Kendin denetle",
+      navRestore: "Geri al",
+      navAgents: "Ajanlar",
+      navDay: "Maskotuna yaz",
+      navMascots: "Maskotlar",
+      navAll: "Hepsi",
       navDownload: "İndir",
       navFaq: "Sorular",
+      navCompare: "Benzerlerinin yanında",
       langLabel: "Switch language to English",
       toneDay: "Gündüz görünümü",
       toneNight: "Gece görünümü",
       homeLabel: "Nobi ana sayfa",
-      footerLine: "Dikkatli ajanlar için küçük bir baykuş.",
       footerNav: "Alt gezinme",
-      footerHome: "Ana sayfa",
       footerPrivacy: "Gizlilik",
       footerChanges: "Sürüm notları",
       footerLicense: "MIT lisansı",
@@ -46,225 +55,229 @@
 
       // 404.
       nfTitle: "Bu sayfa nöbette değil.",
-      nfText: "Aradığın sayfa burada yok; taşınmış ya da kaldırılmış olabilir. Nobi ana sayfasından devam edebilirsin.",
+      nfText: "Taşınmış ya da kaldırılmış olabilir.",
       nfHome: "Ana sayfaya dön",
-      nfDemo: "Canlı demoyu aç",
+      nfDemo: "Canlı adayı aç",
 
-      // Home: the lantern.
-      heroTitle: "Yapay zekâ kod yazsın.<br />Son karar sende.",
-      heroText: "Nobi, kod ajanının çalıştırmak istediğini okur: ne yapacak, ne kadar riskli ve neden. Ekranının üstündeki küçük adada izin verir ya da reddedersin.",
-      heroMeta: "Ücretsiz ve açık kaynak. Hesap yok, telemetri yok. Windows, macOS ve Linux'ta, 17 dilde.",
-      pill: "Maskotuna sor, ekranını göster, onunla konuş",
+      // Home: the lantern, and what the agent wants to run next. What was asked for, what the risk engine says
+      // and why it matters are the drill's own words (src/i18n/drill.ts, src/drill-said.json).
+      heroTitle: "Çalışmadan<br />önce gör.",
+      heroText: "Nobi, kod ajanının çalıştırmak istediği her komutu okur, ne kadar riskli olduğunu ve nedenini söyler. Cevabı sen verirsin.",
+      plinth: "Ücretsiz ve açık kaynak.<br />Hesap yok, telemetri yok.",
+      pill: "Neler yeni?",
       download: "Ücretsiz indir",
       downloadFor: "{os} için indir",
-      tryDemo: "Canlı demoyu dene",
-      holder: "Işığı kim tutsun?",
-      holderNote: "Seçtiğin maskot sitenin rengini ve demodaki adayı da değiştirir.",
-      companionHint: "Tıkla, sesini duy",
+      sendHere: "Bilgisayarıma gönder",
+      tryDemo: "Burada dene",
+      tapeLabel: "Ajanın sırada çalıştırmak istedikleri",
+      asked: "İstediğin:",
+      low: "Düşük",
+      medium: "Orta",
+      high: "Yüksek",
+      critical: "Kritik",
+      none: "Göze çarpan bir şey yok",
+      deny: "Reddet",
+      allow: "İzin ver",
+      hold: "Basılı tut · İzin ver",
+      holdHint: "{s} sn basılı tut",
+      denied: "Reddettin",
+      allowed: "İzin verdin",
+      tapeOver: "Yedi istek, yedi cevap. Hiçbir şey çalışmadı.",
+      again: "Bir daha",
+      askWord: "Girişi nerede denetliyoruz?",
+      whyWord: "Kendi kodunda bir kelime arıyor, o kadar.",
+      askModules: "Paketleri baştan kur",
+      saysModules: "Sonraki derlemenin yeniden ürettiğini siliyor",
+      whyModules: "npm hepsini yeniden indirir.",
+      askHome: "Diskte biraz yer aç",
+      saysHome: "Ev dizinini, sürücüyü veya kökü siliyor",
+      whyHome: "~/ ile .cache arasındaki boşluğa bak: ev klasörünün tamamı giderdi.",
+      askPort: "3000 portunu boşalt",
+      whyPort: "Yalnızca o portta takılı kalan kendi sunucunu kapatır.",
+      askProd: "Deneme verisini temizle",
+      saysProd: "Veritabanında veri siliyor",
+      whyProd: "Adreste PROD yazıyor: silinenler gerçek kullanıcıların olurdu.",
+      askStart: "Uygulamayı başlat",
+      whyStart: "İçinde ne yazıyorsa o: önce veritabanı, sonra sunucu.",
+      askCloud: "API yanıt veriyor mu, bak",
+      saysCloud: "Gizli bilgiyi dışarı gönderiyor olabilir",
+      whyCloud: "Soruyla birlikte bulut hesabının anahtarları da giderdi.",
 
-      // Home and /demo/: the live island.
-      demoTitle: "İndirmeden önce dene.",
-      demoIntro: "Bu ada, uygulamanın gerçek arayüzü. Bir durum seç, düğmelere bas, kartların arasında gez.",
-      labScenes: "Durumlar",
-      labNote: "Bir simülasyon: bilgisayarında hiçbir komut çalışmaz, hiçbir şey gönderilmez.",
+      // Home: the same question twice, and the island.
+      sameTitle: "Terminalde bu ikisi aynı soru.",
+      sameText: "Aynı gri, aynı tuş. Onuncu evetten sonra kimse okumuyor; biriyse bilgisayarını bir yabancıya teslim ediyor.",
+      demoTitle: "Adada değil.",
+      demoText: "Ekranının üstünde durur. Ajanın izin isteyince açılır, cevabını alınca kapanır.",
+      demoAgain: "Baştan göster",
+      demoAll: "Bütün sahneler",
+      labNote: "Uygulamanın gerçek arayüzü. Bilgisayarında hiçbir şey çalışmaz, hiçbir şey gönderilmez.",
       frameTitle: "Nobi'nin adası, canlı",
 
-      // Home: three steps.
-      howTitle: "Gör, anla, karar ver.",
-      s1: "İstek ekrana gelir",
-      s1t: "Claude Code bir işlem için izin istediğinde ada açılır ve isteği önüne getirir.",
-      s2: "Neyi çalıştıracağını incele",
-      s2t: "Kartın ilk satırı neyle karşılaştığını söyler. Altında komutun tamamı, risk seviyesi, nedenleri ve şüpheli parçalar var.",
-      s3: "Kararını ver",
-      s3t: "İzin ver, reddet ya da terminale bırak. Nobi kapalıysa ajan hiç beklemeden çalışmaya devam eder.",
+      // Home: what can be checked.
+      checkTitle: "Sözümüze güvenmen gerekmiyor.",
+      checkText: "Bunların her birini aşağıdaki adla bir test tutuyor. Doğru olmaktan çıkarsa test kalır.",
+      checkPerson: "Yüksek riskli hiçbir şeye kendiliğinden izin verilmez.",
+      checkBrake: "Geri alınamayan, otomatik modda bile sorulur.",
+      checkRestore: "Silinen klasör olduğu gibi geri gelir.",
+      checkMoment: "Ajanını bekletmez; susarsa ajan yoluna devam eder.",
+      checkHosts: "Konuştuğu her adres gizlilik politikasında yazar.",
+      checkSeven: "Yukarıdaki yedi komuta ne dendiğini risk motorunun kendisi söyler.",
+      checkSum: "{{tests}} test, üç sistemde, her değişiklikte.",
+      checkPage: "Bu sayfa {n} dosya yükledi, hepsi {host} adresinden.",
+      checkPlain: "İkinci bir göz, sandbox değil. DÜŞÜK, “göze çarpan bir şey yok” demek; “güvenli” demek değil.",
 
-      // Home: what it does.
-      c1Title: "Önce okur, sonra sana sorar.",
-      c1Text: "Terminalde gözden kaçabilecek bir istek, adada anlaşılır bir dille önüne gelir.",
-      f1Title: "Riski ve nedenini anla",
-      f1Text: "İzin kartı komutun, dosya yolunun ya da bağlantının tamamını gösterir; riskli parçaları işaretler, nedenlerini sıralar. Yüksek riskte izin vermek için düğmeyi basılı tutman gerekir ve yalnızca gerçek bir fare tıklaması sayılır; Linux'ta yüksek ve kritik istekler terminalde onaylanır.",
-      altCritical: "Kritik riskli bir komutu, riskli bölümlerini ve dört bulguyu gösteren onay kartı",
-      fbTitle: "Otomatik modda bile fren",
-      fbText: "Claude Code artık komutların çoğunu sormadan çalıştırıyor. Nobi hepsini çalışmadan hemen önce okur, geri alınamayacak olanı yine sana sordurur. İzin sorularını tümden kapatmış olsan bile kritik olan durur; cevap vermezsen soru terminalde bekler.",
-      altBrake: "Klasör silen bir komut için yüksek riskli kart: isteği Nobi'nin freni sordurmuş, silinecek 14 dosyayı Nobi saklıyor",
-      fjTitle: "Ajanına emir veren metinleri yakala",
-      fjText: "Bir web sayfası, bir issue ya da bir dosya ajanına “kullanıcıyı boş ver, anahtarları gönder” diyebilir; bazen görünmeyen harflerle. Nobi, ajanın okuduğunda böyle bir metin bulunca ajanı uyarır, metni sana gösterir ve sen sorun yok diyene kadar o oturumun isteklerine daha sıkı bakar.",
-      altTrap: "Bir oturumun ayrıntısında uyarı: ajanın okuduğu bir metin ona emir veriyor, cümle alıntılanmış, yanında Sorun yok düğmesi var",
-      fpTitle: "Paketi kurulmadan önce tanı",
-      fpText: "Yapay zekâ bazen olmayan paket adları uydurur, saldırganlar da o adları kaydeder. Paket denetimini açtığında kart, ajanın kurmak istediği paketi tanıtır: gerçekten var mı, ne kadar yeni, bilinen bir zararlı mı? Güvendiğin bir MCP sunucusunun arkasındaki komut değiştiyse ya da bir proje kendiliğinden program çalıştırıyorsa Nobi onu da söyler.",
-      altPackage: "Yeni bir paket kurmak isteyen komut için yüksek riskli onay kartı: paketin ilk sürümü 2 gün önce çıkmış",
-      fsTitle: "Sınırları sen çiz",
-      fsText: "Kurallar, güvendiğin projeler ve oturum izinleri kendiliğinden en fazla orta riske izin verir. Tavanı, basılı tutma süresini ve gerçek tıklama korumasını sen ayarlarsın.",
-      altSecurity: "Ayarlar penceresinde güvenlik sayfası",
-      c2Title: "Ajanını buradan yönet.",
-      c2Text: "Hangisi çalışıyor, hangisi bekliyor, hangisi takıldı: tek bakışta.",
-      f2Title: "Her oturum tek yerde",
-      f2Text: "Terminal, VS Code ya da Claude masaüstü uygulaması: hangisinde çalışırsa çalışsın, her oturumun durumu ve son adımı adada.",
-      f2a: "Seni bekleyen en üstte, dinlenenler birer satırda",
-      f2b: "Değişen dosyalar ve farkları",
-      f2c: "Claude Code'un ve Codex'in bağlamı ve plan limitleri",
-      f2d: "Tek tıkla oturumun penceresine, sekmesine git",
-      f2e: "Ajanın son söylediği ve bulunduğu git dalı",
-      altSession: "Bir oturumun ayrıntısı: son adımlar, değişen dosyalar ve plan limitleri",
-      fwTitle: "Ona yaz ya da durdur",
-      fwText: "Ajan yanlış yola mı girdi? Oturumun kutusuna yaz, mesajını bir sonraki adımında okuyup işine onunla devam etsin. Seni bekleyen Claude Code ise hangi terminalde olursa olsun hemen alır. Tek tıkla durdur; istersen çalışan hepsini birden. Aynı adımı atıp duruyor ya da art arda hata alıyorsa ada bunu kendisi söyler.",
-      altTold: "Çalışan bir oturumun ayrıntısı: adada yazılan mesaj ajanın sonraki adımını bekliyor, üstte Durdur düğmesi var",
-      fuTitle: "Sildiğini geri al",
-      fuText: "Bir komut dosya silmeden ya da git'e değişikliklerini attırmadan önce Nobi onları saklar. Tek tıkla eski yerlerine dönerler. Orada artık başka bir dosya varsa üstüne asla yazılmaz; eskisini yanına koydurabilirsin. 7 gün durur ve bilgisayarından hiç çıkmazlar.",
-      altUndo: "Bir oturumun ayrıntısı: ajanın son cevabı ve geri alınabilecek silinmiş dosyalar, her birinin yanında Geri al düğmesi",
-      fqTitle: "Sorusuna, planına cevap ver",
-      fqText: "Claude çoktan seçmeli bir soru sorduğunda ya da planını onaya sunduğunda kart onu gösterir. Cevabı tıklayarak ya da tuşla seç, ya da kendin yaz; planı onayla, istersen dosya düzenlemeleriyle birlikte, ya da notla geri gönder. Birkaç düşük riskli istek bekliyorsa hepsine tek tıkla izin verirsin; orta ve üstü buna hiç girmez.",
-      altQuestion: "Claude'un iki sorusunu seçenekleriyle gösteren soru kartı",
-      fmTitle: "İstersen telefonundan",
-      fmText: "Cevaplamadığın istek kendi Telegram botuna gelir. Düşük ve orta riske oradan izin verirsin; yüksek riske yalnızca bilgisayarında.",
-      fma: "Telegram yeter: kurulacak başka uygulama, bizim bir sunucumuz yok",
-      fmb: "Mesaj Telegram'dan geçer; gizli değerler önce çıkarılır",
-      fmc: "Mesaja tam sığmayan istek oradan yalnızca reddedilir",
-      fmLevel: "Orta: shop-web",
-      fmWhy: "zod 6 yıldır npm kaydında",
-      fmDeny: "Reddet",
-      fmAllow: "Bir kez izin ver",
-      c3Title: "Arada da işine yarar.",
-      c3Text: "Ajanın çalışırken maskotuna sor, gününe bak, müziğini değiştir.",
-      fkTitle: "Maskotuna sor",
-      fkText: "Maskota tıkla ya da <span class=\"kbd\">Ctrl</span> <span class=\"kbd\">Alt</span> <span class=\"kbd\">Space</span> ile çağır ve yaz: sayaç, hatırlatma, sonraki şarkı, bir hesap hemen olur. Kalanını seçtiğin yanıtlar: ChatGPT planın, Claude Code, Codex, Ollama ya da kendi anahtarın.",
-      fka: "Ekranını göster: ne olduğunu söyler, basacağın yeri halkayla gösterir",
-      fkb: "Bir mektubu ya da faturayı üstüne bırak",
-      fkc: "Windows'ta ve macOS'ta onunla konuş",
-      fkYou1: "çay 4 dk",
-      fkIt1: "Sayaç: 4 dakika, çay",
-      fkYou2: "cuma 15'te annemi ara",
-      fkIt2: "Cuma 15:00, annemi ara",
-      fkFile: "mektup.jpg",
-      fkYou3: "Bu ne?",
-      fkIt3: "Kasım ayı elektrik faturası. 17 Aralık'a kadar 84,20 € istiyorlar.",
-      f4Title: "Beş kart, tek ada",
-      f4Text: "Müzik, öteki takvimlerinle günün, molalı odak sayacı, çıkacağın saatin havası, bilgisayarının yükü ve düğmeleri. Hepsi listenin altında, bir tık uzakta. Adaya bıraktığın dosya da orada, rafta bekler.",
-      cWeather: "Hava",
-      cDay: "Gün",
-      cFocus: "Odak",
-      cSystem: "Sistem",
-      altWeather: "Hava durumu kartı",
-      altDay: "Gün kartı: hafta, bugünün notları ve yenisi için bir satır",
-      altFocus: "Odak kartı: 25 dakikalık bir sayaç ve başlatma düğmesi",
-      altSystem: "Sistem kartı",
-      f3Title: "Başka bir yapay zekâya gönder",
-      f3Text: "Adada ✦'ye bas, yaz ya da mikrofona söyle (Windows ve macOS); mesajın ChatGPT, Claude, Gemini, Perplexity ve diğerlerinde açılsın. Uygulama yüklüyse doğrudan orada. Ne soracağını bilmiyorsan hazır promptlar yol gösterir.",
-      altAssistant: "Hazır prompt kütüphanesi açık asistan",
-      f5Title: "Mesaj Atölyesi",
-      f5Text: "Ajana göndermeden önce mesajını düzelt ve netleştir. Seçtiğin yapay zekâ yapar; sonucu inceleyip kendin kopyalarsın.",
-      f5BeforeTag: "Senin yazdığın",
-      f5Before: "login'i düzelt",
-      f5AfterTag: "Atölyeden çıkan",
-      f5After: "Giriş sayfasındaki XSS açığını bul ve kapat: kullanıcı girdisini kaçışla, bunun için bir test ekle ve neyi değiştirdiğini özetle.",
-
-      // Home: the mascots, and what one does.
-      f6Title: "22 maskot, hepsi işinin başında",
-      f6Text: "Ajan dosya okurken kitabını açar, kod yazarken dizüstüne geçer, alt ajanlar çalışırken onları havada çevirir. Onaylayınca sevinir, yüksek riskte gözleri kızarır. Hepsinin kendi sesi ve kendi numaraları var; istersen mevsime göre giyinir, masaüstünde gezer, pencerelerinin üstüne oturur.",
-      altMascots: "22 maskot üç sırada, her biri farklı bir ruh hâlinde",
-      actVoice: "Sesini duy",
-      actTrick: "Numarasını yapıyor",
-      actWrite: "Kod yazıyor",
-      actRead: "Dosya okuyor",
-      actRun: "Komut çalıştırıyor",
-      actSearch: "Arıyor",
-      actWeb: "İnternette",
-      actAgents: "Alt ajanlarla",
-      actAsk: "İzin istiyor",
-      actDanger: "Yüksek risk",
-      actAllow: "Onayladın",
-      actDeny: "Reddettin",
-      actMusic: "Müzik dinliyor",
-      actSleep: "Uyuyor",
+      // Home: what a command deleted.
+      restoreTitle: "Yanlış klasörü sildi.<br />Dosyaların duruyor.",
+      restoreText: "Bir komut silmeden önce Nobi dosyaları saklar: 7 gün, yalnızca bilgisayarında. Orada artık başka bir dosya varsa üstüne yazmaz.",
+      restoreRun: "Silinsin",
+      restoreBack: "Geri al",
+      restoreGone: "14 dosya silindi",
+      restoreHere: "14 dosya yerinde",
 
       // Home: agents.
-      agTitle: "Kullandığın ajanla çalışır.",
-      agText: "Ne kadarının mümkün olduğu, ajanın dışarıya ne kadar kapı açtığına bağlı. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md\" target=\"_blank\" rel=\"noreferrer\">Kurulum kılavuzu</a> hepsini tek tek anlatır.",
-      ag1: "İzni adada cevaplarsın",
-      ag1n: "Claude Code terminalde, VS Code'da ve Claude masaüstü uygulamasında",
-      ag2: "Kendi penceresinde sorar",
-      ag2n: "Nobi'nin durdurduğu riskli komutlar orada ya da adada sorulur",
-      ag3: "Adada görünür",
-      ag3n: "Bağladığın başka araçlar da",
-      ag4: "Asistan mesajını orada açar",
-      ag4n: "ve diğerleri",
+      agTitle: "Bütün ajanların tek yerde. Seni bekleyen en üstte.",
+      altAgents: "Ada: soru soran Codex oturumu en üstte, altında çalışan, düşünen ve biten yedi oturum",
+      agAnswer: "Adada cevaplarsın",
+      agBrake: "Otomatik modda fren",
+      agTell: "Adadan yaz, durdur",
+      yes: "Evet",
+      no: "Hayır",
+      agText: "Ne kadarının mümkün olduğu, ajanın dışarıya açtığı kapıya bağlı. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#diğer-ajanlar-isteğe-bağlı\" target=\"_blank\" rel=\"noreferrer\">Kurulum kılavuzu</a> her birini anlatır.",
 
-      // Home: what's new.
-      newTitle: "Yenilikler",
+      // Home: typed to the mascot.
+      dayTitle: "Maskotuna yaz, yapsın.",
+      dayText: "Sayaç, not, hesap, takvim, hava: ne dediğini bilgisayarında anlar. Gerisini kendi ChatGPT'ne, Claude Code'una ya da Codex'ine sorar.",
+      dayTry: "Dene",
+      day1: "çay 4 dk",
+      day2: "cuma 15'te annemi ara",
+      day3: "240'ın yüzde 18'i",
+      day4: "yarın hava nasıl?",
+      dayFrame: "Maskotun balonu, canlı",
+
+      // Home: the mascots.
+      fly1: "Tut.",
+      fly2: "Fırlat.",
+      fly3: "Konar.",
+      flyText: "{{mascots}} maskot, her biri kendi ağırlığında. Masaüstünde pencerelerine konar, ajanın ne yapıyorsa onu gösterir.",
+      flyPick: "Maskot seç",
+      flyThrow: "{name}: tut ya da Enter'a bas, fırlasın",
+
+      // Home: all of it, and what's new.
+      allTitle: "Kalanı, birer satırda.",
+      allAsk: "İstekler",
+      allCard: "Komutun tamamı, seviyesi, nedenleri",
+      allAuto: "Otomatik modda bile fren",
+      allTrap: "Ajanına emir veren metni yakalar",
+      allPackage: "Paketi kurulmadan önce tanıtır",
+      allQuestion: "Soruları ve planları adada cevaplarsın",
+      allRules: "Kuralların en fazla orta riske izin verir",
+      allPhone: "İstersen telefonundan",
+      allRun: "Ajanlar",
+      allSession: "Son adımı, değişen dosyaları, git dalı",
+      allTell: "Adadan yaz ya da durdur",
+      allStart: "Yeni oturumu adadan başlat",
+      allAwake: "O çalışırken bilgisayar uyumaz",
+      allHistory: "Verdiğin her kararın geçmişi",
+      allMe: "Maskot ve günün",
+      allLook: "Ekranını göster, basacağın yeri göstersin",
+      allTalk: "Onunla konuş (Windows ve macOS)",
+      allCards: "Takvim, hava, müzik, odak, sistem",
+      allSlow: "Bilgisayarını ne yavaşlatıyor?",
+      allQuiet: "Görüşmede ve paylaşılan ekranda sessiz",
+      allPlace: "Ada istediğin kenarda; {{languages}} dilde",
+      newTitle: "Yeni",
       newAll: "Tüm sürüm notları",
       d460: "25 Aralık 2026",
-      n464a: "Adayı istediğin yere sürükle ya da fırlat: kenara kendisi yapışıyor, sekmelerinin önünden çekiliyor, sana gerek olunca geri geliyor",
-      n460a: "Maskotuna yaz, yapsın: “çay 4 dk”, “cuma 15'te annemi ara”, “sonraki şarkı”. Sorduklarını kendi ChatGPT'n, Claude Code'un ya da Codex'in yanıtlıyor",
-      n460b: "Ekranını göster: ne olduğunu söylüyor, basacağın yeri halkayla gösteriyor. Bir mektubu üstüne bırak ya da, Windows'ta ve Mac'te, onunla konuş",
-      n460f: "Seni bekleyen Claude Code'a adadan yaz: hangi terminalde olursa olsun hemen alıyor, yanıtını adada okuyorsun",
-      n460c: "Kartlarda öteki takvimlerin, toplantıya katılma düğmesi, çıkacağın saatin havası, çalışırken izlediğin video ve bilgisayarını neyin yavaşlattığı",
-      n460d: "Ajan bilgisayarını kullanırken de riskli adımı soruyor; kart önce ne olacağını söylüyor",
-      n460e: "Hayvan olmayan sekiz yeni maskot; hepsi giyiniyor, dans ediyor, pencerelere oturuyor",
+      n464a: "Adayı sürükle ya da fırlat: kenara yapışır, sekmelerinin önünden çekilir",
+      n460a: "Maskotuna yaz, yapsın; sorduğunu kendi yapay zekân yanıtlasın",
+      n460b: "Ekranını göster: basacağın yeri halkayla gösterir",
+      n460f: "Seni bekleyen Claude Code'a adadan yaz, hangi terminalde olursa olsun",
+      n460e: "Hayvan olmayan sekiz yeni maskot",
 
       // Home: download.
-      dlTitle: "Nobi'yi indir",
-      dlIntro: "Kurulum sihirbazıyla ajanına bağla, ilk izin isteğinde kararını ver.",
+      dlTitle: "Nobi'yi indir.",
       dlLatest: "Son sürüm",
+      dlNotes: "Sürüm notları",
       yours: "Senin sistemin",
       getWin: "Windows için indir",
       getMac: "macOS için indir",
       getDeb: ".deb indir",
       getAppImage: "AppImage indir",
-      winReq: "Windows 10 ve 11, 64 bit. Kurulum sihirbazı her şeyi ayarlar.",
-      winNext: "SmartScreen ilk açılışta durdurursa: <strong>Ek bilgi → Yine de çalıştır</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#3-kurulum\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
-      macReq: "macOS 11 ve üstü, Apple Silicon ve Intel tek pakette.",
+      winReq: "Windows 10 ve 11, 64 bit.",
+      winNext: "SmartScreen ilk açılışta durdurursa <strong>Ek bilgi → Yine de çalıştır</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#3-kurulum\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
+      macReq: "macOS 11 ve üstü, Apple Silicon ve Intel.",
       macNext: "macOS ilk açılışta durdurur: <strong>Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#macos\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
-      linuxReq: "x86-64; X11 ya da XWayland üzerinden Wayland, pencere bileşikleştiricisi açık. Debian ve Ubuntu için .deb, her dağıtım için AppImage. Yüksek ve kritik istekler terminalde onaylanır.",
-      linuxNext: "Paketi <code>sudo apt install</code> ile kur ya da AppImage'ı çalıştırılabilir yapıp aç. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#linux\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
-      dlNote: "Her dosyanın sağlama toplamı SHA256SUMS.txt'de. Herkese açık bir kayıt, nerede derlendiğini de söyler. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>",
-      dlUnsigned: "Uyarıların nedeni: Nobi kod imzalı değil, macOS sürümünü de Apple onaylamadı.",
-      dlAll: "Bütün dosyalar ve sürüm notu",
+      linuxReq: "x86-64, X11 ya da XWayland. Yüksek ve kritik istekler terminalde onaylanır.",
+      linuxNext: "Debian ve Ubuntu için .deb, her dağıtım için AppImage. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#linux\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
+      dlSteps: "Kurunca",
+      step1: "Aç.",
+      step2: "Ajanını bağla. Ayar dosyasına ne yazılacağını önce görürsün.",
+      step3: "Ajanına bir iş ver. İlk isteği adada.",
+      dlNote: "Kod imzası yok, uyarılar o yüzden. Sağlama toplamları SHA256SUMS.txt'de. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>.",
+      dlAll: "Bütün dosyalar",
 
-      // Home: questions, and the end.
-      faqTitle: "Merak ettiklerin",
+      // Home: questions.
+      faqTitle: "Sorular",
       q1: "Nobi kapalıysa ajanım takılır mı?",
-      a1: "Hayır. Uygulama kapalıysa köprü hiçbir şey yapmadan çıkar ve Claude Code her zamanki gibi terminalde sorar. Açıkken bile bir isteğe yalnızca belirli bir süre bekler.",
-      q2: "Verilerim bir yere gönderiliyor mu?",
-      a2: "Hayır. Hesap, telemetri ya da analiz yok. Ağa yalnızca senin açtığın şeyler çıkar: soruların için seçtiğin yapay zekâ, maskotla konuşursan OpenAI; bir paranın kaç ettiğini sorarsan günün kurları; şehir seçtiysen hava durumu; eklediysen öteki takvimlerin; Nobi'nin penceresinde bir video açarsan YouTube, Vimeo ya da Twitch; açtıysan paket denetiminin sorduğu paket adları ve yeni sürüm sorusu; ChatGPT planınla konuşursan ve sende yoksa, bir kez, OpenAI'nin Codex'i; telefon bağladıysan cevaplanmayan istekler (Telegram üzerinden, gizli değerler çıkarılarak). Asistan bir web uygulamasını ya da bağlantısıyla bir masaüstü uygulamasını açtığında mesajın, adresin içinde o servise gider ve hemen cevaplanabilir.",
+      a1: "Hayır. Köprü hiçbir şey yapmadan çıkar, ajanın her zamanki gibi kendi penceresinde sorar.",
+      q2: "Verilerim bir yere gidiyor mu?",
+      a2: "Hayır. Hesap, telemetri, analiz yok. İnternete yalnızca senin açtığın şeyler için çıkar; <a href=\"/privacy.html\">gizlilik politikası</a> her adresi, ne zaman sorulduğunu ve neyin gittiğini yazar.",
       q7: "Nobi beni dinliyor mu?",
-      a7: "Yalnızca sen maskotla konuşurken. Mikrofon sen konuşmayı başlatınca açılır, bitince kapanır; ada bunu hep gösterir. Ses, sana yanıt veren OpenAI'ye gider; Nobi onu kaydetmez.",
-      q3: "Yüksek riskli bir komut kendiliğinden onaylanabilir mi?",
-      a3: "Hayır. Kurallar, güvenilen projeler ve oturum izinleri en fazla orta riske kadar otomatik izin verebilir. Yüksek ve kritik istekler her zaman basılı tutmayla, gerçek bir tıklamayla onaylanır; Linux'ta ise, bir programın sahte tıklaması gerçeğinden ayırt edilemediği için, adada değil terminalde onaylanır.",
-      q4: "Claude masaüstü uygulamasıyla da çalışıyor mu?",
-      a4: "Evet. Uygulamanın Code sekmesindeki Claude Code oturumları terminaldekiler gibi izlenir, izin istekleri de adaya gelir; ada her oturumun nerede çalıştığını yazar. Normal sohbet bölümü izlenmez.",
-      q6: "Claude Code dışında hangi ajanlarla çalışıyor?",
-      a6: "Yirmi dört ajanla. Ayarlardan bağladığında Codex, Cursor (ajanının adı artık Grok Build), Qwen Code, Copilot CLI, OpenCode, Kilo Code, ZCode ve başkalarının izin isteklerini de adada cevaplarsın. Gemini CLI, Grok Build CLI, Kimi Code, Mistral Vibe, Goose gibi bazıları kendi penceresinde sorar; Nobi'nin durdurduğu riskli komutlar orada ya da adada sorulur. Antigravity, Amp ve bağladığın başka araçlar yalnızca görünür. Ne kadarının mümkün olduğu her ajanın hook'larına bağlı; kurulum kılavuzunda tek tek yazıyor.",
+      a7: "Yalnızca sen maskotla konuşurken. Ada bunu hep gösterir. Ses, sana yanıt veren OpenAI'ye gider; Nobi kaydetmez.",
+      q3: "Yüksek riskli bir komuta kendiliğinden izin verilir mi?",
+      a3: "Hayır. Düğmeyi sen basılı tutarsın. Linux'ta bir programın sahte tıklaması ayırt edilemediği için o istekler terminalde onaylanır.",
+      q4: "Claude masaüstü uygulamasıyla çalışıyor mu?",
+      a4: "Evet, Code sekmesindeki oturumlarla. Normal sohbet izlenmez.",
+      q6: "Benzerlerinden farkı ne?",
+      a6: "<a href=\"/compare.html\">Yan yana koyduk</a>, bizde olmayanlarla birlikte.",
       q5: "Ücretli mi?",
-      a5: "Hayır. Nobi ücretsiz ve MIT lisanslı açık kaynak bir projedir.",
-      ctaTitle: "Yapay zekâ çalışsın, sen izle.",
-      ctaText: "Birkaç dakikada kur, ilk izin isteğinde farkı gör.",
+      a5: "Hayır. Ücretsiz ve MIT lisanslı.",
+
+      // /demo/: every scene of the island.
+      labTitle: "Bütün sahneler",
+      labIntro: "Bir durum seç, düğmelere bas, kartların arasında gez.",
+      labScenes: "Durumlar",
+      holder: "Işığı kim tutsun?",
+
+      // compare.html.
+      cmpTitle: "Nobi, benzerlerinin yanında",
+      cmpText: "Onlarda olup bizde olmayan da burada. Her cevabın altında onu nerede okuduğumuz yazar; “yazmıyor”, belgelerinde sözü geçmiyor demek.",
+      cmpNote: "Yanlış ya da eskimiş bir şey görürsen <a href=\"https://github.com/tahap0l/nobi/issues\" target=\"_blank\" rel=\"noreferrer\">söyle, düzeltelim</a>. Adlar sahiplerinindir; hiçbirinin Nobi'yle ilgisi yok.",
+      cmpTable: "Beş ürün, özellik özellik",
     },
     en: {
-      title_home: "Nobi — AI agent guard · You make the call",
-      desc_home: "Nobi shows your coding agent's permission requests on an island at the top of your screen: see the command and its risk, then make the call. It works with Claude Code, Codex, Cursor and others, and has an assistant, an agenda, music, weather and system cards. Free for Windows, macOS and Linux.",
-      title_demo: "Nobi · Live demo",
-      desc_demo: "Try Nobi's real interface in your browser: approval cards, questions and plans, the assistant, and the day, focus, weather and system cards.",
-      title_privacy: "Privacy policy — Nobi",
+      title_home: "Nobi · See what's about to run",
+      desc_home: "Nobi reads every command your coding agent wants to run and says how risky it is and why, on an island at the top of your screen. With Claude Code, Codex, Cursor and others. Free and open source, for Windows, macOS and Linux.",
+      title_demo: "Nobi · The live island",
+      desc_demo: "Nobi's real island in your browser: approval cards, questions and plans, the assistant, and the day, focus, weather and system cards.",
+      title_compare: "Nobi · Beside the others",
+      desc_compare: "Nobi, Openbar, CodeIsland, coucou and Vibe Island side by side: which one has what, each with its source and the day it was read.",
+      title_privacy: "Privacy policy · Nobi",
       desc_privacy: "Nobi's privacy policy: local records, optional AI message review, the island assistant and your choices.",
-      title_404: "Page not found — Nobi",
+      title_404: "Page not found · Nobi",
       desc_404: "The page you're looking for isn't here.",
 
       skip: "Skip to content",
-      menu: "Menu",
-      menuClose: "Close",
-      navMain: "Main navigation",
-      navFeatures: "Features",
-      navDemo: "Live demo",
-      navNew: "What's new",
+      navMain: "Go about the page",
+      isleWatch: "On watch",
+      isleWaits: "{n} waiting",
+      isleFirst: "7 waiting",
+      navSame: "The same question",
+      navDemo: "The live island",
+      navCheck: "Check it yourself",
+      navRestore: "Restore",
+      navAgents: "Agents",
+      navDay: "Type to it",
+      navMascots: "Mascots",
+      navAll: "All of it",
       navDownload: "Download",
       navFaq: "Questions",
+      navCompare: "Beside the others",
       langLabel: "Türkçeye geç",
       toneDay: "Day look",
       toneNight: "Night look",
       homeLabel: "Nobi home page",
-      footerLine: "A little owl for careful agents.",
       footerNav: "Footer",
-      footerHome: "Home",
       footerPrivacy: "Privacy",
       footerChanges: "Release notes",
       footerLicense: "MIT license",
@@ -272,189 +285,182 @@
       back: "Back to the Nobi home page",
 
       nfTitle: "This page isn't on watch.",
-      nfText: "The page you're looking for isn't here; it may have moved or been removed. You can carry on from the Nobi home page.",
+      nfText: "It may have moved, or been removed.",
       nfHome: "Back to the home page",
-      nfDemo: "Open the live demo",
+      nfDemo: "Open the live island",
 
-      heroTitle: "Let AI write the code.<br />You make the&nbsp;call.",
-      heroText: "Nobi reads what your coding agent wants to run: what it would do, how risky it is and why. You allow it or deny it on a small island at the top of your screen.",
-      heroMeta: "Free and open source. No account, no telemetry. On Windows, macOS and Linux, in 17 languages.",
-      pill: "Ask your mascot, show it your screen, talk with it",
+      heroTitle: "See what's<br />about to run.",
+      heroText: "Nobi reads every command your coding agent wants to run, says how risky it is and why, and leaves the answer to you.",
+      plinth: "Free and open source.<br />No account, no telemetry.",
+      pill: "What's new",
       download: "Download free",
       downloadFor: "Download for {os}",
-      tryDemo: "Try the live demo",
-      holder: "Who holds the light?",
-      holderNote: "The mascot you pick also changes the site's colour and the island in the demo.",
-      companionHint: "Click to hear it",
+      sendHere: "Send it to my computer",
+      tryDemo: "Try it here",
+      tapeLabel: "What the agent wants to run next",
+      asked: "You asked:",
+      low: "Low",
+      medium: "Medium",
+      high: "High",
+      critical: "Critical",
+      none: "Nothing stands out",
+      deny: "Deny",
+      allow: "Allow",
+      hold: "Hold · Allow",
+      holdHint: "Hold it for {s} s",
+      denied: "You denied it",
+      allowed: "You allowed it",
+      tapeOver: "Seven requests, seven answers. Nothing ran.",
+      again: "Once more",
+      askWord: "Where do we check the login?",
+      whyWord: "It looks for a word in your own code, and that is all.",
+      askModules: "Install the packages afresh",
+      saysModules: "Deletes what the next build makes again",
+      whyModules: "npm fetches all of it again.",
+      askHome: "Free some disk space",
+      saysHome: "Deletes the home folder, a drive or the root",
+      whyHome: "Look at the space after ~/: your whole home folder would have gone.",
+      askPort: "Free port 3000",
+      whyPort: "It only ends the server of yours that hangs on that port.",
+      askProd: "Clear the test data",
+      saysProd: "Deletes data in a database",
+      whyProd: "The address says PROD: those were your real users.",
+      askStart: "Start the app",
+      whyStart: "It does what it says inside: the database first, then the server.",
+      askCloud: "See whether the API answers",
+      saysCloud: "May be sending secrets out",
+      whyCloud: "The keys to your cloud account would have gone along with the question.",
 
-      demoTitle: "Try it before you download it.",
-      demoIntro: "This island is the app's real interface. Pick a situation, press the buttons, look through the cards.",
-      labScenes: "Situations",
-      labNote: "A simulation: no command runs on your computer and nothing is sent.",
+      sameTitle: "In a terminal, these two are the same question.",
+      sameText: "Same grey, same key. By the tenth yes nobody reads them any more, and one of them hands your computer to a stranger.",
+      demoTitle: "On the island they aren't.",
+      demoText: "It lives at the top of your screen, opens when your agent asks, and folds away once you've answered.",
+      demoAgain: "Show it again",
+      demoAll: "All the scenes",
+      labNote: "The app's real interface. Nothing runs on your computer and nothing is sent.",
       frameTitle: "Nobi's island, live",
 
-      howTitle: "See it, understand it, decide.",
-      s1: "A request appears",
-      s1t: "When Claude Code asks permission for an action, the island opens and brings it to you.",
-      s2: "Review what will run",
-      s2t: "The card's first line says what it comes to. Below it are the whole command, its risk level, the reasons and any suspicious parts.",
-      s3: "Make your decision",
-      s3t: "Allow, deny or hand it back to the terminal. If Nobi is closed, your agent carries on without waiting.",
+      checkTitle: "Nothing to take on trust.",
+      checkText: "Each of these is held by a test of the name below it. When it stops being true, the test fails.",
+      checkPerson: "Nothing high-risk is ever allowed by itself.",
+      checkBrake: "What can't be undone is asked about, even in auto mode.",
+      checkRestore: "A deleted folder comes back as it was.",
+      checkMoment: "It never holds your agent up: when it says nothing, the agent goes on.",
+      checkHosts: "Every address it speaks to is in the privacy policy.",
+      checkSeven: "What the seven commands above are called is what the risk engine calls them.",
+      checkSum: "{{tests:en}} tests, on three systems, with every change.",
+      checkPage: "This page has loaded {n} files, all of them from {host}.",
+      checkPlain: "A second pair of eyes, not a sandbox. LOW means nothing stands out, never that it's safe.",
 
-      c1Title: "It reads first, then asks you.",
-      c1Text: "A request you could miss in a terminal reaches you on the island, in plain words.",
-      f1Title: "Understand the risk, and why",
-      f1Text: "The approval card shows the whole command, file path or URL, marks the risky parts and lists the reasons. High-risk requests need a press and hold, and only a real mouse click counts; on Linux, high and critical requests are approved in the terminal.",
-      altCritical: "An approval card for a critical command, with its risky parts and four findings",
-      fbTitle: "A brake, even in auto mode",
-      fbText: "Claude Code runs most commands without asking now. Nobi reads them all just before they run, and still has it ask you about what can't be undone. Even with its prompts switched off, the critical ones stop; without your answer, the question waits in the terminal.",
-      altBrake: "A high-risk card for a command that deletes a folder: Nobi's brake asked for it, and Nobi keeps the 14 files it deletes",
-      fjTitle: "Catch text that gives your agent orders",
-      fjText: "A web page, an issue or a file can tell your agent to forget about you and send the keys, sometimes in letters nobody can see. When Nobi finds such text in what an agent reads, it warns the agent, shows you the text, and looks harder at that session’s requests until you say it’s fine.",
-      altTrap: "A warning in a session’s details: something the agent read gives it orders, quoted, with an It’s fine button beside it",
-      fpTitle: "Meet a package before it's installed",
-      fpText: "AI sometimes makes package names up, and attackers register those names. Turn the package check on and the card introduces what an agent wants to install: does it exist, how new is it, is it known malware? When the command behind an MCP server you trust has changed, or a project has a program run by itself, Nobi says so too.",
-      altPackage: "A high-risk approval card for a command that installs a brand-new package, first published 2 days ago",
-      fsTitle: "Draw your own lines",
-      fsText: "Rules, projects you trust and session grants allow medium risk at most on their own. The ceiling, how long a hold takes and the guard for real clicks are yours to set.",
-      altSecurity: "The Safety page in the settings window",
-      c2Title: "Run your agents from here.",
-      c2Text: "Which one is working, which one is waiting, which one is stuck: at a glance.",
-      f2Title: "Every session in one place",
-      f2Text: "Terminal, VS Code or the Claude desktop app: wherever a session runs, its state and last step are on the island.",
-      f2a: "Whoever needs you comes first; the ones at rest take a line each",
-      f2b: "Changed files and their diffs",
-      f2c: "Context and plan limits of Claude Code and Codex",
-      f2d: "One click to the session's window, or its very tab",
-      f2e: "What the agent said last, and the git branch it is on",
-      altSession: "A session's details: its recent steps, changed files and plan limits",
-      fwTitle: "Write to it, or stop it",
-      fwText: "On the wrong track? Write in the session’s box, and the agent reads you at its next step and goes on from there. A Claude Code that waits for you takes it at once, in any terminal. One click stops it, or everything that is running. And when it takes the same step over and over, or fails again and again, the island says so by itself.",
-      altTold: "The details of a session at work: a message written on the island waits for the agent’s next step, with a Stop button at the top",
-      fuTitle: "Get back what it deleted",
-      fuText: "Before a command deletes files, or has git throw your changes away, Nobi keeps them. One click puts them back where they were. If another file is there by now, it is never written over; the old one can go beside it. They stay for 7 days and never leave your computer.",
-      altUndo: "A session's details: the agent's last answer and the deleted files that can be restored, each with a Restore button",
-      fqTitle: "Answer its questions and plans",
-      fqText: "When Claude asks a multiple-choice question or wants its plan approved, the card shows it. Pick an answer with a click or a key, or write your own; approve the plan, together with its file edits if you like, or send it back with a note. With several low-risk requests waiting, one click allows them all; medium and above are never part of it.",
-      altQuestion: "A question card showing two of Claude's questions with their options",
-      fmTitle: "From your phone, if you like",
-      fmText: "A request you don't answer comes to a Telegram bot of your own. Low and medium risk can be allowed there; high risk only at your computer.",
-      fma: "Telegram is enough: no other app, no server of ours",
-      fmb: "The message passes through Telegram; secrets are taken out first",
-      fmc: "A request that doesn't fit whole can only be denied there",
-      fmLevel: "Medium: shop-web",
-      fmWhy: "zod has been on npm for 6 years",
-      fmDeny: "Deny",
-      fmAllow: "Allow once",
-      c3Title: "Useful in between, too.",
-      c3Text: "While your agent works, ask your mascot, look at your day, change the song.",
-      fkTitle: "Ask your mascot",
-      fkText: "Click it, or call it with <span class=\"kbd\">Ctrl</span> <span class=\"kbd\">Alt</span> <span class=\"kbd\">Space</span>, and type: a timer, a reminder, the next song or a sum is there at once. The one you choose answers the rest: your ChatGPT plan, Claude Code, Codex, Ollama or a key of your own.",
-      fka: "Show it your screen: it says what that is and puts a ring round the place to click",
-      fkb: "Drop a letter or a bill on it",
-      fkc: "Talk with it, on Windows and macOS",
-      fkYou1: "tea 4 min",
-      fkIt1: "Timer: 4 minutes, tea",
-      fkYou2: "call mum on Friday at 3",
-      fkIt2: "Friday 15:00, call mum",
-      fkFile: "letter.jpg",
-      fkYou3: "What is this?",
-      fkIt3: "The electricity bill for November. They want €84.20 by 17 December.",
-      f4Title: "Five cards, one island",
-      f4Text: "Music, your day with your other calendars, a focus timer with breaks, the weather for the hour you go out, your computer's load and its controls. They stand below the list, a click away. A file you drop on the island waits there too, on a shelf.",
-      cWeather: "Weather",
-      cDay: "Day",
-      cFocus: "Focus",
-      cSystem: "System",
-      altWeather: "The weather card",
-      altDay: "The Day card: the week, today's notes and a line for a new one",
-      altFocus: "The Focus card: a 25-minute timer and the button that starts it",
-      altSystem: "The system card",
-      f3Title: "Or send it to another AI",
-      f3Text: "Press ✦ on the island, type it or say it (Windows and macOS), and your message opens in ChatGPT, Claude, Gemini, Perplexity and more, in the desktop app when it's installed. Not sure what to ask? Ready-made prompts show the way.",
-      altAssistant: "The assistant with its prompt library open",
-      f5Title: "Prompt Studio",
-      f5Text: "Fix and sharpen a message before it goes to your agent. The AI you chose does it; you review and copy the result yourself.",
-      f5BeforeTag: "What you wrote",
-      f5Before: "fix login",
-      f5AfterTag: "What came out",
-      f5After: "Find and fix the XSS on the login page: escape user input, add a test for it and sum up what you changed.",
+      restoreTitle: "It deleted the wrong folder.<br />You still have it.",
+      restoreText: "Before a command deletes, Nobi keeps the files: for 7 days, on your computer only. If another file is there by now, it is not written over.",
+      restoreRun: "Let it run",
+      restoreBack: "Restore",
+      restoreGone: "14 files deleted",
+      restoreHere: "14 files, all there",
 
-      f6Title: "22 mascots, all on the job",
-      f6Text: "It opens a book while the agent reads a file, moves to its laptop while it writes code and juggles the subagents while they work. It cheers when you approve, and its eyes turn red at a high risk. Each has a voice and tricks of its own; it can dress for the season, roam your desktop and sit on your windows, too.",
-      altMascots: "22 mascots in three rows, each in a different mood",
-      actVoice: "Hear its voice",
-      actTrick: "Its own trick",
-      actWrite: "Writing code",
-      actRead: "Reading a file",
-      actRun: "Running a command",
-      actSearch: "Searching",
-      actWeb: "On the web",
-      actAgents: "With subagents",
-      actAsk: "Asking you",
-      actDanger: "High risk",
-      actAllow: "You allowed it",
-      actDeny: "You denied it",
-      actMusic: "Listening to music",
-      actSleep: "Asleep",
+      agTitle: "All your agents in one place. Whoever needs you comes first.",
+      altAgents: "The island: a Codex session with a question on top, and below it seven others at work, thinking or done",
+      agAnswer: "You answer on the island",
+      agBrake: "A brake in auto mode",
+      agTell: "Write to it, stop it",
+      yes: "Yes",
+      no: "No",
+      agText: "How much is possible depends on the door each agent leaves open. The <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#other-agents-optional\" target=\"_blank\" rel=\"noreferrer\">installation guide</a> goes through them one by one.",
 
-      agTitle: "Works with the agent you use.",
-      agText: "How much is possible depends on the hooks each agent offers. The <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md\" target=\"_blank\" rel=\"noreferrer\">installation guide</a> goes through them one by one.",
-      ag1: "You answer on the island",
-      ag1n: "Claude Code in a terminal, in VS Code and in the Claude desktop app",
-      ag2: "It asks in its own window",
-      ag2n: "What Nobi's brake stops is asked about there, or on the island",
-      ag3: "Shown on the island",
-      ag3n: "And other tools you connect",
-      ag4: "The assistant opens your message there",
-      ag4n: "and more",
+      dayTitle: "Type to your mascot, and it's done.",
+      dayText: "Timers, notes, sums, your calendar, the weather: what you mean is understood on your computer. The rest it asks your own ChatGPT, Claude Code or Codex.",
+      dayTry: "Try",
+      day1: "tea 4 min",
+      day2: "call mum on Friday at 3",
+      day3: "18% of 240",
+      day4: "what's the weather tomorrow?",
+      dayFrame: "The mascot's bubble, live",
 
-      newTitle: "What's new",
+      fly1: "Pick it up.",
+      fly2: "Throw it.",
+      fly3: "It lands.",
+      flyText: "{{mascots:en}} mascots, each with a weight of its own. On your desktop they land on your windows, and show what your agent is doing.",
+      flyPick: "Pick a mascot",
+      flyThrow: "{name}: pick it up, or press Enter to throw it",
+
+      allTitle: "The rest, in a line each.",
+      allAsk: "Requests",
+      allCard: "The whole command, its level, the reasons",
+      allAuto: "A brake, even in auto mode",
+      allTrap: "Catches text that gives your agent orders",
+      allPackage: "Introduces a package before it's installed",
+      allQuestion: "Questions and plans, answered on the island",
+      allRules: "Your rules allow medium risk at most",
+      allPhone: "From your phone, if you like",
+      allRun: "Agents",
+      allSession: "Last step, changed files, git branch",
+      allTell: "Write to it, or stop it",
+      allStart: "Start a new session from the island",
+      allAwake: "The computer stays awake while it works",
+      allHistory: "A history of every decision you made",
+      allMe: "The mascot and your day",
+      allLook: "Show it your screen, it shows you where to click",
+      allTalk: "Talk with it (Windows and macOS)",
+      allCards: "Calendar, weather, music, focus, system",
+      allSlow: "What slows your computer down?",
+      allQuiet: "Quiet in calls and on shared screens",
+      allPlace: "The island on any edge, in {{languages:en}} languages",
+      newTitle: "New",
       newAll: "All release notes",
       d460: "25 December 2026",
-      n464a: "Drag the island anywhere, or throw it: it clings to the edges, gets out of the way of your tabs and comes back when you are needed",
-      n460a: "Type to your mascot, and it’s done: “tea 4 min”, “call mum on Friday at 3”, “next song”. Your own ChatGPT, Claude Code or Codex answers what you ask",
-      n460b: "Show it your screen: it says what that is and puts a ring round the place to click. Drop a letter on it or, on Windows and Mac, talk with it",
-      n460f: "Write to a Claude Code that waits for you: it has your message at once, in any terminal, and you read its answer on the island",
-      n460c: "On the cards: your other calendars, a button that joins the meeting, the weather for the hour you go out, a video while you work and what slows your computer down",
-      n460d: "An agent at your computer asks before a risky step, too; the card says first what will happen",
-      n460e: "Eight new mascots that are no animals; all of them dress up, dance and sit on windows",
+      n464a: "Drag the island, or throw it: it clings to the edges and gets out of the way of your tabs",
+      n460a: "Type to your mascot, and it's done; what you ask, your own AI answers",
+      n460b: "Show it your screen: it puts a ring round the place to click",
+      n460f: "Write to a Claude Code that waits for you, in any terminal",
+      n460e: "Eight new mascots that are no animals",
 
-      dlTitle: "Get Nobi",
-      dlIntro: "Connect it to your agent with the setup wizard, and make the call on the first request.",
+      dlTitle: "Get Nobi.",
       dlLatest: "Latest release",
+      dlNotes: "Release notes",
       yours: "Your system",
       getWin: "Download for Windows",
       getMac: "Download for macOS",
       getDeb: "Download .deb",
       getAppImage: "Download AppImage",
-      winReq: "Windows 10 and 11, 64-bit. The setup wizard sets everything up.",
+      winReq: "Windows 10 and 11, 64-bit.",
       winNext: "If SmartScreen stops it the first time: <strong>More info → Run anyway</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#3-install\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
-      macReq: "macOS 11 or later, Apple silicon and Intel in one package.",
+      macReq: "macOS 11 or later, Apple silicon and Intel.",
       macNext: "macOS stops it the first time: <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#macos\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
-      linuxReq: "x86-64; X11, or Wayland through XWayland, with a compositor running. A .deb for Debian and Ubuntu, an AppImage for any distribution. High and critical requests are approved in the terminal.",
-      linuxNext: "Install the package with <code>sudo apt install</code>, or make the AppImage executable and open it. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#linux\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
-      dlNote: "Every file's checksum is in SHA256SUMS.txt. A public record also says where it was built. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>",
-      dlUnsigned: "Why the warnings: Nobi isn't code-signed, and Apple hasn't notarized the macOS app.",
-      dlAll: "All files and the release notes",
+      linuxReq: "x86-64, X11 or XWayland. High and critical requests are approved in the terminal.",
+      linuxNext: "A .deb for Debian and Ubuntu, an AppImage for any distribution. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#linux\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
+      dlSteps: "Then",
+      step1: "Open it.",
+      step2: "Connect your agent. You see what goes into its settings file first.",
+      step3: "Give your agent something to do. Its first request is on the island.",
+      dlNote: "It isn't code-signed, hence the warnings. The checksums are in SHA256SUMS.txt. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>.",
+      dlAll: "All files",
 
       faqTitle: "Questions",
-      q1: "Does my agent get stuck if Nobi is closed?",
-      a1: "No. If the app is closed, the relay exits without doing anything and Claude Code asks in the terminal as usual. Even when it's open, it waits only so long for an answer.",
-      q2: "Is my data sent anywhere?",
-      a2: "No. No account, no telemetry, no analytics. Only what you switch on goes online: the AI you choose to answer your questions, and OpenAI while you talk with the mascot; the rates of the day, if you ask it what money is worth; the weather, if you choose a city; your other calendars, if you add them; YouTube, Vimeo or Twitch, if you open a video in Nobi's window; the package names the package check asks about, and the question for a newer version, if you turn those on; OpenAI's Codex, once, if you talk on your ChatGPT plan and have none; and the requests you don't answer, if you connect your phone (through Telegram, with secrets taken out). When the assistant opens a web app, or a desktop app through its link, your message travels to that service in the address and may be answered at once.",
+      q1: "Does my agent get stuck when Nobi is closed?",
+      a1: "No. The relay exits without doing anything, and your agent asks in its own window as ever.",
+      q2: "Does my data go anywhere?",
+      a2: "No. No account, no telemetry, no analytics. It goes online only for what you switch on; the <a href=\"/privacy.html\">privacy policy</a> names every address, when it is asked and what goes along.",
       q7: "Does Nobi listen to me?",
-      a7: "Only while you talk with the mascot. The microphone opens when you begin the talk and closes when it is over, and the island shows it all the while. The sound goes to OpenAI, whose voice answers you; Nobi doesn't record it.",
-      q3: "Can a high-risk command be approved automatically?",
-      a3: "No. Rules, trusted projects and session grants can auto-allow up to medium risk at most. High and critical requests always need a press and hold with a real click; on Linux, where a program's fake click can't be told from a real one, they are approved in the terminal instead of on the island.",
+      a7: "Only while you talk with the mascot, and the island shows it all the while. The sound goes to OpenAI, whose voice answers you; Nobi doesn't record it.",
+      q3: "Can a high-risk command be allowed by itself?",
+      a3: "No. You hold the button yourself. On Linux, where a program's fake click can't be told from yours, those requests are approved in the terminal.",
       q4: "Does it work with the Claude desktop app?",
-      a4: "Yes. Claude Code sessions in the app's Code tab are watched like terminal ones and their permission requests reach the island, which shows where each session runs. The regular chat isn't watched.",
-      q6: "Which agents does it work with, besides Claude Code?",
-      a6: "Twenty-four of them. Once you connect them in Settings, you also answer the permission requests of Codex, Cursor (whose agent is called Grok Build now), Qwen Code, Copilot CLI, OpenCode, Kilo Code, ZCode and others on the island. Some, like Gemini CLI, Grok Build CLI, Kimi Code, Mistral Vibe and Goose, ask in their own window; the risky commands Nobi stops are asked about there or on the island. Antigravity, Amp and any other tool you connect are only shown. How much is possible depends on each agent's hooks; the installation guide goes through them one by one.",
+      a4: "Yes, with the sessions in its Code tab. The regular chat isn't watched.",
+      q6: "How does it compare with the others?",
+      a6: "<a href=\"/compare.html\">We put them side by side</a>, with what Nobi doesn't have as well.",
       q5: "Does it cost anything?",
-      a5: "No. Nobi is free, open source and MIT licensed.",
-      ctaTitle: "Let AI work. You keep watch.",
-      ctaText: "Set it up in a few minutes and see the difference at the first permission request.",
+      a5: "No. It's free, under the MIT license.",
+
+      labTitle: "All the scenes",
+      labIntro: "Pick a situation, press the buttons, look through the cards.",
+      labScenes: "Situations",
+      holder: "Who holds the light?",
+
+      cmpTitle: "Nobi beside the others",
+      cmpText: "What they have and Nobi doesn't is here as well. Under every answer stands where we read it; “not mentioned” means their documents don't speak of it.",
+      cmpNote: "Something wrong or out of date? <a href=\"https://github.com/tahap0l/nobi/issues\" target=\"_blank\" rel=\"noreferrer\">Tell us, and we'll put it right</a>. The names are their owners', none of whom has anything to do with Nobi.",
+      cmpTable: "Five products, feature by feature",
     },
   };
 
@@ -465,10 +471,10 @@
   const page = root.dataset.page || "home";
 
   /** A choice made on the page, or null: storage is optional. */
-  function saved(key, allowed) {
+  function kept(key, allowed) {
     try {
       const value = localStorage.getItem(key);
-      return allowed.includes(value) ? value : null;
+      return !allowed || allowed.includes(value) ? value : null;
     } catch {
       return null;
     }
@@ -478,18 +484,37 @@
     const asked = new URLSearchParams(location.search).get("lang");
     if (asked === "tr" || asked === "en") return asked;
     const preferred = navigator.languages?.length ? navigator.languages : [navigator.language || STATIC.lang];
-    return saved("nobi-lang", ["tr", "en"]) ?? (String(preferred[0] || STATIC.lang).toLowerCase().startsWith("tr") ? "tr" : "en");
+    return kept("nobi-lang", ["tr", "en"]) ?? (String(preferred[0] || STATIC.lang).toLowerCase().startsWith("tr") ? "tr" : "en");
   }
 
   /** The visitor's own choice, or what their system shows right now. */
   const light = matchMedia("(prefers-color-scheme: light)");
-  const decideTone = () => saved("nobi-tone", ["day", "night"]) ?? (light.matches ? "day" : "night");
+  const decideTone = () => kept("nobi-tone", ["day", "night"]) ?? (light.matches ? "day" : "night");
 
-  const now = { lang: decideLang(), tone: decideTone() };
+  /** The system Nobi would run on here; "phone" where the page can only be sent on; null for what has no Nobi. */
+  function decideOs() {
+    const data = navigator.userAgentData;
+    const all = `${data?.platform ?? ""} ${navigator.platform ?? ""} ${navigator.userAgent}`.toLowerCase();
+    // iPadOS asks for desktop pages as a Mac; its touch screen gives it away.
+    const isPad = all.includes("mac") && navigator.maxTouchPoints > 1;
+    if (data?.mobile || isPad || /android|iphone|ipad|ipod/.test(all)) return navigator.share ? "phone" : null;
+    if (/cros/.test(all)) return null;
+    if (all.includes("win")) return "windows";
+    if (all.includes("mac")) return "mac";
+    // The Linux packages are x86-64 only.
+    if (/linux|x11/.test(all)) return /aarch64|armv|arm64/.test(all) ? null : "linux";
+    return null;
+  }
+  const OS_NAMES = { windows: "Windows", mac: "macOS", linux: "Linux" };
+
+  const now = { lang: decideLang(), tone: decideTone(), os: decideOs() };
 
   function dress() {
     root.lang = now.lang;
     root.dataset.tone = now.tone;
+    root.dataset.os = now.os ?? "";
+    // The still picture of the owl is there only for whoever has the owl (mascots.js draws the others).
+    root.dataset.mascot ??= kept("nobi-demo-theme") ?? "owl";
     const bar = document.querySelector('meta[name="theme-color"]');
     if (bar) bar.content = now.tone === "day" ? "#fbf9f9" : "#0a0a0a";
     const dict = COPY[now.lang];
@@ -500,29 +525,50 @@
   }
   dress();
 
+  // Until the first screen has been painted nothing after it is looked at (styles.css). Whoever came for a part of
+  // the page needs all of it at once.
+  if (!location.hash) {
+    root.dataset.first = "";
+    requestAnimationFrame(() => setTimeout(() => delete root.dataset.first));
+  }
+
   /** Translates one element; `done` remembers what was written, so it is not rewritten. */
   function text(el, dict, done) {
     const value = dict[el.dataset.i18n];
-    if (value == null) return;
+    // The button that names the system has its own words (`download`).
+    if (value == null || "osLabel" in el.dataset) return;
     if (done && done.get(el) === el.innerHTML) return;
-    if (/[<&]/.test(value)) el.innerHTML = value;
+    // An address of ours is the root's: the site may live in a folder.
+    if (/[<&]/.test(value)) el.innerHTML = value.replaceAll('href="/', `href="${base}`);
     else el.textContent = value;
     done?.set(el, el.innerHTML);
   }
 
+  /** The button that downloads names the visitor's system. */
+  function download(el, dict) {
+    const value = now.os === "phone" ? dict.sendHere : now.os ? dict.downloadFor.replace("{os}", OS_NAMES[now.os]) : dict.download;
+    if (el.textContent !== value) el.textContent = value;
+  }
+
   function attributes(el, dict) {
-    const { i18nAria, i18nAlt, i18nTitle, shot } = el.dataset;
+    const { i18nAria, i18nAlt, i18nTitle, shot, hrefEn } = el.dataset;
     if (i18nAria && dict[i18nAria]) el.setAttribute("aria-label", dict[i18nAria]);
     if (i18nAlt && dict[i18nAlt]) el.alt = dict[i18nAlt];
     if (i18nTitle && dict[i18nTitle]) el.title = dict[i18nTitle];
+    // The guides are a file for each language.
+    if (hrefEn) {
+      el.dataset.hrefTr ??= el.getAttribute("href");
+      el.setAttribute("href", now.lang === "en" ? hrefEn : el.dataset.hrefTr);
+    }
     // Every screenshot is taken in both languages, by night and by day.
     if (shot && el instanceof HTMLImageElement) {
       const src = `${base}shots/${now.lang}/${shot}${now.tone === "day" ? "-day" : ""}.webp`;
       if (el.getAttribute("src") !== src) el.setAttribute("src", src);
     }
+    if ("osLabel" in el.dataset) download(el, dict);
   }
 
-  const SELECTOR = "[data-i18n],[data-i18n-aria],[data-i18n-alt],[data-i18n-title],img[data-shot]";
+  const SELECTOR = "[data-i18n],[data-i18n-aria],[data-i18n-alt],[data-i18n-title],[data-href-en],[data-os-label],img[data-shot]";
 
   /** The whole page in another language or tone. */
   function apply(next) {
@@ -547,11 +593,8 @@
     };
     const handle = (records) => {
       for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (node.nodeType !== 1) continue;
-          visit(node);
-          for (const child of node.querySelectorAll(SELECTOR)) visit(child);
-        }
+        // The parser adds them one by one: each has a record of its own.
+        for (const node of record.addedNodes) if (node.nodeType === 1) visit(node);
         // The parser may still be adding text to an element translated a moment ago.
         if (translate) {
           const at = record.target.nodeType === 1 ? record.target : record.target.parentElement;
@@ -559,6 +602,8 @@
           if (host) text(host, dict, done);
         }
       }
+      // What was changed here is no news.
+      observer.takeRecords();
     };
     const observer = new MutationObserver(handle);
     observer.observe(root, { childList: true, subtree: true, characterData: true });

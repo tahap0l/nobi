@@ -869,6 +869,8 @@ async function main(): Promise<void> {
       (await import("../demo-weather")).pretendWeather(asks);
       (await import("./who-demo")).pretendMinds(Bridge, asks);
       await settled();
+    } else if (import.meta.env.VITE_WEB_DEMO === "1") {
+      (await import("./site-demo")).onThePage(asks, box, send);
     }
     demo(asks);
   }
@@ -890,8 +892,10 @@ function demo(asks: URLSearchParams): void {
   State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
   State.settings.mascotTheme = (asks.get("theme") as Settings["mascotTheme"]) ?? State.settings.mascotTheme;
   dress(State.settings);
-  document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
-  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: Math.max(460, window.innerHeight) });
+  // &bg=none: a transparent page, for the website's frame, and no taller than that.
+  const framed = asks.get("bg") === "none";
+  document.body.style.background = framed ? "transparent" : "linear-gradient(135deg, #38507a, #7a5a86)";
+  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: framed ? window.innerHeight : Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
@@ -908,6 +912,7 @@ function demo(asks: URLSearchParams): void {
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
+  if (import.meta.env.VITE_WEB_DEMO === "1") return heard({ id, text: (await import("./site-demo")).nobody(), state: "done", help: "", sources: [] });
   const asks = new URLSearchParams(location.search);
   const failed = asks.get("fails");
   const fail = () => heard({ id, text: k("k.failed"), state: "failed", help: failed as MindNews["help"], sources: [] });

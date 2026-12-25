@@ -157,7 +157,7 @@ yanked.
   small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
   request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
   `question` and `plan`, `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
-  `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
+  `focus` or `system` opens that card; `&many=all` the picture on the website, several agents by name), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
   Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
   `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
   what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
@@ -166,7 +166,8 @@ yanked.
   `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `pastimes`
   (what they knit; `&rain` with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so
   many, `&near` while one is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*;
-  `&waits` while a real request waits), `reactions`, `languages`, `social` (the website's link preview), and
+  `&waits` while a real request waits), `story` (the website's: an agent in a terminal, and the island that
+  opens over it and waits for an answer), `reactions`, `languages`, `social` (the website's link preview), and
   `app-icon` and `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
   `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
@@ -249,8 +250,8 @@ socket (the relay's same-user check refuses it there), so run these from a norma
 
 `npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every picture of
 the README and the guides, in English and Turkish, by night and by day, into `docs/media/en/` and
-`docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
-`website/public/shots/` too. The README and the website show the one that fits the reader's own light or dark.
+`docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows (`site` in the script)
+into `website/public/shots/`. The README and the website show the one that fits the reader's own light or dark.
 On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520 pixels wide, twice what
 the README shows them at.
 
@@ -273,6 +274,21 @@ Set `NOBI_URL` if your dev server isn't on `http://127.0.0.1:1420`, `NOBI_EDGE` 
 isn't in its usual place, and `NOBI_OUT` to write somewhere other than `docs/media`. Pair
 images of the same shape in the README, put the day's picture in a `<source>` for
 `prefers-color-scheme: light`, and describe in the alt text what is actually in the frame.
+
+### The website
+
+`CF_PAGES=1 npx vite` serves it, `CF_PAGES=1 npx vite build` writes it to `dist/` with the island in it. Its pages
+are plain files in `website/`, their words in `website/public/i18n.js`, in Turkish and English. What is counted or
+compared stands in one place and is put in as it is built (`scripts/website.mjs`):
+
+- `{{tests}}`, `{{mascots}}` and `{{languages}}` are counted from the code, and never written by hand.
+- `website/data/agents.json`: which agent can do what. `tests/website.test.mjs` holds it to the table in
+  `docs/install.md` and to the agents the relay knows.
+- `website/data/compare.mjs`: the page that puts Nobi beside the others. Every answer about another product names the
+  document it was read in, and the day.
+
+What the first screen says about its seven commands is the risk engine's own word. If the engine changes its mind,
+`cargo test --lib -- the_website_reads` fails and prints the new one, for `tests/fixtures/website-tape.json`.
 
 ## Where things live
 
@@ -408,7 +424,7 @@ src/
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
-                       and mascots come from src/ when it is built (vite.config.ts)
+                       and mascots come from src/ when it is built (vite.config.ts); data/ has what it compares
 dev/                   a page for drawing mascots (see below)
 scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
