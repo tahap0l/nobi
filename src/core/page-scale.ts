@@ -38,6 +38,6 @@ export function tellScale(): void {
     window.clearTimeout(later);
     later = window.setTimeout(tell, SETTLES);
   });
-  // The window has heard of it (displays.rs), maybe after the page.
+  // The window has heard of it (rescale.rs), maybe after the page.
   void onEvent<null>("page-scale", tell);
 }

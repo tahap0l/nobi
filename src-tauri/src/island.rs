@@ -497,7 +497,10 @@ static PUT_TO: Mutex<Option<tauri::PhysicalPosition<i32>>> = Mutex::new(None);
 /// A hand has taken the island: nothing pulls its window back to where it was.
 pub fn is_taken() {
     #[cfg(target_os = "linux")]
-    LAST_PUT.fetch_add(1, Ordering::Relaxed);
+    {
+        LAST_PUT.fetch_add(1, Ordering::Relaxed);
+        PUT_TO.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    }
 }
 
 /// Linux: the move arrives while the window still has the size it had, and a window manager keeps a part

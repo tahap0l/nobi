@@ -19,7 +19,8 @@ const ASKED: &str = "page-scale";
 /// Several of these words may come in a row, for each display that changes one.
 const SETTLES: Duration = Duration::from_millis(120);
 
-/// From now on `again` puts the window where it is meant to be, and as large, whenever its scale has changed.
+/// From now on `again` puts the window where it is meant to be, and as large, whenever its scale has changed. It is
+/// called on the main thread.
 pub fn watch(win: &WebviewWindow, again: fn(&AppHandle)) {
     let (its, last) = (win.clone(), Arc::new(AtomicU64::new(0)));
     hears(win, move || {
@@ -30,8 +31,10 @@ pub fn watch(win: &WebviewWindow, again: fn(&AppHandle)) {
             if last.load(Ordering::SeqCst) == this {
                 #[cfg(target_os = "linux")]
                 measured_anew(&win);
-                again(win.app_handle());
-                let _ = win.app_handle().emit_to(win.label(), ASKED, ());
+                let _ = crate::busy::on_main(&win.clone(), "rescale::again", move || {
+                    again(win.app_handle());
+                    let _ = win.app_handle().emit_to(win.label(), ASKED, ());
+                });
             }
         });
     });

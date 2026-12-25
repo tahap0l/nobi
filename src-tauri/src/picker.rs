@@ -44,8 +44,10 @@ fn ask(app: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>,
 /// macOS: the plugin hangs its dialog on some window, and with none named that is the island's: a sheet across a window
 /// nobody sees, with a grey field all around it. So it is asked for here, as a window of its own.
 #[cfg(target_os = "macos")]
-fn ask(app: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>, tell: Tell) {
-    let _ = crate::busy::on_main(app, "picker::ask", move || native::open(title, what, start, tell));
+fn ask(_: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>, tell: Tell) {
+    // Not as `busy::on_main` does it: that is in the middle of tao's own loop, and the system goes round it once more
+    // until the dialog is there. The two would wait for one another.
+    dispatch2::DispatchQueue::main().exec_async(move || native::open(title, what, start, tell));
 }
 
 #[cfg(target_os = "macos")]
