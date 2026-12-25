@@ -257,6 +257,8 @@ export class Island {
   private typing = false;
   /** The user opened the island with its shortcut: their keys are for it until they fold it or go elsewhere. */
   private keysHere = false;
+  /** The last of a script's questions has just been answered, or is gone: the keys that were here for it go back. */
+  private askOver = false;
   /** When a key last went into the island (performance.now()), and whether letters are being put together. */
   private keyAt = -Infinity;
   private composing = false;
@@ -730,7 +732,8 @@ export class Island {
     // Whoever types sees that it goes here, and not to the window behind.
     this.islandEl.toggleAttribute("data-keys", on && this.keysHere);
     if (on === this.keyboardOn) return;
-    if (!on && (State.view === "approval" || State.view === "ask") && State.mode === "expanded" && this.lingers()) return;
+    if (!on && (State.view === "approval" || State.view === "ask" || this.askOver) && State.mode === "expanded" && this.lingers()) return;
+    this.askOver = false;
     this.keyboardOn = on;
     if (on) {
       // Rust makes the window the keyboard focus; the field takes it
@@ -1063,7 +1066,8 @@ export class Island {
   }
 
   private answerAsked(id: number, answer: SaidAnswer) {
-    this.react("approve");
+    // Not the nod that an allowed request gets: this allows nothing.
+    this.react("happy");
     void IslandBridge.saidAnswer(id, answer).then((took) => {
       // Rust tells what stands there now; without it (the browser preview) it is gone at once.
       if (!IS_TAURI) this.lacks(id);
@@ -1091,7 +1095,12 @@ export class Island {
       return;
     }
     this.setView(next);
-    if (next !== "ask" && !this.wasInIsland) this.fsm.mouseLeft();
+    if (next === "ask" || State.approvals.length) return;
+    // The user came for this, and goes on where they were: with the next word they type, not with the Enter after it.
+    this.askOver = this.keyboardOn;
+    this.typing = this.keysHere = false;
+    this.syncKeyboard();
+    if (!this.wasInIsland) this.fsm.mouseLeft();
   }
 
   /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
