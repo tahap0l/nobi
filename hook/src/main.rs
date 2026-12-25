@@ -589,8 +589,8 @@ struct Context {
     /// Reads a session's transcript (`read_transcript`). Tests leave it out, or
     /// hand in their own.
     transcript: Option<fn(&str) -> Option<Transcript>>,
-    /// Reads which git branch a folder is on (`read_branch`), likewise.
-    branch: Option<fn(&str) -> Option<String>>,
+    /// Reads what git says of a folder (`read_checkout`), likewise.
+    git: Option<fn(&str) -> Checkout>,
     /// Where in its terminal the session runs: the variables of `PLACE` that are set.
     place: Vec<(&'static str, String)>,
     /// The folder Claude Code was told to keep its files in (`CLAUDE_CONFIG_DIR`).
@@ -621,7 +621,7 @@ impl Context {
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
             cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
             transcript: Some(read_transcript),
-            branch: Some(read_branch),
+            git: Some(read_checkout),
             place: PLACE
                 .iter()
                 .map(|name| (*name, var(name)))
@@ -1053,18 +1053,26 @@ const MOST_FOLDERS: usize = 24;
 /// Longest branch name passed on, in characters.
 const MAX_BRANCH: usize = 80;
 
-/// The git branch `cwd` is on, read from the repository's own files: no git is
-/// run, whose settings may start a program of the repository's choice. On a
-/// thread of its own, like the transcript, and for as long at most.
-fn read_branch(cwd: &str) -> Option<String> {
-    let cwd = PathBuf::from(cwd);
-    in_time(move || branch_of(&cwd))
+/// What git says of the folder a session works in.
+#[derive(Debug, Default, PartialEq)]
+struct Checkout {
+    /// Its branch, or the start of the commit it is at where it is on none.
+    branch: Option<String>,
+    /// Where it is a work tree beside the main one: the project's name, and its own.
+    tree: Option<(String, String)>,
 }
 
-/// The branch of the repository `cwd` is in, or the start of the commit it is at
-/// where it is on none. A worktree's and a submodule's `.git` is a file that says
-/// where the real folder is.
-fn branch_of(cwd: &Path) -> Option<String> {
+/// Reads it from the repository's own files: no git is run, whose settings may
+/// start a program of the repository's choice. On a thread of its own, like the
+/// transcript, and for as long at most.
+fn read_checkout(cwd: &str) -> Checkout {
+    let cwd = PathBuf::from(cwd);
+    in_time(move || checkout_of(&cwd)).unwrap_or_default()
+}
+
+/// The repository `cwd` is in. A worktree's and a submodule's `.git` is a file
+/// that says where the real folder is.
+fn checkout_of(cwd: &Path) -> Option<Checkout> {
     if !cwd.is_absolute() {
         return None;
     }
@@ -1079,9 +1087,13 @@ fn branch_of(cwd: &Path) -> Option<String> {
         .take(MOST_FOLDERS)
         .map(|folder| (folder, folder.join(".git")))
         .find(|(_, git)| std::fs::symlink_metadata(git).is_ok())?;
-    let git = match small(&git) {
-        Some(says) => folder.join(says.trim().strip_prefix("gitdir:")?.trim()),
-        None => git,
+    let (git, tree) = match small(&git) {
+        Some(says) => {
+            let git = folder.join(says.trim().strip_prefix("gitdir:")?.trim());
+            let tree = names_of(folder, &git);
+            (git, tree)
+        }
+        None => (git, None),
     };
     let head = small(&git.join("HEAD"))?;
     let head = head.trim();
@@ -1095,7 +1107,24 @@ fn branch_of(cwd: &Path) -> Option<String> {
         None if head.len() >= 40 && head.bytes().all(|b| b.is_ascii_hexdigit()) => head[..7].to_string(),
         None => return None,
     };
-    (!name.is_empty()).then_some(name)
+    Some(Checkout { branch: Some(name).filter(|name| !name.is_empty()), tree })
+}
+
+/// The project's name and its own, of a work tree in `folder` that git keeps in
+/// `<project>/.git/worktrees/<id>`. None for a submodule, which is a project itself.
+fn names_of(folder: &Path, git: &Path) -> Option<(String, String)> {
+    let name = |path: &Path| path.file_name().map(|name| name.to_string_lossy().into_owned());
+    let all = git.parent().filter(|all| name(all).as_deref() == Some("worktrees"))?;
+    let common = all.parent()?;
+    // A bare repository is called `shop.git`, or lies in the project as `.bare`.
+    let project = match name(common)? {
+        hidden if hidden.starts_with('.') => name(common.parent()?)?,
+        bare => bare.trim_end_matches(".git").to_string(),
+    };
+    // Some tools give each a folder with a name of its own, and in that the project's.
+    let own = name(folder).filter(|own| *own != project).or_else(|| name(folder.parent()?))?;
+    let (project, own) = (clean_name(&project, MAX_BRANCH), clean_name(&own, MAX_BRANCH));
+    (!project.is_empty() && !own.is_empty()).then_some((project, own))
 }
 
 /// Text a person or a model chose, made fit to show as a name: controls and
@@ -1367,8 +1396,12 @@ fn prepare(
 
     if NAMING_EVENTS.contains(&event.as_str()) {
         let cwd = map.get("cwd").and_then(|v| v.as_str()).filter(|cwd| !cwd.is_empty());
-        if let Some(branch) = context.branch.zip(cwd).and_then(|(read, cwd)| read(cwd)) {
+        let checkout = context.git.zip(cwd).map(|(read, cwd)| read(cwd)).unwrap_or_default();
+        if let Some(branch) = checkout.branch {
             map.insert("nobi_branch".into(), serde_json::Value::String(branch));
+        }
+        if let Some((of, name)) = checkout.tree {
+            map.insert("nobi_tree".into(), serde_json::json!({ "of": of, "name": name }));
         }
     }
 
@@ -2026,6 +2059,7 @@ mod tests {
 
     #[test]
     fn the_branch_is_read_without_git() {
+        let branch_of = |cwd: &Path| checkout_of(cwd).and_then(|checkout| checkout.branch);
         let f = Folder::new("branch");
         f.write("repo/.git/HEAD", "ref: refs/heads/fix/parser\n");
         f.write("repo/packages/app/a.txt", "");
@@ -2051,9 +2085,28 @@ mod tests {
     }
 
     #[test]
+    fn a_work_tree_says_whose_it_is() {
+        let f = Folder::new("trees");
+        let tree = |at: &str, git: &str| {
+            f.write(&format!("{git}/HEAD"), "ref: refs/heads/fix\n");
+            f.write(&format!("{at}/.git"), &format!("gitdir: {}\n", f.0.join(git).display()));
+            f.write(&format!("{at}/src/a.txt"), "");
+            checkout_of(&f.0.join(at).join("src")).unwrap().tree.map(|(of, name)| format!("{of}: {name}"))
+        };
+        assert_eq!(tree("shop/.nobi/worktrees/fix", "shop/.git/worktrees/fix").as_deref(), Some("shop: fix"));
+        assert_eq!(tree("shop-next", "shop/.git/worktrees/shop-next").as_deref(), Some("shop: shop-next"));
+        assert_eq!(tree("away/ab12/shop", "shop/.git/worktrees/shop1").as_deref(), Some("shop: ab12"));
+        assert_eq!(tree("next", "shop.git/worktrees/next").as_deref(), Some("shop: next"));
+        assert_eq!(tree("web/next", "web/.bare/worktrees/next").as_deref(), Some("web: next"));
+        assert_eq!(tree("shop/lib", "shop/.git/modules/lib"), None, "a submodule");
+        f.write("shop/.git/HEAD", "ref: refs/heads/main\n");
+        assert_eq!(checkout_of(&f.0.join("shop")).unwrap().tree, None, "the project itself");
+    }
+
+    #[test]
     fn a_session_says_its_branch_and_its_tab_where_they_matter() {
         let context = Context {
-            branch: Some(|cwd| Some(format!("on {cwd}"))),
+            git: Some(|cwd| Checkout { branch: Some(format!("on {cwd}")), tree: Some(("shop".into(), "fix".into())) }),
             place: vec![("TMUX_PANE", "%3".into())],
             ..Context::default()
         };
@@ -2064,9 +2117,10 @@ mod tests {
         };
         let prompt = sent("UserPromptSubmit", Some(vec![(7, "zsh".into())]));
         assert_eq!((&prompt["nobi_branch"], &prompt["nobi_place"]["TMUX_PANE"]), (&"on /w".into(), &"%3".into()));
+        assert_eq!(prompt["nobi_tree"], serde_json::json!({ "of": "shop", "name": "fix" }));
         // Many a second: neither is looked up, nor sent.
         let tool = sent("PostToolUse", None);
-        assert!(tool.get("nobi_branch").is_none() && tool.get("nobi_place").is_none());
+        assert!(["nobi_branch", "nobi_tree", "nobi_place"].iter().all(|name| tool.get(name).is_none()));
     }
 
     #[test]

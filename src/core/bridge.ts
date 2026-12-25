@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
+import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
 import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
@@ -1395,11 +1396,27 @@ export const IslandBridge = {
   shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
+  /** The agents on this computer that can be started from here. */
+  launchAgents: () => call<LaunchAgent[]>("launch_agents"),
+  /** What a worktree of the project in `folder` would begin with; null where there can be none. */
+  launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /**
-   * Opens the user's terminal in `folder` with Claude Code, `prompt` its first
-   * message when there is one. Rejects with a sentence to show.
+   * Opens the user's terminal with an agent, the prompt its first message when there is one, and says the name of
+   * the worktree it got. Rejects with a sentence to show.
    */
-  launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
+  launchSession: (wish: LaunchWish) => callOrThrow<{ tree: string | null }>("launch_session", { wish }),
+  /** The launcher is open now, or no longer: what is dropped on the island goes along with the message. Says what lies there. */
+  launchFiles: (open: boolean) => call<LaunchFile[]>("launch_files", { open }),
+  launchFilesPick: () => call<void>("launch_files_pick"),
+  /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
+  launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
+  launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** The worktree of Nobi's that a session's folder is in. */
+  worktreeOf: (folder: string) => call<Worktree>("worktree_of", { folder }),
+  /** Takes one away; `sure`: the user has said yes to what goes with it (`GivenBack.print`). Rejects with a sentence to show. */
+  worktreeGiveBack: (path: string, sure?: string) => callOrThrow<GivenBack>("worktree_give_back", { path, sure }),
+  /** One that was to go once nobody works in it stays after all. */
+  worktreeKeep: (path: string) => call<void>("worktree_keep", { path }),
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by); or it stands in the terminal's own box

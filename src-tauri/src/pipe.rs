@@ -355,7 +355,9 @@ fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
+/// The project's name: its folder's, also for a session in a work tree of its own.
 pub(crate) fn folder_name(cwd: &str) -> String {
+    let cwd = crate::worktrees::at_home(cwd);
     cwd.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or("").to_string()
 }
 
@@ -3519,6 +3521,7 @@ mod tests {
         assert_eq!(folder_name(r"C:\Users\dev\project\"), "project");
         assert_eq!(folder_name("/c/Users/dev/web"), "web");
         assert_eq!(folder_name(""), "");
+        assert_eq!(folder_name("/home/dev/shop/.nobi/worktrees/fix-login"), "shop");
     }
 
     fn holds(hold_ms: u32, hold_critical_ms: u32, input_guard: bool) -> crate::settings::Settings {

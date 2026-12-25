@@ -263,7 +263,7 @@ fn effective_rank(e: &Entry) -> u8 {
 /// followed by U+0307 (combining dot above) and "ı" has no other case, so a plain
 /// `to_lowercase` lets "İNFRA" miss "infra-scripts". The query and every field go
 /// through the same fold.
-fn fold(s: &str) -> String {
+pub(crate) fn fold(s: &str) -> String {
     const PLAIN: [(&[char], char); 18] = [
         (
             &['à', 'á', 'â', 'ã', 'ä', 'å', 'ā', 'ă', 'ą', 'ạ', 'ả', 'ấ', 'ầ', 'ẩ', 'ẫ', 'ậ', 'ắ', 'ằ', 'ẳ', 'ẵ', 'ặ'],

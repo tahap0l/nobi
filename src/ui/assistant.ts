@@ -573,7 +573,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     paintSend();
     say(t("as.starting"));
     try {
-      await IslandBridge.launchSession(folder, text);
+      await IslandBridge.launchSession({ folder, prompt: text, agent: "claude", tree: false, along: { settings: false, changes: false } });
       storeFolder(folder);
       say(t("as.started", { folder: folderLabel(folder) }), "ok");
       actions.react("approve");
