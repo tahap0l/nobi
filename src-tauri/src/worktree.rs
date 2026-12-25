@@ -224,6 +224,20 @@ impl Tree {
         Some(walk.found)
     }
 
+    /// How many of the topmost ones (`unknown`) git would speak of. It says nothing of a folder with only empty ones in
+    /// it, or with what it was told to ignore: Claude Code leaves such a one where its work trees lay, and the work
+    /// trees Nobi makes are in one.
+    pub fn spoken_of(&self, unknown: &[PathBuf], late: &dyn Fn() -> bool) -> usize {
+        let above = |of: &Path| {
+            let mut ignore = self.told_to_ignore();
+            let mut above: Vec<&Path> = of.ancestors().skip(1).take_while(|dir| dir.starts_with(&self.root)).collect();
+            above.reverse();
+            above.iter().for_each(|dir| ignore.read(&dir.join(".gitignore"), dir));
+            ignore
+        };
+        unknown.iter().filter(|path| !path.is_dir() || above(path).leaves_something(path, late)).count()
+    }
+
     /// Files git doesn't have that `wanted` knows by their names, in the folders it has files in, `deep` below the root
     /// at most. None when it took too long, or there is no index to read.
     pub fn unknown_by_name(
@@ -587,6 +601,20 @@ impl Ignore {
         }
     }
 
+    /// Whether a file is in `dir`, or somewhere below, that isn't ignored. One in another repository is that one's.
+    fn leaves_something(&mut self, dir: &Path, late: &dyn Fn() -> bool) -> bool {
+        let rules = self.rules.len();
+        self.read(&dir.join(".gitignore"), dir);
+        let found = std::fs::read_dir(dir).into_iter().flatten().flatten().any(|entry| {
+            let (path, is_dir) = (entry.path(), entry.file_type().is_ok_and(|kind| kind.is_dir()));
+            late()
+                || !self.covers(&path, is_dir)
+                    && (!is_dir || !path.join(".git").exists() && self.leaves_something(&path, late))
+        });
+        self.rules.truncate(rules);
+        found
+    }
+
     fn covers(&self, path: &Path, is_dir: bool) -> bool {
         let named = |rule: &&Rule| {
             (is_dir || !rule.folders_only)
@@ -891,6 +919,16 @@ mod tests {
             names.sort();
             assert_eq!(names, says, "ignored ones too: {all}");
         }
+        // Folders git has nothing to say of: with nothing in them, or with what it ignores.
+        for path in ["lone/x.log", "lone/cache/made", "lone/build/deep/y.log"] {
+            repo.write(path, "x", 0);
+        }
+        std::fs::create_dir_all(repo.at("empty/er")).unwrap();
+        let (now, says) = (tree.unknown(&repo.0, false, 1000, &|_| false, &|| false).unwrap(), repo.git(&["status", "-s"]));
+        let says = says.unwrap();
+        assert!(!says.contains("lone") && !says.contains("empty") && says.contains("fresh"), "{says}");
+        let said = says.lines().filter(|line| line.starts_with("?? ") && !line.ends_with(" other/")).count();
+        assert_eq!((now.len(), tree.spoken_of(&now, &|| false)), (said + 2, said), "{now:?}\n{says}");
         // Below a folder, and without what is named to be left out.
         let below = tree.unknown(&repo.at("src"), false, 1000, &|p| p.ends_with("build"), &|| false).unwrap();
         assert!(below.iter().all(|p| p.starts_with(repo.at("src")) && !p.ends_with("build")) && !below.is_empty());
