@@ -3360,7 +3360,11 @@ fn what_connects_the_latest_agents_is_guarded_as_well() {
             (Critical, "Write", r#"{"file_path": "/home/dev/.pi/agent/extensions/nobi.js", "content": "x"}"#),
             (Critical, "Write", r#"{"file_path": "/home/dev/.agents/plugins/nobi/hooks/hooks.json", "content": "{}"}"#),
             (Critical, "Write", r#"{"file_path": "/home/dev/.config/mimocode/plugins/nobi.js", "content": "x"}"#),
-            (Critical, "Write", r#"{"file_path": "C:\\Users\\dev\\AppData\\Roaming\\devin\\config.json", "content": "{}"}"#),
+            (
+                Critical,
+                "Write",
+                r#"{"file_path": "C:\\Users\\dev\\AppData\\Roaming\\devin\\config.json", "content": "{}"}"#,
+            ),
             (Low, "Read", r#"{"file_path": "/home/dev/.grok/hooks/nobi.json"}"#),
             (Low, "Write", r#"{"file_path": "/home/dev/project/src/cli/config.json", "content": "{}"}"#),
             (Low, "Write", r#"{"file_path": "/home/dev/project/extensions/pi.js", "content": "x"}"#),

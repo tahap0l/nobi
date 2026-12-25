@@ -574,9 +574,10 @@ fn owned_file(provider: Provider) -> Vec<u8> {
             file_of(&json!({ "version": "v1", "hooks": hooks }))
         }
         Provider::Grok | Provider::Goose => {
-            let groups = provider.events().iter().map(|(event, timeout)| {
-                ((*event).to_string(), json!([group(provider, event, *timeout)]))
-            });
+            let groups = provider
+                .events()
+                .iter()
+                .map(|(event, timeout)| ((*event).to_string(), json!([group(provider, event, *timeout)])));
             file_of(&json!({ "hooks": groups.collect::<serde_json::Map<_, _>>() }))
         }
         _ => {
@@ -1677,7 +1678,7 @@ mod tests {
             let name = provider.name();
             assert!(!status(provider).installed && status(provider).read_error.is_none(), "{name}");
             let before = match provider.shape() {
-                Shape::Merged => Some("{\n  \"theme\": \"dark\",\n  \"list\": [1]\n}\n"),
+                Shape::Merged => Some("{\n  \"theme\": \"dark\",\n  \"list\": [\n    1\n  ]\n}\n"),
                 Shape::Lines => Some("theme = \"dark\" # mine\n\n[[hooks]]\nevent = \"Stop\"\ncommand = \"done\"\n"),
                 Shape::Owned | Shape::Named => None,
             };
@@ -1711,7 +1712,10 @@ mod tests {
             // Somebody else's file in Nobi's place stays.
             if provider.shape() == Shape::Owned {
                 std::fs::write(&path, "{\"hooks\": {}}\n").unwrap();
-                assert!(preview(provider, true).is_err() && remove_for_uninstall(provider).unwrap().is_none(), "{name}");
+                assert!(
+                    preview(provider, true).is_err() && remove_for_uninstall(provider).unwrap().is_none(),
+                    "{name}"
+                );
             }
         }
     }
@@ -1740,7 +1744,9 @@ mod tests {
         for provider in [Provider::Kilo, Provider::Mimo] {
             let text = opencodes_plugin_for(provider);
             let name = provider.name();
-            assert!(text.starts_with(&format!("{PLUGIN_MARK} {name}\n")) && text.contains(&format!("[\"{name}\", type]")));
+            assert!(
+                text.starts_with(&format!("{PLUGIN_MARK} {name}\n")) && text.contains(&format!("[\"{name}\", type]"))
+            );
             assert!(!text.contains("OpenCode's sessions"), "{name}");
             assert_eq!(text.contains("export default first\n"), provider == Provider::Mimo, "{name}");
         }
@@ -1753,21 +1759,24 @@ mod tests {
         let tool = |name: &str, file: &Path| Tool { name: name.into(), file: file.to_string_lossy().into_owned() };
         let file = home.dir.join(".my-tool").join("settings.json");
         assert!(tool("my-tool", &file).is_sound());
-        for (name, file) in [("My", &*file), ("-x", &*file), ("claude", &*file), ("", &*file), ("x", Path::new("a.json"))] {
+        for (name, file) in
+            [("My", &*file), ("-x", &*file), ("claude", &*file), ("", &*file), ("x", Path::new("a.json"))]
+        {
             assert!(!tool(name, file).is_sound(), "{name} {file:?}");
         }
         tools_are(&[tool("my-tool", &file)]);
         let provider = serde_json::from_value::<Provider>(json!("other:my-tool")).unwrap();
         assert_eq!(serde_json::to_value(provider).unwrap(), "other:my-tool");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(&file, "{ \"theme\": \"dark\" }\n").unwrap();
+        let before = "{\n  \"theme\": \"dark\"\n}\n";
+        std::fs::write(&file, before).unwrap();
         change(provider, true);
         let now = status(provider);
         assert!(now.installed && !now.stale && now.found);
         let written = std::fs::read_to_string(&file).unwrap();
         assert!(written.contains("--agent my-tool PermissionRequest") && written.contains("\"dark\""), "{written}");
         remove_for_uninstall(provider).unwrap();
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ \"theme\": \"dark\" }\n");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
         tools_are(&[]);
         assert!(serde_json::from_value::<Provider>(json!("other:my-tool")).is_err());
     }

@@ -151,13 +151,7 @@ pub(super) const ROWS: &[Row] = &[
         title: "Antigravity",
         shape: Shape::Named,
         file: || home().join(".gemini").join("config").join("hooks.json"),
-        events: &[
-            ("SessionStart", 10),
-            ("PreInvocation", 10),
-            ("PreToolUse", 10),
-            ("PostToolUse", 10),
-            ("Stop", 10),
-        ],
+        events: &[("SessionStart", 10), ("PreInvocation", 10), ("PreToolUse", 10), ("PostToolUse", 10), ("Stop", 10)],
     },
     // What the plugins report, under the names the island knows; the number
     // is unused (Amp's doesn't wait, and OpenCode puts no limit to its own).

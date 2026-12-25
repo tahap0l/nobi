@@ -245,7 +245,9 @@ mod tests {
 
     #[test]
     fn what_no_table_can_be_added_to_is_left_alone() {
-        for file in ["hooks = []\n", "hooks = [{ event = \"Stop\", command = \"/opt/nobi-hook kimi Stop\" }]\n", "hooks = 3\n"] {
+        for file in
+            ["hooks = []\n", "hooks = [{ event = \"Stop\", command = \"/opt/nobi-hook kimi Stop\" }]\n", "hooks = 3\n"]
+        {
             let refused = with(file, &KIMI, &ours, &hooks(), "/home/me/config.toml").unwrap_err();
             assert!(refused.contains("/home/me/config.toml") && refused.contains("[[hooks]]"), "{refused}");
         }

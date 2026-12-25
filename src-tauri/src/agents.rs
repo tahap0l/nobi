@@ -330,7 +330,9 @@ mod tests {
                 assert_eq!(of(agent, mode), if mode == Mode::Asks { Asks::No } else { held }, "{agent}");
             }
         }
-        for (name, connection) in [("", "claude"), ("Command Code", "commandcode"), ("MiMo", "mimo"), ("my-tool", "my-tool")] {
+        for (name, connection) in
+            [("", "claude"), ("Command Code", "commandcode"), ("MiMo", "mimo"), ("my-tool", "my-tool")]
+        {
             assert_eq!(connection_of(name), connection);
         }
         // Whoever has a connection has a name for its sessions.

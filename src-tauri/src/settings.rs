@@ -2008,6 +2008,8 @@ mod tests {
             let fields = file.pointer_mut(of).and_then(Value::as_object_mut).unwrap();
             assert!(fields.remove(gone).is_some(), "the file has {of}/{gone}");
         }
+        // What has come since.
+        file["otherAgents"] = serde_json::json!([]);
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
         assert_eq!(loaded.problem, None);
