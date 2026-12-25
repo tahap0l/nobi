@@ -501,7 +501,7 @@ impl Default for Settings {
             weather_times: Vec::new(),
             weather_places: Vec::new(),
             weather_air: false,
-            assistant_target: "chatgpt".into(),
+            assistant_target: "code".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
             focus_hush: true,

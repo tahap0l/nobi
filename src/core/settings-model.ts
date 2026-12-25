@@ -379,7 +379,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weatherTimes: [],
   weatherPlaces: [],
   weatherAir: false,
-  assistantTarget: "chatgpt",
+  assistantTarget: "code",
   assistantUseApps: true,
   focusMinutes: 25,
   focusHush: true,
