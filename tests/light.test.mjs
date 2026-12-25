@@ -101,3 +101,37 @@ test("folded in the middle of opening it turns round where it is", () => {
   l.goes(20);
   assert.ok(l.light.now().front > 0);
 });
+
+test("the lantern is turned away with a card, and back onto the next in its colour", () => {
+  const l = lamp();
+  l.shows("approval 1");
+  l.goes(1000);
+  l.light.leaves(false, 104, 2010);
+  l.goes(120);
+  assert.deepEqual([l.light.now().away, l.light.now().glow], [-26, 0], "nothing is lit as the cards change");
+  l.shows("approval 2");
+  l.goes(10);
+  assert.ok(l.light.now().away < -15);
+  l.goes(700);
+  const { away, glow, wide } = l.light.now();
+  assert.deepEqual([away, glow, wide], [0, 100, 100]);
+  assert.ok(!l.light.moves);
+});
+
+test("a hold closes the beam by the time that is held, and letting go opens it", () => {
+  const l = lamp();
+  l.shows("approval 1");
+  l.goes(1000);
+  l.light.pointsAt(90);
+  l.light.holds(0, 120, 2000);
+  l.light.holds(0.5, 120, 2000);
+  l.goes(500);
+  assert.equal(l.light.now().wide, 67, "half held, half closed");
+  assert.ok(Math.abs(l.light.now().aim - 120) <= 1, "onto what will run");
+  l.light.holds(1, 120, 2500);
+  assert.equal(l.light.now().wide, 34);
+  l.light.holds(null, 0, 2510);
+  l.goes(1200);
+  assert.deepEqual([l.light.now().wide, l.light.now().aim], [100, 90]);
+  assert.ok(!l.light.moves);
+});

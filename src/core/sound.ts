@@ -194,6 +194,8 @@ class SoundEngine {
   private idleTimer: number | null = null;
   /** When the last of what is playing ends (`performance.now()`). */
   private ends = 0;
+  /** So much higher or lower are the tones of the cue that is being played. */
+  private pitch = 1;
 
   private ensure(): AudioContext | null {
     if (this.ctx) return this.ctx;
@@ -276,10 +278,12 @@ class SoundEngine {
   }
 
   /** Plays a cue; the mascot may say it its own way (`mood`), a tone stays the cue's. */
-  play(name: SoundName, mood?: VoiceMood) {
+  play(name: SoundName, mood?: VoiceMood, pitch = 1) {
     if (!this.enabled || (this.quiet && name !== ANYWAY) || this.volume <= 0 || this.muted.has(name)) return;
     if (SAID[name] || name === "reminder") this.onNews(this.length(name, mood) + 0.6);
+    this.pitch = pitch;
     this.preview(name, mood);
+    this.pitch = 1;
   }
 
   /**
@@ -393,8 +397,8 @@ class SoundEngine {
     const end = start + n.dur;
     const osc = ctx.createOscillator();
     osc.type = n.wave ?? "sine";
-    osc.frequency.setValueAtTime(n.freq, start);
-    if (n.to) osc.frequency.exponentialRampToValueAtTime(n.to, end);
+    osc.frequency.setValueAtTime(n.freq * this.pitch, start);
+    if (n.to) osc.frequency.exponentialRampToValueAtTime(n.to * this.pitch, end);
 
     const env = ctx.createGain();
     const peak = n.gain ?? 0.5;

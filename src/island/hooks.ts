@@ -1020,7 +1020,7 @@ function finish(island: Island, s: Session) {
   }
   if (!State.isQuiet && !Focus.hushes) {
     if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) island.showSession(s.id);
-    else island.flash(line, "ok");
+    else island.flash(line, "ok", undefined, false, s.id);
   }
   island.afterApprovalChange();
 }
@@ -1055,7 +1055,7 @@ function fail(island: Island, s: Session, why: string | null, limit = false) {
   State.setState(s, limit ? "ratelimit" : "error");
   State.step(s, why ? `✗ ${why}` : t("step.error"));
   const line = t(limit ? "fl.rateLimit" : "fl.failed", { name: s.name });
-  if (!State.isQuiet) island.flash(line, "error");
+  if (!State.isQuiet) island.flash(line, "error", undefined, false, s.id);
   // A focus timer doesn't hold this back: work has stopped.
   if (!s.inView) {
     announce("error", line, s);

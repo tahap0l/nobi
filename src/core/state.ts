@@ -325,6 +325,8 @@ interface Flash {
   until: number;
   /** Meant for the user, who has done or asked for something: it has to be read. Else it is news of an agent's. */
   word: boolean;
+  /** The session it is about: its small head stands beside it. */
+  who?: string;
 }
 
 /** Matches the Rust side: the relay waits 110 s, Rust answers within 108 s. */

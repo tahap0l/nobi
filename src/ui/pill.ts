@@ -84,7 +84,7 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     const key = kind === "question" ? "toast.question" : kind === "plan" ? "toast.plan" : "toast.approval";
     return say(t(key, { name: front?.name ?? t("session.generic") }), "warn", front);
   }
-  if (flash) return say(flash.text, flash.tone);
+  if (flash) return say(flash.text, flash.tone, (flash.who && State.session(flash.who)) || null);
   if (State.paused) return { ...say(t("cp.paused")), news: false };
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);

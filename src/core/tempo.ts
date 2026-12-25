@@ -8,6 +8,8 @@ export const D = { fast: 120, state: 180, move: 280, light: 460, tick: 900 } as 
 
 /** For what comes: fast at first, then slower and slower. */
 export const easeOut = cubicBezier(0.2, 0.8, 0.2, 1);
+/** The same for `Element.animate`. */
+export const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 /** For what goes. */
 export const easeIn = cubicBezier(0.4, 0, 1, 1);
 /** Past its end and back, for what is small. */

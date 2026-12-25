@@ -51,20 +51,70 @@ export function beam({ rgb, beam: seen }: Lantern, { long, near, far, left = 0 }
   return canvas;
 }
 
-/** How much light there is so far from the lantern (0 to 1 of its reach), and so many degrees off the beam's middle. */
-const FAR: readonly (readonly [number, number])[] = [[0, 0.8], [0.07, 0.56], [0.13, 0.28], [0.28, 0.2], [0.52, 0.12], [0.76, 0.04], [0.95, 0], [2, 0]];
-const ASIDE: readonly (readonly [number, number])[] = [[0, 1], [27, 1], [40, 0], [181, 0]];
+/** The island's beam: so many pixels to a side has its picture, and so far it reaches (px on the page, from its middle). */
+const CONE = 370;
+export const REACH = 740;
+/** Behind this (px from the lantern) stand words: no more light than they can still be read in. */
+const WORDS = 80;
 
-function between(stops: readonly (readonly [number, number])[], at: number): number {
-  const i = Math.max(1, stops.findIndex(([x]) => x >= at));
-  const [[x0, y0], [x1, y1]] = [stops[i - 1], stops[i]];
-  return y0 + ((y1 - y0) * (at - x0)) / (x1 - x0);
+/** Soft from 0 at `a` to 1 at `b`. */
+const rise = (a: number, b: number, v: number) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** A lantern's glass isn't even: the beam has streaks in it, `aside` degrees off its middle, none of them sharp. */
+const streaks = (aside: number) =>
+  (Math.sin(aside * 0.61 + 1.1) + Math.sin(aside * 0.37 + 4.2) + 0.7 * Math.sin(aside * 1.13 + 2.6)) / 2.7;
+
+/**
+ * How much of the beam is left `aside` degrees off its middle, `far` px from the lantern: all of it in the cone, none
+ * beside it, and between them a slope that is short at the lantern and long at the far end, as a shadow's edge is.
+ */
+const inBeam = (far: number, aside: number) => {
+  const soft = rise(60, 520, far);
+  return 1 - rise(25 - 9 * soft, 36 + 7 * soft, Math.abs(aside));
+};
+
+/**
+ * The light at a place, `far` px from the lantern and `aside` degrees off the beam's middle: how strong it is, and how
+ * near to the flame's own warm white (both 0 to 1).
+ *
+ * It is hot beside the lantern, drops to what words can stand in, and thins out from there to the far end of the island,
+ * its middle a little brighter than its sides.
+ */
+function atNight(far: number, aside: number): [much: number, warm: number] {
+  const near = Math.exp(-((far / 41) ** 2));
+  const reach = 0.262 / (1 + (far / 340) ** 1.9);
+  const core = Math.exp(-((aside / 11) ** 2));
+  const glass = 1 + 0.16 * rise(WORDS, 240, far) * streaks(aside);
+  const ends = 1 - rise(REACH * 0.55, REACH * 0.985, far);
+  const much = (0.72 * near + reach * (0.8 + 0.2 * core)) * inBeam(far, aside) * ends * glass;
+  return [much, 0.5 * near + 0.22 * core * Math.exp(-far / 260)];
 }
 
-/** So many pixels to a side has the island's beam: there is nothing sharp in it, and the page stretches it fourfold. */
-const CONE = 310;
-/** How bright every pixel of it is, whatever its colour. */
-let lit: Uint8ClampedArray | null = null;
+/**
+ * By day the page is as bright as a page can be, and light on it is seen by what lies round it: its edge is where the
+ * colour is, its middle nearly the paper's own white, and beside it the paper is a breath darker than it is.
+ */
+function byDay(far: number, aside: number): [much: number, shade: number] {
+  const near = Math.exp(-((far / 54) ** 2));
+  const reach = 0.36 / (1 + (far / 260) ** 1.6);
+  const edge = inBeam(far, aside);
+  const rim = 4 * edge * (1 - edge);
+  const ends = 1 - rise(REACH * 0.55, REACH * 0.985, far);
+  const glass = 1 + 0.12 * rise(WORDS, 240, far) * streaks(aside);
+  const much = (0.8 * near * edge + reach * (0.64 * edge + 0.44 * rim)) * ends * glass;
+  const beside = Math.exp(-(((Math.abs(aside) - 47) / 13) ** 2)) * (1 - edge);
+  return [much, 0.02 * beside * ends * rise(40, 130, far)];
+}
+
+/** What there is at every pixel of the picture, whatever its colour: the light, and the flame's white or the shade in it. */
+interface Lit {
+  much: Uint8ClampedArray;
+  more: Uint8ClampedArray;
+}
+const lit = new Map<boolean, Lit>();
 
 /**
  * Up to half a level more or less, never the same beside it. A light so faint goes in steps of
@@ -73,18 +123,31 @@ let lit: Uint8ClampedArray | null = null;
  */
 const grain = (x: number, y: number) => ((52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1) - 0.5;
 
-function light(): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(CONE * CONE);
+function light(day: boolean): Lit {
+  const out = { much: new Uint8ClampedArray(CONE * CONE), more: new Uint8ClampedArray(CONE * CONE) };
   const mid = (CONE - 1) / 2;
+  const px = REACH / (CONE / 2);
   for (let y = 0; y < CONE; y++) {
     for (let x = 0; x < CONE; x++) {
-      const aside = Math.abs((Math.atan2(x - mid, mid - y) * 180) / Math.PI);
-      const seen = aside < 40 ? between(FAR, Math.hypot(x - mid, y - mid) / (CONE / 2)) * between(ASIDE, aside) : 0;
-      if (seen > 0) out[y * CONE + x] = 255 * seen + grain(x, y);
+      const far = Math.hypot(x - mid, y - mid) * px;
+      if (far >= REACH) continue;
+      const aside = (Math.atan2(x - mid, mid - y) * 180) / Math.PI;
+      const [much, more] = day ? byDay(far, aside) : atNight(far, aside);
+      const i = y * CONE + x;
+      if (much > 0.002) out.much[i] = 255 * much + grain(x, y);
+      if (more > 0.002) out.more[i] = 255 * more + grain(x + 13, y + 29);
     }
   }
   return out;
 }
+
+/** How bright a colour is to the eye (0 to 1): of a green light less is needed than of a red one. */
+const brightness = (rgb: readonly number[]) =>
+  [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => sum + part * (rgb[i] / 255) ** 2.2, 0);
+
+/** The flame itself, and a shade on paper. */
+const FLAME = [255, 240, 214];
+const SHADE = [52, 48, 74];
 
 /**
  * The island's beam (`.stage-beam`): a cone from the middle of `canvas` upwards, bright
@@ -92,20 +155,26 @@ function light(): Uint8ClampedArray {
  * colour. As a gradient under a mask it was worked out anew, over the whole island,
  * with every pixel the mascot moved.
  */
-export function cone(canvas: HTMLCanvasElement, rgb: string): void {
+export function cone(canvas: HTMLCanvasElement, rgb: string, day = false): void {
   if (canvas.width !== CONE) canvas.width = canvas.height = CONE;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  lit ??= light();
-  const [r, g, b] = rgb.split(",").map(Number);
+  const { much, more } = lit.get(day) ?? light(day);
+  if (!lit.has(day)) lit.set(day, { much, more });
+  const colour = rgb.split(",").map(Number);
+  // At night each level's light is as bright as the others', and the words on it are read as well.
+  const even = day ? 1 : Math.max(0.95, Math.min(1.2, (0.5 / brightness(colour)) ** 0.35));
   const picture = ctx.createImageData(CONE, CONE);
-  for (let i = 0, k = 0; i < lit.length; i++, k += 4) {
-    if (lit[i] === 0) continue;
-    const [x, y, level] = [i % CONE, Math.floor(i / CONE), 255 / lit[i]];
-    picture.data[k] = r + level * grain(x + 41, y);
-    picture.data[k + 1] = g + level * grain(x, y + 67);
-    picture.data[k + 2] = b + level * grain(x + 23, y + 97);
-    picture.data[k + 3] = lit[i];
+  for (let i = 0, k = 0; i < much.length; i++, k += 4) {
+    const [a, b] = [Math.min(1, (much[i] / 255) * even), more[i] / 255];
+    // At night the second is a part of the light, by day a shade over the paper beside it.
+    const all = day ? a + b * (1 - a) : a;
+    if (all <= 0) continue;
+    const part = day ? (b * (1 - a)) / all : b;
+    const other = day ? SHADE : FLAME;
+    const [x, y, level] = [i % CONE, Math.floor(i / CONE), 1 / all];
+    for (let c = 0; c < 3; c++) picture.data[k + c] = colour[c] * (1 - part) + other[c] * part + level * grain(x + 41 * (c + 1), y + 67 * c);
+    picture.data[k + 3] = 255 * all;
   }
   ctx.putImageData(picture, 0, 0);
 }

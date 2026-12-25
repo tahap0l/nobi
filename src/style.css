@@ -233,12 +233,10 @@ button {
   pointer-events: none;
 }
 
-/* The mascot's place: at its middle and sized after it (island.ts). Its light
-   falls on what matters in the colour of what is going on (--lamp), aimed at the
-   middle of what the view shows (--aim, 0deg is up). */
+/* The mascot's place: at its middle and sized after it (island.ts). Its light falls on what matters, in the colour of
+   what is going on (--lamp). */
 #owl-stage {
   --lamp: var(--accent-rgb);
-  --aim: 96deg;
   position: absolute;
   top: 0;
   left: 0;
@@ -256,18 +254,19 @@ button {
 :is(#island *, #wake-strip)[data-lamp="think"] { --lamp: var(--violet-rgb); }
 :is(#island *, #wake-strip)[data-lamp="hear"] { --lamp: var(--hear-rgb); }
 
-/* The beam: a cone out of the lantern, bright at the mascot and gone at the far
-   side, painted once for each colour (`cone` in baykus/lantern.ts) and stretched to
-   this size. The words begin 80 px from its middle (13%): no brighter than it is
-   there, or the quieter ones would not read on it. */
+/* There are two of them, one in the colour it had: that goes as this comes (island/light.ts). */
+.stage-light { opacity: 0; transition: opacity var(--d-state); }
+.stage-light.on { opacity: 1; }
+/* While the lantern is turned away nobody sees it change. */
+.stage-lights.unseen .stage-light { transition: none; }
+
+/* The beam: a cone out of the lantern, painted once for each colour (`cone` in baykus/lantern.ts), stretched to this
+   size and turned from script (island/light.ts), so that aiming it draws nothing anew. */
 .stage-beam {
   position: absolute;
-  width: 1240px;
-  height: 1240px;
-  margin: -620px 0 0 -620px;
-  /* Turned as a whole: aiming it draws nothing anew. */
-  transform: rotate(var(--aim));
-  opacity: var(--beam);
+  width: 1480px;
+  height: 1480px;
+  margin: -740px 0 0 -740px;
   transition: opacity var(--d-light);
 }
 
@@ -277,14 +276,14 @@ button {
   width: calc(var(--size) * 3.2);
   height: calc(var(--size) * 3.2);
   margin: calc(var(--size) * -1.6) 0 0 calc(var(--size) * -1.6);
-  background: radial-gradient(closest-side, rgba(var(--lamp), 0.3), rgba(var(--lamp), 0.1) 48%, transparent);
+  background: radial-gradient(closest-side, rgba(var(--lamp), 0.32), rgba(var(--lamp), 0.16) 32%, rgba(var(--lamp), 0.05) 50%, transparent 86%);
   opacity: var(--beam);
   transition: opacity var(--d-light);
 }
 
 #owl-stage[data-light="calm"] .stage-beam { opacity: 0; }
 #owl-stage[data-light="calm"] .stage-halo { opacity: calc(var(--beam) * 0.55); }
-#owl-stage[data-light="off"] > * { opacity: 0; transition-duration: var(--d-state); }
+#owl-stage[data-light="off"] :is(.stage-beam, .stage-halo, .stage-floor) { opacity: 0; transition-duration: var(--d-state); }
 
 /* It stands on something. */
 .stage-floor {
@@ -555,6 +554,46 @@ button {
 .compact-minis .mini.fresh::before { top: -2px; right: -3px; width: 7px; height: 7px; border-width: 1.5px; }
 /* Paused: nothing is watched, so the rows step back and say so. */
 .session.paused { opacity: 0.62; }
+
+/* A session finishes: its ring closes, a point in its colour goes to the mascot, and the lantern takes it in
+   (island.ts `takesBack`). They are there for that long and no longer. */
+.done-ring { position: absolute; inset: -4px; color: var(--of); animation: comes-and-goes var(--d-light) linear both; }
+.done-ring path { stroke-width: 2.2; stroke-dasharray: 1 1; animation: closes var(--d-move) var(--ease-out) both; }
+.done-point {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, var(--of) 70%);
+  box-shadow: 0 0 20px 6px var(--of);
+  pointer-events: none;
+  animation: goes-back var(--d-move) var(--ease-in) var(--d-move) both;
+}
+.done-taken {
+  position: absolute;
+  width: calc(var(--size) * 2.6);
+  height: calc(var(--size) * 2.6);
+  margin: calc(var(--size) * -1.3);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--of), transparent);
+  animation: takes var(--d-light) var(--ease-out) calc(var(--d-move) * 2) both;
+}
+@keyframes closes { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes comes-and-goes { 70% { opacity: 1; } to { opacity: 0; } }
+@keyframes goes-back {
+  from { opacity: 0; transform: scale(0.4); }
+  15% { opacity: 1; transform: scale(1); }
+  to { opacity: 1; transform: translate(var(--to-x), var(--to-y)) scale(0.6); }
+}
+@keyframes takes {
+  from { opacity: 0; transform: scale(0.5); }
+  1% { opacity: calc(var(--beam) * 0.75); }
+  to { opacity: 0; transform: scale(1.15); }
+}
+/* Folded, its head on the pill gives a hop. */
+#compact .mini.hops { animation: hops var(--d-move) var(--ease-out); }
+@keyframes hops { 40% { transform: translateY(-4px); } }
 
 /* A session's small mascot. It stands still; what asks for the user pulses round it,
    a few steps a second: an ornament must not keep the page painting. */
@@ -1268,6 +1307,7 @@ svg.filled { fill: currentColor; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #compact .mini.hops { animation: none; }
   .session-find, .dock-item, .ring-arc, .sys-fill, .media-progress-fill { transition: none; }
   .cal-week .cal-day,
   #island[data-mode="expanded"] .view.on .card,
@@ -1373,14 +1413,41 @@ svg.filled { fill: currentColor; }
 .btn-primary:active,
 .btn-allow:not(.needs-hold):active { background: rgba(var(--text-rgb), 0.78); }
 
+/* As far as the hold has come the button is lit, its ring too, and where the light stands just now it is brightest. */
+.hold-fill,
+.hold-edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .hold-fill {
-  position: absolute;
-  inset: 0;
-  background: rgba(var(--lvl-rgb), 0.55);
-  transform: scaleX(0);
-  transform-origin: left;
-  pointer-events: none;
+  background: linear-gradient(90deg, rgba(var(--lvl-rgb), 0.42), rgba(var(--lvl-rgb), 0.66));
+  box-shadow: inset 0 0 0 2px rgb(var(--lvl-rgb));
+  clip-path: inset(0 100% 0 0);
 }
+/* Let go of, it runs back. */
+.view-approval:not(.arming) .btn-allow:not(.holding) .hold-fill { transition: clip-path var(--d-move) var(--ease-out); }
+.hold-edge {
+  right: auto;
+  width: 0;
+  border-radius: 0;
+  box-shadow: 0 0 2px 1px var(--lvl-ink), 0 0 16px 5px rgba(var(--lvl-rgb), 0.75);
+  opacity: 0;
+}
+.btn-allow.holding .hold-edge { opacity: 1; }
+
+/* While a yes is held the light closes on what will run, and the rest steps back: still there to be read. */
+.view-approval:not(.arming) :is(.appr-head, .appr-title, .appr-notes, .appr-findings, .appr-undo, .appr-overlap, .appr-foot, .split, .btn-ghost) { transition: opacity var(--d-move) var(--ease-out); }
+.view-approval.sealing:not(.arming) :is(.appr-head, .appr-title, .appr-notes, .appr-findings, .appr-undo, .appr-overlap, .appr-foot, .split, .btn-ghost) { transition-duration: var(--d-tick); }
+.view-approval.sealing :is(.appr-title, .appr-findings, .appr-undo, .appr-overlap) { opacity: 0.72; }
+.view-approval.sealing :is(.appr-head, .appr-notes, .appr-foot, .split, .btn-ghost) { opacity: 0.5; }
+.appr-cmd { isolation: isolate; }
+.appr-cmd::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px 0 -16px -14px;
+  background: radial-gradient(closest-side, rgba(var(--lvl-rgb), 0.3), rgba(var(--lvl-rgb), 0.12) 55%, transparent);
+  opacity: 0;
+}
+.view-approval:not(.arming) .appr-cmd::before { transition: opacity var(--d-move) var(--ease-out); }
+.view-approval.sealing:not(.arming) .appr-cmd::before { opacity: 1; transition-duration: var(--d-tick); }
 
 .hold-label {
   position: relative;
@@ -1437,7 +1504,7 @@ svg.filled { fill: currentColor; }
   stroke-dasharray: 24;
   animation: ticks var(--d-state) var(--ease-out) both;
 }
-@keyframes comes-up { from { opacity: 0; } }
+@keyframes comes-up { from { opacity: 0.5; } }
 @keyframes ticks { from { stroke-dashoffset: 24; } }
 @media (prefers-reduced-motion: reduce) {
   @keyframes leaves { to { opacity: 0; } }
@@ -1938,7 +2005,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 
 /* Held all the way: the button stays full until the next card. */
 .btn-allow.held .hold-fill {
-  transform: scaleX(1) !important;
+  clip-path: none !important;
 }
 
 
@@ -2518,6 +2585,26 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .compact-stop:hover { background: rgb(var(--critical-rgb)); color: #fff; }
 .session-row.hands .row-tools { opacity: 1; pointer-events: auto; }
 .session-row.hands .session-side { visibility: hidden; min-width: 66px; }
+
+/* A request waits on it: the time that is left runs along its free edge (island/edge.ts), in the colour of its level. */
+#edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(var(--lamp, var(--accent-rgb)), calc(var(--beam) * 0.85)));
+}
+#edge[data-on] { opacity: 1; transition: opacity var(--d-state) var(--ease-out); }
+#edge path { fill: none; stroke: rgb(var(--lamp, var(--accent-rgb))); stroke-width: 2; stroke-linecap: round; }
+/* The last seconds: it beats, once in each of them. */
+#edge[data-last] { animation: edge-beats 1s var(--ease-out) 22; }
+@keyframes edge-beats { from { opacity: 0.35; } 45% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #edge[data-last] { animation: none; }
+}
 
 /* ── A session's page ─────────────────────────────────────────────────────── */
 

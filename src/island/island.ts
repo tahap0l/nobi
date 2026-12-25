@@ -4,7 +4,6 @@
 
 import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
-import { cone } from "../baykus/lantern";
 import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
@@ -35,7 +34,7 @@ type Approval } from "../core/state";
 import { Update } from "../core/update";
 import { getLang, isWayland } from "../i18n/core";
 import { placed, t } from "../i18n/island";
-import { h } from "../ui/dom";
+import { h, icon } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
@@ -45,12 +44,13 @@ import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import { buildViews, canStop, type Farewell, type ViewActions, type ViewHost } from "../ui/views";
 import { Hand, type IslandAt } from "./carry";
+import { EdgeClock, edgeOf } from "./edge";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { Light } from "./light";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
+  OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_LEFT, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
 import { Trial } from "./trial";
 import { form, gives, isOut, isShy, type Below, type Form } from "./way";
@@ -96,6 +96,10 @@ const SETTINGS_SOON_MS = 1_500;
 const CALLED_MS = 1_200;
 /** The open island says for so many seconds that it is about to fold. */
 const FOLDS_IN_S = 4;
+/** A third lower: a yes to something CRITICAL is no light matter. */
+const LOWER = 0.8;
+/** Of what a view is about the light looks for the middle of so much (px), if it is taller. */
+const LIT_H = 180;
 /** Nowhere near the island. */
 const OUT = 9999;
 /** The mascot goes on writing along for this long after the user's last letter. */
@@ -176,9 +180,6 @@ export class Island {
   /** Where the mascot stands: the light round it, the floor, and what it is up to. */
   private stage!: HTMLElement;
   private stageCaption!: HTMLElement;
-  /** Its beam, and the colour that was last painted in. */
-  private beam = h("canvas", { class: "stage-beam" });
-  private beamIn = "";
   private greetingCanvas!: HTMLCanvasElement;
   private wakeStrip!: HTMLElement;
   private compact!: Pill;
@@ -202,13 +203,15 @@ export class Island {
   private owlFolds = false;
   private foldsSince = 0;
   private light!: Light;
+  /** On the pill: how much time is left for the request that waits. */
+  private readonly edge = new EdgeClock();
   /** So far to the right of the island's own corner lies what it holds, while it isn't as wide as that. */
   private off = 0;
   /**
-   * The card that was just answered is still up, as a picture: for how long, until when, what the light falls on and in
-   * which colour, and whether a click here answered it.
+   * The card that was just answered is still up, as a picture: until when (performance.now()), what the light falls on and
+   * in which colour, and whether a click here answered it.
    */
-  private leaves: { ms: number; until: number | null; what: string; lamp: string; here: boolean } | null = null;
+  private leaves: { until: number; what: string; lamp: string; here: boolean } | null = null;
 
   private greeting = new OwlGreeting();
 
@@ -508,6 +511,8 @@ export class Island {
         this.ensureRunning();
       },
       react: (e) => this.react(e),
+      finished: (head, colour) => this.takesBack(head, colour),
+      holds: (done, what) => this.light.holds(done, done === null ? 0 : this.angleTo([what, what]), performance.now()),
       refreshQuiet: () => this.refreshQuiet(),
       saveRecap: (model, week) => void this.saveRecap(model, week),
     };
@@ -517,14 +522,6 @@ export class Island {
 
     this.wakeStrip = h("div", { id: "wake-strip", "data-form": "none", "data-lamp": "", "data-news": "" });
     this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
-    this.stage = h(
-      "div",
-      { id: "owl-stage" },
-      this.beam,
-      h("div", { class: "stage-halo" }),
-      h("div", { class: "stage-floor" }),
-      this.stageCaption,
-    );
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
     this.compact = buildPill(this.pillActions);
@@ -536,6 +533,7 @@ export class Island {
     // header that fades out over it.
     this.light = new Light(this.contentEl);
     this.contentEl.append(this.light.veil);
+    this.stage = h("div", { id: "owl-stage" }, this.light.beams, h("div", { class: "stage-floor" }), this.stageCaption);
     this.owlCanvas.style.opacity = "0";
 
     this.islandEl = h(
@@ -543,6 +541,7 @@ export class Island {
       { id: "island" },
       this.neck,
       h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
+      this.edge.el,
       this.owlCanvas,
     );
 
@@ -622,7 +621,8 @@ export class Island {
     if (mode === prev) return;
     State.mode = mode;
     if (mode !== "compact") this.woken = false;
-    if (mode === "expanded" && prev !== "expanded") Sound.play("open");
+    // With the light, not with the press.
+    if (mode === "expanded" && prev !== "expanded") window.setTimeout(() => State.mode === "expanded" && Sound.play("open"), WORDS_FIRST_MS);
     if (prev === "expanded" && mode !== "expanded") {
       Sound.play("close");
       this.resumeAssistant = false;
@@ -1456,14 +1456,14 @@ export class Island {
     }
   }
 
-  /** A short message in the compact island (✓ bitti, seni bekliyor…). */
-  flash(text: string, tone: FlashTone, ms = FLASH_MS, word = false) {
+  /** A short message in the compact island (it is done, it waits for you…); `who`: the session it is about. */
+  flash(text: string, tone: FlashTone, ms = FLASH_MS, word = false, who?: string) {
     const now = Date.now();
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
     if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
-    State.flash = { text, tone, until: now + ms, word };
+    State.flash = { text, tone, until: now + ms, word, who };
     this.sentAway = false;
     // Over somebody's tabs an agent's news are told by the line alone.
     if (State.mode === "hidden" && (State.paused || isOut(this.folded))) this.reveal();
@@ -1556,7 +1556,7 @@ export class Island {
     Bridge.approvalDecision(requestId, decision, opts)
       .then(() => {
         const denied = decision === "deny";
-        Sound.play(denied ? "deny" : "allow");
+        Sound.play(denied ? "deny" : "allow", undefined, !denied && a.risk.level === "critical" ? LOWER : 1);
         this.answers(denied ? "deny" : "approve");
         // "Denied and stopped" only where the agent can be stopped: Codex and
         // Cursor take a plain deny, and the card does not offer it there.
@@ -1760,7 +1760,9 @@ export class Island {
     const stays = up ? (this.views.get("approval")?.leave?.(how) ?? 0) : 0;
     if (stays) {
       const lamp = how === "allow" || how === "seal" ? "low" : this.lamp(this.moodNow);
-      this.leaves = { ms: stays, until: null, what: lit, lamp, here: answeredHere };
+      const now = performance.now();
+      this.leaves = { until: now + stays, what: lit, lamp, here: answeredHere };
+      this.light.leaves(how === "seal", stays, now);
     }
     State.removeApproval(requestId);
     // "Needs your approval" is no news any more.
@@ -1960,6 +1962,7 @@ export class Island {
       const row = `${rowIn(this.seat, hh, line)}px`;
       if (this.compact.el.style.top !== row) this.compact.el.style.top = row;
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
+      if (State.mode === "compact") this.edge.fits(w, hh, r, cling);
       // What the open island holds lies where it will be then, and the island grows over it.
       this.off = onTheWay(sitsAt(this.seat, EXPANDED_W, hh).x - x, true);
       this.contentEl.style.transform = this.off ? `translateX(${this.off}px)` : "";
@@ -2415,14 +2418,13 @@ export class Island {
     const dt = Math.min(Math.max(50, this.pause + 30), since) / 1000;
     this.lastFrame = nowMs;
 
-    if (this.leaves) {
-      this.leaves.until ??= nowMs + this.leaves.ms;
-      if (nowMs >= this.leaves.until) this.cardLeft();
-    }
+    if (this.leaves && nowMs >= this.leaves.until) this.cardLeft();
     if (this.dirty) {
       this.dirty = false;
       this.syncDom();
       this.retargetHeight();
+      // Onto what the view is about, if it says so.
+      if (State.mode === "expanded") this.light.pointsAt(this.angleTo(this.views.get(State.view)?.about?.()));
     }
 
     this.width.step(dt, nowMs);
@@ -2461,6 +2463,8 @@ export class Island {
     }
     this.updateStage(place.visible && State.mode === "expanded" && !greetingOn);
 
+    // The pill's own clock, once it is one: folding, its edge is still on its way.
+    if (State.mode !== "compact" || !State.approvals.length) this.edge.shows(null);
     // Clocks and countdowns: four times a second is plenty.
     if (nowMs - this.lastTick > 250) {
       this.lastTick = nowMs;
@@ -2468,6 +2472,7 @@ export class Island {
       if (State.mode === "compact") {
         this.compact.sync();
         this.fitPill();
+        if (!this.settling) this.edge.shows(edgeOf(State.approvals, Date.now()));
       }
       if (State.mode !== "hidden") syncMinis();
       // A deadline passed with no event (a finish fading, calm turning into sleep).
@@ -2642,23 +2647,56 @@ export class Island {
     if (this.compact.el.dataset.lamp !== pill) this.compact.el.dataset.lamp = pill;
     const at = `translate(${onTheWay(this.owlX.value, this.owlX.animating)}px, ${onTheWay(this.owlY.value, this.owlY.animating)}px)`;
     const size = `${onTheWay(this.owlSize.value, this.owlSize.animating)}px`;
-    // Aimed at the middle of what the view shows, right of the mascot.
-    const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
-    const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
     // The colour of a lamp goes by the tone, and by the mascot.
     const colour = `${lamp}|${document.documentElement.dataset.tone}|${State.settings.mascotTheme}`;
-    const place = `${at}|${size}|${light}|${colour}|${aim}`;
+    const place = `${at}|${size}|${light}|${colour}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
     this.stage.style.setProperty("--size", size);
     this.stage.dataset.light = light;
-    if (!on) return;
-    this.stage.dataset.lamp = lamp;
-    this.stage.style.setProperty("--aim", aim);
-    if (light === "calm" || this.beamIn === colour) return;
-    this.beamIn = colour;
-    cone(this.beam, getComputedStyle(this.stage).getPropertyValue("--lamp"));
+    if (on) this.light.burns(lamp, colour, light !== "calm");
+  }
+
+  /**
+   * The angle (0 is up) from the mascot's place in the open island to the middle of what lies between these two; without
+   * them, to the middle of what the view shows.
+   */
+  private angleTo(what: readonly [Element, Element] | null | undefined): number {
+    const { cx, cy } = owlPlacement("expanded", State.view, this.height.target);
+    let [x, y] = [VIEW_MIDDLE, HEADER_H + (this.height.target - HEADER_H) / 2];
+    if (what) {
+      const [first, last, all] = [...what, this.contentEl].map((el) => el.getBoundingClientRect());
+      const right = Math.max(first.right, last.right) - all.left;
+      if (first.width || last.width) [x, y] = [(VIEW_LEFT + right) / 2, (first.top + Math.min(last.bottom, first.top + LIT_H)) / 2 - all.top];
+    }
+    return 90 + (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+  }
+
+  /**
+   * A session has finished: its ring closes round its small head, and a point in its colour goes along the beam to the
+   * mascot, which takes it. (style.css `closes`, `goes-back`, `takes`; what is made for it goes with it.)
+   */
+  private takesBack(head: HTMLElement, colour: string) {
+    const [is, all] = [head.getBoundingClientRect(), this.contentEl.getBoundingClientRect()];
+    if (!is.width || this.light.moves) return;
+    const [x, y] = [is.left - all.left + is.width / 2, is.top - all.top + is.height / 2];
+    const ring = icon("M12 1a11 11 0 1 1 0 22a11 11 0 1 1 0-22", is.width + 8);
+    ring.classList.add("done-ring");
+    ring.firstElementChild?.setAttribute("pathLength", "1");
+    const point = h("i", { class: "done-point" });
+    point.style.left = `${x}px`;
+    point.style.top = `${y}px`;
+    point.style.setProperty("--to-x", `${this.owlX.target - this.off - x}px`);
+    point.style.setProperty("--to-y", `${this.owlY.target - y}px`);
+    const taken = h("i", { class: "done-taken" });
+    for (const el of [ring, point, taken]) el.style.setProperty("--of", colour);
+    head.append(ring);
+    this.contentEl.append(point);
+    this.stage.prepend(taken);
+    window.setTimeout(() => {
+      for (const el of [ring, point, taken]) el.remove();
+    }, 2 * D.move + D.light + D.fast);
   }
 
   /** What the light falls on in the open island: a view, or one of the cards that wait. */

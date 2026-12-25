@@ -14,11 +14,12 @@ import { findOverlap } from "../core/file-overlap";
 import { tone as usageTone } from "../core/limits";
 import { queueSummary } from "../core/queue-summary";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
+import { prefersReducedMotion } from "../core/motion";
 import { reviewOf } from "../core/review";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
-import { D } from "../core/tempo";
+import { D, EASE_OUT } from "../core/tempo";
 import {
   DECISION_WINDOW_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, plainName, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionDelete,
@@ -59,6 +60,8 @@ export interface ViewHost {
   key?(key: string): boolean;
   /** Whether this request is up here, and has been for long enough to have been seen. */
   seen?(requestId: string): boolean;
+  /** What the light is to fall on in it: from here to there stands what it is about. Without that, on its middle. */
+  about?(): readonly [Element, Element] | null;
   /** Its card has been answered, or is gone: it stays for a moment as a picture of that. How long that takes (ms). */
   leave?(how: Farewell): number;
   /** That moment is over. */
@@ -121,6 +124,10 @@ export interface ViewActions {
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
+  /** A session has finished under the user's eyes: `head` is its small mascot, `colour` its own. */
+  finished(head: HTMLElement, colour: string): void;
+  /** Somebody holds on for a yes: so much of the hold is done (0 to 1), and this is what will run. Null: they have let go. */
+  holds(done: number | null, what: HTMLElement): void;
   /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
   refreshQuiet(): Promise<void>;
   /** Saves the weekly recap as a picture; the card holds what `model` says and nothing else. */
@@ -407,6 +414,9 @@ interface SessionRow {
   el: HTMLElement;
   button: HTMLButtonElement;
   session: Session;
+  head: HTMLElement;
+  /** What it was at the last look. */
+  was?: Session["state"];
   name: HTMLElement;
   no: HTMLElement;
   state: HTMLElement;
@@ -570,6 +580,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     }
   });
 
+  /** When the list was last on screen (Date.now()). */
+  let lookedAt = 0;
+
   // One element per session, updated in place: a click whose press and release
   // straddle a hook event still lands on the row it began on.
   const makeRow = (s: Session): SessionRow => {
@@ -585,10 +598,11 @@ function buildOverview(actions: ViewActions): ViewHost {
     const flagCount = h("span");
     const flag = h("span", { class: "session-flag", hidden: true }, icon(ICON.flag, 11), flagCount);
     const step = h("span", { class: "session-text" });
+    const head = mini(s, 32);
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
-      mini(s, 32),
+      head,
       h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, step)),
       h("span", { class: "session-side" }, added, removed, context, age),
     );
@@ -602,7 +616,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       else actions.focusSession(s.id);
     } });
     const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
-    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
+    return { el: row, button, session: s, head, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -716,6 +730,10 @@ function buildOverview(actions: ViewActions): ViewHost {
 
       const wanted: HTMLElement[] = [];
       const live = new Set<string>();
+      // Somebody has had the list before their eyes: what changes in it is seen to change.
+      const watched = State.mode === "expanded" && State.view === "overview" && now - lookedAt < 1_500 && !prefersReducedMotion() && !document.documentElement.dataset.still;
+      lookedAt = State.mode === "expanded" && State.view === "overview" ? now : 0;
+      const done: SessionRow[] = [];
       for (const s of results) {
         let r = rows.get(s.id);
         // A session that ended and came back under the same id is a new object.
@@ -723,6 +741,8 @@ function buildOverview(actions: ViewActions): ViewHost {
           r = makeRow(s);
           rows.set(s.id, r);
         }
+        if (r.was && r.was !== s.state && s.state === "finished" && s.fresh) done.push(r);
+        r.was = s.state;
         paintRow(r, now);
         live.add(s.id);
         wanted.push(r.el);
@@ -737,14 +757,21 @@ function buildOverview(actions: ViewActions): ViewHost {
       const current = [...list.children];
       if (current.length !== wanted.length || current.some((node, i) => node !== wanted[i])) {
         const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+        const stood = watched ? new Map(current.map((node) => [node, (node as HTMLElement).offsetTop] as const)) : null;
         list.replaceChildren(...wanted);
         if (focused && document.activeElement !== focused) (focused.isConnected ? focused : rowButtons()[0] ?? search).focus();
+        // A row that has another place comes up there, from the side it was on: sliding, they would run over one another.
+        for (const node of wanted) {
+          const by = Math.sign((stood?.get(node) ?? node.offsetTop) - node.offsetTop);
+          if (by) node.animate([{ opacity: 0.15, transform: `translateY(${by * 7}px)` }, { opacity: 1, transform: "none" }], { duration: D.move, easing: EASE_OUT });
+        }
       }
+      if (watched) for (const r of done) actions.finished(r.head, r.session.accent);
       updateMore();
     },
     tick() {
       dock.refresh();
-      const now = Date.now();
+      const now = (lookedAt = Date.now());
       for (const r of rows.values()) paintRow(r, now);
       updateMore();
     },
@@ -1412,8 +1439,9 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── The decisions ────────────────────────────────────────────────────────────
   const holdFill = h("span", { class: "hold-fill" });
+  const holdEdge = h("i", { class: "hold-edge" });
   const allowLabel = h("span", { class: "hold-label" });
-  const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, allowLabel);
+  const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, holdEdge, allowLabel);
   /** What a yes says of itself, over the button it was given with. */
   const done = h("span", { class: "answer-done" });
   const denyBtn = h("button", { class: "btn btn-deny split-main", type: "button", text: t("ap.deny"), "data-decision": "deny" });
@@ -1546,6 +1574,13 @@ function buildApproval(actions: ViewActions): ViewHost {
   let holdRaf = 0;
   let lastQuarter = 0;
   let holdPointer = -1;
+  let holdWide = 0;
+
+  /** The button fills from its left end, ring and all, as far as the hold has come (0 to 1). */
+  const paintHold = (p: number) => {
+    holdFill.style.clipPath = `inset(0 ${(100 - 100 * p).toFixed(2)}% 0 0)`;
+    holdEdge.style.transform = `translateX(${(p * holdWide).toFixed(1)}px)`;
+  };
 
   const holdReset = () => {
     cancelAnimationFrame(holdRaf);
@@ -1553,8 +1588,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     holdStart = 0;
     holdPointer = -1;
     if (pointer >= 0 && allowBtn.hasPointerCapture(pointer)) allowBtn.releasePointerCapture(pointer);
-    holdFill.style.transform = "scaleX(0)";
+    paintHold(0);
+    if (el.classList.contains("sealing")) actions.holds(null, target);
     allowBtn.classList.remove("holding");
+    el.classList.remove("sealing");
   };
 
   const setNote = (text: string, tone: FlashTone, ms: number) => {
@@ -1639,7 +1676,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     window.clearTimeout(sendingTimer);
     el.classList.remove("sending");
     allowBtn.classList.remove("held");
-    if (!holdStart) holdFill.style.transform = "scaleX(0)";
+    if (holdStart) return;
+    paintHold(0);
+    el.classList.remove("sealing");
   };
   /** Sends a decision; until Rust answers (or a moment passes) the card takes no other. */
   const send = (key: string, by: HTMLElement, go: () => void) => {
@@ -1903,7 +1942,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const holdStep = () => {
     if (!holdStart || !shown) return;
     const p = Math.min(1, (performance.now() - holdStart) / holdMs);
-    holdFill.style.transform = `scaleX(${p})`;
+    paintHold(p);
+    actions.holds(p, target);
     const q = Math.floor(p * 4);
     if (q > lastQuarter && q < 4) {
       lastQuarter = q;
@@ -1916,7 +1956,8 @@ function buildApproval(actions: ViewActions): ViewHost {
       // Held all the way: the button stays full until the card changes, and the
       // release that follows answers nothing — it belongs to this card only.
       allowBtn.classList.add("held");
-      holdFill.style.transform = "scaleX(1)";
+      el.classList.add("sealing");
+      paintHold(1);
       press = null;
       send(id, allowBtn, () => actions.decide(id, "allow_confirmed", { anchor }));
       return;
@@ -1935,10 +1976,12 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     holdMs = holdFor(shown.risk.level);
+    holdWide = allowBtn.offsetWidth;
     holdStart = performance.now();
     holdPointer = e.pointerId;
     lastQuarter = 0;
     allowBtn.classList.add("holding");
+    el.classList.add("sealing");
     allowBtn.setPointerCapture(e.pointerId);
     holdRaf = requestAnimationFrame(holdStep);
   });
@@ -2708,6 +2751,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
     seen: (id) => front === id && performance.now() >= armedAt,
+    about: () => (shown?.kind === "permission" ? [headline, target] : [head, special]),
     leave,
     left,
     sync() {

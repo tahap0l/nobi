@@ -28,7 +28,8 @@ export const COMPACT_CORNER = 16;
 export const EXPANDED_CORNER = 30;
 
 export const HEADER_H = 44;
-/** The middle of what a view shows, right of the mascot (.view's padding in style.css). */
+/** Where what a view shows begins, right of the mascot, and its middle (.view's padding in style.css). */
+export const VIEW_LEFT = 168;
 export const VIEW_MIDDLE = 411;
 /** The gap under a view that is as tall as what it holds, besides its own padding. */
 export const VIEW_GAP = 6;
