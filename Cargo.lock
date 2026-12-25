@@ -2588,6 +2588,7 @@ dependencies = [
  "base64 0.23.1",
  "block2",
  "dbus",
+ "dispatch2",
  "flate2",
  "getrandom 0.4.3",
  "gtk",

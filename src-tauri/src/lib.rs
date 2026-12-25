@@ -78,6 +78,7 @@ mod open;
 mod packages;
 mod perch;
 mod phone;
+mod picker;
 mod pipe;
 mod place;
 mod point;
@@ -1394,7 +1395,11 @@ fn agent_hooks_apply(
 #[tauri::command]
 async fn agent_file_pick(app: AppHandle) -> Option<String> {
     let title = pick("Choose the tool's settings file", "Aracın ayar dosyasını seç");
-    let dialog = app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
+    let mut dialog =
+        app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
+    if let Some(win) = settings_window(&app) {
+        dialog = dialog.set_parent(&win);
+    }
     Some(chosen(|then| dialog.pick_file(then)).await?.to_string_lossy().into_owned())
 }
 
