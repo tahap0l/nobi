@@ -939,7 +939,7 @@ canvas.addEventListener("pointerup", (e) => {
   trail.moved((upAt = e.timeStamp), e.screenX, e.screenY);
   isUp();
   if (moved) dragOver();
-  if (caught && !dragged) void Bridge.buddyFall();
+  if (caught && !dragged && e.button === 0) void Bridge.buddyFall();
   stir();
 });
 

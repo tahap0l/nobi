@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Ubuntu and macOS: the first click on the island after its menu does what a click does.** It was lost, and only the
+  second one opened the island. On macOS the same is true after a file was dragged off the shelf.
+- **The folded island stays for as long as its menu is open.** Called back from the edge, it was gone again after three
+  seconds and left the menu hanging there.
+
 ## [4.6.6] - 2026-12-26
 
 4.6.5 was tried from end to end on Windows, Ubuntu and macOS. This is what came to light there, mended.
