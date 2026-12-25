@@ -187,9 +187,8 @@ function basePlacement(mode: IslandMode, view: IslandView, islandH: number): Owl
       return { cx: 24, cy: Math.max(COMPACT_H, islandH) / 2 + 1, size: 24, visible: true };
     case "expanded":
       if (view === "greeting") return { cx: EXPANDED_W / 2, cy: 80, size: 60, visible: false };
-      if (view === "approval" || view === "session" || view === "assistant") {
-        return { cx: 88, cy: HEADER_H + 76, size: 108, visible: true };
-      }
-      return { cx: 88, cy: HEADER_H + (islandH - HEADER_H) / 2 - 12, size: 108, visible: true };
+      // Always at the top, whatever the island shows: the light comes from one place. In a low island it is in the
+      // middle, with room for the word under it.
+      return { cx: 88, cy: Math.min(HEADER_H + 76, HEADER_H + (islandH - HEADER_H) / 2 - 12), size: 108, visible: true };
   }
 }

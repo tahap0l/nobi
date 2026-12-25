@@ -120,3 +120,29 @@ export function pool(ctx: CanvasRenderingContext2D, light: Lantern, x: number, y
   ctx.fillRect(-r, -r, 2 * r, 2 * r);
   ctx.restore();
 }
+
+/**
+ * The veil's picture (`hood`): how far its hole reaches, where the middle of that lies, and how large the picture is.
+ * An island lies mostly to the right of its mascot, and below it.
+ */
+export const HOOD = { r: 32, left: 64, top: 64, width: 384, height: 256 } as const;
+
+/**
+ * What the light hasn't reached: `colour` with a hole that ends softly, over half as far again as it is wide. Drawn once
+ * and stretched (island/light.ts), so that an edge that has come far is wide, as a light's is.
+ */
+export function hood(canvas: HTMLCanvasElement, colour: string): void {
+  const { r, left, top, width, height } = HOOD;
+  if (canvas.width !== width) [canvas.width, canvas.height] = [width, height];
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  // The browser reads the colour, whatever way the page writes it.
+  ctx.fillStyle = colour;
+  const whole = String(ctx.fillStyle);
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(whole.slice(at, at + 2), 16));
+  const dark = (much: number) => `rgba(${red}, ${green}, ${blue}, ${much.toFixed(3)})`;
+  const soft = Array.from({ length: 9 }, (_, i) => i / 8).map((t) => [(1 + t / 2) / 1.5, dark(t * t * (3 - 2 * t))] as const);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = radial(ctx, left, top, 0, r * 1.5, [[0, dark(0)], ...soft]);
+  ctx.fillRect(0, 0, width, height);
+}

@@ -18,6 +18,7 @@ import { reviewOf } from "../core/review";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
+import { D } from "../core/tempo";
 import {
   DECISION_WINDOW_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, plainName, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionDelete,
@@ -58,7 +59,21 @@ export interface ViewHost {
   key?(key: string): boolean;
   /** Whether this request is up here, and has been for long enough to have been seen. */
   seen?(requestId: string): boolean;
+  /** Its card has been answered, or is gone: it stays for a moment as a picture of that. How long that takes (ms). */
+  leave?(how: Farewell): number;
+  /** That moment is over. */
+  left?(): void;
 }
+
+/** What became of a card: allowed with a click or by holding on, sent back (a no, the terminal, a plan with a note), or answered elsewhere. */
+export type Farewell = "allow" | "seal" | "back" | "gone";
+
+/** What is next comes a frame before the card is out of sight, so that the island never shows nothing. */
+const LAST_FRAME_MS = 16;
+/** So long an answered card stays up (style.css, `leaves`). The answer itself went out with the press. */
+const FAREWELL_MS: Record<Farewell, number> = {
+  gone: D.fast - LAST_FRAME_MS, back: D.fast - LAST_FRAME_MS, allow: 2 * D.fast - LAST_FRAME_MS, seal: 3 * D.fast - LAST_FRAME_MS,
+};
 
 export interface ViewActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
@@ -175,6 +190,7 @@ const ICON = {
   rule: "M4 6h16M4 12h10M4 18h6",
   forward: "M9 18l6-6-6-6",
   flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  tick: "M4.5 12.5l5 5L19.5 7",
 };
 
 // ── Header ────────────────────────────────────────────────────────────────────
@@ -1398,6 +1414,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const holdFill = h("span", { class: "hold-fill" });
   const allowLabel = h("span", { class: "hold-label" });
   const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, allowLabel);
+  /** What a yes says of itself, over the button it was given with. */
+  const done = h("span", { class: "answer-done" });
   const denyBtn = h("button", { class: "btn btn-deny split-main", type: "button", text: t("ap.deny"), "data-decision": "deny" });
   const denyMore = h(
     "button",
@@ -1482,8 +1500,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   let layoutKey = "";
   /** The press a click may complete: on which card and control, when, from the keyboard or not. */
   let press: { id: string; el: Element; at: number; key: boolean } | null = null;
-  /** A decision on its way to Rust: its request id, or "batch". */
+  /** A decision on its way to Rust: its request id, or "batch"; and the button it was made with. */
   let sending: string | null = null;
+  let pressed: HTMLElement | null = null;
+  /** The card is a picture of what became of it, and nothing on it can be pressed. */
+  let leaving = false;
   let sendingTimer = 0;
   /** State.flash and State.cardWarning when it went out: a newer one is its refusal. */
   let flashAtSend: unknown = null;
@@ -1614,15 +1635,16 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   const endSending = () => {
-    sending = null;
+    sending = pressed = null;
     window.clearTimeout(sendingTimer);
     el.classList.remove("sending");
     allowBtn.classList.remove("held");
     if (!holdStart) holdFill.style.transform = "scaleX(0)";
   };
   /** Sends a decision; until Rust answers (or a moment passes) the card takes no other. */
-  const send = (key: string, go: () => void) => {
+  const send = (key: string, by: HTMLElement, go: () => void) => {
     sending = key;
+    pressed = by;
     flashAtSend = State.flash;
     warningAtSend = State.cardWarning;
     el.classList.add("sending");
@@ -1631,6 +1653,45 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (sending === key) endSending();
     }, SENDING_MS);
     go();
+  };
+
+  /**
+   * The answer has arrived. The card shows it for a moment, on the button it was given with: a yes turns green, a no
+   * stays pressed. It is a picture by then: its request is gone from here, and a press on it is nobody's.
+   */
+  const leave = (how: Farewell): number => {
+    if (!shown || document.documentElement.dataset.still) return 0;
+    const yes = how === "allow" || how === "seal";
+    const by = how === "gone" ? null : (pressed ?? (yes ? allowBtn : denyBtn));
+    shown = front = press = null;
+    layoutKey = "";
+    closeMenu(false);
+    window.clearTimeout(armTimer);
+    el.classList.remove("arming");
+    leaving = true;
+    el.dataset.leaves = how;
+    if (by) {
+      by.classList.add("answer");
+      by.closest(".appr-actions > *")?.classList.add("answers");
+      if (yes) {
+        // As wide as it was: nothing beside it moves.
+        by.style.width = `${by.offsetWidth}px`;
+        done.replaceChildren(icon(ICON.tick, 16), by === approvePlanBtn ? t("out.planApproved") : by === sendBtn ? "" : t("out.allowed"));
+        by.append(done);
+      }
+    }
+    return FAREWELL_MS[how];
+  };
+  const left = () => {
+    if (!leaving) return;
+    leaving = false;
+    delete el.dataset.leaves;
+    done.remove();
+    for (const b of [termBtn, denyBtn, denyGroup, allowBtn, reviseBtn, approvePlanBtn, sendBtn, batchBtn]) {
+      b.classList.remove("answer", "answers");
+      b.style.width = "";
+    }
+    endSending();
   };
 
   /** Where the Allow button is, for the physical-click check in Rust. */
@@ -1724,7 +1785,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (verdict(e, control) !== "act" || !shown) return;
     closeMenu(false);
     const id = shown.requestId;
-    send(id, () => actions.decide(id, "deny", opts));
+    send(id, denyBtn, () => actions.decide(id, "deny", opts));
   };
   const menuItem = (text: string, opts: DecisionOptions, danger = false) => {
     const b = h(
@@ -1857,7 +1918,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       allowBtn.classList.add("held");
       holdFill.style.transform = "scaleX(1)";
       press = null;
-      send(id, () => actions.decide(id, "allow_confirmed", { anchor }));
+      send(id, allowBtn, () => actions.decide(id, "allow_confirmed", { anchor }));
       return;
     }
     holdRaf = requestAnimationFrame(holdStep);
@@ -1912,12 +1973,12 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const opts: DecisionOptions = { remember: remember.checked, anchor: rect(allowBtn) };
-    send(id, () => actions.decide(id, "allow", opts));
+    send(id, allowBtn, () => actions.decide(id, "allow", opts));
   });
   termBtn.addEventListener("click", (e) => {
     if (verdict(e, termBtn) !== "act" || !shown) return;
     const id = shown.requestId;
-    send(id, () => actions.handToTerminal(id));
+    send(id, termBtn, () => actions.handToTerminal(id));
   });
 
   // ── Questions and plans ───────────────────────────────────────────────────
@@ -1958,7 +2019,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const anchor = rect(sendBtn);
-    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
+    send(id, sendBtn, () => actions.respond(id, { kind: "answers", answers }, anchor));
   });
   approvePlanBtn.addEventListener("click", (e) => {
     const v = verdict(e, approvePlanBtn);
@@ -1975,7 +2036,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const id = shown.requestId;
     const anchor = rect(approvePlanBtn);
     const edits = remember.checked;
-    send(id, () => actions.respond(id, { kind: "approvePlan", edits }, anchor));
+    send(id, approvePlanBtn, () => actions.respond(id, { kind: "approvePlan", edits }, anchor));
   });
   reviseBtn.addEventListener("click", (e) => {
     if (verdict(e, reviseBtn) !== "act" || !shown) return;
@@ -1986,7 +2047,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const anchor = rect(reviseBtn);
-    send(id, () => actions.respond(id, { kind: "revise", feedback: text }, anchor));
+    send(id, reviseBtn, () => actions.respond(id, { kind: "revise", feedback: text }, anchor));
   });
 
   // ── Pager and batch tray ──────────────────────────────────────────────────
@@ -2092,7 +2153,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (batchable().map((a) => a.requestId).join("|") !== batchIds.join("|")) return;
     const ids = [...batchIds];
     const anchor = rect(batchBtn);
-    send("batch", () => actions.allowLow(anchor, ids));
+    send("batch", batchBtn, () => actions.allowLow(anchor, ids));
   });
 
   /** The button says when it waits for the rest of the list to be seen. */
@@ -2413,7 +2474,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     why.append(h("span", { class: "why-who", text: `${said ? (session ? agentName(session) : "Claude Code") : t("ap.youAsked")}:` }), quote);
   };
 
-  const render = (a: Approval, handOver: boolean) => {
+  const render = (a: Approval) => {
     refit = true;
     openBatch(false);
     endSending();
@@ -2450,12 +2511,6 @@ function buildApproval(actions: ViewActions): ViewHost {
     terminalNote.hidden = !handOffOnly;
     if (handOffOnly) terminalText.textContent = placed("ap.terminalOnly", place);
     termBtn.classList.toggle("btn-ghost", !handOffOnly);
-    // The next request comes in with a short fade, so the hand-over is seen.
-    if (handOver) {
-      el.classList.remove("card-in");
-      void el.offsetWidth;
-      el.classList.add("card-in");
-    }
     if (renderSpecial(a)) {
       who.title = `${whoName.textContent} · ${whoTool.textContent}`;
       return;
@@ -2653,26 +2708,27 @@ function buildApproval(actions: ViewActions): ViewHost {
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
     seen: (id) => front === id && performance.now() >= armedAt,
+    leave,
+    left,
     sync() {
+      // The next one waits until this one has gone; Rust hears of it when it is up.
+      if (leaving) return;
       const a = State.currentApproval;
       if (!a) {
         // Answered: nothing here can act any more while the island moves on.
         shown = null;
         front = null;
-        el.classList.add("over");
         return;
       }
-      el.classList.remove("over");
       const fresh = a !== shown;
       if (a !== shown) {
-        const handOver = shown !== null;
         shown = a;
-        render(a, handOver);
+        render(a);
         announce(a);
       } else if (shownHolds !== State.holdApprovals) {
         // Rust said this platform cannot vouch for a hold (`terminal_only`):
         // the same card, laid out without Allow.
-        render(a, false);
+        render(a);
       }
       syncOverlap(a, fresh);
       paintDenyMore(a);

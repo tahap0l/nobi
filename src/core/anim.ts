@@ -23,8 +23,8 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
 
-/** cubic-bezier(x1,y1,x2,y2) — used for the 340 ms close curve (.45,0,.2,1). */
-function cubicBezier(x1: number, y1: number, x2: number, y2: number): EaseFn {
+/** cubic-bezier(x1,y1,x2,y2), as a style sheet has it: the close curve here, the others in tempo.ts. */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): EaseFn {
   const cx = (t: number) => ((1 - t) ** 2 * 3 * t * x1) + (3 * (1 - t) * t * t * x2) + t ** 3;
   const cy = (t: number) => ((1 - t) ** 2 * 3 * t * y1) + (3 * (1 - t) * t * t * y2) + t ** 3;
   return (x) => {
@@ -109,6 +109,7 @@ export class Tracked {
   private curveTo = 0;
   private curveStart = 0;
   private curveDur = 0;
+  private curve: EaseFn = closeCurve;
   private mode: "spring" | "curve" | "idle" = "idle";
 
   constructor(value: number) {
@@ -140,12 +141,13 @@ export class Tracked {
     this.mode = "spring";
   }
 
-  /** Timed curve to `v` (close / shrink), no overshoot. */
-  curveTowards(v: number, durationMs = 340, now = performance.now()) {
+  /** Timed curve to `v` (close / shrink), no overshoot; it sets out only after `wait`. */
+  curveTowards(v: number, durationMs = 340, now = performance.now(), curve: EaseFn = closeCurve, wait = 0) {
     this.curveFrom = this.spring.value;
     this.curveTo = v;
-    this.curveStart = now;
+    this.curveStart = now + wait;
     this.curveDur = durationMs;
+    this.curve = curve;
     this.spring.target = v;
     this.spring.velocity = 0;
     this.mode = "curve";
@@ -161,8 +163,10 @@ export class Tracked {
       }
     } else if (this.mode === "curve") {
       const p = clamp((now - this.curveStart) / this.curveDur, 0, 1);
-      this.spring.value = lerp(this.curveFrom, this.curveTo, closeCurve(p));
+      this.spring.value = lerp(this.curveFrom, this.curveTo, this.curve(p));
       if (p >= 1) {
+        // Where it was sent, not where a curve that is worked out in steps ends.
+        this.spring.value = this.curveTo;
         this.spring.velocity = 0;
         this.mode = "idle";
       }

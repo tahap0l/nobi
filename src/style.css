@@ -319,23 +319,49 @@ button {
 
 /* ── Expanded content ─────────────────────────────────────────────────────── */
 
+/* It lies where it will be once the island is open, and the island grows over it (island.ts applyGeometry): what is read
+   never moves. */
 #content {
   position: absolute;
   top: 0;
-  left: 50%;
+  left: 0;
   width: 680px;
   height: 100%;
-  transform: translateX(-50%);
+  isolation: isolate;
+}
+
+#views { isolation: isolate; }
+
+/* What the lantern's light hasn't reached lies in the dark: a picture of it over the view, stretched as the light goes
+   out or comes back (island/light.ts). At rest there is none. */
+#veil {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#veil canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 #header {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 3px;
   height: 44px;
   padding: 4px 16px 0 26px;
+  opacity: 0;
+  transition: opacity calc(var(--d-fast) / 2) var(--ease-in);
 }
+/* Its words stand where the pill's do, and the mascot passes over them as the island opens: they come after both, and
+   folding they go before them. */
+#island[data-mode="expanded"] #header { opacity: 1; transition: opacity var(--d-fast) var(--ease-out) 0.15s; }
 
 .hdr-title {
   margin-right: 8px;
@@ -1378,9 +1404,44 @@ svg.filled { fill: currentColor; }
 .view-approval[data-level="high"] { --lvl-rgb: var(--high-rgb); --lvl-ink: var(--orange-ink); }
 .view-approval[data-level="critical"] { --lvl-rgb: var(--critical-rgb); --lvl-ink: var(--red-ink); }
 
-/* Answered: nothing on it can act while the island moves on. */
-.view-approval.over > * {
-  visibility: hidden;
+/* Answered: it stays for a moment as a picture of that (views.ts `leave`), and goes. What else could have been pressed
+   goes at once, and the button it was answered with last: a yes in green with its tick, a no as pressed as it was. */
+.view-approval[data-leaves] { --leaves-at: 0s; pointer-events: none; }
+.view-approval[data-leaves="allow"] { --leaves-at: var(--d-fast); }
+.view-approval[data-leaves="seal"] { --leaves-at: calc(var(--d-fast) * 2); }
+.view-approval[data-leaves] > :not(.appr-actions),
+.view-approval[data-leaves="allow"] > .appr-actions > .answers,
+.view-approval[data-leaves="seal"] > .appr-actions > .answers { animation: leaves var(--d-fast) var(--ease-in) var(--leaves-at) forwards; }
+.view-approval[data-leaves] > .appr-actions > :not(.answers) { animation: leaves var(--d-fast) var(--ease-in) forwards; }
+@keyframes leaves {
+  to { opacity: 0; transform: translateY(3px); }
+}
+.btn.btn-deny.answer,
+.btn.btn-ghost.answer { background: rgba(var(--ink), 0.2); color: var(--strong); }
+.view-approval:is([data-level="high"], [data-level="critical"]) .btn-deny.answer { background: rgba(var(--text-rgb), 0.78); color: var(--on-key); }
+.answer-done {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border-radius: inherit;
+  background: rgb(var(--low-rgb));
+  color: var(--on-level);
+  animation: comes-up var(--d-fast) var(--ease-out);
+}
+.answer .hold-label { visibility: hidden; }
+.answer-done path {
+  stroke-width: 2.6;
+  stroke-dasharray: 24;
+  animation: ticks var(--d-state) var(--ease-out) both;
+}
+@keyframes comes-up { from { opacity: 0; } }
+@keyframes ticks { from { stroke-dashoffset: 24; } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes leaves { to { opacity: 0; } }
+  .answer-done path { animation: none; }
 }
 
 .appr-head {
@@ -1844,8 +1905,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   display: inline-flex;
 }
 
-/* A card that has just come up — or a button that has just appeared or moved —
-   takes no press for a moment; the buttons come up with it. */
+/* A card that has just come up — or a button that has just appeared or moved — takes no press for a moment. The card
+   comes up with the light, which is there before that; a button that has moved says so itself. */
 .view-approval.arming .appr-actions .btn,
 .view-approval.arming .btn-batch,
 .view-approval.arming .appr-remember,
@@ -1854,9 +1915,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   pointer-events: none;
 }
 
-#island[data-mode="expanded"] .view-approval.arming .appr-actions .btn,
-#island[data-mode="expanded"] .view-approval.arming .btn-batch,
-#island[data-mode="expanded"] .view-approval .btn.arming {
+#island[data-mode="expanded"] .view-approval:not(.arming) .btn.arming {
   animation: arm-in var(--d-light) var(--ease-out) both;
 }
 
@@ -1872,8 +1931,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   pointer-events: none;
 }
 
-.view-approval.sending .appr-actions .btn:not(.held),
-.view-approval.sending .btn-batch {
+.view-approval.sending .appr-actions .btn:not(.held, .answer),
+.view-approval.sending .btn-batch:not(.answer) {
   opacity: 0.55;
 }
 
@@ -1882,31 +1941,17 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   transform: scaleX(1) !important;
 }
 
-/* The next request comes in with a short fade, so the change is seen. */
-#island[data-mode="expanded"] .view-approval.card-in .appr-head,
-#island[data-mode="expanded"] .view-approval.card-in .appr-scroll {
-  animation: card-in var(--d-state) var(--ease-out) both;
-}
-
-@keyframes card-in {
-  from { opacity: 0.25; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;
   }
 
-  #island[data-mode="expanded"] .view-approval.on .lvl-critical .risk-lamps,
-  #island[data-mode="expanded"] .view-approval.card-in .appr-head,
-  #island[data-mode="expanded"] .view-approval.card-in .appr-scroll {
+  #island[data-mode="expanded"] .view-approval.on .lvl-critical .risk-lamps {
     animation: none;
   }
 
-  #island[data-mode="expanded"] .view-approval.arming .appr-actions .btn,
-  #island[data-mode="expanded"] .view-approval.arming .btn-batch,
-  #island[data-mode="expanded"] .view-approval .btn.arming {
+  #island[data-mode="expanded"] .view-approval:not(.arming) .btn.arming {
     animation: none;
     opacity: 0.6;
   }
@@ -2354,7 +2399,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   padding: 0 13px 0 46px;
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--d-fast) var(--ease-in), visibility 0s linear var(--d-fast);
+  transition: opacity calc(var(--d-fast) / 2) var(--ease-in), visibility 0s linear calc(var(--d-fast) / 2);
   pointer-events: none;
 }
 
@@ -2373,12 +2418,11 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 #compact:not([data-lamp])::before,
 #compact[data-lamp=""]::before { opacity: 0; }
 
-/* It arrives once a closing island has nearly shrunk to the pill (the cards are
-   gone by then) and once a waking one is tall enough to hold it. */
+/* It comes as the last of the light goes back into the lantern, and once a waking island is tall enough to hold it. */
 #compact.on {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--d-state) var(--ease-out) 0.14s;
+  transition: opacity var(--d-fast) var(--ease-out) 0.09s;
 }
 #compact > * { position: relative; }
 
@@ -3066,30 +3110,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .news-renew strong { color: var(--strong); font-weight: var(--w-bold); }
 
 /* ── Motion ───────────────────────────────────────────────────────────────
-   Content arrives a beat after the island opens (#content waits for it below),
-   and each part of the view rises out of a light blur, one after the other —
-   the first at once, so changing views never leaves the island blank for a
-   moment. Infinite animations above only run while the island is open, so a
-   hidden island costs nothing. The approval card is left out: it appears at
-   once, exactly as it will run. */
-#island[data-mode="expanded"] .view.on:not(.view-approval) > * {
-  animation: view-in var(--d-light) var(--ease-out) both;
-  animation-delay: calc(var(--n, 0) * 40ms);
-}
-.view.on > :nth-child(2) { --n: 1; }
-.view.on > :nth-child(3) { --n: 2; }
-.view.on > :nth-child(4) { --n: 3; }
-.view.on > :nth-child(5) { --n: 4; }
-.view.on > :nth-child(n + 6) { --n: 5; }
-@keyframes view-in {
-  from { opacity: 0; transform: translateY(-7px) scale(0.985); filter: blur(5px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-/* The open island's content fades in a beat after the island starts to grow
-   (narrower than its full width, it would show clipped at both sides) and out
-   quickly on the way back, before the pill's own content arrives. */
-#content { transition: opacity var(--d-fast) var(--ease-in); }
-#island[data-mode="expanded"] #content { transition: opacity var(--d-state) var(--ease-out) 0.1s; }
+   The light brings what the open island holds, and takes it back (#veil above); the pill's words go before it, and come
+   after it. Infinite animations above only run while the island is open, so a hidden island costs nothing. */
 #island { transition: box-shadow var(--d-light) var(--ease-out); }
 #island[data-mode="expanded"] {
   box-shadow: 0 24px 60px -18px rgba(var(--shadow), calc(var(--drop) * 1.5)), 0 8px 24px rgba(var(--shadow), calc(var(--drop) * 0.7));
@@ -3105,10 +3127,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8), inset 0 -22px 26px -24px rgba(var(--accent-rgb), 0.7);
   pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  /* The rule above's own selector: anything less specific loses to it. */
-  #island[data-mode="expanded"] .view.on:not(.view-approval) > * { animation: none; }
 }
 
 /* Demo screenshots (?still=1): animations jump to their end. */
