@@ -1223,10 +1223,17 @@ async fn check<C: Conn>(
     if !delivered {
         return None;
     }
+    as_a_request(payload, input);
+    Some(Hold { within })
+}
+
+/// The call the island holds, as a request of its agent's. No hook answers those of some
+/// agents (`nobi_agent`): this one is Nobi's, and is answered.
+fn as_a_request(payload: &mut Value, input: Value) {
+    payload.as_object_mut().map(|event| event.remove("nobi_agent"));
     payload["hook_event_name"] = json!("PermissionRequest");
     payload["nobi_via"] = json!("PreToolUse");
     payload["tool_input"] = input;
-    Some(Hold { within })
 }
 
 /// The relay gives up on a call it holds this long after the island does.
@@ -2920,6 +2927,16 @@ mod tests {
         );
         let stop = deny_reply("Stop here", true);
         assert_eq!(stop, json!({ "behavior": "deny", "message": "Stop here", "interrupt": true, "stop": true }));
+    }
+
+    #[test]
+    fn a_held_call_gets_a_card_also_where_no_hook_answers_a_request() {
+        let mut call = json!({ "hook_event_name": "PreToolUse", "agent_name": "Kimi", "nobi_agent": "Kimi",
+            "tool_name": "Bash", "tool_input": { "command": "rm -r…" } });
+        as_a_request(&mut call, json!({ "command": "rm -rf dist" }));
+        let request = json!({ "hook_event_name": "PermissionRequest", "agent_name": "Kimi", "nobi_via": "PreToolUse",
+            "tool_name": "Bash", "tool_input": { "command": "rm -rf dist" } });
+        assert_eq!(call, request);
     }
 
     #[test]
