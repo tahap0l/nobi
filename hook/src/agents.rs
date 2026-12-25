@@ -15,7 +15,7 @@ pub type Names = &'static [(&'static str, &'static str)];
 /// what it is called there. None for one the island has no name for: it isn't relayed.
 pub type Read = fn(&Row, &mut Fields, &str) -> Option<String>;
 
-fn text_of<'a>(map: &'a Fields, key: &str) -> &'a str {
+pub fn text_of<'a>(map: &'a Fields, key: &str) -> &'a str {
     map.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
@@ -210,7 +210,7 @@ pub fn antigravity_event(_: &Row, map: &mut Fields, source: &str) -> Option<Stri
 }
 
 /// Adds Nobi's name for an argument beside the agent's own, never in its place.
-fn add_keys(input: &mut Value, keys: &[(&str, &str)]) {
+pub fn add_keys(input: &mut Value, keys: &[(&str, &str)]) {
     let Some(input) = input.as_object_mut() else { return };
     for (theirs, ours) in keys {
         if !input.contains_key(*ours) {

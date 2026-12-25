@@ -15,8 +15,8 @@ use crate::trap;
 type Fields = serde_json::Map<String, Value>;
 
 /// Where the agents put a call's result: Claude Code, Codex, Qwen Code and Gemini CLI,
-/// then Copilot CLI, then Cursor's two.
-const RESULTS: &[&str] = &["tool_response", "tool_result", "output", "result_json"];
+/// then Copilot CLI, then Cursor's two, then what other tools may call it.
+const RESULTS: &[&str] = &["tool_response", "tool_result", "output", "result_json", "tool_output"];
 /// Longest result looked through, in bytes: the start of a longer one, and its end.
 const HEAD: usize = 384 * 1024;
 const TAIL: usize = 128 * 1024;

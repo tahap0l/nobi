@@ -46,7 +46,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use table::Answer;
+use table::{Answer, Deny};
 
 /// Whole-run budget for an event nobody waits on: connect and write, no more.
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
@@ -89,12 +89,15 @@ const LEAD_KEYS: &[&str] =
 
 mod agents;
 mod browser;
+mod foreign;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
+mod mode;
 mod post;
 mod result;
+mod spelling;
 mod table;
 mod trap;
 #[cfg(windows)]
@@ -124,7 +127,7 @@ fn main() {
         post::run(&args.collect::<Vec<_>>());
         return;
     }
-    let provider = if let Some(name) = agent_flag(&first, &mut args) {
+    let mut provider = if let Some(name) = agent_flag(&first, &mut args) {
         // A name that isn't one: nothing is relayed and nothing printed.
         let Some(tag) = agent_tag(&name) else { finish(None) };
         format!("{AGENT_PREFIX}{tag}")
@@ -134,11 +137,22 @@ fn main() {
         "claude".into()
     };
     let event_arg = if provider == "claude" { first } else { args.next().unwrap_or_default() };
+    let raw = raw_input(&provider);
+    if let (Some(raw), "claude") = (&raw, provider.as_str()) {
+        if let Some(other) = foreign::sender(raw, |name| std::env::var_os(name).is_some()) {
+            // Its own connection says the same.
+            if foreign::connected(other) {
+                finish(None)
+            }
+            provider = other.into();
+        }
+    }
     // The event as named on the command line, for input that cannot be read.
     let named = event_name(&provider, &event_arg).to_string();
-    let context = Context::from_env();
+    let context = Context::from_env(table::row(&provider).folder);
     let as_named = event_arg.clone();
-    let Ready { line: payload, event, gated, checked } = match read_event(&provider, event_arg, &context) {
+    let input = raw.map_or(Input::Nothing, |raw| read_event(&provider, raw, event_arg, &context));
+    let Ready { line: payload, event, gated, checked } = match input {
         Input::Event(ready) => ready,
         Input::Unreadable(raw) => {
             // Still no decision, as for any input that can't be read; a
@@ -285,6 +299,7 @@ fn output_json(provider: &str, event: &str, answer: &str) -> Option<String> {
         Answer::Claude => decision_json(answer),
         Answer::Plain => codex_decision_json(event, answer),
         Answer::Cursor => cursor_decision_json(event, answer),
+        Answer::Devin => devin_decision_json(event, answer),
         Answer::Plugin => opencode_decision_json(event, answer),
         // An agent that is only shown is never answered, whatever came back.
         Answer::Shown | Answer::Word => None,
@@ -328,6 +343,22 @@ fn opencode_decision_json(event: &str, answer: &str) -> Option<String> {
             let message = clean_message(reply.get("message"), DEFAULT_DENY);
             let stop = reply.get("stop").and_then(serde_json::Value::as_bool).unwrap_or(false);
             Some(serde_json::json!({ "behavior": "deny", "message": message, "stop": stop }).to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Devin's answer: approve, or block with the reason for the agent.
+fn devin_decision_json(event: &str, answer: &str) -> Option<String> {
+    if event != "PermissionRequest" {
+        return None;
+    }
+    let reply = parse_internal_decision(answer)?;
+    match reply.get("behavior")?.as_str()? {
+        "allow" => Some(serde_json::json!({ "decision": "approve" }).to_string()),
+        "deny" => {
+            let reason = clean_message(reply.get("message"), DEFAULT_DENY);
+            Some(serde_json::json!({ "decision": "block", "reason": reason }).to_string())
         }
         _ => None,
     }
@@ -557,6 +588,9 @@ struct Context {
     place: Vec<(&'static str, String)>,
     /// The folder Claude Code was told to keep its files in (`CLAUDE_CONFIG_DIR`).
     config: Option<PathBuf>,
+    /// Whether an agent's own files may be asked which mode it works in (`mode.rs`).
+    /// Not in tests.
+    looks: bool,
 }
 
 /// What a terminal, or a multiplexer in it, says about the tab or pane a program
@@ -574,14 +608,16 @@ const PLACE: &[&str] = &[
 const MAX_PLACE: usize = 512;
 
 impl Context {
-    fn from_env() -> Self {
+    /// `folder`: the variable in which the agent says where it works, if it does.
+    fn from_env(folder: Option<&str>) -> Self {
         let var = |name: &str| std::env::var(name).unwrap_or_default();
+        let here = || std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string());
         Context {
             term_program: var("TERM_PROGRAM"),
             wt_session: var("WT_SESSION"),
             vscode_pid: var("VSCODE_PID"),
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
-            cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
+            cwd: folder.map(var).filter(|dir| Path::new(dir).is_absolute()).or_else(here),
             transcript: Some(read_transcript),
             branch: Some(read_branch),
             place: PLACE
@@ -590,6 +626,7 @@ impl Context {
                 .filter(|(_, value)| !value.is_empty() && value.len() <= MAX_PLACE)
                 .collect(),
             config: std::env::var_os("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from),
+            looks: true,
         }
     }
 }
@@ -674,42 +711,46 @@ fn gather(parts: &mpsc::Receiver<Option<Vec<u8>>>, quiet: Duration) -> Option<Ve
     }
 }
 
-/// Reads stdin and says what to forward.
-fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
-    let mut raw = Vec::new();
+/// What is on stdin. None when there is nothing in it, or it can't be read.
+fn raw_input(provider: &str) -> Option<Vec<u8>> {
     let generic = provider.starts_with(AGENT_PREFIX);
     // A tool may call `--agent` with nothing to say but the event (and from a
     // terminal, where reading would wait for the user): an empty object then.
     let typed = generic && std::io::IsTerminal::is_terminal(&std::io::stdin());
-    if !typed {
-        match read_input() {
-            Some(read) => raw = read,
-            None => return Input::Nothing,
-        }
-    }
+    let raw = if typed { Vec::new() } else { read_input()? };
     if raw.iter().all(u8::is_ascii_whitespace) {
-        if !generic {
-            return Input::Nothing;
-        }
-        raw = b"{}".to_vec();
+        return generic.then(|| b"{}".to_vec());
     }
+    Some(raw)
+}
+
+/// The agents' names for the events that open a session or ask something.
+const OPENS: &[&str] = &[
+    "SessionStart",
+    "UserPromptSubmit",
+    "PermissionRequest",
+    "beforeSubmitPrompt",
+    "beforeShellExecution",
+    "beforeMCPExecution",
+    "BeforeAgent",
+    "PreInvocation",
+    "session.created",
+    "session_start",
+    "pre_agent",
+    "PromptSubmit",
+    "TaskStart",
+    "TaskResume",
+];
+
+/// Reads what came in and says what to forward.
+fn read_event(provider: &str, raw: Vec<u8>, arg_event: String, context: &Context) -> Input {
     // The process chain lets the app bring the session's terminal or editor window
     // to the front. Only the events that open or ask something carry it: walking
     // the process table costs a millisecond or two.
     let peek = String::from_utf8_lossy(&raw[..raw.len().min(4096)]).to_string();
-    let wants_parents = [
-        "SessionStart",
-        "UserPromptSubmit",
-        "PermissionRequest",
-        "beforeSubmitPrompt",
-        "beforeShellExecution",
-        "beforeMCPExecution",
-        "BeforeAgent",
-        "PreInvocation",
-        "session.created",
-    ]
-    .iter()
-    .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
+    let wants_parents = OPENS
+        .iter()
+        .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
         // Gemini CLI asking in its own window: the window to bring forward.
         || peek.contains("\"ToolPermission\"")
         || peek.contains("\"AskUserQuestion\"")
@@ -1153,9 +1194,10 @@ fn prepare(
     if let Some(name) = shown_only {
         map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
     }
+    let row = table::row(provider);
     // Nobi's plugins say whether they take the app's words: one from before they did
     // doesn't, and would lose them.
-    let plugin = table::row(provider).answer == Answer::Plugin;
+    let plugin = row.deny == Deny::Plugin;
     let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || !plugin;
     // …and whether the agent can be made to ask about a call (OpenCode 2 can, 1 can't).
     if map.remove("asks").and_then(|v| v.as_bool()) == Some(true) && plugin {
@@ -1164,9 +1206,17 @@ fn prepare(
     // An event the island has no name for is not relayed at all. Nobi's own question
     // whether the way is open has no name with an agent, either.
     if source_event != PING {
-        let row = table::row(provider);
         event = (row.read)(row, map, &source_event)?;
         map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
+    }
+
+    // Whether the agent would ask about the call at all, where only its own files say.
+    if let (true, "PreToolUse", Some(look)) = (context.looks, event.as_str(), row.mode) {
+        if let Some(mode) = look(map) {
+            let known = row.spells.modes.iter().find(|(own, _)| *own == mode);
+            let mode = known.map_or(mode.as_str(), |(_, ours)| ours);
+            map.insert("permission_mode".into(), serde_json::Value::String(mode.into()));
+        }
     }
 
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
@@ -1459,7 +1509,7 @@ fn status_line() {
     let raw = read_input().unwrap_or_default();
     let raw = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&raw);
     let data: serde_json::Value = serde_json::from_slice(raw).unwrap_or(serde_json::Value::Null);
-    if let Some(line) = status_payload(&data, &Context::from_env().entrypoint) {
+    if let Some(line) = status_payload(&data, &Context::from_env(None).entrypoint) {
         let (tx, rx) = mpsc::channel::<()>();
         std::thread::spawn(move || {
             let _ = talk(&line, false);

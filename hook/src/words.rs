@@ -28,8 +28,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::table::{self, Ask, Deny, End, Row, Tell};
-use crate::{clean_message, pre_tool_use_json, DECISION_BUDGET, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
+use crate::table::{self, Allow, Ask, Deny, End, Halt, Row, Tell};
+use crate::{clean_message, pre_tool_use_json, APPROVED, DECISION_BUDGET, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
 
 /// How long the app gets for its first word on a call that is about to run. It
 /// takes a few milliseconds; this is for a busy computer.
@@ -118,16 +118,29 @@ fn deny(row: &Row, word: &Value) -> Option<String> {
         }
         Deny::Gemini => json!({ "decision": "deny", "reason": why }),
         Deny::Copilot => json!({ "behavior": "deny", "message": why, "interrupt": stops(word) }),
+        Deny::Decision(no) => json!({ "decision": no, "reason": why }),
+        Deny::Cancel => json!({ "cancel": true, "errorMessage": why }),
         Deny::Plugin => json!({ "behavior": "deny", "message": why, "stop": stops(word) }),
         Deny::No => return None,
     };
     Some(out.to_string())
 }
 
-/// Copilot CLI's one hook decides the request: its own question is then spared.
+/// Copilot CLI's one hook decides the request, and Droid's spares it its own question.
 /// For the others there is nothing to say; whatever they would ask, they still do.
 fn allow(row: &Row) -> Option<String> {
-    row.allows.then(|| json!({ "behavior": "allow" }).to_string())
+    let out = match row.allow {
+        Allow::Copilot => json!({ "behavior": "allow" }),
+        Allow::Claude => json!({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "allow",
+                "permissionDecisionReason": APPROVED
+            }
+        }),
+        Allow::No => return None,
+    };
+    Some(out.to_string())
 }
 
 /// What the user wrote to the agent (`context`), or Nobi has to say (`note`), for the
@@ -147,7 +160,12 @@ fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
             .then(|| json!({ "stop": stop.is_some(), "context": message, "note": note }).to_string());
     }
     if let Some(why) = stop {
-        return row.halts.then(|| json!({ "continue": false, "stopReason": why }).to_string());
+        let out = match row.halt {
+            Halt::Claude => json!({ "continue": false, "stopReason": why }),
+            Halt::Cancel => json!({ "cancel": true, "errorMessage": why }),
+            Halt::No => return None,
+        };
+        return Some(out.to_string());
     }
     let text = match (note, message) {
         (Some(note), Some(message)) => format!("{note}\n\n{message}"),
@@ -158,6 +176,8 @@ fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
             "hookSpecificOutput": { "hookEventName": name.unwrap_or(event), "additionalContext": text }
         }),
         Tell::Bare => json!({ "additionalContext": text }),
+        Tell::Vibe => json!({ "hook_specific_output": { "additional_context": text } }),
+        Tell::Cline => json!({ "contextModification": text }),
         Tell::Plugin | Tell::No => return None,
     };
     Some(out.to_string())
@@ -168,7 +188,14 @@ fn as_it_ends(row: &Row, word: &Value) -> Option<String> {
     let text = told(word, "context")?;
     let out = match row.end {
         End::Claude => json!({ "hookSpecificOutput": { "hookEventName": "Stop", "additionalContext": text } }),
-        End::Decision(word) => json!({ "decision": word, "reason": text }),
+        End::Decision(no) => json!({ "decision": no, "reason": text }),
+        End::Kimi => json!({
+            "hookSpecificOutput": {
+                "hookEventName": "Stop",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": text
+            }
+        }),
         End::Plugin => json!({ "context": text }),
         End::No => return None,
     };

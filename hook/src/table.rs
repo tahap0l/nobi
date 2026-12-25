@@ -3,13 +3,15 @@
 //!
 //! What stands here was tried with the real thing, or, where a row says so, read in its
 //! maker's own documents (docs/install.md names the versions). How an agent spells its
-//! events is in `agents.rs`; what the app makes of all this is its own table (`ROWS` in
-//! src-tauri/src/agents.rs), and what is written into the agent's files is a third
-//! (src-tauri/src/agent_hooks.rs).
+//! events is in `agents.rs` and `spelling.rs`; what the app makes of all this is in its own
+//! table (src-tauri/src/agents.rs), and what is written into the agent's files in a third
+//! place (src-tauri/src/agent_hooks.rs).
 
 use std::time::Duration;
 
 use crate::agents::{self, Names, Read};
+use crate::mode::{self, Look};
+use crate::spelling::{self, Spells};
 use crate::{AGENT_PREFIX, DECISION_BUDGET, QWEN_BUDGET};
 
 /// How a request of the agent's own is answered.
@@ -25,6 +27,8 @@ pub enum Answer {
     Plain,
     /// Cursor's `permission`.
     Cursor,
+    /// `decision: approve` or `block`, with the message as the reason.
+    Devin,
     /// Nobi's own plugin reads the answer as it is.
     Plugin,
 }
@@ -51,7 +55,21 @@ pub enum Deny {
     Plain,
     Gemini,
     Copilot,
+    /// `decision: deny` or `block`, whichever word it has for that.
+    Decision(&'static str),
+    /// Cline's `cancel`, which ends the turn as well; the agent isn't told why.
+    Cancel,
     Plugin,
+}
+
+/// How a word lets a call through that the agent would ask about.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Allow {
+    /// It does not: whatever the agent would ask, it still does.
+    No,
+    Copilot,
+    /// `permissionDecision: allow`.
+    Claude,
 }
 
 /// How the agent is told something beside a call's result.
@@ -62,7 +80,21 @@ pub enum Tell {
     Hook(Option<&'static str>),
     /// `additionalContext` with nothing around it.
     Bare,
+    /// The same as Claude Code's in Mistral Vibe's spelling.
+    Vibe,
+    /// Cline's `contextModification`.
+    Cline,
     Plugin,
+}
+
+/// How a word after a call ends the turn.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Halt {
+    No,
+    /// `continue: false`.
+    Claude,
+    /// Cline's `cancel`.
+    Cancel,
 }
 
 /// How the agent is made to go on as its turn ends.
@@ -74,6 +106,8 @@ pub enum End {
     /// `decision: block` or `deny`, whichever word it has for that, with the message as
     /// the reason.
     Decision(&'static str),
+    /// `permissionDecision: deny`, though there is no permission in it.
+    Kimi,
     Plugin,
 }
 
@@ -93,18 +127,22 @@ pub struct Row {
     pub name: &'static str,
     /// Its names for the events, with Claude Code's.
     pub events: Names,
+    /// What a list can say of its other words.
+    pub spells: Spells,
     /// Puts what else it spells another way into Claude Code's words.
     pub read: Read,
+    /// Where the mode is found it works in, when its events don't say.
+    pub mode: Option<Look>,
+    /// The variable with the project's folder, when its events don't say.
+    pub folder: Option<&'static str>,
     pub answer: Answer,
     /// How long a request may wait for an answer.
     pub patience: Duration,
     pub ask: Ask,
     pub deny: Deny,
-    /// The word before a call can spare the agent its own question.
-    pub allows: bool,
+    pub allow: Allow,
     pub tell: Tell,
-    /// `continue: false` after a call ends the turn.
-    pub halts: bool,
+    pub halt: Halt,
     pub end: End,
     /// It reads its hook's output as JSON: nothing to say is an empty object.
     pub braces: bool,
@@ -116,14 +154,17 @@ const SHOWN: Row = Row {
     tag: "",
     name: "",
     events: &[],
+    spells: spelling::AS_CLAUDE,
     read: agents::renamed,
+    mode: None,
+    folder: None,
     answer: Answer::Shown,
     patience: DECISION_BUDGET,
     ask: Ask::No,
     deny: Deny::No,
-    allows: false,
+    allow: Allow::No,
     tell: Tell::No,
-    halts: false,
+    halt: Halt::No,
     end: End::No,
     braces: false,
     failed: Failed::No,
@@ -137,7 +178,7 @@ pub const ROWS: &[Row] = &[
         ask: Ask::Claude,
         deny: Deny::Claude,
         tell: Tell::Hook(None),
-        halts: true,
+        halt: Halt::Claude,
         end: End::Claude,
         ..SHOWN
     },
@@ -168,7 +209,7 @@ pub const ROWS: &[Row] = &[
         ask: Ask::Gemini,
         deny: Deny::Gemini,
         tell: Tell::Hook(Some("AfterTool")),
-        halts: true,
+        halt: Halt::Claude,
         end: End::Decision("deny"),
         braces: true,
         failed: Failed::After("\nExit Code: "),
@@ -184,7 +225,7 @@ pub const ROWS: &[Row] = &[
         ask: Ask::Claude,
         deny: Deny::Plain,
         tell: Tell::Hook(None),
-        halts: true,
+        halt: Halt::Claude,
         end: End::Decision("block"),
         ..SHOWN
     },
@@ -195,7 +236,7 @@ pub const ROWS: &[Row] = &[
         // Its one hook runs before every call, asked about or not.
         answer: Answer::Word,
         deny: Deny::Copilot,
-        allows: true,
+        allow: Allow::Copilot,
         tell: Tell::Bare,
         end: End::Decision("block"),
         failed: Failed::After(" completed with exit code "),
@@ -204,7 +245,193 @@ pub const ROWS: &[Row] = &[
     Row { tag: "antigravity", name: "Antigravity", read: agents::antigravity_event, braces: true, ..SHOWN },
     Row { tag: "amp", name: "Amp", ..SHOWN },
     Row { tag: "opencode", name: "OpenCode", ..PLUGIN },
+    // OpenCode's plugin under another name: both programs were made from it.
+    Row { tag: "kilo", name: "Kilo", ..PLUGIN },
+    Row { tag: "mimo", name: "MiMo", ..PLUGIN },
+    // Its extension speaks as OpenCode's plugin does. Pi asks about nothing by itself.
+    Row {
+        tag: "pi",
+        name: "Pi",
+        spells: spelling::PI,
+        read: spelling::pi,
+        answer: Answer::Word,
+        ask: Ask::No,
+        ..PLUGIN
+    },
+    Row {
+        tag: "codebuddy",
+        name: "CodeBuddy",
+        spells: spelling::CODEBUDDY,
+        read: spelling::codebuddy,
+        answer: Answer::Plain,
+        // Asked in its own window then, with no request that comes here.
+        ask: Ask::Claude,
+        deny: Deny::Claude,
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "zcode",
+        name: "ZCode",
+        spells: spelling::ZCODE,
+        read: spelling::spelled,
+        answer: Answer::Plain,
+        // It becomes a request, in `yolo` too.
+        ask: Ask::Claude,
+        deny: Deny::Plain,
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "grok",
+        name: "Grok",
+        spells: spelling::GROK,
+        read: spelling::grok,
+        // It says that it asks and not about what, and takes no answer.
+        answer: Answer::Word,
+        ask: Ask::Claude,
+        deny: Deny::Claude,
+        tell: Tell::Hook(None),
+        halt: Halt::Claude,
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "kimi",
+        name: "Kimi",
+        spells: spelling::KIMI,
+        read: spelling::kimi,
+        mode: Some(mode::kimi),
+        // Its requests are told, with all that is in them, and take no answer.
+        deny: Deny::Plain,
+        end: End::Kimi,
+        ..SHOWN
+    },
+    Row {
+        tag: "vibe",
+        name: "Vibe",
+        events: spelling::VIBE_EVENTS,
+        spells: spelling::VIBE,
+        read: spelling::vibe,
+        mode: Some(mode::vibe),
+        answer: Answer::Word,
+        deny: Deny::Decision("deny"),
+        tell: Tell::Vibe,
+        end: End::Decision("deny"),
+        ..SHOWN
+    },
+    Row {
+        tag: "commandcode",
+        name: "Command Code",
+        spells: spelling::COMMAND_CODE,
+        read: spelling::spelled,
+        // Its own question comes before its hook.
+        answer: Answer::Word,
+        deny: Deny::Plain,
+        tell: Tell::Hook(None),
+        halt: Halt::Claude,
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "goose",
+        name: "Goose",
+        spells: spelling::GOOSE,
+        read: spelling::goose,
+        mode: Some(mode::goose),
+        answer: Answer::Word,
+        deny: Deny::Decision("block"),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "cline",
+        name: "Cline",
+        events: spelling::CLINE_EVENTS,
+        spells: spelling::CLINE,
+        read: spelling::cline,
+        answer: Answer::Word,
+        deny: Deny::Cancel,
+        tell: Tell::Cline,
+        halt: Halt::Cancel,
+        ..SHOWN
+    },
+    // The rest by their makers' documents: they need an account to be tried.
+    Row {
+        tag: "qoder",
+        name: "Qoder",
+        read: spelling::spelled,
+        answer: Answer::Plain,
+        ask: Ask::Claude,
+        deny: Deny::Plain,
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "kiro",
+        name: "Kiro",
+        spells: spelling::KIRO,
+        read: spelling::spelled,
+        // How its hook before a call says no isn't written down. Its requests are answered.
+        answer: Answer::Plain,
+        tell: Tell::Hook(None),
+        ..SHOWN
+    },
+    Row {
+        tag: "devin",
+        name: "Devin",
+        events: spelling::DEVIN_EVENTS,
+        spells: spelling::DEVIN,
+        read: spelling::spelled,
+        folder: Some("DEVIN_PROJECT_DIR"),
+        answer: Answer::Devin,
+        deny: Deny::Decision("block"),
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "droid",
+        name: "Droid",
+        spells: spelling::DROID,
+        read: spelling::spelled,
+        // No request of its own comes here, but a yes before the call spares its question.
+        answer: Answer::Word,
+        deny: Deny::Plain,
+        allow: Allow::Claude,
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "auggie",
+        name: "Auggie",
+        events: spelling::AUGGIE_EVENTS,
+        spells: spelling::AUGGIE,
+        read: spelling::spelled,
+        answer: Answer::Word,
+        deny: Deny::Plain,
+        tell: Tell::Hook(None),
+        ..SHOWN
+    },
 ];
+
+/// Cursor's app running the hooks in Claude Code's file, by its documents: it reads their
+/// answers in Claude Code's words, but passes over the one that asks.
+pub const CURSOR_AS_CLAUDE: &Row = &Row {
+    tag: "cursor-app",
+    name: "Cursor",
+    events: spelling::CURSOR_APP_EVENTS,
+    spells: spelling::CURSOR_APP,
+    read: spelling::cursor_app,
+    answer: Answer::Word,
+    deny: Deny::Plain,
+    tell: Tell::Hook(None),
+    ..SHOWN
+};
 
 /// An agent that Nobi's own plugin speaks for: it does what the word says, all of it.
 const PLUGIN: Row = Row {
@@ -213,7 +440,7 @@ const PLUGIN: Row = Row {
     ask: Ask::Plugin,
     deny: Deny::Plugin,
     tell: Tell::Plugin,
-    halts: true,
+    halt: Halt::Claude,
     end: End::Plugin,
     ..SHOWN
 };
@@ -228,6 +455,9 @@ pub fn tagged(word: &str) -> Option<&'static Row> {
 
 /// The row of a provider: a tag, or `agent:<name>`.
 pub fn row(provider: &str) -> &'static Row {
+    if provider == CURSOR_AS_CLAUDE.tag {
+        return CURSOR_AS_CLAUDE;
+    }
     if provider.starts_with(AGENT_PREFIX) {
         return OTHER;
     }
@@ -249,7 +479,7 @@ impl Row {
     pub fn hears(&self, event: &str) -> bool {
         match event {
             "PreToolUse" => self.deny != Deny::No,
-            "PostToolUse" | "PostToolUseFailure" => self.tell != Tell::No || self.halts,
+            "PostToolUse" | "PostToolUseFailure" => self.tell != Tell::No || self.halt != Halt::No,
             "Stop" => self.end != End::No,
             _ => false,
         }
@@ -267,6 +497,10 @@ mod tests {
             assert!(!ROWS[at + 1..].iter().any(|other| other.tag == row.tag || other.name == row.name), "{}", row.tag);
             // The app knows a call that is asked about only by its request.
             assert!(row.ask == Ask::No || row.deny != Deny::No, "{}: who can ask can refuse", row.tag);
+        }
+        // What is told about by a plugin of Nobi's is answered the same way.
+        for row in ROWS.iter().filter(|row| row.deny == Deny::Plugin) {
+            assert!(row.tell == Tell::Plugin && row.end == End::Plugin, "{}", row.tag);
         }
         assert!(row("agent:aider").name.is_empty() && !row("agent:aider").takes_decisions());
         assert!(tagged("Stop").is_none() && tagged("agent:aider").is_none() && tagged("").is_none());
