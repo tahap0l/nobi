@@ -221,7 +221,8 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let s = crate::current(&app);
     // A film, a presentation, a call or a quiet hour: nothing hops about in it.
     // Behind the edge it stays where it hides.
-    if crate::quiet::reason_at_once(&s).is_some() || !s.buddy_edge.is_empty() || crate::talk::is_open() {
+    let stays = !s.buddy_edge.is_empty() || crate::talk::is_open() || crate::menu::is_open();
+    if stays || crate::quiet::reason_at_once(&s).is_some() {
         return None;
     }
     let far = match s.buddy_roam.as_str() {

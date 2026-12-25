@@ -516,6 +516,32 @@ fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
     }
 }
 
+/// GNOME on Wayland: the window takes the mouse in another place than before. GNOME Shell looks again at what the
+/// pointer is on once a window has moved, and that alone is nothing to it. It went on taking the pointer for one over
+/// the desktop, and the island that had just been called back heard of no click, often for the rest of the minute,
+/// until the clock changed. So a window moves: one of a single clear pixel, there for a moment, that takes nothing.
+#[cfg(target_os = "linux")]
+static STIRS: crate::later::Later = crate::later::Later::new("island-stirs", Duration::from_millis(60), |app| {
+    use gtk::prelude::{GtkWindowExt, WidgetExt, WidgetExtManual};
+    let handle = app.clone();
+    let _ = crate::busy::on_main(app, "island::stirs", move || {
+        let Some(at) = window(&handle).and_then(|win| win.gtk_window().ok()).map(|win| win.position()) else { return };
+        let speck = gtk::Window::new(gtk::WindowType::Popup);
+        speck.set_visual(WidgetExt::screen(&speck).and_then(|screen| screen.rgba_visual()).as_ref());
+        speck.set_app_paintable(true);
+        speck.set_accept_focus(false);
+        speck.set_default_size(1, 1);
+        speck.realize();
+        speck.input_shape_combine_region(Some(&gtk::cairo::Region::create()));
+        speck.move_(at.0, at.1);
+        speck.show();
+        let moves = speck.clone();
+        gtk::glib::timeout_add_local_once(Duration::from_millis(50), move || moves.move_(at.0 + 1, at.1));
+        // SAFETY: nobody else holds it, and nothing asks it anything afterwards.
+        gtk::glib::timeout_add_local_once(Duration::from_millis(150), move || unsafe { speck.destroy() });
+    });
+});
+
 // ── Never taking focus ───────────────────────────────────────────────────────
 
 /// Which floating window: the island takes the keyboard while the user types
@@ -623,6 +649,11 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
 /// there, where it was tried that a dock still gets the keyboard for what the user types.
 #[cfg(target_os = "linux")]
 fn is_a_dock() -> bool {
+    is_gnome()
+}
+
+#[cfg(target_os = "linux")]
+fn is_gnome() -> bool {
     static GNOME: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
         let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
         desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome"))
@@ -1056,6 +1087,11 @@ pub fn fit_input(app: &AppHandle, gate: &PollGate) {
     let (x, y, w, h) = input_area(collapsed, through, gate.strip(), rect, crate::zoom::island());
     let region = Region::create_rectangle(&RectangleInt::new(x, y, w, h));
     gtk_window.input_shape_combine_region(Some(&region));
+    static TAKES: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
+    let was = TAKES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).replace((x, y, w, h));
+    if was != Some((x, y, w, h)) && !collapsed && is_gnome() && crate::way::is_wayland() {
+        STIRS.poke(app);
+    }
 }
 
 /// Whether the window ignores the mouse, given what the poll asked for: always while the island is hidden. What is

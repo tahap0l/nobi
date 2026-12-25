@@ -52,6 +52,20 @@ pub fn sync(s: &Settings) {
     }
 }
 
+/// GNOME: the menu is shown by an extension of the shell, which asks for its texts once, right after it has heard of the
+/// menu, and now and then hears of nothing: as Ubuntu started up, the whole menu was there without a word in it. A text
+/// that changes makes it ask for all of them when the menu is next opened. So one of them does, a moment later.
+#[cfg(target_os = "linux")]
+static SAYS_IT_AGAIN: crate::later::Later =
+    crate::later::Later::new("tray-again", std::time::Duration::from_secs(4), |app| {
+        let label = dnd_label(&crate::current(app));
+        let items = CHECKS.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let Some(item) = items.iter().find(|item| item.id() == "dnd") else { return };
+        let _ = item.set_text(format!("{label} "));
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let _ = item.set_text(dnd_label(&crate::current(app)));
+    });
+
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, "open", pick("Open the island", "Adayı aç"), true, None::<&str>)?;
     // Last week's numbers on the island (src/island/island.ts showRecap), any day.
@@ -124,6 +138,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     }
 
     builder.build(app)?;
+    #[cfg(target_os = "linux")]
+    SAYS_IT_AGAIN.poke(app);
     Ok(())
 }
 
@@ -138,6 +154,8 @@ fn menu_bar_icon() -> tauri::image::Image<'static> {
 pub fn relabel(app: &AppHandle) {
     if let (Some(tray), Ok(menu)) = (app.tray_by_id(TRAY_ID), menu(app)) {
         let _ = tray.set_menu(Some(menu));
+        #[cfg(target_os = "linux")]
+        SAYS_IT_AGAIN.poke(app);
     }
 }
 
