@@ -3848,7 +3848,7 @@ pub fn unknown_touch(pipes: &[Pipeline], cwd: &str, protected: &dyn Fn(&str) -> 
             n if is_python(n) => {
                 inline_code(&cmd).is_some() || cmd.args.windows(2).any(|w| w[0] == "-m" && w[1] == "json.tool")
             }
-            n => READERS.contains(&n) || inline_code(&cmd).is_some(),
+            n => READERS.contains(&n) || says_on_the_island(&cmd) || inline_code(&cmd).is_some(),
         };
         if reader {
             return;
@@ -4814,6 +4814,7 @@ fn records(s: &Simple, later: &[Simple], needle: &str, notes: bool) -> bool {
         | "fgrep" | "select-string" | "sls" | "tldr" | "apropos" | "whatis" | "help" | "get-help" | "test" | "[" => {
             true
         }
+        "nobi" | "nobi-hook" => says_on_the_island(&c),
         // `printf -v X '…'` keeps the text in a variable, to run as `$X`.
         "printf" => !c.args.iter().any(|a| a == "-v"),
         // A pager or a program they run on what they find or show.
@@ -5812,9 +5813,22 @@ pub fn installs_plugin(pipes: &[Pipeline]) -> Option<String> {
     })
 }
 
-/// Feeds Nobi an event nobody's agent sent: its relay, started by hand.
+/// Feeds Nobi an event nobody's agent sent: its relay, started by hand. What it says for a script is no event.
 pub fn feeds_nobi(pipes: &[Pipeline]) -> Option<String> {
-    first(pipes, |_, c| matches!(c.name.as_str(), "nobi-hook" | "nobetci-hook") && !c.args.is_empty())
+    const ASIDE: &[&str] = &["mcp", "help", "--help", "-h", "--version", "-V"];
+    first(pipes, |_, c| {
+        let word = c.args.first().map(String::as_str);
+        matches!(c.name.as_str(), "nobi-hook" | "nobetci-hook")
+            && !says_on_the_island(c)
+            && word.is_some_and(|word| !ASIDE.contains(&word))
+    })
+}
+
+/// `nobi notify`, `nobi ask`, `nobi progress` (hook/src/say.rs), by either name of the relay: text on the island,
+/// under its sender's name, and nothing else.
+fn says_on_the_island(c: &Cmd) -> bool {
+    matches!(c.name.as_str(), "nobi" | "nobi-hook")
+        && c.args.first().is_some_and(|word| ["notify", "ask", "progress"].contains(&word.as_str()))
 }
 
 /// An agent CLI told to add an MCP server — `claude mcp add`, `claude
