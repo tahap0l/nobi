@@ -5,7 +5,7 @@
 # Nobi
 
 **Yapay zekâ ajanının ne çalıştırmak üzere olduğunu bil.**<br>
-Nobi; Claude Code'un, Codex'in, Cursor'un ve başka kod ajanlarının yapmak istediğini okur, ne kadar<br>
+Nobi; Claude Code'un, Codex'in, Cursor'un ve başka kodlama ajanlarının yapmak istediğini okur, ne kadar<br>
 riskli olduğunu ve nedenini söyler, kararı sana bırakır.
 
 [![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
@@ -20,7 +20,9 @@ riskli olduğunu ve nedenini söyler, kararı sana bırakır.
 [![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043?style=flat-square)](LICENSE)
 
-[Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum kılavuzu](docs/kurulum.md) · [Kullanım kılavuzu](docs/kullanim.md) · [Sürüm notları](CHANGELOG.md) · [English](README.md) · **Türkçe**
+[Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum
+kılavuzu](docs/kurulum.md) · [Kullanım kılavuzu](docs/kullanim.md) · [Sürüm notları](CHANGELOG.md) ·
+[English](README.md) · **Türkçe**
 
 </div>
 
@@ -35,31 +37,34 @@ riskli olduğunu ve nedenini söyler, kararı sana bırakır.
 
 ## Ne yapar
 
-Ekranının üstünde bir ada, yanında bir maskot: Nobi Windows'ta, macOS'ta ve Linux'ta çalışır, on yedi dil konuşur
-ve üç iş görür.
+Terminalde `npm test` için gelen istekle `curl … | bash` için gelen istek aynı görünür; ikisini de okumadan
+onaylamak kolaydır. Nobi onları göreceğin yere taşır: ekranının üstündeki küçük bir çubuğa, yani adaya; yanında
+da maskotu durur. Ücretsiz ve açık kaynaklıdır, Windows'ta, macOS'ta ve Linux'ta çalışır, on yedi dil konuşur ve
+üç iş görür.
 
-1. **Riskli bir şey çalışmadan önce sana sorar.** Her izin isteğinin DÜŞÜK'ten KRİTİK'e bir seviyesi olur. Kart ne
-   olacağını tek satırda söyler, sonra bunun neden riskli olduğunu ve tam olarak neyin çalışacağını gösterir.
-   YÜKSEK ve KRİTİK için düğmeyi basılı tutman gerekir. Claude Code'un kendi başına karar verdiği otomatik modda
-   bile geri alınamayacak olan seni bekler. Bir komutun sildiklerinin çoğunu da geri getirebilirsin.
+1. **Riskli bir şey çalışmadan önce sana sorar.** Her izin isteğinin DÜŞÜK'ten KRİTİK'e bir seviyesi olur. Kart
+   ne olacağını tek satırda söyler, sonra bunun neden riskli olduğunu ve tam olarak neyin çalışacağını gösterir.
+   YÜKSEK ve KRİTİK için düğmeyi basılı tutman gerekir. Claude Code otomatik moddayken bile geri alınamayacak
+   işlemler senin onayını bekler. Bir komutun sildiği dosyaların çoğunu geri getirebilirsin.
 2. **Bütün ajanlarını tek yerde gösterir.** Sana ihtiyacı olan en üsttedir. Doğru terminali aramadan sorusunu
    cevapla, planını onayla, ona yaz ya da onu durdur.
-3. **Maskotu günün geri kalanında da yanında.** Ona yaz, üstüne bir mektup bırak, ekranını göster; Windows'ta ve
-   macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin ChatGPT'ne, Claude Code'una ya da
-   Codex'ine sorar, istersen bir API anahtarını kullanır.
+3. **Maskotu günün geri kalanında da yanında.** Ona yaz, üstüne bir dosya bırak (fatura, PDF, fotoğraf),
+   ekranını göster; Windows'ta ve macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin
+   ChatGPT'ne, Claude Code'una ya da Codex'ine sorar, istersen bir API anahtarını kullanır.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-weather-day.webp"><img src="docs/media/tr/card-weather.webp" width="61%" alt="Açık ada: en üstte noktasıyla biten bir oturum, altında çalışan iki oturum, listenin altında da Hava kartı: 8° ve “18:00 gibi yağmur, şemsiyeni al”, önündeki on iki saat ve iki çıkış saati: “Eve 18:00, Yağmur %70” ve “İşe 08:15, Buzlanma olabilir”"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/bubble-day.webp"><img src="docs/media/tr/bubble.webp" width="37%" alt="Baykuşun üstünde maskotun balonu. Bir mektubun fotoğrafı için “Bu ne?” diye sorulmuş: kasım ayı elektrik faturası, 17 Aralık'a kadar 84,20 € isteniyor. Yanıtın altında 14 Aralık için bir hatırlatma ve Kopyala düğmesi var"></picture>
 </p>
 
-Sana ihtiyaç olmadığında ada ekranın kenarına çekilir. [Canlı demo](https://tahap0l.github.io/nobi/demo/) gerçek
+Senden bir şey beklenmediğinde ada ekranın kenarına çekilir. [Canlı demo](https://tahap0l.github.io/nobi/demo/) gerçek
 adayı tarayıcında açar, bir şey kurman gerekmez.
 
 ## Kurulum
 
 1. **İndir.** Sistemine uygun dosyayı [son sürümden](https://github.com/tahap0l/nobi/releases/latest) al ve
-   `SHA256SUMS.txt` ile doğrula. `x.y.z` sürüm numarasıdır; her dosya, adında sürüm olmadan da orada durur.
+   `SHA256SUMS.txt` ile doğrula. `x.y.z` sürüm numarasıdır. Her dosyanın sürümsüz adlı bir kopyası da vardır,
+   `Nobi-setup.exe` gibi.
 
    | Sistem | İndir | Sonra |
    | --- | --- | --- |
@@ -68,16 +73,17 @@ adayı tarayıcında açar, bir şey kurman gerekmez.
    | **Linux** x86-64: Debian, Ubuntu, Mint… | `Nobi-x.y.z-linux-amd64.deb` | `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` |
    | **Linux** x86-64: her dağıtım | `Nobi-x.y.z-linux-amd64.AppImage` | `chmod +x Nobi-*.AppImage`, sonra çalıştır. |
 
-2. **Aç.** Sürümler kod imzalı değil; bu yüzden Windows ve macOS açmadan önce bir kez sorar.
+2. **Aç.** Sürümler kod imzalı değil; bu yüzden Windows ve macOS ilk açılışı durdurur. Nasıl geçeceğin:
+   [Windows](docs/kurulum.md#3-kurulum), [macOS](docs/kurulum.md#kurulum-ve-ilk-açılış).
 3. **Ajanlarını bağla.** Kısa bir sihirbaz, ajanların ayar dosyalarındaki her değişikliği fark (diff) olarak
    gösterir ve ancak sen tıklayınca yazar. Sonra açık oturumları yeniden başlat.
 
 Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs/kurulum.md#macos) ve
-[Linux](docs/kurulum.md#linux) için anlatır. WSL ya da bir konteyner içindeki ajan kapsam dışıdır.
+[Linux](docs/kurulum.md#linux) için anlatır. WSL ya da bir konteyner içindeki ajan desteklenmez.
 
 > [!IMPORTANT]
-> **Linux'ta YÜKSEK ve KRİTİK istekler terminalde onaylanır:** orada bir programın tıklaması seninkinden ayırt
-> edilemez. [Başka neler farklı](docs/kurulum.md#linuxta-neler-farklı)
+> **Linux'ta YÜKSEK ve KRİTİK istekler terminalde onaylanır:** Nobi orada senin tıklamanı bir programın sahte
+> tıklamasından ayıramaz. [Başka neler farklı](docs/kurulum.md#linuxta-neler-farklı)
 
 ## Ajanlar
 
@@ -87,13 +93,13 @@ Dokuz ajanın oturumları adada görünür. Altısını oradan cevaplarsın, ü�
 | --- | --- | --- |
 | **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
 | **Codex** | Oturumlar, mesajlar ve araç çağrıları | Hook'larının desteklediği izin istekleri |
-| **Cursor** / **Grok Build** | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
+| **Cursor** (ajanının adı artık Grok Build) | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
 | **Qwen Code**, **Copilot CLI**, **OpenCode** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
 | **Gemini CLI**, **Antigravity**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
 
-Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığını okur ve oradan durdurulabilir. [Hangisinden
-ne bekleyeceğini](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
-aracın](docs/kurulum.md#başka-bir-araç) oturumlarını nasıl göstereceğini kılavuz söyler.
+Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. [Hangisinden
+ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
+aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüneceği kılavuzda yazıyor.
 
 ## Maskotlar
 
@@ -107,7 +113,8 @@ olduğunu adada ya da [masaüstünde](docs/kullanim.md#masaüstündeki-maskot) g
 ## Gizlilik ve güvenlik
 
 - **Telemetri yok, Nobi hesabı da yok.** İnternete yalnızca senin istediğin ya da açtığın şey için çıkar.
-  [Gizlilik politikası](PRIVACY.md#nobi-gizlilik-politikası) her adresi, ne zaman sorulduğunu ve neyin gittiğini sayar.
+  [Gizlilik politikası](PRIVACY.md#nobi-gizlilik-politikası) her adresi, ona ne zaman bağlanıldığını ve neyin
+  gönderildiğini tek tek yazar.
 - **İkinci bir göz, sandbox değil.** Risk motoru bariz olanı ve klasik olanı yakalar. Kararlı bir saldırgan onu
   atlatabilir; DÜŞÜK “belirgin bir şey yok” demektir, asla “güvenli” değil. Tehdit modeli ve bir güvenlik açığını
   nasıl bildireceğin [SECURITY.md](SECURITY.md)'de.
@@ -126,16 +133,16 @@ olduğunu adada ya da [masaüstünde](docs/kullanim.md#masaüstündeki-maskot) g
 
 > [!WARNING]
 > Nobi'nin hook'ları ajanların kendi ayar dosyalarında durur. Uygulamayı silmeden önce onları çıkar: çağırdıkları
-> relay silinince Claude Code her adımda bir hook hatası bildirir, Cursor da bütün kabuk ve MCP komutlarını engeller.
+> program silinince Claude Code her adımda bir hook hatası bildirir, Cursor da bütün kabuk ve MCP komutlarını engeller.
 
 | Sistem | Yapılacak |
 | --- | --- |
 | **Windows** | **Ayarlar → Uygulamalar → Yüklü uygulamalar → Nobi → Kaldır**. Kaldırma programı hook'ları da çıkarır. |
-| **macOS** | Terminal'de `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` çalıştır, Nobi'den menü çubuğundan çık ve onu Uygulamalar'dan Çöp Sepeti'ne taşı. |
-| **Linux** | `nobi --remove-hooks` çalıştır (AppImage da aynı seçeneği alır), Nobi'den tepsiden çık, sonra `sudo apt remove nobi` çalıştır ya da AppImage'ı sil. |
+| **macOS** | Terminal'de `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` çalıştır, Nobi'yi menü çubuğundaki simgesinden kapat ve Uygulamalar'dan Çöp Sepeti'ne taşı. |
+| **Linux** | `nobi --remove-hooks` çalıştır (AppImage da aynı seçeneği alır), Nobi'yi tepsideki simgesinden kapat, sonra `sudo apt remove nobi` çalıştır ya da AppImage'ı sil. |
 
-Diğer ayarlara ve başka araçların hook'larına dokunulmaz. Kendi ayarların, notların ve geçmişin de bilgisayarında
-kalır; [nerede olduklarını](docs/kurulum.md#10-dosyalar-nerede) ve nasıl silineceklerini kılavuz söyler.
+Yalnız Nobi'nin hook'ları çıkar, ajanların diğer ayarları olduğu gibi kalır. Nobi'nin ayarları, notların ve geçmişin
+bilgisayarında kalır; [nerede oldukları](docs/kurulum.md#10-dosyalar-nerede) ve nasıl silinecekleri kılavuzda yazıyor.
 
 ## Geliştirme
 

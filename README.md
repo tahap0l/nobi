@@ -20,7 +20,9 @@ it is and why, and leaves the decision to you.
 [![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2EA043?style=flat-square)](LICENSE)
 
-[Website](https://tahap0l.github.io/nobi/) · [Live demo](https://tahap0l.github.io/nobi/demo/) · [Install guide](docs/install.md) · [User guide](docs/using.md) · [Changelog](CHANGELOG.md) · **English** · [Türkçe](README.tr.md)
+[Website](https://tahap0l.github.io/nobi/) · [Live demo](https://tahap0l.github.io/nobi/demo/) · [Install
+guide](docs/install.md) · [User guide](docs/using.md) · [Changelog](CHANGELOG.md) · **English** ·
+[Türkçe](README.tr.md)
 
 </div>
 
@@ -35,18 +37,20 @@ it is and why, and leaves the decision to you.
 
 ## What it does
 
-An island at the top of your screen and a mascot beside it: Nobi runs on Windows, macOS and Linux, speaks
-seventeen languages, and does three things.
+In a terminal, a request to run `npm test` looks like one to run `curl … | bash`, and either is soon approved on
+reflex. Nobi puts it where you see it: on the island, a small bar at the top of your screen with a mascot beside
+it. It is free and open source, runs on Windows, macOS and Linux, speaks seventeen languages, and does three
+things.
 
-1. **It asks you before something risky runs.** Each permission request gets a level, from LOW to CRITICAL.
-   The card says in one line what would happen, then why that is risky and exactly what would run. HIGH and
-   CRITICAL take a press-and-hold. Where Claude Code decides by itself, in auto mode, what can't be undone
-   still waits for you, and most of what a command deletes can be restored.
-2. **It shows all your agents in one place.** Whoever needs you comes first. Answer a question, approve a
-   plan, write to an agent or stop it, without looking for the right terminal.
-3. **Its mascot helps with the rest of the day.** Type to it, drop a letter on it, show it your screen or, on
-   Windows and macOS, talk with it. Notes, timers and sums it does by itself; for the rest it asks your own
-   ChatGPT, Claude Code or Codex, or uses an API key of yours.
+1. **It asks you before something risky runs.** Each permission request gets a level, from LOW to CRITICAL. The
+   card says in one line what would happen, then why that is risky and exactly what would run. HIGH and CRITICAL
+   take a press-and-hold. Even in Claude Code's auto mode, what can't be undone waits for you. Most files that a
+   command deletes can be restored.
+2. **It shows all your agents in one place.** Whoever needs you comes first. Answer a question, approve a plan,
+   write to an agent or stop it, without looking for the right terminal.
+3. **Its mascot helps with the rest of the day.** Type to it, drop a file on it (a bill, a PDF, a photo), show
+   it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by itself; for the rest
+   it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="61%" alt="The open island: a finished session with a dot on top, two at work below it, and under the list the Weather card: 8° and “Rain at 18:00, take an umbrella”, the next twelve hours one by one, and two times to go out: “Home 18:00, Rain 70%” and “Work 08:15, Ice is possible”"></picture>
@@ -60,7 +64,7 @@ When nothing needs you, the island steps back into the edge of the screen. The
 
 1. **Download** the file for your system from the
    [latest release](https://github.com/tahap0l/nobi/releases/latest), and check it against `SHA256SUMS.txt`.
-   `x.y.z` is the version; every file is there without it in its name, too.
+   `x.y.z` is the version. Each file is there under a name without it as well, such as `Nobi-setup.exe`.
 
    | System | Download | Then |
    | --- | --- | --- |
@@ -69,7 +73,8 @@ When nothing needs you, the island steps back into the edge of the screen. The
    | **Linux** x86-64: Debian, Ubuntu, Mint… | `Nobi-x.y.z-linux-amd64.deb` | `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` |
    | **Linux** x86-64: any distribution | `Nobi-x.y.z-linux-amd64.AppImage` | `chmod +x Nobi-*.AppImage`, then run it. |
 
-2. **Open it.** Releases aren't code-signed, so Windows and macOS ask once before they open it.
+2. **Open it.** Releases aren't code-signed, so Windows and macOS stop the first start. How to get past that:
+   [Windows](docs/install.md#3-install), [macOS](docs/install.md#install-and-open-it-the-first-time).
 3. **Connect your agents.** A short wizard shows each change to an agent's settings file as a diff and writes it
    only when you click. Then restart the sessions that are open.
 
@@ -78,8 +83,8 @@ The installation guide has every step for [Windows](docs/install.md#3-install),
 covered.
 
 > [!IMPORTANT]
-> **On Linux, HIGH and CRITICAL requests are approved in the terminal**, as nothing there tells a program's
-> click from yours. [What else is different](docs/install.md#whats-different-on-linux)
+> **On Linux, HIGH and CRITICAL requests are approved in the terminal**, because Nobi can't tell your click from
+> one that a program fakes there. [What else is different](docs/install.md#whats-different-on-linux)
 
 ## Agents
 
@@ -89,7 +94,7 @@ Nine agents show their sessions on the island. Six of them can be answered there
 | --- | --- | --- |
 | **Claude Code** | Sessions, prompts and tool activity | Permission requests, questions and plans, with the full risk review |
 | **Codex** | Sessions, prompts and tool calls | The permission requests its hooks support |
-| **Cursor** / **Grok Build** | Sessions and prompts | Shell and MCP requests |
+| **Cursor** (its agent is now called Grok Build) | Sessions and prompts | Shell and MCP requests |
 | **Qwen Code**, **Copilot CLI**, **OpenCode** | Sessions, prompts and tool calls | Permission requests |
 | **Gemini CLI**, **Antigravity**, **Amp** | Sessions, prompts and tool calls | Nothing: each asks in its own window |
 
@@ -127,8 +132,8 @@ and how risky a request is, on the island or [on your desktop](docs/using.md#the
 ## Uninstall
 
 > [!WARNING]
-> Nobi's hooks live in the agents' own settings files. Take them out before the app goes: once the relay they
-> call is deleted, Claude Code reports a hook error on every step, and Cursor blocks every shell and MCP command.
+> Nobi's hooks live in the agents' own settings files. Take them out before the app goes: once the program
+> they call is deleted, Claude Code reports a hook error on every step, and Cursor blocks every shell and MCP command.
 
 | System | What to do |
 | --- | --- |
@@ -136,8 +141,9 @@ and how risky a request is, on the island or [on your desktop](docs/using.md#the
 | **macOS** | Run `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` in Terminal, quit Nobi from the menu bar and move it from Applications to the Bin. |
 | **Linux** | Run `nobi --remove-hooks` (the AppImage takes the same option), quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage. |
 
-Every other setting and every other tool's hooks stay as they are. Your settings, notes and history stay on your
-computer, too; the guide says [where they are](docs/install.md#10-where-things-live) and how to remove them.
+Only Nobi's hooks go; the rest of each agent's settings stays as it is. Nobi's own settings, your notes and the
+history stay on your computer; the guide says [where they are](docs/install.md#10-where-things-live) and how to
+remove them.
 
 ## Development
 
