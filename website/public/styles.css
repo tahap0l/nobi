@@ -456,6 +456,7 @@ html[lang="tr"] .flight { --big: clamp(3.9rem, 13.6vw, 12.2rem); }
 /* What comes after the first screen is laid out after it was painted: part by part when there is time (site.js), or
    when somebody comes near. */
 [data-page="home"] main > section ~ section { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+[data-page="home"][data-first] main > section ~ section { content-visibility: hidden; }
 
 /* ── The other pages ──────────────────────────────────────────────────────── */
 /* Both languages stand on the policy and on the comparison; the one not chosen is out of sight. */

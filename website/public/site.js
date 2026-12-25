@@ -210,8 +210,8 @@
     asked.textContent = t("checkPage").replace("{n}", loaded.length.toLocaleString(now.lang)).replace("{host}", location.host);
   }
   if (asked) {
-    // Once before anybody is near, so that its line has its place; then as it is when they come.
-    addEventListener("load", () => idle(count, { timeout: 1500 }));
+    // At once, so that its line has its place; then as it is when somebody comes near.
+    count();
     new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && count(), { threshold: 0 }).observe(asked.parentElement);
   }
 

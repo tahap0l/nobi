@@ -525,6 +525,13 @@
   }
   dress();
 
+  // Until the first screen has been painted nothing after it is looked at (styles.css). Whoever came for a part of
+  // the page needs all of it at once.
+  if (!location.hash) {
+    root.dataset.first = "";
+    requestAnimationFrame(() => setTimeout(() => delete root.dataset.first));
+  }
+
   /** Translates one element; `done` remembers what was written, so it is not rewritten. */
   function text(el, dict, done) {
     const value = dict[el.dataset.i18n];
