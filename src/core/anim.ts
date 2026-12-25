@@ -87,6 +87,9 @@ export class Spring {
   }
 
   step(dt: number) {
+    // On a busy machine a frame can be older than what woke it. Backwards a spring only gains speed: it was up to
+    // eleven thousand pixels wide for a moment.
+    if (dt <= 0) return;
     const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
     const h = dt / steps;
     for (let i = 0; i < steps; i++) {
