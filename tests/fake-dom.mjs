@@ -200,6 +200,11 @@ class FakeElement extends FakeNode {
   removeAttribute(name) {
     this.attributes.delete(name);
   }
+  toggleAttribute(name, force = !this.hasAttribute(name)) {
+    if (force) this.setAttribute(name, "");
+    else this.removeAttribute(name);
+    return force;
+  }
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(fn);

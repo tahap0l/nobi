@@ -26,6 +26,7 @@ mod chatgpt;
 mod cinema;
 mod claude_mod;
 mod codex;
+mod command;
 #[cfg(test)]
 mod contract;
 mod controls;
@@ -93,6 +94,7 @@ mod redact;
 mod revive;
 mod risk;
 mod rules;
+mod said;
 mod selfstart;
 mod settings;
 mod shelf;
@@ -630,6 +632,9 @@ fn set_dnd(app: AppHandle, on: bool, long: Option<String>) {
 #[tauri::command]
 fn island_paused(app: AppHandle, paused: bool) {
     brake::set_paused(paused);
+    if paused {
+        said::paused(&app);
+    }
     let _ = app.emit_to("settings", "paused", paused);
 }
 
@@ -2219,12 +2224,19 @@ fn settings_are_closed(app: &AppHandle) {
 /// being written, a shape Nobi will not overwrite — so the uninstaller keeps
 /// the relay those entries still point at. Each file's outcome goes to stderr
 /// and nobi.log.
+///
+/// On macOS and Linux `nobi notify`, `nobi ask` and their like are said by the relay (`command.rs`).
 pub fn cli() -> Option<i32> {
     if !std::env::args_os().skip(1).any(|a| a == "--remove-hooks") {
+        #[cfg(unix)]
+        return command::hand_over();
+        #[cfg(not(unix))]
         return None;
     }
     i18n::apply("auto");
     let code = remove_all_hooks(&mut std::io::stderr());
+    #[cfg(unix)]
+    let _ = command::take_link();
     #[cfg(windows)]
     hooks::wait_for_relays();
     log::finish();
@@ -2381,6 +2393,11 @@ pub fn run() {
             speech::speech_say,
             practice::first_request,
             practice::first_seen,
+            said::said_now,
+            said::said_answer,
+            said::said_away,
+            command::command_how,
+            command::command_link,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -2848,6 +2865,7 @@ mod tests {
             // The first start's request; the mascot keeps away until that is over, the setup included.
             "first_request" | "first_seen" => ISLAND,
             "welcoming" => ISLAND_AND_SETTINGS,
+            "command_how" | "command_link" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
             "weather_air" => ISLAND,
             // "Come here", "be quiet", "go away", typed to the mascot.
@@ -2915,6 +2933,9 @@ mod tests {
             | "shelf_put_away"
             | "shelf_ask"
             | "shelf_drag"
+            | "said_now"
+            | "said_answer"
+            | "said_away"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"

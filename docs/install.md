@@ -279,6 +279,9 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
 
 **Settings → Agents → Any other tool** shows the whole command, with the relay's path on your computer.
 
+To have a script put a notice on the island or ask you something, see [notices and questions from your
+scripts](using.md#notices-and-questions-from-your-scripts).
+
 ## 6. Try it
 
 1. Start a new Claude Code session. The island briefly says the session started; move the mouse to
@@ -418,14 +421,16 @@ To review each change instead, remove the connections first: **Settings → Agen
 connection…** on each agent's card.
 
 If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensions` or
-`edge://extensions` too.
+`edge://extensions` too. An agent that you gave [Nobi's MCP
+server](using.md#notices-and-questions-from-your-scripts) keeps its entry until you take it out there: `claude mcp
+remove --scope user nobi`, `codex mcp remove nobi`.
 
 ## 10. Where things live
 
 | What | Where |
 | --- | --- |
 | App | `%LOCALAPPDATA%\Nobi\` |
-| Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
+| Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe`, and the same as `nobi.exe` for your scripts |
 | The plugin Claude Code loads, for messages to a session that waits | `%LOCALAPPDATA%\Nobi\claude-mod` |
 | Preferences | `%APPDATA%\Nobi\settings.json` (copies made before an import or a reset: `settings.bak-*.json`) |
 | Notes and reminders of the day card, and the timers that run | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
@@ -880,8 +885,9 @@ fail-closed — blocks every shell and MCP command.
    It removes only Nobi's own entries from the files of every agent you connected (see
    [Uninstall](#9-uninstall)), with a dated backup next to each, and shows no diff: it prints a line for each
    file, and ends with status 1 when one couldn't be cleaned. (If an agent asks to run it, Nobi scores it
-   CRITICAL — here it's you.) To review each change instead, use **Settings → Agents**, and **Details → Remove
-   connection…** on each agent's card.
+   CRITICAL — here it's you.) The link that makes `nobi` a command goes with them, if you made it in Settings. To
+   review each change instead, use **Settings → Agents**, and **Details → Remove connection…** on each agent's
+   card.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
 4. To remove your data too, also delete `~/Library/Application Support/Nobi`; its `undo` folder holds the
@@ -914,7 +920,8 @@ fail-closed — blocks every shell and MCP command.
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json` and `self-starts.json` in the same folder |
 | When Nobi last looked for a new version, and when it last ended by accident | `update.json` and `accident.txt` in the same folder |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
-| Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
+| Relay | `~/Library/Application Support/Nobi/bin/nobi-hook`, and `nobi` beside it for your scripts |
+| The command `nobi`, if you made it in Settings | `~/.local/bin/nobi` or `/usr/local/bin/nobi`, a link to that |
 | The plugin Claude Code loads, for messages to a session that waits | `~/Library/Application Support/Nobi/claude-mod` |
 | Relay socket | `~/Library/Application Support/Nobi/nobi.sock` |
 | Claude Code hooks | `~/.claude/settings.json` (backups: `settings.json.bak-*`) |
@@ -1103,8 +1110,9 @@ command.
    It removes only Nobi's own entries from the files of every agent you connected (see
    [Uninstall](#9-uninstall)), with a dated backup next to each, and shows no diff: it prints a line for each
    file, and ends with status 1 when one couldn't be cleaned. (If an agent asks to run it, Nobi scores it
-   CRITICAL — here it's you.) To review each change instead, use **Settings → Agents**, and **Details → Remove
-   connection…** on each agent's card.
+   CRITICAL — here it's you.) The link that makes `nobi` a command goes with them, if you made it in Settings. To
+   review each change instead, use **Settings → Agents**, and **Details → Remove connection…** on each agent's
+   card.
 2. If **Start at login** is on, switch it off in **Settings → General** (it is
    `~/.config/autostart/Nobi.desktop`).
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
@@ -1125,6 +1133,7 @@ command.
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |
 | The app (`.deb`) | `/usr/bin/nobi` |
+| The command `nobi`, if you made it in Settings (AppImage) | `~/.local/bin/nobi`, a link to `~/.local/share/nobi/bin/nobi` |
 | Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` |
 | The other agents' | the files named under [Other agents](#other-agents-optional) |
 

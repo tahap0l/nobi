@@ -123,6 +123,28 @@ fn bsd_info(pid: i32) -> Option<(i32, String)> {
     }
 }
 
+/// The words the program was started with (`sender.rs`); macOS tells them only of this account's own programs.
+pub fn words_of(pid: u32) -> Option<Vec<String>> {
+    let mut largest: libc::c_int = 0;
+    let mut size = std::mem::size_of::<libc::c_int>();
+    let mut limit = [libc::CTL_KERN, libc::KERN_ARGMAX];
+    // SAFETY: both answers go into memory of the size that is told along with it, and none is read past what came.
+    unsafe {
+        let into = std::ptr::addr_of_mut!(largest).cast();
+        if libc::sysctl(limit.as_mut_ptr(), 2, into, &mut size, std::ptr::null_mut(), 0) != 0 {
+            return None;
+        }
+        // Asked for with less room than that, the system leaves the words out and hands over the end.
+        let mut area = vec![0u8; usize::try_from(largest).ok()?];
+        let mut size = area.len();
+        let mut about = [libc::CTL_KERN, libc::KERN_PROCARGS2, libc::c_int::try_from(pid).ok()?];
+        if libc::sysctl(about.as_mut_ptr(), 3, area.as_mut_ptr().cast(), &mut size, std::ptr::null_mut(), 0) != 0 {
+            return None;
+        }
+        crate::sender::words_in(area.get(..size)?)
+    }
+}
+
 /// A C string in a fixed-size array, read without ever going past its end.
 fn fixed_str(raw: &[libc::c_char]) -> String {
     let bytes: Vec<u8> = raw.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
@@ -172,6 +194,12 @@ mod tests {
         assert!(connect_at(&plain, me, me).is_none(), "a plain file");
         assert!(connect_at(&dir.join("none.sock"), me, me).is_none(), "nothing there");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_words_of_a_program_of_ours_are_told() {
+        assert!(words_of(std::process::id()).is_some_and(|words| words[0].contains("nobi_hook")));
+        assert_eq!(words_of(u32::MAX), None);
     }
 
     #[test]

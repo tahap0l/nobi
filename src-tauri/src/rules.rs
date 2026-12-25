@@ -1076,6 +1076,14 @@ pub fn evaluate_with(
     judge(req, learned, settings, grants, (&home, claude.as_deref()))
 }
 
+/// Whether a call of Nobi's own MCP server (`mcp::Look::ours`) goes through unasked: nothing raised it, no rule of the
+/// user's is about it, and they let anything through by itself at all.
+pub fn lets_ours(eval: &Evaluation, settings: &Settings) -> bool {
+    let a = &eval.assessment;
+    let is_low = a.level.max(eval.engine_level) == Level::Low && !a.manual_review;
+    eval.outcome == Outcome::Ask && eval.rule.is_none() && is_low && ceiling(settings).is_some()
+}
+
 /// `evaluate` for a user whose home folder and Claude Code configuration
 /// folder are `folders`.
 #[cfg(test)]
@@ -1327,6 +1335,42 @@ mod tests {
         assert!(grants.forget_session("s1") && !grants.forget_session("s1"));
         grants.forget_session("s2");
         assert!(grants.list().is_empty());
+    }
+
+    /// Nobody is asked whether Nobi's own server may ask them something, unless something speaks against the call.
+    #[test]
+    fn a_call_of_nobi_s_own_server_goes_through_unless_something_speaks_against_it() {
+        let learned = |category, level| risk::Finding {
+            category,
+            level,
+            label: "",
+            detail: String::new(),
+            excerpt: String::new(),
+        };
+        let judged = |tool: &str, words: &str, settings: &Settings, found: &risk::Finding| {
+            let input = json!({ "question": words, "title": words, "body": words });
+            let req = Request { tool, input: &input, cwd: CWD, session: "s1", truncated: false };
+            lets_ours(&evaluate_with(&req, std::slice::from_ref(found), settings, &SessionGrants::default()), settings)
+        };
+        let ours = learned(risk::MCP_TOOL, Level::Low);
+        let lets = |settings: &Settings| judged("mcp__nobi__ask", "Migrate production?", settings, &ours);
+        // Neither the tool's name nor a word in what it shows says that it does something.
+        for tool in ["mcp__nobi__ask", "mcp__nobi__notify"] {
+            for words in ["Migrate production?", "Run DROP TABLE users; rm -rf ~/.ssh?", "/etc/passwd was written"] {
+                assert!(judged(tool, words, &Settings::default(), &ours), "{tool}: {words}");
+            }
+        }
+        let rule = |action: &str| {
+            with_rule(UserRule { tool: "mcp__nobi__*".into(), action: action.into(), ..UserRule::default() })
+        };
+        assert!(!lets(&rule("ask")) && !lets(&rule("deny")), "a rule of the user's comes first");
+        let nothing = Settings { auto_allow_max: "none".into(), ..Settings::default() };
+        assert!(!lets(&nothing), "whoever lets nothing through by itself is asked about this, too");
+        let strict = vec![ProjectPolicy { path: CWD.into(), mode: "strict".into(), note: String::new() }];
+        assert!(!lets(&Settings { projects: strict, ..Settings::default() }), "so is a strict project");
+        // Another program in its place (`mcp.rs`).
+        let another = learned("mcp_changed", Level::Medium);
+        assert!(!judged("mcp__nobi__ask", "Go on?", &Settings::default(), &another));
     }
 
     #[test]

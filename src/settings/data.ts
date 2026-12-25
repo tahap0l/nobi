@@ -122,6 +122,7 @@ export const BY_KEYS = [
   "auto",
   "bypass",
   "listed",
+  "own",
 ] as const;
 
 export function byLabel(by: string): string {

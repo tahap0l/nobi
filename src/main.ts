@@ -12,6 +12,7 @@ import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
 import "./ui/session.css";
+import "./ui/said.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
@@ -29,6 +30,7 @@ import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
 import type { Below } from "./island/way";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
+import { hearSaid } from "./island/said";
 import { restoreSessions } from "./island/standing";
 import { room } from "./ui/cards/system-parts";
 
@@ -201,6 +203,8 @@ async function main() {
   if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
   if (IS_TAURI) void restoreSessions();
+  // What scripts and agents say and ask (`nobi notify`, `nobi ask`).
+  await hearSaid(island);
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
   if (boot?.hooksLost) window.setTimeout(() => island.says(t("fl.hooksLost"), "warn"), 4500);
@@ -215,9 +219,9 @@ async function main() {
   } else {
     // Requests still waiting when the island (re)loaded come back first, without
     // the greeting: Claude Code is waiting on them. So does a card whose
-    // hook event came in while the island booted: the greeting would fold it away.
+    // hook event came in while the island booted, and a script's question: the greeting would fold it away.
     const restored = IS_TAURI ? await restorePending(island) : 0;
-    if (!restored && !State.approvals.length) island.launch();
+    if (!restored && !State.approvals.length && !State.waitingAsk) island.launch();
   }
 
   if (!IS_TAURI) {

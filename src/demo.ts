@@ -22,6 +22,7 @@ import { pretendWeather } from "./demo-weather";
 import { Shelf, type Tile } from "./core/shelf";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
+import { askScene, saidScene } from "./demo-said";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
@@ -911,6 +912,18 @@ export async function runDemo(island: Island, name: string) {
       its.waits(params.has("waits"));
       break;
     }
+    case "ask":
+      // A script asks something (demo-said.ts).
+      sessions(island);
+      askScene(island, params.get("with"));
+      break;
+    case "said":
+      // What scripts have said, under the sessions; `&alone`: without any.
+      if (!params.has("alone")) sessions(island);
+      saidScene(island, params.get("folded"), params.has("many"));
+      if (params.has("folded")) island.fsm.forcePetit();
+      else island.setView(State.defaultView());
+      break;
     case "news":
       // `&renew`: Claude Code's connection is from an older Nobi. `&seen=4.6`: whoever comes from that one; `&wayland`: in such a session.
       State.hooksOld = params.has("renew");

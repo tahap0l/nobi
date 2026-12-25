@@ -17,7 +17,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   [Ajana yazma ve durdurma](#ajana-yazma-ve-durdurma), [Ajanın okuduğu bir metin ona emir
   veriyorsa](#ajanın-okuduğu-bir-metin-ona-emir-veriyorsa), [Bir proje kendiliğinden program
   çalıştırıyorsa](#bir-proje-kendiliğinden-program-çalıştırıyorsa), [Paketler ve MCP
-  sunucuları](#paketler-ve-mcp-sunucuları), [Asistan ve yeni oturum](#asistan-ve-yeni-oturum)
+  sunucuları](#paketler-ve-mcp-sunucuları), [Asistan ve yeni oturum](#asistan-ve-yeni-oturum), [Kendi
+  betiklerinden bildirim ve soru](#kendi-betiklerinden-bildirim-ve-soru)
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
   konuşma](#maskotla-konuşma)
 - [Günün ve bilgisayarın](#günün-ve-bilgisayarın): [Oturumların altındaki
@@ -769,6 +770,53 @@ Oturum kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidi
 (ya da npm'in `claude.cmd`'sini) kendi konsol penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta,
 ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
 Alacritty, WezTerm, foot ve xterm'den ilk bulduğunu.
+
+### Kendi betiklerinden bildirim ve soru
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/ask-day.webp"><img src="media/tr/ask.webp" width="49%" alt="Adada pembe bir soru: “Claude Code soruyor”, altındaki balonda “Hangi bölgede kuralım?” ve seçilecek beş yanıt"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/said-day.webp"><img src="media/tr/said.webp" width="49%" alt="Oturumların altında betiklerden üç satır: make derliyor, %64; deploy.sh: Yayına alındı; cron: Gece yedeği alındı"></picture>
+</p>
+
+Bir betik, bir cron işi ya da bilgisayarındaki başka bir program adaya bildirim bırakabilir ya da sana bir şey
+sorup yanıtını bekleyebilir:
+
+```bash
+nobi notify "Yayına alındı"
+nobi ask "Üretim veritabanı taşınsın mı?" && ./migrate.sh
+nobi ask "Nereye?" --option Test --option Üretim            # seçtiğini yazdırır
+nobi ask "Sürüm adı ne olsun?" --text                       # yazdığını yazdırır
+nobi progress "Derleniyor" 40                               # dolan bir satır, 100'de gider
+tail -20 build.log | nobi notify "Derleme başarısız" -      # metin borudan gelir
+```
+
+Böyle satırların bilgisayarında çalışan hâli **Ayarlar → Ajanlar → Kendi betiklerin**'dedir, oradan
+kopyalarsın. Linux'ta `nobi` paketle gelir. Mac'te ve AppImage'da komutu oradaki bir anahtar kurar:
+`~/.local/bin` ya da `/usr/local/bin` içinde bir bağlantı. Windows'ta program
+`%LOCALAPPDATA%\Nobi\bin\nobi.exe`'dir; Nobi `PATH`'ine dokunmaz. `nobi --help` hepsini tek ekranda gösterir.
+
+- **Bildirim** oturumların altında, gönderenin adıyla on dakika durur. Tıklayınca tamamı açılır.
+- **Soru** kendi kartını açar: pembedir, kimin sorduğunu yazar; **Evet** ve **Hayır**, senin verdiğin seçenekler ya
+  da bir yazı kutusu vardır. Adanın kısayolundan sonra rakam seçer, Enter yanıtlar. **˄** ya da Esc kenara koyar:
+  oturumların altındaki bir satırda bekler. **✕** yanıtlamadan kapatır.
+- **Bir ajanın isteği değildir;** verdiğin yanıt Nobi'de hiçbir şeye izin vermez: betiğe gider, betik onunla ne
+  isterse yapar. İstekler her zaman önce gelir; sessiz saatlerde soru küçük adada, ses çıkarmadan bekler.
+- **Kendiliğinden biter:** on dakika sonra ya da `--timeout 2h` ne diyorsa; betikte Ctrl+C soruyu geri alır. Bir
+  gönderenin dakikada on, hepsinin birden otuz bildirim ve soru hakkı vardır; aynı anda sekiz soru bekler.
+
+| Çıkış kodu | Anlamı |
+| --- | --- |
+| 0 | **Evet**, ya da bir yanıt var ve yazdırıldı. Bildirimde: adada duruyor. |
+| 1 | **Hayır**, ya da soruyu kapattın. |
+| 2 | Kimse görmedi: Nobi kapalı ya da duraklatılmış, ya da bir anda çok fazla geldi. |
+| 3 | Süre doldu. |
+| 64 | Nobi satırı anlamadı; neyin yanlış olduğunu söyler. |
+
+**Bir ajan da aynısını yapabilir.** `nobi mcp`, iki aracı olan bir MCP sunucusudur: `ask` ve `notify`. Onu Claude
+Code'a ve Codex'e ekleyen satırlar Ayarlar'da aynı yerdedir; başka bir araca programı, argümanı `mcp` olarak
+verirsin. Bu çağrılar için ayrıca onay istenmez, sana zaten adada sorulur; bir kuralın, sıkı bir proje ya da
+[tavan](#kurallar-proje-güveni-ve-tavan) başka bir şey diyorsa o geçerlidir. Codex bir soruyu beş dakika sonra
+geri çeker; `config.toml` dosyasında `[mcp_servers.nobi]` altına yazacağın `tool_timeout_sec = 900` bunu uzatır.
 
 ## Maskot
 

@@ -120,6 +120,8 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.devin": "devin; cognition; windsurf",
   "agents.droid": "droid; factory",
   "agents.auggie": "auggie; augment",
+  "scripts.title": "script; notify; ask; mcp; cron; terminal; command line; cli; nobi notify; nobi ask; betik; bildir; sor; komut satırı",
+  "scripts.link": "path; symlink; command; komut; bağlantı",
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
@@ -315,6 +317,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "ajanlar", title: "agents.here" },
   { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
   { tab: "ajanlar", title: "agents.other.title", rows: [{ label: "agents.other.name", fk: "other-agent:name" }], fk: "fold:other-tool" },
+  { tab: "ajanlar", title: "scripts.title", fk: "fold:scripts", rows: [{ label: "scripts.link", fk: "scripts:link", on: ["macos", "linux"] }] },
 
   // Prompt Studio
   { tab: "prompts", rows: [{ label: "prompts.agent" }] },

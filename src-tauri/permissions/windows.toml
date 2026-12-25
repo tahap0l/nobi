@@ -126,6 +126,10 @@ commands.allow = [
   "shelf_put_away",
   "shelf_ask",
   "shelf_drag",
+  # What scripts and agents say there, and the answer to what they ask (said.rs).
+  "said_now",
+  "said_answer",
+  "said_away",
   # The computer's own controls, and staying awake.
   "controls",
   "control",
@@ -149,6 +153,9 @@ commands.allow = [
   "custom_sounds",
   "speech_voices",
   "speech_say",
+  # How `nobi` is called from a script, and the link for it (command.rs).
+  "command_how",
+  "command_link",
   "live_sign_in",
   "live_sign_in_stop",
   "live_signing",

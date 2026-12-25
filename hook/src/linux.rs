@@ -157,6 +157,16 @@ fn name_of(pid: u32) -> Option<String> {
     (!name.is_empty()).then(|| name.to_string())
 }
 
+/// The words the program was started with, as many as a name could stand among (`sender.rs`).
+pub fn words_of(pid: u32) -> Option<Vec<String>> {
+    use std::io::Read;
+    let mut raw = Vec::new();
+    std::fs::File::open(format!("/proc/{pid}/cmdline")).ok()?.take(16 * 1024).read_to_end(&mut raw).ok()?;
+    let raw = raw.strip_suffix(b"\0").unwrap_or(&raw);
+    let words = raw.split(|&b| b == 0).take(crate::sender::MOST_WORDS);
+    (!raw.is_empty()).then(|| words.map(|word| String::from_utf8_lossy(word).into_owned()).collect())
+}
+
 /// Opens a file for reading as it is: a symbolic link is not followed, and a
 /// FIFO does not hold the open up (`O_NONBLOCK`, which reading a plain file
 /// ignores). The caller still checks that it got a plain file.
@@ -181,6 +191,8 @@ mod tests {
         let chain = ancestors(12);
         assert!(!chain.is_empty(), "the test runner has a parent");
         assert!(chain.iter().all(|(pid, name)| *pid > 1 && !name.is_empty()));
+        assert!(words_of(std::process::id()).is_some_and(|words| words[0].contains("nobi_hook")));
+        assert_eq!(words_of(u32::MAX), None);
     }
 
     /// A private folder for a test socket, short enough for `sun_path`.

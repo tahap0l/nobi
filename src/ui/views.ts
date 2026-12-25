@@ -35,6 +35,7 @@ import { heardRow } from "./heard-row";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
+import { buildAsked, saidBy, type AskedActions } from "./asked";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { gauges } from "./gauges";
 import { changeList, diffView, reviewList, reviewText } from "./interactive";
@@ -43,6 +44,7 @@ import { limitSummary, stopText } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
+import { buildSaidRows } from "./said-rows";
 import { stepList } from "./session-steps";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { sayIn, signOf } from "./signs";
@@ -86,7 +88,7 @@ const FAREWELL_MS: Record<Farewell, number> = {
   gone: D.fast - LAST_FRAME_MS, back: D.fast - LAST_FRAME_MS, allow: 2 * D.fast - LAST_FRAME_MS, seal: 3 * D.fast - LAST_FRAME_MS,
 };
 
-export interface ViewActions extends LeftActions {
+export interface ViewActions extends LeftActions, AskedActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
@@ -227,13 +229,13 @@ function buildHeader(actions: ViewActions): ViewHost {
     icon(SPARK_ICON),
   );
   // While a request waits, ✕ becomes "Later": it folds the card away, and the
-  // request keeps waiting.
+  // request keeps waiting. So does what a script asks.
   const closeBtn = h(
     "button",
     {
       class: "icon-btn",
       title: t("hdr.close"),
-      onclick: () => (State.approvals.length ? actions.foldApproval() : actions.collapse()),
+      onclick: () => (State.approvals.length ? actions.foldApproval() : State.view === "ask" ? actions.askLater() : actions.collapse()),
     },
     icon(ICON.close),
   );
@@ -288,7 +290,8 @@ function buildHeader(actions: ViewActions): ViewHost {
       const working = State.paused || alone ? 0 : State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
       stopAll.sync(State.view === "overview" && !State.paused ? State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length : 0);
       const held = State.cardHeld ? State.approvals[0] : undefined;
-      const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : "";
+      const heldAsk = State.cardHeld && !held ? State.waitingAsk : null;
+      const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : heldAsk ? saidBy(heldAsk) : "";
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
       const limit = limitSummary(State.plans);
       // A passing message (a session finished, failed or waits, a rate limit, a
@@ -301,7 +304,8 @@ function buildHeader(actions: ViewActions): ViewHost {
       const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
-      const next = `${n}|${waiting}|${alone}|${needs}|${working}|${held?.requestId}|${heldFor}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
+      const asks = State.view === "ask";
+      const next = `${n}|${waiting}|${alone}|${needs}|${working}|${State.cardHeld}|${held?.requestId}|${heldFor}|${asks}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
       upd.hidden = !chip;
@@ -336,9 +340,10 @@ function buildHeader(actions: ViewActions): ViewHost {
       status.title = signOf(line).text;
       if (tone) status.dataset.tone = tone;
       else delete status.dataset.tone;
-      status.hidden = !!held;
-      heldBtn.hidden = !held;
-      if (held) sayIn(heldBtn, t("hdr.held", { name: heldFor }));
+      status.hidden = !!held || !!heldAsk;
+      heldBtn.hidden = !held && !heldAsk;
+      heldBtn.classList.toggle("asks", !!heldAsk);
+      if (held || heldAsk) sayIn(heldBtn, t(held ? "hdr.held" : "said.held", { name: heldFor }));
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title =
         State.settings.dnd && State.settings.dndUntil
@@ -348,11 +353,11 @@ function buildHeader(actions: ViewActions): ViewHost {
       // While a request waits the assistant waits its turn, and ✕ only sets the
       // card aside: the two buttons say so.
       const busy = waiting > 0;
-      if (busy !== closeHeld) {
-        closeHeld = busy;
-        closeBtn.replaceChildren(icon(busy ? ICON.foldUp : ICON.close));
+      if ((busy || asks) !== closeHeld) {
+        closeHeld = busy || asks;
+        closeBtn.replaceChildren(icon(closeHeld ? ICON.foldUp : ICON.close));
       }
-      closeBtn.title = busy ? t("ap.later") : t("hdr.close");
+      closeBtn.title = t(busy ? "ap.later" : asks ? "said.later" : "hdr.close");
       closeBtn.setAttribute("aria-label", closeBtn.title);
       assistantBtn.classList.toggle("deferred", busy);
       assistantBtn.title = busy ? t("ap.assistantLater") : t("hdr.assistant");
@@ -509,10 +514,11 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreText = h("span");
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
+  const said = buildSaidRows(actions);
   const dock = buildDock("overview", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   }, [find]);
-  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, dock.el);
+  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, said.el, dock.el);
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
@@ -521,7 +527,7 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const fixed = HEADER_H + list.offsetTop + LIST_PAD + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + said.el.offsetHeight + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
     const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
     return { fixed, ...fitRows(heights, CARD_H - fixed, ROW_GAP, MORE_ROW_H) };
   };
@@ -745,6 +751,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       const searching = !!search.value || find.contains(document.activeElement);
       find.hidden = State.sessions.length < SEARCH_FROM && !searching;
       dock.refresh();
+      said.sync();
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
@@ -794,6 +801,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     },
     tick() {
       dock.refresh();
+      said.sync();
       const now = (lookedAt = Date.now());
       lookAtList();
       for (const r of rows.values()) paintRow(r, now);
@@ -1223,13 +1231,18 @@ function buildEmpty(actions: ViewActions): ViewHost {
     icon(ICON.forward, 12),
   );
   const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, start), drill);
-  const el = h("div", { class: "view view-empty" }, status, dock.el);
+  const said = buildSaidRows(actions);
+  const el = h("div", { class: "view view-empty" }, status, said.el, dock.el);
   return {
     el,
     height: () => Math.max(180, HEADER_H + el.offsetHeight + VIEW_GAP),
-    tick: dock.refresh,
+    tick() {
+      dock.refresh();
+      said.sync();
+    },
     sync() {
       dock.refresh();
+      said.sync();
       const { hooked, outOfReach } = State;
       title.textContent = outOfReach?.says ?? t("empty.title");
       hint.textContent = outOfReach?.why ?? t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked");
@@ -3146,6 +3159,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["news", buildNews(actions)],
       ["first", buildFirst(actions)],
       ["approval", buildApproval(actions)],
+      ["ask", buildAsked(actions)],
       [
         "assistant",
         buildAssistant({

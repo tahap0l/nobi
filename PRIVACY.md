@@ -114,6 +114,12 @@ the card of a risky request: the host of a page (on GitHub and sites like it wit
 of an issue, the name and folder of a file, the name of an MCP server, the words of a search. It is in
 memory only.
 
+What a script or an agent puts on the island with `nobi notify`, `nobi ask` or Nobi's MCP server stays on this
+computer: Nobi has it in memory, a notice for ten minutes and a question until it is answered or its time is
+over, and your answer goes to whoever asked. None of it is written down or sent. When an agent asks for
+permission for such a call, that request stands in the history like any other, and if you have notifications
+on, they show the words, secrets masked.
+
 A message you write to an agent on the island goes to that agent and nowhere else: through its hook, through
 the small plugin of Nobi's that Claude Code loads, typed into its terminal, by Codex's own command, or by
 your clipboard. That plugin reads nothing of your conversation and sends nothing anywhere. It hands your
@@ -560,6 +566,12 @@ Ajanın projesinin dışından okuduklarının, riskli bir isteğin kartında du
 da son iki mesajın boyunca: bir sayfanın alan adı (GitHub ve benzeri sitelerde projesiyle birlikte), bir
 issue'nun numarası, bir dosyanın adı ve klasörü, bir MCP sunucusunun adı, bir aramanın sözcükleri. Bunlar
 yalnızca bellekte durur.
+
+Bir betiğin ya da ajanın `nobi notify`, `nobi ask` ya da Nobi'nin MCP sunucusuyla adaya yazdıkları bu
+bilgisayardan çıkmaz: Nobi bir bildirimi on dakika, bir soruyu sen yanıtlayana ya da süresi dolana kadar
+bellekte tutar, yanıtın da yalnızca sorana gider. Hiçbiri bir yere yazılmaz ya da gönderilmez. Bir ajan böyle
+bir çağrı için izin isterse o istek, ötekiler gibi geçmişte durur; bildirimleri açtıysan yazılanlar, sırları
+maskelenmiş olarak onlarda da görünür.
 
 Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, Claude Code'un yüklediği küçük Nobi
 eklentisiyle, terminaline yazılarak, Codex'in kendi komutuyla ya da panonla. O eklenti konuşmandan hiçbir

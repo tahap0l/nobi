@@ -13,16 +13,20 @@ import { tickLine } from "../core/edit-ticker";
 import { Events } from "../core/events";
 import { handsOn } from "../core/hands";
 import { queueSummary } from "../core/queue-summary";
+import { filling, questions, unseen } from "../core/said";
 import { Shelf } from "../core/shelf";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
+import { fmtPercent } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { PILL_LINE, PILL_MAX, PILL_MIN } from "../island/layout";
+import { saidBy, SAYS } from "./asked";
 import { awakeSays, CONTROL_ICONS } from "./cards/controls";
 import { joinName } from "./cards/day-event";
 import { BELL } from "./cards/day-line";
 import { LINE_ICONS } from "./cards/shared";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
+import { plainly } from "./island-reveal";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { sayIn, signOf } from "./signs";
@@ -59,6 +63,8 @@ export interface Said {
   ages?: boolean;
   /** A meeting that can be joined from here. */
   join?: CalendarEvent;
+  /** How far something is that a script does, 0 to 1. */
+  done?: number;
 }
 
 /** What the pill says. `calm`: the line of the cards (date, weather, agenda, music), asked for only when it is shown. */
@@ -88,6 +94,12 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   }
   if (flash) return say(flash.text, flash.tone, (flash.who && State.session(flash.who)) || null);
   if (State.paused) return { ...say(t("cp.paused")), news: false };
+  // A script's or an agent's own question, which can be answered here.
+  const asked = State.waitingAsk;
+  if (asked) {
+    const { length } = questions(State.said);
+    return { ...say(length > 1 ? t("said.many", { n: length }) : t("said.asks", { name: saidBy(asked) }), "said"), whole: false };
+  }
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(asking[0].limit ? overLine(asking[0], now) : placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
@@ -116,9 +128,15 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   }
   // Nobody is on watch, whatever the agents do. Before anything that comes from them, which is old by now.
   if (State.outOfReach) return say(State.outOfReach.says, "error");
-  if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
+  // What a script is at, but for the moment an agent's edit is named in.
+  const work = filling(State.said);
+  const fills: Said | null = work && {
+    text: `${plainly(work.title)} · ${fmtPercent(Math.floor(work.percent))}`, tone: "", who: null, news: false, done: work.percent / 100,
+  };
+  if (!sessions.length) return fills ?? { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
   const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
   if (edit) return { ...say(edit.label, "info"), whole: false, edit };
+  if (fills) return fills;
   // Live work only: a session silent for minutes no longer counts as working, as on its row.
   const working = sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
   if (working) return { text: t("cp.working", { w: working, n: sessions.length }), tone: "", who: null, news: false };
@@ -164,10 +182,13 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   // So many files lie on the shelf.
   const things = h("span");
   const shelf = h("span", { class: "compact-shelf", hidden: true, onpointerdown: () => { Shelf.open = true; } }, icon(LINE_ICONS.shelf, 13), things);
+  // So many questions the user has set aside, or so much was said that they haven't seen.
+  const linesSaid = h("span");
+  const saidSign = h("span", { class: "compact-says", hidden: true }, icon(SAYS, 13), linesSaid);
   const row = h("span", { class: "compact-minis" });
   // The small form (way.ts): how many wait or work, or a lamp. Of a risky request the sign, not colour alone.
   const few = h("span", { class: "compact-few", "aria-hidden": "true" });
-  const [alarm, rings] = [icon(ALERT, 13), icon(BELL, 13)];
+  const [alarm, rings, asks] = [icon(ALERT, 13), icon(BELL, 13), icon(SAYS, 13)];
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
   const limit = h("span", { class: "compact-limit", hidden: true });
@@ -190,7 +211,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   });
   // Somebody talks with the mascot: said beside whatever else there is.
   const talk = pillSign();
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, shelf, row, more, few);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, shelf, saidSign, row, more, few);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -217,6 +238,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
       sayIn(text, said.text);
       box.dataset.tone = said.tone;
+      el.classList.toggle("fills", said.done !== undefined);
+      if (said.done !== undefined) el.style.setProperty("--done", said.done.toFixed(3));
       mover = said.hands ? said.who : null;
       stopBtn.hidden = !mover;
       meeting = said.join;
@@ -240,10 +263,10 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const waiting = State.approvals.length;
       const working = State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
       const calls = !State.isQuiet && Agenda.calling(new Date(now)).length + Events.waiting(new Date(now)).length > 0;
-      const sign = !risk.hidden || (!waiting && State.outOfReach) ? alarm : !waiting && calls ? rings : null;
-      few.dataset.tone = sign === alarm ? "error" : waiting || calls ? "warn" : "";
-      if (sign !== alarm) alarm.remove();
-      if (sign !== rings) rings.remove();
+      const asked = questions(State.said).length;
+      const sign = !risk.hidden || (!waiting && State.outOfReach) ? alarm : waiting ? null : asked ? asks : calls ? rings : null;
+      few.dataset.tone = sign === alarm ? "error" : sign === asks ? "said" : waiting || calls ? "warn" : "";
+      for (const other of [alarm, rings, asks]) if (sign !== other) other.remove();
       if (sign) few.replaceChildren(sign);
       else put(few, waiting ? String(waiting) : working > 1 ? String(working) : "");
       talk.sync();
@@ -258,6 +281,11 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       shelf.hidden = !length;
       put(things, String(length));
       shelf.title = t("shelf.many", { n: length });
+      const [aside, news] = [State.waitingAsk ? 0 : asked, unseen(State.said, State.saidSeen)];
+      // Not beside the words it stands for.
+      saidSign.hidden = !(aside + news) || said.tone === "said";
+      put(linesSaid, String(aside || news));
+      saidSign.title = aside ? t("said.many", { n: aside }) : t("said.new", { n: news });
       const chip = limitChip(State.plans, now);
       // Not beside words that say it already.
       limit.hidden = !chip || chip.lines.includes(said.text);

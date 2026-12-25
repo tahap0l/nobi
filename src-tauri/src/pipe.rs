@@ -469,7 +469,7 @@ fn can_ask(payload: &Value) -> bool {
 }
 
 /// The processes above the session, nearest first, as the relay found them.
-fn parents_of(payload: &Value) -> Vec<(u32, String)> {
+pub(crate) fn parents_of(payload: &Value) -> Vec<(u32, String)> {
     let above = payload.get("nobi_parents").and_then(Value::as_array).into_iter().flatten();
     above.filter_map(|p| Some((u32::try_from(p["pid"].as_u64()?).ok()?, str_of(p, "name").to_string()))).collect()
 }
@@ -526,6 +526,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if event == PING_EVENT {
         let nonce = str_of(&payload, "nonce").to_string();
         *app.state::<Health>().ping.lock().unwrap() = Some(nonce);
+        pipe.close().await;
+        return;
+    }
+    if event == crate::said::EVENT {
+        crate::said::serve(&app, &mut pipe, &payload, permit).await;
         pipe.close().await;
         return;
     }
@@ -796,6 +801,20 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         } else {
             say!("Questions and plans on the island are off, so {who}.", "Adada soru ve plan kapalı, {who}.", who = who)
         };
+        record(&app, &settings, entry);
+        return;
+    }
+
+    // Nobi's own server: what comes of the call is a line or a question on this very island, and nobody is asked
+    // whether they may be asked. Whatever raises it, a rule of the user's or the brake still has its say.
+    if server.ours && stopped.is_none() && rules::lets_ours(&eval, &settings) {
+        if deliver(&mut pipe, &json!({ "behavior": "allow" })).await {
+            (entry.decision, entry.by) = ("allow".into(), "own".into());
+            crate::mcp::remember(server);
+        } else {
+            undelivered(&mut entry, "allow", &agent);
+        }
+        pipe.close().await;
         record(&app, &settings, entry);
         return;
     }

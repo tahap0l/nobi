@@ -113,6 +113,16 @@ export interface SessionGrant {
   at: number;
 }
 
+/** How `nobi` is called on this computer (src-tauri/src/command.rs). */
+export interface CommandHow {
+  /** What a line begins with. */
+  call: string;
+  /** Nobi's program as a word of an agent's line, which keeps it. */
+  program: string;
+  /** The link that makes `nobi` enough; null where there is none to make. */
+  link: { at: string; there: boolean } | null;
+}
+
 async function invokeOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!IS_TAURI) throw new Error(t("common.onlyInApp"));
   return invoke<T>(cmd, args);
@@ -184,6 +194,9 @@ const settingsCommands = {
   hotkeysRest: (on: boolean) => invokeOrNull<void>("hotkeys_rest", { on }),
   /** What "don't ask again in this session" allows now, the newest first. */
   sessionGrants: () => invokeOrNull<SessionGrant[]>("session_grants"),
+  commandHow: () => invokeOrNull<CommandHow>("command_how"),
+  /** Makes the link, or takes it away; rejects with the system's own words. */
+  commandLink: (on: boolean) => invokeOrThrow<CommandHow>("command_link", { on }),
   /** Takes one of them back; resolves to what is left. */
   sessionGrantTakeBack: (id: string) => invokeOrNull<SessionGrant[]>("session_grant_take_back", { id }),
   /** Whether the island is paused; a change is told with the `paused` event. */

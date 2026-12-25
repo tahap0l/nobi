@@ -85,6 +85,7 @@ import { ofRust, readRustTexts } from "../i18n/of-rust";
 import { version } from "../../package.json";
 import type {
   Api,
+  CommandHow,
   CsvSeparator,
   HealthReport,
   HistoryEntry,
@@ -1720,6 +1721,14 @@ export async function createMockApi(): Promise<Api> {
   const autostartFail = q.get("autostartFail") === "1";
   const importBad = q.get("importBad") === "1";
   let paused = q.get("paused") === "1";
+  // How `nobi` is called (command.rs): Linux's package brings it, macOS has a link to make, Windows neither.
+  let linked = false;
+  const commandHow = (): CommandHow => {
+    if (platform === "windows") return { call: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi.exe`, program: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi.exe`, link: null };
+    if (platform === "linux") return { call: "nobi", program: "nobi", link: null };
+    const [at, program] = ["~/.local/bin/nobi", "~/Library/Application\\ Support/Nobi/bin/nobi"];
+    return { call: linked ? at : program, program, link: { at, there: linked } };
+  };
   /** What sessions may do unasked; `?grants=none` for a list with nothing in it. */
   let grants: SessionGrant[] = q.get("grants") === "none" ? [] : [
     { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", edits: false, level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
@@ -2285,6 +2294,11 @@ export async function createMockApi(): Promise<Api> {
       emit("settings-changed", settings);
     },
     sessionGrants: async () => clone(grants),
+    commandHow: async () => commandHow(),
+    commandLink: async (on: boolean) => {
+      linked = on;
+      return commandHow();
+    },
     sessionGrantTakeBack: async (id: string) => {
       grants = grants.filter((g) => g.id !== id);
       return clone(grants);

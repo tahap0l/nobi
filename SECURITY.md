@@ -150,6 +150,7 @@ In this part: [Levels, holds and rules](#levels-holds-and-rules) ·
 [The brake](#the-brake) ·
 [What can steer an agent](#what-can-steer-an-agent) ·
 [Your messages to an agent](#your-messages-to-an-agent) ·
+[What scripts and agents say](#what-scripts-and-agents-say) ·
 [What the mascot may do](#what-the-mascot-may-do) ·
 [Between the relay and the app](#between-the-relay-and-the-app) ·
 [Practice](#practice) ·
@@ -549,6 +550,28 @@ could read. Codex, when it waits for you, takes a message through a command of i
 and that one only as an argument: on macOS and Linux other accounts can read it in the process list for
 the moment the command runs.
 
+#### What scripts and agents say
+
+**A question from a script can't pass for a request.** With `nobi notify` and `nobi ask`, or through the MCP
+server `nobi mcp`, any program that runs as you, and so an agent too, can put its words on the island. They
+stand in a bubble under the name of whoever sent them, in a colour that no request has, with answers of their
+own: no level, no hold and no **Allow**. The name is what the sender gives, or the script it runs in, and
+nobody can go by Nobi's. The words are text and nothing else, and a character that no screen shows is marked.
+Such a question never covers a request and never answers one, and comes up only when none waits. The answer
+goes back to whoever asked and allows nothing in Nobi, so the click guard doesn't watch its buttons: a program
+that fakes a press there can answer another program, and no more.
+
+**There is an end to it.** Ten notices and questions a minute from one sender, thirty from all of them, eight
+questions waiting at once and twenty notices on the island: what comes beyond that is turned away, and the
+script is told (`src-tauri/src/said.rs`). A title is one line, a text ends after 1,000 characters, and in
+quiet hours nothing pops up or makes a sound. All of it is in memory only.
+
+**Nobi's own MCP server is known by its program, not by its name.** When an agent's configuration starts one
+of Nobi's own programs, and nothing beside it could load other code, a call of its `ask` or `notify` goes
+through without a card, as all that comes of it is a line on this island. A rule of yours about it, a strict
+project and an auto-allow ceiling that is off still have it ask first, and the history has it either way. A
+server that only calls itself `nobi` is MEDIUM, and the card says so (`src-tauri/src/mcp.rs`).
+
 #### What the mascot may do
 
 **What answers the mascot has no hands.** What a model writes, and what a page it looked up made it write,
@@ -877,6 +900,12 @@ it leaves commands and edits to the app, which ignores a hook's approval of them
 to start a session that never asks — `claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`,
 and the same for every agent Nobi shows — is itself scored HIGH, so it needs your hold and is never approved
 automatically.
+
+**A script that asks for its own ends.** Nobi carries a question to you and your answer back; it knows neither
+what is asked nor what is done with it. “Allow `rm -rf ~`?” from a script allows nothing in Nobi, but the
+script may well do it on your **Yes**. Such a question deserves the trust you have in whoever asks it, and an
+agent can ask one, too. On Windows the sender is told by its program alone (`powershell`, `python`), unless it
+gives a name.
 
 **Fake keystrokes, and Nobi started by another program.** Any program can trigger a global hotkey. That's
 why the allow hotkey is off by default and limited to LOW risk; the deny hotkey can be triggered too, but
