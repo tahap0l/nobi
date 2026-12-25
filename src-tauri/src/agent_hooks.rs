@@ -86,9 +86,17 @@ impl Tool {
             && !name.starts_with('-')
             && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
             && !TAKEN.contains(&name.as_str())
-            && Path::new(&self.file).is_absolute()
+            && self.path().is_absolute()
             && self.file.len() <= 1024
             && !self.file.chars().any(char::is_control)
+    }
+
+    /// The file, also as people write it: `~/.my-tool/settings.json`.
+    fn path(&self) -> PathBuf {
+        match self.file.strip_prefix("~/").or_else(|| self.file.strip_prefix("~\\")) {
+            Some(below) => crate::sys::home().join(below),
+            None => PathBuf::from(&self.file),
+        }
     }
 }
 
@@ -203,7 +211,7 @@ impl Provider {
 
     fn settings_path(self) -> PathBuf {
         match self {
-            Self::Other(tool) => PathBuf::from(&tool.file),
+            Self::Other(tool) => tool.path(),
             _ => (self.row().file)(),
         }
     }
@@ -879,7 +887,7 @@ pub fn status(provider: Provider) -> Status {
 
 fn found(provider: Provider) -> bool {
     match provider {
-        Provider::Other(tool) => Path::new(&tool.file).exists(),
+        Provider::Other(tool) => tool.path().exists(),
         _ => crate::found::agent(provider.name(), &provider.settings_path()),
     }
 }
@@ -1764,6 +1772,8 @@ mod tests {
         {
             assert!(!tool(name, file).is_sound(), "{name} {file:?}");
         }
+        let short = tool("my-tool", Path::new("~/.my-tool/settings.json"));
+        assert!(short.is_sound() && short.path() == file, "as people write it");
         tools_are(&[tool("my-tool", &file)]);
         let provider = serde_json::from_value::<Provider>(json!("other:my-tool")).unwrap();
         assert_eq!(serde_json::to_value(provider).unwrap(), "other:my-tool");

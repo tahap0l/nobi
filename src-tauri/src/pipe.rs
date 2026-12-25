@@ -52,7 +52,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, Semaphore, SemaphorePermit};
 
-use crate::agents::{self, Asks};
+use crate::agents::{self, Asks, Tells};
 use crate::audit::{self, Entry, Log};
 use crate::brake::{self, Stopped};
 use crate::i18n::{both, fill, pick, say, told, Both};
@@ -1214,9 +1214,9 @@ async fn check<C: Conn>(
     to_island(payload, serious.then_some(level));
     if word == brake::Word::Deny {
         let entry = entry_of(&next_id(), audit::now_ms(), (&agent, &session), &cwd, &tool, &eval);
-        decided(app, settings, pipe, &eval, entry, &agent).await;
-        // Nothing will come of it.
+        // Nothing will come of it. Kimi Code says at once that it failed: by then it is over.
         let _ = brake::over(&brake::About { session: &session, id: &call, tool: &tool, input: &input });
+        decided(app, settings, pipe, &eval, entry, &agent).await;
         return None;
     }
     let Asks::Here(within) = asks else { return None };
@@ -1276,14 +1276,19 @@ fn unanswered(reason: &str, agent: &str, session: &str) -> Unanswered {
     }
 }
 
-/// Copilot CLI is asking in its own window: its open calls are asked about, and from
-/// now on the island can ask in its place. This once it is told where to look.
+/// An agent asks in its own window and says no more than that: its open calls are asked
+/// about. With Copilot CLI the island can ask in its place from now on; this once it is
+/// told where to look.
 fn asks_in_its_window(payload: &mut Value) {
-    if str_of(payload, "agent_name") != "Copilot" {
+    let agent = str_of(payload, "agent_name");
+    if agents::tells(agent) != Tells::Notice {
         return;
     }
     let session = str_of(payload, "session_id");
     let what = brake::asks_in_its_window(session);
+    if agent != "Copilot" {
+        return;
+    }
     brake::asks_itself(session, true);
     payload["hook_event_name"] = json!(ELSEWHERE_EVENT);
     if let Some(tool) = what {
@@ -1544,6 +1549,10 @@ fn ran_unasked(app: &AppHandle, settings: &crate::settings::Settings, payload: &
     let input = payload.get("tool_input").unwrap_or(&Value::Null);
     let Some(call) = brake::over(&brake::About { session: &session, id: &id, tool: &tool, input }) else { return };
     if call.agent.is_empty() && !settings.hook_events.iter().any(|e| e == "PermissionRequest") {
+        return;
+    }
+    // Whether it asked itself, nobody here has heard: only where it never does, it is known.
+    if agents::tells(&call.agent) == Tells::Nothing && call.mode != brake::Mode::Never {
         return;
     }
     // It would have asked about this one, had the user not told it to allow all.

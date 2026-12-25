@@ -67,6 +67,17 @@ pub struct Stops {
 const EVERYWHERE: Stops = Stops { answered: true, before: true, after: true };
 const NOWHERE: Stops = Stops { answered: false, before: false, after: false };
 
+/// How Nobi hears that an agent asks its user itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tells {
+    /// By its request, which names the call.
+    Request,
+    /// By a notice that says that it asks, and not about what.
+    Notice,
+    /// By nothing.
+    Nothing,
+}
+
 /// An agent's part of it, by the name its sessions carry.
 struct Row {
     name: &'static str,
@@ -76,20 +87,27 @@ struct Row {
     /// It asks the user itself about a call that nobody answered on the island.
     asks_when_left: bool,
     stops: Stops,
+    tells: Tells,
 }
 
 const fn row(name: &'static str, provider: Provider, way: Way, asks_when_left: bool, stops: Stops) -> Row {
-    Row { name, provider: Some(provider), way, asks_when_left, stops }
+    Row { name, provider: Some(provider), way, asks_when_left, stops, tells: Tells::Request }
+}
+
+impl Row {
+    const fn tells(self, tells: Tells) -> Row {
+        Row { tells, ..self }
+    }
 }
 
 const ROWS: &[Row] = &[
-    Row { name: "", provider: None, way: Way::Itself, asks_when_left: true, stops: EVERYWHERE },
+    Row { name: "", provider: None, way: Way::Itself, asks_when_left: true, stops: EVERYWHERE, tells: Tells::Request },
     // Codex runs what it doesn't ask about in its sandbox, and asks again to leave it.
     row("Codex", Provider::Codex, Way::HereWhereItDoesnt, false, NOWHERE),
     row("Cursor", Provider::Cursor, Way::No, false, NOWHERE),
     row("Gemini", Provider::Gemini, Way::InItsWindow, false, EVERYWHERE),
     row("Qwen", Provider::Qwen, Way::HereElseItself, true, Stops { after: true, ..NOWHERE }),
-    row("Copilot", Provider::Copilot, Way::Here, false, Stops { after: false, ..EVERYWHERE }),
+    row("Copilot", Provider::Copilot, Way::Here, false, Stops { after: false, ..EVERYWHERE }).tells(Tells::Notice),
     row("Antigravity", Provider::Antigravity, Way::No, false, Stops { answered: true, ..NOWHERE }),
     row("Amp", Provider::Amp, Way::No, false, Stops { answered: true, ..NOWHERE }),
     row("OpenCode", Provider::Opencode, Way::Here, false, EVERYWHERE),
@@ -97,20 +115,22 @@ const ROWS: &[Row] = &[
     row("MiMo", Provider::Mimo, Way::Here, false, EVERYWHERE),
     // It asks about nothing by itself.
     row("Pi", Provider::Pi, Way::Here, false, EVERYWHERE),
-    row("Grok", Provider::Grok, Way::InItsWindow, true, EVERYWHERE),
+    row("Grok", Provider::Grok, Way::InItsWindow, true, EVERYWHERE).tells(Tells::Notice),
     // Its own dialog runs no hook, but it can be had to show it.
-    row("CodeBuddy", Provider::Codebuddy, Way::HereElseItself, true, Stops { before: true, ..NOWHERE }),
+    row("CodeBuddy", Provider::Codebuddy, Way::HereElseItself, true, Stops { before: true, ..NOWHERE })
+        .tells(Tells::Notice),
     row("ZCode", Provider::Zcode, Way::Itself, true, NOWHERE),
     row("Kimi", Provider::Kimi, Way::HereWhereItDoesnt, false, NOWHERE),
-    row("Vibe", Provider::Vibe, Way::HereWhereItDoesnt, false, NOWHERE),
-    row("Command Code", Provider::Commandcode, Way::HereWhereItDoesnt, false, Stops { after: true, ..NOWHERE }),
-    row("Goose", Provider::Goose, Way::HereWhereItDoesnt, false, NOWHERE),
+    row("Vibe", Provider::Vibe, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Notice),
+    row("Command Code", Provider::Commandcode, Way::HereWhereItDoesnt, false, Stops { after: true, ..NOWHERE })
+        .tells(Tells::Nothing),
+    row("Goose", Provider::Goose, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Nothing),
     // By their makers' documents.
     row("Qoder", Provider::Qoder, Way::HereElseItself, true, NOWHERE),
     row("Kiro", Provider::Kiro, Way::No, true, NOWHERE),
     row("Devin", Provider::Devin, Way::No, true, NOWHERE),
-    row("Droid", Provider::Droid, Way::HereWhereItDoesnt, false, NOWHERE),
-    row("Auggie", Provider::Auggie, Way::No, false, NOWHERE),
+    row("Droid", Provider::Droid, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Nothing),
+    row("Auggie", Provider::Auggie, Way::No, false, NOWHERE).tells(Tells::Nothing),
 ];
 
 /// The names the agents' sessions carry.
@@ -131,6 +151,11 @@ pub fn connection_of(agent: &str) -> String {
         Some(_) => "claude".into(),
         None => agent.split(' ').next().unwrap_or_default().to_lowercase(),
     }
+}
+
+/// How it is heard of that `agent` asks by itself.
+pub fn tells(agent: &str) -> Tells {
+    known(agent).map_or(Tells::Request, |row| row.tells)
 }
 
 /// How `agent` can be made to ask about a call of `level`. A hold on the island
@@ -306,6 +331,21 @@ mod tests {
         let itself = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::InItsWindow };
         assert_eq!(asks("OpenCode", "", Mode::Asks, Level::Critical, true), itself);
         assert_eq!(asks("Amp", "", Mode::Asks, Level::High, true), Asks::No);
+    }
+
+    #[test]
+    fn what_an_agent_asks_by_itself_is_not_always_heard_of() {
+        for notice in ["Copilot", "Grok", "CodeBuddy", "Vibe"] {
+            assert!(tells(notice) == Tells::Notice, "{notice}");
+        }
+        for silent in ["Command Code", "Goose", "Droid", "Auggie"] {
+            assert!(tells(silent) == Tells::Nothing, "{silent}");
+        }
+        for request in
+            ["", "Codex", "Qwen", "Gemini", "OpenCode", "Kilo", "Pi", "ZCode", "Kimi", "Qoder", "Kiro", "Devin"]
+        {
+            assert!(tells(request) == Tells::Request, "{request}");
+        }
     }
 
     /// Those that came after OpenCode.
