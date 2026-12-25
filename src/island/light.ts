@@ -61,7 +61,9 @@ export class Light {
   private readonly picture = h("canvas");
   /** Twice, so that one colour goes as the other comes. */
   private readonly lamps = [lamp(), lamp()];
-  readonly beams = h("div", { class: "stage-lights" }, ...this.lamps.map((l) => l.el));
+  /** Where a held beam falls. */
+  private readonly pool = h("div", { class: "stage-pool" });
+  readonly beams = h("div", { class: "stage-lights" }, ...this.lamps.map((l) => l.el), this.pool);
   private lit = 0;
   /** Where the beam points (degrees, 0 is up), how far it is turned away from there, how wide it is and how bright (percent). */
   private readonly aim = new Tracked(90);
@@ -112,6 +114,7 @@ export class Light {
       this.beams.classList.toggle("unseen", this.unseen);
       this.lit = 1 - this.lit;
       this.lamps[this.lit].el.dataset.lamp = name;
+      if (!this.held) this.pool.dataset.lamp = name;
       this.lamps.forEach((l, i) => l.el.classList.toggle("on", i === this.lit));
     }
     if (!beams || this.painted) return;
@@ -132,27 +135,41 @@ export class Light {
     }
   }
 
-  /**
-   * A yes is being held, and so much of it is done (0 to 1): the beam closes on what will run (`aim`). It is let go
-   * of (null): it opens again at once.
-   */
-  holds(done: number | null, aim: number, now: number) {
+  /** A yes is held just now. */
+  get isHeld(): boolean {
+    return this.held;
+  }
+
+  /** What will run lies there (px from the mascot's middle, and how large), `aim` degrees from straight up. */
+  falls(on: { x: number; y: number; w: number; h: number }, aim: number) {
     if (this.calm) return;
+    this.held = true;
+    this.aim.springTo(aim, ...TURN);
+    // Larger than what it falls on, as a light is.
+    const [w, tall] = [on.w * 1.12, on.h + 64];
+    const st = this.pool.style;
+    [st.left, st.top, st.width, st.height] = [on.x + (on.w - w) / 2, on.y - 32, w, tall].map((v) => `${Math.round(v)}px`);
+    this.pool.dataset.lamp = this.lamps[this.lit].el.dataset.lamp;
+    this.pool.classList.add("on");
+  }
+
+  /** So much of the hold is done (0 to 1), and the beam closes by that. Let go of (null), it opens again at once. */
+  holds(done: number | null, now: number) {
+    if (!this.held) return;
     if (done === null) {
-      if (!this.held) return;
       this.held = false;
+      this.pool.classList.remove("on");
       this.wide.curveTowards(100, D.move, now, easeOut);
       this.aim.springTo(this.rests, ...TURN);
       return;
     }
-    if (!this.held) this.aim.springTo(aim, ...TURN);
-    this.held = true;
     this.wide.jump(100 + (CLOSED - 100) * done);
   }
 
   /** The card has been answered, and is up for as long as it `stays`: its light goes with it. After a held yes it opens wide first. */
   leaves(sealed: boolean, stays: number, now: number) {
     this.held = false;
+    this.pool.classList.remove("on");
     if (this.calm) return;
     if (sealed) this.wide.springTo(OPEN_WIDE, ...THROW);
     const ms = Math.min(D.fast, stays);
@@ -184,6 +201,7 @@ export class Light {
     this.fade.jump(100);
     this.paint();
     this.held = false;
+    this.pool.classList.remove("on");
     if (what === null) return this.front.curveTowards(0, D.fast, now, easeIn);
     if (was === null) {
       if (!this.front.animating) this.front.jump(0);

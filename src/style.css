@@ -270,6 +270,15 @@ button {
   transition: opacity var(--d-light);
 }
 
+/* A yes is being held: where the light falls on what will run (island/light.ts puts it there). */
+.stage-pool {
+  position: absolute;
+  background: radial-gradient(closest-side, rgba(var(--lamp), 0.34), rgba(var(--lamp), 0.14) 55%, transparent);
+  opacity: 0;
+  transition: opacity var(--d-move) var(--ease-out);
+}
+.stage-pool.on { opacity: var(--beam); transition-duration: var(--d-tick); }
+
 /* What the lantern gives off all round, and all there is of it while nothing is going on. */
 .stage-halo {
   position: absolute;
@@ -1437,18 +1446,6 @@ svg.filled { fill: currentColor; }
 .view-approval.sealing:not(.arming) :is(.appr-head, .appr-title, .appr-notes, .appr-findings, .appr-undo, .appr-overlap, .appr-foot, .split, .btn-ghost) { transition-duration: var(--d-tick); }
 .view-approval.sealing :is(.appr-title, .appr-findings, .appr-undo, .appr-overlap) { opacity: 0.72; }
 .view-approval.sealing :is(.appr-head, .appr-notes, .appr-foot, .split, .btn-ghost) { opacity: 0.5; }
-.appr-cmd { isolation: isolate; }
-.appr-cmd::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -12px 0 -16px -14px;
-  background: radial-gradient(closest-side, rgba(var(--lvl-rgb), 0.3), rgba(var(--lvl-rgb), 0.12) 55%, transparent);
-  opacity: 0;
-}
-.view-approval:not(.arming) .appr-cmd::before { transition: opacity var(--d-move) var(--ease-out); }
-.view-approval.sealing:not(.arming) .appr-cmd::before { opacity: 1; transition-duration: var(--d-tick); }
-
 .hold-label {
   position: relative;
 }
@@ -1470,6 +1467,8 @@ svg.filled { fill: currentColor; }
 .view-approval[data-level="medium"] { --lvl-rgb: var(--yellow-rgb); --lvl-ink: var(--amber-ink); }
 .view-approval[data-level="high"] { --lvl-rgb: var(--high-rgb); --lvl-ink: var(--orange-ink); }
 .view-approval[data-level="critical"] { --lvl-rgb: var(--critical-rgb); --lvl-ink: var(--red-ink); }
+.view-approval[data-kind="question"] { --lvl-rgb: var(--blue-rgb); --lvl-ink: var(--blue-ink); }
+.view-approval[data-kind="plan"] { --lvl-rgb: var(--violet-rgb); --lvl-ink: var(--violet-ink); }
 
 /* Answered: it stays for a moment as a picture of that (views.ts `leave`), and goes. What else could have been pressed
    goes at once, and the button it was answered with last: a yes in green with its tick, a no as pressed as it was. */
@@ -1555,8 +1554,6 @@ svg.filled { fill: currentColor; }
 
 .kind-question .risk-lamps,
 .kind-plan .risk-lamps { display: none; }
-.risk-chip.kind-question { color: var(--blue-ink); }
-.risk-chip.kind-plan { color: var(--violet-ink); }
 
 /* The lamps breathe only on the open card, never while the island is folded and
    never for someone who asked for less motion. */
@@ -1618,10 +1615,7 @@ svg.filled { fill: currentColor; }
   color: var(--text);
 }
 
-.pager-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
+.pager-btn:disabled { visibility: hidden; }
 
 .pager-btn:focus-visible {
   outline: 2px solid var(--blue);
@@ -1651,7 +1645,7 @@ svg.filled { fill: currentColor; }
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: conic-gradient(rgb(var(--accent-rgb)) calc(var(--left, 1) * 1turn), rgba(var(--ink), 0.16) 0);
+  background: conic-gradient(rgb(var(--lvl-rgb)) calc(var(--left, 1) * 1turn), rgba(var(--ink), 0.16) 0);
   -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px));
   mask-image: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px));
 }
@@ -1807,31 +1801,29 @@ svg.filled { fill: currentColor; }
 .appr-heard .why-who:first-child { margin-inline-end: 2px; }
 .appr-heard .short { flex: none; }
 
-/* The bottom of a box with more below fades out under its cue. */
+/* The bottom of a box with more below fades out, and an arrow stands in the last of the fade. It takes no press, so it
+   is in nobody's way; it nods once as it comes. */
 .fade-end {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent calc(100% - 6px));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent calc(100% - 6px));
 }
 
 .more-cue {
   position: absolute;
-  right: 6px;
-  bottom: 4px;
+  right: 0;
+  bottom: 1px;
+  left: 0;
   z-index: 1;
-  padding: 2px 11px;
-  border: 0;
-  border-radius: var(--r-full);
-  background: var(--over);
-  box-shadow: 0 3px 12px rgba(var(--shadow), 0.35), inset 0 0 0 1px var(--line-2);
-  color: var(--amber-ink);
-  font-size: var(--t-meta);
-  font-weight: var(--w-bold);
-  line-height: 1.6;
+  display: grid;
+  justify-content: center;
+  height: 16px;
+  color: var(--text-2);
+  pointer-events: none;
 }
-
-.more-cue:hover {
-  color: var(--text);
-}
+.more-cue svg { animation: nods var(--d-light) var(--ease-out) var(--d-light); }
+/* Below is a question that has no answer yet. */
+.more-cue.asks { color: var(--amber-ink); }
+@keyframes nods { 45% { transform: translateY(4px); } }
 
 /* What set a finding off: tinted and underlined in its level's colour, the
    words themselves left at full strength. */
@@ -1968,9 +1960,18 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   background: var(--key-hover);
 }
 
+/* A platform on which the island can't be held to a yes: the way to one stands where Allow would, and a no beside it. */
+.answer-there .appr-actions > .btn-primary { order: 1; margin-left: 0; }
+.view-approval.answer-there:is([data-level="high"], [data-level="critical"]) .btn-deny:not(.answer) { background: var(--raised); color: inherit; }
+.view-approval.answer-there:is([data-level="high"], [data-level="critical"]) .btn-deny:not(.answer):hover { background: var(--raised-hover); }
+
 .btn-icon {
   display: inline-flex;
 }
+
+/* What is small is pressed as easily as the rest: 28 px at least, whatever is drawn. */
+.pager-btn, .check, .agenda-check { position: relative; }
+.pager-btn::before { content: ""; position: absolute; inset: -4px -3px; }
 
 /* A card that has just come up — or a button that has just appeared or moved — takes no press for a moment. The card
    comes up with the light, which is there before that; a button that has moved says so itself. */
@@ -2027,8 +2028,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 /* A notice on the card: tinted in its colour, no box round it. */
 .appr-warning,
 .appr-cut,
-.appr-jump,
-.appr-terminal-only {
+.appr-jump {
   display: flex;
   align-items: center;
   flex: none;
@@ -2042,16 +2042,11 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 }
 .appr-warning svg,
 .appr-cut svg,
-.appr-jump svg,
-.appr-terminal-only svg { flex: none; }
+.appr-jump svg { flex: none; }
 
 .appr-warning { background: rgba(var(--critical-rgb), 0.18); color: var(--red-ink); }
 /* A request that reached Nobi cut short. */
 .appr-cut { background: rgba(var(--high-rgb), 0.17); color: var(--orange-ink); }
-/* A request the island cannot allow on this platform (HIGH or CRITICAL on
-   Linux): why, right above the hand-off that decides it instead. */
-.appr-terminal-only { margin: 11px 0 0; background: rgba(var(--blue-rgb), 0.15); color: var(--blue-ink); font-weight: var(--w-medium); }
-
 /* A riskier request waits behind the open card: one line under the head, with
    the button that opens it. No animation: it is there or it is not. */
 .appr-jump { min-width: 0; padding: 5px 5px 5px 13px; background: rgba(var(--high-rgb), 0.17); color: var(--orange-ink); }
@@ -2411,8 +2406,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* Waits until the whole list has been on screen: it says so when clicked. */
-.btn-batch[aria-disabled="true"] { opacity: 0.6; }
 .batch-item {
   display: flex;
   align-items: baseline;
@@ -2426,7 +2419,9 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   text-align: left;
 }
 .batch-item:hover:not(.front) { background: rgba(var(--ink), 0.07); }
+/* The one whose card this is. */
 .batch-item.front { cursor: default; }
+.batch-item.front .batch-who { color: var(--green-ink); }
 /* The tool, as the card's head names it; a long one is cut here, whole on hover. */
 .batch-who,
 .batch-tool { flex: none; max-width: 116px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
@@ -2441,7 +2436,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   direction: ltr;
   unicode-bidi: bidi-override;
 }
-.batch-here { flex: none; color: var(--green-ink); font-size: var(--t-small); }
 .batch-note { margin-top: 5px; color: var(--muted); font-size: var(--t-small); }
 .batch-note:empty { display: none; }
 

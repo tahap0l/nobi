@@ -512,7 +512,7 @@ export class Island {
       },
       react: (e) => this.react(e),
       finished: (head, colour) => this.takesBack(head, colour),
-      holds: (done, what) => this.light.holds(done, done === null ? 0 : this.angleTo([what, what]), performance.now()),
+      holds: (done, what) => this.holds(done, what),
       refreshQuiet: () => this.refreshQuiet(),
       saveRecap: (model, week) => void this.saveRecap(model, week),
     };
@@ -2656,6 +2656,16 @@ export class Island {
     this.stage.style.setProperty("--size", size);
     this.stage.dataset.light = light;
     if (on) this.light.burns(lamp, colour, light !== "calm");
+  }
+
+  /** Somebody holds on for a yes: the light closes on `what` will run. */
+  private holds(done: number | null, what: HTMLElement) {
+    if (done !== null && !this.light.isHeld) {
+      const [is, all] = [what.getBoundingClientRect(), this.contentEl.getBoundingClientRect()];
+      const at = { x: is.left - all.left - this.owlX.target, y: is.top - all.top - this.owlY.target, w: is.width, h: is.height };
+      this.light.falls(at, this.angleTo([what, what]));
+    }
+    this.light.holds(done, performance.now());
   }
 
   /**
