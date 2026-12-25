@@ -44,7 +44,7 @@
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Whole-run budget for an event nobody waits on: connect and write, no more.
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
@@ -1024,12 +1024,12 @@ fn codex_usage(transcript: &Transcript) -> Option<serde_json::Value> {
     Some(usage)
 }
 
-/// A claude.ai plan has stopped the session (`StopFailure`): when its limit resets, and whether Claude Code goes on
-/// by itself then. It has written both into its transcript by the time it runs the hook: the limit as an error of its
-/// own, and, as it sets itself to wait, a notice. Where it goes on and runs into the limit again there is no second
-/// notice, but the prompt it went on with is its own; after three of those it gives up. None when nothing there says
+/// A claude.ai plan has stopped the session (`StopFailure`): when its limit resets, whether Claude Code goes on by itself
+/// then, and whether that is its own word. It writes the limit into its transcript as an error of its own, and as it sets
+/// itself to wait, or won't any more, a notice right after or before that. Where it goes on and runs into the limit again
+/// without a word, the prompt it went on with is its own; after three of those it gives up. None when nothing there says
 /// so: a transcript Claude Code writes in another way one day is no reason to claim anything.
-fn plan_limit(transcript: &Transcript) -> Option<serde_json::Value> {
+fn plan_limit(transcript: &Transcript) -> Option<(serde_json::Value, bool)> {
     const LIMIT: &str = "usage_limit_reached";
     const TRIES: usize = 3;
     let lines = transcript.tail.split(|b| *b == b'\n').skip(usize::from(transcript.tail_cut));
@@ -1037,34 +1037,53 @@ fn plan_limit(transcript: &Transcript) -> Option<serde_json::Value> {
     let speaks = |line: &&[u8]| marks.iter().any(|mark| line.windows(mark.len()).any(|w| w == *mark));
     let lines: Vec<&[u8]> = lines.filter(speaks).collect();
     let mut records = lines.into_iter().rev().filter_map(|line| serde_json::from_slice::<serde_json::Value>(line).ok());
-    // What a notice says of it: that it waits, or that it no longer does.
+    // What a notice says of it: that it waits, or that it no longer does. That a limit has reset is about the one before.
     let notice = |record: &serde_json::Value| {
         let says = record["content"].as_str().filter(|_| record["subtype"] == "informational")?.to_ascii_lowercase();
         let waits = ["continue automatically", "continuing automatically"].iter().any(|words| says.contains(words));
-        says.contains("automatic").then_some(waits)
+        (says.contains("automatic") && !says.starts_with("usage limit reset ")).then_some(waits)
     };
-    let mut waits = None;
+    let prompt = |record: &serde_json::Value| {
+        record["origin"]["kind"].as_str().filter(|_| record["type"] == "user").map(|whose| whose == "auto-continuation")
+    };
+    let (mut waits, mut old) = (None, false);
     let limit = records.by_ref().find(|record| {
         // The newest notice counts: one that was set to wait may have been told not to.
         waits = waits.or_else(|| notice(record));
+        old |= prompt(record).is_some();
         record["apiError"] == LIMIT && record["isSidechain"] != true
-    })?;
-    let resets = &limit["apiErrorParams"]["rate_limit_info"]["resetsAt"];
-    let went_on = || {
-        let mut tries = 0;
-        for record in records {
-            if tries == 0 && notice(&record) == Some(false) {
-                return false;
-            }
-            let Some(whose) = record["origin"]["kind"].as_str().filter(|_| record["type"] == "user") else { continue };
-            if whose != "auto-continuation" {
-                break;
-            }
-            tries += 1;
+    });
+    // What came after a prompt isn't written down yet, where the last limit stands before that.
+    let limit = limit.filter(|_| !old)?;
+    let mut tries = 0;
+    for record in records {
+        if tries == 0 {
+            waits = waits.or_else(|| notice(&record));
         }
-        (1..TRIES).contains(&tries)
-    };
-    Some(serde_json::json!({ "resets_at": resets.as_f64(), "goes_on": waits.unwrap_or_else(went_on) }))
+        match prompt(&record) {
+            Some(true) => tries += 1,
+            Some(false) => break,
+            None => {}
+        }
+    }
+    let resets = &limit["apiErrorParams"]["rate_limit_info"]["resetsAt"];
+    let goes_on = waits.unwrap_or((1..TRIES).contains(&tries));
+    Some((serde_json::json!({ "resets_at": resets.as_f64(), "goes_on": goes_on }), waits.is_some()))
+}
+
+/// The hook runs while Claude Code still writes: the notice, and at times the limit itself, come some 30 ms after it has
+/// begun. It is waited for as long as that can take on a busy computer; nobody waits for this hook.
+fn plan_limit_of(read: impl Fn() -> Option<Transcript>) -> Option<serde_json::Value> {
+    const WITHIN: Duration = Duration::from_millis(600);
+    let begun = Instant::now();
+    loop {
+        let limit = plan_limit(&read()?);
+        match limit {
+            Some((limit, true)) => return Some(limit),
+            _ if begun.elapsed() >= WITHIN => return limit.map(|(limit, _)| limit),
+            _ => std::thread::sleep(Duration::from_millis(30)),
+        }
+    }
 }
 
 /// What Claude Code calls a command it lets go on in the back, and a watch it keeps: the name to end it by.
@@ -1358,8 +1377,8 @@ fn prepare(
 
     if provider == "claude" && event == "StopFailure" && map.get("error").is_some_and(|error| error == "rate_limit") {
         let path = map.get("transcript_path").and_then(|v| v.as_str()).filter(|p| !p.is_empty());
-        let transcript = context.transcript.zip(path).and_then(|(read, path)| read(path));
-        if let Some(limit) = transcript.and_then(|transcript| plan_limit(&transcript)) {
+        let limit = context.transcript.zip(path).and_then(|(read, path)| plan_limit_of(|| read(path)));
+        if let Some(limit) = limit {
             map.insert("nobi_limit".into(), limit);
         }
     }
@@ -3578,7 +3597,7 @@ mod tests {
         let notice = |says: &str| format!(r#"{{"type":"system","subtype":"informational","content":"{says}"}}"#);
         let set = notice("Usage limit reached · set to continue automatically at 6:38am");
         let read = |lines: &[String]| {
-            let limit = plan_limit(&ends(&[], lines, false))?;
+            let (limit, _) = plan_limit(&ends(&[], lines, false))?;
             Some((limit["resets_at"].as_f64()?, limit["goes_on"].as_bool()?))
         };
         let (human, own) = (prompt("human"), prompt("auto-continuation"));
@@ -3603,8 +3622,38 @@ mod tests {
         assert_eq!(read(&[human, error(90, true), quoted]), None);
         // Another Claude Code's, that doesn't say when.
         let bare = r#"{"type":"assistant","apiError":"usage_limit_reached"}"#.to_string();
-        let limit = plan_limit(&ends(&[], &[bare, set], false)).unwrap();
-        assert_eq!((limit["resets_at"].is_null(), limit["goes_on"].as_bool()), (true, Some(true)));
+        let (limit, sure) = plan_limit(&ends(&[], &[bare, set], false)).unwrap();
+        assert_eq!((limit["resets_at"].is_null(), limit["goes_on"].as_bool(), sure), (true, Some(true), true));
+    }
+
+    #[test]
+    fn a_limit_is_read_once_claude_code_has_written_it_down() {
+        let of = |rows: &[&str]| ends(&[], &rows.iter().map(ToString::to_string).collect::<Vec<_>>(), false);
+        let (human, own) = (
+            r#"{"type":"user","origin":{"kind":"human"}}"#,
+            r#"{"type":"user","origin":{"kind":"auto-continuation"}}"#,
+        );
+        let limit = r#"{"type":"assistant","apiError":"usage_limit_reached","apiErrorParams":{"rate_limit_info":{"resetsAt":90}}}"#;
+        let set =
+            r#"{"subtype":"informational","content":"Usage limit reached · set to continue automatically at 9:04am"}"#;
+        let again = r#"{"subtype":"informational","content":"Usage limit reached again · set to continue automatically at 9:08am"}"#;
+        // Every look finds one more line in it.
+        let told = |rows: &[&str]| {
+            let seen = std::cell::Cell::new(1);
+            let limit = plan_limit_of(|| {
+                let n = seen.replace(seen.get() + 1);
+                Some(of(&rows[..n.min(rows.len())]))
+            });
+            (limit.map(|limit| limit["goes_on"] == true), seen.get() - 1)
+        };
+        assert_eq!(told(&[human, limit, set]), (Some(true), 3));
+        // The one before the last prompt is over.
+        assert_eq!(told(&[human, limit, set, own, again, limit]).0, Some(true));
+        assert!(plan_limit(&of(&[human, limit, set, own, again])).is_none());
+        // It is set to nothing, and says nothing: what is known is told all the same.
+        assert_eq!(told(&[human, limit]).0, Some(false));
+        assert_eq!(told(&[human]).0, None);
+        assert_eq!(plan_limit_of(|| None), None);
     }
 
     #[test]
