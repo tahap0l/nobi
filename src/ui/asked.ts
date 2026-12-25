@@ -13,6 +13,7 @@ import { colon } from "../i18n/core";
 import { t } from "../i18n/island";
 import { CARD_H, HEADER_H, VIEW_GAP } from "../island/layout";
 import { h, icon, rovingKeys } from "./dom";
+import { FAREWELL_MS } from "./farewell";
 import { plainly, revealed } from "./island-reveal";
 import type { ViewHost } from "./views";
 
@@ -35,6 +36,7 @@ const WINDOW = "M3 5h18v14H3zM3 9h18";
 const CLOSE = "M18 6 6 18M6 6l12 12";
 const SEND = "M5 12h13M12 5l7 7-7 7";
 const NEXT = "M9 18l6-6-6-6";
+const TICK = "M5 13l4 4L19 7";
 
 /** So long the answers take no press once a card has come up: it was meant for what stood there before (as in views.ts). */
 const ARM_MS = 400;
@@ -85,16 +87,20 @@ export function buildAsked(actions: AskedActions): ViewHost {
   let shown: Said | null = null;
   let armedAt = Infinity;
   let sentAt = -Infinity;
+  /** What the answer was given with; and the card is a picture of that, and takes no other. */
+  let given: HTMLElement | null = null;
+  let leaving = false;
 
   const buttons = () => [...answers.querySelectorAll<HTMLButtonElement>("button")];
   const turn = () => {
     const other = shown && nextOf(State.said, shown.id);
     if (other) actions.turnTo(other.id);
   };
-  const reply = (answer: SaidAnswer) => {
+  const reply = (answer: SaidAnswer, by: HTMLElement) => {
     const now = performance.now();
-    if (!shown || now < armedAt || now - sentAt < SENDING_MS) return;
+    if (!shown || leaving || now < armedAt || now - sentAt < SENDING_MS) return;
     sentAt = now;
+    given = by;
     actions.answer(shown.id, answer);
   };
 
@@ -116,7 +122,7 @@ export function buildAsked(actions: AskedActions): ViewHost {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = box.value.trim();
-    if (text) reply({ text });
+    if (text) reply({ text }, send);
   });
   rovingKeys(answers, "button", (button) => button.focus());
   document.addEventListener("keydown", (e) => {
@@ -130,8 +136,10 @@ export function buildAsked(actions: AskedActions): ViewHost {
   const cue = () => [body, answers].forEach((box) => box.classList.toggle("runs-on", box.scrollHeight - box.scrollTop - box.clientHeight > 4));
   for (const box of [body, answers]) box.addEventListener("scroll", cue, { passive: true });
 
-  const answer = (label: string | DocumentFragment, says: SaidAnswer) =>
-    h("button", { class: "ask-answer", type: "button", onclick: () => reply(says) }, h("span", {}, label));
+  const answer = (label: string | DocumentFragment, says: SaidAnswer) => {
+    const button = h("button", { class: "ask-answer", type: "button", onclick: () => reply(says, button) }, h("span", {}, label));
+    return button;
+  };
 
   /** Everything that stays as it is for as long as the question stands. */
   const draw = (s: Said) => {
@@ -158,6 +166,9 @@ export function buildAsked(actions: AskedActions): ViewHost {
     // With nothing to pick, the keys begin in the box.
     box.toggleAttribute("data-keys-first", s.text && !s.options.length);
     box.value = drafts.get(s.id) ?? "";
+    send.replaceChildren(icon(SEND, 14));
+    for (const it of [send, form, answers]) it.classList.remove("answer", "answers");
+    given = null;
     fit();
   };
 
@@ -179,6 +190,7 @@ export function buildAsked(actions: AskedActions): ViewHost {
     el,
     height: () => Math.min(CARD_H, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
+      if (leaving) return;
       const s = State.asked;
       const up = State.mode === "expanded" && State.view === "ask";
       if (up && s && (!isUp || s.id !== shown?.id)) {
@@ -198,6 +210,24 @@ export function buildAsked(actions: AskedActions): ViewHost {
       cue();
     },
     tick,
+    leave(how) {
+      if (!shown || document.documentElement.dataset.still) return 0;
+      leaving = true;
+      el.dataset.leaves = how;
+      if (given && how === "allow") {
+        given.classList.add("answer");
+        given.parentElement?.classList.add("answers");
+        if (given === send) send.replaceChildren(icon(TICK, 15));
+        else given.firstElementChild?.append(icon(TICK, 12));
+      }
+      return FAREWELL_MS[how];
+    },
+    left() {
+      leaving = false;
+      delete el.dataset.leaves;
+      // Whatever stands there next is drawn anew.
+      shown = null;
+    },
     key(key) {
       const button = /^[1-9]$/.test(key) ? buttons()[Number(key) - 1] : key.startsWith("Arrow") ? buttons()[0] : undefined;
       // Chosen by its number, given with Enter: a stray key answers nothing.

@@ -60,6 +60,27 @@ test("an answer is taken once, and none in the moment the card comes up", () => 
   assert.deepEqual(did, [["answer", 1, { yes: false }]]);
 });
 
+test("an answered card is a picture of its answer for a moment, takes no other, and the next one is drawn anew", () => {
+  const view = card(said(1, "ask"), said(2, "ask", { options: ["Staging", "Production"] }));
+  const [yes, no] = answers(view);
+  fire(no, "click");
+  assert.ok(view.leave("allow") > 0, "it stays a moment");
+  assert.deepEqual([view.el.dataset.leaves, no.classList.contains("answer"), yes.classList.contains("answer")], ["allow", true, false]);
+  State.said = State.said.filter((s) => s.id !== 1);
+  view.sync();
+  assert.deepEqual(answers(view), [yes, no], "nothing changes in a picture");
+  clock += 1_000;
+  fire(yes, "click");
+  assert.deepEqual(did, [["answer", 1, { yes: false }]]);
+  view.left();
+  view.sync();
+  assert.deepEqual([view.el.dataset.leaves, answers(view).map((a) => a.textContent)], [undefined, ["Staging", "Production"]]);
+  assert.equal(answers(view).some((a) => a.classList.contains("answer")), false);
+  // Put away, or gone: no answer is lit.
+  assert.ok(view.leave("back") > 0);
+  assert.equal(answers(view).some((a) => a.classList.contains("answer")), false);
+});
+
 test("the answer is told by its place, whatever stands in it", () => {
   const view = card(said(1, "ask", { options: ["Staging", "Staging", "\u202Enoitcudorp"] }));
   assert.deepEqual(answers(view).map((a) => a.textContent), ["Staging", "Staging", "⟦U+202E⟧noitcudorp"]);

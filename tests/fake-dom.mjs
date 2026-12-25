@@ -132,6 +132,10 @@ class FakeElement extends FakeNode {
           el.setAttribute(data(key), value);
           return true;
         },
+        deleteProperty: (_, key) => {
+          el.removeAttribute(data(key));
+          return true;
+        },
       },
     );
     this.classList = {

@@ -12,55 +12,56 @@ import {
 } from "../core/bridge";
 import { findOverlap } from "../core/file-overlap";
 import { First } from "../core/first";
-import { tone as usageTone } from "../core/limits";
+import { handsOn } from "../core/hands";
+import { fateOf, headlineOf } from "../core/headline";
 import { atHome } from "../core/launcher";
-import { queueSummary } from "../core/queue-summary";
+import { leftOf, stillRunning } from "../core/left";
+import { tone as usageTone } from "../core/limits";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
 import { prefersReducedMotion } from "../core/motion";
-import { reviewOf } from "../core/review";
+import { queueSummary } from "../core/queue-summary";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
+import { reviewOf } from "../core/review";
+import { summariseTurn } from "../core/session-summary";
 import { Sound } from "../core/sound";
-import { D, EASE_OUT } from "../core/tempo";
 import {
   DECISION_WINDOW_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, plainName, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type Step,
 } from "../core/state";
+import { D, EASE_OUT } from "../core/tempo";
 import { Update, updateChip } from "../core/update";
 import { dateFormat, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { CARD_H, fitRows, HEADER_H, VIEW_GAP } from "../island/layout";
+import { lookAtList, lookAtPage } from "../island/left";
+import { alertLine, buildAlerts } from "./alerts";
+import { buildAsked, saidBy, type AskedActions } from "./asked";
+import { SPARK_ICON, buildAssistant } from "./assistant";
 import { buildDock } from "./dock";
 import { h, icon, refocus } from "./dom";
+import { FAREWELL_MS, type Farewell } from "./farewell";
+import { buildFirst } from "./first-view";
+import { gauges } from "./gauges";
 import { heardRow } from "./heard-row";
+import { changeList, diffView, reviewList, reviewText } from "./interactive";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
-import { buildAsked, saidBy, type AskedActions } from "./asked";
-import { SPARK_ICON, buildAssistant } from "./assistant";
-import { gauges } from "./gauges";
-import { changeList, diffView, reviewList, reviewText } from "./interactive";
 import { startable } from "./launcher";
 import { buildLeftList, type LeftActions } from "./left-list";
 import { limitSummary, stopText } from "./limit-text";
 import { isStale, mini } from "./minis";
+import { buildNews } from "./news-view";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { buildSaidRows } from "./said-rows";
 import { stepList } from "./session-steps";
-import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { sayIn, signOf } from "./signs";
-import { alertLine, buildAlerts } from "./alerts";
 import { headerSign } from "./talk-sign";
-import { buildFirst } from "./first-view";
-import { buildNews } from "./news-view";
+import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
-import { handsOn } from "../core/hands";
-import { fateOf, headlineOf } from "../core/headline";
-import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
-import { leftOf, stillRunning } from "../core/left";
-import { lookAtList, lookAtPage } from "../island/left";
 import { buildWorktree } from "./worktree";
 
 export interface ViewHost {
@@ -80,16 +81,6 @@ export interface ViewHost {
   /** That moment is over. */
   left?(): void;
 }
-
-/** What became of a card: allowed with a click or by holding on, sent back (a no, the terminal, a plan with a note), or answered elsewhere. */
-export type Farewell = "allow" | "seal" | "back" | "gone";
-
-/** What is next comes a frame before the card is out of sight, so that the island never shows nothing. */
-const LAST_FRAME_MS = 16;
-/** So long an answered card stays up (style.css, `leaves`). The answer itself went out with the press. */
-const FAREWELL_MS: Record<Farewell, number> = {
-  gone: D.fast - LAST_FRAME_MS, back: D.fast - LAST_FRAME_MS, allow: 2 * D.fast - LAST_FRAME_MS, seal: 3 * D.fast - LAST_FRAME_MS,
-};
 
 export interface ViewActions extends LeftActions, AskedActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */

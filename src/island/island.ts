@@ -46,7 +46,8 @@ import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import type { buildAssistant } from "../ui/assistant";
-import { buildViews, canStop, type Farewell, type ViewActions, type ViewHost } from "../ui/views";
+import type { Farewell } from "../ui/farewell";
+import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
 import { Hand, type IslandAt } from "./carry";
 import { EdgeClock, edgeOf } from "./edge";
 import { IslandStateMachine } from "./fsm";
@@ -216,10 +217,10 @@ export class Island {
   /** So far to the right of the island's own corner lies what it holds, while it isn't as wide as that. */
   private off = 0;
   /**
-   * The card that was just answered is still up, as a picture: until when (performance.now()), what the light falls on and
-   * in which colour, whether a click here answered it, and whether it was the first start's, which nobody made.
+   * The card that was just answered is still up, as a picture: which view it is, until when (performance.now()), what the
+   * light falls on and in which colour, whether a click here answered it, and what comes then.
    */
-  private leaves: { until: number; what: string; lamp: string; here: boolean; practice: boolean } | null = null;
+  private leaves: { view: IslandView; until: number; what: string; lamp: string; here: boolean; next: (here: boolean) => void } | null = null;
 
   private greeting = new OwlGreeting();
 
@@ -1161,18 +1162,18 @@ export class Island {
   private answerAsked(id: number, answer: SaidAnswer) {
     // Not the nod that an allowed request gets: this allows nothing.
     this.react("happy");
-    void IslandBridge.saidAnswer(id, answer).then((took) => {
-      // Rust tells what stands there now; without it (the browser preview) it is gone at once.
-      if (!IS_TAURI) this.lacks(id);
-      else if (took === false) this.says(t("said.gone"), "info");
-    });
+    this.saidGoes(id, "allow");
+    void IslandBridge.saidAnswer(id, answer).then((took) => took === false && this.says(t("said.gone"), "info"));
   }
 
   private putAway(id: number) {
-    void IslandBridge.saidAway(id).then(() => !IS_TAURI && this.lacks(id));
+    this.saidGoes(id, "back");
+    void IslandBridge.saidAway(id);
   }
 
-  private lacks(id: number) {
+  /** It has been dealt with: its card says so for a moment, and it stands there no longer. Rust tells what does, by and by. */
+  private saidGoes(id: number, how: Farewell) {
+    if (State.view === "ask" && State.asked?.id === id) this.saysGoodbye(how, "said", true, () => this.afterAsked());
     State.said = State.said.filter((s) => s.id !== id);
     State.notify();
   }
@@ -1296,7 +1297,8 @@ export class Island {
       return;
     }
     if (view === "ask") {
-      if (!State.asked) this.afterAsked();
+      // Whoever asked has gone, or took it back.
+      if (!State.asked && !this.leaves && !this.saysGoodbye("gone", "said", true, () => this.afterAsked())) this.afterAsked();
       return;
     }
     // A waiting card comes first; showing it is afterApprovalChange's job.
@@ -1976,15 +1978,9 @@ export class Island {
     requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false, settled = !!sent, how: Farewell = "gone",
   ) {
     const a = State.approvals.find((x) => x.requestId === requestId);
-    const up = !!a && a === State.approvals[0] && State.mode === "expanded" && State.view === "approval" && !this.leaves;
-    const { lit } = this;
-    const stays = up ? (this.views.get("approval")?.leave?.(how) ?? 0) : 0;
-    if (stays) {
-      const lamp = how === "allow" || how === "seal" ? "low" : this.lamp(this.moodNow);
-      const now = performance.now();
-      this.leaves = { until: now + stays, what: lit, lamp, here: answeredHere, practice: !!a?.practice };
-      this.light.leaves(how === "seal", stays, now);
-    }
+    const next = a?.practice ? (here: boolean) => this.asksNext(here) : (here: boolean) => this.afterApprovalChange(here);
+    const lamp = how === "allow" || how === "seal" ? "low" : this.lamp(this.moodNow);
+    const stays = !!a && a === State.approvals[0] && State.view === "approval" && this.saysGoodbye(how, lamp, answeredHere, next);
     if (a?.practice && this.endPractice("answered")) {
       if (!stays) this.asksNext(answeredHere);
       return;
@@ -2014,13 +2010,30 @@ export class Island {
     State.notify();
   }
 
+  /**
+   * The card before the user has been answered, or is gone: it stays for a moment as a picture of that, and its light, in
+   * `lamp`, goes with it. `next` comes then, and hears whether a click here has answered it (`here`). False: nobody sees
+   * the card, and nothing of this happens.
+   */
+  private saysGoodbye(how: Farewell, lamp: string, here: boolean, next: (here: boolean) => void): boolean {
+    if (this.leaves || State.mode !== "expanded") return false;
+    const { view } = State;
+    const what = this.lit;
+    const stays = this.views.get(view)?.leave?.(how) ?? 0;
+    if (!stays) return false;
+    const now = performance.now();
+    this.leaves = { view, until: now + stays, what, lamp, here, next };
+    this.light.leaves(how === "seal", stays, now);
+    return true;
+  }
+
   /** The picture of the card that was answered has gone. */
   private cardLeft() {
-    const { here = false, practice = false } = this.leaves ?? {};
+    const { leaves } = this;
+    if (!leaves) return;
     this.leaves = null;
-    this.views.get("approval")?.left?.();
-    if (practice) this.asksNext(here);
-    else this.afterApprovalChange(here);
+    this.views.get(leaves.view)?.left?.();
+    leaves.next(leaves.here);
     this.dirty = true;
   }
 
@@ -2952,13 +2965,14 @@ export class Island {
 
   /** What the light falls on in the open island: a view, or one of the cards that wait. */
   private get lit(): string {
-    if (State.view !== "approval") return State.view;
-    return this.leaves?.what ?? `approval ${State.approvals[0]?.requestId ?? ""}`;
+    const { view } = State;
+    if (this.leaves?.view === view) return this.leaves.what;
+    return view === "approval" ? `approval ${State.approvals[0]?.requestId ?? ""}` : view === "ask" ? `ask ${State.asked?.id ?? ""}` : view;
   }
 
   /** The colour of the lantern: the open card's own level, or what the mascot is up to. */
   private lamp(mood: OwlMood): string {
-    if (this.leaves && State.view === "approval") return this.leaves.lamp;
+    if (this.leaves?.view === State.view) return this.leaves.lamp;
     const card = State.view === "approval" ? State.approvals[0] : undefined;
     if (card?.kind === "permission") return card.risk.level;
     // Somebody else's words stand in a light of their own.
@@ -3105,7 +3119,7 @@ export class Island {
       case "approval":
         return !State.currentApproval && !this.leaves;
       case "ask":
-        return !State.asked;
+        return !State.asked && !this.leaves;
       case "session":
         return !State.approvals.length && !(State.detailId && State.session(State.detailId));
       case "overview":

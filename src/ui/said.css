@@ -185,6 +185,21 @@
 .ask-send:disabled { background: rgba(var(--said-rgb), 0.2); color: var(--muted); cursor: default; }
 .ask-send:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 2px; }
 
+/* Answered: as a request's card goes (style.css, `leaves`), and last of all the answer that was given, lit. */
+.view-ask[data-leaves] { --leaves-at: 0s; pointer-events: none; }
+.view-ask[data-leaves="allow"] { --leaves-at: var(--d-fast); }
+.view-ask[data-leaves] > .ask-bubble { animation: leaves var(--d-fast) var(--ease-in) var(--leaves-at) forwards; }
+.view-ask[data-leaves] > .ask-head,
+.view-ask[data-leaves="allow"] > .ask-bubble > :not(.answers),
+.view-ask[data-leaves="allow"] .ask-answers > :not(.answer),
+.view-ask[data-leaves="allow"] .ask-form > :not(.answer) { animation: leaves var(--d-fast) var(--ease-in) forwards; }
+.ask-answer.answer { border-color: transparent; background: rgb(var(--said-rgb)); color: var(--on-level); }
+.ask-answer.answer::before { color: inherit; }
+/* Where there is room beside the words: they stay where they are. */
+.ask-answer > span { position: relative; min-width: 0; }
+.ask-answer > span > svg { position: absolute; top: 50%; left: calc(100% + 4px); margin-top: -6px; }
+.ask-send.answer { opacity: 1; }
+
 /* ── What was said, under the sessions ────────────────────────────────────── */
 
 /* Rows as those of a session that rests (.session.rests), four of them at once. Of more than that the last one in
