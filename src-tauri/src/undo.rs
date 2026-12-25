@@ -381,12 +381,23 @@ pub fn undo_list() -> Vec<Deleted> {
 /// file whose name another one has by now goes next to that one, under a name of its own.
 #[tauri::command(async)]
 pub fn undo_restore(app: AppHandle, id: String, beside: Option<bool>) -> Result<Restored, String> {
+    // With a work tree that was taken away, that comes back: its files alone would be of no use to git.
+    let tree = UNDO.store().read(&id).map(|kept| kept.cwd).filter(|cwd| crate::worktrees::again(cwd));
     let done = UNDO.store().restore(&id, beside == Some(true));
+    if let Some(tree) = tree {
+        crate::worktrees::fill(&tree);
+    }
     if let Ok(back) = &done {
         crate::log::line(format!("a delete was taken back: {} files, {} left", back.files, back.left));
     }
     let _ = app.emit(CHANGED, ());
     done
+}
+
+/// `undo_restore` without a window to tell.
+#[cfg(test)]
+pub fn tests_restore(id: &str) {
+    UNDO.store().restore(id, false).unwrap();
 }
 
 /// Lets one go for good, or, without an id, all of them.

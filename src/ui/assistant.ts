@@ -1,11 +1,11 @@
-// The island's assistant view: write a prompt once and send it where you want.
+// The island's assistant view: write it once, and an agent does it or an AI answers it.
 //
+//   * An agent (launcher.ts): Claude Code, Codex and the others on this computer,
+//     in a project folder, the text its first message when there is one.
 //   * An AI app (ChatGPT, Claude, Gemini…): Rust opens it in the browser with the
 //     prompt in its address where the app reads one; the prompt also goes on the
 //     clipboard, so an app that ignores the address only needs a paste.
 //   * "Ask here": whoever answers everywhere (mind.rs) does it right in the island.
-//   * "Claude Code": a new session in a project folder (launch.rs), the prompt
-//     its first message when there is one.
 //   * A slash command runs something on the spot: /pause, /dnd, /focus 25,
 //     /play, /next, /settings…
 //
@@ -14,20 +14,21 @@
 // and nowhere else.
 
 import type { OwlEmote, OwlMood } from "../baykus/owl";
-import { Bridge, IslandBridge, sorryOf, type Answerer } from "../core/bridge";
+import { Bridge, sorryOf, type Answerer } from "../core/bridge";
 import { Focus } from "../core/focus";
-import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
-import { ASSISTANT_TARGETS, targetsInSight } from "./assistant-targets";
+import { ANSWERERS, START, targetsInSight } from "./assistant-targets";
 import { h, icon, refocus, rovingKeys } from "./dom";
+import { buildLauncher } from "./launcher";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
 
 export interface AssistantActions {
   back(): void;
+  openAssistant(): void;
   togglePause(): void;
   toggleDnd(): void;
   openSettings(tab?: string): void;
@@ -153,47 +154,20 @@ const hereBy = () => (here ? t("as.hereBy", { who: here.name }) : t("as.hereNobo
 
 function targetLabel(id: string): string {
   if (id === "here") return t("as.here");
-  if (id === "code") return t("as.code");
-  return ASSISTANT_TARGETS.find((x) => x.id === id)?.label ?? id;
+  return ANSWERERS.find((x) => x.id === id)?.label ?? id;
 }
 
 /** Remembered for this run only, so a closed island keeps the draft. */
 let draft = "";
 const history: string[] = [];
 
-/** The folder the next Claude Code session starts in (this run only). */
-let launchFolder: string | null = null;
-/** Folders sessions were started in from here, kept in the island's own storage. */
-const FOLDERS_KEY = "nobi.launchFolders";
-
-let remembered: string[] | null = null;
-
-function storedFolders(): string[] {
-  if (remembered) return remembered;
-  try {
-    remembered = readFolders(localStorage.getItem(FOLDERS_KEY));
-  } catch {
-    remembered = [];
-  }
-  return remembered;
-}
-
-function storeFolder(folder: string) {
-  remembered = rememberFolder(storedFolders(), folder);
-  try {
-    localStorage.setItem(FOLDERS_KEY, JSON.stringify(remembered));
-  } catch {
-    // Only a convenience: the sessions' own folders are offered anyway.
-  }
-}
-
-/** Where prompts went last, the newest first: a few of the ids, in the island's own storage. */
+/** Who was asked last, the newest first: a few of the ids, in the island's own storage. */
 const LATELY_KEY = "nobi.askedLately";
 
 function readLately(): string[] {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(LATELY_KEY) ?? "[]");
-    return Array.isArray(kept) ? kept.filter((id): id is string => typeof id === "string").slice(0, 8) : [];
+    return Array.isArray(kept) ? kept.filter((id): id is string => ANSWERERS.some((x) => x.id === id)).slice(0, 8) : [];
   } catch {
     return [];
   }
@@ -209,9 +183,8 @@ function keepLately(id: string, before: readonly string[]): string[] {
   return now;
 }
 
-function folderLabel(folder: string): string {
-  return folderLabels([folder]).get(folder) ?? folder;
-}
+/** So long the word that an agent has started stands there before the island goes back to where it was. */
+const STARTED_MS = 1100;
 
 /** Numbers each assistant built, for ids that tie its library tabs to their panel. */
 let built = 0;
@@ -219,8 +192,10 @@ let built = 0;
 export function buildAssistant(actions: AssistantActions): ViewHost & {
   focus(): void;
   setTarget(id: string): void;
-  /** Set to start a Claude Code session, in `folder` when one is given. */
-  startSession(folder?: string): void;
+  /** Set to start an agent, in the project of `folder` and as `agent` when they are given. */
+  startSession(folder?: string, agent?: string): void;
+  /** Set to that already. */
+  starts(): boolean;
 } {
   const input = h("textarea", {
     class: "asst-input",
@@ -231,7 +206,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     placeholder: t("as.placeholder"),
   });
   const chips = h("div", { class: "asst-targets", role: "radiogroup", "aria-label": t("as.targets") });
-  // The targets that haven't been used of late: how many there are, and all of them at a press.
+  // Those who haven't been asked of late: how many there are, and all of them at a press.
   const moreCount = h("span");
   const more = h("button", { type: "button", class: "asst-chip asst-more", "aria-expanded": "false", title: t("as.targets"), "aria-label": t("as.targets") }, moreCount, icon(DOWN_ICON, 12));
   let showsAll = false;
@@ -240,8 +215,17 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     showsAll = !showsAll;
     paintChips();
   });
-  // Where a new Claude Code session starts: shown with that target only.
-  const folders = h("div", { class: "asst-folders", role: "radiogroup", "aria-label": t("as.folder"), hidden: true });
+  const asked = h("div", { class: "asst-where" }, chips, more);
+  const launcher = buildLauncher({
+    focus: () => input.focus({ preventScroll: true }),
+    back: () => actions.openAssistant(),
+    say: (text, kind, ...more) => say(text, kind, ...more),
+    changed: () => {
+      paintSend();
+      State.notify();
+    },
+    openSettings: (tab) => actions.openSettings(tab),
+  });
   const sendLabel = h("span");
   const send = h("button", { class: "btn btn-primary asst-send", type: "button" }, icon(SEND_ICON, 14), sendLabel);
   const status = h("div", { class: "asst-status", "aria-live": "polite" });
@@ -266,26 +250,26 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
   placeMic();
   // One box to write in, its tools under the text; a press beside them is a press on the text.
-  const tools = h("div", { class: "asst-tools" }, libraryToggle, mic, send);
+  const tools = h("div", { class: "asst-tools" }, launcher.clip, libraryToggle, mic, send);
   tools.addEventListener("pointerdown", (e) => {
     if (e.target !== tools) return;
     e.preventDefault();
     input.focus({ preventScroll: true });
   });
+  // The two things that can be done with what is written, as two headings: the lit one is what Enter does.
+  const head = (id: "start" | "ask", text: string) =>
+    h("button", { type: "button", role: "tab", class: "asst-tab", "data-key": id, onclick: () => { turnTo(id); input.focus(); } }, text);
+  const heads = [head("start", t("as.tabStart")), head("ask", t("as.tabAsk"))];
+  const tabs = h("div", { class: "asst-tabs", role: "tablist", "aria-label": t("as.title") }, ...heads);
   const el = h(
     "div",
     { class: "view view-assistant" },
-    h(
-      "div",
-      { class: "asst-head" },
-      h("button", { class: "icon-btn", title: t("as.back"), onclick: () => actions.back() }, icon(BACK_ICON)),
-      h("span", { class: "asst-title" }, icon(SPARK_ICON, 14), ` ${t("as.title")}`),
-    ),
-    h("div", { class: "asst-box" }, input, tools),
+    h("div", { class: "asst-head" }, h("button", { class: "icon-btn", title: t("as.back"), onclick: () => actions.back() }, icon(BACK_ICON)), tabs),
+    h("div", { class: "asst-box" }, input, launcher.files, tools),
     hints,
     library,
-    h("div", { class: "asst-where" }, chips, more),
-    folders,
+    asked,
+    launcher.rows,
     status,
     answer,
   );
@@ -295,7 +279,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   let historyAt = -1;
   /** Targets with a desktop app on this computer, and the app's name. */
   let apps = new Map<string, string>();
-  let category = PROMPT_LIBRARY[0].id;
+  /** The group of prompt ideas somebody chose; none yet: those for what the box does. */
+  let category = "";
 
   const refreshApps = () => {
     void Bridge.assistantApps().then((list) => {
@@ -306,75 +291,24 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     });
   };
   const viaApp = (id: string) => State.settings.assistantUseApps !== false && apps.has(id);
-  const isCode = () => target === "code";
+  const starts = () => target === START;
 
-  /** The box says what it is for: the first message of a session, or a prompt. */
-  const paintPlaceholder = () => {
-    const text = isCode() ? t("as.codePlaceholder") : t("as.placeholder");
+  /** The heading that is lit, and all that goes with it. */
+  const paintMode = () => {
+    const start = starts();
+    for (const it of heads) {
+      const on = (it.dataset.key === "start") === start;
+      it.setAttribute("aria-selected", String(on));
+      it.tabIndex = on ? 0 : -1;
+    }
+    const text = t(start ? "as.startPlaceholder" : "as.placeholder");
     input.placeholder = text;
     input.setAttribute("aria-label", text);
-  };
-
-  let foldersKey = "";
-  /**
-   * The folder chips: remembered folders, then the sessions' own; the chosen
-   * one is lit. Rebuilt only when what they show changed, so a chip under the
-   * mouse stays the same element.
-   */
-  const paintFolders = () => {
-    folders.hidden = !isCode();
-    if (folders.hidden) return;
-    const list = offeredFolders(storedFolders(), State.sessions, launchFolder);
-    if (!launchFolder || !list.includes(launchFolder)) launchFolder = list[0] ?? null;
-    const key = `${getLang()}|${launchFolder}|${list.join("\n")}`;
-    if (key === foldersKey) return;
-    foldersKey = key;
-    const labels = folderLabels(list);
-    // Folders are absolute paths, so no folder's key is "other".
-    refocus(folders, [
-      h("span", { class: "asst-folders-label", text: t("as.folder") }),
-      ...list.map((folder) => {
-        const on = folder === launchFolder;
-        return h(
-          "button",
-          {
-            type: "button",
-            class: `asst-chip asst-folder${on ? " on" : ""}`,
-            role: "radio",
-            "aria-checked": on ? "true" : "false",
-            tabindex: on ? 0 : -1,
-            "data-key": folder,
-            title: folder,
-            onclick: () => {
-              launchFolder = folder;
-              paintFolders();
-              paintSend();
-              input.focus();
-            },
-          },
-          icon(FOLDER_ICON, 12),
-          h("span", { text: labels.get(folder) ?? folder }),
-        );
-      }),
-      h("button", {
-        type: "button", class: "asst-chip asst-folder-other", title: t("as.otherFolderTitle"), "data-key": "other",
-        onclick: () => void pickFolder(),
-      }, t("as.otherFolder")),
-    ]);
-    if (!list.length) say(t("as.pickFolder"));
-  };
-
-  /** "Other folder…": the system's picker; a folder chosen there is the one. */
-  const pickFolder = async () => {
-    const picked = await IslandBridge.launchPickFolder(launchFolder);
-    if (picked && plausibleFolder(picked)) {
-      launchFolder = picked;
-      if (status.dataset.kind !== "error") say("");
-      paintFolders();
-      paintSend();
-      State.notify();
-    }
-    input.focus();
+    asked.hidden = start;
+    launcher.rows.hidden = launcher.clip.hidden = !start;
+    el.classList.toggle("starts", start);
+    if (start) answer.hidden = true;
+    launcher.open(start && onScreen());
   };
 
   /** Picks a target, kept at once so a redraw before Rust saves it can't undo it. */
@@ -382,23 +316,24 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     target = id;
     State.settings.assistantTarget = id;
     lately = keepLately(id, lately);
+    if (id !== START) lately = keepLately(id, lately);
     void Bridge.setAssistantTarget(id);
     paintChips();
-    paintPlaceholder();
-    paintFolders();
+    paintMode();
     paintSend();
     paintHints();
   };
+  const turnTo = (id: "start" | "ask") => {
+    if ((id === "start") === starts()) return;
+    if (status.dataset.kind) say("");
+    chooseTarget(id === "start" ? START : lately[0] ?? "chatgpt");
+    if (!library.hidden) paintLibrary();
+  };
+  rovingKeys(tabs, '[role="tab"]', (tab) => turnTo(tab.dataset.key === "start" ? "start" : "ask"), false);
   // An arrow key chooses where the focus lands and keeps it there (a click goes
   // on to the message box).
   rovingKeys(chips, '[role="radio"]', (chip) => {
     if (chip.dataset.key) chooseTarget(chip.dataset.key);
-  });
-  rovingKeys(folders, '[role="radio"]', (chip) => {
-    if (!chip.dataset.key) return;
-    launchFolder = chip.dataset.key;
-    paintFolders();
-    paintSend();
   });
 
   /** Grows the box with its text, up to six lines. */
@@ -443,7 +378,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   // One Tab stop for the categories (the shown one); Left, Right, Home and End
   // move between them and show theirs.
   const paintLibrary = () => {
-    const cat = PROMPT_LIBRARY.find((c) => c.id === category) ?? PROMPT_LIBRARY[0];
+    const cat = PROMPT_LIBRARY.find((c) => c.id === (category || (starts() ? "code" : ""))) ?? PROMPT_LIBRARY[0];
     refocus(libraryCats, PROMPT_LIBRARY.map((c) => {
       const on = c.id === cat.id;
       return h("button", {
@@ -505,10 +440,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const paintChips = () => {
     paintedHere = hereBy();
     const near = targetsInSight(target, lately);
-    const shown = ASSISTANT_TARGETS.filter((x) => showsAll || near.includes(x.id));
-    moreCount.textContent = showsAll ? "" : `+${ASSISTANT_TARGETS.length - near.length}`;
+    const shown = ANSWERERS.filter((x) => showsAll || near.includes(x.id));
+    moreCount.textContent = showsAll ? "" : `+${ANSWERERS.length - near.length}`;
     more.setAttribute("aria-expanded", String(showsAll));
-    const stop = ASSISTANT_TARGETS.some((x) => x.id === target) ? target : ASSISTANT_TARGETS[0].id;
+    const stop = shown.some((x) => x.id === target) ? target : shown[0].id;
     refocus(
       chips,
       shown.map((x) => {
@@ -540,13 +475,13 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
 
   const paintSend = () => {
-    if (isCode()) {
-      // Enabled without a message too: claude then starts on its own.
-      const full = launchFolder ? t("as.startIn", { folder: folderLabel(launchFolder) }) : t("as.pickFolder");
-      sendLabel.textContent = ` ${t("as.start")}`;
-      send.title = full;
-      send.setAttribute("aria-label", full);
-      send.disabled = busy || !launchFolder;
+    if (starts()) {
+      // Enabled without a message too: the agent then starts on its own.
+      const { text, title, ready } = launcher.button();
+      sendLabel.textContent = ` ${text}`;
+      send.title = title;
+      send.setAttribute("aria-label", title);
+      send.disabled = busy || !ready;
       return;
     }
     const cmd = findCommand(input.value);
@@ -564,8 +499,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
 
   const paintHints = () => {
-    // A slash for Claude Code is one of its own commands (/init…), not ours.
-    const list = isCode() ? [] : suggestions(input.value);
+    // A slash for an agent is one of its own commands (/init…), not ours.
+    const list = starts() ? [] : suggestions(input.value);
     hints.replaceChildren(
       ...list.map((c) =>
         h(
@@ -589,8 +524,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
 
   // Every change in size goes through State.notify, which lets the island
   // measure the view again and grow or shrink around it.
-  const say = (text: string, kind: "ok" | "error" | "" = "") => {
-    status.textContent = text;
+  const say = (text: string, kind: "ok" | "error" | "" = "", ...more: Node[]) => {
+    status.replaceChildren(text, ...more.flatMap((it) => [" ", it]));
     status.dataset.kind = kind;
     State.notify();
   };
@@ -598,47 +533,33 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /** The assistant is what the open island shows: only then does it take keys and send. */
   const onScreen = () => State.mode === "expanded" && State.view === "assistant" && el.isConnected;
 
-  /** A new Claude Code session in the chosen folder, `text` its first message. */
+  /** An agent starts, `text` its first message. The terminal has the user's eyes then: the island goes back to where it was. */
   const launch = async (text: string) => {
-    const folder = launchFolder;
-    if (!folder) {
-      say(t("as.pickFolder"), "error");
-      return;
-    }
     busy = true;
     paintSend();
-    say(t("as.starting"));
-    try {
-      await IslandBridge.launchSession(folder, text);
-      storeFolder(folder);
-      say(t("as.started", { folder: folderLabel(folder) }), "ok");
-      actions.react("approve");
-      input.value = draft = "";
-      fitInput();
-    } catch (err) {
-      say(errorText(err), "error");
-      actions.react("surprised");
-    }
+    const { ok, stays } = await launcher.start(text);
     busy = false;
+    if (ok !== null) actions.react(ok ? "approve" : "surprised");
+    if (ok) setInput("");
     paintSend();
-    paintFolders();
+    if (ok && !stays) window.setTimeout(() => { if (onScreen() && !draft && !busy) actions.back(); }, STARTED_MS);
   };
 
   /**
    * Sends what is in the box. `pressed`: the button was clicked, which starts
-   * a Claude Code session without a message too; Enter in an empty box never
-   * does.
+   * an agent without a message too; Enter in an empty box never does, unless
+   * there is a file to go along.
    */
   const submit = async (pressed = false) => {
     const text = input.value.trim();
     // A draft nobody sees is never sent: a folded island may still hold
     // the window's focus for a moment, and Enter meant for the terminal lands here.
-    if (busy || !onScreen() || !(text || (pressed && isCode()))) return;
+    if (busy || !onScreen() || !(text || (starts() && (pressed || launcher.hasFiles())))) return;
     if (text && history[history.length - 1] !== text) history.push(text);
     if (history.length > 20) history.shift();
     historyAt = -1;
 
-    if (isCode()) {
+    if (starts()) {
       await launch(text);
       return;
     }
@@ -759,7 +680,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       // A held Enter repeats: one send, and no new lines typed meanwhile.
       e.preventDefault();
       if (!e.repeat) void submit();
-    } else if (e.key === "Tab" && suggestions(input.value).length === 1) {
+    } else if (e.key === "Tab" && !starts() && suggestions(input.value).length === 1) {
       e.preventDefault();
       setInput(`/${shown(suggestions(input.value)[0])} `);
     } else if (e.key === "Tab" && !e.shiftKey && firstPlaceholder(input.value.slice(input.selectionEnd))) {
@@ -790,11 +711,15 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     if (!library.hidden) {
       showLibrary(false);
       input.focus();
+    } else if (starts() && launcher.calm()) {
+      input.focus();
     } else {
       actions.back();
     }
   };
   el.addEventListener("keydown", escape);
+  el.addEventListener("keydown", (e) => { if (starts() && !busy) launcher.key(e); });
+  input.addEventListener("paste", (e) => { if (starts() && launcher.paste(e)) e.preventDefault(); });
   // Esc while the assistant is up but nothing in it has the focus yet — just
   // opened by its hotkey, the caret not in the box.
   // A copy of the view built for another language has its own; this one goes
@@ -815,8 +740,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   // The draft outlives the view (a closed island, a language change).
   input.value = draft;
   paintChips();
-  paintPlaceholder();
-  paintFolders();
+  launcher.sync();
+  paintMode();
   paintSend();
   paintHints();
   refreshApps();
@@ -838,13 +763,16 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       if ((State.settings.assistantTarget || "chatgpt") !== target && !busy) {
         target = State.settings.assistantTarget || "chatgpt";
         paintChips();
-        paintPlaceholder();
+        paintMode();
         paintHints();
       }
       const { mind, mindTold, mindAddress } = State.settings;
       if ([mind, mindTold, mindAddress].join() !== askedFor) refreshHere();
+      // "… is starting" was for then: it doesn't stand here the next time.
+      if (!onScreen() && status.dataset.kind === "ok" && starts()) say("");
       // The sessions' folders come and go with the sessions.
-      paintFolders();
+      launcher.open(starts() && onScreen());
+      launcher.sync();
       paintSend();
     },
     focus() {
@@ -858,19 +786,18 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     setTarget(id: string) {
       target = id;
       paintChips();
-      paintPlaceholder();
-      paintFolders();
+      paintMode();
       paintSend();
       paintHints();
     },
-    startSession(folder?: string) {
-      if (folder && plausibleFolder(folder)) launchFolder = folder;
-      chooseTarget("code");
+    startSession(folder?: string, agent?: string) {
+      launcher.aim(folder, agent);
+      chooseTarget(START);
     },
+    starts,
   };
 }
 
-const FOLDER_ICON = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 const BOOK_ICON = "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5";
 export const MIC_ICON = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3";
 const DOWN_ICON = "M6 9l6 6 6-6";

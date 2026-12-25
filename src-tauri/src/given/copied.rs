@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use gtk::gdk::SELECTION_CLIPBOARD;
-use gtk::Clipboard;
+#[cfg(target_os = "linux")]
+use gtk::{gdk::SELECTION_CLIPBOARD, Clipboard};
 
 pub enum Copied {
     Files(Vec<PathBuf>),
@@ -15,6 +15,7 @@ pub enum Copied {
 
 /// Asks for it, on the main thread, and hands it to `then` there when it has come: the program it was copied
 /// in is asked, which may take its time. A table comes as words and as a picture of itself: the words are meant.
+#[cfg(target_os = "linux")]
 pub fn ask(then: impl FnOnce(Option<Copied>) + 'static) {
     Clipboard::get(&SELECTION_CLIPBOARD).request_uris(move |board, uris| {
         let files: Vec<PathBuf> =

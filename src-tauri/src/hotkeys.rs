@@ -103,7 +103,7 @@ pub fn takes_escape(app: &AppHandle, on: bool) {
 /// does it: `nobi toggle`. For keys bound in the desktop's own settings, as on Wayland, where
 /// Nobi's shortcuts are heard in X11 windows only. Nothing here lets a request through, quiets
 /// Nobi or lowers the watch: any program can start this one.
-pub const BY_COMMAND: [&str; 6] = ["toggle", "deny", "stop", "assistant", "look", "mascot"];
+pub const BY_COMMAND: [&str; 7] = ["toggle", "deny", "stop", "assistant", "look", "mascot", "launch"];
 
 fn command(argv: &[String]) -> Option<&'static str> {
     BY_COMMAND.into_iter().find(|word| argv.get(1).is_some_and(|arg| arg == word))
@@ -168,6 +168,7 @@ fn register(app: &AppHandle, s: &Settings) {
         ("talk", &hotkeys.talk),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
+        ("launch", &hotkeys.launch),
     ] {
         let accel = accel.trim().to_string();
         let result = if accel.is_empty() {

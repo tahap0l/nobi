@@ -120,6 +120,7 @@ mod widgets;
 #[cfg(windows)]
 mod win_user;
 mod worktree;
+mod worktrees;
 #[cfg(target_os = "linux")]
 mod x11;
 mod zoom;
@@ -2369,8 +2370,18 @@ pub fn run() {
             reposition,
             open_folder,
             open_changed_file,
+            launch::launch_agents,
             launch::launch_session,
             launch::launch_pick_folder,
+            launch::files::launch_files,
+            launch::files::launch_files_pick,
+            launch::files::launch_files_paste,
+            launch::files::launch_files_drop,
+            worktrees::launch_place,
+            worktrees::worktree_of,
+            worktrees::worktree_look,
+            worktrees::worktree_give_back,
+            worktrees::worktree_keep,
             focus_session,
             session_tell,
             session_untell,
@@ -2674,6 +2685,7 @@ pub fn run() {
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            worktrees::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
             #[cfg(feature = "call-test")]
@@ -2896,8 +2908,18 @@ mod tests {
             | "reposition"
             | "open_folder"
             | "open_changed_file"
+            | "launch_agents"
+            | "launch_place"
             | "launch_session"
             | "launch_pick_folder"
+            | "launch_files"
+            | "launch_files_pick"
+            | "launch_files_paste"
+            | "launch_files_drop"
+            | "worktree_of"
+            | "worktree_look"
+            | "worktree_give_back"
+            | "worktree_keep"
             | "focus_session"
             | "session_tell"
             | "session_untell"

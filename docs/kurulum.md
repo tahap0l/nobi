@@ -441,6 +441,7 @@ ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope use
 | Gün kartının notları ve hatırlatmaları, çalışan sayaçlar | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
 | Maskotun senin hakkında bildikleri | `%APPDATA%\Nobi\me.json` |
 | Adanın rafındaki dosyaların yerleri | `%LOCALAPPDATA%\Nobi\shelf.json` |
+| Nobi'nin ajanlar için açtığı worktree'ler ve bir ajan için yapıştırdıkların, bir gün | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
 | Öteki takvimlerin ve her birinin son kopyası | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Video penceresinin durduğu yer | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -913,6 +914,7 @@ kabuk ve MCP komutunu engeller.
 | Gün kartının notları ve hatırlatmaları, çalışan sayaçlar | `~/Library/Application Support/Nobi/agenda.json` ve `timers.json` |
 | Maskotun senin hakkında bildikleri | aynı klasörde `me.json` |
 | Adanın rafındaki dosyaların yerleri | aynı klasörde `shelf.json` |
+| Nobi'nin ajanlar için açtığı worktree'ler ve bir ajan için yapıştırdıkların, bir gün | aynı klasörde `worktrees.json` ve `launch` |
 | Öteki takvimlerin ve her birinin son kopyası | aynı klasörde `calendars.json` ve `calendars` |
 | Video penceresinin durduğu yer | aynı klasörde `cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | aynı klasörde `machine.json` |
@@ -1056,7 +1058,7 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Genel kısayollar** yalnızca bir X11 (XWayland) penceresi odaktayken çalışır. Önde yerel bir Wayland
   penceresi varken tepsi menüsünü kullan ya da adaya tıkla. Ya da masaüstünün kendi klavye ayarlarında bir
   tuşa bir komut ver (GNOME'da Klavye sayfasındaki özel kısayollar, KDE Plasma'da Kısayollar sayfasında yeni
-  bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi deny` karttaki isteği
+  bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi launch` onu ajan başlatmaya açar, `nobi deny` karttaki isteği
   reddeder, `nobi stop` çalışan ajanları durdurur, `nobi assistant` maskotun balonunu açar, `nobi look` onu
   ekranının resmiyle açar, `nobi mascot` masaüstü maskotunu çağırır ya da
   gönderir. (AppImage kullanıyorsan `nobi` yerine onun yolunu yaz.) Hiçbir komut bir isteğe izin vermez: onu
@@ -1134,7 +1136,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), maskotun senin hakkında bildikleri (`me.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), Nobi'nin ajanlar için açtığı worktree'ler (`worktrees.json`), bir ajan için yapıştırdıkların, bir gün (`launch`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

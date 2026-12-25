@@ -653,7 +653,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Nobi'yi kapatmaya veya kaldırmaya çalışıyor", "Tries to stop or uninstall Nobi"),
             Tag::None,
             r"(taskkill\b|tskill\b|stop-process\b|\bkill(all)?\b|\bpkill\b|\bxkill\b|\blaunchctl\s+(bootout|unload|remove|kill|stop|disable)\b|\bsystemctl\s+(--user\s+)?(stop|kill|disable|mask|restart)\b)[^\n]*\b(?:nobi|nobetci)\b|\b(?:nobi|nobetci)\b[^\n|]*\|\s*(stop-process|kill)\b|\bwmic\b[^\n]*\b(?:nobi|nobetci)\b[^\n]*\b(delete|terminate)\b|\bosascript\b[^\n]*(\bquit\b[^\n]*\b(?:nobi|nobetci)\b|\b(?:nobi|nobetci)\b[^\n]*\bquit\b)|\b(apt|apt-get|aptitude|dpkg|dnf|yum|zypper|rpm|pacman|snap|flatpak|brew|port|winget|choco|scoop)\b[^\n]*\s(remove|purge|uninstall|erase|autoremove|-r|-p|-e|-rn?s?)\b[^\n]*\b(?:nobi|nobetci)\b|\b(?:nobi|nobetci)\b[\\/]+uninstall(\.exe)?\b|remove-appxpackage\b[^\n]*\b(?:nobi|nobetci)\b",
-        ),
+        )
+        .except(names_a_work_tree),
         // Critical — hard or impossible to undo, or a classic attack shape.
         rule(
             "download_exec",
@@ -1301,7 +1302,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Nobi'yi kapatmaya veya kaldırmaya çalışıyor", "Tries to stop or uninstall Nobi"),
             Tag::None,
             r"\b(?:nobi|nobetci)\b[^\n]*\|\s*xargs\b[^\n|]*\bp?kill\b",
-        ),
+        )
+        .except(names_a_work_tree),
         rule("kill", High, L_KILL_ALL, Tag::None, r":\s*\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"),
         // The files `CONTENT_RULES` knows by what a Write puts into them, written by a command:
         // `cat > .vscode/tasks.json <<'X'`, `echo '…' > .vscode/tasks.json`.
@@ -1636,6 +1638,16 @@ fn segment_and_cut(text: &str, at: Range<usize>) -> (&str, bool) {
 /// prints, searches or records.
 fn mentions_unhook(text: &str, _at: Range<usize>) -> bool {
     shell::only_mentions(text, "--remove-hooks")
+}
+
+/// Nobi stands in the line only as the folder of the work trees it makes in a project (`worktrees.rs`): what is stopped
+/// there is an agent's own program.
+fn names_a_work_tree(text: &str, at: Range<usize>) -> bool {
+    static TREE: LazyLock<Regex> = LazyLock::new(|| reach::re(r#"\.nobi[\\/]+worktrees\b[^\s;&|"'`$()]*"#));
+    static NAME: LazyLock<Regex> = LazyLock::new(|| reach::re(r"\b(?:nobi|nobetci)\b"));
+    let from = text[..at.start].rfind('\n').map_or(0, |end| end + 1);
+    let to = text[at.end..].find('\n').map_or(text.len(), |end| at.end + end);
+    !NAME.is_match(&TREE.replace_all(&text[from..to], ""))
 }
 
 /// `--dry-run`, `git clean -n` and a draft release change nothing yet. Read
@@ -5546,6 +5558,28 @@ mod tests {
         assert_eq!(write(r"C:\Users\dev\AppData\Roaming\Nobi\settings.json", "{}"), Critical);
         // Reading its log is fine.
         assert!(cmd(r"type %LOCALAPPDATA%\Nobi\nobi.log") < High);
+    }
+
+    /// Its folder in a project (`worktrees.rs`) has its name, and is where agents work.
+    #[test]
+    fn what_runs_in_a_work_tree_is_the_agents_own() {
+        for everyday in [
+            "pkill -f /src/shop/.nobi/worktrees/fix-login/node_modules/.bin/vite",
+            "lsof -t +D /src/shop/.nobi/worktrees/fix-login | xargs kill",
+            "kill $(lsof -t -i:5173); cd /src/shop/.nobi/worktrees/fix-login && npm run dev",
+            r"taskkill /PID 4711 && cd C:\src\shop\.nobi\worktrees\nobi && npm test",
+        ] {
+            assert!(cmd(everyday) < High, "{everyday}");
+        }
+        for stops_nobi in [
+            "cd /src/shop/.nobi/worktrees/fix-login && pkill nobi",
+            "pkill -f 'nobi|/src/shop/.nobi/worktrees/fix-login'",
+            "pkill -f .nobi",
+            "pgrep nobi | xargs kill; cd /src/shop/.nobi/worktrees/fix-login",
+            "cd /src/shop/.nobi/worktrees/fix-login; taskkill /IM nobi.exe /F",
+        ] {
+            assert_eq!(cmd(stops_nobi), High, "{stops_nobi}");
+        }
     }
 
     /// A deleted `.env` lies among what Nobi keeps, as "3" in a folder of numbers.

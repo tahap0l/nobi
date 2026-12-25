@@ -126,6 +126,8 @@ pub struct Hotkeys {
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
     pub mascot: String,
+    /// Open the assistant to start an agent (`launch`), and hand it the keyboard.
+    pub launch: String,
 }
 
 impl Default for Hotkeys {
@@ -141,6 +143,7 @@ impl Default for Hotkeys {
             talk: String::new(),
             stop: String::new(),
             mascot: String::new(),
+            launch: "Ctrl+Alt+Shift+Space".into(),
         }
     }
 }
@@ -2008,8 +2011,9 @@ mod tests {
             let fields = file.pointer_mut(of).and_then(Value::as_object_mut).unwrap();
             assert!(fields.remove(gone).is_some(), "the file has {of}/{gone}");
         }
-        // What has come since.
+        // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
+        file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
         assert_eq!(loaded.problem, None);

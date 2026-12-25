@@ -371,7 +371,9 @@ fn look(memory: &Path, root: &Path, sub: &str, now: u64) -> Option<Found> {
     let all = starts_in(&folder, sub);
     let mut known: Memory =
         std::fs::read(memory).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
-    let key = noted::print_of(folder.to_string_lossy().trim_end_matches(['/', '\\']));
+    // A work tree of the project has what that has: seen there, it is no news here.
+    let home = crate::worktrees::at_home(&folder.to_string_lossy());
+    let key = noted::print_of(home.trim_end_matches(['/', '\\']));
     let prints: Vec<String> = all.iter().map(|start| start.print.clone()).collect();
     let before = known.get(&key).map(|(_, prints)| prints.clone());
     if before.as_ref() == Some(&prints) || before.is_none() && prints.is_empty() {

@@ -42,8 +42,7 @@ export function buildFirst(actions: Pick<ViewActions, "openSettings" | "newSessi
       line.textContent = t(asks ? "first.ask" : "first.next");
       key.hidden = asks || !opens;
       key.replaceChildren(h("kbd", { text: opens && accelText(opens, true) }), ` ${t("first.key")}`);
-      go.textContent = t(asks ? "first.connect" : "empty.start");
-      go.title = asks ? "" : t("empty.startTitle");
+      go.textContent = t(asks ? "first.connect" : "as.tabStart");
       aloud.textContent = "";
       requestAnimationFrame(() => (aloud.textContent = `${title.textContent} ${line.textContent}`));
     },

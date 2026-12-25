@@ -228,8 +228,8 @@ test("the question leads to the setup, and what comes next to a session", () => 
   fire(go, "click");
   State.settings.hooksInstalled = true;
   sync();
-  assert.match(el.textContent, /On watch\.Start an agent session and I'll show you its first request\./);
-  assert.equal(go.textContent, "Start a session");
+  assert.match(el.textContent, /On watch\.Start an agent and I'll show you its first request\./);
+  assert.equal(go.textContent, "Start an agent");
   fire(go, "click");
   assert.deepEqual(did, [["openSettings", "hosgeldin"], ["newSession"]]);
 });

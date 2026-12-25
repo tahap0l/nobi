@@ -16,6 +16,7 @@ const INSTEAD: &[(&str, &[&str])] = &[
     ("toggle", &["Ctrl+Alt+N", "Ctrl+Alt+K", "Ctrl+Alt+J", "Ctrl+Alt+Y", "Ctrl+Alt+F9"]),
     ("deny", &["Ctrl+Alt+D", "Ctrl+Alt+R", "Ctrl+Alt+X", "Ctrl+Alt+F10"]),
     ("assistant", &["Ctrl+Alt+Space", "Ctrl+Alt+F11"]),
+    ("launch", &["Ctrl+Alt+Shift+Space", "Ctrl+Alt+Shift+F11"]),
 ];
 
 fn field<'h>(hotkeys: &'h mut Hotkeys, action: &str) -> Option<&'h mut String> {
@@ -23,12 +24,13 @@ fn field<'h>(hotkeys: &'h mut Hotkeys, action: &str) -> Option<&'h mut String> {
         "toggle" => Some(&mut hotkeys.toggle),
         "deny" => Some(&mut hotkeys.deny),
         "assistant" => Some(&mut hotkeys.assistant),
+        "launch" => Some(&mut hotkeys.launch),
         _ => None,
     }
 }
 
-fn all(h: &Hotkeys) -> [&String; 9] {
-    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.look, &h.talk, &h.stop, &h.mascot]
+fn all(h: &Hotkeys) -> [&String; 10] {
+    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.look, &h.talk, &h.stop, &h.mascot, &h.launch]
 }
 
 /// Moves the shortcuts nobody has chosen, and that are letters here, to keys that type

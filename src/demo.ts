@@ -16,6 +16,7 @@ import { Lows } from "./core/low";
 import { NEWS_OF, newsFor } from "./core/news";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
 import { Music } from "./core/readings";
 import { pretendWeather } from "./demo-weather";
@@ -835,6 +836,7 @@ export async function runDemo(island: Island, name: string) {
   pretendWeather(params);
   pretendControls(params);
   pretendMachine(params);
+  pretendLaunch(params, P.web);
   const lacks = params.get("low");
   if (lacks === "battery") window.setTimeout(() => Lows.heard({ battery: 12, disk: null, news: lacks }), 600);
   if (lacks === "disk") window.setTimeout(() => Lows.heard({ battery: null, disk: 3.1e9, news: lacks }), 600);
@@ -890,8 +892,10 @@ export async function runDemo(island: Island, name: string) {
       (await import("./baykus/social")).renderSocial();
       break;
     case "overview":
-      // `&many`: eight of them, one of each kind; `&many=all`: of several agents. `&left`: the one that is done has left things running.
-      sessions(island);
+      // `&many`: eight of them, one of each kind; `&many=all`: of several agents. `&trees`: agents side by side on one
+      // project. `&left`: the one that is done has left things running.
+      if (params.has("trees")) sideBySide(island, P.web);
+      else sessions(island);
       if (params.has("many")) crowd(island, params.get("many") === "all");
       if (params.has("left")) leftRunning("c");
       handsOn();
@@ -1063,10 +1067,19 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "launch": {
-      // The assistant set to start a Claude Code session in a session's
-      // folder; `&text=` types a first message.
+      // The assistant set to start an agent in a session's project; `&text=`
+      // types a first message, `&tree` chooses a worktree that is there, and
+      // demo-launch.ts has its other switches.
       sessions(island);
       island.newSession(P.web);
+      if (params.has("tree")) {
+        window.setTimeout(() => {
+          document.querySelector<HTMLElement>(".asst-more")?.click();
+          document.querySelector<HTMLElement>('.asst-more + [role="radio"]')?.click();
+          if (params.has("press")) window.setTimeout(() => document.querySelector<HTMLElement>(".view-assistant .tree-line .btn:not(.btn-ghost)")?.click(), 100);
+        }, 400);
+      }
+      if (params.has("near")) window.setTimeout(() => island.reach(true), 300);
       const first = params.get("text");
       if (first) {
         window.setTimeout(() => {
@@ -1079,6 +1092,13 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "session":
+      // `&tree`: the page of one that has done its work in a worktree of its own.
+      if (params.has("tree")) {
+        sideBySide(island, P.web);
+        island.showSession("w3");
+        if (params.has("press")) window.setTimeout(() => document.querySelector<HTMLElement>(".view-session .tree-line .btn:not(.btn-ghost)")?.click(), 400);
+        break;
+      }
       sessions(island);
       workDone(island);
       // `&title=` names the session the way a `/rename` would (the relay's nobi_title).

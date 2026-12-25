@@ -1,11 +1,11 @@
-// The folders the island offers for a new Claude Code session (the
-// assistant's "Claude Code" target): those sessions were started in from here,
-// most recent first, then those of the sessions on the island now. Rust checks
-// the folder again before anything starts (launch.rs `valid_folder`).
+// The folders the island offers for an agent to start in: those one was started
+// in from here, most recent first, then the projects of the sessions on the island
+// now. Rust checks the folder again before anything starts (launch.rs `valid_folder`).
 //
 // Pure, so it can be tested without a window; the island keeps the list in its
-// own storage (assistant.ts).
+// own storage (ui/launcher.ts).
 
+import { atHome } from "./launcher";
 import { lastPathComponent } from "./state";
 
 /** How many folders the island remembers, and how many it shows at once. */
@@ -44,8 +44,8 @@ export function readFolders(stored: string | null): string[] {
 
 /**
  * The folders to show: remembered ones first, then those of the sessions on
- * the island (most recent event first), at most `max`. The chosen folder is
- * always among them.
+ * the island (most recent event first), at most `max`: a session in a worktree
+ * stands for its project. The chosen folder is always among them.
  */
 export function offeredFolders(
   remembered: readonly string[],
@@ -58,7 +58,7 @@ export function offeredFolders(
     if (plausibleFolder(folder) && !out.some((f) => sameFolder(f, folder))) out.push(folder);
   };
   remembered.forEach(add);
-  [...sessions].sort((a, b) => b.lastEventAt - a.lastEventAt).forEach((s) => add(s.cwd));
+  [...sessions].sort((a, b) => b.lastEventAt - a.lastEventAt).forEach((s) => add(atHome(s.cwd)));
   const shown = out.slice(0, max);
   if (chosen && plausibleFolder(chosen) && !shown.some((f) => sameFolder(f, chosen))) {
     return [chosen, ...shown].slice(0, max);

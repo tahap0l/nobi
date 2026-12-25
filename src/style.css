@@ -564,6 +564,7 @@ button {
 .session.rests .mini-owl { width: 20px !important; height: 20px !important; }
 .session.rests .session-main { flex-direction: row; align-items: baseline; gap: var(--s-2); }
 .session.rests .session-top { flex: none; max-width: 60%; }
+.session.rests.in-tree .session-top { max-width: 80%; }
 .session.rests .session-name { color: var(--text-2); }
 .session.rests.fresh .session-name { color: var(--text); }
 .session.rests .session-step { flex: 1; }
@@ -809,6 +810,9 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The worktree is a part of the session's name: it tells it from the others of its project. */
+.branch.tree { align-items: baseline; flex: 0 3 auto; max-width: 190px; color: var(--text-2); font-size: 12.5px; }
+.branch.tree svg { align-self: center; }
 
 /* "+3 more ↓" on its own line under a list that scrolls (MORE_ROW_H in views.ts). */
 .sessions-more-row {
@@ -2676,9 +2680,22 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .view-assistant.on > * { flex: none; }
 
 .asst-head { display: flex; align-items: center; gap: var(--s-2); height: 36px; margin-left: -8px; }
-.asst-title { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; color: var(--strong); font: var(--w-medium) var(--t-title)/1.3 var(--display); letter-spacing: -0.2px; }
-.asst-title svg,
 .hdr-assistant svg { color: var(--violet-ink); }
+/* What is done with what is written: two headings, and the lit one is what Enter does. */
+.asst-tabs { display: flex; align-items: baseline; gap: 18px; min-width: 0; }
+.asst-tab {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+  font: 500 19px/1.3 var(--display);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.asst-tab:hover { color: var(--text-2); }
+.asst-tab[aria-selected="true"] { color: var(--strong); }
 
 .asst-box { padding: 6px; border-radius: var(--r-card); background: var(--raised); transition: box-shadow var(--d-state); }
 .asst-box:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -2726,14 +2743,13 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-hint:focus-visible { background: var(--raised); color: var(--text); }
 .asst-hint code { color: var(--violet-ink); font: var(--w-bold) var(--t-body) var(--mono); font-variant-ligatures: none; }
 
-/* Where it goes: three of the targets, and the others at a press. They wrap, instead of hiding in a strip the mouse
-   wheel could not scroll. */
+/* Who is asked: three of them, and the others at a press. They wrap, instead of hiding in a strip the mouse wheel could
+   not scroll. */
 .asst-where { display: flex; align-items: flex-start; gap: 2px; min-width: 0; }
-.asst-targets,
-.asst-folders { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
-.asst-targets { margin-left: -4px; }
-.asst-folders-label { margin-right: 4px; color: var(--muted); font-size: var(--t-small); }
+.asst-where[hidden] { display: none; }
+.asst-targets { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; margin-left: -4px; }
 .asst-chip {
+  position: relative;
   flex: none;
   height: 32px;
   padding: 0 12px;
@@ -2762,10 +2778,53 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   border-radius: 50%;
   background: var(--low);
 }
-/* The Claude Code target: where the new session starts. */
-.asst-folder { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; background: var(--sunk); }
-.asst-folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.asst-send { height: 36px; margin-left: auto; border-radius: var(--r-card); }
+/* An agent starts: who does it, in which project, and in a worktree of its own or not. */
+.asst-rows { display: flex; flex-direction: column; gap: 5px; }
+.asst-row { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.asst-row[hidden] { display: none; }
+.asst-row > svg { flex: none; width: 24px; height: 32px; margin-left: 4px; padding: 0 5px; color: var(--faint); }
+.asst-choices { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
+.asst-row .asst-chip > span { display: block; max-width: 176px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What git doesn't have comes along only when it is lit. */
+.asst-along { display: flex; flex: none; flex-wrap: wrap; gap: 2px; }
+.asst-with { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px 0 8px; color: var(--faint); font-size: 12.5px; }
+.asst-with svg { flex: none; }
+.asst-with.on { background: transparent; color: var(--green-ink); }
+.asst-with.on:hover { background: var(--sunk); }
+/* The digit that chooses it, while the key for its row is held. */
+.asst-rows[data-digits="agents"] [data-row="agents"] [data-digit]::before,
+.asst-rows[data-digits="folders"] [data-row="folders"] [data-digit]::before {
+  content: attr(data-digit);
+  position: absolute;
+  top: -6px;
+  right: -1px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--key);
+  color: var(--on-key);
+  font: 600 11px/16px var(--sans);
+  text-align: center;
+}
+/* What goes along with the message lies in the box with it. */
+.asst-clip { width: 34px; height: 34px; border-radius: 50%; color: var(--text-2); }
+.asst-files { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 8px 6px; }
+.asst-file { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 28px; padding: 0 4px 0 10px; border-radius: 10px; background: var(--raised-hover); color: var(--text-2); font-size: 12.5px; }
+.asst-file svg { flex: none; }
+.asst-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asst-file button { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); }
+.asst-file button:hover { background: var(--raised); color: var(--text); }
+/* A file is held over it. */
+#island[data-takes] .asst-box { box-shadow: inset 0 0 0 1.5px var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+/* One of Nobi's worktrees: what is in it, and the way to give it back (ui/worktree.ts). */
+.tree-line { display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--muted); font-size: 13px; }
+.tree-line[hidden] { display: none; }
+.tree-text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-width: 0; }
+.tree-file { max-width: 180px; overflow: hidden; color: var(--text-2); font-family: var(--mono); font-size: 12px; font-variant-ligatures: none; text-overflow: ellipsis; white-space: nowrap; }
+.tree-bad { color: var(--red-ink); }
+.asst-rows .tree-line { padding-left: 44px; }
+.view-session > .tree-line { margin: 2px 0 6px; }
+.asst-send { height: 36px; margin-left: auto; border-radius: 16px; }
 .asst-send:disabled { opacity: 0.4; cursor: default; }
 .asst-status { color: var(--muted); font-size: var(--t-body); }
 .asst-status:empty { display: none; }
@@ -2994,6 +3053,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   .dock-item[aria-expanded="true"],
   .cal-day.today,
   .asst-chip.on,
+  .asst-tab[aria-selected="true"],
   .asst-lib-toggle.on,
   .asst-lib-cat.on,
   .q-opt.on {

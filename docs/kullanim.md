@@ -746,30 +746,52 @@ değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi gör
 ### Asistan ve yeni oturum
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, Claude Code, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
 </p>
 
-Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. Son kullandığın üçü önündedir, ötekiler
-**+7**'nin arkasında. ChatGPT, Claude, Gemini, Perplexity, Copilot,
-Grok, DeepSeek ya da Mistral olabilir: Claude, ChatGPT, Perplexity ya da Copilot uygulaman varsa o, yoksa
-sitesi açılır; mesajın panoya da kopyalanır. Hangisinin mesajı hemen aldığını, hangisinde yapıştırmanın sana
-kaldığını [gizlilik politikası](../PRIVACY.md#ada-asistanı) söyler.
+Adanın üstündeki ✦ bir kutu açar: yaz ve ne yapılacağını seç. **Ajan başlat** bir ajanı işe koşar, **Yapay zekâya
+sor** sana bir cevap getirir.
+
+**Bir ajan** her yerden `Ctrl+Alt+Shift+Space` ile, bir oturumun sayfasındaki **+** ile ya da hiç oturum yokken
+**Ajan başlat** ile başlar. Ne yapacağını yaz, Enter'a bas: terminalin ajanla açılır, yazdığın da ilk mesajı olur. O
+mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak okunmaz.
+
+- **Kimin, nerede çalışacağı** altta, son bıraktığın gibi durur: bilgisayarındaki ajanlar (Claude Code, Codex, Gemini
+  CLI, Cursor'unki, OpenCode, Copilot CLI, Qwen Code ve Amp) ve oturumlarının projeleri. `Ctrl`'yi (Mac'te `⌘`) basılı
+  tutunca ajanların, `Alt`'ı basılı tutunca projelerin rakamları görünür.
+- **Dosyalar** mesajla birlikte gider: kutunun üstüne bırak, bir resmi yapıştır ya da ataşa bas.
+- **Her birine kendi worktree'si.** Proje bir git deposuysa ajan, projenin
+  [kendine ait bir kopyasında](https://git-scm.com/docs/git-worktree) çalışır: senin bulunduğun commit'ten ayrılan,
+  kendi dalında. Böylece üç ajan bir projede, birbirinin de senin de ayağına basmadan çalışır. **Yeni worktree**'nin
+  yanındaki dal adı onu doğrudan projenin klasöründe başlatır; Nobi bunu o proje için hatırlar.
+- **git'te olmayan, yeni bir worktree'de de yoktur.** `.env` dosyan **+ .env**'e basınca gelir, o projede artık hep
+  gelir; commit'lenmemiş değişikliklerin de onlara bastığında. Projenin, Claude Code'un da okuduğu
+  `.worktreeinclude` dosyasında saydıkları kendiliğinden gelir. `node_modules` için çoğu projede bir şey gerekmez,
+  çünkü Node onu üst klasörlerde de arar; alt modüller boş kalır.
+- **Yerleri:** projede `.nobi/worktrees/`, dalları `nobi/…`; Claude Code'unkiler, kendi yeri olan
+  `.claude/worktrees/` içinde. İkisini de git yalnızca senin bilgisayarında atlar (`.git/info/exclude`);
+  `.gitignore` dosyana dokunulmaz.
+
+**Ajanın işi bitince,** içinde bir şey çıkmamış bir worktree kendiliğinden kalkar. Ötekileri **Worktree'yi kaldır** ile
+geri verirsin: oturumun sayfasında ya da başlatırken; duranları orada dalın yanındaki sayı gösterir. Nobi yalnızca
+hiçbir commit'te olmayan dosyalar gidecekse sorar, onları adıyla söyler ve saklar; **Geri al** worktree'yi onlarla
+birlikte geri getirir. Kendi commit'leri olan bir dal her zaman kalır. Nobi, kendi açtıklarından başka hiçbir
+worktree'yi kaldırmaz.
+
+Ajan kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir. Windows'ta Nobi programını kendi konsol
+penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta, ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME
+Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot ve xterm'den ilk bulduğunu.
+
+**Bir yapay zekâ** ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek ya da Mistral olabilir: son sorduğun üçü
+önündedir, ötekiler **+6**'nın arkasında. Claude, ChatGPT, Perplexity ya da Copilot uygulaman varsa o, yoksa sitesi
+açılır; mesajın panoya da kopyalanır. Hangisinin mesajı hemen aldığını, hangisinde yapıştırmanın sana kaldığını
+[gizlilik politikası](../PRIVACY.md#ada-asistanı) söyler.
 
 - **Burada sor**'u adada, **Ayarlar → Yapay zekâ**'da kimi seçtiysen o yanıtlar.
 - **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 sisteminin diktesini başlatır (Windows
   ve macOS).
 - `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki` ve `/ayarlar` Nobi'yi yönetir; ↑ ve ↓
   önceki mesajları geri getirir. Kutuyu Esc ya da ✕ kapatır.
-
-**Yeni bir Claude Code oturumu** oradan **Claude Code** ile, bir oturumun sayfasındaki **+** ile ya da hiç
-oturum yokken **Oturum başlat** ile başlar. Oturumlarının klasörlerinden birini ya da **Başka klasör…**'ü seç
-ve **Başlat**'a bas: terminalin orada `claude` ile açılır, yazdığın da ilk mesajı olur. O mesaj hiçbir zaman
-bir komut ya da `claude`'un bir seçeneği olarak okunmaz.
-
-Oturum kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir. Windows'ta Nobi `claude.exe`'yi
-(ya da npm'in `claude.cmd`'sini) kendi konsol penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta,
-ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
-Alacritty, WezTerm, foot ve xterm'den ilk bulduğunu.
 
 ### Kendi betiklerinden bildirim ve soru
 
@@ -1200,6 +1222,7 @@ Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. 
 | --- | --- |
 | Adayı aç/kapat | `Ctrl+Alt+N` |
 | İsteği reddet | `Ctrl+Alt+D` |
+| Ajan başlat | `Ctrl+Alt+Shift+Space` |
 | Maskota sor | `Ctrl+Alt+Space` |
 | Ekranıma bak: maskota ekranını sor | Atanmamış |
 | Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
@@ -1209,7 +1232,7 @@ Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. 
 | DÜŞÜK isteğe izin ver | Atanmamış |
 
 - **Linux'ta bir Wayland oturumunda** Nobi'ye yalnız bir X11 penceresi odaktayken ulaşırlar. Orada masaüstünün kendi
-  klavye ayarında `nobi toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` ve
+  klavye ayarında `nobi toggle`, `nobi launch`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` ve
   `nobi mascot` komutlarına tuş ver ([nasıl yapılır](kurulum.md#wayland)).
 - **Windows'ta** AltGr, `Ctrl+Alt` demektir; klavyenden bir harfi alacak bir varsayılan bu yüzden başka bir tuşa geçer ve
   Nobi hangisine geçtiğini söyler. Windows'ta ve Linux'ta bir harf, klavye düzeninin tuşun üstüne yazdığı harftir; macOS

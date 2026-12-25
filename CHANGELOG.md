@@ -63,6 +63,14 @@ Nobi is tidied up: what nobody needed any more is gone, and the documents say wh
 - **The website shows what Nobi does** instead of telling it: a lantern reads out seven commands an agent wants to run,
   the real island answers one of them, and a page puts Nobi beside [four others](https://tahap0l.github.io/nobi/compare.html),
   with what they have and it hasn't. The installers stand in the same light.
+- **Start any agent from the island.** Press `Ctrl+Alt+Shift+Space`, write what it is to do, press Enter: your terminal
+  opens with Claude Code, Codex, Gemini CLI, Cursor's agent, OpenCode, Copilot CLI, Qwen Code or Amp, whichever is on
+  your computer, in the project you used last. `Ctrl` with a digit chooses another agent, `Alt` with a digit another
+  project. Files go along: drop them on the box, or paste a picture.
+- **Each one in a git worktree of its own,** so that three agents work on one project without treading on each other
+  or on you. On the island they stand side by side with the worktree's name beside the project's. One in which nothing
+  came about goes by itself; any other goes with **Remove worktree**, which asks only when files would go that are in no
+  commit, and **Restore** brings it back with them. Branches with commits stay.
 
 ### Fixed
 

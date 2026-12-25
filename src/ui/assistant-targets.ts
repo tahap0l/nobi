@@ -1,10 +1,12 @@
-// Where the assistant can send a prompt: the island offers them, and Settings
-// says which one stands first. No imports, so both pages can have it cheaply.
+// What the assistant does with a message: an agent starts with it, or one of these answers it. No imports, so that the
+// tests can have it, too. Rust has the matching table of addresses (assistant.rs).
 
-/** Every place a prompt can go. Rust has the matching table of addresses. */
-export const ASSISTANT_TARGETS = [
+/** An agent starts with what was written (launcher.ts); this is what the settings hold then. */
+export const START = "code";
+
+/** Everybody who can be asked. */
+export const ANSWERERS = [
   { id: "here", label: "" },
-  { id: "code", label: "Claude Code" },
   { id: "chatgpt", label: "ChatGPT" },
   { id: "claude", label: "Claude" },
   { id: "gemini", label: "Gemini" },
@@ -19,11 +21,11 @@ export const ASSISTANT_TARGETS = [
 export const TARGETS_SHOWN = 3;
 
 /**
- * The ones in sight: the chosen one and those used last (`lately`, the newest first), filled up from the top of the list.
+ * The ones in sight: the chosen one and those asked last (`lately`, the newest first), filled up from the top of the list.
  * They stand in the list's own order, so that none changes its place because another was pressed.
  */
 export function targetsInSight(chosen: string, lately: readonly string[]): string[] {
-  const all = ASSISTANT_TARGETS.map((x) => x.id as string);
+  const all = ANSWERERS.map((x) => x.id as string);
   const first = [...new Set([chosen, ...lately, ...all])].filter((id) => all.includes(id)).slice(0, TARGETS_SHOWN);
   return all.filter((id) => first.includes(id));
 }
