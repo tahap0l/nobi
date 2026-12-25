@@ -523,7 +523,8 @@ card itself always shows the request in full. The CSV export must stay formula-s
 
 The relay and the app speak a small JSON line
 (`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`). Only the relay knows the agents' hook output
-formats: `hook/src/main.rs` for the answer to a permission request, `hook/src/words.rs` for everything else.
+formats: `hook/src/table.rs` has a row for each agent, `hook/src/main.rs` writes the answer to a permission
+request and `hook/src/words.rs` everything else.
 The app always sends `interrupt` explicitly: a
 plain deny — the button, a reason, the hotkey or a rule — is `false`, so Claude reads the message
 and carries on; **Deny and stop Claude** is `true` with `stop: true`.

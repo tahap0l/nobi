@@ -9,6 +9,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde_json::{json, Value};
 
+use crate::table::{self, Failed};
 use crate::trap;
 
 type Fields = serde_json::Map<String, Value>;
@@ -89,11 +90,7 @@ fn shortened(text: &str) -> String {
 /// The exit code Gemini CLI and Copilot CLI write into a command's result: neither has
 /// an event of its own for one that failed. Codex says nothing of it.
 fn exit_code(text: &str, provider: &str) -> Option<i64> {
-    let mark = match provider {
-        "gemini" => "\nExit Code: ",
-        "copilot" => " completed with exit code ",
-        _ => return None,
-    };
+    let Failed::After(mark) = table::row(provider).failed else { return None };
     let after = &text[text.rfind(mark)? + mark.len()..];
     let end = after.find(|c: char| c != '-' && !c.is_ascii_digit()).unwrap_or(after.len());
     after[..end].parse().ok()

@@ -6,7 +6,111 @@
 
 use serde_json::{json, Value};
 
-type Fields = serde_json::Map<String, Value>;
+use crate::table::Row;
+
+pub type Fields = serde_json::Map<String, Value>;
+/// An agent's own words, each with Claude Code's.
+pub type Names = &'static [(&'static str, &'static str)];
+/// Puts an event into Claude Code's words, given the name the agent has for it, and says
+/// what it is called there. None for one the island has no name for: it isn't relayed.
+pub type Read = fn(&Row, &mut Fields, &str) -> Option<String>;
+
+fn text_of<'a>(map: &'a Fields, key: &str) -> &'a str {
+    map.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+/// An agent that says everything as Claude Code does, but for the names of its events.
+pub fn renamed(row: &Row, _map: &mut Fields, source: &str) -> Option<String> {
+    Some(row.event(source).to_string())
+}
+
+/// Claude Code's Monitor runs its command in the shell, and a rule for Bash counts for it
+/// there: so it does here, and it is scored and kept like one.
+pub fn claude_event(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    if text_of(map, "tool_name") == "Monitor"
+        && map.get("tool_input").and_then(|i| i.get("command")).is_some_and(Value::is_string)
+    {
+        map.insert("tool_name".into(), Value::String("Bash".into()));
+    }
+    renamed(row, map, source)
+}
+
+pub const CURSOR_EVENTS: Names = &[
+    ("beforeSubmitPrompt", "UserPromptSubmit"),
+    ("beforeShellExecution", "PermissionRequest"),
+    ("beforeMCPExecution", "PermissionRequest"),
+    ("afterShellExecution", "PostToolUse"),
+    ("afterMCPExecution", "PostToolUse"),
+    ("sessionStart", "SessionStart"),
+    ("sessionEnd", "SessionEnd"),
+    ("afterAgentResponse", "Stop"),
+];
+
+pub fn cursor_event(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    if !map.contains_key("session_id") {
+        if let Some(id) = map
+            .get("conversation_id")
+            .and_then(|v| v.as_str())
+            .or_else(|| map.get("generation_id").and_then(|v| v.as_str()))
+        {
+            map.insert("session_id".into(), Value::String(id.to_string()));
+        }
+    }
+    if !map.contains_key("cwd") {
+        if let Some(cwd) =
+            map.get("workspace_roots").and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str())
+        {
+            map.insert("cwd".into(), Value::String(cwd.to_string()));
+        }
+    }
+    match source {
+        "beforeShellExecution" | "afterShellExecution" => {
+            map.insert("tool_name".into(), Value::String("Bash".into()));
+            if let Some(command) = map.get("command").cloned() {
+                map.insert("tool_input".into(), json!({"command": command}));
+            }
+        }
+        "beforeMCPExecution" | "afterMCPExecution" => {
+            let server = map.get("mcp_server_name").and_then(|v| v.as_str()).unwrap_or("cursor");
+            let tool = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or("tool");
+            map.insert("tool_name".into(), Value::String(format!("mcp__{server}__{tool}")));
+            if let Some(input) =
+                map.get("tool_input").and_then(|v| v.as_str()).and_then(|s| serde_json::from_str::<Value>(s).ok())
+            {
+                map.insert("tool_input".into(), input);
+            }
+        }
+        _ => {}
+    }
+    renamed(row, map, source)
+}
+
+pub const GEMINI_EVENTS: Names = &[
+    ("BeforeAgent", "UserPromptSubmit"),
+    ("AfterAgent", "Stop"),
+    ("BeforeTool", "PreToolUse"),
+    ("AfterTool", "PostToolUse"),
+    ("PreCompress", "PreCompact"),
+];
+
+pub fn gemini_event(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    let asks = gemini_permission(map);
+    gemini_tool_names(map);
+    if asks {
+        return Some("PermissionRequest".into());
+    }
+    renamed(row, map, source)
+}
+
+/// Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
+pub fn qwen_event(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    gemini_tool_names(map);
+    // Its own questions and plans want more than a yes: it asks them itself.
+    if matches!(text_of(map, "tool_name"), "ask_user_question" | "exit_plan_mode") {
+        map.insert("nobi_agent".into(), Value::String(row.name.into()));
+    }
+    renamed(row, map, source)
+}
 
 /// Gemini CLI's tools under the names Nobi knows from Claude Code, where the
 /// arguments mean the same: the island words them, the history scores them and
@@ -27,7 +131,7 @@ fn gemini_tool(name: &str) -> Option<&'static str> {
     })
 }
 
-pub fn gemini_tool_names(map: &mut Fields) {
+fn gemini_tool_names(map: &mut Fields) {
     // Gemini CLI writes an MCP server and its tool into one name, and says beside
     // it which is which.
     if let Some(name) = map.get("mcp_context").and_then(|of| {
@@ -56,7 +160,7 @@ pub fn gemini_tool_names(map: &mut Fields) {
 /// carries what the user wrote); later calls say nothing new and are dropped.
 /// Tools Nobi knows get its names, with its argument keys added beside
 /// Antigravity's own. Display only: Antigravity is never answered.
-pub fn antigravity_event(map: &mut Fields, source: &str) -> Option<&'static str> {
+pub fn antigravity_event(_: &Row, map: &mut Fields, source: &str) -> Option<String> {
     let source = map.get("hookEventName").and_then(|v| v.as_str()).unwrap_or(source).to_string();
     let event = match source.as_str() {
         "SessionStart" => "SessionStart",
@@ -102,7 +206,7 @@ pub fn antigravity_event(map: &mut Fields, source: &str) -> Option<&'static str>
             map.insert("tool_input".into(), input);
         }
     }
-    Some(event)
+    Some(event.into())
 }
 
 /// Adds Nobi's name for an argument beside the agent's own, never in its place.
@@ -126,7 +230,7 @@ fn add_keys(input: &mut Value, keys: &[(&str, &str)]) {
 ///
 /// Before a call (`tool.execute.before`) the plugin waits for a word, and it passes
 /// on what OpenCode itself asks (`permission.asked`), with the call it is about.
-pub fn opencode_event(map: &mut Fields, source: &str) -> Option<&'static str> {
+pub fn opencode_event(_: &Row, map: &mut Fields, source: &str) -> Option<String> {
     let kind = map.get("type").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(source).to_string();
     let body = ["properties", "data"]
         .iter()
@@ -232,7 +336,7 @@ pub fn opencode_event(map: &mut Fields, source: &str) -> Option<&'static str> {
         map.insert("tool_name".into(), Value::String(name.into()));
         map.insert("tool_input".into(), input);
     }
-    Some(event)
+    Some(event.into())
 }
 
 /// What OpenCode asks about: the call, where the plugin saw it start, else what
@@ -261,7 +365,7 @@ fn opencode_asks(body: &Value) -> Option<(String, Value)> {
 /// `ToolPermission`, which Gemini lets no hook answer. It becomes a request
 /// Nobi only shows and records (`nobi_agent`), named from the confirmation's
 /// details where they say what runs; otherwise the details go as they came.
-pub fn gemini_permission(map: &mut Fields) -> bool {
+fn gemini_permission(map: &mut Fields) -> bool {
     if map.get("notification_type").and_then(|v| v.as_str()) != Some("ToolPermission") {
         return false;
     }
@@ -301,7 +405,7 @@ pub fn gemini_permission(map: &mut Fields) -> bool {
 /// Its `PermissionRequest` runs before every call that could need a permission,
 /// whether Copilot would ask about it or not, and says nothing about which. So it
 /// is what `PreToolUse` is elsewhere: a call about to run, and a word to be had.
-pub fn copilot_event(map: &mut Fields, event: String) -> String {
+pub fn copilot_event(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
     for (own, ours) in [
         ("sessionId", "session_id"),
         ("toolName", "tool_name"),
@@ -353,11 +457,10 @@ pub fn copilot_event(map: &mut Fields, event: String) -> String {
     if !named.is_empty() {
         map.insert("tool_name".into(), Value::String(named));
     }
-    if event == "PermissionRequest" {
-        "PreToolUse".into()
-    } else {
-        event
+    if source == "PermissionRequest" {
+        return Some("PreToolUse".into());
     }
+    renamed(row, map, source)
 }
 
 /// A change to a file that comes as a patch, as the edit it is: what was there and

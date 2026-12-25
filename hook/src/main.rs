@@ -46,6 +46,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
+use table::Answer;
+
 /// Whole-run budget for an event nobody waits on: connect and write, no more.
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
 /// How long a permission prompt may stay on screen before the terminal takes over.
@@ -93,6 +95,7 @@ mod linux;
 mod mac;
 mod post;
 mod result;
+mod table;
 mod trap;
 #[cfg(windows)]
 mod win;
@@ -125,10 +128,7 @@ fn main() {
         // A name that isn't one: nothing is relayed and nothing printed.
         let Some(tag) = agent_tag(&name) else { finish(None) };
         format!("{AGENT_PREFIX}{tag}")
-    } else if matches!(
-        first.as_str(),
-        "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode"
-    ) {
+    } else if first != "claude" && table::tagged(&first).is_some() {
         first.clone()
     } else {
         "claude".into()
@@ -159,11 +159,7 @@ fn main() {
 
     // Only an agent Nobi can answer waits; one that is only shown never does.
     let waits_for_answer = event == "PermissionRequest" && takes_decisions(&provider);
-    let budget = match provider.as_str() {
-        _ if !waits_for_answer => FIRE_AND_FORGET_BUDGET,
-        "qwen" => QWEN_BUDGET,
-        _ => DECISION_BUDGET,
-    };
+    let budget = if waits_for_answer { table::row(&provider).patience } else { FIRE_AND_FORGET_BUDGET };
 
     // The worker owns every blocking call. If it overruns the budget we simply
     // stop listening and exit: the process dying takes the connection with it.
@@ -220,36 +216,27 @@ fn agent_tag(name: &str) -> Option<&str> {
     (well_formed && !RESERVED_AGENTS.contains(&name)).then_some(name)
 }
 
-/// Whether Nobi may answer this agent's requests. Copilot CLI isn't here: its one
-/// hook runs before every call, asked about or not, so its answer is a word
-/// (`words.rs`). Every other agent (`shown_only`) asks in its own way: its
-/// requests never wait and get no card, and it is never given a decision.
+/// Whether Nobi may answer this agent's requests (`Answer` in table.rs). Copilot CLI's
+/// one hook runs before every call, asked about or not, so its answer is a word
+/// (`words.rs`). An agent that is `shown_only` asks in its own way: its requests never
+/// wait and get no card, and it is never given a decision.
 fn takes_decisions(provider: &str) -> bool {
-    matches!(provider, "claude" | "codex" | "cursor" | "qwen" | "opencode")
+    table::row(provider).takes_decisions()
 }
 
 /// The name of an agent whose requests no hook can answer (`nobi_agent`): Gemini
 /// CLI, Antigravity, Amp and any `--agent` tool.
 fn shown_only(provider: &str) -> Option<&str> {
-    match provider {
-        "gemini" => Some("Gemini"),
-        "antigravity" => Some("Antigravity"),
-        "amp" => Some("Amp"),
-        other => other.strip_prefix(AGENT_PREFIX),
+    if table::row(provider).answer == Answer::Shown {
+        return agent_name(provider);
     }
+    None
 }
 
 /// The name an agent's sessions carry (`agent_name`); Claude Code has none.
 fn agent_name(provider: &str) -> Option<&str> {
-    match provider {
-        "claude" => None,
-        "codex" => Some("Codex"),
-        "cursor" => Some("Cursor"),
-        "qwen" => Some("Qwen"),
-        "copilot" => Some("Copilot"),
-        "opencode" => Some("OpenCode"),
-        other => shown_only(other),
-    }
+    let row = table::row(provider);
+    provider.strip_prefix(AGENT_PREFIX).or_else(|| (!row.name.is_empty()).then_some(row.name))
 }
 
 /// Prints the host's answer, if there is one, and exits.
@@ -280,8 +267,7 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
         ("cursor", "UserPromptSubmit") => Some(serde_json::json!({ "continue": true }).to_string()),
         // Gemini CLI and Antigravity read stdout as JSON: an empty object is
         // "no decision". Copilot CLI, Amp's and OpenCode's plugins get silence.
-        ("gemini" | "antigravity", _) => Some("{}".into()),
-        _ => None,
+        _ => table::row(provider).braces.then(|| "{}".into()),
     }
 }
 
@@ -289,43 +275,19 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
 /// does not know which one the app is set to.
 const LEFT_TO_CURSOR: &str = "Nobi left this request to Cursor. · Nobi bu isteği Cursor'a bıraktı.";
 
-/// Nobi's name for a host's event: Cursor's and Gemini CLI's events are mapped
-/// onto Claude Code's, which Codex already uses.
+/// Nobi's name for a host's event, which is Claude Code's.
 fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
-    if provider == "gemini" {
-        return match event {
-            "BeforeAgent" => "UserPromptSubmit",
-            "AfterAgent" => "Stop",
-            "BeforeTool" => "PreToolUse",
-            "AfterTool" => "PostToolUse",
-            "PreCompress" => "PreCompact",
-            other => other,
-        };
-    }
-    if provider != "cursor" {
-        return event;
-    }
-    match event {
-        "beforeSubmitPrompt" => "UserPromptSubmit",
-        "beforeShellExecution" | "beforeMCPExecution" => "PermissionRequest",
-        "afterShellExecution" | "afterMCPExecution" => "PostToolUse",
-        "sessionStart" => "SessionStart",
-        "sessionEnd" => "SessionEnd",
-        "afterAgentResponse" => "Stop",
-        other => other,
-    }
+    table::row(provider).event(event)
 }
 
 fn output_json(provider: &str, event: &str, answer: &str) -> Option<String> {
-    match provider {
-        "claude" => decision_json(answer),
-        // Qwen Code reads the same answer as Codex, and has no use for more:
-        // asked to interrupt as well, it goes on all the same.
-        "codex" | "qwen" => codex_decision_json(event, answer),
-        "cursor" => cursor_decision_json(event, answer),
-        "opencode" => opencode_decision_json(event, answer),
+    match table::row(provider).answer {
+        Answer::Claude => decision_json(answer),
+        Answer::Plain => codex_decision_json(event, answer),
+        Answer::Cursor => cursor_decision_json(event, answer),
+        Answer::Plugin => opencode_decision_json(event, answer),
         // An agent that is only shown is never answered, whatever came back.
-        _ => None,
+        Answer::Shown | Answer::Word => None,
     }
 }
 
@@ -1182,7 +1144,6 @@ fn prepare(
         .filter(|s| !s.is_empty())
         .unwrap_or(arg_event);
     let mut event = event_name(provider, &source_event).to_string();
-    map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
 
     if let Some(agent) = agent_name(provider) {
         map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
@@ -1192,91 +1153,19 @@ fn prepare(
     if let Some(name) = shown_only {
         map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
     }
-    // Claude Code's Monitor runs its command in the shell, and a rule for Bash counts for it
-    // there: so it does here, and it is scored and kept like one.
-    if provider == "claude"
-        && map.get("tool_name").and_then(|v| v.as_str()) == Some("Monitor")
-        && map.get("tool_input").and_then(|i| i.get("command")).is_some_and(serde_json::Value::is_string)
-    {
-        map.insert("tool_name".into(), serde_json::Value::String("Bash".into()));
-    }
-    if provider == "gemini" {
-        if agents::gemini_permission(map) {
-            event = "PermissionRequest".to_string();
-            map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
-        }
-        agents::gemini_tool_names(map);
-    }
-    // Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
-    if provider == "qwen" {
-        agents::gemini_tool_names(map);
-        // Its own questions and plans want more than a yes: it asks them itself.
-        let tool = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or_default();
-        if matches!(tool, "ask_user_question" | "exit_plan_mode") {
-            map.insert("nobi_agent".into(), serde_json::Value::String("Qwen".into()));
-        }
-    }
-    if provider == "copilot" {
-        event = agents::copilot_event(map, event);
-        map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
-    }
-    // OpenCode's plugin says whether it takes the app's words: one from before it
-    // did doesn't, and would lose them.
-    let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || provider != "opencode";
-    // …and whether OpenCode can be made to ask about a call (2 can, 1 can't).
-    if map.remove("asks").and_then(|v| v.as_bool()) == Some(true) && provider == "opencode" {
+    // Nobi's plugins say whether they take the app's words: one from before they did
+    // doesn't, and would lose them.
+    let plugin = table::row(provider).answer == Answer::Plugin;
+    let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || !plugin;
+    // …and whether the agent can be made to ask about a call (OpenCode 2 can, 1 can't).
+    if map.remove("asks").and_then(|v| v.as_bool()) == Some(true) && plugin {
         map.insert("nobi_can_ask".into(), serde_json::Value::Bool(true));
     }
-    if provider == "cursor" {
-        if !map.contains_key("session_id") {
-            if let Some(id) = map
-                .get("conversation_id")
-                .and_then(|v| v.as_str())
-                .or_else(|| map.get("generation_id").and_then(|v| v.as_str()))
-            {
-                map.insert("session_id".into(), serde_json::Value::String(id.to_string()));
-            }
-        }
-        if !map.contains_key("cwd") {
-            if let Some(cwd) =
-                map.get("workspace_roots").and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str())
-            {
-                map.insert("cwd".into(), serde_json::Value::String(cwd.to_string()));
-            }
-        }
-        match source_event.as_str() {
-            "beforeShellExecution" | "afterShellExecution" => {
-                map.insert("tool_name".into(), serde_json::Value::String("Bash".into()));
-                if let Some(command) = map.get("command").cloned() {
-                    map.insert("tool_input".into(), serde_json::json!({"command": command}));
-                }
-            }
-            "beforeMCPExecution" | "afterMCPExecution" => {
-                let server = map.get("mcp_server_name").and_then(|v| v.as_str()).unwrap_or("cursor");
-                let tool = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or("tool");
-                map.insert("tool_name".into(), serde_json::Value::String(format!("mcp__{server}__{tool}")));
-                if let Some(input) = map
-                    .get("tool_input")
-                    .and_then(|v| v.as_str())
-                    .and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok())
-                {
-                    map.insert("tool_input".into(), input);
-                }
-            }
-            _ => {}
-        }
-    }
-    // Antigravity and OpenCode speak their own shapes: an event Nobi has no
-    // name for is not relayed at all.
-    let reshaped = match provider {
-        // Nobi's own question whether the way is open has no name there, either.
-        _ if source_event == PING => None,
-        "antigravity" => Some(agents::antigravity_event(map, &source_event)),
-        "opencode" => Some(agents::opencode_event(map, &source_event)),
-        _ => None,
-    };
-    if let Some(named) = reshaped {
-        event = named?.to_string();
+    // An event the island has no name for is not relayed at all. Nobi's own question
+    // whether the way is open has no name with an agent, either.
+    if source_event != PING {
+        let row = table::row(provider);
+        event = (row.read)(row, map, &source_event)?;
         map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
     }
 
