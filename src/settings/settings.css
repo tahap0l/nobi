@@ -943,14 +943,18 @@ code.path,
 /* ── Claude Code and the other agents ─────────────────────────────────────── */
 
 /* Two agents side by side; one with more to say has the line to itself. */
-.agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: var(--s-3); }
-.agent-card { display: flex; flex-direction: column; padding: 18px 18px 16px 20px; }
+.agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: var(--s-4); }
+.agent-card { position: relative; display: flex; flex-direction: column; padding: 18px 24px 16px; }
 .agent-card.wide,
-.agent-card:only-child { grid-column: 1 / -1; }
+.agent-card:only-child,
+.agent-card.wide + .agent-card:last-child { grid-column: 1 / -1; }
 .agent-card .card-head { margin-bottom: 11px; }
 .agent-card .pill-row { gap: 6px; margin-bottom: 0; }
 .agent-card > .pill-row + .row { margin-top: 14px; }
 .agent-card > .row + .btn-row { padding-top: 5px; }
+/* With the whole width to itself it says how it stands at the end of its first line, as the rows below do. */
+:is(.agent-card.wide, .agent-card.wide + .agent-card:last-child) > .pill-row { position: absolute; top: 18px; right: 24px; }
+:is(.agent-card.wide, .agent-card.wide + .agent-card:last-child) > .card-head { min-height: 34px; padding-right: 240px; }
 .agent-card > .btn-row { margin-top: auto; padding-top: 15px; }
 .agent-card .btn .ico { transition: transform var(--d-state); }
 .agent-card .btn.open .ico { transform: rotate(180deg); }
@@ -976,7 +980,7 @@ code.path,
 .tool-form .field-row > .input { min-width: 0; }
 .tool-form .input { width: 100%; }
 .tool-form > .btn { margin-bottom: 4px; }
-.agent-card.there .agent-mark { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
+.agent-card.there .agent-mark:not(:has(.file)) { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
 /* A picture has a ground and corners of its own. */
 .agent-mark:has(> .app-mark) { border-radius: 0; background: none; }
 .modal .notice + .diff-head { margin-top: 14px; }
