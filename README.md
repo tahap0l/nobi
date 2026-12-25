@@ -88,18 +88,21 @@ covered.
 
 ## Agents
 
-Nine agents show their sessions on the island. Six of them can be answered there; three ask in their own window.
+Twenty-four agents show their sessions on the island. Nineteen of them can be answered there; five ask in their own
+window.
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
 | **Claude Code** | Sessions, prompts and tool activity | Permission requests, questions and plans, with the full risk review |
 | **Codex** | Sessions, prompts and tool calls | The permission requests its hooks support |
 | **Cursor** (its agent is now called Grok Build) | Sessions and prompts | Shell and MCP requests |
-| **Qwen Code**, **Copilot CLI**, **OpenCode** | Sessions, prompts and tool calls | Permission requests |
-| **Gemini CLI**, **Antigravity**, **Amp** | Sessions, prompts and tool calls | Nothing: each asks in its own window |
+| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Qoder**, **Kiro**, **Devin CLI** | Sessions, prompts and tool calls | Permission requests |
+| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Factory Droid** | Sessions, prompts and tool calls | What Nobi stops before it runs |
+| **Gemini CLI**, **Grok Build CLI**, **Auggie**, **Antigravity**, **Amp** | Sessions, prompts and tool calls | Nothing: each asks in its own window |
 
 All of them but Cursor, Antigravity and Amp also read what you write to them on the island while they work, and
-can be stopped there. The guide says [what to expect of each](docs/install.md#other-agents-optional), and how
+can be stopped there. Most were tried with the real program; the last ones to come, Qoder, Kiro, Devin CLI, Factory
+Droid and Auggie, are done by their makers' documents. The guide says [what to expect of each](docs/install.md#other-agents-optional), and how
 [any other tool](docs/install.md#any-other-tool) can show its sessions.
 
 ## Mascots

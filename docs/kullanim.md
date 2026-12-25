@@ -179,8 +179,8 @@ de:
   sıradakini onaylayamaz. Adada bir şey yazarken gelen kart da sen ara verene kadar bekler.
 - **Reddet** isteği geri çevirir ve Claude'a söyler; Claude başka bir yoldan devam eder. Yanındaki ok,
   birlikte gidecek hazır gerekçeleri (Ayarlar → Kurallar'dan düzenlenir) ve **Reddet ve Claude'u durdur**'u
-  açar; bu ikincisi Claude'un turunu da bitirir, Claude seni bekler. Codex, Cursor ve Qwen Code bir retle
-  durdurulamaz, onların kartları yalnızca gerekçeleri sunar.
+  açar; bu ikincisi Claude'un turunu da bitirir, Claude seni bekler. Codex, Cursor ve Qwen Code gibi bazı
+  ajanlar bir retle durdurulamaz, onların kartları yalnızca gerekçeleri sunar.
 - **Bu oturumda … için tekrar sorma** yalnızca otomatik izin tavanının izin verdiği yerde çıkar: varsayılan
   tavanda DÜŞÜK için, *DÜŞÜK + ORTA* tavanında DÜŞÜK ve ORTA için; tavan kapalıyken hiç çıkmaz. Kutu neyi
   kapsadığını söyler: tam olarak bu komut, bu dosyadaki değişiklikler, bu adres ya da aynı argümanlarla bu
@@ -272,11 +272,10 @@ yazımı gibi değerlendirilir.
 - **Geri gelmeyecek olan:** diski biçimlendirmek ya da üzerine yazmak (`diskutil erase…`, `wipefs -a`,
   `zpool destroy`); bir WSL dağıtımını (`wsl --unregister`), ev dizinini, bir sürücüyü ya da kökü silmek; bir
   GitHub deposunu silmek ya da herkese açmak.
-- **Ajanlarının başındaki nöbet:** Claude Code'un izin ya da hook ayarlarını, Codex'in ve Cursor'un hook
-  ayarlarını, Gemini CLI'nin ya da Qwen Code'un ayarlarını, Copilot CLI'nin hook klasörünü, Antigravity'nin
-  `hooks.json` dosyasını ya da Amp'in ya da OpenCode'un eklenti klasörünü değiştirmek; yazma işini hangi komut
-  yaparsa yapsın, Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek; Nobi'nin hook'larını
-  kaldırmak (`nobi --remove-hooks`).
+- **Ajanlarının başındaki nöbet:** Claude Code'un izin ya da hook ayarlarını, ya da başka bir ajanın hook'larını
+  veya eklentilerini tuttuğu dosyayı ya da klasörü değiştirmek; yazma işini hangi komut yaparsa yapsın, Nobi'nin
+  kendi dosyalarını, programlarını ya da relay'ini değiştirmek; Nobi'nin hook'larını kaldırmak
+  (`nobi --remove-hooks`).
 
 **YÜKSEK komutlar**
 
@@ -357,9 +356,8 @@ yazımı gibi değerlendirilir.
 kuralları tetiklemez.
 
 - **KRİTİK:** Claude Code ayar dosyaları (`~/.claude` içinde ya da `CLAUDE_CONFIG_DIR`'in gösterdiği
-  klasörde), Codex'in ve Cursor'un hook dosyaları, Gemini CLI'nin ve Qwen Code'un `settings.json` dosyaları,
-  Copilot CLI'nin hook klasöründeki dosyalar, Antigravity'nin `hooks.json` dosyası, Amp'in ve OpenCode'un
-  eklenti klasörleri, Nobi'nin kendi dosyaları ve `~/.ssh` altındaki her şey.
+  klasörde), öteki ajanların hook'larını ve eklentilerini tuttuğu dosya ve klasörler, Nobi'nin kendi dosyaları
+  ve `~/.ssh` altındaki her şey.
 - **YÜKSEK:** Claude Code hook, agent, komut, skill ve eklentileri (Gemini CLI'nin ve Qwen Code'un komut ve
   eklentileri, bir projenin `.opencode` ya da `.amp` eklentileri ve `.github/hooks` da), `.mcp.json`, git
   hook'ları ve git ayarı, kabuk profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır
@@ -623,8 +621,8 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
 
 - **Ne kadar süre:** 7 gün; istersen 1, 30 ya da **Kapalı**. Hepsi birlikte en çok 1 GB yer tutar, dolunca en
   eskiler gider.
-- **Kimin sildikleri:** Claude Code'un, Codex'in, Qwen Code'un, Gemini CLI'nin, Copilot CLI'nin ve OpenCode'un
-  her komutu; Cursor'un da Nobi'ye sorulan komutları. Nobi'nin çalışıyor olması gerekir; duraklatılmış olması
+- **Kimin sildikleri:** Antigravity ve Amp dışındaki ajanlarının her komutu; Cursor'un ve Kiro'nun yalnız Nobi'ye
+  sorulan komutları. Nobi'nin çalışıyor olması gerekir; duraklatılmış olması
   fark etmez.
 - **Saklanmayanlar:** yeniden kurulanlar ve derlenenler (`node_modules`), geçici klasördekiler; bir betiğin
   kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; başka bir
@@ -658,8 +656,8 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
   öteki ajanlarda ve Claude Code'da `/` ile başlayan bir mesajda böyledir, çünkü bir eklenti komut başlatamaz.
 - **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır; ajan sonra bir sonraki
   mesajını bekler. tmux'taki ya da kitty'deki Claude Code ise, Esc'e basmışsın gibi, bir komutun ortasında
-  bile hemen durur. Codex'e ve Copilot CLI'ye yalnızca durması söylenebilir; durana kadar her adımları
-  reddedilir.
+  bile hemen durur. Codex'e, Copilot CLI'ye ve [bazı başkalarına](kurulum.md#diğer-ajanlar-isteğe-bağlı)
+  yalnızca durması söylenebilir; durana kadar her adımları reddedilir.
 - **Çalışan bütün ajanları durdurmak için** adanın üstündeki kırmızı düğmeye bas, üç saniye içinde bir daha
   bas. Tepsi menüsünde de **Bütün ajanları durdur** var; kısayolu **Ayarlar → Kısayollar**'dadır, sen seçene
   kadar boştur.
@@ -1191,7 +1189,7 @@ klasöründeki, Linux'ta `~/.local/state/nobi` altındaki bir Unix soketi.
 - **Bir çağrıdan sonra ve tur biterken** bir kez daha sorar. Adada yazdığın mesaj ajana böyle ulaşır;
   durmasını istediğini de böyle duyar.
 
-Diğer ajanlar da kendi hook'larıyla, OpenCode ve Amp küçük bir eklentiyle, aynı relay'i kullanır.
+Diğer ajanlar da kendi hook'larıyla, bazıları küçük bir eklentiyle, aynı relay'i kullanır.
 
 ### Kimse cevap vermezse
 
@@ -1210,7 +1208,7 @@ başka türlü olan yerler tabloda.
 | Kimse cevap vermiyor | Süre dolmadan yirmi saniye önce ada bunu bir kez daha söyler. Nobi **108 sn**, relay **110 sn** sonra bırakır (hook 120 sn ile kayıtlıdır). Ardından Claude Code terminalde sorar. |
 | İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan kart adadan hemen kalkar; geçmişte **Başka yerde yanıtlandı** yazar. |
 | Qwen Code | Bir hook'u en çok **60 sn** bekler; ada bu yüzden 55 sn sonra bırakır, Qwen kendi penceresinde sorar. |
-| Frenin beklettiği Codex, Copilot CLI ya da OpenCode | **108 sn** cevapsız kalan çağrı reddedilir, ajana önce sana sorması söylenir. Başka kimse sormayacağı için bunlardan kırka kadarı sırada bekler. Ada kartı gösteremiyorsa, Nobi duraklatılmış ya da kapalıysa çağrı devam eder. |
+| Frenin beklettiği, yoksa sormayacak olan bir ajan | **108 sn** cevapsız kalan çağrı reddedilir, ajana önce sana sorması söylenir. Başka kimse sormayacağı için bunlardan kırka kadarı sırada bekler. Ada kartı gösteremiyorsa, Nobi duraklatılmış ya da kapalıysa çağrı devam eder. |
 | Cursor cevap alamıyor | Sana kendisi sorar. Yalnızca, sana sorulup da izin vermediğin bir MCP çağrısı reddedilir, çünkü Cursor onu Auto-review modunda yapardı. Relay hiç çalışamıyorsa, örneğin klasörü silindiyse, Cursor hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
 | Claude masaüstü uygulaması | Nobi orada uygulamanın kendi denetiminden önce sorar; Claude'daki kurallarının zaten izin verdikleri de bekler, en çok **108 sn**. Böyle bir oturumu başında kimse olmadan bırakmadan önce Nobi'yi duraklat ([ayrıntısı](kurulum.md#claude-masaüstü-uygulamasında-komutlar-adayı-bekliyor)). Plan modunda hiçbir komutu ve düzenlemeyi bekletmez; Claude'un soruları ve planı yine adaya gelir. |
 

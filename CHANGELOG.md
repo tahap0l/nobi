@@ -11,8 +11,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
 
+### New
+
+- **Fifteen more agents** on the island: Kilo Code, MiMo Code, Pi, ZCode, CodeBuddy Code, Grok Build CLI, Kimi Code,
+  Mistral Vibe, Command Code, Goose, Qoder, Kiro, Devin CLI, Factory Droid and Auggie. Connect them under **Settings →
+  Agents**, which now shows the ones on this computer first and folds the rest away. How far Nobi reaches with each
+  is [in the guide](docs/install.md#other-agents-optional); ten were tried with the real program, the last five are
+  made by their makers' documents.
+- **Any other tool with Claude Code's hooks** can be connected as well: a name, its settings file, the same reviewed
+  diff. It shows on the island and is never answered.
+
 ### Fixed
 
+- **Grok's sessions carry Grok's name.** Grok Build runs the hooks in Claude Code's settings by itself, so its sessions
+  came up as Claude Code's. The same goes for Devin and Cursor's app.
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way

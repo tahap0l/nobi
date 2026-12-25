@@ -88,8 +88,8 @@ Fixes land in the latest release only. Please update before reporting.
 ### What Nobi is
 
 Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
-otherwise ask about in a terminal — and those of Codex, Cursor, Qwen Code, Copilot CLI and OpenCode,
-as far as their hooks allow; Gemini CLI's it only shows — scores each one with a set of heuristics, and
+otherwise ask about in a terminal — and those of the other agents as far as their hooks allow
+([which can be answered](docs/install.md#other-agents-optional); the rest it only shows) — scores each one with a set of heuristics, and
 passes your decision back. What an agent would run without asking, it stops and asks about when it can't
 be undone, again as far as that agent lets a hook go. It runs as you, on your machine. It decides on its
 own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
@@ -462,15 +462,20 @@ the turn once the step that runs is done: it is no emergency brake, and a batch 
 agent's own clicks aren't physical ones, so on Windows and macOS they can't press Nobi's Allow; on Linux
 HIGH and CRITICAL are approved in the terminal anyway.
 
-**The other agents get the same brake, as far as each lets a hook go.** Gemini CLI and Qwen Code can be
-made to ask in their own window. Qwen Code, Copilot CLI, OpenCode and, where it was told never to ask,
-Codex wait while the island asks (`src-tauri/src/agents.rs`); the answer there is the decision, so the same
+**The other agents get the same brake, as far as each lets a hook go** ([a table](docs/install.md#other-agents-optional)
+says how far; `src-tauri/src/agents.rs` has it as code). Some can be made to ask in their own window, others wait
+while the island asks, a few of them only where they were told never to ask; the answer there is the decision, so the same
 levels, holds and physical clicks apply to it as to any request. When nobody answers, or forty such calls
 wait already, an agent that would have made the call without a word is refused it; when Nobi is paused or
 closed or can't show the card, the call goes on. On Linux, where the island may not approve a hold, a HIGH
-or CRITICAL call of Codex, Copilot CLI or OpenCode 1 isn't held: the agent decides, and the history says
-that it ran. OpenCode 2 is made to ask in its own window there. A rule of yours that
-denies is enforced for all of them, everywhere.
+or CRITICAL call of an agent that can't be made to ask itself (Codex, Copilot CLI and OpenCode 1 among them)
+isn't held: the agent decides, and the history says that it ran. A rule of yours that denies is enforced for all
+of them but Antigravity and Amp, and with Kiro in what it asks about.
+
+**An agent on another's hooks goes by its own name.** Grok Build and Devin run the hooks in Claude Code's
+`settings.json` as if they were theirs, and so may Cursor's app. The relay tells them apart by what only they send
+(`hook/src/foreign.rs`), answers in the words that agent takes, and says nothing where that agent has Nobi's hooks
+of its own. What isn't recognised is handled as Claude Code's.
 
 #### What can steer an agent
 
@@ -693,8 +698,8 @@ is left), in which case the Windows uninstaller keeps the relay in place and tel
 (`settings.json` or `settings.local.json` in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names —
 when Nobi sees that variable, and whenever a command spells `$CLAUDE_CONFIG_DIR` out), or the files the
 other agents have their hooks in (`hooks.json` of Codex, Cursor and Antigravity, Codex's `config.toml`,
-Cursor's CLI settings, `settings.json` of Gemini CLI and Qwen Code, Copilot CLI's hooks folder, your own
-plugins of OpenCode and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
+Cursor's CLI settings, the settings and hooks folders of all the others, your own plugins of OpenCode, its
+relatives, Pi, Goose and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
 plugins or `.mcp.json`, in a project or beside those settings, is HIGH, and so are git's hooks and
 settings. What runs as a folder is opened or a commit is made by way of another tool (`.envrc`, a VS
 Code task, the settings of pre-commit and lefthook) is MEDIUM. The same goes for Nobi itself, on all
@@ -860,8 +865,8 @@ every account.
 **Decisions made somewhere else.** What an agent lets through by itself meets only the brake. Anything below
 the level you set, and everything while Nobi is paused or closed, runs without a person having seen it.
 Codex runs what it doesn't ask about in its own sandbox, and unless you told it never to ask, the brake
-leaves that to it; Cursor, Antigravity and Amp have no brake; and on Linux it can't ask about a HIGH or
-CRITICAL call of Codex, Copilot CLI or OpenCode 1. An answer given in the terminal (after **Hand to
+leaves that to it; Cursor, Kiro, Devin CLI, Auggie, Antigravity and Amp have no brake; and on Linux it can't ask
+about a HIGH or CRITICAL call of an agent that has no question of its own. An answer given in the terminal (after **Hand to
 terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be approved
 there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls the app's allow
 list would have let through wait for the island too, but for steps on the screen below MEDIUM; in plan mode

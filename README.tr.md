@@ -87,17 +87,20 @@ Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs
 
 ## Ajanlar
 
-Dokuz ajanın oturumları adada görünür. Altısını oradan cevaplarsın, üçü kendi penceresinde sorar.
+Yirmi dört ajanın oturumları adada görünür. On dokuzunu oradan cevaplarsın, beşi kendi penceresinde sorar.
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |
 | **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
 | **Codex** | Oturumlar, mesajlar ve araç çağrıları | Hook'larının desteklediği izin istekleri |
 | **Cursor** (ajanının adı artık Grok Build) | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
-| **Qwen Code**, **Copilot CLI**, **OpenCode** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
-| **Gemini CLI**, **Antigravity**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
+| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Qoder**, **Kiro**, **Devin CLI** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
+| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Factory Droid** | Oturumlar, mesajlar ve araç çağrıları | Nobi'nin çalışmadan durdurdukları |
+| **Gemini CLI**, **Grok Build CLI**, **Auggie**, **Antigravity**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
 
-Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. [Hangisinden
+Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. Çoğu gerçek
+programla denendi; en son gelen Qoder, Kiro, Devin CLI, Factory Droid ve Auggie ise yapımcılarının belgelerine göre
+yazıldı. [Hangisinden
 ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
 aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüneceği kılavuzda yazıyor.
 

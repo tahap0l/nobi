@@ -323,8 +323,9 @@ src-tauri/src/
   quiet.rs · call.rs   when nothing may pop up, sound or speak: do not disturb, quiet hours, a full screen, a call
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
-  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
-                       (the last two through a plugin of ours, src-tauri/plugins/)
+  agent_hooks.rs       the same for every other agent (agent_hooks/table.rs: a row each; agent_hooks/lines.rs: those
+                       with a TOML file; Amp, OpenCode, its relatives and Pi through a plugin of ours, src-tauri/plugins/)
+                       and for the user's own tools
   jsonc.rs             JSON with comments: read, and changed without touching them
   found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            a new Claude Code session in the user's own terminal
