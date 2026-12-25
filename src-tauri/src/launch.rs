@@ -634,8 +634,14 @@ pub async fn launch_pick_folder(app: AppHandle, start: Option<String>) -> Option
     if let Some(dir) = start.filter(|d| valid_folder(d)).or_else(home) {
         dialog = dialog.set_directory(dir);
     }
-    let picked = crate::chosen(|then| dialog.pick_folder(then)).await?.to_string_lossy().into_owned();
+    let picked = its_project(crate::chosen(|then| dialog.pick_folder(then)).await?).to_string_lossy().into_owned();
     valid_folder(&picked).then_some(picked)
+}
+
+/// GTK's picker puts `.git` behind a path that is typed: git's own folder stands for the project it is in.
+fn its_project(folder: PathBuf) -> PathBuf {
+    let of = folder.parent().filter(|_| folder.file_name().is_some_and(|name| name == ".git"));
+    of.map(Path::to_path_buf).unwrap_or(folder)
 }
 
 #[cfg(test)]
@@ -749,6 +755,15 @@ mod tests {
         #[cfg(windows)]
         assert!(!valid_folder(r"\\server\share\project"), "a network path is never touched");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn git_s_own_folder_stands_for_its_project() {
+        for (picked, project) in
+            [("/src/shop/.git", "/src/shop"), ("/src/shop", "/src/shop"), ("/srv/shop.git", "/srv/shop.git")]
+        {
+            assert_eq!(its_project(picked.into()), Path::new(project));
+        }
     }
 
     #[test]

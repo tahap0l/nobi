@@ -28,6 +28,7 @@ import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
 
 export interface AssistantActions {
   back(): void;
+  collapse(): void;
   openAssistant(): void;
   togglePause(): void;
   toggleDnd(): void;
@@ -542,7 +543,9 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     if (ok !== null) actions.react(ok ? "approve" : "surprised");
     if (ok) setInput("");
     paintSend();
-    if (ok && !stays) window.setTimeout(() => { if (onScreen() && !draft && !busy) actions.back(); }, STARTED_MS);
+    if (!ok || stays) return;
+    // With no session there yet, there is nothing to go back to but the word to start one.
+    window.setTimeout(() => { if (onScreen() && !draft && !busy) State.sessions.length ? actions.back() : actions.collapse(); }, STARTED_MS);
   };
 
   /**

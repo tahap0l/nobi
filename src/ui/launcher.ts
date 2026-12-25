@@ -3,6 +3,7 @@
 // one press or one key away. Rust starts it in the user's terminal (src-tauri/src/launch.rs).
 
 import { IslandBridge, onEvent } from "../core/bridge";
+import { First } from "../core/first";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import {
   comesAlong, idleTrees, readHabits, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
@@ -257,7 +258,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     refocus(project, [
       ...list.map((path, i) =>
         chip({ key: path, text: labels.get(path) ?? path, title: path, on: path === folder, digit: String(i + 1), press: () => chooseFolder(path) })),
-      h("button", { type: "button", class: "asst-chip", title: t("as.otherFolderTitle"), "data-key": "other", onclick: () => void pickFolder() }, t("as.otherFolder")),
+      h("button", { type: "button", class: "asst-chip", title: t("as.otherFolderTitle"), "data-key": "other", onclick: () => void pickFolder() }, t(list.length ? "as.otherFolder" : "as.anyFolder")),
     ]);
   }
 
@@ -427,6 +428,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
       store(KEYS.folders, JSON.stringify(folders));
       store(KEYS.agent, its.id);
       settled();
+      // Whoever has just come knows how it goes on now.
+      First.note("next");
       [where, changesToo] = [null, false];
       const name = folderLabels([in_]).get(in_) ?? in_;
       const own = began?.tree ?? (typeof to === "object" ? at?.left.find((it) => it.path === to.path)?.name : undefined);

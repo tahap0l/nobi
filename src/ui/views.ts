@@ -3178,6 +3178,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
         "assistant",
         buildAssistant({
           back: () => actions.back(),
+          collapse: () => actions.collapse(),
           openAssistant: () => actions.openAssistant(),
           togglePause: () => actions.togglePause(),
           toggleDnd: () => actions.toggleDnd(),
