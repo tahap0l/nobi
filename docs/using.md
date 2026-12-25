@@ -749,9 +749,10 @@ changed what its tools say.
 agent** while none runs. Write what it is to do and press Enter: your terminal opens with the agent, and what you
 wrote is its first message. It is never read as a command, or as an option of the agent's program.
 
-- **Who does it, and where,** stands below, as you left it last time: the agents on your computer (Claude Code,
-  Codex, Gemini CLI, Cursor's, OpenCode, Copilot CLI, Qwen Code and Amp), and the projects of your sessions. While
-  you hold `Ctrl` (`⌘` on a Mac) the agents show their digits, with `Alt` the projects.
+- **Who does it, and where,** stands below, as you left it last time: those of these fifteen that are on your
+  computer (Claude Code, Codex, Gemini CLI, Cursor's, OpenCode, Copilot CLI, Qwen Code, Amp, Grok Build, Goose, Kilo
+  Code, Pi, Mistral Vibe, CodeBuddy Code and Command Code), and the projects of your sessions. While you hold `Ctrl`
+  (`⌘` on a Mac) the agents show their digits, with `Alt` the projects.
 - **Files** go along: drop them on the box, paste a picture, or press the paper clip.
 - **Each in a worktree of its own.** Where the project is a git repository, an agent gets
   [a copy of it](https://git-scm.com/docs/git-worktree) to work in, on a branch of its own that begins with the

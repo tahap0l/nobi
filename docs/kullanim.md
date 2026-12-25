@@ -756,9 +756,10 @@ sor** sana bir cevap getirir.
 **Ajan başlat** ile başlar. Ne yapacağını yaz, Enter'a bas: terminalin ajanla açılır, yazdığın da ilk mesajı olur. O
 mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak okunmaz.
 
-- **Kimin, nerede çalışacağı** altta, son bıraktığın gibi durur: bilgisayarındaki ajanlar (Claude Code, Codex, Gemini
-  CLI, Cursor'unki, OpenCode, Copilot CLI, Qwen Code ve Amp) ve oturumlarının projeleri. `Ctrl`'yi (Mac'te `⌘`) basılı
-  tutunca ajanların, `Alt`'ı basılı tutunca projelerin rakamları görünür.
+- **Kimin, nerede çalışacağı** altta, son bıraktığın gibi durur: şu on beş ajandan bilgisayarında olanlar (Claude Code,
+  Codex, Gemini CLI, Cursor'unki, OpenCode, Copilot CLI, Qwen Code, Amp, Grok Build, Goose, Kilo Code, Pi, Mistral Vibe,
+  CodeBuddy Code ve Command Code) ve oturumlarının projeleri. `Ctrl`'yi (Mac'te `⌘`) basılı tutunca ajanların, `Alt`'ı
+  basılı tutunca projelerin rakamları görünür.
 - **Dosyalar** mesajla birlikte gider: kutunun üstüne bırak, bir resmi yapıştır ya da ataşa bas.
 - **Her birine kendi worktree'si.** Proje bir git deposuysa ajan, projenin
   [kendine ait bir kopyasında](https://git-scm.com/docs/git-worktree) çalışır: senin bulunduğun commit'ten ayrılan,

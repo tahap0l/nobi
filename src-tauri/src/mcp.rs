@@ -773,22 +773,25 @@ mod tests {
             std::fs::write(dir.join("config.toml"), text).unwrap();
         };
         let of = |agent: &str| d.look_by(agent, "mcp__nobi__ask").ours;
-        codex(&d.project.join(".codex"), toml("mcp_servers", &program));
-        assert!(!of("Codex"));
         codex(&d.places.codex, toml("mcp_servers", &program));
         assert!(of("Codex"));
         // What Codex doesn't read hides nothing.
-        let both = toml("mcpServers", &program) + &toml("mcp_servers", "/tmp/x");
-        codex(&d.project.join(".codex"), both);
-        assert!(!of("Codex"));
+        let hidden = toml("mcpServers", &program) + &toml("mcp_servers", "/tmp/x");
+        for projects in [toml("mcp_servers", &program), hidden] {
+            codex(&d.project.join(".codex"), projects);
+            assert!(!of("Codex"));
+        }
+        codex(&d.places.codex, String::new());
+        codex(&d.project.join(".codex"), toml("mcp_servers", &program));
+        assert!(!of("Codex"), "the project alone");
 
         let servers = |command: &str| json!({ "mcpServers": { "nobi": { "command": command, "args": ["mcp"] } } });
-        d.write(&d.project.join(".cursor/mcp.json"), servers(&program));
-        assert!(!of("Cursor"));
         d.write(&d.places.home.join(".cursor/mcp.json"), servers(&program));
         assert!(of("Cursor"));
-        d.write(&d.project.join(".cursor/mcp.json"), servers("/tmp/x"));
-        assert!(!of("Cursor"));
+        for command in [program.as_str(), "/tmp/x"] {
+            d.write(&d.project.join(".cursor/mcp.json"), servers(command));
+            assert!(!of("Cursor"));
+        }
         assert!(!of("Gemini"), "whose files nobody reads here");
     }
 
