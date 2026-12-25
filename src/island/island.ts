@@ -4,11 +4,10 @@
 
 import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
-import { cone } from "../baykus/lantern";
 import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
-import { Spring, Tracked, clamp } from "../core/anim";
+import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
@@ -28,6 +27,7 @@ import { cardFileName, type CardModel } from "../core/recap-card";
 import { Murmur } from "../core/murmur";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
+import { D } from "../core/tempo";
 import { TICK_MS } from "../core/edit-ticker";
 import { needsHold,
   State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
@@ -35,7 +35,7 @@ type Approval } from "../core/state";
 import { Update } from "../core/update";
 import { getLang, isWayland } from "../i18n/core";
 import { placed, t } from "../i18n/island";
-import { h } from "../ui/dom";
+import { h, icon } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
@@ -43,14 +43,16 @@ import { canStopNow } from "../ui/tell";
 import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
-import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
+import { buildViews, canStop, type Farewell, type ViewActions, type ViewHost } from "../ui/views";
 import { Hand, type IslandAt } from "./carry";
+import { EdgeClock, edgeOf } from "./edge";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
+import { Light } from "./light";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
+  OWL_OVERHANG, PILL_LINE, PILL_MIN, PILL_SMALL, VIEW_LEFT, VIEW_MIDDLE, corners, islandSize, isTall, owlPlacement, reaches, rowIn, seatOf, setMascotScale, sitsAt, toTell,
 } from "./layout";
 import { Trial } from "./trial";
 import { form, gives, isOut, isShy, type Below, type Form } from "./way";
@@ -96,6 +98,10 @@ const SETTINGS_SOON_MS = 1_500;
 const CALLED_MS = 1_200;
 /** The open island says for so many seconds that it is about to fold. */
 const FOLDS_IN_S = 4;
+/** A third lower: a yes to something CRITICAL is no light matter. */
+const LOWER = 0.8;
+/** Of what a view is about the light looks for the middle of so much (px), if it is taller. */
+const LIT_H = 180;
 /** Nowhere near the island. */
 const OUT = 9999;
 /** The mascot goes on writing along for this long after the user's last letter. */
@@ -113,9 +119,15 @@ function onTheWay(v: number, moving: boolean, both = 1): number {
   return Math.round(v * ratio) / ratio;
 }
 
-/** The mascot's position and size springs (Spring's defaults). */
-const OWL_RESPONSE = 0.5;
-const OWL_DAMPING = 0.72;
+/**
+ * How the island moves (`Tracked.springTo`: response in seconds, damping). Opening, the width leads and the height comes
+ * a beat later, both without a swing to be seen, and the mascot lands with them. Folding, all of it goes by one curve:
+ * the mascot first, which would hang out of the island otherwise, then the height, then the width.
+ */
+const [WIDTH, HEIGHT, MASCOT] = [[0.38, 0.86], [0.44, 0.9], [0.38, 0.82]] as const;
+const [FOLD_WIDTH_MS, FOLD_HEIGHT_MS, FOLD_CORNER_MS, FOLD_MASCOT_MS] = [360, 270, 320, 240];
+/** Opening, the mascot stays on the pill until its words are as good as gone: it would run over them. */
+const WORDS_FIRST_MS = 50;
 
 export class Island {
   readonly fsm = new IslandStateMachine();
@@ -170,9 +182,6 @@ export class Island {
   /** Where the mascot stands: the light round it, the floor, and what it is up to. */
   private stage!: HTMLElement;
   private stageCaption!: HTMLElement;
-  /** Its beam, and the colour that was last painted in. */
-  private beam = h("canvas", { class: "stage-beam" });
-  private beamIn = "";
   private greetingCanvas!: HTMLCanvasElement;
   private wakeStrip!: HTMLElement;
   private compact!: Pill;
@@ -188,9 +197,23 @@ export class Island {
   private width = new Tracked(HIDDEN_W);
   private height = new Tracked(0);
   private radius = new Tracked(COMPACT_CORNER);
-  private owlX = new Spring(26, OWL_RESPONSE, OWL_DAMPING);
-  private owlY = new Spring(12, OWL_RESPONSE, OWL_DAMPING);
-  private owlSize = new Spring(8, OWL_RESPONSE, OWL_DAMPING);
+  private owlX = new Tracked(26);
+  private owlY = new Tracked(12);
+  private owlSize = new Tracked(8);
+  /** Until when the mascot stays where it is, whether it goes by the folding's curve, and since when (performance.now()). */
+  private owlWaits = 0;
+  private owlFolds = false;
+  private foldsSince = 0;
+  private light!: Light;
+  /** On the pill: how much time is left for the request that waits. */
+  private readonly edge = new EdgeClock();
+  /** So far to the right of the island's own corner lies what it holds, while it isn't as wide as that. */
+  private off = 0;
+  /**
+   * The card that was just answered is still up, as a picture: until when (performance.now()), what the light falls on and
+   * in which colour, and whether a click here answered it.
+   */
+  private leaves: { until: number; what: string; lamp: string; here: boolean } | null = null;
 
   private greeting = new OwlGreeting();
 
@@ -493,6 +516,8 @@ export class Island {
         this.ensureRunning();
       },
       react: (e) => this.react(e),
+      finished: (head, colour) => this.takesBack(head, colour),
+      holds: (done, what) => this.holds(done, what),
       refreshQuiet: () => this.refreshQuiet(),
       saveRecap: (model, week) => void this.saveRecap(model, week),
     };
@@ -502,14 +527,6 @@ export class Island {
 
     this.wakeStrip = h("div", { id: "wake-strip", "data-form": "none", "data-lamp": "", "data-news": "" });
     this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
-    this.stage = h(
-      "div",
-      { id: "owl-stage" },
-      this.beam,
-      h("div", { class: "stage-halo" }),
-      h("div", { class: "stage-floor" }),
-      this.stageCaption,
-    );
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
     this.compact = buildPill(this.pillActions);
@@ -517,9 +534,11 @@ export class Island {
     this.viewsEl = h("div", { id: "views" });
     for (const v of this.views.values()) this.viewsEl.append(v.el);
     this.contentEl = h("div", { id: "content" }, this.header.el, this.viewsEl);
-    // Hidden from the start: the launch greeting opens an empty island, not a
+    // Dark from the start: the launch greeting opens an empty island, not a
     // header that fades out over it.
-    this.contentEl.style.opacity = "0";
+    this.light = new Light(this.contentEl);
+    this.contentEl.append(this.light.veil);
+    this.stage = h("div", { id: "owl-stage" }, this.light.beams, h("div", { class: "stage-floor" }), this.stageCaption);
     this.owlCanvas.style.opacity = "0";
 
     this.islandEl = h(
@@ -527,6 +546,7 @@ export class Island {
       { id: "island" },
       this.neck,
       h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
+      this.edge.el,
       this.owlCanvas,
     );
 
@@ -606,12 +626,14 @@ export class Island {
     if (mode === prev) return;
     State.mode = mode;
     if (mode !== "compact") this.woken = false;
-    if (mode === "expanded" && prev !== "expanded") Sound.play("open");
+    // With the light, not with the press.
+    if (mode === "expanded" && prev !== "expanded") window.setTimeout(() => State.mode === "expanded" && Sound.play("open"), WORDS_FIRST_MS);
     if (prev === "expanded" && mode !== "expanded") {
       Sound.play("close");
       this.resumeAssistant = false;
     }
     this.updateWindowCollapsed();
+    this.owlWaits = mode === "expanded" && prev === "compact" ? performance.now() + WORDS_FIRST_MS : 0;
     // How tall it gets is measured now: what the view missed while the island was folded comes first.
     // (A request's card misses nothing, and Rust hears of it once it is drawn.)
     if (mode === "expanded" && !this.wasOpen && State.view !== "approval") {
@@ -1122,7 +1144,7 @@ export class Island {
     if (State.mode !== "expanded" || this.fsm.state !== "home") return;
     const view = State.view;
     if (view === "approval") {
-      if (!State.currentApproval) this.afterApprovalChange();
+      if (!State.currentApproval && !this.leaves) this.afterApprovalChange();
       return;
     }
     // A waiting card comes first; showing it is afterApprovalChange's job.
@@ -1484,14 +1506,14 @@ export class Island {
     }
   }
 
-  /** A short message in the compact island (✓ bitti, seni bekliyor…). */
-  flash(text: string, tone: FlashTone, ms = FLASH_MS, word = false) {
+  /** A short message in the compact island (it is done, it waits for you…); `who`: the session it is about. */
+  flash(text: string, tone: FlashTone, ms = FLASH_MS, word = false, who?: string) {
     const now = Date.now();
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
     if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
-    State.flash = { text, tone, until: now + ms, word };
+    State.flash = { text, tone, until: now + ms, word, who };
     this.sentAway = false;
     // Over somebody's tabs an agent's news are told by the line alone.
     if (State.mode === "hidden" && (State.paused || isOut(this.folded))) this.reveal();
@@ -1584,7 +1606,7 @@ export class Island {
     Bridge.approvalDecision(requestId, decision, opts)
       .then(() => {
         const denied = decision === "deny";
-        Sound.play(denied ? "deny" : "allow");
+        Sound.play(denied ? "deny" : "allow", undefined, !denied && a.risk.level === "critical" ? LOWER : 1);
         this.answers(denied ? "deny" : "approve");
         // "Denied and stopped" only where the agent can be stopped: Codex and
         // Cursor take a plain deny, and the card does not offer it there.
@@ -1597,7 +1619,8 @@ export class Island {
           : opts.remember
             ? t("out.allowedRemember")
             : t("out.allowed");
-        this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" }, opts.via !== "hotkey");
+        const how = denied ? "back" : decision === "allow" ? "allow" : "seal";
+        this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" }, opts.via !== "hotkey", true, how);
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
@@ -1635,7 +1658,7 @@ export class Island {
             : back
               ? t("out.planRevise")
               : t("out.planApproved");
-        this.finishApproval(requestId, note, { counted: back ? null : "approved" }, true);
+        this.finishApproval(requestId, note, { counted: back ? null : "approved" }, true, true, back ? "back" : "allow");
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
@@ -1665,7 +1688,7 @@ export class Island {
         if (!done.length) return;
         Sound.play("allow");
         this.react("approve");
-        for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" }, true);
+        for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" }, true, true, "allow");
       })
       .catch((err: unknown) => {
         for (const id of listedIds.slice(1)) unexpectResult(id);
@@ -1766,7 +1789,8 @@ export class Island {
     // terminal need not be looked for. Quietly: no window, no fuss.
     if (session?.parents.length) void Bridge.focusSession(session.id, session.parents).catch(() => false);
     Sound.play("blip");
-    this.finishApproval(requestId, t(place === "cursor" ? "out.toCursor" : place === "app" ? "out.toApp" : "out.toTerminal"));
+    const note = t(place === "cursor" ? "out.toCursor" : place === "app" ? "out.toApp" : "out.toTerminal");
+    this.finishApproval(requestId, note, undefined, false, false, "back");
   }
 
   /**
@@ -1775,9 +1799,21 @@ export class Island {
    * that count are taken back if Rust reports it never arrived.
    * `answeredHere`: a click on the island answered it (see afterApprovalChange).
    * `settled`: nobody answered it here, and nobody asks about it any more.
+   * `how`: what its card shows of that, for the moment it stays up.
    */
-  private finishApproval(requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false, settled = !!sent) {
+  private finishApproval(
+    requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false, settled = !!sent, how: Farewell = "gone",
+  ) {
     const a = State.approvals.find((x) => x.requestId === requestId);
+    const up = !!a && a === State.approvals[0] && State.mode === "expanded" && State.view === "approval" && !this.leaves;
+    const { lit } = this;
+    const stays = up ? (this.views.get("approval")?.leave?.(how) ?? 0) : 0;
+    if (stays) {
+      const lamp = how === "allow" || how === "seal" ? "low" : this.lamp(this.moodNow);
+      const now = performance.now();
+      this.leaves = { until: now + stays, what: lit, lamp, here: answeredHere };
+      this.light.leaves(how === "seal", stays, now);
+    }
     State.removeApproval(requestId);
     // "Needs your approval" is no news any more.
     Speech.hush();
@@ -1797,8 +1833,19 @@ export class Island {
       else if (!State.approvals.some((x) => x.sessionId === s.id)) State.setState(s, "working");
     }
     if (this.undelivered.delete(requestId)) this.markUndelivered(requestId);
-    this.afterApprovalChange(answeredHere);
+    // The answer has gone out, and everything knows of it. Only what comes up next waits for the picture to go.
+    if (!this.leaves) this.afterApprovalChange(answeredHere);
+    else if (!stays) this.leaves.here ||= answeredHere;
     State.notify();
+  }
+
+  /** The picture of the card that was answered has gone. */
+  private cardLeft() {
+    const here = !!this.leaves?.here;
+    this.leaves = null;
+    this.views.get("approval")?.left?.();
+    this.afterApprovalChange(here);
+    this.dirty = true;
   }
 
   // ── Geometry ────────────────────────────────────────────────────────────────
@@ -1810,18 +1857,18 @@ export class Island {
   private animateGeometry(shrinking: boolean) {
     const { w, h: hh } = islandSize(State.mode, State.view, this.viewHeight(), this.pillW, this.pillLines, this.seat.cling);
     const r = State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER;
-    // Like a phone's island: opening, the width leads with a little overshoot
-    // and the height follows a beat later; closing, the height goes first.
-    // With the system's "reduce motion" it eases both ways, with no overshoot
-    // and no bounce.
-    if (shrinking || prefersReducedMotion()) {
-      this.width.curveTowards(w, 360);
-      this.height.curveTowards(hh, 270);
-      this.radius.curveTowards(r, 320);
+    // With the system's "reduce motion" it eases both ways; opening, the width is there first, so that the mascot
+    // passes over nothing.
+    this.owlFolds = shrinking || prefersReducedMotion();
+    if (this.owlFolds) {
+      const now = (this.foldsSince = performance.now());
+      this.width.curveTowards(w, shrinking ? FOLD_WIDTH_MS : D.state, now);
+      this.height.curveTowards(hh, FOLD_HEIGHT_MS, now);
+      this.radius.curveTowards(r, FOLD_CORNER_MS, now);
     } else {
-      this.width.springTo(w, 0.4, 0.7);
-      this.height.springTo(hh, 0.52, 0.8);
-      this.radius.springTo(r, 0.46, 0.82);
+      this.width.springTo(w, ...WIDTH);
+      this.height.springTo(hh, ...HEIGHT);
+      this.radius.springTo(r, ...HEIGHT);
     }
     this.ensureRunning();
   }
@@ -1836,11 +1883,23 @@ export class Island {
     this.height.jump(hh);
     this.radius.jump(State.mode === "expanded" ? EXPANDED_CORNER : COMPACT_CORNER);
     const place = owlPlacement(State.mode, State.view, hh);
-    this.owlX.set(place.cx);
-    this.owlY.set(place.cy);
-    this.owlSize.set(place.size);
+    this.owlX.jump(place.cx);
+    this.owlY.jump(place.cy);
+    this.owlSize.jump(place.size);
+    this.light.jump();
     this.applyGeometry();
     this.ensureRunning();
+  }
+
+  /** The mascot's way: opening and in the open island by its spring, folding from the moment the island does. */
+  private moveOwl({ cx, cy, size }: { cx: number; cy: number; size: number }, now: number) {
+    if (now < this.owlWaits) return;
+    const since = now - this.foldsSince < 50 ? this.foldsSince : now;
+    for (const [is, to] of [[this.owlX, cx], [this.owlY, cy], [this.owlSize, size]] as const) {
+      if (is.target === to) continue;
+      if (this.owlFolds) is.curveTowards(to, FOLD_MASCOT_MS, since);
+      else is.springTo(to, ...MASCOT);
+    }
   }
 
   /** Re-aims the geometry when a view's content height changes. */
@@ -1848,13 +1907,11 @@ export class Island {
     if (State.mode !== "expanded") return;
     const { h: hh } = islandSize(State.mode, State.view, this.viewHeight());
     if (prefersReducedMotion()) {
-      // An ease to the new height, started again only when that height moves:
-      // a spring would overshoot it, as after an Allow.
-      if (Math.abs(this.height.target - hh) > 0.5) this.height.curveTowards(hh, 270);
+      // An ease to the new height, started again only when that height moves.
+      if (Math.abs(this.height.target - hh) > 0.5) this.height.curveTowards(hh, FOLD_HEIGHT_MS);
       return;
     }
-    if (Math.abs(this.height.value - hh) > 0.5 && !this.height.animating) this.height.springTo(hh);
-    else if (this.height.animating) this.height.springTo(hh);
+    if (this.height.animating || Math.abs(this.height.value - hh) > 0.5) this.height.springTo(hh, ...HEIGHT);
   }
 
   /** The pill takes the room its words need: at once when that is more, after a moment when it is less. */
@@ -1955,6 +2012,10 @@ export class Island {
       const row = `${rowIn(this.seat, hh, line)}px`;
       if (this.compact.el.style.top !== row) this.compact.el.style.top = row;
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
+      if (State.mode === "compact") this.edge.fits(w, hh, r, cling);
+      // What the open island holds lies where it will be then, and the island grows over it.
+      this.off = onTheWay(sitsAt(this.seat, EXPANDED_W, hh).x - x, true);
+      this.contentEl.style.transform = this.off ? `translateX(${this.off}px)` : "";
     }
 
     const placed = (width: number, height: number) => ({ ...sitsAt(this.seat, width, height), w: width, h: height });
@@ -2348,8 +2409,7 @@ export class Island {
 
   /** How long the next frame may wait: none while something travels, else as long as the mascot can. */
   private due(): number {
-    const travels = this.settling || !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled;
-    return travels || this.dirty || this.greets ? 0 : this.owl.pause(this.owlSize.value);
+    return this.travels || this.dirty || this.greets ? 0 : this.owl.pause(this.owlSize.value);
   }
 
   /** The launch greeting is on: a canvas of its own shows it. */
@@ -2359,6 +2419,11 @@ export class Island {
 
   private get settling(): boolean {
     return this.width.animating || this.height.animating || this.radius.animating;
+  }
+
+  /** Something is on its way: the island, its mascot, the light, or a card that goes. */
+  private get travels(): boolean {
+    return this.settling || this.owlX.animating || this.owlY.animating || this.owlSize.animating || this.light.moves || !!this.leaves;
   }
 
   /**
@@ -2403,10 +2468,13 @@ export class Island {
     const dt = Math.min(Math.max(50, this.pause + 30), since) / 1000;
     this.lastFrame = nowMs;
 
+    if (this.leaves && nowMs >= this.leaves.until) this.cardLeft();
     if (this.dirty) {
       this.dirty = false;
       this.syncDom();
       this.retargetHeight();
+      // Onto what the view is about, if it says so.
+      if (State.mode === "expanded") this.light.pointsAt(this.angleTo(this.views.get(State.view)?.about?.()));
     }
 
     this.width.step(dt, nowMs);
@@ -2414,21 +2482,11 @@ export class Island {
     this.radius.step(dt, nowMs);
     this.applyGeometry();
 
-    // The folded island's height is the one it goes to: the mascot doesn't follow it down and up again.
-    const place = owlPlacement(State.mode, State.view, State.mode === "compact" ? this.height.target : this.height.value);
-    this.owlX.target = place.cx;
-    this.owlY.target = place.cy;
-    this.owlSize.target = place.size;
-    // With "reduce motion" the mascot glides into place without overshooting
-    // (critically damped), like the island around it.
-    const damping = prefersReducedMotion() ? 1 : OWL_DAMPING;
-    if (this.owlX.zeta !== damping) {
-      for (const s of [this.owlX, this.owlY, this.owlSize]) s.configure(OWL_RESPONSE, damping);
-    }
-    for (const s of [this.owlX, this.owlY, this.owlSize]) {
-      s.step(dt);
-      if (s.arrived) s.set(s.target);
-    }
+    // By the height the island goes to: the mascot has one way there, whatever the island does meanwhile.
+    const place = owlPlacement(State.mode, State.view, this.height.target);
+    this.moveOwl(place, nowMs);
+    for (const s of [this.owlX, this.owlY, this.owlSize]) s.step(dt, nowMs);
+    this.light.step(dt, nowMs, { x: this.owlX.value, y: this.owlY.value, w: this.width.value, h: this.height.value, off: this.off });
 
     const greetingOn = this.greets;
     if (greetingOn) {
@@ -2455,6 +2513,8 @@ export class Island {
     }
     this.updateStage(place.visible && State.mode === "expanded" && !greetingOn);
 
+    // The pill's own clock, once it is one: folding, its edge is still on its way.
+    if (State.mode !== "compact" || !State.approvals.length) this.edge.shows(null);
     // Clocks and countdowns: four times a second is plenty.
     if (nowMs - this.lastTick > 250) {
       this.lastTick = nowMs;
@@ -2462,6 +2522,7 @@ export class Island {
       if (State.mode === "compact") {
         this.compact.sync();
         this.fitPill();
+        if (!this.settling) this.edge.shows(edgeOf(State.approvals, Date.now()));
       }
       if (State.mode !== "hidden") syncMinis();
       // A deadline passed with no event (a finish fading, calm turning into sleep).
@@ -2474,17 +2535,11 @@ export class Island {
       }
     }
 
-    const { settling } = this;
     this.pause = this.due();
     const busy =
-      this.dirty ||
-      (State.mode === "hidden"
-        ? settling
-        : settling ||
-          !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled ||
-          greetingOn || this.owl.busy ||
-          // Countdown and hold progress need the clock while a card is up.
-          State.approvals.length > 0);
+      this.dirty || this.travels ||
+      // Countdown and hold progress need the clock while a card is up.
+      (State.mode !== "hidden" && (greetingOn || this.owl.busy || State.approvals.length > 0));
 
     if (busy) {
       this.hurry = nextFrame(this.frame, this.pause);
@@ -2590,7 +2645,7 @@ export class Island {
       this.owlCanvas.style.width = `${cw}px`;
       this.owlCanvas.style.height = `${hCss}px`;
     }
-    const perch = `${onTheWay(this.owlX.value - cw / 2, !this.owlX.settled)}px|${onTheWay(this.owlY.value - hCss / 2, !this.owlY.settled)}px`;
+    const perch = `${onTheWay(this.owlX.value - cw / 2, this.owlX.animating)}px|${onTheWay(this.owlY.value - hCss / 2, this.owlY.animating)}px`;
     if (perch !== this.perch) {
       this.perch = perch;
       [this.owlCanvas.style.left, this.owlCanvas.style.top] = perch.split("|");
@@ -2640,29 +2695,79 @@ export class Island {
     // The pill's own glow: only while something is going on.
     const pill = calm ? "" : lamp;
     if (this.compact.el.dataset.lamp !== pill) this.compact.el.dataset.lamp = pill;
-    const at = `translate(${onTheWay(this.owlX.value, !this.owlX.settled)}px, ${onTheWay(this.owlY.value, !this.owlY.settled)}px)`;
-    const size = `${onTheWay(this.owlSize.value, !this.owlSize.settled)}px`;
-    // Aimed at the middle of what the view shows, right of the mascot.
-    const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
-    const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
+    const at = `translate(${onTheWay(this.owlX.value, this.owlX.animating)}px, ${onTheWay(this.owlY.value, this.owlY.animating)}px)`;
+    const size = `${onTheWay(this.owlSize.value, this.owlSize.animating)}px`;
     // The colour of a lamp goes by the tone, and by the mascot.
     const colour = `${lamp}|${document.documentElement.dataset.tone}|${State.settings.mascotTheme}`;
-    const place = `${at}|${size}|${light}|${colour}|${aim}`;
+    const place = `${at}|${size}|${light}|${colour}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
     this.stage.style.setProperty("--size", size);
     this.stage.dataset.light = light;
-    if (!on) return;
-    this.stage.dataset.lamp = lamp;
-    this.stage.style.setProperty("--aim", aim);
-    if (light === "calm" || this.beamIn === colour) return;
-    this.beamIn = colour;
-    cone(this.beam, getComputedStyle(this.stage).getPropertyValue("--lamp"));
+    if (on) this.light.burns(lamp, colour, light !== "calm");
+  }
+
+  /** Somebody holds on for a yes: the light closes on `what` will run. */
+  private holds(done: number | null, what: HTMLElement) {
+    if (done !== null && !this.light.isHeld) {
+      const [is, all] = [what.getBoundingClientRect(), this.contentEl.getBoundingClientRect()];
+      const at = { x: is.left - all.left - this.owlX.target, y: is.top - all.top - this.owlY.target, w: is.width, h: is.height };
+      this.light.falls(at, this.angleTo([what, what]));
+    }
+    this.light.holds(done, performance.now());
+  }
+
+  /**
+   * The angle (0 is up) from the mascot's place in the open island to the middle of what lies between these two; without
+   * them, to the middle of what the view shows.
+   */
+  private angleTo(what: readonly [Element, Element] | null | undefined): number {
+    const { cx, cy } = owlPlacement("expanded", State.view, this.height.target);
+    let [x, y] = [VIEW_MIDDLE, HEADER_H + (this.height.target - HEADER_H) / 2];
+    if (what) {
+      const [first, last, all] = [...what, this.contentEl].map((el) => el.getBoundingClientRect());
+      const right = Math.max(first.right, last.right) - all.left;
+      if (first.width || last.width) [x, y] = [(VIEW_LEFT + right) / 2, (first.top + Math.min(last.bottom, first.top + LIT_H)) / 2 - all.top];
+    }
+    return 90 + (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+  }
+
+  /**
+   * A session has finished: its ring closes round its small head, and a point in its colour goes along the beam to the
+   * mascot, which takes it. (style.css `closes`, `goes-back`, `takes`; what is made for it goes with it.)
+   */
+  private takesBack(head: HTMLElement, colour: string) {
+    const [is, all] = [head.getBoundingClientRect(), this.contentEl.getBoundingClientRect()];
+    if (!is.width || this.light.moves) return;
+    const [x, y] = [is.left - all.left + is.width / 2, is.top - all.top + is.height / 2];
+    const ring = icon("M12 1a11 11 0 1 1 0 22a11 11 0 1 1 0-22", is.width + 8);
+    ring.classList.add("done-ring");
+    ring.firstElementChild?.setAttribute("pathLength", "1");
+    const point = h("i", { class: "done-point" });
+    point.style.left = `${x}px`;
+    point.style.top = `${y}px`;
+    point.style.setProperty("--to-x", `${this.owlX.target - this.off - x}px`);
+    point.style.setProperty("--to-y", `${this.owlY.target - y}px`);
+    const taken = h("i", { class: "done-taken" });
+    for (const el of [ring, point, taken]) el.style.setProperty("--of", colour);
+    head.append(ring);
+    this.contentEl.append(point);
+    this.stage.prepend(taken);
+    window.setTimeout(() => {
+      for (const el of [ring, point, taken]) el.remove();
+    }, 2 * D.move + D.light + D.fast);
+  }
+
+  /** What the light falls on in the open island: a view, or one of the cards that wait. */
+  private get lit(): string {
+    if (State.view !== "approval") return State.view;
+    return this.leaves?.what ?? `approval ${State.approvals[0]?.requestId ?? ""}`;
   }
 
   /** The colour of the lantern: the open card's own level, or what the mascot is up to. */
   private lamp(mood: OwlMood): string {
+    if (this.leaves && State.view === "approval") return this.leaves.lamp;
     const card = State.view === "approval" ? State.approvals[0] : undefined;
     if (card?.kind === "permission") return card.risk.level;
     switch (mood) {
@@ -2719,7 +2824,7 @@ export class Island {
 
     this.islandEl.dataset.mode = State.mode;
     this.islandEl.dataset.quiet = State.isQuiet ? "1" : "";
-    this.contentEl.style.opacity = expanded && !greetingOn ? "1" : "0";
+    this.light.shows(expanded && !greetingOn ? this.lit : null, this.lastFrame);
     this.contentEl.style.pointerEvents = expanded && !greetingOn ? "auto" : "none";
     this.greetingCanvas.style.display = greetingOn ? "block" : "none";
     this.compact.el.classList.toggle("on", State.mode === "compact");
@@ -2796,7 +2901,7 @@ export class Island {
   private viewIsStale(): boolean {
     switch (State.view) {
       case "approval":
-        return !State.currentApproval;
+        return !State.currentApproval && !this.leaves;
       case "session":
         return !State.approvals.length && !(State.detailId && State.session(State.detailId));
       case "overview":

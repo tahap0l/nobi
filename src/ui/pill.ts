@@ -25,6 +25,7 @@ import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
+import { sayIn, signOf } from "./signs";
 import { agentName, canStopNow } from "./tell";
 import { pillSign, talkLine } from "./talk-sign";
 import { overLine } from "./turn-line";
@@ -85,7 +86,7 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     const key = kind === "question" ? "toast.question" : kind === "plan" ? "toast.plan" : "toast.approval";
     return say(t(key, { name: front?.name ?? t("session.generic") }), "warn", front);
   }
-  if (flash) return say(flash.text, flash.tone);
+  if (flash) return say(flash.text, flash.tone, (flash.who && State.session(flash.who)) || null);
   if (State.paused) return { ...say(t("cp.paused")), news: false };
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(asking[0].limit ? overLine(asking[0], now) : placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
@@ -214,7 +215,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const said = pillSays(now, calm);
       // The next minute begins, give or take a frame.
       if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
-      put(text, said.text);
+      sayIn(text, said.text);
       box.dataset.tone = said.tone;
       mover = said.hands ? said.who : null;
       stopBtn.hidden = !mover;
@@ -232,7 +233,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
         put(removed, edit.removed);
         removed.hidden = !edit.removed;
       }
-      const whole = edit ? `${edit.label} ${edit.added} ${edit.removed}`.trimEnd() : said.text;
+      const whole = signOf(edit ? `${edit.label} ${edit.added} ${edit.removed}`.trimEnd() : said.text).text;
       if (box.title !== whole) box.title = whole;
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
@@ -258,7 +259,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       put(things, String(length));
       shelf.title = t("shelf.many", { n: length });
       const chip = limitChip(State.plans, now);
-      limit.hidden = !chip;
+      // Not beside words that say it already.
+      limit.hidden = !chip || chip.lines.includes(said.text);
       if (chip) {
         put(limit, chip.text);
         limit.title = chip.title;

@@ -1,9 +1,10 @@
-/* Day and night: what the island, the settings window and the welcome share.
+/* Day and night, and the sizes: what the island, the settings window and the welcome share.
  *
  * Nobi is a lantern. At night the page is dark and the mascot's light falls on
  * what matters; by day the page is light and the same beam colours it. A tone is
  * nothing but the values below: every rule elsewhere names one of them, so a
- * colour written out in a rule is a colour that is wrong half of the time.
+ * colour written out in a rule is a colour that is wrong half of the time. Below
+ * the tones stand the sizes, the corners and the times everything goes by.
  * `src/ui/tone.ts` sets data-tone; the mascot's own colours are worked out for
  * both tones in `src/core/mascot-theme.ts`. */
 
@@ -43,9 +44,8 @@
   --text: #f0eee9;
   --strong: #ffffff;
   --text-2: rgba(240, 238, 233, 0.84);
-  --muted: rgba(240, 238, 233, 0.68);
-  /* Secondary text (ages, times, hints): at least 4.8:1 on every surface. */
-  --faint: rgba(240, 238, 233, 0.6);
+  /* What stands beside something (ages, times, hints): at least 4.8:1 on every surface. */
+  --muted: rgba(240, 238, 233, 0.64);
 
   /* The one button that answers. */
   --key: #f3efe7;
@@ -129,8 +129,7 @@
   --text: #141826;
   --strong: #05070f;
   --text-2: rgba(20, 24, 38, 0.86);
-  --muted: rgba(20, 24, 38, 0.7);
-  --faint: rgba(20, 24, 38, 0.65);
+  --muted: rgba(20, 24, 38, 0.67);
 
   --key: #141826;
   --key-hover: #000000;

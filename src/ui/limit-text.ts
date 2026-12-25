@@ -35,6 +35,19 @@ export function limitText({ plan, key, window }: { plan: PlanName; key: WindowKe
 }
 
 /**
+ * One line on a window that is nearly used up, for the pill: which, how much, and when it begins anew. The number, the
+ * day and the time, in every language: "Week 92% · Sun 06:11".
+ */
+export function limitLine({ plan, key, window }: { plan: PlanName; key: WindowKey; window: LimitWindow }, now = new Date()): string {
+  const chip = t(key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct: Math.round(window.used) });
+  const [first] = chip;
+  const line = first.toLocaleUpperCase(getLang()) + chip.slice(first.length);
+  const at = window.resetsAt;
+  const day = at && new Date(at).toDateString() !== now.toDateString() ? `${dateFormat({ weekday: "short" }, getLang()).format(at)} ` : "";
+  return [plan === "codex" ? "Codex" : "", line, at ? day + hm(at) : ""].filter(Boolean).join(" · ");
+}
+
+/**
  * The header's short form: the running window nearest its cap, named — a week
  * at 92 % says more than a fresh 5-hour window at 10 %.
  */
@@ -45,9 +58,9 @@ export function limitSummary(plans: Plans, now = Date.now()): string {
 
 /**
  * The compact island's chip: the window nearest its cap once it is
- * `PILL_FROM` % used, with when it resets on hover. Null below that.
+ * `PILL_FROM` % used, with when it resets on hover; `lines`: words that say it already. Null below that.
  */
-export function limitChip(plans: Plans, now = Date.now()): { text: string; title: string; tone: string } | null {
+export function limitChip(plans: Plans, now = Date.now()): { text: string; lines: string[]; title: string; tone: string } | null {
   const near = nearestOf(plans, now);
   if (!near || near.window.used < PILL_FROM) return null;
   const pct = Math.round(near.window.used);
@@ -55,6 +68,7 @@ export function limitChip(plans: Plans, now = Date.now()): { text: string; title
   const named = limitText(near);
   return {
     text: t(near.key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct }),
+    lines: [limitLine(near, new Date(now)), named],
     title: reset ? `${named} · ${reset}` : named,
     tone: tone(pct),
   };

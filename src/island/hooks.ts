@@ -36,7 +36,7 @@ import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
 import { LEVEL_LABEL } from "../ui/labels";
-import { limitText, resetNote } from "../ui/limit-text";
+import { limitLine, limitText, resetNote } from "../ui/limit-text";
 import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
@@ -1076,7 +1076,7 @@ function finish(island: Island, s: Session) {
   }
   if (!State.isQuiet && !Focus.hushes) {
     if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) island.showSession(s.id);
-    else island.flash(line, "ok");
+    else island.flash(line, "ok", undefined, false, s.id);
   }
   island.afterApprovalChange();
 }
@@ -1112,7 +1112,7 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
   State.setState(s, limit ? "ratelimit" : "error");
   State.step(s, why ? `✗ ${why}` : t("step.error"));
   const line = overLine(s);
-  if (!State.isQuiet) island.flash(line, limit?.goesOn ? "warn" : "error");
+  if (!State.isQuiet) island.flash(line, limit?.goesOn ? "warn" : "error", undefined, false, s.id);
   // A focus timer doesn't hold this back: work has stopped.
   if (!s.inView) {
     announce("error", line, s);
@@ -1387,9 +1387,9 @@ function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
 
 /** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
 function runsOut(island: Island, plan: PlanName, key: WindowKey, window: LimitWindow) {
-  const line = [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · ");
-  if (!State.isQuiet) island.flash(line, "warn", 8_000);
-  if (window.used >= WORTH_A_WORD[1]) toast("error", t("toast.limit"), line);
+  if (!State.isQuiet) island.flash(limitLine({ plan, key, window }), "warn", 8_000);
+  if (window.used < WORTH_A_WORD[1]) return;
+  toast("error", t("toast.limit"), [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · "));
 }
 
 /** Where the island keeps the last plan limits for its next start (not secret: two percentages). */

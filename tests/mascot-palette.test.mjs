@@ -49,7 +49,7 @@ test("the defaults are the owl's own colours", () => {
 
 test("words read on every surface, in both tones, with every mascot", () => {
   const words = [
-    "--text", "--strong", "--text-2", "--muted", "--faint", "--accent",
+    "--text", "--strong", "--text-2", "--muted", "--accent",
     "--red-ink", "--orange-ink", "--amber-ink", "--green-ink", "--blue-ink", "--violet-ink", "--hear-ink",
   ];
   const veils = ["--sunk", "--raised"];
@@ -115,7 +115,7 @@ test("a command is shown letter by letter: no font draws two of them as one", ()
 });
 
 test("no rule names a colour variable that is not there", () => {
-  const known = new Set(Object.keys(night));
+  const known = new Set([...tones.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   for (const path of ["src/style.css", "src/settings/settings.css"]) {
     const css = read(path);
     for (const m of css.matchAll(/(--[\w-]+)\s*:/g)) known.add(m[1]);

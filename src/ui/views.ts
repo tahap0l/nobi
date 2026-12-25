@@ -14,20 +14,22 @@ import { findOverlap } from "../core/file-overlap";
 import { tone as usageTone } from "../core/limits";
 import { queueSummary } from "../core/queue-summary";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
+import { prefersReducedMotion } from "../core/motion";
 import { reviewOf } from "../core/review";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
+import { D, EASE_OUT } from "../core/tempo";
 import {
   DECISION_WINDOW_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, plainName, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type Step,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
-import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
+import { dateFormat, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { CARD_H, fitRows, HEADER_H, VIEW_GAP } from "../island/layout";
 import { buildDock } from "./dock";
-import { clear, h, icon, refocus } from "./dom";
+import { h, icon, refocus } from "./dom";
 import { heardRow } from "./heard-row";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
@@ -40,8 +42,9 @@ import { limitSummary, stopText } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
-import { signIcon, signOf, stepList } from "./session-steps";
+import { stepList } from "./session-steps";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
+import { sayIn, signOf } from "./signs";
 import { alertLine, buildAlerts } from "./alerts";
 import { headerSign } from "./talk-sign";
 import { buildNews } from "./news-view";
@@ -63,7 +66,23 @@ export interface ViewHost {
   key?(key: string): boolean;
   /** Whether this request is up here, and has been for long enough to have been seen. */
   seen?(requestId: string): boolean;
+  /** What the light is to fall on in it: from here to there stands what it is about. Without that, on its middle. */
+  about?(): readonly [Element, Element] | null;
+  /** Its card has been answered, or is gone: it stays for a moment as a picture of that. How long that takes (ms). */
+  leave?(how: Farewell): number;
+  /** That moment is over. */
+  left?(): void;
 }
+
+/** What became of a card: allowed with a click or by holding on, sent back (a no, the terminal, a plan with a note), or answered elsewhere. */
+export type Farewell = "allow" | "seal" | "back" | "gone";
+
+/** What is next comes a frame before the card is out of sight, so that the island never shows nothing. */
+const LAST_FRAME_MS = 16;
+/** So long an answered card stays up (style.css, `leaves`). The answer itself went out with the press. */
+const FAREWELL_MS: Record<Farewell, number> = {
+  gone: D.fast - LAST_FRAME_MS, back: D.fast - LAST_FRAME_MS, allow: 2 * D.fast - LAST_FRAME_MS, seal: 3 * D.fast - LAST_FRAME_MS,
+};
 
 export interface ViewActions extends LeftActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
@@ -113,6 +132,10 @@ export interface ViewActions extends LeftActions {
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
+  /** A session has finished under the user's eyes: `head` is its small mascot, `colour` its own. */
+  finished(head: HTMLElement, colour: string): void;
+  /** Somebody holds on for a yes: so much of the hold is done (0 to 1), and this is what will run. Null: they have let go. */
+  holds(done: number | null, what: HTMLElement): void;
   /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
   refreshQuiet(): Promise<void>;
   /** Saves the weekly recap as a picture; the card holds what `model` says and nothing else. */
@@ -181,6 +204,7 @@ const ICON = {
   rule: "M4 6h16M4 12h10M4 18h6",
   forward: "M9 18l6-6-6-6",
   flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  tick: "M4.5 12.5l5 5L19.5 7",
 };
 
 // ── Header ────────────────────────────────────────────────────────────────────
@@ -191,7 +215,10 @@ function buildHeader(actions: ViewActions): ViewHost {
   // A card that waits until the user has finished their sentence.
   const heldBtn = h("button", { class: "hdr-held", type: "button", hidden: true, onclick: () => actions.showCard() });
   const dndBtn = h("button", { class: "icon-btn", onclick: () => actions.toggleDnd() }, icon(ICON.moon));
-  const pauseBtn = h("button", { class: "icon-btn", onclick: () => actions.togglePause() });
+  // Pausing is the tray's, and "/pause" in the assistant's box; while it lasts, the way out of it stands here.
+  const resumeBtn = h(
+    "button", { class: "icon-btn on", hidden: true, title: t("hdr.resume"), "aria-label": t("hdr.resume"), onclick: () => actions.togglePause() }, icon(ICON.play),
+  );
   const assistantBtn = h(
     "button",
     { class: "icon-btn hdr-assistant", title: t("hdr.assistant"), onclick: () => actions.openAssistant() },
@@ -232,13 +259,15 @@ function buildHeader(actions: ViewActions): ViewHost {
     h("span", { class: "hdr-title", text: "Nobi" }),
     status,
     heldBtn,
-    stopAll.el,
     h("span", { class: "grow" }),
     upd,
     talk.el,
+    // What stops something stands by itself, before what only opens something.
+    stopAll.el,
+    h("i", { class: "hdr-line", "aria-hidden": "true" }),
     assistantBtn,
     dndBtn,
-    pauseBtn,
+    resumeBtn,
     h("button", { class: "icon-btn", title: t("hdr.settings"), onclick: () => actions.openSettings() }, icon(ICON.gear)),
     closeBtn,
   );
@@ -295,21 +324,23 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
       const line = flash?.text ?? "";
       const tone = flash?.tone;
-      status.replaceChildren(...(line ? [line] : parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part])));
-      status.title = line;
+      if (line) sayIn(status, line);
+      else {
+        sayIn(status, "");
+        status.replaceChildren(...parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part]));
+      }
+      status.title = signOf(line).text;
       if (tone) status.dataset.tone = tone;
       else delete status.dataset.tone;
       status.hidden = !!held;
       heldBtn.hidden = !held;
-      if (held) heldBtn.textContent = t("hdr.held", { name: heldFor });
+      if (held) sayIn(heldBtn, t("hdr.held", { name: heldFor }));
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title =
         State.settings.dnd && State.settings.dndUntil
           ? t("hdr.dndUntil", { at: dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(State.settings.dndUntil * 1000) })
           : t(State.settings.dnd ? "hdr.dndOn" : "hdr.dndHint");
-      clear(pauseBtn);
-      pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
-      pauseBtn.title = t(State.paused ? "hdr.resume" : "hdr.pauseHint");
+      resumeBtn.hidden = !State.paused;
       // While a request waits the assistant waits its turn, and ✕ only sets the
       // card aside: the two buttons say so.
       const busy = waiting > 0;
@@ -397,6 +428,9 @@ interface SessionRow {
   el: HTMLElement;
   button: HTMLButtonElement;
   session: Session;
+  head: HTMLElement;
+  /** What it was at the last look. */
+  was?: Session["state"];
   name: HTMLElement;
   no: HTMLElement;
   state: HTMLElement;
@@ -406,7 +440,6 @@ interface SessionRow {
   age: HTMLElement;
   branch: HTMLElement;
   flag: HTMLElement;
-  sign: HTMLElement;
   step: HTMLElement;
   act: HTMLButtonElement;
   go: HTMLElement;
@@ -561,6 +594,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     }
   });
 
+  /** When the list was last on screen (Date.now()). */
+  let lookedAt = 0;
+
   // One element per session, updated in place: a click whose press and release
   // straddle a hook event still lands on the row it began on.
   const makeRow = (s: Session): SessionRow => {
@@ -575,13 +611,13 @@ function buildOverview(actions: ViewActions): ViewHost {
     // How many of its changes deserve a look (review.ts).
     const flagCount = h("span");
     const flag = h("span", { class: "session-flag", hidden: true }, icon(ICON.flag, 11), flagCount);
-    const sign = h("span", { class: "session-sign", "aria-hidden": "true", hidden: true });
     const step = h("span", { class: "session-text" });
+    const head = mini(s, 32);
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
-      mini(s, 32),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, h("span", { class: "session-last" }, sign, step))),
+      head,
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, state), h("span", { class: "session-step" }, branch, flag, step)),
       h("span", { class: "session-side" }, added, removed, context, age),
     );
     const tool = (path: string, label: string, cls: string, press: () => void) =>
@@ -594,7 +630,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       else actions.focusSession(s.id);
     } });
     const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
-    return { el: row, button, session: s, name, no, state, added, removed, context, age, branch, flag, sign, step, act, go, stop };
+    return { el: row, button, session: s, head, name, no, state, added, removed, context, age, branch, flag, step, act, go, stop };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -649,17 +685,14 @@ function buildOverview(actions: ViewActions): ViewHost {
       }
     }
     const alert = alertLine(s);
-    r.step.parentElement!.classList.toggle("is-alert", !!alert);
+    r.step.classList.toggle("is-alert", !!alert);
     r.step.classList.toggle("is-code", !alert && card?.kind === "permission");
     // What it asks for; once it is done, what it said, which tells more than how many tools it took.
     const step = alert || (card?.kind === "permission" && card.risk.target.replace(/\s+/g, " ").trim())
       || (s.limit && stopText(s.limit, now)) || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
-    if (r.step.title !== step) {
-      const { sign, text } = signOf({ text: step });
-      r.step.textContent = text;
-      r.step.title = step;
-      r.sign.hidden = !sign;
-      r.sign.replaceChildren(...(sign ? [signIcon(sign, 12)] : []));
+    if (r.step.title !== signOf(step).text) {
+      sayIn(r.step, step, 12);
+      r.step.title = signOf(step).text;
     }
     const act = !wants ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
     r.act.hidden = !act;
@@ -690,6 +723,11 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   return {
     el,
+    // Onto whoever waits for the user.
+    about: () => {
+      const row = list.querySelector(".session-row.needs");
+      return row && [row, row];
+    },
     height: () => {
       // A card with all the room: the sessions are away.
       if (el.classList.contains("wide")) return HEADER_H + dock.el.offsetHeight + VIEW_PAD_BOTTOM;
@@ -711,6 +749,10 @@ function buildOverview(actions: ViewActions): ViewHost {
 
       const wanted: HTMLElement[] = [];
       const live = new Set<string>();
+      // Somebody has had the list before their eyes: what changes in it is seen to change.
+      const watched = State.mode === "expanded" && State.view === "overview" && now - lookedAt < 1_500 && !prefersReducedMotion() && !document.documentElement.dataset.still;
+      lookedAt = State.mode === "expanded" && State.view === "overview" ? now : 0;
+      const done: SessionRow[] = [];
       for (const s of results) {
         let r = rows.get(s.id);
         // A session that ended and came back under the same id is a new object.
@@ -718,6 +760,8 @@ function buildOverview(actions: ViewActions): ViewHost {
           r = makeRow(s);
           rows.set(s.id, r);
         }
+        if (r.was && r.was !== s.state && s.state === "finished" && s.fresh) done.push(r);
+        r.was = s.state;
         paintRow(r, now);
         live.add(s.id);
         wanted.push(r.el);
@@ -732,14 +776,21 @@ function buildOverview(actions: ViewActions): ViewHost {
       const current = [...list.children];
       if (current.length !== wanted.length || current.some((node, i) => node !== wanted[i])) {
         const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+        const stood = watched ? new Map(current.map((node) => [node, (node as HTMLElement).offsetTop] as const)) : null;
         list.replaceChildren(...wanted);
         if (focused && document.activeElement !== focused) (focused.isConnected ? focused : rowButtons()[0] ?? search).focus();
+        // A row that has another place comes up there, from the side it was on: sliding, they would run over one another.
+        for (const node of wanted) {
+          const by = Math.sign((stood?.get(node) ?? node.offsetTop) - node.offsetTop);
+          if (by) node.animate([{ opacity: 0.15, transform: `translateY(${by * 7}px)` }, { opacity: 1, transform: "none" }], { duration: D.move, easing: EASE_OUT });
+        }
       }
+      if (watched) for (const r of done) actions.finished(r.head, r.session.accent);
       updateMore();
     },
     tick() {
       dock.refresh();
-      const now = Date.now();
+      const now = (lookedAt = Date.now());
       lookAtList();
       for (const r of rows.values()) paintRow(r, now);
       updateMore();
@@ -962,6 +1013,11 @@ function buildSession(actions: ViewActions): ViewHost {
     // cap (style.css), where it scrolls; it never stretches to the island, so
     // measuring it can never feed the island's own height back.
     height: () => Math.max(170, HEADER_H + el.offsetHeight + VIEW_GAP),
+    // What it asks, else what it is at or said.
+    about() {
+      const card = [asksSlot, nowSlot, answerSlot].find((slot) => !slot.hidden);
+      return card ? [card, card] : null;
+    },
     sync() {
       const s = State.detailId ? State.session(State.detailId) : undefined;
       if (!s) return;
@@ -1182,8 +1238,8 @@ const SENDING_MS = 1500;
 const HOLD_SLACK = 4;
 /** The card's tallest: the island's cap (layout.ts) less the header and that gap. */
 const CARD_MAX_H = CARD_H - HEADER_H - VIEW_GAP;
-/** The strip at the bottom of the card's body that its "there's more" cue and fade take. */
-const BODY_CUE_ROOM = 32;
+/** The strip at the bottom of the card's body that its fade takes (style.css, .fade-end). */
+const BODY_CUE_ROOM = 40;
 /**
  * The least a file's content or a plan keeps (about four lines) when the card is
  * short of room: it gives way so the findings and the note below it stay in
@@ -1193,7 +1249,7 @@ const MIN_BOX_H = 72;
 /** What the card never gives up to the list of other requests under it: its headline and this much of the command. */
 const COMMAND_SEEN_H = 44;
 /** The end of a box with more below fades out (style.css, .fade-end): what must be read stands above it. */
-const FADE_H = 26;
+const FADE_H = 40;
 /** An answer is only taken for a command of which at least this much is on screen: a line of it. */
 const LINE_SEEN_H = 15;
 /** The longest reason of an agent's that is shown; the whole of it is in the tooltip. */
@@ -1284,13 +1340,12 @@ function bringToFront(id: string) {
 }
 
 /**
- * The "↓ there's more" cue of a box that scrolls: shown while part of it is
- * below — unless `covered` says another cue already says so in that spot (a
- * box inside the card's body whose end sits under the body's own cue: one cue
- * there, never two stacked).
+ * A box that scrolls fades out at its end while part of it is below, and an arrow stands in the fade: nothing to press,
+ * so nothing it could lie on. Not where another one stands in that spot (`covered`): of a box inside the card's body
+ * whose end is where the body's own fade is, one arrow is enough.
  */
 function scrollCue(box: HTMLElement, covered?: () => boolean): { el: HTMLElement; update(): void } {
-  const cue = h("button", { class: "more-cue", type: "button", tabindex: -1, text: t("ap.overflow") });
+  const cue = h("span", { class: "more-cue", "aria-hidden": "true" }, icon(ICON.chevron, 16));
   cue.hidden = true;
   const update = () => {
     const below = box.scrollHeight - box.clientHeight - box.scrollTop > 2;
@@ -1300,10 +1355,6 @@ function scrollCue(box: HTMLElement, covered?: () => boolean): { el: HTMLElement
     box.classList.toggle("whole", box.scrollHeight - box.clientHeight <= 2);
   };
   box.addEventListener("scroll", update, { passive: true });
-  cue.addEventListener("click", () => {
-    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    box.scrollBy({ top: Math.max(24, box.clientHeight * 0.8), behavior: smooth ? "smooth" : "auto" });
-  });
   return { el: cue, update };
 }
 
@@ -1351,6 +1402,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const why = h("p", { class: "appr-why", hidden: true });
   const heard = heardRow();
   const ruleNote = h("div", { class: "appr-rule" });
+  /** What stands beside the request: somebody's words, and what a rule or a project's trust says to it. */
+  const notes = h("div", { class: "appr-notes" }, why, heard.el, ruleNote);
   /** What a delete can be taken back from, or that it can't (undo.rs). */
   const undoNote = h("div", { class: "appr-undo", hidden: true });
   const project = h("span", { class: "appr-project" });
@@ -1358,9 +1411,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   /** Lines an edit adds and takes away. */
   const counts = h("span", { class: "appr-counts", hidden: true });
   /**
-   * A box inside the body whose end is where the body's own "there's more" cue
-   * sits (or below it): that one cue speaks for both (two cues stacked
-   * on a cut MultiEdit). Scrolling the body down brings the box's own back.
+   * A box inside the body whose end is where the body's own arrow stands (or below it): that one speaks for both.
+   * Scrolling the body down brings the box's own back.
    */
   const underBodyCue = (box: HTMLElement) => () =>
     !bodyCue.el.hidden && box.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom - BODY_CUE_ROOM;
@@ -1400,9 +1452,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     "div",
     { class: "appr-standard" },
     headline,
-    why,
-    heard.el,
-    ruleNote,
+    notes,
     h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project, counts), target, targetCue.el),
     overlapNote,
     nowLabel,
@@ -1421,15 +1471,11 @@ function buildApproval(actions: ViewActions): ViewHost {
     const top = body.scrollTop + block.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
     body.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
   };
-  /**
-   * On a question card the body's cue says when what is below is a question
-   * still without an answer; elsewhere, just that there is more.
-   */
+  /** On a question card the arrow is lit while a question without an answer is below. */
   const paintBodyCue = () => {
     const open = shown?.kind === "question" ? form?.progress().open : null;
     const below = !!open && open.getBoundingClientRect().top > body.getBoundingClientRect().bottom - BODY_CUE_ROOM;
-    const text = t(below ? "q.moreBelow" : "ap.overflow");
-    if (bodyCue.el.textContent !== text) bodyCue.el.textContent = text;
+    bodyCue.el.classList.toggle("asks", below);
   };
   body.addEventListener("scroll", () => paintBodyCue(), { passive: true });
   let planBox: HTMLElement | null = null;
@@ -1460,23 +1506,21 @@ function buildApproval(actions: ViewActions): ViewHost {
   let refit = true;
 
   // ── Foot: the hints, or why something did not go through; the session grant
-  // A request this platform cannot let the island allow (HIGH or CRITICAL on
-  // Linux): why, and where it is decided instead.
-  const terminalText = h("span");
-  const terminalNote = h("div", { class: "appr-terminal-only", role: "note" }, icon(ICON.terminal, 14), terminalText);
-  terminalNote.hidden = true;
   const status = h("div", { class: "appr-status", role: "status", "aria-live": "polite" });
   // Not a <label>: its pass-on click would be a second click the guard below
   // would have to tell apart. The text toggles the box itself.
   const rememberText = h("span", { id: "appr-remember-text" });
   const remember = h("input", { type: "checkbox", class: "check", "aria-labelledby": "appr-remember-text" }) as HTMLInputElement;
   const rememberRow = h("div", { class: "appr-remember", "data-decision": "modifier" }, remember, rememberText);
-  const foot = h("div", { class: "appr-foot" }, terminalNote, status, rememberRow);
+  const foot = h("div", { class: "appr-foot" }, status, rememberRow);
 
   // ── The decisions ────────────────────────────────────────────────────────────
   const holdFill = h("span", { class: "hold-fill" });
+  const holdEdge = h("i", { class: "hold-edge" });
   const allowLabel = h("span", { class: "hold-label" });
-  const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, allowLabel);
+  const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, holdEdge, allowLabel);
+  /** What a yes says of itself, over the button it was given with. */
+  const done = h("span", { class: "answer-done" });
   const denyBtn = h("button", { class: "btn btn-deny split-main", type: "button", text: t("ap.deny"), "data-decision": "deny" });
   const denyMore = h(
     "button",
@@ -1492,7 +1536,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const termLabel = h("span");
   const termBtn = h("button", { class: "btn btn-ghost", type: "button", "data-decision": "deny" }, termIcon, termLabel);
   const sendBtn = h("button", { class: "btn btn-allow", type: "button", text: t("q.send"), "data-decision": "allow" });
-  const reviseBtn = h("button", { class: "btn btn-deny", type: "button", text: t("plan.revise"), "data-decision": "deny" });
+  const reviseBtn = h("button", { class: "btn btn-deny btn-back", type: "button", text: t("plan.revise"), "data-decision": "deny" });
   const approvePlanBtn = h("button", { class: "btn btn-allow", type: "button", text: t("plan.approve"), "data-decision": "allow" });
   const feedback = h("textarea", {
     class: "plan-feedback",
@@ -1561,8 +1605,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   let layoutKey = "";
   /** The press a click may complete: on which card and control, when, from the keyboard or not. */
   let press: { id: string; el: Element; at: number; key: boolean } | null = null;
-  /** A decision on its way to Rust: its request id, or "batch". */
+  /** A decision on its way to Rust: its request id, or "batch"; and the button it was made with. */
   let sending: string | null = null;
+  let pressed: HTMLElement | null = null;
+  /** The card is a picture of what became of it, and nothing on it can be pressed. */
+  let leaving = false;
   let sendingTimer = 0;
   /** State.flash and State.cardWarning when it went out: a newer one is its refusal. */
   let flashAtSend: unknown = null;
@@ -1604,6 +1651,13 @@ function buildApproval(actions: ViewActions): ViewHost {
   let holdRaf = 0;
   let lastQuarter = 0;
   let holdPointer = -1;
+  let holdWide = 0;
+
+  /** The button fills from its left end, ring and all, as far as the hold has come (0 to 1). */
+  const paintHold = (p: number) => {
+    holdFill.style.clipPath = `inset(0 ${(100 - 100 * p).toFixed(2)}% 0 0)`;
+    holdEdge.style.transform = `translateX(${(p * holdWide).toFixed(1)}px)`;
+  };
 
   const holdReset = () => {
     cancelAnimationFrame(holdRaf);
@@ -1611,8 +1665,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     holdStart = 0;
     holdPointer = -1;
     if (pointer >= 0 && allowBtn.hasPointerCapture(pointer)) allowBtn.releasePointerCapture(pointer);
-    holdFill.style.transform = "scaleX(0)";
+    paintHold(0);
+    if (el.classList.contains("sealing")) actions.holds(null, target);
     allowBtn.classList.remove("holding");
+    el.classList.remove("sealing");
   };
 
   const setNote = (text: string, tone: FlashTone, ms: number) => {
@@ -1693,15 +1749,18 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   const endSending = () => {
-    sending = null;
+    sending = pressed = null;
     window.clearTimeout(sendingTimer);
     el.classList.remove("sending");
     allowBtn.classList.remove("held");
-    if (!holdStart) holdFill.style.transform = "scaleX(0)";
+    if (holdStart) return;
+    paintHold(0);
+    el.classList.remove("sealing");
   };
   /** Sends a decision; until Rust answers (or a moment passes) the card takes no other. */
-  const send = (key: string, go: () => void) => {
+  const send = (key: string, by: HTMLElement, go: () => void) => {
     sending = key;
+    pressed = by;
     flashAtSend = State.flash;
     warningAtSend = State.cardWarning;
     el.classList.add("sending");
@@ -1710,6 +1769,45 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (sending === key) endSending();
     }, SENDING_MS);
     go();
+  };
+
+  /**
+   * The answer has arrived. The card shows it for a moment, on the button it was given with: a yes turns green, a no
+   * stays pressed. It is a picture by then: its request is gone from here, and a press on it is nobody's.
+   */
+  const leave = (how: Farewell): number => {
+    if (!shown || document.documentElement.dataset.still) return 0;
+    const yes = how === "allow" || how === "seal";
+    const by = how === "gone" ? null : (pressed ?? (yes ? allowBtn : denyBtn));
+    shown = front = press = null;
+    layoutKey = "";
+    closeMenu(false);
+    window.clearTimeout(armTimer);
+    el.classList.remove("arming");
+    leaving = true;
+    el.dataset.leaves = how;
+    if (by) {
+      by.classList.add("answer");
+      by.closest(".appr-actions > *")?.classList.add("answers");
+      if (yes) {
+        // As wide as it was: nothing beside it moves.
+        by.style.width = `${by.offsetWidth}px`;
+        done.replaceChildren(icon(ICON.tick, 16), by === approvePlanBtn ? t("out.planApproved") : by === sendBtn ? "" : t("out.allowed"));
+        by.append(done);
+      }
+    }
+    return FAREWELL_MS[how];
+  };
+  const left = () => {
+    if (!leaving) return;
+    leaving = false;
+    delete el.dataset.leaves;
+    done.remove();
+    for (const b of [termBtn, denyBtn, denyGroup, allowBtn, reviseBtn, approvePlanBtn, sendBtn, batchBtn]) {
+      b.classList.remove("answer", "answers");
+      b.style.width = "";
+    }
+    endSending();
   };
 
   /** Where the Allow button is, for the physical-click check in Rust. */
@@ -1803,7 +1901,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (verdict(e, control) !== "act" || !shown) return;
     closeMenu(false);
     const id = shown.requestId;
-    send(id, () => actions.decide(id, "deny", opts));
+    send(id, denyBtn, () => actions.decide(id, "deny", opts));
   };
   const menuItem = (text: string, opts: DecisionOptions, danger = false) => {
     const b = h(
@@ -1921,7 +2019,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const holdStep = () => {
     if (!holdStart || !shown) return;
     const p = Math.min(1, (performance.now() - holdStart) / holdMs);
-    holdFill.style.transform = `scaleX(${p})`;
+    paintHold(p);
+    actions.holds(p, target);
     const q = Math.floor(p * 4);
     if (q > lastQuarter && q < 4) {
       lastQuarter = q;
@@ -1934,9 +2033,10 @@ function buildApproval(actions: ViewActions): ViewHost {
       // Held all the way: the button stays full until the card changes, and the
       // release that follows answers nothing — it belongs to this card only.
       allowBtn.classList.add("held");
-      holdFill.style.transform = "scaleX(1)";
+      el.classList.add("sealing");
+      paintHold(1);
       press = null;
-      send(id, () => actions.decide(id, "allow_confirmed", { anchor }));
+      send(id, allowBtn, () => actions.decide(id, "allow_confirmed", { anchor }));
       return;
     }
     holdRaf = requestAnimationFrame(holdStep);
@@ -1945,7 +2045,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   allowBtn.addEventListener("pointerdown", (e) => {
     if (!shown || e.button !== 0) return;
     Sound.resume();
-    if (!needsHold(shown.risk.level)) return;
+    if (!needsHold(shown.risk.level) || terminalOnly(shown)) return;
     // Only a press the card counts (on it, once it is ready) starts a hold.
     if (press?.el !== allowBtn || press.key || sending) return;
     if (commandHidden()) {
@@ -1953,10 +2053,12 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     holdMs = holdFor(shown.risk.level);
+    holdWide = allowBtn.offsetWidth;
     holdStart = performance.now();
     holdPointer = e.pointerId;
     lastQuarter = 0;
     allowBtn.classList.add("holding");
+    el.classList.add("sealing");
     allowBtn.setPointerCapture(e.pointerId);
     holdRaf = requestAnimationFrame(holdStep);
   });
@@ -1984,6 +2086,10 @@ function buildApproval(actions: ViewActions): ViewHost {
       setNote(t("ap.useMouse"), "warn", 5000);
       return;
     }
+    if (v === "act" && shown && terminalOnly(shown)) {
+      setNote(placed("ap.terminalOnly", place), "warn", 8000);
+      return;
+    }
     if (v !== "act" || !shown || needsHold(shown.risk.level)) return;
     if (commandHidden()) {
       showCommand();
@@ -1991,12 +2097,12 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const opts: DecisionOptions = { remember: remember.checked, anchor: rect(allowBtn) };
-    send(id, () => actions.decide(id, "allow", opts));
+    send(id, allowBtn, () => actions.decide(id, "allow", opts));
   });
   termBtn.addEventListener("click", (e) => {
     if (verdict(e, termBtn) !== "act" || !shown) return;
     const id = shown.requestId;
-    send(id, () => actions.handToTerminal(id));
+    send(id, termBtn, () => actions.handToTerminal(id));
   });
 
   // ── Questions and plans ───────────────────────────────────────────────────
@@ -2037,7 +2143,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const anchor = rect(sendBtn);
-    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
+    send(id, sendBtn, () => actions.respond(id, { kind: "answers", answers }, anchor));
   });
   approvePlanBtn.addEventListener("click", (e) => {
     const v = verdict(e, approvePlanBtn);
@@ -2054,7 +2160,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const id = shown.requestId;
     const anchor = rect(approvePlanBtn);
     const edits = remember.checked;
-    send(id, () => actions.respond(id, { kind: "approvePlan", edits }, anchor));
+    send(id, approvePlanBtn, () => actions.respond(id, { kind: "approvePlan", edits }, anchor));
   });
   reviseBtn.addEventListener("click", (e) => {
     if (verdict(e, reviseBtn) !== "act" || !shown) return;
@@ -2065,7 +2171,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const anchor = rect(reviseBtn);
-    send(id, () => actions.respond(id, { kind: "revise", feedback: text }, anchor));
+    send(id, reviseBtn, () => actions.respond(id, { kind: "revise", feedback: text }, anchor));
   });
 
   // ── Pager and batch tray ──────────────────────────────────────────────────
@@ -2171,7 +2277,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (batchable().map((a) => a.requestId).join("|") !== batchIds.join("|")) return;
     const ids = [...batchIds];
     const anchor = rect(batchBtn);
-    send("batch", () => actions.allowLow(anchor, ids));
+    send("batch", batchBtn, () => actions.allowLow(anchor, ids));
   });
 
   /** The button says when it waits for the rest of the list to be seen. */
@@ -2222,11 +2328,10 @@ function buildApproval(actions: ViewActions): ViewHost {
         const mcp = mcpParts(a.tool);
         const item = h(
           "button",
-          { class: `batch-item${isFront ? " front" : ""}`, type: "button", title: isFront ? "" : t("ap.batchShow") },
+          { class: `batch-item${isFront ? " front" : ""}`, type: "button", title: isFront ? "" : t("ap.batchShow"), ...(isFront ? { "aria-current": "true" } : {}) },
           h("span", { class: "batch-who", text: State.session(a.sessionId)?.name ?? t("ap.session") }),
           h("span", { class: "batch-tool", text: mcp ? `MCP · ${mcp.server}` : a.tool, title: a.tool }),
           cmd,
-          isFront ? h("span", { class: "batch-here", text: t("ap.batchHere") }) : null,
         );
         item.addEventListener("click", () => bringToFront(a.requestId));
         return item;
@@ -2248,23 +2353,15 @@ function buildApproval(actions: ViewActions): ViewHost {
     for (const m of marks) m.classList.toggle("on", its.includes(m));
   };
 
-  /** The hints under the card, when nothing more pressing is said there: words, or a key and what it does. */
+  /** What stands under the card when nothing more pressing is said there: the keys that answer it. */
   const hintsFor = (a: Approval): (string | [key: string, does: string])[] => {
     if (a.kind === "question") {
       const p = form?.progress();
       return p && p.total > 1 ? [t("q.progress", { a: p.answered, n: p.total })] : [];
     }
     if (a.kind === "plan") return [];
-    const r = a.risk;
     const [deny, allow] = [State.shortcut("deny"), State.shortcut("allow")];
     const hints: (string | [string, string])[] = [];
-    // Decided elsewhere: the note above says where; no hold to explain.
-    if (terminalOnly(a)) {
-      if (deny) hints.push([accelText(deny, true), t("ap.keyDeny")]);
-      return hints;
-    }
-    if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
-    else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
     if (deny) hints.push([accelText(deny, true), t("ap.keyDeny")]);
     // The allow hotkey only ever covers what is low by every count.
     if (allow && isPlainLow(a)) hints.push([accelText(allow, true), t("ap.keyAllow")]);
@@ -2285,6 +2382,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     status.dataset.tone = note ? note.tone : "";
     status.hidden = !parts.length;
+    foot.hidden = status.hidden && rememberRow.hidden;
   };
 
   /**
@@ -2391,6 +2489,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   /** The card for a question or a plan; false for a permission request. */
   const renderSpecial = (a: Approval): boolean => {
     const isPermission = a.kind === "permission";
+    el.dataset.kind = a.kind;
     standard.hidden = !isPermission;
     special.hidden = isPermission;
     denyGroup.hidden = !isPermission;
@@ -2491,7 +2590,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     why.append(h("span", { class: "why-who", text: `${said ? (session ? agentName(session) : "Claude Code") : t("ap.youAsked")}:` }), quote);
   };
 
-  const render = (a: Approval, handOver: boolean) => {
+  const render = (a: Approval) => {
     refit = true;
     openBatch(false);
     endSending();
@@ -2514,26 +2613,23 @@ function buildApproval(actions: ViewActions): ViewHost {
     termBtn.hidden = place === "nowhere";
     cutText.textContent = placed("ap.cutBanner", place);
     termIcon.replaceChildren(icon(place === "terminal" ? ICON.terminal : ICON.window, 13));
-    termLabel.textContent = t(place === "cursor" ? "ap.toCursor" : place === "app" ? "ap.toApp" : "ap.toTerminal");
-    termBtn.title = t(place === "cursor" ? "ap.toCursorTitle" : place === "app" ? "ap.toAppTitle" : "ap.toTerminalTitle");
+    // Where the island cannot allow it (HIGH and CRITICAL on Linux), the hand-off is the way to a yes: it stands where
+    // Allow would, as the button to press, and its tooltip has the reason.
+    const handOffOnly = terminalOnly(a);
+    termLabel.textContent = handOffOnly
+      ? placed("ap.answerThere", place)
+      : t(place === "cursor" ? "ap.toCursor" : place === "app" ? "ap.toApp" : "ap.toTerminal");
+    termBtn.title = handOffOnly
+      ? placed("ap.terminalOnly", place)
+      : t(place === "cursor" ? "ap.toCursorTitle" : place === "app" ? "ap.toAppTitle" : "ap.toTerminalTitle");
+    el.classList.toggle("answer-there", handOffOnly && place !== "nowhere");
+    termBtn.classList.toggle("btn-ghost", !handOffOnly);
+    termBtn.classList.toggle("btn-primary", handOffOnly);
     // The chevron says what its menu can do for this agent (no stop for Codex or Cursor).
     const more = t(canStop(a) ? "ap.denyMore" : "ap.denyReason");
     denyMore.title = more;
     denyMore.setAttribute("aria-label", more);
-    // Where the island cannot allow it, the hand-off is the way to approve
-    // it: a full button with the reason above it, and no Allow. Refusing stays
-    // the one that stands out, as on every risky request (style.css).
     shownHolds = State.holdApprovals;
-    const handOffOnly = terminalOnly(a);
-    terminalNote.hidden = !handOffOnly;
-    if (handOffOnly) terminalText.textContent = placed("ap.terminalOnly", place);
-    termBtn.classList.toggle("btn-ghost", !handOffOnly);
-    // The next request comes in with a short fade, so the hand-over is seen.
-    if (handOver) {
-      el.classList.remove("card-in");
-      void el.offsetWidth;
-      el.classList.add("card-in");
-    }
     if (renderSpecial(a)) {
       who.title = `${whoName.textContent} · ${whoTool.textContent}`;
       return;
@@ -2608,6 +2704,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
     paintWhy(a, session);
     heard.paint((needsHold(r.level) && session?.sources) || []);
+    notes.hidden = why.hidden && heard.el.hidden && ruleNote.hidden;
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
     headline.textContent = headlineOf(a);
@@ -2634,14 +2731,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (fate) findings.append(h("li", { class: loses ? "lvl-medium" : "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: fate })));
     if (!r.findings.length && loses) {
       findings.append(h("li", { class: "lvl-medium" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.writesLess") })));
-    } else if (!r.findings.length) {
-      findings.append(h("li", { class: "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.noRisk") })));
     }
 
     const hold = needsHold(r.level);
     allowLabel.textContent = hold ? t("ap.holdAllow") : t("ap.allow");
-    allowBtn.classList.toggle("needs-hold", hold);
-    allowBtn.hidden = handOffOnly;
+    // Asked nowhere else, and not to be allowed here: the button is there, and says why once it is pressed.
+    const never = handOffOnly && place === "nowhere";
+    if (never) allowLabel.textContent = t("ap.allow");
+    allowBtn.setAttribute("aria-disabled", String(never));
+    allowBtn.classList.toggle("needs-hold", hold && !never);
+    allowBtn.hidden = handOffOnly && !never;
     // A session grant is an automatic approval: offer it only where Rust would
     // honour one, and say what it covers — for a write, the file.
     remember.checked = false;
@@ -2677,7 +2776,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     // The headline and the first lines of the command stay, whatever stands below the card.
     const above = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
     const floor = shown?.kind === "permission" ? above + Math.min(target.offsetHeight, COMMAND_SEEN_H) + FADE_H : MIN_BOX_H;
-    scroller.style.minHeight = `${Math.min(Math.round(floor), body.scrollHeight)}px`;
+    // (What it holds is asked for, not the body: that is never shorter than the room it has.)
+    scroller.style.minHeight = `${Math.min(Math.round(floor), (special.hidden ? standard : special).offsetHeight)}px`;
     el.classList.remove("batch-shut");
     const open = el.classList.contains("batch-open");
     const rowsGone = !batchRow.hidden && !open && batchList.clientHeight < Math.min(20, batchList.scrollHeight);
@@ -2730,26 +2830,28 @@ function buildApproval(actions: ViewActions): ViewHost {
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
     seen: (id) => front === id && performance.now() >= armedAt,
+    about: () => (shown?.kind === "permission" ? [headline, target] : [head, special]),
+    leave,
+    left,
     sync() {
+      // The next one waits until this one has gone; Rust hears of it when it is up.
+      if (leaving) return;
       const a = State.currentApproval;
       if (!a) {
         // Answered: nothing here can act any more while the island moves on.
         shown = null;
         front = null;
-        el.classList.add("over");
         return;
       }
-      el.classList.remove("over");
       const fresh = a !== shown;
       if (a !== shown) {
-        const handOver = shown !== null;
         shown = a;
-        render(a, handOver);
+        render(a);
         announce(a);
       } else if (shownHolds !== State.holdApprovals) {
         // Rust said this platform cannot vouch for a hold (`terminal_only`):
         // the same card, laid out without Allow.
-        render(a, false);
+        render(a);
       }
       syncOverlap(a, fresh);
       paintDenyMore(a);
@@ -2767,6 +2869,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       pager.hidden = list.length < 2;
       pagePos.textContent = `${pos + 1}/${list.length}`;
       pager.title = t("ap.pagerTitle", { n: list.length });
+      // An arrow is there where there is something to go to.
       prevBtn.disabled = pos <= 0;
       nextBtn.disabled = pos >= list.length - 1;
 

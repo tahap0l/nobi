@@ -1,7 +1,7 @@
 /* The row of the computer's own controls (src/ui/cards/controls.ts), under the system card's
  * readings, and the answers that take the readings' place while one of them asks back. */
 
-.ctl { display: flex; flex: none; gap: 5px; padding: 0 12px 10px; }
+.ctl { display: flex; flex: none; gap: var(--s-1); padding: 0 12px 10px; }
 .ctl-key {
   display: inline-flex;
   align-items: center;
@@ -12,10 +12,10 @@
   height: 30px;
   padding: 0 9px;
   border: 0;
-  border-radius: 15px;
+  border-radius: var(--r-full);
   background: var(--raised);
   color: var(--text-2);
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color var(--d-state), color var(--d-state);
 }
 .ctl-key:hover,
 .ctl-key[aria-expanded="true"] { background: var(--raised-hover); color: var(--text); }
@@ -23,7 +23,7 @@
 .ctl-key.on { background: rgb(var(--accent-rgb)); color: var(--on-accent); }
 .ctl-key.on:hover { background: rgba(var(--accent-rgb), 0.86); }
 .ctl-icon { display: grid; place-items: center; }
-.ctl-text { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctl-text { font-size: var(--t-small); font-weight: var(--w-bold); font-variant-numeric: tabular-nums; }
 
 /* A level: the whole of it is the slider, its mark stands on it. */
 .ctl-slide {
@@ -33,7 +33,7 @@
   max-width: 240px;
   height: 30px;
   overflow: hidden;
-  border-radius: 15px;
+  border-radius: var(--r-full);
   background: var(--raised);
   color: var(--text-2);
 }
@@ -54,29 +54,29 @@ span.ctl-mark { pointer-events: none; }
   inset: 0 11px 0 auto;
   display: grid;
   align-items: center;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--t-small);
+  font-weight: var(--w-bold);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 .ctl-slide.off .ctl-fill { background: rgba(var(--ink), 0.06); }
-.ctl-slide.off .ctl-number { color: var(--faint); }
+.ctl-slide.off .ctl-number { color: var(--muted); }
 
 /* The answers. */
-.ctl-choice { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 7px; min-height: 0; padding: 4px 14px 2px; }
-.ctl-asks { font-size: 12.5px; font-weight: 600; }
-.ctl-answers { display: flex; flex-wrap: wrap; gap: 5px; max-height: 65px; overflow-y: auto; }
+.ctl-choice { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: var(--s-2); min-height: 0; padding: 4px 14px 2px; }
+.ctl-asks { font-size: var(--t-body); font-weight: var(--w-bold); }
+.ctl-answers { display: flex; flex-wrap: wrap; gap: var(--s-1); max-height: 65px; overflow-y: auto; }
 .ctl-answer {
   max-width: 224px;
   height: 30px;
   padding: 0 13px;
   overflow: hidden;
   border: 0;
-  border-radius: 15px;
+  border-radius: var(--r-full);
   background: var(--raised);
   color: var(--text);
-  font-size: 12.5px;
-  font-weight: 550;
+  font-size: var(--t-body);
+  font-weight: var(--w-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
