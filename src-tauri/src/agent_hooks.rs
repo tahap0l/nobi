@@ -1687,7 +1687,11 @@ mod tests {
             // What the review says above the diff: so many hooks, or a file of Nobi's own, and nothing of the user's changed.
             let own_file = provider.shape() == Shape::Owned;
             let hooks = if own_file { 0 } else { provider.events().len() };
-            assert_eq!(preview(provider, true).unwrap().sum, Sum { hooks, plugin: false, own_file, kept: true }, "{name}");
+            assert_eq!(
+                preview(provider, true).unwrap().sum,
+                Sum { hooks, plugin: false, own_file, kept: true },
+                "{name}"
+            );
             change(provider, true);
             assert!(preview(provider, false).unwrap().sum.kept, "{name}");
             let now = status(provider);
