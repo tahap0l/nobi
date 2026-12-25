@@ -1226,6 +1226,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
     icon(ICON.plus, 13),
     ` ${t("as.tabStart")}`,
   );
+  const resume = h("button", { class: "btn btn-small empty-resume", type: "button", text: t("hdr.resume"), onclick: () => actions.togglePause() });
   const dock = buildDock("empty", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   });
@@ -1244,7 +1245,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
     h("span", { text: t("first.drillText") }),
     icon(ICON.forward, 12),
   );
-  const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, start), drill);
+  const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, resume, start), drill);
   const said = buildSaidRows(actions);
   const el = h("div", { class: "view view-empty" }, status, said.el, dock.el);
   return {
@@ -1257,15 +1258,17 @@ function buildEmpty(actions: ViewActions): ViewHost {
     sync() {
       dock.refresh();
       said.sync();
-      const { hooked, outOfReach } = State;
-      title.textContent = outOfReach?.says ?? t("empty.title");
-      hint.textContent = outOfReach?.why ?? t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked");
+      const { hooked, outOfReach, paused } = State;
+      title.textContent = outOfReach?.says ?? t(paused ? "cp.paused" : "empty.title");
+      hint.textContent = outOfReach?.why ?? (paused && hooked ? "" : t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked"));
+      hint.hidden = !hint.textContent;
       // One thing at a time: with no agent connected that comes first.
-      drill.hidden = !!outOfReach || !hooked || !First.offersDrill();
+      drill.hidden = !!outOfReach || !hooked || paused || !First.offersDrill();
       First.shows(drill.hidden ? null : "drill");
       setup.style.display = hooked || outOfReach ? "none" : "";
       // A session started from here shows up only through the hooks.
-      start.style.display = hooked && !outOfReach ? "" : "none";
+      start.style.display = hooked && !outOfReach && !paused ? "" : "none";
+      resume.hidden = !paused;
     },
   };
 }
