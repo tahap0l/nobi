@@ -2316,6 +2316,10 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .menu-item:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .menu-item.danger { color: var(--red-ink); }
 .menu-sep { height: 1px; margin: 5px 10px; background: var(--line); }
+.deny-menu.tight { padding: 5px 7px; }
+.tight .menu-title { padding: 4px 10px; }
+.tight .menu-item { min-height: 30px; padding-block: 4px; }
+.tight .menu-sep { margin-block: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   .deny-menu { transform: none; transition: none; }

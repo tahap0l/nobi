@@ -174,6 +174,8 @@ const SIGN_AT: SignPlaces = {
 };
 /** So far to the side a sleeper's z's may drift: a window ends there. */
 const Z_FAR = 58;
+/** What one z takes up, its edge and all. */
+const Z_ROOM = 10;
 /** The edge round a sign, in owl units. */
 const SIGN_EDGE = 1.7;
 
@@ -2230,16 +2232,18 @@ export class OwlEngine {
     // Bigger there, they also stand further out.
     const out = (k - 1) * 4;
 
-    // Sleeping: z's drifting up and to the right (three still ones with reduced motion).
+    // Sleeping: z's drifting up and to the right, as many as have room for themselves, three at most. With reduced
+    // motion they stand still.
     const zw = W[M_SLEEP];
     if (zw > 0.02) {
-      const rise = Math.min(30, at.z[1] - top - 4);
+      const rise = Math.min(33, at.z[1] - top - 4);
       const drift = Math.min(15, Z_FAR - at.z[0]);
-      for (let i = 0; i < 3; i++) {
-        const q = still ? 0.2 + 0.3 * i : (t / 2.6 + i / 3) % 1;
+      const many = clamp(Math.floor(Math.max(rise, drift) / (Z_ROOM * k)), 1, 3);
+      for (let i = 0; i < many; i++) {
+        const q = still ? (i + 0.5) / many : (t / 2.6 + i / many) % 1;
         const a = (still ? 0.85 : Math.sin(Math.PI * q)) * zw;
         if (a < 0.02) continue;
-        const sz = (3.6 + 4 * q) * k;
+        const sz = (3.4 + 3.6 * q) * k;
         const x = at.z[0] + out + q * drift + (still ? 0 : Math.sin(q * 5 + i) * 2);
         const y = at.z[1] - q * rise;
         ctx.globalAlpha = a;
