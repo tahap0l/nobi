@@ -729,6 +729,7 @@ export class Island {
   private syncKeyboard() {
     if (State.mode !== "expanded") this.typing = this.keysHere = false;
     const on = State.mode === "expanded" && (State.view === "assistant" || this.typing || this.keysHere);
+    if (on) this.askOver = false;
     // Whoever types sees that it goes here, and not to the window behind.
     this.islandEl.toggleAttribute("data-keys", on && this.keysHere);
     if (on === this.keyboardOn) return;
