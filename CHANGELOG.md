@@ -622,8 +622,8 @@ What changed before 4.6.0 is in [an older copy of this file](https://github.com/
 
 [Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.5...HEAD
 [4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5
-[4.6.4]: https://github.com/tahap0l/nobi/compare/v4.6.3...v4.6.4
-[4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
-[4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
-[4.6.1]: https://github.com/tahap0l/nobi/compare/696cc627b25e...v4.6.1
+[4.6.4]: https://github.com/tahap0l/nobi/compare/86721e272ffd...v4.6.4
+[4.6.3]: https://github.com/tahap0l/nobi/compare/6b3198061c6b...86721e272ffd
+[4.6.2]: https://github.com/tahap0l/nobi/compare/6571013bffd3...6b3198061c6b
+[4.6.1]: https://github.com/tahap0l/nobi/compare/696cc627b25e...6571013bffd3
 [4.6.0]: https://github.com/tahap0l/nobi/commit/696cc627b25e01ad241348e9eddabb3e3ccab424
