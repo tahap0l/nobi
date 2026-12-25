@@ -136,14 +136,24 @@ export function buildLauncher(host: LaunchHost): Launcher {
   const agentRow = h("div", { class: "asst-row", "data-row": "agents" }, icon(AGENT_ICON, 14), who);
   const folderRow = h("div", { class: "asst-row", "data-row": "folders" }, icon(FOLDER_ICON, 14), project);
   const placeRow = h("div", { class: "asst-row", "data-row": "folders", hidden: true }, icon(TREE_ICON, 14), place_, alongRow);
-  const treeLine = buildWorktree(() => host.changed(), (gone) => {
+  /** One was given back here: what became of it stands until something else is chosen. */
+  let given = false;
+  const treeLine = buildWorktree(() => {
+    host.changed();
+    // Last of all, so it may lie below the fold.
+    const view = rows.closest<HTMLElement>(".view");
+    if (view && treeLine.shown) view.scrollTop = view.scrollHeight;
+  }, () => {
     // It is chosen no longer: the next message isn't for it.
+    [given, where] = [true, null];
     if (folder) void askPlace(folder);
-    if (!gone.leaves) return;
-    where = null;
-    paintPlace();
+    paint();
   });
-  const rows = h("div", { class: "asst-rows" }, agentRow, folderRow, placeRow, treeLine.el);
+  const rows: HTMLElement = h("div", { class: "asst-rows" }, agentRow, folderRow, placeRow, treeLine.el);
+  const settled = () => {
+    if (given) treeLine.show(null);
+    given = false;
+  };
   const filesEl = h("div", { class: "asst-files", role: "list", "aria-label": t("as.files"), hidden: true });
   const clip = h("button", { type: "button", class: "icon-btn asst-clip", title: t("as.files"), "aria-label": t("as.files") }, icon(CLIP_ICON, 15));
   clip.addEventListener("click", () => {
@@ -178,12 +188,14 @@ export function buildLauncher(host: LaunchHost): Launcher {
   }
 
   function chooseFolder(to: string) {
+    settled();
     if (to !== folder) [folder, where, changesToo, unfolded] = [to, null, false, false];
     void askPlace(to);
     paint();
   }
 
   function choose(to: Where) {
+    settled();
     where = to;
     const at = place();
     if (at && typeof to === "string") {
@@ -250,7 +262,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
   function paintPlace() {
     const at = place();
     placeRow.hidden = !at;
-    if (!at) return void treeLine.show(null);
+    if (!at) return void (given || treeLine.show(null));
     const chosen = now(at);
     const trees = idleTrees(at.left, State.sessions);
     const seen = trees.filter((tree) => unfolded || same(chosen, { path: tree.path }));
@@ -267,7 +279,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     ]);
     paintAlong(chosen === "new" ? at : null);
     const tree = typeof chosen === "object" ? trees.find((it) => it.path === chosen.path) : undefined;
-    treeLine.show(tree ?? null, tree ? lead(tree) : "");
+    if (!given) treeLine.show(tree ?? null, tree ? lead(tree) : "");
   }
 
   /** Whose it was, and since when it is there. */
@@ -312,7 +324,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     }
     const at = place();
     const trees = at ? idleTrees(at.left, State.sessions) : [];
-    const key = JSON.stringify([getLang(), agents, agent().id, list, folder, at, now(at), changesToo, unfolded, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
+    const key = JSON.stringify([getLang(), agents, agent().id, list, folder, at, now(at), changesToo, unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
     if (key === shown) return;
     shown = key;
     paintAgents();
@@ -411,6 +423,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       folders = rememberFolder(folders, in_);
       store(KEYS.folders, JSON.stringify(folders));
       store(KEYS.agent, its.id);
+      settled();
       [where, changesToo] = [null, false];
       const name = folderLabels([in_]).get(in_) ?? in_;
       const own = began?.tree ?? (typeof to === "object" ? at?.left.find((it) => it.path === to.path)?.name : undefined);
@@ -443,7 +456,10 @@ export function buildLauncher(host: LaunchHost): Launcher {
         files = all;
         paintFiles();
       });
-      if (!is) return digits(null);
+      if (!is) {
+        settled();
+        return digits(null);
+      }
       void refreshAgents().then(paint);
       paint();
       if (folder) void askPlace(folder);
