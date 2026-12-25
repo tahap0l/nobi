@@ -148,6 +148,7 @@ pub fn words_in(area: &[u8]) -> Option<Vec<String>> {
 }
 
 /// Nobody's name stands further behind.
+#[cfg(any(not(windows), test))]
 pub const MOST_WORDS: usize = 32;
 
 #[cfg(test)]

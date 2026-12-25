@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use serde_json::Value;
 
+#[cfg(unix)]
 use crate::i18n::pick;
 use crate::{settings, sys};
 
