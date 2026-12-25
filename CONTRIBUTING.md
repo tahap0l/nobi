@@ -162,7 +162,8 @@ yanked.
   `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
   what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit` runs the live edit ticker), `empty`,
+  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an agent;
+  `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`), `compact` (`&edit` runs the live edit ticker), `empty`,
   `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `pastimes`
   (what they knit; `&rain` with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so
   many, `&near` while one is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*;
@@ -309,7 +310,7 @@ src-tauri/src/
   suggest.rs           rules made from what the user answers the same way every time
   noted.rs             lists of fingerprints: what the user said once and need not say again
   undo.rs              what a command deletes, kept so that the user can restore it
-  worktree.rs          git's index and ignore rules, read without git: changes no commit has, files it doesn't know
+  worktree.rs          git's files read without git: the index, ignore rules, changes no commit has
   packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
   mcp.rs               whether an MCP server is still the one the user allowed
   phone.rs             approvals from the phone, through the user's own Telegram bot
@@ -327,7 +328,9 @@ src-tauri/src/
                        (the last two through a plugin of ours, src-tauri/plugins/)
   jsonc.rs             JSON with comments: read, and changed without touching them
   found.rs             whether an agent is on this computer: its program, or its folder
-  launch.rs            a new Claude Code session in the user's own terminal
+  launch.rs            an agent started in the user's own terminal, with a first message
+  launch/              who.rs (the table of agents) · files.rs (what goes along) · claude.rs (its word on worktrees)
+  worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
   codex.rs             where a Codex session really runs, and a message to one that waits

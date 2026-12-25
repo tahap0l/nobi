@@ -726,29 +726,52 @@ changed what its tools say.
 ### The assistant, and a new session
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, Claude Code, ChatGPT and other AI apps"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, ChatGPT and other AI apps"></picture>
 </p>
 
-✦ in the island's header opens a box: write, and choose who gets it. That can be ChatGPT, Claude, Gemini,
-Perplexity, Copilot, Grok, DeepSeek or Mistral: the app opens, if you have the Claude, ChatGPT, Perplexity or
-Copilot app, or else the website, and your message is on the clipboard, too. Which of them get it at once, and
-which leave the pasting to you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
+✦ in the island's header opens a box: write, and choose what is done with it. **Start an agent** puts one to work,
+**Ask an AI** gets you an answer.
+
+**An agent** starts with `Ctrl+Alt+Shift+Space` from anywhere, with **+** on a session's page, or with **Start an
+agent** while none runs. Write what it is to do and press Enter: your terminal opens with the agent, and what you
+wrote is its first message. It is never read as a command, or as an option of the agent's program.
+
+- **Who does it, and where,** stands below, as you left it last time: the agents on your computer (Claude Code,
+  Codex, Gemini CLI, Cursor's, OpenCode, Copilot CLI, Qwen Code and Amp), and the projects of your sessions. While
+  you hold `Ctrl` (`⌘` on a Mac) the agents show their digits, with `Alt` the projects.
+- **Files** go along: drop them on the box, paste a picture, or press the paper clip.
+- **Each in a worktree of its own.** Where the project is a git repository, an agent gets
+  [a copy of it](https://git-scm.com/docs/git-worktree) to work in, on a branch of its own that begins with the
+  commit you are on. So three agents work on one project without treading on each other or on you. The branch's
+  name beside **New worktree** starts it in the project's folder instead, and Nobi remembers that for the project.
+- **What git doesn't have isn't in a new worktree.** Your `.env` comes along once you press **+ .env**, and from then
+  on in this project; your uncommitted changes when you press them. What the project lists in a
+  `.worktreeinclude`, as Claude Code reads it, comes by itself. `node_modules` needs nothing in most projects, as
+  Node looks for it in the folders above; submodules stay empty.
+- **Where they are:** `.nobi/worktrees/` in the project, on the branch `nobi/…`, and for Claude Code
+  `.claude/worktrees/`, where it has its own. git passes over both on your computer (`.git/info/exclude`); your
+  `.gitignore` stays as it is.
+
+**When an agent is done** with its worktree, one in which nothing came about goes by itself. Any other you give back
+with **Remove worktree**, on its session's page or on the launcher, where the number beside the branch shows those
+that are there. Nobi asks only when files would go that are in no commit, names them, and keeps them so that you can
+**Restore** the worktree with them. A branch with commits of its own always stays. Nobi removes no worktree but those
+it made.
+
+The agent runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts its program in a console
+window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you set one, else the first of
+x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm.
+
+**An AI** can be ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral: the app opens, if you have
+the Claude, ChatGPT, Perplexity or Copilot app, or else the website, and your message is on the clipboard, too. Which
+of them get it at once, and which leave the pasting to you, stands in the
+[privacy policy](../PRIVACY.md#the-island-assistant).
 
 - **Ask here** is answered on the island by whoever you chose in **Settings → AI**.
 - **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 starts your system's dictation
   (Windows and macOS).
 - `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` control Nobi, and ↑ and ↓ bring
   back earlier messages. Esc or ✕ closes the box.
-
-**A new Claude Code session** starts from there with **Claude Code**, with **+** on a session's page, or with
-**Start a session** while none runs. Choose one of the folders of your sessions or **Other folder…**, and
-press **Start**: your terminal opens there with `claude`, and what you typed is its first message. It is never
-read as a command or as an option of `claude`'s.
-
-The session runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts `claude.exe` (or
-npm's `claude.cmd`) in a console window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you
-set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
-Alacritty, WezTerm, foot and xterm.
 
 ## The mascot
 
@@ -1141,6 +1164,7 @@ They work from any window, and **Settings → Shortcuts** changes them. On a Mac
 | --- | --- |
 | Open/close the island | `Ctrl+Alt+N` |
 | Deny the request | `Ctrl+Alt+D` |
+| Start an agent | `Ctrl+Alt+Shift+Space` |
 | Ask the mascot | `Ctrl+Alt+Space` |
 | Look at my screen: ask the mascot about it | Not set |
 | Talk with the mascot, and hang up | Not set (Windows, macOS) |
@@ -1150,7 +1174,7 @@ They work from any window, and **Settings → Shortcuts** changes them. On a Mac
 | Allow a LOW request | Not set |
 
 - **On a Linux Wayland session** they reach Nobi only while an X11 window has the focus. Bind keys to `nobi
-  toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` and `nobi mascot` in your
+  toggle`, `nobi launch`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` and `nobi mascot` in your
   desktop's own keyboard settings there ([how](install.md#wayland)).
 - **On Windows,** where AltGr is `Ctrl+Alt`, a default that would take a letter away from your keyboard moves to
   another key, and Nobi says to which. On Windows and Linux a letter is the one your keyboard layout prints on the

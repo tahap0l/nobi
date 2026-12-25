@@ -43,6 +43,11 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   only looks whether it is still there while the shelf is open. If you hand one to the mascot, what is said
   below about a file you give it holds.
 - **Files an agent deleted** (`undo`), for the days you choose, as described below.
+- **The worktrees Nobi made for agents** (`worktrees.json`): the project's folder, the worktree's name and branch,
+  the agent, since when it is there, and which files came along into it. The name is made of the first words of what
+  you asked, without what looks like a key, and stands in the branch and the folder, too. One that is gone is
+  forgotten a month later.
+- **What you pasted for an agent** (`launch`), a picture for the most part, for a day.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
   you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
@@ -52,7 +57,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   (`self-starts.json`).
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
-  the last plan limits Claude Code and Codex reported; the last eight folders you started a session in;
+  the last plan limits Claude Code and Codex reported; the last eight folders you started an agent in, and
+  what you chose for each project there;
   and which week's recap and which version's news you have seen.
 - **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
   is nearly full (`machine.json`): from these the System card says in how many days there is none left.
@@ -91,11 +97,13 @@ in, which programs a project has an agent or an editor run by itself (`.claude/s
 `.vscode/tasks.json` and files like them).
 
 What an agent said last in a session is shown on its page and, in short, in the notification that it
-finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start a new Claude Code
-session from the island, the first message you typed goes to Claude Code only and is neither kept nor logged
-(on a Mac it passes through a private file that removes itself). Claude Code takes it as it is started: on
-macOS and Linux other accounts of the computer can read it in the list of running programs while that
-session runs.
+finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start an agent from the
+island, the first message you typed goes to that agent only and is neither kept nor logged, but for the few
+words its worktree is called after (on a Mac it passes through a private file that removes itself). The agent
+takes it as it is started: on macOS and Linux other accounts of the computer can read it in the list of running
+programs while that session runs. Files you give it are named to it where they lie; for an agent that reads only
+in its own folder they are copied into `.nobi/files` there, and go with the worktree, or else a week later at the
+next start.
 
 What a tool gave an agent (a file's text, a page, a command's output) is read by Nobi's relay on your
 computer, in the process the agent starts for it, to see whether the call failed, whether the same came
@@ -483,6 +491,10 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   açıkken yerinde durup durmadığına bakar. Birini maskota verirsen aşağıda ona verdiğin dosya için
   yazılanlar geçerlidir.
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
+- **Nobi'nin ajanlar için açtığı worktree'ler** (`worktrees.json`): projenin klasörü, worktree'nin adı ve dalı, ajan,
+  ne zamandır orada olduğu ve yanına hangi dosyaların geldiği. Ad, istediğinin ilk sözcüklerinden, anahtara benzeyen
+  bir şey alınmadan yapılır; dalın ve klasörün adında da durur. Kaldırılan bir worktree bir ay sonra unutulur.
+- **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
   değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin
@@ -492,8 +504,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   (`self-starts.json`).
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
-  Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; hangi haftanın özetini ve
-  hangi sürümün yeniliklerini gördüğün.
+  Codex'in bildirdiği son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
+  seçtiklerin; hangi haftanın özetini ve hangi sürümün yeniliklerini gördüğün.
 - **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
   söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.
 - **Bir günlük:** isteklerin kendisi olmadan, neler olduğu (`nobi.log`); Nobi'nin yeni sürüme en son ne
@@ -531,10 +543,12 @@ projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalışt�
 (`.claude/settings.json`, `.vscode/tasks.json` ve benzerleri).
 
 Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
-onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan yeni bir Claude Code oturumu başlattığında
-yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez (Mac'te kendini silen,
-yalnızca sana açık bir dosyadan geçer). Claude Code onu başlatılırken alır: macOS'ta ve Linux'ta, o
-oturum sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir.
+onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan bir ajan başlattığında yazdığın ilk mesaj
+yalnızca o ajana gider; worktree'sine ad olan birkaç sözcük dışında saklanmaz ve kayda geçmez (Mac'te kendini
+silen, yalnızca sana açık bir dosyadan geçer). Ajan onu başlatılırken alır: macOS'ta ve Linux'ta, o oturum
+sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir. Verdiğin dosyalar ona
+bulundukları yerle söylenir; yalnızca kendi klasöründe okuyan bir ajan için oradaki `.nobi/files`'a kopyalanır,
+worktree ile birlikte, yoksa bir hafta sonra, bir sonraki başlatmada silinir.
 
 Bir aracın ajana verdiğini (bir dosyanın metni, bir sayfa, bir komutun çıktısı) Nobi'nin aktarıcısı
 bilgisayarında, ajanın bunun için başlattığı işlemde okur: çağrı başarısız mı oldu, sonuç öncekiyle aynı

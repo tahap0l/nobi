@@ -390,6 +390,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Notes and reminders of the day card, and the timers that run | `%APPDATA%\Nobi\agenda.json`, `%LOCALAPPDATA%\Nobi\timers.json` |
 | What the mascot knows about you | `%APPDATA%\Nobi\me.json` |
 | Where the files on the island's shelf lie | `%LOCALAPPDATA%\Nobi\shelf.json` |
+| The worktrees Nobi made for agents, and what you pasted for one, for a day | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
 | Your other calendars and the last copy of each | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Where the window for videos stood | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | How much room your disk had, one number a day for 30 days | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -859,6 +860,7 @@ fail-closed — blocks every shell and MCP command.
 | Notes and reminders of the day card, and the timers that run | `~/Library/Application Support/Nobi/agenda.json` and `timers.json` |
 | What the mascot knows about you | `me.json` in the same folder |
 | Where the files on the island's shelf lie | `shelf.json` in the same folder |
+| The worktrees Nobi made for agents, and what you pasted for one, for a day | `worktrees.json` and `launch` in the same folder |
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
 | How much room your disk had, one number a day for 30 days | `machine.json` in the same folder |
@@ -1005,7 +1007,7 @@ on XWayland and sees only what X11 shows it:
   island, when a native Wayland window is in front. Or bind a key to a command in your desktop's own keyboard
   settings (GNOME: *Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts*; KDE: *System
   Settings → Shortcuts → Add New → Command*), which works everywhere: `nobi toggle` opens and folds the
-  island, `nobi deny` denies the request on its card, `nobi stop` stops the agents that work, `nobi assistant`
+  island, `nobi launch` opens it to start an agent, `nobi deny` denies the request on its card, `nobi stop` stops the agents that work, `nobi assistant`
   opens the mascot's bubble, `nobi look` opens it with a picture of your screen
   and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
   path for `nobi`.) No command allows a request: any program could run it.
@@ -1079,7 +1081,7 @@ command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

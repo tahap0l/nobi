@@ -662,6 +662,18 @@ The files are kept as they are, secrets included, so an agent's request to read 
 like any secret's, and one to change something there CRITICAL. The settings window and the island can
 restore; nothing an agent sends can.
 
+**An agent you start from the island gets your words as words.** The first message goes to its program as one
+argument, on macOS and Linux through an environment variable that a script made of constants hands on
+(`src-tauri/src/launch.rs`); no shell reads it. One that starts with `-`, `!` or `&`, or is a single word, gets a space
+in front, so that no agent takes it for an option or a command of its own. What a page can name is a folder and an
+agent of a fixed list; the files that go along are only those you dropped, picked or pasted.
+
+**A worktree is made and removed by git alone, without what a repository would have it run.** Nobi starts git with
+fixed arguments, and with the repository's own hooks, filters and file-system monitor switched off, as an agent can
+write those (`src-tauri/src/worktrees/git.rs`). It makes no worktree where a link leads out of the project, copies a
+file git doesn't have only when you or the project's `.worktreeinclude` say so, removes only worktrees it made itself,
+and asks before a file goes that is in no commit.
+
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after
 an explicit click, and refuses if the file changed since the preview. What is written is exactly what the
@@ -874,7 +886,7 @@ automatically.
 why the allow hotkey is off by default and limited to LOW risk; the deny hotkey can be triggered too, but
 denying is the safe direction. So can the one for a talk with the mascot, if you have set it: that opens the
 microphone, for all to see on the island, and a talk allows nothing. For desktops where Nobi hears no
-shortcuts (Wayland), six of them are also a word to start Nobi with: `nobi toggle`, `deny`, `stop`,
+shortcuts (Wayland), seven of them are also a word to start Nobi with: `nobi toggle`, `launch`, `deny`, `stop`,
 `assistant`, `look` and `mascot`. The Nobi that runs does what the shortcut does, whoever started the second
 one. There is no such word for allowing a request, for pausing Nobi or for quieting it
 (`src-tauri/src/hotkeys.rs`).

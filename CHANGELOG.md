@@ -11,6 +11,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Nobi is tidied up: what nobody needed any more is gone, and the documents say what matters in fewer words.
 
+### New
+
+- **Start any agent from the island.** Press `Ctrl+Alt+Shift+Space`, write what it is to do, press Enter: your terminal
+  opens with Claude Code, Codex, Gemini CLI, Cursor's agent, OpenCode, Copilot CLI, Qwen Code or Amp, whichever is on
+  your computer, in the project you used last. `Ctrl` with a digit chooses another agent, `Alt` with a digit another
+  project. Files go along: drop them on the box, or paste a picture.
+- **Each one in a git worktree of its own,** so that three agents work on one project without treading on each other
+  or on you. On the island they stand side by side with the worktree's name beside the project's. One in which nothing
+  came about goes by itself; any other goes with **Remove worktree**, which asks only when files would go that are in no
+  commit, and **Restore** brings it back with them. Branches with commits stay.
+
 ### Fixed
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
