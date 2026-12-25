@@ -61,39 +61,38 @@ fn hears(win: &WebviewWindow, act: impl Fn() + Send + 'static) {
 /// Linux: a window that nobody can resize stays as many pixels as it was: a quarter of the island is left at twice the
 /// scale, and at half of it as much again hangs over. To GTK its size, in its own pixels, is the same as before, so it
 /// says nothing to the window manager, which holds the window to what it was told last. Another one for a moment has it
-/// speak up.
+/// speak up. While the display changes that may be lost as well, so it is looked at until it is right.
 #[cfg(target_os = "linux")]
 fn measured_anew(win: &WebviewWindow) {
     use gtk::prelude::WidgetExt;
-    let (tell, told) = std::sync::mpsc::channel();
-    let on_it = |act: fn(&gtk::ApplicationWindow, Option<(i32, i32)>) -> Option<(i32, i32)>, was| {
-        let (its, tell) = (win.clone(), tell.clone());
+    type Size = (i32, i32);
+    let on_it = |act: fn(&gtk::ApplicationWindow, Size) -> Option<Size>, size: Size| {
+        let (its, (tell, told)) = (win.clone(), std::sync::mpsc::channel());
         let _ = crate::busy::on_main(win, "rescale::measured_anew", move || {
-            let _ = tell.send(its.gtk_window().ok().and_then(|window| act(&window, was)));
+            let _ = tell.send(its.gtk_window().ok().and_then(|window| act(&window, size)));
         });
         told.recv_timeout(Duration::from_secs(5)).ok().flatten()
     };
-    let was = on_it(
-        |window, _| {
-            let (w, h) = window.size_request();
-            (w > 1).then(|| window.set_size_request(w + 1, h)).map(|()| (w, h))
-        },
-        None,
-    );
-    let Some((w, h)) = was else { return };
-    // Taken back before GTK has laid it out, it would never have been.
-    for _ in 0..25 {
-        std::thread::sleep(Duration::from_millis(40));
-        if on_it(|window, _| Some((window.allocated_width(), 0)), None).is_none_or(|(now, _)| now > w) {
-            break;
+    for _ in 0..6 {
+        // What it is meant to have, unless the X server says that it does.
+        let wanted = |window: &gtk::ApplicationWindow, _| {
+            let (_, _, w, h) = window.window()?.geometry();
+            Some(window.size_request()).filter(|wanted| wanted.0 > 1 && *wanted != (w, h))
+        };
+        let Some((w, h)) = on_it(wanted, (0, 0)) else { return };
+        on_it(|window, (w, h)| Some(window.set_size_request(w + 1, h)).map(|()| (w, h)), (w, h));
+        // Taken back before GTK has laid it out, it would never have been. Until then it says all sorts of sizes.
+        for _ in 0..25 {
+            std::thread::sleep(Duration::from_millis(40));
+            if on_it(|window, _| Some((window.allocated_width(), 0)), (0, 0)).is_none_or(|(now, _)| now == w + 1) {
+                break;
+            }
         }
+        // Somebody may have given it another size since.
+        let back = |window: &gtk::ApplicationWindow, (w, h): Size| {
+            Some((w, h)).filter(|_| window.size_request() == (w + 1, h)).inspect(|_| window.set_size_request(w, h))
+        };
+        on_it(back, (w, h));
+        std::thread::sleep(Duration::from_millis(150));
     }
-    on_it(
-        |window, was| {
-            // Somebody may have given it another size since.
-            let was = was.filter(|(w, h)| window.size_request() == (w + 1, *h));
-            was.inspect(|(w, h)| window.set_size_request(*w, *h))
-        },
-        Some((w, h)),
-    );
 }
