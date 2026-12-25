@@ -221,7 +221,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
         c.press();
         host.focus();
       },
-    }, c.text);
+    }, h("span", { text: c.text }));
 
   /** With an arrow key the choice goes where the focus goes; a press gives the cursor back to the message. */
   const roving = (row: HTMLElement, press: (key: string) => void) => rovingKeys(row, '[role="radio"]', (it) => it.dataset.key && press(it.dataset.key));

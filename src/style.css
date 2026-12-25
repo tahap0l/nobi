@@ -2913,7 +2913,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-row[hidden] { display: none; }
 .asst-row > svg { flex: none; width: 24px; height: 32px; margin-left: 4px; padding: 0 5px; color: var(--faint); }
 .asst-choices { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
-.asst-row .asst-chip { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asst-row .asst-chip > span { display: block; max-width: 176px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asst-more { display: inline-flex; align-items: center; gap: 5px; }
 .asst-more svg { transition: transform 0.2s; }
 .asst-more[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -2921,7 +2921,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-along { display: flex; flex: none; flex-wrap: wrap; gap: 2px; }
 .asst-with { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px 0 8px; color: var(--faint); font-size: 12.5px; }
 .asst-with svg { flex: none; }
-.asst-with span { overflow: hidden; text-overflow: ellipsis; }
 .asst-with.on { background: transparent; color: var(--green-ink); }
 .asst-with.on:hover { background: var(--sunk); }
 /* The digit that chooses it, while the key for its row is held. */
@@ -2929,8 +2928,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-rows[data-digits="folders"] [data-row="folders"] [data-digit]::before {
   content: attr(data-digit);
   position: absolute;
-  top: -5px;
-  right: 2px;
+  top: -6px;
+  right: -1px;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 6px;
