@@ -23,12 +23,12 @@
   height: 100%;
   padding: 13px 4px 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: none;
   color: var(--text);
   cursor: grab;
   touch-action: none;
-  transition: opacity 0.15s;
+  transition: opacity var(--d-state);
 }
 .shelf-sheet {
   display: grid;
@@ -36,12 +36,12 @@
   flex: none;
   width: 40px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--r-control);
   background: rgba(var(--accent-rgb), 0.18);
   color: var(--accent);
-  font: 650 10.5px/1 var(--sans);
+  font: var(--w-bold) var(--t-meta)/1 var(--sans);
   letter-spacing: 0.2px;
-  transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.35, 1), background-color 0.15s;
+  transition: transform var(--d-state) var(--ease-spring), background-color var(--d-state);
 }
 .shelf-thing:hover .shelf-sheet { background: rgba(var(--accent-rgb), 0.28); transform: translateY(-2px); }
 .shelf-thing:active .shelf-sheet { transform: scale(0.95); }
@@ -49,7 +49,7 @@
   display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: var(--t-small);
   line-height: 14px;
   text-align: center;
   overflow-wrap: anywhere;
@@ -70,7 +70,7 @@
   border-radius: 50%;
   background: var(--panel);
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--d-fast);
 }
 .shelf-ask {
   top: 44px;
@@ -78,7 +78,7 @@
   place-items: center;
   background: rgb(var(--accent-rgb));
   color: var(--on-accent);
-  font: 700 11px/1 var(--sans);
+  font: var(--w-bold) var(--t-meta)/1 var(--sans);
   pointer-events: none;
 }
 .shelf .shelf-away { top: 7px; box-shadow: 0 0 0 1px rgba(var(--ink), 0.14); }
@@ -94,7 +94,7 @@
 .dock-item[data-card="shelf"].near { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }
 
 /* So many lie on it, on the folded island. */
-.compact-shelf { display: inline-flex; align-items: center; flex: none; gap: 3px; color: var(--muted); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.compact-shelf { display: inline-flex; align-items: center; flex: none; gap: 3px; color: var(--muted); font-size: var(--t-small); font-weight: var(--w-bold); font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   .shelf-sheet { transition: none; }

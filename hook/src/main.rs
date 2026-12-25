@@ -40,16 +40,22 @@
 //! Usage: `nobi-hook <EventName>`, `nobi-hook codex|cursor <EventName>`,
 //! `nobi-hook statusline`, `nobi-hook words <session>` (`post.rs`; the event name is
 //! also read from the JSON).
+//!
+//! It is also what stands behind `nobi notify`, `nobi ask`, `nobi progress` (`say.rs`) and
+//! `nobi mcp` (`mcp.rs`): the words of whoever writes a script, or of any agent. Those do
+//! wait, and say how it ended in their exit code.
 
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+use table::{Answer, Deny};
 
 /// Whole-run budget for an event nobody waits on: connect and write, no more.
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
 /// How long a permission prompt may stay on screen before the terminal takes over.
-const DECISION_BUDGET: Duration = Duration::from_secs(110);
+const DECISION_BUDGET: Duration = Duration::from_secs(113);
 /// The same for Qwen Code, which gives up on a permission hook after 60 s,
 /// whatever its timeout says, and asks in its own window.
 const QWEN_BUDGET: Duration = Duration::from_secs(57);
@@ -87,12 +93,19 @@ const LEAD_KEYS: &[&str] =
 
 mod agents;
 mod browser;
+mod foreign;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
+mod mcp;
+mod mode;
 mod post;
 mod result;
+mod say;
+mod sender;
+mod spelling;
+mod table;
 mod trap;
 #[cfg(windows)]
 mod win;
@@ -107,7 +120,13 @@ use mac as os;
 use win as os;
 
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let mut all = std::env::args_os();
+    let called = all.next();
+    let words: Vec<String> = all.map(|word| word.to_string_lossy().into_owned()).collect();
+    if let Some(code) = say::run(called.as_deref(), &words) {
+        std::process::exit(code);
+    }
+    let mut args = words.into_iter();
     let first = args.next().unwrap_or_default();
     if first.starts_with("chrome-extension://") {
         browser::run();
@@ -121,24 +140,32 @@ fn main() {
         post::run(&args.collect::<Vec<_>>());
         return;
     }
-    let provider = if let Some(name) = agent_flag(&first, &mut args) {
+    let mut provider = if let Some(name) = agent_flag(&first, &mut args) {
         // A name that isn't one: nothing is relayed and nothing printed.
         let Some(tag) = agent_tag(&name) else { finish(None) };
         format!("{AGENT_PREFIX}{tag}")
-    } else if matches!(
-        first.as_str(),
-        "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode"
-    ) {
+    } else if first != "claude" && table::tagged(&first).is_some() {
         first.clone()
     } else {
         "claude".into()
     };
     let event_arg = if provider == "claude" { first } else { args.next().unwrap_or_default() };
+    let raw = raw_input(&provider);
+    if let (Some(raw), "claude") = (&raw, provider.as_str()) {
+        if let Some(other) = foreign::sender(raw, |name| std::env::var_os(name).is_some()) {
+            // Its own connection says the same.
+            if foreign::connected(other) {
+                finish(None)
+            }
+            provider = other.into();
+        }
+    }
     // The event as named on the command line, for input that cannot be read.
     let named = event_name(&provider, &event_arg).to_string();
-    let context = Context::from_env();
+    let context = Context::from_env(table::row(&provider).folder);
     let as_named = event_arg.clone();
-    let Ready { line: payload, event, gated, checked } = match read_event(&provider, event_arg, &context) {
+    let input = raw.map_or(Input::Nothing, |raw| read_event(&provider, raw, event_arg, &context));
+    let Ready { line: payload, event, gated, checked } = match input {
         Input::Event(ready) => ready,
         Input::Unreadable(raw) => {
             // Still no decision, as for any input that can't be read; a
@@ -159,11 +186,7 @@ fn main() {
 
     // Only an agent Nobi can answer waits; one that is only shown never does.
     let waits_for_answer = event == "PermissionRequest" && takes_decisions(&provider);
-    let budget = match provider.as_str() {
-        _ if !waits_for_answer => FIRE_AND_FORGET_BUDGET,
-        "qwen" => QWEN_BUDGET,
-        _ => DECISION_BUDGET,
-    };
+    let budget = if waits_for_answer { table::row(&provider).patience } else { FIRE_AND_FORGET_BUDGET };
 
     // The worker owns every blocking call. If it overruns the budget we simply
     // stop listening and exit: the process dying takes the connection with it.
@@ -220,36 +243,27 @@ fn agent_tag(name: &str) -> Option<&str> {
     (well_formed && !RESERVED_AGENTS.contains(&name)).then_some(name)
 }
 
-/// Whether Nobi may answer this agent's requests. Copilot CLI isn't here: its one
-/// hook runs before every call, asked about or not, so its answer is a word
-/// (`words.rs`). Every other agent (`shown_only`) asks in its own way: its
-/// requests never wait and get no card, and it is never given a decision.
+/// Whether Nobi may answer this agent's requests (`Answer` in table.rs). Copilot CLI's
+/// one hook runs before every call, asked about or not, so its answer is a word
+/// (`words.rs`). An agent that is `shown_only` asks in its own way: its requests never
+/// wait and get no card, and it is never given a decision.
 fn takes_decisions(provider: &str) -> bool {
-    matches!(provider, "claude" | "codex" | "cursor" | "qwen" | "opencode")
+    table::row(provider).takes_decisions()
 }
 
 /// The name of an agent whose requests no hook can answer (`nobi_agent`): Gemini
 /// CLI, Antigravity, Amp and any `--agent` tool.
 fn shown_only(provider: &str) -> Option<&str> {
-    match provider {
-        "gemini" => Some("Gemini"),
-        "antigravity" => Some("Antigravity"),
-        "amp" => Some("Amp"),
-        other => other.strip_prefix(AGENT_PREFIX),
+    if table::row(provider).answer == Answer::Shown {
+        return agent_name(provider);
     }
+    None
 }
 
 /// The name an agent's sessions carry (`agent_name`); Claude Code has none.
 fn agent_name(provider: &str) -> Option<&str> {
-    match provider {
-        "claude" => None,
-        "codex" => Some("Codex"),
-        "cursor" => Some("Cursor"),
-        "qwen" => Some("Qwen"),
-        "copilot" => Some("Copilot"),
-        "opencode" => Some("OpenCode"),
-        other => shown_only(other),
-    }
+    let row = table::row(provider);
+    provider.strip_prefix(AGENT_PREFIX).or_else(|| (!row.name.is_empty()).then_some(row.name))
 }
 
 /// Prints the host's answer, if there is one, and exits.
@@ -280,8 +294,7 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
         ("cursor", "UserPromptSubmit") => Some(serde_json::json!({ "continue": true }).to_string()),
         // Gemini CLI and Antigravity read stdout as JSON: an empty object is
         // "no decision". Copilot CLI, Amp's and OpenCode's plugins get silence.
-        ("gemini" | "antigravity", _) => Some("{}".into()),
-        _ => None,
+        _ => table::row(provider).braces.then(|| "{}".into()),
     }
 }
 
@@ -289,43 +302,20 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
 /// does not know which one the app is set to.
 const LEFT_TO_CURSOR: &str = "Nobi left this request to Cursor. · Nobi bu isteği Cursor'a bıraktı.";
 
-/// Nobi's name for a host's event: Cursor's and Gemini CLI's events are mapped
-/// onto Claude Code's, which Codex already uses.
+/// Nobi's name for a host's event, which is Claude Code's.
 fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
-    if provider == "gemini" {
-        return match event {
-            "BeforeAgent" => "UserPromptSubmit",
-            "AfterAgent" => "Stop",
-            "BeforeTool" => "PreToolUse",
-            "AfterTool" => "PostToolUse",
-            "PreCompress" => "PreCompact",
-            other => other,
-        };
-    }
-    if provider != "cursor" {
-        return event;
-    }
-    match event {
-        "beforeSubmitPrompt" => "UserPromptSubmit",
-        "beforeShellExecution" | "beforeMCPExecution" => "PermissionRequest",
-        "afterShellExecution" | "afterMCPExecution" => "PostToolUse",
-        "sessionStart" => "SessionStart",
-        "sessionEnd" => "SessionEnd",
-        "afterAgentResponse" => "Stop",
-        other => other,
-    }
+    table::row(provider).event(event)
 }
 
 fn output_json(provider: &str, event: &str, answer: &str) -> Option<String> {
-    match provider {
-        "claude" => decision_json(answer),
-        // Qwen Code reads the same answer as Codex, and has no use for more:
-        // asked to interrupt as well, it goes on all the same.
-        "codex" | "qwen" => codex_decision_json(event, answer),
-        "cursor" => cursor_decision_json(event, answer),
-        "opencode" => opencode_decision_json(event, answer),
+    match table::row(provider).answer {
+        Answer::Claude => decision_json(answer),
+        Answer::Plain => codex_decision_json(event, answer),
+        Answer::Cursor => cursor_decision_json(event, answer),
+        Answer::Devin => devin_decision_json(event, answer),
+        Answer::Plugin => opencode_decision_json(event, answer),
         // An agent that is only shown is never answered, whatever came back.
-        _ => None,
+        Answer::Shown | Answer::Word => None,
     }
 }
 
@@ -366,6 +356,22 @@ fn opencode_decision_json(event: &str, answer: &str) -> Option<String> {
             let message = clean_message(reply.get("message"), DEFAULT_DENY);
             let stop = reply.get("stop").and_then(serde_json::Value::as_bool).unwrap_or(false);
             Some(serde_json::json!({ "behavior": "deny", "message": message, "stop": stop }).to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Devin's answer: approve, or block with the reason for the agent.
+fn devin_decision_json(event: &str, answer: &str) -> Option<String> {
+    if event != "PermissionRequest" {
+        return None;
+    }
+    let reply = parse_internal_decision(answer)?;
+    match reply.get("behavior")?.as_str()? {
+        "allow" => Some(serde_json::json!({ "decision": "approve" }).to_string()),
+        "deny" => {
+            let reason = clean_message(reply.get("message"), DEFAULT_DENY);
+            Some(serde_json::json!({ "decision": "block", "reason": reason }).to_string())
         }
         _ => None,
     }
@@ -589,12 +595,15 @@ struct Context {
     /// Reads a session's transcript (`read_transcript`). Tests leave it out, or
     /// hand in their own.
     transcript: Option<fn(&str) -> Option<Transcript>>,
-    /// Reads which git branch a folder is on (`read_branch`), likewise.
-    branch: Option<fn(&str) -> Option<String>>,
+    /// Reads what git says of a folder (`read_checkout`), likewise.
+    git: Option<fn(&str) -> Checkout>,
     /// Where in its terminal the session runs: the variables of `PLACE` that are set.
     place: Vec<(&'static str, String)>,
     /// The folder Claude Code was told to keep its files in (`CLAUDE_CONFIG_DIR`).
     config: Option<PathBuf>,
+    /// Whether an agent's own files may be asked which mode it works in (`mode.rs`).
+    /// Not in tests.
+    looks: bool,
 }
 
 /// What a terminal, or a multiplexer in it, says about the tab or pane a program
@@ -612,22 +621,25 @@ const PLACE: &[&str] = &[
 const MAX_PLACE: usize = 512;
 
 impl Context {
-    fn from_env() -> Self {
+    /// `folder`: the variable in which the agent says where it works, if it does.
+    fn from_env(folder: Option<&str>) -> Self {
         let var = |name: &str| std::env::var(name).unwrap_or_default();
+        let here = || std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string());
         Context {
             term_program: var("TERM_PROGRAM"),
             wt_session: var("WT_SESSION"),
             vscode_pid: var("VSCODE_PID"),
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
-            cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
+            cwd: folder.map(var).filter(|dir| Path::new(dir).is_absolute()).or_else(here),
             transcript: Some(read_transcript),
-            branch: Some(read_branch),
+            git: Some(read_checkout),
             place: PLACE
                 .iter()
                 .map(|name| (*name, var(name)))
                 .filter(|(_, value)| !value.is_empty() && value.len() <= MAX_PLACE)
                 .collect(),
             config: std::env::var_os("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from),
+            looks: true,
         }
     }
 }
@@ -712,42 +724,46 @@ fn gather(parts: &mpsc::Receiver<Option<Vec<u8>>>, quiet: Duration) -> Option<Ve
     }
 }
 
-/// Reads stdin and says what to forward.
-fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
-    let mut raw = Vec::new();
+/// What is on stdin. None when there is nothing in it, or it can't be read.
+fn raw_input(provider: &str) -> Option<Vec<u8>> {
     let generic = provider.starts_with(AGENT_PREFIX);
     // A tool may call `--agent` with nothing to say but the event (and from a
     // terminal, where reading would wait for the user): an empty object then.
     let typed = generic && std::io::IsTerminal::is_terminal(&std::io::stdin());
-    if !typed {
-        match read_input() {
-            Some(read) => raw = read,
-            None => return Input::Nothing,
-        }
-    }
+    let raw = if typed { Vec::new() } else { read_input()? };
     if raw.iter().all(u8::is_ascii_whitespace) {
-        if !generic {
-            return Input::Nothing;
-        }
-        raw = b"{}".to_vec();
+        return generic.then(|| b"{}".to_vec());
     }
+    Some(raw)
+}
+
+/// The agents' names for the events that open a session or ask something.
+const OPENS: &[&str] = &[
+    "SessionStart",
+    "UserPromptSubmit",
+    "PermissionRequest",
+    "beforeSubmitPrompt",
+    "beforeShellExecution",
+    "beforeMCPExecution",
+    "BeforeAgent",
+    "PreInvocation",
+    "session.created",
+    "session_start",
+    "pre_agent",
+    "PromptSubmit",
+    "TaskStart",
+    "TaskResume",
+];
+
+/// Reads what came in and says what to forward.
+fn read_event(provider: &str, raw: Vec<u8>, arg_event: String, context: &Context) -> Input {
     // The process chain lets the app bring the session's terminal or editor window
     // to the front. Only the events that open or ask something carry it: walking
     // the process table costs a millisecond or two.
     let peek = String::from_utf8_lossy(&raw[..raw.len().min(4096)]).to_string();
-    let wants_parents = [
-        "SessionStart",
-        "UserPromptSubmit",
-        "PermissionRequest",
-        "beforeSubmitPrompt",
-        "beforeShellExecution",
-        "beforeMCPExecution",
-        "BeforeAgent",
-        "PreInvocation",
-        "session.created",
-    ]
-    .iter()
-    .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
+    let wants_parents = OPENS
+        .iter()
+        .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
         // Gemini CLI asking in its own window: the window to bring forward.
         || peek.contains("\"ToolPermission\"")
         || peek.contains("\"AskUserQuestion\"")
@@ -1024,6 +1040,76 @@ fn codex_usage(transcript: &Transcript) -> Option<serde_json::Value> {
     Some(usage)
 }
 
+/// A claude.ai plan has stopped the session (`StopFailure`): when its limit resets, whether Claude Code goes on by itself
+/// then, and whether that is its own word. It writes the limit into its transcript as an error of its own, and as it sets
+/// itself to wait, or won't any more, a notice right after or before that. Where it goes on and runs into the limit again
+/// without a word, the prompt it went on with is its own; after three of those it gives up. None when nothing there says
+/// so: a transcript Claude Code writes in another way one day is no reason to claim anything.
+fn plan_limit(transcript: &Transcript) -> Option<(serde_json::Value, bool)> {
+    const LIMIT: &str = "usage_limit_reached";
+    const TRIES: usize = 3;
+    let lines = transcript.tail.split(|b| *b == b'\n').skip(usize::from(transcript.tail_cut));
+    let marks: [&[u8]; 3] = [LIMIT.as_bytes(), b"\"informational\"", b"\"origin\""];
+    let speaks = |line: &&[u8]| marks.iter().any(|mark| line.windows(mark.len()).any(|w| w == *mark));
+    let lines: Vec<&[u8]> = lines.filter(speaks).collect();
+    let mut records = lines.into_iter().rev().filter_map(|line| serde_json::from_slice::<serde_json::Value>(line).ok());
+    // What a notice says of it: that it waits, or that it no longer does. That a limit has reset is about the one before.
+    let notice = |record: &serde_json::Value| {
+        let says = record["content"].as_str().filter(|_| record["subtype"] == "informational")?.to_ascii_lowercase();
+        let waits = ["continue automatically", "continuing automatically"].iter().any(|words| says.contains(words));
+        (says.contains("automatic") && !says.starts_with("usage limit reset ")).then_some(waits)
+    };
+    let prompt = |record: &serde_json::Value| {
+        record["origin"]["kind"].as_str().filter(|_| record["type"] == "user").map(|whose| whose == "auto-continuation")
+    };
+    let (mut waits, mut old) = (None, false);
+    let limit = records.by_ref().find(|record| {
+        // The newest notice counts: one that was set to wait may have been told not to.
+        waits = waits.or_else(|| notice(record));
+        old |= prompt(record).is_some();
+        record["apiError"] == LIMIT && record["isSidechain"] != true
+    });
+    // What came after a prompt isn't written down yet, where the last limit stands before that.
+    let limit = limit.filter(|_| !old)?;
+    let mut tries = 0;
+    for record in records {
+        if tries == 0 {
+            waits = waits.or_else(|| notice(&record));
+        }
+        match prompt(&record) {
+            Some(true) => tries += 1,
+            Some(false) => break,
+            None => {}
+        }
+    }
+    let resets = &limit["apiErrorParams"]["rate_limit_info"]["resetsAt"];
+    let goes_on = waits.unwrap_or((1..TRIES).contains(&tries));
+    Some((serde_json::json!({ "resets_at": resets.as_f64(), "goes_on": goes_on }), waits.is_some()))
+}
+
+/// The hook runs while Claude Code still writes: the notice, and at times the limit itself, come some 30 ms after it has
+/// begun. It is waited for as long as that can take on a busy computer; nobody waits for this hook.
+fn plan_limit_of(read: impl Fn() -> Option<Transcript>) -> Option<serde_json::Value> {
+    const WITHIN: Duration = Duration::from_millis(600);
+    let begun = Instant::now();
+    loop {
+        let limit = plan_limit(&read()?);
+        match limit {
+            Some((limit, true)) => return Some(limit),
+            _ if begun.elapsed() >= WITHIN => return limit.map(|(limit, _)| limit),
+            _ => std::thread::sleep(Duration::from_millis(30)),
+        }
+    }
+}
+
+/// What Claude Code calls a command it lets go on in the back, and a watch it keeps: the name to end it by.
+fn background_task(map: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
+    let result = map.get("tool_response")?;
+    let id = ["backgroundTaskId", "taskId"].iter().find_map(|key| result.get(key)?.as_str())?;
+    let plain = (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b));
+    plain.then(|| id.to_string())
+}
+
 /// The longest answer passed on, in bytes: a long one is read in the terminal.
 const MAX_ANSWER: usize = 16 * 1024;
 
@@ -1053,18 +1139,26 @@ const MOST_FOLDERS: usize = 24;
 /// Longest branch name passed on, in characters.
 const MAX_BRANCH: usize = 80;
 
-/// The git branch `cwd` is on, read from the repository's own files: no git is
-/// run, whose settings may start a program of the repository's choice. On a
-/// thread of its own, like the transcript, and for as long at most.
-fn read_branch(cwd: &str) -> Option<String> {
-    let cwd = PathBuf::from(cwd);
-    in_time(move || branch_of(&cwd))
+/// What git says of the folder a session works in.
+#[derive(Debug, Default, PartialEq)]
+struct Checkout {
+    /// Its branch, or the start of the commit it is at where it is on none.
+    branch: Option<String>,
+    /// Where it is a work tree beside the main one: the project's name, and its own.
+    tree: Option<(String, String)>,
 }
 
-/// The branch of the repository `cwd` is in, or the start of the commit it is at
-/// where it is on none. A worktree's and a submodule's `.git` is a file that says
-/// where the real folder is.
-fn branch_of(cwd: &Path) -> Option<String> {
+/// Reads it from the repository's own files: no git is run, whose settings may
+/// start a program of the repository's choice. On a thread of its own, like the
+/// transcript, and for as long at most.
+fn read_checkout(cwd: &str) -> Checkout {
+    let cwd = PathBuf::from(cwd);
+    in_time(move || checkout_of(&cwd)).unwrap_or_default()
+}
+
+/// The repository `cwd` is in. A worktree's and a submodule's `.git` is a file
+/// that says where the real folder is.
+fn checkout_of(cwd: &Path) -> Option<Checkout> {
     if !cwd.is_absolute() {
         return None;
     }
@@ -1079,9 +1173,13 @@ fn branch_of(cwd: &Path) -> Option<String> {
         .take(MOST_FOLDERS)
         .map(|folder| (folder, folder.join(".git")))
         .find(|(_, git)| std::fs::symlink_metadata(git).is_ok())?;
-    let git = match small(&git) {
-        Some(says) => folder.join(says.trim().strip_prefix("gitdir:")?.trim()),
-        None => git,
+    let (git, tree) = match small(&git) {
+        Some(says) => {
+            let git = folder.join(says.trim().strip_prefix("gitdir:")?.trim());
+            let tree = names_of(folder, &git);
+            (git, tree)
+        }
+        None => (git, None),
     };
     let head = small(&git.join("HEAD"))?;
     let head = head.trim();
@@ -1095,7 +1193,24 @@ fn branch_of(cwd: &Path) -> Option<String> {
         None if head.len() >= 40 && head.bytes().all(|b| b.is_ascii_hexdigit()) => head[..7].to_string(),
         None => return None,
     };
-    (!name.is_empty()).then_some(name)
+    Some(Checkout { branch: Some(name).filter(|name| !name.is_empty()), tree })
+}
+
+/// The project's name and its own, of a work tree in `folder` that git keeps in
+/// `<project>/.git/worktrees/<id>`. None for a submodule, which is a project itself.
+fn names_of(folder: &Path, git: &Path) -> Option<(String, String)> {
+    let name = |path: &Path| path.file_name().map(|name| name.to_string_lossy().into_owned());
+    let all = git.parent().filter(|all| name(all).as_deref() == Some("worktrees"))?;
+    let common = all.parent()?;
+    // A bare repository is called `shop.git`, or lies in the project as `.bare`.
+    let project = match name(common)? {
+        hidden if hidden.starts_with('.') => name(common.parent()?)?,
+        bare => bare.trim_end_matches(".git").to_string(),
+    };
+    // Some tools give each a folder with a name of its own, and in that the project's.
+    let own = name(folder).filter(|own| *own != project).or_else(|| name(folder.parent()?))?;
+    let (project, own) = (clean_name(&project, MAX_BRANCH), clean_name(&own, MAX_BRANCH));
+    (!project.is_empty() && !own.is_empty()).then_some((project, own))
 }
 
 /// Text a person or a model chose, made fit to show as a name: controls and
@@ -1182,7 +1297,6 @@ fn prepare(
         .filter(|s| !s.is_empty())
         .unwrap_or(arg_event);
     let mut event = event_name(provider, &source_event).to_string();
-    map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
 
     if let Some(agent) = agent_name(provider) {
         map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
@@ -1192,95 +1306,35 @@ fn prepare(
     if let Some(name) = shown_only {
         map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
     }
-    // Claude Code's Monitor runs its command in the shell, and a rule for Bash counts for it
-    // there: so it does here, and it is scored and kept like one.
-    if provider == "claude"
-        && map.get("tool_name").and_then(|v| v.as_str()) == Some("Monitor")
-        && map.get("tool_input").and_then(|i| i.get("command")).is_some_and(serde_json::Value::is_string)
-    {
-        map.insert("tool_name".into(), serde_json::Value::String("Bash".into()));
-    }
-    if provider == "gemini" {
-        if agents::gemini_permission(map) {
-            event = "PermissionRequest".to_string();
-            map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
-        }
-        agents::gemini_tool_names(map);
-    }
-    // Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
-    if provider == "qwen" {
-        agents::gemini_tool_names(map);
-        // Its own questions and plans want more than a yes: it asks them itself.
-        let tool = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or_default();
-        if matches!(tool, "ask_user_question" | "exit_plan_mode") {
-            map.insert("nobi_agent".into(), serde_json::Value::String("Qwen".into()));
-        }
-    }
-    if provider == "copilot" {
-        event = agents::copilot_event(map, event);
-        map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
-    }
-    // OpenCode's plugin says whether it takes the app's words: one from before it
-    // did doesn't, and would lose them.
-    let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || provider != "opencode";
-    // …and whether OpenCode can be made to ask about a call (2 can, 1 can't).
-    if map.remove("asks").and_then(|v| v.as_bool()) == Some(true) && provider == "opencode" {
+    let row = table::row(provider);
+    // Nobi's plugins say whether they take the app's words: one from before they did
+    // doesn't, and would lose them.
+    let plugin = row.deny == Deny::Plugin;
+    let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || !plugin;
+    // …and whether the agent can be made to ask about a call (OpenCode 2 can, 1 can't).
+    if map.remove("asks").and_then(|v| v.as_bool()) == Some(true) && plugin {
         map.insert("nobi_can_ask".into(), serde_json::Value::Bool(true));
     }
-    if provider == "cursor" {
-        if !map.contains_key("session_id") {
-            if let Some(id) = map
-                .get("conversation_id")
-                .and_then(|v| v.as_str())
-                .or_else(|| map.get("generation_id").and_then(|v| v.as_str()))
-            {
-                map.insert("session_id".into(), serde_json::Value::String(id.to_string()));
-            }
-        }
-        if !map.contains_key("cwd") {
-            if let Some(cwd) =
-                map.get("workspace_roots").and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str())
-            {
-                map.insert("cwd".into(), serde_json::Value::String(cwd.to_string()));
-            }
-        }
-        match source_event.as_str() {
-            "beforeShellExecution" | "afterShellExecution" => {
-                map.insert("tool_name".into(), serde_json::Value::String("Bash".into()));
-                if let Some(command) = map.get("command").cloned() {
-                    map.insert("tool_input".into(), serde_json::json!({"command": command}));
-                }
-            }
-            "beforeMCPExecution" | "afterMCPExecution" => {
-                let server = map.get("mcp_server_name").and_then(|v| v.as_str()).unwrap_or("cursor");
-                let tool = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or("tool");
-                map.insert("tool_name".into(), serde_json::Value::String(format!("mcp__{server}__{tool}")));
-                if let Some(input) = map
-                    .get("tool_input")
-                    .and_then(|v| v.as_str())
-                    .and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok())
-                {
-                    map.insert("tool_input".into(), input);
-                }
-            }
-            _ => {}
-        }
-    }
-    // Antigravity and OpenCode speak their own shapes: an event Nobi has no
-    // name for is not relayed at all.
-    let reshaped = match provider {
-        // Nobi's own question whether the way is open has no name there, either.
-        _ if source_event == PING => None,
-        "antigravity" => Some(agents::antigravity_event(map, &source_event)),
-        "opencode" => Some(agents::opencode_event(map, &source_event)),
-        _ => None,
-    };
-    if let Some(named) = reshaped {
-        event = named?.to_string();
+    // An event the island has no name for is not relayed at all. Nobi's own question
+    // whether the way is open has no name with an agent, either.
+    if source_event != PING {
+        event = (row.read)(row, map, &source_event)?;
         map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
     }
 
+    // Whether the agent would ask about the call at all, where only its own files say.
+    if let (true, "PreToolUse", Some(look)) = (context.looks, event.as_str(), row.mode) {
+        if let Some(mode) = look(map) {
+            let known = row.spells.modes.iter().find(|(own, _)| *own == mode);
+            let mode = known.map_or(mode.as_str(), |(_, ours)| ours);
+            map.insert("permission_mode".into(), serde_json::Value::String(mode.into()));
+        }
+    }
+
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
+    if let Some(task) = (provider == "claude" && event == "PostToolUse").then(|| background_task(map)).flatten() {
+        map.insert("nobi_task".into(), serde_json::Value::String(task));
+    }
 
     result::read(map, &event, provider);
 
@@ -1299,6 +1353,14 @@ fn prepare(
             if let Some(first) = first_message(&transcript) {
                 map.insert("nobi_first".into(), serde_json::Value::String(first));
             }
+        }
+    }
+
+    if provider == "claude" && event == "StopFailure" && map.get("error").is_some_and(|error| error == "rate_limit") {
+        let path = map.get("transcript_path").and_then(|v| v.as_str()).filter(|p| !p.is_empty());
+        let limit = context.transcript.zip(path).and_then(|(read, path)| plan_limit_of(|| read(path)));
+        if let Some(limit) = limit {
+            map.insert("nobi_limit".into(), limit);
         }
     }
 
@@ -1367,8 +1429,12 @@ fn prepare(
 
     if NAMING_EVENTS.contains(&event.as_str()) {
         let cwd = map.get("cwd").and_then(|v| v.as_str()).filter(|cwd| !cwd.is_empty());
-        if let Some(branch) = context.branch.zip(cwd).and_then(|(read, cwd)| read(cwd)) {
+        let checkout = context.git.zip(cwd).map(|(read, cwd)| read(cwd)).unwrap_or_default();
+        if let Some(branch) = checkout.branch {
             map.insert("nobi_branch".into(), serde_json::Value::String(branch));
+        }
+        if let Some((of, name)) = checkout.tree {
+            map.insert("nobi_tree".into(), serde_json::json!({ "of": of, "name": name }));
         }
     }
 
@@ -1570,7 +1636,7 @@ fn status_line() {
     let raw = read_input().unwrap_or_default();
     let raw = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&raw);
     let data: serde_json::Value = serde_json::from_slice(raw).unwrap_or(serde_json::Value::Null);
-    if let Some(line) = status_payload(&data, &Context::from_env().entrypoint) {
+    if let Some(line) = status_payload(&data, &Context::from_env(None).entrypoint) {
         let (tx, rx) = mpsc::channel::<()>();
         std::thread::spawn(move || {
             let _ = talk(&line, false);
@@ -1660,15 +1726,17 @@ const WORDS: [(&str, Words); 17] = [
 /// The app's language, from the file it leaves next to this program
 /// (`RELAY_LANG` in src-tauri/src/hooks.rs). Read from the relay's own folder,
 /// never through $HOME, a variable or an argument a project's settings could
-/// set; a few bytes at most, and anything amiss is English.
+/// set; a few bytes at most, and anything amiss is English. It may have been
+/// started through a link (`nobi`), which stands somewhere else.
+fn app_lang() -> Option<Vec<u8>> {
+    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let mut bytes = Vec::new();
+    std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
+    Some(bytes)
+}
+
 fn app_words() -> &'static Words {
-    let read = || -> Option<Vec<u8>> {
-        let exe = std::env::current_exe().ok()?;
-        let mut bytes = Vec::new();
-        std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
-        Some(bytes)
-    };
-    words_in(read().as_deref())
+    words_in(app_lang().as_deref())
 }
 
 /// The words of exactly the language named; of anything else, or nothing, English.
@@ -2026,6 +2094,7 @@ mod tests {
 
     #[test]
     fn the_branch_is_read_without_git() {
+        let branch_of = |cwd: &Path| checkout_of(cwd).and_then(|checkout| checkout.branch);
         let f = Folder::new("branch");
         f.write("repo/.git/HEAD", "ref: refs/heads/fix/parser\n");
         f.write("repo/packages/app/a.txt", "");
@@ -2051,9 +2120,28 @@ mod tests {
     }
 
     #[test]
+    fn a_work_tree_says_whose_it_is() {
+        let f = Folder::new("trees");
+        let tree = |at: &str, git: &str| {
+            f.write(&format!("{git}/HEAD"), "ref: refs/heads/fix\n");
+            f.write(&format!("{at}/.git"), &format!("gitdir: {}\n", f.0.join(git).display()));
+            f.write(&format!("{at}/src/a.txt"), "");
+            checkout_of(&f.0.join(at).join("src")).unwrap().tree.map(|(of, name)| format!("{of}: {name}"))
+        };
+        assert_eq!(tree("shop/.nobi/worktrees/fix", "shop/.git/worktrees/fix").as_deref(), Some("shop: fix"));
+        assert_eq!(tree("shop-next", "shop/.git/worktrees/shop-next").as_deref(), Some("shop: shop-next"));
+        assert_eq!(tree("away/ab12/shop", "shop/.git/worktrees/shop1").as_deref(), Some("shop: ab12"));
+        assert_eq!(tree("next", "shop.git/worktrees/next").as_deref(), Some("shop: next"));
+        assert_eq!(tree("web/next", "web/.bare/worktrees/next").as_deref(), Some("web: next"));
+        assert_eq!(tree("shop/lib", "shop/.git/modules/lib"), None, "a submodule");
+        f.write("shop/.git/HEAD", "ref: refs/heads/main\n");
+        assert_eq!(checkout_of(&f.0.join("shop")).unwrap().tree, None, "the project itself");
+    }
+
+    #[test]
     fn a_session_says_its_branch_and_its_tab_where_they_matter() {
         let context = Context {
-            branch: Some(|cwd| Some(format!("on {cwd}"))),
+            git: Some(|cwd| Checkout { branch: Some(format!("on {cwd}")), tree: Some(("shop".into(), "fix".into())) }),
             place: vec![("TMUX_PANE", "%3".into())],
             ..Context::default()
         };
@@ -2064,9 +2152,10 @@ mod tests {
         };
         let prompt = sent("UserPromptSubmit", Some(vec![(7, "zsh".into())]));
         assert_eq!((&prompt["nobi_branch"], &prompt["nobi_place"]["TMUX_PANE"]), (&"on /w".into(), &"%3".into()));
+        assert_eq!(prompt["nobi_tree"], serde_json::json!({ "of": "shop", "name": "fix" }));
         // Many a second: neither is looked up, nor sent.
         let tool = sent("PostToolUse", None);
-        assert!(tool.get("nobi_branch").is_none() && tool.get("nobi_place").is_none());
+        assert!(["nobi_branch", "nobi_tree", "nobi_place"].iter().all(|name| tool.get(name).is_none()));
     }
 
     #[test]
@@ -3502,6 +3591,104 @@ mod tests {
         assert_eq!(usage(bare.into(), false), Some(serde_json::json!({ "context_used": null })));
         assert_eq!(usage(line(1000, 3.0, "codex"), true), None);
         assert_eq!(usage(String::new(), false), None);
+    }
+
+    #[test]
+    fn a_plan_s_limit_says_when_it_resets_and_whether_the_session_goes_on_by_itself() {
+        // As 2.1.358 wrote them, less what says nothing here.
+        let prompt = |kind: &str| format!(r#"{{"type":"user","isSidechain":false,"origin":{{"kind":"{kind}"}}}}"#);
+        let error = |at: u64, side: bool| {
+            format!(
+                r#"{{"isSidechain":{side},"type":"assistant","apiError":"usage_limit_reached","apiErrorParams":{{"rate_limit_info":{{"status":"rejected","resetsAt":{at},"rateLimitType":"five_hour"}}}}}}"#
+            )
+        };
+        let notice = |says: &str| format!(r#"{{"type":"system","subtype":"informational","content":"{says}"}}"#);
+        let set = notice("Usage limit reached · set to continue automatically at 6:38am");
+        let read = |lines: &[String]| {
+            let (limit, _) = plan_limit(&ends(&[], lines, false))?;
+            Some((limit["resets_at"].as_f64()?, limit["goes_on"].as_bool()?))
+        };
+        let (human, own) = (prompt("human"), prompt("auto-continuation"));
+        assert_eq!(read(&[human.clone(), error(90, false), set.clone()]), Some((90.0, true)));
+        assert_eq!(read(&[human.clone(), error(90, false)]), Some((90.0, false)), "it waits for nobody");
+        let cancelled = notice("Automatic continue cancelled · /rate-limit-options to wait again");
+        assert_eq!(read(&[human.clone(), error(90, false), set.clone(), cancelled]), Some((90.0, false)));
+        // It went on, and ran into it again: no second notice, but it waits again. Three times, and no more.
+        let goes = notice("Usage limit reset · Continuing automatically");
+        let mut lines = vec![human.clone(), error(90, false), set.clone(), goes, own.clone(), error(190, false)];
+        assert_eq!(read(&lines), Some((190.0, true)));
+        lines.extend([own.clone(), error(290, false), own.clone(), error(390, false)]);
+        assert_eq!(read(&lines), Some((390.0, false)));
+        // It says so too, before it writes the error down.
+        let stopped = notice("Automatic continue stopped after repeated usage limit hits · This task will not resume");
+        let early = [human.clone(), error(90, false), set.clone(), own.clone(), stopped, error(190, false)];
+        assert_eq!(read(&early), Some((190.0, false)));
+        lines.extend([human.clone(), error(490, false)]);
+        assert_eq!(read(&lines), Some((490.0, false)), "the user began anew, without a notice");
+        // A subagent's isn't the session's, and a record that only quotes one is none.
+        let quoted = r#"{"type":"user","message":{"content":"\"apiError\":\"usage_limit_reached\""}}"#.to_string();
+        assert_eq!(read(&[human, error(90, true), quoted]), None);
+        // Another Claude Code's, that doesn't say when.
+        let bare = r#"{"type":"assistant","apiError":"usage_limit_reached"}"#.to_string();
+        let (limit, sure) = plan_limit(&ends(&[], &[bare, set], false)).unwrap();
+        assert_eq!((limit["resets_at"].is_null(), limit["goes_on"].as_bool(), sure), (true, Some(true), true));
+    }
+
+    #[test]
+    fn a_limit_is_read_once_claude_code_has_written_it_down() {
+        let of = |rows: &[&str]| ends(&[], &rows.iter().map(ToString::to_string).collect::<Vec<_>>(), false);
+        let (human, own) = (
+            r#"{"type":"user","origin":{"kind":"human"}}"#,
+            r#"{"type":"user","origin":{"kind":"auto-continuation"}}"#,
+        );
+        let limit = r#"{"type":"assistant","apiError":"usage_limit_reached","apiErrorParams":{"rate_limit_info":{"resetsAt":90}}}"#;
+        let set =
+            r#"{"subtype":"informational","content":"Usage limit reached · set to continue automatically at 9:04am"}"#;
+        let again = r#"{"subtype":"informational","content":"Usage limit reached again · set to continue automatically at 9:08am"}"#;
+        // Every look finds one more line in it.
+        let told = |rows: &[&str]| {
+            let seen = std::cell::Cell::new(1);
+            let limit = plan_limit_of(|| {
+                let n = seen.replace(seen.get() + 1);
+                Some(of(&rows[..n.min(rows.len())]))
+            });
+            (limit.map(|limit| limit["goes_on"] == true), seen.get() - 1)
+        };
+        assert_eq!(told(&[human, limit, set]), (Some(true), 3));
+        // The one before the last prompt is over.
+        assert_eq!(told(&[human, limit, set, own, again, limit]).0, Some(true));
+        assert!(plan_limit(&of(&[human, limit, set, own, again])).is_none());
+        // It is set to nothing, and says nothing: what is known is told all the same.
+        assert_eq!(told(&[human, limit]).0, Some(false));
+        assert_eq!(told(&[human]).0, None);
+        assert_eq!(plan_limit_of(|| None), None);
+    }
+
+    #[test]
+    fn a_command_in_the_back_is_named_as_claude_code_does() {
+        let named =
+            |result: serde_json::Value| background_task(serde_json::json!({ "tool_response": result }).as_object()?);
+        assert_eq!(
+            named(serde_json::json!({ "stdout": "", "backgroundTaskId": "bhf8vac8v" })).as_deref(),
+            Some("bhf8vac8v")
+        );
+        assert_eq!(
+            named(serde_json::json!({ "taskId": "b4zrgsbnq", "persistent": false })).as_deref(),
+            Some("b4zrgsbnq")
+        );
+        for nothing in [
+            serde_json::json!({ "stdout": "backgroundTaskId" }),
+            serde_json::json!("Command running in background with ID: x"),
+            serde_json::json!({ "backgroundTaskId": "" }),
+            serde_json::json!({ "backgroundTaskId": "a b" }),
+            serde_json::json!({ "backgroundTaskId": 7 }),
+        ] {
+            assert_eq!(named(nothing.clone()), None, "{nothing}");
+        }
+        let event = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"npm run dev","run_in_background":true},"tool_response":{"backgroundTaskId":"b1"}}"#;
+        let sent = prepare(event, "claude", "PostToolUse".into(), None, &Context::default()).unwrap().line;
+        let sent: serde_json::Value = serde_json::from_str(&sent).unwrap();
+        assert_eq!((sent["nobi_task"].as_str(), sent.get("tool_response")), (Some("b1"), None));
     }
 
     #[test]

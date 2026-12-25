@@ -8,6 +8,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
+use super::ports::in_proc_net;
 use super::{Kind, Process, Row, Strain, KEEP_SHELLS, SETTLED, SHELLS, STARTERS};
 use crate::{open, x11};
 
@@ -268,6 +269,25 @@ pub fn memory(its: &[&Process]) -> Option<u64> {
     let (few, many) = its.split_at(its.len().min(MOST));
     let asked: u64 = few.iter().map(|p| real(p).unwrap_or(p.memory)).sum();
     Some(asked + many.iter().map(|p| p.memory).sum::<u64>())
+}
+
+/// Who waits to be called, and at which port of this computer's: by socket. One in a network of its own has none here.
+pub struct Listening(HashMap<u64, u16>);
+
+impl Listening {
+    pub fn now() -> Self {
+        let says = |file: &str| std::fs::read_to_string(file).unwrap_or_default();
+        Self(["/proc/net/tcp", "/proc/net/tcp6"].iter().flat_map(|file| in_proc_net(&says(file))).collect())
+    }
+
+    pub fn of(&self, pid: u32) -> Vec<u16> {
+        let open = std::fs::read_dir(format!("/proc/{pid}/fd")).into_iter().flatten().flatten();
+        let socket = |file: std::fs::DirEntry| {
+            let to = std::fs::read_link(file.path()).ok()?;
+            to.to_str()?.strip_prefix("socket:[")?.strip_suffix(']')?.parse().ok()
+        };
+        open.filter_map(socket).filter_map(|socket: u64| self.0.get(&socket).copied()).collect()
+    }
 }
 
 /// Which of `pids` have a window. One that draws through Wayland isn't known here.

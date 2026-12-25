@@ -2,13 +2,17 @@
 // installer's sidebar for the welcome and finish pages, its header strip, and the
 // owl's animation frames (a wave on the welcome page, a cheer on the finish page)
 // that it plays over the sidebar; and the background of the macOS disk image.
+// They continue the website, where the download came from: the app's own near-black
+// by night, and in it nothing but the owl's lantern.
 //
 // scripts/installer-art.mjs opens `?demo=installer-art` in headless Chrome and
 // reads the result from the page: every picture as a 24-bit BMP (the only
 // format NSIS shows), base64-encoded, in <pre id="art">. Nothing here runs in
 // the app itself.
 
-import { linear, moon, radial, sky, stars } from "./night";
+import { standOn } from "./ground";
+import { shine } from "./lantern-light";
+import { linear, radial } from "./night";
 import { OwlEngine, type OwlEmote } from "./owl";
 
 /** Everything is drawn at twice the installer's 96-DPI size, for sharp high-DPI screens. */
@@ -21,8 +25,14 @@ const TILE = { x: 22, y: 58, w: 120, h: 150 };
 /** The owl's body size inside the tile. */
 const OWL = 96;
 
-/** The pages' own background (MUI_BGCOLOR in nsis/hooks.nsh), which the header's picture meets on its left. */
-const PAGE = "#120b2e";
+/** Night in the app (src/tones.css): the ground, the words, the light. The first is also the pages' own background (MUI_BGCOLOR in nsis/hooks.nsh), which the header's picture meets on its left. */
+const PAGE = "#0a0a0a";
+const WORDS = "240, 238, 233";
+const LIGHT = "255, 180, 84";
+/** The light of the sky, cool against the lantern's (website/public/styles.css). */
+const SKY = "126, 146, 214";
+const DISPLAY = "'Geologica Variable', 'Segoe UI', system-ui, sans-serif";
+const SANS = "'Onest Variable', 'Segoe UI', system-ui, sans-serif";
 
 function canvas(w: number, h: number): CanvasRenderingContext2D {
   const c = document.createElement("canvas");
@@ -34,41 +44,56 @@ function canvas(w: number, h: number): CanvasRenderingContext2D {
   return ctx;
 }
 
-/** The island itself: a black pill at the top edge, as on the screen. */
-function island(ctx: CanvasRenderingContext2D, w: number, pw: number, ph: number, corner: number) {
-  const x = (w - pw) / 2;
-  ctx.beginPath();
-  ctx.roundRect(x, -ph, pw, ph * 2, corner);
-  ctx.fillStyle = "#050507";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(x + pw - corner, ph * 0.5, ph * 0.15, 0, Math.PI * 2);
-  ctx.fillStyle = "#34d399";
-  ctx.fill();
+/** A w × h picture's ground, with a breath of the sky in its upper right corner. */
+function ground(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = PAGE;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = radial(ctx, w * 0.96, -h * 0.04, 0, Math.max(w, h) * 0.72, [[0, `rgba(${SKY}, 0.2)`], [1, `rgba(${SKY}, 0)`]]);
+  ctx.fillRect(0, 0, w, h);
 }
 
-/** The name, and a thin line of light under it. */
-function name(ctx: CanvasRenderingContext2D, x: number, y: number, px: number, font: string) {
+/** What the lantern lights around itself. */
+function halo(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, much: number) {
+  ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, `rgba(${LIGHT}, ${much})`], [0.42, `rgba(${LIGHT}, ${much * 0.32})`], [1, `rgba(${LIGHT}, 0)`]]);
+  ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
+/** The name as the website has it at its top. */
+function name(ctx: CanvasRenderingContext2D, x: number, y: number, px: number) {
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
-  ctx.font = `700 ${px}px ${font}`;
+  ctx.font = `640 ${px}px ${DISPLAY}`;
+  ctx.letterSpacing = `${-0.045 * px}px`;
   ctx.fillText("Nobi", x, y);
-  const half = px * 1.62;
-  ctx.fillStyle = linear(ctx, x - half, 0, x + half, 0, [[0, "rgba(110, 224, 220, 0)"], [0.5, "rgba(176, 156, 255, 0.95)"], [1, "rgba(176, 156, 255, 0)"]]);
-  ctx.fillRect(x - half, y + px * 0.48, half * 2, 1.5);
+  ctx.letterSpacing = "0px";
 }
 
-/** The sidebar without the owl: the night, the moon it stands before, a small island, the name. */
+/** Where the owl holds the lantern on the sidebar, and the ledge it stands on. */
+const LANTERN = { x: SIDEBAR.w / 2, y: TILE.y + 82 };
+const LEDGE = { y: TILE.y + 130, w: 116, h: 76 };
+
+/** The sidebar without the owl: its light falls on a ledge, and through it on the name. */
 function sidebarBackground(ctx: CanvasRenderingContext2D) {
   const { w, h } = SIDEBAR;
-  sky(ctx, w, h);
-  stars(ctx, [
-    [16, 34, 0.9, 0.8], [146, 40, 1.1, 0.9], [26, 218, 0.7, 0.5], [142, 214, 0.9, 0.6], [120, 28, 0.6, 0.5], [44, 24, 0.6, 0.55],
-    [150, 274, 0.6, 0.45], [14, 280, 0.8, 0.5], [60, 296, 0.5, 0.4],
-  ]);
-  moon(ctx, TILE.x + TILE.w / 2, TILE.y + 56, 61);
-  island(ctx, w, 74, 17, 10);
-  name(ctx, w / 2, 246, 21, "'Segoe UI', system-ui, sans-serif");
+  ground(ctx, w, h);
+  halo(ctx, LANTERN.x, LANTERN.y, 132, 0.4);
+  shine(ctx, LANTERN.x, LANTERN.y, 90, 330, LIGHT, 1);
+  // A slab of the island's own surface, its upper edge in the light.
+  const x = (w - LEDGE.w) / 2;
+  ctx.beginPath();
+  ctx.roundRect(x, LEDGE.y, LEDGE.w, LEDGE.h, 15);
+  ctx.fillStyle = linear(ctx, 0, LEDGE.y, 0, LEDGE.y + LEDGE.h, [[0, `rgba(${WORDS}, 0.13)`], [1, `rgba(${WORDS}, 0.045)`]]);
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  halo(ctx, LANTERN.x, LEDGE.y, 62, 0.5);
+  ctx.restore();
+  ctx.strokeStyle = linear(ctx, 0, LEDGE.y, 0, LEDGE.y + LEDGE.h, [[0, "rgba(255, 226, 178, 0.6)"], [0.3, `rgba(${WORDS}, 0.12)`], [1, `rgba(${WORDS}, 0.05)`]]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, LEDGE.y + 0.5, LEDGE.w - 1, LEDGE.h - 1, 14.5);
+  ctx.stroke();
+  name(ctx, w / 2, LEDGE.y + 48, 29);
 }
 
 /** The owl into a tile-sized box at (x, y). */
@@ -83,70 +108,49 @@ function drawOwl(ctx: CanvasRenderingContext2D, engine: OwlEngine, x: number, y:
 const DMG = { w: 660, h: 400, app: { x: 180, y: 196 }, folder: { x: 480, y: 196 } };
 
 /**
- * The background of the macOS disk image window: the same night as the
- * installer, the island at the top, a soft arrow from the app to Applications,
+ * The background of the macOS disk image window: the light falls out of the app's
+ * icon, an owl itself, on the Applications folder, which is the way it is to go;
  * and the instruction in both languages (Finder cannot switch a picture).
  */
 function dmgBackground(ctx: CanvasRenderingContext2D) {
   const { w, h, app, folder } = DMG;
-  sky(ctx, w, h);
-  const glow = (x: number, y: number, r: number, rgb: string, alpha: number) => {
-    ctx.fillStyle = radial(ctx, x, y, 4, r, [[0, `rgba(${rgb}, ${alpha})`], [1, `rgba(${rgb}, 0)`]]);
-    ctx.fillRect(0, 0, w, h);
-  };
-  glow(app.x, app.y, 160, "201, 184, 255", 0.34);
-  glow(folder.x, folder.y, 150, "110, 224, 220", 0.2);
-  stars(ctx, [
-    [40, 40, 0.9, 0.8], [120, 92, 0.6, 0.5], [598, 58, 1.1, 0.9], [520, 30, 0.6, 0.5], [628, 140, 0.7, 0.6], [56, 300, 0.6, 0.5],
-    [610, 320, 0.8, 0.6], [330, 120, 0.6, 0.5], [232, 40, 0.7, 0.55], [440, 78, 0.5, 0.4], [300, 372, 0.6, 0.4],
-  ]);
-  island(ctx, w, 120, 21, 13);
-  name(ctx, w / 2, 68, 24, "-apple-system, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif");
+  ground(ctx, w, h);
+  halo(ctx, app.x, app.y, 190, 0.42);
+  shine(ctx, app.x, app.y, 0, 620, LIGHT, 1);
+  halo(ctx, folder.x, folder.y, 120, 0.2);
+  name(ctx, w / 2, 62, 31);
 
-  // The arrow from the app to Applications: dashed, gently arched.
-  const x0 = app.x + 84;
-  const x1 = folder.x - 84;
-  const y = app.y - 4;
-  const grad = ctx.createLinearGradient(x0, 0, x1, 0);
-  grad.addColorStop(0, "rgba(110, 224, 220, 0.45)");
-  grad.addColorStop(1, "rgba(214, 203, 255, 0.98)");
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = "round";
-  ctx.setLineDash([2, 9]);
+  // The head of an arrow in the middle of the light.
+  const [x, y] = [(app.x + folder.x) / 2, app.y];
+  ctx.strokeStyle = "rgba(255, 238, 208, 0.95)";
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(x0, y);
-  ctx.quadraticCurveTo((x0 + x1) / 2, y - 34, x1 - 6, y);
+  ctx.moveTo(x - 5, y - 11);
+  ctx.lineTo(x + 6, y);
+  ctx.lineTo(x - 5, y + 11);
   ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = "rgba(214, 203, 255, 0.98)";
-  ctx.beginPath();
-  ctx.moveTo(x1 + 6, y + 1);
-  ctx.lineTo(x1 - 8, y - 9);
-  ctx.lineTo(x1 - 5, y + 7);
-  ctx.closePath();
-  ctx.fill();
 
   // Plates under Finder's icon labels: Finder writes them black in Light Mode
-  // and white in Dark Mode, and this violet gives both at least 4.5:1.
-  for (const x of [app.x, folder.x]) {
+  // and white in Dark Mode, and this brown gives both at least 4.5:1.
+  for (const { x, y } of [app, folder]) {
     ctx.beginPath();
-    ctx.roundRect(x - 62, app.y + 71, 124, 22, 11);
-    ctx.fillStyle = "#7570a6";
+    ctx.roundRect(x - 62, y + 71, 124, 22, 11);
+    ctx.fillStyle = "#8b7254";
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
     ctx.lineWidth = 1;
     ctx.stroke();
   }
 
   // The instruction, in both languages. (The window's title bar takes about
   // 28 points off the bottom, so this sits above that.)
-  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-  ctx.font = "600 14px -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif";
-  ctx.fillText("Kurmak için Nobi'yi Applications klasörüne sürükle", w / 2, 322);
-  ctx.fillStyle = "rgba(233, 227, 255, 0.75)";
-  ctx.font = "400 12.5px -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif";
-  ctx.fillText("Drag Nobi to Applications to install", w / 2, 342);
+  ctx.fillStyle = `rgb(${WORDS})`;
+  ctx.font = `600 15px ${SANS}`;
+  ctx.fillText("Kurmak için Nobi'yi Applications klasörüne sürükle", w / 2, 324);
+  ctx.fillStyle = `rgba(${WORDS}, 0.72)`;
+  ctx.font = `400 13.5px ${SANS}`;
+  ctx.fillText("Drag Nobi to Applications to install", w / 2, 345);
 }
 
 /** One tile: the sidebar's own background under that rectangle, then the owl. */
@@ -228,7 +232,10 @@ function bmp(ctx: CanvasRenderingContext2D): string {
 
 /** Renders every picture and puts them, as JSON of name → base64 BMP, in <pre id="art">. */
 export async function renderInstallerArt(): Promise<void> {
-  await document.fonts.ready;
+  // The signs of the night, whatever the system of whoever draws this is set to.
+  standOn("dark");
+  // A canvas asks for no font by itself.
+  await Promise.all([`640 29px ${DISPLAY}`, `600 15px ${SANS}`, `400 13px ${SANS}`].map((font) => document.fonts.load(font, "Nobi'yi klasörüne sürükle")));
   const art: Record<string, string> = {};
 
   const side = canvas(SIDEBAR.w, SIDEBAR.h);
@@ -241,15 +248,11 @@ export async function renderInstallerArt(): Promise<void> {
   const head = canvas(HEADER.w, HEADER.h);
   head.fillStyle = PAGE;
   head.fillRect(0, 0, HEADER.w, HEADER.h);
-  // The night comes up out of the page towards the right, where the owl sits.
+  // The light falls over the page's own words, and is gone before this picture ends.
+  halo(head, HEADER.w - 32, 32, 58, 0.42);
+  shine(head, HEADER.w - 32, 34, 180, 122, LIGHT, 1);
   head.save();
-  head.beginPath();
-  head.rect(HEADER.w - 96, 0, 96, HEADER.h);
-  head.clip();
-  moon(head, HEADER.w - 31, 27, 22);
-  head.restore();
-  head.save();
-  head.translate(HEADER.w - 54, 3);
+  head.translate(HEADER.w - 55, 3);
   still.draw(head, 46, 46 * 1.12);
   head.restore();
   art["header.bmp"] = bmp(head);

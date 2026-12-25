@@ -631,6 +631,10 @@ export const guvenlikTab: Tab = {
   title: () => t("guv.title"),
   subtitle: () => t("guv.subtitle"),
   icon: "guvenlik",
+  // The island offers the drill, and not the button that leads to it.
+  meant: (fk) => {
+    if (fk === "drill") openDrill();
+  },
   render,
   onShow: () => {
     const devTry = devParam("try");

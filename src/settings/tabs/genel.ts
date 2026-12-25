@@ -7,10 +7,9 @@ import { wornNow } from "../../core/outfit";
 import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
-import { AGENT_PROVIDERS } from "../agent-state";
 import { api } from "../api";
 import {
-  agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, claudeDiffers, loadCategories, loadHookStatus, outOfReach, watchesNobody,
+  agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, claudeDiffers, everyAgent, loadCategories, loadHookStatus, outOfReach, watchesNobody,
 } from "../data";
 import { localDayStarts } from "../days";
 import { t, tn } from "../i18n";
@@ -58,7 +57,7 @@ interface Need {
 }
 
 /** The other agents that are connected, or were and need a hand. */
-const connected = () => AGENT_PROVIDERS.filter((p) => cache.agentStatus[p]?.installed);
+const connected = () => everyAgent().filter((p) => cache.agentStatus[p]?.installed);
 
 function needs(): Need[] {
   const all: Need[] = [];
@@ -73,7 +72,7 @@ function needs(): Need[] {
     else if (hs.stale || claudeDiffers()) claude(t("now.claudeOld"));
     else if (!hs.installed && app.hooksLost) claude(t("now.claudeLost"));
   }
-  const old = AGENT_PROVIDERS.filter(agentNeedsAttention);
+  const old = everyAgent().filter(agentNeedsAttention);
   if (old.length)
     all.push({
       icon: "agents",
@@ -283,7 +282,8 @@ function glance(s: Settings): HTMLElement {
 function basics(s: Settings): HTMLElement {
   return card(
     {},
-    row(t("genel.langTitle"), null, languagePicker("lang")),
+    // The globe says it to whoever can't read the language it is in.
+    row(h("span", { class: "row-sign" }, icon("globe", 17), t("genel.langTitle")), null, languagePicker("lang")),
     row(
       t("genel.tone"),
       s.tone === "clock" ? t("genel.toneClock") : null,

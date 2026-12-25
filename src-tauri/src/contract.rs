@@ -881,11 +881,16 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(cues, rust_cues, "sound.ts SOUNDS");
     // The agents whose turn "Deny and stop" can't end, and the longest message to one.
     let go_on = strings(&ts_value(&read("src/ui/views.ts"), "GO_ON", &none));
-    let known = ["", "Codex", "Cursor", "Qwen", "Gemini", "Copilot", "OpenCode"];
-    let rust_go_on: Vec<&str> = known.into_iter().filter(|agent| !crate::agents::can_stop(agent)).collect();
+    let rust_go_on: Vec<&str> = crate::agents::names().filter(|agent| !crate::agents::can_stop(agent)).collect();
     assert_eq!(go_on, rust_go_on, "views.ts GO_ON");
     let longest = number(&ts_value(&read("src/ui/tell.ts"), "MAX_TOLD", &none));
     assert_eq!(longest, crate::tell::MAX_TEXT as f64, "tell.ts MAX_TOLD");
+    // The agents that can be connected, and how many tools of the user's own.
+    let agents = strings(&ts_value(&read("src/settings/agent-state.ts"), "AGENT_PROVIDERS", &none));
+    let rust_agents: Vec<&str> = crate::agent_hooks::Provider::all().map(|provider| provider.name()).collect();
+    assert_eq!(agents, rust_agents, "agent-state.ts AGENT_PROVIDERS");
+    let others = number(&ts_value(&read("src/core/settings-model.ts"), "OTHER_AGENTS", &none));
+    assert_eq!(others, settings::OTHER_AGENTS as f64, "settings-model.ts OTHER_AGENTS");
     // Where the brake may stand, in the order the settings window shows.
     let brake = strings(&ts_value(&read("src/core/settings-model.ts"), "BRAKE", &none));
     assert_eq!(brake, settings::BRAKE, "settings-model.ts BRAKE");
@@ -965,6 +970,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         (rust_fields(&settings::Hotkeys::default()), "export interface Hotkeys"),
         (rust_fields(&settings::UserRule::default()), "export interface UserRule"),
         (rust_fields(&settings::ProjectPolicy::default()), "export interface ProjectPolicy"),
+        (rust_fields(&crate::agent_hooks::Tool::default()), "export interface OtherAgent"),
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
@@ -995,6 +1001,8 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     // window's own fields on top of it.
     let info = crate::BootInfo {
         settings: Settings::default(),
+        first_start: false,
+        voice_gone: false,
         system_lang: "en",
         hooks_lost: false,
         hooks_old: false,
@@ -1207,11 +1215,40 @@ fn the_drill_says_of_the_engine_what_the_engine_says() {
     assert_eq!(kept, said, "src/drill-said.json, which should say: {}", Value::Object(said.clone()));
 }
 
-/// The island folds when the setup's trial request is over, so that the setup's next step can be read.
+/// What the engine says to each command on the website's first page, and what it marks in it
+/// (tests/fixtures/website-tape.json): the page tells its visitors that it is so, by the name of this test.
 #[test]
-fn the_island_hears_that_the_trial_request_is_over() {
-    let heard = format!("onEvent<string>(\"{}\"", crate::practice::OVER_EVENT);
-    assert!(read("src/island/island.ts").contains(&heard), "src/island/island.ts doesn't listen: {heard}");
+fn the_website_reads_the_seven_commands_as_the_engine_does() {
+    let cases = fixture("website-tape.json");
+    let its_words = if crate::i18n::is_tr() { "tr" } else { "en" };
+    let (mut shown, mut said) = (Vec::new(), Vec::new());
+    for case in &cases {
+        let input = serde_json::json!({ "command": text(case, "command") });
+        let ask = crate::rules::Request {
+            tool: "Bash",
+            input: &input,
+            cwd: "/home/you/shop-web",
+            session: "",
+            truncated: false,
+        };
+        let its = crate::rules::evaluate(&ask, &Settings::default(), &Default::default()).assessment;
+        let found = |findings: Vec<Value>, level: Value| serde_json::json!({ "id": case["id"], "level": level, "findings": findings });
+        let findings =
+            its.findings.iter().map(|f| serde_json::json!({ "level": f.level, "says": f.label, "marks": f.excerpt }));
+        said.push(found(findings.collect(), serde_json::json!(its.level)));
+        let findings = case["findings"].as_array().expect("a list of findings").iter();
+        let findings =
+            findings.map(|f| serde_json::json!({ "level": f["level"], "says": f[its_words], "marks": f["marks"] }));
+        shown.push(found(findings.collect(), case["level"].clone()));
+    }
+    assert_eq!(shown, said, "tests/fixtures/website-tape.json, which should say: {}", Value::Array(said.clone()));
+}
+
+/// A request nobody made says so on the island, by a word that only Rust puts there.
+#[test]
+fn the_island_knows_the_first_request_by_rusts_word_for_it() {
+    let read_there = format!("p.{}", crate::practice::MARK);
+    assert!(read("src/island/hooks.ts").contains(&read_there), "src/island/hooks.ts doesn't read {read_there}");
 }
 
 /// On Windows a web view takes the keyboard for itself as it is made, whether its window is shown or not. The settings,

@@ -72,9 +72,38 @@ impl Tree {
         Some(Self { root: root.to_path_buf(), git })
     }
 
+    /// git's own folder of it: a linked one has one of its own, beside the main one's.
+    pub fn git_folder(&self) -> &Path {
+        &self.git
+    }
+
     /// The folder its refs and settings are in: the main work tree's.
-    fn common(&self) -> PathBuf {
+    pub fn common(&self) -> PathBuf {
         small(&self.git.join("commondir")).map_or_else(|| self.git.clone(), |dir| self.git.join(dir.trim()))
+    }
+
+    /// The work tree that the linked ones hang on: this one, unless it is linked itself. None where there is only a
+    /// bare repository behind it.
+    pub fn main(&self) -> Option<PathBuf> {
+        if !self.git.join("commondir").is_file() {
+            return Some(self.root.clone());
+        }
+        let common = std::fs::canonicalize(self.common()).ok()?;
+        let bare = small(&common.join("config")).unwrap_or_default().lines().any(|line| {
+            let line = line.to_ascii_lowercase().replace([' ', '\t'], "");
+            line == "bare=true" || line == "bare"
+        });
+        let root = common.parent().filter(|_| !bare && common.file_name().is_some_and(|name| name == ".git"))?;
+        // Windows says `\\?\C:\…` for it, which few programs take.
+        Some(PathBuf::from(root.to_string_lossy().trim_start_matches(r"\\?\")))
+    }
+
+    /// The branch it is on, or the start of the commit where it is on none. None before the first commit.
+    pub fn stands_on(&self) -> Option<String> {
+        let commit = self.head().filter(|commit| commit.len() >= 7)?;
+        let head = small(&self.git.join("HEAD"))?;
+        let branch = head.trim().strip_prefix("ref:").map(|name| name.trim().trim_start_matches("refs/heads/"));
+        Some(branch.map_or_else(|| commit[..7].to_string(), str::to_string))
     }
 
     /// The commit it stands on, "" before the first one.
@@ -180,12 +209,7 @@ impl Tree {
         }
         let mut ignore = Ignore::default();
         if !all {
-            if let Some(config) = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute()) {
-                ignore.read(&config.join("git").join("ignore"), &self.root);
-            } else {
-                ignore.read(&crate::sys::home().join(".config").join("git").join("ignore"), &self.root);
-            }
-            ignore.read(&self.common().join("info").join("exclude"), &self.root);
+            ignore = self.told_to_ignore();
             // From the top down to the folder it starts in, which may be ignored itself.
             let mut above: Vec<&Path> =
                 below.ancestors().skip(1).take_while(|dir| dir.starts_with(&self.root)).collect();
@@ -198,6 +222,95 @@ impl Tree {
             walk.folder(below, 0)?;
         }
         Some(walk.found)
+    }
+
+    /// Files git doesn't have that `wanted` knows by their names, in the folders it has files in, `deep` below the root
+    /// at most. None when it took too long, or there is no index to read.
+    pub fn unknown_by_name(
+        &self,
+        wanted: &dyn Fn(&str) -> bool,
+        deep: usize,
+        late: &dyn Fn() -> bool,
+    ) -> Option<Vec<PathBuf>> {
+        let index = self.index()?;
+        let known: HashSet<PathBuf> = index.entries.iter().filter_map(|(name, _)| path_of(&self.root, name)).collect();
+        let below = |folder: &Path| folder.strip_prefix(&self.root).map_or(usize::MAX, |rest| rest.iter().count());
+        let mut folders: Vec<&Path> = known.iter().flat_map(|path| path.ancestors().skip(1)).collect();
+        folders.retain(|folder| below(folder) <= deep);
+        folders.sort_unstable();
+        folders.dedup();
+        let mut found = Vec::new();
+        for folder in folders {
+            if late() {
+                return None;
+            }
+            for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+                let file = !entry.file_type().is_ok_and(|kind| kind.is_dir());
+                if file && wanted(&entry.file_name().to_string_lossy()) && !known.contains(&entry.path()) {
+                    found.push(entry.path());
+                }
+            }
+        }
+        found.sort();
+        Some(found)
+    }
+
+    /// What git was told to ignore and `names` names, the topmost files and folders of it. What is in an ignored
+    /// folder counts when `names` has the folder, too. None when it took too long or found more than `most`.
+    pub fn ignored_by_name(&self, names: &Names, most: usize, late: &dyn Fn() -> bool) -> Option<Vec<PathBuf>> {
+        let index = self.index()?;
+        let known: HashSet<PathBuf> = index.entries.iter().filter_map(|(name, _)| path_of(&self.root, name)).collect();
+        let mut walk = Named { known: &known, names, late, most, ignore: self.told_to_ignore(), found: Vec::new() };
+        walk.folder(&self.root, false, 0)?;
+        Some(walk.found)
+    }
+
+    /// What git ignores in the whole of the tree, before any `.gitignore` in it.
+    fn told_to_ignore(&self) -> Ignore {
+        let mut ignore = Ignore::default();
+        if let Some(config) = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute()) {
+            ignore.read(&config.join("git").join("ignore"), &self.root);
+        } else {
+            ignore.read(&crate::sys::home().join(".config").join("git").join("ignore"), &self.root);
+        }
+        ignore.read(&self.common().join("info").join("exclude"), &self.root);
+        ignore
+    }
+}
+
+/// `ignored_by_name` on its way through the folders.
+struct Named<'a> {
+    known: &'a HashSet<PathBuf>,
+    names: &'a Names,
+    late: &'a dyn Fn() -> bool,
+    most: usize,
+    ignore: Ignore,
+    found: Vec<PathBuf>,
+}
+
+impl Named<'_> {
+    /// `ignored`: the folder is, and all that is in it.
+    fn folder(&mut self, dir: &Path, ignored: bool, depth: usize) -> Option<()> {
+        if (self.late)() || self.found.len() > self.most || depth > DEEPEST {
+            return None;
+        }
+        let rules = self.ignore.rules.len();
+        self.ignore.read(&dir.join(".gitignore"), dir);
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
+            if entry.file_name() == ".git" || self.known.contains(&path) || is_dir && path.join(".git").exists() {
+                continue;
+            }
+            let ignored = ignored || self.ignore.covers(&path, is_dir);
+            if ignored && self.names.name(&path, is_dir) {
+                self.found.push(path);
+            } else if is_dir && (!ignored || self.names.lead_into(&path)) {
+                self.folder(&path, ignored, depth + 1)?;
+            }
+        }
+        self.ignore.rules.truncate(rules);
+        Some(())
     }
 }
 
@@ -485,6 +598,37 @@ impl Ignore {
     }
 }
 
+/// Files and folders named the way a `.gitignore` does it, for another purpose: a `.worktreeinclude`.
+pub struct Names {
+    these: Ignore,
+    /// The folders its lines lead through, by their own names: `config` and `keys` in `config/keys/*.pem`.
+    through: HashSet<String>,
+}
+
+impl Names {
+    /// None where there is no such file, or nothing in it.
+    pub fn read(list: &Path, base: &Path) -> Option<Self> {
+        let mut these = Ignore::default();
+        these.read(list, base);
+        if these.rules.is_empty() {
+            return None;
+        }
+        let text = small(list)?;
+        let lines = text.lines().map(str::trim).filter(|line| !line.starts_with(['#', '!']));
+        let through = lines.filter_map(|line| line.trim_end_matches('/').rsplit_once('/'));
+        let through = through.flat_map(|(above, _)| above.split('/')).filter(|part| !part.is_empty());
+        Some(Self { through: through.map(str::to_string).collect(), these })
+    }
+
+    pub fn name(&self, path: &Path, is_dir: bool) -> bool {
+        self.these.covers(path, is_dir)
+    }
+
+    fn lead_into(&self, folder: &Path) -> bool {
+        folder.file_name().is_some_and(|name| self.through.contains(name.to_string_lossy().as_ref()))
+    }
+}
+
 /// A line of a `.gitignore` as a pattern for the path below its folder.
 fn pattern(line: &str) -> Option<Regex> {
     // With a slash in it, it starts at the folder; without one, it is any name below.
@@ -556,7 +700,9 @@ pub mod testing {
             std::fs::create_dir_all(&root).unwrap();
             let root = std::fs::canonicalize(root).unwrap();
             let repo = Self(PathBuf::from(root.to_string_lossy().trim_start_matches(r"\\?\")));
-            repo.git(&["init", "-q", "-b", "main"]).map(|_| repo)
+            repo.git(&["init", "-q", "-b", "main"])?;
+            // Git for Windows tells every repository to end its lines otherwise, and Nobi's git goes by that.
+            repo.git(&["config", "core.autocrlf", "false"]).map(|_| repo)
         }
 
         /// What git prints, without this computer's own settings.

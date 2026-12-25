@@ -132,6 +132,10 @@ class FakeElement extends FakeNode {
           el.setAttribute(data(key), value);
           return true;
         },
+        deleteProperty: (_, key) => {
+          el.removeAttribute(data(key));
+          return true;
+        },
       },
     );
     this.classList = {
@@ -199,6 +203,11 @@ class FakeElement extends FakeNode {
   }
   removeAttribute(name) {
     this.attributes.delete(name);
+  }
+  toggleAttribute(name, force = !this.hasAttribute(name)) {
+    if (force) this.setAttribute(name, "");
+    else this.removeAttribute(name);
+    return force;
   }
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);

@@ -26,6 +26,7 @@ mod chatgpt;
 mod cinema;
 mod claude_mod;
 mod codex;
+mod command;
 #[cfg(test)]
 mod contract;
 mod controls;
@@ -93,6 +94,7 @@ mod redact;
 mod revive;
 mod risk;
 mod rules;
+mod said;
 mod selfstart;
 mod settings;
 mod shelf;
@@ -118,6 +120,7 @@ mod widgets;
 #[cfg(windows)]
 mod win_user;
 mod worktree;
+mod worktrees;
 #[cfg(target_os = "linux")]
 mod x11;
 mod zoom;
@@ -126,7 +129,7 @@ use std::io::Write;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -216,6 +219,10 @@ pub struct BootInfo {
     /// weeks after it (`agent_hooks::lost_in_move`); Settings says so until
     /// they are connected again.
     agents_lost: Vec<agent_hooks::Provider>,
+    /// Nobody has used Nobi here before: the island shows what it is for (`practice.rs`).
+    first_start: bool,
+    /// Spoken commands were in use here until this start (`leftover.rs`).
+    voice_gone: bool,
     screen: ScreenInfo,
     /// How the island sits in its window (`place.rs`).
     seat: place::Seat,
@@ -252,7 +259,7 @@ pub struct BootInfo {
 
 /// Which agents are connected: their hooks are in their own files now (Claude
 /// Code's as `hooks_installed_now` reads it).
-#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct HookConnections {
     claude: bool,
@@ -264,6 +271,9 @@ struct HookConnections {
     antigravity: bool,
     amp: bool,
     opencode: bool,
+    /// Those that came later, each only where it is connected.
+    #[serde(flatten)]
+    more: std::collections::BTreeMap<&'static str, bool>,
 }
 
 fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
@@ -278,6 +288,13 @@ fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnectio
         antigravity: agent_hooks::status(Provider::Antigravity).installed,
         amp: agent_hooks::status(Provider::Amp).installed,
         opencode: agent_hooks::status(Provider::Opencode).installed,
+        more: Provider::all()
+            .skip_while(|provider| *provider != Provider::Opencode)
+            .skip(1)
+            .chain(agent_hooks::tools())
+            .filter(|provider| agent_hooks::status(*provider).installed)
+            .map(|provider| (provider.name(), true))
+            .collect(),
     }
 }
 
@@ -289,6 +306,9 @@ fn tell_hooks(app: &AppHandle, connections: HookConnections) {
 /// Codex and Cursor connections the move from 2.x took out, worked out once
 /// at start (`BootInfo::agents_lost`).
 struct AgentsLost(Vec<agent_hooks::Provider>);
+
+/// There was no settings file as Nobi started, nor anything to bring over from 2.x.
+struct FirstStart(bool);
 
 /// Which agents' connections the move took out: 3.0.0's Windows installer ran
 /// the old uninstaller as a full uninstall, whose `--remove-hooks` removed
@@ -327,6 +347,7 @@ fn boot(
     window: tauri::WebviewWindow,
     shared: State<Shared>,
     agents_lost: State<AgentsLost>,
+    first_start: State<FirstStart>,
 ) -> BootInfo {
     if window.label() == island::WINDOW_LABEL {
         aside::forget(&app);
@@ -339,6 +360,7 @@ fn boot(
     let hooks = hook_connections(&status, settings.hooks_installed);
     settings.hooks_installed = hooks_installed_now(&status, settings.hooks_installed);
     let screen = island::screen_info(&app, &settings);
+    let first_start = first_start.0 && !settings.onboarded;
     BootInfo {
         settings,
         system_lang: i18n::system_lang(),
@@ -346,6 +368,8 @@ fn boot(
         hooks_old: status.installed && status.stale,
         hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
+        first_start,
+        voice_gone: leftover::voice_gone(),
         screen,
         seat: shared.gate.seat(),
         version: env!("CARGO_PKG_VERSION").to_string(),
@@ -414,6 +438,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         std::mem::replace(&mut *cur, next.clone())
     };
     keeper::changed(app);
+    agent_hooks::tools_are(&next.other_agents);
     if prev.buddy_size != next.buddy_size {
         stand::resize(app, next.buddy_size);
     }
@@ -611,6 +636,9 @@ fn set_dnd(app: AppHandle, on: bool, long: Option<String>) {
 #[tauri::command]
 fn island_paused(app: AppHandle, paused: bool) {
     brake::set_paused(paused);
+    if paused {
+        said::paused(&app);
+    }
     let _ = app.emit_to("settings", "paused", paused);
 }
 
@@ -960,6 +988,37 @@ fn session_shut(session: String) -> Option<&'static str> {
     (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
+/// Which way a "Compact" pressed on a session's page would go: Claude Code does it at once ("asks") or has it typed
+/// into its terminal ("types"); else the user pastes it there ("copies").
+#[tauri::command(async)]
+fn session_compacts(session: String) -> &'static str {
+    if post::runs_errands(&session) {
+        "asks"
+    } else if typing::can(&session) {
+        "types"
+    } else {
+        "copies"
+    }
+}
+
+/// Has a session that waits compact its conversation: "began", or "stands" when the command may stand in the terminal's
+/// box and nobody has sent it, or "no" when it is the user's to type.
+#[tauri::command]
+async fn session_compact(session: String) -> &'static str {
+    const COMMAND: &str = "/compact";
+    match post::ask(&session, post::Errand::Compact).await {
+        post::Came::Took => return "began",
+        post::Came::Nobody => {}
+        _ => return "no",
+    }
+    let typed = tauri::async_runtime::spawn_blocking(move || typing::send(&session, COMMAND)).await;
+    match typed {
+        Ok(typing::Typed::Sent) => "began",
+        Ok(typing::Typed::Unsure) => "stands",
+        _ => "no",
+    }
+}
+
 /// Takes a message back that its agent hasn't read; false when it has.
 #[tauri::command]
 fn session_untell(session: String, id: u64) -> bool {
@@ -1250,9 +1309,9 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
     let nonce = format!("{:x}-{}", audit::now_ms(), std::process::id());
     let payload = serde_json::json!({ "hook_event_name": pipe::PING_EVENT, "nonce": nonce, "cwd": "." }).to_string();
     let started = Instant::now();
-    let mut command = sys::command(&exe);
+    let mut command = hooks::own_relay();
     if let Some(provider) = provider {
-        command.arg(provider.name());
+        command.args(provider.told_by());
     }
     command.arg(pipe::PING_EVENT).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
     let spawned = quiet_spawn(&mut command).spawn();
@@ -1323,6 +1382,14 @@ fn agent_hooks_apply(
     let recorded = current(&app).hooks_installed;
     tell_hooks(&app, hook_connections(&hooks::status(), recorded));
     Ok(backup)
+}
+
+/// The settings file of a tool that Nobi has no name for, chosen by the user (`Settings::other_agents`).
+#[tauri::command]
+async fn agent_file_pick(app: AppHandle) -> Option<String> {
+    let title = pick("Choose the tool's settings file", "Aracın ayar dosyasını seç");
+    let dialog = app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
+    Some(chosen(|then| dialog.pick_file(then)).await?.to_string_lossy().into_owned())
 }
 
 // ── Permission requests ───────────────────────────────────────────────────────
@@ -1971,6 +2038,8 @@ enum SettingsPage {
 static SETTINGS_PAGE: Mutex<SettingsPage> = Mutex::new(SettingsPage::Missing);
 /// A page that hasn't said by then that it is up is shown as it is.
 const SETTINGS_BY: Duration = Duration::from_secs(5);
+/// The setup's address (`WIZARD_ID` in src/settings/nav.ts).
+const SETUP: &str = "hosgeldin";
 
 fn settings_page() -> std::sync::MutexGuard<'static, SettingsPage> {
     SETTINGS_PAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -2000,8 +2069,20 @@ fn make_settings_window(app: &AppHandle, wish: Option<Option<String>>) {
             }
             return;
         }
+        settings_page_is_up_soon(&app);
+    });
+}
+
+/// Whatever becomes of the page, whoever waits for it doesn't wait for ever.
+fn settings_page_is_up_soon(app: &AppHandle) {
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    let mine = LAST.fetch_add(1, Ordering::Relaxed) + 1;
+    let app = app.clone();
+    std::thread::spawn(move || {
         std::thread::sleep(SETTINGS_BY);
-        settings_page_is_up(&app);
+        if LAST.load(Ordering::Relaxed) == mine {
+            settings_page_is_up(&app);
+        }
     });
 }
 
@@ -2016,14 +2097,19 @@ fn settings_page_is_up(app: &AppHandle) {
     };
     if let SettingsPage::Coming(Some(tab)) = waited {
         let handle = app.clone();
-        let _ = crate::busy::on_main(app, "settings_page_is_up", move || show_settings_window(&handle, tab.as_deref()));
+        let _ = crate::busy::on_main(app, "settings_page_is_up", move || bring_up(&handle, tab.as_deref()));
     }
 }
 
-/// The settings page has drawn itself, and hears what it is told.
+/// The settings page has drawn itself, and hears what it is told. `setup`: the setup stands over it.
 #[tauri::command(async)]
-fn settings_ready(app: AppHandle) {
-    settings_page_is_up(&app);
+fn settings_ready(app: AppHandle, setup: bool) {
+    let waits_for_it = matches!(&*settings_page(), SettingsPage::Coming(Some(Some(tab))) if tab == SETUP);
+    if waits_for_it && !setup {
+        let _ = app.emit_to("settings", "settings-tab", SETUP);
+    } else {
+        settings_page_is_up(&app);
+    }
     pipe::tell_waits(&app);
 }
 
@@ -2066,17 +2152,26 @@ pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
     let Some(win) = settings_window(app).filter(|_| up) else {
         return make_settings_window(app, Some(tab.map(String::from)));
     };
+    // The setup has the window to itself: nobody is to see the page first that has been waiting in it.
+    if tab == Some(SETUP) && !win.is_visible().unwrap_or(true) {
+        *settings_page() = SettingsPage::Coming(Some(Some(SETUP.into())));
+        let _ = app.emit_to("settings", "settings-tab", SETUP);
+        return settings_page_is_up_soon(app);
+    }
+    bring_up(app, tab);
+}
+
+fn bring_up(app: &AppHandle, tab: Option<&str>) {
+    let Some(win) = settings_window(app) else { return };
     if let Some(tab) = tab {
         let _ = app.emit_to("settings", "settings-tab", tab.to_string());
     }
-    bring_up(app, &win);
-}
-
-fn bring_up(app: &AppHandle, win: &tauri::WebviewWindow) {
     let _ = app.emit_to(island::WINDOW_LABEL, "settings-focused", ());
     let _ = win.unminimize();
     let _ = win.show();
     let _ = win.set_focus();
+    #[cfg(target_os = "linux")]
+    island::hand_keys_to(&win);
     let _ = app.emit_to("settings", "settings-visible", true);
     stroll::settings_moved(app);
 }
@@ -2121,10 +2216,9 @@ fn settings_are_closed(app: &AppHandle) {
 ///
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
-/// settings.json, Codex's and Cursor's hooks.json, Gemini CLI's and Qwen
-/// Code's settings.json and Antigravity's hooks.json, and removes the files
-/// that are Nobi's alone (Copilot CLI's hook file, Amp's and OpenCode's
-/// plugin), each with a dated backup, and leaves every other setting and every
+/// settings.json and every other agent's file (`agent_hooks/table.rs`), and removes the
+/// files that are Nobi's alone (hook files, plugins), each with a dated backup, and
+/// leaves every other setting and every
 /// other tool's hooks as they are. Hooks pointing at a relay that no
 /// longer exists make each tool report an error (Gemini CLI a warning) on every
 /// event, and Cursor's would refuse every command.
@@ -2134,12 +2228,19 @@ fn settings_are_closed(app: &AppHandle) {
 /// being written, a shape Nobi will not overwrite — so the uninstaller keeps
 /// the relay those entries still point at. Each file's outcome goes to stderr
 /// and nobi.log.
+///
+/// On macOS and Linux `nobi notify`, `nobi ask` and their like are said by the relay (`command.rs`).
 pub fn cli() -> Option<i32> {
     if !std::env::args_os().skip(1).any(|a| a == "--remove-hooks") {
+        #[cfg(unix)]
+        return command::hand_over();
+        #[cfg(not(unix))]
         return None;
     }
     i18n::apply("auto");
     let code = remove_all_hooks(&mut std::io::stderr());
+    #[cfg(unix)]
+    let _ = command::take_link();
     #[cfg(windows)]
     hooks::wait_for_relays();
     log::finish();
@@ -2148,17 +2249,11 @@ pub fn cli() -> Option<i32> {
 
 fn remove_all_hooks(out: &mut impl Write) -> i32 {
     let mut failed = false;
-    for (name, result) in [
-        ("Claude Code", hooks::remove_for_uninstall()),
-        ("Codex", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Codex)),
-        ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
-        ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
-        ("Qwen Code", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Qwen)),
-        ("Copilot CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Copilot)),
-        ("Antigravity", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Antigravity)),
-        ("Amp", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Amp)),
-        ("OpenCode", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Opencode)),
-    ] {
+    agent_hooks::tools_are(&settings::load().other_agents);
+    let others = agent_hooks::Provider::all()
+        .chain(agent_hooks::tools())
+        .map(|provider| (provider.title(), agent_hooks::remove_for_uninstall(provider)));
+    for (name, result) in std::iter::once(("Claude Code", hooks::remove_for_uninstall())).chain(others) {
         let line = match result {
             Ok(Some(backup)) => {
                 log::line(format!("uninstall: {name} hooks removed (backup {backup})"));
@@ -2202,11 +2297,14 @@ pub fn run() {
     i18n::apply("auto");
     // Before the first read: the data of an install from before 3.0 comes over once.
     let migrated = migrate::run().copied > 0;
+    // Asked now: the file may be written any moment.
+    let first_start = !migrated && !settings::settings_path().exists();
     let agents_lost = agents_lost_in_move(migrated);
     let mut loaded = settings::load();
     // A shortcut nobody chose must not take a letter from the keyboard (Windows).
     let hotkey_letters = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
+    agent_hooks::tools_are(&loaded.other_agents);
     let gate = Arc::new(PollGate::new());
     let context = context();
     #[cfg(target_os = "linux")]
@@ -2241,6 +2339,7 @@ pub fn run() {
         .manage(Pending::default())
         .manage(Health::default())
         .manage(AgentsLost(agents_lost.clone()))
+        .manage(FirstStart(first_start))
         .manage(SessionGrants::default())
         .manage(audit::Log::new(settings::local_dir()))
         .invoke_handler(busy::timed(tauri::generate_handler![
@@ -2274,13 +2373,28 @@ pub fn run() {
             reposition,
             open_folder,
             open_changed_file,
+            launch::launch_agents,
             launch::launch_session,
             launch::launch_pick_folder,
+            launch::files::launch_files,
+            launch::files::launch_files_pick,
+            launch::files::launch_files_paste,
+            launch::files::launch_files_drop,
+            worktrees::launch_place,
+            worktrees::worktree_of,
+            worktrees::worktree_look,
+            worktrees::worktree_give_back,
+            worktrees::worktree_keep,
             focus_session,
             session_tell,
             session_untell,
             session_shut,
+            session_compacts,
+            session_compact,
             session_stop,
+            programs::running::sessions_left,
+            programs::running::session_left_open,
+            programs::running::session_left_stop,
             text_fine,
             open_location,
             update::update_check,
@@ -2291,7 +2405,13 @@ pub fn run() {
             sounds::custom_sounds,
             speech::speech_voices,
             speech::speech_say,
-            practice::practice,
+            practice::first_request,
+            practice::first_seen,
+            said::said_now,
+            said::said_answer,
+            said::said_away,
+            command::command_how,
+            command::command_link,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -2310,6 +2430,7 @@ pub fn run() {
             cinema::cinema_open,
             agent_hooks_preview,
             agent_hooks_apply,
+            agent_file_pick,
             prompts::rewrite_prompt,
             approval_decision,
             approval_ack,
@@ -2515,6 +2636,7 @@ pub fn run() {
             // take memory till then.
             if !loaded.onboarded && settings::load_problem().is_none() {
                 presence::welcome(&handle, true);
+                practice::is_typing(&handle);
             }
             if loaded.buddy {
                 let mascot =
@@ -2566,6 +2688,7 @@ pub fn run() {
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            worktrees::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
             #[cfg(feature = "call-test")]
@@ -2582,11 +2705,8 @@ pub fn run() {
                 reconcile_autostart(&reconcile);
             });
 
-            // First run: the welcome wizard, once the owl has said hello — unless
-            // it was finished or skipped meanwhile (the settings page opens it
-            // itself, and the tray can show that page sooner). A settings file
-            // that could not be read is shown instead: until a restart, nothing
-            // is saved over it.
+            // A settings file that could not be read is shown: until a restart,
+            // nothing is saved over it.
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
                 // Moved from 2.x: its hooks still run the old relay and show
@@ -2601,17 +2721,13 @@ pub fn run() {
                     });
                 });
             }
-            if !loaded.onboarded || unreadable {
-                let welcome = handle.clone();
+            if unreadable {
+                let page = handle.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
-                    let app = welcome.clone();
-                    let _ = crate::busy::on_main(&welcome, "run: the first start", move || {
-                        if unreadable {
-                            show_settings_window(&app, None);
-                        } else if !current(&app).onboarded {
-                            show_settings_window(&app, Some("hosgeldin"));
-                        }
+                    let app = page.clone();
+                    let _ = crate::busy::on_main(&page, "run: the unreadable settings", move || {
+                        show_settings_window(&app, None)
                     });
                 });
             }
@@ -2761,7 +2877,10 @@ mod tests {
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "settings_soon" | "machine_low" => ISLAND,
-            "practice" => SETTINGS,
+            // The first start's request; the mascot keeps away until that is over, the setup included.
+            "first_request" | "first_seen" => ISLAND,
+            "welcoming" => ISLAND_AND_SETTINGS,
+            "command_how" | "command_link" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
             "weather_air" => ISLAND,
             // "Come here", "be quiet", "go away", typed to the mascot.
@@ -2792,13 +2911,28 @@ mod tests {
             | "reposition"
             | "open_folder"
             | "open_changed_file"
+            | "launch_agents"
+            | "launch_place"
             | "launch_session"
             | "launch_pick_folder"
+            | "launch_files"
+            | "launch_files_pick"
+            | "launch_files_paste"
+            | "launch_files_drop"
+            | "worktree_of"
+            | "worktree_look"
+            | "worktree_give_back"
+            | "worktree_keep"
             | "focus_session"
             | "session_tell"
             | "session_untell"
             | "session_shut"
+            | "session_compacts"
+            | "session_compact"
             | "session_stop"
+            | "sessions_left"
+            | "session_left_open"
+            | "session_left_stop"
             | "text_fine"
             | "approval_ack"
             | "approval_shown"
@@ -2824,6 +2958,9 @@ mod tests {
             | "shelf_put_away"
             | "shelf_ask"
             | "shelf_drag"
+            | "said_now"
+            | "said_answer"
+            | "said_away"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"
@@ -2891,7 +3028,6 @@ mod tests {
             | "settings_visible"
             | "buddy_reset_position"
             | "buddy_away"
-            | "welcoming"
             | "try_mascot_size"
             | "watch_paused"
             | "watch_pause"
@@ -2905,6 +3041,7 @@ mod tests {
             | "agent_hooks_status"
             | "agent_hooks_preview"
             | "agent_hooks_apply"
+            | "agent_file_pick"
             | "rules_test"
             | "rule_pattern_check"
             | "rule_suggestions"
@@ -3006,6 +3143,8 @@ mod tests {
     fn boot_says_whether_the_island_may_approve_holds() {
         let info = BootInfo {
             settings: Settings::default(),
+            first_start: false,
+            voice_gone: false,
             system_lang: "en",
             hooks_lost: false,
             hooks_old: false,

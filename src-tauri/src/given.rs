@@ -7,7 +7,7 @@
 //! closed for a while. The page gets a number for it, its name, its size and its kind, and never learns
 //! where it lies.
 
-#[cfg(target_os = "linux")]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 mod copied;
 mod papers;
 mod plain;
@@ -28,7 +28,8 @@ use tauri_plugin_dialog::DialogExt;
 use crate::i18n::pick;
 use crate::mind::Attached;
 use crate::redact::{redact, MASK};
-use crate::{buddy, island, shelf, talk};
+use crate::{buddy, island, launch, shelf, talk};
+pub(crate) use copied::Copied;
 
 /// The most of a text that goes along with a question, in bytes (`MOST_TEXT` in src/core/given.ts).
 pub const MOST_TEXT: usize = 90_000;
@@ -145,6 +146,8 @@ pub fn watch(win: &WebviewWindow) {
                 near(&app, &label, false);
                 shelf::stays();
                 match label.as_str() {
+                    // The launcher is open on it: they go along with the message.
+                    island::WINDOW_LABEL if launch::files::wanted() => launch::files::take(&app, paths.clone()),
                     island::WINDOW_LABEL => shelf::put(&app, paths.clone()),
                     // On the bubble itself it stays where it is.
                     talk::LABEL => take(&app, paths.clone(), None),
@@ -235,32 +238,35 @@ pub fn given_pick(app: AppHandle) {
     });
 }
 
-/// The user pastes, and the page isn't told what (`copied`: only on Linux). Words come back as `text`, a picture
+/// What the user has copied somewhere else. Only on Linux, where a page isn't told (`copied`).
+#[cfg(target_os = "linux")]
+pub(crate) fn copied_now(app: &AppHandle) -> Option<Copied> {
+    let (tell, told) = std::sync::mpsc::channel();
+    crate::busy::on_main(app, "given::copied_now", move || {
+        copied::ask(move |copied| {
+            let _ = tell.send(copied);
+        })
+    })
+    .ok()?;
+    told.recv_timeout(std::time::Duration::from_secs(10)).ok()?
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn copied_now(_: &AppHandle) -> Option<Copied> {
+    None
+}
+
+/// The user pastes, and the page isn't told what (`copied_now`). Words come back as `text`, a picture
 /// as `png` in base64, and a file comes as one that was dropped.
 #[tauri::command(async)]
 pub fn given_paste(app: AppHandle) -> Option<Value> {
-    #[cfg(target_os = "linux")]
-    {
-        let (tell, told) = std::sync::mpsc::channel();
-        crate::busy::on_main(&app, "given::given_paste", move || {
-            copied::ask(move |copied| {
-                let _ = tell.send(copied);
-            })
-        })
-        .ok()?;
-        match told.recv_timeout(std::time::Duration::from_secs(10)).ok()?? {
-            copied::Copied::Words(text) => Some(serde_json::json!({"text": text})),
-            copied::Copied::Picture(png) => Some(serde_json::json!({"png": STANDARD.encode(png)})),
-            copied::Copied::Files(paths) => {
-                take(&app, paths, None);
-                None
-            }
+    match copied_now(&app)? {
+        Copied::Words(text) => Some(serde_json::json!({"text": text})),
+        Copied::Picture(png) => Some(serde_json::json!({"png": STANDARD.encode(png)})),
+        Copied::Files(paths) => {
+            take(&app, paths, None);
+            None
         }
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        None
     }
 }
 

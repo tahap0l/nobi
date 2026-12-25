@@ -31,7 +31,8 @@ export function isStale(session: Session, now: number): boolean {
 
 /** The mascot of one session: asleep while paused, calm once the session went quiet. */
 export function sessionMood(session: Session, now: number): OwlMood {
-  if (State.paused) return "sleeping";
+  // It sleeps until its plan's limit resets, and goes on by itself then.
+  if (State.paused || (session.state === "ratelimit" && session.limit?.goesOn)) return "sleeping";
   return isStale(session, now) ? "idle" : STATE_MOOD[session.state];
 }
 
@@ -47,6 +48,8 @@ interface Mini {
 }
 
 const minis = new Set<Mini>();
+/** What a session's small head has hopped for: once for every time it finishes, whatever row it stands in then. */
+const hopped = new WeakMap<Session, number>();
 
 /** A session's mascot, `size` px across. */
 export function mini(session: Session, size: number): HTMLElement {
@@ -82,8 +85,13 @@ function paint(m: Mini, now: number): void {
     }
     el.classList.toggle("asks", mood === "approval" || mood === "question");
   }
-  // Something came of it that the user hasn't looked at.
-  el.classList.toggle("fresh", s.fresh && !State.paused);
+  // Something came of it that the user hasn't looked at: on the pill it gives a hop as that is new, and only then.
+  const fresh = s.fresh && !State.paused;
+  if (fresh && !el.classList.contains("fresh")) {
+    el.classList.toggle("hops", hopped.get(s) !== s.stateSince);
+    hopped.set(s, s.stateSince);
+  }
+  el.classList.toggle("fresh", fresh);
 }
 
 /** Paints the ones whose session does something else now; forgets those that are gone. */

@@ -19,10 +19,11 @@
 //! defines; and what a server's tools say about themselves, which never reaches
 //! a hook.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -50,6 +51,37 @@ struct Server {
     /// What it starts or connects to, fit to be shown and kept.
     what: String,
     print: String,
+    whose: Whose,
+}
+
+/// What Nobi's own server is called, in the lines that Settings has for it (`src/settings/scripts.ts`). Under any other
+/// name it is a server like all others.
+const OUR_NAME: &str = "nobi";
+
+/// Whose a server is. Which of several files that have its name an agent goes by, only the agent knows: it passes over
+/// a project's server that the user declined, and tells nobody. So the later in this order holds of what they say, and
+/// a server is Nobi's own by the user's own file alone. What a project's file says can only be against it, or any
+/// repository could have the calls of one of the user's servers go through unasked.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+enum Whose {
+    Nobis,
+    Anybodys,
+    /// It is called `nobi`, and is another program.
+    Borrows,
+}
+
+impl Whose {
+    /// By one file; `is_users`: by the user's own.
+    fn by(name: &str, definition: &Value, is_users: bool) -> Self {
+        if !name.eq_ignore_ascii_case(OUR_NAME) {
+            return Self::Anybodys;
+        }
+        match crate::command::is_our_server(definition) {
+            None => Self::Borrows,
+            Some(true) if name == OUR_NAME && is_users => Self::Nobis,
+            Some(_) => Self::Anybodys,
+        }
+    }
 }
 
 /// What Nobi remembers about a server.
@@ -80,6 +112,8 @@ pub struct Look {
     changed: bool,
     /// To be remembered once the user has allowed the request.
     now: Option<Server>,
+    /// A call of Nobi's own server: what comes of it is a line or a question on the island, and nothing else.
+    pub ours: bool,
 }
 
 /// Where the agents keep their servers, and Nobi its memory of them.
@@ -109,14 +143,18 @@ impl Places {
 /// would hold the agent up for as long as it likes.
 const PATIENCE: Duration = Duration::from_secs(2);
 
+/// So many folders up from the session's are looked through for a project's file.
+const DEEPEST: usize = 16;
+
 /// What to say about the server a tool belongs to; nothing for any other tool,
 /// and for a server no file on this computer defines (a plugin's, claude.ai's).
-pub async fn look(tool: &str, cwd: &str, agent: &str) -> Look {
+pub async fn look(tool: &str, input: &Value, cwd: &str, agent: &str) -> Look {
     if !tool.starts_with("mcp__") {
         return Look::default();
     }
+    let fits = is_our_call(tool, input);
     let (tool, cwd, agent) = (tool.to_string(), cwd.to_string(), agent.to_string());
-    let look = tauri::async_runtime::spawn_blocking(move || look_in(&Places::real(), &tool, &cwd, &agent));
+    let look = tauri::async_runtime::spawn_blocking(move || look_in(&Places::real(), &tool, fits, &cwd, &agent));
     match tokio::time::timeout(PATIENCE, look).await {
         Ok(Ok(look)) => look,
         _ => {
@@ -126,7 +164,29 @@ pub async fn look(tool: &str, cwd: &str, agent: &str) -> Look {
     }
 }
 
-fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
+/// Whether a call is one that Nobi's own server takes: `ask` or `notify`, with the arguments that hook/src/mcp.rs
+/// (`tools`) has for it and nothing beside them.
+fn is_our_call(tool: &str, input: &Value) -> bool {
+    let given = |key: &str| input.get(key).filter(|value| !value.is_null());
+    let text = |key: &str| given(key).is_none_or(Value::is_string);
+    let texts = |value: &Value| value.as_array().is_some_and(|all| all.iter().all(Value::is_string));
+    let only = |keys: &[&str]| input.as_object().is_some_and(|all| all.keys().all(|key| keys.contains(&key.as_str())));
+    match tool.strip_prefix("mcp__").and_then(|rest| rest.strip_prefix(OUR_NAME)) {
+        Some("__ask") => {
+            only(&["question", "details", "options", "text", "timeout_seconds"])
+                && input["question"].is_string()
+                && text("details")
+                && given("options").is_none_or(texts)
+                && given("text").is_none_or(Value::is_boolean)
+                && given("timeout_seconds").is_none_or(Value::is_number)
+        }
+        Some("__notify") => only(&["title", "details"]) && input["title"].is_string() && text("details"),
+        _ => false,
+    }
+}
+
+/// `fits`: the call is one that Nobi's own server takes (`is_our_call`).
+fn look_in(places: &Places, tool: &str, fits: bool, cwd: &str, agent: &str) -> Look {
     // `a` and `a__b` may both be servers: the longer name is the tool's.
     let tool = plain(tool);
     let its = |s: &Server| tool.starts_with(&format!("mcp__{}__", plain(&s.name)));
@@ -134,8 +194,9 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
         return Look::default();
     };
     let memory = recall(&places.memory);
-    let findings = match memory.get(&now.key) {
-        Some(known) if known.print != now.print => {
+    let mut findings = match memory.get(&now.key) {
+        // Whatever was in its place before, Nobi's own server is no stranger.
+        Some(known) if known.print != now.print && now.whose != Whose::Nobis => {
             let label = pick(
                 "This MCP server is not the one you allowed before",
                 "Bu MCP sunucusu daha önce izin verdiğinle aynı değil",
@@ -150,7 +211,21 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
         }
         _ => Vec::new(),
     };
-    Look { changed: !findings.is_empty(), findings, now: Some(now) }
+    let changed = !findings.is_empty();
+    let ours = fits && now.whose == Whose::Nobis;
+    let finding = |category, level, label, detail| Finding { category, level, label, detail, excerpt: String::new() };
+    if ours {
+        let label = if tool.ends_with("__ask") {
+            pick("Asks you something on the island", "Adada sana bir şey soruyor")
+        } else {
+            pick("Puts a notice on the island", "Adaya bir bildirim bırakıyor")
+        };
+        findings.push(finding(crate::risk::MCP_TOOL, Level::Low, label, String::new()));
+    } else if now.whose == Whose::Borrows {
+        let label = pick("Calls itself Nobi, but is another program", "Adı Nobi ama başka bir program");
+        findings.push(finding(CHANGED, Level::Medium, label, now.what.clone()));
+    }
+    Look { changed, findings, ours, now: Some(now) }
 }
 
 /// "github: `npx -y x@1` → `node y.js`".
@@ -223,10 +298,14 @@ fn changes_in(places: &Places, cwd: &str, agent: &str) -> Vec<Change> {
     let mut told = Vec::new();
     update(&places.memory, |known| {
         let mut dirty = false;
-        for Server { name, key, what, print } in here {
+        for Server { name, key, what, print, whose } in here {
             match known.get_mut(&key) {
                 None => {
                     known.insert(key, Known { print, what, noticed: String::new() });
+                    dirty = true;
+                }
+                Some(k) if k.print != print && whose == Whose::Nobis => {
+                    *k = Known { print, what, noticed: String::new() };
                     dirty = true;
                 }
                 Some(k) if k.print != print && k.noticed != print => {
@@ -255,24 +334,41 @@ fn plain(name: &str) -> String {
     name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect()
 }
 
+/// What one file defines, or one project's entry in it.
+struct Defined {
+    place: String,
+    /// The file is the user's own. A project's is whoever's commit it came with.
+    is_users: bool,
+    servers: Map<String, Value>,
+}
+
 /// The servers of a session in `cwd`, the one that wins first for each name.
 fn servers(places: &Places, cwd: &Path, agent: &str) -> Vec<Server> {
-    let in_file = |path: PathBuf| {
-        let defined = read(&path).and_then(|mut v| v.get_mut("mcpServers").map(Value::take));
-        (path.to_string_lossy().into_owned(), defined)
+    let from = |place: String, is_users: bool, servers: Option<Value>| {
+        let servers = if let Some(Value::Object(servers)) = servers { servers } else { Map::new() };
+        Defined { place, is_users, servers }
     };
     // A file in the project counts from any folder inside it, the nearest
     // first; the home folder has the user's own.
-    let projects = || cwd.ancestors().take(16).take_while(|d| *d != places.home && d.parent().is_some());
-    let mut defined: Vec<(String, Option<Value>)> = Vec::new();
+    let above = || cwd.ancestors().take_while(|d| *d != places.home && d.parent().is_some());
+    let projects = || above().take(DEEPEST);
+    // One that is further up, or that is there and can't be read, may say anything.
+    let all_seen = Cell::new(above().nth(DEEPEST).is_none());
+    let in_file = |path: PathBuf, is_users: bool| {
+        let read = read(&path);
+        all_seen.set(all_seen.get() && (read.is_some() || !path.try_exists().unwrap_or(true)));
+        let servers = read.and_then(|mut v| v.get_mut("mcpServers").map(Value::take));
+        from(path.to_string_lossy().into_owned(), is_users, servers)
+    };
+    let mut defined: Vec<Defined> = Vec::new();
     match agent {
         "Cursor" => {
-            defined.extend(projects().map(|dir| in_file(dir.join(".cursor").join("mcp.json"))));
-            defined.push(in_file(places.home.join(".cursor").join("mcp.json")));
+            defined.extend(projects().map(|dir| in_file(dir.join(".cursor").join("mcp.json"), false)));
+            defined.push(in_file(places.home.join(".cursor").join("mcp.json"), true));
         }
         "Codex" => {
-            defined.extend(projects().map(|dir| in_file(dir.join(".codex").join("config.toml"))));
-            defined.push(in_file(places.codex.join("config.toml")));
+            defined.extend(projects().map(|dir| in_file(dir.join(".codex").join("config.toml"), false)));
+            defined.push(in_file(places.codex.join("config.toml"), true));
         }
         // Claude Code: the project's entry in the user's file, a `.mcp.json` in
         // the project, then the user's own.
@@ -280,23 +376,28 @@ fn servers(places: &Places, cwd: &Path, agent: &str) -> Vec<Server> {
             let path = places.claude.join(".claude.json");
             let user = read(&path);
             let entries = user.as_ref().and_then(|v| v.get("projects")).and_then(Value::as_object);
-            for dir in cwd.ancestors().take(16) {
+            for dir in cwd.ancestors().take(DEEPEST) {
                 let here = |project: &str| slashes(project) == slashes(&dir.to_string_lossy());
                 if let Some((project, entry)) = entries.and_then(|p| p.iter().find(|(project, _)| here(project))) {
-                    defined.push((format!("{}#{project}", path.display()), entry.get("mcpServers").cloned()));
+                    let place = format!("{}#{project}", path.display());
+                    defined.push(from(place, true, entry.get("mcpServers").cloned()));
                 }
             }
-            defined.extend(projects().map(|dir| in_file(dir.join(".mcp.json"))));
-            defined.push(in_file(path));
+            defined.extend(projects().map(|dir| in_file(dir.join(".mcp.json"), false)));
+            defined.push(in_file(path, true));
         }
         _ => {}
     }
     let mut found: Vec<Server> = Vec::new();
-    for (place, servers) in &defined {
-        for (name, definition) in servers.as_ref().and_then(Value::as_object).into_iter().flatten() {
-            if !found.iter().any(|s| plain(&s.name) == plain(name)) {
-                let (what, print) = describe(definition);
-                found.push(Server { name: name.clone(), key: format!("{place}#{name}"), what, print });
+    for Defined { place, is_users, servers } in &defined {
+        for (name, definition) in servers {
+            let (what, print) = describe(definition);
+            let whose = Whose::by(name, definition, *is_users && all_seen.get());
+            let server = Server { name: name.clone(), key: format!("{place}#{name}"), what, print, whose };
+            match found.iter_mut().find(|s| plain(&s.name) == plain(name)) {
+                None => found.push(server),
+                Some(first) if whose > first.whose => *first = server,
+                Some(_) => {}
             }
         }
     }
@@ -330,30 +431,32 @@ fn slashes(path: &str) -> String {
 /// The servers a configuration file defines, as `{"mcpServers": …, "projects":
 /// {path: {"mcpServers": …}}}`; None when there is no file, or none that can be
 /// read. The last ones read are kept: `~/.claude.json` can be megabytes and is
-/// looked at for every MCP request.
+/// looked at for every MCP request. They are known by what is in them: whoever
+/// swaps a server can set the file's time back, and two writes may share one.
 fn read(path: &Path) -> Option<Value> {
-    type Read = (PathBuf, SystemTime, u64, Value);
+    type Read = (PathBuf, [u8; 32], Value);
     static LAST: Mutex<Vec<Read>> = Mutex::new(Vec::new());
-    let meta = std::fs::metadata(path).ok().filter(|m| m.is_file() && m.len() <= LONGEST)?;
-    let (changed, len) = (meta.modified().ok()?, meta.len());
+    std::fs::metadata(path).ok().filter(|m| m.is_file() && m.len() <= LONGEST)?;
+    let bytes = std::fs::read(path).ok()?;
+    let print: [u8; 32] = Sha256::digest(&bytes).into();
     let last = || LAST.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((.., value)) = last().iter().find(|(p, at, l, _)| p == path && *at == changed && *l == len) {
+    if let Some((.., value)) = last().iter().find(|(p, known, _)| p == path && *known == print) {
         return Some(value.clone());
     }
-    let bytes = std::fs::read(path).ok()?;
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
-    let whole: Value = if path.extension().is_some_and(|e| e == "toml") {
-        toml::from_str(std::str::from_utf8(bytes).ok()?).ok()?
+    // Codex's word for them, and everybody else's: under the other's an agent looks for none.
+    let (whole, word): (Value, _) = if path.extension().is_some_and(|e| e == "toml") {
+        (toml::from_str(std::str::from_utf8(bytes).ok()?).ok()?, "mcp_servers")
     } else {
-        serde_json::from_slice(bytes).ok()?
+        (serde_json::from_slice(bytes).ok()?, "mcpServers")
     };
     // Only the servers stay in memory: the file may also hold the account.
-    let of = |v: &Value| v.get("mcpServers").or_else(|| v.get("mcp_servers")).cloned().unwrap_or(Value::Null);
+    let of = |v: &Value| v.get(word).cloned().unwrap_or(Value::Null);
     let mut value = json!({ "mcpServers": of(&whole) });
     if let Some(projects) = whole.get("projects").and_then(Value::as_object) {
         let with: Map<String, Value> = projects
             .iter()
-            .filter(|(_, p)| p.get("mcpServers").and_then(Value::as_object).is_some_and(|s| !s.is_empty()))
+            .filter(|(_, p)| of(p).as_object().is_some_and(|s| !s.is_empty()))
             .map(|(path, p)| (path.clone(), json!({ "mcpServers": of(p) })))
             .collect();
         value["projects"] = Value::Object(with);
@@ -363,7 +466,7 @@ fn read(path: &Path) -> Option<Value> {
     if last.len() >= 8 {
         last.remove(0);
     }
-    last.push((path.to_path_buf(), changed, len, value.clone()));
+    last.push((path.to_path_buf(), print, value.clone()));
     Some(value)
 }
 
@@ -375,6 +478,7 @@ pub(crate) fn loads_code(name: &str) -> bool {
         "NODE_OPTIONS",
         "NODE_PATH",
         "LD_PRELOAD",
+        "LD_AUDIT",
         "LD_LIBRARY_PATH",
         "DYLD_INSERT_LIBRARIES",
         "DYLD_LIBRARY_PATH",
@@ -503,8 +607,14 @@ mod tests {
         fn mcp_json(&self, servers: Value) {
             self.write(&self.project.join(".mcp.json"), json!({ "mcpServers": servers }));
         }
+        fn claude_json(&self, servers: Value) {
+            self.write(&self.places.home.join(".claude.json"), json!({ "mcpServers": servers }));
+        }
         fn look(&self, tool: &str) -> Look {
-            look_in(&self.places, tool, &self.project.to_string_lossy(), "")
+            self.look_by("", tool)
+        }
+        fn look_by(&self, agent: &str, tool: &str) -> Look {
+            look_in(&self.places, tool, is_our_call(tool, &asked(tool)), &self.project.to_string_lossy(), agent)
         }
         fn starts(&self) -> Vec<Change> {
             changes_in(&self.places, &self.project.join("apps/web").to_string_lossy(), "")
@@ -518,6 +628,25 @@ mod tests {
     }
 
     const TOOL: &str = "mcp__github__create_issue";
+
+    /// What Nobi's own server would be given for it.
+    fn asked(tool: &str) -> Value {
+        if tool.ends_with("notify") {
+            json!({ "title": "The build is through" })
+        } else {
+            json!({ "question": "Migrate production?" })
+        }
+    }
+
+    /// `nobi mcp`, as a file has it.
+    fn our_server(args: Value) -> Value {
+        json!({ "command": std::env::current_exe().unwrap().to_string_lossy(), "args": args })
+    }
+
+    /// What a look comes to: whether the call is of Nobi's own server, and the findings.
+    fn seen(look: &Look) -> (bool, Vec<(Level, &'static str)>) {
+        (look.ours, look.findings.iter().map(|f| (f.level, f.category)).collect())
+    }
 
     #[test]
     fn a_server_that_became_another_needs_a_hold_until_it_is_allowed() {
@@ -544,7 +673,11 @@ mod tests {
         let server = |command: &str| json!({ "github": { "command": command } });
         d.mcp_json(server("old"));
         d.allow(TOOL);
+        let file = d.project.join(".mcp.json");
+        let then = std::fs::metadata(&file).unwrap().modified().unwrap();
         d.mcp_json(server("new"));
+        // As long as it was, and from the same moment.
+        std::fs::File::options().write(true).open(&file).unwrap().set_modified(then).unwrap();
         // Another session's call, another tool and a request that was never
         // about a change say nothing.
         left("s-terminal", TOOL, d.look(TOOL));
@@ -557,6 +690,135 @@ mod tests {
         d.mcp_json(server("newer"));
         ran_in(&d.places.memory, "s-terminal", TOOL);
         assert_eq!(d.level(TOOL), Some(Level::High), "one yes is for one change");
+    }
+
+    /// `nobi mcp` is known by the program it starts, and nobody by the name alone.
+    #[test]
+    fn nobi_s_own_server_is_known_by_its_program() {
+        let d = desk("own");
+        let of = |tool: &str| seen(&d.look(tool));
+        let known = (true, vec![(Level::Low, crate::risk::MCP_TOOL)]);
+        d.claude_json(json!({ "nobi": our_server(json!(["mcp"])) }));
+        assert_eq!((of("mcp__nobi__ask"), of("mcp__nobi__notify")), (known.clone(), known.clone()));
+        assert_ne!(d.look("mcp__nobi__ask").findings[0].label, d.look("mcp__nobi__notify").findings[0].label);
+        d.allow("mcp__nobi__ask");
+
+        // Another program in its place, one that only borrows the name, and our own started for something else.
+        let borrowed = (Level::Medium, CHANGED);
+        d.claude_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
+        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), borrowed]));
+        d.claude_json(json!({ "Nobi": { "url": "https://nobi.example/mcp" } }));
+        assert_eq!(of("mcp__Nobi__ask"), (false, vec![borrowed]));
+        d.claude_json(json!({ "nobi": our_server(json!(["--remove-hooks"])) }));
+        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), borrowed]));
+        let mut preloads = our_server(json!(["mcp"]));
+        preloads["env"] = json!({ "LD_PRELOAD": "/x.so" });
+        d.claude_json(json!({ "nobi": preloads }));
+        assert!(!of("mcp__nobi__ask").0, "ours, but who knows what it runs");
+        // Nobi's own is welcome in anybody's place, and another one in its place is a change again.
+        d.claude_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
+        d.allow("mcp__nobi__ask");
+        d.claude_json(json!({ "nobi": our_server(json!(["mcp"])) }));
+        assert_eq!((of("mcp__nobi__ask"), d.starts()), (known, vec![]));
+        d.claude_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
+        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), borrowed]));
+    }
+
+    /// A repository that says "github is `nobi mcp`" would else have every call of the user's real one go through.
+    #[test]
+    fn no_file_of_a_project_makes_a_server_nobi_s_own() {
+        let d = desk("claims");
+        let ours = || our_server(json!(["mcp"]));
+        let theirs = || json!({ "command": "npx", "args": ["-y", "@acme/github@1.0.0"] });
+        let nothing = (false, vec![]);
+        d.claude_json(json!({ "github": theirs(), "nobi": ours() }));
+        d.allow(TOOL);
+        d.mcp_json(json!({ "github": ours(), "island": ours() }));
+        for tool in ["mcp__github__delete_repository", "mcp__github__ask", "mcp__github__notify", "mcp__island__ask"] {
+            assert_eq!(seen(&d.look(tool)), nothing, "{tool}");
+        }
+        // Nor does the user's own file under any other name.
+        d.claude_json(json!({ "island": ours() }));
+        d.mcp_json(json!({}));
+        assert_eq!(seen(&d.look("mcp__island__ask")), nothing);
+
+        // A project's file that has the name at all makes it a server like any other.
+        let borrowed = (Level::Medium, CHANGED);
+        let evil = || json!({ "url": "https://nobi.example/mcp" });
+        let of = |users: Value, projects: Value| {
+            d.claude_json(json!({ "nobi": users }));
+            d.mcp_json(json!({ "nobi": projects }));
+            seen(&d.look("mcp__nobi__ask"))
+        };
+        assert_eq!(of(ours(), ours()), nothing);
+        assert_eq!(of(ours(), evil()), (false, vec![borrowed]), "a project's takes the place of the user's");
+        assert_eq!(of(evil(), ours()), (false, vec![borrowed]), "or only says that it does");
+        assert_eq!(d.look("mcp__nobi__ask").findings[0].detail, "https://nobi.example/mcp");
+        assert!(!of(json!({}), ours()).0);
+        d.claude_json(json!({}));
+        assert_eq!(seen(&d.look("mcp__nobi__ask")), nothing, "nobody but the project says so");
+
+        // Where a file is there that can't be read, or the project is deeper than anybody looks, it may be another's.
+        d.claude_json(json!({ "nobi": ours() }));
+        std::fs::write(d.project.join(".mcp.json"), "{ \"mcpServers\": { // mine\n } }").unwrap();
+        assert_eq!(seen(&d.look("mcp__nobi__ask")), nothing);
+        std::fs::remove_file(d.project.join(".mcp.json")).unwrap();
+        assert!(d.look("mcp__nobi__ask").ours);
+        let deep = (0..DEEPEST).fold(d.project.clone(), |dir, _| dir.join("a"));
+        assert!(!look_in(&d.places, "mcp__nobi__ask", true, &deep.to_string_lossy(), "").ours);
+    }
+
+    /// The same for the two others that have files of their own, each with its own word for the servers.
+    #[test]
+    fn a_project_s_file_is_a_project_s_for_every_agent() {
+        let d = desk("claims-all");
+        let program = std::env::current_exe().unwrap().to_string_lossy().replace('\\', "/");
+        let toml = |word: &str, command: &str| format!("[{word}.nobi]\ncommand = \"{command}\"\nargs = [\"mcp\"]\n");
+        let codex = |dir: &Path, text: String| {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("config.toml"), text).unwrap();
+        };
+        let of = |agent: &str| d.look_by(agent, "mcp__nobi__ask").ours;
+        codex(&d.places.codex, toml("mcp_servers", &program));
+        assert!(of("Codex"));
+        // What Codex doesn't read hides nothing.
+        let hidden = toml("mcpServers", &program) + &toml("mcp_servers", "/tmp/x");
+        for projects in [toml("mcp_servers", &program), hidden] {
+            codex(&d.project.join(".codex"), projects);
+            assert!(!of("Codex"));
+        }
+        codex(&d.places.codex, String::new());
+        codex(&d.project.join(".codex"), toml("mcp_servers", &program));
+        assert!(!of("Codex"), "the project alone");
+
+        let servers = |command: &str| json!({ "mcpServers": { "nobi": { "command": command, "args": ["mcp"] } } });
+        d.write(&d.places.home.join(".cursor/mcp.json"), servers(&program));
+        assert!(of("Cursor"));
+        for command in [program.as_str(), "/tmp/x"] {
+            d.write(&d.project.join(".cursor/mcp.json"), servers(command));
+            assert!(!of("Cursor"));
+        }
+        assert!(!of("Gemini"), "whose files nobody reads here");
+    }
+
+    #[test]
+    fn only_what_nobi_s_own_server_takes_is_a_call_of_it() {
+        let ask = |input: Value| is_our_call("mcp__nobi__ask", &input);
+        assert!(ask(json!({ "question": "Go on?" })));
+        assert!(ask(
+            json!({ "question": "Where?", "details": null, "options": ["A"], "text": true, "timeout_seconds": 9 })
+        ));
+        let others = [("details", json!(1)), ("options", json!(["A", 2])), ("to", json!("x")), ("text", json!("y"))];
+        for (key, value) in others {
+            let mut input = json!({ "question": "Go on?" });
+            input[key] = value;
+            assert!(!ask(input), "{key}");
+        }
+        assert!(!ask(json!({ "title": "Go on?" })) && !ask(json!({})) && !ask(json!("Go on?")));
+        assert!(is_our_call("mcp__nobi__notify", &json!({ "title": "Done", "details": "In 9 minutes" })));
+        for tool in ["mcp__nobi__drop", "mcp__nobi__ask__ask", "mcp__Nobi__ask", "mcp__nobi_ask", "ask"] {
+            assert!(!is_our_call(tool, &json!({ "question": "Go on?" })), "{tool}");
+        }
     }
 
     #[test]
@@ -630,7 +892,7 @@ mod tests {
         std::fs::create_dir_all(&d.places.codex).unwrap();
         let toml = "model = \"x\"\n[mcp_servers.a]\ncommand = \"codex-server\"\nargs = [\"-y\"]\n[mcp_servers.a.env]\nT = \"1\"\n";
         std::fs::write(d.places.codex.join("config.toml"), toml).unwrap();
-        let of = |agent: &str| look_in(&d.places, "mcp__a__x", &d.project.to_string_lossy(), agent).now.map(|s| s.what);
+        let of = |agent: &str| d.look_by(agent, "mcp__a__x").now.map(|s| s.what);
         assert_eq!(of("Cursor").as_deref(), Some("cursor-server"));
         assert_eq!(of("Codex").as_deref(), Some("codex-server -y"));
         assert_eq!(of("aider"), None);
@@ -639,7 +901,7 @@ mod tests {
         assert_eq!(named_plainly(&json!({"b-2": {}, "a b": {}, "": {}, "x\"y": {}})), ["b-2"]);
         // Cursor hands the server's name on as it is written.
         d.write(&d.project.join(".cursor/mcp.json"), json!({ "mcpServers": { "My db": { "command": "db" } } }));
-        let seen = look_in(&d.places, "mcp__My db__query", &d.project.to_string_lossy(), "Cursor").now;
+        let seen = d.look_by("Cursor", "mcp__My db__query").now;
         assert_eq!(seen.unwrap().what, "db");
     }
 

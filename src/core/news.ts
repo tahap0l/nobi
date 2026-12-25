@@ -6,7 +6,7 @@ import type { MascotTheme } from "./mascot-theme";
 import type { MsgKey } from "../i18n/island";
 
 /** The newest version with something to say. */
-export const NEWS_OF = "4.6.4";
+export const NEWS_OF = "4.6.5";
 
 /** Drawn above the lines of the version that brought them. */
 export const NEWCOMERS: readonly MascotTheme[] = ["robot", "ghost", "astronaut", "lantern", "nazar", "cactus", "mushroom", "cloud"];
@@ -22,6 +22,8 @@ export interface NewsLine {
   asks?: "over";
   /** In a Wayland session it is something else, or nothing at all. */
   wayland?: MsgKey | null;
+  /** Only for whoever could give Nobi spoken commands until now. */
+  voice?: true;
 }
 
 export const NEWS: readonly NewsLine[] = [
@@ -30,6 +32,10 @@ export const NEWS: readonly NewsLine[] = [
   { of: "4.6.0", title: "news.cards", text: "news.cardsText" },
   { of: "4.6.4", title: "news.place", text: "news.placeText", wayland: "news.placeMenu" },
   { of: "4.6.4", title: "news.tabs", text: "news.tabsText", asks: "over", wayland: null },
+  { of: "4.6.5", title: "news.start", text: "news.startText", wayland: "news.startOpen" },
+  { of: "4.6.5", title: "news.voice", text: "news.voiceText", voice: true },
+  { of: "4.6.5", title: "news.left", text: "news.leftText" },
+  { of: "4.6.5", title: "news.scripts", text: "news.scriptsText" },
 ];
 /** So many beside each other can be read. */
 const MOST = 3;
@@ -48,15 +54,18 @@ function compared(a: string, b: string): number {
   return 0;
 }
 
-/** What `version` has to say to an island that has seen the news of `seen`: the newest first of all, then what fits. */
-export function newsFor(version: string, seen: string | null, wayland = false): NewsLine[] {
+/**
+ * What `version` has to say to an island that has seen the news of `seen`: the newest first of all, with room for one line
+ * of what came before. `voice`: the spoken commands that went with 4.6.5 were in use here.
+ */
+export function newsFor(version: string, seen: string | null, wayland = false, voice = false): NewsLine[] {
   // Another 4.x brings its own.
   if (parts(version)[0] !== parts(NEWS_OF)[0] || parts(version)[1] !== parts(NEWS_OF)[1]) return [];
   const told = wayland ? NEWS.filter((line) => line.wayland !== null).map((line) => ({ ...line, text: line.wayland ?? line.text })) : NEWS;
-  const fresh = told.filter((line) => compared(line.of, seen ?? "0") > 0 && compared(line.of, version) <= 0);
-  const newest = fresh.filter((line) => line.of === fresh[fresh.length - 1]?.of);
-  const older = fresh.filter((line) => !newest.includes(line)).slice(0, Math.max(0, MOST - newest.length));
-  return [...older, ...newest];
+  const fresh = told.filter((line) => (voice || !line.voice) && compared(line.of, seen ?? "0") > 0 && compared(line.of, version) <= 0);
+  const older = fresh.filter((line) => line.of !== fresh[fresh.length - 1]?.of);
+  const newest = fresh.slice(older.length, fresh.length).slice(0, older.length ? MOST - 1 : MOST);
+  return [...older.slice(0, MOST - newest.length), ...newest];
 }
 
 /** Whether `version` has news that this island hasn't shown. */

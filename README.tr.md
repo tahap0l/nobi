@@ -1,39 +1,28 @@
-<div align="center">
-
-<img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="Nobi'nin baykuşu">
-
-# Nobi
-
-**Yapay zekâ ajanının ne çalıştırmak üzere olduğunu bil.**<br>
-Nobi; Claude Code'un, Codex'in, Cursor'un ve başka kodlama ajanlarının yapmak istediğini okur, ne kadar<br>
-riskli olduğunu ve nedenini söyler, kararı sana bırakır.
-
-[![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
-[![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
-[![Linux .deb](https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb)
-[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage)
-
-<sub>İndirdiğin dosyayı çalıştırmadan önce [`SHA256SUMS.txt`](https://github.com/tahap0l/nobi/releases/latest/download/SHA256SUMS.txt) ile doğrula — nasıl yapılacağını [kurulum kılavuzu](docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama) anlatır.</sub>
-
-[![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?style=flat-square&label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
-[![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?style=flat-square&label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
-[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043?style=flat-square)](LICENSE)
-
-[Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum
-kılavuzu](docs/kurulum.md) · [Kullanım kılavuzu](docs/kullanim.md) · [Sürüm notları](CHANGELOG.md) ·
-[English](README.md) · **Türkçe**
-
-</div>
+<h1 align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="44" height="44" alt="" valign="middle">&nbsp; Nobi
+</h1>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/critical-day.webp"><img src="docs/media/tr/critical.webp" width="760" alt="KRİTİK bir istek için Nobi onay kartı. İlk satırı ne olacağını söylüyor: internetten indirilen kodu doğrudan çalıştırıyor. Altında bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, üç bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları"></picture>
+  <b>Yapay zekâ ajanının ne çalıştıracağını önceden gör.</b><br>
+  Tek satır ne olacağını söyler, seviye ne kadar riskli olduğunu; karar sende kalır.
 </p>
 
 <p align="center">
-  <b>4.6 ile gelenler:</b> maskot sorularını yanıtlıyor, tıklayacağın yeri ekranda gösteriyor; ada da nereye
-  koyarsan orada duruyor. <a href="CHANGELOG.md">Neler değişti</a>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/nobi-day.webp"><img src="docs/media/tr/nobi.webp" width="760" alt="On iki saniyede Nobi. Bir ajan çalışıyor; KRİTİK bir istek gelince ada ekranın üstünde açılıyor, “İnternetten indirilen kodu doğrudan çalıştırıyor” diyor ve komutun riskli kısımlarını tek tek işaretliyor. İstek reddediliyor. DÜŞÜK bir isteğe, npm test'e tek tıkla izin veriliyor; ada “shop-web bitti” diyerek kapanıyor."></picture>
 </p>
+
+<p align="center">
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe"><img src="https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge" alt="Windows için indir"></a>
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg"><img src="https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge" alt="macOS için indir"></a>
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb"><img src="https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge" alt=".deb indir"></a>
+  <a href="https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge" alt="AppImage indir"></a>
+</p>
+
+<p align="center">
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Tarayıcında dene</b></a> · <a href="https://tahap0l.github.io/nobi/">Web sitesi</a> · <a href="docs/kurulum.md">Kurulum</a> · <a href="docs/kullanim.md">Kılavuz</a> · <a href="CHANGELOG.md">4.6.5</a> · <a href="README.md">English</a> · <b>Türkçe</b>
+</p>
+
+<p align="center"><sub>Ücretsiz, MIT · hesap yok, telemetri yok · Windows, macOS, Linux · Claude Code, Codex, Cursor ve 21 ajan daha · 17 dil</sub></p>
 
 ## Ne yapar
 
@@ -46,8 +35,10 @@ da maskotu durur. Ücretsiz ve açık kaynaklıdır, Windows'ta, macOS'ta ve Lin
    ne olacağını tek satırda söyler, sonra bunun neden riskli olduğunu ve tam olarak neyin çalışacağını gösterir.
    YÜKSEK ve KRİTİK için düğmeyi basılı tutman gerekir. Claude Code otomatik moddayken bile geri alınamayacak
    işlemler senin onayını bekler. Bir komutun sildiği dosyaların çoğunu geri getirebilirsin.
-2. **Bütün ajanlarını tek yerde gösterir.** Sana ihtiyacı olan en üsttedir. Doğru terminali aramadan sorusunu
-   cevapla, planını onayla, ona yaz ya da onu durdur.
+2. **Bütün ajanlarını tek yerde gösterir, yenisini de başlatır.** Sana ihtiyacı olan en üsttedir. Doğru terminali
+   aramadan sorusunu cevapla, planını onayla, ona yaz ya da onu durdur. Adadan başlattığın ajan [projenin kendine
+   ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır. Betiklerin de sana [orada
+   sorabilir](docs/kullanim.md#kendi-betiklerinden-bildirim-ve-soru).
 3. **Maskotu günün geri kalanında da yanında.** Ona yaz, üstüne bir dosya bırak (fatura, PDF, fotoğraf),
    ekranını göster; Windows'ta ve macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin
    ChatGPT'ne, Claude Code'una ya da Codex'ine sorar, istersen bir API anahtarını kullanır.
@@ -87,18 +78,21 @@ Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs
 
 ## Ajanlar
 
-Dokuz ajanın oturumları adada görünür. Altısını oradan cevaplarsın, üçü kendi penceresinde sorar.
+Yirmi dört ajanın oturumları adada görünür. On üçünü oradan cevaplarsın, altısında ada yalnızca Nobi'nin durdurduğunu
+sorar, beşi kendi penceresinde sorar.
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |
 | **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
 | **Codex** | Oturumlar, mesajlar ve araç çağrıları | Hook'larının desteklediği izin istekleri |
 | **Cursor** (ajanının adı artık Grok Build) | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
-| **Qwen Code**, **Copilot CLI**, **OpenCode** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
-| **Gemini CLI**, **Antigravity**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
+| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Qoder**, **Kiro**, **Devin CLI** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
+| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Factory Droid** | Oturumlar, mesajlar ve araç çağrıları | Nobi'nin çalışmadan durdurdukları |
+| **Gemini CLI**, **Grok Build CLI**, **Auggie**, **Antigravity**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
 
-Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. [Hangisinden
-ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
+Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. Çoğu gerçek
+programla denendi; en son gelen Qoder, Kiro, Devin CLI, Factory Droid ve Auggie ise yapımcılarının belgelerine göre
+yazıldı. [Hangisinden ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
 aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüneceği kılavuzda yazıyor.
 
 ## Maskotlar

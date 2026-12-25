@@ -2,6 +2,7 @@
 //! it, whichever version that comes from. Only what is named here does, and a folder only once it is empty.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{log, settings};
 
@@ -13,8 +14,22 @@ const BEGUN: &str = "nobi-ears-1.bin.part";
 /// How loud the players were that they made quieter while somebody spoke: there only if they were cut short, too.
 const NOTE: &str = "hushed.json";
 
+/// Spoken commands were in use here until this start.
+static HEARD: AtomicBool = AtomicBool::new(false);
+
+/// Whether they were: the island says once that they have gone (src/core/news.ts).
+pub fn voice_gone() -> bool {
+    HEARD.load(Ordering::Relaxed) || was_used(&settings::local_dir())
+}
+
+fn was_used(data: &Path) -> bool {
+    data.join(FOLDER).join(FILE).is_file()
+}
+
 pub fn tidy() {
-    if clear(&settings::local_dir()) {
+    let data = settings::local_dir();
+    HEARD.fetch_or(was_used(&data), Ordering::Relaxed);
+    if clear(&data) {
         log::line(format!("{FOLDER}/{FILE} is gone: nothing needs it any more"));
     }
 }
@@ -70,11 +85,11 @@ mod tests {
 
         put("voice/nobi-ears-1.bin");
         put("hushed.json");
-        assert!(clear(&data));
+        assert!(was_used(&data) && clear(&data));
         assert_eq!(names(&data), kept, "its folder went with it");
-        assert!(!clear(&data), "once");
+        assert!(!was_used(&data) && !clear(&data), "once");
         put("voice/nobi-ears-1.bin.part");
-        assert!(clear(&data));
+        assert!(!was_used(&data) && clear(&data));
         assert_eq!(names(&data), kept, "a download that was cut short");
 
         // Something of the user's lies there as well.

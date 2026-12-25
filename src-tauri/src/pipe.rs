@@ -32,7 +32,7 @@
 //     the terminal takes over.
 // What none of this covers is this process frozen (suspended, stopped in a
 // debugger): the kernel still queues the relay's connection and frame, nothing
-// here reads them, and a permission request waits the relay's full 110 s.
+// here reads them, and a permission request waits the relay's full 113 s.
 //
 // What we write back is a small JSON line (`{"behavior":"deny","message":…,
 // "interrupt":…,"stop":…}`). Turning that into the documented hookSpecificOutput
@@ -52,7 +52,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, Semaphore, SemaphorePermit};
 
-use crate::agents::{self, Asks};
+use crate::agents::{self, Asks, Tells};
 use crate::audit::{self, Entry, Log};
 use crate::brake::{self, Stopped};
 use crate::i18n::{both, fill, pick, say, told, Both};
@@ -66,13 +66,16 @@ use crate::tell::{self, Word};
 use crate::trap::Met;
 use crate::{undo, Shared};
 
-/// Slightly under nobi-hook's own 110 s wait, so we always answer first.
+/// Slightly under nobi-hook's own 113 s wait, so we always answer first.
 pub(crate) const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
 /// How long the island gets to say "the card is up" (or "it is queued").
 const ACK_TIMEOUT: Duration = Duration::from_millis(800);
 /// The same for a call nobody else would ask about: it is made the moment the island is
 /// given up on, and a page that has just woken with its computer is only slow.
 const ACK_OR_IT_RUNS: Duration = Duration::from_secs(3);
+/// And for one that is only practised: no agent stands still for it, and on a slow computer the island that has
+/// just been made takes its time.
+const ACK_OF_PRACTICE: Duration = Duration::from_secs(20);
 const MAX_PAYLOAD: usize = 1 << 20;
 const FRAME_TIMEOUT: Duration = Duration::from_secs(2);
 /// How long writing an answer may take. The relay is already reading by then;
@@ -355,7 +358,9 @@ fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
+/// The project's name: its folder's, also for a session in a work tree of its own.
 pub(crate) fn folder_name(cwd: &str) -> String {
+    let cwd = crate::worktrees::at_home(cwd);
     cwd.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or("").to_string()
 }
 
@@ -466,7 +471,7 @@ fn can_ask(payload: &Value) -> bool {
 }
 
 /// The processes above the session, nearest first, as the relay found them.
-fn parents_of(payload: &Value) -> Vec<(u32, String)> {
+pub(crate) fn parents_of(payload: &Value) -> Vec<(u32, String)> {
     let above = payload.get("nobi_parents").and_then(Value::as_array).into_iter().flatten();
     above.filter_map(|p| Some((u32::try_from(p["pid"].as_u64()?).ok()?, str_of(p, "name").to_string()))).collect()
 }
@@ -510,6 +515,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if !payload.is_object() {
         return;
     }
+    let practised = crate::practice::mark(&mut payload);
     // A request the relay could not read: history only — before any card,
     // rule or grant could see it. Nothing waits for an answer.
     if payload.get(UNREADABLE).and_then(Value::as_bool) == Some(true) {
@@ -522,6 +528,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if event == PING_EVENT {
         let nonce = str_of(&payload, "nonce").to_string();
         *app.state::<Health>().ping.lock().unwrap() = Some(nonce);
+        pipe.close().await;
+        return;
+    }
+    if event == crate::said::EVENT {
+        crate::said::serve(&app, &mut pipe, &payload, permit).await;
         pipe.close().await;
         return;
     }
@@ -540,9 +551,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         pipe.close().await;
         return;
     }
-    if !event.is_empty() {
-        let agent = str_of(&payload, "agent_name").split(' ').next().unwrap_or_default().to_lowercase();
-        let agent = if agent.is_empty() { "claude".into() } else { agent };
+    if crate::post::is_errand(&payload) {
+        pipe.close().await;
+        return;
+    }
+    // No agent said this one: Settings would call Claude Code heard from.
+    if !event.is_empty() && !practised {
+        let agent = agents::connection_of(str_of(&payload, "agent_name"));
         let health = app.state::<Health>();
         let mut heard = health.heard.lock().unwrap();
         // Tools of any name may speak to Nobi: only so many are kept.
@@ -627,6 +642,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         crate::pulse::forget(str_of(&payload, "session_id"));
         crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
+        crate::worktrees::over(str_of(&payload, "cwd"));
     }
     // The island asks on this connection, for so long, about a call that is about
     // to run: the agent has no request of its own for it.
@@ -678,7 +694,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
-    let settings = if crate::practice::is(&session) { crate::practice::harmless(settings) } else { settings };
+    let settings = if practised { crate::practice::harmless(settings) } else { settings };
     let call = str_of(&payload, "tool_use_id").to_string();
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
@@ -734,7 +750,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     let mut server = if off(&settings, crate::mcp::CHANGED) {
         crate::mcp::Look::default()
     } else {
-        crate::mcp::look(&tool, &cwd, str_of(&payload, "agent_name")).await
+        crate::mcp::look(&tool, &input, &cwd, str_of(&payload, "agent_name")).await
     };
     learned.append(&mut server.findings);
     // What a person has less than usual: the time that took, and what the agent
@@ -792,6 +808,20 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         return;
     }
 
+    // Nobi's own server: what comes of the call is a line or a question on this very island, and nobody is asked
+    // whether they may be asked. Whatever raises it, a rule of the user's or the brake still has its say.
+    if server.ours && stopped.is_none() && rules::lets_ours(&eval, &settings) {
+        if deliver(&mut pipe, &json!({ "behavior": "allow" })).await {
+            (entry.decision, entry.by) = ("allow".into(), "own".into());
+            crate::mcp::remember(server);
+        } else {
+            undelivered(&mut entry, "allow", &agent);
+        }
+        pipe.close().await;
+        record(&app, &settings, entry);
+        return;
+    }
+
     // A rule, a trusted project or a session grant decided: answer now.
     if eval.outcome != Outcome::Ask {
         let allowed = eval.outcome == Outcome::Allow;
@@ -834,6 +864,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
     }
 
+    // Beside an agent's own request nobody is shown what one looks like.
+    if practised && app.state::<Pending>().is_waiting() {
+        pipe.close().await;
+        return;
+    }
     let (tx, mut rx) = mpsc::channel::<Reply>(4);
     {
         let pending = app.state::<Pending>();
@@ -865,6 +900,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     crate::cinema::make_way(&app);
     let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
+    if !practised {
+        practice_makes_room(&app);
+    }
     tell_waits(&app);
     // The connected phone hears of it too, when nobody answers it here first.
     let phone = crate::phone::offer(
@@ -883,7 +921,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         },
     );
 
-    let up = if payload["nobi_here_only"] == true { ACK_OR_IT_RUNS } else { ACK_TIMEOUT };
+    let up = if practised {
+        ACK_OF_PRACTICE
+    } else if payload["nobi_here_only"] == true {
+        ACK_OR_IT_RUNS
+    } else {
+        ACK_TIMEOUT
+    };
     let outcome = wait_or_gone(&id, &mut pipe, &mut rx, (up, DECISION_TIMEOUT.saturating_sub(spent))).await;
     forget(&app, &id);
     // A decision that came in as the relay went was still given: it goes the
@@ -1158,7 +1202,7 @@ async fn check<C: Conn>(
         if packages {
             learned = crate::packages::look(&tool, &input, &cwd).await;
         } else {
-            learned = crate::mcp::look(&tool, &cwd, &agent).await.findings;
+            learned = crate::mcp::look(&tool, &input, &cwd, &agent).await.findings;
         }
     }
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
@@ -1215,23 +1259,31 @@ async fn check<C: Conn>(
     to_island(payload, serious.then_some(level));
     if word == brake::Word::Deny {
         let entry = entry_of(&next_id(), audit::now_ms(), (&agent, &session), &cwd, &tool, &eval);
-        decided(app, settings, pipe, &eval, entry, &agent).await;
-        // Nothing will come of it.
+        // Nothing will come of it. Kimi Code says at once that it failed: by then it is over.
         let _ = brake::over(&brake::About { session: &session, id: &call, tool: &tool, input: &input });
+        decided(app, settings, pipe, &eval, entry, &agent).await;
         return None;
     }
     let Asks::Here(within) = asks else { return None };
     if !delivered {
         return None;
     }
-    payload["hook_event_name"] = json!("PermissionRequest");
-    payload["nobi_via"] = json!("PreToolUse");
-    payload["tool_input"] = input;
+    as_a_request(payload, input);
     Some(Hold { within })
 }
 
-/// The relay gives up on a call it holds this long after the island does.
-const HOLD_SLACK: Duration = Duration::from_secs(2);
+/// The call the island holds, as a request of its agent's. No hook answers those of some
+/// agents (`nobi_agent`): this one is Nobi's, and is answered.
+fn as_a_request(payload: &mut Value, input: Value) {
+    payload.as_object_mut().map(|event| event.remove("nobi_agent"));
+    payload["hook_event_name"] = json!("PermissionRequest");
+    payload["nobi_via"] = json!("PreToolUse");
+    payload["tool_input"] = input;
+}
+
+/// The relay gives up on a call it holds this long after the island does. Some agents run the call then: on a machine
+/// with its hands full the island's word may take a while.
+const HOLD_SLACK: Duration = Duration::from_secs(5);
 
 /// What becomes of a call the island held and nobody answered.
 enum Unanswered {
@@ -1270,14 +1322,19 @@ fn unanswered(reason: &str, agent: &str, session: &str) -> Unanswered {
     }
 }
 
-/// Copilot CLI is asking in its own window: its open calls are asked about, and from
-/// now on the island can ask in its place. This once it is told where to look.
+/// An agent asks in its own window and says no more than that: its open calls are asked
+/// about. With Copilot CLI the island can ask in its place from now on; this once it is
+/// told where to look.
 fn asks_in_its_window(payload: &mut Value) {
-    if str_of(payload, "agent_name") != "Copilot" {
+    let agent = str_of(payload, "agent_name");
+    if agents::tells(agent) != Tells::Notice {
         return;
     }
     let session = str_of(payload, "session_id");
     let what = brake::asks_in_its_window(session);
+    if agent != "Copilot" {
+        return;
+    }
     brake::asks_itself(session, true);
     payload["hook_event_name"] = json!(ELSEWHERE_EVENT);
     if let Some(tool) = what {
@@ -1538,6 +1595,10 @@ fn ran_unasked(app: &AppHandle, settings: &crate::settings::Settings, payload: &
     let input = payload.get("tool_input").unwrap_or(&Value::Null);
     let Some(call) = brake::over(&brake::About { session: &session, id: &id, tool: &tool, input }) else { return };
     if call.agent.is_empty() && !settings.hook_events.iter().any(|e| e == "PermissionRequest") {
+        return;
+    }
+    // Whether it asked itself, nobody here has heard: only where it never does, it is known.
+    if agents::tells(&call.agent) == Tells::Nothing && call.mode != brake::Mode::Never {
         return;
     }
     // It would have asked about this one, had the user not told it to allow all.
@@ -1850,7 +1911,9 @@ pub fn left_behind(app: &AppHandle) {
     let settings = crate::current(app);
     for w in waiting {
         let _ = w.tx.try_send(Reply::Decline(QUIT));
-        record(app, &settings, unanswered_at_the_end(w.entry, audit::now_ms()));
+        if w.payload.get(crate::practice::MARK).is_none() {
+            record(app, &settings, unanswered_at_the_end(w.entry, audit::now_ms()));
+        }
     }
 }
 
@@ -2037,6 +2100,19 @@ fn unseen_press(app: &AppHandle) -> bool {
     );
     crate::island::comes_forward(app);
     true
+}
+
+/// An agent's own request has come: the one that is only practised goes, wherever it stands.
+fn practice_makes_room(app: &AppHandle) {
+    let practised = {
+        let pending = app.state::<Pending>();
+        let map = pending.0.lock().unwrap();
+        map.iter().find(|(_, w)| w.payload.get(crate::practice::MARK).is_some()).map(|(id, _)| id.clone())
+    };
+    if let Some(id) = practised {
+        decline(app, &id, "resolved");
+        let _ = app.emit_to(WINDOW_LABEL, GONE_EVENT, request_notice(&id));
+    }
 }
 
 /// Hands `reply` to the request's wait; false when nothing waits for it any more.
@@ -2924,6 +3000,16 @@ mod tests {
     }
 
     #[test]
+    fn a_held_call_gets_a_card_also_where_no_hook_answers_a_request() {
+        let mut call = json!({ "hook_event_name": "PreToolUse", "agent_name": "Kimi", "nobi_agent": "Kimi",
+            "tool_name": "Bash", "tool_input": { "command": "rm -r…" } });
+        as_a_request(&mut call, json!({ "command": "rm -rf dist" }));
+        let request = json!({ "hook_event_name": "PermissionRequest", "agent_name": "Kimi", "nobi_via": "PreToolUse",
+            "tool_name": "Bash", "tool_input": { "command": "rm -rf dist" } });
+        assert_eq!(call, request);
+    }
+
+    #[test]
     fn only_claudes_interactive_tools_are_questions_or_plans() {
         assert_eq!(interactive_kind("AskUserQuestion"), Some("question"));
         assert_eq!(interactive_kind("ExitPlanMode"), Some("plan"));
@@ -3519,6 +3605,7 @@ mod tests {
         assert_eq!(folder_name(r"C:\Users\dev\project\"), "project");
         assert_eq!(folder_name("/c/Users/dev/web"), "web");
         assert_eq!(folder_name(""), "");
+        assert_eq!(folder_name("/home/dev/shop/.nobi/worktrees/fix-login"), "shop");
     }
 
     fn holds(hold_ms: u32, hold_critical_ms: u32, input_guard: bool) -> crate::settings::Settings {

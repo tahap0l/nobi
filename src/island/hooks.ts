@@ -18,25 +18,30 @@ import {
   type PlanName, type WindowKey,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
 import { headlineOf } from "../core/headline";
 import { sourcesOf, withMessage, withSources } from "../core/heard-from";
+import { treeIn, treeName, type TreeName } from "../core/launcher";
+import { backTasks } from "../core/left";
 import { LongDay } from "../core/long-day";
+import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-stop";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, aloud, lastPathComponent, needsHold, sessionName, showsSession,
-  type Approval, type CallSignature, type SelfStarts, type Session,
+  type Approval, type CallSignature, type PlanStop, type SelfStarts, type Session,
 } from "../core/state";
 import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
 import { LEVEL_LABEL } from "../ui/labels";
-import { limitText, resetNote } from "../ui/limit-text";
-import { turnLine } from "../ui/turn-line";
+import { limitLine, limitText, resetNote } from "../ui/limit-text";
+import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
+import { look } from "./left";
 
 interface HookPayload {
   hook_event_name?: string;
@@ -96,7 +101,7 @@ interface HookPayload {
   /** PreCompact and PostCompact: `manual` when the user asked for it. */
   trigger?: string;
   /** Stop: what Claude Code still has at work for the session. */
-  background_tasks?: { type?: string; status?: string }[];
+  background_tasks?: { id?: string; type?: string; status?: string; command?: string; description?: string }[];
   /** PostModelRequest (Codex): `failed`, with the reason in `error`. */
   status?: string;
   /** StopFailure: the sentence the agent shows for it. */
@@ -123,6 +128,8 @@ interface HookPayload {
   nobi_may_edit?: boolean;
   /** `PreToolUse`: the call is held before its agent has asked anything itself. */
   nobi_via?: string;
+  /** Nobody made it (set by Rust alone, practice.rs). `keys`: nobody types elsewhere, so the island may have the keyboard. */
+  nobi_practice?: { keys?: boolean };
   nobi_parents?: { pid: number; name: string }[];
   nobi_quiet?: QuietReason;
   /** The relay had to cut a field of this event. */
@@ -136,6 +143,8 @@ interface HookPayload {
   nobi_root?: string;
   /** The git branch of the session's folder; only on the events of `BRANCH_EVENTS`. */
   nobi_branch?: string;
+  /** The worktree that folder is, or lies in; on the same events. */
+  nobi_tree?: TreeName;
   /** Stop: the agent's last words, taken out of the event by the relay. */
   nobi_answer?: { text: string; cut: boolean };
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
@@ -164,6 +173,10 @@ interface HookPayload {
   seven_day?: { used: number | null; resets_at: number | null };
   /** The same of a Codex session, as its transcript has it. */
   nobi_usage?: Pick<HookPayload, "context_used" | "five_hour" | "seven_day">;
+  /** StopFailure for a plan's limit: when it resets, and whether Claude Code goes on by itself then. */
+  nobi_limit?: ToldLimit;
+  /** PostToolUse of a command that goes on in the back: what Claude Code calls it. */
+  nobi_task?: string;
 }
 
 /** Sent by Rust when a rule, a trusted project or a session grant decided. */
@@ -358,8 +371,11 @@ function whilePaused(s: Session | undefined, event: string, p: HookPayload) {
       return State.setState(s, "thinking");
     case "Stop":
     case "StopFailure":
-      if (event === "Stop" && atWork(p).helpers) return;
+      if (event === "Stop" && backTasks(p.background_tasks).helpers) return;
       turnIsOver(s);
+      s.tasks = backTasks(p.background_tasks).tasks ?? s.tasks;
+      s.left = null;
+      s.limit = p.error === "rate_limit" ? planStop(p.nobi_limit, State.limitsOf(s), Date.now()) : null;
       s.fresh = true;
       s.stopping = false;
       s.answer = readAnswer(p.nobi_answer);
@@ -368,12 +384,24 @@ function whilePaused(s: Session | undefined, event: string, p: HookPayload) {
   }
 }
 
+/** Where the user stands as they write to an agent is where it works. What it looks at in between isn't. */
+const PLACE_EVENTS = new Set(["SessionStart", "UserPromptSubmit"]);
+
+/** It works in a worktree, or in another one than before, or has come out of it. */
+function movesTo(s: Session, tree: TreeName | null, p: HookPayload) {
+  if (!tree && !(p.nobi_branch !== undefined && PLACE_EVENTS.has(p.hook_event_name ?? ""))) return;
+  if (tree?.of === s.tree?.of && tree?.name === s.tree?.name) return;
+  s.tree = tree;
+  if (!s.title) Object.assign(s, uniqueName(s.id, sessionName({ root: p.nobi_root, cwd: s.cwd, agent: s.agent, tree }, t("session.generic"))));
+}
+
 export function sessionFor(p: HookPayload): Session {
   const cwd = p.cwd ?? "";
   const id = idOf(p);
   const existing = State.session(id);
   const title = p.nobi_title?.trim() ?? "";
-  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name };
+  const tree = treeIn(cwd) ?? (p.nobi_tree ? treeName(p.nobi_tree.of, p.nobi_tree.name) : null);
+  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name, tree };
   const { name, no } = existing ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
   s.no = no;
@@ -392,6 +420,8 @@ export function sessionFor(p: HookPayload): Session {
   const term = terminalName(p);
   if (term) s.terminal = term;
   if (p.agent_name) s.agent = p.agent_name;
+  if (existing) movesTo(s, tree, p);
+  else s.tree = tree;
   if (p.nobi_branch !== undefined || BRANCH_EVENTS.has(p.hook_event_name ?? "")) s.branch = p.nobi_branch ?? "";
   return s;
 }
@@ -530,7 +560,7 @@ const LAST_CALL_MS = 20_000;
  * Not whoever has the pointer on it.
  */
 export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: number): boolean {
-  const due = State.approvals.filter((a) => !a.lastCall && a.expiresAt - now <= LAST_CALL_MS);
+  const due = State.approvals.filter((a) => !a.lastCall && !a.practice && a.expiresAt - now <= LAST_CALL_MS);
   if (!due.length) return false;
   for (const a of due) a.lastCall = true;
   if (island.isUnderPointer && State.mode === "expanded") return true;
@@ -588,7 +618,9 @@ export function registerHookHandlers(island: Island) {
 
     let changed = false;
     for (const a of [...State.approvals]) {
-      if (now >= a.expiresAt) {
+      if (now >= a.expiresAt && a.practice) {
+        island.dropApproval(a.requestId, "");
+      } else if (now >= a.expiresAt) {
         State.removeApproval(a.requestId);
         // The countdown ran out here: Rust hands it to the terminal right away and
         // records a timeout, rather than keep waiting on a card nobody sees.
@@ -645,6 +677,8 @@ const AFTER_JOY_MS = 7_500;
 
 function handle(island: Island, p: HookPayload) {
   const event = p.hook_event_name ?? "";
+  // Its session has gone with its card.
+  if (p.nobi_practice && event !== "PermissionRequest") return;
   applyQuiet(p);
   if (event === "PreToolUse" || event === "UserPromptSubmit") day.works(Date.now());
   if (event === "Stop" && day.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
@@ -673,6 +707,7 @@ function handle(island: Island, p: HookPayload) {
   // of a session doesn't bring it back.
   if (!known && !OPENS.has(event) && Date.now() - (endedAt.get(id) ?? -Infinity) < TRAILS_MS) return;
   const s = sessionFor(p);
+  First.note("met");
   const quiet = State.isQuiet;
   if (p.nobi_check) s.hears = true;
   if (p.nobi_usage) onUsage(island, id, "codex", { ...p.nobi_usage, model: p.model });
@@ -687,7 +722,7 @@ function handle(island: Island, p: HookPayload) {
   // Before the event itself: the end of a turn counts them.
   for (const d of p.nobi_deleted ?? []) {
     const name = State.addDelete(s, d);
-    State.step(s, t(d.changes === d.files ? "step.thrown" : "step.deleted", { name, n: d.files }));
+    State.step(s, t(d.changes === d.files ? "step.thrown" : "step.deleted", { name, n: d.files }), undefined, undefined, "gone");
   }
 
   switch (event) {
@@ -695,7 +730,10 @@ function handle(island: Island, p: HookPayload) {
       // Also sent on resume, /clear and auto-compaction: only a new session is news.
       // One that is resumed stands at an empty prompt, whatever it was last seen doing.
       if (known) {
-        if (p.source && p.source !== "compact" && !s.over) {
+        if (p.source && p.source !== "compact") {
+          // What another process of it had in the back went with that.
+          s.tasks = s.left = s.limit = null;
+          if (s.over) break;
           releaseApprovals(s.id);
           turnIsOver(s);
           State.setState(s, "idle");
@@ -720,6 +758,16 @@ function handle(island: Island, p: HookPayload) {
         s.helpers = Math.max(0, s.helpers - 1);
         if (s.state !== "approval" && s.state !== "elsewhere") State.setState(s, "thinking");
         State.step(s, note || t("step.subStop"));
+        break;
+      }
+      if (isGoingOn(said) || (s.limit && State.lastStep(s) === t("step.wentOn"))) {
+        // Nor this: its plan's limit is over, and it goes on with what it was asked before. By itself, but where the
+        // computer had slept: then somebody has pressed Enter there, and there is no other event for that.
+        const pressed = s.limit?.wantsEnter;
+        beginTurn(s);
+        s.promptId = p.prompt_id ?? "";
+        if (s.state !== "approval") State.setState(s, "thinking");
+        if (!pressed) goesOnByItself(island, s);
         break;
       }
       // Typed while the agent works, or while it asks: it waits for the agent, and what
@@ -751,6 +799,8 @@ function handle(island: Island, p: HookPayload) {
 
     case "PostCompact":
       State.step(s, t("step.compacted"));
+      // It is less full now, and nobody says how much until its next answer.
+      if (s.usage) s.usage = { ...s.usage, context: null };
       if (s.before) {
         State.setState(s, s.before);
         s.before = null;
@@ -765,7 +815,7 @@ function handle(island: Island, p: HookPayload) {
       // A message that waited for the end of the last turn begins the next without an event of its own.
       if (s.over) beginTurn(s);
       s.tools++;
-      if (tool === CODEX_ASKS) {
+      if (ASKS_THERE[s.agent] === tool) {
         // Its question has no other event, and only its own window can take the answer.
         const line = placed("fl.asksThere", handBackTo(s), { name: s.name });
         const question = firstQuestion(p.tool_input);
@@ -778,8 +828,8 @@ function handle(island: Island, p: HookPayload) {
         break;
       }
       if (s.state !== "approval" && !stillAsks(s, p)) State.setState(s, "working");
-      State.step(s, stepLabel(tool, p.tool_input ?? {}), p.nobi_level);
       const kind = activityOf(tool, p.tool_input ?? {});
+      State.step(s, stepLabel(tool, p.tool_input ?? {}), p.nobi_level, undefined, kind);
       if (kind) s.activity = { kind, doneAt: null };
       else if (s.activity) s.activity.doneAt ??= Date.now();
       reaches(s, p.nobi_screen, false, Date.now());
@@ -804,6 +854,11 @@ function handle(island: Island, p: HookPayload) {
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
         if (State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(c.file), c);
+      }
+      if (p.nobi_task && !s.tasks?.some((task) => task.id === p.nobi_task)) {
+        const { command, description } = p.tool_input ?? {};
+        const said = { id: p.nobi_task, type: "shell", command, description };
+        s.tasks = [...(s.tasks ?? []), ...(backTasks([said]).tasks ?? [])];
       }
       if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
       if (p.nobi_trap) onTrap(island, s, p, p.nobi_trap);
@@ -842,7 +897,28 @@ function handle(island: Island, p: HookPayload) {
       if (type === "quota_auto_resume_fired") {
         // The limit is over, and it went on by itself.
         if (!hasCard(s)) State.setState(s, "working");
-      } else if (type.startsWith("quota") || lower.includes("rate limit") || lower.includes("usage limit")) {
+        goesOnByItself(island, s);
+        break;
+      }
+      if (type === "quota_auto_resume_stale") {
+        // The computer slept through the reset: it goes on once somebody presses Enter there.
+        s.limit = { ...(s.limit ?? planStop(undefined, State.limitsOf(s), Date.now())), wantsEnter: true };
+        State.setState(s, "elsewhere");
+        waitsForLeave(s);
+        const line = t("fl.limitEnter", { name: s.name });
+        if (!quiet) island.flash(line, "warn");
+        announce("hoot", line, s);
+        toast("waiting", line, msg || t("toast.waitingBody"), showsSession(State, s.id));
+        State.step(s, t("limit.enter"));
+        break;
+      }
+      if (type === "quota_auto_resume_disabled") {
+        // It has just said that it hit the limit once more: this only takes back that it goes on.
+        if (s.limit) s.limit = { ...s.limit, goesOn: false, wantsEnter: false };
+        State.step(s, t("step.goesOnNoMore"));
+        break;
+      }
+      if (type.startsWith("quota") || lower.includes("rate limit") || lower.includes("usage limit")) {
         State.setState(s, "ratelimit");
         if (!quiet) island.flash(t("fl.rateLimit", { name: s.name }), "warn");
         announce("error", t("fl.rateLimit", { name: s.name }), s);
@@ -889,10 +965,12 @@ function handle(island: Island, p: HookPayload) {
     }
 
     case "Stop": {
-      const work = atWork(p);
+      const { helpers, tasks } = backTasks(p.background_tasks);
+      const work = { helpers };
       // Codex names its helpers only as they come and go; the turn ends with the last of them (SubagentStop).
       if (s.agent === "Codex" && s.subagentAt >= s.turn.at) work.helpers = s.subagents.size;
-      s.running = work.running;
+      s.tasks = tasks ?? s.tasks;
+      s.left = null;
       if (work.helpers && !s.stopped && !p.nobi_stopped && !p.nobi_goes_on) {
         // It has only stopped talking: its helpers work on, and one of them may be asking.
         // The turn is over when a Stop comes with none left.
@@ -929,7 +1007,7 @@ function handle(island: Island, p: HookPayload) {
     }
 
     case "StopFailure":
-      fail(island, s, failureText(p.error, p.last_assistant_message), p.error === "rate_limit");
+      fail(island, s, failureText(p.error, p.last_assistant_message), p.error === "rate_limit" ? planStop(p.nobi_limit, State.limitsOf(s), Date.now()) : null);
       break;
 
     case "SubagentStart":
@@ -1000,11 +1078,13 @@ function beginTurn(s: Session) {
   s.answer = null;
   s.failure = null;
   s.failing = null;
+  s.limit = null;
   s.before = null;
 }
 
 /** The turn is over and came to something: said once, and kept until it has been looked at. */
 function finish(island: Island, s: Session) {
+  First.note("turned");
   turnIsOver(s);
   s.fresh = !onItsPage(s);
   State.setState(s, "finished");
@@ -1012,7 +1092,9 @@ function finish(island: Island, s: Session) {
   s.lastTurn = hasWork(sum) ? sum : null;
   State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
   island.react("happy");
-  const line = t("fl.finished", { name: s.name });
+  const line = overLine(s);
+  // What got loose the agent doesn't speak of: whoever reads that it is done sees that too, a moment later.
+  void look([s]);
   if (!known(s)) {
     announceDone(line, s);
     // What it said is the news; without it, what it did.
@@ -1020,7 +1102,7 @@ function finish(island: Island, s: Session) {
   }
   if (!State.isQuiet && !Focus.hushes) {
     if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) island.showSession(s.id);
-    else island.flash(line, "ok");
+    else island.flash(line, "ok", undefined, false, s.id);
   }
   island.afterApprovalChange();
 }
@@ -1045,23 +1127,32 @@ function endedByHand(island: Island, s: Session) {
   island.afterApprovalChange();
 }
 
-/** The turn came to nothing, for this reason. */
-function fail(island: Island, s: Session, why: string | null, limit = false) {
+/** The turn came to nothing, for this reason; `limit`: a plan's, which may let it go on by itself. */
+function fail(island: Island, s: Session, why: string | null, limit: PlanStop | null = null) {
   releaseApprovals(s.id);
   s.stopping = false;
   turnIsOver(s);
   s.fresh = !onItsPage(s);
   s.failure = why;
+  s.limit = limit;
   State.setState(s, limit ? "ratelimit" : "error");
   State.step(s, why ? `✗ ${why}` : t("step.error"));
-  const line = t(limit ? "fl.rateLimit" : "fl.failed", { name: s.name });
-  if (!State.isQuiet) island.flash(line, "error");
+  const line = overLine(s);
+  if (!State.isQuiet) island.flash(line, limit?.goesOn ? "warn" : "error", undefined, false, s.id);
   // A focus timer doesn't hold this back: work has stopped.
   if (!s.inView) {
     announce("error", line, s);
     toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
   }
   island.afterApprovalChange();
+}
+
+/** Its plan's limit is over and it went on by itself: said once, whichever of its two events comes first. */
+function goesOnByItself(island: Island, s: Session) {
+  const step = t("step.wentOn");
+  if (State.lastStep(s) === step) return;
+  State.step(s, step);
+  if (!State.isQuiet) island.flash(t("fl.wentOn", { name: s.name }), "info");
 }
 
 /** How long a refused model request may take to be tried again. */
@@ -1075,7 +1166,7 @@ export function giveUp(island: Island, now: number): boolean {
     const still = s.lastEventAt <= s.failing!.at + 500;
     const { why } = s.failing!;
     s.failing = null;
-    if (still) fail(island, s, why);
+    if (still) fail(island, s, why, s.agent === "Codex" && saysLimit(why) ? planStop(undefined, State.limitsOf(s), now) : null);
   }
   return lost.length > 0;
 }
@@ -1083,27 +1174,14 @@ export function giveUp(island: Island, now: number): boolean {
 /** What a hook is started through: the agent is the nearest process above it that isn't one of these. */
 const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
 
-/** Codex's tool for asking its user with choices; a hook there can refuse it, never answer. */
-const CODEX_ASKS = "request_user_input";
+/** The tool some agents ask their user with, choices and all; a hook there can refuse it, never answer. */
+const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
 
 function turnIsOver(s: Session) {
   s.failing = null;
   s.hands = null;
   s.over = true;
   s.helpers = 0;
-}
-
-/**
- * Background work of Claude Code's that belongs to the turn: another agent, or
- * a whole workflow of them. A dev server, a watcher or an agent in the cloud
- * runs on for hours and holds no turn's end back.
- */
-const HELPERS = new Set(["subagent", "workflow"]);
-
-function atWork(p: HookPayload): { helpers: number; running: number } {
-  const on = (Array.isArray(p.background_tasks) ? p.background_tasks : []).filter((x) => (x?.status ?? "running") === "running");
-  const helpers = on.filter((x) => HELPERS.has(x.type ?? "")).length;
-  return { helpers, running: on.length - helpers };
 }
 
 /**
@@ -1161,6 +1239,7 @@ export function onPulse(island: Island, m: Pulse) {
       }
       const asked = s.state === "approval" || s.state === "elsewhere" || (s.state === "question" && !s.over);
       if (asked && !hasCard(s)) State.setState(s, "working");
+      s.limit = null;
       if (settled.length) island.afterApprovalChange();
       return;
     }
@@ -1196,6 +1275,13 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   // can both bring it. Checked before the queue is full, which would decline
   // a request whose card is still up.
   if (State.approvals.some((a) => a.requestId === requestId)) return false;
+  const practice = !!p.nobi_practice;
+  // An agent's own request comes before one that nobody made.
+  if (!practice && First.due) island.agentAsks();
+  if (practice && State.approvals.length) {
+    void Bridge.approvalDecline(requestId, "resolved");
+    return false;
+  }
 
   // Paused means paused: hand it to the terminal at once instead of letting the
   // relay wait for a card nobody will see.
@@ -1219,6 +1305,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   }
 
   const s = sessionFor(p);
+  if (!practice) First.note("met");
   const now = Date.now();
   const kind = p.nobi_kind ?? "permission";
   const said = asksFor(p.risk, p.tool_input ?? {});
@@ -1242,6 +1329,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     // Claude Code shows a request in its own window too, for as long as its hook runs. A call
     // held before it runs (`nobi_via`) hasn't been asked about anywhere else yet.
     asksThere: !p.agent_name && !p.nobi_via && !p.nobi_here_only,
+    practice,
     signature: callSignature(p),
     receivedAt: now - waited,
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
@@ -1265,7 +1353,11 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   waitsForLeave(s);
   const first = State.approvals.length === 1;
   const risky = needsHold(p.risk.level);
-  if (first) {
+  if (practice) {
+    // Nobody is to be alarmed by it, nor told of it anywhere else.
+    Sound.play("approval");
+    island.react("surprised");
+  } else if (first) {
     announce(
       risky ? "danger" : kind === "permission" ? "approval" : "hoot",
       t(risky ? "say.danger" : kind === "permission" ? "toast.approval" : kind === "plan" ? "toast.plan" : "toast.question", {
@@ -1279,7 +1371,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     Sound.play("blip");
   }
   // A restored card was announced when it first arrived.
-  if (!restored) {
+  if (!restored && !practice) {
     const shown = State.mode === "expanded";
     if (kind === "permission") {
       toast(
@@ -1294,7 +1386,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       toast("waiting", title, kind === "question" ? firstQuestion(p.tool_input) : t("toast.planBody"), shown, true);
     }
   }
-  island.showApprovals();
+  // The island opens for it whatever lies below: Nobi has just been started.
+  island.showApprovals(practice);
+  if (p.nobi_practice?.keys) island.takesKeys();
   return true;
 }
 
@@ -1315,7 +1409,8 @@ function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
   if (s) {
     s.usage = {
       model: u.model ?? "",
-      context: typeof u.context_used === "number" ? u.context_used : null,
+      // A status line says 0 until there is an answer to go by, after a compaction as well.
+      context: typeof u.context_used === "number" && u.context_used > 0 ? u.context_used : null,
       costUsd: typeof u.cost_usd === "number" ? u.cost_usd : null,
       at: now,
     };
@@ -1333,9 +1428,9 @@ function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
 
 /** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
 function runsOut(island: Island, plan: PlanName, key: WindowKey, window: LimitWindow) {
-  const line = [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · ");
-  if (!State.isQuiet) island.flash(line, "warn", 8_000);
-  if (window.used >= WORTH_A_WORD[1]) toast("error", t("toast.limit"), line);
+  if (!State.isQuiet) island.flash(limitLine({ plan, key, window }), "warn", 8_000);
+  if (window.used < WORTH_A_WORD[1]) return;
+  toast("error", t("toast.limit"), [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · "));
 }
 
 /** Where the island keeps the last plan limits for its next start (not secret: two percentages). */

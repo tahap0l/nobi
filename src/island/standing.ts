@@ -6,6 +6,7 @@
 // they did since nobody knows: they stand there as idle until they are heard of.
 
 import { IslandBridge, type StandingSession } from "../core/bridge";
+import type { TreeName } from "../core/launcher";
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
 import { sessionFor } from "./hooks";
@@ -23,6 +24,7 @@ interface Kept {
   agent: string;
   terminal: string;
   branch: string;
+  tree?: TreeName | null;
   parents: number[];
   pid: number;
   at: number;
@@ -31,8 +33,8 @@ interface Kept {
 /** Those worth keeping: Claude Code's say themselves that they are there, where it is new enough. */
 function kept(s: Session): Kept | null {
   if (!s.agentPid || s.watched) return null;
-  const { id, cwd, title, agent, terminal, branch, parents, agentPid, lastEventAt } = s;
-  return { id, cwd, title, agent, terminal, branch, parents, pid: agentPid, at: lastEventAt };
+  const { id, cwd, title, agent, terminal, branch, tree, parents, agentPid, lastEventAt } = s;
+  return { id, cwd, title, agent, terminal, branch, tree, parents, pid: agentPid, at: lastEventAt };
 }
 
 let due: number | null = null;
@@ -63,8 +65,10 @@ function knownBefore(): Kept[] {
 export function isKept(k: unknown): k is Kept {
   const o = (k ?? {}) as Record<string, unknown>;
   const texts = [o.id, o.cwd, o.title, o.agent, o.terminal, o.branch].every((v) => typeof v === "string");
+  const tree = o.tree as TreeName | null | undefined;
+  const named = !tree || (typeof tree.of === "string" && typeof tree.name === "string");
   const numbers = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v > 0;
-  return texts && o.id !== "" && numbers(o.pid) && numbers(o.at) && Array.isArray(o.parents) && o.parents.every(numbers);
+  return texts && named && o.id !== "" && numbers(o.pid) && numbers(o.at) && Array.isArray(o.parents) && o.parents.every(numbers);
 }
 
 const STATES = { busy: "working", waiting: "elsewhere", idle: "idle" } as const;
@@ -85,7 +89,7 @@ export function showStanding(p: StandingSession): void {
 
 export function showKept(k: Kept): void {
   if (State.session(k.id) || Date.now() - k.at > State.settings.staleMinutes * 60_000) return;
-  const s = sessionFor({ session_id: k.id, cwd: k.cwd, nobi_title: k.title, agent_name: k.agent || undefined, nobi_branch: k.branch });
+  const s = sessionFor({ session_id: k.id, cwd: k.cwd, nobi_title: k.title, agent_name: k.agent || undefined, nobi_branch: k.branch, nobi_tree: k.tree ?? undefined });
   State.step(s, t("step.standing"));
   Object.assign(s, { parents: k.parents, agentPid: k.pid, terminal: k.terminal, lastEventAt: k.at, stateSince: k.at });
 }

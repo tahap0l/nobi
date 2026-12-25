@@ -6,10 +6,10 @@ import "../tones.css";
 import "../ui/who.css";
 import "../ui/drill.css";
 import "./settings.css";
-import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
+import { setPageShown } from "../baykus/embed";
 import { IS_TAURI, type HotkeyStatus, type OutOfReach, type QuietReason } from "../core/bridge";
-import { wornNow } from "../core/outfit";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
+import { D, EASE_OUT } from "../core/tempo";
 import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
@@ -23,6 +23,7 @@ import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { mindChanged } from "./mind";
 import { appIcon, icon } from "./icons";
+import { buildLamp } from "./lamp";
 import { applyLanguage, initLanguage } from "./lang";
 import { followLive } from "./live";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
@@ -56,7 +57,7 @@ import { yapayzekaTab } from "./tabs/yapayzeka";
 import { sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
-import { openWizard, wizardIsBack, wizardNews, wizardOpen } from "./wizard";
+import { openWizard, wizardIsBack, wizardLeft, wizardNews, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
@@ -138,14 +139,8 @@ const resultsEl = h("div", { class: "search-results", id: "search-results", role
 const sideFoot = h("div", { class: "side-foot" });
 const navEl = h("nav", { class: "nav" });
 const brandSub = h("span");
-const closeText = h("span", { class: "close-text" });
-const closeBtn = h(
-  "button",
-  { type: "button", class: "close-btn" },
-  h("kbd", { class: "close-kbd", text: "Esc" }),
-  icon("close", 18),
-  closeText,
-);
+/** The mascot at the page's head, and its light. */
+const lamp = buildLamp();
 
 /** The window was closed over the open tab, which has let go of what it had on show since: its mascot, a shortcut being recorded. */
 let leftOpen = false;
@@ -189,7 +184,6 @@ function buildShell() {
       navEl.append(btn);
     }
   }
-  closeBtn.addEventListener("click", closeWindow);
   searchIn.addEventListener("input", () => {
     picked = 0;
     paintSearch();
@@ -221,11 +215,12 @@ function buildShell() {
       h(
         "main",
         { class: "main" },
+        lamp.el,
         h(
           "header",
           { class: "head" },
           h("div", { class: "head-text" }, titleEl, subEl),
-          h("div", { class: "head-right" }, saveEl, closeBtn),
+          saveEl,
         ),
         content,
       ),
@@ -246,9 +241,6 @@ function paintShellTexts() {
   resultsEl.setAttribute("aria-label", t("shell.searchResults"));
   if (searchIn.value) paintSearch();
   brandSub.textContent = t("shell.settings");
-  closeBtn.title = t("shell.closeTitle");
-  closeBtn.setAttribute("aria-label", t("shell.closeAria"));
-  closeText.textContent = t("common.close");
   for (const [id, { label }] of navButtons) label.textContent = TABS[id].title();
   nameNav();
   const tab = TABS[active];
@@ -257,7 +249,7 @@ function paintShellTexts() {
   document.title = t("shell.windowTitle", { tab: tab.title() });
 }
 
-// ── Sidebar footer: the mascot, and whether Nobi keeps quiet now ──────────────
+// ── Sidebar footer: whether Nobi keeps quiet now ──────────────────────────────
 
 /** What Rust last said about quiet (hours / full screen); DND itself is read from the settings. */
 let quiet: QuietReason = null;
@@ -273,29 +265,10 @@ function quietNow(): QuietReason {
 const quietLine = h("button", { type: "button", class: "side-quiet", "data-fk": "side-quiet", hidden: true });
 quietLine.addEventListener("click", () => go("bildirimler"));
 const sideMeta = h("div", { class: "side-meta" });
-/** The mascot sleeps while Nobi keeps quiet. */
-const sideMascot = h("div", { class: "side-mascot", "aria-hidden": "true" });
-let companion: EmbeddedMascot | null = null;
-
-function paintCompanion() {
-  // On these two the same mascot is on the page already.
-  sideMascot.hidden = active === "genel" || active === "maskot";
-  if (sideMascot.hidden) return;
-  try {
-    companion ??= mountMascot(sideMascot, settings().mascotTheme);
-  } catch {
-    return; // no canvas (a very old webview): the row does without it
-  }
-  companion.setTheme(settings().mascotTheme);
-  companion.setOutfit(wornNow(settings().mascotOutfit));
-  companion.setMood(quietNow() ? "sleeping" : "idle");
-}
-sideMascot.addEventListener("click", () => companion?.poke());
-
 function paintSideFoot() {
-  if (!sideFoot.firstChild) sideFoot.append(sideMascot, quietLine, sideMeta);
-  paintCompanion();
+  if (!sideFoot.firstChild) sideFoot.append(quietLine, sideMeta);
   const now = quietNow();
+  lamp.shows(active, !!now);
   quietLine.hidden = !now;
   if (now) quietLine.replaceChildren(icon("moon", 16), h("span", { text: t(`shell.quiet.${now}`) }));
   sideMeta.textContent = app.version ? `v${app.version}` : "";
@@ -788,7 +761,7 @@ function enter() {
       { opacity: 0, transform: "translateY(6px)" },
       { opacity: 1, transform: "none" },
     ],
-    { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    { duration: D.move, easing: EASE_OUT },
   );
 }
 
@@ -796,7 +769,7 @@ function go(id: TabId) {
   if (id !== active) TABS[active].onHide?.();
   active = id;
   rememberTab(id);
-  paintCompanion();
+  lamp.shows(id, !!quietNow());
   // Another tab is a new page: nothing of the old one is owed a redraw.
   handOn = null;
   redrawOwed = false;
@@ -832,9 +805,9 @@ function goTo({ tab, fk }: Place) {
 /** `settings-tab` payloads: where to go (`placeOf`), or the wizard. */
 function openTarget(target: string) {
   if (target === WIZARD_ID) {
-    // Rust's first-run nudge comes a few seconds after start: by then the wizard
-    // may be open already (leave it on its step) or done with (don't bring it back).
-    if (!wizardOpen() && !settings().onboarded) openWizard();
+    // The island asked for it (src/ui/first-view.ts), and the window comes once it stands.
+    openWizard(true);
+    void api.settingsReady(true);
     return;
   }
   const place = placeOf(target);
@@ -904,6 +877,8 @@ if (IS_TAURI) {
  * stops the live mascots there.
  */
 let shown = true;
+/** The settings are here, and the page stands. */
+let begun = false;
 
 function setShown(next: boolean) {
   if (next === shown) return;
@@ -921,6 +896,7 @@ function setShown(next: boolean) {
     return;
   }
   // The window is hidden, not closed: refresh what may have changed meanwhile.
+  if (begun && !settings().onboarded && !wizardOpen()) openWizard();
   wizardIsBack();
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
@@ -971,6 +947,8 @@ async function start() {
   let told = false;
   await api.onEvent<boolean>("settings-visible", (visible) => {
     told = true;
+    // Rust says so of a window that was closed, never of one that is only minimised.
+    if (!visible) wizardLeft();
     setShown(visible);
   });
   const visible = await api.settingsVisible();
@@ -999,6 +977,8 @@ async function start() {
   installKeyboardTraps();
   setNav({
     rerender: rerenderActive,
+    changed: wizardNews,
+    leave: closeWindow,
     go: goTo,
     current: () => active,
     badges: paintBadges,
@@ -1051,7 +1031,10 @@ async function start() {
   void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 
-  if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
+  begun = true;
+  // A page made out of sight, for whoever may come, has the setup once somebody does (`setShown`).
+  if (OPENED_WITH === WIZARD_ID) openWizard(true);
+  else if (shown && !settings().onboarded) openWizard();
 
   void api.onEvent<Settings>("settings-changed", (s) => {
     const { dnd: before, mind, mindModels } = settings();
@@ -1081,7 +1064,7 @@ async function start() {
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
   await api.onEvent<string>("settings-tab", (target) => openTarget(target));
   // A window that was made because somebody wants to see it is shown now.
-  void api.settingsReady();
+  void api.settingsReady(wizardOpen());
 
   document.addEventListener("visibilitychange", () => setShown(document.visibilityState === "visible"));
   window.setInterval(() => {

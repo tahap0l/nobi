@@ -105,6 +105,23 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.antigravity": "antigravity",
   "agents.amp": "amp",
   "agents.opencode": "opencode",
+  "agents.kilo": "kilo; kilocode",
+  "agents.mimo": "mimo; xiaomi",
+  "agents.pi": "pi",
+  "agents.grok": "grok; xai",
+  "agents.codebuddy": "codebuddy; tencent",
+  "agents.zcode": "zcode; glm; zai",
+  "agents.kimi": "kimi; moonshot",
+  "agents.vibe": "vibe; mistral",
+  "agents.commandcode": "command code",
+  "agents.goose": "goose; block",
+  "agents.qoder": "qoder; alibaba",
+  "agents.kiro": "kiro; aws; amazon",
+  "agents.devin": "devin; cognition; windsurf",
+  "agents.droid": "droid; factory",
+  "agents.auggie": "auggie; augment",
+  "scripts.title": "script; notify; ask; mcp; cron; terminal; command line; cli; nobi notify; nobi ask; betik; bildir; sor; komut satırı",
+  "scripts.link": "path; symlink; command; komut; bağlantı",
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
@@ -163,7 +180,7 @@ const WHO_WORDS: Partial<Record<Who, string>> = {
 /** Where the web view can hold a call. */
 const CALLS: readonly Platform[] = ["windows", "macos"];
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "launch", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -297,8 +314,10 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   ...AGENT_PROVIDERS.map((provider): IndexCard => ({ tab: "ajanlar", title: `agents.${provider}`, fk: provider })),
   { tab: "ajanlar", title: "agents.web.title", fk: "chatgpt-web" },
+  { tab: "ajanlar", title: "agents.here" },
   { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
-  { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
+  { tab: "ajanlar", title: "agents.other.title", rows: [{ label: "agents.other.name", fk: "other-agent:name" }], fk: "fold:other-tool" },
+  { tab: "ajanlar", title: "scripts.title", fk: "fold:scripts", rows: [{ label: "scripts.link", fk: "scripts:link", on: ["macos", "linux"] }] },
 
   // Prompt Studio
   { tab: "prompts", rows: [{ label: "prompts.agent" }] },

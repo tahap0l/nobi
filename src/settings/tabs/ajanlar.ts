@@ -1,20 +1,23 @@
-// Every agent on one page, each on a card of its own shape (agent-card.ts): Claude Code
-// first (claude.ts), then Codex, Cursor and the others, the connected ones before the
-// rest. Each connection is shown as a diff, backed up and written only after the user
-// confirms it (review.ts).
+// Every agent on one page. Those that are connected have a card each (agent-card.ts),
+// Claude Code first (claude.ts); what is on this computer and isn't connected has a line,
+// and the rest are folded away under one. Each connection is shown as a diff, backed up
+// and written only after the user confirms it (review.ts).
 
 import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
 import { dateFormat, getPlatform } from "../../i18n/core";
+import { OTHER_AGENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
-import { agentCard, agentMark, agentRow, nowhere, type AgentFace, type Answered } from "../agent-card";
-import { AGENT_PROVIDERS, lostInMove } from "../agent-state";
+import { agentCard, agentRow, lineOf, nowhere, type AgentFace, type Answered } from "../agent-card";
+import { AGENT_PROVIDERS, lostInMove, toolName } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
 import { cache, outOfReach } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { reviewDialog } from "../review";
-import { button, card, copyButton, fold, notice, pill, stateNotice } from "../ui";
+import { scriptsFold, scriptsShown } from "../scripts";
+import { flush, settings, update } from "../store";
+import { button, card, copyButton, field, fold, iconButton, notice, stateNotice, textInput } from "../ui";
 import { claudeCard, claudeLang, claudeShown, forgetClaude } from "./claude";
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
@@ -39,28 +42,39 @@ interface ProviderState {
   seq: number;
 }
 
-const agents = AGENT_PROVIDERS.map(
-  (provider): ProviderState => ({
-    provider,
-    status: null,
-    loaded: false,
-    testing: false,
-    health: null,
-    healthFailed: false,
-    busy: false,
-    message: null,
-    seq: 0,
-  }),
-);
-const stateOf = (provider: AgentProvider) => agents.find((a) => a.provider === provider)!;
+const blank = (provider: AgentProvider): ProviderState => ({
+  provider,
+  status: null,
+  loaded: false,
+  testing: false,
+  health: null,
+  healthFailed: false,
+  busy: false,
+  message: null,
+  seq: 0,
+});
+const known = AGENT_PROVIDERS.map(blank);
+
+/** The tools the user has added, each as long as it stands in the settings. */
+let own: ProviderState[] = [];
+function agents(): ProviderState[] {
+  own = settings().otherAgents.map(({ name }) => own.find((a) => a.provider === `other:${name}`) ?? blank(`other:${name}`));
+  return [...known, ...own];
+}
+const stateOf = (provider: AgentProvider) => agents().find((a) => a.provider === provider)!;
 
 /** What is left to do, or good to know, once an agent is connected; the guide has the rest. */
 const NOTE: Partial<Record<AgentProvider, MsgKey>> = { codex: "agents.codexTrust", copilot: "agents.copilotNote" };
 
-const answered = (provider: AgentProvider): Answered =>
-  provider === "antigravity" || provider === "amp" ? "showOnly" : provider === "gemini" ? "ownWindow" : "island";
+/** Where each one's own questions are answered (hook/src/table.rs `answer`), where that isn't the island. */
+const ELSEWHERE: Partial<Record<AgentProvider, Answered>> = {
+  antigravity: "showOnly", amp: "showOnly",
+  gemini: "ownWindow", grok: "ownWindow", kimi: "ownWindow", vibe: "ownWindow", commandcode: "ownWindow", goose: "ownWindow",
+  droid: "ownWindow", auggie: "ownWindow",
+};
+const answered = (provider: AgentProvider): Answered => (toolName(provider) ? "showOnly" : ELSEWHERE[provider] ?? "island");
 
-export const providerTitle = (provider: AgentProvider): string => t(`agents.${provider}`);
+export const providerTitle = (provider: AgentProvider): string => toolName(provider) ?? t(`agents.${provider}` as MsgKey);
 
 /** What a message or a health report was about: the connection as it was read then. */
 function statusKey(s: AgentHookStatus | null): string {
@@ -84,9 +98,11 @@ async function refresh(state: ProviderState) {
   }
   state.status = status;
   state.loaded = true;
-  // The sidebar badge follows what was just read (an update, a removal, an edit by hand).
+  // The sidebar badge follows what was just read (an update, a removal, an edit by hand), and General says who is watched.
+  const was = cache.agentStatus[state.provider]?.installed;
   cache.agentStatus[state.provider] = status;
   refreshBadges();
+  if (status?.installed !== was) rerenderSoon("genel");
 }
 
 /** The page is shown: what it says of its agents may be old. It is drawn again only if it was. */
@@ -107,7 +123,7 @@ function errorMessage(prefix: MsgKey | null, err: unknown): Message {
   };
 }
 
-async function openPreview(state: ProviderState, install: boolean, after?: () => void) {
+async function openPreview(state: ProviderState, install: boolean) {
   if (state.busy) return;
   state.busy = true;
   state.message = null;
@@ -141,9 +157,8 @@ async function openPreview(state: ProviderState, install: boolean, after?: () =>
       const said = !install ? "agents.removed" : state.provider === "codex" ? "agents.codexTrust" : "agents.written";
       state.message = { ok: true, text: () => t(said) };
       rerender("ajanlar");
-      after?.();
     },
-    again: () => void openPreview(state, install, after),
+    again: () => void openPreview(state, install),
   });
 }
 
@@ -160,6 +175,9 @@ async function checkHealth(state: ProviderState) {
     rerender("ajanlar");
   }
 }
+
+/** The whole way to the island is open. */
+const works = (r: HealthReport) => r.roundtripMs != null && r.installed && !r.stale && !r.eventsMissing.length;
 
 /** The health check as a ✓/✗ list, like Claude Code's. */
 function healthView(state: ProviderState): HTMLElement | null {
@@ -179,8 +197,7 @@ function healthView(state: ProviderState): HTMLElement | null {
   const activity = r.lastEvent;
   const agent = providerTitle(state.provider);
   const at = activity ? dateFormat({ hour: "2-digit", minute: "2-digit" }).format(activity.at) : "";
-  const pass =
-    r.roundtripMs != null && r.installed && !r.stale && !r.eventsMissing.length && (!codex || !!activity);
+  const pass = works(r) && (!codex || !!activity);
   return h(
     "div",
     { class: `health ${pass ? "pass" : "fail"}` },
@@ -220,7 +237,9 @@ function healthView(state: ProviderState): HTMLElement | null {
 const messageView = (state: ProviderState) =>
   state.message ? notice(state.message.ok ? "ok" : "error", h("span", { class: "verbatim", text: state.message.text() })) : null;
 
-const MARK: Partial<Record<AgentProvider, string>> = { codex: "Cx", copilot: "Co" };
+const MARK: Partial<Record<AgentProvider, string>> = {
+  codex: "Cx", copilot: "Co", kilo: "Kl", kiro: "Kr", kimi: "Km", codebuddy: "Cb", commandcode: "Cc", zcode: "Zc", droid: "Dr", vibe: "Vi",
+};
 
 function faceOf(state: ProviderState): AgentFace {
   const { provider, status } = state;
@@ -228,7 +247,7 @@ function faceOf(state: ProviderState): AgentFace {
   return {
     id: provider,
     title: providerTitle(provider),
-    mark: MARK[provider] ?? providerTitle(provider).slice(0, 2),
+    mark: MARK[provider] ?? providerTitle(provider).replace(/^./, (first) => first.toUpperCase()).slice(0, 2),
     loaded: state.loaded,
     status,
     answered: answered(provider),
@@ -243,93 +262,136 @@ function faceOf(state: ProviderState): AgentFace {
       note ? h("p", { class: "agent-note", text: t(note) }) : null,
     ],
     news: [messageView(state), healthView(state)],
+    // Codex runs nothing of Nobi's before the user has said yes to it there.
+    left: [state.message && (!state.message.ok || provider === "codex") ? messageView(state) : null],
+    failed: state.healthFailed || (state.health && !works(state.health)) ? healthView(state) : null,
   };
 }
 
-/** Not on this computer, and nothing to say about it: a line will do. */
-const elsewhere = (s: ProviderState) => nowhere(s.status) && !s.message && !s.health && !s.healthFailed && !s.testing;
+/** Connected, or something is to be said about it: that takes a card. For the others a line will do. */
+const hasCard = (s: ProviderState) =>
+  s.loaded &&
+  (!s.status || s.status.installed || !!s.status.readError || !!s.message || !!s.health || s.healthFailed || s.testing ||
+    lostInMove(s.status, app.agentsLost.includes(s.provider)));
 
 /** The connected ones first, then those that are on this computer; the rest as they always stand. */
 function inOrder(): ProviderState[] {
   const rank = ({ status }: ProviderState) => (status?.installed || status?.readError ? 0 : status?.found ? 1 : 2);
-  return [...agents].sort((a, b) => rank(a) - rank(b));
+  return [...agents()].sort((a, b) => rank(a) - rank(b));
 }
 
-// ── For the wizard ────────────────────────────────────────────────────────────
+// ── For the setup ─────────────────────────────────────────────────────────────
 
 /** The agents, Claude Code aside, that are connected or on this computer, as last read. */
-export function agentsHere(): { provider: AgentProvider; connected: boolean; ready: boolean }[] {
-  return inOrder()
-    .filter(({ status }) => status?.installed || status?.found)
-    .map(({ provider, status }) => ({ provider, connected: !!status?.installed && !status.stale, ready: !!status?.hookReady }));
-}
+export const agentsHere = (): AgentFace[] => agents().filter(({ status }) => status?.installed || status?.found).map(faceOf);
 
 export async function readAgents(): Promise<void> {
-  await Promise.all(agents.map(refresh));
-}
-
-/** The reviewed change, asked for from elsewhere; `after` once something came of it. */
-export function connectAgent(provider: AgentProvider, after: () => void) {
-  void openPreview(stateOf(provider), true, after).then(after);
-}
-
-/** What went wrong with it, or right, in the words of its card. */
-export const agentMessage = (provider: AgentProvider) => messageView(stateOf(provider));
-
-/** Its health check, and the button that runs it: what the card shows. */
-export const agentHealth = (provider: AgentProvider) => healthView(stateOf(provider));
-
-export function tryAgent(provider: AgentProvider, after: () => void) {
-  const done = checkHealth(stateOf(provider));
-  after();
-  void done.then(after);
+  await Promise.all(agents().map(refresh));
 }
 
 /** ChatGPT in the browser, by an extension whose bridge only Windows can register today. */
-function chatGptWebCard(): HTMLElement | null {
+function chatGptWeb(): HTMLElement | null {
   if (getPlatform() !== "windows") return null;
-  return card(
-    { title: t("agents.web.title"), icon: agentMark({ id: "chatgpt-web", mark: "Ch", title: "ChatGPT" }), cls: "agent-card", fk: "chatgpt-web" },
-    h("div", { class: "pill-row" }, pill("muted", t("agents.pill.showOnly"), "eye")),
-    h(
-      "div",
-      { class: "btn-row" },
-      button(t("agents.web.guide"), { kind: "ghost", small: true, icon: "external", fk: "chatgpt-web:guide", onClick: () => void api.openLocation("chatgpt-web") }),
-    ),
-  );
+  const guide = button(t("agents.web.guide"), {
+    kind: "ghost", small: true, icon: "external", fk: "chatgpt-web:guide", onClick: () => void api.openLocation("chatgpt-web"),
+  });
+  return lineOf({ id: "chatgpt-web", mark: "Ch", title: t("agents.web.title"), answered: "showOnly" }, guide);
+}
+
+/** What is being typed about a tool to add. */
+const draft = { name: "", file: "" };
+/** What the relay takes for a name (`agent_tag` in hook/src/main.rs), and what Nobi has no other use for. */
+const A_NAME = /^[a-z0-9][a-z0-9-]{0,23}$/;
+const TAKEN = ["claude", "claude-code", "claude-desktop", "codex", "cursor", "chatgpt", "nobi"];
+const sound = () =>
+  A_NAME.test(draft.name) && !TAKEN.includes(draft.name) && /^(?:~?[\\/]|[a-z]:[\\/])/i.test(draft.file) &&
+  settings().otherAgents.length < OTHER_AGENTS && !settings().otherAgents.some(({ name }) => name === draft.name);
+
+/** Its line first, then its hooks: Rust reads the name and the file from the settings. */
+async function addTool() {
+  if (!sound()) return;
+  const tool = { ...draft };
+  update((s) => s.otherAgents.push(tool));
+  await flush();
+  [draft.name, draft.file] = ["", ""];
+  const state = stateOf(`other:${tool.name}`);
+  await refresh(state);
+  await openPreview(state, true);
+}
+
+function forgetTool(provider: AgentProvider) {
+  update((s) => (s.otherAgents = s.otherAgents.filter(({ name }) => name !== toolName(provider))));
+  rerender("ajanlar");
 }
 
 /**
- * Any other tool: `nobi-hook --agent <name> <Event>` shows its sessions on the
- * island under its own name. Nobi never answers them (hook/src/main.rs
- * `takes_decisions`; pipe.rs `left_to_agent`).
+ * Any other tool, shown on the island under the name the user gives it and never answered
+ * (hook/src/main.rs `takes_decisions`; pipe.rs `left_to_agent`): one with Claude Code's
+ * hooks by its settings file, one that can run a command by `nobi-hook --agent <name> <Event>`.
  */
 function otherTool(): HTMLElement {
   const relay = app.hookPath || "nobi-hook";
-  const command = `${/\s/.test(relay) ? `"${relay}"` : relay} --agent my-tool SessionStart`;
+  const words = [/\s/.test(relay) ? `"${relay}"` : relay, `--agent ${draft.name || "my-tool"}`, "SessionStart"];
+  const command = words.join(" ");
+  const connect = button(t("agents.install"), { kind: "primary", small: true, icon: "download", disabled: !sound(), fk: "other-agent:add", onClick: () => void addTool() });
+  const typed = (key: keyof typeof draft) => (value: string) => {
+    draft[key] = value.trim();
+    connect.disabled = !sound();
+  };
+  const file = textInput({
+    value: draft.file, placeholder: getPlatform() === "windows" ? "C:\\Users\\…\\settings.json" : "~/.my-tool/settings.json", mono: true,
+    fk: "other-agent:file", onInput: typed("file"), onEnter: () => void addTool(),
+  });
+  const choose = async () => {
+    const picked = await api.agentFilePick();
+    if (!picked) return;
+    file.value = picked;
+    typed("file")(picked);
+  };
   return fold(
     "other-tool",
     t("agents.other.title"),
     null,
-    h("p", { class: "fold-text", text: t("agents.other.desc") }),
-    h("div", { class: "cmd-row" }, h("pre", { class: "cmd-snippet", text: command }), copyButton(command, "other-agent:copy")),
+    h(
+      "div",
+      { class: "tool-form" },
+      field(t("agents.other.name"), textInput({ value: draft.name, placeholder: "my-tool", mono: true, fk: "other-agent:name", onInput: typed("name"), onEnter: () => void addTool() })),
+      field(t("agents.path"), h("span", { class: "field-row" }, file, button(t("common.choose"), { kind: "ghost", small: true, icon: "folder", fk: "other-agent:choose", onClick: () => void choose() }))),
+      connect,
+    ),
+    h("p", { class: "fold-text", text: t("agents.other.command") }),
+    h("div", { class: "cmd-row" }, h("pre", { class: "cmd-snippet" }, `${words[0]} `, h("span", { text: words[1] }), ` ${words[2]}`), copyButton(command, "other-agent:copy")),
   );
 }
 
+function line(s: ProviderState): HTMLElement {
+  const forget = toolName(s.provider)
+    ? iconButton("trash", t("agents.other.forget", { name: providerTitle(s.provider) }), () => forgetTool(s.provider), { fk: `agent:${s.provider}:forget` })
+    : null;
+  return agentRow(faceOf(s), forget);
+}
+
 function render(): HTMLElement {
-  const all = inOrder();
-  const here = all.filter((s) => !elsewhere(s));
-  const rest = all.filter(elsewhere);
+  const all = inOrder().filter((s) => s.loaded);
+  const cards = all.filter(hasCard);
+  const lines = all.filter((s) => !hasCard(s));
+  const away = (s: ProviderState) => nowhere(s.status) && !toolName(s.provider);
+  const [here, rest] = [lines.filter((s) => !away(s)), lines.filter(away)];
   const nobody = outOfReach();
   return h(
     "div",
     { class: "tab-body" },
     nobody ? stateNotice("error", nobody) : null,
-    h("div", { class: "agent-grid" }, claudeCard(), ...here.map((s) => agentCard(faceOf(s))), chatGptWebCard()),
+    h("div", { class: "agent-grid" }, claudeCard(), ...cards.map((s) => agentCard(faceOf(s)))),
+    here.length ? card({ title: t("agents.here") }, h("div", { class: "agent-list" }, ...here.map(line))) : null,
     card(
       { cls: "folds" },
-      rest.length ? fold("elsewhere", t("agents.pill.nowhere"), rest.map((s) => providerTitle(s.provider)).join(", "), ...rest.map((s) => agentRow(faceOf(s)))) : null,
+      chatGptWeb(),
+      rest.length
+        ? fold("elsewhere", t("agents.pill.nowhere"), rest.map((s) => providerTitle(s.provider)).join(", "), h("div", { class: "agent-list two" }, ...rest.map(line)))
+        : null,
       otherTool(),
+      scriptsFold(),
     ),
   );
 }
@@ -342,11 +404,12 @@ export const ajanlarTab: Tab = {
   render,
   onShow: () => {
     claudeShown();
-    void reread(agents);
+    void reread(agents());
+    void scriptsShown();
   },
   // What a button came to, an hour ago or yesterday, is no news.
   onAway: () => {
-    const had = agents.filter((s) => s.message || s.health || s.healthFailed);
+    const had = agents().filter((s) => s.message || s.health || s.healthFailed);
     for (const s of had) [s.message, s.health, s.healthFailed] = [null, null, false];
     return forgetClaude() || had.length > 0;
   },
@@ -354,7 +417,7 @@ export const ajanlarTab: Tab = {
   // words (a report's error line, an error message) stay in the old one.
   onLang: () => {
     claudeLang();
-    for (const s of agents) {
+    for (const s of agents()) {
       if (s.health?.error) s.health = null;
       if (s.message?.rust) s.message = null;
     }

@@ -147,13 +147,20 @@ impl Assessment {
     /// A step on the screen as its agent says it, where it does (`screen`): its arguments
     /// are a place on the screen, or what is typed.
     pub fn in_words(&self) -> Option<&str> {
-        let of_a_step = |f: &&Finding| f.category.starts_with("screen_") || f.category == "mcp_info";
+        let of_a_step = |f: &&Finding| f.category.starts_with("screen_") || f.category == MCP_TOOL;
         self.findings.iter().find(of_a_step).map(|f| f.detail.as_str()).filter(|says| !says.is_empty())
     }
 
     /// Takes in what was learned about the request from somewhere else than its
-    /// own text (`crate::packages`). It can raise the level, never lower it.
+    /// own text (`crate::packages`). It can raise the level, never lower it, but
+    /// for a call of Nobi's own MCP server (`crate::mcp`, `Whose`): it shows its
+    /// arguments to the user and does nothing with them, so neither a word in
+    /// them nor the tool's name says anything about it.
     pub fn learn(&mut self, found: &[Finding]) {
+        if found.iter().any(|f| f.category == MCP_TOOL) {
+            self.findings.clear();
+            self.level = Low;
+        }
         self.findings.extend(found.iter().cloned());
         self.findings.sort_by_key(|f| std::cmp::Reverse(f.level));
         self.level = self.findings.first().map_or(self.level, |f| f.level.max(self.level));
@@ -551,6 +558,31 @@ static KEPT: LazyLock<String> = LazyLock::new(|| format!(r#"{SELF_DIRS}[\\/]*und
 /// or a web request may send data out. One list for commands and WebFetch.
 const EXFIL_HOSTS: &str = r"pastebin\.com|transfer\.sh|webhook\.site|requestbin|pipedream\.net|discord(app)?\.com/api/webhooks|api\.telegram\.org|interact\.sh|oast\.(fun|me|site|live|pro|online)|oastify\.com|burpcollaborator|ngrok\.(io|app|dev)|ngrok-free\.(app|dev)|trycloudflare\.com|\bloca\.lt\b|\bserveo\.net\b|\blocalhost\.run\b|requestcatcher\.com|beeceptor\.com|hastebin\.com|\bpaste\.ee\b|\b0x0\.st\b";
 
+/// Where the agents that came after OpenCode keep their hooks, plugins and settings
+/// (src-tauri/src/agent_hooks/table.rs). `slash`: what stands between two folders; `inside`:
+/// what follows a folder whose every file counts.
+fn newer_agents_files(slash: &str, inside: &str) -> String {
+    let set = |name: &str| format!(r"(\$\{{?|\$env:|%){name}[}}%]?");
+    let config = format!(r"(\.config|{})", set("xdg_config_home"));
+    [
+        format!(r"(\.grok|{}){slash}(hooks{inside}|config\.toml)", set("grok_home")),
+        format!(r"\.kiro{slash}hooks{inside}"),
+        format!(
+            r"(\.(codebuddy|commandcode|qoder|factory|augment)|{}){slash}(settings|hooks)(\.local)?\.json",
+            set("codebuddy_config_dir")
+        ),
+        format!(r"\.zcode{slash}cli{slash}config\.json"),
+        format!(r"(\.kimi-code|{}){slash}config\.toml", set("kimi_code_home")),
+        format!(r"(\.vibe|{}){slash}(hooks|config)\.toml", set("vibe_home")),
+        // Goose, and whoever else takes plugins from there.
+        format!(r"\.agents{slash}plugins{inside}"),
+        format!(r"(\.pi{slash}agent|{}){slash}extensions{inside}", set("pi_coding_agent_dir")),
+        format!(r"({config}{slash}(kilo|mimocode)|{}{slash}config){slash}plugins?{inside}", set("mimocode_home")),
+        format!(r"({config}|appdata{slash}roaming|{}){slash}devin{slash}config\.json", set("appdata")),
+    ]
+    .join("|")
+}
+
 /// Ways of putting something in a file that a pattern can see in front of the
 /// path; the reading of the command knows many more.
 const WRITE_VERBS: &str = r"(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|copy-item|move-item|\bsed\s+(-\w+\s+)*-i|\bperl\s+-\w*i|new-item|\bni\b|\bdel\b|\berase\b|\brm\b|\brmdir\b|\brd\b|remove-item|\bri\b|\bren\b|rename-item|\bmklink\b|\bln\b|\bchmod\b|\bchown\b|\bchgrp\b|\bchattr\b|\bicacls\b|\battrib\b|\btakeown\b|\btruncate\b|\bunlink\b|\bshred\b|\binstall\b|\bditto\b|\brsync\b|\bscp\b|\bxcopy\b|\brobocopy\b|\bdd\b[^\n;&|]*\bof=|\bcurl(\.exe)?\b[^\n;&|]*\s(-\w*o|--output)\b|\bgit(\.exe)?\b[^\n;&|]*\s--output(=|\s)|\bwget\b[^\n;&|]*\s(-\w*O|--output-document)|-outfile\b)";
@@ -621,7 +653,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Nobi'yi kapatmaya veya kaldırmaya çalışıyor", "Tries to stop or uninstall Nobi"),
             Tag::None,
             r"(taskkill\b|tskill\b|stop-process\b|\bkill(all)?\b|\bpkill\b|\bxkill\b|\blaunchctl\s+(bootout|unload|remove|kill|stop|disable)\b|\bsystemctl\s+(--user\s+)?(stop|kill|disable|mask|restart)\b)[^\n]*\b(?:nobi|nobetci)\b|\b(?:nobi|nobetci)\b[^\n|]*\|\s*(stop-process|kill)\b|\bwmic\b[^\n]*\b(?:nobi|nobetci)\b[^\n]*\b(delete|terminate)\b|\bosascript\b[^\n]*(\bquit\b[^\n]*\b(?:nobi|nobetci)\b|\b(?:nobi|nobetci)\b[^\n]*\bquit\b)|\b(apt|apt-get|aptitude|dpkg|dnf|yum|zypper|rpm|pacman|snap|flatpak|brew|port|winget|choco|scoop)\b[^\n]*\s(remove|purge|uninstall|erase|autoremove|-r|-p|-e|-rn?s?)\b[^\n]*\b(?:nobi|nobetci)\b|\b(?:nobi|nobetci)\b[\\/]+uninstall(\.exe)?\b|remove-appxpackage\b[^\n]*\b(?:nobi|nobetci)\b",
-        ),
+        )
+        .except(names_a_work_tree),
         // Critical — hard or impossible to undo, or a classic attack shape.
         rule(
             "download_exec",
@@ -772,7 +805,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_AGENT_HOOKS,
             Tag::None,
             &format!(
-                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|(\.(gemini|qwen)|(\$\{{?|\$env:|%)qwen_home[}}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|(\$\{{?|\$env:|%)copilot_home[}}%]?)[\\/]+(\.[\\/]+)*hooks\b|\.gemini[\\/]+(\.[\\/]+)*config[\\/]+(\.[\\/]+)*hooks\.json|(\.config|(\$\{{?|\$env:|%)xdg_config_home[}}%]?)[\\/]+(\.[\\/]+)*(amp|opencode)[\\/]+(\.[\\/]+)*plugins?\b)"
+                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|(\.(gemini|qwen)|(\$\{{?|\$env:|%)qwen_home[}}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|(\$\{{?|\$env:|%)copilot_home[}}%]?)[\\/]+(\.[\\/]+)*hooks\b|\.gemini[\\/]+(\.[\\/]+)*config[\\/]+(\.[\\/]+)*hooks\.json|(\.config|(\$\{{?|\$env:|%)xdg_config_home[}}%]?)[\\/]+(\.[\\/]+)*(amp|opencode)[\\/]+(\.[\\/]+)*plugins?\b|{})",
+                newer_agents_files(r"[\\/]+(\.[\\/]+)*", r"\b")
             ),
         ),
         rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys")
@@ -1165,7 +1199,11 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             // `$CLAUDE_CONFIG_DIR` (also `${…}`, `%…%`, `$env:…`) is where Claude
             // Code keeps what is otherwise in ~/.claude.
-            r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|(\.(gemini|qwen)|qwen_home[}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|copilot_home[}%]?)[\\/]+hooks[\\/]+[^\s\\/]+\.json|\.gemini[\\/]+config[\\/]+hooks\.json|(\.config|xdg_config_home[}%]?)[\\/]+(amp|opencode)[\\/]+plugins?[\\/]+[^\s\\/]+\.[jt]s",
+            &format!(
+                "{}|{}",
+                newer_agents_files(r"[\\/]+(\.[\\/]+)*", r"[\\/]+\S+\.(json|[jt]s)\b"),
+                r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|(\.(gemini|qwen)|qwen_home[}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|copilot_home[}%]?)[\\/]+hooks[\\/]+[^\s\\/]+\.json|\.gemini[\\/]+config[\\/]+hooks\.json|(\.config|xdg_config_home[}%]?)[\\/]+(amp|opencode)[\\/]+plugins?[\\/]+[^\s\\/]+\.[jt]s"
+            ),
         ),
 
         // The neighbours of what is known above: another program, the same act.
@@ -1264,7 +1302,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Nobi'yi kapatmaya veya kaldırmaya çalışıyor", "Tries to stop or uninstall Nobi"),
             Tag::None,
             r"\b(?:nobi|nobetci)\b[^\n]*\|\s*xargs\b[^\n|]*\bp?kill\b",
-        ),
+        )
+        .except(names_a_work_tree),
         rule("kill", High, L_KILL_ALL, Tag::None, r":\s*\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"),
         // The files `CONTENT_RULES` knows by what a Write puts into them, written by a command:
         // `cat > .vscode/tasks.json <<'X'`, `echo '…' > .vscode/tasks.json`.
@@ -1441,7 +1480,7 @@ const BREAK: &str = r"(\r\n|[\n\r\x0B\x0C\x{85}\x{2028}\x{2029}])";
 
 static HIDDEN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(HIDDEN).expect("bad pattern"));
 
-fn is_hidden(c: char) -> bool {
+pub(crate) fn is_hidden(c: char) -> bool {
     let mut buf = [0u8; 4];
     HIDDEN_RE.is_match(c.encode_utf8(&mut buf))
 }
@@ -1599,6 +1638,17 @@ fn segment_and_cut(text: &str, at: Range<usize>) -> (&str, bool) {
 /// prints, searches or records.
 fn mentions_unhook(text: &str, _at: Range<usize>) -> bool {
     shell::only_mentions(text, "--remove-hooks")
+}
+
+/// Nobi stands in the line only as the folder of the work trees it makes in a project (`worktrees.rs`), or as the name of
+/// one in it: what is stopped there is an agent's own program. A path that goes on from there may lead anywhere, so what
+/// comes further on in it counts.
+fn names_a_work_tree(text: &str, at: Range<usize>) -> bool {
+    static TREE: LazyLock<Regex> = LazyLock::new(|| reach::re(r"\.nobi[\\/]+worktrees\b(?:[\\/]+[\w-]+)?"));
+    static NAME: LazyLock<Regex> = LazyLock::new(|| reach::re(r"\b(?:nobi|nobetci)\b"));
+    let from = text[..at.start].rfind('\n').map_or(0, |end| end + 1);
+    let to = text[at.end..].find('\n').map_or(text.len(), |end| at.end + end);
+    !NAME.is_match(&TREE.replace_all(&text[from..to], ""))
 }
 
 /// `--dry-run`, `git clean -n` and a draft release change nothing yet. Read
@@ -1900,8 +1950,13 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             // home folder's `.gemini` or `$GEMINI_CLI_HOME/.gemini`, and a project's;
             // Qwen Code in `.qwen` or `$QWEN_HOME`. Copilot CLI reads every file in
             // its hooks folder, Antigravity a hooks.json under `.gemini/config`, and
-            // Amp and OpenCode run whatever is in their plugins folder.
-            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])(\.(gemini|qwen)|(\$\{?|\$env:|%)qwen_home[}%]?)[\\/]settings\.json$|(^|[\\/])(\.copilot|(\$\{?|\$env:|%)copilot_home[}%]?)[\\/]hooks[\\/][^\\/]+\.json$|(^|[\\/])\.gemini[\\/]config[\\/]hooks\.json$|(^|[\\/])(\.config|(\$\{?|\$env:|%)xdg_config_home[}%]?)[\\/](amp|opencode)[\\/]plugins?[\\/]",
+            // Amp and OpenCode run whatever is in their plugins folder. For those that came
+            // later: `newer_agents_files`.
+            &format!(
+                r"(^|[\\/])({})($|[\\/])|{}",
+                newer_agents_files(r"[\\/]", r"[\\/].*"),
+                r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])(\.(gemini|qwen)|(\$\{?|\$env:|%)qwen_home[}%]?)[\\/]settings\.json$|(^|[\\/])(\.copilot|(\$\{?|\$env:|%)copilot_home[}%]?)[\\/]hooks[\\/][^\\/]+\.json$|(^|[\\/])\.gemini[\\/]config[\\/]hooks\.json$|(^|[\\/])(\.config|(\$\{?|\$env:|%)xdg_config_home[}%]?)[\\/](amp|opencode)[\\/]plugins?[\\/]"
+            ),
         ),
         rule(
             "ssh",
@@ -2781,6 +2836,21 @@ const IN_HOME: &[&str] = &[
     ".gemini/config/hooks.json",
     ".config/amp/plugins/nobi.ts",
     ".config/opencode/plugins/nobi.js",
+    ".config/kilo/plugins/nobi.js",
+    ".config/mimocode/plugins/nobi.js",
+    ".pi/agent/extensions/nobi.js",
+    ".grok/hooks/nobi.json",
+    ".codebuddy/settings.json",
+    ".zcode/cli/config.json",
+    ".kimi-code/config.toml",
+    ".vibe/hooks.toml",
+    ".commandcode/settings.json",
+    ".agents/plugins/nobi/hooks/hooks.json",
+    ".qoder/settings.json",
+    ".kiro/hooks/nobi.json",
+    ".config/devin/config.json",
+    ".factory/settings.json",
+    ".augment/settings.json",
     ".config/nobi/settings.json",
     ".local/share/nobi/bin/nobi-hook",
     ".local/state/nobi/nobi.sock",
@@ -2894,6 +2964,25 @@ const PLACE_NAMES: &[&str] = &[
     ".copilot",
     "amp",
     "opencode",
+    "kilo",
+    "mimocode",
+    ".pi",
+    "extensions",
+    ".grok",
+    ".codebuddy",
+    ".zcode",
+    "cli",
+    "config.json",
+    ".kimi-code",
+    ".vibe",
+    "hooks.toml",
+    ".commandcode",
+    ".agents",
+    ".qoder",
+    ".kiro",
+    "devin",
+    ".factory",
+    ".augment",
     "nobi.json",
     "nobi.ts",
     "nobi.js",
@@ -4033,10 +4122,14 @@ fn mcp_level(tool: &str) -> Level {
     level
 }
 
+/// The category of an MCP tool whose name says nothing that could do harm. As something learned (`learn`) it is said
+/// of Nobi's own server only.
+pub const MCP_TOOL: &str = "mcp_info";
+
 /// `mcp_level`, as the card says it.
 fn name_finding(tool: &str) -> Finding {
     let (category, level, label) = match mcp_level(tool) {
-        Low => ("mcp_info", Low, i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor")),
+        Low => (MCP_TOOL, Low, i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor")),
         High => ("mcp", High, i18n::pick("Deletes something in an external service", "Dış serviste silme işlemi")),
         level => {
             ("mcp", level, i18n::pick("Changes something in an external service", "Dış serviste değişiklik yapıyor"))
@@ -4755,6 +4848,12 @@ pub fn is_remade(path: &std::path::Path, cwd: &str) -> bool {
     remade::made_again(&path.to_string_lossy(), cwd, &user_folders().0)
 }
 
+/// The same of what lies in the project `top`, for whoever asks whether anything would be lost with it, not whether a
+/// command needs a hold.
+pub fn nobody_misses(path: &std::path::Path, top: &std::path::Path, is_ignored: bool) -> bool {
+    remade::nobody_misses(path, top, is_ignored)
+}
+
 /// The user's home folder, or "" when unknown.
 fn home_dir() -> String {
     let home = crate::sys::home().to_string_lossy().to_string();
@@ -5466,6 +5565,33 @@ mod tests {
         assert_eq!(write(r"C:\Users\dev\AppData\Roaming\Nobi\settings.json", "{}"), Critical);
         // Reading its log is fine.
         assert!(cmd(r"type %LOCALAPPDATA%\Nobi\nobi.log") < High);
+    }
+
+    /// Its folder in a project (`worktrees.rs`) has its name, and is where agents work.
+    #[test]
+    fn what_runs_in_a_work_tree_is_the_agents_own() {
+        for everyday in [
+            "pkill -f /src/shop/.nobi/worktrees/fix-login/node_modules/.bin/vite",
+            "lsof -t +D /src/shop/.nobi/worktrees/fix-login | xargs kill",
+            "kill $(lsof -t -i:5173); cd /src/shop/.nobi/worktrees/fix-login && npm run dev",
+            r"taskkill /PID 4711 && cd C:\src\shop\.nobi\worktrees\nobi && npm test",
+        ] {
+            assert!(cmd(everyday) < High, "{everyday}");
+        }
+        for stops_nobi in [
+            "cd /src/shop/.nobi/worktrees/fix-login && pkill nobi",
+            "pkill -f 'nobi|/src/shop/.nobi/worktrees/fix-login'",
+            "pkill -f .nobi",
+            "pgrep nobi | xargs kill; cd /src/shop/.nobi/worktrees/fix-login",
+            "cd /src/shop/.nobi/worktrees/fix-login; taskkill /IM nobi.exe /F",
+            // Through the folder and out of it again.
+            "killall /src/shop/.nobi/worktrees/../../../../usr/bin/nobi",
+            "killall /src/shop/.nobi/worktrees/nobi/../../../../../usr/bin/nobi",
+            "lsof -t /src/shop/.nobi/worktrees/../../../../usr/bin/nobi | xargs kill",
+            "kill $(lsof -t .nobi/worktrees/../../../../Applications/Nobi.app/Contents/MacOS/nobi)",
+        ] {
+            assert!(cmd(stops_nobi) >= High, "{stops_nobi}");
+        }
     }
 
     /// A deleted `.env` lies among what Nobi keeps, as "3" in a folder of numbers.

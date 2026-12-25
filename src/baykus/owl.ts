@@ -127,6 +127,8 @@ const NECK_Y = 8; // head pivot
 
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes
 const BLINK_DUR = 0.3;
+/** So long it looks at what was said beside it (`glance`). */
+const GLANCE_S = 1.6;
 const POKE_DUR = 0.45;
 /** Small legs take many steps: two in this many seconds, with a small bob. */
 const STEPS: Gait = { stride: 0.44, hold: 0.42, up: 6, bob: 2.6 };
@@ -602,6 +604,8 @@ export class OwlEngine {
   private glanceX = 0;
   private glanceY = 0;
   private idleTilt = 0;
+  /** So long it still looks at where something was said (`glance`). */
+  private heeds = 0;
   // Tricks (tricks.ts): the one that is on, how far into it, how much of it shows.
   private trick: Trick | null = null;
   private trickT = 0;
@@ -735,6 +739,11 @@ export class OwlEngine {
   /** A long, wide yawn: as it falls asleep, and after hours of work (core/long-day.ts). */
   yawn(): void {
     if (!this.fStill && this.ambient && this.yawnT < 0) this.yawnT = 0;
+  }
+
+  /** Somebody says something beside it: it looks at the words for a moment, whatever it is at. */
+  glance(): void {
+    if (!this.fStill && this.ambient) this.heeds = GLANCE_S;
   }
 
   /** It got what was held out to it, and likes it. */
@@ -943,7 +952,7 @@ export class OwlEngine {
     if (
       this.emote !== null || this.prevEmote !== null || this.blinkT >= 0 || this.lift > 0 || this.liftV !== 0 ||
       this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 ||
-      this.dizzyT >= 0 || this.flight > 0 || this.idleT >= 0 || this.trick !== null ||
+      this.dizzyT >= 0 || this.flight > 0 || this.idleT >= 0 || this.heeds > 0 || this.trick !== null ||
       this.walk !== 0 || !this.walkW.settled || !this.tug.settled || !this.tugUp.settled || this.tumble !== 0
     ) {
       return false;
@@ -1165,7 +1174,10 @@ export class OwlEngine {
     const ahead = this.walkW.value;
     // At its knitting it minds neither the mouse nor what else there is to see.
     const minds = this.prop === "knit" ? awake * (1 - clamp(this.propW.value, 0, 1)) : awake;
-    const lx = clamp(lerp(clamp(this.lookX, -1, 1), ahead, Math.min(1, Math.abs(ahead))) + this.glanceX, -1, 1) * minds;
+    // What the island says stands to its right, folded or open.
+    this.heeds = Math.max(0, this.heeds - dt);
+    const aside = this.heeds > 0 ? 1.4 : this.glanceX;
+    const lx = clamp(lerp(clamp(this.lookX, -1, 1), ahead, Math.min(1, Math.abs(ahead))) + aside, -1, 1) * minds;
     const ly = clamp(clamp(this.lookY, -1, 1) + this.glanceY, -1, 1) * minds;
     // In a trick the head goes along with what the eyes follow.
     this.yaw.target = lx * 0.44 + Math.sin(t * 1.25) * 0.12 * wk + (this.trick !== null ? 0.24 * this.springs[P.gazeX].target * this.trickW : 0);

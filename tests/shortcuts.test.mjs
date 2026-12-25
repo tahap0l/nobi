@@ -53,6 +53,16 @@ test("a request's card names the keys that answer it, and none that another prog
   assert.deepEqual(keys(), both, "the other one has let go of it");
 });
 
+test("the key that denies stands beside its button, and in words where a button is held", () => {
+  const card = buildViews(new Proxy({}, { get: () => () => {} })).views.get("approval");
+  const where = (name) => (card.sync(), card.el.byClass(name).flatMap((it) => it.byClass("appr-key")).map((key) => key.textContent));
+  State.hotkeys = statuses(["allow"]);
+  assert.deepEqual([where("appr-beside"), where("appr-foot")], [["Ctrl+Alt+D"], []]);
+  const [{ risk }] = State.approvals;
+  risk.level = risk.engineLevel = "high";
+  assert.deepEqual([where("appr-beside"), where("appr-foot")], [[], ["Ctrl+Alt+D denies"]]);
+});
+
 test("the pages name a shortcut as long as its press reaches Nobi", () => {
   assert.equal(shortcut("toggle"), "Ctrl+Alt+N", "not known yet");
   cache.shortcuts = statuses(["toggle"]);

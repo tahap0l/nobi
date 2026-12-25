@@ -7,16 +7,25 @@ await import("./fake-dom.mjs");
 const { markNewsSeen, meetsNewcomers, NEWCOMERS, NEWS, NEWS_OF, newsDue, newsFor, seenNews } = await import("../src/core/news.ts");
 const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 
-const titles = (version, seen) => newsFor(version, seen).map((line) => line.title);
+const titles = (version, seen, ...how) => newsFor(version, seen, ...how).map((line) => line.title);
 
 test("each island hears of what is new to it, once", () => {
   // As 4.6.0 to 4.6.2 kept it: without the last number.
   assert.deepEqual(titles("4.6.4", "4.6"), ["news.place", "news.tabs"]);
-  assert.deepEqual(titles("4.6.9", "4.6"), ["news.place", "news.tabs"], "whoever leaves a version out misses nothing");
+  assert.deepEqual(titles("4.6.9", "4.6"), titles("4.6.5", "4.6"), "whoever leaves a version out misses nothing");
   assert.deepEqual(titles("4.6.4", "4.5"), ["news.talk", "news.place", "news.tabs"], "what changes under one's hands comes first");
   assert.deepEqual(titles("4.6.4", null), titles("4.6.4", "4.5"));
-  assert.equal(newsDue("4.6.4", NEWS_OF), false);
+  assert.deepEqual(titles("4.6.5", "4.6.4"), ["news.start", "news.left", "news.scripts"]);
+  assert.deepEqual(titles("4.6.5", "4.6.3"), ["news.place", "news.start", "news.left"], "and one of what came before");
+  assert.deepEqual(titles("4.6.5", "4.5"), ["news.talk", "news.start", "news.left"]);
+  assert.equal(newsDue("4.6.4", "4.6.4"), false);
   assert.equal(newsDue("4.6.9", NEWS_OF), false);
+});
+
+test("whoever spoke to Nobi hears that the commands are gone, and nobody else", () => {
+  assert.deepEqual(titles("4.6.5", "4.6.4", false, true), ["news.start", "news.voice", "news.left"]);
+  assert.deepEqual(titles("4.6.5", "4.5", false, true), ["news.talk", "news.start", "news.voice"]);
+  assert.ok(!titles("4.6.5", null).includes("news.voice"));
 });
 
 test("the hotfix between has none of it", () => {
@@ -26,7 +35,8 @@ test("the hotfix between has none of it", () => {
 test("in a Wayland session nobody is told of what the island can't do there", () => {
   const lines = newsFor("4.6.4", "4.6", true);
   assert.deepEqual(lines.map((line) => [line.title, line.text, line.asks]), [["news.place", "news.placeMenu", undefined]]);
-  assert.deepEqual(newsFor("4.6.4", null, true).map((line) => line.title), ["news.talk", "news.day", "news.place"]);
+  assert.deepEqual(titles("4.6.4", null, true), ["news.talk", "news.day", "news.place"]);
+  assert.equal(newsFor("4.6.5", "4.6.4", true)[0].text, "news.startOpen", "its key is the desktop's to hear there");
 });
 
 test("nobody hears of what is not there yet, or of what another version brings", () => {

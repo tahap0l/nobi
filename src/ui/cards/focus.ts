@@ -109,7 +109,8 @@ export function buildFocus(): Card {
       const hats = ended?.hat ? hatsBy(State.settings.knitted, new Date()) : 0;
       put(status, ended ? [what, hats ? t("w.focus.hats", { n: hats }) : ""].filter(Boolean).join(" · ") : running
         ? [t("w.focus.until", { time: clock(Focus.until) }), Focus.hushes ? t("w.focus.hushed") : ""].filter(Boolean).join(" · ")
-        : paused ? t("w.focus.paused") : t(State.settings.focusHush === false ? "w.focus.hintLoud" : "w.focus.hint"));
+        : paused ? t("w.focus.paused") : "");
+      status.hidden = idle;
       put(length, t("time.min", { n: Focus.minutes() }));
       put(pause, t(running ? "w.focus.pauseShort" : "w.focus.resumeShort"));
       if (!shown) choosing = false;

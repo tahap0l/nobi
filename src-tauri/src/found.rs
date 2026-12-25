@@ -54,6 +54,11 @@ pub fn program(name: &str) -> Option<PathBuf> {
     program_in(&folders(), name)
 }
 
+/// The same for an agent's program, and not for another that is called like it.
+pub fn program_of(agent: &str, name: &str) -> Option<PathBuf> {
+    program(name).filter(|_| !HAS_A_NAMESAKE.contains(&agent) || has_lived(agent, Path::new("")))
+}
+
 fn program_in(folders: &[PathBuf], name: &str) -> Option<PathBuf> {
     let ends: &[&str] = if cfg!(windows) { &[".exe", ".cmd"] } else { &[""] };
     folders.iter().find_map(|dir| ends.iter().map(|end| dir.join(format!("{name}{end}"))).find(|path| path.is_file()))
@@ -91,6 +96,9 @@ fn lived_in(folder: &Path, ours: &Path, others: &[&str]) -> bool {
     })
 }
 
+/// Developers have another `goose`, for their databases. These agents are here where they have left something.
+const HAS_A_NAMESAKE: [&str; 1] = ["goose"];
+
 /// Gemini CLI's folder has Antigravity's things in it, too.
 const ANTIGRAVITYS: [&str; 4] = ["config", "antigravity", "antigravity-cli", "antigravity-ide"];
 
@@ -106,24 +114,48 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
         "antigravity" => (&["agy", "antigravity"], ".gemini/config", &["Antigravity.app"]),
         "amp" => (&["amp"], ".config/amp", &[]),
         "opencode" => (&["opencode", "opencode2"], ".config/opencode", &[]),
+        "kilo" => (&["kilo", "kilocode"], ".config/kilo", &[]),
+        "mimo" => (&["mimo"], ".config/mimocode", &[]),
+        "pi" => (&["pi"], ".pi", &[]),
+        "grok" => (&["grok"], ".grok", &[]),
+        "codebuddy" => (&["codebuddy"], ".codebuddy", &[]),
+        "zcode" => (&["zcode"], ".zcode", &["ZCode.app"]),
+        "kimi" => (&["kimi"], ".kimi-code", &[]),
+        "vibe" => (&["vibe"], ".vibe", &[]),
+        "commandcode" => (&["commandcode", "command-code"], ".commandcode", &[]),
+        "goose" if cfg!(windows) => (&["goose"], "AppData/Roaming/Block/goose", &["Goose.app"]),
+        "goose" => (&["goose"], ".config/goose", &["Goose.app"]),
+        "qoder" => (&["qodercli", "qoder"], ".qoder", &["Qoder.app"]),
+        "kiro" => (&["kiro-cli", "kiro"], ".kiro", &["Kiro.app"]),
+        "devin" => (&["devin"], ".config/devin", &["Devin.app"]),
+        "droid" => (&["droid"], ".factory", &["Factory.app"]),
+        "auggie" => (&["auggie"], ".augment", &[]),
         _ => (&[], "", &[]),
     }
 }
 
-/// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then.
+/// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then,
+/// and so are Qoder and Kiro.
 pub fn is_agent(program: &str) -> bool {
-    let agents = ["claude", "codex", "cursor", "gemini", "qwen", "copilot", "antigravity", "amp", "opencode"];
-    program != "cursor" && agents.iter().any(|agent| known(agent).0.contains(&program))
+    let editor = matches!(program, "cursor" | "qoder" | "kiro");
+    let mut agents = std::iter::once("claude").chain(crate::agent_hooks::Provider::all().map(|agent| agent.name()));
+    !editor && agents.any(|agent| known(agent).0.contains(&program))
+}
+
+/// Whether an agent has left anything in its own folder. `ours`: the file Nobi connects it with.
+fn has_lived(agent: &str, ours: &Path) -> bool {
+    let folder = known(agent).1;
+    let others: &[&str] = if agent == "gemini" { &ANTIGRAVITYS } else { &[] };
+    !folder.is_empty() && lived_in(&sys::home().join(folder), ours, others)
 }
 
 /// Whether `agent` seems to be here. `ours`: the file Nobi connects it with.
 pub fn agent(agent: &str, ours: &Path) -> bool {
-    let (programs, folder, apps) = known(agent);
-    let home = sys::home();
-    let others: &[&str] = if agent == "gemini" { &ANTIGRAVITYS } else { &[] };
-    if !folder.is_empty() && lived_in(&home.join(folder), ours, others) {
+    if has_lived(agent, ours) {
         return true;
     }
+    let (programs, _, apps) = known(agent);
+    let home = sys::home();
     if cfg!(target_os = "macos") {
         let places = [PathBuf::from("/Applications"), home.join("Applications")];
         if apps.iter().any(|app| places.iter().any(|place| place.join(app).is_dir())) {
@@ -137,7 +169,7 @@ pub fn agent(agent: &str, ours: &Path) -> bool {
         }
     }
     let folders = folders();
-    programs.iter().any(|name| has_program(&folders, name))
+    !HAS_A_NAMESAKE.contains(&agent) && programs.iter().any(|name| has_program(&folders, name))
 }
 
 #[cfg(test)]
@@ -212,8 +244,7 @@ mod tests {
 
     #[test]
     fn every_agent_nobi_connects_is_looked_for() {
-        use crate::agent_hooks::Provider::*;
-        for provider in [Codex, Cursor, Gemini, Qwen, Copilot, Antigravity, Amp, Opencode] {
+        for provider in crate::agent_hooks::Provider::all() {
             let (programs, folder, _) = known(provider.name());
             assert!(!programs.is_empty() && !folder.is_empty(), "{provider:?}");
         }

@@ -148,26 +148,34 @@ yanked.
 
 **In the browser** (`npm run dev`, or `npx vite` without Rust):
 
-- `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things, which
-  the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow), `package`
-  (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from the phone
-  after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part` one of which
-  only a part is), `reset` (changes git throws away), `click` (a step on the screen; `&hands=computer` or
-  `browser` with `overview`, `compact` or `session` has an agent at work there), `write`, `edit` (`&tray` with
-  small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
-  request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
-  `question` and `plan`, `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
-  `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update; `&renew` with Claude
-  Code's connection to be renewed), `session` (`&turn` ends the turn, so the detail shows its summary, and
-  `&shut=renew`, `reload` or `restart` with it what would let a message go straight in; `&deleted` has it list
-  what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+- `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things,
+  which the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow),
+  `package` (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from
+  the phone after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part`
+  one of which only a part is), `reset` (changes git throws away), `click` (a step on the screen;
+  `&hands=computer` or `browser` with `overview`, `compact` or `session` has an agent at work there), `write`,
+  `edit` (`&tray` with small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`,
+  `review` (a CRITICAL request behind a LOW one, and an edit to a file another session just changed: the one to
+  try by hand), `question` and `plan`, `ask` (a script's question; `&with=options` or `text` for its answers)
+  and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
+  of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
+  on the website, several agents by name; `&trees`: side by side on one project), `agent`, `recap`, `news` (the
+  card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
+  gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
+  `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
+  `&left` has things still running, `&full` its context nearly full, `&limit=goes`, `resets` or `enter` its
+  plan's limit reached, `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit` runs the live edit ticker), `empty`,
-  `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `pastimes`
-  (what they knit; `&rain` with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so
-  many, `&near` while one is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*;
-  `&waits` while a real request waits), `reactions`, `languages`, `social` (the website's link preview), and
-  `app-icon` and `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
+  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an
+  agent; `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`),
+  `compact` (`&edit` runs the live edit ticker), `empty`, `first` (the first start's request; `&asks`, `&next`
+  and `&drill` what comes after it), `tour`, `film` (the one at the head of the README), `mascots` (every
+  mascot side by side), `activities` (what the agent does, in their hands), `pastimes` (what they knit; `&rain`
+  with their umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so many, `&near` while one
+  is held over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*; `&waits` while a real
+  request waits), `story` (the website's: an agent in a terminal, and the island that opens over it and waits
+  for an answer), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
+  `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
   `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
@@ -249,8 +257,8 @@ socket (the relay's same-user check refuses it there), so run these from a norma
 
 `npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every picture of
 the README and the guides, in English and Turkish, by night and by day, into `docs/media/en/` and
-`docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
-`website/public/shots/` too. The README and the website show the one that fits the reader's own light or dark.
+`docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows (`site` in the script)
+into `website/public/shots/`. The README and the website show the one that fits the reader's own light or dark.
 On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520 pixels wide, twice what
 the README shows them at.
 
@@ -274,6 +282,21 @@ isn't in its usual place, and `NOBI_OUT` to write somewhere other than `docs/med
 images of the same shape in the README, put the day's picture in a `<source>` for
 `prefers-color-scheme: light`, and describe in the alt text what is actually in the frame.
 
+### The website
+
+`CF_PAGES=1 npx vite` serves it, `CF_PAGES=1 npx vite build` writes it to `dist/` with the island in it. Its pages
+are plain files in `website/`, their words in `website/public/i18n.js`, in Turkish and English. What is counted or
+compared stands in one place and is put in as it is built (`scripts/website.mjs`):
+
+- `{{tests}}`, `{{mascots}}` and `{{languages}}` are counted from the code, and never written by hand.
+- `website/data/agents.json`: which agent can do what. `tests/website.test.mjs` holds it to the table in
+  `docs/install.md` and to the agents the relay knows.
+- `website/data/compare.mjs`: the page that puts Nobi beside the others. Every answer about another product names the
+  document it was read in, and the day.
+
+What the first screen says about its seven commands is the risk engine's own word. If the engine changes its mind,
+`cargo test --lib -- the_website_reads` fails and prints the new one, for `tests/fixtures/website-tape.json`.
+
 ## Where things live
 
 ```text
@@ -281,6 +304,8 @@ hook/src/main.rs       the relay: reads a hook event, forwards it, prints the an
 hook/src/agents.rs     the other agents' events, tools and arguments in Claude Code's words
 hook/src/words.rs      what the app says before a call, after it and as a turn ends, in each agent's own words
 hook/src/post.rs       waits beside a Claude Code session for what the user writes to it, and says what came of it
+hook/src/say.rs        `nobi notify`, `nobi ask` and `nobi progress`, for scripts: the words, the answers, the exit codes
+hook/src/mcp.rs        the same two for agents, as an MCP server; hook/src/sender.rs who says it, by the programs above
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
@@ -303,13 +328,15 @@ src-tauri/src/
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
   post.rs              a message for a Claude Code that waits, handed to the relay beside it
   claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
+  said.rs              what scripts and agents say and ask on the island: the limits, who waits for which answer
+  command.rs           how `nobi` is called on each system, and the link that makes it a command
   trap.rs              a session that read orders: stricter until the user calls the text fine, over a restart too
   selfstart.rs         what a project has an agent or an editor run by itself: said once, never run
   practice.rs          the made-up request of the first run
   suggest.rs           rules made from what the user answers the same way every time
   noted.rs             lists of fingerprints: what the user said once and need not say again
   undo.rs              what a command deletes, kept so that the user can restore it
-  worktree.rs          git's index and ignore rules, read without git: changes no commit has, files it doesn't know
+  worktree.rs          git's files read without git: the index, ignore rules, changes no commit has
   packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
   mcp.rs               whether an MCP server is still the one the user allowed
   phone.rs             approvals from the phone, through the user's own Telegram bot
@@ -323,11 +350,14 @@ src-tauri/src/
   quiet.rs · call.rs   when nothing may pop up, sound or speak: do not disturb, quiet hours, a full screen, a call
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
-  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
-                       (the last two through a plugin of ours, src-tauri/plugins/)
+  agent_hooks.rs       the same for every other agent (agent_hooks/table.rs: a row each; agent_hooks/lines.rs: those
+                       with a TOML file; Amp, OpenCode, its relatives and Pi through a plugin of ours, src-tauri/plugins/)
+                       and for the user's own tools
   jsonc.rs             JSON with comments: read, and changed without touching them
   found.rs             whether an agent is on this computer: its program, or its folder
-  launch.rs            a new Claude Code session in the user's own terminal
+  launch.rs            an agent started in the user's own terminal, with a first message
+  launch/              who.rs (the table of agents) · files.rs (what goes along) · claude.rs (its word on worktrees)
+  worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
   codex.rs             where a Codex session really runs, and a message to one that waits
@@ -379,6 +409,7 @@ src/
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
   ui/pill.ts           the folded island
+  ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
@@ -402,7 +433,7 @@ src/
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
-                       and mascots come from src/ when it is built (vite.config.ts)
+                       and mascots come from src/ when it is built (vite.config.ts); data/ has what it compares
 dev/                   a page for drawing mascots (see below)
 scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
@@ -523,7 +554,8 @@ card itself always shows the request in full. The CSV export must stay formula-s
 
 The relay and the app speak a small JSON line
 (`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`). Only the relay knows the agents' hook output
-formats: `hook/src/main.rs` for the answer to a permission request, `hook/src/words.rs` for everything else.
+formats: `hook/src/table.rs` has a row for each agent, `hook/src/main.rs` writes the answer to a permission
+request and `hook/src/words.rs` everything else.
 The app always sends `interrupt` explicitly: a
 plain deny — the button, a reason, the hotkey or a rule — is `false`, so Claude reads the message
 and carries on; **Deny and stop Claude** is `true` with `stop: true`.

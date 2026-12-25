@@ -57,7 +57,7 @@ const KEPT = {
 };
 
 /** What the wizard asks for, too: nobody can answer that for the user. The language and the mascot come with their pages' own pickers. */
-const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
+const ASKED_FIRST = ["onboarded", "updateNotify"];
 
 /** Commands that change a setting in Rust. */
 const COMMANDS = { islandPut: ["islandSpot", "position", "edge"], islandScreen: ["screen", "islandSpot"], setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
@@ -128,7 +128,7 @@ test("the cards have the names here that they have on the island", () => {
 });
 
 /** What has a name here and on the island: [here, there]. */
-const ON_THE_ISLAND = [["now.pause", "hdr.pauseHint"], ["now.resume", "hdr.resume"], ["hk.dnd", "as.cmd.dnd"]];
+const ON_THE_ISLAND = [["now.resume", "hdr.resume"], ["hk.dnd", "as.cmd.dnd"]];
 /** What has a name here and in the tray's menu (tray.rs). */
 const IN_THE_TRAY = ["now.island", "quiet.dnd"];
 /** One event, with a sound and a notification of its own. */

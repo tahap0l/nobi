@@ -274,7 +274,8 @@ fn read(file: &Path, pid: u32, session: &str) -> Option<Says> {
     match says.get("status").and_then(Value::as_str)? {
         "busy" => Some(Says::Busy),
         "waiting" if !own_dialog(&says) => Some(Says::Waiting),
-        "idle" => Some(Says::Idle),
+        // Its turn is over, and a command it left in the back goes on.
+        "idle" | "shell" => Some(Says::Idle),
         _ => None,
     }
 }
@@ -401,6 +402,7 @@ mod tests {
             // `/config` and the like: the user's own, nobody is asked.
             ("waiting", Some("dialog open"), None),
             ("idle", None, Some(Says::Idle)),
+            ("shell", None, Some(Says::Idle)),
             ("dreaming", None, None),
         ] {
             let text = json!({ "pid": me, "sessionId": "s", "status": status, "waitingFor": what }).to_string();

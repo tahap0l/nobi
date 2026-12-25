@@ -17,7 +17,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   it](#writing-to-an-agent-and-stopping-it), [when something an agent read gives it
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
-  [the assistant, and a new session](#the-assistant-and-a-new-session)
+  [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [notices and questions from your
+  scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
@@ -59,7 +60,8 @@ which allows a request:
 **The tray icon** (the menu bar icon on a Mac) has **Open the island**, **Weekly recap**, **Stop every
 agent**, **Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop
 mascot** and **Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
-timeline. A hidden island costs next to nothing: Nobi only looks now and then where the mouse is.
+timeline. Where there is no tray, it stands in the island's own menu (a right click on it) and in **Settings →
+General**. A hidden island costs next to nothing: Nobi only looks now and then where the mouse is.
 
 **Its looks are up to you.** It is light by day and dark by night, as your computer is or by the clock
 (**Settings → General → Day and night**), and between 80 and 160 % of its usual size (**Settings → Island**).
@@ -106,6 +108,7 @@ some windows](install.md#wayland).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/session-day.webp"><img src="media/en/session.webp" width="49%" alt="Session detail of an agent at work: a Stop button at the top, a box to write to it, context and plan-limit meters, the changed files with lines added and removed, and a timeline of recent steps"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/left-day.webp"><img src="media/en/left.webp" width="49%" alt="The page of a session that is done: its answer, with 2 files, 4 lines added and 1 removed, a box to write to it, and under “Still running” npm run dev with a link to localhost:5173 and a Stop button"></picture>
 </p>
 
 **In the list:**
@@ -125,10 +128,11 @@ some windows](install.md#wayland).
 (**Settings → Island** switches that off). When an agent clicks and types on your computer or in your browser,
 it says so, with **Stop** beside it.
 
-**A click on the row** opens the session's page: a box to write to it, **Stop**, what its commands deleted,
-the files it changed with their diffs, a timeline of its steps, counters, **Go to window**, and:
+**A click on the row** opens the session's page: what it is doing or what came of it, a box to write to it,
+**Stop**, what its commands deleted, the files it changed with their diffs, **Steps** with all it did,
+**Go to window**, and:
 
-- **What the agent said last,** and a line on its last turn: files changed, lines added and removed, files
+- **What the agent said last,** and what its last turn came to: files changed, lines added and removed, files
   deleted, tools used, requests allowed, denied and decided automatically, what ran unasked, and how long it
   took. These are counts, never a file name or a command. Like the answer they are kept in memory, and are
   gone when Nobi closes. A turn that failed says why, and **Try again** tells the agent to.
@@ -136,10 +140,21 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   silenced, new packages, a changed workflow, a key written into a file, a file more than a hundred lines
   shorter, work left unfinished. Nobi tells it from the diffs it has seen, and knows nothing of what a command
   changed.
-- **How full things are.** With the [status line](install.md#5-connect-claude-code) switched on: the session's
-  context and cost, and your 5-hour and weekly plan limits. Codex's limits come by themselves. The island's
-  header names whichever window is nearer its cap, the folded island shows it from 80 % on, and a word comes
-  at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **Still running:** the servers and commands that go on after the turn, for how long already, with the ports
+  they wait at. A press on `localhost:5173` opens it in your browser, **Stop** ends it, politely and without
+  waking the agent. The list and the folded island say it too: *Done · 1 still running*. Claude Code tells Nobi
+  what it has in the back; a server that got loose (`nohup … &`) and Codex's background terminals Nobi finds
+  itself. Not shown is what an agent started in a tmux of its own, and on Windows only what Claude Code knows of
+  can be stopped.
+- **How full things are:** the session's context and cost, and your 5-hour and weekly plan limits, as Claude Code
+  itself reckons them. From 60 % on, once the turn is over, **Compact** stands beside the context: it makes room
+  as `/compact` does. Where Nobi can't have that done the button says **Copy /compact**, and brings up the window
+  to paste it in. (An older Claude Code needs [its status line](install.md#5-connect-claude-code) for these
+  figures.) The island's header names whichever limit is nearer its cap, the folded island shows it from 80 % on,
+  and a word comes at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **A plan's limit.** When it stops a session, the page says until when. On a claude.ai plan Claude Code waits
+  and goes on by itself, and Nobi says when: *Goes on by itself at 14:05*. If the computer slept through that,
+  it waits for Enter in its window. Nobi sends nothing for you.
 
 ## Requests
 
@@ -173,15 +188,16 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   check: it raises no level, Nobi knows only the changes its sessions reported, and a request that is allowed
   automatically opens no card to carry it.
 - **Allow** is a click for LOW and MEDIUM. For HIGH and CRITICAL it reads **Hold · Allow**: keep it pressed
-  until the bar fills. It takes a real mouse click, not Enter or Space. On Linux a HIGH or CRITICAL card has
-  no Allow: it says why, with **Hand to terminal** (**Hand to Cursor** for Cursor) first, then Deny.
+  until the bar fills. While you do, the mascot's light closes on what will run; let go, and nothing has
+  happened. It takes a real mouse click, not Enter or Space. On Linux a HIGH or CRITICAL card has **Answer in
+  terminal** (or **in Cursor**, **in Claude**) in that place, and its tooltip says why.
 - **Nothing is allowed by accident.** A card that has just appeared takes no click for a moment, so that a
   double-click meant for one can't approve the next. While you write on the island, a new card waits until you
   pause.
 - **Deny** refuses the request and tells Claude, which carries on another way. The arrow next to it opens
   ready-made reasons that go along (edit them in Settings → Rules) and **Deny and stop Claude**, which also
-  ends Claude's turn so it waits for you. Codex, Cursor and Qwen Code can't be stopped with a refusal, so
-  their cards offer the reasons alone.
+  ends Claude's turn so it waits for you. Some agents can't be stopped with a refusal, Codex, Cursor and Qwen
+  Code among them: their cards offer the reasons alone.
 - **Don't ask again this session for …** is offered only where the auto-allow ceiling allows it: LOW with the
   default ceiling, LOW and MEDIUM with *LOW + MEDIUM*, never with the ceiling off. The box says what it
   covers: this exact command, changes to this file, this address, or this tool with the same arguments. A
@@ -193,8 +209,8 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   back all the same.
 - **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or the open/fold
   shortcut sets the card aside. The island folds and goes on saying that a request waits; a click on it brings
-  the card back, and a new request opens it again. The time runs on, and when it is up Claude Code asks in the
-  terminal as usual.
+  the card back, and a new request opens it again. The time runs on: the line along the folded island's edge is what is
+  left of it, and turns red for the last twenty seconds. Then Claude Code asks in the terminal as usual.
 - **A riskier request further back** is never hidden behind the one in front. The folded island says how many
   wait and how many of them are CRITICAL (HIGH when none is): *1 critical, 2 more waiting*. On a card of a
   lower level, a line says the same with **Go to the critical request** (or **Go to the high-risk request**).
@@ -245,8 +261,8 @@ Nothing runs.
 | 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
-[Linux](install.md#whats-different-on-linux)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA, YÜKSEK and KRİTİK
-in Turkish.
+[Linux](install.md#whats-different-on-linux)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA,
+YÜKSEK and KRİTİK in Turkish.
 
 <details>
 <summary><b>What the risk engine looks for</b></summary>
@@ -271,9 +287,8 @@ redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file w
 - **Gone for good:** formatting or overwriting a disk (`diskutil erase…`, `wipefs -a`, `zpool destroy`);
   deleting a WSL distribution (`wsl --unregister`), the home folder, a drive or the root; deleting a GitHub
   repository or making it public.
-- **What watches over your agents:** changing Claude Code's permission or hook settings, Codex's and Cursor's
-  hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks folder, Antigravity's `hooks.json`
-  or Amp's or OpenCode's plugins folder; changing Nobi's own files, programs or relay, whichever command does
+- **What watches over your agents:** changing Claude Code's permission or hook settings, or the file or folder in
+  which another agent has its hooks or plugins; changing Nobi's own files, programs or relay, whichever command does
   the writing; removing Nobi's hooks (`nobi --remove-hooks`).
 
 **Commands that are HIGH**
@@ -354,9 +369,8 @@ redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file w
 trigger these rules.
 
 - **CRITICAL:** Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names),
-  Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, the files in Copilot CLI's
-  hooks folder, Antigravity's `hooks.json`, Amp's and OpenCode's plugins folders, Nobi's own files and
-  anything under `~/.ssh`.
+  the files and folders the other agents have their hooks and plugins in, Nobi's own files and anything under
+  `~/.ssh`.
 - **HIGH:** Claude Code hooks, agents, commands, skills and plugins (and Gemini CLI's and Qwen Code's commands
   and extensions, a project's `.opencode` or `.amp` plugins and `.github/hooks`), `.mcp.json`, git hooks and
   git config, shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS
@@ -611,8 +625,8 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
 
 - **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is full
   the oldest go first.
-- **Whose:** every command of Claude Code, Codex, Qwen Code, Gemini CLI, Copilot CLI and OpenCode, and those
-  of Cursor that Nobi is asked about. Nobi has to be running; paused is fine.
+- **Whose:** every command of your agents but Antigravity's and Amp's; of Cursor's and Kiro's, those that Nobi is
+  asked about. Nobi has to be running; paused is fine.
 - **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
   script deletes on its own; a file the command names through a variable or another command's output; what
   goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
@@ -648,8 +662,9 @@ the top of the page.
   for you to paste: with any other agent that waits, and in Claude Code with a message that begins with `/`,
   as a plugin may start no command.
 - **Stop** lets the step the agent is at finish, and ends its turn there; then it waits for your next message.
-  Claude Code in tmux or kitty stops at once, in the middle of a command too, as when you press Esc. Codex and
-  Copilot CLI can only be told to stop, and are refused every further step until they do.
+  Claude Code in tmux or kitty stops at once, in the middle of a command too, as when you press Esc. Codex,
+  Copilot CLI and [some others](install.md#other-agents-optional) can only be told to stop, and are refused every
+  further step until they do.
 - **To stop every agent** that is working, press the red button at the top of the island, and once more within
   three seconds. The tray menu has **Stop every agent**, and **Settings → Shortcuts** a shortcut for it, not
   set until you choose one.
@@ -723,16 +738,52 @@ through it is HIGH and shows both. A new token is no change. This works for the 
 Codex's and Cursor's own files, not for those a plugin or claude.ai brings, and Nobi can't see that a server
 changed what its tools say.
 
-### The assistant, and a new session
+### Starting an agent, and asking an AI
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, Claude Code, ChatGPT and other AI apps"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/launch-day.webp"><img src="media/en/launch.webp" width="49%" alt="Start an agent: a box that says what to do, and below it who does it (Claude Code), in which project (shop-web) and where (a new worktree), with .env and three changed files to take along"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="Ask an AI: a box to write in, ready-made prompt ideas below it, and at the bottom whom to ask: Ask here, ChatGPT, Claude and six others"></picture>
 </p>
 
-✦ in the island's header opens a box: write, and choose who gets it. That can be ChatGPT, Claude, Gemini,
-Perplexity, Copilot, Grok, DeepSeek or Mistral: the app opens, if you have the Claude, ChatGPT, Perplexity or
-Copilot app, or else the website, and your message is on the clipboard, too. Which of them get it at once, and
-which leave the pasting to you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
+✦ in the island's header opens a box: write, and choose what is done with it. **Start an agent** puts one to work,
+**Ask an AI** gets you an answer.
+
+**An agent** starts with `Ctrl+Alt+Shift+Space` from anywhere, with **+** on a session's page, or with **Start an
+agent** while none runs. Write what it is to do and press Enter: your terminal opens with the agent, and what you
+wrote is its first message. It is never read as a command, or as an option of the agent's program.
+
+- **Who does it, and where,** stands below, as you left it last time: those of these fifteen that are on your
+  computer (Claude Code, Codex, Gemini CLI, Cursor's, OpenCode, Copilot CLI, Qwen Code, Amp, Grok Build, Goose, Kilo
+  Code, Pi, Mistral Vibe, CodeBuddy Code and Command Code), and the projects of your sessions. While you hold `Ctrl`
+  (`⌘` on a Mac) the agents show their digits, with `Alt` the projects.
+- **Files** go along: drop them on the box, paste a picture, or press the paper clip.
+- **Each in a worktree of its own.** Where the project is a git repository, an agent gets
+  [a copy of it](https://git-scm.com/docs/git-worktree) to work in, on a branch of its own that begins with the
+  commit you are on. So three agents work on one project without treading on each other or on you. The branch's
+  name beside **New worktree** starts it in the project's folder instead, and Nobi remembers that for the project.
+- **What git doesn't have isn't in a new worktree.** Your `.env` comes along once you press **+ .env**, and from then
+  on in this project; your uncommitted changes when you press them. What the project lists in a
+  `.worktreeinclude`, as Claude Code reads it, comes by itself. `node_modules` needs nothing in most projects, as
+  Node looks for it in the folders above; submodules stay empty.
+- **Where they are:** `.nobi/worktrees/` in the project, on the branch `nobi/…`, and for Claude Code
+  `.claude/worktrees/`, where it has its own. git passes over both on your computer (`.git/info/exclude`); your
+  `.gitignore` stays as it is.
+
+**When an agent is done** with its worktree, one in which nothing came about goes by itself. Any other you give back
+with **Remove worktree**, on its session's page or on the launcher, where those that are there stand beside the
+branch. Nobi asks only when files would go that are in no commit, those git ignores too (an `.env.local`, a
+database), names them, and keeps them so that you can **Restore** the worktree with them. For what an install or a
+build makes again, like `node_modules`, it doesn't ask. A branch with commits of its own always stays. Nobi removes
+no worktree but those it made.
+
+The agent runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts its program in a console
+window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you set one, else the first of
+x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm.
+
+**An AI** can be ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral: the three you asked last are
+in sight, the others behind **+6**. The app opens, if you have the Claude, ChatGPT, Perplexity or Copilot app, or else
+the website, and your message is on the clipboard, too. Which of them get it at once, and which leave the pasting to
+you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
 
 - **Ask here** is answered on the island by whoever you chose in **Settings → AI**.
 - **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 starts your system's dictation
@@ -740,15 +791,53 @@ which leave the pasting to you, stands in the [privacy policy](../PRIVACY.md#the
 - `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` control Nobi, and ↑ and ↓ bring
   back earlier messages. Esc or ✕ closes the box.
 
-**A new Claude Code session** starts from there with **Claude Code**, with **+** on a session's page, or with
-**Start a session** while none runs. Choose one of the folders of your sessions or **Other folder…**, and
-press **Start**: your terminal opens there with `claude`, and what you typed is its first message. It is never
-read as a command or as an option of `claude`'s.
+### Notices and questions from your scripts
 
-The session runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts `claude.exe` (or
-npm's `claude.cmd`) in a console window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you
-set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty,
-Alacritty, WezTerm, foot and xterm.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/ask-day.webp"><img src="media/en/ask.webp" width="49%" alt="A question on the island, in pink: “Claude Code asks” over a bubble with “Which region should it run in?” and five answers to choose from"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/said-day.webp"><img src="media/en/said.webp" width="49%" alt="Three lines from scripts under the sessions: make is building, 64%; deploy.sh: Deploy done; cron: Nightly backup done"></picture>
+</p>
+
+A script, a cron job or any other program on your computer can put a notice on the island, or ask you something
+and wait for the answer:
+
+```bash
+nobi notify "Deploy done"
+nobi ask "Migrate production?" && ./migrate.sh
+nobi ask "Where to?" --option Staging --option Production   # prints the one you choose
+nobi ask "What should the release be called?" --text        # prints what you write
+nobi progress "Building" 40                                 # a line that fills up, and goes at 100
+tail -20 build.log | nobi notify "Build failed" -           # the text comes from the pipe
+```
+
+**Settings → Agents → Your own scripts** has such lines as they work on your computer, to copy. On Linux the
+package brings `nobi`. On a Mac and with the AppImage a switch there makes the command, as a link in
+`~/.local/bin` or `/usr/local/bin`. On Windows the program is `%LOCALAPPDATA%\Nobi\bin\nobi.exe`, and Nobi
+doesn't touch your `PATH`. `nobi --help` has all there is on one screen.
+
+- **A notice** stands under the sessions for ten minutes, under its sender's name. A click shows all of it.
+- **A question** opens a card of its own, pink, with the name of whoever asks: **Yes** and **No**, the answers you
+  gave it, or a box to write in. After the island's shortcut a number chooses and Enter answers. **˄** or Esc sets
+  it aside: it waits in a line under the sessions. **✕** closes it without an answer.
+- **It is no request of an agent's,** and what you answer allows nothing in Nobi: the script gets it and does with
+  it what it likes. A request always comes first, and in quiet hours a question waits folded, without a sound.
+- **It ends by itself** after ten minutes, or when `--timeout 2h` says; Ctrl+C in the script takes it back. One
+  sender has ten notices and questions a minute, all of them thirty, and eight questions wait at a time.
+
+| Exit code | Means |
+| --- | --- |
+| 0 | **Yes**, or there is an answer, and it is printed. For a notice: it is on the island. |
+| 1 | **No**, or you closed the question. |
+| 2 | Nobody saw it: Nobi is closed or paused, or it was too much at once. |
+| 3 | The time ran out. |
+| 64 | Nobi doesn't understand the line, and says what is wrong with it. |
+
+**An agent can do the same.** `nobi mcp` is an MCP server with two tools, `ask` and `notify`; the lines that add it
+to Claude Code and to Codex are in the same place in Settings. Any other tool takes the program with `mcp` as its
+argument. Where those lines put it, in your own settings and under the name `nobi`, calls to it need no approval, as
+you are asked on the island anyway; in a project's file it is a server like any other. A rule of yours, a strict
+project or the [ceiling](#rules-project-trust-and-the-ceiling) comes first either way. Codex takes a question back
+after five minutes; `tool_timeout_sec = 900` under `[mcp_servers.nobi]` in its `config.toml` gives you more.
 
 ## The mascot
 
@@ -1141,6 +1230,7 @@ They work from any window, and **Settings → Shortcuts** changes them. On a Mac
 | --- | --- |
 | Open/close the island | `Ctrl+Alt+N` |
 | Deny the request | `Ctrl+Alt+D` |
+| Start an agent | `Ctrl+Alt+Shift+Space` |
 | Ask the mascot | `Ctrl+Alt+Space` |
 | Look at my screen: ask the mascot about it | Not set |
 | Talk with the mascot, and hang up | Not set (Windows, macOS) |
@@ -1150,7 +1240,7 @@ They work from any window, and **Settings → Shortcuts** changes them. On a Mac
 | Allow a LOW request | Not set |
 
 - **On a Linux Wayland session** they reach Nobi only while an X11 window has the focus. Bind keys to `nobi
-  toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` and `nobi mascot` in your
+  toggle`, `nobi launch`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` and `nobi mascot` in your
   desktop's own keyboard settings there ([how](install.md#wayland)).
 - **On Windows,** where AltGr is `Ctrl+Alt`, a default that would take a letter away from your keyboard moves to
   another key, and Nobi says to which. On Windows and Linux a letter is the one your keyboard layout prints on the
@@ -1191,7 +1281,7 @@ folder on macOS and in `~/.local/state/nobi` on Linux.
 - **After a call, and as a turn ends,** it asks once more. That is how the agent gets a message you wrote on
   the island, or hears that you want it to stop.
 
-The other agents use the same relay through their own hooks, OpenCode and Amp through a small plugin.
+The other agents use the same relay through their own hooks, some of them through a small plugin.
 
 ### When nobody answers
 
@@ -1205,12 +1295,12 @@ that is different, the table says so.
 | An agent is about to run something | The relay waits for one word: a few milliseconds. While many files that a command deletes are kept, up to 2.5 s; with the package check on, up to 3 s for a command that installs. No word within **3 s** (8 s when Nobi asked for more), and the call goes on. |
 | It has run something, or its turn ends | The relay asks for a message from you, or a stop: a few milliseconds, **1.5 s** at most. |
 | Any other event | Connect, write, exit, within **2 s**. |
-| Nobi is frozen | The same ends hold, and a permission request waits the relay's full **110 s** before the terminal asks. |
+| Nobi is frozen | The same ends hold, and a permission request waits the relay's full **113 s** before the terminal asks. |
 | The island can't show the card | It has **800 ms** to confirm that the card is on screen or queued. After that the request goes back to the terminal, and a card confirmed too late leaves the island. |
-| Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **110 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
+| Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **113 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the card leaves the island at once, and the history says **Answered elsewhere**. |
 | Qwen Code | It waits **60 s** at most for a hook, so the island lets go after 55 s and Qwen asks in its own window. |
-| Codex, Copilot CLI or OpenCode, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. Up to forty of these wait, as nobody else would ask. When the island can't show the card, or Nobi is paused or closed, the call goes on. |
+| An agent that wouldn't have asked, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. Up to forty of these wait, as nobody else would ask. When the island can't show the card, or Nobi is paused or closed, the call goes on. |
 | Cursor gets no answer | It asks you itself. Only a call to an MCP server that you were asked about and didn't allow is refused, as Cursor would make it in its Auto-review mode. If the relay itself can't run, for example after its folder was deleted, Cursor blocks shell and MCP commands until the hooks are removed. |
 | The Claude desktop app | Nobi asks there before the app's own check, so what your Claude rules already allow waits as well, up to **108 s**: pause Nobi before you leave such a session unattended ([more](install.md#in-the-claude-desktop-app-commands-wait-for-the-island)). In plan mode it holds no command and no edit; Claude's questions and the plan still come to the island. |
 

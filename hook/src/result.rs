@@ -9,13 +9,14 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde_json::{json, Value};
 
+use crate::table::{self, Failed};
 use crate::trap;
 
 type Fields = serde_json::Map<String, Value>;
 
 /// Where the agents put a call's result: Claude Code, Codex, Qwen Code and Gemini CLI,
-/// then Copilot CLI, then Cursor's two.
-const RESULTS: &[&str] = &["tool_response", "tool_result", "output", "result_json"];
+/// then Copilot CLI, then Cursor's two, then what other tools may call it.
+const RESULTS: &[&str] = &["tool_response", "tool_result", "output", "result_json", "tool_output"];
 /// Longest result looked through, in bytes: the start of a longer one, and its end.
 const HEAD: usize = 384 * 1024;
 const TAIL: usize = 128 * 1024;
@@ -89,11 +90,7 @@ fn shortened(text: &str) -> String {
 /// The exit code Gemini CLI and Copilot CLI write into a command's result: neither has
 /// an event of its own for one that failed. Codex says nothing of it.
 fn exit_code(text: &str, provider: &str) -> Option<i64> {
-    let mark = match provider {
-        "gemini" => "\nExit Code: ",
-        "copilot" => " completed with exit code ",
-        _ => return None,
-    };
+    let Failed::After(mark) = table::row(provider).failed else { return None };
     let after = &text[text.rfind(mark)? + mark.len()..];
     let end = after.find(|c: char| c != '-' && !c.is_ascii_digit()).unwrap_or(after.len());
     after[..end].parse().ok()

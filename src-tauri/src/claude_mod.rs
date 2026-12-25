@@ -3,7 +3,9 @@
 //! A session that waits for its user runs no hooks, so nothing the user writes on the island could reach it.
 //! From 2.1.287 on Claude Code loads small programs of its plugins, which it calls mods
 //! (https://code.claude.com/docs/en/plugins/mods/api.md). Ours, `claude_mod/register.js`, has the relay listen
-//! and submits what the user wrote as their own message (`post.rs`); it does nothing else.
+//! and submits what the user wrote as their own message (`post.rs`). It does what the user presses for on the session's
+//! page and only Claude Code can do well: compact the conversation, end a command that was left running. And it says
+//! what a status line is told, above all how full the context is, which no hook tells; it does nothing else.
 //!
 //! It is a plugin in a folder of Nobi's own, and two entries in Claude Code's settings.json lead there: a
 //! marketplace that is this folder, and the plugin of it switched on. They come and go with the hooks, in the same
@@ -38,7 +40,7 @@ fn folder() -> PathBuf {
 
 /// The plugin's files, for a relay at `relay`.
 fn files(relay: &str) -> [(&'static str, String); 4] {
-    let what = "Hands on what you write on Nobi's island to a session that waits for you";
+    let what = "Hands on what you write and press on Nobi's island to a session that waits for you, and says how full its context is";
     let text = |value: Value| serde_json::to_string_pretty(&value).unwrap_or_default() + "\n";
     let plugin = json!({ "name": NAME, "source": "./nobi", "description": what });
     [

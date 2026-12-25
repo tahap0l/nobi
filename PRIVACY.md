@@ -43,6 +43,11 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   only looks whether it is still there while the shelf is open. If you hand one to the mascot, what is said
   below about a file you give it holds.
 - **Files an agent deleted** (`undo`), for the days you choose, as described below.
+- **The worktrees Nobi made for agents** (`worktrees.json`): the project's folder, the worktree's name and branch,
+  the agent, since when it is there, and which files came along into it. The name is made of the first words of what
+  you asked, without what looks like a key, and stands in the branch and the folder, too. One that is gone is
+  forgotten a month later.
+- **What you pasted for an agent** (`launch`), a picture for the most part, for a day.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
   you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
@@ -52,7 +57,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   (`self-starts.json`).
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
-  the last plan limits Claude Code and Codex reported; the last eight folders you started a session in;
+  the last plan limits Claude Code and Codex reported; the last eight folders you started an agent in, and
+  what you chose for each project there; whom you asked last from the island (the place, not the question);
   and which week's recap and which version's news you have seen.
 - **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
   is nearly full (`machine.json`): from these the System card says in how many days there is none left.
@@ -70,6 +76,11 @@ and keeps it in memory only. Which agents are on this computer Nobi tells by the
 which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
 own; that is never kept.
+
+What a session left running, a server for instance, Nobi looks up while you have the session in front of you,
+and once as its turn ends: which programs its agent started, how they were started, and at which ports of
+this computer they wait. One that nobody owns any more it tells by the session's number, which some agents put
+into the environment of all they start; nothing else is taken from there. None of this is kept.
 
 So that the island doesn't lie on what you work with, and the mascot on your desktop can go when something
 fills its screen, and can sit on a window and ride along, Nobi asks the system where the windows are and which
@@ -91,11 +102,13 @@ in, which programs a project has an agent or an editor run by itself (`.claude/s
 `.vscode/tasks.json` and files like them).
 
 What an agent said last in a session is shown on its page and, in short, in the notification that it
-finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start a new Claude Code
-session from the island, the first message you typed goes to Claude Code only and is neither kept nor logged
-(on a Mac it passes through a private file that removes itself). Claude Code takes it as it is started: on
-macOS and Linux other accounts of the computer can read it in the list of running programs while that
-session runs.
+finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start an agent from the
+island, the first message you typed goes to that agent only and is neither kept nor logged, but for the few
+words its worktree is called after (on a Mac it passes through a private file that removes itself). The agent
+takes it as it is started: on macOS and Linux other accounts of the computer can read it in the list of running
+programs while that session runs. Files you give it are named to it where they lie; for an agent that reads only
+in its own folder they are copied into `.nobi/files` there, and go with the worktree, or else a week later at the
+next start.
 
 What a tool gave an agent (a file's text, a page, a command's output) is read by Nobi's relay on your
 computer, in the process the agent starts for it, to see whether the call failed, whether the same came
@@ -108,10 +121,18 @@ the card of a risky request: the host of a page (on GitHub and sites like it wit
 of an issue, the name and folder of a file, the name of an MCP server, the words of a search. It is in
 memory only.
 
+What a script or an agent puts on the island with `nobi notify`, `nobi ask` or Nobi's MCP server stays on this
+computer: Nobi has it in memory, a notice for ten minutes and a question until it is answered or its time is
+over, and your answer goes to whoever asked. None of it is written down or sent. When an agent asks for
+permission for such a call, that request stands in the history like any other, and if you have notifications
+on, they show the words, secrets masked.
+
 A message you write to an agent on the island goes to that agent and nowhere else: through its hook, through
 the small plugin of Nobi's that Claude Code loads, typed into its terminal, by Codex's own command, or by
-your clipboard. That plugin reads nothing of your conversation and sends nothing anywhere; it only hands
-your message in. Nobi keeps the message in memory until it is delivered. While Codex's command runs, for a
+your clipboard. That plugin reads nothing of your conversation and sends nothing anywhere. It hands your
+message in, compacts the conversation or ends a command when you press for it, and tells Nobi, on your
+computer, what Claude Code tells a status line: how full the context is, how much of your plan is used, what
+the session has cost. Nobi keeps the message in memory until it is delivered. While Codex's command runs, for a
 moment, the message stands in the list of running programs, where on macOS and Linux other accounts of the
 computer can read it. The agent sends it to its own model's provider, as it does with everything you type
 there.
@@ -483,6 +504,10 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   açıkken yerinde durup durmadığına bakar. Birini maskota verirsen aşağıda ona verdiğin dosya için
   yazılanlar geçerlidir.
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
+- **Nobi'nin ajanlar için açtığı worktree'ler** (`worktrees.json`): projenin klasörü, worktree'nin adı ve dalı, ajan,
+  ne zamandır orada olduğu ve yanına hangi dosyaların geldiği. Ad, istediğinin ilk sözcüklerinden, anahtara benzeyen
+  bir şey alınmadan yapılır; dalın ve klasörün adında da durur. Kaldırılan bir worktree bir ay sonra unutulur.
+- **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
   değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin
@@ -492,8 +517,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   (`self-starts.json`).
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
-  Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; hangi haftanın özetini ve
-  hangi sürümün yeniliklerini gördüğün.
+  Codex'in bildirdiği son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
+  seçtiklerin; adadan son kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
+  yeniliklerini gördüğün.
 - **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
   söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.
 - **Bir günlük:** isteklerin kendisi olmadan, neler olduğu (`nobi.log`); Nobi'nin yeni sürüme en son ne
@@ -510,6 +536,11 @@ bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
+
+Bir oturumun arkada çalışır bıraktığına, örneğin bir sunucuya, Nobi o oturum önündeyken ve turu bitince bir kez
+bakar: ajanın hangi programları başlattığına, nasıl başlatıldıklarına ve bu bilgisayarın hangi portlarında
+beklediklerine. Artık kimsenin olmayanı, bazı ajanların başlattıkları her şeyin ortamına koyduğu oturum
+numarasından tanır; oradan başka hiçbir şey almaz. Bunların hiçbiri saklanmaz.
 
 Ada üstünde çalıştığın şeyi kapatmasın, masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir
 pencereye oturup onunla gezebilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
@@ -531,10 +562,12 @@ projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalışt�
 (`.claude/settings.json`, `.vscode/tasks.json` ve benzerleri).
 
 Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
-onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan yeni bir Claude Code oturumu başlattığında
-yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez (Mac'te kendini silen,
-yalnızca sana açık bir dosyadan geçer). Claude Code onu başlatılırken alır: macOS'ta ve Linux'ta, o
-oturum sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir.
+onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan bir ajan başlattığında yazdığın ilk mesaj
+yalnızca o ajana gider; worktree'sine ad olan birkaç sözcük dışında saklanmaz ve kayda geçmez (Mac'te kendini
+silen, yalnızca sana açık bir dosyadan geçer). Ajan onu başlatılırken alır: macOS'ta ve Linux'ta, o oturum
+sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir. Verdiğin dosyalar ona
+bulundukları yerle söylenir; yalnızca kendi klasöründe okuyan bir ajan için oradaki `.nobi/files`'a kopyalanır,
+worktree ile birlikte, yoksa bir hafta sonra, bir sonraki başlatmada silinir.
 
 Bir aracın ajana verdiğini (bir dosyanın metni, bir sayfa, bir komutun çıktısı) Nobi'nin aktarıcısı
 bilgisayarında, ajanın bunun için başlattığı işlemde okur: çağrı başarısız mı oldu, sonuç öncekiyle aynı
@@ -547,10 +580,18 @@ da son iki mesajın boyunca: bir sayfanın alan adı (GitHub ve benzeri sitelerd
 issue'nun numarası, bir dosyanın adı ve klasörü, bir MCP sunucusunun adı, bir aramanın sözcükleri. Bunlar
 yalnızca bellekte durur.
 
+Bir betiğin ya da ajanın `nobi notify`, `nobi ask` ya da Nobi'nin MCP sunucusuyla adaya yazdıkları bu
+bilgisayardan çıkmaz: Nobi bir bildirimi on dakika, bir soruyu sen yanıtlayana ya da süresi dolana kadar
+bellekte tutar, yanıtın da yalnızca sorana gider. Hiçbiri bir yere yazılmaz ya da gönderilmez. Bir ajan böyle
+bir çağrı için izin isterse o istek, ötekiler gibi geçmişte durur; bildirimleri açtıysan yazılanlar, sırları
+maskelenmiş olarak onlarda da görünür.
+
 Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, Claude Code'un yüklediği küçük Nobi
 eklentisiyle, terminaline yazılarak, Codex'in kendi komutuyla ya da panonla. O eklenti konuşmandan hiçbir
-şey okumaz, hiçbir yere bir şey göndermez; yalnızca mesajını içeri verir. Nobi mesajı ulaşana kadar bellekte
-tutar. Codex'in komutu çalıştığı o kısa an mesaj, çalışan programların listesinde durur; macOS'ta ve
+şey okumaz, hiçbir yere bir şey göndermez. Mesajını içeri verir, sen bastığında konuşmayı sıkıştırır ya da bir
+komutu bitirir, bir de Claude Code'un bir durum satırına söylediğini, senin bilgisayarında, Nobi'ye söyler:
+bağlamın ne kadar dolduğunu, planından ne kadar kullanıldığını, oturumun maliyetini. Nobi mesajı ulaşana kadar
+bellekte tutar. Codex'in komutu çalıştığı o kısa an mesaj, çalışan programların listesinde durur; macOS'ta ve
 Linux'ta bilgisayardaki başka hesaplar onu orada okuyabilir. Ajan, oraya yazdığın her şeyde olduğu gibi,
 mesajı kendi modelinin sağlayıcısına gönderir.
 
@@ -779,16 +820,16 @@ masaüstü hizmetinden ister. Resmî tatiller uygulamanın içindeki bir tabloda
 **Medya ve Sistem** internete hiç sormaz. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden
 cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçük bir yardımcı sorar: Nobi onu
 kendi klasörüne (`mediaremote`) koyar, bir anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt
-verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Sistem kartı işlemcinin, belleğin ve ekran
-kartının ne kadar dolu olduğunu, bunun çoğunu hangi programların ve hangi ajanlarının kullandığını,
-disklerinde kalan yeri, pili, ağının adını ve ağdan ne kadar veri geçtiğini cihazda okur. Bunu yalnızca kart
-ekrandayken ya da maskota bilgisayarını sorduğunda yapar; 40 saniye sonra programları unutur, hangilerinin
-çalıştığını hiçbir yere yazmaz. Maskotla konuşurken bu yanıtlar balonunda yazar, OpenAI'deki sese söylenmez.
-Nobi kendiliğinden yalnızca üç dakikada bir pile ve diskinde kalan yere bakar, biri azalınca sana bir kez
-söylemek için. İnternet olup olmadığını sistemden öğrenir, dışarıda kimseye sormaz. Altındaki düğmeler (ses,
-mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
-balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
-resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
+verip vermediği `mediaremote.json`'da durur. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Sistem
+kartı işlemcinin, belleğin ve ekran kartının ne kadar dolu olduğunu, bunun çoğunu hangi programların ve hangi
+ajanlarının kullandığını, disklerinde kalan yeri, pili, ağının adını ve ağdan ne kadar veri geçtiğini cihazda
+okur. Bunu yalnızca kart ekrandayken ya da maskota bilgisayarını sorduğunda yapar; 40 saniye sonra programları
+unutur, hangilerinin çalıştığını hiçbir yere yazmaz. Maskotla konuşurken bu yanıtlar balonunda yazar,
+OpenAI'deki sese söylenmez. Nobi kendiliğinden yalnızca üç dakikada bir pile ve diskinde kalan yere bakar,
+biri azalınca sana bir kez söylemek için. İnternet olup olmadığını sistemden öğrenir, dışarıda kimseye sormaz.
+Altındaki düğmeler (ses, mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık
+tutma) kartta da maskotun balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez
+ve kaydetmez, ekranın resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
 
 ## Video izlemek
 

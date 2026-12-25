@@ -87,13 +87,13 @@ Fixes land in the latest release only. Please update before reporting.
 
 ### What Nobi is
 
-Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
-otherwise ask about in a terminal — and those of Codex, Cursor, Qwen Code, Copilot CLI and OpenCode,
-as far as their hooks allow; Gemini CLI's it only shows — scores each one with a set of heuristics, and
-passes your decision back. What an agent would run without asking, it stops and asks about when it can't
-be undone, again as far as that agent lets a hook go. It runs as you, on your machine. It decides on its
-own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
-risk.
+Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would otherwise ask
+about in a terminal — and those of the other agents as far as their hooks allow ([which can be
+answered](docs/install.md#other-agents-optional); the rest it only shows) — scores each one with a set of
+heuristics, and passes your decision back. What an agent would run without asking, it stops and asks about
+when it can't be undone, again as far as that agent lets a hook go. It runs as you, on your machine. It
+decides on its own only where you told it to — a rule, a trusted project or a session grant — and never above
+MEDIUM risk.
 
 Network access is limited to what you ask for or switch on:
 
@@ -150,6 +150,7 @@ In this part: [Levels, holds and rules](#levels-holds-and-rules) ·
 [The brake](#the-brake) ·
 [What can steer an agent](#what-can-steer-an-agent) ·
 [Your messages to an agent](#your-messages-to-an-agent) ·
+[What scripts and agents say](#what-scripts-and-agents-say) ·
 [What the mascot may do](#what-the-mascot-may-do) ·
 [Between the relay and the app](#between-the-relay-and-the-app) ·
 [Practice](#practice) ·
@@ -176,21 +177,20 @@ or CRITICAL request from the island, click, hold or key alike (`terminal_only`):
 waiting until you deny it or hand it to the terminal. There is no "always allow" anywhere — not in
 the app, and not in what the relay understands.
 
-**Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask again
-in this session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow ceiling can be
-off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
-(`src-tauri/src/settings.rs` sanitises it on load): a ceiling it doesn't recognise, such as `"off"`
-or `"high"`, is off. A settings file that can be read only in part can't widen anything either: when
-a rule that was switched on, or a project that wasn't trusted, can't be read, allow rules and rules
-that lower a risk to LOW are off and trusted projects count as normal until the file is fixed, and a
-ceiling that can't be read is off. An imported file changes only what it speaks of, and whatever it would
-loosen (switch a protection off, allow more, take away a rule that denies or asks or put a milder one before
-it, or take away a strict folder) is named first and can be left out. On Linux, whose folder names tell letter case apart, a trusted
-project and a folder-scoped rule that allows or lowers a risk hold only for the folder in the case
-it is written in; strictness and denials match every spelling. A rule may re-score a false alarm,
-but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's own level: a
-request the engine scored HIGH that a rule lowered to LOW becomes a plain click — never an automatic
-pass, never something the allow hotkey or a batch approval can take. Rules may always deny.
+**Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask again in this
+session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow ceiling can be off, LOW or
+MEDIUM, and a hand-edited settings file can't raise it further (`src-tauri/src/settings.rs` sanitises it on
+load): a ceiling it doesn't recognise, such as `"off"` or `"high"`, is off. A settings file that can be read
+only in part can't widen anything either: when a rule that was switched on, or a project that wasn't trusted,
+can't be read, allow rules and rules that lower a risk to LOW are off and trusted projects count as normal
+until the file is fixed, and a ceiling that can't be read is off. An imported file changes only what it speaks
+of, and whatever it would loosen (switch a protection off, allow more, take away a rule that denies or asks or
+put a milder one before it, or take away a strict folder) is named first and can be left out. On Linux, whose
+folder names tell letter case apart, a trusted project and a folder-scoped rule that allows or lowers a risk
+hold only for the folder in the case it is written in; strictness and denials match every spelling. A rule may
+re-score a false alarm, but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's
+own level: a request the engine scored HIGH that a rule lowered to LOW becomes a plain click — never an
+automatic pass, never something the allow hotkey or a batch approval can take. Rules may always deny.
 
 **A plan can bring its edits along, the harmless ones.** Where Claude Code shows a plan, the card can let
 that session edit files of the project without asking again. This covers changes to files and nothing
@@ -462,15 +462,21 @@ the turn once the step that runs is done: it is no emergency brake, and a batch 
 agent's own clicks aren't physical ones, so on Windows and macOS they can't press Nobi's Allow; on Linux
 HIGH and CRITICAL are approved in the terminal anyway.
 
-**The other agents get the same brake, as far as each lets a hook go.** Gemini CLI and Qwen Code can be
-made to ask in their own window. Qwen Code, Copilot CLI, OpenCode and, where it was told never to ask,
-Codex wait while the island asks (`src-tauri/src/agents.rs`); the answer there is the decision, so the same
-levels, holds and physical clicks apply to it as to any request. When nobody answers, or forty such calls
-wait already, an agent that would have made the call without a word is refused it; when Nobi is paused or
-closed or can't show the card, the call goes on. On Linux, where the island may not approve a hold, a HIGH
-or CRITICAL call of Codex, Copilot CLI or OpenCode 1 isn't held: the agent decides, and the history says
-that it ran. OpenCode 2 is made to ask in its own window there. A rule of yours that
-denies is enforced for all of them, everywhere.
+**The other agents get the same brake, as far as each lets a hook go** ([a
+table](docs/install.md#other-agents-optional) says how far; `src-tauri/src/agents.rs` has it as code). Some
+can be made to ask in their own window, others wait while the island asks, a few of them only where they were
+told never to ask; the answer there is the decision, so the same levels, holds and physical clicks apply to it
+as to any request. When nobody answers, or forty such calls wait already, an agent that would have made the
+call without a word is refused it; when Nobi is paused or closed or can't show the card, the call goes on. On
+Linux, where the island may not approve a hold, a HIGH or CRITICAL call of an agent that can't be made to ask
+itself (Codex, Copilot CLI and OpenCode 1 among them) isn't held: the agent decides, and the history says that
+it ran. A rule of yours that denies is enforced for all of them but Antigravity and Amp, and with Kiro in what
+it asks about.
+
+**An agent on another's hooks goes by its own name.** Grok Build and Devin run the hooks in Claude Code's
+`settings.json` as if they were theirs, and so may Cursor's app. The relay tells them apart by what only they send
+(`hook/src/foreign.rs`), answers in the words that agent takes, and says nothing where that agent has Nobi's hooks
+of its own. What isn't recognised is handled as Claude Code's.
 
 #### What can steer an agent
 
@@ -521,19 +527,21 @@ agent's next hook collects it, marked as your words, and is written to neither t
 
 A Claude Code that waits runs no hooks. For it Claude Code loads a small plugin of Nobi's
 (`src-tauri/src/claude_mod/register.js`), which Nobi writes into its own folder, open to your account alone.
-The two entries in Claude Code's settings.json that lead there stand in the same diff as the hooks and go
-with them, and a plugin you switch off in Claude Code stays off. Any plugin runs with all that your account
-may do. This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay
-beside it, without a shell, and submits the text that the relay prints as your message while the session
-waits; after an Esc of yours it looks whether the prompt is empty and puts the text there, for you to send.
-It decides about no request, and starts no command: Claude Code refuses a text of a plugin's that begins
-with `/`. Nobi hands a message only to a relay that the session's own process started, the one its events
-have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between and
-hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
+The two entries in Claude Code's settings.json that lead there stand in the same diff as the hooks and go with
+them, and a plugin you switch off in Claude Code stays off. Any plugin runs with all that your account may do.
+This one checks which program the session runs in (`CLAUDE_CODE_ENTRYPOINT`), starts Nobi's relay beside it,
+without a shell, and submits the text that the relay prints as your message while the session waits; after an
+Esc of yours it looks whether the prompt is empty and puts the text there, for you to send. When you press for
+it on the session's page it compacts the conversation, which Claude Code does under no turn, or ends one
+background command by the name Claude Code has given it. And it hands the relay the figures Claude Code gives
+a status line. It decides about no request, and starts no command: Claude Code refuses a text of a plugin's
+that begins with `/`. Nobi hands a message only to a relay that the session's own process started, the one its
+events have come from (`src-tauri/src/post.rs`); what a command of the agent's starts has a shell in between
+and hears nothing. A message may be submitted for three seconds and is never sent twice. These relays end with
 their sessions, and their connections have places of their own, so that a request finds one however many
 sessions wait. What runs under your account could pass itself off as such a relay, as it could read the
-session's transcript: Nobi doesn't protect your account from itself. An agent that wants to change one of
-the plugin's files gets the CRITICAL card that all of Nobi's own files have.
+session's transcript: Nobi doesn't protect your account from itself. An agent that wants to change one of the
+plugin's files gets the CRITICAL card that all of Nobi's own files have.
 
 Into a terminal Nobi types only in tmux and kitty, and only when the screen shows Claude Code's own empty
 prompt with the cursor in it; Enter follows once the text stands there, so it can't end up as a shell's
@@ -541,6 +549,33 @@ command. The text reaches the terminal's program on its standard input, not as a
 could read. Codex, when it waits for you, takes a message through a command of its own (`codex queue`),
 and that one only as an argument: on macOS and Linux other accounts can read it in the process list for
 the moment the command runs.
+
+#### What scripts and agents say
+
+**A question from a script can't pass for a request.** With `nobi notify` and `nobi ask`, or through the MCP
+server `nobi mcp`, any program that runs as you, and so an agent too, can put its words on the island. They
+stand in a bubble under the name of whoever sent them, in a colour that no request has, with answers of
+their own: no level, no hold and no **Allow**, or only in quotes where a script offers that very word. The
+name is what the sender gives, or the script it runs in, and nobody can go by Nobi's, not in another
+alphabet's letters that look the same either. The words are text and nothing else, and a character that no
+screen shows is marked. Such a question never covers a request and never answers one, and comes up only when
+none waits. The answer goes back to whoever asked and allows nothing in Nobi, so the click guard doesn't
+watch its buttons: a program that fakes a press there can answer another program, and no more.
+
+**There is an end to it.** Ten notices and questions a minute from one sender, thirty from all of them, eight
+questions waiting at once and twenty notices on the island: what comes beyond that is turned away, and the
+script is told (`src-tauri/src/said.rs`). A title is one line, a text ends after 1,000 characters, and in
+quiet hours nothing pops up or makes a sound. All of it is in memory only.
+
+**Only your own settings make a server Nobi's own.** A call of `nobi mcp` goes through without a card, as
+all that comes of it is a line on this island. For that it has to be `ask` or `notify` of a server called
+`nobi`, with what these two take and nothing else; your own settings of that agent (`~/.claude.json`,
+`~/.codex/config.toml`, `~/.cursor/mcp.json`) have to start one of Nobi's programs under that name, with
+nothing beside it that could load other code; and no file of a project may have a server of that name. What
+a project's file says can only speak against it, or a repository could pass your GitHub server off as
+Nobi's. A rule of yours about it, a strict project and an auto-allow ceiling that is off still have it ask
+first, and the history has it either way. A server that only calls itself `nobi` is MEDIUM, and the card
+says so (`src-tauri/src/mcp.rs`).
 
 #### What the mascot may do
 
@@ -635,11 +670,12 @@ Cursor refuse the command rather than run it unreviewed.
 
 #### Practice
 
-**The request to practise with runs nothing.** The setup can show a made-up request, a harmless one or a
-dangerous one. It takes the way of an agent's, through the relay and the engine onto the island, but no
-agent waits for the answer and nothing runs, whatever it is. No rule answers it, and it goes into no
-history and to no phone. What makes it practice is the name of its session, drawn at random for that one
-time, so an agent can't pass a request of its own off as one (`src-tauri/src/practice.rs`).
+**The first request is practice, and runs nothing.** At the very first start Nobi shows a made-up request. It
+takes the way of an agent's, through the relay and the engine onto the island, but no agent waits for the
+answer and nothing runs, whatever it is. No rule answers it, and it goes into no history and to no phone. A
+real request makes it go at once. What makes it practice is the name of its session, drawn at random for that
+one time; only Nobi puts that word on it, and throws the word away on anything else that comes in, so an agent
+can't pass a request of its own off as practice (`src-tauri/src/practice.rs`).
 
 **The drill can't be taken for a request, nor answer one.** *Test yourself* shows made-up requests in the
 settings window and never on the island. That window may ask the engine what it thinks of a command; it has
@@ -661,6 +697,18 @@ your account only, holds 1 GB at most for the days you chose, and is emptied in 
 The files are kept as they are, secrets included, so an agent's request to read there is scored HIGH
 like any secret's, and one to change something there CRITICAL. The settings window and the island can
 restore; nothing an agent sends can.
+
+**An agent you start from the island gets your words as words.** The first message goes to its program as one
+argument, on macOS and Linux through an environment variable that a script made of constants hands on
+(`src-tauri/src/launch.rs`); no shell reads it. One that starts with `-`, `!` or `&`, or is a single word, gets a space
+in front, so that no agent takes it for an option or a command of its own. What a page can name is a folder and an
+agent of a fixed list; the files that go along are only those you dropped, picked or pasted.
+
+**A worktree is made and removed by git alone, without what a repository would have it run.** Nobi starts git with
+fixed arguments, and with the repository's own hooks, filters and file-system monitor switched off, as an agent can
+write those (`src-tauri/src/worktrees/git.rs`). It makes no worktree where a link leads out of the project, copies a
+file git doesn't have only when you or the project's `.worktreeinclude` say so, removes only worktrees it made itself,
+and asks before a file goes that is in no commit, one git ignores too, unless an install or a build makes it again.
 
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after
@@ -693,8 +741,8 @@ is left), in which case the Windows uninstaller keeps the relay in place and tel
 (`settings.json` or `settings.local.json` in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR` names —
 when Nobi sees that variable, and whenever a command spells `$CLAUDE_CONFIG_DIR` out), or the files the
 other agents have their hooks in (`hooks.json` of Codex, Cursor and Antigravity, Codex's `config.toml`,
-Cursor's CLI settings, `settings.json` of Gemini CLI and Qwen Code, Copilot CLI's hooks folder, your own
-plugins of OpenCode and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
+Cursor's CLI settings, the settings and hooks folders of all the others, your own plugins of OpenCode, its
+relatives, Pi, Goose and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
 plugins or `.mcp.json`, in a project or beside those settings, is HIGH, and so are git's hooks and
 settings. What runs as a folder is opened or a commit is made by way of another tool (`.envrc`, a VS
 Code task, the settings of pre-commit and lefthook) is MEDIUM. The same goes for Nobi itself, on all
@@ -860,8 +908,8 @@ every account.
 **Decisions made somewhere else.** What an agent lets through by itself meets only the brake. Anything below
 the level you set, and everything while Nobi is paused or closed, runs without a person having seen it.
 Codex runs what it doesn't ask about in its own sandbox, and unless you told it never to ask, the brake
-leaves that to it; Cursor, Antigravity and Amp have no brake; and on Linux it can't ask about a HIGH or
-CRITICAL call of Codex, Copilot CLI or OpenCode 1. An answer given in the terminal (after **Hand to
+leaves that to it; Cursor, Kiro, Devin CLI, Auggie, Antigravity and Amp have no brake; and on Linux it can't ask
+about a HIGH or CRITICAL call of an agent that has no question of its own. An answer given in the terminal (after **Hand to
 terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be approved
 there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls the app's allow
 list would have let through wait for the island too, but for steps on the screen below MEDIUM; in plan mode
@@ -870,11 +918,17 @@ to start a session that never asks — `claude --dangerously-skip-permissions`, 
 and the same for every agent Nobi shows — is itself scored HIGH, so it needs your hold and is never approved
 automatically.
 
+**A script that asks for its own ends.** Nobi carries a question to you and your answer back; it knows neither
+what is asked nor what is done with it. “Allow `rm -rf ~`?” from a script allows nothing in Nobi, but the
+script may well do it on your **Yes**. Such a question deserves the trust you have in whoever asks it, and an
+agent can ask one, too. On Windows the sender is told by its program alone (`powershell`, `python`), unless it
+gives a name.
+
 **Fake keystrokes, and Nobi started by another program.** Any program can trigger a global hotkey. That's
 why the allow hotkey is off by default and limited to LOW risk; the deny hotkey can be triggered too, but
 denying is the safe direction. So can the one for a talk with the mascot, if you have set it: that opens the
 microphone, for all to see on the island, and a talk allows nothing. For desktops where Nobi hears no
-shortcuts (Wayland), six of them are also a word to start Nobi with: `nobi toggle`, `deny`, `stop`,
+shortcuts (Wayland), seven of them are also a word to start Nobi with: `nobi toggle`, `launch`, `deny`, `stop`,
 `assistant`, `look` and `mascot`. The Nobi that runs does what the shortcut does, whoever started the second
 one. There is no such word for allowing a request, for pausing Nobi or for quieting it
 (`src-tauri/src/hotkeys.rs`).

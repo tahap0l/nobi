@@ -69,6 +69,11 @@ fn serves(args: &[String]) -> bool {
     args.iter().skip(1).any(|arg| arg == "app-server")
 }
 
+/// The same of any process, by its name and arguments: it, and what keeps it up to date.
+pub fn serves_all(name: &str, args: &[String]) -> bool {
+    is_codex(name) && serves(args)
+}
+
 fn same_folder(a: &Path, b: &Path) -> bool {
     let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     a == b || real(a) == real(b)
@@ -192,6 +197,8 @@ mod tests {
     fn only_the_process_that_serves_them_all_is_passed_over() {
         let args = |line: &str| line.split(' ').map(String::from).collect::<Vec<_>>();
         assert!(serves(&args("/x/codex app-server --listen unix:// --managed-daemon")));
+        assert!(serves_all("codex", &args("/x/codex app-server daemon pid-update-loop")), "stays behind like it");
+        assert!(!serves_all("node", &args("node server.js app-server")), "somebody's own");
         assert!(!serves(&args("codex resume")));
         assert!(!serves(&args("app-server")), "its own name says nothing");
         for name in ["codex", "Codex.exe", "codex-x86_64-un", "codex-aarch64-a"] {

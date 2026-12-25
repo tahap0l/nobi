@@ -7,15 +7,15 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--s-4);
   height: 100%;
   min-width: 0;
   padding: 0 16px;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--r-card);
   isolation: isolate;
 }
-.media-ways { display: flex; align-items: center; flex: none; gap: 4px; }
+.media-ways { display: flex; align-items: center; flex: none; gap: var(--s-1); }
 /* The cover, blurred, colours the card behind everything. */
 .media-backdrop {
   position: absolute;
@@ -36,11 +36,11 @@
   width: 76px;
   height: 76px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--raised);
   color: var(--muted);
 }
-.media.has-track .media-cover { width: 102px; height: 102px; border-radius: 18px; }
+.media.has-track .media-cover { width: 102px; height: 102px; border-radius: var(--r-card); }
 .media.has-art .media-cover { box-shadow: 0 6px 18px rgba(var(--shadow), 0.35); }
 .media-artwork {
   position: absolute;
@@ -57,8 +57,8 @@
   place-items: center;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
-  font-size: 19px;
-  font-weight: 650;
+  font-size: var(--t-title);
+  font-weight: var(--w-bold);
   font-variant-numeric: tabular-nums;
 }
 .media-loud:not([hidden]) ~ .media-equalizer { visibility: hidden; }
@@ -76,12 +76,12 @@
 .media-equalizer i {
   width: 3px;
   height: 16px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   background: currentColor;
   transform: scaleY(0.25);
 }
 /* No cover: they have its place to themselves. */
-.media.has-track:not(.has-art) .media-equalizer { gap: 5px; height: 34px; }
+.media.has-track:not(.has-art) .media-equalizer { gap: var(--s-1); height: 34px; }
 .media.has-track:not(.has-art) .media-equalizer i { width: 5px; height: 30px; }
 .media.has-art .media-equalizer {
   position: absolute;
@@ -90,7 +90,7 @@
   gap: 2px;
   height: 14px;
   padding: 2px 4px;
-  border-radius: 6px;
+  border-radius: var(--r-mark);
   background: rgba(0, 0, 0, 0.66);
   color: #fff;
 }
@@ -117,8 +117,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.media-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
-.media-by { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.media-title { font-size: var(--t-lead); font-weight: var(--w-bold); line-height: 1.3; }
+.media-by { color: var(--muted); font-size: var(--t-small); line-height: 1.35; }
 /* No track, but words of Nobi's own (the card is off, macOS has to allow it): on more lines if needed. */
 .media:not(.has-track) .media-title,
 .media:not(.has-track) .media-by {
@@ -134,10 +134,10 @@
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-mark);
   background: transparent;
   color: var(--text-2);
-  transition: opacity 0.12s, transform 0.12s ease;
+  transition: opacity var(--d-fast), transform var(--d-fast) var(--ease-out);
 }
 .media-face img { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* A program without a picture: its first letter. */
@@ -147,8 +147,8 @@
   height: 100%;
   border-radius: inherit;
   background: var(--raised-hover);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--t-small);
+  font-weight: var(--w-bold);
 }
 .media-face.is-calm { opacity: 0.5; }
 .media-face:hover { opacity: 1; transform: scale(1.08); }
@@ -168,7 +168,7 @@
 .media-row { display: flex; align-items: center; gap: 3px; height: 28px; margin: 6px -6px 4px; }
 .media-buttons,
 .media-lulls { display: flex; align-items: center; flex: none; gap: 3px; }
-.media-lulls { gap: 5px; margin-left: 6px; }
+.media-lulls { gap: var(--s-1); margin-left: 6px; }
 .media-lulls .dash-btn { height: 26px; padding: 0 11px; }
 .media-lulls .dash-btn[aria-pressed="true"] { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }
 .media-button {
@@ -187,7 +187,7 @@
 .media-button svg.filled { width: 16px; height: 16px; }
 .media-button:hover:not(:disabled) { background: var(--raised-hover); }
 .media-button:disabled { opacity: 0.38; cursor: default; }
-.media-toggle { background: var(--key); color: var(--on-key); transition: transform 0.12s ease; }
+.media-toggle { background: var(--key); color: var(--on-key); transition: transform var(--d-fast) var(--ease-out); }
 .media-toggle:hover:not(:disabled) { background: var(--key-hover); }
 .media-toggle:active:not(:disabled) { transform: scale(0.92); }
 .media-small { color: var(--muted); }
@@ -207,7 +207,7 @@
   background: rgb(var(--accent-rgb));
   color: var(--on-accent);
   font-size: 8px;
-  font-weight: 800;
+  font-weight: var(--w-bold);
 }
 .media-ten path { stroke-width: 1.7; }
 .media-ten span {
@@ -218,26 +218,26 @@
   padding-top: 1px;
   color: var(--text-2);
   font-size: 7.5px;
-  font-weight: 700;
+  font-weight: var(--w-bold);
 }
 .media-rate,
-.media-small.says { display: flex; align-items: center; gap: 5px; width: auto; padding: 0 8px; border-radius: 14px; }
+.media-small.says { display: flex; align-items: center; gap: var(--s-1); width: auto; padding: 0 8px; border-radius: var(--r-control); }
 .media-rate { color: var(--text-2); }
 .media-small span:empty { display: none; }
 .media-rate,
-.media-small.says span { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.media-small.says span { font-size: var(--t-small); font-weight: var(--w-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* A kept song's bookmark is filled. */
 .media-keep[aria-pressed="true"] path { fill: currentColor; }
 
 /* ── The time ── */
-.media-progress { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.media-progress { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .media-time {
   flex: none;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
 }
 button.media-time:hover { color: var(--text); }
@@ -245,7 +245,7 @@ button.media-time:hover { color: var(--text); }
   position: relative;
   flex: 1;
   height: 4px;
-  border-radius: 4px;
+  border-radius: var(--r-full);
   background: rgba(var(--ink), 0.16);
   touch-action: none;
 }
@@ -257,7 +257,7 @@ button.media-time:hover { color: var(--text); }
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: rgb(var(--accent-rgb));
-  transition: width 0.9s linear;
+  transition: width var(--d-tick) linear;
 }
 /* Under the hand it is where the hand is. */
 .media-progress-bar.is-held .media-progress-fill { transition: none; }
@@ -287,14 +287,14 @@ button.media-time:hover { color: var(--text); }
   margin: 4px 0 0 -10px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-small);
   background: var(--raised);
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--t-body);
   outline: none;
 }
-.media-link::placeholder { color: var(--faint); }
+.media-link::placeholder { color: var(--muted); }
 .media-link:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* ── The sounds on the focus card (cards/focus.ts) ── */
@@ -314,6 +314,6 @@ button.media-time:hover { color: var(--text); }
 .murmur-wave:hover,
 .murmur-wave[aria-expanded="true"] { background: var(--raised); color: var(--text); }
 .murmur-wave[aria-pressed="true"] { color: var(--accent); }
-.murmurs { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.murmurs { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
 .murmurs .dash-btn { height: 26px; padding: 0 11px; }
 .murmurs .dash-btn[aria-pressed="true"] { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }

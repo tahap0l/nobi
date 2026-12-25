@@ -93,6 +93,73 @@ fn the_browser_bridge_answers_in_native_messaging_framing() {
     assert_eq!(stdout, expected);
 }
 
+/// `nobi notify`, `nobi ask` and their like, as far as they come without a Nobi to say it to.
+mod words_for_scripts {
+    use super::*;
+
+    /// What stood on both outputs, and how it ended. `called`: the name it goes by.
+    fn nobi(called: &str, args: &[&str]) -> (String, String, i32) {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_nobi-hook"));
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::arg0(&mut command, called);
+        #[cfg(windows)]
+        let _ = called;
+        let out = command.args(args).stdin(Stdio::null()).output().unwrap();
+        let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap();
+        (text(out.stdout), text(out.stderr), out.status.code().unwrap_or(-1))
+    }
+
+    #[test]
+    fn a_line_that_is_not_understood_ends_with_64_and_says_why() {
+        for (args, why) in [
+            (&["ask"][..], "nobi ask: there is no text"),
+            (&["ask", "Migrate?", "--time", "5m"], "nobi ask: there is no --time"),
+            (&["notify", "Deploy", "done", "now"], "nobi notify: too many words"),
+        ] {
+            let (out, err, code) = nobi("nobi-hook", args);
+            assert_eq!((out.as_str(), code), ("", 64), "{args:?}");
+            assert!(err.starts_with(why) && err.ends_with("see nobi --help\n"), "{err}");
+        }
+    }
+
+    /// `if nobi aks "Migrate?"; then …` must not go on as after a yes.
+    #[cfg(unix)]
+    #[test]
+    fn called_nobi_it_takes_no_word_for_an_agents_event() {
+        for args in [&["aks", "Migrate?"][..], &["PreToolUse"], &["toggle", "now"], &["statusline"]] {
+            let (out, err, code) = nobi("nobi", args);
+            assert_eq!((out.as_str(), code), ("", 64), "{args:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn help_and_version_are_printed_and_nothing_is_asked_for() {
+        let (help, _, code) = nobi("nobi", &["ask", "--help"]);
+        assert!(code == 0 && help.contains("nobi ask QUESTION"), "{help}");
+        assert_eq!(nobi("nobi", &["--version"]).0, concat!("nobi ", env!("CARGO_PKG_VERSION"), "\n"));
+    }
+
+    #[test]
+    fn an_agent_finds_the_two_tools_and_the_server_ends_with_it() {
+        let input = concat!(
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+            "\n\nnot json\n",
+            r#"{"jsonrpc":"2.0","id":"two","method":"tools/list"}"#,
+            "\n",
+        );
+        let (out, code) = relay(&["mcp"], input.as_bytes());
+        assert_eq!(code, 0);
+        let lines: Vec<serde_json::Value> =
+            std::str::from_utf8(&out).unwrap().lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+        assert_eq!(lines.len(), 3, "one for each request, and one for what was none");
+        assert_eq!((&lines[0]["id"], &lines[0]["result"]["protocolVersion"]), (&1.into(), &"2025-06-18".into()));
+        assert_eq!(lines[1]["error"]["code"], -32700);
+        assert_eq!((&lines[2]["id"], &lines[2]["result"]["tools"][1]["name"]), (&"two".into(), &"notify".into()));
+    }
+}
+
 /// Whoever waits for the user's words goes with the session it was started for, however that ends.
 #[cfg(unix)]
 mod whoever_waits_for_words {
@@ -174,6 +241,10 @@ mod whoever_waits_for_words {
     fn takes_no_word_it_does_not_know() {
         for args in [&["words"][..], &["words", "../x"], &["words", "a", "1", "maybe"], &["words", "a", "x", "took"]] {
             assert_eq!(relay(args, b""), (Vec::new(), 0), "{args:?}");
+        }
+        // Figures are taken for the session they are of, and nothing is said to whoever brings them.
+        for figures in [&b""[..], b"not json", br#"{"session_id":"b","context_window":{"used_percentage":7}}"#] {
+            assert_eq!(relay(&["words", "a", "usage"], figures), (Vec::new(), 0));
         }
     }
 }

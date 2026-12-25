@@ -27,6 +27,14 @@ export interface ProjectPolicy {
   note: string;
 }
 
+/** A tool the user added on the page Agents: what it is called on the island, and the settings file with its hooks. */
+export interface OtherAgent {
+  name: string;
+  file: string;
+}
+/** How many of them there can be (settings.rs OTHER_AGENTS). */
+export const OTHER_AGENTS = 12;
+
 export interface Hotkeys {
   toggle: string;
   deny: string;
@@ -43,6 +51,8 @@ export interface Hotkeys {
   stop: string;
   /** Send the desktop mascot away, or call it back. */
   mascot: string;
+  /** Open the assistant to start an agent. */
+  launch: string;
 }
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
@@ -204,6 +214,8 @@ export interface Settings {
   // Claude Code
   hooksInstalled: boolean;
   hookEvents: string[];
+  /** Tools with Claude Code's hooks that Nobi has no name for (agent_hooks.rs `Tool`). */
+  otherAgents: OtherAgent[];
   /** Answer Claude's questions and approve its plans on the island. */
   islandQuestions: boolean;
   // Safety
@@ -367,7 +379,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weatherTimes: [],
   weatherPlaces: [],
   weatherAir: false,
-  assistantTarget: "chatgpt",
+  assistantTarget: "code",
   assistantUseApps: true,
   focusMinutes: 25,
   focusHush: true,
@@ -381,6 +393,7 @@ export const DEFAULT_SETTINGS: Settings = {
   search: "google",
   hooksInstalled: false,
   hookEvents: [...DEFAULT_EVENTS],
+  otherAgents: [],
   islandQuestions: true,
   holdMs: 1200,
   holdCriticalMs: 2400,
@@ -415,7 +428,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

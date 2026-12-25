@@ -1,6 +1,4 @@
-// The night Nobi keeps watch in: a violet sky, stars and a full moon. Its
-// pictures share it: the app's icon (app-icon.ts), the installers'
-// (installer-art.ts) and the website's link preview (social.ts).
+// The night on the app's icon (app-icon.ts): stars and a full moon; and gradients in one line for whoever draws.
 
 const TAU = Math.PI * 2;
 
@@ -16,17 +14,6 @@ export function radial(ctx: CanvasRenderingContext2D, x: number, y: number, r0: 
   const g = ctx.createRadialGradient(x, y, r0, x, y, r1);
   for (const [at, color] of stops) g.addColorStop(at, color);
   return g;
-}
-
-const NIGHT: Stops = [[0, "#4b39c4"], [0.5, "#2a1d78"], [1, "#100829"]];
-
-/** The sky of a w × h picture: violet above, deep blue below, a breath of teal in the first corner. */
-export function sky(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  ctx.fillStyle = linear(ctx, w * 0.15, 0, w * 0.75, h, NIGHT);
-  ctx.fillRect(0, 0, w, h);
-  const reach = Math.min(w, h) * 0.95;
-  ctx.fillStyle = radial(ctx, w * 0.02, h * 0.02, 0, reach, [[0, "rgba(74, 206, 224, 0.4)"], [1, "rgba(74, 206, 224, 0)"]]);
-  ctx.fillRect(0, 0, w, h);
 }
 
 export function stars(ctx: CanvasRenderingContext2D, list: readonly (readonly [x: number, y: number, r: number, alpha: number])[]): void {

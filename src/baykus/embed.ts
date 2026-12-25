@@ -16,6 +16,8 @@ export interface EmbeddedMascot {
   /** What it wears, null for nothing. It hops on and off; called right after `mountMascot` it is on from the start. */
   setOutfit(outfit: Outfit | null): void;
   emote(emote: OwlEmote): void;
+  /** Where it looks, −1 to 1 to the right and up, whatever the pointer does; null: after the pointer again. */
+  gaze(at: readonly [x: number, y: number] | null): void;
   wave(): void;
   poke(): void;
   /** One of the things only this mascot does (tricks.ts). */
@@ -56,6 +58,8 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
   let hurry = () => {};
   let visible = true;
   let alive = true;
+  /** It looks at something of the page's own. */
+  let minds = false;
 
   function paint() {
     const w = host.clientWidth;
@@ -112,6 +116,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
   }
 
   function look(event: PointerEvent) {
+    if (minds) return;
     const box = canvas.getBoundingClientRect();
     engine.lookX = Math.tanh((event.clientX - box.left - box.width / 2) / 260);
     engine.lookY = -Math.tanh((event.clientY - box.top - box.height / 2) / 200);
@@ -155,6 +160,11 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     emote(emote) {
       engine.triggerEmote(emote);
+      refresh();
+    },
+    gaze(at) {
+      minds = at !== null;
+      [engine.lookX, engine.lookY] = at ?? [0, 0];
       refresh();
     },
     wave() {

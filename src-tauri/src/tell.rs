@@ -241,10 +241,11 @@ pub fn put_back(session: &str, notes: Vec<Note>) {
 /// Codex and Qwen Code read why a call was refused and go on, and so do Codex and
 /// Copilot after one. Nobody's turn ends with a call that failed.
 pub fn ends(agent: &str, event: &str) -> bool {
+    let stops = crate::agents::stops(agent);
     match event {
-        "PostToolUse" => matches!(agent, "" | "Qwen" | "Gemini" | "OpenCode"),
+        "PostToolUse" => stops.after,
         "PostToolUseFailure" => false,
-        _ => matches!(agent, "" | "Gemini" | "Copilot" | "OpenCode"),
+        _ => stops.before,
     }
 }
 
@@ -266,7 +267,9 @@ pub fn stop_reason(agent: &str, event: &str) -> &'static str {
 /// anything read beside a call's result have to be told whose words these are.
 pub fn phrase(notes: &[Note], event: &str, agent: &str) -> String {
     let text = notes.iter().map(|note| note.text.as_str()).collect::<Vec<_>>().join("\n\n");
-    if agent == "OpenCode" || (event == "Stop" && !agent.is_empty()) {
+    // Nobi's plugins hand it over as what the user typed.
+    let typed = matches!(agent, "OpenCode" | "Kilo" | "MiMo" | "Pi");
+    if typed || (event == "Stop" && !agent.is_empty()) {
         return text;
     }
     say!(

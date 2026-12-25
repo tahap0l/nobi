@@ -10,17 +10,19 @@
 //!
 //! A message is sent once. It is good for a moment (`LASTS`): what has not begun by then never will, and the
 //! user, who is told so, can paste it without its coming twice.
+//!
+//! The same way goes what the user presses for on a session's page and only Claude Code itself can do (`Errand`).
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tokio::sync::{mpsc, oneshot, Semaphore};
 
 use crate::pipe::{self, Conn};
-use crate::{programs, tell};
+use crate::{programs, pulse, tell};
 
 /// What the relay says it is, in the place of a hook's event.
 pub const EVENT: &str = "Words";
@@ -56,18 +58,32 @@ pub enum News<'a> {
     Lost(&'a str, String),
 }
 
+/// What the mod does beside handing on words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Errand<'a> {
+    /// Compacts the conversation, as `/compact` does. Not under a turn: Claude Code won't.
+    Compact,
+    /// Ends the command of this name that the agent left running, without waking the agent.
+    Stop(&'a str),
+}
+
+/// The first of the mods that can be asked for anything but words (`KNOWS` in register.js).
+const RUNS_ERRANDS: u64 = 2;
+
 struct Listener {
     number: u64,
     session: String,
+    /// Which mod it is; one that doesn't say is the first.
+    knows: u64,
     /// The processes above it, nearest first.
     above: Vec<(u32, String)>,
     tx: mpsc::UnboundedSender<(u64, String)>,
 }
 
-/// A message on its way.
+/// A message on its way, or an errand, which has no text.
 struct Sent {
     session: String,
-    text: String,
+    text: Option<String>,
     came: oneshot::Sender<Came>,
 }
 
@@ -121,7 +137,7 @@ pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, 
         return;
     }
     let Ok(_place) = PLACES.try_acquire() else { return };
-    let (number, mut words) = listen(session, above);
+    let (number, mut words) = listen(session, above, says["nobi_mod"].as_u64().unwrap_or(1));
     if hears(session) {
         tell(News::Listens(session));
     }
@@ -144,13 +160,13 @@ pub(crate) async fn serve<C: Conn>(pipe: &mut C, says: &Value, above: Vec<(u32, 
 }
 
 /// Adds a listener. The one the same process had for this session before is over: a mod that was loaded anew.
-fn listen(session: &str, above: Vec<(u32, String)>) -> (u64, mpsc::UnboundedReceiver<(u64, String)>) {
+fn listen(session: &str, above: Vec<(u32, String)>, knows: u64) -> (u64, mpsc::UnboundedReceiver<(u64, String)>) {
     let (tx, rx) = mpsc::unbounded_channel();
     let number = NEXT.fetch_add(1, Ordering::Relaxed);
     let mut all = listeners();
     let boss = |above: &[(u32, String)]| above.first().map(|(pid, _)| *pid);
     all.retain(|other| other.session != session || boss(&other.above) != boss(&above));
-    all.push(Listener { number, session: session.to_string(), above, tx });
+    all.push(Listener { number, session: session.to_string(), knows, above, tx });
     (number, rx)
 }
 
@@ -159,10 +175,22 @@ pub fn over() {
     listeners().clear();
 }
 
+/// The listener for the session whose word counts, and what `look` makes of it.
+fn with_listener<T>(session: &str, look: impl FnOnce(&Listener) -> T) -> Option<T> {
+    let agent = programs::agent_of(session)?;
+    let all = listeners();
+    let mut its = all.iter().rev().filter(|listener| listener.session == session);
+    its.find(|listener| is_from(&listener.above, agent)).map(look)
+}
+
 /// Whether somebody listens for the session whose word counts.
 pub fn hears(session: &str) -> bool {
-    let Some(agent) = programs::agent_of(session) else { return false };
-    listeners().iter().any(|listener| listener.session == session && is_from(&listener.above, agent))
+    with_listener(session, |_| ()).is_some()
+}
+
+/// Whether that somebody runs errands as well.
+pub fn runs_errands(session: &str) -> bool {
+    with_listener(session, |listener| listener.knows >= RUNS_ERRANDS) == Some(true)
 }
 
 /// Whoever waits to hear what came of a message hears it; the message, if somebody did.
@@ -170,7 +198,7 @@ fn settle(number: u64, is_it: impl FnOnce(&Sent) -> bool, came: Came) -> Option<
     let mut all = sent();
     let sent = all.get(&number).is_some_and(is_it).then(|| all.remove(&number)).flatten()?;
     let _ = sent.came.send(came);
-    Some(sent.text)
+    sent.text
 }
 
 /// The same from the session's mod, which may have to take it back: the text, if a message that counted as
@@ -193,31 +221,85 @@ pub async fn say(session: &str, text: &str) -> Came {
     if text.trim_start().starts_with('/') {
         return Came::Nobody;
     }
-    let (number, proof) = {
-        let Some(agent) = programs::agent_of(session) else { return Came::Nobody };
-        let all = listeners();
-        let mut its = all.iter().rev().filter(|listener| listener.session == session);
-        let Some(to) = its.find(|listener| is_from(&listener.above, agent)) else { return Came::Nobody };
-        let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        let (came, proof) = oneshot::channel();
-        sent().insert(number, Sent { session: session.to_string(), text: text.to_string(), came });
-        let until = crate::audit::now_ms() + LASTS.as_millis() as u64;
-        if to.tx.send((number, json!({ "say": text, "id": number, "until": until }).to_string())).is_err() {
-            sent().remove(&number);
-            return Came::Nobody;
+    send(session, json!({ "say": text }), Some(text), 1).await
+}
+
+/// Has the session's mod do what the user pressed for. `Took`: it has begun, or is done.
+pub async fn ask(session: &str, errand: Errand<'_>) -> Came {
+    let line = match errand {
+        Errand::Compact => json!({ "do": "compact" }),
+        Errand::Stop(task) => {
+            stopped().push_back((session.to_string(), task.to_string(), Instant::now()));
+            json!({ "do": "stop", "task": task })
         }
-        (number, proof)
     };
-    let came = tokio::time::timeout(PROOF, proof).await;
+    send(session, line, None, RUNS_ERRANDS).await
+}
+
+/// The commands that were to end so, not long ago: session, name, when.
+static STOPPED: Mutex<VecDeque<(String, String, Instant)>> = Mutex::new(VecDeque::new());
+/// Claude Code tells of one within moments.
+const TELLS_OF_IT: Duration = Duration::from_secs(20);
+
+fn stopped() -> MutexGuard<'static, VecDeque<(String, String, Instant)>> {
+    let mut all = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
+    all.retain(|(.., at)| at.elapsed() < TELLS_OF_IT);
+    all
+}
+
+/// Whether an event tells of an errand of ours. Claude Code runs its hooks for the end of a command as if its agent had
+/// ended it, and a turn would seem to begin with that and never be over.
+pub fn is_errand(event: &Value) -> bool {
+    let of = |key: &str| event[key].as_str().unwrap_or_default();
+    let (session, task) = (of("session_id"), event["tool_input"]["task_id"].as_str().unwrap_or_default());
+    of("tool_name") == "TaskStop" && stopped().iter().any(|(whose, its, _)| whose == session && its == task)
+}
+
+/// `line` with its number and its time, to a mod that `knows` as much.
+async fn send(session: &str, mut line: Value, text: Option<&str>, knows: u64) -> Came {
+    let number = NEXT.fetch_add(1, Ordering::Relaxed);
+    let (came, proof) = oneshot::channel();
+    sent().insert(number, Sent { session: session.to_string(), text: text.map(String::from), came });
+    let until = crate::audit::now_ms() + LASTS.as_millis() as u64;
+    (line["id"], line["until"]) = (json!(number), json!(until));
+    let went = with_listener(session, |to| to.knows >= knows && to.tx.send((number, line.to_string())).is_ok());
+    let came = match went {
+        Some(true) => tokio::time::timeout(PROOF, proof).await.ok().and_then(Result::ok).unwrap_or(Came::Unsaid),
+        _ => Came::Nobody,
+    };
     sent().remove(&number);
-    came.ok().and_then(Result::ok).unwrap_or(Came::Unsaid)
+    came
+}
+
+/// How long a session at work is taken at its last word on how full its context is.
+const FIGURES_KEEP: Duration = Duration::from_secs(10);
+
+/// Somebody looks: whoever is in the middle of a turn is asked how full its context is by now. It says so by
+/// itself as each turn ends, and its answer comes in as its status line's would.
+pub fn ask_for_figures<'a>(sessions: impl Iterator<Item = &'a str>) {
+    static ASKED: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex::default);
+    let mut asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+    asked.retain(|_, at| at.elapsed() < FIGURES_KEEP);
+    for session in sessions.filter(|session| pulse::says(session) == Some(pulse::Says::Busy)) {
+        if asked.contains_key(session) {
+            continue;
+        }
+        let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        let until = crate::audit::now_ms() + LASTS.as_millis() as u64;
+        let line = json!({ "do": "usage", "id": number, "until": until }).to_string();
+        let went = with_listener(session, |to| to.knows >= RUNS_ERRANDS && to.tx.send((number, line)).is_ok());
+        if went == Some(true) {
+            asked.insert(session.to_string(), Instant::now());
+        }
+    }
 }
 
 /// The session was asked `prompt`. If that is what the user has just written here, it has arrived.
 pub fn asked(session: &str, prompt: &str) {
     in_line().retain(|(_, its, text)| its != session || !is_same(text, prompt));
     let mut all = sent();
-    let number = all.iter().find(|(_, sent)| sent.session == session && is_same(&sent.text, prompt)).map(|(n, _)| *n);
+    let is_it = |sent: &Sent| sent.session == session && sent.text.as_ref().is_some_and(|text| is_same(text, prompt));
+    let number = all.iter().find(|(_, sent)| is_it(sent)).map(|(n, _)| *n);
     if let Some(sent) = number.and_then(|number| all.remove(&number)) {
         let _ = sent.came.send(Came::Took);
     }
@@ -247,8 +329,14 @@ mod tests {
 
     /// A relay of that session, started by process `pid`, and what it is sent.
     fn relay(session: &str, pid: u32) -> BufReader<DuplexStream> {
+        relay_of(session, pid, json!({}))
+    }
+
+    /// The same for a mod that says of itself what it `knows`.
+    fn relay_of(session: &str, pid: u32, knows: Value) -> BufReader<DuplexStream> {
         let (mut app, relay) = tokio::io::duplex(1 << 16);
-        let says = json!({ "hook_event_name": EVENT, "session_id": session });
+        let mut says = json!({ "hook_event_name": EVENT, "session_id": session });
+        says.as_object_mut().unwrap().extend(knows.as_object().unwrap().clone());
         tokio::spawn(async move { serve(&mut app, &says, above(pid), |_| {}).await });
         BufReader::new(relay)
     }
@@ -314,6 +402,48 @@ mod tests {
         // A command is the user's to type.
         assert_eq!(say(s, "/clear").await, Came::Nobody);
         programs::left(s);
+    }
+
+    #[tokio::test]
+    async fn what_only_claude_code_can_do_is_asked_of_a_mod_that_knows_how() {
+        let _alone = ONE_BY_ONE.lock().await;
+        let (s, old) = ("post-errand", "post-errand-old");
+        programs::runs_as(s, 4_100_000_031);
+        programs::runs_as(old, 4_100_000_032);
+        let mut new_one = relay_of(s, 4_100_000_031, json!({ "nobi_mod": 2 }));
+        let _old_one = relay(old, 4_100_000_032);
+        while !hears(s) || !hears(old) {
+            tokio::task::yield_now().await;
+        }
+        assert!(runs_errands(s) && !runs_errands(old));
+        assert_eq!(ask(old, Errand::Compact).await, Came::Nobody, "it would let the line lie");
+        for (errand, line_of) in [
+            (Errand::Compact, json!({ "do": "compact" })),
+            (Errand::Stop("bhf8vac8v"), json!({ "do": "stop", "task": "bhf8vac8v" })),
+        ] {
+            for (word, came) in [("took", Came::Took), ("dropped", Came::Unsaid)] {
+                let asked_for = tokio::spawn(async move { ask(s, errand).await });
+                let mut got = line(&mut new_one).await;
+                // A prompt that has no text is none of these.
+                asked(s, "");
+                assert!(!asked_for.is_finished());
+                report(s, 4_100_000_031, &got["id"], word).await;
+                assert_eq!(asked_for.await.unwrap(), came);
+                let fields = got.as_object_mut().unwrap();
+                assert!(fields.shift_remove("id").is_some() && fields.shift_remove("until").is_some());
+                assert_eq!(got, line_of);
+            }
+        }
+        assert!(sent().values().all(|sent| sent.session != s) && in_line().iter().all(|(_, its, _)| its != s));
+        // Its hooks tell of the end of the command, as if the agent had ended it.
+        let tells = |session: &str, tool: &str, task: &str| {
+            is_errand(&json!({ "session_id": session, "tool_name": tool, "tool_input": { "task_id": task } }))
+        };
+        assert!(tells(s, "TaskStop", "bhf8vac8v"));
+        assert!(!tells(s, "TaskStop", "another") && !tells(old, "TaskStop", "bhf8vac8v"), "the agent's own");
+        assert!(!tells(s, "TaskOutput", "bhf8vac8v") && !is_errand(&json!({ "hook_event_name": "Stop" })));
+        programs::left(s);
+        programs::left(old);
     }
 
     #[tokio::test]

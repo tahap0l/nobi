@@ -7,32 +7,88 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.6.5] - 2026-12-25
+
+Put agents to work from the island, see at a glance what they did and what they left running, and have your own
+scripts ask you there, too.
+
+### New
+
+- **Start an agent from the island.** Press `Ctrl+Alt+Shift+Space`, write what it is to do, press Enter: your terminal
+  opens with it, in the project you used last. Claude Code, Codex, Gemini CLI and twelve more can be started, whichever
+  are on your computer. Files go along: drop them on the box, or paste a picture.
+- **Each one gets a git worktree of its own,** so that three agents work on one project without treading on each other
+  or on you. One in which nothing came about goes by itself. **Remove worktree** asks before a file goes that is in no
+  commit, those git ignores among them, and **Restore** brings it back with them. Branches with commits stay.
+- **Fifteen more agents, twenty-four in all:** Kilo Code, MiMo Code, Pi, ZCode, CodeBuddy Code, Grok Build CLI, Kimi
+  Code, Mistral Vibe, Command Code, Goose, Qoder, Kiro, Devin CLI, Factory Droid and Auggie. **Settings → Agents** shows
+  the ones on your computer first, and [the guide](docs/install.md#other-agents-optional) how far Nobi reaches with
+  each. Any other tool with Claude Code's hooks can be connected by its name and its settings file.
+- **Your scripts can ask you something.** `nobi ask "Migrate production?" && ./migrate.sh` waits for your answer on the
+  island, `nobi notify` leaves a line there, and `nobi progress` one that fills up. Such a question has a card of its
+  own, so that nobody takes it for an agent's request, and an answer allows nothing in Nobi. Agents can ask that way,
+  too, over `nobi mcp`. [How to](docs/using.md#notices-and-questions-from-your-scripts)
+- **What a session left running** stands on its page: its servers and watchers, a link to the port they wait at, and
+  **Stop**, which doesn't wake the agent. In the list it says *Done · 1 still running*.
+- **How full the context is, and what is left of your plan,** for every Claude Code session and without a status line
+  (from Claude Code 2.1.287 on). From 60 % on **Compact** makes room with one press.
+- **The first start shows what Nobi is for** before it asks for anything: a request to practise on comes to the
+  island, and nothing runs, whatever you answer. The setup after it is one page instead of four steps. **Settings →
+  About → Setup wizard** opens it for everybody else.
+
+### Better
+
+- **A session's page answers at a glance** what the session is at or what came of it, whether it needs you, and what it
+  changed. The rest is quieter, or a press away.
+- **The lantern does the work.** The island opens in its mascot's light, near things first. The light points at what a
+  request is about, and closes on what will run while you hold **Hold · Allow**. A yes turns the button green, a no
+  stays pressed, before the card goes; your answer is sent as fast as ever.
+- **Less on a request's card:** no more lines that explain and warn on every one of them. A request you set aside runs
+  down along the edge of the folded island.
+- **One look throughout,** by day and by night, on the island, in the bubble and in the settings. Each page of the
+  settings has your mascot at its head.
+- **Connecting an agent leaves your settings file as it is:** a line for each hook goes behind yours, and your layout
+  and your comments stay.
+- **When a plan's limit is reached,** the island says when Claude Code goes on by itself: *Goes on by itself at 14:05*.
+- **Linux:** a card for HIGH or CRITICAL has **Answer in terminal** where Allow stands elsewhere.
+- **Pausing** has moved from the island's head into its own menu (a right click on it). The tray and **Settings →
+  General** have it as before.
+- **The website shows what Nobi does** instead of telling it: the real island answers a command, and a page puts Nobi
+  beside [four others](https://tahap0l.github.io/nobi/compare.html), with what they have and it hasn't.
+
 ### Fixed
 
-- **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
+- **An MCP server that became another one is noticed by what its file says.** A file that was changed to one just as
+  long, with its old time put back, passed for the one you had allowed.
+- **Deleting a folder that `.gitignore` takes something out of again** (`out/*`, then `!out/results/`) is held like any
+  other delete. Its name alone made it pass for a build's.
+- **A request's card that goes to another display,** because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way
   until the next window was moved.
-- **An export of the settings** no longer says where the island is on this desk, and a file that 4.6.4 exported no longer
-  moves it.
-- **The privacy policy** names what the Windows installer may download: WebView2, from Microsoft, where Windows
-  lacks it. It has always done so, and the policy didn't say it.
+- **Settings → General knows at once that an agent is connected.** It went on asking for one until you had been on
+  another page.
+- **Sessions of Grok Build, Devin and Cursor's app carry their own names.** They run the hooks in Claude Code's settings,
+  and came up as Claude Code's.
+- **The island no longer flashes up far too large** as it opens on a busy computer.
+- **macOS: the card for what plays goes on without a picture** when the system doesn't hand out the player's. It waited
+  for it, however long that took.
+- **Linux: Settings has the keyboard as it opens.** `Tab` and `Esc` went to whatever was behind it.
+- **Linux: the mascot on the folded island** is drawn for its size, not squeezed out of the large one, and as sharp as the
+  words beside it on a screen of twice the scale. The light has no steps in it.
+- **An export of the settings** no longer says where the island is on this desk, and one from 4.6.4 no longer moves it.
+- **The privacy policy** names what the Windows installer may download, as it always has: WebView2, from Microsoft,
+  where Windows lacks it.
 
 ### Removed
 
-- **The voice commands**: holding `Ctrl+Alt+V` to say “stop”, “deny” or “what's it doing?”. If you want to talk, talk with
-  the mascot: press the wave in its bubble (Windows and macOS). It answers, sets timers, opens programs and more, but
-  answers no request and stops no agent: for that there are the buttons and the shortcuts under **Settings →
-  Shortcuts**, *Stop the agents* and *Deny the request* among them. The island's microphone is gone with them. On
-  Linux, where the mascot can't be talked with yet, Nobi listens to nothing now.
-- **`Ctrl+Alt+V` is free again**, for other programs or, if you set it there, to begin and end a talk with the mascot. A
-  key that you bound to `nobi listen` on Wayland now only opens the island.
-- **The 80 MB they had downloaded** are deleted by themselves at the first start. Your settings stay as they are.
-- **The code signing policy** and its page on the website. They spoke of signed Windows installers, and there never
-  was one: releases go out without a code signature, as before. The guide says [how to check a
+- **The voice commands,** where you held `Ctrl+Alt+V` and said “stop”, “deny” or “what's it doing?”. The key is free
+  again, and the 80 MB they had downloaded are deleted at the first start. To stop an agent or deny a request there are
+  the buttons and **Settings → Shortcuts**; to talk, press the wave in your mascot's bubble (Windows and macOS). On
+  Linux, Nobi listens to nothing any more.
+- **The code signing policy,** and the line about the Microsoft Store in **Settings → About** on Windows. Nobi's
+  installers never had a code signing certificate, nor was it ever in the Store. The guide says [how to check a
   download](docs/install.md#2-download-and-verify).
-- **Windows: the line about the Microsoft Store** in **Settings → About**. Nobi was never there, and the way to it goes
-  from the repository.
 
 ## [4.6.4] - 2026-12-25
 
@@ -566,9 +622,10 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.4...HEAD
-[4.6.4]: https://github.com/tahap0l/nobi/compare/v4.6.3...v4.6.4
-[4.6.3]: https://github.com/tahap0l/nobi/compare/v4.6.2...v4.6.3
-[4.6.2]: https://github.com/tahap0l/nobi/compare/v4.6.1...v4.6.2
-[4.6.1]: https://github.com/tahap0l/nobi/compare/696cc627b25e...v4.6.1
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.5...HEAD
+[4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5
+[4.6.4]: https://github.com/tahap0l/nobi/compare/86721e272ffd...v4.6.4
+[4.6.3]: https://github.com/tahap0l/nobi/compare/6b3198061c6b...86721e272ffd
+[4.6.2]: https://github.com/tahap0l/nobi/compare/6571013bffd3...6b3198061c6b
+[4.6.1]: https://github.com/tahap0l/nobi/compare/696cc627b25e...6571013bffd3
 [4.6.0]: https://github.com/tahap0l/nobi/commit/696cc627b25e01ad241348e9eddabb3e3ccab424

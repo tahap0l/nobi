@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -52,16 +52,36 @@ commands.allow = [
   "reposition",
   "open_folder",
   "open_changed_file",
+  "launch_agents",
+  "launch_place",
   "launch_session",
   "launch_pick_folder",
+  "launch_files",
+  "launch_files_pick",
+  "launch_files_paste",
+  "launch_files_drop",
+  # The worktrees Nobi made for them: it gives back no other.
+  "worktree_of",
+  "worktree_look",
+  "worktree_give_back",
+  "worktree_keep",
   "focus_session",
   "session_tell",
   "session_untell",
   "session_shut",
+  "session_compacts",
+  "session_compact",
   "session_stop",
+  # What a session left running: to see it, to open its page, to have it end.
+  "sessions_left",
+  "session_left_open",
+  "session_left_stop",
   "text_fine",
   "open_settings_window",
   "settings_soon",
+  "first_request",
+  "first_seen",
+  "welcoming",
   "alive",
   "approval_ack",
   "approval_shown",
@@ -117,6 +137,10 @@ commands.allow = [
   "shelf_put_away",
   "shelf_ask",
   "shelf_drag",
+  # What scripts and agents say there, and the answer to what they ask (said.rs).
+  "said_now",
+  "said_answer",
+  "said_away",
   # The computer's own controls, and staying awake.
   "controls",
   "control",
@@ -140,13 +164,15 @@ commands.allow = [
   "custom_sounds",
   "speech_voices",
   "speech_say",
+  # How `nobi` is called from a script, and the link for it (command.rs).
+  "command_how",
+  "command_link",
   "live_sign_in",
   "live_sign_in_stop",
   "live_signing",
   "live_standing",
   "live_forget",
   "live_begin",
-  "practice",
   "hotkeys_status",
   "open_location",
   "undo_list",
@@ -182,6 +208,7 @@ commands.allow = [
   "agent_hooks_status",
   "agent_hooks_preview",
   "agent_hooks_apply",
+  "agent_file_pick",
   "rules_test",
   "rule_pattern_check",
   "rule_suggestions",

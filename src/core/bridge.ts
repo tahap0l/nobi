@@ -5,11 +5,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
+import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
 import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
+import type { Said, SaidAnswer } from "./said";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { LiveSigning, LiveStanding, Way } from "./live";
@@ -89,6 +91,10 @@ export interface BootInfo {
    * after the move. Settings says so until they are connected again.
    */
   agentsLost: AgentProvider[];
+  /** Nobody has used Nobi here before: the island shows what it is for (first.ts). */
+  firstStart: boolean;
+  /** Spoken commands were in use here until this start (leftover.rs). */
+  voiceGone?: boolean;
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
   /** How the island sits in its window; `island-at` tells of another place. */
@@ -127,8 +133,8 @@ export interface BootInfo {
   hooks?: HookConnections;
 }
 
-/** Which agents are connected to Nobi right now (lib.rs `HookConnections`). */
-export interface HookConnections {
+/** Which agents are connected to Nobi right now (lib.rs `HookConnections`): of those that came later only the ones that are. */
+export interface HookConnections extends Partial<Record<AgentProvider, boolean>> {
   claude: boolean;
   codex: boolean;
   cursor: boolean;
@@ -182,9 +188,23 @@ export interface HookPreview {
   settingsPath: string;
   /** Hand back to hooksApply so only the reviewed diff is ever written. */
   fingerprint: string;
+  /** So many hooks come to a file that had none of Nobi's; 0 for any other change. */
+  hooks: number;
+  /** Nobi's plugin for Claude Code comes with them. */
+  plugin: boolean;
+  /** The file is Nobi's alone. */
+  ownFile: boolean;
+  /** Whatever in the file isn't Nobi's stays as it is. */
+  kept: boolean;
 }
 
-export type AgentProvider = "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode";
+/** The agents that Nobi knows by name (agent_hooks/table.rs). */
+export type KnownAgent =
+  | "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode"
+  | "kilo" | "mimo" | "pi" | "grok" | "codebuddy" | "zcode" | "kimi" | "vibe" | "commandcode" | "goose"
+  | "qoder" | "kiro" | "devin" | "droid" | "auggie";
+/** …or a tool of the user's own, by the name they gave it (`Settings.otherAgents`). */
+export type AgentProvider = KnownAgent | `other:${string}`;
 
 export interface AgentHookStatus {
   provider: AgentProvider;
@@ -1081,7 +1101,7 @@ export const Bridge = {
   buddyResetPosition: () => call<void>("buddy_reset_position"),
   /** While a mascot's size slider is dragged: it shows the size at once; the settings follow when the slider rests. */
   tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
-  /** Settings' welcome is open: the mascot stays off the desktop until it is over. */
+  /** Nobi is being met, on the island or in the setup: the mascot stays off the desktop until that is over. */
   welcoming: (on: boolean) => call<void>("welcoming", { on }),
   /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
   buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
@@ -1238,8 +1258,8 @@ export const Bridge = {
   closeSettingsWindow: () => call<void>("close_settings_window"),
   /** Whether the settings window is on screen (null outside the app). */
   settingsVisible: () => call<boolean>("settings_visible"),
-  /** The settings page has drawn itself: whoever has been waiting for the window sees it now. */
-  settingsReady: () => call<void>("settings_ready"),
+  /** The settings page has drawn itself: whoever has been waiting for the window sees it now. `setup`: with the setup over it. */
+  settingsReady: (setup: boolean) => call<void>("settings_ready", { setup }),
 
   /** Writes to nobi.log in Nobi's data folder, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
@@ -1380,6 +1400,32 @@ export interface StandingSession {
   since: number | null;
 }
 
+/** A session somebody looks at, for what it left running (running.rs). */
+export interface LookAt {
+  session: string;
+  /** What its agent says it has in the back; null from one that doesn't say. */
+  tasks: { id: string; command: string }[] | null;
+  /** Its turn is over. */
+  over: boolean;
+}
+
+/** A command or a server that goes on after its agent's turn. */
+export interface Left {
+  /** Stands for its process; 0 where only the agent knows of it. */
+  id: number;
+  /** What the agent calls it, "" for what it doesn't know of. */
+  task: string;
+  command: string;
+  /** Those that `localhost` leads to, the smallest first. */
+  ports: number[];
+  /** When it began, in ms; 0: nobody knows. */
+  since: number;
+  /** It can be ended from here. */
+  stop: boolean;
+}
+
+export type CompactWay = "asks" | "types" | "copies";
+
 export const IslandBridge = {
   /** The sessions that run already; of `known`, which still do. */
   sessionsStanding: (known: { id: string; pid: number; at: number }[]) =>
@@ -1395,11 +1441,29 @@ export const IslandBridge = {
   shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
+  /** The agents on this computer that can be started from here. */
+  launchAgents: () => call<LaunchAgent[]>("launch_agents"),
+  /** What a worktree of the project in `folder` would begin with; null where there can be none. */
+  launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /**
-   * Opens the user's terminal in `folder` with Claude Code, `prompt` its first
-   * message when there is one. Rejects with a sentence to show.
+   * Opens the user's terminal with an agent, the prompt its first message when there is one, and says the name of
+   * the worktree it got. Rejects with a sentence to show.
    */
-  launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
+  launchSession: (wish: LaunchWish) => callOrThrow<{ tree: string | null }>("launch_session", { wish }),
+  /** The launcher is open now, or no longer: what is dropped on the island goes along with the message. Says what lies there. */
+  launchFiles: (open: boolean) => call<LaunchFile[]>("launch_files", { open }),
+  launchFilesPick: () => call<void>("launch_files_pick"),
+  /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
+  launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
+  launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** The worktree of Nobi's that a session's folder is in. */
+  worktreeOf: (folder: string) => call<Worktree>("worktree_of", { folder }),
+  /** What is in it that nothing else has: files in no commit, and commits on no other branch. */
+  worktreeLook: (path: string) => call<{ files: number; commits: number }>("worktree_look", { path }),
+  /** Takes one away; `sure`: the user has said yes to what goes with it (`GivenBack.print`). Rejects with a sentence to show. */
+  worktreeGiveBack: (path: string, sure?: string) => callOrThrow<GivenBack>("worktree_give_back", { path, sure }),
+  /** One that was to go once nobody works in it stays after all. */
+  worktreeKeep: (path: string) => call<void>("worktree_keep", { path }),
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by); or it stands in the terminal's own box
@@ -1414,6 +1478,21 @@ export const IslandBridge = {
    * undefined where there is no Rust to ask.
    */
   sessionShut: async (session: string) => (IS_TAURI ? call<"renew" | "reload" | "restart">("session_shut", { session }) : undefined),
+  /** What each of these sessions left running, in their order; null where there is no Rust to ask. */
+  sessionsLeft: (sessions: LookAt[]) => call<Left[][]>("sessions_left", { sessions }),
+  /** Opens the port of something a session left running in the browser; false when nothing listens there any more. */
+  sessionLeftOpen: (session: string, id: number, port: number) =>
+    call<boolean>("session_left_open", { session, id, port }),
+  /** Ends it, and waits a few seconds for what comes of that. */
+  sessionLeftStop: (session: string, left: Left) =>
+    call<End>("session_left_stop", { session, id: left.id, task: left.task }),
+  /**
+   * Which way "Compact" goes for a session: its agent does it at once, it is typed into the terminal, or the
+   * user pastes the command there. Undefined where there is no Rust to ask.
+   */
+  sessionCompacts: async (session: string) => (IS_TAURI ? call<CompactWay>("session_compacts", { session }) : undefined),
+  /** `stands`: the command may stand in the terminal's box, not sent. `no`: it is the user's to type. */
+  sessionCompact: (session: string) => call<"began" | "stands" | "no">("session_compact", { session }),
   /** Takes back a message its agent hasn't read; false when it has. */
   sessionUntell: (session: string, id: number) => call<boolean>("session_untell", { session, id }),
   /** A text that gives agents orders is fine: no session is held to it any more. */
@@ -1434,6 +1513,16 @@ export const IslandBridge = {
    * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
+  /** The first start's request, which nobody made (practice.rs). Resolves once it is over; rejects when it can't come now. */
+  firstRequest: () => callOrThrow<void>("first_request"),
+  /** It has been seen, or an agent's own came first: it never comes again. */
+  firstSeen: () => call<void>("first_seen"),
+  // What scripts and agents say (src-tauri/src/said.rs); `said` tells of every change.
+  saidNow: () => call<Said[]>("said_now"),
+  /** The user's answer. False: the question no longer waits. */
+  saidAnswer: (id: number, answer: SaidAnswer) => call<boolean>("said_answer", { id, answer }),
+  /** Puts a line away, or a question without an answer. */
+  saidAway: (id: number) => call<void>("said_away", { id }),
   /** This page is there and works: the answer to `alive`, asked when a request was not taken (revive.rs). */
   alive: () => call<void>("alive"),
   /**

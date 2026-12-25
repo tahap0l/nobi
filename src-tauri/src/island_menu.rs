@@ -80,6 +80,8 @@ fn entries(s: &Settings, now: &Now, mascot: Vec<Entry>) -> Vec<Entry> {
     menu.push(Entry::Line);
     menu.push(Entry::More(pick("Mascot", "Maskot").into(), mascot));
     menu.push(item("settings", pick("Settings…", "Ayarlar…")));
+    // As in the tray, which not every desktop has.
+    menu.push(item("pause", pick("Pause / resume", "Duraklat / devam et")));
     menu
 }
 
@@ -124,6 +126,9 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
             // The page opens it, folds it, or has it step aside until the pointer has been away.
             "open" | "fold" | "away" => {
                 let _ = app.emit_to(island::WINDOW_LABEL, "island-do", what);
+            }
+            "pause" => {
+                let _ = app.emit_to(island::WINDOW_LABEL, "tray", what);
             }
             _ => {}
         },

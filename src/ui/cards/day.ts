@@ -178,6 +178,8 @@ export function buildDay(addCalendar: () => void): Card {
   const back = h("button", { type: "button", class: "day-act", text: t("w.today"), onclick: () => go(dayKey(new Date())) });
   const head = h("div", { class: "day-head" }, line.pieces, says, undo, move, back);
   const list = h("ul", { class: "agenda-list" });
+  const goesOn = () => list.classList.toggle("goes-on", list.scrollHeight - list.clientHeight - list.scrollTop > 4);
+  list.addEventListener("scroll", goesOn, { passive: true });
   const top = h("div", { class: "day-top" }, strip, line.form);
   const el = h("div", { class: "day" }, top, head, list);
 
@@ -347,6 +349,9 @@ export function buildDay(addCalendar: () => void): Card {
         first ? h("span", { class: "agenda-first", text: t("w.day.first", { what: `${momentName(first.date, first.time, now)} · ${first.text}` }) }) : null)]),
       ...after.flatMap((later) => [heading(later.day, now), ...later.entries.map(draws(later.day))]),
     ]));
+    // Whole rows, two of them or three; what is below those shows as a fade.
+    el.classList.toggle("three", !wide && rows.length > 2);
+    window.requestAnimationFrame?.(goesOn);
   }
 
   /** A day's name above its rows, and how far off it is; today's and tomorrow's have the date there. */

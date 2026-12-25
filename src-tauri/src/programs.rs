@@ -29,6 +29,8 @@ mod here;
 #[cfg(windows)]
 #[path = "programs/win.rs"]
 mod here;
+mod ports;
+pub mod running;
 
 /// What a process is, as far as its row goes.
 #[derive(Clone, Debug, PartialEq)]
@@ -335,6 +337,41 @@ fn arguments(pid: u32) -> Vec<String> {
     system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), false, wanted);
     let args = system.process(pid).map(|p| p.cmd().iter().map(|arg| arg.to_string_lossy().into_owned()).collect());
     args.unwrap_or_default()
+}
+
+/// The programs that work in `folder` or below it, by the names people know: whoever wants to take the folder away asks
+/// first. `shells`: and those that only stand there. None where the system doesn't say. Goes through all processes:
+/// beside the main thread.
+pub fn inside(folder: &std::path::Path, shells: bool) -> Option<Vec<(u32, String)>> {
+    // A link on the way there isn't on the system's own.
+    let real = std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+    let plain = |path: &std::path::Path| path.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    let (folder, real) = (std::path::PathBuf::from(plain(folder)), std::path::PathBuf::from(plain(&real)));
+    let mut system = System::new().ok()?;
+    let wanted = ProcessRefreshKind::nothing().with_cwd(UpdateKind::Always).with_cmd(UpdateKind::Always);
+    system.refresh_processes_specifics(ProcessesToUpdate::All, false, wanted.without_tasks());
+    let mut found = Vec::new();
+    for (pid, process) in system.processes() {
+        let at = process.cwd().map(plain).map(std::path::PathBuf::from).unwrap_or_default();
+        if pid.as_u32() == std::process::id() || !(at.starts_with(&folder) || at.starts_with(&real)) {
+            continue;
+        }
+        let name = process.name().to_string_lossy().trim_end_matches(".exe").to_string();
+        let args: Vec<String> = process.cmd().iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
+        // It stays where the first session of all was started, and doesn't miss the folder.
+        if crate::codex::serves_all(&name, &args) {
+            continue;
+        }
+        let known = runs(&name, &args);
+        // `bash build.sh` is somebody's work, a shell that waits for the user isn't.
+        let only_stands = known.is_none() && SHELLS.contains(&name.to_ascii_lowercase().trim_start_matches('-'))
+            || matches!(name.as_str(), "conhost" | "OpenConsole" | "cmd" | "powershell");
+        if shells || !only_stands {
+            found.push((pid.as_u32(), known.unwrap_or(name)));
+        }
+    }
+    found.sort();
+    Some(found)
 }
 
 // ── The agents ───────────────────────────────────────────────────────────────
@@ -652,7 +689,7 @@ fn is_first(row: &Row, pid: u32) -> bool {
     matches!(row, Row::Job { pid: first, .. } if *first == pid)
 }
 
-/// The sampler goes once nobody has asked for a while.
+/// The sampler goes once nobody has asked for a while, and what `running` keeps.
 fn over_soon() {
     static WAITS: Mutex<bool> = Mutex::new(false);
     let mut waits = WAITS.lock().unwrap_or_else(PoisonError::into_inner);
@@ -666,8 +703,10 @@ fn over_soon() {
         let asked = sampler.as_ref().and_then(|sampler| sampler.watch.at);
         if asked.is_none_or(|at| at.elapsed() >= OVER) {
             *sampler = None;
-            *waits = false;
-            return;
+            if running::forget_after(OVER) {
+                *waits = false;
+                return;
+            }
         }
     });
     *waits = begun.is_ok();

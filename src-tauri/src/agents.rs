@@ -1,9 +1,10 @@
 //! What each agent can be made to do, and what to call the one that asks instead.
 //!
 //! An agent is named as its sessions are (`agent_name` in hook/src/main.rs): ""
-//! for Claude Code, "Codex", "Cursor", "Qwen", "Copilot", "OpenCode", "Gemini",
-//! and whatever a tool calls itself. What stands here about them was tried with
-//! the real thing (docs/install.md names the versions).
+//! for Claude Code, "Codex", "Cursor", … (`ROWS`), and whatever a tool calls itself.
+//! What stands here about them was tried with the real thing, or read in its maker's
+//! documents where a row says so (docs/install.md names the versions). The words for it
+//! are the relay's (hook/src/table.rs).
 
 use std::time::Duration;
 
@@ -37,27 +38,158 @@ pub enum Asks {
     No,
 }
 
+/// The ways there are to have a call asked about, best first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    Itself,
+    InItsWindow,
+    /// The island holds the call, else the agent asks in its own window.
+    HereElseItself,
+    /// The island holds the call. Nobody else could ask, but a plugin that says it can.
+    Here,
+    /// The island, where the agent was told not to ask: else it asks by itself about what
+    /// it takes for serious, and that would be two questions for one call.
+    HereWhereItDoesnt,
+    No,
+}
+
+/// Where "stop" ends an agent's turn. Elsewhere it is told to end it itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Stops {
+    /// With the answer to its request.
+    answered: bool,
+    /// With the word on a call it is about to make.
+    pub before: bool,
+    /// With the word after a call.
+    pub after: bool,
+}
+
+const EVERYWHERE: Stops = Stops { answered: true, before: true, after: true };
+const NOWHERE: Stops = Stops { answered: false, before: false, after: false };
+
+/// How Nobi hears that an agent asks its user itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tells {
+    /// By its request, which names the call.
+    Request,
+    /// By a notice that says that it asks, and not about what.
+    Notice,
+    /// By nothing.
+    Nothing,
+}
+
+/// An agent's part of it, by the name its sessions carry.
+struct Row {
+    name: &'static str,
+    /// What its connection calls it.
+    provider: Option<Provider>,
+    way: Way,
+    /// It asks the user itself about a call that nobody answered on the island.
+    asks_when_left: bool,
+    stops: Stops,
+    tells: Tells,
+}
+
+const fn row(name: &'static str, provider: Provider, way: Way, asks_when_left: bool, stops: Stops) -> Row {
+    Row { name, provider: Some(provider), way, asks_when_left, stops, tells: Tells::Request }
+}
+
+impl Row {
+    const fn tells(self, tells: Tells) -> Row {
+        Row { tells, ..self }
+    }
+}
+
+const ROWS: &[Row] = &[
+    Row { name: "", provider: None, way: Way::Itself, asks_when_left: true, stops: EVERYWHERE, tells: Tells::Request },
+    // Codex runs what it doesn't ask about in its sandbox, and asks again to leave it.
+    row("Codex", Provider::Codex, Way::HereWhereItDoesnt, false, NOWHERE),
+    row("Cursor", Provider::Cursor, Way::No, false, NOWHERE),
+    row("Gemini", Provider::Gemini, Way::InItsWindow, false, EVERYWHERE),
+    row("Qwen", Provider::Qwen, Way::HereElseItself, true, Stops { after: true, ..NOWHERE }),
+    row("Copilot", Provider::Copilot, Way::Here, false, Stops { after: false, ..EVERYWHERE }).tells(Tells::Notice),
+    row("Antigravity", Provider::Antigravity, Way::No, false, Stops { answered: true, ..NOWHERE }),
+    row("Amp", Provider::Amp, Way::No, false, Stops { answered: true, ..NOWHERE }),
+    row("OpenCode", Provider::Opencode, Way::Here, false, EVERYWHERE),
+    row("Kilo", Provider::Kilo, Way::Here, false, EVERYWHERE),
+    row("MiMo", Provider::Mimo, Way::Here, false, EVERYWHERE),
+    // It asks about nothing by itself.
+    row("Pi", Provider::Pi, Way::Here, false, EVERYWHERE),
+    row("Grok", Provider::Grok, Way::InItsWindow, true, EVERYWHERE).tells(Tells::Notice),
+    // Its own dialog runs no hook, but it can be had to show it.
+    row("CodeBuddy", Provider::Codebuddy, Way::HereElseItself, true, Stops { before: true, ..NOWHERE })
+        .tells(Tells::Notice),
+    row("ZCode", Provider::Zcode, Way::Itself, true, NOWHERE),
+    row("Kimi", Provider::Kimi, Way::HereWhereItDoesnt, false, NOWHERE),
+    row("Vibe", Provider::Vibe, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Notice),
+    row("Command Code", Provider::Commandcode, Way::HereWhereItDoesnt, false, Stops { after: true, ..NOWHERE })
+        .tells(Tells::Nothing),
+    row("Goose", Provider::Goose, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Nothing),
+    // By their makers' documents.
+    row("Qoder", Provider::Qoder, Way::HereElseItself, true, NOWHERE),
+    row("Kiro", Provider::Kiro, Way::No, true, NOWHERE),
+    row("Devin", Provider::Devin, Way::No, true, NOWHERE),
+    row("Droid", Provider::Droid, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Nothing),
+    row("Auggie", Provider::Auggie, Way::No, false, NOWHERE).tells(Tells::Nothing),
+];
+
+/// The names the agents' sessions carry.
+#[cfg(test)]
+pub fn names() -> impl Iterator<Item = &'static str> {
+    ROWS.iter().map(|row| row.name)
+}
+
+fn known(agent: &str) -> Option<&'static Row> {
+    ROWS.iter().find(|row| row.name == agent)
+}
+
+/// What the connection of the agent is called whose sessions carry this name: what the
+/// pages look up when it was heard from last.
+pub fn connection_of(agent: &str) -> String {
+    match known(agent) {
+        Some(Row { provider: Some(provider), .. }) => provider.name().into(),
+        Some(_) => "claude".into(),
+        None => agent.split(' ').next().unwrap_or_default().to_lowercase(),
+    }
+}
+
+/// What the sessions of a connection are called ("codex": "Codex"), for whoever has no session yet.
+pub fn name_of(connection: &str) -> &'static str {
+    let its = |row: &&Row| row.provider.is_some_and(|provider| provider.name() == connection);
+    ROWS.iter().find(its).map_or("Claude Code", |row| row.name)
+}
+
+/// How it is heard of that `agent` asks by itself.
+pub fn tells(agent: &str) -> Tells {
+    known(agent).map_or(Tells::Request, |row| row.tells)
+}
+
 /// How `agent` can be made to ask about a call of `level`. A hold on the island
 /// needs a platform that vouches for one: on Linux what is HIGH is decided by the
 /// agent's own question, or, where it has none, not at all.
 ///
-/// Codex runs what it doesn't ask about in its sandbox, and asks again to leave it:
-/// two questions for one command. So it is held only where it was told not to ask.
-///
 /// `can_ask`: its plugin says that it can be made to ask itself (OpenCode 2).
 pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bool) -> Asks {
+    let Some(row) = known(agent) else { return Asks::No };
+    if agent.is_empty() && entrypoint == DESKTOP {
+        return Asks::Here(DECISION_TIMEOUT);
+    }
     let here = level <= Level::Medium || inputguard::vouches_for_holds();
-    let patient = |provider| agent_hooks::patience(provider, "PreToolUse") >= WORTH_IT;
-    match agent {
-        "" if entrypoint == DESKTOP => Asks::Here(DECISION_TIMEOUT),
-        "" => Asks::Itself,
-        "Gemini" => Asks::InItsWindow,
-        "Qwen" if here && patient(Provider::Qwen) => Asks::Here(QWEN),
-        "Qwen" => Asks::InItsWindow,
-        "Codex" if here && mode != Mode::Asks && patient(Provider::Codex) => Asks::Here(DECISION_TIMEOUT),
-        "Copilot" | "OpenCode" if here => Asks::Here(DECISION_TIMEOUT),
-        "OpenCode" if can_ask => Asks::InItsWindow,
-        _ => Asks::No,
+    // A connection of theirs may be older than this.
+    let patient = || match row.provider {
+        Some(of @ (Provider::Qwen | Provider::Codex)) => agent_hooks::patience(of, "PreToolUse") >= WORTH_IT,
+        _ => true,
+    };
+    let time = if agent == "Qwen" { QWEN } else { DECISION_TIMEOUT };
+    match row.way {
+        Way::Itself => Asks::Itself,
+        Way::InItsWindow => Asks::InItsWindow,
+        Way::HereElseItself if here && patient() => Asks::Here(time),
+        Way::HereElseItself => Asks::InItsWindow,
+        Way::HereWhereItDoesnt if here && mode != Mode::Asks && patient() => Asks::Here(time),
+        Way::Here if here => Asks::Here(time),
+        Way::Here if can_ask => Asks::InItsWindow,
+        Way::Here | Way::HereWhereItDoesnt | Way::No => Asks::No,
     }
 }
 
@@ -73,7 +205,7 @@ pub fn patience(agent: &str) -> Option<Duration> {
 /// Whether the agent asks the user itself when the island gives no answer to a
 /// call it held. Codex, Copilot CLI and OpenCode would just make the call.
 pub fn asks_when_left(agent: &str) -> bool {
-    matches!(agent, "" | "Qwen")
+    known(agent).is_some_and(|row| row.asks_when_left)
 }
 
 /// Whether the agent makes the call when it is told to ask: Cursor, about a call to an MCP
@@ -85,7 +217,19 @@ pub fn passes_over_ask(agent: &str, tool: &str) -> bool {
 /// Whether "Deny and stop" can end the agent's turn. Codex and Qwen Code go on
 /// with the reason, and Cursor's permission answer has no field for it.
 pub fn can_stop(agent: &str) -> bool {
-    !matches!(agent, "Codex" | "Cursor" | "Qwen")
+    known(agent).is_none_or(|row| row.stops.answered)
+}
+
+/// Where a word ends the agent's turn (`tell.rs`).
+pub fn stops(agent: &str) -> Stops {
+    known(agent).map_or(NOWHERE, |row| row.stops)
+}
+
+/// The agents that Nobi knew first are said to ask in the terminal, where they live. Of the
+/// others some have a window of their own as well.
+fn has_a_window(agent: &str) -> bool {
+    let newer = ROWS.iter().skip_while(|row| row.name != "OpenCode").skip(1);
+    newer.into_iter().any(|row| row.name == agent)
 }
 
 /// The history's note when an agent was only denied, not stopped.
@@ -115,6 +259,9 @@ pub fn who_asks(agent: &str, host: &str) -> String {
         ("Cursor", _) => pick("Cursor asked the user itself", "Cursor kullanıcıya kendisi sordu").into(),
         (_, "app") => pick("the Claude app asked", "Claude uygulaması sordu").into(),
         ("", _) => pick("Claude Code asked in the terminal", "Claude Code terminalde sordu").into(),
+        _ if has_a_window(agent) => {
+            say!("{agent} asked in its own window", "{agent} kendi penceresinde sordu", agent = agent)
+        }
         _ => say!("{agent} asked in the terminal", "{agent} terminalde sordu", agent = agent),
     }
 }
@@ -190,6 +337,55 @@ mod tests {
         let itself = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::InItsWindow };
         assert_eq!(asks("OpenCode", "", Mode::Asks, Level::Critical, true), itself);
         assert_eq!(asks("Amp", "", Mode::Asks, Level::High, true), Asks::No);
+    }
+
+    #[test]
+    fn what_an_agent_asks_by_itself_is_not_always_heard_of() {
+        for notice in ["Copilot", "Grok", "CodeBuddy", "Vibe"] {
+            assert!(tells(notice) == Tells::Notice, "{notice}");
+        }
+        for silent in ["Command Code", "Goose", "Droid", "Auggie"] {
+            assert!(tells(silent) == Tells::Nothing, "{silent}");
+        }
+        for request in
+            ["", "Codex", "Qwen", "Gemini", "OpenCode", "Kilo", "Pi", "ZCode", "Kimi", "Qoder", "Kiro", "Devin"]
+        {
+            assert!(tells(request) == Tells::Request, "{request}");
+        }
+    }
+
+    /// Those that came after OpenCode.
+    #[test]
+    fn the_newer_agents_are_asked_in_the_way_each_of_them_has() {
+        let held = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::No };
+        let of = |agent: &str, mode| asks(agent, "", mode, Level::High, false);
+        for mode in [Mode::Asks, Mode::Auto, Mode::Never] {
+            assert_eq!(of("ZCode", mode), Asks::Itself);
+            assert_eq!(of("Grok", mode), Asks::InItsWindow);
+            for agent in ["CodeBuddy", "Qoder"] {
+                assert_eq!(of(agent, mode), if held == Asks::No { Asks::InItsWindow } else { held }, "{agent}");
+            }
+            for agent in ["Kilo", "MiMo", "Pi"] {
+                assert_eq!(of(agent, mode), held, "{agent}");
+            }
+            for agent in ["Kiro", "Devin", "Auggie"] {
+                assert_eq!(of(agent, mode), Asks::No, "{agent}");
+            }
+            // Asked by themselves where they ask: one question for one call.
+            for agent in ["Kimi", "Vibe", "Command Code", "Goose", "Droid"] {
+                assert_eq!(of(agent, mode), if mode == Mode::Asks { Asks::No } else { held }, "{agent}");
+            }
+        }
+        for (name, connection) in
+            [("", "claude"), ("Command Code", "commandcode"), ("MiMo", "mimo"), ("my-tool", "my-tool")]
+        {
+            assert_eq!(connection_of(name), connection);
+        }
+        // Whoever has a connection has a name for its sessions.
+        for provider in Provider::all() {
+            assert!(ROWS.iter().any(|row| row.provider == Some(provider)), "{provider:?}");
+        }
+        assert!(who_asks("ZCode", "terminal").contains("ZCode") && !who_asks("ZCode", "terminal").contains("terminal"));
     }
 
     #[test]

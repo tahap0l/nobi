@@ -1,8 +1,12 @@
 // The last turn's summary as text (core/session-summary.ts): only counts and a
 // duration, never a file name or a command, so it is safe in a notification.
 
+import { stillRunning } from "../core/left";
+import { stopSays } from "../core/plan-stop";
 import type { TurnSummary } from "../core/session-summary";
+import type { Session } from "../core/state";
 import { t } from "../i18n/island";
+import { hm } from "./limit-text";
 
 function took(ms: number): string {
   const m = Math.floor(ms / 60_000);
@@ -26,3 +30,19 @@ export function turnParts(s: TurnSummary): string[] {
 }
 
 export const turnLine = (s: TurnSummary): string => turnParts(s).join(" · ");
+
+/**
+ * A session whose turn is over, in one line: it is done, and so many things it left running aren't; a plan's limit holds
+ * it, and until when; or it failed.
+ */
+export function overLine(s: Session, now = Date.now()): string {
+  const { name, limit } = s;
+  if (limit) {
+    const says = stopSays(limit, now);
+    if (says === "enter") return t("fl.limitEnter", { name });
+    return says === "goesOn" && limit.at !== null ? t("fl.limitGoesOn", { name, at: hm(limit.at) }) : t("fl.rateLimit", { name });
+  }
+  if (s.state === "error" || s.state === "ratelimit") return t("fl.failed", { name });
+  const n = stillRunning(s);
+  return n ? t("fl.finishedLeft", { name, n }) : t("fl.finished", { name });
+}

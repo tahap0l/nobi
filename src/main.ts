@@ -11,22 +11,27 @@ import "./ui/cards/controls.css";
 import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
+import "./ui/session.css";
+import "./ui/said.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
 import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
+import { First } from "./core/first";
 import { Murmur } from "./core/murmur";
 import { Sound } from "./core/sound";
 import { markNewsSeen } from "./core/news";
+import type { WorktreeLeft } from "./core/launcher";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
-import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
+import { colon, dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
 import type { Below } from "./island/way";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
+import { hearSaid } from "./island/said";
 import { restoreSessions } from "./island/standing";
 import { room } from "./ui/cards/system-parts";
 
@@ -54,8 +59,13 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
     State.version = boot.version;
-    // Whoever meets Nobi for the first time has no news to be told.
-    if (!boot.settings.onboarded) markNewsSeen();
+    First.start(boot.firstStart, boot.settings.onboarded);
+    if (!boot.settings.onboarded) {
+      // Whoever meets Nobi for the first time has no news to be told.
+      markNewsSeen();
+      // They have met before, and left the setup alone: the mascot doesn't wait for it any more.
+      if (!First.due) void Bridge.welcoming(false);
+    }
     setSystemLang(boot.systemLang);
     setPlatform(boot.platform, boot.wayland);
     // Where the click guard cannot vouch for a hold (Linux), HIGH and
@@ -64,6 +74,7 @@ async function main() {
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
     State.hooksOld = boot.hooksOld;
+    State.voiceGone = !!boot.voiceGone;
     if (boot.seat) island.sits(boot.seat);
     // A page that loads anew is on watch, whatever the one before it was.
     void Bridge.islandPaused(State.paused);
@@ -126,6 +137,13 @@ async function main() {
   // A file is held over Nobi, or has come: the bubble has it now (given.rs).
   await onEvent<boolean>("file-near", (near) => island.reach(near));
   await onEvent<null>("file-taken", () => island.collapse());
+
+  // A worktree that was to go once nobody works in it has gone, or stays after all.
+  await onEvent<WorktreeLeft>("worktree-left", (tree) => {
+    const { name, gone, branch, commits } = tree;
+    if (!gone) island.says(t("fl.treeStays", { name }), "warn");
+    else island.says(branch ? name + colon() + t("wt.branchStays", { branch, n: commits }) : t("fl.treeGone", { name }), "ok");
+  });
 
   await onEvent<null>("screen-changed", () => void Bridge.reposition());
 
@@ -194,6 +212,8 @@ async function main() {
   if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
   if (IS_TAURI) void restoreSessions();
+  // What scripts and agents say and ask (`nobi notify`, `nobi ask`).
+  await hearSaid(island);
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
   if (boot?.hooksLost) window.setTimeout(() => island.says(t("fl.hooksLost"), "warn"), 4500);
@@ -208,9 +228,9 @@ async function main() {
   } else {
     // Requests still waiting when the island (re)loaded come back first, without
     // the greeting: Claude Code is waiting on them. So does a card whose
-    // hook event came in while the island booted: the greeting would fold it away.
+    // hook event came in while the island booted, and a script's question: the greeting would fold it away.
     const restored = IS_TAURI ? await restorePending(island) : 0;
-    if (!restored && !State.approvals.length) island.launch();
+    if (!restored && !State.approvals.length && !State.waitingAsk) island.launch();
   }
 
   if (!IS_TAURI) {

@@ -1,9 +1,8 @@
 // Renders the pictures of the README and the guides from a running dev server
 // with headless Microsoft Edge (or any Chromium-based browser), in English and
 // Turkish, by night and by day, into docs/media/<lang>/<name>.webp and
-// <name>-day.webp (one marked once goes into docs/media/ itself). Those the
-// website shows as well (marked site below) are also written to
-// website/public/shots/<lang>/: the same files, so git keeps each only once.
+// <name>-day.webp (one marked once goes into docs/media/ itself). What is marked
+// site below is the website's, and is written into website/public/shots/<lang>/.
 //
 //   npm run dev                                   # terminal 1: the UI with demo data
 //   node scripts/screenshots.mjs                  # terminal 2: every picture, both languages
@@ -59,39 +58,46 @@ const ISLAND = { width: 760, height: 500 };
 const SETTINGS = { width: 1000, height: 740 };
 
 const SHOTS = [
-  { name: "critical", path: "?demo=critical", size: ISLAND, site: true },
-  { name: "package", path: "?demo=package", size: ISLAND, site: true },
+  { name: "critical", path: "?demo=critical", size: ISLAND },
+  { name: "package", path: "?demo=package", size: ISLAND },
   { name: "mcp", path: "?demo=mcp", size: ISLAND },
   // A delete whose files are kept, and the page that puts them back.
-  { name: "delete", path: "?demo=delete&theme=lion", size: ISLAND, site: true },
-  { name: "restore", path: "?demo=session&deleted&turn&theme=lion", size: ISLAND, site: true },
+  { name: "delete", path: "?demo=delete&theme=lion", size: ISLAND },
+  { name: "restore", path: "?demo=session&deleted&turn&theme=lion", size: ISLAND },
   { name: "low", path: "?demo=low", size: ISLAND },
   { name: "overview", path: "?demo=overview", size: ISLAND },
   { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: ISLAND },
   // Fixed scenes (a seeded engine, a fixed number of steps), drawn with motion
   // on: reduced motion would hold the reactions back.
-  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 520 }, motion: true, site: true },
+  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 520 }, motion: true },
   { name: "activities", path: "?demo=activities", size: { width: 760, height: 222 }, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 760, height: 222 }, motion: true },
-  { name: "session", path: "?demo=session&theme=vancat", size: ISLAND, site: true },
+  { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
+  // Done, with a server and more still running.
+  { name: "left", path: "?demo=session&left&turn&theme=vancat", size: ISLAND },
   // Written to while it works, and something it read gives it orders.
-  { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND, site: true },
-  { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND, site: true },
+  { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND },
+  { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND },
+  // A question of an agent's own, and what scripts have said.
+  { name: "ask", path: "?demo=ask&with=options&theme=panda", size: ISLAND },
+  { name: "said", path: "?demo=said&theme=panda", size: ISLAND },
   // Four languages at once, two by night and two by day: one picture for every README.
   { name: "languages", path: "?demo=languages", size: { width: 1520, height: 920 }, once: true },
-  { name: "question", path: "?demo=question&theme=fox", size: ISLAND, site: true },
+  { name: "question", path: "?demo=question&theme=fox", size: ISLAND },
   { name: "plan", path: "?demo=plan&theme=penguin", size: ISLAND },
   { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
-  // The assistant with its prompt library open, and each card of the dashboard.
-  { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND, site: true },
-  { name: "card-weather", path: "?demo=overview&media=art&weather=3&times&page=weather", size: ISLAND, site: true },
+  // An agent about to be started in a worktree of its own.
+  { name: "launch", path: "?demo=launch&text&theme=hawk", size: ISLAND },
+  // An AI asked, with the library of prompts open, and each card of the dashboard.
+  { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND },
+  { name: "card-weather", path: "?demo=overview&media=art&weather=3&times&page=weather", size: ISLAND },
   { name: "card-weather-large", path: "?demo=overview&media=art&weather=3&times&places&air&page=weather&large", size: ISLAND },
-  { name: "card-day", path: "?demo=overview&media=art&page=day&agenda=few", size: ISLAND, site: true },
+  { name: "card-day", path: "?demo=overview&media=art&page=day&agenda=few", size: ISLAND },
   { name: "card-day-large", path: "?demo=overview&media=art&page=day&large&calendar=day", size: ISLAND },
   // A video that plays in Nobi's own window, and its buttons on the card.
   { name: "card-media-watch", path: "?demo=overview&media=watch&page=media", size: ISLAND },
-  { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND, site: true },
-  { name: "card-system", path: "?demo=overview&media=art&page=system&slow=program", size: ISLAND, site: true },
+  { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND },
+  { name: "card-system", path: "?demo=overview&media=art&page=system&slow=program", size: ISLAND },
   { name: "shelf", path: "?demo=shelf", size: ISLAND },
   // Test yourself, on the page Safety: the first of its five made-up requests.
   { name: "drill", path: "?demo=drill", size: { width: 760, height: 400 } },
@@ -104,11 +110,13 @@ const SHOTS = [
   { name: "settings-mascot", path: "settings.html?tab=maskot", size: SETTINGS },
   { name: "settings-rules", path: "settings.html?tab=kurallar", size: SETTINGS },
   { name: "settings-history", path: "settings.html?tab=gecmis", size: SETTINGS },
-  { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS, site: true },
+  { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS },
   // The installation guide's: a newer version, offered on the island and in About.
   { name: "update", path: "?demo=overview&update=newer", size: ISLAND },
   { name: "settings-update", path: "settings.html?tab=hakkinda&updating=offer", size: SETTINGS },
   { name: "wizard", path: "settings.html?tab=hosgeldin", size: SETTINGS },
+  // The website's: the island by itself, floating, with the sessions of several agents.
+  { name: "agents", path: "?demo=overview&many=all&theme=octopus&spot=380,16&bg=none", size: { width: 760, height: 600 }, cut: "#island", site: true },
   // The website's link preview (src/baykus/social.ts), one for both languages. A JPEG: every app that
   // shows a preview reads it, and some skip one over 600 KB.
   { name: "social", path: "?demo=social&tone=night", size: { width: 1200, height: 630 }, onRequest: true, once: true, file: "website/public/social.jpg" },
@@ -244,18 +252,18 @@ const READY = `(async () => {
  * page is ready and has stopped changing. Resolves with whether it settled;
  * throws when there is no picture.
  */
-async function capture({ url, size, dpr, reducedMotion, profile, locale, files }) {
+async function capture({ url, size, dpr, reducedMotion, profile, locale, files, cut }) {
   const args = [
     ...(reducedMotion ? ["--force-prefers-reduced-motion"] : []),
     `--lang=${locale.locale}`,
     `--accept-lang=${locale.accept}`,
   ];
   return withPage({ browser: edge, profile, size, dpr, args, within: TIMEOUT_MS }, (devtools, sessionId) =>
-    shoot(devtools, sessionId, { url, reducedMotion, files }),
+    shoot(devtools, sessionId, { url, reducedMotion, files, cut }),
   );
 }
 
-async function shoot(devtools, sessionId, { url, reducedMotion, files }) {
+async function shoot(devtools, sessionId, { url, reducedMotion, files, cut }) {
   if (reducedMotion) {
     await devtools.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, sessionId);
   }
@@ -268,10 +276,19 @@ async function shoot(devtools, sessionId, { url, reducedMotion, files }) {
   // Until the page's clock has stopped and the page has drawn with it.
   await sleep(Math.max(0, FIRST_CAPTURE_MS - (Date.now() - loadedAt)));
 
+  // One part of the page, as it stands there with nothing behind it.
+  let clip;
+  if (cut) {
+    await devtools.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } }, sessionId);
+    // Without its shadow, which would end in straight edges.
+    const box = `((el) => { el.style.boxShadow = "none"; const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height, scale: 1 }; })(document.querySelector(${JSON.stringify(cut)}))`;
+    clip = (await devtools.send("Runtime.evaluate", { expression: box, returnByValue: true }, sessionId)).result.value;
+  }
+
   // Captures until two in a row are the same picture. A page that keeps
   // changing (a clock, a spinner) gets its last capture after STEADY_MS.
   const take = async (file) =>
-    (await devtools.send("Page.captureScreenshot", FORMATS[extname(file).slice(1)], sessionId)).data;
+    (await devtools.send("Page.captureScreenshot", { ...FORMATS[extname(file).slice(1)], ...(clip && { clip }) }, sessionId)).data;
   const until = Date.now() + STEADY_MS;
   let previous = null;
   let data;
@@ -287,7 +304,7 @@ async function shoot(devtools, sessionId, { url, reducedMotion, files }) {
     await sleep(QUIET_MS);
   }
   writeFileSync(files[0], Buffer.from(data, "base64"));
-  // The website's copy is the same picture, not another one of the same page.
+  // Any other file is the same picture, not another one of the same page.
   for (const file of files.slice(1)) writeFileSync(file, Buffer.from(extname(file) === extname(files[0]) ? data : await take(file), "base64"));
   return settled;
 }
@@ -327,7 +344,7 @@ async function main() {
         const dpr = own ? 1 : (scale ?? WIDTH / shot.size.width);
         const name = `${shot.name}${shot.once ? "" : TONES[tone]}.webp`;
         const files = [own ? join(root, shot.file) : join(shot.once ? outRoot : outDir, name)];
-        if (shot.site && !process.env.NOBI_OUT) files.push(join(root, "website/public/shots", lang, name));
+        if (shot.site && !process.env.NOBI_OUT) files[0] = join(root, "website/public/shots", lang, name);
         for (const file of files) mkdirSync(dirname(file), { recursive: true });
         // A fresh profile per image: no storage or preference leaks between shots.
         const profile = mkdtempSync(join(profiles, "p-"));
@@ -335,7 +352,7 @@ async function main() {
 
         let settled;
         try {
-          settled = await capture({ url: url.href, size: shot.size, dpr, reducedMotion, profile, locale: LANGS[lang], files });
+          settled = await capture({ url: url.href, size: shot.size, dpr, reducedMotion, profile, locale: LANGS[lang], files, cut: shot.cut });
         } catch (err) {
           failed.push(`${shown(files[0])} — ${err.message}`);
           console.log(`  ✗ ${shown(files[0])}  (${url.href})`);
@@ -349,7 +366,7 @@ async function main() {
           }
           wrote++;
           if (!settled) unsettled.push(shown(file));
-          const pixels = `${Math.round(shot.size.width * dpr)}×${Math.round(shot.size.height * dpr)}`;
+          const pixels = shot.cut ? "cut out" : `${Math.round(shot.size.width * dpr)}×${Math.round(shot.size.height * dpr)}`;
           const kb = Math.round(statSync(file).size / 1024);
           const note = settled ? "" : "   (still changing after 10 s: kept the last capture)";
           console.log(`  ✓ ${shown(file).padEnd(48)} ${pixels.padEnd(10)} ${String(kb).padStart(4)} KB   ${url.pathname}${url.search}${note}`);

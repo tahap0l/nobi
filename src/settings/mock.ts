@@ -85,6 +85,7 @@ import { ofRust, readRustTexts } from "../i18n/of-rust";
 import { version } from "../../package.json";
 import type {
   Api,
+  CommandHow,
   CsvSeparator,
   HealthReport,
   HistoryEntry,
@@ -1720,6 +1721,14 @@ export async function createMockApi(): Promise<Api> {
   const autostartFail = q.get("autostartFail") === "1";
   const importBad = q.get("importBad") === "1";
   let paused = q.get("paused") === "1";
+  // How `nobi` is called (command.rs): Linux's package brings it, macOS has a link to make, Windows neither.
+  let linked = false;
+  const commandHow = (): CommandHow => {
+    if (platform === "windows") return { call: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi.exe`, program: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi.exe`, link: null };
+    if (platform === "linux") return { call: "nobi", program: "nobi", link: null };
+    const [at, program] = ["~/.local/bin/nobi", "~/Library/Application\\ Support/Nobi/bin/nobi"];
+    return { call: linked ? at : program, program, link: { at, there: linked } };
+  };
   /** What sessions may do unasked; `?grants=none` for a list with nothing in it. */
   let grants: SessionGrant[] = q.get("grants") === "none" ? [] : [
     { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", edits: false, level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
@@ -1747,10 +1756,38 @@ export async function createMockApi(): Promise<Api> {
    * A preview as hooks.rs Change::new makes it: with nothing to change, nothing
    * is rewritten, so the diff is Rust's "No change." and there is no backup.
    */
-  const preview = (diffText: string, settingsPath: string, fingerprint: string): HookPreview =>
+  const preview = (diffText: string, settingsPath: string, fingerprint: string, sum: Pick<HookPreview, "hooks" | "plugin" | "ownFile">): HookPreview =>
     changes(diffText)
-      ? { diff: diffText, backup: backupPath(settingsPath), settingsPath, fingerprint }
-      : { diff: L(["Değişiklik yok.", "No change."]), backup: null, settingsPath, fingerprint };
+      ? { diff: diffText, backup: backupPath(settingsPath), settingsPath, fingerprint, kept: true, ...sum }
+      : { diff: L(["Değişiklik yok.", "No change."]), backup: null, settingsPath, fingerprint, kept: true, ...sum };
+  /**
+   * The diff as Rust writes it (hooks.rs `unified_diff`): a file of the user's with a line in it for each hook, from
+   * those that were (`was`, which runs what stands behind each event) to those that will be.
+   */
+  const hooksDiff = (was: Map<string, string>, next: Map<string, string>): string => {
+    const line = (ev: string, relay: string) => `    "${ev}": [{ "hooks": [{ "type": "command", "command": "${relay} ${ev}", "timeout": ${/^(PreToolUse|PermissionRequest)$/.test(ev) ? 120 : 10} }] }]`;
+    const own = noFile ? ["{"] : ["{", '  "permissions": {', '    "allow": ["Bash(npm test)", "Bash(git status)"]', "  },"];
+    const last = '  "model": "opus"';
+    const events = [...new Set([...was.keys(), ...next.keys()])];
+    const both = was.size && next.size;
+    const [frame, mine] = both ? ["  ", "  "] : was.size ? ["  ", "- "] : [noFile ? "+ " : "  ", "+ "];
+    const lines = own.map((text) => frame + text);
+    if (!noFile) lines.push(...(both ? [`  ${last},`] : was.size ? [`- ${last},`] : [`- ${last}`, `+ ${last},`]));
+    lines.push(`${mine}  "hooks": {`);
+    events.forEach((ev, i) => {
+      const comma = i < events.length - 1 ? "," : "";
+      const [before, now] = [was.get(ev), next.get(ev)];
+      if (before === now) lines.push(`  ${line(ev, now!)}${comma}`);
+      else {
+        if (before) lines.push(`- ${line(ev, before)}${comma}`);
+        if (now) lines.push(`+ ${line(ev, now)}${comma}`);
+      }
+    });
+    lines.push(`${mine}  }`);
+    if (was.size && !next.size && !noFile) lines.push(`+ ${last}`);
+    lines.push(`${frame}}`);
+    return lines.join("\n");
+  };
   /** What hooks.rs / agent_hooks.rs say about a file they can't parse (serde's words stay English). */
   const unparseable = (path: string) =>
     L([
@@ -1819,6 +1856,9 @@ export async function createMockApi(): Promise<Api> {
   const lostAgents = (q.get("agentsLost") ?? "")
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
+  /** ?agentsOn=codex,kimi: these are connected. ?agentsHere=codex,goose: these are on the computer (else Codex, Cursor and OpenCode). */
+  const onAgents = (q.get("agentsOn") ?? "").split(",");
+  const hereAgents = (q.get("agentsHere") ?? "codex,cursor,opencode").split(",");
   /** Gemini CLI's and Qwen Code's hooks are in their settings.json, the others' in a hooks.json of their own. */
   const AGENT_FILES: Partial<Record<AgentProvider, string>> = {
     gemini: ".gemini\\settings.json",
@@ -1827,29 +1867,48 @@ export async function createMockApi(): Promise<Api> {
     antigravity: ".gemini\\config\\hooks.json",
     amp: ".config\\amp\\plugins\\nobi.ts",
     opencode: ".config\\opencode\\plugins\\nobi.js",
+    kilo: ".config\\kilo\\plugins\\nobi.js",
+    mimo: ".config\\mimocode\\plugins\\nobi.js",
+    pi: ".pi\\agent\\extensions\\nobi.js",
+    grok: ".grok\\hooks\\nobi.json",
+    codebuddy: ".codebuddy\\settings.json",
+    zcode: ".zcode\\cli\\config.json",
+    kimi: ".kimi-code\\config.toml",
+    vibe: ".vibe\\hooks.toml",
+    commandcode: ".commandcode\\settings.json",
+    goose: ".agents\\plugins\\nobi\\hooks\\hooks.json",
+    qoder: ".qoder\\settings.json",
+    kiro: ".kiro\\hooks\\nobi.json",
+    devin: "AppData\\Roaming\\devin\\config.json",
+    droid: ".factory\\settings.json",
+    auggie: ".augment\\settings.json",
   };
-  const agentFile = (provider: AgentProvider) => `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
+  const agentFile = (provider: AgentProvider) =>
+    settings.otherAgents.find(({ name }) => `other:${name}` === provider)?.file ?? `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
     if (existing) return existing;
     // A file that can't be parsed hides whatever is in it (agent_hooks.rs `status`).
     const legacy = staleAgents.includes(provider) && !previewError;
+    const connected = legacy || (onAgents.includes(provider) && !previewError);
     const status: AgentHookStatus = {
       provider,
-      installed: legacy,
+      installed: connected,
       settingsPath: agentFile(provider),
       hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
       hookReady: !relayMissing,
-      events: legacy ? [...AGENT_EVENTS[provider]] : [],
+      events: connected ? [...eventsOf(provider)] : [],
       stale: legacy,
-      found: ["codex", "cursor", "opencode"].includes(provider),
+      found: connected || hereAgents.includes(provider) || provider.startsWith("other:"),
     };
     agentStatuses.set(provider, status);
     return status;
   };
-  /** The events each agent connection installs (agent_hooks.rs). */
-  const AGENT_EVENTS: Record<AgentProvider, string[]> = {
+  /** The events each agent connection installs (agent_hooks.rs); of those that came later the ones they all have. */
+  const eventsOf = (provider: AgentProvider): string[] =>
+    AGENT_EVENTS[provider] ?? ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "Notification", "Stop"];
+  const AGENT_EVENTS: Partial<Record<AgentProvider, string[]>> = {
     codex: [
       "SessionStart",
       "SessionEnd",
@@ -1916,19 +1975,20 @@ export async function createMockApi(): Promise<Api> {
       "Stop",
     ],
   };
+  /** Connected through a file that is Nobi's alone. */
+  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "grok", "goose", "kiro"];
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
-    const settingsPath = status.settingsPath;
     // A file that is Nobi's alone comes or goes whole.
-    if (provider === "copilot" || provider === "amp" || provider === "opencode") {
+    if (OWNED.includes(provider)) {
       const file = (relay: string) =>
         provider === "copilot"
           ? [
               "{",
               '  "version": 1,',
               '  "hooks": {',
-              ...AGENT_EVENTS[provider].map(
+              ...eventsOf(provider).map(
                 (ev, i, all) => `    "${ev}": [{ "bash": "${relay} copilot ${ev}" }]${i < all.length - 1 ? "," : ""}`,
               ),
               "  }",
@@ -1940,27 +2000,17 @@ export async function createMockApi(): Promise<Api> {
       const body = stale
         ? [...signed("-", "old-hook"), ...(install ? signed("+", "nobi-hook") : [])]
         : signed(install === status.installed ? " " : install ? "+" : "-", "nobi-hook");
-      return [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ @@", ...body].join("\n");
+      return body.map((line) => `${line[0]} ${line.slice(1)}`).join("\n");
     }
-    const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
-    for (const ev of AGENT_EVENTS[provider]) {
-      const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
-      // Out of date here means an old relay (?agentStale): its entry goes, ours comes.
-      const now = entry(status.installed && status.stale ? "old-hook" : "nobi-hook");
-      if (status.installed && status.stale) {
-        lines.push(`-${now.slice(1)}`);
-        if (install) lines.push(`+${entry("nobi-hook").slice(1)}`);
-      } else if (install && !status.installed) lines.push(`+${now.slice(1)}`);
-      else if (!install && status.installed) lines.push(`-${now.slice(1)}`);
-      else lines.push(now);
-    }
-    lines.push("   }");
-    return lines.join("\n");
+    // Out of date here means an old relay (?agentStale): its entry goes, ours comes.
+    const runs = (relay: string) => new Map(eventsOf(provider).map((ev) => [ev, `${relay} ${provider.replace("other:", "--agent ")}`]));
+    const none = new Map<string, string>();
+    return hooksDiff(!status.installed ? none : runs(status.stale ? "old-hook" : "nobi-hook"), install ? runs("nobi-hook") : none);
   };
 
   /** agent_hooks.rs backs up what was there: a file of Nobi's own that doesn't exist yet has nothing to keep. */
   const agentBackup = (provider: AgentProvider, status: { installed: boolean; settingsPath: string }) =>
-    (provider === "copilot" || provider === "amp" || provider === "opencode") && !status.installed
+    OWNED.includes(provider) && !status.installed
       ? null
       : backupPath(status.settingsPath);
 
@@ -2051,7 +2101,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2112,28 +2162,8 @@ export async function createMockApi(): Promise<Api> {
     });
 
   const diff = (install: boolean): string => {
-    const lines = [
-      `--- ${hookStatus.settingsPath}`,
-      `+++ ${hookStatus.settingsPath} (Nobi)`,
-      "@@ hooks @@",
-      '   "hooks": {',
-    ];
-    for (const ev of settings.hookEvents) {
-      const has = hookStatus.events.includes(ev);
-      const entry = `     "${ev}": [{ "hooks": [{ "type": "command", "command": "${hookStatus.hookPath.replace(/\\/g, "/")} ${ev}" }] }],`;
-      if (install && !has) lines.push(`+${entry.slice(1)}`);
-      else if (!install && has) lines.push(`-${entry.slice(1)}`);
-      else lines.push(entry);
-    }
-    if (install)
-      for (const ev of hookStatus.events.filter((e) => !settings.hookEvents.includes(e)))
-        lines.push(`-    "${ev}": [{ "hooks": [ … nobi-hook.exe ${ev} ] }],`);
-    lines.push(
-      '     "PreCompact": [{ "hooks": [{ "type": "command", "command": "~/bin/summary.sh" }] }]',
-      "   },",
-      '   "model": "opus"',
-    );
-    return lines.join("\n");
+    const runs = (events: string[]) => new Map(events.map((ev) => [ev, hookStatus.hookPath.replace(/\\/g, "/")]));
+    return hooksDiff(runs(hookStatus.events), runs(install ? settings.hookEvents : []));
   };
 
   const updating = q.get("updating");
@@ -2264,7 +2294,11 @@ export async function createMockApi(): Promise<Api> {
       emit("settings-changed", settings);
     },
     sessionGrants: async () => clone(grants),
-    practice: (risky) => new Promise((resolve) => window.setTimeout(() => resolve(risky ? "deny" : "allow"), 1500)),
+    commandHow: async () => commandHow(),
+    commandLink: async (on: boolean) => {
+      linked = on;
+      return commandHow();
+    },
     sessionGrantTakeBack: async (id: string) => {
       grants = grants.filter((g) => g.id !== id);
       return clone(grants);
@@ -2298,6 +2332,7 @@ export async function createMockApi(): Promise<Api> {
       hooksOld: q.get("stale") === "1",
       hooksUnreadable: previewError,
       agentsLost: [...lostAgents],
+      firstStart: false,
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },
       version,
       hookPath: hookStatus.hookPath,
@@ -2411,9 +2446,12 @@ export async function createMockApi(): Promise<Api> {
       const status = agentStatus(provider);
       if (install && relayMissing) throw new Error("relay_missing");
       if (previewError) throw invalidJson();
-      const made = preview(agentDiff(provider, install), status.settingsPath, "mock-agent-fp");
+      const owned = OWNED.includes(provider);
+      const sum = { hooks: install && !status.installed && !owned ? eventsOf(provider).length : 0, plugin: false, ownFile: owned };
+      const made = preview(agentDiff(provider, install), status.settingsPath, "mock-agent-fp", sum);
       return made.backup ? { ...made, backup: agentBackup(provider, status) } : made;
     },
+    agentFilePick: async () => `${HOME}\\.my-tool\\settings.json`,
     agentHooksApply: async (provider: AgentProvider, install: boolean, _fingerprint: string) => {
       await delay(150);
       if (staleNext) {
@@ -2428,7 +2466,7 @@ export async function createMockApi(): Promise<Api> {
       const backup = agentBackup(provider, status);
       status.installed = install;
       status.stale = false;
-      status.events = install ? [...AGENT_EVENTS[provider]] : [];
+      status.events = install ? [...eventsOf(provider)] : [];
       return backup;
     },
     rewritePrompt: async (text: string) => {
@@ -2495,7 +2533,9 @@ export async function createMockApi(): Promise<Api> {
       await delay(120);
       if (install && relayMissing) throw new Error("relay_missing");
       if (previewError) throw invalidJson();
-      return preview(diff(install), hookStatus.settingsPath, "mock-fp");
+      const isNew = install && !hookStatus.installed;
+      const hooks = isNew ? settings.hookEvents.filter((ev) => ev !== "StatusLine").length : 0;
+      return preview(diff(install), hookStatus.settingsPath, "mock-fp", { hooks, plugin: isNew, ownFile: false });
     },
     hooksApply: async (install: boolean, _fingerprint: string) => {
       await delay(150);
@@ -2526,7 +2566,7 @@ export async function createMockApi(): Promise<Api> {
           relayExists: !relayMissing,
           settingsPath: status.settingsPath,
           eventsInstalled: [...status.events],
-          eventsMissing: AGENT_EVENTS[provider].filter((e) => !status.events.includes(e)),
+          eventsMissing: eventsOf(provider).filter((e) => !status.events.includes(e)),
           stale: status.stale,
           roundtripMs: relayMissing || shut ? null : 23,
           lastEvent: null,
