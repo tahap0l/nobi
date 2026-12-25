@@ -142,6 +142,8 @@ fn what_git_does_not_have_comes_along_when_the_project_or_the_user_says_so() {
     repo.write("cart.ts", "one\nmine\n", 5);
     repo.write("new.ts", "new\n", 5);
     std::fs::remove_file(repo.at("api/main.ts")).unwrap();
+    // As Claude Code leaves it behind.
+    std::fs::create_dir_all(repo.at(".claude/worktrees")).unwrap();
     let there = |made: &Made, file: &str| made.path.join(file).exists();
 
     let place = looked(&desk).unwrap();
