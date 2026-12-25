@@ -1068,8 +1068,8 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "launch": {
-      // The assistant set to start an agent in a session's project; `&text=`
-      // types a first message, `&tree` chooses a worktree that is there, and
+      // The assistant set to start an agent in a session's project; `&text`
+      // types a first message (`&text=` one of yours), `&tree` chooses a worktree that is there, and
       // demo-launch.ts has its other switches.
       sessions(island);
       island.newSession(P.web);
@@ -1081,8 +1081,8 @@ export async function runDemo(island: Island, name: string) {
         }, 400);
       }
       if (params.has("near")) window.setTimeout(() => island.reach(true), 300);
-      const first = params.get("text");
-      if (first) {
+      const first = params.get("text") || L("giriş hatasını düzelt, bir de test yaz", "fix the login bug, and write a test for it");
+      if (params.has("text")) {
         window.setTimeout(() => {
           const input = document.querySelector<HTMLTextAreaElement>(".asst-input");
           if (!input) return;

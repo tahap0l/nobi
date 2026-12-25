@@ -73,6 +73,8 @@ const SHOTS = [
   { name: "activities", path: "?demo=activities", size: { width: 760, height: 222 }, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 760, height: 222 }, motion: true },
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
+  // Done, with a server and more still running.
+  { name: "left", path: "?demo=session&left&turn&theme=vancat", size: ISLAND },
   // Written to while it works, and something it read gives it orders.
   { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND },
   { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND },
@@ -84,7 +86,9 @@ const SHOTS = [
   { name: "question", path: "?demo=question&theme=fox", size: ISLAND },
   { name: "plan", path: "?demo=plan&theme=penguin", size: ISLAND },
   { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
-  // The assistant with its prompt library open, and each card of the dashboard.
+  // An agent about to be started in a worktree of its own.
+  { name: "launch", path: "?demo=launch&text&theme=hawk", size: ISLAND },
+  // An AI asked, with the library of prompts open, and each card of the dashboard.
   { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND },
   { name: "card-weather", path: "?demo=overview&media=art&weather=3&times&page=weather", size: ISLAND },
   { name: "card-weather-large", path: "?demo=overview&media=art&weather=3&times&places&air&page=weather&large", size: ISLAND },

@@ -1607,11 +1607,13 @@ function buildApproval(actions: ViewActions): ViewHost {
     "data-typing": "",
   }) as HTMLTextAreaElement;
   let form: QuestionForm | null = null;
+  /** The key that denies, beside its button. */
+  const denyKey = h("span", { class: "grow appr-beside" });
   const actionsRow = h(
     "div",
     { class: "appr-actions" },
     termBtn,
-    h("span", { class: "grow" }),
+    denyKey,
     denyGroup,
     allowBtn,
     reviseBtn,
@@ -2432,6 +2434,15 @@ function buildApproval(actions: ViewActions): ViewHost {
   const renderFoot = (a: Approval) => {
     if (note && note.until <= Date.now()) note = null;
     const parts = note ? [note.text] : hintsFor(a);
+    // Alone it stands beside its button and needs no words. A button to hold leaves no room there.
+    const [only] = parts;
+    const denies = parts.length === 1 && Array.isArray(only) && only[1] === t("ap.keyDeny");
+    const beside = denies && (terminalOnly(a) || !needsHold(a.risk.level)) ? only : null;
+    if (denyKey.dataset.key !== (beside?.[0] ?? "")) {
+      denyKey.dataset.key = beside?.[0] ?? "";
+      denyKey.replaceChildren(...(beside ? [h("span", { class: "appr-key", title: beside.join(" ") }, h("kbd", { text: beside[0] }))] : []));
+    }
+    if (beside) parts.length = 0;
     const key = JSON.stringify(parts);
     if (key !== footKey) {
       footKey = key;

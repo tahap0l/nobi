@@ -108,6 +108,7 @@ some windows](install.md#wayland).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/session-day.webp"><img src="media/en/session.webp" width="49%" alt="Session detail of an agent at work: a Stop button at the top, a box to write to it, context and plan-limit meters, the changed files with lines added and removed, and a timeline of recent steps"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/left-day.webp"><img src="media/en/left.webp" width="49%" alt="The page of a session that is done: its answer, with 2 files, 4 lines added and 1 removed, a box to write to it, and under “Still running” npm run dev with a link to localhost:5173 and a Stop button"></picture>
 </p>
 
 **In the list:**
@@ -740,7 +741,8 @@ changed what its tools say.
 ### Starting an agent, and asking an AI
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, ChatGPT and other AI apps"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/launch-day.webp"><img src="media/en/launch.webp" width="49%" alt="Start an agent: a box that says what to do, and below it who does it (Claude Code), in which project (shop-web) and where (a new worktree), with .env and three changed files to take along"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="Ask an AI: a box to write in, ready-made prompt ideas below it, and at the bottom whom to ask: Ask here, ChatGPT, Claude and six others"></picture>
 </p>
 
 ✦ in the island's header opens a box: write, and choose what is done with it. **Start an agent** puts one to work,

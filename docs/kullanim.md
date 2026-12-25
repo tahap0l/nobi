@@ -106,6 +106,7 @@ açar.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/session-day.webp"><img src="media/tr/session.webp" width="49%" alt="Çalışan bir ajanın oturum detayı: üstte Durdur düğmesi, ona yazmak için bir kutu, bağlam ve plan limiti ölçerleri, eklenen ve silinen satırlarıyla değişen dosyalar ve son adımların zaman çizelgesi"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/left-day.webp"><img src="media/tr/left.webp" width="49%" alt="İşi biten bir oturumun sayfası: cevabı, 2 dosya, 4 eklenen ve 1 silinen satır, ona yazmak için bir kutu; “Arkada çalışıyor” altında localhost:5173 bağlantısı ve Durdur düğmesiyle npm run dev"></picture>
 </p>
 
 **Listede:**
@@ -748,7 +749,8 @@ değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi gör
 ### Ajan başlatma ve yapay zekâya sorma
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/launch-day.webp"><img src="media/tr/launch.webp" width="49%" alt="Ajan başlat: ne yapacağının yazdığı bir kutu, altında kimin yapacağı (Claude Code), hangi projede (shop-web) ve nerede (yeni bir worktree); .env ile üç değişen dosya da gelebilir"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Yapay zekâya sor: bir yazı kutusu, altında hazır prompt fikirleri, en altta kime sorulacağı: Burada sor, ChatGPT, Claude ve altısı daha"></picture>
 </p>
 
 Adanın üstündeki ✦ bir kutu açar: yaz ve ne yapılacağını seç. **Ajan başlat** bir ajanı işe koşar, **Yapay zekâya

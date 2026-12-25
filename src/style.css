@@ -2007,6 +2007,18 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   margin-top: var(--s-4);
 }
 .appr-foot[hidden] + .appr-actions { margin-top: var(--s-5); }
+/* The key beside Deny. Where a language leaves it no room it wraps out of sight. */
+.appr-beside {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 20px;
+  overflow: hidden;
+  font-size: var(--t-small);
+}
+.appr-beside::before { content: ""; width: 1px; height: 20px; }
+.appr-beside .appr-key { line-height: 21px; }
 
 /* A risky request is answered with "no" unless somebody holds on for "yes": the plain button is Deny. */
 .view-approval[data-level="high"] .btn-deny,
