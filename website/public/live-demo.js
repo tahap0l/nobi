@@ -10,17 +10,18 @@
   const root = document.documentElement;
 
   /**
-   * A frame that is made when somebody is near, not with the page. Off screen the
-   * browser holds its animation frames back, so its own loop rests there.
+   * A frame that is made when somebody is near, not with the page. Far from it
+   * its place isn't rendered, and with that its own loop rests; it goes on where
+   * it was once they are back.
    */
   function live(place, ask, ready) {
     const host = place.querySelector("[data-frame]");
     const frame = document.createElement("iframe");
     frame.dataset.i18nTitle = host.dataset.frame;
-    let near = false;
+    let made = false;
     let is = "";
     const load = (again) => {
-      if (!near) return;
+      if (!made) return;
       const [page, query] = ask();
       const next = `${site.base}island/${page}?${query && `${query}&`}bg=none&lang=${site.lang()}&theme=${root.dataset.mascot || "owl"}&tone=${site.tone()}`;
       if (next === is && again !== true) return;
@@ -34,10 +35,10 @@
       place.classList.add("is-live");
       ready?.(frame);
     });
-    new IntersectionObserver(([entry], io) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      near = true;
+    new IntersectionObserver(([{ isIntersecting: near }]) => {
+      host.style.setProperty("content-visibility", near ? "visible" : "hidden");
+      if (!near || made) return;
+      made = true;
       load();
       frame.title = site.t(host.dataset.frame);
       host.append(frame);
