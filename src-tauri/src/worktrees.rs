@@ -622,11 +622,18 @@ fn look(tree: &Tree) -> Option<Place> {
     let settings = settings.map(from_the_top).take(20).collect();
     let changed = tree.changed(&late).map(|files| files.iter().filter(|file| file.sure).count());
     let remade = |path: &Path| path.is_dir() && risk::is_remade(path, &tree.root.to_string_lossy());
-    let unknown = tree.unknown(&tree.root, false, 500, &remade, &late).map(|files| files.len());
+    let counts = |path: &&PathBuf| !path.is_dir() || holds_a_file(path, &late);
+    let unknown = tree.unknown(&tree.root, false, 500, &remade, &late).map(|all| all.iter().filter(counts).count());
     let home = tree.main().unwrap_or_else(|| tree.root.clone());
     let left = there().iter().filter(|own| own.home == home).map(Left::from).collect();
     let changes = changed.zip(unknown).map(|(changed, unknown)| changed + unknown);
     Some(Place { home: home.to_string_lossy().into_owned(), from, changes, settings, left })
+}
+
+/// To git an empty folder is nothing. Claude Code leaves one where its work trees lay.
+fn holds_a_file(folder: &Path, late: &dyn Fn() -> bool) -> bool {
+    let mut all = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    late() || all.any(|entry| !entry.file_type().is_ok_and(|kind| kind.is_dir()) || holds_a_file(&entry.path(), late))
 }
 
 /// The work tree of Nobi's that a session is in.

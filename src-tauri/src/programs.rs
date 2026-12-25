@@ -358,6 +358,10 @@ pub fn inside(folder: &std::path::Path, shells: bool) -> Option<Vec<(u32, String
         }
         let name = process.name().to_string_lossy().trim_end_matches(".exe").to_string();
         let args: Vec<String> = process.cmd().iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
+        // It stays where the first session of all was started, and doesn't miss the folder.
+        if crate::codex::serves_all(&name, &args) {
+            continue;
+        }
         let known = runs(&name, &args);
         // `bash build.sh` is somebody's work, a shell that waits for the user isn't.
         let only_stands = known.is_none() && SHELLS.contains(&name.to_ascii_lowercase().trim_start_matches('-'))

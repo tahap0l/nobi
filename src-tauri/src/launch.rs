@@ -149,7 +149,9 @@ enum Word {
 struct Line {
     agent: &'static Agent,
     folder: String,
-    /// The terminal itself starts here, in the user's own folder: it isn't to stand in a work tree that may go.
+    /// The terminal itself starts here, in the user's own folder: it isn't to stand in a work tree that may go. Elsewhere
+    /// it starts in a folder of its own, or is the agent's alone.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     window: String,
     message: String,
     /// Before the message.
@@ -627,7 +629,9 @@ pub async fn launch_session(app: AppHandle, wish: Wish) -> Result<Began, String>
 pub async fn launch_pick_folder(app: AppHandle, start: Option<String>) -> Option<String> {
     use tauri_plugin_dialog::DialogExt;
     let mut dialog = app.dialog().file().set_title(pick("Choose the project folder", "Proje klasörünü seç"));
-    if let Some(dir) = start.filter(|d| valid_folder(d)) {
+    // GTK would begin with what was opened last, and takes no folder there. The others remember where one was chosen.
+    let home = || cfg!(target_os = "linux").then(|| crate::sys::home().to_string_lossy().into_owned());
+    if let Some(dir) = start.filter(|d| valid_folder(d)).or_else(home) {
         dialog = dialog.set_directory(dir);
     }
     let picked = crate::chosen(|then| dialog.pick_folder(then)).await?.to_string_lossy().into_owned();

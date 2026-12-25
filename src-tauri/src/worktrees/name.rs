@@ -1,7 +1,8 @@
 //! What a work tree is called: after what its agent is to do, in letters that every program takes in a path.
 
-/// Room for a name. On Windows a path has 260 characters, and all of the project's own folders come after this.
-const ROOM: usize = if cfg!(windows) { 24 } else { 36 };
+/// Room for a name: on the island it stands beside its project's. On Windows a path has 260 characters, too, and all of
+/// the project's own folders come after this.
+const ROOM: usize = 24;
 
 /// Words that say nothing about a task, as `letters` writes them. Two languages are enough: elsewhere a name is only a
 /// little longer.
@@ -56,16 +57,28 @@ const CYRILLIC: &[(char, &str)] = &[
     ('я', "ya"),
 ];
 
-/// A name for `task`: "Fix the login bug in the cart" → `fix-login-bug-cart`. `else_by` where nothing in it can be
-/// written this way, as in Chinese.
+/// A name for `task`: "Fix the login bug in the cart" → `fix-login-bug-cart`. Its first line says what it is about,
+/// unless that is a single word ("Cart:"). `else_by` where nothing in it can be written this way, as in Chinese.
 pub fn of(task: &str, else_by: &str) -> String {
     // A key in the message has no business in the name of a branch.
     let task = crate::redact::redact(task);
-    let all: Vec<String> = task.split_whitespace().map(|word| letters(last_part(word))).collect();
-    let all: Vec<&str> = all.iter().map(String::as_str).filter(|word| !word.is_empty()).collect();
-    let telling: Vec<&str> = all.iter().copied().filter(|word| !SMALL.contains(word)).collect();
+    let words = |line: &str| -> Vec<String> {
+        line.split_whitespace().map(|word| letters(last_part(word))).filter(|word| !word.is_empty()).collect()
+    };
+    let telling = |all: &[String]| -> Vec<String> {
+        all.iter().filter(|word| !SMALL.contains(&word.as_str())).cloned().collect()
+    };
+    let mut all = Vec::new();
+    for line in task.lines() {
+        all.extend(words(line));
+        if telling(&all).len() > 1 {
+            break;
+        }
+    }
+    let some = telling(&all);
+    let words = if some.is_empty() { all } else { some };
     let mut name = String::new();
-    for word in if telling.is_empty() { all } else { telling } {
+    for word in words.iter().flat_map(|word| word.split('-')) {
         let word: String = word.chars().take(ROOM).collect();
         let longer = if name.is_empty() { word } else { format!("{name}-{word}") };
         if longer.len() > ROOM {
@@ -150,7 +163,9 @@ mod tests {
     fn a_work_tree_is_called_after_its_task() {
         for (task, name) in [
             ("Fix the login bug in the cart", "fix-login-bug-cart"),
-            ("  Please add tests for src/core/cart.ts!\n\nThey fail on CI.", "add-tests-cart-ts-they-fail-ci"),
+            ("  Please add tests for src/core/cart.ts!\n\nThey fail on CI.", "add-tests-cart-ts"),
+            ("Hi,\nthe login is broken", "login-broken"),
+            ("Cart:\nthe total is wrong", "cart-total-wrong"),
             ("Sepetteki hatayı düzelt lütfen", "sepetteki-hatayi-duzelt"),
             ("Überprüfe die Größe des Menüs", "uberprufe-die-grosse-des-menus"),
             ("Sửa lỗi đăng nhập", "sua-loi-dang-nhap"),
