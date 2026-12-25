@@ -58,6 +58,8 @@ scripts ask you there, too.
 
 ### Fixed
 
+- **An MCP server that became another one is noticed by what its file says.** A file that was changed to one just as
+  long, with its old time put back, passed for the one you had allowed.
 - **A request's card that goes to another display,** because its own was unplugged, counts as newly shown there: a click
   that was meant for something else can't answer it.
 - **Windows: the island comes back** when a program ends while its window is being moved. It used to stay out of the way
@@ -81,7 +83,7 @@ scripts ask you there, too.
   the buttons and **Settings → Shortcuts**; to talk, press the wave in your mascot's bubble (Windows and macOS). On
   Linux, Nobi listens to nothing any more.
 - **The code signing policy,** and the line about the Microsoft Store in **Settings → About** on Windows. Nobi's
-  releases were never signed, nor was it ever in the Store. The guide says [how to check a
+  installers never had a code signing certificate, nor was it ever in the Store. The guide says [how to check a
   download](docs/install.md#2-download-and-verify).
 
 ## [4.6.4] - 2026-12-25
