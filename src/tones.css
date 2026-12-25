@@ -192,7 +192,7 @@
   --t-body: 13px; /* what is read */
   --t-lead: 15px; /* a row's name, an answer to choose */
   --t-title: 19px; /* a page, a question */
-  --t-head: 24px; /* the one thing it is about */
+  --t-head: 23px; /* the one thing it is about */
   --t-number: 30px; /* a number that says it all */
   --w-book: 400;
   --w-medium: 500;
