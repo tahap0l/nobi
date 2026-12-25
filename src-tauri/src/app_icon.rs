@@ -6,6 +6,12 @@
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
+#[cfg(any(target_os = "macos", test))]
+use std::{
+    sync::{mpsc, Mutex, PoisonError},
+    thread::{Builder, JoinHandle},
+    time::Duration,
+};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 
@@ -60,6 +66,38 @@ pub fn app_pictures() -> BTreeMap<&'static str, String> {
     static FOUND: OnceLock<BTreeMap<&'static str, String>> = OnceLock::new();
     let find = |app| Some((app, here::of_program(&crate::open::start_of(app)?)?));
     FOUND.get_or_init(|| APPS.into_iter().filter_map(find).collect()).clone()
+}
+
+/// Something the system may never answer. macOS' service for pictures has been seen to hang for three quarters of an hour,
+/// and whoever waited there hung with it: a player's card, or the page that asked for the logos.
+#[cfg(any(target_os = "macos", test))]
+pub struct MayHang(Mutex<Option<JoinHandle<()>>>);
+
+#[cfg(any(target_os = "macos", test))]
+impl MayHang {
+    /// So long is waited for one answer.
+    pub const PATIENCE: Duration = Duration::from_secs(3);
+
+    pub const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    /// What `ask` comes to, unless that takes longer than `patience`. As long as one question hangs no other is put, as
+    /// each would keep a thread.
+    pub fn asks<T: Send + 'static>(&self, patience: Duration, ask: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+        let mut last = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.as_ref().is_some_and(|last| !last.is_finished()) {
+            return None;
+        }
+        let (told, hears) = mpsc::channel();
+        let asked = Builder::new().name("asks-the-system".into()).spawn(move || drop(told.send(ask()))).ok()?;
+        let said = hears.recv_timeout(patience);
+        *last = match said {
+            Err(mpsc::RecvTimeoutError::Timeout) => Some(asked),
+            _ => asked.join().ok().and(None),
+        };
+        said.ok()
+    }
 }
 
 /// The address a page shows it by. None for one that is too large, or that has nothing in it.
@@ -119,6 +157,21 @@ fn png(wide: u32, pixels: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_hangs_is_waited_for_once_and_no_longer() {
+        let system = MayHang::new();
+        let (lets_go, holds) = mpsc::channel::<()>();
+        assert_eq!(system.asks(MayHang::PATIENCE, || 1), Some(1));
+        assert_eq!(system.asks(Duration::from_millis(50), move || holds.recv().is_ok()), None);
+        let began = std::time::Instant::now();
+        assert_eq!(system.asks(MayHang::PATIENCE, || 2), None, "one hangs already");
+        assert!(began.elapsed() < Duration::from_secs(1));
+        lets_go.send(()).unwrap();
+        while system.asks(MayHang::PATIENCE, || 3) != Some(3) {
+            assert!(began.elapsed() < Duration::from_secs(20), "it answers again, so it is asked again");
+        }
+    }
 
     #[test]
     fn a_picture_too_large_is_none() {

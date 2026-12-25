@@ -361,16 +361,23 @@ fn bundle(source: &str) -> Option<&str> {
 
 #[cfg(target_os = "macos")]
 fn face(bundle: &str) -> Option<(String, Option<String>)> {
+    use crate::app_icon::{of_program, MayHang};
     use objc2_app_kit::NSWorkspace;
     use objc2_foundation::{NSFileManager, NSString};
 
-    objc2::rc::autoreleasepool(|_| {
-        let workspace = NSWorkspace::sharedWorkspace();
-        let path = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle))?.path()?;
-        let name = NSFileManager::defaultManager().displayNameAtPath(&path).to_string();
-        // Whoever has the Finder show every ending sees "Safari.app".
-        Some((name.trim_end_matches(".app").into(), crate::app_icon::of_program(&path.to_string())))
-    })
+    static NAMES: MayHang = MayHang::new();
+    let bundle = bundle.to_string();
+    let known = NAMES.asks(MayHang::PATIENCE, move || {
+        objc2::rc::autoreleasepool(|_| {
+            let workspace = NSWorkspace::sharedWorkspace();
+            let path = workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(&bundle))?.path()?;
+            let name = NSFileManager::defaultManager().displayNameAtPath(&path).to_string();
+            Some((name, path.to_string()))
+        })
+    });
+    let (name, path) = known.flatten()?;
+    // Whoever has the Finder show every ending sees "Safari.app".
+    Some((name.trim_end_matches(".app").into(), of_program(&path)))
 }
 #[cfg(not(target_os = "macos"))]
 fn face(_: &str) -> Option<(String, Option<String>)> {

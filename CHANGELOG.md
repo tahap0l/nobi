@@ -69,6 +69,8 @@ scripts ask you there, too.
 - **Sessions of Grok Build, Devin and Cursor's app carry their own names.** They run the hooks in Claude Code's settings,
   and came up as Claude Code's.
 - **The island no longer flashes up far too large** as it opens on a busy computer.
+- **macOS: the card for what plays goes on without a picture** when the system doesn't hand out the player's. It waited
+  for it, however long that took.
 - **Linux: Settings has the keyboard as it opens.** `Tab` and `Esc` went to whatever was behind it.
 - **Linux: the mascot on the folded island** is drawn for its size, not squeezed out of the large one, and the light has
   no steps in it.
