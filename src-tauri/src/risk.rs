@@ -153,9 +153,9 @@ impl Assessment {
 
     /// Takes in what was learned about the request from somewhere else than its
     /// own text (`crate::packages`). It can raise the level, never lower it, but
-    /// for Nobi's own MCP server (`crate::mcp`), which is known by its program:
-    /// it shows its arguments to the user and does nothing with them, so neither
-    /// a word in them nor the tool's name says anything about it.
+    /// for a call of Nobi's own MCP server (`crate::mcp`, `Whose`): it shows its
+    /// arguments to the user and does nothing with them, so neither a word in
+    /// them nor the tool's name says anything about it.
     pub fn learn(&mut self, found: &[Finding]) {
         if found.iter().any(|f| f.category == MCP_TOOL) {
             self.findings.clear();

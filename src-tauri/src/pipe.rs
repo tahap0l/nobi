@@ -750,7 +750,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     let mut server = if off(&settings, crate::mcp::CHANGED) {
         crate::mcp::Look::default()
     } else {
-        crate::mcp::look(&tool, &cwd, str_of(&payload, "agent_name")).await
+        crate::mcp::look(&tool, &input, &cwd, str_of(&payload, "agent_name")).await
     };
     learned.append(&mut server.findings);
     // What a person has less than usual: the time that took, and what the agent
@@ -1202,7 +1202,7 @@ async fn check<C: Conn>(
         if packages {
             learned = crate::packages::look(&tool, &input, &cwd).await;
         } else {
-            learned = crate::mcp::look(&tool, &cwd, &agent).await.findings;
+            learned = crate::mcp::look(&tool, &input, &cwd, &agent).await.findings;
         }
     }
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };

@@ -566,11 +566,15 @@ questions waiting at once and twenty notices on the island: what comes beyond th
 script is told (`src-tauri/src/said.rs`). A title is one line, a text ends after 1,000 characters, and in
 quiet hours nothing pops up or makes a sound. All of it is in memory only.
 
-**Nobi's own MCP server is known by its program, not by its name.** When an agent's configuration starts one
-of Nobi's own programs, and nothing beside it could load other code, a call of its `ask` or `notify` goes
-through without a card, as all that comes of it is a line on this island. A rule of yours about it, a strict
-project and an auto-allow ceiling that is off still have it ask first, and the history has it either way. A
-server that only calls itself `nobi` is MEDIUM, and the card says so (`src-tauri/src/mcp.rs`).
+**Only your own settings make a server Nobi's own.** A call of `nobi mcp` goes through without a card, as all
+that comes of it is a line on this island. For that it has to be `ask` or `notify` of a server called `nobi`,
+with what these two take and nothing else; your own settings of that agent (`~/.claude.json`,
+`~/.codex/config.toml`, `~/.cursor/mcp.json`) have to start one of Nobi's programs under that name, with
+nothing beside it that could load other code; and no file of a project may have a server of that name. What
+a project's file says can only speak against it, or a repository could pass your GitHub server off as Nobi's.
+A rule of yours about it, a strict project and an auto-allow ceiling that is off still have it ask first, and
+the history has it either way. A server that only calls itself `nobi` is MEDIUM, and the card says so
+(`src-tauri/src/mcp.rs`).
 
 #### What the mascot may do
 
