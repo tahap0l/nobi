@@ -347,7 +347,7 @@ mark { color: inherit; background: none; border-radius: 4px 4px 0 0; }
 .lamps-table tbody th { padding: 18px 12px 19px 0; font: 540 1.24rem/1.42 var(--display); letter-spacing: -0.025em; text-align: left; color: var(--strong); }
 .lamps-table tbody th span { white-space: nowrap; }
 .lamps-table tbody tr { border-top: 1px solid var(--line); }
-.lamps-table tbody td { width: 19%; text-align: center; }
+.lamps-table tbody td { width: 16%; text-align: center; }
 .lamps-table td i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: rgba(var(--ink), 0.13); vertical-align: middle; }
 .lamps-table .has i { background: rgb(var(--accent-rgb)); box-shadow: 0 0 calc(4px + var(--beam) * 11px) rgba(var(--accent-rgb), 0.85); }
 .crew-text { margin-top: 20px; color: var(--muted); font-size: 0.97rem; }
