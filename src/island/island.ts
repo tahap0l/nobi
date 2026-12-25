@@ -629,9 +629,7 @@ export class Island {
           // While an agent waits the machine is its own; one that is only practised leads to the setup.
           if ((view !== "approval" || State.currentApproval?.practice) && !this.settingsSoon) {
             this.settingsSoon = true;
-            const soon = () => window.setTimeout(() => void Bridge.settingsSoon(), SETTINGS_SOON_MS);
-            // Counted from the opening's own first picture: without a graphics card that alone takes seconds.
-            requestAnimationFrame(() => requestAnimationFrame(soon));
+            window.setTimeout(() => void Bridge.settingsSoon(), SETTINGS_SOON_MS);
           }
           break;
         }
