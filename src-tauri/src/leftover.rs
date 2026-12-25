@@ -8,6 +8,8 @@ use crate::{log, settings};
 /// What 4.5.0 to 4.6.4 fetched for the user, once, to understand a spoken command with: 80 MB.
 const FOLDER: &str = "voice";
 const FILE: &str = "nobi-ears-1.bin";
+/// A download that was cut short.
+const BEGUN: &str = "nobi-ears-1.bin.part";
 
 pub fn tidy() {
     if clear(&settings::local_dir()) {
@@ -18,7 +20,8 @@ pub fn tidy() {
 /// Whether it was there, and has gone.
 fn clear(data: &Path) -> bool {
     let folder = data.join(FOLDER);
-    let gone = std::fs::remove_file(folder.join(FILE)).is_ok();
+    let [whole, begun] = [FILE, BEGUN].map(|name| std::fs::remove_file(folder.join(name)).is_ok());
+    let gone = whole || begun;
     if gone {
         // Refused while anything else is in it.
         let _ = std::fs::remove_dir(folder);
@@ -66,6 +69,9 @@ mod tests {
         assert!(clear(&data));
         assert_eq!(names(&data), kept, "its folder went with it");
         assert!(!clear(&data), "once");
+        put("voice/nobi-ears-1.bin.part");
+        assert!(clear(&data));
+        assert_eq!(names(&data), kept, "a download that was cut short");
 
         // Something of the user's lies there as well.
         put("voice/nobi-ears-1.bin");
