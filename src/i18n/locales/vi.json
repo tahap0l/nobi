@@ -53,7 +53,6 @@
   "Do not disturb is on until {at}: requests wait here without a sound. Press to turn it off.": "Đang bật không làm phiền đến {at}. Yêu cầu chờ ở đây trong im lặng. Bấm để tắt.",
   "Do not disturb: requests wait here, with no sound and no notification": "Không làm phiền: yêu cầu chờ ở đây, không âm thanh, không thông báo",
   "Resume": "Tiếp tục",
-  "Pause: Nobi stops watching, and agents ask in their own windows": "Tạm dừng: Nobi ngừng canh gác, các tác nhân hỏi trong cửa sổ của chúng",
   "Settings": "Cài đặt",
   "Close": "Đóng",
   "Assistant": "Trợ lý",

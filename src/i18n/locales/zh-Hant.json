@@ -53,7 +53,6 @@
   "Do not disturb is on until {at}: requests wait here without a sound. Press to turn it off.": "勿擾已開啟，到 {at} 結束。請求會在這裡安靜等待，不發出聲音。點擊即可關閉。",
   "Do not disturb: requests wait here, with no sound and no notification": "勿擾：請求在這裡等待，沒有聲音，也沒有通知",
   "Resume": "繼續",
-  "Pause: Nobi stops watching, and agents ask in their own windows": "暫停：Nobi 停止看守，代理在各自的視窗中詢問",
   "Settings": "設定",
   "Close": "關閉",
   "Assistant": "助手",

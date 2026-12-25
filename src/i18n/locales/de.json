@@ -58,7 +58,6 @@
   "Do not disturb is on until {at}: requests wait here without a sound. Press to turn it off.": "„Nicht stören“ ist bis {at} an: Anfragen warten hier lautlos. Zum Ausschalten klicken.",
   "Do not disturb: requests wait here, with no sound and no notification": "Nicht stören: Anfragen warten hier, ohne Ton und ohne Benachrichtigung",
   "Resume": "Fortsetzen",
-  "Pause: Nobi stops watching, and agents ask in their own windows": "Pausieren: Nobi passt nicht mehr auf, und die Agenten fragen in ihren eigenen Fenstern",
   "Settings": "Einstellungen",
   "Close": "Schließen",
   "Assistant": "Assistent",

@@ -53,7 +53,6 @@
   "Do not disturb is on until {at}: requests wait here without a sound. Press to turn it off.": "おやすみモードは {at} までオンです。リクエストは音を出さずにここで待ちます。押すとオフになります。",
   "Do not disturb: requests wait here, with no sound and no notification": "おやすみモード: リクエストは音も通知も出さず、ここで待ちます",
   "Resume": "再開",
-  "Pause: Nobi stops watching, and agents ask in their own windows": "一時停止: Nobi は見張りをやめ、エージェントは自分のウィンドウで確認します",
   "Settings": "設定",
   "Close": "閉じる",
   "Assistant": "アシスタント",

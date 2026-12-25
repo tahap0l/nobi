@@ -34,7 +34,7 @@ import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
 import { LEVEL_LABEL } from "../ui/labels";
-import { limitText, resetNote } from "../ui/limit-text";
+import { limitLine, limitText, resetNote } from "../ui/limit-text";
 import { turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 
@@ -1333,9 +1333,9 @@ function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
 
 /** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
 function runsOut(island: Island, plan: PlanName, key: WindowKey, window: LimitWindow) {
-  const line = [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · ");
-  if (!State.isQuiet) island.flash(line, "warn", 8_000);
-  if (window.used >= WORTH_A_WORD[1]) toast("error", t("toast.limit"), line);
+  if (!State.isQuiet) island.flash(limitLine({ plan, key, window }), "warn", 8_000);
+  if (window.used < WORTH_A_WORD[1]) return;
+  toast("error", t("toast.limit"), [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · "));
 }
 
 /** Where the island keeps the last plan limits for its next start (not secret: two percentages). */

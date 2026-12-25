@@ -64,7 +64,6 @@
   "Do not disturb is on until {at}: requests wait here without a sound. Press to turn it off.": "«Не турбувати» увімкнено до {at}: запити чекають тут без звуку. Натисніть, щоб вимкнути.",
   "Do not disturb: requests wait here, with no sound and no notification": "Не турбувати: запити чекають тут, без звуку й сповіщень",
   "Resume": "Продовжити",
-  "Pause: Nobi stops watching, and agents ask in their own windows": "Пауза: Nobi перестає стежити, а агенти питають у своїх вікнах",
   "Settings": "Налаштування",
   "Close": "Закрити",
   "Assistant": "Помічник",

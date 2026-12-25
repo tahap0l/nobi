@@ -374,7 +374,7 @@ button {
 .hdr-title {
   margin-right: 8px;
   color: var(--strong);
-  font: var(--w-bold) var(--t-lead)/1 var(--display);
+  font: var(--w-bold) var(--t-lead)/1.3 var(--display);
 }
 
 .hdr-status {
@@ -458,6 +458,10 @@ button {
 .hdr-update-x { padding: 0 9px 0 5px; color: var(--muted); }
 .hdr-update-go:not(:disabled):hover,
 .hdr-update-x:hover { background: rgba(var(--ink), 0.08); }
+
+/* Between "Stop all" and the rest, while there is one. */
+.hdr-line { display: none; flex: none; width: 1px; height: 16px; margin: 0 6px; background: var(--line-2); }
+.stop-all:not([hidden]) + .hdr-line { display: block; }
 
 .icon-btn {
   display: grid;
@@ -1399,7 +1403,7 @@ svg.filled { fill: currentColor; }
 .btn-stop path { fill: currentColor; stroke-width: 4; }
 .btn-stop:hover:not(:disabled) { background: rgba(var(--critical-rgb), 0.26); }
 .btn-stop:disabled { opacity: 0.65; cursor: default; }
-.stop-all { flex: none; min-width: 30px; height: 26px; margin-left: 6px; padding: 0 9px; justify-content: center; border-radius: var(--r-small); }
+.stop-all { flex: none; min-width: 30px; height: 28px; padding: 0 10px; justify-content: center; border-radius: var(--r-small); }
 .stop-all.is-sure,
 .stop-all.is-sure:hover { background: var(--critical); color: var(--on-level); }
 

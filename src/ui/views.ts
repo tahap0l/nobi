@@ -29,7 +29,7 @@ import { dateFormat, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { CARD_H, fitRows, HEADER_H, VIEW_GAP } from "../island/layout";
 import { buildDock } from "./dock";
-import { clear, h, icon, refocus } from "./dom";
+import { h, icon, refocus } from "./dom";
 import { heardRow } from "./heard-row";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
@@ -208,7 +208,10 @@ function buildHeader(actions: ViewActions): ViewHost {
   // A card that waits until the user has finished their sentence.
   const heldBtn = h("button", { class: "hdr-held", type: "button", hidden: true, onclick: () => actions.showCard() });
   const dndBtn = h("button", { class: "icon-btn", onclick: () => actions.toggleDnd() }, icon(ICON.moon));
-  const pauseBtn = h("button", { class: "icon-btn", onclick: () => actions.togglePause() });
+  // Pausing is the tray's, and "/pause" in the assistant's box; while it lasts, the way out of it stands here.
+  const resumeBtn = h(
+    "button", { class: "icon-btn on", hidden: true, title: t("hdr.resume"), "aria-label": t("hdr.resume"), onclick: () => actions.togglePause() }, icon(ICON.play),
+  );
   const assistantBtn = h(
     "button",
     { class: "icon-btn hdr-assistant", title: t("hdr.assistant"), onclick: () => actions.openAssistant() },
@@ -249,13 +252,15 @@ function buildHeader(actions: ViewActions): ViewHost {
     h("span", { class: "hdr-title", text: "Nobi" }),
     status,
     heldBtn,
-    stopAll.el,
     h("span", { class: "grow" }),
     upd,
     talk.el,
+    // What stops something stands by itself, before what only opens something.
+    stopAll.el,
+    h("i", { class: "hdr-line", "aria-hidden": "true" }),
     assistantBtn,
     dndBtn,
-    pauseBtn,
+    resumeBtn,
     h("button", { class: "icon-btn", title: t("hdr.settings"), onclick: () => actions.openSettings() }, icon(ICON.gear)),
     closeBtn,
   );
@@ -324,9 +329,7 @@ function buildHeader(actions: ViewActions): ViewHost {
         State.settings.dnd && State.settings.dndUntil
           ? t("hdr.dndUntil", { at: dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(State.settings.dndUntil * 1000) })
           : t(State.settings.dnd ? "hdr.dndOn" : "hdr.dndHint");
-      clear(pauseBtn);
-      pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
-      pauseBtn.title = t(State.paused ? "hdr.resume" : "hdr.pauseHint");
+      resumeBtn.hidden = !State.paused;
       // While a request waits the assistant waits its turn, and ✕ only sets the
       // card aside: the two buttons say so.
       const busy = waiting > 0;
@@ -709,6 +712,11 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   return {
     el,
+    // Onto whoever waits for the user.
+    about: () => {
+      const row = list.querySelector(".session-row.needs");
+      return row && [row, row];
+    },
     height: () => {
       // A card with all the room: the sessions are away.
       if (el.classList.contains("wide")) return HEADER_H + dock.el.offsetHeight + VIEW_PAD_BOTTOM;

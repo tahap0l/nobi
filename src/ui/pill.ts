@@ -257,7 +257,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       put(things, String(length));
       shelf.title = t("shelf.many", { n: length });
       const chip = limitChip(State.plans, now);
-      limit.hidden = !chip;
+      // Not beside words that say it already.
+      limit.hidden = !chip || chip.lines.includes(said.text);
       if (chip) {
         put(limit, chip.text);
         limit.title = chip.title;

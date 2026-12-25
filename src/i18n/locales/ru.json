@@ -64,7 +64,6 @@
   "Do not disturb is on until {at}: requests wait here without a sound. Press to turn it off.": "«Не беспокоить» включено до {at}: запросы ждут здесь без звука. Нажмите, чтобы выключить.",
   "Do not disturb: requests wait here, with no sound and no notification": "Не беспокоить: запросы ждут здесь, без звука и уведомлений",
   "Resume": "Продолжить",
-  "Pause: Nobi stops watching, and agents ask in their own windows": "Пауза: Nobi перестаёт следить, а агенты спрашивают в своих окнах",
   "Settings": "Настройки",
   "Close": "Закрыть",
   "Assistant": "Помощник",
