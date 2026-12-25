@@ -173,8 +173,9 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   check: it raises no level, Nobi knows only the changes its sessions reported, and a request that is allowed
   automatically opens no card to carry it.
 - **Allow** is a click for LOW and MEDIUM. For HIGH and CRITICAL it reads **Hold · Allow**: keep it pressed
-  until the bar fills. It takes a real mouse click, not Enter or Space. On Linux a HIGH or CRITICAL card has
-  no Allow: it says why, with **Hand to terminal** (**Hand to Cursor** for Cursor) first, then Deny.
+  until the bar fills. While you do, the mascot's light closes on what will run; let go, and nothing has
+  happened. It takes a real mouse click, not Enter or Space. On Linux a HIGH or CRITICAL card has **Answer in
+  terminal** (or **in Cursor**, **in Claude**) in that place, and its tooltip says why.
 - **Nothing is allowed by accident.** A card that has just appeared takes no click for a moment, so that a
   double-click meant for one can't approve the next. While you write on the island, a new card waits until you
   pause.
@@ -193,8 +194,8 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
   back all the same.
 - **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or the open/fold
   shortcut sets the card aside. The island folds and goes on saying that a request waits; a click on it brings
-  the card back, and a new request opens it again. The time runs on, and when it is up Claude Code asks in the
-  terminal as usual.
+  the card back, and a new request opens it again. The time runs on: the line along the folded island's edge is what is
+  left of it, and turns red for the last twenty seconds. Then Claude Code asks in the terminal as usual.
 - **A riskier request further back** is never hidden behind the one in front. The folded island says how many
   wait and how many of them are CRITICAL (HIGH when none is): *1 critical, 2 more waiting*. On a card of a
   lower level, a line says the same with **Go to the critical request** (or **Go to the high-risk request**).
@@ -729,7 +730,8 @@ changed what its tools say.
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, Claude Code, ChatGPT and other AI apps"></picture>
 </p>
 
-✦ in the island's header opens a box: write, and choose who gets it. That can be ChatGPT, Claude, Gemini,
+✦ in the island's header opens a box: write, and choose who gets it. The three used last are in sight, the
+others behind **+7**. That can be ChatGPT, Claude, Gemini,
 Perplexity, Copilot, Grok, DeepSeek or Mistral: the app opens, if you have the Claude, ChatGPT, Perplexity or
 Copilot app, or else the website, and your message is on the clipboard, too. Which of them get it at once, and
 which leave the pasting to you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).

@@ -172,9 +172,10 @@ de:
   denetimi değil: seviyeyi yükseltmez, Nobi yalnızca oturumlarının bildirdiği değişiklikleri bilir, otomatik
   izin verilen bir istek de notu taşıyacak bir kart açmaz.
 - **İzin ver**, DÜŞÜK ve ORTA için tek tıklamadır. YÜKSEK ve KRİTİK'te buton **Basılı tut · İzin ver** olur:
-  çubuk dolana kadar basılı tut. Gerçek bir fare tıklaması ister; Enter ya da Boşluk tuşu yetmez. Linux'ta
-  YÜKSEK ya da KRİTİK bir kartta İzin ver yoktur: kart nedenini söyler; önce **Terminale bırak** (Cursor'da
-  **Cursor'a bırak**), sonra Reddet gelir.
+  çubuk dolana kadar basılı tut. Sen tutarken maskotun ışığı çalışacak olanın üstüne toplanır; bırakırsan
+  hiçbir şey olmamış olur. Gerçek bir fare tıklaması ister; Enter ya da Boşluk tuşu yetmez. Linux'ta YÜKSEK ya
+  da KRİTİK bir kartta onun yerinde **Terminalde yanıtla** (ya da **Cursor'da**, **Claude'da yanıtla**) durur;
+  nedenini ipucu söyler.
 - **Kazara izin verilmez.** Yeni açılan bir kart bir an tıklama almaz; bir karta yönelik çift tıklama
   sıradakini onaylayamaz. Adada bir şey yazarken gelen kart da sen ara verene kadar bekler.
 - **Reddet** isteği geri çevirir ve Claude'a söyler; Claude başka bir yoldan devam eder. Yanındaki ok,
@@ -192,8 +193,8 @@ de:
   (Mac'te belirli bir sekmeyi ya da pencereyi değil, uygulamayı). Pencere bulunamazsa istek yine geri verilir.
 - **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma / kapatma
   kısayolu kartı kenara koyar. Ada küçülür ve bir isteğin beklediğini söylemeyi sürdürür; ona tıklamak kartı
-  geri getirir, yeni bir istek adayı yeniden açar. Süre işler, dolunca Claude Code her zamanki gibi terminalde
-  sorar.
+  geri getirir, yeni bir istek adayı yeniden açar. Süre işler: kapalı adanın kenarındaki çizgi kalan süredir, son
+  yirmi saniyede kırmızıya döner. Dolunca Claude Code her zamanki gibi terminalde sorar.
 - **Arkada bekleyen daha riskli istek** öndekinin arkasında kaybolmaz. Kapalı ada kaç isteğin beklediğini ve
   bunların kaçının KRİTİK olduğunu söyler (hiç yoksa YÜKSEK): *1 kritik, 2 istek daha*. Daha düşük seviyeli
   bir kartta bir satır aynı şeyi söyler ve **Kritik isteğe git** (ya da **Yüksek riskli isteğe git**) butonunu
@@ -738,7 +739,8 @@ değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi gör
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, Claude Code, ChatGPT ve başka yapay zekâ uygulamaları"></picture>
 </p>
 
-Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. ChatGPT, Claude, Gemini, Perplexity, Copilot,
+Adanın üstündeki ✦ bir kutu açar: yaz ve kime gideceğini seç. Son kullandığın üçü önündedir, ötekiler
+**+7**'nin arkasında. ChatGPT, Claude, Gemini, Perplexity, Copilot,
 Grok, DeepSeek ya da Mistral olabilir: Claude, ChatGPT, Perplexity ya da Copilot uygulaman varsa o, yoksa
 sitesi açılır; mesajın panoya da kopyalanır. Hangisinin mesajı hemen aldığını, hangisinde yapıştırmanın sana
 kaldığını [gizlilik politikası](../PRIVACY.md#ada-asistanı) söyler.

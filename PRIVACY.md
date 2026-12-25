@@ -52,7 +52,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   (`self-starts.json`).
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
-  the last plan limits Claude Code and Codex reported; the last eight folders you started a session in;
+  the last plan limits Claude Code and Codex reported; the last eight folders you started a session in; where
+  your last prompts went (the place, not the prompt);
   and which week's recap and which version's news you have seen.
 - **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
   is nearly full (`machine.json`): from these the System card says in how many days there is none left.
@@ -492,7 +493,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   (`self-starts.json`).
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
-  Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; hangi haftanın özetini ve
+  Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; son promptlarının
+  gittiği yerler (promptlar değil); hangi haftanın özetini ve
   hangi sürümün yeniliklerini gördüğün.
 - **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
   söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.
