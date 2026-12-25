@@ -34,8 +34,6 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geologica-latin.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/onest-latin.woff2" crossorigin />
-    <!-- The first screen is painted in one go: not the top of the page alone, and the headline a moment later. -->
-    <link rel="expect" href="#first" blocking="render" />
     <link rel="stylesheet" href="/tones.css?v=4.6.5" />
     <link rel="stylesheet" href="/styles.css?v=4.6.5" />
     <title>Nobi · Çalışmadan önce gör</title>
@@ -75,7 +73,7 @@
     <main id="main">
       <!-- The lantern (website/lantern.ts). A mascot holds the light, and what the agent wants to run next stands in the
            dark until it falls there. The page is whole without a script: one command lies in the light. -->
-      <section class="lantern" id="first" data-lantern data-name="isleWaits">
+      <section class="lantern" data-lantern data-name="isleWaits">
         <div class="container">
           <div class="lantern-head">
             <h1 data-i18n="heroTitle">Çalışmadan<br />önce gör.</h1>
