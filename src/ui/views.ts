@@ -1268,7 +1268,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
       setup.style.display = hooked || outOfReach ? "none" : "";
       // A session started from here shows up only through the hooks.
       start.style.display = hooked && !outOfReach && !paused ? "" : "none";
-      resume.hidden = !paused;
+      resume.style.display = paused && !outOfReach ? "" : "none";
     },
   };
 }

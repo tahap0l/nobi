@@ -83,6 +83,10 @@ test("the open island isn't on watch either, and offers no session it wouldn't h
   const offers = () => line().slice(1).filter((b) => b.style.display !== "none").map((b) => b.textContent.trim());
   empty.sync();
   assert.deepEqual([title(), line()[0].textContent, offers()], ["On watch.", "Waiting for a session", ["Start an agent"]]);
+  State.paused = true;
+  empty.sync();
+  assert.deepEqual([title(), line()[0].textContent, offers()], ["Paused", "", ["Resume"]]);
+  State.paused = false;
   State.outOfReach = NOBODY;
   empty.sync();
   assert.deepEqual([title(), line()[0].textContent, offers()], [NOBODY.says, NOBODY.why, []]);
