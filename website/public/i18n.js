@@ -259,7 +259,7 @@
       macNext: "macOS ilk açılışta durdurur: <strong>Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#macos\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
       linuxReq: "x86-64; X11 ya da XWayland üzerinden Wayland, pencere bileşikleştiricisi açık. Debian ve Ubuntu için .deb, her dağıtım için AppImage. Yüksek ve kritik istekler terminalde onaylanır.",
       linuxNext: "Paketi <code>sudo apt install</code> ile kur ya da AppImage'ı çalıştırılabilir yapıp aç. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#linux\" target=\"_blank\" rel=\"noreferrer\">Adım adım</a>",
-      dlNote: "Her dosyanın sağlama toplamı SHA256SUMS.txt'de. 4.6.0'dan itibaren herkese açık bir kayıt, nerede derlendiğini de söyler. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>",
+      dlNote: "Her dosyanın sağlama toplamı SHA256SUMS.txt'de. Herkese açık bir kayıt, nerede derlendiğini de söyler. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md#2-dosyayı-indirme-ve-doğrulama\" target=\"_blank\" rel=\"noreferrer\">İndirdiğini nasıl doğrularsın</a>",
       dlUnsigned: "Uyarıların nedeni: Nobi kod imzalı değil, macOS sürümünü de Apple onaylamadı.",
       dlAll: "Bütün dosyalar ve sürüm notu",
 
@@ -520,7 +520,7 @@
       macNext: "macOS stops it the first time: <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#macos\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
       linuxReq: "x86-64; X11, or Wayland through XWayland, with a compositor running. A .deb for Debian and Ubuntu, an AppImage for any distribution. High and critical requests are approved in the terminal.",
       linuxNext: "Install the package with <code>sudo apt install</code>, or make the AppImage executable and open it. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#linux\" target=\"_blank\" rel=\"noreferrer\">Step by step</a>",
-      dlNote: "Every file's checksum is in SHA256SUMS.txt. From 4.6.0 on, a public record also says where it was built. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>",
+      dlNote: "Every file's checksum is in SHA256SUMS.txt. A public record also says where it was built. <a href=\"https://github.com/tahap0l/nobi/blob/main/docs/install.md#2-download-and-verify\" target=\"_blank\" rel=\"noreferrer\">How to check a download</a>",
       dlUnsigned: "Why the warnings: Nobi isn't code-signed, and Apple hasn't notarized the macOS app.",
       dlAll: "All files and the release notes",
 

@@ -778,11 +778,10 @@ that asks for it.
 ### The update key
 
 One-click updates are signed with a key of Nobi's own (minisign, the format Tauri's updater reads).
-Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi since
-4.4.0; the private half is a secret of the release workflow, used only by the `sign-update` job, which
-checks its own signatures with the public half before anything is published. In a fork whose `update.pub`
-holds no key, releases go out without signatures and **Update now** is not offered: the button opens the
-releases page.
+Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi; the
+private half is a secret of the release workflow, used only by the `sign-update` job, which checks its own
+signatures with the public half before anything is published. In a fork whose `update.pub` holds no key,
+releases go out without signatures and **Update now** is not offered: the button opens the releases page.
 
 To set one up, once, the repository's owner:
 

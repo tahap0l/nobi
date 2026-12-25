@@ -58,10 +58,10 @@ kılavuzu](kullanim.md) anlatır.
    gh attestation verify .\Nobi-x.y.z-setup.exe --repo tahap0l/nobi
    ```
 
-   4.6'dan itibaren her kurulum dosyasının herkese açık bir kayıtta, hangi iş akışından ve hangi commit'ten
-   derlendiğini söyleyen imzalı bir kaydı var. Parmak izleri dosyalarla aynı sayfada durur, bu yüzden
-   yalnızca indirdiğinin eksiksiz olduğunu gösterir; bu kayıt nereden geldiğini söyler. `.dmg`, `.deb` ve
-   AppImage için de aynı komut çalışır.
+   Her kurulum dosyasının herkese açık bir kayıtta, hangi iş akışından ve hangi commit'ten derlendiğini
+   söyleyen imzalı bir kaydı var. Parmak izleri dosyalarla aynı sayfada durur, bu yüzden yalnızca
+   indirdiğinin eksiksiz olduğunu gösterir; bu kayıt nereden geldiğini söyler. `.dmg`, `.deb` ve AppImage
+   için de aynı komut çalışır.
 
 Sürümler kod imzalı olmadığı için dosyanın yayımlanan dosya olduğunu sana bu kontroller söyler.
 
@@ -177,10 +177,9 @@ kural her yerde geçerlidir.
   Ardından hook'ları ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde inceleyip güvenilir olarak
   işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip listeyi yenile) ya da Codex CLI'da `/hooks`
   komutunu kullan. Yeni bir yerel sohbette mesaj gönder ve geldiğini görmek için **Sağlık testi**'ni çalıştır.
-  Kart sonradan bağlantının yenilenmesi gerektiğini söylerse (4.6'dan eski bir sürümden geliyorsan söyler)
-  **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları yeniden güvenilir olarak işaretle: Codex değişen bir
-  hook'u o zamana kadar çalıştırmaz. Work Cloud yerel hook'ları çalıştırmaz. Codex planından ne kaldığı adada
-  kendiliğinden görünür.
+  Kart sonradan bağlantının yenilenmesi gerektiğini söylerse **Bağlantıyı güncelle…**'yi seç ve değişen
+  hook'ları yeniden güvenilir olarak işaretle: Codex değişen bir hook'u o zamana kadar çalıştırmaz. Work Cloud
+  yerel hook'ları çalıştırmaz. Codex planından ne kaldığı adada kendiliğinden görünür.
 - **Cursor / Grok Build:** Cursor'un ajanının adı artık Grok Build. **Ayarlar → Ajanlar → Cursor / Grok Build
   → Bağla…** `~/.cursor/hooks.json` dosyasını Cursor'un belgelerine göre yazar; uygulamanın kendisiyle henüz
   denenmedi. Nobi bir kabuk isteğine cevap vermezse — kapalı ya da duraklatılmışsa, isteği geri verdiysen ya
@@ -295,9 +294,7 @@ getirir; sıfırlama hook'larına dokunmaz ve kurulum sihirbazını geri getirme
 
 ## 8. Güncelleme
 
-Nobi 4.4'ten itibaren kendini tek tıkla güncelleyebilir. Daha eski bir sürüm bunu yapamaz: orada düğme
-sürümler sayfasını açar, son sürümü resimlerin altında anlatıldığı gibi bir kez elle kurarsın. Sonrasında şöyle
-olur:
+Nobi kendini tek tıkla günceller:
 
 1. **Ayarlar → Hakkında**'yı aç ve **Güncellemeleri denetle**'ye bas. Ya da orada **Yeni sürüm çıkınca
    haber ver**'i aç: Nobi günde bir kez GitHub'a sorar ve yeni sürümü adada gösterir.
@@ -322,19 +319,7 @@ ayarların, notların ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Q
 olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Ajanlar** hangi bağlantının yenilenmesi
-gerektiğini söyler; farkı inceleyip orada güncelle. 4.4 ya da 4.5'ten geliyorsan Claude Code, Codex ve
-OpenCode için böyle olur; üçü de o zamana kadar çalışmayı sürdürür:
-
-- **Claude Code** (2.1.287 ya da yenisi) artık seni beklerken de [adada yazdığını
-  alır](kullanim.md#ajana-yazma-ve-durdurma); kendi durum satırınla plan limitleri de bir arada olur.
-  Yenilikler kartındaki **Yenile** seni oraya götürür. Terminalde açık olan oturumlara `/reload-plugins` yaz
-  ya da onları yeniden başlat.
-- **Codex**, onu Escape ile durdurduğunu ve bir turun neden başarısız olduğunu da Nobi'ye bildirir. Değişen
-  hook'ları bir kez daha güvenilir olarak işaretle, oturumlarını yeniden başlat.
-- **OpenCode** 2 de çalışır. Oturumlarını yeniden başlat.
-
-4.4'ten eski bir sürümden geliyorsan Qwen Code ve Copilot CLI için de böyledir; hepsini güncelleyene kadar ada
-onların çağrılarını soramaz.
+gerektiğini söyler; farkı inceleyip orada güncelle.
 
 ### 2.x'ten geçiş
 
@@ -838,11 +823,10 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 
 ### Güncelleme
 
-4.4'ten itibaren bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar;
-Nobi'nin Uygulamalar'da olması gerekir (disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni
-disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle
-ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların, notların,
-geçmişin ve hook'ların korunur.
+Bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar; Nobi'nin Uygulamalar'da olması gerekir
+(disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni disk görüntüsünü indirip doğrula, Nobi'den
+menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez
+daha onaylaman gerekebilir. Ayarların, notların, geçmişin ve hook'ların korunur.
 
 ### Kaldırma
 
@@ -1060,7 +1044,7 @@ istekler X11'de de terminalde onaylanır.
 
 ### Güncelleme
 
-4.4'ten itibaren bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem AppImage
+Bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem AppImage
 için: `.deb`'de sistemin parolanı sorar, AppImage olduğu yerde değiştirilir. Elle yapmak için: yeni
 dosyaları indirip yukarıdaki gibi doğrula. Nobi'den tepsiden çık, sonra yeni `.deb`'i
 `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` ile kur ya da AppImage'ı değiştir. **Oturum açınca

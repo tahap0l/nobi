@@ -57,10 +57,9 @@ Nobi](using.md).
    gh attestation verify .\Nobi-x.y.z-setup.exe --repo tahap0l/nobi
    ```
 
-   From 4.6 on, every installer has a signed record in a public log that names the workflow and the
-   commit it was built from. The checksums lie on the same page as the files, so they only say that the
-   download is whole; this says where it comes from. It works the same for the `.dmg`, the `.deb` and the
-   AppImage.
+   Every installer has a signed record in a public log that names the workflow and the commit it was built
+   from. The checksums lie on the same page as the files, so they only say that the download is whole; this
+   says where it comes from. It works the same for the `.dmg`, the `.deb` and the AppImage.
 
 Releases aren't code-signed, so these checks are what tells you the file is the one that was published.
 
@@ -174,10 +173,9 @@ denies holds everywhere.
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
   the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty, add a local project
   in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a message in a new local chat and
-  run **Health check** to see it arrive. If the card says later that the connection needs renewing, as it does
-  when you come from a version before 4.6, choose **Update connection…** and trust the changed hooks again:
-  Codex doesn't run a changed hook before that. Work Cloud doesn't run local hooks. What is left of Codex's
-  plan shows on the island by itself.
+  run **Health check** to see it arrive. If the card says later that the connection needs renewing, choose
+  **Update connection…** and trust the changed hooks again: Codex doesn't run a changed hook before that. Work
+  Cloud doesn't run local hooks. What is left of Codex's plan shows on the island by itself.
 - **Cursor / Grok Build:** Cursor's agent is called Grok Build now. **Settings → Agents → Cursor / Grok Build
   → Connect…** writes `~/.cursor/hooks.json`, as Cursor's documentation has it; the app itself hasn't been
   tried with it. When Nobi gives no answer for a shell request — it is closed or paused, you handed the
@@ -292,9 +290,7 @@ alone and doesn't bring the setup wizard back.
 
 ## 8. Update
 
-From 4.4 on, Nobi can update itself with one click. An older version can't: there the button opens the
-releases page, and you install the latest by hand once, as described below the pictures. After that it goes like
-this:
+Nobi updates itself with one click:
 
 1. Open **Settings → About** and click **Check for updates**. Or switch on **Tell me about new
    versions** there: Nobi then asks GitHub once a day and shows a new one on the island.
@@ -320,19 +316,7 @@ settings, notes and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwe
 uninstall, on the page the installer shows when you run the version you already have, removes them.
 
 If a new version changes what the hooks need, **Settings → Agents** says which connection needs renewing;
-review the diff and update it there. When you come from 4.4 or 4.5, that is so for Claude Code, Codex and
-OpenCode, and all three go on working until then:
-
-- **Claude Code** (2.1.287 or newer) then takes [what you write on the
-  island](using.md#writing-to-an-agent-and-stopping-it) while it waits for you, and a status line of your own
-  goes together with the plan limits. **Renew** on the card about what is new leads there. Type
-  `/reload-plugins` into the sessions that are open in a terminal, or start them again.
-- **Codex** also tells Nobi when you stop it with Escape and why a turn failed. Trust the changed hooks once
-  more, and restart its sessions.
-- **OpenCode** 2 works, too. Restart its sessions.
-
-When you come from a version before 4.4, it is so for Qwen Code and Copilot CLI too, and until you update all
-of them the island can't ask about their calls.
+review the diff and update it there.
 
 ### Coming from 2.x
 
@@ -832,10 +816,10 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it from 4.4 on, if Nobi sits
-in Applications (and not while it runs from the disk image). By hand: download the new disk image and
-check it, quit Nobi from the menu bar, drag the new app into Applications and choose **Replace**. You
-may have to confirm **Open Anyway** once more. Your settings, notes, history and hooks stay.
+[One click](#8-update) in **Settings → About** does it, if Nobi sits in Applications (and not while it runs
+from the disk image). By hand: download the new disk image and check it, quit Nobi from the menu bar, drag
+the new app into Applications and choose **Replace**. You may have to confirm **Open Anyway** once more. Your
+settings, notes, history and hooks stay.
 
 ### Uninstall
 
@@ -1053,8 +1037,8 @@ are approved in the terminal on X11 too.
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it from 4.4 on, for the `.deb` and the AppImage: for
-the `.deb` your system asks for your password, and an AppImage is replaced where it lies. By hand:
+[One click](#8-update) in **Settings → About** does it, for the `.deb` and the AppImage: for the `.deb`
+your system asks for your password, and an AppImage is replaced where it lies. By hand:
 download the new files and check them as above. Quit Nobi from the tray, then install the new `.deb` with
 `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If **Start at login** is on and
 the new AppImage has a different file name, start the new one once by hand: Nobi points its login entry at

@@ -126,8 +126,7 @@ opens that app through a fixed link, or your browser at a fixed `https://` addre
 message travels in that link or address, and the service may answer it as soon as it opens (the [privacy
 policy](PRIVACY.md) says which).
 
-Nobi runs on Windows, on macOS (since 0.2.0) and on Linux (since 2.3.0). Where they differ, this
-page says so.
+Nobi runs on Windows, macOS and Linux. Where they differ, this page says so.
 
 It assumes the following can be hostile:
 
@@ -930,11 +929,10 @@ unsound only in an iterator that neither Nobi nor any crate it builds calls, and
 moves to GTK 4. (rustix is at 1.1.6, past RUSTSEC-2026-0486.) `SHA256SUMS.txt` is published next to the
 Windows installer, the macOS disk image and the Linux packages. A matching hash proves that your
 download is the file on the release page — not that the release page itself was never tampered with. For
-that there is, from 4.6.0 on, a signed record in a public log of which repository, workflow and commit
-each file was built from; `gh attestation verify <file> --repo tahap0l/nobi` checks a download
-against it, and a file that was put on the page by hand has none. What the record can't say is that the
-commit it names is a good one. Releases are not code-signed (the macOS app is only ad-hoc signed and not
-notarized).
+that there is a signed record in a public log of which repository, workflow and commit each file was built
+from; `gh attestation verify <file> --repo tahap0l/nobi` checks a download against it, and a file that was
+put on the page by hand has none. What the record can't say is that the commit it names is a good one.
+Releases are not code-signed (the macOS app is only ad-hoc signed and not notarized).
 
 ### The rules that keep it this way
 
