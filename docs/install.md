@@ -273,7 +273,6 @@ automatically.
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](using.md#approvals-on-your-phone). |
 | Deleted files | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](using.md#getting-back-what-an-agent-deleted). |
 | Who answers you | Settings → AI | Your own ChatGPT, Claude Code, Codex, a model with Ollama, or an API key of your own; the bubble asks you with your first question, and has it under **+**. [How to](using.md#asking-the-mascot). |
-| Voice commands | Settings → Voice | Off until you switch them on. Say “stop” or “what's it doing?” instead of reaching for the mouse; [how to](using.md#voice-commands). |
 | Shortcuts | Settings → Shortcuts | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Your plan's limits and context use | Settings → Agents | Off until you switch it on. Shows how full a session's context is and how much of your plan is left, by way of Claude Code's status line; a line of your own stays ([more](#5-connect-claude-code)). |
 | Do not disturb | The button in the island's header, or the tray menu; for an hour or until the morning in Settings → Notifications | During a presentation or a game. Full screen goes quiet by itself. |
@@ -411,7 +410,6 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
-| The file for voice commands, once downloaded | `%LOCALAPPDATA%\Nobi\voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `%LOCALAPPDATA%\Nobi\codex` |
 | What a Codex writes down while it runs for Nobi, until it ends | `%LOCALAPPDATA%\Nobi\codex-notes` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
@@ -882,7 +880,6 @@ fail-closed — blocks every shell and MCP command.
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
-| The file for voice commands, once downloaded | `~/Library/Application Support/Nobi/voice` |
 | The Codex that Nobi downloaded to talk through, and its sign-in | `~/Library/Application Support/Nobi/codex` |
 | What a Codex writes down while it runs for Nobi, until it ends | `~/Library/Application Support/Nobi/codex-notes` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
@@ -990,9 +987,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   there first.
 - **The media card** works with every MPRIS player: Spotify, VLC, Firefox, Chromium, mpv with its MPRIS
   plugin. It only talks to a player that is already running; it never starts one. A button that a player
-  offers and doesn't obey goes away until you start that player again. To make a player louder or quieter,
-  with the wheel over its cover or by itself while Nobi listens to you, it takes `pactl` (package
-  `pulseaudio-utils`).
+  offers and doesn't obey goes away until you start that player again. To make a player louder or quieter
+  with the wheel over its cover, it takes `pactl` (package `pulseaudio-utils`).
 - **Watching a video** needs two packages that WebKitGTK doesn't bring along: `gstreamer1.0-libav` and
   `gstreamer1.0-plugins-bad` (Debian, Ubuntu; the `.deb` recommends both), `gstreamer1-plugin-libav` and
   `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` and `gst-plugins-bad` (Arch), or
@@ -1006,8 +1002,7 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   brightness on a laptop's own screen. What your desktop doesn't offer has no button.
 - **What slows it down.** Under Wayland Nobi can't see the windows of programs that draw through it: such a
   program is named, and has no **Show** or **Quit**. The name of a Wi-Fi comes from NetworkManager.
-- **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there. [Voice
-  commands](using.md#voice-commands) work all the same: those Nobi hears and understands itself.
+- **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there.
 - **Notifications** show a command as plain text, even where the notification server reads
   markup: nothing in it can turn into a link.
 - **Secrets** (API keys, the sign-in to ChatGPT, the token of your phone's bot, your calendars' addresses) go
@@ -1024,8 +1019,8 @@ on XWayland and sees only what X11 shows it:
   settings (GNOME: *Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts*; KDE: *System
   Settings → Shortcuts → Add New → Command*), which works everywhere: `nobi toggle` opens and folds the
   island, `nobi deny` denies the request on its card, `nobi stop` stops the agents that work, `nobi assistant`
-  opens the mascot's bubble, `nobi look` opens it with a picture of your screen, `nobi listen` listens for a
-  voice command and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
+  opens the mascot's bubble, `nobi look` opens it with a picture of your screen
+  and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage, write its
   path for `nobi`.) No command allows a request: any program could run it.
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
   Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's
@@ -1097,7 +1092,7 @@ command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), how much room your disk had, one number a day (`machine.json`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

@@ -104,7 +104,7 @@ can be stopped there.
     <td width="33%" valign="top">
       <b>👀 Every session at a glance</b><br>
       Nine agents on one island at the top of the screen, with whoever needs you first. Claude's
-      plans are approved right there, and its questions answered with a click, a key or your voice.
+      plans are approved right there, and its questions answered with a click or a key.
     </td>
     <td width="33%" valign="top">
       <b>✍️ Write to it, or stop it</b><br>
@@ -219,8 +219,8 @@ needs you, it folds away into the edge of the screen, wherever you put it, and l
 - **A server or a project that changed says so.** When the command behind an MCP server's name isn't the one
   you allowed, the next request is HIGH and shows both. And Nobi names what a project [starts by
   itself](docs/using.md#when-a-project-starts-a-program-by-itself) as you open it.
-- **Questions and plans on the island.** Answer Claude's question with a click, in your own words or by voice,
-  or with the keys `1` to `9` once you opened the island by its shortcut. Approve a plan, or send it back with
+- **Questions and plans on the island.** Answer Claude's question with a click, in your own words, or with
+  the keys `1` to `9` once you opened the island by its shortcut. Approve a plan, or send it back with
   a note ([more](docs/using.md#questions-plans-and-batches)).
 - **No approval by accident.** A card that has just appeared ignores clicks for a moment, so a double-click
   meant for one can't approve the next. While you are writing on the island, a new card waits until you are
@@ -429,11 +429,6 @@ is or by the clock (**Settings → General → Day and night**).
 - **An assistant for other AIs.** Press ✦, write, and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot,
   Grok, DeepSeek or Mistral: the app or website opens. From the same box you start a Claude Code session in
   your terminal ([how](docs/using.md#the-assistant-and-a-new-session)).
-- **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”, in any of the
-  seventeen languages. It is understood on your computer, and no voice allows a request. Off until you switch
-  it on in **Settings → Voice** ([what you can say](docs/using.md#voice-commands)).
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
 
 ### 🔒 Privacy
 
@@ -442,7 +437,7 @@ is or by the clock (**Settings → General → Day and night**).
   when it is asked and what goes along.
 - **What you ask goes to the one you chose,** and nobody is asked before you have chosen. Files, texts and
   pictures you give the mascot go along to the same one, and Nobi keeps no copy. The microphone is open only
-  while you say a command or talk with the mascot, and the island shows it.
+  while you talk with the mascot, and the island shows it.
 - **The rest stays on your computer:** settings, history, notes, what an agent deleted. API keys, tokens,
   passwords and card numbers are masked before a request is written to the history. Your own keys and sign-ins
   are in the system's credential store.
@@ -594,7 +589,6 @@ calendars and everything else is in the **[user guide](docs/using.md)**. **Setti
 | Talk with the mascot, and hang up | Not set (Windows, macOS) |
 | Stop the agents | Not set |
 | Hide/call the mascot | Not set |
-| Say a command: hold it, or tap it | `Ctrl+Alt+V`, once voice commands are on |
 
 They work from any window. On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. **Settings → Shortcuts** changes them;
 the guide says [what holds on Wayland, and why the one that allows is off](docs/using.md#shortcuts).
@@ -617,7 +611,7 @@ Rust enforces; approvals must come from a physical mouse click on the Allow butt
 approval, never on a card that has only just appeared — so a script can't press Allow on the agent's
 behalf (on Linux, where X11 lets a program click through the real mouse, that check is only a speed bump,
 so HIGH and CRITICAL are approved in the terminal there); the brake only ever adds a question and never
-answers one; a voice can answer a question and deny a request, and allow none; a phone you connected can
+answers one; nothing said in a talk with the mascot answers a request; a phone you connected can
 allow LOW and MEDIUM only, and only for the one person who paired it; the relay and the app talk over a
 named pipe (Windows) or a Unix socket (macOS, Linux) that only your account can open, and the relay checks
 that the app on the other end runs as you; a request to change Nobi's own files, swap its relay or remove
@@ -687,7 +681,7 @@ switch on:
 - the names of packages to their registries and OSV, once you switch the package check on, and requests you
   don't answer to your Telegram bot, once you connect a phone, with secrets taken out;
 - to GitHub, a look for a new version when you click it, or once a day if you switch that on; the new version
-  and the file for voice commands come from there when you ask for them.
+  comes from there when you ask for it.
 
 The [privacy policy](PRIVACY.md) names every address, when it is asked and what goes along.
 
@@ -752,8 +746,8 @@ may control Terminal or iTerm2.
 
 Not through the island: approvals must come from a physical click, the shortcut that allows is off by
 default and LOW-only, and HIGH and CRITICAL need a hold — on Linux, where a program could click
-through the real mouse, they can't be approved on the island at all. Not by voice either: nothing one can
-say allows a request. Nor through a phone you connected, unless a program can use your Telegram as you, and
+through the real mouse, they can't be approved on the island at all. Not in a talk with the mascot either:
+nothing one can say allows a request. Nor through a phone you connected, unless a program can use your Telegram as you, and
 then only LOW and MEDIUM. But whatever an approved command starts runs with your rights and could, for
 instance, edit Claude Code's settings, rewrite Nobi's own settings or remove its hooks — which is exactly
 why such requests are scored CRITICAL. The [threat model](SECURITY.md) has the details.

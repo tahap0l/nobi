@@ -10,6 +10,16 @@ and commands too.
 
 ## [Unreleased]
 
+### Removed
+
+- **The voice commands**: holding `Ctrl+Alt+V` to say “stop”, “deny” or “what's it doing?”. If you want to talk, talk with
+  the mascot: press the wave in its bubble (Windows and macOS). It answers, sets timers, opens programs and more, but
+  answers no request and stops no agent: for that there are the buttons and the shortcuts under **Settings →
+  Shortcuts**, *Stop the agents* and *Deny the request* among them.
+- **`Ctrl+Alt+V` is free again**, for other programs or, if you set it there, to begin and end a talk with the mascot. A
+  key that you bound to `nobi listen` on Wayland now only opens the island.
+- **The 80 MB they had downloaded** are deleted by themselves at the first start. Your settings stay as they are.
+
 ### Fixed
 
 - **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click

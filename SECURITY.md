@@ -40,11 +40,11 @@ There is no bug bounty.
 Report privately anything that breaks one of the promises below, for example:
 
 - something other than you approving a request: synthetic input getting past the click guard, the
-  hold being bypassed, a request or a plan approved by voice, an answer to a question sent as spoken
-  that Nobi never heard, a HIGH or CRITICAL request approved automatically, through the allow hotkey, a
-  batch, a plan's edits or the phone, or on Linux on the island at all, or a press by anyone but the
-  person who paired the phone (a program clicking LOW or MEDIUM through the real mouse on Linux is the
-  known limit [described below](#what-it-does-not-protect-against));
+  hold being bypassed, a request or a plan approved in a talk with the mascot, a HIGH or CRITICAL
+  request approved automatically, through the allow hotkey, a batch, a plan's edits or the phone, or on
+  Linux on the island at all, or a press by anyone but the person who paired the phone (a program
+  clicking LOW or MEDIUM through the real mouse on Linux is the known limit
+  [described below](#what-it-does-not-protect-against));
 - the card showing something different from what will run (rendering tricks, truncation,
   invisible characters that aren't revealed);
 - text from a request being interpreted as HTML or script in the island or the settings window;
@@ -116,7 +116,7 @@ Network access is limited to what you ask for or switch on:
   name;
 - **approvals on your phone** go through `api.telegram.org`;
 - **GitHub** is asked for a newer version of Nobi (its API, or this repository's releases page when that
-  refuses) and for the file that voice commands need.
+  refuses).
 
 The [privacy policy](PRIVACY.md) says when each is asked and what goes along. Nobi only ever calls out and
 opens no port to the network. While you sign in to ChatGPT, ten minutes at most, it listens at `127.0.0.1`,
@@ -360,28 +360,8 @@ the requests the batch row lists, only those still LOW by both the engine's and 
 never a file write or edit (the row would show its path, not what goes into the file, so each one
 is approved on its own card), and takes one physical click.
 
-**A voice allows nothing.** Voice commands are off until you switch them on, and Nobi can't tell whose
-voice it hears. So no phrase approves a request, whatever its level, or a plan: “allow” is understood and
-answered with why it can't be done that way, and pausing Nobi takes a click on the island. What a voice
-can do is stop an agent, deny a request (one that came up only while you spoke is asked about first),
-turn do not disturb on, for an hour and no longer, or off, put a paused Nobi back on watch, start the
-focus timer, and show, hide or open something, the box for a message to an agent among them.
-
-**It can answer a question an agent asks**, and nothing else that waits: say which of the options it is,
-then that the answer goes out. The second counts only when Nobi itself has heard it, for five seconds and
-for one answer (`src-tauri/src/pipe.rs`, `respond`); a page that merely says it was said is refused like
-any answer without a click. While the microphone is open, then, somebody else in the room can answer such a
-question in your place; if that is too much, leave voice commands off.
-
-The microphone opens on a press of the shortcut or of a button, or on the command `nobi listen`, closes
-with the phrase (after 12 seconds at most), and the island shows it the whole time. The sound is held in
-memory while it is understood on this computer, then dropped, and neither a recording nor a text of it is
-made. The file that understands it is fetched once, on your click, and is used only if its SHA-256 is the
-one built into Nobi (`src-tauri/src/listen.rs`): that is looked at as it arrives, and again before it is
-used.
-
-**A talk with the mascot allows nothing either.** Whoever is in the room, or a video, can be heard there,
-too, and what the voice model makes of it can be wrong or somebody else's idea. So nothing said in a talk
+**A talk with the mascot allows nothing.** Whoever is in the room, or a video, can be heard there, and what
+the voice model makes of it can be wrong or somebody else's idea. So nothing said in a talk
 can answer an agent's request or question, stop an agent, write to one or pause Nobi: the bubble's window
 has no command for any of these (`src-tauri/permissions/windows.toml`, held by a test).
 
@@ -853,10 +833,10 @@ automatically.
 
 **Fake keystrokes, and Nobi started by another program.** Any program can trigger a global hotkey. That's
 why the allow hotkey is off by default and limited to LOW risk; the deny hotkey can be triggered too, but
-denying is the safe direction. The voice shortcut can be triggered as well: that opens the microphone, for
-all to see on the island, and leads to nothing but a command. For desktops where Nobi hears no shortcuts
-(Wayland), seven of them are also a word to start Nobi with: `nobi toggle`, `deny`, `stop`, `assistant`,
-`look`, `listen` and `mascot`. The Nobi that runs does what the shortcut does, whoever started the second
+denying is the safe direction. So can the one for a talk with the mascot, if you have set it: that opens the
+microphone, for all to see on the island, and a talk allows nothing. For desktops where Nobi hears no
+shortcuts (Wayland), six of them are also a word to start Nobi with: `nobi toggle`, `deny`, `stop`,
+`assistant`, `look` and `mascot`. The Nobi that runs does what the shortcut does, whoever started the second
 one. There is no such word for allowing a request, for pausing Nobi or for quieting it
 (`src-tauri/src/hotkeys.rs`).
 

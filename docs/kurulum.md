@@ -276,7 +276,6 @@ mesajlarını otomatik okumaz ya da göndermez.
 | Telefondan onay | Ayarlar → Güvenlik | Sen bir telefon bağlayana kadar kapalı. Ajan çalışırken bilgisayarın başından kalkıyorsan işe yarar; [nasıl bağlanır](kullanim.md#telefondan-onay). |
 | Silinen dosyalar | Ayarlar → Geçmiş | **7 gün** (varsayılan). Ajanların komutlarının sildikleri bu süre boyunca geri konabilir; [neleri kapsar](kullanim.md#ajanın-sildiğini-geri-alma). |
 | Sorularını kim yanıtlasın | Ayarlar → Yapay zekâ | Kendi ChatGPT'n, Claude Code, Codex, Ollama ile bir model ya da kendi API anahtarın; balon da ilk sorunda sorar, sonra **+**'nın altında durur. [Nasıl](kullanim.md#maskota-sorma). |
-| Sesli komutlar | Ayarlar → Konuşma | Sen açana kadar kapalı. Fareye uzanmak yerine “durdur” ya da “ne yapıyor” de; [nasıl](kullanim.md#sesli-komut). |
 | Kısayollar | Ayarlar → Kısayollar | Ctrl+Alt+N adayı açar, Ctrl+Alt+D karttaki isteği reddeder. |
 | Planının limitleri ve bağlam | Ayarlar → Ajanlar | Sen açana kadar kapalı. Bir oturumun bağlamının ne kadar dolduğunu, planından ne kaldığını Claude Code'un durum satırından okuyup gösterir; kendi satırın yerinde kalır ([ayrıntısı](#5-claude-codea-bağlama)). |
 | Rahatsız etme | Adanın başlığındaki buton ya da tepsi menüsü; bir saatliğine ya da sabaha kadar Ayarlar → Bildirimler | Sunum ya da oyun sırasında. Tam ekranda zaten kendiliğinden sessizleşir. |
@@ -415,7 +414,6 @@ sayfasından kaldır.
 | Kendi seslerin | `%APPDATA%\Nobi\sounds` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `%LOCALAPPDATA%\Nobi\undo` |
-| İndirdiysen sesli komut dosyası | `%LOCALAPPDATA%\Nobi\voice` |
 | Nobi'nin konuşmak için indirdiği Codex ve oturumu | `%LOCALAPPDATA%\Nobi\codex` |
 | Bir Codex'in Nobi için çalışırken yazdıkları, kapanana kadar | `%LOCALAPPDATA%\Nobi\codex-notes` |
 | İzin verdiğin hâliyle MCP sunucuları | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
@@ -889,7 +887,6 @@ kabuk ve MCP komutunu engeller.
 | Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `~/Library/Application Support/Nobi/undo` |
-| İndirdiysen sesli komut dosyası | `~/Library/Application Support/Nobi/voice` |
 | Nobi'nin konuşmak için indirdiği Codex ve oturumu | `~/Library/Application Support/Nobi/codex` |
 | Bir Codex'in Nobi için çalışırken yazdıkları, kapanana kadar | `~/Library/Application Support/Nobi/codex-notes` |
 | İzin verdiğin hâliyle MCP sunucuları | `~/Library/Application Support/Nobi/mcp-servers.json` |
@@ -995,9 +992,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   ister. tmux'ta, WezTerm'de ve kitty'de (uzaktan kumandası açıksa) önce oturumun kendi bölmesini açar.
 - **Medya kartı** MPRIS destekleyen her oynatıcıyla çalışır: Spotify, VLC, Firefox, Chromium, MPRIS eklentili
   mpv. Yalnızca zaten çalışan bir oynatıcıyla konuşur; hiçbirini kendisi başlatmaz. Oynatıcının gösterip de
-  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur. Bir oynatıcının sesini açıp kısmak için,
-  kapağının üstündeki tekerlekle ya da Nobi seni dinlerken kendiliğinden, `pactl` gerekir (`pulseaudio-utils`
-  paketi).
+  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur. Bir oynatıcının sesini kapağının
+  üstündeki tekerlekle açıp kısmak için `pactl` gerekir (`pulseaudio-utils` paketi).
 - **Video izlemek** için WebKitGTK ile gelmeyen iki paket gerekir: `gstreamer1.0-libav` ve
   `gstreamer1.0-plugins-bad` (Debian, Ubuntu; `.deb` ikisini de önerir), `gstreamer1-plugin-libav` ve
   `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` ve `gst-plugins-bad` (Arch) ya da
@@ -1011,8 +1007,7 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   LXQt'te; parlaklık dizüstünün kendi ekranında çalışır. Masaüstünün sunmadığının düğmesi yoktur.
 - **Yavaşlatan programlar.** Wayland'de Nobi, Wayland'le çizen programların pencerelerini göremez: böyle bir
   programın adı yazar, **Göster** ve **Kapat** düğmesi olmaz. Wi-Fi'nin adı NetworkManager'dan gelir.
-- **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok. [Sesli
-  komut](kullanim.md#sesli-komut) yine de çalışır: onu Nobi kendisi dinler ve anlar.
+- **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok.
 - **Bildirimler** bir komutu, bildirim sunucusu biçimlendirme okusa bile düz metin olarak gösterir:
   içindeki hiçbir şey bağlantıya dönüşemez.
 - **Gizli bilgiler** (API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar, takvimlerinin
@@ -1029,7 +1024,7 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
   tuşa bir komut ver (GNOME'da Klavye sayfasındaki özel kısayollar, KDE Plasma'da Kısayollar sayfasında yeni
   bir komut); bu her yerde çalışır: `nobi toggle` adayı açar ve küçültür, `nobi deny` karttaki isteği
   reddeder, `nobi stop` çalışan ajanları durdurur, `nobi assistant` maskotun balonunu açar, `nobi look` onu
-  ekranının resmiyle açar, `nobi listen` sesli komutu dinler, `nobi mascot` masaüstü maskotunu çağırır ya da
+  ekranının resmiyle açar, `nobi mascot` masaüstü maskotunu çağırır ya da
   gönderir. (AppImage kullanıyorsan `nobi` yerine onun yolunu yaz.) Hiçbir komut bir isteğe izin vermez: onu
   her program çalıştırabilirdi.
 - **Pencereye git**, doğrudan Wayland'de çalışan terminalleri ve editörleri (GNOME Terminal,
@@ -1104,7 +1099,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), maskotun senin hakkında bildikleri (`me.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`), ve indirdiysen sesli komut dosyası (`voice`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

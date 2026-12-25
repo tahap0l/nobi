@@ -19,8 +19,7 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
   [the assistant, and a new session](#the-assistant-and-a-new-session)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
-  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [voice
-  commands](#voice-commands)
+  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
   sessions](#the-cards-under-the-sessions), [what slows your computer down](#what-slows-your-computer-down),
   [your other calendars](#your-other-calendars), [keeping the computer awake while an agent
@@ -198,8 +197,7 @@ the files it changed with their diffs, a timeline of its steps, counters, **Go t
 - **Questions.** When Claude asks a multiple-choice question, pick one or more options or write
   your own answer, and send it. With one option chosen the next open question comes up by itself. The keys
   `1` to `9` choose too, once the island has the keyboard: its shortcut folds a card that came by itself, and
-  pressed again opens it with the keyboard. With voice commands on, say the option or “the second one”, then
-  “send it”: that counts only when Nobi itself has just heard it. Only you answer these; no rule does.
+  pressed again opens it with the keyboard. Only you answer these; no rule does.
 - **Plans.** When Claude finishes a plan, read it on the card and **Approve plan**, or write what to change
   and **Send back with note**: Claude reads the note and keeps planning. **Don't ask again for file edits in
   this project** lets the session change the project's files from then on without asking, where the risk is
@@ -736,7 +734,7 @@ it is still there. What the mascot understands by itself it does at once, and as
 | `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
-| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | What the [voice commands](#voice-commands) of that name do. A request can't be answered and an agent can't be stopped by typing here. |
+| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
@@ -850,49 +848,6 @@ Shortcuts**, off until you set one.
 - **It doesn't work?** The bubble says why. What we need to help are the last lines in Nobi's log that begin
   with `live:` (**Settings → About**). They hold no word of what was said.
 - **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
-
-### Voice commands
-
-Hold a shortcut, say “stop”, let go: Nobi understands a few phrases, on your computer.
-
-1. Open **Settings → Voice** and click **Download and turn on**. The file that understands you (80 MB) comes
-   from Nobi's releases on GitHub, once; after that, none of this needs a connection.
-2. Click **Try it** and say one of the phrases on that page. There Nobi only shows what it understood.
-3. From then on, hold `Ctrl+Alt+V` in any window and speak, or tap it and speak: it knows when you are done.
-   Wait for the island to say that it listens; it does so once the microphone is open. The microphone button
-   on the island does the same. On a Wayland session the shortcut reaches Nobi only while an X11 window has
-   the focus: use that button there, or bind a key to `nobi listen` ([Wayland](install.md#wayland)).
-
-| Say | What it does |
-| --- | --- |
-| “Stop”, “Stop everything” | Stops the agent that is working; with several at work, “stop” asks which one |
-| “Deny” | Denies the request on the card |
-| “What's it doing”, “Who's waiting” | Says what the agents are at; opens what waits for you |
-| “Write to Claude” | Opens the message box of the agent that worked last; on Windows and macOS the system's dictation starts, too |
-| “Be quiet”, “Sound on” | Do not disturb for an hour; off again |
-| “One”, “The second one”, or an answer's own words | Chooses that answer to the question on the card, among the first four |
-| “Send it” | Sends the answer you have chosen, once every question has one |
-| “Pause”, “Resume” | Pauses Nobi, once you have clicked to confirm it; puts it back on watch |
-| “Go away”, “Come here”, “Dance”, “Do your trick” | For the mascot on your desktop |
-| “Open the island”, “Close”, “Open the assistant”, “Open the settings”, “Start the timer” | What they say |
-
-Each has other ways to say it, and all of Nobi's languages have phrases of their own: the page lists them.
-
-- **No phrase allows a request,** and none approves a plan. A voice may as well come out of a video. “Allow”
-  opens the card and leaves the press to you.
-- **An answer goes out in two steps.** Say it, look at what was chosen, then say “send it”. That counts within
-  five seconds, for one answer, and only when Nobi itself has heard it.
-- **It listens only then.** The microphone is open from your press to the end of the phrase, 12 seconds at
-  most, and the island shows it all the while. The sound is kept in memory until it is understood, about a
-  second later. It is never written down or sent; the log says which command it was, and no more.
-- **What plays gets quieter while Nobi listens,** and is as loud as before afterwards: on a Mac while the
-  media card is on, on Linux with `pactl` (package `pulseaudio-utils`, or `libpulse` on Arch).
-- **It doesn't hear you?** On Windows, look under **Settings → Privacy & security → Microphone**; on a Mac,
-  under **System Settings → Privacy & Security → Microphone**. On Linux Nobi records with `parec`
-  (`pulseaudio-utils`), `pw-record` (`pipewire`) or `arecord` (`alsa-utils`), whichever is there.
-- **It takes one phrase for another?** So far it has been tried with synthetic voices only, in all seventeen
-  languages. [Tell us](https://github.com/tahap0l/nobi/issues) what you said and in which language.
-- **Delete**, beside *The downloaded file* on the same page, frees the 80 MB and switches voice commands off.
 
 ## Your day and your computer
 
@@ -1056,7 +1011,7 @@ Which there are, and what they are at first, stands in the [README](../README.md
 Shortcuts** changes them.
 
 - **On a Linux Wayland session** they reach Nobi only while an X11 window has the focus. Bind keys to `nobi
-  toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look`, `nobi listen` and `nobi mascot` in your
+  toggle`, `nobi deny`, `nobi stop`, `nobi assistant`, `nobi look` and `nobi mascot` in your
   desktop's own keyboard settings there ([how](install.md#wayland)).
 - **On Windows,** where AltGr is `Ctrl+Alt`, a default that would take a letter away from your keyboard moves to
   another key, and Nobi says to which. On Windows and Linux a letter is the one your keyboard layout prints on the

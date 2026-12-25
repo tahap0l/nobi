@@ -103,7 +103,7 @@ Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığı
     <td width="33%" valign="top">
       <b>👀 Bütün oturumlar tek bakışta</b><br>
       Dokuz ajan ekranın üstündeki tek bir adada, sana ihtiyacı olan en başta. Claude'un planlarını
-      orada onaylar, sorularını bir tıkla, bir tuşla ya da sesinle cevaplarsın.
+      orada onaylar, sorularını bir tıkla ya da bir tuşla cevaplarsın.
     </td>
     <td width="33%" valign="top">
       <b>✍️ Yaz ya da durdur</b><br>
@@ -218,7 +218,7 @@ olmadığında adanın durduğu kenara çekilir.
 - **Değişen sunucu ve proje kendini belli eder.** Bir MCP sunucusunun adının arkasındaki komut izin verdiğin
   değilse sıradaki istek YÜKSEK olur ve ikisini de gösterir. Bir projenin [kendiliğinden
   başlattığını](docs/kullanim.md#bir-proje-kendiliğinden-program-çalıştırıyorsa) da Nobi, onu açarken söyler.
-- **Sorular ve planlar adada.** Claude'un sorusunu tıklayarak, kendi sözlerinle, sesle ya da adayı kısayoluyla
+- **Sorular ve planlar adada.** Claude'un sorusunu tıklayarak, kendi sözlerinle ya da adayı kısayoluyla
   açtıysan `1`–`9` tuşlarıyla cevapla. Planı onayla ya da notla geri gönder
   ([ayrıntısı](docs/kullanim.md#sorular-planlar-ve-toplu-onay)).
 - **Kazara onay yok.** Yeni açılan bir kart bir an tıklama kabul etmez; bir karta yönelik çift tıklama
@@ -424,11 +424,6 @@ ve gece**).
 - **Başka yapay zekâlar için asistan.** ✦'ya bas, yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok,
   DeepSeek ya da Mistral'e gönder: uygulaması ya da sitesi açılır. Aynı kutudan terminalinde bir Claude Code
   oturumu da başlatırsın ([nasıl](docs/kullanim.md#asistan-ve-yeni-oturum)).
-- **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve on yedi dilden birinde “durdur”, “ne yapıyor” ya da
-  “reddet” de. Bilgisayarında anlaşılır; hiçbir ses bir isteğe izin vermez. **Ayarlar → Konuşma**'dan sen
-  açana kadar kapalıdır ([neler söyleyebilirsin](docs/kullanim.md#sesli-komut)).
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/listen-day.webp"><img src="docs/media/tr/listen.webp" width="760" alt="Bir sesli komut söylenirken: ada sesin dalgasını ve söylenebilecek üç sözü gösteriyor; altında masaüstü maskotu, bir aslan, patisi kulağında dinliyor"></picture></p>
 
 ### 🔒 Gizlilik
 
@@ -436,8 +431,7 @@ ve gece**).
   soru, hava durumu, bir takvim, bir video, bir güncelleme. [Gizlilik politikası](PRIVACY.md) her adresi, ne
   zaman sorulduğunu ve neyin gittiğini sayar.
 - **Sorduğun, seçtiğine gider;** sen seçmeden kimseye sorulmaz. Maskota verdiğin dosya, metin ve resim de ona
-  gider, Nobi kopyasını tutmaz. Mikrofon yalnızca sen bir komut söylerken ya da maskotla konuşurken açıktır ve
-  ada bunu gösterir.
+  gider, Nobi kopyasını tutmaz. Mikrofon yalnızca sen maskotla konuşurken açıktır ve ada bunu gösterir.
 - **Kalanı bilgisayarında durur:** ayarlar, geçmiş, notlar, ajanın sildikleri. API anahtarları, token'lar,
   parolalar ve kart numaraları istek geçmişe yazılmadan maskelenir. Kendi anahtarların ve oturumların sistemin
   parola kasasındadır.
@@ -591,7 +585,6 @@ her şey **[kullanım kılavuzunda](docs/kullanim.md)**. **Ayarlar → Hakkında
 | Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
 | Ajanları durdur | Atanmamış |
 | Maskotu gizle/çağır | Atanmamış |
-| Sesli komut ver: basılı tut ya da bir kez bas | `Ctrl+Alt+V`, sesli komut açıkken |
 
 Her pencerede çalışırlar. Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur. **Ayarlar → Kısayollar** onları değiştirir;
 [Wayland'de neyin geçerli olduğunu ve izin veren kısayolun neden kapalı olduğunu](docs/kullanim.md#kısayollar)
@@ -615,8 +608,8 @@ zorladığı bir basılı tutma ister; onaylar "İzin ver" butonunun üzerinde y
 tıklamasından gelmelidir — bir tıklama, bir onay, az önce açılmış bir kartta asla — yani bir betik ajan
 adına "İzin ver"e basamaz (Linux'ta X11 bir programın gerçek fare üzerinden tıklamasına izin verdiği için
 bu denetim orada yalnızca bir yavaşlatıcıdır; YÜKSEK ve KRİTİK istekler orada terminalde onaylanır); fren
-yalnızca soru ekler, hiçbirini cevaplamaz; ses bir soruyu cevaplayabilir, bir isteği reddedebilir,
-hiçbirine izin veremez; bağladığın telefon yalnızca DÜŞÜK ve ORTA'ya, o da yalnızca onu eşleştiren kişi
+yalnızca soru ekler, hiçbirini cevaplamaz; maskotla konuşurken söylenen hiçbir şey bir isteği
+cevaplamaz; bağladığın telefon yalnızca DÜŞÜK ve ORTA'ya, o da yalnızca onu eşleştiren kişi
 basarsa izin verebilir; relay ile uygulama sadece senin hesabının açabildiği bir named pipe (Windows) ya
 da Unix soketi (macOS, Linux) üzerinden konuşur ve relay karşı uçtaki uygulamanın senin hesabınla
 çalıştığını denetler; Nobi'nin kendi dosyalarını değiştirmek, relay'ini değiştirmek ya da hook'larını
@@ -685,8 +678,8 @@ Nobi'nin telemetrisi, hata raporu ya da kendi hesabı yok. Dışarı çıkan, se
   penceresindeki video YouTube'dan, Vimeo'dan ya da Twitch'ten, günün kurları frankfurter.dev'den gelir;
 - paket denetimini açarsan paketlerin adları kayıtlarına ve OSV'ye, telefon bağlarsan cevaplanmayan istekler,
   gizli değerler çıkarılarak, Telegram botuna gider;
-- yeni sürüm, sen bastığında ya da açarsan günde bir kez, GitHub'a sorulur; yeni sürüm ve sesli komut dosyası
-  sen isteyince oradan iner.
+- yeni sürüm, sen bastığında ya da açarsan günde bir kez, GitHub'a sorulur; yeni sürüm sen isteyince
+  oradan iner.
 
 [Gizlilik politikası](PRIVACY.md) her adresi, ne zaman sorulduğunu ve neyin gittiğini sayar.
 
@@ -752,8 +745,8 @@ iTerm2'yi denetleyip denetleyemeyeceğini bir kez sorar.
 
 Ada üzerinden hayır: onaylar fiziksel bir tıklamadan gelmeli, izin kısayolu varsayılan olarak
 kapalı ve sadece DÜŞÜK risk için, YÜKSEK ve KRİTİK ise basılı tutma istiyor — Linux'ta, bir program
-gerçek fare üzerinden tıklayabildiği için, bunlar adada hiç onaylanamıyor. Sesle de hayır: söylenebilecek
-hiçbir şey bir isteğe izin vermez. Bağladığın bir telefon üzerinden de hayır; bir program Telegram'ını senin
+gerçek fare üzerinden tıklayabildiği için, bunlar adada hiç onaylanamıyor. Maskotla konuşarak da hayır:
+söylenebilecek hiçbir şey bir isteğe izin vermez. Bağladığın bir telefon üzerinden de hayır; bir program Telegram'ını senin
 yerine kullanabiliyorsa başka, o zaman da yalnızca DÜŞÜK ve ORTA. Ama onaylanmış bir
 komutun başlattığı her şey senin yetkilerinle çalışır ve örneğin Claude Code'un ayarlarını,
 Nobi'nin kendi ayarlarını değiştirebilir ya da hook'larını kaldırabilir — tam da bu yüzden böyle
