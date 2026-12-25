@@ -2778,7 +2778,7 @@ mod tests {
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "settings_soon" | "machine_low" => ISLAND,
-            "practice" => SETTINGS,
+            "practice" | "command_how" | "command_link" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
             "weather_air" => ISLAND,
             // "Come here", "be quiet", "go away", typed to the mascot.
@@ -2841,6 +2841,9 @@ mod tests {
             | "shelf_put_away"
             | "shelf_ask"
             | "shelf_drag"
+            | "said_now"
+            | "said_answer"
+            | "said_away"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"
