@@ -1606,12 +1606,15 @@ pub const EXPORT_MARKER: &str = "nobiSettings";
 /// of them, so a file that does is never imported.
 const CLAUDE_KEYS: &[&str] = &["hooks", "permissions", "env", "model", "statusLine"];
 
-/// The export file: the marker first, then every setting.
+/// The export file: the marker first, then every setting but the island's spot, which is of this desk alone.
 pub fn export_json(settings: &Settings) -> Result<String, String> {
     let mut body = Map::new();
     body.insert(EXPORT_MARKER.into(), Value::from(1));
     match serde_json::to_value(settings).map_err(|e| e.to_string())? {
-        Value::Object(fields) => body.extend(fields),
+        Value::Object(mut fields) => {
+            fields.remove("islandSpot");
+            body.extend(fields);
+        }
         _ => return Err("settings did not serialise as an object".into()),
     }
     let mut text = serde_json::to_string_pretty(&Value::Object(body)).map_err(|e| e.to_string())?;
@@ -2750,6 +2753,7 @@ mod tests {
         };
         let text = export_json(&s).unwrap();
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
+        assert!(!text.contains("islandSpot"), "where it is on this desk is nothing for another one");
         let back = parse_import(text.as_bytes(), &Settings::default()).unwrap();
         assert_eq!((back.hold_ms, back.buddy_motion.as_str(), &back.rules), (1700, "on", &s.rules));
         // With a BOM, as Notepad would save an edited copy.

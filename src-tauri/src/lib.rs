@@ -756,6 +756,8 @@ fn reposition(app: AppHandle, shared: State<Shared>) {
     let s = shared.settings.lock().unwrap().clone();
     let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
     apply_geometry(&app, &s, collapsed);
+    // A card that has gone to another display may lie under a hand that was about to press something else there.
+    pipe::moved(&app);
 }
 
 /// Opens a session's working folder in VS Code when it is installed, and in

@@ -10,6 +10,14 @@ and commands too.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A request's card that goes to another display**, because its own was unplugged, counts as newly shown there: a click
+  that was meant for something else can't answer it.
+- **Windows: a program that ended while its window was being moved** left the island out of the way for good, until the
+  next window was moved.
+- **An export of the settings** no longer says where the island is on this desk.
+
 ## [4.6.4] - 2026-12-25
 
 The island goes where you want it, and out of your way by itself: it no longer lies on the tabs of your browser. And on
