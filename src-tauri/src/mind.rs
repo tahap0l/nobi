@@ -1213,7 +1213,12 @@ mod tests {
         let at = format!("http://{}/api", there.local_addr().unwrap());
         assert!(makers::listens(&at));
         drop(there);
-        assert!(!makers::listens(&at));
+        // On a Mac a program that another test started at that very moment holds the port open until it ends.
+        let begun = std::time::Instant::now();
+        while makers::listens(&at) {
+            assert!(begun.elapsed() < std::time::Duration::from_secs(30), "nobody is there any more");
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
         for other in ["", "nonsense", "http://192.0.2.1:11434/api"] {
             assert!(!makers::listens(other), "{other}: only this computer is looked at");
         }
