@@ -1406,6 +1406,8 @@ svg.filled { fill: currentColor; }
 
 /* Nobody made this request: over all the rest, with the drill's violet and its stripes. No agent's looks like this. */
 .appr-practice { display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 1px 11px; margin: 4px -8px 10px; padding: 9px 16px; border-radius: 14px; background: repeating-linear-gradient(-45deg, rgba(var(--violet-rgb), 0.3) 0 11px, rgba(var(--violet-rgb), 0.16) 11px 22px); color: var(--violet-ink); font-size: 13.5px; line-height: 1.4; }
+/* It brings the keyboard along, and nobody has pressed a key yet: no frame round the first thing they see. */
+.appr-practice:not([hidden]) ~ .appr-head:focus { outline: none; }
 .appr-practice strong { font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
 
 /* The level: a word, its colour, and one lamp for LOW up to four for CRITICAL. */

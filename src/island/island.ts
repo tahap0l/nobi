@@ -33,7 +33,7 @@ import { needsHold,
   State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
 type Approval } from "../core/state";
 import { Update } from "../core/update";
-import { getLang, isWayland } from "../i18n/core";
+import { getLang, getPlatform, isWayland } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { h } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
@@ -629,7 +629,9 @@ export class Island {
           // While an agent waits the machine is its own; one that is only practised leads to the setup.
           if ((view !== "approval" || State.currentApproval?.practice) && !this.settingsSoon) {
             this.settingsSoon = true;
-            window.setTimeout(() => void Bridge.settingsSoon(), SETTINGS_SOON_MS);
+            const soon = () => window.setTimeout(() => void Bridge.settingsSoon(), SETTINGS_SOON_MS);
+            // Counted from the opening's own first picture: without a graphics card that alone takes seconds.
+            requestAnimationFrame(() => requestAnimationFrame(soon));
           }
           break;
         }
@@ -2613,7 +2615,9 @@ export class Island {
       [this.owlCanvas.style.left, this.owlCanvas.style.top] = perch.split("|");
     }
 
-    const ctx = this.owlCanvas.getContext("2d");
+    // WebKitGTK leaves the last large picture of a canvas that it draws on the graphics card where it is once the
+    // canvas has become small: the folded island kept the owl of the open one, squeezed. Drawn by the processor it doesn't.
+    const ctx = this.owlCanvas.getContext("2d", { willReadFrequently: getPlatform() === "linux" });
     if (!ctx) return;
     const rect = this.islandRect();
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
@@ -2710,12 +2714,16 @@ export class Island {
 
   // ── DOM sync ────────────────────────────────────────────────────────────────
 
-  /** Only the view that is on is laid out: what isn't has no height to measure. */
-  private showView() {
+  /** Only the view that is on is laid out: what isn't has no height to measure. True: it has only now come on. */
+  private showView(): boolean {
+    let comes = false;
     for (const [name, view] of this.views) {
-      view.el.classList.toggle("on", name === State.view);
-      view.el.inert = name !== State.view;
+      const on = name === State.view;
+      comes ||= on && view.el.inert;
+      view.el.classList.toggle("on", on);
+      view.el.inert = !on;
     }
+    return comes;
   }
 
   /**
@@ -2741,7 +2749,7 @@ export class Island {
     this.greetingCanvas.style.display = greetingOn ? "block" : "none";
     this.compact.el.classList.toggle("on", State.mode === "compact");
 
-    this.showView();
+    const comes = this.showView();
     // Folded, nobody sees them, and every event of every agent would lay them out
     // anew: once more as it folds, and then as it opens.
     const seen = expanded || this.wasOpen;
@@ -2754,7 +2762,10 @@ export class Island {
     });
     this.syncRest();
     // What isn't on screen is nobody's to find, by key or by a screen reader.
+    const opens = this.contentEl.inert && expanded && !greetingOn;
     this.contentEl.inert = !expanded || greetingOn;
+    // The keyboard may have come before there was anything to put it on.
+    if (this.keysHere && (comes || opens)) this.refocusField();
     this.compact.el.inert = State.mode !== "compact";
     if (State.mode !== "hidden") syncMinis();
 
