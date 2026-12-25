@@ -230,11 +230,11 @@
       <!-- Every agent in one place. -->
       <section class="crew" id="agents" data-name="navAgents">
         <div class="container">
-          <h2 data-i18n="agTitle">Bütün ajanların tek yerde. Seni bekleyen en üstte.</h2>
+          <h2 id="crew" data-i18n="agTitle">Bütün ajanların tek yerde. Seni bekleyen en üstte.</h2>
           <div class="crew-grid">
             <img class="crew-island" src="/shots/tr/agents.webp" data-shot="agents" alt="Ada: soru soran Codex oturumu en üstte, altında çalışan, düşünen ve biten yedi oturum" data-i18n-alt="altAgents" width="1360" height="848" loading="lazy" decoding="async" />
             <div class="crew-list">
-              <table class="lamps-table">
+              <table class="lamps-table" aria-labelledby="crew">
                 <thead><tr><td></td><th scope="col" data-i18n="agAnswer">Adada cevaplarsın</th><th scope="col" data-i18n="agBrake">Otomatik modda fren</th><th scope="col" data-i18n="agTell">Adadan yaz, durdur</th></tr></thead>
                 <tbody>
                 {{table:agents}}

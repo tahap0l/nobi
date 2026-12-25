@@ -578,6 +578,8 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .plinth { left: 214px; bottom: 34px; width: auto; height: auto; padding: 0; background: none; box-shadow: none; }
   :root[data-tone="day"] .plinth { background: none; box-shadow: none; }
   .halo { left: -260px; top: -260px; width: 520px; height: 520px; }
+  /* It passes over the lines above the lit one: their words lie in the light. */
+  .line:has(~ .is-lit) .cmd code, :root[data-tone="day"] .line:has(~ .is-lit) .cmd code { color: var(--text); }
   .cmd code { font-size: clamp(0.8rem, 1.86vw, 0.98rem); }
   .tape-over { width: 100%; }
 
