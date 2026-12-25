@@ -80,8 +80,6 @@ const SHOTS = [
   // Written to while it works, and something it read gives it orders.
   { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND, site: true },
   { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND, site: true },
-  // A voice command, while it is said: the island and the desktop mascot listen.
-  { name: "listen", path: "?demo=listen&at=listening&desk=1&theme=lion", size: ISLAND, site: true },
   // Four languages at once, two by night and two by day: one picture for every README.
   { name: "languages", path: "?demo=languages", size: { width: 1520, height: 920 }, once: true },
   { name: "question", path: "?demo=question&theme=fox", size: ISLAND, site: true },

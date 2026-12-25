@@ -192,8 +192,8 @@ test("whoever looks for an AI, a key or a model is shown the page AI, whatever e
 
 test("a piece in the middle of a word counts only where nothing else does", () => {
   setPlatform("windows");
-  // "gün" is a card, and no "Konuştuğun dil"; "day" is a card, and no "Mondays".
-  for (const [lang, typed, found, not] of [["tr", "gün", "cards.day", "listen.lang"], ["en", "day", "cards.day", "hist.recap"]]) {
+  // "dil" is a setting, and no "Kendiliğinden söyledikleri"; "day" is a card, and no "Mondays".
+  for (const [lang, typed, found, not] of [["tr", "dil", "genel.langTitle", "says.title"], ["en", "day", "cards.day", "hist.recap"]]) {
     setLang(lang);
     assert.ok(fold(t(not)).includes(fold(typed)), `“${t(not)}” has “${typed}” in it`);
     const names = searchSettings(typed, tabs()).map((h) => h.row ?? h.card);

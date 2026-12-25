@@ -24,7 +24,6 @@ import {
   type Replaced,
   type RiskLevel,
 } from "../core/bridge";
-import type { Sayable } from "../core/listen";
 import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
 import { t } from "./i18n";
@@ -130,17 +129,6 @@ async function invokeOrNull<T>(cmd: string, args?: Record<string, unknown>): Pro
   }
 }
 
-/** The model that understands voice commands (listen.rs). */
-export interface ListenStanding {
-  /** It is here: commands can be said. */
-  ready: boolean;
-  /** It is being fetched, and this much of it is here. */
-  percent: number | null;
-  /** Why the last fetch brought nothing: "unreachable", "broken" or "disk". */
-  failed: string | null;
-  megabytes: number;
-}
-
 /** The commands whose shape differs from the Bridge, or that only this window uses. */
 const settingsCommands = {
   /** Resolves to the settings Rust kept; rejects with `save_failed: …` or `settings_unreadable`. */
@@ -204,18 +192,6 @@ const settingsCommands = {
   watchPause: (on: boolean) => invokeOrNull<void>("watch_pause", { on }),
   /** Opens the island, as from the tray. */
   showIsland: () => invokeOrNull<void>("show_island"),
-  /** Where the model that understands voice commands stands; a change is told with `listen-standing`. */
-  listenStanding: () => invokeOrNull<ListenStanding>("listen_standing"),
-  /** Fetches it from GitHub; nothing but the user's click asks for that. */
-  listenFetch: () => invokeOrNull<void>("listen_fetch"),
-  listenFetchStop: () => invokeOrNull<void>("listen_fetch_stop"),
-  /** Deletes it from this computer. */
-  listenForget: () => invokeOrNull<void>("listen_forget"),
-  /** Listens, to show here what it understood (`listen-trial` events); while it does, that was all there is to say. */
-  listenStart: () => invokeOrNull<void>("listen_start"),
-  listenDrop: () => invokeOrNull<void>("listen_drop"),
-  /** What can be said, in the language it is said in. */
-  listenPhrases: () => invokeOrNull<Sayable[]>("listen_phrases"),
   /** Compiles a rule pattern exactly as rules.rs would; rejects with the error text. */
   rulePatternCheck: (mode: RuleMode, pattern: string) => invokeOrThrow<void>("rule_pattern_check", { mode, pattern }),
 };

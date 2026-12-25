@@ -7,7 +7,6 @@
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
 import { Bridge, IslandBridge, type Cling, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel, type Seat } from "./core/bridge";
-import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
 import type { Pastime } from "./core/pastime";
@@ -52,45 +51,6 @@ function critical(): RiskAssessment {
       finding("exfil", "medium", "Dışarıya veri gönderiyor", "Sends data out", "nc "),
     ],
   };
-}
-
-/** What can be said in the page's language, as listen.rs would answer. */
-async function sayable(): Promise<Map<VoiceCommand, string>> {
-  const answering = (await import("../ears/answers.json")).default;
-  const all = (await import("../ears/phrases.json")).default as Record<string, Record<VoiceCommand, string[]>>;
-  const said = all[getLang()] ?? all.en;
-  const { send } = answering[getLang() as keyof typeof answering] ?? answering.en;
-  IslandBridge.listenPhrases = async () => [...COMMANDS.map((command) => ({ command, phrases: said[command] })), { command: "send", phrases: send }];
-  words = new Map(COMMANDS.map((command) => [command, said[command][0]]));
-  return words;
-}
-let words = new Map<VoiceCommand, string>();
-
-/** Somebody says something: the microphone hears it for a moment, then `then` comes of it. */
-function sayIt(island: Island, then: string): void {
-  let i = 0;
-  const say = (command: VoiceCommand) => ({ command, label: words.get(command) ?? command });
-  const syllables = (at: number) => Math.max(0, Math.sin(at * 0.55)) * (0.55 + 0.45 * Math.sin(at * 1.9)) * (at % 23 < 17 ? 1 : 0.06);
-  const heard = () => {
-    island.listening.news({ state: "listening", level: syllables(i), held: true });
-    if (then === "listening" || ++i < 34) return void window.setTimeout(heard, 60);
-    island.listening.news({ state: "thinking" });
-    if (then === "thinking") return;
-    window.setTimeout(() => {
-      const { listening } = island;
-      if (then === "unsure") listening.news({ state: "unsure", offers: [say("stop"), say("pause"), say("resume")] });
-      else if (then === "unknown" || then === "nothing") listening.news({ state: then });
-      else if (then === "failed") listening.news({ state: "failed", why: "refused" });
-      else if (then === "send") listening.news({ state: "heard", offer: { command: "send", label: "Send" } });
-      else if (then.startsWith("option")) {
-        const option = Number(then.slice(6)) || 0;
-        listening.news({ state: "heard", offer: { command: "option", option, label: island.asks()?.options[option] ?? "" } });
-      }
-      else listening.news({ state: "heard", offer: say(then as VoiceCommand) });
-    }, 500);
-  };
-  if (then === "listening") while (i++ < 40) island.listening.news({ state: "listening", level: syllables(i), held: true });
-  else heard();
 }
 
 /** A folder deleted with everything in it: HIGH, and Nobi keeps the files. */
@@ -633,17 +593,6 @@ function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElemen
   return canvas;
 }
 
-/** The desktop mascot below the island: it listens too. */
-function deskMascot(theme: MascotTheme) {
-  const engine = new OwlEngine(11);
-  engine.setSkin(theme);
-  engine.setOutfit(outfitOnShow());
-  engine.setMood("listening");
-  engine.loud = 0.8;
-  for (let i = 0; i < 150; i++) engine.update(1 / 60);
-  document.body.append(drawn(engine, 190, "position:fixed;right:-24px;bottom:-6px"));
-}
-
 /**
  * Rows of mascots for the README. A fixed seed and a fixed number of steps:
  * the pictures are the same on every run.
@@ -1044,18 +993,6 @@ export async function runDemo(island: Island, name: string) {
       }, 250);
       break;
     }
-    case "listen": {
-      // A voice command. &at=listening|thinking|status|stop|unsure|unknown|failed, &card=1 over a card,
-      // &desk=1 with the desktop mascot.
-      State.settings.listen = true;
-      await sayable();
-      sessions(island);
-      if (params.has("card")) approval(island, "r1", "a", "Bash", medium(), pushRuleNote());
-      else island.setView("overview");
-      sayIt(island, params.get("at") ?? "listening");
-      if (params.has("desk")) deskMascot(State.settings.mascotTheme);
-      break;
-    }
     case "launch": {
       // The assistant set to start a Claude Code session in a session's
       // folder; `&text=` types a first message.
@@ -1120,14 +1057,8 @@ export async function runDemo(island: Island, name: string) {
       void import("./baykus/installer-art").then((m) => m.renderInstallerArt());
       break;
     case "question":
-      // &at=option1|send: answered by voice.
       sessions(island);
       question(island);
-      if (params.has("at")) {
-        State.settings.listen = true;
-        await sayable();
-        window.setTimeout(() => sayIt(island, params.get("at") ?? ""), 600);
-      }
       break;
     case "plan":
       sessions(island);

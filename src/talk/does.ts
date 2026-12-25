@@ -257,15 +257,15 @@ export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } 
   switch (what) {
     case "come":
       void Bridge.buddyDo("come");
-      return { says: say(t("vo.here"), "answer dim") };
+      return { says: say(k("k.own.here"), "answer dim") };
     case "dance":
     case "trick":
       void Bridge.buddyDo(what);
       return {};
     case "quiet":
-      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
+      // For an hour: nobody wonders tomorrow why it is so still.
       void Bridge.setDnd(true, "60");
-      return { says: say(t("vo.quietHour"), "answer dim") };
+      return { says: say(k("k.own.quiet"), "answer dim") };
     case "sound":
       void Bridge.setDnd(false);
       return { says: say(t("fl.dndOff"), "answer dim") };

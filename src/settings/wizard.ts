@@ -517,7 +517,6 @@ function done(): HTMLElement {
         ? tip("keyboard", t("wz.tip.keyBefore"), kbd(toggleKey), t("wz.tip.keyAfter"))
         : tip("keyboard", t("wz.tip.tray")),
       tip("hand", t("wz.tip.hold")),
-      tip("mic", t("wz.tip.voice")),
     ),
     // The mascot is there from the start; whether Nobi looks for a new version is asked, never assumed.
     h(

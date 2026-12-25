@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command. It can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -37,12 +37,7 @@ commands.allow = [
   "custom_sounds",
   "speech_voices",
   "speech_say",
-  "listen_phrases",
-  "listen_start",
-  "listen_drop",
-  "listen_options",
   "live_end",
-  "buddy_do",
   "log_line",
   "set_collapsed",
   "island_lift",
@@ -136,7 +131,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, who answers and the keys for it, and the model for voice commands."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and who answers and the keys for it."
 commands.allow = [
   "boot",
   "save_settings",
@@ -145,20 +140,13 @@ commands.allow = [
   "custom_sounds",
   "speech_voices",
   "speech_say",
-  "listen_phrases",
-  "listen_standing",
-  "listen_fetch",
-  "listen_fetch_stop",
-  "listen_forget",
   "live_sign_in",
   "live_sign_in_stop",
   "live_signing",
   "live_standing",
   "live_forget",
   "live_begin",
-  "listen_start",
   "practice",
-  "listen_drop",
   "hotkeys_status",
   "open_location",
   "undo_list",

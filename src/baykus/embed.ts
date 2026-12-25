@@ -15,8 +15,6 @@ export interface EmbeddedMascot {
   setMusic(on: boolean): void;
   /** What it wears, null for nothing. It hops on and off; called right after `mountMascot` it is on from the start. */
   setOutfit(outfit: Outfit | null): void;
-  /** While its mood is "listening": how loud the voice is, 0 to 1. */
-  loud(level: number): void;
   emote(emote: OwlEmote): void;
   wave(): void;
   poke(): void;
@@ -154,10 +152,6 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     setOutfit(outfit) {
       engine.setOutfit(outfit);
       refresh();
-    },
-    loud(level) {
-      engine.loud = level;
-      schedule(0);
     },
     emote(emote) {
       engine.triggerEmote(emote);

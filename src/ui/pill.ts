@@ -64,8 +64,6 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const { approvals, sessions } = State;
   const flash = State.flash && State.flash.until > now ? State.flash : null;
   const say = (text: string, tone: Said["tone"] = "", who: Session | null = null): Said => ({ text, tone, who, news: true, whole: true });
-  // The microphone is open for a trial in Settings: that is said whatever else there is.
-  if (State.trying) return say(t("vo.listening"), "hear");
   if (approvals.length) {
     // A waiting request outranks any passing message, and the whole queue speaks,
     // not just the card at its front: a critical request behind a low one is said here.

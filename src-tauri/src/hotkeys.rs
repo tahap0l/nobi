@@ -73,7 +73,6 @@ fn pressed(app: &AppHandle, action: &'static str) {
             crate::look::now(app, crate::look::Door::Key);
         }
         "talk" => crate::live::press(app),
-        "listen" => crate::listen::press(app),
         ESCAPES => crate::carry::back(),
         _ => {
             crate::revive::wanted(app, WINDOW_LABEL);
@@ -100,18 +99,11 @@ pub fn takes_escape(app: &AppHandle, on: bool) {
     }
 }
 
-/// A shortcut was let go of: only the one that is spoken under cares.
-fn released(action: &'static str) {
-    if action == "listen" {
-        crate::listen::release();
-    }
-}
-
 /// What starting Nobi once more may ask of the one that runs, named like the shortcut that
-/// does it: `nobi listen`. For keys bound in the desktop's own settings, as on Wayland, where
+/// does it: `nobi toggle`. For keys bound in the desktop's own settings, as on Wayland, where
 /// Nobi's shortcuts are heard in X11 windows only. Nothing here lets a request through, quiets
 /// Nobi or lowers the watch: any program can start this one.
-const BY_COMMAND: [&str; 7] = ["toggle", "deny", "stop", "assistant", "look", "listen", "mascot"];
+const BY_COMMAND: [&str; 6] = ["toggle", "deny", "stop", "assistant", "look", "mascot"];
 
 fn command(argv: &[String]) -> Option<&'static str> {
     BY_COMMAND.into_iter().find(|word| argv.get(1).is_some_and(|arg| arg == word))
@@ -119,10 +111,8 @@ fn command(argv: &[String]) -> Option<&'static str> {
 
 /// Does what a second start asks for; false when it asked for nothing.
 pub fn asked_by_command(app: &AppHandle, argv: &[String]) -> bool {
-    let Some(action) = command(argv).filter(|a| *a != "listen" || crate::current(app).listen) else { return false };
+    let Some(action) = command(argv) else { return false };
     pressed(app, action);
-    // Tapped, not held: listening goes on until the user is done.
-    released(action);
     true
 }
 
@@ -156,8 +146,7 @@ fn in_turn(turn: &'static Mutex<()>, now: impl FnOnce(), later: impl FnOnce() + 
     now();
 }
 
-/// Replaces every registration with the ones in `s`, or with what is chosen by then. The one for voice commands is
-/// taken only while they are on.
+/// Replaces every registration with the ones in `s`, or with what is chosen by then.
 pub fn apply(app: &AppHandle, s: &Settings) {
     let handle = app.clone();
     in_turn(&TURN, || register(app, s), move || register(&handle, &crate::current(&handle)));
@@ -167,7 +156,7 @@ pub fn apply(app: &AppHandle, s: &Settings) {
 /// another program has.
 fn register(app: &AppHandle, s: &Settings) {
     backend::clear(app);
-    let (hotkeys, off) = (&s.hotkeys, String::new());
+    let hotkeys = &s.hotkeys;
     let mut out = Vec::new();
     for (action, accel) in [
         ("toggle", &hotkeys.toggle),
@@ -179,7 +168,6 @@ fn register(app: &AppHandle, s: &Settings) {
         ("talk", &hotkeys.talk),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
-        ("listen", if s.listen { &hotkeys.listen } else { &off }),
     ] {
         let accel = accel.trim().to_string();
         let result = if accel.is_empty() {
@@ -265,9 +253,10 @@ mod backend {
 
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {
         app.global_shortcut()
-            .on_shortcut(shortcut, move |app, _sc, ev| match ev.state {
-                ShortcutState::Pressed => super::pressed(app, action),
-                ShortcutState::Released => super::released(action),
+            .on_shortcut(shortcut, move |app, _sc, ev| {
+                if ev.state == ShortcutState::Pressed {
+                    super::pressed(app, action);
+                }
             })
             .map_err(|e| super::taken(Some(&e.to_string())))
     }
@@ -309,9 +298,7 @@ mod backend {
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {
         let grabber = GRABBER.get_or_init(|| {
             let app = app.clone();
-            Grabber::start(
-                move |action, down| if down { super::pressed(&app, action) } else { super::released(action) },
-            )
+            Grabber::start(move |action| super::pressed(&app, action))
         });
         let grabber = grabber.as_ref().map_err(|err| {
             say!(
@@ -360,10 +347,10 @@ mod tests {
     #[test]
     fn a_second_start_can_ask_for_what_lets_nothing_through() {
         let asks = |words: &[&str]| command(&words.iter().map(|w| w.to_string()).collect::<Vec<_>>());
-        assert_eq!(asks(&["nobi", "listen"]), Some("listen"));
+        assert_eq!(asks(&["nobi", "look"]), Some("look"));
         assert_eq!(asks(&["/usr/bin/nobi", "toggle", "x"]), Some("toggle"));
         for none in
-            [&["nobi"][..], &[], &["nobi", "allow"], &["nobi", "dnd"], &["nobi", "pause"], &["nobi", "--listen"]]
+            [&["nobi"][..], &[], &["nobi", "allow"], &["nobi", "dnd"], &["nobi", "pause"], &["nobi", "--toggle"]]
         {
             assert_eq!(asks(none), None, "{none:?}");
         }

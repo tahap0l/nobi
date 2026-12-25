@@ -44,7 +44,7 @@ fn session(model: &str, Wants { offer, prompt, voice }: Wants) -> Value {
 
 /// Has the page's offer answered. Gives the answer, and which model it is.
 pub async fn call(key: &str, wants: Wants<'_>) -> Result<(String, &'static str), Why> {
-    let address = crate::listen::tried("NOBI_LIVE_AT");
+    let address = super::tried("NOBI_LIVE_AT");
     call_at(address.as_deref().unwrap_or(SESSIONS), key, wants).await
 }
 

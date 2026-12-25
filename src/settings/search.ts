@@ -95,7 +95,6 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "ada.apps": "app; program; browser; rule; exception; uygulama; program; tarayıcı; kural; istisna",
   "ada.over": "always on top; topmost; tabs; cover; hide; dodge; in the way; her zaman üstte; önde; sekme; kapatıyor; gizle; saklan",
   "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
-  "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
   "claude.title": "claude; connect; hooks; bağla; hook",
   "claude.limits": "limit; usage; status line; durum satırı; kullanım",
   "agents.codex": "codex; chatgpt work",
@@ -130,7 +129,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
-  "live.card": "chatgpt; codex; voice chat; call; conversation; sign in; sesli sohbet; görüşme; konuş; giriş",
+  "live.card": "chatgpt; codex; voice chat; call; conversation; sign in; microphone; mic; sesli sohbet; görüşme; konuş; giriş; mikrofon",
   "hk.look": "screenshot; show me; ekran görüntüsü; göster",
   "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
@@ -164,7 +163,7 @@ const WHO_WORDS: Partial<Record<Who, string>> = {
 /** Where the web view can hold a call. */
 const CALLS: readonly Platform[] = ["windows", "macos"];
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -219,9 +218,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Voice
   { tab: "sesli", on: CALLS, title: "live.card", rows: [{ label: "live.account" }, { label: "live.voice" }, { label: "live.silence" }, { label: "live.program" }] },
-  { tab: "sesli", title: "listen.card", rows: [{ label: "listen.key" }, { label: "listen.forget" }] },
-  { tab: "sesli", title: "listen.say", fk: "fold:say" },
-  { tab: "sesli", title: "listen.voices", rows: [{ label: "speech.voice" }, { label: "listen.lang" }] },
+  { tab: "sesli", title: "speech.voice", fk: "speakVoice" },
 
   // The island
   {

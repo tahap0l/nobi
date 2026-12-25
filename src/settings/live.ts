@@ -87,7 +87,7 @@ function account(): (HTMLElement | null)[] {
   if (way === "codex") return [is(pill("ok", `ChatGPT ${PLANS[plan] ?? ""}`.trim()), out)];
   const end = way ? "" : endOf(why, "codex");
   if (end && !signsIn(end)) {
-    const again = button(t("listen.tryAgain"), { fk: "live:again", onClick: () => { standing = null; rerender("sesli"); void look(); } });
+    const again = button(t("live.again"), { fk: "live:again", onClick: () => { standing = null; rerender("sesli"); void look(); } });
     return [is(again, out), notice("error", whyNoCall(why))];
   }
   const signIn = withLogo(button(signInName(signing?.size ?? 0), { kind: way ? "ghost" : "primary", fk: "live:in", onClick: () => void api.liveSignIn(false) }));
@@ -145,11 +145,11 @@ export function liveCard(s: Settings): HTMLElement | null {
           t("live.program"),
           null,
           inlineConfirm({
-            label: t("listen.forgetDo", { n: fmtNum(takes) }),
+            label: t("live.programDo", { n: fmtNum(takes) }),
             icon: "trash",
             kind: "subtle",
             small: true,
-            question: t(standing?.ours ? "live.programAsk" : "listen.forgetAsk"),
+            question: t(standing?.ours ? "live.programAskOut" : "live.programAsk"),
             confirmLabel: t("common.delete"),
             fk: "live:forget",
             onConfirm: () => forget(true),
