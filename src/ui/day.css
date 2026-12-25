@@ -10,7 +10,7 @@
 .day-pieces .day-early:hover { background: var(--raised-hover); color: var(--text); }
 
 /* No scroll bar: WebKitGTK's floats over the list and takes every press within 20 px of its edge, where the bin
-   and a reminder's × are. The row that is cut at the card's edge says that there is more. */
+   and a reminder's × are. A fade at its end says that there is more. */
 .agenda-list { scrollbar-width: none; }
 .agenda-list::-webkit-scrollbar { display: none; }
 

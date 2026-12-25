@@ -920,8 +920,14 @@ button {
   border-radius: var(--r-card);
   background: var(--sunk);
 }
-/* The week above it, a line of its own, and two notes to be seen without scrolling. */
-.card[data-card="day"] { height: 134px; }
+/* The week, a line of its own, and two notes or three, all of them whole. */
+.card[data-card="day"]:not(.large) { height: auto; }
+.card[data-card="day"]:not(.large) .day { height: 134px; }
+.card[data-card="day"]:not(.large) .day.three { height: 163px; }
+.agenda-list.goes-on {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+}
 /* A card opened large has the place of the sessions as well. */
 .card.large { height: 372px; }
 .view.wide > :not(.foot) { display: none; }
