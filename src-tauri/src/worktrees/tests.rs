@@ -126,6 +126,7 @@ fn a_work_tree_begins_where_the_user_is_and_the_checkout_says_nothing_of_it() {
     assert_eq!(claudes.path, desk.repo.at(".claude/worktrees/fix-login-bug-3"));
     assert_eq!(desk.git_in(&claudes.path, &["branch", "--show-current"]).trim(), "worktree-fix-login-bug-3");
     assert_eq!(desk.status(), before);
+    assert_eq!(looked(&desk).unwrap().changes, Some(1), "cart.ts, and not the work trees themselves");
     let excluded = desk.repo.text(".git/info/exclude").unwrap();
     assert_eq!(excluded.matches(".nobi/").count(), 1, "{excluded}");
     assert_eq!(excluded.matches("/.claude/worktrees/").count(), 1, "{excluded}");
@@ -525,6 +526,14 @@ fn those_that_nothing_came_of_go_by_themselves() {
         ["fresh", "changed", "committed", "elsewhere"]
     );
 
+    // Windows leaves the folder of one that somebody stood in as it went. It goes once it can, and only empty.
+    std::fs::create_dir_all(&empty.path).unwrap();
+    clear_away();
+    assert!(!empty.path.exists());
+    write(&empty.path.join("mine.txt"), "mine\n");
+    clear_away();
+    assert!(empty.path.join("mine.txt").exists() && new.path.exists());
+
     // One that is gone by another hand is no longer Nobi's.
     desk.repo.git(&["worktree", "remove", &new.path.to_string_lossy()]).unwrap();
     assert!(own(&new.path).is_none());
@@ -599,7 +608,10 @@ fn a_file_git_ignores_is_a_file_all_the_same() {
     let (files, print, days) = stays_and_asks(&desk, &made);
     assert_eq!((files, days), (vec![".env.local".to_string()], 7));
     let Ok(Back::Gone { kept: Some(id), .. }) = desk.back(&made, Some(&print)) else { panic!("gone, and kept") };
-    assert!(!made.path.exists() && again(&made.path));
+    assert!(!made.path.exists());
+    // Its folder may be there still, with nothing in it.
+    std::fs::create_dir_all(&made.path).unwrap();
+    assert!(again(&made.path));
     undo::tests_restore(&id);
     fill(&made.path);
     assert_eq!(text(&made.path.join(".env.local")), "KEY=typed in here\n");

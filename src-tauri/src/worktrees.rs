@@ -664,18 +664,11 @@ fn look(tree: &Tree) -> Option<Place> {
     let settings = settings.map(from_the_top).take(20).collect();
     let changed = tree.changed(&late).map(|files| files.iter().filter(|file| file.sure).count());
     let remade = |path: &Path| path.is_dir() && risk::nobody_misses(path, &tree.root, true);
-    let counts = |path: &&PathBuf| !path.is_dir() || holds_a_file(path, &late);
-    let unknown = tree.unknown(&tree.root, false, 500, &remade, &late).map(|all| all.iter().filter(counts).count());
+    let unknown = tree.unknown(&tree.root, false, 500, &remade, &late).map(|all| tree.spoken_of(&all, &late));
     let home = tree.main().unwrap_or_else(|| tree.root.clone());
     let left = there().iter().filter(|own| own.home == home).map(Left::from).collect();
     let changes = changed.zip(unknown).map(|(changed, unknown)| changed + unknown);
     Some(Place { home: home.to_string_lossy().into_owned(), from, changes, settings, left })
-}
-
-/// To git an empty folder is nothing. Claude Code leaves one where its work trees lay.
-fn holds_a_file(folder: &Path, late: &dyn Fn() -> bool) -> bool {
-    let mut all = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    late() || all.any(|entry| !entry.file_type().is_ok_and(|kind| kind.is_dir()) || holds_a_file(&entry.path(), late))
 }
 
 /// The work tree of Nobi's that a session is in.
@@ -1103,12 +1096,17 @@ fn take_away(git: &Git, own: &Own, holds: &Holds) -> Result<(String, Option<Stri
     if stays != own.branch {
         drop_branch(&from_home, &own.branch);
     }
-    // The folders for them go with the last one.
-    for folder in own.path.ancestors().skip(1).take(2).filter(|folder| **folder != own.home) {
-        let _ = std::fs::remove_dir(folder);
-    }
+    sweep(own);
     remember(Own { leaves: None, gone: Some((now_ms(), holds.head.clone())), ..own.clone() });
     Ok((stays, kept))
+}
+
+/// Its folder, which git leaves empty where somebody stands in it still (Windows), and those for all of them, which go
+/// with the last one. Only while there is nothing in them.
+fn sweep(own: &Own) {
+    for folder in own.path.ancestors().take(3).take_while(|folder| **folder != own.home) {
+        let _ = std::fs::remove_dir(folder);
+    }
 }
 
 /// The branch Nobi made, if there is nothing on it that isn't on another one.
@@ -1200,6 +1198,9 @@ pub fn start(app: &AppHandle) {
 pub fn clear_away() {
     let old = now_ms().saturating_sub(NEW);
     there().iter().filter(|own| own.at < old && own.leaves.is_none()).for_each(clear);
+    let gone: Vec<Own> = all().iter().flatten().filter(|own| own.gone.is_some()).cloned().collect();
+    let _in_turn = AT_WORK.lock().unwrap_or_else(PoisonError::into_inner);
+    gone.iter().filter(|own| own.path.is_absolute()).for_each(sweep);
 }
 
 /// A session that worked in `folder` is over: if nothing came of it, its work tree goes as soon as its agent has ended.
@@ -1270,7 +1271,10 @@ pub fn again(path: &Path) -> bool {
 }
 
 fn make_again(own: &Own) -> Result<(), Cannot> {
-    let Some((_, commit)) = own.gone.as_ref().filter(|_| std::fs::symlink_metadata(&own.path).is_err()) else {
+    // An empty folder is as good as none, to git as well.
+    let nothing_there = std::fs::read_dir(&own.path)
+        .map_or_else(|_| std::fs::symlink_metadata(&own.path).is_err(), |mut all| all.next().is_none());
+    let Some((_, commit)) = own.gone.as_ref().filter(|_| nothing_there) else {
         return Err(Cannot::Said("something is there".into()));
     };
     let git = Git::at(&own.home)?;
