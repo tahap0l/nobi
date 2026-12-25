@@ -2886,7 +2886,6 @@ function buildRecap(actions: ViewActions): ViewHost {
   const tiles = h("div", { class: "recap-tiles" });
   const bars = h("div", { class: "recap-bars" });
   const facts = h("ul", { class: "recap-facts" });
-  const note = h("p", { class: "recap-note", text: t("recap.local") });
   const history = h("button", { class: "btn btn-ghost btn-small", text: t("recap.history"), onclick: () => actions.openSettings("gecmis") });
   const close = h("button", { class: "btn btn-primary btn-small", text: t("recap.close"), onclick: () => actions.back() });
   // The picture leaves the project's name out unless this is ticked.
@@ -2911,7 +2910,7 @@ function buildRecap(actions: ViewActions): ViewHost {
     bars,
     facts,
     h("div", { class: "recap-share" }, withProjectRow, save),
-    h("div", { class: "recap-foot" }, note, history, close),
+    h("div", { class: "recap-foot" }, h("span", { class: "grow" }), history, close),
   );
   let shown = "";
 

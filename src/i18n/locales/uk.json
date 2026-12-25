@@ -764,7 +764,6 @@
   "Most requests from: {name} ({n})": "Проєкт №1: {name} ({n})",
   "Most asked-for tool: {name} ({n})": "Інструмент №1: {name} ({n})",
   "A quiet week: no permission requests.": "Тихий тиждень: жодного запиту дозволу.",
-  "From this computer's history; it goes nowhere.": "З історії цього комп’ютера; нікуди не надсилається.",
   "Open history": "Відкрити історію",
   "Save as image": "Зберегти зображення",
   "Saves this recap as a 1080 × 1920 PNG. The file is made on this computer; it is sent nowhere.": "Зберігає цей підсумок як PNG 1080 × 1920. Файл створюється на цьому комп’ютері й нікуди не надсилається.",

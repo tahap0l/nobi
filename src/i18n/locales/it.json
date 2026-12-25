@@ -610,7 +610,6 @@
   "Most requests from: {name} ({n})": "Primo progetto: {name} ({n})",
   "Most asked-for tool: {name} ({n})": "Primo strumento: {name} ({n})",
   "A quiet week: no permission requests.": "Una settimana tranquilla: nessuna richiesta di permesso.",
-  "From this computer's history; it goes nowhere.": "Dalla cronologia di questo computer; non va da nessuna parte.",
   "Open history": "Apri la cronologia",
   "Save as image": "Salva come immagine",
   "Saves this recap as a 1080 × 1920 PNG. The file is made on this computer; it is sent nowhere.": "Salva questo riepilogo come PNG da 1080 × 1920. Il file si crea su questo computer e non viene inviato da nessuna parte.",

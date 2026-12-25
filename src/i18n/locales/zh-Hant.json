@@ -595,7 +595,6 @@
   "Most requests from: {name} ({n})": "請求最多的專案：{name}（{n}）",
   "Most asked-for tool: {name} ({n})": "請求最多的工具：{name}（{n}）",
   "A quiet week: no permission requests.": "平靜的一週：沒有權限請求。",
-  "From this computer's history; it goes nowhere.": "來自這台電腦的歷史記錄，不會傳送到任何地方。",
   "Open history": "開啟歷史記錄",
   "Save as image": "儲存為圖片",
   "Saves this recap as a 1080 × 1920 PNG. The file is made on this computer; it is sent nowhere.": "把這份摘要儲存為 1080 × 1920 的 PNG。檔案在這台電腦上產生，不會傳送到任何地方。",
