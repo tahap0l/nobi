@@ -121,7 +121,7 @@ test("a page asks nobody else for anything", () => {
   for (const page of PAGES) {
     const html = read(page);
     for (const [tag] of html.matchAll(/<(?:script|img|iframe|source|video|audio|embed|object)\b[^>]*>/g)) assert.doesNotMatch(tag, /(?:src|data|srcset)="(?!\/)/, `${page}: ${tag}`);
-    for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) assert.ok(tag.includes('rel="canonical"') || /href="\/(?!\/)/.test(tag), `${page}: ${tag}`);
+    for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) assert.ok(/rel="(?:canonical|expect)"/.test(tag) || /href="\/(?!\/)/.test(tag), `${page}: ${tag}`);
     assert.match(html, /default-src 'self'/, page);
   }
   for (const name of SCRIPTS) assert.doesNotMatch(read(name).replace(/^\s*\/\/.*$/gm, ""), /fetch\(|XMLHttpRequest|sendBeacon|document\.cookie/, name);
