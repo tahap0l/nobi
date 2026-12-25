@@ -22,7 +22,7 @@
   <a href="https://tahap0l.github.io/nobi/demo/"><b>Tarayıcında dene</b></a> · <a href="https://tahap0l.github.io/nobi/">Web sitesi</a> · <a href="docs/kurulum.md">Kurulum</a> · <a href="docs/kullanim.md">Kılavuz</a> · <a href="CHANGELOG.md">4.6.5</a> · <a href="README.md">English</a> · <b>Türkçe</b>
 </p>
 
-<p align="center"><sub>Ücretsiz, MIT · hesap yok, telemetri yok · Windows, macOS, Linux · Claude Code, Codex, Cursor ve altı ajan daha · 17 dil</sub></p>
+<p align="center"><sub>Ücretsiz, MIT · hesap yok, telemetri yok · Windows, macOS, Linux · Claude Code, Codex, Cursor ve 21 ajan daha · 17 dil</sub></p>
 
 ## Ne yapar
 
@@ -35,8 +35,10 @@ da maskotu durur. Ücretsiz ve açık kaynaklıdır, Windows'ta, macOS'ta ve Lin
    ne olacağını tek satırda söyler, sonra bunun neden riskli olduğunu ve tam olarak neyin çalışacağını gösterir.
    YÜKSEK ve KRİTİK için düğmeyi basılı tutman gerekir. Claude Code otomatik moddayken bile geri alınamayacak
    işlemler senin onayını bekler. Bir komutun sildiği dosyaların çoğunu geri getirebilirsin.
-2. **Bütün ajanlarını tek yerde gösterir.** Sana ihtiyacı olan en üsttedir. Doğru terminali aramadan sorusunu
-   cevapla, planını onayla, ona yaz ya da onu durdur.
+2. **Bütün ajanlarını tek yerde gösterir, yenisini de başlatır.** Sana ihtiyacı olan en üsttedir. Doğru terminali
+   aramadan sorusunu cevapla, planını onayla, ona yaz ya da onu durdur. Adadan başlattığın ajan [projenin kendine
+   ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır. Betiklerin de sana [orada
+   sorabilir](docs/kullanim.md#kendi-betiklerinden-bildirim-ve-soru).
 3. **Maskotu günün geri kalanında da yanında.** Ona yaz, üstüne bir dosya bırak (fatura, PDF, fotoğraf),
    ekranını göster; Windows'ta ve macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin
    ChatGPT'ne, Claude Code'una ya da Codex'ine sorar, istersen bir API anahtarını kullanır.
@@ -89,8 +91,7 @@ Yirmi dört ajanın oturumları adada görünür. On dokuzunu oradan cevaplarsı
 
 Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. Çoğu gerçek
 programla denendi; en son gelen Qoder, Kiro, Devin CLI, Factory Droid ve Auggie ise yapımcılarının belgelerine göre
-yazıldı. [Hangisinden
-ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
+yazıldı. [Hangisinden ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
 aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüneceği kılavuzda yazıyor.
 
 ## Maskotlar

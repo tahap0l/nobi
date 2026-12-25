@@ -17,7 +17,7 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   it](#writing-to-an-agent-and-stopping-it), [when something an agent read gives it
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
-  [the assistant, and a new session](#the-assistant-and-a-new-session), [notices and questions from your
+  [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [notices and questions from your
   scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
@@ -737,7 +737,7 @@ through it is HIGH and shows both. A new token is no change. This works for the 
 Codex's and Cursor's own files, not for those a plugin or claude.ai brings, and Nobi can't see that a server
 changed what its tools say.
 
-### The assistant, and a new session
+### Starting an agent, and asking an AI
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/assistant-day.webp"><img src="media/en/assistant.webp" width="49%" alt="The island's assistant: a text box, ready-made prompt ideas below it, and at the bottom where it can send to, Ask here, ChatGPT and other AI apps"></picture>

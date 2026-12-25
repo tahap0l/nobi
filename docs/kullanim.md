@@ -17,8 +17,9 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   [Ajana yazma ve durdurma](#ajana-yazma-ve-durdurma), [Ajanın okuduğu bir metin ona emir
   veriyorsa](#ajanın-okuduğu-bir-metin-ona-emir-veriyorsa), [Bir proje kendiliğinden program
   çalıştırıyorsa](#bir-proje-kendiliğinden-program-çalıştırıyorsa), [Paketler ve MCP
-  sunucuları](#paketler-ve-mcp-sunucuları), [Asistan ve yeni oturum](#asistan-ve-yeni-oturum), [Kendi
-  betiklerinden bildirim ve soru](#kendi-betiklerinden-bildirim-ve-soru)
+  sunucuları](#paketler-ve-mcp-sunucuları), [Ajan başlatma ve yapay zekâya
+  sorma](#ajan-başlatma-ve-yapay-zekâya-sorma), [Kendi betiklerinden bildirim ve
+  soru](#kendi-betiklerinden-bildirim-ve-soru)
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
   konuşma](#maskotla-konuşma)
 - [Günün ve bilgisayarın](#günün-ve-bilgisayarın): [Oturumların altındaki
@@ -744,7 +745,7 @@ YÜKSEK sayılır ve ikisini de gösterir. Yeni bir anahtar değişiklik sayılm
 Cursor'un kendi dosyalarındaki sunucular için geçerlidir, bir eklentinin ya da claude.ai'ın getirdikleri için
 değil; bir sunucunun araçlarının ne dediğini değiştirdiğini de Nobi göremez.
 
-### Asistan ve yeni oturum
+### Ajan başlatma ve yapay zekâya sorma
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/assistant-day.webp"><img src="media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusu, altında hazır prompt fikirleri, en altta mesajın gidebileceği yerler: Burada sor, ChatGPT ve başka yapay zekâ uygulamaları"></picture>

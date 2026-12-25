@@ -22,7 +22,7 @@
   <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.6.5</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
 </p>
 
-<p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and six more agents · 17 languages</sub></p>
+<p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and 21 more agents · 17 languages</sub></p>
 
 ## What it does
 
@@ -35,8 +35,10 @@ things.
    card says in one line what would happen, then why that is risky and exactly what would run. HIGH and CRITICAL
    take a press-and-hold. Even in Claude Code's auto mode, what can't be undone waits for you. Most files that a
    command deletes can be restored.
-2. **It shows all your agents in one place.** Whoever needs you comes first. Answer a question, approve a plan,
-   write to an agent or stop it, without looking for the right terminal.
+2. **It shows all your agents in one place, and starts them.** Whoever needs you comes first. Answer a question,
+   approve a plan, write to an agent or stop it, without looking for the right terminal. Start one from the
+   island, and it works in [a copy of the project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. Your
+   scripts can [ask you there](docs/using.md#notices-and-questions-from-your-scripts), too.
 3. **Its mascot helps with the rest of the day.** Type to it, drop a file on it (a bill, a PDF, a photo), show
    it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by itself; for the rest
    it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
