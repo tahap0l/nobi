@@ -963,7 +963,7 @@ code.path,
 .agent-mark { display: grid; flex: none; place-items: center; width: 34px; height: 34px; margin: -4px 0; border-radius: var(--r-small); background: var(--raised); color: var(--text-2); font: var(--w-bold) var(--t-body)/1 var(--display); letter-spacing: 0; }
 .agent-row { gap: var(--s-3); padding: 7px 0; }
 .agent-row .agent-mark { margin: 0; }
-.agent-where { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.agent-where { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--muted); font-size: var(--t-small); }
 .folds > .agent-row { min-height: 44px; border: 0; }
 .folds > .agent-row + .fold { padding-top: 0; border: 0; }
 /* Those that aren't connected, one line each; two beside each other where nothing else stands in them. */
@@ -1001,9 +1001,9 @@ code.path,
 .lost .notice { margin-top: 0; }
 .lost .btn-row { margin-top: 12px; }
 
-.diff-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-bottom: 11px; }
-.diff-says { margin: 0; color: var(--strong); font-weight: 500; }
-.diff-stats { display: flex; gap: 10px; margin-left: auto; font: 600 12.5px var(--mono); font-variant-ligatures: none; }
+.diff-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) 20px; margin-bottom: 11px; }
+.diff-says { margin: 0; color: var(--strong); font-weight: var(--w-medium); }
+.diff-stats { display: flex; gap: 10px; margin-left: auto; font: var(--w-bold) var(--t-small) var(--mono); font-variant-ligatures: none; }
 .ds-add { color: var(--green-ink); }
 .ds-del { color: var(--red-ink); }
 .diff { max-height: min(46vh, 420px); padding: 11px 0; tab-size: 4; }
@@ -1016,7 +1016,7 @@ code.path,
 .dl-ctx { color: var(--text-2); }
 /* A comma more on a line of the user's own, or one less. */
 .comma-comes,
-.comma-goes { border-radius: 3px; background: rgba(var(--low-rgb), 0.38); color: var(--strong); }
+.comma-goes { border-radius: calc(var(--r-mark) / 2); background: rgba(var(--low-rgb), 0.38); color: var(--strong); }
 .comma-goes { background: rgba(var(--critical-rgb), 0.32); }
 .backup-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; color: var(--muted); }
 .backup-line code { color: var(--text); font: var(--w-medium) var(--t-small) var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
@@ -1503,23 +1503,23 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
 .wz-foot { display: flex; justify-content: flex-end; padding: 6px 32px 28px; }
 .wz-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 4px; padding-right: 30px; }
 .wz-mascot { flex: none; width: 104px; height: 104px; background: radial-gradient(closest-side, rgba(var(--accent-rgb), calc(var(--beam) * 0.46)), transparent); }
-.wz-title { margin: 0; color: var(--strong); font: 500 27px/1.18 var(--display); letter-spacing: -0.5px; outline: none; }
-.wz-tagline { margin: 5px 0 0; color: var(--text-2); font-size: 15.5px; line-height: 1.45; }
-.wz-card { flex: none; padding: 7px 18px; border-radius: 22px; background: var(--sunk); }
+.wz-title { margin: 0; color: var(--strong); font: var(--w-medium) var(--t-head)/1.18 var(--display); letter-spacing: -0.5px; outline: none; }
+.wz-tagline { margin: 5px 0 0; color: var(--text-2); font-size: var(--t-lead); line-height: 1.45; }
+.wz-card { flex: none; padding: 7px 18px; border-radius: var(--r-card); background: var(--sunk); }
 .wz-card > .notice { margin: 8px 0; }
 .wz-card > .row { padding: 10px 0; }
 .wz-card > .btn { margin: 0 0 2px -10px; }
 .wz-agents { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.wz-agents > li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-height: 50px; padding: 7px 0; font-size: 15px; }
+.wz-agents > li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--s-3); min-height: 50px; padding: 7px 0; font-size: var(--t-body); }
 .wz-agents > li + li { border-top: 1px solid var(--line); }
 .wz-agents .agent-mark { margin: 0; }
 /* What is wrong with it stands under it. */
 .wz-agents :is(.notice, .health) { flex-basis: 100%; margin: 0; }
 .wz-agents .checklist .ok { display: none; }
-.wz-pick { display: inline-flex; align-items: center; gap: 9px; height: 40px; margin: -4px 0; padding: 0 12px 0 6px; border: 0; border-radius: 14px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 500; transition: background-color 0.12s; }
+.wz-pick { display: inline-flex; align-items: center; gap: var(--s-2); height: 40px; margin: -4px 0; padding: 0 12px 0 6px; border: 0; border-radius: var(--r-control); background: var(--raised); color: var(--text); font-size: var(--t-body); font-weight: var(--w-medium); transition: background-color var(--d-fast); }
 .wz-pick:hover { background: var(--raised-hover); }
 .wz-pick canvas { width: 32px; height: 32px; }
-.wz-pick .ico { color: var(--muted); transition: transform 0.16s; }
+.wz-pick .ico { color: var(--muted); transition: transform var(--d-state); }
 .wz-pick.open .ico { transform: rotate(180deg); }
 .wz-card .mascot-gallery { padding: 2px 0 12px; scroll-margin-bottom: 26px; }
 .looser { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }

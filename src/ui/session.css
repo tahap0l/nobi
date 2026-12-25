@@ -257,7 +257,7 @@
 .left-port {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s-1);
   height: 22px;
   padding: 0 8px;
   border: 0;
@@ -425,7 +425,7 @@ button.left-port:focus-visible { outline: 2px solid var(--blue); outline-offset:
 .steps li:not(:last-child)::after { content: ""; position: absolute; top: 22px; bottom: -4px; left: 11px; width: 1px; background: var(--line-2); }
 .step-sign { display: grid; place-items: center; flex: none; width: 23px; height: 18px; }
 .step-sign:empty::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: rgba(var(--ink), 0.32); }
-.step-text { display: flex; gap: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-text { display: flex; gap: var(--s-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .step-text:not(:has(span)) { display: block; }
 .step-time { flex: none; margin-left: auto; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .steps.is-lit li:first-child { min-height: 30px; color: var(--text); }
@@ -447,7 +447,7 @@ button.left-port:focus-visible { outline: 2px solid var(--blue); outline-offset:
 .steps-fold {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--s-1);
   width: calc(100% + 20px);
   height: 28px;
   margin: 0 -10px;

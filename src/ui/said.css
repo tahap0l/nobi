@@ -20,12 +20,12 @@
   min-width: 0;
   overflow: hidden;
   color: var(--said-ink);
-  font: 600 15px/1.3 var(--display);
+  font: var(--w-bold) var(--t-lead)/1.3 var(--display);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ask-place { flex: none; max-width: 130px; margin-left: 9px; overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
-.ask-left { flex: none; margin-right: 6px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ask-place { flex: none; max-width: 130px; margin-left: 9px; overflow: hidden; color: var(--muted); font-size: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+.ask-left { flex: none; margin-right: 6px; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .ask-next {
   display: inline-flex;
   align-items: center;
@@ -35,11 +35,11 @@
   margin-right: 3px;
   padding: 0 7px 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: rgba(var(--said-rgb), 0.16);
   color: var(--said-ink);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--t-small);
+  font-weight: var(--w-bold);
   font-variant-numeric: tabular-nums;
 }
 .ask-next:hover { background: rgba(var(--said-rgb), 0.28); }
@@ -48,11 +48,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: var(--s-3);
   max-height: 382px;
   margin-top: 9px;
   padding: 15px 18px 18px;
-  border-radius: 20px;
+  border-radius: var(--r-card);
   background: rgba(var(--said-rgb), 0.12);
 }
 /* It hangs from the name above it. */
@@ -72,7 +72,7 @@
 .ask-title {
   flex: none;
   color: var(--strong);
-  font: 500 19px/1.3 var(--display);
+  font: var(--w-medium) var(--t-title)/1.3 var(--display);
   letter-spacing: -0.2px;
   text-wrap: balance;
   user-select: text;
@@ -85,12 +85,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: var(--t-body);
   line-height: 1.42;
   white-space: pre-wrap;
   user-select: text;
 }
-.ask-body:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 3px; border-radius: 4px; }
+.ask-body:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 3px; border-radius: var(--r-mark); }
 
 .ask-body.runs-on, .ask-answers.runs-on {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
@@ -101,7 +101,7 @@
   display: grid;
   flex: none;
   grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-  gap: 8px;
+  gap: var(--s-2);
   max-height: 194px;
   /* Room for the ring round the one that has the keys. */
   margin: -4px;
@@ -118,19 +118,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--s-2);
   min-width: 0;
   min-height: 42px;
   padding: 8px 16px;
   border: 1.5px solid rgba(var(--said-rgb), 0.55);
-  border-radius: 21px;
+  border-radius: var(--r-card);
   background: transparent;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--t-lead);
+  font-weight: var(--w-bold);
   line-height: 1.3;
   counter-increment: answer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color var(--d-state), border-color var(--d-state);
 }
 .ask-answer:hover { border-color: rgb(var(--said-rgb)); background: rgba(var(--said-rgb), 0.2); }
 .ask-answer:active { background: rgba(var(--said-rgb), 0.32); }
@@ -149,7 +149,7 @@
   flex: none;
   gap: 6px;
   padding: 5px 5px 5px 16px;
-  border-radius: 21px;
+  border-radius: var(--r-card);
   background: var(--sheet);
 }
 .ask-form:focus-within { box-shadow: inset 0 0 0 1.5px rgb(var(--said-rgb)); }
@@ -162,7 +162,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--t-lead);
   line-height: 20px;
   outline: none;
   resize: none;
@@ -180,7 +180,7 @@
   border-radius: 50%;
   background: rgb(var(--said-rgb));
   color: var(--on-level);
-  transition: background-color 0.15s, opacity 0.15s;
+  transition: background-color var(--d-state), opacity var(--d-state);
 }
 .ask-send:disabled { background: rgba(var(--said-rgb), 0.2); color: var(--muted); cursor: default; }
 .ask-send:focus-visible { outline: 2px solid rgb(var(--said-rgb)); outline-offset: 2px; }
@@ -206,27 +206,27 @@
 /* Without a session a card may be open below them: they give way to it. */
 .view.view-empty.on { display: flex; flex-direction: column; max-height: 442px; }
 .view-empty > .said-rows { flex: 0 1 auto; min-height: 94px; }
-.said-row { position: relative; display: flex; flex: none; flex-wrap: wrap; align-items: center; border-radius: 14px; }
+.said-row { position: relative; display: flex; flex: none; flex-wrap: wrap; align-items: center; border-radius: var(--r-control); }
 .said-row:hover { background: var(--raised); }
 .said-line {
   display: flex;
   align-items: center;
   flex: 1;
-  gap: 9px;
+  gap: var(--s-2);
   min-width: 0;
   height: 30px;
   padding: 0 12px 0 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-control);
   background: transparent;
   text-align: left;
 }
 .said-line:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .said-mark { display: grid; place-items: center; flex: none; width: 20px; margin-right: 9px; color: var(--said-ink); }
-.said-from { flex: none; max-width: 38%; overflow: hidden; color: var(--text-2); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.said-text { flex: 1; min-width: 0; overflow: hidden; color: var(--text-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.said-from { flex: none; max-width: 38%; overflow: hidden; color: var(--text-2); font-size: var(--t-lead); font-weight: var(--w-bold); text-overflow: ellipsis; white-space: nowrap; }
+.said-text { flex: 1; min-width: 0; overflow: hidden; color: var(--text-2); font-size: var(--t-body); text-overflow: ellipsis; white-space: nowrap; }
 .said-more { margin-left: 9px; color: var(--muted); }
-.said-side { flex: none; min-width: 42px; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.said-side { flex: none; min-width: 42px; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .said-away { position: absolute; top: 3px; right: 9px; height: 24px; opacity: 0; pointer-events: none; }
 .said-row:hover .said-away,
 .said-row:focus-within .said-away { opacity: 1; pointer-events: auto; }
@@ -243,23 +243,23 @@
   -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 3.8px), #000 calc(100% - 3.2px));
   mask-image: radial-gradient(closest-side, transparent calc(100% - 3.8px), #000 calc(100% - 3.2px));
 }
-.said-row[data-kind="progress"] .said-side { color: var(--said-ink); font-weight: 600; }
+.said-row[data-kind="progress"] .said-side { color: var(--said-ink); font-weight: var(--w-bold); }
 
 /* A question that was set aside. */
 .said-row[data-kind="ask"] { background: rgba(var(--said-rgb), 0.12); }
 .said-row[data-kind="ask"]:hover { background: rgba(var(--said-rgb), 0.19); }
 .said-row[data-kind="ask"] .said-side { display: none; }
-.said-act { flex: none; height: 24px; margin-right: 6px; border-radius: 9px; background: rgba(var(--said-rgb), 0.24); color: var(--said-ink); }
+.said-act { flex: none; height: 24px; margin-right: 6px; border-radius: var(--r-small); background: rgba(var(--said-rgb), 0.24); color: var(--said-ink); }
 .said-act:hover { background: rgb(var(--said-rgb)); color: var(--on-level); }
 
 /* All of it, once its row was pressed: the words move from the row to their own place. */
 .said-line[aria-expanded="true"] .said-text { visibility: hidden; }
-.said-whole { flex: 0 0 100%; padding: 0 44px 9px 54px; color: var(--text); font-size: 13px; line-height: 1.42; overflow-wrap: anywhere; user-select: text; }
+.said-whole { flex: 0 0 100%; padding: 0 44px 9px 54px; color: var(--text); font-size: var(--t-body); line-height: 1.42; overflow-wrap: anywhere; user-select: text; }
 .said-body { margin-top: 3px; color: var(--text-2); white-space: pre-wrap; }
 
 /* ── On the pill ──────────────────────────────────────────────────────────── */
 
-.compact-says { display: inline-flex; align-items: center; flex: none; gap: 4px; color: var(--said-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.compact-says { display: inline-flex; align-items: center; flex: none; gap: var(--s-1); color: var(--said-ink); font-size: var(--t-small); font-weight: var(--w-bold); font-variant-numeric: tabular-nums; }
 /* How far a script has come: a line along the pill's lower edge, inside its corners. */
 #compact.fills::after {
   content: "";
@@ -268,7 +268,7 @@
   bottom: 2px;
   left: 17px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--r-full);
   background: linear-gradient(90deg, rgb(var(--said-rgb)) calc(var(--done, 0) * 100%), rgba(var(--ink), 0.16) 0);
 }
 
