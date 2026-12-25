@@ -700,7 +700,9 @@ pub mod testing {
             std::fs::create_dir_all(&root).unwrap();
             let root = std::fs::canonicalize(root).unwrap();
             let repo = Self(PathBuf::from(root.to_string_lossy().trim_start_matches(r"\\?\")));
-            repo.git(&["init", "-q", "-b", "main"]).map(|_| repo)
+            repo.git(&["init", "-q", "-b", "main"])?;
+            // Git for Windows tells every repository to end its lines otherwise, and Nobi's git goes by that.
+            repo.git(&["config", "core.autocrlf", "false"]).map(|_| repo)
         }
 
         /// What git prints, without this computer's own settings.
