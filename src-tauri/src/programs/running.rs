@@ -664,14 +664,16 @@ mod tests {
         assert!(began > 1_700_000_000_000 && ago < 3_600_000, "{ago} ms ago");
     }
 
-    /// Something that has a shell for an agent: it runs `command` as Claude Code would have, and waits.
+    /// Something that has a shell for an agent: it runs `command` as Claude Code would have, and goes on when that is
+    /// over, until somebody waits for it.
     #[cfg(unix)]
     fn agent_with(session: &str, command: &str) -> std::process::Child {
         let words =
             wrapped(command)[2].replace("source /h/.claude/s.sh || true && ", "").replace("/tmp/c-1-cwd", "/dev/null");
         let mut agent = std::process::Command::new("/bin/sh");
-        agent.args(["-c", r#"/bin/sh -c "$WORDS" & wait"#]).env("WORDS", words);
-        let agent = agent.env("THEIR_SESSION", session).stdout(std::process::Stdio::null()).spawn().unwrap();
+        agent.args(["-c", r#"/bin/sh -c "$WORDS" & wait; read _ || true"#]).env("WORDS", words);
+        let agent = agent.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null());
+        let agent = agent.env("THEIR_SESSION", session).spawn().unwrap();
         runs_as(session, agent.id());
         agent
     }
