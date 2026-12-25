@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 /// The page of a window hears that its display has another scale, and says how large its pixels are now.
 const ASKED: &str = "page-scale";
@@ -21,19 +21,66 @@ const SETTLES: Duration = Duration::from_millis(120);
 
 /// From now on `again` puts the window where it is meant to be, and as large, whenever its scale has changed.
 pub fn watch(win: &WebviewWindow, again: fn(&AppHandle)) {
-    let (app, label, last) = (win.app_handle().clone(), win.label().to_string(), Arc::new(AtomicU64::new(0)));
-    win.on_window_event(move |event| {
-        if !matches!(event, WindowEvent::ScaleFactorChanged { .. }) {
-            return;
-        }
+    let (its, last) = (win.clone(), Arc::new(AtomicU64::new(0)));
+    hears(win, move || {
         let this = last.fetch_add(1, Ordering::SeqCst) + 1;
-        let (app, label, last) = (app.clone(), label.clone(), last.clone());
+        let (win, last) = (its.clone(), last.clone());
         let _ = std::thread::Builder::new().name("rescale".into()).spawn(move || {
             std::thread::sleep(SETTLES);
             if last.load(Ordering::SeqCst) == this {
-                again(&app);
-                let _ = app.emit_to(label, ASKED, ());
+                #[cfg(target_os = "linux")]
+                measured_anew(&win);
+                again(win.app_handle());
+                let _ = win.app_handle().emit_to(win.label(), ASKED, ());
             }
         });
     });
+}
+
+#[cfg(not(target_os = "linux"))]
+fn hears(win: &WebviewWindow, act: impl Fn() + Send + 'static) {
+    win.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::ScaleFactorChanged { .. }) {
+            act();
+        }
+    });
+}
+
+/// Linux: tao has no word for it, and GTK does.
+#[cfg(target_os = "linux")]
+fn hears(win: &WebviewWindow, act: impl Fn() + Send + 'static) {
+    let its = win.clone();
+    let _ = crate::busy::on_main(win, "rescale::hears", move || {
+        use gtk::prelude::WidgetExt;
+        if let Ok(window) = its.gtk_window() {
+            window.connect_scale_factor_notify(move |_| act());
+        }
+    });
+}
+
+/// Linux: a window that nobody can resize stays as many pixels as it was: a quarter of the island is left at twice the
+/// scale, and at half of it as much again hangs over. To GTK its size, in its own pixels, is the same as before, so it
+/// says nothing to the window manager, which holds the window to what it was told last. Another one for a moment has it
+/// speak up.
+#[cfg(target_os = "linux")]
+fn measured_anew(win: &WebviewWindow) {
+    use gtk::prelude::WidgetExt;
+    let was = Arc::new(std::sync::Mutex::new(None));
+    for goes_back in [false, true] {
+        let (its, was) = (win.clone(), was.clone());
+        let _ = crate::busy::on_main(win, "rescale::measured_anew", move || {
+            let Some(window) = its.gtk_window().ok() else { return };
+            let now = window.size_request();
+            let mut was = was.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !goes_back && now.0 > 1 {
+                *was = Some(now);
+                window.set_size_request(now.0 + 1, now.1);
+            }
+            // Somebody may have given it another size since.
+            if let Some((w, h)) = was.filter(|(w, h)| goes_back && now == (w + 1, *h)) {
+                window.set_size_request(w, h);
+            }
+        });
+        std::thread::sleep(Duration::from_millis(60));
+    }
 }
