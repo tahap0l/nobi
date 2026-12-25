@@ -77,6 +77,11 @@ pub fn begin(win: &WebviewWindow, paths: &[PathBuf], over: impl FnOnce(bool) + '
         item
     };
     let items: Vec<_> = paths.iter().map(item).collect();
+    let page = win.clone();
+    let over = move |taken| {
+        let_go::tell(&page, Button::Left);
+        over(taken);
+    };
     let giver = Giver::alloc(mtm).set_ivars(Cell::new(Some(Box::new(over) as Over)));
     // SAFETY: NSObject's own `init`.
     let giver: Retained<Giver> = unsafe { msg_send![super(giver), init] };

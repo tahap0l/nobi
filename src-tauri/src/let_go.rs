@@ -45,7 +45,8 @@ pub fn tell(win: &WebviewWindow, button: Button) {
     });
 }
 
-/// Called on the main thread.
+/// Called on the main thread. While the button really is down still, WebKit takes this for the end of the selecting alone:
+/// for that of the press it has to be told once more, when it is up.
 #[cfg(target_os = "macos")]
 pub fn tell(win: &WebviewWindow, button: Button) {
     use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSView};
@@ -60,7 +61,7 @@ pub fn tell(win: &WebviewWindow, button: Button) {
         };
         let at = window.mouseLocationOutsideOfEventStream();
         let up = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
-            what, at, NSEventModifierFlags::empty(), 0.0, window.windowNumber(), None, 0, 1, 0.0,
+            what, at, NSEventModifierFlags::empty(), 0.0, window.windowNumber(), None, 0, 0, 0.0,
         );
         let Some(up) = up else { return };
         match button {
