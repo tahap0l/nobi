@@ -86,25 +86,39 @@ impl Says {
 
     /// The line the app is sent.
     pub fn frame(&self) -> String {
+        let above = os::ancestors(12).into_iter().map(|(pid, name)| json!({ "pid": pid, "name": name }));
+        let cwd = std::env::current_dir().map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_default();
+        let above = above.collect::<Vec<_>>();
+        let says = json!({ "hook_event_name": EVENT, "cwd": cwd, "nobi_parents": above, "nobi_said": self.told() });
+        format!("{says}\n")
+    }
+
+    /// What is said, and by whom.
+    pub fn told(&self) -> Value {
         let kind = match self.kind {
             Kind::Notify => "notify",
             Kind::Ask => "ask",
             Kind::Progress => "progress",
         };
         let from = if self.from.is_empty() { sender::name() } else { self.from.clone() };
-        let above = os::ancestors(12).into_iter().map(|(pid, name)| json!({ "pid": pid, "name": name }));
-        let cwd = std::env::current_dir().map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_default();
         let options: Vec<String> = self.options.iter().map(|option| one_line(option)).collect();
-        let says = json!({
-            "hook_event_name": EVENT,
-            "cwd": cwd,
-            "nobi_parents": above.collect::<Vec<_>>(),
-            "nobi_said": {
-                "kind": kind, "from": from, "title": self.title, "body": self.body, "options": options,
-                "text": self.text, "sound": self.sound, "within": self.within.as_secs(), "percent": self.percent,
-            },
-        });
-        format!("{says}\n")
+        json!({
+            "kind": kind, "from": from, "title": self.title, "body": self.body, "options": options,
+            "text": self.text, "sound": self.sound, "within": self.within.as_secs(), "percent": self.percent,
+        })
+    }
+
+    /// A question that was `told`, held to the same measures as one from the command line. Whatever else stands there
+    /// is left: anybody can start `nobi hold` and hand it something.
+    pub fn question(told: &Value) -> Option<Says> {
+        let text = |key: &str| told[key].as_str().unwrap_or_default();
+        let mut says = Says::new(Kind::Ask, text("title"), text("body"));
+        says.from = clean_name(text("from"), sender::MAX_NAME);
+        says.options = told["options"].as_array()?.iter().map(|one| one.as_str().map(String::from)).collect::<Option<_>>()?;
+        says.text = told["text"] == true;
+        says.sound = told["sound"].as_bool();
+        says.within = Duration::from_secs(told["within"].as_u64()?).clamp(Duration::from_secs(1), MOST_PATIENCE);
+        (text("kind") == "ask" && !says.is_empty() && options(&says.options).is_ok()).then_some(says)
     }
 }
 
@@ -332,8 +346,9 @@ enum Asks {
     Wrong(String),
 }
 
-/// What a second start of the app does, by the same words. "" opens the island.
-const ISLAND: [&str; 7] = ["", "toggle", "deny", "stop", "assistant", "look", "mascot"];
+/// What a second start of the app does, by the same words (`BY_COMMAND` in src-tauri/src/hotkeys.rs). "" opens the
+/// island.
+const ISLAND: [&str; 8] = ["", "toggle", "launch", "deny", "stop", "assistant", "look", "mascot"];
 
 /// The words of the command line. `strict`: called by the name `nobi`, where every word is somebody's; as
 /// `nobi-hook` it is started by the agents, whose words are known in `main`.
@@ -518,7 +533,7 @@ all of them
 
 exit code: 0 yes, 1 no, 2 Nobi isn't there, 3 time ran out, 64 wrong use
 
-  nobi toggle, deny, stop, assistant, look, mascot   the island's shortcuts
+  nobi toggle, launch, deny, stop, assistant, look, mascot   the island's shortcuts
 ";
 
 const YARDIM: &str = "\
@@ -542,7 +557,7 @@ hepsi
 
 çıkış kodu: 0 evet, 1 hayır, 2 Nobi yok, 3 süre doldu, 64 yanlış kullanım
 
-  nobi toggle, deny, stop, assistant, look, mascot   adanın kısayolları
+  nobi toggle, launch, deny, stop, assistant, look, mascot   adanın kısayolları
 ";
 
 /// Whether this program was called by its short name.
@@ -895,5 +910,35 @@ mod tests {
         let line: Value = serde_json::from_str(&says(&["progress", "Building", "40%"]).frame()).unwrap();
         assert_eq!((&line["nobi_said"]["kind"], &line["nobi_said"]["percent"]), (&json!("progress"), &json!(40.0)));
         assert_ne!(line["nobi_said"]["from"], "", "somebody runs the tests");
+    }
+
+    /// `nobi hold` takes a line from whoever starts it, and an event of somebody's session isn't to go through it.
+    #[test]
+    fn what_is_held_is_a_question_and_nothing_else() {
+        let mut question = says(&["ask", "Where to?", "a\nb", "--option", "A", "--option", "B", "--timeout", "2m"]);
+        question.from = "Codex".into();
+        assert_eq!(Says::question(&question.told()), Some(question.clone()));
+
+        let mut more = question.told();
+        more["hook_event_name"] = json!("SessionEnd");
+        more["session_id"] = json!("s1");
+        more["nobi_parents"] = json!([{ "pid": 1, "name": "claude" }]);
+        let frame: Value = serde_json::from_str(&Says::question(&more).unwrap().frame()).unwrap();
+        assert_eq!((&frame["hook_event_name"], frame.get("session_id")), (&json!(EVENT), None));
+        assert_ne!(frame["nobi_parents"], more["nobi_parents"]);
+        assert_eq!(frame["nobi_said"], question.told());
+
+        let event = json!({ "hook_event_name": "PermissionRequest", "session_id": "s1", "tool_name": "Bash" });
+        let mut notice = question.told();
+        notice["kind"] = json!("notify");
+        let mut many = question.told();
+        many["options"] = json!(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+        for other in [event, notice, many, json!({}), json!("ask"), json!(null)] {
+            assert_eq!(Says::question(&other), None, "{other}");
+        }
+        let mut forever = question.told();
+        (forever["within"], forever["title"]) = (json!(u64::MAX), json!("x".repeat(5_000)));
+        let held = Says::question(&forever).unwrap();
+        assert_eq!((held.within, held.title.chars().count()), (MOST_PATIENCE, MAX_TITLE));
     }
 }

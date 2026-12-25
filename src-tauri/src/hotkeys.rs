@@ -359,6 +359,19 @@ mod tests {
         assert!(BY_COMMAND.iter().all(|word| shortcuts.get(word).is_some()));
     }
 
+    /// `nobi` is the relay's short name on most systems: a word it doesn't know does nothing there.
+    #[test]
+    fn the_relay_passes_on_the_same_words() {
+        let relay = include_str!("../../hook/src/say.rs");
+        let list = relay.split_once("const ISLAND: [&str; ").and_then(|(_, rest)| rest.split_once("= [")).unwrap().1;
+        let list = list.split_once("];").unwrap().0;
+        let mut words: Vec<&str> = list.split(',').map(|word| word.trim().trim_matches('"')).collect();
+        let mut known = [&[""][..], &BY_COMMAND].concat();
+        words.sort_unstable();
+        known.sort_unstable();
+        assert_eq!(words, known);
+    }
+
     /// The card names the key that denies: one that another program has, or that only some windows pass on, denies nothing.
     #[test]
     fn a_shortcut_is_named_only_where_its_press_reaches_nobi() {

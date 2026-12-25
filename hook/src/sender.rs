@@ -7,7 +7,7 @@
 //! Only names are read, nothing is started, and it is no proof of anything: a program can call itself what it
 //! likes. What keeps a question from passing for one of Nobi's own is how the island shows it.
 
-use crate::{clean_name, os};
+use crate::{clean_name, os, table};
 
 /// As much of a name as the island has room for.
 pub const MAX_NAME: usize = 40;
@@ -23,22 +23,23 @@ const SHELLS: [&str; 12] =
 /// What runs a script that somebody else has written the name of into its first line, or after it.
 const READERS: [&str; 11] =
     ["python", "node", "nodejs", "deno", "bun", "ruby", "perl", "php", "lua", "Rscript", "osascript"];
-/// What stays above a command only to run it.
-const PASS_ON: [&str; 10] =
-    ["sudo", "doas", "timeout", "gtimeout", "time", "xargs", "parallel", "flock", "env", "script"];
-
-/// The agents that start commands, by their programs, under the names their users know.
-const AGENTS: [(&str, &str); 9] = [
-    ("claude", "Claude Code"),
-    ("codex", "Codex"),
-    ("cursor-agent", "Cursor"),
-    ("gemini", "Gemini CLI"),
-    ("qwen", "Qwen Code"),
-    ("copilot", "Copilot CLI"),
-    ("agy", "Antigravity"),
-    ("amp", "Amp"),
-    ("opencode", "OpenCode"),
+/// What stays above a command only to run it; Nobi's own MCP server above its question, too.
+const PASS_ON: [&str; 12] = [
+    "sudo", "doas", "timeout", "gtimeout", "time", "xargs", "parallel", "flock", "env", "script", "nobi", "nobi-hook",
 ];
+
+/// The agents whose program is called otherwise than Nobi calls them (`table::Row::tag`).
+const PROGRAMS: [(&str, &str); 7] = [
+    ("cursor-agent", "cursor"),
+    ("agy", "antigravity"),
+    ("kilocode", "kilo"),
+    ("cbc", "codebuddy"),
+    ("command-code", "commandcode"),
+    ("qodercli", "qoder"),
+    ("kiro-cli", "kiro"),
+];
+/// These are editors, too: a terminal in one of them is its user's.
+const EDITORS: [&str; 4] = ["cursor", "qoder", "kiro", "zcode"];
 
 /// The sender's name, or nothing where none can be told.
 pub fn name() -> String {
@@ -74,8 +75,10 @@ fn known(name: &str) -> String {
     agent(name).map_or_else(|| name.to_string(), str::to_string)
 }
 
-fn agent(name: &str) -> Option<&'static str> {
-    AGENTS.iter().find(|(program, _)| *program == name).map(|(_, known)| *known)
+/// The agent whose program this is, by the name its sessions have.
+fn agent(program: &str) -> Option<&'static str> {
+    let tag = PROGRAMS.iter().find(|(its, _)| *its == program).map(|(_, tag)| *tag);
+    table::called(tag.or_else(|| Some(program).filter(|program| !EDITORS.contains(program)))?)
 }
 
 fn is_shell(name: &str) -> bool {
@@ -186,7 +189,12 @@ mod tests {
         assert_eq!(above(&[("bash", &["bash", "-lc", "x"]), ("codex", &["/opt/codex/codex"])]), "Codex");
         assert_eq!(above(&[("sudo", &["sudo", "-u", "me", "nobi"]), ("x.sh", &["bash", "x.sh"])]), "x.sh");
         // An agent that is a script is still that agent.
-        assert_eq!(above(&[("sh", &line), ("node", &["node", "/usr/local/bin/gemini"])]), "Gemini CLI");
+        assert_eq!(above(&[("sh", &line), ("node", &["node", "/usr/local/bin/gemini"])]), "Gemini");
+        // Each by the name its sessions have, whatever its program is called.
+        for (program, name) in [("cursor-agent", "Cursor"), ("kilo", "Kilo"), ("command-code", "Command Code")] {
+            assert_eq!(above(&[("sh", &line), (program, &[program])]), name);
+        }
+        assert_eq!(above(&[("sh", &line), ("cursor", &["cursor", "."])]), "cursor", "an editor's own terminal");
     }
 
     #[test]

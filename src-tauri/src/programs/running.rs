@@ -61,7 +61,7 @@ const MOST: usize = 12;
 /// A command that is over in a moment is nobody's left behind.
 const YOUNG: u64 = 3_000;
 /// Shorter than this a session's number could be somebody else's word by chance.
-const SHORTEST: usize = 12;
+const SHORTEST: usize = 16;
 /// As much of a command as fits.
 const LONGEST: usize = 200;
 /// What Codex shuts its commands in, by how the names begin: Linux cuts them after 15 letters.
@@ -176,6 +176,13 @@ fn shells_of<'a>(shells: &[&'a Process], tasks: &[Task], args: &Asked) -> (Vec<(
     (found, open)
 }
 
+/// Whether a session's number can be a mark: an event may give any text for one, and `unix:path=/run/user/1000/bus`,
+/// say, stands in every program of the user's.
+fn is_mark(session: &str) -> bool {
+    let plain = session.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    plain && session.len() >= SHORTEST && session.bytes().any(|b| b.is_ascii_digit())
+}
+
 /// The first of each branch that bears the session's mark, beginning with the oldest: below the agent, and loose.
 fn marked<'a>(all: &'a [Process], tree: &Tree<'a>, agent: Option<u32>, marks: &Asked) -> [Vec<&'a Process>; 2] {
     let mut first: Vec<&Process> = all.iter().filter(|p| marks.is_marked(p.pid)).collect();
@@ -200,7 +207,7 @@ impl Asked {
             let bears = |entry: &std::ffi::OsString| {
                 entry.to_str().and_then(|entry| entry.split_once('=')).is_some_and(|(_, value)| value == session)
             };
-            let marked = session.len() >= SHORTEST && process.environ().iter().any(bears);
+            let marked = is_mark(session) && process.environ().iter().any(bears);
             (process.cmd().iter().map(|arg| arg.to_string_lossy().into_owned()).collect(), marked)
         };
         Self(system.processes().iter().map(|(pid, process)| (pid.as_u32(), of(process))).collect())
@@ -517,6 +524,16 @@ mod tests {
         let encoded = asked(words("pwsh -EncodedCommand bgBwAG0A"), words("pwsh -EncodedCommand dABhAGkA"));
         assert_eq!(found(&both, &encoded), (vec![(51, 0), (53, 1)], vec![]), "as many as there are tasks");
         assert_eq!(shells_of(&[], &both, &encoded).1, Vec::<usize>::new(), "both are over");
+    }
+
+    #[test]
+    fn only_a_number_can_be_a_mark() {
+        for number in ["0b3f9f3e-6f1c-4a5e-9d53-0f6a3c1b2d4e", "ses_4cXkq0r2ffeWb1", "T-0b3f9f3e-6f1c-4a5e"] {
+            assert!(is_mark(number), "{number}");
+        }
+        for other in ["", "xterm-256color", "cinnamon-wayland", "/usr/bin/python3.13", "unix:path=/run/user/1000/bus"] {
+            assert!(!is_mark(other), "{other}");
+        }
     }
 
     #[test]

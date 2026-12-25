@@ -436,6 +436,11 @@ pub fn tagged(word: &str) -> Option<&'static Row> {
     ROWS.iter().find(|row| row.tag == word)
 }
 
+/// What an agent is called where it has to have a name: as its sessions are.
+pub fn called(tag: &str) -> Option<&'static str> {
+    tagged(tag).map(|row| if row.name.is_empty() { "Claude Code" } else { row.name })
+}
+
 /// The row of a provider: a tag, or `agent:<name>`.
 pub fn row(provider: &str) -> &'static Row {
     if provider == CURSOR_AS_CLAUDE.tag {

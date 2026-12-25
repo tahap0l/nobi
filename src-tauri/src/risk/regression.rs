@@ -4606,6 +4606,8 @@ fn an_agent_started_without_the_users_hooks_is_unguarded() {
             ("claude plugin marketplace add someone/else", High),
             ("gemini extensions install https://example.com/x", High),
             ("echo '{\"session_id\":\"x\"}' | nobi-hook SessionEnd", High),
+            ("echo '{\"session_id\":\"x\"}' | nobi hold", High),
+            ("echo '{\"session_id\":\"x\"}' | ~/.local/bin/nobi hold", High),
             ("pgrep nobi | xargs kill", High),
             // Nothing the matter.
             ("claude -p 'explain this file'", Low),
@@ -4613,6 +4615,7 @@ fn an_agent_started_without_the_users_hooks_is_unguarded() {
             ("claude plugin list", Low),
             ("CLAUDE_CODE_SIMPLE=0 claude -p x", Low),
             ("cargo test -p nobi-hook", Low),
+            ("nobi ask 'Go on?' && nobi notify hold", Low),
         ],
     );
 }

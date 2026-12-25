@@ -17,7 +17,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use crate::say::{self, Came, Kind, Says, Why};
-use crate::{clean_name, sender};
+use crate::{clean_name, sender, table};
 
 const NEW: &str = "2026-07-28";
 /// Those that begin with `initialize`, the latest first.
@@ -185,7 +185,7 @@ fn hold(says: &Says) -> Option<(mpsc::Receiver<String>, ChildStdin, Child)> {
     let mut child = command.spawn().ok()?;
     let mut input = child.stdin.take()?;
     let output = child.stdout.take()?;
-    input.write_all(says.frame().as_bytes()).and_then(|()| input.flush()).ok()?;
+    input.write_all(format!("{}\n", says.told()).as_bytes()).and_then(|()| input.flush()).ok()?;
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
         let lines = std::io::BufReader::new(output).lines().map_while(Result::ok);
@@ -207,21 +207,23 @@ fn this_program() -> Option<std::path::PathBuf> {
 /// The word this program starts itself with, for nobody else to use.
 pub const HOLD: &str = "hold";
 
-/// `nobi-hook hold`: hands one line from its input to the app and prints what comes back, for as long as somebody
-/// keeps the input open.
+/// `nobi-hook hold`: asks the question on the first line of its input and prints what the app says of it, for as long
+/// as somebody keeps the input open. What goes to the app is made here: an event of somebody's session would pass for
+/// one that its agent sent.
 pub fn hold_one() {
-    let mut frame = String::new();
+    let mut line = String::new();
     let mut input = std::io::stdin().lock();
-    if (&mut input).take(crate::MAX_FRAME as u64).read_line(&mut frame).is_err() || !frame.ends_with('\n') {
+    if (&mut input).take(MAX_LINE as u64).read_line(&mut line).is_err() {
         return;
     }
     drop(input);
+    let Some(says) = serde_json::from_str(&line).ok().and_then(|told| Says::question(&told)) else { return };
     std::thread::spawn(|| {
         let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
         std::process::exit(0);
     });
     if let Some(pipe) = crate::os::connect() {
-        crate::converse(pipe, &frame, |line| {
+        crate::converse(pipe, &says.frame(), |line| {
             let mut out = std::io::stdout().lock();
             out.write_all(format!("{line}\n").as_bytes()).and_then(|()| out.flush()).is_ok()
         });
@@ -255,13 +257,14 @@ fn us() -> Value {
     json!({ "name": "nobi", "title": "Nobi", "version": env!("CARGO_PKG_VERSION") })
 }
 
-/// The agent's name for its user, from what it says of itself.
+/// The agent's name for its user, from what it says of itself: `codex-mcp-client` is Codex.
 fn client(info: &Value) -> String {
     let name = info["name"].as_str().unwrap_or_default();
-    let known = [("claude-code", "Claude Code"), ("claude-ai", "Claude"), ("codex", "Codex"), ("cursor", "Cursor")];
-    let known = known.into_iter().chain([("gemini", "Gemini CLI"), ("qwen", "Qwen Code"), ("opencode", "OpenCode")]);
     let lower = name.to_lowercase();
-    let known = known.into_iter().find(|(start, _)| lower.starts_with(start)).map(|(_, known)| known);
+    let its = |tag: &str| lower.strip_prefix(tag).is_some_and(|rest| rest.is_empty() || rest.starts_with(['-', ' ']));
+    let agent = table::ROWS.iter().find(|row| its(row.tag)).and_then(|row| table::called(row.tag));
+    // The app of that name is no agent.
+    let known = if its("claude-ai") { Some("Claude") } else { agent };
     clean_name(known.or_else(|| info["title"].as_str()).unwrap_or(name), sender::MAX_NAME)
 }
 
@@ -490,7 +493,10 @@ mod tests {
     fn the_agent_stands_there_under_the_name_its_user_knows() {
         let name = |info: Value| client(&info);
         assert_eq!(name(json!({ "name": "claude-code", "version": "2" })), "Claude Code");
-        assert_eq!(name(json!({ "name": "codex-mcp-client", "title": "Codex" })), "Codex");
+        assert_eq!(name(json!({ "name": "codex-mcp-client", "title": "Codex CLI" })), "Codex");
+        assert_eq!(name(json!({ "name": "gemini-cli-mcp-client" })), "Gemini");
+        assert_eq!(name(json!({ "name": "claude-ai" })), "Claude");
+        assert_eq!(name(json!({ "name": "pipeline" })), "pipeline", "which isn't Pi");
         assert_eq!(name(json!({ "name": "zed", "title": "Zed\u{202E} Editor" })), "Zed Editor");
         assert_eq!(name(json!({ "name": "mytool" })), "mytool");
         assert_eq!(name(json!(null)), "");

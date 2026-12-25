@@ -5820,14 +5820,17 @@ pub fn installs_plugin(pipes: &[Pipeline]) -> Option<String> {
     })
 }
 
-/// Feeds Nobi an event nobody's agent sent: its relay, started by hand. What it says for a script is no event.
+/// Feeds Nobi an event nobody's agent sent: its relay, started by hand. What it says for a script is no event; the
+/// word that only its MCP server has a use for (`HOLD` in hook/src/mcp.rs) counts under its short name, too.
 pub fn feeds_nobi(pipes: &[Pipeline]) -> Option<String> {
     const ASIDE: &[&str] = &["mcp", "help", "--help", "-h", "--version", "-V"];
     first(pipes, |_, c| {
         let word = c.args.first().map(String::as_str);
-        matches!(c.name.as_str(), "nobi-hook" | "nobetci-hook")
-            && !says_on_the_island(c)
-            && word.is_some_and(|word| !ASIDE.contains(&word))
+        match c.name.as_str() {
+            "nobi" => word == Some("hold"),
+            "nobi-hook" | "nobetci-hook" => !says_on_the_island(c) && word.is_some_and(|word| !ASIDE.contains(&word)),
+            _ => false,
+        }
     })
 }
 
