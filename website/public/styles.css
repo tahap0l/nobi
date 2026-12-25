@@ -585,7 +585,10 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .cmd code { font-size: clamp(0.8rem, 1.86vw, 0.98rem); }
   .tape-over { width: 100%; }
 
+  .terminal code { min-height: 4.8em; }
   .same-text { margin-left: 0; }
+  .hoard-play { grid-template-columns: minmax(0, 1fr) 270px; column-gap: 28px; }
+  .files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desk-head, .proof-grid, .hoard-head, .crew-grid, .typed-grid, .get-grid, .faq-grid, .lab-head { grid-template-columns: minmax(0, 1fr); }
   .desk-head p, .hoard-head p { padding-bottom: 0; }
   .proof-foot { grid-column: 1; }
@@ -666,7 +669,9 @@ html[lang="tr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="tr"] {
   .files { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .files li { min-height: 44px; padding: 0 12px; }
   .files code { font-size: 0.8rem; }
-  .hoard-place { grid-area: auto; height: 330px; }
+  /* Right under the command: what is deleted goes up to it. */
+  .hoard-place { grid-area: auto; height: 300px; }
+  .files { order: 1; }
   .hoard-line code { font-size: 0.97rem; padding: 12px 16px; }
   .hoard-says { flex-basis: 100%; }
 

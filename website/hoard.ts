@@ -9,6 +9,9 @@ const HEAP: readonly (readonly [x: number, y: number, turn: number])[] = [
   [-0.68, -0.44, 11], [0.02, -0.45, -6], [0.7, -0.43, 5], [-1.05, -0.4, -14], [1.08, -0.41, 13], [-0.36, -0.72, -9], [0.4, -0.73, 8], [0.02, -0.7, 2],
 ];
 
+/** So far the heap reaches to either side of its middle, in widths of a file. */
+const REACH = 1.86;
+
 export interface HoardSite {
   t(key: string): string;
 }
@@ -25,14 +28,19 @@ export function hoard(root: HTMLElement, sleeper: () => EmbeddedMascot | undefin
   /** How far each file has to go to its place in the heap. */
   function ways(): string[] {
     const heap = place.getBoundingClientRect();
+    const middle = heap.left + heap.width / 2;
+    // Where there is little beside it the files are smaller, and the heap lies a little further in.
+    const page = root.getBoundingClientRect();
+    const room = page.right - 10 - middle;
+    const most = Math.min(150, room / 1.5, (page.width - 20) / (2 * REACH));
     return files.map((file, i) => {
       const was = file.style.transform;
       file.style.transform = "none";
       const box = file.getBoundingClientRect();
       file.style.transform = was;
-      const wide = Math.min(box.width, 150);
+      const wide = Math.min(box.width, most);
       const [x, y, turn] = HEAP[i % HEAP.length];
-      const dx = heap.left + heap.width / 2 + x * wide - (box.left + box.width / 2);
+      const dx = middle + Math.min(0, room - REACH * wide) + x * wide - (box.left + box.width / 2);
       const dy = heap.bottom - 24 + y * wide - (box.top + box.height / 2);
       return `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn}deg) scale(${(wide / box.width).toFixed(3)})`;
     });
