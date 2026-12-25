@@ -277,8 +277,6 @@ code, .kbd { font-family: var(--mono); font-variant-ligatures: none; }
 .releases > .release h3 { color: var(--strong); font-size: 2.3rem; }
 .releases > .release li { font-size: 1.12rem; }
 .releases > .release li::before { background: rgb(var(--accent-rgb)); }
-.older summary { width: max-content; padding: 6px 0; color: var(--text); font-weight: 600; cursor: pointer; }
-.older .release { margin-top: 30px; }
 
 /* ── Download ─────────────────────────────────────────────────────────────── */
 .downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
