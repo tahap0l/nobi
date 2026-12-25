@@ -1566,7 +1566,9 @@ mod tests {
     fn whoever_started_nobi_is_not_taken_for_who_speaks_to_its_relay() {
         let relay = own_relay();
         let without: Vec<_> = relay.get_envs().filter(|(_, value)| value.is_none()).map(|(name, _)| name).collect();
-        assert!(["CURSOR_VERSION", "DEVIN_PROJECT_DIR"].iter().all(|name| without.contains(&std::ffi::OsStr::new(name))));
+        assert!(["CURSOR_VERSION", "DEVIN_PROJECT_DIR"]
+            .iter()
+            .all(|name| without.contains(&std::ffi::OsStr::new(name))));
     }
 
     #[test]
