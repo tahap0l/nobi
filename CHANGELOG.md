@@ -7,6 +7,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.6.6] - 2026-12-26
+
+4.6.5 was tried from end to end on Windows, Ubuntu and macOS. This is what came to light there, mended.
+
+### Fixed
+
+- **A display that takes another scale leaves the island and the mascot whole:** a monitor is plugged in or out, a laptop
+  wakes up at another one, or you change it in the system's settings. The island was cut in half and heard of no click,
+  and the mascot stood there too small, too large or off the screen. Windows and Linux.
+- **Ubuntu and GNOME: the island you call back from the edge takes your click at once.** It often heard of none until
+  the clock had gone on by a minute.
+- **Ubuntu and GNOME: the menu of a right click goes once the pointer has left it.** Neither `Esc` nor a click somewhere
+  else reached it, and it stayed until something in it was chosen.
+- **The mascot stands still while its menu is open.** It could stroll away from under it.
+- **macOS: showing the desktop leaves the island and the mascot where they are.** They went aside with the windows, and
+  a request that came then was seen by nobody.
+- **macOS: the dialog to choose a folder or a file is a window of its own.** It hung on the island, in the middle of a
+  grey field.
+- **Windows: that dialog opens where all of it can be seen,** and no longer half under the island.
+- **Windows and macOS: the title bar of the settings is as dark or as light as the page,** also when you have set that
+  for Nobi alone.
+- **“+ 1 changed file” is said of a file that has changed.** The launcher counted the folder its own worktrees are in.
+- **Windows: the folder of a worktree goes with it.** It stayed behind, empty, when a program still stood in it.
+- **Ubuntu: closing the password window of an update puts the update off.** It was called one that had failed.
+- **Ubuntu: the menu in the top bar has its words from the start.** It could come up without any, right after signing in.
+- **Lists that fit have no scroll bar:** your sessions with a script's lines below them, and the reasons to deny. And the
+  z's of a sleeping mascot keep out of one another's way.
+
 ## [4.6.5] - 2026-12-25
 
 Put agents to work from the island, see at a glance what they did and what they left running, and have your own
@@ -622,7 +650,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.5...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.6...HEAD
+[4.6.6]: https://github.com/tahap0l/nobi/compare/v4.6.5...v4.6.6
 [4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5
 [4.6.4]: https://github.com/tahap0l/nobi/compare/86721e272ffd...v4.6.4
 [4.6.3]: https://github.com/tahap0l/nobi/compare/6b3198061c6b...86721e272ffd

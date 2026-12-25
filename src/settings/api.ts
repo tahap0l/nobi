@@ -220,6 +220,7 @@ type BridgeUsed = Pick<
   | "updateState"
   | "rulesTest"
   | "pickFolder"
+  | "settingsTone"
   | "auditProjects"
   | "settingsImport"
   | "settingsImportGo"

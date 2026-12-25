@@ -1254,6 +1254,8 @@ export const Bridge = {
   /** The island has been opened: the settings window is made ready, out of sight. */
   settingsSoon: () => call<void>("settings_soon"),
   /** Native folder picker; null when cancelled. */
+  /** The title bar of the settings goes with the page: light or dark, or as the system has it. */
+  settingsTone: (tone: "day" | "night" | null) => call<void>("settings_tone", { tone }),
   pickFolder: (start?: string) => call<string | null>("pick_folder", { start: start ?? null }),
   closeSettingsWindow: () => call<void>("close_settings_window"),
   /** Whether the settings window is on screen (null outside the app). */

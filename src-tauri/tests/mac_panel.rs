@@ -34,13 +34,21 @@ fn main() {
                 .expect("a window");
             let (tx, rx) = channel();
             let panel = win.clone();
+            win.set_visible_on_all_workspaces(true).expect("a window for every Space");
             win.run_on_main_thread(move || {
                 nobi_lib::mac_panel::make_panel(&panel, keyboard);
                 nobi_lib::mac_panel::order_front(&panel);
-                let _ = tx.send(());
+                // SAFETY: the window's own, asked on the main thread.
+                let how: usize = unsafe {
+                    let window = &*(panel.ns_window().expect("a window") as *const objc2::runtime::AnyObject);
+                    objc2::msg_send![window, collectionBehavior]
+                };
+                let _ = tx.send(how);
             })
             .expect("a main thread");
-            rx.recv().expect("a panel");
+            let how = rx.recv().expect("a panel");
+            // On every Space, and left alone when the others make room for the desktop.
+            assert_eq!(how & 0b11101, 0b10001, "{label}: {how:#b}");
             std::thread::sleep(A_MOMENT);
             win.destroy().expect("a window that can go");
             // A slow Mac takes its time; what goes wrong does so at once, or just after.

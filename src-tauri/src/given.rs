@@ -23,7 +23,6 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::Response;
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, WebviewWindow, WindowEvent};
-use tauri_plugin_dialog::DialogExt;
 
 use crate::i18n::pick;
 use crate::mind::Attached;
@@ -227,15 +226,13 @@ fn read(path: &Path, most: u64) -> Result<Vec<u8>, &'static str> {
 // ── What the bubble asks for ─────────────────────────────────────────────────
 
 /// A dialog to choose a file, for whoever would rather not drag one.
-#[tauri::command(async)]
-pub fn given_pick(app: AppHandle) {
-    let to = app.clone();
-    let dialog = app.dialog().file().set_title(pick("Give the mascot a file", "Maskota dosya ver"));
-    dialog.pick_file(move |file| {
-        if let Some(path) = file.and_then(|file| file.into_path().ok()) {
-            take(&to, vec![path], None);
-        }
-    });
+#[tauri::command]
+pub async fn given_pick(app: AppHandle) {
+    let title = pick("Give the mascot a file", "Maskota dosya ver");
+    let chosen = crate::picker::choose(&app, title, crate::picker::What::File, None).await;
+    if !chosen.is_empty() {
+        take(&app, chosen, None);
+    }
 }
 
 /// What the user has copied somewhere else. Only on Linux, where a page isn't told (`copied`).

@@ -10,7 +10,6 @@ use std::time::Duration;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_dialog::DialogExt;
 
 use super::who::{Agent, Hands};
 use crate::i18n::pick;
@@ -155,13 +154,8 @@ pub fn launch_files(open: bool) -> Vec<Shown> {
 /// The system's picker. It comes back once that is closed.
 #[tauri::command]
 pub async fn launch_files_pick(app: AppHandle) {
-    let (tell, told) = tokio::sync::oneshot::channel();
-    let dialog = app.dialog().file().set_title(pick("Files for the agent", "Ajan için dosyalar"));
-    dialog.pick_files(move |files| {
-        let _ = tell.send(files);
-    });
-    let files = told.await.ok().flatten().unwrap_or_default();
-    take(&app, files.into_iter().filter_map(|file| file.into_path().ok()).collect());
+    let title = pick("Files for the agent", "Ajan için dosyalar");
+    take(&app, crate::picker::choose(&app, title, crate::picker::What::Files, None).await);
 }
 
 /// Something was pasted: a file with its `name` and what is in it, in base64. Without one the page wasn't told what it is

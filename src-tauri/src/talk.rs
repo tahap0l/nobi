@@ -499,6 +499,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     #[cfg(windows)]
     crate::live::keep_no_answer(&win);
     crate::given::watch(&win);
+    crate::rescale::watch(&win, again);
     crate::island::keep_from_view(&win, &crate::current(app));
     let handle = app.clone();
     win.on_window_event(move |event| match event {
@@ -715,6 +716,17 @@ pub fn follow(app: &AppHandle) {
     if is_open() && !BY_ISLAND.load(Ordering::SeqCst) {
         goes_to(app, anchor(app, true));
     }
+}
+
+/// Its display has another scale: put there anew, and as large as that wants it (`rescale.rs`).
+fn again(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = crate::busy::on_main(app, "talk::again", move || {
+        if is_open() {
+            TOLD.lock().unwrap_or_else(PoisonError::into_inner).take();
+            goes_to(&handle, anchor(&handle, !BY_ISLAND.load(Ordering::SeqCst)));
+        }
+    });
 }
 
 /// The island was taken somewhere else, or is in a hand: a bubble that hangs from it goes along. On the main thread.

@@ -108,13 +108,16 @@ sysinfo = { version = "0.40", default-features = false, features = ["gpu"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 objc2 = "0.6"
 block2 = "0.6"
+dispatch2 = { version = "0.3", default-features = false, features = ["std"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
+# NSApplication, NSOpenPanel, NSPanel, NSRunningApplication and NSSavePanel: a dialog that is nobody's sheet (`picker`).
 # NSWorkspace, NSImage, NSImageRep, NSBitmapImageRep, NSGraphics and NSGraphicsContext: the picture of a program
 # (`app_icon`). What is dragged onto the island and out of it: the others (`shelf`).
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "block2",
   "objc2-core-graphics",
+  "NSApplication",
   "NSBitmapImageRep",
   "NSDragging",
   "NSDraggingItem",
@@ -124,8 +127,12 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
   "NSGraphicsContext",
   "NSImage",
   "NSImageRep",
+  "NSOpenPanel",
+  "NSPanel",
   "NSPasteboard",
   "NSResponder",
+  "NSRunningApplication",
+  "NSSavePanel",
   "NSView",
   "NSWindow",
   "NSWorkspace",

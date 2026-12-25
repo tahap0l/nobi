@@ -7,6 +7,7 @@
 //! that needs the user included: so it is shown from outside of them.
 
 use std::borrow::Cow;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::AppHandle;
 
@@ -20,6 +21,14 @@ pub enum Entry {
     Line,
 }
 
+/// One of them is on the screen.
+static OPEN: AtomicBool = AtomicBool::new(false);
+
+/// Whose menu is open stays where it is: the mascot doesn't stroll away from under it.
+pub fn is_open() -> bool {
+    OPEN.load(Ordering::SeqCst)
+}
+
 /// Something was chosen in a menu; false for one of the tray's items. Each menu's ids begin with its own word.
 pub fn chosen(app: &AppHandle, id: &str) -> bool {
     crate::mascot_menu::chosen(app, id) || crate::island_menu::chosen(app, id)
@@ -29,17 +38,51 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
 #[cfg(target_os = "linux")]
 mod native {
     use std::cell::RefCell;
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
 
     use gtk::gdk::{self, prelude::*};
     use gtk::glib::{self, translate::ToGlibPtr};
     use gtk::prelude::*;
     use tauri::{AppHandle, WebviewWindow};
 
-    use super::Entry;
+    use super::{Entry, OPEN};
 
     thread_local! {
         /// The menu on the screen: gone as soon as nobody holds it.
         static SHOWN: RefCell<Option<gtk::Menu>> = const { RefCell::new(None) };
+    }
+
+    /// So long the pointer is off a menu before that goes, in a Wayland session, and so long it may take to come.
+    const LEFT: Duration = Duration::from_millis(700);
+    const COMES: Duration = Duration::from_secs(8);
+
+    /// The pointer is on the menu, or on one that has opened from it.
+    fn is_on(menu: &gtk::Menu, at: Option<&gdk::Window>) -> bool {
+        let Some(at) = at else { return false };
+        if menu.window().is_some_and(|own| own.toplevel() == at.toplevel()) {
+            return true;
+        }
+        let more = menu.children().into_iter().filter_map(|item| item.downcast::<gtk::MenuItem>().ok()?.submenu());
+        more.filter_map(|more| more.downcast::<gtk::Menu>().ok()).any(|more| is_on(&more, Some(at)))
+    }
+
+    /// A Wayland session: a menu of an X11 program's hears of the pointer and the keys while they are at one of those, and
+    /// of nothing else. A click beside it and Escape are for somebody else, so it would stand there until something in
+    /// it was chosen. It goes by itself instead, once the pointer has left it.
+    fn goes_by_itself(menu: &gtk::Menu, pointer: &gdk::Device) {
+        let (menu, pointer) = (menu.downgrade(), pointer.clone());
+        let (mut came, mut last) = (false, Instant::now());
+        glib::timeout_add_local(Duration::from_millis(100), move || {
+            let Some(menu) = menu.upgrade().filter(|_| super::is_open()) else { return glib::ControlFlow::Break };
+            if is_on(&menu, pointer.window_at_position().0.as_ref()) {
+                (came, last) = (true, Instant::now());
+            } else if last.elapsed() > if came { LEFT } else { COMES } {
+                menu.popdown();
+                return glib::ControlFlow::Break;
+            }
+            glib::ControlFlow::Continue
+        });
     }
 
     fn made(app: &AppHandle, entries: Vec<Entry>) -> gtk::Menu {
@@ -90,7 +133,17 @@ mod native {
         // SAFETY: `click` is a button event, made above and alive; GTK's event times are the monotonic clock's milliseconds.
         unsafe { (*raw).button.time = (glib::monotonic_time() / 1000) as u32 };
         let here = gdk::Rectangle::new(x, y, 0, 0);
+        // Before the new one is there: it says that it is gone.
+        if let Some(last) = SHOWN.with(RefCell::take) {
+            last.popdown();
+        }
+        menu.connect_hide(|_| OPEN.store(false, Ordering::SeqCst));
         menu.popup_at_rect(&root, &here, gdk::Gravity::NorthWest, gdk::Gravity::NorthWest, Some(&click));
+        // It isn't there where something else holds the mouse.
+        OPEN.store(menu.is_visible(), Ordering::SeqCst);
+        if crate::way::is_wayland() {
+            goes_by_itself(&menu, &pointer);
+        }
         SHOWN.with(|shown| shown.replace(Some(menu)));
     }
 }
@@ -101,7 +154,9 @@ mod native {
     use tauri::menu::{CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
     use tauri::{AppHandle, WebviewWindow, Wry};
 
-    use super::Entry;
+    use std::sync::atomic::Ordering;
+
+    use super::{Entry, OPEN};
     use crate::log;
 
     fn fill(
@@ -135,9 +190,11 @@ mod native {
             // Windows gives a menu's window the foreground; the one that had it gets it back.
             #[cfg(windows)]
             let before = crate::island::foreground();
+            OPEN.store(true, Ordering::SeqCst);
             if let Err(err) = menu.popup(window.as_ref().window()) {
                 log::line(format!("a menu: {err}"));
             }
+            OPEN.store(false, Ordering::SeqCst);
             #[cfg(windows)]
             if let Ok(hwnd) = window.hwnd() {
                 crate::island::give_back(before, hwnd.0 as isize);
