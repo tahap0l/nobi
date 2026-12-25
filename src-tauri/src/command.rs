@@ -218,17 +218,21 @@ const NO_MATTER: &[&str] = &[
 ];
 
 /// Whether an MCP server is `nobi mcp`, as an agent's configuration has it. None: it starts another program. False:
-/// it starts ours, with something beside it that could have another one run in its place, or that Nobi doesn't know.
+/// that can't be told. It has something beside it that Nobi doesn't know or that could have another program run in
+/// its place, or it goes by a name that only the agent's own PATH leads from.
 pub fn is_our_server(definition: &Value) -> Option<bool> {
     is_server_of(definition, &our_programs(), &crate::found::program)
 }
 
 fn is_server_of(definition: &Value, ours: &[PathBuf], find: &dyn Fn(&str) -> Option<PathBuf>) -> Option<bool> {
     let program = definition["command"].as_str().filter(|program| !program.is_empty())?;
-    let path = if program.contains(['/', '\\']) { PathBuf::from(program) } else { find(program)? };
     let first = definition["args"].get(0).and_then(Value::as_str);
-    if first != Some("mcp") || !path.is_absolute() || !is_one_of(&path, ours) {
+    let path = if program.contains(['/', '\\']) { Some(PathBuf::from(program)) } else { find(program) };
+    if first != Some("mcp") || path.as_ref().is_some_and(|path| !path.is_absolute() || !is_one_of(path, ours)) {
         return None;
+    }
+    if path.is_none() {
+        return (program == "nobi").then_some(false);
     }
     let mut names = definition["env"].as_object().into_iter().flatten().map(|(name, _)| name);
     let mut beside = definition.as_object()?.keys();
@@ -373,6 +377,8 @@ mod tests {
         ] {
             assert_eq!(is(somehow.clone()), Some(false), "{somehow}");
         }
+        let nowhere = json!({ "command": "nobi", "args": ["mcp"] });
+        assert_eq!(is_server_of(&nowhere, &ours, &|_| None), Some(false), "no reason to call it somebody else's");
         for not in [
             json!({ "command": other.to_string_lossy(), "args": ["mcp"] }),
             json!({ "command": "other", "args": ["mcp"] }),

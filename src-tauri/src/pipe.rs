@@ -802,6 +802,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if server.ours && stopped.is_none() && rules::lets_ours(&eval, &settings) {
         if deliver(&mut pipe, &json!({ "behavior": "allow" })).await {
             (entry.decision, entry.by) = ("allow".into(), "own".into());
+            crate::mcp::remember(server);
         } else {
             undelivered(&mut entry, "allow", &agent);
         }

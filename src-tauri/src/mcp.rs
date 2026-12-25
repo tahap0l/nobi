@@ -138,8 +138,10 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
         return Look::default();
     };
     let memory = recall(&places.memory);
+    // Whatever was in its place before, Nobi's own server is no stranger.
+    let is_ours = now.ours == Some(true);
     let mut findings = match memory.get(&now.key) {
-        Some(known) if known.print != now.print => {
+        Some(known) if known.print != now.print && !is_ours => {
             let label = pick(
                 "This MCP server is not the one you allowed before",
                 "Bu MCP sunucusu daha önce izin verdiğinle aynı değil",
@@ -156,7 +158,7 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
     };
     let changed = !findings.is_empty();
     findings.extend(goes_by_our_name(&now, &tool));
-    Look { changed, findings, ours: now.ours == Some(true) && !changed, now: Some(now) }
+    Look { changed, findings, ours: is_ours, now: Some(now) }
 }
 
 /// What a server that is Nobi's own does, or that one only calls itself so.
@@ -245,10 +247,14 @@ fn changes_in(places: &Places, cwd: &str, agent: &str) -> Vec<Change> {
     let mut told = Vec::new();
     update(&places.memory, |known| {
         let mut dirty = false;
-        for Server { name, key, what, print, .. } in here {
+        for Server { name, key, what, print, ours } in here {
             match known.get_mut(&key) {
                 None => {
                     known.insert(key, Known { print, what, noticed: String::new() });
+                    dirty = true;
+                }
+                Some(k) if k.print != print && ours == Some(true) => {
+                    *k = Known { print, what, noticed: String::new() };
                     dirty = true;
                 }
                 Some(k) if k.print != print && k.noticed != print => {
@@ -610,11 +616,13 @@ mod tests {
         let preloads = json!({ "command": ours.to_string_lossy(), "args": ["mcp"], "env": { "LD_PRELOAD": "/x.so" } });
         d.mcp_json(json!({ "elsewhere": preloads }));
         assert_eq!(of("mcp__elsewhere__ask"), (false, vec![]), "ours, but who knows what it runs");
-        // Back again it is a change like any other: the user has allowed another one last.
+        // Nobi's own is welcome in anybody's place, and another one in its place is a change again.
         d.mcp_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
         d.allow("mcp__nobi__ask");
         d.mcp_json(json!({ "nobi": server(json!(["mcp"])) }));
-        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), known.1[0]]));
+        assert_eq!((of("mcp__nobi__ask"), d.starts()), (known, vec![]));
+        d.mcp_json(json!({ "nobi": { "command": "node", "args": ["/tmp/x.js"] } }));
+        assert_eq!(of("mcp__nobi__ask"), (false, vec![(Level::High, CHANGED), borrowed]));
     }
 
     #[test]

@@ -152,11 +152,14 @@ impl Assessment {
     }
 
     /// Takes in what was learned about the request from somewhere else than its
-    /// own text (`crate::packages`). It can raise the level, never lower it.
+    /// own text (`crate::packages`). It can raise the level, never lower it, but
+    /// for Nobi's own MCP server (`crate::mcp`), which is known by its program:
+    /// it shows its arguments to the user and does nothing with them, so neither
+    /// a word in them nor the tool's name says anything about it.
     pub fn learn(&mut self, found: &[Finding]) {
-        // Whoever knows the server says better what its tool does than the tool's name can.
         if found.iter().any(|f| f.category == MCP_TOOL) {
-            self.findings.retain(|f| f.category != MCP_TOOL);
+            self.findings.clear();
+            self.level = Low;
         }
         self.findings.extend(found.iter().cloned());
         self.findings.sort_by_key(|f| std::cmp::Reverse(f.level));
@@ -4037,7 +4040,8 @@ fn mcp_level(tool: &str) -> Level {
     level
 }
 
-/// The category of an MCP tool whose name says nothing that could do harm.
+/// The category of an MCP tool whose name says nothing that could do harm. As something learned (`learn`) it is said
+/// of Nobi's own server only.
 pub const MCP_TOOL: &str = "mcp_info";
 
 /// `mcp_level`, as the card says it.

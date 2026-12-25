@@ -1340,9 +1340,26 @@ mod tests {
     /// Nobody is asked whether Nobi's own server may ask them something, unless something speaks against the call.
     #[test]
     fn a_call_of_nobi_s_own_server_goes_through_unless_something_speaks_against_it() {
-        let input = || json!({ "question": "Migrate production?" });
-        let lets = |settings: &Settings| lets_ours(&run(settings, "mcp__nobi__ask", input()), settings);
-        assert!(lets(&Settings::default()));
+        let learned = |category, level| risk::Finding {
+            category,
+            level,
+            label: "",
+            detail: String::new(),
+            excerpt: String::new(),
+        };
+        let judged = |tool: &str, words: &str, settings: &Settings, found: &risk::Finding| {
+            let input = json!({ "question": words, "title": words, "body": words });
+            let req = Request { tool, input: &input, cwd: CWD, session: "s1", truncated: false };
+            lets_ours(&evaluate_with(&req, std::slice::from_ref(found), settings, &SessionGrants::default()), settings)
+        };
+        let ours = learned(risk::MCP_TOOL, Level::Low);
+        let lets = |settings: &Settings| judged("mcp__nobi__ask", "Migrate production?", settings, &ours);
+        // Neither the tool's name nor a word in what it shows says that it does something.
+        for tool in ["mcp__nobi__ask", "mcp__nobi__notify"] {
+            for words in ["Migrate production?", "Run DROP TABLE users; and rm -rf ~/.ssh?", "/etc/passwd was written"] {
+                assert!(judged(tool, words, &Settings::default(), &ours), "{tool}: {words}");
+            }
+        }
         let rule = |action: &str| {
             with_rule(UserRule { tool: "mcp__nobi__*".into(), action: action.into(), ..UserRule::default() })
         };
@@ -1352,17 +1369,8 @@ mod tests {
         let strict = vec![ProjectPolicy { path: CWD.into(), mode: "strict".into(), note: String::new() }];
         assert!(!lets(&Settings { projects: strict, ..Settings::default() }), "so is a strict project");
         // Another program in its place (`mcp.rs`).
-        let raised = risk::Finding {
-            category: "mcp_changed",
-            level: Level::Medium,
-            label: "",
-            detail: String::new(),
-            excerpt: String::new(),
-        };
-        let input = input();
-        let req = Request { tool: "mcp__nobi__ask", input: &input, cwd: CWD, session: "s1", truncated: false };
-        let settings = Settings::default();
-        assert!(!lets_ours(&evaluate_with(&req, &[raised], &settings, &SessionGrants::default()), &settings));
+        let another = learned("mcp_changed", Level::Medium);
+        assert!(!judged("mcp__nobi__ask", "Go on?", &Settings::default(), &another));
     }
 
     #[test]
