@@ -428,7 +428,9 @@ src/
                        (sounds to concentrate by), outfit.ts (clothes by the season), pastime.ts · rain.ts (when it
                        knits, when it opens its umbrella), forecast.ts (the weather hour by hour), video.ts (a video by
                        its link), news.ts (the card after an update), wish.ts · when.ts · sum.ts (what a line typed to
-                       the mascot asks for), aloud.ts (what of that may be had out loud), character.ts (how each
+                       the mascot asks for), rather.ts · before.ts · never.ts · not.ts · cancel.ts (what stands
+                       against a time in it: one taken back, one that is over, one that can't be, what is not to be
+                       done, what is taken off), aloud.ts (what of that may be had out loud), character.ts (how each
                        speaks), mind.ts (what goes along with a question, and what an answer may offer)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
@@ -614,7 +616,11 @@ it under that message's key (`{"other": …, "@hist.kpi.denied": …}`). To see 
 browser preview with `&lang=de`. A language Nobi doesn't have yet also needs its line in `LANGS`
 (`src/i18n/core.ts`, `src-tauri/src/i18n.rs`), `WORDS` (`hook/src/main.rs`), the installer
 (`src-tauri/nsis/languages.nsh`, `tauri.conf.json`) and `src-tauri/macos/`; the tests name what is
-missing. What people tell the mascot about itself ("come here") stands in `src/core/own-phrases.json`.
+missing. What people tell the mascot about itself ("come here") stands in `src/core/own-phrases.json`, and
+the words by which it understands a line in the tables beside `src/core/wish.ts` (`wish-words.ts`,
+`when-words.ts`, `rather-words.ts`, `before-words.ts`, `never-words.ts`, `not-words.ts`, `cancel-words.ts`):
+another way to say something is a word in a row there, with a sentence in `tests/wish*.test.mjs` that it is
+for, and one beside it that must stay what it was.
 Languages written from right to left need more than that, as the windows are laid out from
 left to right.
 

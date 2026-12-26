@@ -914,19 +914,26 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | Type | What happens |
 | --- | --- |
 | `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart. When it is over the mascot says so and it rings, in quiet hours and in a call too: three times within twenty seconds, or until you answer it or close the bubble. **Settings → Notifications** switches its sound off. |
-| `call mum on Friday at 3`, `every day at 8 vitamins` | A note on the Day card, with a reminder |
+| `call mum on Friday at 3`, `every day at 8 vitamins`, `remind me 10 minutes before the meeting at 3` | A note on the Day card, with a reminder, as early as you say |
+| `not at 3 but at 4 call Sam`, `not in 5 minutes, in 10 minutes remind me` | The time you mean: one that you take back for another is not counted |
+| `cancel tomorrow's 3 o'clock meeting`, `cancel the 5 minute timer` | Looks in your notes and timers and shows what matches, each with its button. Nothing goes before you press that, and **Undo** brings it back; where nothing matches, it says so. |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
 | `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with your computer's own controls |
 | `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
-| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour. A request can't be answered and an agent can't be stopped by typing here. |
+| `be quiet`, `don't disturb me for 10 minutes`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour where you don't say how long. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
+A time that there is none of, `tomorrow at 10:75`, is asked for again: the line stays, with those words marked
+to be typed anew.
+
 Anything else is a question, and so is what only sounds like one of these: `how does rain form`,
-`the meeting was at 3 yesterday`, or `weather in Berlin`, as the Weather card speaks of one town. With the
+`the meeting was at 3 yesterday`, `remind me an hour ago`, or `weather in Berlin`, as the Weather card speaks of
+one town. What goes into a file, a page or a program is work for whoever answers, and no note:
+`add installation steps to the README`. With the
 first one it asks you who should answer. ChatGPT stands there and whoever else is ready on this computer;
 **Others** opens **Settings → AI**, where all of them are:
 

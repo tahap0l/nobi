@@ -7,6 +7,46 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+What the mascot makes of a line that says more than a time: a time that is taken back, one that is over, one that can't
+be, something to take off, work on a file, and what is not to be done. In all 17 languages, on your computer.
+
+### Added
+
+- **The mascot takes a note or a timer off when you say so.** `cancel tomorrow's 3 o'clock meeting`, `yarın 3'teki
+  toplantıyı iptal et`, `5 dk sayacı iptal et`, `stop the tea timer`: it looks in your notes and your timers and shows
+  what fits the day, the hour, the length and the words, each with a button of its own. Nothing is deleted or stopped
+  before that is pressed, and **Undo** brings it back. Where several fit it asks which one, and where nothing does it
+  says so. `cancel the meeting tomorrow at 3` may as well be a reminder to call it off: it is one until such a meeting
+  stands in your notes. What a calendar kept elsewhere has is not touched.
+- **A reminder as early as you say:** `remind me 10 minutes before the meeting at 3`, `3'teki toplantıdan 10 dk önce
+  hatırlat`. Until now only the Day card could set that.
+- **Quiet for as long as you say:** `don't disturb me for 10 minutes`, `1 saat sessiz ol`, a day at most. It was
+  always an hour.
+
+### Fixed
+
+- **A time that is taken back for another one counts as the other.** `5 dk sonra değil 10 dk sonra hatırlat` set a
+  timer of five minutes called “değil 10 dk sonra”, and `not in 5 minutes, in 10 minutes remind me` one of fifteen.
+  It is ten minutes now, `yarın değil öbür gün toplantı` is on the day after tomorrow and `saat 3 değil 4'te ara` at
+  four. “X değil Y”, “not X but Y”, “nicht X, sondern Y”, “no X sino Y”, “X, no, Y” and their like; where a time is
+  taken back and no other is named, nothing is set.
+- **What is over sets nothing.** `5 dk önce`, `1 saat önce hatırlat` and `vor 5 Minuten` started a timer called “önce”
+  or “vor”. They are questions now, like `the meeting was at 3 yesterday`.
+- **A time that there is none of is asked for again.** `Yarın saat 10:75 toplantı` and `yarın 25:00 toplantı` became a
+  note for tomorrow with the time left in its text. The bubble says that there is no such time, or no such day (31
+  February), and Enter leaves the line as it was typed, with those words marked to be typed anew.
+- **Taking something off is no reminder to do so.** `Yarın saat 3'teki toplantıyı iptal et` made a new reminder for
+  three o'clock, and `5 dk sayacı iptal et` offered a timer called “sayacı iptal et”.
+- **Work on a file, a page or a program goes to whoever answers you.** `README dosyasına kurulum adımları ekle`, `Bu
+  HTML sayfasına bir buton ekle` and `add installation steps to the README` were noted down. `alışveriş listesine süt
+  ekle` still is a note, and `README'yi yarın 9'da gözden geçirmeyi hatırlat` a reminder.
+- **Not to be disturbed is no timer.** `10 dakika sonra beni rahatsız etme` set a timer called “beni rahatsız etme”,
+  and `don't call me in 10 minutes` one called “don't call me”. The first is quiet for ten minutes now; the second is
+  said to whoever reads it, and nothing is set.
+- **`5'e 10 kala ara` is at ten to five.** It was a note for five o'clock called “10 kala ara”.
+- “Eine halbe Stunde” and “una mezz'ora” are half an hour, “yarın sabahki”, “pazartesi günkü” and “4 Ocak'taki” the
+  day and the time they name.
+
 ## [4.6.8] - 2026-12-26
 
 4.6.7 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.
