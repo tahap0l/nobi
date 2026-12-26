@@ -110,6 +110,9 @@ impl Git {
         };
         self.aside = vec![
             ("GIT_INDEX_FILE", index.into()),
+            // The same trees make the same commit, whenever that is asked.
+            ("GIT_AUTHOR_DATE", "1700000000 +0000".into()),
+            ("GIT_COMMITTER_DATE", "1700000000 +0000".into()),
             ("GIT_OBJECT_DIRECTORY", objects.into()),
             (
                 "GIT_ALTERNATE_OBJECT_DIRECTORIES",

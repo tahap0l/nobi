@@ -122,16 +122,67 @@ fn args<'a>(more: &[&'a str]) -> Vec<&'a str> {
     PLAIN.iter().copied().chain(more.iter().copied()).collect()
 }
 
-/// Takes the work tree as it is now. Also says how much was new in it, in bytes.
-fn take(place: &Place, patience: Duration) -> Result<(Snap, u64), Why> {
+/// What git doesn't look at in a work tree, by names, a folder with "/" at its end: files it is told to ignore, and
+/// repositories inside this one.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Unseen(HashSet<String>);
+
+impl Unseen {
+    fn of(git: &Git) -> Result<Self, Why> {
+        let ignored =
+            git.list(&args(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]))?;
+        let others = git.list(&args(&["ls-files", "-z", "--others", "--exclude-standard"]))?;
+        Ok(Self(ignored.into_iter().chain(others.into_iter().filter(|name| name.ends_with('/'))).collect()))
+    }
+
+    fn has(&self, name: &str) -> bool {
+        let above = name.match_indices('/').map(|(at, _)| &name[..=at]);
+        self.0.contains(name) || above.into_iter().any(|folder| self.0.contains(folder))
+    }
+}
+
+/// Files the user has told git to take for unchanged (`--assume-unchanged`, `--skip-worktree`) are looked at like any
+/// other: in Nobi's own index alone.
+fn sees_all(git: &Git, root: &Path) -> Result<(), Why> {
+    let all = git.list(&args(&["ls-files", "-v", "-z"]))?;
+    let marked = all
+        .iter()
+        .filter_map(|one| one.split_once(' '))
+        .filter(|(mark, _)| *mark == "S" || mark.chars().all(|c| c.is_ascii_lowercase()));
+    // What a sparse checkout leaves out isn't there, and isn't gone.
+    let names: Vec<&str> =
+        marked.map(|(_, name)| name).filter(|name| root.join(name).symlink_metadata().is_ok()).collect();
+    for some in names.chunks(100) {
+        for no in ["--no-assume-unchanged", "--no-skip-worktree"] {
+            let mut ask = args(&["update-index", no, "--"]);
+            ask.extend(some);
+            git.bytes(&ask)?;
+        }
+    }
+    Ok(())
+}
+
+/// The place with an index in it to begin with.
+fn ready(place: &Place, patience: Duration) -> Result<Git, Why> {
     std::fs::create_dir_all(&place.objects).map_err(|_| Why::Failed)?;
-    if !place.index.exists() {
+    let is_new = !place.index.exists();
+    if is_new {
         // What git knows of the files' times comes along, and only what is another since is read. A new repository has none.
         let _ = std::fs::copy(&place.first, &place.index);
     }
     // Left by one that was stopped halfway: whoever comes here has the place to itself.
     let _ = std::fs::remove_file(place.index.with_extension("lock"));
     let git = place.git(patience)?;
+    if is_new {
+        sees_all(&git, &place.root)?;
+    }
+    Ok(git)
+}
+
+/// Takes the work tree as it is now, without what was `unseen` as the turn began: a file that git was told to ignore then
+/// is none of the turn's, whatever becomes of `.gitignore`. Also says how much was new in it, in bytes.
+fn take(place: &Place, patience: Duration, unseen: &Unseen) -> Result<(Snap, u64), Why> {
+    let git = ready(place, patience)?;
     let list = args(&["ls-files", "-z", "--others", "--modified", "--exclude-standard"]);
     let others = git.list(&list)?;
     let filtered = filtered(&git, &others)?;
@@ -140,7 +191,7 @@ fn take(place: &Place, patience: Duration) -> Result<(Snap, u64), Why> {
     let mut seen = HashSet::new();
     for name in others.iter().filter(|name| seen.insert(name.as_str())) {
         // A repository inside this one that isn't part of it: its files are its own.
-        if name.ends_with('/') {
+        if name.ends_with('/') || unseen.has(name) {
             without.push(format!(":(top,exclude,literal){name}"));
             continue;
         }
@@ -174,7 +225,8 @@ fn take(place: &Place, patience: Duration) -> Result<(Snap, u64), Why> {
         Err(Trouble::Said(why)) => {
             let known: HashSet<&str> = large.iter().map(|(name, ..)| name.as_str()).collect();
             let left = git.list(&list)?;
-            missed = left.into_iter().filter(|name| !name.ends_with('/') && !known.contains(name.as_str())).collect();
+            let is_missed = |name: &String| !name.ends_with('/') && !known.contains(name.as_str()) && !unseen.has(name);
+            missed = left.into_iter().filter(is_missed).collect();
             missed.sort();
             missed.dedup();
             crate::log::line(format!("snap: {} files couldn't be taken: {why}", missed.len()));
@@ -210,7 +262,7 @@ fn filtered(git: &Git, names: &[String]) -> Result<HashSet<String>, Why> {
 }
 
 /// A file that is another than before.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct File {
     pub file: String,
     pub created: bool,
@@ -226,8 +278,9 @@ pub struct File {
     pub back: bool,
 }
 
-/// What lies between two trees: the files, and how many more there are.
-fn between(place: &Place, from: &Snap, to: &Snap) -> Result<(Vec<File>, usize), Why> {
+/// What lies between two trees: the files, and how many more there are. One that was there `before` though the first of
+/// them has none of it (too large, not readable, or `unseen`) isn't new, and there is nothing to put back.
+fn between(place: &Place, from: &Snap, to: &Snap, unseen: &Unseen) -> Result<(Vec<File>, usize), Why> {
     let git = place.git(PATIENCE)?;
     let with = |more: &[&'static str]| {
         let mut all: Vec<&str> = vec!["--literal-pathspecs", "-c", "core.quotePath=false"];
@@ -250,6 +303,16 @@ fn between(place: &Place, from: &Snap, to: &Snap) -> Result<(Vec<File>, usize), 
     for pair in raw.chunks_exact(2) {
         let (kind, name) = (pair[0].rsplit(' ').next().unwrap_or_default(), pair[1].as_str());
         let (added, removed) = lines.get(name).copied().unwrap_or((Some(0), Some(0)));
+        let was = || {
+            from.large.iter().any(|(one, ..)| one == name)
+                || from.missed.iter().any(|one| one == name)
+                || unseen.has(name)
+        };
+        if kind == "A" && was() {
+            // Its lines would all count as new.
+            files.push(File { file: name.to_string(), binary: true, ..File::default() });
+            continue;
+        }
         files.push(File {
             file: name.to_string(),
             created: kind == "A",
@@ -429,6 +492,8 @@ struct Turn {
     began: u64,
     /// None while it is being taken.
     start: Option<Result<Snap, Why>>,
+    /// What git didn't look at then.
+    unseen: Unseen,
     /// When it was over.
     over: Option<u64>,
     end: Option<Snap>,
@@ -445,6 +510,10 @@ struct Kept {
     much: u64,
     /// It was too much once: it is left alone.
     alone: bool,
+    /// What git didn't look at as the last turn began here.
+    unseen: Unseen,
+    /// The folder of Nobi's with all of it.
+    at: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -515,7 +584,8 @@ impl Turns {
         if kept.alone {
             return Err(Why::TooMuch);
         }
-        let taken = take(place, PATIENCE);
+        kept.at = place.index.parent().map(Path::to_path_buf);
+        let taken = take(place, PATIENCE, &kept.unseen);
         match &taken {
             Ok((_, much)) => kept.much += much,
             Err(Why::TooMuch) => {
@@ -547,6 +617,7 @@ impl Turns {
                 place: place.clone(),
                 began: now_ms(),
                 start: None,
+                unseen: Unseen::default(),
                 over: None,
                 end: None,
                 files: Vec::new(),
@@ -565,10 +636,18 @@ impl Turns {
             let _ = place.index.parent().map(std::fs::remove_dir_all);
             kept.much = 0;
         }
-        let start = Self::take(&place, &mut kept);
+        // Another one that is under way there began with what it saw.
+        let unseen = ready(&place, PATIENCE).and_then(|git| Unseen::of(&git));
+        let start = unseen.and_then(|unseen| {
+            if !busy() {
+                kept.unseen = unseen.clone();
+            }
+            Ok((Self::take(&place, &mut kept)?, unseen))
+        });
         let taken = start.is_ok();
         if let Some(turn) = held(&self.turns).get_mut(session).filter(|turn| Arc::ptr_eq(&turn.place, &place)) {
-            turn.start = Some(start);
+            turn.unseen = start.as_ref().map(|(_, unseen)| unseen.clone()).unwrap_or_default();
+            turn.start = Some(start.map(|(snap, _)| snap));
         }
         taken
     }
@@ -577,11 +656,11 @@ impl Turns {
     fn ends(&self, session: &str) -> Turned {
         // It may have been a short one: its beginning is still being taken.
         let until = Instant::now() + PATIENCE * 3;
-        let (place, start, began) = loop {
+        let (place, start, unseen, began) = loop {
             let turns = held(&self.turns);
             let Some(turn) = turns.get(session) else { return Turned { why: Some("none"), ..Turned::default() } };
             if let Some(start) = turn.start.clone() {
-                break (turn.place.clone(), start, turn.began);
+                break (turn.place.clone(), start, turn.unseen.clone(), turn.began);
             }
             drop(turns);
             if Instant::now() > until {
@@ -595,7 +674,7 @@ impl Turns {
         let mut kept = held(&kept);
         let end = Self::take(&place, &mut kept);
         let told = match (&start, &end) {
-            (Ok(start), Ok(end)) => between(&place, start, end),
+            (Ok(start), Ok(end)) => between(&place, start, end, &unseen),
             (Err(why), _) | (_, Err(why)) => Err(*why),
         };
         let now = now_ms();
@@ -638,8 +717,34 @@ impl Turns {
         if now == end {
             return Now { same: Some(true), files: 0, print };
         }
-        let files = between(&place, &end, &now).map_or(0, |(files, more)| files.len() + more);
+        let files = between(&place, &end, &now, &kept.unseen).map_or(0, |(files, more)| files.len() + more);
         Now { same: Some(false), files, print }
+    }
+
+    /// Stands for the content of the folder at this moment of a turn. None: nobody can tell.
+    fn mark(&self, session: &str) -> Option<String> {
+        let place = held(&self.turns).get(session).map(|turn| turn.place.clone())?;
+        let kept = self.place(&place.root);
+        let mut kept = held(&kept);
+        Self::take(&place, &mut kept).ok().map(|snap| snap.print())
+    }
+
+    /// The session is over: its turn is forgotten, and with it what was kept of every folder that none is left of.
+    fn forget(&self, session: &str) {
+        held(&self.turns).remove(session);
+        let places: Vec<_> = held(&self.places).iter().map(|(root, kept)| (root.clone(), kept.clone())).collect();
+        for (root, kept) in places {
+            // Whoever looks into it now goes on; the next one that ends takes it along.
+            let Ok(mut kept) = kept.try_lock() else { continue };
+            let turns = held(&self.turns);
+            if turns.values().any(|turn| turn.place.root == root) {
+                continue;
+            }
+            if let Some(folder) = kept.at.take() {
+                let _ = std::fs::remove_dir_all(folder);
+                (kept.much, kept.alone) = (0, false);
+            }
+        }
     }
 
     /// Brings what a linked work tree has of its own into the project's own folder, or, with `back`, takes it out again:
@@ -733,8 +838,13 @@ impl Turns {
         let _kept = held(&kept);
         let (from, to) = if again { (&start.tree, &end.tree) } else { (&end.tree, &start.tree) };
         let git = place.git(PATIENCE).ok();
+        let began = held(&self.turns).get(session).map_or(0, |turn| turn.began);
         for name in names {
             let is = |git: &Git, (file, gone): &(File, BTreeSet<usize>)| {
+                // Whatever else is known: one that goes has come since the turn began.
+                if file.created && !again && !came_since(&place.root.join(name), began) {
+                    return None;
+                }
                 if gone.is_empty() {
                     return put(git, &place.root, name, from, to);
                 }
@@ -789,10 +899,44 @@ fn put(git: &Git, at: &Path, name: &str, from: &str, to: &str) -> Option<()> {
     put_entry(git, at, name, entry(git, from, name)?, entry(git, to, name)?)
 }
 
+/// Whether a file has come to lie there, or was touched, after this moment. What an archive says of its times is no
+/// matter: the system's own word counts.
+fn came_since(path: &Path, moment: u64) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(path) else { return true };
+    #[cfg(unix)]
+    let at = u64::try_from(std::os::unix::fs::MetadataExt::ctime(&meta)).unwrap_or(0).saturating_add(1) * 1000;
+    #[cfg(not(unix))]
+    let at = {
+        let ms = |at: std::io::Result<std::time::SystemTime>| {
+            at.ok()
+                .and_then(|at| at.duration_since(UNIX_EPOCH).ok())
+                .map_or(0, |at| u64::try_from(at.as_millis()).unwrap_or(0))
+        };
+        ms(meta.created()).max(ms(meta.modified())).saturating_add(1000)
+    };
+    at >= moment
+}
+
+/// A file beside `path`, for `text` until it takes its place; for its owner alone where there is one already, whose
+/// rights it gets afterwards.
+fn write_beside(path: &Path, text: &[u8], alone: bool) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut how = std::fs::OpenOptions::new();
+    how.write(true).create_new(true);
+    #[cfg(unix)]
+    if alone {
+        std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+    }
+    let _ = alone;
+    how.open(path)?.write_all(text)
+}
+
 fn put_entry(git: &Git, at: &Path, name: &str, was: Entry, will: Entry) -> Option<()> {
     let path = at.join(name);
     let root = std::fs::canonicalize(at).ok()?;
     let there = std::fs::symlink_metadata(&path);
+    // It lies there byte for byte as git has it, whatever ends of lines this computer writes.
+    let mut as_it_is = false;
     match (&was, &there) {
         (None, Err(why)) if why.kind() == std::io::ErrorKind::NotFound => {}
         (Some((mode, object)), Ok(meta)) if is_file_or_none(mode) && meta.is_file() => {
@@ -800,9 +944,10 @@ fn put_entry(git: &Git, at: &Path, name: &str, was: Entry, will: Entry) -> Optio
             if !std::fs::canonicalize(path.parent()?).ok()?.starts_with(&root) {
                 return None;
             }
-            let now =
-                git.say(&["-c", "core.safecrlf=false", "hash-object", "--path", name, "--", &path.to_string_lossy()]);
-            if now.ok()? != *object {
+            let here = path.to_string_lossy();
+            as_it_is = git.say(&["hash-object", "--no-filters", "--", &here]).ok()? == *object;
+            let now = || git.say(&["-c", "core.safecrlf=false", "hash-object", "--path", name, "--", &here]).ok();
+            if !as_it_is && now()? != *object {
                 return None;
             }
         }
@@ -815,8 +960,13 @@ fn put_entry(git: &Git, at: &Path, name: &str, was: Entry, will: Entry) -> Optio
     if !is_file_or_none(&mode) {
         return None;
     }
-    // With the ends of lines this computer writes.
-    let text = git.bytes(&["cat-file", "--filters", "--path", name, &object]).ok()?;
+    // With the ends of lines this computer writes, unless the file has others.
+    let text = if as_it_is {
+        git.bytes(&["cat-file", "blob", &object])
+    } else {
+        git.bytes(&["cat-file", "--filters", "--path", name, &object])
+    };
+    let text = text.ok()?;
     let folder = path.parent()?;
     // Before a folder is made: what is there of the way must not lead out.
     let there_is = folder.ancestors().find(|folder| std::fs::symlink_metadata(folder).is_ok())?;
@@ -826,21 +976,45 @@ fn put_entry(git: &Git, at: &Path, name: &str, was: Entry, will: Entry) -> Optio
     }
     // Beside it first: a write that stops halfway leaves the file as it was.
     let beside = folder.join(format!(".nobi-{}-{}", std::process::id(), now_ms()));
-    let written = std::fs::write(&beside, text).and_then(|()| {
+    let written = write_beside(&beside, &text, there.is_ok()).and_then(|()| {
         match &there {
-            Ok(meta) => std::fs::set_permissions(&beside, meta.permissions())?,
+            Ok(meta) => std::fs::set_permissions(&beside, rights(meta, was.as_ref().map(|(was, _)| &**was), &mode))?,
             #[cfg(unix)]
             Err(_) if mode == "100755" => {
                 std::fs::set_permissions(&beside, std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
             }
             Err(_) => {}
         }
-        std::fs::rename(&beside, &path)
+        if there.is_ok() {
+            return std::fs::rename(&beside, &path);
+        }
+        // Nothing may have come to lie there meanwhile; a disk that knows no second name for a file is taken at its word.
+        match std::fs::hard_link(&beside, &path) {
+            Ok(()) => std::fs::remove_file(&beside),
+            Err(why) if why.kind() == std::io::ErrorKind::AlreadyExists => Err(why),
+            Err(_) => std::fs::rename(&beside, &path),
+        }
     });
     if written.is_err() {
         let _ = std::fs::remove_file(&beside);
     }
     written.ok()
+}
+
+/// The rights of a file that gets another content: its own, and to be run or not as git has it, where that is what
+/// changed.
+fn rights(meta: &std::fs::Metadata, was: Option<&str>, will: &str) -> std::fs::Permissions {
+    #[allow(unused_mut)]
+    let mut rights = meta.permissions();
+    #[cfg(unix)]
+    if was != Some(will) {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = rights.mode();
+        // Whoever may read it may run it.
+        rights.set_mode(if will == "100755" { mode | ((mode & 0o444) >> 2) } else { mode & !0o111 });
+    }
+    let _ = (was, will);
+    rights
 }
 
 /// The files the session's last turn has changed, and those `package.json` among them whose scripts are others now.
@@ -867,6 +1041,11 @@ pub fn now_of(session: &str) -> Option<(PathBuf, Option<String>)> {
 
 fn store() -> PathBuf {
     crate::settings::local_dir().join("turns")
+}
+
+/// Nobi ends: nothing of it stays.
+pub fn end() {
+    let _ = std::fs::remove_dir_all(store());
 }
 
 /// What a run before this one left is nobody's any more.
@@ -905,6 +1084,12 @@ pub async fn turn_ends(app: AppHandle, session: String) -> Turned {
     aside(move || TURNS.ends(&session)).await
 }
 
+/// Stands for the content of the folder at this moment of a turn: a test that has just run holds for it.
+#[tauri::command]
+pub async fn turn_mark(session: String) -> Option<String> {
+    aside(move || TURNS.mark(&session)).await
+}
+
 /// Whether the folder still is as the session's last turn left it.
 #[tauri::command]
 pub async fn turn_now(session: String) -> Now {
@@ -933,7 +1118,7 @@ pub async fn turn_restore_part(session: String, file: String, part: usize, again
 /// The session is over.
 #[tauri::command]
 pub async fn turn_forget(session: String) {
-    held(&TURNS.turns).remove(&session);
+    aside(move || TURNS.forget(&session)).await;
 }
 
 #[cfg(test)]
@@ -970,7 +1155,7 @@ pub mod tests {
 
     fn print(repo: &Repo, store: &Store) -> String {
         let place = Place::of(&Tree::around(&repo.0).unwrap(), &store.0);
-        take(&place, PATIENCE).expect("it is taken").0.print()
+        take(&place, PATIENCE, &Unseen::default()).expect("it is taken").0.print()
     }
 
     fn told(turned: &Turned) -> Vec<(String, char, u32, u32)> {
@@ -1135,6 +1320,124 @@ pub mod tests {
     }
 
     #[cfg(unix)]
+    #[test]
+    fn what_was_there_before_the_turn_is_never_new_nor_taken_away() {
+        let Some((repo, store, turns)) = setup("before") else { return };
+        repo.write(".gitignore", ".env\nlocal/\n", 100);
+        repo.write("a.txt", "a\n", 100);
+        repo.commit();
+        repo.write(".env", "KEY=its-own\n", 100);
+        repo.write("local/notes.txt", "mine\n", 100);
+        repo.write("big.csv", &"x".repeat(usize::try_from(LARGE).unwrap() + 1), 100);
+        assert!(turns.begins("s", &repo.0, &store.0));
+        // A fresh template instead of the list, and a large file is cut down.
+        repo.write(".gitignore", "node_modules/\n", 0);
+        repo.write("big.csv", "small\n", 0);
+        repo.write("born.txt", "new\n", 0);
+        let turned = turns.ends("s");
+        let of = |name: &str| turned.files.iter().find(|file| file.file == name);
+        assert!(of(".env").is_none() && of("local/notes.txt").is_none(), "{:?}", told(&turned));
+        assert!(of("big.csv").is_some_and(|file| !file.created && !file.back));
+        assert!(of("born.txt").is_some_and(|file| file.created && file.back));
+        let kept = |text: &str| {
+            let git = Place::of(&Tree::around(&repo.0).unwrap(), &store.0).git(PATIENCE).unwrap();
+            let all = git.say(&["cat-file", "--batch-all-objects", "--batch-check"]).unwrap();
+            all.lines().filter_map(|line| line.split(' ').next()).any(|object| {
+                git.bytes(&["cat-file", "-p", object]).is_ok_and(|bytes| String::from_utf8_lossy(&bytes).contains(text))
+            })
+        };
+        assert!(kept("small") && !kept("its-own"), "what git was told to ignore is kept nowhere");
+        // The print is the same as long as nothing changes, though git would now look at them.
+        assert_eq!(turns.now("s").same, Some(true));
+        let all: Vec<String> = turned.files.iter().map(|file| file.file.clone()).collect();
+        turns.give("s", &all, false);
+        for (name, text) in [(".env", "KEY=its-own\n"), ("local/notes.txt", "mine\n"), ("big.csv", "small\n")] {
+            assert_eq!(repo.text(name).as_deref(), Some(text), "{name}");
+        }
+        assert!(!repo.at("born.txt").exists());
+        assert_eq!(repo.text(".gitignore").as_deref(), Some(".env\nlocal/\n"));
+    }
+
+    #[test]
+    fn a_file_git_is_told_to_take_for_unchanged_is_looked_at_and_git_goes_on_as_told() {
+        let Some((repo, store, turns)) = setup("marked") else { return };
+        repo.write("kept.yml", "a: 1\n", 100);
+        repo.write("other.yml", "a: 1\n", 100);
+        repo.commit();
+        repo.git(&["update-index", "--assume-unchanged", "kept.yml"]);
+        repo.git(&["update-index", "--skip-worktree", "other.yml"]);
+        turns.begins("s", &repo.0, &store.0);
+        repo.write("kept.yml", "a: 2\n", 0);
+        repo.write("other.yml", "a: 2\n", 0);
+        let turned = turns.ends("s");
+        assert_eq!(turned.files.iter().map(|file| file.file.as_str()).collect::<Vec<_>>(), ["kept.yml", "other.yml"]);
+        assert_eq!(repo.git(&["ls-files", "-v"]).unwrap().lines().map(|line| &line[..1]).collect::<Vec<_>>(), ["h", "S"]);
+    }
+
+    #[test]
+    fn a_file_goes_back_with_the_ends_of_lines_and_the_rights_it_has() {
+        let Some((repo, store, turns)) = setup("ends") else { return };
+        repo.git(&["config", "core.autocrlf", "true"]);
+        repo.write("lf.txt", "l1\nl2\nl3\n", 100);
+        repo.write("crlf.txt", "l1\r\nl2\r\nl3\r\n", 100);
+        repo.write("run.sh", "#!/bin/sh\n", 100);
+        repo.commit();
+        turns.begins("s", &repo.0, &store.0);
+        repo.write("lf.txt", "l1\nchanged\nl3\n", 0);
+        repo.write("crlf.txt", "l1\r\nchanged\r\nl3\r\n", 0);
+        #[cfg(unix)]
+        std::fs::set_permissions(repo.at("run.sh"), std::os::unix::fs::PermissionsExt::from_mode(0o750)).unwrap();
+        let turned = turns.ends("s");
+        let all: Vec<String> = turned.files.iter().map(|file| file.file.clone()).collect();
+        assert_eq!(turns.give("s", &all, false).left, [""; 0]);
+        assert_eq!(repo.text("lf.txt").as_deref(), Some("l1\nl2\nl3\n"));
+        assert_eq!(repo.text("crlf.txt").as_deref(), Some("l1\r\nl2\r\nl3\r\n"));
+        #[cfg(unix)]
+        {
+            let mode = || {
+                std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(repo.at("run.sh")).unwrap().permissions())
+                    & 0o777
+            };
+            assert_eq!(mode(), 0o640, "it isn't run any more, and nobody else reads it");
+            assert!(turns.give("s", &all, true).left.is_empty());
+            assert_eq!(mode(), 0o750);
+        }
+    }
+
+    #[test]
+    fn what_was_kept_of_a_folder_goes_with_the_last_session_in_it() {
+        let Some((repo, store, turns)) = setup("forget") else { return };
+        repo.write("a.txt", "a\n", 100);
+        repo.commit();
+        for session in ["one", "two"] {
+            turns.begins(session, &repo.0, &store.0);
+        }
+        let any = || std::fs::read_dir(&store.0).is_ok_and(|all| all.count() > 0);
+        turns.forget("one");
+        assert!(any(), "the other one needs it");
+        turns.forget("two");
+        assert!(!any());
+        assert!(turns.begins("three", &repo.0, &store.0), "and it begins anew");
+        repo.write("a.txt", "b\n", 0);
+        assert_eq!(turns.ends("three").files.len(), 1);
+    }
+
+    #[test]
+    fn a_print_in_the_middle_of_a_turn_is_that_of_its_end_if_nothing_changed_since() {
+        let Some((repo, store, turns)) = setup("mark") else { return };
+        repo.write("a.txt", "a\n", 100);
+        repo.commit();
+        turns.begins("s", &repo.0, &store.0);
+        repo.write("a.txt", "b\n", 50);
+        let mark = turns.mark("s");
+        assert!(mark.is_some());
+        repo.write("a.txt", "c\n", 20);
+        assert_ne!(turns.mark("s"), mark);
+        repo.write("a.txt", "b\n", 0);
+        assert_eq!(turns.ends("s").print, mark);
+        assert_eq!(turns.mark("nobody"), None);
+    }
+
     #[test]
     fn one_part_of_a_change_goes_back_and_the_others_stay() {
         let lines = |of: &dyn Fn(u32) -> String| (1..=60).map(|n| of(n) + "\n").collect::<String>();

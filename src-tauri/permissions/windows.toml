@@ -136,6 +136,7 @@ commands.allow = [
   "turn_begins",
   "turn_ends",
   "turn_now",
+  "turn_mark",
   "turn_restore",
   "turn_restore_part",
   "turn_forget",

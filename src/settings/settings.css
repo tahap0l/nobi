@@ -976,9 +976,12 @@ code.path,
 /* Those that aren't connected, one line each; two beside each other where nothing else stands in them. */
 /* Who can do what: one line an agent, one column a question. */
 .can-wrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
-.can { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.can { width: 100%; border-collapse: collapse; font-size: var(--t-small); table-layout: fixed; }
+.can th:first-child { width: 144px; }
+.can th:nth-child(9) { width: 64px; }
+.can th:last-child { width: 74px; }
 .can th { font-weight: var(--w-book); text-align: start; }
-.can thead th { padding: 4px 5px 9px; color: var(--muted); font-size: var(--t-meta); text-align: center; vertical-align: bottom; }
+.can thead th { padding: 4px 2px 9px; color: var(--muted); font-size: var(--t-meta); line-height: 1.25; text-align: center; vertical-align: bottom; hyphens: auto; overflow-wrap: anywhere; }
 .can thead th:first-child { padding-left: 0; text-align: start; }
 .can tbody th { padding: 8px 10px 8px 0; color: var(--text); white-space: nowrap; }
 .can td { padding: 8px 5px; color: var(--muted); text-align: center; }
@@ -986,7 +989,7 @@ code.path,
 .can .ico { display: inline-block; vertical-align: middle; }
 .can .can-yes { color: var(--green-ink); }
 .can .can-part { color: var(--amber-ink); }
-.can .can-tried { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.can .can-tried { padding-inline: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .agent-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; }
 .agent-list > .agent-row { padding: 7px 0; border: 0; }
 /* A tool Nobi has no name for: its name, its file, and in. */

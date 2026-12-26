@@ -2556,6 +2556,7 @@ pub fn run() {
             snap::turn_begins,
             snap::turn_ends,
             snap::turn_now,
+            snap::turn_mark,
             snap::turn_restore,
             snap::turn_restore_part,
             snap::turn_forget,
@@ -2800,6 +2801,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
         checks::stop_all();
+        snap::end();
         let phone = phone::finish(app);
         pipe::left_behind(app);
         mind::finish();
@@ -2947,9 +2949,9 @@ mod tests {
             }
             // What another agent is told goes through it as well.
             "given_masked" => ISLAND_AND_TALK,
-            "turn_begins" | "turn_ends" | "turn_now" | "turn_restore" | "turn_restore_part" | "turn_forget"
-            | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove" | "checks_wait"
-            | "check_run" | "check_stop" => ISLAND,
+            "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
+            | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
+            | "checks_wait" | "check_run" | "check_stop" => ISLAND,
             "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"
