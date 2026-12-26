@@ -4,16 +4,19 @@
 import type { MascotTheme } from "../core/mascot-theme";
 import { FIDGETS } from "./fidgets";
 import { ANIMALS } from "./quirks-animals";
+import { NEWCOMERS } from "./quirks-new";
 import { OTHERS } from "./quirks-others";
 import type { Trick } from "./tricks";
 
 /** What only one of them does between its numbers. */
-export const QUIRKS: Record<MascotTheme, readonly Trick[]> = { ...ANIMALS, ...OTHERS };
+export const QUIRKS: Record<MascotTheme, readonly Trick[]> = { ...ANIMALS, ...OTHERS, ...NEWCOMERS };
 
 /** What somebody leaves out of what everybody does: it means something else on them. */
 const NOT: Partial<Record<MascotTheme, readonly string[]>> = {
   // Its hand at its face has the cloth in it: that is its number.
   robot: ["scratch"],
+  // It has no hand to scratch with: its oars stay inside.
+  paperboat: ["scratch"],
 };
 
 /** The small things of one of them: everybody's, and its own. */

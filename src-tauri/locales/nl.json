@@ -507,5 +507,11 @@
   "git took too long to make the worktree.": "git deed er te lang over om de worktree te maken.",
   "That worktree isn't there any more.": "Die worktree is er niet meer.",
   "git didn't remove the worktree: {why}": "git heeft de worktree niet verwijderd: {why}",
-  "git took too long to remove the worktree.": "git deed er te lang over om de worktree te verwijderen."
+  "git took too long to remove the worktree.": "git deed er te lang over om de worktree te verwijderen.",
+  "Tea glass": "Theeglas",
+  "Stag": "Hert",
+  "Paper boat": "Papieren bootje",
+  "Stork": "Ooievaar",
+  "Goldfish": "Goudvis",
+  "Tortoise": "Schildpad"
 }

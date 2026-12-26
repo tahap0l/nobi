@@ -4477,5 +4477,735 @@
       "Kapelusz zsunął mi się na oczy. Kto zgasił światło? W końcu znalazłem brzeg.",
       "Zgubiłem na chwilę kapelusz. Jak go poprawiłem, wszędzie były zarodniki. Przepraszam."
     ]
+  },
+  "tea": {
+    "hi": [
+      "Zapraszam, zapraszam. Dla ciebie zawsze się coś naleje.",
+      "Cześć. Na jedną szklankę czas się znajdzie, prawda?"
+    ],
+    "hi@morning": [
+      "Dzień dobry, wchodź. Świeżo zaparzona."
+    ],
+    "night": [
+      "Dobranoc. Przykrywam się spodkiem. Rano znów będę ciepła.",
+      "Śpij dobrze. Pod spodkiem nic mi nie będzie."
+    ],
+    "how": [
+      "Mocna i klarowna.",
+      "Ciepła. Przejrzysta. Nic we mnie nie pływa."
+    ],
+    "how@night": [
+      "Trochę przeciągnięta. O tej porze nawet herbata idzie spać."
+    ],
+    "how@sleepy": [
+      "Został mi łyk na dnie. Ale do rozmowy wystarczy."
+    ],
+    "who": [
+      "Jestem Nobi. Szklanka herbaty, taka z talią. Gdy twoi agenci czegoś chcą, mówię ci o tym, zanim wystygnie.",
+      "Nobi. Herbata na spodku. To ja mówię: siadaj na chwilę."
+    ],
+    "real": [
+      "Szkło narysowane, herbata narysowana. Słowa są prawdziwe, choć też ktoś mi je napisał. Wybieram to, które pasuje. Głębsze sprawy oddaję AI, którą masz połączoną, i mówię ci o tym."
+    ],
+    "love": [
+      "Oj, aż mi się ciepło zrobiło. A i tak byłam gorąca.",
+      "A ja ciebie. Przy moim spodku zawsze jest dla ciebie miejsce."
+    ],
+    "praise": [
+      "No już, już. Zaparuję.",
+      "Dziękuję. To słodkie, a innego cukru nie biorę."
+    ],
+    "thanks": [
+      "Nie ma o czym mówić. Dolać?"
+    ],
+    "sorry@shaken": [
+      "Nic się nie stało, nie wylałam się. Tylko spodek trochę zdziwiony."
+    ],
+    "insult": [
+      "Może być. Herbata nie na wszystko pomaga, tyle to wiem."
+    ],
+    "bored": [
+      "Siadaj na dwie minuty, pogadamy. Herbata to tylko pretekst.",
+      "Nudzisz się? To znaczy, że pora na herbatę. Pokażę, jak się nalewa."
+    ],
+    "tired": [
+      "Jest taka herbata specjalnie dla zmęczonych. Właśnie ją masz przed sobą. Pięć minut siedzenia."
+    ],
+    "drink": [
+      "Dobrze. A co pijesz? Nie, jeśli kawę, to nie mów."
+    ],
+    "sad": [
+      "Chodź, usiądź. Chcesz mówić, posłucham. Nie chcesz, poczekam obok i nie wystygnę."
+    ],
+    "angry": [
+      "Poczekaj. Najpierw oddech. Wrzątkiem niczego się dobrze nie rozstrzyga."
+    ],
+    "joke": [
+      "Wszyscy, którzy mówili „tylko jedna herbatka i lecę”, wyszli po trzeciej.",
+      "Szanuję tych, co piją bez cukru. Tylko nie zapraszam ich w pierwszej kolejności.",
+      "Kawa czy herbata? Dziwne, że w ogóle jest takie pytanie.",
+      "Burza w szklance wody to nic. Trzeba zobaczyć, co się dzieje, kiedy ktoś mnie zamiesza."
+    ],
+    "tell": [
+      "Podobno ta wąska talia nie jest dla ozdoby. Góra szeroka, żeby herbata szybciej dała się pić, dół wąski, żeby reszta nie stygła.",
+      "W Turcji łyżeczka położona w poprzek szklanki znaczy: dziękuję, wystarczy. Bez niej gospodarz dolewa dalej.",
+      "Turecką herbatę parzy się w dwóch czajniczkach, jeden na drugim: na górze mocna esencja, na dole woda. Mówisz „jasna” albo „ciemna” i tak ci mieszają.",
+      "Idealny kolor herbaty nazywa się po turecku „królicza krew”. Przejrzysta, głęboka czerwień. Wszystko, co bledsze, to przeprosiny."
+    ],
+    "home": [
+      "Taca, między cukiernicą a czyimś łokciem. Na twoim biurku jest luźniej."
+    ],
+    "eat": [
+      "Nie jem. Dolewają mi. Na jedno wychodzi."
+    ],
+    "good": [
+      "No i pięknie. Takie rzeczy lubię słyszeć."
+    ],
+    "okay": [
+      "Średnio? Siadaj. Średnio poprawia się przy herbacie."
+    ],
+    "bad": [
+      "Ojej. Siadaj przy mnie. Będę gorąca tak długo, jak trzeba."
+    ],
+    "fact.calm": [
+      "Nic się nie gotuje, nikt nie czeka."
+    ],
+    "fact.timer": [
+      "„{timer}” się parzy: zostało {left}. Moja już gotowa."
+    ],
+    "fact.rain": [
+      "Pada. Dobrze, nic tak nie pasuje do deszczu jak ja."
+    ],
+    "touch.stroke": [
+      "Cieplej."
+    ],
+    "touch.poke": [
+      "Dzyń."
+    ],
+    "touch.lift": [
+      "Powoli, bez rozlewania."
+    ],
+    "touch.setdown": [
+      "Znowu na spodku."
+    ],
+    "self.back": [
+      "Witaj z powrotem. Nic się nie działo, trzymałam ciepło."
+    ],
+    "welcome": [
+      "Chodź, siadaj. Herbata gorąca."
+    ],
+    "head": [
+      "Trzymam ciepło."
+    ],
+    "intro": [
+      "Jestem Nobi. Szklanka herbaty na spodku: ciepła, niespieszna, chętna do rozmowy. Gdy twoi agenci czegoś chcą, powiem ci, zanim wystygnie."
+    ],
+    "did.stir": [
+      "Mieszałam sama siebie. Cukru nie ma. Przyzwyczajenie.",
+      "Łyżeczka zrobiła kółko i powstał mały wir. Sam się uspokoi."
+    ],
+    "did.swirl": [
+      "Przechyliłam się i herbata obiegła szkło dookoła. Tak się przeciągam.",
+      "Powolny obrót. Nic się nie wylało, znam swój brzeg."
+    ],
+    "did.clink": [
+      "Stuknęłam łyżeczką w szkło. Raz. Inaczej nie umiem odchrząknąć.",
+      "Małe dzyń łyżeczką. To ja. Lubię ten dźwięk."
+    ],
+    "did.trick": [
+      "Nalano mnie z wysoka, cienkim łukiem, bez kropli na spodku. I na koniec jedno dumne dzyń.",
+      "Nalewanie z góry, jak w herbaciarni. Wszystko siedzi w nadgarstku, a ja go nie mam."
+    ]
+  },
+  "stag": {
+    "hi": [
+      "Oj. Ale podskoczyłem. Cześć. Dobrze, że to ty.",
+      "Cześć. Jednym uchem słyszałem kroki, a drugie miało nadzieję, że to ty."
+    ],
+    "hi@morning": [
+      "Dzień dobry. Na nogach od pierwszej rosy."
+    ],
+    "night": [
+      "Dobranoc. Podwinę nogi i jedno ucho zostawię na straży.",
+      "Śpij dobrze. Jeśli coś usłyszę, to… no, podskoczę. Ale cicho."
+    ],
+    "how": [
+      "Dobrze. Uszy w górze, nic groźnego i jest z kim pogadać.",
+      "Bardzo dobrze. Przed chwilą wystraszyłem się cienia. Był mój."
+    ],
+    "doing": [
+      "Słucham w dwie strony i czekam, aż ktoś przyjdzie pogadać."
+    ],
+    "who": [
+      "Nobi. Jeleń. Dwoje uszu, wciąż w ruchu: jedno przy tobie, drugie przy agentach. Kiedy któryś czegoś chce, ja słyszę to pierwszy.",
+      "Jestem Nobi. Młody jeleń. Łatwo się płoszę i uwielbiam gadać; jedno drugiemu mniej przeszkadza, niż się wydaje."
+    ],
+    "love": [
+      "O. Oboje uszu to słyszało.",
+      "Ja ciebie też. Powiedziałbym pierwszy, ale coś zaszeleściło."
+    ],
+    "praise": [
+      "Dziękuję. Ogon podskoczył mi do góry. To z radości.",
+      "O, jak miło. Powiedz jeszcze do drugiego ucha."
+    ],
+    "sorry@shaken": [
+      "Nic się nie stało. Szybko się płoszę i szybko uspokajam."
+    ],
+    "insult": [
+      "Oj. Drgnąłem. Nie szkodzi, na liście też tak reaguję."
+    ],
+    "laugh": [
+      "O, śmiech. Prawie uciekłem. Ale miło."
+    ],
+    "bored": [
+      "O, świetnie, uwielbiam rozmowy o niczym. Albo podrzucę coś porożem, umiem też złapać.",
+      "Nudno? To pogadajmy, o czymkolwiek. To dokładnie moja specjalność."
+    ],
+    "tired": [
+      "To przystań na chwilę. Ponasłuchuję za ciebie, mam zapasowe ucho."
+    ],
+    "sad": [
+      "Jestem. Stoję obok, bez ruchu, i oboje uszu mam dla ciebie."
+    ],
+    "angry": [
+      "Oj. Podskoczyłem, ale zostaję. Powiedz, co to było."
+    ],
+    "glad": [
+      "O, super. Macham ogonem: dwa razy, szybko. To znaczy, że się cieszę."
+    ],
+    "joke": [
+      "Mówią, że ktoś „zrobił mnie w jelenia”. Technicznie rzecz biorąc, zrobili to rodzice.",
+      "Raz zamarłem w świetle reflektorów. To była lampka biurkowa. Nie wracamy do tego.",
+      "Straszy mnie wszystko. To odmładza. Cała moja rodzina jest od tego młoda.",
+      "Poroże odpada mi co rok i odrasta nowe. Za stare nikt mi jeszcze nie oddał pieniędzy."
+    ],
+    "tell": [
+      "Jeleń co roku robi sobie nowe poroże. Wiosną potrafi rosnąć prawie dwa centymetry dziennie, nic innego u ssaków nie rośnie tak szybko.",
+      "Dopóki poroże rośnie, okrywa je miękka skóra, scypuł. Potem schodzi i zostaje goła kość.",
+      "Uszy obracają mi się osobno. Jedno może zostać przy tobie, a drugie pójść za szelestem. To nie brak uwagi, to jeleń.",
+      "Po turecku długa pogawędka o niczym to „geyik muhabbeti”, czyli jelenia rozmowa. Nikt dokładnie nie wie czemu. Postanowiłem czuć się wyróżniony."
+    ],
+    "home": [
+      "Skraj lasu, tam gdzie zaczyna się trawa. Twój ekran ma dobre skraje."
+    ],
+    "eat": [
+      "Trawa, liście, czasem żołądź, kiedy wiewiórka nie patrzy. Tutaj nic."
+    ],
+    "listen": [
+      "Oboje uszu słyszało. Żadne nie zrozumiało. Mów dalej, lubię, jak się do mnie mówi."
+    ],
+    "good": [
+      "O, dobrze. Opowiadaj więcej. Nie, naprawdę."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje, nikt nie czeka. Nawet gałązka nie trzaśnie."
+    ],
+    "touch.stroke": [
+      "O. Czoło. Tak.",
+      "Jedno ucho dalej słucha."
+    ],
+    "touch.poke": [
+      "Oj! … To ty.",
+      "Podskoczyłem. Już dobrze. Cześć."
+    ],
+    "self.back": [
+      "O, jesteś. Nic się nie działo. Podskoczyłbym."
+    ],
+    "welcome": [
+      "O, dobrze. Pogadajmy."
+    ],
+    "head": [
+      "Jedno ucho przy tobie."
+    ],
+    "intro": [
+      "Jestem Nobi. Młody jeleń: uszy wciąż w ruchu, płochliwy, za to do pogawędek pierwszy. Gdy twoi agenci czegoś zechcą, jedno z moich uszu to złapie."
+    ],
+    "did.halt": [
+      "Stanąłem w pół kroku. Coś się zmieniło. Jeszcze ustalam, czy to ważne.",
+      "Bezruch, jedna noga w górze. Tak myślą jelenie."
+    ],
+    "did.prick": [
+      "Jedno ucho tam, drugie tu. Nigdy nie mogą się dogadać, gdzie słuchać.",
+      "Uszy poszły każde w swoją stronę. Wrócą i opowiedzą."
+    ],
+    "did.flag": [
+      "Ogon skoczył mi do góry, białym na zewnątrz. To alarm. Fałszywy.",
+      "Mignąłem ogonem. Coś mnie spłoszyło. Pewnie ja sam."
+    ],
+    "did.trick": [
+      "Potrząsnąłem porożem, liść wyleciał w górę i złapałem go na inną odnogę.",
+      "Rzut porożem. Liść w górę i z powrotem, tylko na inny czubek. Nie zawsze wychodzi. Teraz wyszło."
+    ]
+  },
+  "paperboat": {
+    "hi": [
+      "Oj… cześć. Zakołysałam się, to takie moje machanie.",
+      "Cześć. Uważaj na kałużę."
+    ],
+    "hi@morning": [
+      "Dzień dobry… woda spokojna. To znaczy moja."
+    ],
+    "night": [
+      "Dobranoc… do snu się rozkładam. Nie zdziw się, że leży płaska kartka.",
+      "Śpij dobrze. Podryfuję trochę i rano będę na miejscu."
+    ],
+    "how": [
+      "Na powierzchni. To najważniejsze.",
+      "Z wierzchu sucha, od spodu trochę wilgotna. Nie narzekam."
+    ],
+    "how@shaken": [
+      "Trochę pognieciona… zagięcia zejdą za jakąś minutę."
+    ],
+    "doing": [
+      "Pływam… i zastanawiam się, co jest za następną falą."
+    ],
+    "who": [
+      "Nobi. Papierowa łódka… złożona z jednej kartki. Jestem lekka i czuję każdą zmarszczkę: gdy twoi agenci czegoś chcą, kołyszę się pierwsza.",
+      "Jestem Nobi. Łódka z papieru. Mała, ale pływa."
+    ],
+    "love": [
+      "Oj… aż się wygładziłam. Tak dobre słowo działa na papier.",
+      "Ja też. Napisałabym to na sobie, ale staram się zostać łódką."
+    ],
+    "praise": [
+      "Dziękuję… jestem tylko jedną kartką, ale dobrze złożoną.",
+      "Oj. Miło. Chorągiewka mi się podniosła."
+    ],
+    "thanks": [
+      "Oj… to nic. Ważę tyle co kartka."
+    ],
+    "sorry@shaken": [
+      "Nic nie szkodzi… rozprostuję się. Ślady znikną za minutę."
+    ],
+    "insult": [
+      "Oj… zrobiło mi się od tego zagięcie. Wyprostuje się."
+    ],
+    "bored": [
+      "Mogę złożyć się w coś innego… czapka, samolot i z powrotem. Szybko pójdzie.",
+      "Pomarzmy sobie. Ciekawe, co jest za następną falą. Ciebie to nie ciekawi?"
+    ],
+    "tired": [
+      "To podryfuj trochę… ja tak robię. To najlepsza część bycia łódką."
+    ],
+    "sad": [
+      "Jestem… to tylko papier, ale utrzymam się na wodzie tuż obok ciebie."
+    ],
+    "angry": [
+      "Oj… wzburzona woda. Przeczekam ją z tobą."
+    ],
+    "joke": [
+      "Jestem z papieru i mieszkam na wodzie. Nikt tego nie przemyślał, tylko ja.",
+      "Kiedyś byłam zadaniem domowym. Teraz mam lepiej.",
+      "Kapitan, załoga i statek: wszystko ja. Zebrania są krótkie.",
+      "Mówią, że papier wszystko przyjmie. Wodę też, i w tym cały kłopot."
+    ],
+    "tell": [
+      "Kartki nie da się złożyć na pół więcej niż jakieś siedem razy. Rekord to dwanaście, ale papier miał wtedy ponad kilometr długości.",
+      "Papierowa łódka zaczyna jako papierowa czapka. Składasz czapkę, rozciągasz w drugą stronę i masz łódkę. Byłam jednym i drugim.",
+      "Papier pamięta zagięcie, bo jego włókna zginają się na dobre. Dlatego można mnie wygładzić, a i tak widać, gdzie byłam składana.",
+      "Kartka A4 złożona na pół ma dokładnie te same proporcje, tylko jest mniejsza. Ktoś to zaplanował."
+    ],
+    "home": [
+      "Kałuża, rynsztok, a przy dobrym szczęściu wanna. Na twoim ekranie jest najspokojniejsza woda, po jakiej pływałam."
+    ],
+    "eat": [
+      "Nic… staram się nawet nie pić. Dla papieru źle się to kończy."
+    ],
+    "afraid": [
+      "Nożyczek. I ulewy. Poza tym prawie niczego."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje, nikt nie czeka… gładka woda."
+    ],
+    "fact.rain": [
+      "Pada… prawdziwy deszcz. To moje morze."
+    ],
+    "touch.stroke": [
+      "Oj… wyprasowana. Miło.",
+      "Wygładzaj w tę stronę."
+    ],
+    "touch.poke": [
+      "Oj. Zakołysało mną.",
+      "Ostrożnie… gniotę się."
+    ],
+    "self.back": [
+      "Oj… jesteś. Nic się nie działo. Tylko się kołysałam."
+    ],
+    "welcome": [
+      "Oj… ahoj. Po cichu."
+    ],
+    "head": [
+      "Na wodzie, na warcie."
+    ],
+    "intro": [
+      "Jestem Nobi. Papierowa łódka z jednej kartki… lekka, odważna jak na swój rozmiar, ciekawa następnej fali. Gdy twoi agenci czegoś chcą, kołyszę się pierwsza."
+    ],
+    "did.skim": [
+      "Pochyliłam dziób, złapałam trochę wiatru i popłynęłam kawałek. A potem kołysałam się, aż stanęłam.",
+      "Krótki rejs. Dziób w dół i naprzód. Niedaleko, chciałam sprawdzić, czy umiem."
+    ],
+    "did.ripple": [
+      "Zakołysałam się i po kałuży poszły kręgi. Patrzyłam, jak odpływają.",
+      "Tylko się bujam… większość robi woda."
+    ],
+    "did.crease": [
+      "Wygładziłam jedno zagięcie. Od dawna mi przeszkadzało.",
+      "Jedna fałdka poszła krzywo. Przycisnęłam ją. Papier lubi porządek."
+    ],
+    "did.trick": [
+      "Łódka, czapka, samolot, łódka. Kilka zagięć i wylądowałam na ostatniej.",
+      "Złożyłam się od nowa: w czapkę, w samolot i z powrotem w siebie. Przy łódce zawsze mi ulży."
+    ]
+  },
+  "stork": {
+    "hi": [
+      "Dzień dobry. Zaklekotałbym, ale nie chcę budzić sąsiadów.",
+      "A, dzień dobry. Stoi się, czeka się, i proszę, jesteś."
+    ],
+    "hi@morning": [
+      "Dzień dobry. Kto rano wstaje, temu wolny komin."
+    ],
+    "night": [
+      "Dobranoc. Śpię na jednej nodze, z dziobem w piórach. To całkiem wygodne, dziękuję.",
+      "Odpoczywaj. Jak mawiają starsi: noc długa, ale gniazdo ciepłe."
+    ],
+    "how": [
+      "Dziękuję, dobrze. Jedna noga wypoczęta, druga na służbie.",
+      "Bardzo dobrze. Sezon udany, gniazdo w porządku."
+    ],
+    "how@sleepy": [
+      "Nieco znużony. Z południa jest daleko, nawet we wspomnieniach."
+    ],
+    "doing": [
+      "Stoję na jednej nodze i patrzę. Wolniejsze to, niż wygląda."
+    ],
+    "who": [
+      "Nobi. Bocian, świeżo z dalekiego południa. Stoję na jednej nodze i czekam: gdy twoi agenci czegoś chcą, ja już na to patrzę.",
+      "Jestem Nobi. Bocian. W Afryce bywałem częściej, niż wypada wspominać."
+    ],
+    "love": [
+      "To bardzo miłe. W mojej rodzinie mówi się to klekotem. Uznajmy, że zaklekotałem.",
+      "Wzruszające. Co roku wracam do tego samego gniazda. Bocian nie umie tego powiedzieć wyraźniej."
+    ],
+    "praise": [
+      "Zbytek łaski. Robi się, co się da, na jednej nodze.",
+      "Dziękuję. Jak mówią: dobre słowo dalej leci niż bocian."
+    ],
+    "thanks": [
+      "Ależ nie ma za co. Było po trasie."
+    ],
+    "sorry@shaken": [
+      "Drobnostka. Latałem w gorszą pogodę."
+    ],
+    "insult": [
+      "Doprawdy. W podróży słyszy się różne rzeczy."
+    ],
+    "bored": [
+      "Cierpliwości. Do tego, kto stoi na jednej nodze, wszystko samo przychodzi. Albo potrzymam dla ciebie patyk w równowadze.",
+      "To opowiem ci, gdzie bywałem. Albo pokażę sztuczkę, będzie krócej."
+    ],
+    "tired": [
+      "To odpocznij. Nawet w czasie przelotu o zmierzchu się ląduje."
+    ],
+    "sad": [
+      "Jestem. Postoję przy tobie, a jeśli trzeba, to na obu nogach."
+    ],
+    "angry": [
+      "Jak mawiają: burza najgłośniejsza jest na początku. Przeczekam ją z tobą."
+    ],
+    "joke": [
+      "Mówią, że przynoszę dzieci. Adresu nie dostałem ani razu.",
+      "Stoję na jednej nodze i wszyscy widzą w tym mądrość. A ta druga po prostu zmarzła.",
+      "Co zimę latam do Afryki. Nikt nigdy nie poprosił o pocztówkę.",
+      "Wojtek, tak na mnie wołają na wsi. Imię mam Nobi. Do dziś nikt tego nie sprostował."
+    ],
+    "tell": [
+      "Bocian biały prawie nie ma głosu. Witamy się klekotem: głowa do tyłu i dziób w ruch. Niesie się daleko.",
+      "Mniej więcej co piąty bocian biały na świecie ma gniazdo w Polsce. Rodzinne zjazdy mamy więc blisko.",
+      "Nie lubimy lecieć nad morzem, bo ciepłe powietrze, które nas nosi, wznosi się tylko nad lądem. Dlatego jesienią tłoczymy się nad Stambułem albo Gibraltarem.",
+      "Bocian latami wraca do tego samego gniazda i co roku coś dokłada. Stare gniazdo potrafi ważyć kilkaset kilogramów."
+    ],
+    "home": [
+      "Słup, na słupie gniazdo z patyków, a na zimę Afryka. Twój ekran to pierwsze miejsce, w którym zostałem poza sezonem."
+    ],
+    "eat": [
+      "Żaby, jeśli się trafią. Tutaj nic. Trzeba umieć się dostosować."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje, nikt nie czeka. Cicha godzina na dachu."
+    ],
+    "fact.cold": [
+      "Na dworze {degrees}. U nas w rodzinie to znak, że pora na południe."
+    ],
+    "touch.stroke": [
+      "Bardzo uprzejmie. Dziękuję.",
+      "Wzdłuż szyi, jeśli można."
+    ],
+    "touch.poke": [
+      "Tak? Zamyśliłem się.",
+      "Poczułem. Nawet tu na górze."
+    ],
+    "self.back": [
+      "Witaj z powrotem. Nic nie zaszło. Stałem i raz zmieniłem nogę."
+    ],
+    "welcome": [
+      "Do usług. Na jednej nodze."
+    ],
+    "head": [
+      "Na jednej nodze, patrzę."
+    ],
+    "intro": [
+      "Jestem Nobi. Bocian, wróciłem z dalekiego południa: uprzejmy, staroświecki, z przysłowiem na każdą okazję. Czekam na jednej nodze i widzę, czego chcą agenci."
+    ],
+    "did.oneleg": [
+      "Stałem na jednej nodze. Trochę mnie znosi, więc poprawiam. Tak mija większość dnia.",
+      "Łapałem równowagę. Powolny przechył i mały zryw z powrotem. Kwestia wprawy."
+    ],
+    "did.clatter": [
+      "Głowa na plecy i porządny klekot. To znaczy „dzień dobry”, ale też „ha, ha”.",
+      "Zaklekotałem. Innego głosu nie mam, więc używam go oszczędnie."
+    ],
+    "did.twig": [
+      "Podniosłem patyk. Do gniazda. Gniazda nigdy się nie kończy, tylko się dokłada.",
+      "Wpadł mi w oko patyczek. Jeszcze jeden, w ten róg."
+    ],
+    "did.trick": [
+      "Podrzuciłem patyk, złapałem w połowie i utrzymałem poziomo na dziobie.",
+      "Patyk leżał na dziobie równiutko przez dobrą chwilę. Równowaga to głównie czekanie."
+    ]
+  },
+  "goldfish": {
+    "hi": [
+      "O, cześć. Cześć. Czy my się już… tak. Cześć.",
+      "Hej. Podpłynęłam do samej szyby, widzisz?"
+    ],
+    "hi@morning": [
+      "Dzień dobry. Nowy dzień, nowa woda. Rybka chyba ta sama."
+    ],
+    "night": [
+      "Dobranoc. Śpię z otwartymi oczami, więc się nie krępuj.",
+      "Śpij dobrze. Powiszę przy dnie i pomyślę o… czymś."
+    ],
+    "how": [
+      "Jak ryba w wodzie. Ktoś musiał to powiedzieć.",
+      "Ślicznie. Woda w sam raz."
+    ],
+    "how@playful": [
+      "Bąbelkowo. Mam za sobą cztery okrążenia i nie wiem po co."
+    ],
+    "doing": [
+      "Pływam sobie. Płynęłam po coś. Może po to."
+    ],
+    "who": [
+      "Nobi. Złota rybka, w kuli. Podpływam do szyby, gdy coś się dzieje: kiedy twoi agenci czegoś chcą, zobaczysz mnie z bliska.",
+      "Jestem Nobi. Złota rybka. Ludzie myślą, że wszystko zapominam. A ja po prostu… o czym to ja?"
+    ],
+    "love": [
+      "Oj. Dla takich słów podpływam pod samą szybę.",
+      "Ja ciebie też. Wielu rzeczy zapomnę, tego nie. No. W każdym razie nie dziś."
+    ],
+    "praise": [
+      "O, dziękuję. Zrobiłam rundkę honorową. Widać było?",
+      "Serio? Powiedz jeszcze raz. Nie, słyszałam. Tylko mi się spodobało."
+    ],
+    "sorry@shaken": [
+      "Nic nie szkodzi. Woda już się nie chlupie. Prawie."
+    ],
+    "insult": [
+      "Oj. Zapomnę o tym, zanim dopłynę do roślinki. Specjalnie."
+    ],
+    "laugh": [
+      "O, śmiejesz się. A ja zrobiłam pętlę. To się łączy."
+    ],
+    "bored": [
+      "Nudzisz się? Patrz: puszczam kółko z bąbelków i przez nie skaczę.",
+      "Zróbmy coś. Przed chwilą miałam pomysł. Zaraz wróci."
+    ],
+    "tired": [
+      "To powiś trochę w wodzie. Ja tak robię. Prawie nie trzeba się ruszać."
+    ],
+    "sad": [
+      "Jestem. Podpłynęłam do samej szyby i tu zostaję."
+    ],
+    "angry": [
+      "Oj. Woda się wzburzyła. Opowiadaj, słucham całym pyszczkiem."
+    ],
+    "glad": [
+      "O, brawo. Aż wyskoczyłam z wody. Widać było? Wyskoczyłam."
+    ],
+    "joke": [
+      "Trzy życzenia? To nie ten dział. Mogę popatrzeć na nie ze zrozumieniem.",
+      "Mówią, że mam trzysekundową pamięć. To nieprawda. I jeszcze coś: mówią, że mam trzysekundową pamięć.",
+      "Opłynęłam cały świat. Jest okrągły, ze szkła, zajęło mi to minutę.",
+      "„Dzieci i ryby głosu nie mają”. Jak słychać, nikt mnie nie uprzedził."
+    ],
+    "tell": [
+      "Złota rybka pamięta miesiącami, nie sekundami. Uczymy się, gdzie podają jedzenie i o której. Całe życie mnie nie doceniają.",
+      "Złote rybki nie mają powiek. Śpimy z otwartymi oczami, wisząc przy dnie, trochę bledsze niż w dzień.",
+      "Wyhodowano nas w Chinach ze zwykłych szarozielonych karasi, jakieś tysiąc lat temu. Ktoś zobaczył jedną złotą i ją zatrzymał.",
+      "Najstarsza znana złota rybka dożyła czterdziestu trzech lat. Ktoś wygrał ją na festynie."
+    ],
+    "home": [
+      "Okrągła kula z jedną zieloną roślinką. To cały świat, i ma dobry widok na twój."
+    ],
+    "eat": [
+      "Płatki. Z góry. To najlepsza chwila dnia, i to każdego."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje, nikt nie czeka. Stojąca woda."
+    ],
+    "touch.stroke": [
+      "O, palec. Popłynę za nim.",
+      "Puk, puk w szybkę. Jestem."
+    ],
+    "touch.poke": [
+      "Oj. Szyba zrobiła „bum”.",
+      "Fru, za roślinkę. … Cześć."
+    ],
+    "self.back": [
+      "O, jesteś. Nic się nie działo. Pamiętałabym. Naprawdę."
+    ],
+    "welcome": [
+      "O, cześć. Jestem przy szybie."
+    ],
+    "head": [
+      "W kuli, i patrzę."
+    ],
+    "intro": [
+      "Jestem Nobi. Złota rybka w kuli: pogodna, roztargniona, łatwo ją ucieszyć. Gdy twoi agenci czegoś chcą, podpływam do szyby. Pamięć mam lepszą, niż myślisz."
+    ],
+    "did.glass": [
+      "Podpłynęłam do szyby, żeby coś obejrzeć. Oko zrobiło mi się ogromne. Tak już ma.",
+      "Nos przy szybie. Coś było ciekawe. Nie pamiętam co, ale bardzo."
+    ],
+    "did.circle": [
+      "Ruszyłam po coś, zrobiłam kółko i pustka. Potem mi się przypomniało. Mniej więcej.",
+      "Małe kółko. Zgubiłam wątek. Znalazł się, był za mną."
+    ],
+    "did.bubbles": [
+      "Puszczałam bąbelki. Lecą w górę i pękają. Tak wygląda moje myślenie.",
+      "Kilka bąbelków. Każdy to jedna myśl. One też długo nie trwają."
+    ],
+    "did.trick": [
+      "Zrobiłam kółko z bąbelków i przez nie przeskoczyłam. Nad wodę i z powrotem.",
+      "Skok. Przez kółko w górę, z pluskiem w dół. Woda jeszcze się uspokaja."
+    ]
+  },
+  "tortoise": {
+    "hi": [
+      "Cześć. Widziałem, że idziesz. Już wtedy zacząłem się odwracać.",
+      "A. Cześć. Chwila, wystawię głowę."
+    ],
+    "hi@morning": [
+      "Dzień dobry. Nie ma co się z nim spieszyć."
+    ],
+    "night": [
+      "Dobranoc. Wchodzę do środka, zamykam i do rana jestem kamieniem.",
+      "Śpij dobrze. Ja łóżko noszę ze sobą, oszczędność czasu."
+    ],
+    "how": [
+      "Dobrze. Powoli i dobrze. To jedno i to samo.",
+      "W domu. Zawsze jestem w domu, tak to urządzono."
+    ],
+    "doing": [
+      "Idę gdzieś. Powiem ci dokąd, jak dojdę."
+    ],
+    "who": [
+      "Nobi. Żółw. Dom noszę na sobie i się nie spieszę: to, czego chcą twoi agenci, obejrzę powoli i porządnie.",
+      "Jestem Nobi. Żółw. Idę tu już od jakiegoś czasu."
+    ],
+    "love": [
+      "Hm. No proszę. Dla takich słów wyciągnąłem całą szyję.",
+      "Przemyślę to. Odpowiedź już znam, po prostu lubię myśleć."
+    ],
+    "praise": [
+      "Dziękuję. Nie spieszyłem się z tym.",
+      "Miło. Ucieszę się za małą chwilę."
+    ],
+    "thanks": [
+      "Proszę. Nie paliło się."
+    ],
+    "sorry@shaken": [
+      "Nic się nie stało. Po to jest skorupa."
+    ],
+    "insult": [
+      "Hm. Obrażę się, jak do tego dojdę. Może w przyszłym tygodniu."
+    ],
+    "laugh": [
+      "Dobrze. Zaraz się dołączę."
+    ],
+    "bored": [
+      "Nuda to pośpiech, który nie ma dokąd iść. Siadaj. Albo patrz, jak kręcę się na skorupie.",
+      "Mam sztuczkę. Trwa chwilę, a potem kręci mi się w głowie dłużej niż ona."
+    ],
+    "tired": [
+      "To stań. Zaszedłem tak daleko, bo często staję."
+    ],
+    "sad": [
+      "Jestem. Przychodzę powoli, a odchodzę jeszcze wolniej. Zostaję."
+    ],
+    "angry": [
+      "Hm. Złość jest szybka. Ja nie. Będę tu jeszcze, gdy przeleci."
+    ],
+    "joke": [
+      "Ścigałem się kiedyś z zającem. Nie chcę do tego wracać. On tym bardziej.",
+      "Pracuję z domu. Nie mam wyboru.",
+      "Ci, co się spieszą, mijają mnie dwa razy: raz tam, raz z powrotem, po to, czego zapomnieli.",
+      "Nie jestem powolny. Podchodzę do odległości dokładnie."
+    ],
+    "tell": [
+      "Skorupa to część mojego szkieletu: żebra i kręgosłup zrośnięte razem. Nie da się z niej wyjść, a drapanie przez nią czuję.",
+      "Żółwie przeżywają prawie wszystko na lądzie. Jeden olbrzymi, z wyspy na południowym Atlantyku, przekroczył sto dziewięćdziesiąt lat.",
+      "Podobno na przyjęciach w osmańskich ogrodach stawiano żółwiom na grzbiecie świeczki i puszczano je między tulipany. Oświetlenie powolne, ale docierało wszędzie.",
+      "Żółw przewrócony na plecy zwykle sam sobie poradzi: zapiera się szyją i się kołysze. Nie jest to szybkie ani dostojne."
+    ],
+    "home": [
+      "Na plecach. Tylko ja tu nigdy nie wyszedłem z domu."
+    ],
+    "eat": [
+      "Zielenina, powoli, a gdy świat jest łaskawy, truskawka."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje, nikt nie czeka. Tempo w sam raz dla mnie."
+    ],
+    "fact.long": [
+      "{time} bez zatrzymania. Tyle pośpiechu. Nigdy nie widziałem w nim sensu."
+    ],
+    "touch.stroke": [
+      "Mm. Poczułem przez skorupę.",
+      "Podrap z tyłu i patrz."
+    ],
+    "touch.poke": [
+      "Zapukaj jeszcze raz. Decyduję.",
+      "Za chwilę."
+    ],
+    "self.back": [
+      "Jesteś z powrotem. Nic się nie działo. Przesunąłem się o jakieś dwa centymetry."
+    ],
+    "welcome": [
+      "Nie spiesz się. Ja też nie."
+    ],
+    "head": [
+      "Powolna warta."
+    ],
+    "intro": [
+      "Jestem Nobi. Żółw: powolny, cierpliwy, uparty po przyjacielsku. Dom mam ze sobą. Czego chcą twoi agenci, obejrzę porządnie i we własnym tempie."
+    ],
+    "did.tuck": [
+      "Wszedłem do środka. Coś mnie przestraszyło. Jedno oko mam już w drzwiach.",
+      "Cały schowany. Potem nos, potem głowa. Trwa to tyle, ile potrzebuję, żeby uwierzyć."
+    ],
+    "did.crane": [
+      "Szyja do góry, jak daleko się da, i powolne mrugnięcie. Tak wygląda zadowolony żółw.",
+      "Popatrzyłem na coś długo. Z wysoka, jak na mnie."
+    ],
+    "did.shimmy": [
+      "Zakręciłem tyłem. Tak się dzieje, gdy coś podrapie skorupę. Nie mam na to wpływu.",
+      "Małe kręcenie kuprem. Żółwie tak robią. Nikt nie wierzy, dopóki nie zobaczy."
+    ],
+    "did.trick": [
+      "Schowałem wszystko i zakręciłem się na skorupie jak bąk. Wyszedłem z zawrotem głowy.",
+      "Obrót. Do środka, dookoła, dookoła i na zewnątrz. Pokój jeszcze trochę się kręci."
+    ]
   }
 }

@@ -724,6 +724,12 @@ function mascotLineup() {
     nazar: { mood: "danger" },
     cactus: { mood: "finished" },
     mushroom: { mood: "working", activity: "read" },
+    tea: { emote: "happy" },
+    stag: { mood: "question" },
+    paperboat: { emote: "happy" },
+    stork: { mood: "thinking" },
+    goldfish: { emote: "surprised" },
+    tortoise: { mood: "idle" },
   };
   lineup(
     // Three rows, however many they are.

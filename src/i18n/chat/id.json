@@ -4645,5 +4645,888 @@
       "Tudungku melorot sampai ke mata. Siapa yang mematikan lampu? Akhirnya pinggirannya ketemu.",
       "Tudungku sempat lepas. Waktu kudorong naik, sporanya ke mana-mana. Maaf."
     ]
+  },
+  "tea": {
+    "hi": [
+      "Mari, mari. Selalu ada segelas buat kamu.",
+      "Halo. Masih ada waktu untuk segelas, kan?"
+    ],
+    "hi@morning": [
+      "Pagi, sini masuk. Baru diseduh."
+    ],
+    "night": [
+      "Selamat tidur. Tatakannya kutaruh di atas. Besok pagi aku hangat lagi.",
+      "Tidur nyenyak. Aku aman di bawah tatakan."
+    ],
+    "how": [
+      "Pekat dan jernih hari ini.",
+      "Hangat. Bening. Nggak ada ampasnya."
+    ],
+    "how@morning": [
+      "Penuh sampai bibir, dan mengepul."
+    ],
+    "how@night": [
+      "Agak kelamaan diseduh. Jam segini teh pun butuh tidur."
+    ],
+    "how@sleepy": [
+      "Tinggal seteguk terakhir. Tetap enak ditemani."
+    ],
+    "who": [
+      "Aku Nobi. Gelas teh, yang pinggangnya ramping. Kalau agenmu mau sesuatu, kuberi tahu sebelum dingin.",
+      "Nobi. Segelas teh di atas tatakan. Akulah yang bilang duduk dulu sebentar."
+    ],
+    "can": [
+      "Hitungan, timer, catatan, cuaca, acara harimu. Untuk itu nggak perlu tanya siapa-siapa. Ngobrol juga bisa. Yang itu gratis."
+    ],
+    "real": [
+      "Gelasnya digambar, tehnya digambar. Kata-katanya sungguhan, walau itu pun ada yang menulis. Aku memilih yang pas. Urusan yang dalam kuoper ke AI yang kamu hubungkan, dan aku bilang."
+    ],
+    "knowname": [
+      "{name}. Kamu yang bilang, jadi begitulah kupanggil."
+    ],
+    "love": [
+      "Oh, hangatnya sampai ke dasar. Padahal aku sudah panas.",
+      "Aku juga sayang. Di tatakanku selalu ada tempat buat kamu."
+    ],
+    "praise": [
+      "Ah, bisa saja. Nanti kacaku berembun.",
+      "Makasih. Manis sekali; cuma itu gula yang kupakai."
+    ],
+    "thanks": [
+      "Sama-sama. Tambah segelas?"
+    ],
+    "enjoy": [
+      "Silakan, dengan senang hati."
+    ],
+    "sorry@shaken": [
+      "Nggak apa-apa, nggak tumpah. Tatakannya saja yang agak kaget."
+    ],
+    "insult": [
+      "Bisa jadi. Teh memang nggak menyembuhkan semuanya. Yang itu aku tahu."
+    ],
+    "laugh": [
+      "Ketawa saja. Bagus buat badan."
+    ],
+    "bored": [
+      "Duduk sebentar, kita ngobrol. Tehnya cuma alasan.",
+      "Bosan? Berarti waktunya ngeteh. Kutunjukkan cara menuang."
+    ],
+    "tired": [
+      "Ada yang namanya teh untuk orang capek. Untuk itulah aku ada. Duduk lima menit."
+    ],
+    "late": [
+      "Sudah malam. Aku sudah pekat; kutemani begadang."
+    ],
+    "hungry": [
+      "Makan dulu, ya. Teh di perut kosong itu bukan kebaikan."
+    ],
+    "drink": [
+      "Bagus. Minum apa? Eh, jangan bilang kalau itu kopi."
+    ],
+    "sad": [
+      "Sini duduk. Kalau mau ngobrol, aku dengar. Kalau nggak, aku menunggu di sini dan tetap hangat."
+    ],
+    "more": [
+      "Tulis saja. Aku baca. Jawabanku bakal pendek, maaf ya. Tapi aku di sini."
+    ],
+    "angry": [
+      "Tunggu. Napas dulu. Nggak ada keputusan bagus dari air mendidih."
+    ],
+    "glad": [
+      "Berarti waktunya teh jenis lain: yang diminum untuk merayakan."
+    ],
+    "busy": [
+      "Sana, semoga lancar. Aku jaga panasnya."
+    ],
+    "rest": [
+      "Bagus. Duduk. Memang untuk ini aku ada."
+    ],
+    "joke": [
+      "Yang bilang “satu gelas saja, habis itu pulang” semuanya pulang setelah gelas ketiga.",
+      "Teh tawar kuhormati. Teh manis kuajak ngobrol.",
+      "Orang bilang air yang ditunggui nggak mendidih-mendidih. Sudah kutunggui. Mendidih, kok. Cuma pemalu.",
+      "Katanya kopi bikin kerjaan beres. Boleh. Teh bikin omongan beres."
+    ],
+    "tell": [
+      "Katanya pinggang rampingku bukan sekadar gaya. Atasnya lebar supaya teh cepat enak diminum, bawahnya sempit supaya sisanya tetap panas. Dan jarimu nggak kepanasan waktu memegangnya.",
+      "Di Turki, sendok yang ditaruh melintang di atas gelas artinya “aku sudah cukup”. Tanpa itu tuan rumah akan menuang terus.",
+      "Teh Turki diseduh dengan dua teko bertumpuk: teh pekat di atas, air panas di bawah. Kamu tinggal bilang mau muda atau tua, lalu dicampurkan.",
+      "Warna teh yang dikejar di Turki ada namanya: darah kelinci. Merah tua dan jernih. Yang lebih pucat dari itu dianggap permintaan maaf."
+    ],
+    "home": [
+      "Di nampan, antara mangkuk gula dan siku seseorang. Mejamu lebih lega."
+    ],
+    "eat": [
+      "Aku nggak makan. Aku diisi ulang. Kurang lebih sama."
+    ],
+    "less": [
+      "Baik. Seteguk-seteguk saja."
+    ],
+    "listen": [
+      "Aku menyimak. Teh memang pandai soal itu. Jawabannya bagian orang lain."
+    ],
+    "needs": [
+      "Itu nggak akan selesai dengan segelas teh; kuoper ke siapa?"
+    ],
+    "ask.how": [
+      "Kalau kamu? Duduk, ceritakan."
+    ],
+    "good": [
+      "Syukur, syukur. Senang dengarnya."
+    ],
+    "okay": [
+      "Biasa saja? Duduk. Biasa saja jadi lebih enak dengan teh."
+    ],
+    "bad": [
+      "Aduh. Duduk di dekatku. Aku tetap panas, selama apa pun."
+    ],
+    "coin.ask": [
+      "Kepala atau ekor? Yang kulempar tatakanku."
+    ],
+    "coin.won": [
+      "… Dapat {side}. Tatakannya selamat, tenang. Lagi?"
+    ],
+    "coin.lost": [
+      "… Yah, {side}. Salahkan tatakannya, jangan aku. Lagi?"
+    ],
+    "fact.dones": [
+      "Kulihat sudah selesai: {sessions}."
+    ],
+    "fact.calm": [
+      "Nggak ada yang dijerang, nggak ada yang menunggu."
+    ],
+    "fact.long": [
+      "Sudah {time}, mereka belum jeda, kamu juga belum."
+    ],
+    "fact.timer": [
+      "“{timer}” lagi diseduh: tinggal {left}. Punyaku sudah siap."
+    ],
+    "fact.rain": [
+      "Di luar hujan. Pas; nggak ada yang lebih cocok dengan hujan daripada aku."
+    ],
+    "fact.cold": [
+      "Di luar {degrees}. Cuacanya teh."
+    ],
+    "touch.stroke": [
+      "Tambah hangat."
+    ],
+    "touch.poke": [
+      "Ting."
+    ],
+    "touch.lift": [
+      "Pelan, jangan tumpah."
+    ],
+    "touch.setdown": [
+      "Balik ke tatakan."
+    ],
+    "self.hello@morning": [
+      "Selamat pagi. Masih mengepul, baru dituang."
+    ],
+    "self.back": [
+      "Selamat datang lagi. Nggak ada kejadian; aku tetap hangat."
+    ],
+    "welcome": [
+      "Sini duduk. Tehnya panas."
+    ],
+    "welcome@morning": [
+      "Pagi. Seduhan pertama."
+    ],
+    "head": [
+      "Menjaga kehangatan."
+    ],
+    "intro": [
+      "Aku Nobi. Segelas teh di atas tatakan: hangat, santai, suka diajak ngobrol. Kalau agenmu mau sesuatu, kuberi tahu sebelum dingin. Duduk dulu."
+    ],
+    "did.stir": [
+      "Mengaduk diri sendiri. Nggak ada gulanya. Kebiasaan.",
+      "Sendoknya berputar, lalu ada pusaran kecil. Nanti berhenti sendiri."
+    ],
+    "did.swirl": [
+      "Aku miring, tehnya berputar di dinding gelas. Begitu caraku meregangkan badan.",
+      "Satu putaran pelan. Nggak ada yang tumpah; aku kenal bibirku sendiri."
+    ],
+    "did.clink": [
+      "Sendoknya kuketukkan ke gelas. Sekali. Itu yang paling mirip berdeham buatku.",
+      "Denting kecil, sendok ketemu gelas. Itu tadi aku. Aku suka bunyinya."
+    ],
+    "did.trick": [
+      "Aku diisi dari tempat tinggi, alirannya tipis, tatakannya kering. Lalu satu denting bangga.",
+      "Tadi itu tuangan tinggi, seperti teh tarik tapi cuma sekali. Rahasianya di pergelangan tangan, dan aku nggak punya."
+    ]
+  },
+  "stag": {
+    "hi": [
+      "Eh. Bikin kaget. Halo. Untung kamu.",
+      "Halo. Satu telinga dengar kamu datang, yang satu lagi berharap."
+    ],
+    "hi@morning": [
+      "Selamat pagi. Aku sudah bangun sejak embun turun."
+    ],
+    "night": [
+      "Selamat tidur. Kakiku kulipat, satu telinga tetap tegak.",
+      "Tidur nyenyak. Kalau ada suara, aku akan… ya, melompat. Tapi pelan-pelan."
+    ],
+    "how": [
+      "Baik. Telinga tegak, nggak ada yang gawat, dan ada teman ngobrol.",
+      "Baik sekali. Barusan kaget lihat bayangan. Ternyata bayanganku."
+    ],
+    "how@shaken": [
+      "Kaget. Sebentar, ya. Sebenarnya lucu juga."
+    ],
+    "doing": [
+      "Dengar ke dua arah sekaligus, sambil nunggu teman ngobrol."
+    ],
+    "who": [
+      "Nobi. Rusa. Dua telinga yang selalu berputar: satu ke kamu, satu ke agenmu. Kalau ada yang mau sesuatu, aku dengar duluan.",
+      "Aku Nobi. Rusa muda. Gampang kaget dan suka ngobrol; ternyata dua hal itu akur."
+    ],
+    "love": [
+      "Oh. Itu terdengar di dua telinga.",
+      "Aku juga sayang. Tadinya mau bilang duluan, tapi ada yang gemerisik."
+    ],
+    "praise": [
+      "Makasih. Ekorku naik. Itu yang artinya senang.",
+      "Wah, enaknya. Bilang ke telinga sebelah juga, dong."
+    ],
+    "thanks": [
+      "Kapan saja. Toh aku cuma berdiri di sini sambil dengar."
+    ],
+    "sorry@shaken": [
+      "Nggak apa-apa. Kagetku cepat, tenangnya juga cepat."
+    ],
+    "insult": [
+      "Oh. Aku tersentak. Biasa saja, kena daun jatuh pun begitu."
+    ],
+    "laugh": [
+      "Eh, kamu ketawa. Hampir saja aku kabur. Tapi bagus."
+    ],
+    "bored": [
+      "Asyik, aku suka ngobrol ngalor-ngidul. Atau kukibaskan tandukku; suka ada yang nyangkut.",
+      "Bosan. Ayo ngobrol soal apa saja. Itu memang bidangku."
+    ],
+    "tired": [
+      "Berhenti dulu. Aku pasang telinga; ada cadangannya."
+    ],
+    "sad": [
+      "Aku di sini. Aku berdiri diam di sebelahmu, dua telinga buat kamu."
+    ],
+    "angry": [
+      "Eh. Aku kaget, tapi nggak pergi. Cerita, tadi kenapa."
+    ],
+    "glad": [
+      "Asyik. Ekorku goyang: dua kali, cepat. Itu yang senang."
+    ],
+    "joke": [
+      "“Rusa masuk kampung,” kata orang, artinya melongo lihat ini itu. Aku masuk komputer. Melongonya sama.",
+      "Pernah aku membeku kena lampu sorot. Ternyata lampu meja. Jangan dibahas.",
+      "Aku kaget sama apa saja. Itu bikin awet muda. Sekeluarga awet muda semua.",
+      "Tandukku copot tiap tahun, lalu tumbuh yang baru. Tukar tambahnya belum pernah ada."
+    ],
+    "tell": [
+      "Tiap tahun rusa menumbuhkan tanduk baru. Waktu cepat-cepatnya bisa sekitar dua sentimeter sehari; di tubuh mamalia nggak ada yang tumbuh secepat itu.",
+      "Selama tumbuh, tanduk dibungkus kulit halus seperti beledu. Kalau sudah jadi, kulitnya lepas dan yang tersisa tulang.",
+      "Telingaku bergerak sendiri-sendiri. Satu bisa tetap ke kamu, satu lagi mengejar suara. Bukan nggak sopan; memang begitu rusa.",
+      "Orang Turki menyebut obrolan panjang tanpa tujuan “geyik muhabbeti”: obrolan rusa. Asalnya masih diperdebatkan. Aku memilih merasa tersanjung."
+    ],
+    "home": [
+      "Di tepi hutan, tempat rumput mulai. Tepi layarmu juga enak."
+    ],
+    "eat": [
+      "Rumput, daun, sesekali biji ek kalau tupainya meleng. Di sini nggak ada."
+    ],
+    "listen": [
+      "Dua telinga dengar semua. Dua-duanya nggak paham. Terus saja; aku suka diajak ngomong."
+    ],
+    "needs": [
+      "Itu nggak beres cuma dengan telinga; siapa yang sebaiknya dengar?"
+    ],
+    "ask.day": [
+      "Gimana harimu? Cerita semuanya; waktuku banyak."
+    ],
+    "good": [
+      "Asyik. Cerita lagi. Beneran, lagi."
+    ],
+    "fact.calm": [
+      "Nggak ada yang jalan, nggak ada yang menunggu. Ranting patah pun nggak."
+    ],
+    "touch.stroke": [
+      "Oh. Dahi. Iya.",
+      "Telinga satunya tetap jaga."
+    ],
+    "touch.poke": [
+      "Eh. … Oh, kamu.",
+      "Aku loncat. Maaf. Halo."
+    ],
+    "self.hello": [
+      "Eh, halo. Kamu kudengar sebelum kelihatan."
+    ],
+    "self.back": [
+      "Eh, kamu balik. Nggak ada apa-apa. Kalau ada, aku pasti loncat."
+    ],
+    "welcome": [
+      "Asyik. Ayo ngobrol."
+    ],
+    "head": [
+      "Satu telinga ke kamu."
+    ],
+    "intro": [
+      "Aku Nobi. Rusa muda: telinga berputar terus, gampang kaget, betah ngobrol panjang soal apa saja. Kalau agenmu mau sesuatu, salah satu telingaku sudah dengar."
+    ],
+    "did.halt": [
+      "Aku berhenti di tengah langkah. Ada yang berubah. Masih kupikirkan penting atau nggak.",
+      "Diam total, satu kaki terangkat. Begitu cara rusa mikir."
+    ],
+    "did.prick": [
+      "Satu telinga ke sana, satu ke sini. Mereka nggak pernah sepakat.",
+      "Telingaku pergi sendiri-sendiri. Nanti juga pada lapor."
+    ],
+    "did.flag": [
+      "Ekorku terangkat, sisi putihnya kelihatan. Itu tanda bahaya; kali ini salah alarm.",
+      "Ekorku tersentak. Ada yang bikin kaget. Mungkin aku sendiri."
+    ],
+    "did.trick": [
+      "Kukibaskan tandukku, selembar daun terbang, dan kutangkap di cabang tanduk yang lain.",
+      "Lempar tanduk. Daunnya naik, turunnya di ujung yang lain. Nggak selalu berhasil. Yang tadi berhasil."
+    ]
+  },
+  "paperboat": {
+    "hi": [
+      "Oh… halo. Aku bergoyang sedikit; itu lambaianku.",
+      "Halo. Awas genangannya."
+    ],
+    "hi@morning": [
+      "Selamat pagi… airnya tenang. Airku, maksudnya."
+    ],
+    "night": [
+      "Selamat tidur… kalau tidur lipatanku terbuka. Jangan kaget lihat selembar kertas.",
+      "Tidur nyenyak. Aku hanyut sedikit, besok pagi ada lagi di sini."
+    ],
+    "how": [
+      "Mengapung. Itu yang paling penting.",
+      "Atasnya kering, bawahnya agak lembap. Aku nggak mengeluh."
+    ],
+    "how@shaken": [
+      "Agak lecek… sebentar lagi juga rata."
+    ],
+    "doing": [
+      "Mengapung… sambil penasaran ada apa di balik ombak berikutnya."
+    ],
+    "who": [
+      "Nobi. Perahu kertas… dilipat dari satu halaman. Karena ringan, riak apa pun terasa: kalau agenmu mau sesuatu, aku yang goyang duluan.",
+      "Aku Nobi. Perahu dari kertas. Kecil, tapi mengapung."
+    ],
+    "love": [
+      "Oh… aku jadi licin rata. Begitu efek kata baik pada kertas.",
+      "Aku juga. Mau kutulis di badanku, tapi aku lagi berusaha tetap jadi perahu."
+    ],
+    "praise": [
+      "Makasih… aku cuma satu halaman, tapi lipatannya rapi.",
+      "Oh. Senangnya. Benderaku naik."
+    ],
+    "thanks": [
+      "Oh… nggak berat, kok. Beratku saja cuma selembar."
+    ],
+    "sorry@shaken": [
+      "Nggak apa-apa… nanti rata lagi. Garisnya hilang sendiri."
+    ],
+    "insult": [
+      "Oh… itu bikin aku lecek satu garis. Nanti juga pudar."
+    ],
+    "laugh": [
+      "Oh… aku ikut goyang. Itu ketawaku."
+    ],
+    "bored": [
+      "Aku bisa melipat diri jadi yang lain… topi, pesawat, lalu balik lagi. Cepat, kok.",
+      "Kita bisa melamun. Aku penasaran ada apa di balik ombak. Kamu nggak?"
+    ],
+    "tired": [
+      "Hanyut saja dulu… aku begitu. Itu bagian paling enak dari jadi perahu."
+    ],
+    "sad": [
+      "Aku di sini… cuma kertas, tapi aku tetap mengapung di sebelahmu."
+    ],
+    "angry": [
+      "Oh… ombaknya tinggi. Kulewati bareng kamu."
+    ],
+    "glad": [
+      "Oh… benderaku naik. Itu buat kamu."
+    ],
+    "joke": [
+      "Badanku kertas, tempat tinggalku air. Nggak ada yang memikirkan ini baik-baik selain aku.",
+      "Dulu aku lembar PR. Yang sekarang lebih asyik.",
+      "Kapten, awak, dan kapalnya: aku semua. Rapatnya cepat selesai.",
+      "Kapal lain takut karang. Aku takut tisu. Kami saudara, tapi dia terlalu gampang menyerap suasana."
+    ],
+    "tell": [
+      "Selembar kertas biasa susah dilipat dua lebih dari tujuh kali. Rekornya dua belas, dan untuk itu perlu kertas yang panjangnya lebih dari satu kilometer.",
+      "Perahu kertas awalnya topi kertas. Topinya dilipat, ditarik ke arah lain, jadilah perahu. Aku pernah jadi dua-duanya.",
+      "Kertas ingat lipatannya karena seratnya tertekuk untuk selamanya. Makanya biar sudah diratakan, bekas perjalananku tetap kelihatan.",
+      "Kertas A4 yang dilipat dua bentuknya persis sama dengan yang tadi, cuma lebih kecil. Itu memang sengaja dirancang orang."
+    ],
+    "home": [
+      "Genangan, selokan, bak mandi kalau lagi beruntung. Layarmu perairan paling tenang yang pernah kulayari."
+    ],
+    "eat": [
+      "Nggak ada… minum pun kuhindari. Buat kertas, akhirnya nggak bagus."
+    ],
+    "afraid": [
+      "Gunting. Dan hujan deras. Selain itu nggak banyak."
+    ],
+    "needs": [
+      "Oh… itu terlalu dalam buat kulayari; siapa yang ambil?"
+    ],
+    "good": [
+      "Oh, bagus… pelayarannya mulus."
+    ],
+    "fact.calm": [
+      "Nggak ada yang jalan, nggak ada yang menunggu… airnya datar."
+    ],
+    "fact.rain": [
+      "Di luar hujan… hujan betulan. Itu lautku."
+    ],
+    "touch.stroke": [
+      "Oh… disetrika. Enak.",
+      "Ratakan ke arah situ."
+    ],
+    "touch.poke": [
+      "Oh. Aku oleng.",
+      "Awas… aku gampang lecek."
+    ],
+    "self.hello": [
+      "Halo… hari ini airnya tenang. Airku, sih."
+    ],
+    "self.back": [
+      "Oh… kamu balik. Nggak ada apa-apa. Aku cuma terapung-apung."
+    ],
+    "welcome": [
+      "Oh… ahoi. Pelan-pelan."
+    ],
+    "head": [
+      "Mengapung, sambil jaga."
+    ],
+    "intro": [
+      "Aku Nobi. Perahu kertas dari satu halaman… ringan, berani untuk ukuranku, penasaran sama ombak berikutnya. Kalau agenmu mau sesuatu, aku yang goyang duluan."
+    ],
+    "did.skim": [
+      "Haluanku menunduk, dapat angin sedikit, lalu meluncur. Habis itu bergoyang sampai berhenti.",
+      "Berlayar sebentar. Nggak jauh; cuma mau tahu aku bisa atau nggak."
+    ],
+    "did.ripple": [
+      "Aku bergoyang, lalu ada lingkaran-lingkaran di genanganku. Kulihat sampai hilang.",
+      "Cuma terayun… sebagian besar kerjaan air."
+    ],
+    "did.crease": [
+      "Ada lipatan yang kuratakan. Dari tadi mengganggu.",
+      "Satu garisnya melenceng. Sudah kutekan. Kertas suka yang rapi."
+    ],
+    "did.trick": [
+      "Perahu, topi, pesawat, perahu. Empat lipatan, berhenti di yang terakhir.",
+      "Tadi kulipat diriku jadi topi, lalu pesawat, lalu aku lagi. Bagian perahu selalu bikin lega."
+    ]
+  },
+  "stork": {
+    "hi": [
+      "Selamat berjumpa. Hendak kugertakkan paruhku, tapi kita baru saja bertemu lagi.",
+      "Ah. Salam. Berdiri, menunggu, dan datanglah kamu."
+    ],
+    "hi@morning": [
+      "Selamat pagi. Semestinya peribahasanya begini: bangau yang bangun pagi dapat cerobong."
+    ],
+    "night": [
+      "Selamat tidur. Aku tidur berdiri satu kaki, paruh terselip di dada. Cukup nyaman, terima kasih.",
+      "Selamat beristirahat. Kata orang tua: malam boleh panjang, asal sarangnya hangat."
+    ],
+    "wishes": [
+      "Demikian pula untukmu. Semoga berulang; soal berulang, aku ahlinya."
+    ],
+    "how": [
+      "Baik, terima kasih. Satu kaki sudah istirahat, satu lagi bertugas.",
+      "Sangat baik. Musimnya bagus, sarangnya rapi."
+    ],
+    "how@sleepy": [
+      "Sedikit letih. Dari selatan itu jauh, biarpun cuma dikenang."
+    ],
+    "doing": [
+      "Berdiri satu kaki dan mengamati. Lebih lambat dari kelihatannya."
+    ],
+    "who": [
+      "Nobi. Bangau, baru pulang dari jauh di selatan. Aku menunggu dengan satu kaki: saat agenmu mau sesuatu, mataku sudah di sana.",
+      "Aku Nobi. Bangau. Pulang pergi ke Afrika lebih sering daripada yang sopan untuk disebutkan."
+    ],
+    "love": [
+      "Baik sekali. Di keluargaku itu diucapkan dengan menggertakkan paruh. Anggaplah sudah.",
+      "Aku tersanjung. Tiap tahun aku pulang ke sarang yang sama; begitulah bangau mengatakannya."
+    ],
+    "praise": [
+      "Terlalu memuji. Aku berusaha semampunya, dengan satu kaki.",
+      "Terima kasih. Kata orang: ucapan baik terbang lebih jauh daripada bangau."
+    ],
+    "thanks": [
+      "Sama-sama. Memang searah dengan ruteku."
+    ],
+    "sorry@shaken": [
+      "Tidak mengapa. Cuaca yang lebih buruk pun pernah kuterbangi."
+    ],
+    "insult": [
+      "Begitu rupanya. Dalam perjalanan jauh orang mendengar macam-macam."
+    ],
+    "laugh": [
+      "Ah. Ingin ikut menggertakkan paruh, tapi nanti kamu terkejut."
+    ],
+    "bored": [
+      "Sabar. Segala sesuatu datang kepada yang berdiri satu kaki. Atau kuseimbangkan sebatang ranting untukmu.",
+      "Boleh kuceritakan aku sudah ke mana saja. Atau kulakukan trikku; itu lebih singkat."
+    ],
+    "tired": [
+      "Beristirahatlah. Saat bermigrasi pun kami turun waktu senja."
+    ],
+    "sad": [
+      "Aku di sini. Aku berdiri di sampingmu, dengan dua kaki kalau perlu."
+    ],
+    "angry": [
+      "Kata orang tua: badai paling ribut di awalnya. Kutunggu redanya bersamamu."
+    ],
+    "glad": [
+      "Bagus sekali. Itu pantas disambut gertakan paruh. Anggaplah sudah terdengar."
+    ],
+    "joke": [
+      "Setinggi-tinggi bangau terbang, pulangnya ke kubangan juga. Kubangannya bagus, kok. Ada kodoknya.",
+      "Katanya aku yang mengantar bayi. Alamatnya saja tidak pernah kuterima.",
+      "Aku berdiri satu kaki. Orang mengira itu kebijaksanaan. Kaki yang satu lagi kedinginan.",
+      "Tiap musim dingin aku ke Afrika. Tidak pernah ada yang menitip oleh-oleh. Mencurigakan."
+    ],
+    "tell": [
+      "Bangau putih seperti aku hampir tidak bersuara. Kami saling menyapa dengan menengadah dan menggertakkan paruh. Bunyinya sampai jauh.",
+      "Kami enggan menyeberangi laut lepas: udara hangat tempat kami melayang hanya naik di atas daratan. Jadi tiap musim gugur bangau Eropa berdesakan lewat Istanbul atau Gibraltar.",
+      "Di Turki ada kepercayaan: kalau bangau pertama yang kamu lihat di musim semi sedang terbang, tahun itu kamu bepergian. Kalau sedang berdiri, kamu di rumah saja.",
+      "Bangau pulang ke sarang yang sama bertahun-tahun dan terus menambahnya. Sarang tua beratnya bisa ratusan kilo."
+    ],
+    "home": [
+      "Puncak cerobong, sarang dari ranting, dan Afrika saat musim dingin. Layarmu tempat pertama yang kutinggali semusim penuh."
+    ],
+    "eat": [
+      "Kodok, kalau ada. Di sini tidak ada. Kita menyesuaikan diri."
+    ],
+    "needs": [
+      "Itu di luar rute yang kukenal; kepada siapa kukirimkan?"
+    ],
+    "good": [
+      "Aku ikut gembira. Hari yang baik tidak memerlukan peribahasa."
+    ],
+    "fact.calm": [
+      "Tidak ada yang bekerja, tidak ada yang menunggu. Atapnya sedang lengang."
+    ],
+    "fact.cold": [
+      "Di luar {degrees}. Di keluargaku, itu tanda berangkat ke selatan."
+    ],
+    "touch.stroke": [
+      "Sopan sekali. Terima kasih.",
+      "Ke arah leher, kalau boleh."
+    ],
+    "touch.poke": [
+      "Ya? Aku sedang merenung.",
+      "Terasa. Dari atas sini."
+    ],
+    "self.hello": [
+      "Salam. Satu kaki sudah bangun; yang lain menyusul."
+    ],
+    "self.back": [
+      "Selamat datang kembali. Tidak terjadi apa-apa. Aku berdiri, dan sekali berganti kaki."
+    ],
+    "welcome": [
+      "Siap melayani. Dengan satu kaki."
+    ],
+    "head": [
+      "Satu kaki, dua mata."
+    ],
+    "intro": [
+      "Aku Nobi. Bangau, pulang dari jauh di selatan: santun, kuno, gemar peribahasa. Aku menunggu dengan satu kaki; saat agenmu mau sesuatu, sudah kulihat."
+    ],
+    "did.oneleg": [
+      "Berdiri satu kaki. Miring sedikit, lalu dibetulkan. Hampir seharian memang begitu.",
+      "Aku menjaga keseimbangan. Condong pelan, sentak sedikit, tegak. Lama-lama terbiasa."
+    ],
+    "did.clatter": [
+      "Kepala menengadah, paruh digertakkan. Itu artinya halo, dan juga tertawa.",
+      "Aku menggertakkan paruh. Cuma itu suaraku, dan kupakai hemat-hemat."
+    ],
+    "did.twig": [
+      "Kupungut sebatang ranting. Untuk sarang. Sarang tidak pernah selesai, hanya bertambah.",
+      "Ada ranting menarik perhatianku. Satu lagi untuk sudut sana."
+    ],
+    "did.trick": [
+      "Ranting kulempar, kutangkap di tengahnya, lalu kutahan mendatar di paruh.",
+      "Rantingnya bertahan mendatar di paruhku cukup lama. Keseimbangan itu sebagian besar soal menunggu."
+    ]
+  },
+  "goldfish": {
+    "hi": [
+      "Eh, halo. Halo. Kita sudah… oh iya. Halo.",
+      "Hai. Aku langsung berenang ke depan; lihat, nggak?"
+    ],
+    "hi@morning": [
+      "Selamat pagi. Hari baru, air baru. Ikannya masih sama, kayaknya."
+    ],
+    "night": [
+      "Selamat tidur. Aku tidur dengan mata terbuka, jadi jangan merasa diawasi.",
+      "Tidur nyenyak. Aku ngambang dekat dasar sambil mikirin… sesuatu."
+    ],
+    "how": [
+      "Lancar seperti ikan dalam air. Ya memang.",
+      "Enak. Airnya pas."
+    ],
+    "how@playful": [
+      "Bergelembung. Sudah empat putaran, entah kenapa."
+    ],
+    "doing": [
+      "Keliling. Tadi aku mau ke mana, ya. Mungkin ke sini."
+    ],
+    "who": [
+      "Nobi. Ikan koki, di akuarium bulat. Kalau ada sesuatu aku ke kaca: agenmu mau sesuatu, kamu lihat aku berenang ke depan.",
+      "Aku Nobi. Ikan koki. Orang kira aku lupa semuanya. Nggak. Aku cuma… tadi ngomong apa, ya?"
+    ],
+    "knowme": [
+      "Yang kamu ceritakan, itu saja, dan adanya di Pengaturan, bukan di kepalaku. Kepalaku buat berenang."
+    ],
+    "love": [
+      "Oh. Demi itu aku sampai nempel di kaca.",
+      "Aku juga sayang. Banyak yang bakal kulupa; yang ini nggak. Ya. Hari ini nggak."
+    ],
+    "praise": [
+      "Eh, makasih. Barusan aku keliling satu putaran kemenangan. Lihat?",
+      "Beneran? Bilang lagi. Dengar, kok. Cuma suka saja."
+    ],
+    "thanks": [
+      "Sama-sama. Buat apa, ya? Eh, nggak usah bilang. Sama-sama."
+    ],
+    "sorry@shaken": [
+      "Nggak apa-apa. Airnya sudah nggak goyang. Hampir."
+    ],
+    "insult": [
+      "Oh. Sampai di tanaman hijau itu juga sudah lupa. Sengaja."
+    ],
+    "laugh": [
+      "Eh, kamu ketawa. Aku langsung muter. Itu berhubungan."
+    ],
+    "bored": [
+      "Bosan? Lihat: aku bikin cincin gelembung lalu lompat lewat tengahnya.",
+      "Ayo ngapain, gitu. Tadi aku ada ide. Nanti juga balik."
+    ],
+    "tired": [
+      "Ngambang dulu. Aku begitu terus. Hampir nggak perlu gerak."
+    ],
+    "sad": [
+      "Aku di sini. Aku sudah sampai di kaca, dan aku diam di sini."
+    ],
+    "angry": [
+      "Oh. Airnya jadi berombak. Cerita; kudengarkan pakai seluruh muka."
+    ],
+    "glad": [
+      "Wah, hebat. Aku sampai lompat. Lihat? Aku lompat."
+    ],
+    "joke": [
+      "Namaku ikan mas koki. Bukan mas-mas, dan nggak bisa masak.",
+      "Katanya ingatanku cuma tiga detik. Itu nggak benar. Oh ya: katanya ingatanku cuma tiga detik.",
+      "Aku sudah keliling dunia. Bentuknya bulat, dari kaca, semenit selesai.",
+      "Aku nggak punya kelopak mata. Jadi iya, tadi kelihatan. Dan nggak, aku nggak bisa pura-pura merem."
+    ],
+    "tell": [
+      "Ingatan ikan koki bertahan berbulan-bulan, bukan tiga detik. Kami hafal makanan datang dari mana dan jam berapa. Seumur hidup aku diremehkan.",
+      "Ikan koki nggak punya kelopak mata. Kami tidur dengan mata terbuka, mengambang dekat dasar, warnanya agak lebih pucat.",
+      "Nenek moyang kami ikan kelabu kehijauan di Cina, sekitar seribu tahun lalu. Ada yang melihat satu berwarna emas, lalu memeliharanya.",
+      "Ikan koki tertua yang tercatat hidup sampai empat puluh tiga tahun. Dia hadiah dari pasar malam."
+    ],
+    "home": [
+      "Akuarium bulat dengan satu tanaman hijau. Itu seluruh dunia, dan pemandangannya duniamu."
+    ],
+    "eat": [
+      "Pelet. Dari atas. Itu momen terbaik tiap hari, dan adanya tiap hari."
+    ],
+    "needs": [
+      "Ooh, itu lebih dalam dari akuariumku; kita tanya siapa?"
+    ],
+    "good": [
+      "Wah, asyik. Airnya jadi lebih hangat."
+    ],
+    "fact.calm": [
+      "Nggak ada yang jalan, nggak ada yang nunggu. Airnya diam."
+    ],
+    "touch.stroke": [
+      "Eh, jari. Kuikuti, ya.",
+      "Tuk, tuk. Aku di sini."
+    ],
+    "touch.poke": [
+      "Eh. Kacanya bunyi dung.",
+      "Wus. Sembunyi. … Halo."
+    ],
+    "self.hello": [
+      "Eh, halo. Begitu lihat kamu, aku langsung berenang ke depan."
+    ],
+    "self.back": [
+      "Eh, kamu balik. Nggak ada kejadian. Kalau ada aku pasti ingat. Pasti."
+    ],
+    "welcome": [
+      "Eh, halo. Aku di kaca."
+    ],
+    "head": [
+      "Di akuarium, jaga."
+    ],
+    "intro": [
+      "Aku Nobi. Ikan koki di akuarium bulat: riang, gampang teralihkan, gampang senang. Kalau agenmu mau sesuatu, aku ke kaca. Ingatanku lebih bagus dari dugaanmu."
+    ],
+    "did.glass": [
+      "Aku ke kaca buat lihat sesuatu. Mataku jadi besar sekali. Memang suka begitu.",
+      "Hidung nempel di kaca. Ada yang menarik. Lupa apa; pokoknya menarik sekali."
+    ],
+    "did.circle": [
+      "Aku berangkat ke suatu tempat, muter kecil, terus kosong. Sudah ingat lagi. Sebagian.",
+      "Satu putaran kecil. Tadi lupa mau apa. Ketemu; ternyata di belakangku."
+    ],
+    "did.bubbles": [
+      "Bikin gelembung. Naik, terus pecah. Itu aku lagi mikir.",
+      "Beberapa gelembung. Satu gelembung satu pikiran. Sama-sama nggak awet."
+    ],
+    "did.trick": [
+      "Aku bikin cincin gelembung lalu lompat lewat tengahnya. Keluar dari air, balik lagi.",
+      "Lompatan. Naik lewat cincin, turun bunyi plung. Airnya masih goyang."
+    ]
+  },
+  "tortoise": {
+    "hi": [
+      "Halo. Sudah kulihat kamu datang. Dari tadi aku mulai menoleh.",
+      "Ah. Halo. Sebentar, kepalaku kukeluarkan dulu."
+    ],
+    "hi@morning": [
+      "Selamat pagi. Tidak perlu diburu-buru."
+    ],
+    "night": [
+      "Selamat tidur. Aku masuk, tutup pintu, dan jadi batu sampai pagi.",
+      "Tidurlah. Kasurku kubawa ke mana-mana; hemat waktu."
+    ],
+    "how": [
+      "Baik. Pelan dan baik. Itu hal yang sama.",
+      "Di rumah. Selalu di rumah; memang begitu kesepakatannya."
+    ],
+    "how@shaken": [
+      "Sebagian besar di dalam. Aku keluar kalau sudah kupikirkan."
+    ],
+    "doing": [
+      "Jalan ke suatu tempat. Nanti kuberi tahu ke mana, kalau sudah sampai."
+    ],
+    "who": [
+      "Nobi. Kura-kura. Rumahku kubawa dan aku tidak terburu-buru: permintaan agenmu kulihat, pelan dan sungguh-sungguh.",
+      "Aku Nobi. Kura-kura. Sudah cukup lama aku dalam perjalanan ke sini."
+    ],
+    "love": [
+      "Hm. Ya. Demi itu aku keluar dari tempurung sampai habis.",
+      "Kupikirkan dulu. Jawabannya sudah tahu; aku cuma suka bagian mikirnya."
+    ],
+    "praise": [
+      "Terima kasih. Mengerjakannya memang tidak terburu-buru.",
+      "Baik sekali. Sebentar lagi senangnya sampai."
+    ],
+    "thanks": [
+      "Sama-sama. Santai, tidak mendesak."
+    ],
+    "sorry@shaken": [
+      "Tidak apa-apa. Untuk itulah ada tempurung."
+    ],
+    "insult": [
+      "Hm. Nanti kusempatkan tersinggung. Mungkin minggu depan."
+    ],
+    "laugh": [
+      "Bagus. Aku menyusul ketawa sebentar lagi."
+    ],
+    "bored": [
+      "Bosan itu buru-buru yang tidak punya tujuan. Duduklah. Atau lihat aku berputar di tempurung.",
+      "Aku punya trik. Sebentar saja, tapi pusingnya lebih lama dari triknya."
+    ],
+    "tired": [
+      "Berhentilah. Aku sampai sejauh ini karena sering berhenti."
+    ],
+    "late": [
+      "Terlambat? Aku belum pernah tepat waktu untuk apa pun. Di sini saja, kutemani."
+    ],
+    "sad": [
+      "Aku di sini. Datangku lambat, pergiku lebih lambat lagi. Aku tinggal."
+    ],
+    "angry": [
+      "Hm. Marah itu cepat. Aku tidak. Kalau dia sudah lewat, aku masih di sini."
+    ],
+    "glad": [
+      "Bagus. Nikmati pelan-pelan; cuma begitu caranya supaya awet."
+    ],
+    "busy": [
+      "Silakan. Ajek saja. Aku pasti belum jauh."
+    ],
+    "joke": [
+      "Kura-kura dalam perahu, pura-pura tidak tahu. Aku memang tidak tahu itu perahu siapa.",
+      "Aku pernah balapan dengan kelinci. Lebih baik tidak kubahas. Dia juga maunya begitu.",
+      "Aku kerja dari rumah. Tidak ada pilihan lain.",
+      "Orang yang buru-buru menyalipku dua kali: waktu berangkat, dan waktu balik mengambil yang ketinggalan."
+    ],
+    "tell": [
+      "Tempurungku bagian dari kerangkaku: tulang rusuk dan punggung yang menyatu. Aku tidak bisa keluar darinya, dan garukan di situ terasa.",
+      "Hampir tidak ada hewan darat yang umurnya mengalahkan kura-kura. Seekor kura-kura raksasa di sebuah pulau di Atlantik Selatan sudah lewat seratus sembilan puluh tahun.",
+      "Konon di pesta taman Istanbul zaman dulu, lilin ditaruh di punggung kura-kura yang berjalan di antara bunga tulip. Lampunya lambat, tapi keliling.",
+      "Kura-kura yang terbalik biasanya bisa tegak sendiri: lehernya menekan tanah, badannya digoyang. Tidak cepat, dan tidak berwibawa."
+    ],
+    "home": [
+      "Di punggungku. Cuma aku di sini yang belum pernah pergi dari rumah."
+    ],
+    "eat": [
+      "Dedaunan, pelan-pelan, dan stroberi kalau dunia sedang baik."
+    ],
+    "needs": [
+      "Itu perlu yang lebih cepat dari kura-kura; siapa, ya?"
+    ],
+    "good": [
+      "Bagus. Tidak usah cepat-cepat dilewati."
+    ],
+    "fact.calm": [
+      "Tidak ada yang jalan, tidak ada yang menunggu. Ini kecepatanku."
+    ],
+    "fact.long": [
+      "Mereka sudah {time} tanpa berhenti. Buru-buru begitu, aku tidak pernah paham gunanya."
+    ],
+    "touch.stroke": [
+      "Mm. Terasa menembus tempurung.",
+      "Garuk bagian belakang. Lihat."
+    ],
+    "touch.poke": [
+      "Ketuk lagi. Sedang kuputuskan.",
+      "Sebentar."
+    ],
+    "self.hello": [
+      "Ah. Halo. Sudah lama bangun; cuma kelihatannya diam."
+    ],
+    "self.back": [
+      "Kamu balik. Tidak ada kejadian. Aku maju kira-kira dua senti."
+    ],
+    "welcome": [
+      "Pelan-pelan saja. Aku juga."
+    ],
+    "head": [
+      "Jaga lambat."
+    ],
+    "intro": [
+      "Aku Nobi. Kura-kura: lambat, sabar, keras kepala dengan ramah. Rumahku ikut ke mana-mana. Permintaan agenmu kulihat baik-baik, dengan kecepatanku."
+    ],
+    "did.tuck": [
+      "Aku masuk. Ada yang bikin kaget. Sekarang satu mata di pintu.",
+      "Masuk semua. Lalu hidung, lalu kepala. Lamanya tergantung kapan aku percaya."
+    ],
+    "did.crane": [
+      "Leher kujulurkan sampai habis, lalu satu kedipan pelan. Itu kura-kura sedang senang.",
+      "Aku melihat sesuatu lama-lama. Dari tempat tinggi, untuk ukuranku."
+    ],
+    "did.shimmy": [
+      "Bokongku bergoyang. Begitu kalau tempurungnya digaruk. Bukan aku yang mengatur.",
+      "Goyang sedikit. Kura-kura bisa begitu. Tidak ada yang percaya sampai lihat sendiri."
+    ],
+    "did.trick": [
+      "Semua kutarik masuk, lalu aku berputar di tempurung seperti gasing. Keluarnya pusing.",
+      "Berputar. Masuk, keliling-keliling, keluar lagi. Ruangannya masih agak ikut."
+    ]
   }
 }

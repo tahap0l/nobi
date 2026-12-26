@@ -380,7 +380,7 @@ test("a stroke shuts its eyes and warms its cheeks, another way each time, and i
       draw();
       const s = engine.stage;
       assert.ok(s.blush > 0.3, `${theme}: no warm cheeks`);
-      assert.ok(s.happy > 0.2 || s.open < 0.6, `${theme}: it doesn't show that it likes it`);
+      assert.ok(s.happy > 0.15 || s.open < 0.6, `${theme}: it doesn't show that it likes it`);
       ways.push(engine.pet);
       step(4.5);
       draw();

@@ -14,6 +14,7 @@ import { clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { roundRect } from "../core/round-rect";
 import { shape, type Stage } from "./stage";
+import { teaLine } from "./wares";
 
 const TAU = Math.PI * 2;
 
@@ -46,6 +47,8 @@ export interface Moves {
   spin: number;
   /** The part only this one has (a flame, a flower, a cap), turned down or out of its place: −1–1. */
   own: number;
+  /** Another thing only this one can do, for one that has two of them: −1–1. */
+  other: number;
   /** From foot to foot on the spot, 0–1, and which beat of the music it is on: a step to each. */
   steps: number;
   beat: number;
@@ -97,6 +100,12 @@ export interface Trick {
 export function hump(t: number, a: number, b: number, c: number, d: number): number {
   const x = seg(t, a, b) * (1 - seg(t, c, d));
   return x * x * (3 - 2 * x);
+}
+
+/** What swings on after `at`, `hz` times a second, and has died away after `life` seconds. */
+function swings(t: number, at: number, hz: number, life: number): number {
+  const u = t - at;
+  return u <= 0 || u >= life ? 0 : Math.sin(u * hz * TAU) * (1 - u / life) ** 2;
 }
 
 /** A soft round light. */
@@ -1284,6 +1293,295 @@ const slip: Trick = {
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
 /** What only one does. */
+// ── The tea glass's: the pour ───────────────────────────────────────────────
+
+/** Filled from high up, in the thin stream of a tea garden, and not a drop beside it; then one proud clink of the spoon. */
+const pour: Trick = {
+  name: "pour",
+  dur: 4.3,
+  look(to, sec) {
+    const up = hump(sec, 0.2, 0.6, 2.7, 3.1);
+    to("gazeY", 0.95 * up);
+    to("nod", -2.4 * up);
+    to("eye", 1 + 0.12 * up);
+    to("tuft", 0.7 * up);
+    to("happy", hump(sec, 3.1, 3.4, 3.9, 4.25));
+    to("blush", 0.7 * hump(sec, 2.6, 3.2, 3.9, 4.25));
+  },
+  move(m, sec) {
+    // It fills to the brim, and what was too much is gone again by the end.
+    m.own = hump(sec, 0.8, 2.6, 3.4, 4.25);
+    m.tall = 0.02 * hump(sec, 0.3, 0.7, 2.7, 3.1);
+  },
+  beats: [[0.78, (k) => k.squash(1.4)], [2.78, (k) => k.squash(-1.4)], [3.2, (k) => k.flick(1, 10)], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    const head = seg(sec, 0.55, 0.8);
+    const tail = seg(sec, 2.5, 2.75);
+    if (head <= 0 || tail >= 1) return;
+    const { ctx } = s;
+    // Where it meets the tea, and where it comes from: above the window's edge.
+    const to = teaLine(s) + s.headDy;
+    const [y0, y1] = [lerp(-84, to, tail), lerp(-84, to, head)];
+    const at = (y: number) => 5.6 * ((to - y) / (to + 84)) ** 2 + 0.5 * Math.sin(sec * 9 + y * 0.12);
+    s.fade(w, () => {
+      // Out of thin air: it is not there yet where the window ends.
+      for (const [id, color, width] of [["dark", "#C9431A", 2.6], ["light", "#F5892F", 1.4]] as const) {
+        const thin = s.grad(`pour/${id}`, (c) => {
+          const g = c.createLinearGradient(0, -80, 0, -62);
+          g.addColorStop(0, `${color}00`);
+          g.addColorStop(1, `${color}ff`);
+          return g;
+        });
+        ctx.beginPath();
+        ctx.moveTo(at(y0), y0);
+        for (let i = 1; i <= 8; i++) {
+          const y = lerp(y0, y1, i / 8);
+          ctx.lineTo(at(y), y);
+        }
+        ctx.strokeStyle = thin;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+      // Where it falls in: rings on the tea, and a drop or two that leap.
+      if (head >= 1 && tail <= 0) {
+        for (let i = 0; i < 2; i++) {
+          const u = (sec * 1.7 + i * 0.5) % 1;
+          ctx.globalAlpha *= 1 - u;
+          s.strokes("#FFD9A8", 0.8, (c) => c.ellipse(0, to + 0.4, 2 + 9 * u, 0.6 + 1.6 * u, 0, 0, TAU));
+          ctx.globalAlpha /= 1 - u;
+          const hop = (sec * 2.3 + i * 0.37) % 1;
+          s.dot((i ? 4.4 : -3.6) * hop, to - 6 * hop * (1 - hop) * 4 * 0.5, 0.9, 0.9, "#F5892F");
+        }
+      }
+    });
+  },
+};
+
+// ── The stag's: the leaf ────────────────────────────────────────────────────
+
+const LEAF_FORM = shape([0, -5.4, 1], [3.4, -2.4], [3.8, 1.6], [0.8, 5, 1], [-3, 2.4], [-3.6, -1.6]);
+/** Where the leaf lies on the one antler and on the other, and how high it flies between them. */
+const [FROM, TO, HIGH] = [[-36, -55], [35, -54], -70] as const;
+
+/** A leaf comes down on one of its antlers. A shake of its head, and it is caught on the other. */
+const toss: Trick = {
+  name: "toss",
+  dur: 4.6,
+  look(to, sec) {
+    const sees = hump(sec, 0.7, 1.1, 1.9, 2.1);
+    const after = hump(sec, 2.2, 2.5, 3.1, 3.3);
+    to("gazeX", -0.75 * sees + 0.8 * after - 0.75 * hump(sec, 0.1, 0.5, 0.7, 1.1) + 0.6 * hump(sec, 3.9, 4.1, 4.3, 4.6));
+    to("gazeY", 0.9 * (hump(sec, 0.1, 0.5, 1.9, 2.1) + after));
+    to("eye", 1 + 0.1 * sees);
+    to("tuft", 0.6 * hump(sec, 0.5, 0.8, 3, 3.3));
+    to("happy", hump(sec, 3.15, 3.35, 3.8, 4.05));
+    to("blush", 0.5 * hump(sec, 3.1, 3.4, 3.9, 4.2));
+  },
+  move(m, sec) {
+    // Down on that side, and up with a jerk: the leaf goes its own way.
+    m.roll = -0.17 * hump(sec, 1.55, 2.02, 2.06, 2.2) + 0.2 * hump(sec, 2.04, 2.22, 2.4, 2.9) + 0.05 * swings(sec, 2.9, 2.4, 0.5);
+    m.tall = -0.03 * hump(sec, 1.6, 2, 2.04, 2.14) + 0.03 * hump(sec, 2.06, 2.2, 2.5, 2.9) + 0.025 * hump(sec, 3.1, 3.3, 3.9, 4.2);
+    m.wag = 0.16 * Math.sin((sec - 3.2) * TAU * 2.4) * hump(sec, 3.15, 3.3, 3.8, 4);
+  },
+  beats: [[1.02, (k) => k.flick(-1, 7)], [2.08, (k) => k.squash(-2.4)], [3.02, (k) => (k.flick(1, 8), k.squash(1.6))], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    const { ctx } = s;
+    // It comes down, lies there, flies, lies again, and slips off.
+    let [x, y, turn, a] = [0, 0, 0, 1];
+    if (sec < 1) {
+      const u = sec;
+      x = FROM[0] + 10 * (1 - u) + 6 * Math.sin(u * 9);
+      y = lerp(-80, FROM[1], u * u * (3 - 2 * u));
+      turn = 0.9 * Math.sin(u * 9 + 1);
+      a = seg(sec, 0.05, 0.3);
+    } else if (sec < 2.1) {
+      [x, y, turn] = [FROM[0] + 0.3 * Math.sin(sec * 3), FROM[1], -0.3];
+    } else if (sec < 3) {
+      const u = (sec - 2.1) / 0.9;
+      x = lerp(FROM[0], TO[0], u);
+      y = lerp(FROM[1], TO[1], u) + (HIGH - (FROM[1] + TO[1]) / 2) * 4 * u * (1 - u);
+      turn = -0.3 + 7.4 * u;
+    } else if (sec < 3.9) {
+      [x, y, turn] = [TO[0], TO[1], 0.5];
+    } else {
+      const u = (sec - 3.9) / 0.7;
+      x = TO[0] + 12 * u + 4 * Math.sin(u * 7);
+      y = lerp(TO[1], -22, u * u);
+      turn = 0.5 + 2.4 * u;
+      a = 1 - seg(u, 0.5, 1);
+    }
+    s.fade(w * a, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      s.fill(LEAF_FORM, s.down2("toss/leaf", -5, 5, "#F2B33A", "#D9641E"));
+      s.fade(s.d1, () => s.strokes("#9A4A12", 0.7, (c) => {
+        c.moveTo(0, -4.6);
+        c.lineTo(0.4, 6.6);
+      }));
+      ctx.restore();
+    });
+  },
+};
+
+// ── The paper boat's: boat, hat, dart, boat ─────────────────────────────────
+
+/** Three folds in as many seconds, each through the flat and each landing with a small bounce: a hat, a dart, and a boat again. */
+const refold: Trick = {
+  name: "refold",
+  dur: 4.3,
+  look(to, sec) {
+    to("eye", 1 + 0.07 * (hump(sec, 1, 1.1, 1.3, 1.5) + hump(sec, 2, 2.1, 2.3, 2.5)));
+    to("gazeY", 0.4 * hump(sec, 0.1, 0.3, 0.45, 0.6));
+    to("happy", hump(sec, 3.3, 3.5, 3.9, 4.2));
+    to("blush", 0.6 * hump(sec, 3.2, 3.5, 3.9, 4.2));
+  },
+  move(m, sec) {
+    const fold = (from: number): number => {
+      const u = seg(sec, from, from + 0.56);
+      return u * u * (3 - 2 * u);
+    };
+    m.own = (fold(0.5) + fold(1.5) + fold(2.5)) / 3;
+    // The dart points to its right, so its face goes to its tail.
+    m.turn = -0.5 * hump(sec, 1.72, 1.86, 2.66, 2.8);
+    // A breath before each fold.
+    m.tall = 0.03 * (hump(sec, 0.2, 0.4, 0.5, 0.6) + hump(sec, 1.2, 1.4, 1.5, 1.6) + hump(sec, 2.2, 2.4, 2.5, 2.6));
+  },
+  beats: [
+    [1.06, (k) => (k.hop(3.4, 0.26), k.squash(1.6))], [2.06, (k) => (k.hop(3.4, 0.26), k.squash(1.6))], [3.06, (k) => (k.hop(4.4, 0.3), k.squash(2.2))],
+    [3.4, (k) => k.blink()],
+  ],
+};
+
+// ── The stork's: the twig on its bill ───────────────────────────────────────
+
+const TWIG_FORM = shape([-11, 0.4, 1], [0, -1.6], [11, 0.2, 1], [0, 1]);
+
+/** It picks up a twig, tosses it, catches it by the middle on its bill, and keeps it level there for as long as it can keep a straight face. */
+const balance: Trick = {
+  name: "balance",
+  dur: 5.2,
+  look(to, sec) {
+    to("gazeY", -0.6 * hump(sec, 0.1, 0.4, 0.8, 1.1) + 0.9 * hump(sec, 1.5, 1.7, 2.4, 2.6));
+    to("eye", 1 + 0.1 * hump(sec, 1.5, 1.7, 2.3, 2.5));
+    to("wingL", 0.3 * hump(sec, 2.4, 2.7, 3.9, 4.2));
+    to("wingR", 0.3 * hump(sec, 2.4, 2.7, 3.9, 4.2));
+    to("happy", hump(sec, 4.4, 4.6, 4.9, 5.15));
+    to("blush", 0.6 * hump(sec, 4.3, 4.6, 4.9, 5.2));
+  },
+  move(m, sec) {
+    // Down for it, up with it, a flick of the head, and back under it as it comes down.
+    m.own = -hump(sec, 0.2, 0.8, 0.95, 1.5) + hump(sec, 1.56, 1.72, 4.1, 4.5);
+    m.other = -hump(sec, 0.86, 0.94, 1.6, 1.66) - hump(sec, 2.42, 2.46, 4.2, 4.3);
+    m.lean = 0.02 * Math.sin((sec - 2.5) * 5.2) * hump(sec, 2.5, 2.7, 3.9, 4.1);
+  },
+  beats: [[0.9, (k) => k.squash(0.8)], [1.6, (k) => k.squash(-1.6)], [2.44, (k) => k.squash(1.4)], [4.4, (k) => k.blink()]],
+  front(s, sec, w) {
+    // In the air between the flick and the catch; and once more as it lets it slip off.
+    const { ctx } = s;
+    let [x, y, turn, a] = [0, 0, 0, 0];
+    const [bx, by] = [3.4 + s.aside, -86 + s.headDy + 15 + 2];
+    if (sec > 1.63 && sec < 2.44) {
+      const u = (sec - 1.63) / 0.81;
+      [x, y, turn, a] = [bx - 6 * (1 - u), by + 30 - 30 * u - 46 * u * (1 - u), 7.4 * (1 - u) * (1 - u), 1];
+    } else if (sec > 4.26) {
+      const u = (sec - 4.26) / 0.7;
+      [x, y, turn, a] = [bx + 20 * u, by + 40 + 76 * u * u, 2.6 * u, 1 - Math.max(0, (u - 0.6) / 0.4)];
+    }
+    if (a <= 0) return;
+    s.fade(w * a, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      s.fill(TWIG_FORM, "#6E4D2A");
+      s.fade(s.d1, () => s.strokes("#A57A48", 1, (c) => {
+        c.moveTo(-10, -0.2);
+        c.quadraticCurveTo(0, -1.8, 10, -0.4);
+      }));
+      ctx.restore();
+    });
+  },
+};
+
+// ── The goldfish's: through a ring of bubbles ───────────────────────────────
+
+/** Where the ring hangs over the bowl, and how wide it is. */
+const [RING_Y, RING_RX, RING_RY] = [-47, 15, 4.4] as const;
+
+/** One half of the ring: the far side behind the fish, the near side before it. */
+function bubbleRing(s: Stage, sec: number, w: number, near: boolean): void {
+  // They come up out of the water one by one, hang in a ring, and burst as it goes through.
+  const burst = seg(sec, 2.52, 2.8);
+  if (sec < 0.5 || burst >= 1) return;
+  s.fade(w * s.d1, () => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + 0.3;
+      if (Math.sin(a) > 0 !== near) continue;
+      const u = seg(sec, 0.5 + 0.09 * i, 1.5 + 0.09 * i);
+      if (u <= 0) continue;
+      const rise = u * u * (3 - 2 * u);
+      const [x, y] = [lerp(4 * Math.cos(a), RING_RX * Math.cos(a), rise), lerp(-10, RING_Y + RING_RY * Math.sin(a), rise) + 0.8 * Math.sin(sec * 3 + i)];
+      const r = (near ? 2.6 : 2.1) * (0.6 + 0.4 * rise) * (1 + 0.9 * burst);
+      s.fade(1 - burst, () => {
+        s.strokes("#DFF8F6", 0.9, (c) => c.ellipse(x, y, r, r, 0, 0, TAU));
+        s.dot(x - 0.3 * r, y - 0.3 * r, 0.3 * r, 0.3 * r, "#FFFFFF");
+      });
+    }
+  });
+}
+
+/** It blows a ring of bubbles up out of its bowl, takes a run from the bottom, and goes through the middle of it. */
+const leap: Trick = {
+  name: "leap",
+  dur: 4.4,
+  look(to, sec) {
+    to("gazeY", 0.9 * hump(sec, 0.6, 0.9, 2.1, 2.3));
+    to("eye", 1 + 0.1 * hump(sec, 1.6, 1.9, 2.6, 2.9));
+    to("happy", hump(sec, 3.2, 3.4, 3.9, 4.3));
+    to("blush", 0.7 * hump(sec, 3.1, 3.4, 3.9, 4.3));
+  },
+  move(m, sec) {
+    m.mouth = 0.7 * (hump(sec, 0.4, 0.5, 0.6, 0.7) + hump(sec, 0.8, 0.9, 1, 1.1) + hump(sec, 1.2, 1.3, 1.4, 1.5));
+    // Down first, then up: right out of its bowl.
+    const air = seg(sec, 2.2, 3.06);
+    m.lift = -1.6 * hump(sec, 1.7, 2.1, 2.2, 2.3) + 9.6 * 4 * air * (1 - air);
+    m.wag = 0.34 * Math.sin(sec * 23) * hump(sec, 1.9, 2.05, 2.3, 2.5);
+  },
+  beats: [[2.22, (k) => k.squash(-1.6)], [3.06, (k) => k.squash(2.6)], [3.5, (k) => k.blink()]],
+  back: (s, sec, w) => bubbleRing(s, sec, w, false),
+  front: (s, sec, w) => bubbleRing(s, sec, w, true),
+};
+
+// ── The tortoise's: a top ───────────────────────────────────────────────────
+
+/** Everything in, and round it goes on its shell like a top: slowly, fast, slowly. It comes out and the room is still going round. */
+const top: Trick = {
+  name: "top",
+  dur: 5.2,
+  look(to, sec) {
+    const giddy = hump(sec, 3.9, 4.1, 4.6, 5);
+    to("gazeX", 0.8 * Math.sin((sec - 3.9) * 7.4) * giddy);
+    to("gazeY", 0.3 * Math.cos((sec - 3.9) * 7.4) * giddy);
+    to("eye", 1 + 0.1 * giddy);
+    to("happy", hump(sec, 4.9, 5, 5.1, 5.2));
+  },
+  move(m, sec) {
+    m.own = hump(sec, 0.2, 0.5, 3.4, 4);
+    // Six times round in all; where the seams of its shell are is all that tells.
+    const u = seg(sec, 0.7, 3.5);
+    m.other = (6 * u * u * (3 - 2 * u)) % 1;
+    const fast = hump(sec, 0.9, 1.5, 2.7, 3.4);
+    m.lean = 0.05 * Math.sin(sec * 8.6) * fast;
+    m.x = 2.4 * Math.sin(sec * 8.6 + 1.4) * fast;
+    m.roll = 0.13 * Math.sin((sec - 3.9) * 7.4) * hump(sec, 3.9, 4.1, 4.5, 5);
+  },
+  beats: [[0.5, (k) => k.squash(2)], [4, (k) => (k.squash(-1.2), k.blink())], [4.7, (k) => k.blink()]],
+  back(s, sec) {
+    // The dust it raises.
+    for (const [at, x, aim] of [[1.3, -40, Math.PI * 1.1], [1.9, 30, -0.1], [2.5, -40, Math.PI * 1.1]] as const) puffs(s, x, 46, sec - at, 0.6, "#C9BFA4", aim, 1);
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1307,4 +1605,10 @@ export const OWN: Record<MascotTheme, Trick> = {
   nazar: swing,
   cactus: drink,
   mushroom: slip,
+  tea: pour,
+  stag: toss,
+  paperboat: refold,
+  stork: balance,
+  goldfish: leap,
+  tortoise: top,
 };

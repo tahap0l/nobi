@@ -53,6 +53,18 @@ fn build(theme: &str) -> Build {
         "nazar" => (1.3, 0.52, 0.08),
         "cactus" => (1.2, 0.14, 0.01),
         "mushroom" => (0.75, 0.5, 0.02),
+        // Glass on a saucer: it comes down once, and the saucer slides.
+        "tea" => (1.2, 0.1, 0.12),
+        // It comes down on four springs, and bounds on.
+        "stag" => (1.05, 0.38, 0.015),
+        // Paper: the air carries it a long way, and it comes down without a sound.
+        "paperboat" => (0.22, 0.06, 0.07),
+        // Long legs under a light body: it comes down on them, and takes a step.
+        "stork" => (0.7, 0.3, 0.04),
+        // A bowl full of water: it comes down once, heavily, and slides a little.
+        "goldfish" => (1.35, 0.08, 0.1),
+        // The heaviest: it comes down like a stone, and lies where it fell.
+        "tortoise" => (1.7, 0.03, 0.015),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

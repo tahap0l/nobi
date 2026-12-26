@@ -506,5 +506,11 @@
   "git took too long to make the worktree.": "git 创建 worktree 花的时间太长了。",
   "That worktree isn't there any more.": "这个 worktree 已经不在了。",
   "git didn't remove the worktree: {why}": "git 没能移除 worktree：{why}",
-  "git took too long to remove the worktree.": "git 移除 worktree 花的时间太长了。"
+  "git took too long to remove the worktree.": "git 移除 worktree 花的时间太长了。",
+  "Tea glass": "红茶杯",
+  "Stag": "雄鹿",
+  "Paper boat": "纸船",
+  "Stork": "白鹳",
+  "Goldfish": "金鱼",
+  "Tortoise": "陆龟"
 }

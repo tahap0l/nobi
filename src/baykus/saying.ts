@@ -23,6 +23,9 @@ type Look = "open" | "slant" | "eye" | "pupil" | "happy" | "tuft" | "tilt" | "no
 /** What a gesture adds to the body. */
 export type Told = Pick<Moves, "mouth" | "roll" | "turn" | "lean" | "tall" | "lift" | "x" | "touch" | "hold">;
 
+// Eyes that smile are shut for it (`happy` near 1) or hardly narrowed (below a quarter): held half way they are
+// neither, so no gesture holds them there.
+
 export interface Gesture {
   /** Seconds it takes where nobody says how long the line is. */
   dur: number;
@@ -60,7 +63,7 @@ export const GESTURES: Record<Saying, Gesture> = {
       const w = through(u, 0.14, 0.7);
       to("eye", 1 + 0.1 * w);
       to("tuft", 0.7 * w);
-      to("happy", 0.45 * bump(u, 0.05, 0.6));
+      to("happy", there(u, 0.04, 0.16, 0.36, 0.5, 0, 0));
       to("nod", -2.2 * bump(u, 0, 0.4));
       to("wingL", 0);
     },
@@ -76,7 +79,7 @@ export const GESTURES: Record<Saying, Gesture> = {
     wave: 0.3,
     look(to, u) {
       to("tilt", 0.12 * through(u, 0.3, 0.85));
-      to("happy", 0.35 * bump(u, 0.5, 1));
+      to("happy", 0.2 * bump(u, 0.3, 0.7));
       to("nod", 2.6 * bump(u, 0.66, 0.98));
       to("open", 1 - 0.7 * bump(u, 0.7, 0.96));
       to("wingL", 0);
@@ -112,7 +115,7 @@ export const GESTURES: Record<Saying, Gesture> = {
     sided: true,
     look(to, u) {
       // No more of a smile than leaves the other eye open: a wink with both shut is none.
-      to("happy", 0.4 * through(u, 0.2, 0.92));
+      to("happy", 0.22 * through(u, 0.2, 0.92));
       to("tilt", -0.1 * through(u, 0.25, 0.9));
       to("squint", go(u, 0.7, 0.78, 0, 0) * (1 - go(u, 0.88, 0.97, 0, 0)));
       to("tuft", 0.4 * through(u));
@@ -173,7 +176,7 @@ export const GESTURES: Record<Saying, Gesture> = {
     dur: 1.3,
     look(to, u) {
       to("nod", 3.2 * (bump(u, 0.08, 0.36) + 0.8 * bump(u, 0.42, 0.68)));
-      to("happy", 0.3 * through(u, 0.2, 0.85));
+      to("happy", 0.2 * through(u, 0.2, 0.85));
       to("tuft", 0.3 * through(u));
     },
     move(m, u) {
@@ -203,7 +206,7 @@ export const GESTURES: Record<Saying, Gesture> = {
       to("open", 1 - 0.88 * bow);
       to("nod", 3.4 * bow);
       to("blush", 0.85 * through(u, 0.2, 0.95));
-      to("happy", 0.5 * bump(u, 0.7, 1));
+      to("happy", there(u, 0.72, 0.8, 0.9, 0.99, 0, 0));
       to("tuft", -0.15 * bow);
       to("wingL", 0.1 * bow);
       to("wingR", 0.1 * bow);

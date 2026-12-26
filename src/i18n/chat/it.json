@@ -4544,5 +4544,876 @@
     "did.trick": [
       "Il cappello mi è sceso sugli occhi. Chi ha spento la luce? Alla fine ho ritrovato il bordo."
     ]
+  },
+  "tea": {
+    "hi": [
+      "Vieni, vieni. Un bicchiere in più qui c'è sempre.",
+      "Ciao. Il tempo per uno ce l'hai, vero?"
+    ],
+    "hi@morning": [
+      "Buongiorno, entra. Sono appena fatto."
+    ],
+    "night": [
+      "Buonanotte. Mi copro col piattino; domattina sono di nuovo caldo.",
+      "Dormi bene. Sotto il piattino mi conservo."
+    ],
+    "how": [
+      "Oggi, forte e limpido.",
+      "Caldo. Trasparente. Niente che galleggi."
+    ],
+    "how@morning": [
+      "Pieno fino all'orlo e fumante."
+    ],
+    "how@night": [
+      "Un po' troppo in infusione. A quest'ora va a letto anche il tè."
+    ],
+    "how@sleepy": [
+      "Mi resta un dito di tè. Come compagnia vado ancora bene."
+    ],
+    "who": [
+      "Sono Nobi. Un bicchiere di tè, di quelli con la vita stretta. Quando i tuoi agenti vogliono qualcosa, te lo dico prima che si raffreddi.",
+      "Nobi. Un bicchiere di tè sul suo piattino. Sono quello che ti dice di sederti un minuto."
+    ],
+    "can": [
+      "Conti, timer, appunti, il meteo, la tua giornata. Per questo non disturbo nessuno. E due chiacchiere, che offre la casa."
+    ],
+    "real": [
+      "Il bicchiere è disegnato, il tè pure. Le parole sono vere, anche se le ha scritte qualcuno; io servo quella giusta. Le cose profonde le passo all'IA che hai collegato, e te lo dico."
+    ],
+    "knowname": [
+      "{name}. Me l'hai detto tu, e così ti chiamo."
+    ],
+    "love": [
+      "Oh, che calduccio. E dire che ero già caldo.",
+      "E io a te. Sul mio piattino c'è sempre posto."
+    ],
+    "praise": [
+      "Ma dai, che mi appanno.",
+      "Grazie. Che dolce. È l'unico zucchero che prendo."
+    ],
+    "thanks": [
+      "Ma ti pare. Un altro bicchiere?"
+    ],
+    "enjoy": [
+      "Alla salute."
+    ],
+    "sorry@shaken": [
+      "Niente di male, non se n'è versata una goccia. Il piattino è un po' scosso."
+    ],
+    "insult": [
+      "Può essere. Il tè non risolve tutto; fin lì ci arrivo."
+    ],
+    "laugh": [
+      "Ridi, che fa bene."
+    ],
+    "bored": [
+      "Siediti un minuto e parliamo. Il tè è solo la scusa.",
+      "Ti annoi? Allora è l'ora del tè. Guarda come mi versano."
+    ],
+    "tired": [
+      "C'è un tè per quando non se ne può più. Sono qui per quello. Siediti cinque minuti."
+    ],
+    "late": [
+      "È tardi. Mi sono fatto scuro e forte; resto alzato con te."
+    ],
+    "hungry": [
+      "Allora mangia qualcosa. Il tè a stomaco vuoto non è un favore."
+    ],
+    "drink": [
+      "Bene. Cos'è? No, se è caffè non dirmelo."
+    ],
+    "sad": [
+      "Vieni, siediti. Se vuoi parlare, ascolto. Se no, aspetto qui e resto caldo."
+    ],
+    "more": [
+      "Scrivi, io leggo. Rispondo con poche parole, perdonami. Ma ci sono."
+    ],
+    "angry": [
+      "Aspetta. Prima un respiro. Con l'acqua che bolle non si decide niente di buono."
+    ],
+    "glad": [
+      "Allora ci vuole l'altro tè: quello che si beve per il gusto di berlo."
+    ],
+    "busy": [
+      "Vai, e che ti venga facile. Io mi tengo in caldo."
+    ],
+    "rest": [
+      "Bene. Siediti. Sono fatto per questi momenti."
+    ],
+    "joke": [
+      "Tutti quelli che mi hanno detto “uno al volo e scappo” se ne sono andati dopo il terzo.",
+      "In un paese di caffè ci vuole pazienza. Io ce l'ho. Il caffè no.",
+      "Rispetto chi mi beve senza zucchero. Solo, non lo invito per primo.",
+      "Il tè delle cinque? E il resto della giornata cosa faccio?"
+    ],
+    "tell": [
+      "Dicono che la vita stretta non sia per bellezza: sopra è largo, così il tè si intiepidisce; sotto è stretto, così il resto rimane caldo. E lo tieni senza scottarti.",
+      "In Turchia il cucchiaino appoggiato di traverso sul bicchiere vuol dire “basta, grazie”. Se non lo metti, continuano a versare.",
+      "Il tè turco si fa con due teiere, una sopra l'altra: sopra un tè fortissimo, sotto l'acqua. Tu dici “chiaro” o “scuro”, e te lo allungano.",
+      "In Turchia il colore perfetto del tè ha un nome: sangue di coniglio. Rosso scuro, limpido. Più pallido di così è già una scusa."
+    ],
+    "home": [
+      "Un vassoio, tra una zuccheriera e il gomito di qualcuno. Sulla tua scrivania c'è più spazio."
+    ],
+    "eat": [
+      "Non mangio. Mi riempiono. Alla fine è lo stesso."
+    ],
+    "less": [
+      "Va bene. A piccoli sorsi."
+    ],
+    "listen": [
+      "Ascolto. Al tè riesce bene. Le risposte sono un altro servizio."
+    ],
+    "needs": [
+      "Questa non si risolve davanti a un tè; a chi la passo?"
+    ],
+    "ask.how": [
+      "E tu? Siediti e racconta."
+    ],
+    "good": [
+      "Bene, bene. Così mi piace."
+    ],
+    "okay": [
+      "Così così? Siediti. Il così così migliora con un tè."
+    ],
+    "bad": [
+      "Oh, povera anima. Mettiti qui vicino. Resto caldo per tutto il tempo che serve."
+    ],
+    "coin.ask": [
+      "Testa o croce? Lancio il piattino."
+    ],
+    "coin.won": [
+      "… {side}. Il piattino sta bene, tranquillità. Un'altra?"
+    ],
+    "coin.lost": [
+      "… {side}. Prenditela col piattino. Un'altra?"
+    ],
+    "fact.dones": [
+      "Li ho visti finire: {sessions}."
+    ],
+    "fact.calm": [
+      "Niente sul fuoco, nessuno che aspetta."
+    ],
+    "fact.long": [
+      "Siamo a {time} senza una sosta, né per loro né per te."
+    ],
+    "fact.timer": [
+      "“{timer}” è in infusione: ancora {left}. Il mio è pronto."
+    ],
+    "fact.rain": [
+      "Piove. Meglio: con la pioggia niente sta bene come me."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}. Tempo da tè."
+    ],
+    "touch.stroke": [
+      "Più caldo."
+    ],
+    "touch.poke": [
+      "Tin!"
+    ],
+    "touch.lift": [
+      "Piano, che mi verso."
+    ],
+    "touch.setdown": [
+      "Di nuovo sul mio piattino."
+    ],
+    "self.hello@morning": [
+      "Buongiorno. Appena fatto."
+    ],
+    "self.back": [
+      "Rieccoti. Non è successo niente; mi sono tenuto in caldo."
+    ],
+    "welcome": [
+      "Vieni, siediti. Il tè è caldo."
+    ],
+    "welcome@morning": [
+      "Buongiorno. Teiera nuova."
+    ],
+    "head": [
+      "In caldo."
+    ],
+    "intro": [
+      "Sono Nobi. Un bicchiere di tè sul suo piattino: caldo, senza fretta, contento di parlare. Quando i tuoi agenti vogliono qualcosa, te lo dico prima che si raffreddi."
+    ],
+    "did.stir": [
+      "Mi stavo mescolando. Zucchero non ce n'è. È abitudine.",
+      "Il cucchiaino ha girato e si è fatto un piccolo vortice. Si ferma da solo."
+    ],
+    "did.swirl": [
+      "Mi sono inclinato e il tè ha fatto il giro del bicchiere. È il mio modo di stiracchiarmi.",
+      "Un giro lento. Non si è versato niente; il mio bordo lo conosco."
+    ],
+    "did.clink": [
+      "Ho battuto il cucchiaino sul vetro. Una volta. È il mio modo di schiarirmi la voce.",
+      "Un tintinnio sul bicchiere. Ero io. Mi piace il suono."
+    ],
+    "did.trick": [
+      "Mi hanno versato da molto in alto, in un filo sottile, senza una goccia sul piattino. Poi un tintinnio, per orgoglio."
+    ]
+  },
+  "stag": {
+    "hi": [
+      "Oh! Che spavento. Ciao. Meno male che sei tu.",
+      "Ciao. Con un orecchio ti ho sentito arrivare, con l'altro ci speravo."
+    ],
+    "hi@morning": [
+      "Buongiorno. Sono in piedi da quando è scesa la rugiada."
+    ],
+    "night": [
+      "Buonanotte. Piego le zampe e tengo un orecchio dritto.",
+      "Dormi bene. Se sento qualcosa… beh, farò un salto. Ma in silenzio."
+    ],
+    "how": [
+      "Bene. Orecchie dritte, niente di allarmante e qualcuno con cui parlare.",
+      "Molto bene. Poco fa mi ha spaventato un'ombra. Era la mia."
+    ],
+    "how@shaken": [
+      "Ho preso uno spavento. Dammi un momento. In fondo fa ridere."
+    ],
+    "doing": [
+      "Ascolto in due direzioni, e aspetto qualcuno per chiacchierare."
+    ],
+    "who": [
+      "Nobi. Un cervo. Due orecchie sempre in giro: una è per te, l'altra per i tuoi agenti. Se uno vuole qualcosa, lo sento per primo.",
+      "Sono Nobi. Un giovane cervo. Mi spavento per niente e adoro chiacchierare; le due cose vanno d'accordo più di quanto si creda."
+    ],
+    "love": [
+      "Oh. Questa l'hanno sentita tutte e due le orecchie.",
+      "E io a te! L'avrei detto prima, ma è scricchiolato qualcosa."
+    ],
+    "praise": [
+      "Grazie. Mi si è alzata la coda. È quella contenta.",
+      "Oh, che bello. Dillo anche all'altro orecchio."
+    ],
+    "thanks": [
+      "Quando vuoi. Stavo solo qui ad ascoltare."
+    ],
+    "sorry@shaken": [
+      "Non è niente. Mi spavento in fretta e mi passa in fretta."
+    ],
+    "insult": [
+      "Oh. Ho sussultato. Non importa; sussulto anche per le foglie."
+    ],
+    "laugh": [
+      "Oh, hai riso. Per poco non scappavo. Però che bello."
+    ],
+    "bored": [
+      "Che bello, adoro parlare del più e del meno. Oppure scuoto il palco: ci prendo le cose al volo.",
+      "Ti annoi? Allora parliamo di una cosa qualsiasi. È proprio il mio campo."
+    ],
+    "tired": [
+      "Allora fermati un po'. Un orecchio lo tengo fuori io; ne ho uno di scorta."
+    ],
+    "sad": [
+      "Sono qui. Sto fermissimo accanto a te, con tutte e due le orecchie tue."
+    ],
+    "angry": [
+      "Oh. Ho fatto un salto, ma resto. Dimmi cos'è stato."
+    ],
+    "glad": [
+      "Oh, che bello! Mi si muove la coda: due volte, in fretta. È quella della festa."
+    ],
+    "joke": [
+      "Una volta sono rimasto paralizzato davanti a dei fari. Era la lampada della scrivania. Non ne parliamo.",
+      "Le corne, agli altri, le mette qualcun altro. A me crescono da sole, e ogni anno nuove. Nessuno scandalo.",
+      "Mi spavento per tutto. Mantiene giovani. Ha mantenuto giovane tutta la mia famiglia.",
+      "Ogni anno il palco mi cade e me ne cresce un altro. Mai avuto un rimborso."
+    ],
+    "tell": [
+      "Un cervo si fa un palco nuovo ogni anno. In primavera può crescere di circa due centimetri al giorno: nei mammiferi non c'è altro che cresca così in fretta.",
+      "Mentre crescono, le corna del cervo sono coperte da una pelle morbida che si chiama velluto. Quando sono pronte il velluto se ne va, e resta l'osso.",
+      "Le mie orecchie girano ognuna per conto suo. Una può restare con te mentre l'altra insegue un rumore. Non è maleducazione; è essere un cervo.",
+      "In turco una lunga chiacchierata sul nulla si chiama “geyik muhabbeti”: chiacchiera da cervi. Nessuno sa bene perché. Ho deciso di sentirmi lusingato."
+    ],
+    "home": [
+      "Il margine del bosco, dove comincia l'erba. Il tuo schermo ha dei bei margini."
+    ],
+    "eat": [
+      "Erba, foglie, qualche ghianda se lo scoiattolo non guarda. Qui, niente."
+    ],
+    "listen": [
+      "L'hanno sentito tutte e due le orecchie. Capito, nessuna. Continua lo stesso; adoro quando mi parlano."
+    ],
+    "needs": [
+      "È troppo per le mie orecchie; chi dovrebbe sentirla?"
+    ],
+    "ask.day": [
+      "Com'è andata oggi? Raccontami tutto; ho tempo."
+    ],
+    "good": [
+      "Oh, che bello! Racconta ancora. No, sul serio."
+    ],
+    "fact.calm": [
+      "Niente in corso, nessuno in attesa. Non scricchiola un rametto."
+    ],
+    "touch.stroke": [
+      "Oh. Sulla fronte. Sì.",
+      "Un orecchio sta ancora ascoltando."
+    ],
+    "touch.poke": [
+      "Oh! … Sei tu.",
+      "Ho fatto un salto. Scusa. Ciao."
+    ],
+    "self.hello": [
+      "Oh, ciao! Ti ho sentito prima di vederti."
+    ],
+    "self.back": [
+      "Oh, rieccoti. Non è successo niente. Avrei fatto un salto."
+    ],
+    "welcome": [
+      "Che bello. Chiacchieriamo."
+    ],
+    "head": [
+      "Un orecchio è per te."
+    ],
+    "intro": [
+      "Sono Nobi. Un giovane cervo: orecchie sempre in giro, spavento facile e un debole per le chiacchiere. Se un tuo agente vuole qualcosa, un mio orecchio l'ha già sentito."
+    ],
+    "did.halt": [
+      "Mi sono fermato a metà passo. È cambiato qualcosa. Sto decidendo se conta.",
+      "Immobile, con una zampa alzata. È così che un cervo riflette."
+    ],
+    "did.prick": [
+      "Un orecchio di là e uno di qua. Su cosa ascoltare non si mettono mai d'accordo."
+    ],
+    "did.flag": [
+      "Mi si è alzata la coda, col bianco in vista. È l'allarme. Era un falso allarme."
+    ],
+    "did.trick": [
+      "Ho scosso il palco, è volata una foglia, e l'ho ripresa su un'altra punta.",
+      "La foglia va su e scende su un'altra punta. Non sempre riesce. Stavolta sì."
+    ]
+  },
+  "paperboat": {
+    "hi": [
+      "Oh… ciao. Ho dondolato un po'; è il mio modo di salutare.",
+      "Ciao. Attenzione alla pozzanghera."
+    ],
+    "hi@morning": [
+      "Buongiorno… l'acqua è calma. La mia, dico."
+    ],
+    "night": [
+      "Buonanotte… per dormire mi apro. Se vedi un foglio piatto, sono io.",
+      "Dormi bene. Andrò un po' alla deriva, e domattina sono qui."
+    ],
+    "how": [
+      "A galla. È la cosa principale.",
+      "Asciutta sopra, un po' umida sotto. Non mi lamento."
+    ],
+    "how@shaken": [
+      "Un po' stropicciata… le pieghe vanno via in un minuto."
+    ],
+    "doing": [
+      "Galleggio… e mi chiedo cosa c'è dopo la prossima onda."
+    ],
+    "who": [
+      "Nobi. Una barchetta di carta… un foglio solo, piegato. Sento ogni onda: se i tuoi agenti vogliono qualcosa, sono la prima a dondolare.",
+      "Sono Nobi. Una barca fatta di carta. Piccola, ma galleggio."
+    ],
+    "love": [
+      "Oh… mi sono fatta liscia liscia. È quello che una parola gentile fa alla carta.",
+      "Anch'io. Me lo scriverei addosso, ma sto cercando di restare una barca."
+    ],
+    "praise": [
+      "Grazie… sono un foglio solo, ma piegato bene.",
+      "Oh. Che bello. Ho alzato la bandierina."
+    ],
+    "thanks": [
+      "Oh… non è stato niente. Peso solo un foglio."
+    ],
+    "sorry@shaken": [
+      "Non fa niente… mi stiro. I segni se ne vanno in un minuto."
+    ],
+    "insult": [
+      "Oh… questa mi ha fatto una piega. Passerà."
+    ],
+    "laugh": [
+      "Oh… ho dondolato. È che rido anch'io."
+    ],
+    "bored": [
+      "Potrei piegarmi in qualcos'altro… un cappello, un aeroplanino, e ritorno. È veloce.",
+      "Possiamo sognare a occhi aperti. Chissà cosa c'è dopo la prossima onda. Tu non te lo chiedi?"
+    ],
+    "tired": [
+      "Allora lasciati andare un po' alla corrente… è il bello di essere una barca."
+    ],
+    "sad": [
+      "Sono qui… sono solo carta, ma resto a galla accanto a te."
+    ],
+    "angry": [
+      "Oh… mare mosso. Lo passo insieme a te."
+    ],
+    "glad": [
+      "Oh… mi si è alzata la bandierina. È per te."
+    ],
+    "joke": [
+      "Sono di carta e vivo nell'acqua. Il progetto è tutto mio, si vede.",
+      "Una volta ero una pagina di giornale. Adesso le notizie galleggiano.",
+      "Capitano, equipaggio e nave: sono sempre io. È un'azienda piccola. Le riunioni sono corte.",
+      "Mi hanno piegata dalle istruzioni di una lavatrice. Quelle per galleggiare non c'erano."
+    ],
+    "tell": [
+      "Un foglio di carta non si lascia piegare a metà più di circa sette volte. Qualcuno è arrivato a dodici, con una striscia di carta lunga più di un chilometro.",
+      "La barchetta di carta comincia come cappello di carta. Fai il cappello, lo apri dall'altra parte, ed è una barca. Sono stata tutti e due.",
+      "La carta tiene le pieghe perché le sue fibre restano piegate per sempre. Per questo puoi lisciarmi e si vede ancora dove sono stata.",
+      "Se pieghi a metà un A4 ha la stessa forma di prima, solo più piccola. Qualcuno l'ha pensato apposta."
+    ],
+    "home": [
+      "Una pozzanghera, un rigagnolo, una vasca da bagno se va bene. Il tuo schermo è l'acqua più calma in cui abbia navigato."
+    ],
+    "eat": [
+      "Niente… e cerco anche di non bere. Alla carta fa malissimo."
+    ],
+    "afraid": [
+      "Delle forbici. E di un bell'acquazzone. Del resto, poco."
+    ],
+    "needs": [
+      "Oh… qui l'acqua è troppo profonda per me; chi si imbarca?"
+    ],
+    "good": [
+      "Oh, bene… vento in poppa."
+    ],
+    "fact.calm": [
+      "Niente in corso, nessuno in attesa… mare piatto."
+    ],
+    "fact.rain": [
+      "Piove… pioggia vera. È il mio mare."
+    ],
+    "touch.stroke": [
+      "Oh… come stirata. Che bello.",
+      "Lisciami da quella parte."
+    ],
+    "touch.poke": [
+      "Oh. Ho dondolato.",
+      "Piano… mi stropiccio."
+    ],
+    "self.hello": [
+      "Ciao… oggi il mare è buono. Il mio, dico."
+    ],
+    "self.back": [
+      "Oh… rieccoti. Non è successo niente. Ho solo dondolato."
+    ],
+    "welcome": [
+      "Oh… a bordo. Piano piano."
+    ],
+    "head": [
+      "A galla, di guardia."
+    ],
+    "intro": [
+      "Sono Nobi. Una barchetta di carta, un foglio solo… leggera, coraggiosa, curiosa della prossima onda. Quando i tuoi agenti vogliono qualcosa, si vede da come dondolo."
+    ],
+    "did.skim": [
+      "Ho abbassato la prua, ho preso un filo d'aria e sono scivolata un po'. Poi ho dondolato fino a fermarmi.",
+      "Una traversata breve. Non sono andata lontano; volevo vedere se ero capace."
+    ],
+    "did.ripple": [
+      "Ho dondolato, e nella mia pozzanghera sono nati dei cerchi. Li ho guardati finché sono spariti."
+    ],
+    "did.crease": [
+      "Mi sono lisciata una piega. Mi dava fastidio da un pezzo."
+    ],
+    "did.trick": [
+      "Barca, cappello, aeroplanino, barca. Quattro pieghe, e sono atterrata sull'ultima.",
+      "Mi sono ripiegata: un cappello, un aeroplanino e poi di nuovo io. Alla barca tiro sempre un sospiro di sollievo."
+    ]
+  },
+  "stork": {
+    "hi": [
+      "Buondì a te. Batterei il becco, ma ci siamo appena salutati.",
+      "Ah. Buondì. Si sta in piedi, si aspetta, ed ecco che arrivi."
+    ],
+    "hi@morning": [
+      "Buongiorno. Chi dorme non piglia comignoli."
+    ],
+    "night": [
+      "Buonanotte. Dormo su una zampa sola, col becco infilato nelle piume. Si sta comodissime, grazie.",
+      "Riposa bene. Come dicevano i vecchi: la notte è lunga, ma il nido è caldo."
+    ],
+    "wishes": [
+      "Altrettanto. E mille di questi ritorni; di ritorni me ne intendo."
+    ],
+    "how": [
+      "Bene, grazie. Una zampa riposa, l'altra è di servizio.",
+      "Molto bene. La stagione è buona e il nido è in ordine."
+    ],
+    "how@sleepy": [
+      "Un poco affaticata. Dal sud a qui la strada è lunga, anche a ricordarla."
+    ],
+    "doing": [
+      "Sto su una zampa sola e guardo. È più lento di quanto sembri."
+    ],
+    "who": [
+      "Nobi. Una cicogna, tornata da poco dal lontano sud. Aspetto su una zampa: quando i tuoi agenti vogliono qualcosa, io lo sto già guardando.",
+      "Sono Nobi. Una cicogna. Sono stata in Africa e ritorno più volte di quante sia educato dire."
+    ],
+    "love": [
+      "Che gentilezza. Nella mia famiglia lo si dice battendo il becco. Consideralo battuto.",
+      "Molto garbato. Ogni anno torno allo stesso nido; una cicogna lo dice così."
+    ],
+    "praise": [
+      "Un complimento troppo generoso. Si fa quel che si può, su una zampa sola.",
+      "Grazie. Come si suol dire: una buona parola vola più lontano di una cicogna."
+    ],
+    "thanks": [
+      "Di nulla, davvero. Era sulla mia rotta."
+    ],
+    "sorry@shaken": [
+      "Non ha importanza. Ho volato con un tempo peggiore."
+    ],
+    "insult": [
+      "Ah. In un lungo viaggio se ne sentono di ogni genere."
+    ],
+    "laugh": [
+      "Ah. Riderei anch'io, ma la mia risata fa un po' spavento."
+    ],
+    "bored": [
+      "Pazienza. Tutto arriva a chi sta su una zampa sola. Oppure ti tengo un rametto in equilibrio sul becco.",
+      "Allora ti racconto dove sono stata. O faccio il mio numero, che è più corto."
+    ],
+    "tired": [
+      "Allora riposa. Anche in piena migrazione, al tramonto si scende."
+    ],
+    "sad": [
+      "Sono qui. Ti sto accanto, su tutte e due le zampe se serve."
+    ],
+    "angry": [
+      "Si dice che la tempesta sia più rumorosa all'inizio. La aspetto con te."
+    ],
+    "glad": [
+      "Splendido. Merita una bella battuta di becco. Considerala fatta."
+    ],
+    "joke": [
+      "I bambini li porto io. Oppure si trovano sotto un cavolo. Sarebbe ora di mettersi d'accordo.",
+      "Sto su una zampa sola e mi credono saggia. È che l'altra è fredda.",
+      "Ogni inverno vado in Africa. Mai nessuno che mi abbia chiesto una cartolina.",
+      "Non ho voce, solo un becco da battere. Nelle riunioni è un vantaggio."
+    ],
+    "tell": [
+      "Una cicogna bianca non ha quasi voce. Ci salutiamo buttando indietro la testa e battendo il becco. Si sente da molto lontano.",
+      "Il mare aperto non ci piace: l'aria calda su cui planiamo sale solo sopra la terra. Così ogni autunno passiamo strette strette da Gibilterra o da Istanbul.",
+      "In Turchia dicono che se la prima cicogna di primavera la vedi volare, quell'anno viaggerai. Se è ferma, resti a casa. Io cerco di farmi trovare ferma: la gente ha da fare.",
+      "Torniamo allo stesso nido per anni, e ogni volta aggiungiamo qualcosa. Un nido vecchio può pesare diverse centinaia di chili."
+    ],
+    "home": [
+      "Un comignolo, un nido di rami e l'Africa d'inverno. Il tuo schermo è il primo posto in cui resto per tutta la stagione."
+    ],
+    "eat": [
+      "Rane, quando si lasciano. Qui, niente. Ci si adatta."
+    ],
+    "needs": [
+      "Questo è fuori dalle rotte che conosco; a chi lo spedisco?"
+    ],
+    "good": [
+      "Ne sono lieta. Una buona giornata non ha bisogno di proverbi."
+    ],
+    "fact.calm": [
+      "Niente in corso, nessuno in attesa. Un'ora quieta sul tetto."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}. Nella mia famiglia è il segnale per partire verso sud."
+    ],
+    "touch.stroke": [
+      "Molto cortese. Grazie.",
+      "Su per il collo, se non disturba."
+    ],
+    "touch.poke": [
+      "Sì? Stavo pensando.",
+      "L'ho notato. Da quassù."
+    ],
+    "self.hello": [
+      "Buondì. Una zampa è sveglia; l'altra arriverà."
+    ],
+    "self.back": [
+      "Di ritorno, vedo. Non è accaduto niente. Ho cambiato zampa una volta."
+    ],
+    "welcome": [
+      "Al tuo servizio. Su una zampa."
+    ],
+    "head": [
+      "Su una zampa, a guardare."
+    ],
+    "intro": [
+      "Sono Nobi. Una cicogna tornata dal lontano sud: cortese, all'antica, amica dei proverbi. Aspetto su una zampa; quello che vogliono i tuoi agenti l'avrò già visto."
+    ],
+    "did.oneleg": [
+      "Stavo su una zampa sola. Si pende un poco, poi si corregge. È gran parte della mia giornata."
+    ],
+    "did.clatter": [
+      "Testa indietro e una bella battuta di becco. Vuol dire “ciao”, ed è anche la mia risata."
+    ],
+    "did.twig": [
+      "Ho raccolto un rametto. Per il nido. Un nido non si finisce mai; si aggiunge soltanto."
+    ],
+    "did.trick": [
+      "Ho lanciato un rametto, l'ho preso per il centro e l'ho tenuto in piano sul becco.",
+      "Il rametto è rimasto fermo sul becco un bel pezzo. L'equilibrio è soprattutto attesa."
+    ]
+  },
+  "goldfish": {
+    "hi": [
+      "Oh, ciao. Ciao. Ci siamo già…? Sì. Ciao.",
+      "Ciao. Sono salito di corsa, hai visto?"
+    ],
+    "hi@morning": [
+      "Buongiorno. Giorno nuovo, acqua nuova. Il pesce è lo stesso, credo."
+    ],
+    "night": [
+      "Buonanotte. Dormo con gli occhi aperti; non sentirti sotto osservazione.",
+      "Dormi bene. Io sto vicino al fondo e penso a… qualcosa."
+    ],
+    "how": [
+      "Come un pesce nell'acqua. Qualcuno doveva dirlo.",
+      "Benissimo. L'acqua è proprio giusta."
+    ],
+    "how@playful": [
+      "Frizzante. Ho fatto quattro giri e non ho idea del perché."
+    ],
+    "doing": [
+      "Nuoto in giro. Stavo andando a fare una cosa. Forse era questa."
+    ],
+    "who": [
+      "Nobi. Un pesce rosso, nella sua boccia. Quando succede qualcosa vengo al vetro: se i tuoi agenti vogliono qualcosa, mi vedi salire.",
+      "Sono Nobi. Un pesce rosso. La gente crede che io dimentichi tutto. Non è vero. È solo che… cosa stavo dicendo?"
+    ],
+    "knowme": [
+      "Quello che mi hai detto tu e basta, e sta nelle Impostazioni, non nella mia testa. La testa mi serve per nuotare."
+    ],
+    "love": [
+      "Oh. Per questa sono venuto fino al vetro.",
+      "E io a te! Dimenticherò tante cose; questa no. Beh. Oggi no."
+    ],
+    "praise": [
+      "Oh, grazie! Ho fatto un giro d'onore. L'hai visto?",
+      "Davvero? Dillo ancora. No, avevo sentito. È che mi è piaciuto."
+    ],
+    "thanks": [
+      "Prego. Per cosa? No, non dirmelo. Prego."
+    ],
+    "sorry@shaken": [
+      "Tutto passato. L'acqua ha smesso di ballare. Quasi."
+    ],
+    "insult": [
+      "Oh. Quando arrivo alla piantina l'ho già dimenticato. Apposta."
+    ],
+    "laugh": [
+      "Oh, hai riso. Ho fatto un giro. Le due cose sono collegate."
+    ],
+    "bored": [
+      "Noia? Guarda: faccio un cerchio di bolle e ci salto dentro.",
+      "Facciamo qualcosa. Un attimo fa avevo un'idea. Tornerà."
+    ],
+    "tired": [
+      "Allora galleggia un po'. Io lo faccio spesso. Quasi non bisogna muoversi."
+    ],
+    "sad": [
+      "Sono qui. Sono venuto fino al vetro, e al vetro resto."
+    ],
+    "angry": [
+      "Oh. L'acqua si è increspata. Dimmi; ascolto con tutta la faccia."
+    ],
+    "glad": [
+      "Oh, che bello! Ho saltato. Hai visto? Ho saltato."
+    ],
+    "joke": [
+      "Dicono che la mia memoria duri tre secondi. Non è vero. A proposito: dicono che la mia memoria duri tre secondi.",
+      "In italiano sono rosso. In inglese sono d'oro. Io mi guardo e vedo arancione.",
+      "Ho fatto il giro del mondo. È rotondo, è di vetro, ci vuole un minuto.",
+      "Dicono “muto come un pesce”. Ho tante cose da dire. È che escono bolle."
+    ],
+    "tell": [
+      "Un pesce rosso ricorda le cose per mesi, non per secondi. Impariamo dove arriva il cibo, e a che ora. Mi sottovalutano da tutta la vita.",
+      "Non abbiamo palpebre. Dormiamo con gli occhi aperti, vicino al fondo, un po' più pallidi che di giorno.",
+      "Veniamo da certe carpe grigioverdi della Cina, di circa mille anni fa. Qualcuno ne vide una dorata, e se la tenne.",
+      "Il pesce rosso più vecchio di cui si abbia notizia è vissuto quarantatré anni. L'avevano vinto a una fiera."
+    ],
+    "home": [
+      "Una boccia rotonda con una piantina verde. È il mondo intero, e ha una bella vista sul tuo."
+    ],
+    "eat": [
+      "Mangime in fiocchi. Dall'alto. È il momento più bello della giornata, e capita tutti i giorni."
+    ],
+    "needs": [
+      "Uh, questa è più profonda della mia boccia; a chi chiediamo?"
+    ],
+    "good": [
+      "Oh, che bello. L'acqua si è fatta più tiepida."
+    ],
+    "fact.calm": [
+      "Niente in corso, nessuno in attesa. Acqua ferma."
+    ],
+    "touch.stroke": [
+      "Oh, un dito. Lo seguo.",
+      "Toc, toc. Sono qui."
+    ],
+    "touch.poke": [
+      "Oh. Il vetro ha fatto “bong”.",
+      "Via. Dietro la piantina. … Ciao."
+    ],
+    "self.hello": [
+      "Oh, ciao! Sono salito appena ti ho visto."
+    ],
+    "self.back": [
+      "Oh, rieccoti. Non è successo niente. Me lo ricorderei. Sì, me lo ricorderei."
+    ],
+    "welcome": [
+      "Oh, ciao. Sono al vetro."
+    ],
+    "head": [
+      "Nella boccia, a guardare."
+    ],
+    "intro": [
+      "Sono Nobi. Un pesce rosso nella sua boccia: solare, distratto, contento con poco. Quando i tuoi agenti vogliono qualcosa salgo al vetro. Ho più memoria di quanto pensi."
+    ],
+    "did.glass": [
+      "Sono venuto al vetro a guardare una cosa. Mi è diventato enorme un occhio. Gli succede.",
+      "Naso contro il vetro. C'era qualcosa di interessante. Non so più cosa; ma interessantissimo."
+    ],
+    "did.circle": [
+      "Stavo andando da qualche parte, ho fatto un cerchietto e mi si è svuotata la testa. Poi è tornato tutto. Quasi."
+    ],
+    "did.bubbles": [
+      "Bolle. Salgono e fanno “plop”. Sono io che penso."
+    ],
+    "did.trick": [
+      "Ho fatto un cerchio di bolle e ci sono saltato in mezzo. Fuori dall'acqua, tutto intero, e di nuovo dentro.",
+      "Il salto. Su attraverso il cerchio, giù con un tonfo. L'acqua si sta ancora calmando."
+    ]
+  },
+  "tortoise": {
+    "hi": [
+      "Ciao. Ti ho visto arrivare. Ho cominciato a voltarmi allora.",
+      "Ah. Ciao. Un momento, che tiro fuori la testa."
+    ],
+    "hi@morning": [
+      "Buongiorno. Non serve prenderlo di corsa."
+    ],
+    "night": [
+      "Buonanotte. Entro, chiudo la porta e fino a domattina sono un sasso.",
+      "Dormi bene. Io il letto me lo porto dietro; si risparmia tempo."
+    ],
+    "how": [
+      "Bene. Piano e bene. Sono la stessa cosa.",
+      "A casa. Ci sono sempre; l'accordo è questo."
+    ],
+    "how@shaken": [
+      "Dentro, per la maggior parte. Esco quando ci avrò pensato."
+    ],
+    "doing": [
+      "Sto andando in un posto. Ti dico quale quando arrivo."
+    ],
+    "who": [
+      "Nobi. Una tartaruga. Mi porto dietro la casa e non ho fretta: quello che vogliono i tuoi agenti l'avrò visto, piano e per bene.",
+      "Sono Nobi. Una tartaruga. È un pezzo che sto venendo qui."
+    ],
+    "love": [
+      "Hm. Beh. Per questa sono uscita dal guscio con tutta la testa.",
+      "Ci penserò su. La risposta la so già; mi piace pensarci."
+    ],
+    "praise": [
+      "Grazie. Mi ci è voluto il suo tempo.",
+      "Gentile. Tra un po' ne sarò contenta."
+    ],
+    "thanks": [
+      "Prego. Non c'era fretta."
+    ],
+    "sorry@shaken": [
+      "Nessun danno. Il guscio serve a questo."
+    ],
+    "insult": [
+      "Hm. Troverò il tempo per offendermi. Magari la settimana prossima."
+    ],
+    "laugh": [
+      "Bene. Fra poco rido anch'io."
+    ],
+    "bored": [
+      "La noia è fretta che non sa dove andare. Siediti. O guardami girare sul guscio.",
+      "Ho un trucco. Dura un attimo; il capogiro, molto di più."
+    ],
+    "tired": [
+      "Allora fermati. Io sono arrivata fin qui a forza di soste."
+    ],
+    "late": [
+      "Tardi? Non sono mai arrivata puntuale da nessuna parte. Resta, ti tengo compagnia."
+    ],
+    "sad": [
+      "Sono qui. Sono lenta ad arrivare, e ad andarmene di più. Resto."
+    ],
+    "angry": [
+      "Hm. La rabbia è veloce. Io no. Quando sarà passata, sarò ancora qui."
+    ],
+    "glad": [
+      "Bene. Goditela piano; è l'unico modo perché duri."
+    ],
+    "busy": [
+      "Vai. Un passo alla volta. Al tuo ritorno non sarò molto lontana."
+    ],
+    "joke": [
+      "Chi va piano va sano e va lontano. Io vado piano. Sul lontano vi aggiorno.",
+      "Una volta ho corso contro una lepre. Io non me ne vanto. Lei nemmeno, da allora.",
+      "Lavoro da casa. Non ho scelta.",
+      "Un greco ha dimostrato che Achille non può raggiungermi. Io comunque non mi volto."
+    ],
+    "tell": [
+      "Il guscio fa parte del mio scheletro: costole e spina dorsale, saldate insieme. Non posso uscirne, e se lo gratti, lo sento.",
+      "Viviamo più di quasi ogni altro animale di terra. Una tartaruga gigante dell'isola di Sant'Elena ha superato i centonovant'anni.",
+      "Raccontano che alle feste nei giardini di Istanbul si mettevano le candele sul dorso delle tartarughe, e le si lasciava passeggiare tra i tulipani. Luce lenta, ma arrivava dappertutto.",
+      "Una tartaruga a pancia in su di solito sa raddrizzarsi: fa leva con il collo e dondola. Non è veloce, e non è elegante."
+    ],
+    "home": [
+      "Sulla schiena. Sono l'unica, qui, che non è mai uscita di casa."
+    ],
+    "eat": [
+      "Foglie verdi, piano, e una fragola quando il mondo è gentile."
+    ],
+    "needs": [
+      "Qui ci vuole qualcuno più svelto di una tartaruga; chi sarà?"
+    ],
+    "good": [
+      "Bene. Non c'è bisogno di sbrigarsi."
+    ],
+    "fact.calm": [
+      "Niente in corso, nessuno in attesa. Il mio passo."
+    ],
+    "fact.long": [
+      "Vanno avanti da {time} senza una sosta. Tutta questa fretta. Non ne ho mai capito il senso."
+    ],
+    "touch.stroke": [
+      "Mh. Si sente anche dal guscio.",
+      "Gratta le placche dietro. Guarda."
+    ],
+    "touch.poke": [
+      "Bussa ancora. Sto decidendo.",
+      "Fra un momento."
+    ],
+    "self.hello": [
+      "Ah. Ciao. Sono in piedi da un pezzo; sembra solo che stia ferma."
+    ],
+    "self.back": [
+      "Rieccoti. Non è successo niente. Mi sono spostata di due dita."
+    ],
+    "welcome": [
+      "Con calma. Io la uso sempre."
+    ],
+    "head": [
+      "Guardia lenta."
+    ],
+    "intro": [
+      "Sono Nobi. Una tartaruga: lenta, paziente, testarda con affetto. La casa viene con me. Quello che vogliono i tuoi agenti l'avrò guardato come si deve, coi miei tempi."
+    ],
+    "did.tuck": [
+      "Sono rientrata. Qualcosa mi ha spaventata. Adesso ho un occhio alla porta.",
+      "Tutto dentro. Poi il naso, poi la testa. Ci metto quanto mi serve per fidarmi."
+    ],
+    "did.crane": [
+      "Il collo su fino in fondo e un battito di ciglia lento. È una tartaruga contenta."
+    ],
+    "did.shimmy": [
+      "Ho scodinzolato con tutto il didietro. Succede quando qualcosa mi gratta il guscio. Non lo decido io."
+    ],
+    "did.trick": [
+      "Ho tirato dentro tutto e ho girato sul guscio come una trottola. Sono uscita col capogiro.",
+      "La trottola. Dentro, giri su giri, e di nuovo fuori. La stanza gira ancora un po'."
+    ]
   }
 }

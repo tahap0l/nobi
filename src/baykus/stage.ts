@@ -9,6 +9,9 @@
 
 const TAU = Math.PI * 2;
 
+/** What a head turns about against its body, in owl units below the body's middle: its neck. */
+export const NECK_Y = 8;
+
 /** A control point of a closed curve; a third value makes it a sharp corner. */
 export type Pt = readonly [x: number, y: number, sharp?: 1];
 /** x, y of every control point, a corner's twice (the curve then runs through it). */
@@ -269,6 +272,8 @@ export class Stage {
   pointing = 0;
   /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
   own = 0;
+  /** And a second thing only this character can do, −1..1 (`Moves.other`). */
+  other = 0;
   /** How far a hat is pulled over the top of its head, 0..1: a crest lies down under it. */
   hat = 0;
   /**
@@ -281,6 +286,30 @@ export class Stage {
   /** Its breath, −1 out to 1 in, and the foot its weight is on (−1 its left, 1 its right). */
   breath = 0;
   stance = 0;
+  /** What is liquid in it leans this far against its way (rad), and swings to rest: for whoever has some (`Character.sloshes`). */
+  slosh = 0;
+  /** It keeps to itself because its user wants quiet, or types, 0..1; and a fright that is just over it, 0..1. */
+  hush = 0;
+  scare = 0;
+  /** A hand strokes it: how much of that shows, 0..1, and where the hand is across it, −1..1. A joy that has just come over it, 0..1. */
+  pet = 0;
+  petAt = 0;
+  joy = 0;
+  /** How dark it is outside by the hour, 0 by day to 1 at night; and whether these are the long nights round the new year, when lights are hung up. */
+  night = 0;
+  lights = false;
+  /** The hour of the day, 0 to 23. */
+  hour = 12;
+  /**
+   * For one that does not give like the others (`Character.stiff`): how far it is squashed (+) or stretched (−) by a
+   * landing or a start, and how much taller (+) or lower it makes itself, as the others show by their shape.
+   */
+  squash = 0;
+  stretch = 0;
+  /** It is in the air and not by a hop of its own, 0..1: carried, held up, thrown, or on its way in. What lies on the floor under it stays there. */
+  aloft = 0;
+  /** The session's colour, where it has one. */
+  accent: string | null = null;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 

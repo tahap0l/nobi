@@ -114,7 +114,7 @@ test("everybody is offered under one of the two headings, the animals first", ()
   assert.deepEqual(MASCOT_KINDS.map(([kind]) => kind), ["animals", "others"]);
   const [[, animals], [, others]] = MASCOT_KINDS;
   assert.deepEqual([...animals, ...others].sort(), [...THEMES].sort(), "nobody is missing, nobody is there twice");
-  assert.equal(animals.length, 14);
+  assert.equal(animals.length, 18);
   for (const [kind, themes] of MASCOT_KINDS) {
     assert.deepEqual(themes, THEMES.filter((theme) => themes.includes(theme)), `${kind}: in the order of the list`);
   }

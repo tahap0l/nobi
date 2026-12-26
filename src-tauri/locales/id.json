@@ -500,5 +500,11 @@
   "git took too long to make the worktree.": "git terlalu lama membuat worktree.",
   "That worktree isn't there any more.": "Worktree itu sudah tidak ada.",
   "git didn't remove the worktree: {why}": "git tidak menghapus worktree: {why}",
-  "git took too long to remove the worktree.": "git terlalu lama menghapus worktree."
+  "git took too long to remove the worktree.": "git terlalu lama menghapus worktree.",
+  "Tea glass": "Gelas teh",
+  "Stag": "Rusa",
+  "Paper boat": "Perahu kertas",
+  "Stork": "Bangau",
+  "Goldfish": "Ikan koki",
+  "Tortoise": "Kura-kura"
 }

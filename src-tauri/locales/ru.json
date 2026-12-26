@@ -539,5 +539,11 @@
   "git took too long to make the worktree.": "git слишком долго создавал worktree.",
   "That worktree isn't there any more.": "Этого worktree больше нет.",
   "git didn't remove the worktree: {why}": "git не удалил worktree: {why}",
-  "git took too long to remove the worktree.": "git слишком долго удалял worktree."
+  "git took too long to remove the worktree.": "git слишком долго удалял worktree.",
+  "Tea glass": "Стакан чая",
+  "Stag": "Олень",
+  "Paper boat": "Бумажный кораблик",
+  "Stork": "Аист",
+  "Goldfish": "Золотая рыбка",
+  "Tortoise": "Черепаха"
 }

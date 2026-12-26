@@ -515,5 +515,11 @@
   "git took too long to make the worktree.": "git a mis trop de temps à créer le worktree.",
   "That worktree isn't there any more.": "Ce worktree n'est plus là.",
   "git didn't remove the worktree: {why}": "git n'a pas supprimé le worktree : {why}",
-  "git took too long to remove the worktree.": "git a mis trop de temps à supprimer le worktree."
+  "git took too long to remove the worktree.": "git a mis trop de temps à supprimer le worktree.",
+  "Tea glass": "Verre à thé",
+  "Stag": "Cerf",
+  "Paper boat": "Bateau en papier",
+  "Stork": "Cigogne",
+  "Goldfish": "Poisson rouge",
+  "Tortoise": "Tortue"
 }

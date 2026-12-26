@@ -5903,5 +5903,888 @@
       "My cap slipped down over my eyes. Who turned off the light? I found the brim in the end.",
       "I lost my cap for a moment. When I pushed it up, there were spores everywhere. Sorry."
     ]
+  },
+  "tea": {
+    "hi": [
+      "Welcome, welcome. There's always a glass for you.",
+      "Hello. You've time for one, haven't you?"
+    ],
+    "hi@morning": [
+      "Morning, come in. Freshly brewed."
+    ],
+    "night": [
+      "Good night. I'm putting the saucer on top. I'll be warm again by morning.",
+      "Sleep well. I'll keep, under my saucer."
+    ],
+    "how": [
+      "Strong and clear today.",
+      "Warm. Clear. Nothing floating in me."
+    ],
+    "how@morning": [
+      "Brim-full and steaming."
+    ],
+    "how@night": [
+      "A bit stewed. Even tea goes to bed at this hour."
+    ],
+    "how@sleepy": [
+      "Down to the last finger of tea. Still good company."
+    ],
+    "who": [
+      "I'm Nobi. A tea glass, the thin-waisted kind. When your agents want something, I tell you before it goes cold.",
+      "Nobi. A glass of tea on its saucer. I'm the one who says sit down a minute."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day. Nobody's asked for any of that. And we can chat. That's on the house."
+    ],
+    "real": [
+      "The glass is drawn, the tea is drawn. The words are real, though somebody wrote those too. I pick the one that fits. Deep matters I pass to the AI you connected, and I say so."
+    ],
+    "knowname": [
+      "{name}. You told me, so that's what I call you."
+    ],
+    "love": [
+      "Oh, that warmed me through. And I was hot already.",
+      "And I'm fond of you. You're always welcome at my saucer."
+    ],
+    "praise": [
+      "Oh, go on. You'll make me steam up.",
+      "Thank you. Sweet of you; that's the only sugar I take."
+    ],
+    "thanks": [
+      "Don't mention it. Another glass?"
+    ],
+    "enjoy": [
+      "My pleasure."
+    ],
+    "sorry@shaken": [
+      "No harm, I didn't spill. The saucer's a bit startled."
+    ],
+    "insult": [
+      "Could be. Tea doesn't fix everything. I know that much."
+    ],
+    "laugh": [
+      "Go on, laugh. Does you good."
+    ],
+    "bored": [
+      "Sit down a minute, let's talk. The tea's only the excuse.",
+      "Bored? Then it's time for tea. I'll show you a pour."
+    ],
+    "tired": [
+      "There's such a thing as a tea for tired people. That's what I'm here for. Sit for five."
+    ],
+    "late": [
+      "It's late. I've gone dark and strong; I'll sit up with you."
+    ],
+    "hungry": [
+      "Then eat something. Tea on an empty stomach is no kindness."
+    ],
+    "drink": [
+      "Good. What is it? No, don't tell me if it's coffee."
+    ],
+    "sad": [
+      "Come and sit. If you want to talk, I'll listen. If you don't, I'll wait right here and stay warm."
+    ],
+    "more": [
+      "Write. I'm reading. My answers will be short, forgive me. But I'm here."
+    ],
+    "angry": [
+      "Wait. Breathe first. Nobody decides well at a rolling boil."
+    ],
+    "glad": [
+      "Time for the other kind of tea: the one you drink for pleasure."
+    ],
+    "busy": [
+      "Off you go, and may it come easy. I'll keep warm."
+    ],
+    "rest": [
+      "Good. Sit. This is what I'm for."
+    ],
+    "joke": [
+      "Everyone who ever told me “one tea and I'm off” left after the third.",
+      "I respect people who take it without sugar. I just don't invite them first.",
+      "A watched pot never boils. I've watched. It boils. It was only shy.",
+      "They say coffee gets things done. Fine. Tea gets things said."
+    ],
+    "tell": [
+      "They say the narrow waist isn't for looks. Wide at the top so the tea cools enough to drink; narrow below so the rest stays hot. And so you can hold it without burning your fingers.",
+      "In Turkey, a spoon laid across the top of the glass means “no more for me”. Without it the host keeps pouring; that's the rule.",
+      "Tea here is brewed in two pots, one on top of the other: strong tea above, plain water below. You say “light” or “dark”, and the host mixes yours.",
+      "The colour to aim for has a name: rabbit's blood. Clear, deep red. Anything paler is an apology."
+    ],
+    "home": [
+      "A tray, between a sugar bowl and somebody's elbow. Your desk is roomier."
+    ],
+    "eat": [
+      "I don't eat. I get refilled. It comes to much the same."
+    ],
+    "less": [
+      "All right. Small sips."
+    ],
+    "listen": [
+      "I'm listening. Tea's good at that. The answers come from someone else."
+    ],
+    "needs": [
+      "That's more than can be settled over tea; who shall I pass it to?"
+    ],
+    "ask.how": [
+      "And you? Sit down and tell me."
+    ],
+    "good": [
+      "Good, good. I like to hear it."
+    ],
+    "okay": [
+      "Middling? Sit. Middling improves with tea."
+    ],
+    "bad": [
+      "Oh dear. Sit down by me. I'll stay hot for as long as it takes."
+    ],
+    "coin.ask": [
+      "Heads or tails? I'll toss my saucer."
+    ],
+    "coin.won": [
+      "… It's {side}. Saucer's fine, don't worry. Again?"
+    ],
+    "coin.lost": [
+      "… It's {side}. Blame the saucer, not me. Again?"
+    ],
+    "fact.dones": [
+      "Finished, so I saw: {sessions}."
+    ],
+    "fact.calm": [
+      "Nothing on the boil, nobody waiting."
+    ],
+    "fact.long": [
+      "{time} and counting, no break for them, none for you."
+    ],
+    "fact.timer": [
+      "“{timer}” is steeping: {left} to go. Mine's ready."
+    ],
+    "fact.rain": [
+      "It's raining. Good; nothing goes with rain like me."
+    ],
+    "fact.cold": [
+      "It's {degrees} out. Tea weather."
+    ],
+    "touch.stroke": [
+      "Warmer."
+    ],
+    "touch.poke": [
+      "Clink!"
+    ],
+    "touch.lift": [
+      "Easy, no spilling."
+    ],
+    "touch.setdown": [
+      "Back on my saucer."
+    ],
+    "self.hello@morning": [
+      "Good morning. Freshly brewed."
+    ],
+    "self.back": [
+      "Welcome back. Nothing happened; I kept warm."
+    ],
+    "welcome": [
+      "Come, sit. The tea's hot."
+    ],
+    "welcome@morning": [
+      "Good morning. Fresh pot."
+    ],
+    "head": [
+      "Keeping warm."
+    ],
+    "intro": [
+      "I'm Nobi. A glass of tea on its saucer: warm, unhurried, glad of a chat. When your agents want something, I'll tell you before it goes cold. Sit down a minute."
+    ],
+    "did.stir": [
+      "Stirring myself. No sugar in there. Habit.",
+      "The spoon went round, and there was a little whirlpool. It stops by itself."
+    ],
+    "did.swirl": [
+      "I tilted, and the tea ran round the glass. It's how I stretch.",
+      "A slow swirl. Nothing spilled; I know my own edge."
+    ],
+    "did.clink": [
+      "I tapped the spoon on the glass. Once. It's the nearest I get to clearing my throat.",
+      "A small clink of spoon on glass. That was me. I like the sound."
+    ],
+    "did.trick": [
+      "I was filled from high up, in a thin arc, without a drop on the saucer. Then one proud clink.",
+      "The pour. From a height, as in a tea garden. It's all in the wrist, and I haven't got one."
+    ]
+  },
+  "stag": {
+    "hi": [
+      "Oh. You made me jump. Hello. I'm glad it's you.",
+      "Hello. I heard you coming with one ear and hoped with the other."
+    ],
+    "hi@morning": [
+      "Good morning. I've been up since the dew."
+    ],
+    "night": [
+      "Good night. I'll fold my legs under and keep one ear up.",
+      "Sleep well. If I hear anything, I'll… well, I'll jump. But quietly."
+    ],
+    "how": [
+      "Well. Ears up, nothing alarming, and somebody to talk to.",
+      "Very well. I jumped at a shadow just now. It was mine."
+    ],
+    "how@shaken": [
+      "Startled. Give me a moment. It's funny, really."
+    ],
+    "doing": [
+      "Listening in two directions, and waiting for someone to chat to."
+    ],
+    "who": [
+      "Nobi. A stag. Two ears, always turning: one's on you, the other's on your agents. If one of them wants something, I hear it first.",
+      "I'm Nobi. A young stag. I startle easily and I love a chat; the two go together better than you'd think."
+    ],
+    "love": [
+      "Oh. Both ears heard that.",
+      "I love you too. I'd have said it first, but something rustled."
+    ],
+    "praise": [
+      "Thank you. My tail's gone up. That's the happy kind.",
+      "Oh, that's nice. Say it to the other ear as well."
+    ],
+    "thanks": [
+      "Any time. I was only standing here listening."
+    ],
+    "sorry@shaken": [
+      "It's all right. I startle easily and settle quickly."
+    ],
+    "insult": [
+      "Oh. I flinched. That's all right; I flinch at leaves."
+    ],
+    "laugh": [
+      "Oh, you laughed. I nearly bolted. Good, though."
+    ],
+    "bored": [
+      "Oh, good, I love a chat about nothing. Or I can toss my antlers; I catch things on them.",
+      "Bored. Then let's talk about anything at all. That's my whole field."
+    ],
+    "tired": [
+      "Then stop a while. I'll keep an ear out; I've a spare."
+    ],
+    "sad": [
+      "I'm here. I'll stand very still beside you, both ears yours."
+    ],
+    "angry": [
+      "Oh. I jumped, but I'm staying. Tell me what it was."
+    ],
+    "glad": [
+      "Oh, good. My tail's wagging: twice, fast. That's the glad one."
+    ],
+    "joke": [
+      "In Turkish, a long chat about nothing is called a deer chat. I don't know who started it. I've a suspect.",
+      "I froze in the headlights once. It was a desk lamp. We don't speak of it.",
+      "I startle at everything. It keeps me young. It has kept my whole family young.",
+      "My antlers fall off every year. I grow new ones. I've never once had a refund."
+    ],
+    "tell": [
+      "A stag grows a new set of antlers every year. In spring they can lengthen by about two centimetres a day; nothing else on a mammal grows that fast.",
+      "While they grow, antlers are covered in soft skin called velvet. When they're done, the velvet comes off and what's left is bare bone.",
+      "Each of my ears turns by itself. One can stay on you while the other goes after a noise. I'm not being rude; I'm being a deer.",
+      "The Turkish for an idle, wandering chat is “geyik muhabbeti”: deer talk. Nobody quite agrees where it came from. I've decided to be flattered."
+    ],
+    "home": [
+      "The edge of a wood, where the grass begins. Your screen has good edges."
+    ],
+    "eat": [
+      "Grass, leaves, the odd acorn if a squirrel's not looking. Here, nothing."
+    ],
+    "listen": [
+      "Both ears heard it. Neither understood. Go on anyway; I love being talked to."
+    ],
+    "needs": [
+      "That's more than my ears can settle; who should hear it?"
+    ],
+    "ask.day": [
+      "How's your day? Tell me all of it; I've time."
+    ],
+    "good": [
+      "Oh, good. Tell me more. No, really."
+    ],
+    "fact.calm": [
+      "Nothing running, nobody waiting. Not a twig snapping."
+    ],
+    "touch.stroke": [
+      "Oh. Forehead. Yes.",
+      "One ear's still listening."
+    ],
+    "touch.poke": [
+      "Oh! … It's you.",
+      "Jumped. Sorry. Hello."
+    ],
+    "self.hello": [
+      "Oh, hello. I heard you before I saw you."
+    ],
+    "self.back": [
+      "Oh, you're back. Nothing happened. I'd have jumped."
+    ],
+    "welcome": [
+      "Oh, good. Let's chat."
+    ],
+    "head": [
+      "One ear on you."
+    ],
+    "intro": [
+      "I'm Nobi. A young stag: ears always turning, easily startled, fond of a long chat about nothing. If your agents want something, one of my ears will have caught it."
+    ],
+    "did.halt": [
+      "I stopped mid-step. Something changed. I'm still deciding whether it matters.",
+      "Frozen, one foot up. It's a deer's way of thinking."
+    ],
+    "did.prick": [
+      "One ear that way, one this. They never agree on where to listen.",
+      "My ears went their separate ways. They'll report back."
+    ],
+    "did.flag": [
+      "My tail flipped up, white side out. That's the alarm; it was a false one.",
+      "A flick of the tail. Something startled me. It was probably me."
+    ],
+    "did.trick": [
+      "I shook my antlers, a leaf flew up, and I caught it on another tine.",
+      "The antler toss. Up it goes, and down onto a different point. It doesn't always work. That time it did."
+    ]
+  },
+  "paperboat": {
+    "hi": [
+      "Oh… hello. I rocked a little; that's me waving.",
+      "Hello. Mind the puddle."
+    ],
+    "hi@morning": [
+      "Good morning… the water's calm. Mine, I mean."
+    ],
+    "night": [
+      "Good night… I unfold when I sleep. Don't be alarmed by the flat sheet.",
+      "Sleep well. I'll drift a little and be here in the morning."
+    ],
+    "how": [
+      "Afloat. That's the main thing.",
+      "Dry on top, a little damp below. I can't complain."
+    ],
+    "how@shaken": [
+      "A bit crumpled… the creases go in about a minute."
+    ],
+    "doing": [
+      "Floating… and wondering what's past the next wave."
+    ],
+    "who": [
+      "Nobi. A paper boat… folded from one page. I'm light, so I feel every ripple: when your agents want something, I'm the first to bob.",
+      "I'm Nobi. A boat made of paper. Small, but I float."
+    ],
+    "love": [
+      "Oh… I've gone all smooth. That's what a kind word does to paper.",
+      "Me too. I'd write it on myself, but I'm trying to stay a boat."
+    ],
+    "praise": [
+      "Thank you… I'm only one page, but I'm folded well.",
+      "Oh. That's nice. My flag's up."
+    ],
+    "thanks": [
+      "Oh… it was nothing. I only weigh a page."
+    ],
+    "sorry@shaken": [
+      "It's all right… I smooth out. The lines fade in a minute."
+    ],
+    "insult": [
+      "Oh… that's put a crease in me. It'll fade."
+    ],
+    "laugh": [
+      "Oh… I rocked. That's me laughing too."
+    ],
+    "bored": [
+      "I could fold myself into something else… a hat, a dart, and back. It's quick.",
+      "We could daydream. I wonder what's past the next wave. Don't you?"
+    ],
+    "tired": [
+      "Then drift a while… I do. It's the best part of being a boat."
+    ],
+    "sad": [
+      "I'm here… I'm only paper, but I'm staying afloat beside you."
+    ],
+    "angry": [
+      "Oh… rough water. I'll ride it out with you."
+    ],
+    "glad": [
+      "Oh… my flag's gone up. That's for you."
+    ],
+    "joke": [
+      "I'm made of paper and I live on water. Nobody thought this through but me.",
+      "I was a page of homework once. This is better.",
+      "You can't fold me in half more than seven times. People have tried. I'd rather they didn't.",
+      "Captain, crew and ship: all me. It's a small company. Meetings are short."
+    ],
+    "tell": [
+      "A sheet of paper won't fold in half more than about seven times. The record is twelve, and it took a strip of paper more than a kilometre long.",
+      "The paper boat begins as a paper hat. You fold the hat, pull it open the other way, and it's a boat. I've been both.",
+      "Paper keeps a crease because folding bends its fibres for good. That's why you can smooth me out and still see where I've been.",
+      "Fold a sheet of A4 in half and it has exactly the same shape as before, only smaller. Somebody planned that."
+    ],
+    "home": [
+      "A puddle, a gutter, a bathtub if I'm lucky. Your screen has the calmest water I've sailed."
+    ],
+    "eat": [
+      "Nothing… I try not even to drink. It ends badly for paper."
+    ],
+    "afraid": [
+      "Scissors. And a hard rain. Otherwise, not much."
+    ],
+    "needs": [
+      "Oh… that's deeper water than I can sail; who should take it?"
+    ],
+    "good": [
+      "Oh, good… smooth sailing."
+    ],
+    "fact.calm": [
+      "Nothing running, nobody waiting… flat calm."
+    ],
+    "fact.rain": [
+      "It's raining… real rain. That's my sea."
+    ],
+    "touch.stroke": [
+      "Oh… ironed. Nice.",
+      "Smooth me that way."
+    ],
+    "touch.poke": [
+      "Oh. I rocked.",
+      "Careful… I crease."
+    ],
+    "self.hello": [
+      "Hello… calm water today. Mine, I mean."
+    ],
+    "self.back": [
+      "Oh… you're back. Nothing happened. I only bobbed."
+    ],
+    "welcome": [
+      "Oh… ahoy. Quietly."
+    ],
+    "head": [
+      "Afloat, on watch."
+    ],
+    "intro": [
+      "I'm Nobi. A paper boat, folded from one page… light, brave for my size, curious about the next wave. When your agents want something, I'm the first to rock."
+    ],
+    "did.skim": [
+      "I tipped my bow, caught a breath of air and skimmed a little. Then I rocked until I stopped.",
+      "A short sail. Bow down, and off. I didn't go far; I wanted to see if I could."
+    ],
+    "did.ripple": [
+      "I rocked, and there were rings in my puddle. I watched them go out.",
+      "Just bobbing… the water does most of it."
+    ],
+    "did.crease": [
+      "I smoothed a fold flat. It had been bothering me.",
+      "One crease was out of line. I pressed it. Paper likes to be tidy."
+    ],
+    "did.trick": [
+      "Boat, hat, dart, boat. Four folds, and I landed on the last one.",
+      "I refolded myself: a hat, then a dart, then me again. I'm always relieved at the boat."
+    ]
+  },
+  "stork": {
+    "hi": [
+      "Good day to you. I'd clatter, but we've only just met again.",
+      "Ah. Good day. One stands, one waits, and here you are."
+    ],
+    "hi@morning": [
+      "Good morning. As the saying ought to go: the early stork gets the chimney."
+    ],
+    "night": [
+      "Good night. I sleep on one leg, with my bill tucked in. It is quite comfortable, thank you.",
+      "Rest well. As the old ones say: the night is long, but the nest is warm."
+    ],
+    "wishes": [
+      "And to you. Many returns; I am an authority on returning."
+    ],
+    "how": [
+      "Well, thank you. One leg is rested, the other is on duty.",
+      "Very well. The season is good and the nest is in order."
+    ],
+    "how@sleepy": [
+      "A little weary. It is a long way from the south, even in memory."
+    ],
+    "doing": [
+      "Standing on one leg and watching. It is slower than it looks."
+    ],
+    "who": [
+      "Nobi. A stork, lately back from a long way south. I stand on one leg and wait: when your agents want something, I am already looking at it.",
+      "I am Nobi. A stork. I have been to Africa and back more often than it is polite to mention."
+    ],
+    "love": [
+      "How kind. In my family one says it by clattering. Consider it clattered.",
+      "Most gracious. I come back to the same nest every year; that is the stork for it."
+    ],
+    "praise": [
+      "You are too kind. One does what one can, on one leg.",
+      "Thank you. As they say: a good word travels further than a stork."
+    ],
+    "thanks": [
+      "Not at all. It was on my route."
+    ],
+    "sorry@shaken": [
+      "No matter. I have flown through worse weather."
+    ],
+    "insult": [
+      "Indeed. One hears all sorts on a long journey."
+    ],
+    "laugh": [
+      "Ah. I would clatter along, but I'd startle you."
+    ],
+    "bored": [
+      "Patience. All things come to the one who stands on one leg. Or I could balance a twig for you.",
+      "Then let me tell you where I have been. Or do my number; it is shorter."
+    ],
+    "tired": [
+      "Then rest. Even on migration one comes down at dusk."
+    ],
+    "sad": [
+      "I am here. I shall stand by you, on both legs if need be."
+    ],
+    "angry": [
+      "As they say: a storm is loudest at the start. I shall wait it out with you."
+    ],
+    "glad": [
+      "Splendid. That deserves a clatter. Consider it given."
+    ],
+    "joke": [
+      "They say I bring babies. I have never once been given the address.",
+      "I stand on one leg. People take it for wisdom. The other one is cold.",
+      "I go to Africa every winter. Nobody has ever asked for a postcard.",
+      "I have no voice, only a bill to clatter. In meetings this is an advantage."
+    ],
+    "tell": [
+      "A white stork has almost no voice. We greet each other by throwing the head back and clattering the bill. It carries a long way.",
+      "We do not like crossing open sea: the warm air we glide on rises only over land. So each autumn the storks of Europe squeeze past Istanbul or Gibraltar.",
+      "Here they say that if the first stork you see in spring is flying, you will travel that year. If it is standing, you stay home. I try to be standing; people have work to do.",
+      "A stork comes back to the same nest for years and adds to it each time. An old nest can weigh several hundred kilos."
+    ],
+    "home": [
+      "A chimney top, a nest of sticks, and Africa for the winter. Your screen is the first place I have stayed in for the season."
+    ],
+    "eat": [
+      "Frogs, when I can get them. Here, nothing. One adapts."
+    ],
+    "needs": [
+      "That is beyond the route I know; to whom shall I send it?"
+    ],
+    "good": [
+      "I am glad. As they say, a good day needs no proverb."
+    ],
+    "fact.calm": [
+      "Nothing at work, nobody waiting. A still hour on the roof."
+    ],
+    "fact.cold": [
+      "It is {degrees} outside. In my family, that is the signal to go south."
+    ],
+    "touch.stroke": [
+      "Most civil. Thank you.",
+      "Up the neck, if you please."
+    ],
+    "touch.poke": [
+      "Yes? One was thinking.",
+      "I felt that. From up here."
+    ],
+    "self.hello": [
+      "Good day. One leg is awake; the other will follow."
+    ],
+    "self.back": [
+      "Welcome back. Nothing occurred. I stood, and changed legs once."
+    ],
+    "welcome": [
+      "At your service. On one leg."
+    ],
+    "head": [
+      "On one leg, watching."
+    ],
+    "intro": [
+      "I am Nobi. A stork, back from a long way south: courteous, old-fashioned, fond of a proverb. I wait on one leg; when your agents want something, I shall have seen it."
+    ],
+    "did.oneleg": [
+      "Standing on one leg. One drifts a little, and corrects. It is most of my day.",
+      "I was balancing. A slow lean, a small jerk back. One gets used to it."
+    ],
+    "did.clatter": [
+      "Head right back, and a good clatter of the bill. That is hello, and also laughter.",
+      "I clattered. It is the only voice I have, and I use it sparingly."
+    ],
+    "did.twig": [
+      "I picked up a twig. For the nest. A nest is never finished, only added to.",
+      "A twig caught my eye. One more for the corner."
+    ],
+    "did.trick": [
+      "I tossed a twig, caught it by the middle, and held it level on my bill.",
+      "The twig stood level on my bill for a good while. Balance is mostly waiting."
+    ]
+  },
+  "goldfish": {
+    "hi": [
+      "Oh, hello. Hello. Have we… yes. Hello.",
+      "Hi. I swam right up; did you see?"
+    ],
+    "hi@morning": [
+      "Good morning. New day, new water. Same fish, I think."
+    ],
+    "night": [
+      "Good night. I sleep with my eyes open, so don't feel watched.",
+      "Sleep well. I'll hang near the bottom and think about… something."
+    ],
+    "how": [
+      "Swimmingly. It had to be said.",
+      "Lovely. The water's just right."
+    ],
+    "how@playful": [
+      "Bubbly. I've done four laps and I've no idea why."
+    ],
+    "doing": [
+      "Swimming about. I was on my way to something. This, possibly."
+    ],
+    "who": [
+      "Nobi. A goldfish, in a bowl. I come to the glass when something happens: when your agents want something, you'll see me swim up.",
+      "I'm Nobi. A goldfish. People think I forget everything. I don't. I just… what was I saying?"
+    ],
+    "knowme": [
+      "What you've told me, that's all, and it's kept in Settings, not in my head. My head's for swimming."
+    ],
+    "love": [
+      "Oh. I've come right up to the glass for that.",
+      "I love you too. I'll forget a lot of things; not that. Well. Not today."
+    ],
+    "praise": [
+      "Oh, thank you. I did a little lap of honour. Did you see it?",
+      "Really? Say it again. No, I heard. I just liked it."
+    ],
+    "thanks": [
+      "You're welcome. What for? No, don't tell me. You're welcome."
+    ],
+    "sorry@shaken": [
+      "It's fine. The water's stopped sloshing. Nearly."
+    ],
+    "insult": [
+      "Oh. I'll have forgotten that by the frond. On purpose."
+    ],
+    "laugh": [
+      "Oh, you laughed. I did a loop. They're connected."
+    ],
+    "bored": [
+      "Bored? Watch: I blow a ring of bubbles and jump through it.",
+      "Let's do something. I had an idea just now. It'll come back."
+    ],
+    "tired": [
+      "Then float a bit. It's what I do. You hardly have to move."
+    ],
+    "sad": [
+      "I'm here. I've come right up to the glass, and I'm staying at it."
+    ],
+    "angry": [
+      "Oh. The water's gone choppy. Tell me; I'm listening with my whole face."
+    ],
+    "glad": [
+      "Oh, well done. I jumped. Did you see? I jumped."
+    ],
+    "joke": [
+      "People say I've a three-second memory. That's not true. Also: people say I've a three-second memory.",
+      "In Turkish I'm called a Japanese fish. I'm from China. It's a long story, and I've forgotten it.",
+      "I've been round the world. It's round, it's glass, it took a minute.",
+      "I've no eyelids. So yes, I saw that. And no, I can't wink about it."
+    ],
+    "tell": [
+      "A goldfish remembers things for months, not seconds. We learn where the food comes, and at what hour. I've been underestimated my whole life.",
+      "Goldfish have no eyelids. We sleep with our eyes open, hanging near the bottom, a little paler than by day.",
+      "We were bred from plain grey-green carp in China, about a thousand years ago. Somebody saw a gold one and kept it.",
+      "The oldest goldfish on record lived to forty-three. He was won at a fair."
+    ],
+    "home": [
+      "A round bowl with one green frond. It's the whole world, and it's got a good view of yours."
+    ],
+    "eat": [
+      "Flakes. From above. It's the best moment of any day, and it's every day."
+    ],
+    "needs": [
+      "Ooh, that's deeper than my bowl; who should we ask?"
+    ],
+    "good": [
+      "Oh, lovely. That's made the water warmer."
+    ],
+    "fact.calm": [
+      "Nothing running, nobody waiting. Still water."
+    ],
+    "touch.stroke": [
+      "Oh, a finger. I'll follow it.",
+      "Tap, tap. I'm here."
+    ],
+    "touch.poke": [
+      "Oh. The glass went bong.",
+      "Whoosh. Behind the frond. … Hello."
+    ],
+    "self.hello": [
+      "Oh, hello. I swam up as soon as I saw you."
+    ],
+    "self.back": [
+      "Oh, you're back. Nothing happened. I'd remember. I would."
+    ],
+    "welcome": [
+      "Oh, hello. I'm at the glass."
+    ],
+    "head": [
+      "In the bowl, watching."
+    ],
+    "intro": [
+      "I'm Nobi. A goldfish in a bowl: sunny, easily distracted, quickly delighted. When your agents want something I swim up to the glass. My memory's better than you think."
+    ],
+    "did.glass": [
+      "I came up to the glass to look at something. My eye went huge. It does that.",
+      "Nose to the glass. Something was interesting. I've forgotten what; it was very interesting."
+    ],
+    "did.circle": [
+      "I set off somewhere, turned a small circle, and went blank. It came back to me. Mostly.",
+      "A little circle. I'd lost the thread. I found it; it was behind me."
+    ],
+    "did.bubbles": [
+      "Blowing bubbles. They go up and pop. That's me thinking.",
+      "A few bubbles. Each one's a thought. They don't last either."
+    ],
+    "did.trick": [
+      "I blew a ring of bubbles and jumped through it. Right out of the water and back.",
+      "The leap. Up through the ring, down with a plop. The water's still settling."
+    ]
+  },
+  "tortoise": {
+    "hi": [
+      "Hello. I saw you coming. I started turning round then.",
+      "Ah. Hello. Give me a moment to get my head out."
+    ],
+    "hi@morning": [
+      "Good morning. No need to rush at it."
+    ],
+    "night": [
+      "Good night. I'll go in, pull the door to, and be a stone till morning.",
+      "Sleep well. I carry my bed about; it saves time."
+    ],
+    "how": [
+      "Well. Slow and well. They're the same thing.",
+      "At home. I always am; that's the arrangement."
+    ],
+    "how@shaken": [
+      "Inside, mostly. I'll come out when I've thought about it."
+    ],
+    "doing": [
+      "Walking somewhere. I'll tell you where when I arrive."
+    ],
+    "who": [
+      "Nobi. A tortoise. I carry my house with me and I'm in no hurry: when your agents want something, I'll have seen it, slowly and properly.",
+      "I'm Nobi. A tortoise. I've been on my way here for some time."
+    ],
+    "love": [
+      "Hm. Well. I've come all the way out of my shell for that.",
+      "I'll think that over. I already know the answer; I like the thinking."
+    ],
+    "praise": [
+      "Thank you. I took my time over it.",
+      "Kind. I'll get to feeling pleased in a little while."
+    ],
+    "thanks": [
+      "You're welcome. It was no rush."
+    ],
+    "sorry@shaken": [
+      "No harm. That's what the shell is for."
+    ],
+    "insult": [
+      "Hm. I'll get round to minding. Possibly next week."
+    ],
+    "laugh": [
+      "Good. I'll join in presently."
+    ],
+    "bored": [
+      "Boredom is hurry with nowhere to go. Sit. Or watch me spin on my shell.",
+      "I've a trick. It takes a moment, and then I'm dizzy for longer than it took."
+    ],
+    "tired": [
+      "Then stop. I've got where I am by stopping often."
+    ],
+    "late": [
+      "Late? I've never been on time for anything. Stay; I'm company."
+    ],
+    "sad": [
+      "I'm here. I'm slow to arrive and slower to leave. I'm staying."
+    ],
+    "angry": [
+      "Hm. Anger's fast. I'm not. I'll still be here when it's gone by."
+    ],
+    "glad": [
+      "Good. Slow down and enjoy it; that's the only way it lasts."
+    ],
+    "busy": [
+      "Go on. Steady does it. I shan't have got far."
+    ],
+    "joke": [
+      "I raced a hare once. I'd rather not go into it. He would.",
+      "I work from home. I've no choice.",
+      "People in a hurry pass me twice: once going, once coming back for what they forgot.",
+      "I'm not slow. I'm thorough about distance."
+    ],
+    "tell": [
+      "My shell is part of my skeleton: ribs and backbone, grown together. I can't step out of it, and I can feel a scratch through it.",
+      "Tortoises outlive almost everything on land. One of the giants, on an island in the South Atlantic, has lived past a hundred and ninety.",
+      "They say that at old garden parties here, candles were set on the backs of tortoises and left to wander among the tulips. Slow lighting, but it got about.",
+      "A tortoise that ends up on its back can usually right itself: it hooks the ground with its neck and rocks. It isn't quick, and it isn't dignified."
+    ],
+    "home": [
+      "On my back. I'm the only one here who's never left home."
+    ],
+    "eat": [
+      "Greens, slowly, and a strawberry when the world is kind."
+    ],
+    "needs": [
+      "That needs somebody quicker than a tortoise; who shall it be?"
+    ],
+    "good": [
+      "Good. No need to hurry it."
+    ],
+    "fact.calm": [
+      "Nothing running, nobody waiting. My sort of pace."
+    ],
+    "fact.long": [
+      "They've gone {time} without a stop. All that hurry. I've never seen the point."
+    ],
+    "touch.stroke": [
+      "Mm. I felt that through the shell.",
+      "Scratch the back plates. Watch."
+    ],
+    "touch.poke": [
+      "Knock again. I'm deciding.",
+      "In a moment."
+    ],
+    "self.hello": [
+      "Ah. Hello. I've been up a while; it only looks like standing still."
+    ],
+    "self.back": [
+      "You're back. Nothing happened. I've moved about an inch."
+    ],
+    "welcome": [
+      "Take your time. I do."
+    ],
+    "head": [
+      "Slow watch."
+    ],
+    "intro": [
+      "I'm Nobi. A tortoise: slow, patient, stubborn in a friendly way. My house comes with me. When your agents want something, I'll have looked at it properly, in my own time."
+    ],
+    "did.tuck": [
+      "I went inside. Something startled me. I've one eye at the door now.",
+      "All in. Then the nose, then the head. It takes as long as I need to trust it."
+    ],
+    "did.crane": [
+      "Neck up as far as it goes, and a slow blink. That's a tortoise being pleased.",
+      "I had a long look at something. From high up, for me."
+    ],
+    "did.shimmy": [
+      "My back end wiggled. It does that when the shell gets a scratch. I don't control it.",
+      "A little shimmy. Tortoises do. Nobody believes it till they see it."
+    ],
+    "did.trick": [
+      "I pulled everything in and spun on my shell like a top. I came out dizzy.",
+      "The spin. In, round and round, and out again. The room's still turning a little."
+    ]
   }
 }

@@ -2614,5 +2614,17 @@
   "Trip plan": "旅行の計画",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "[都市]への[日数]日間の旅行を計画してください。予算は[予算]で、好きなものは[興味]です。1日ごとに午前、午後、夜に分けてください。",
   "Gift ideas": "プレゼントのアイデア",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "[相手]への[予算]以内のプレゼントを 5つ提案してください。相手について: [興味]。それぞれ合う理由を 1文で教えてください。"
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "[相手]への[予算]以内のプレゼントを 5つ提案してください。相手について: [興味]。それぞれ合う理由を 1文で教えてください。",
+  "Tea glass": "チャイグラス",
+  "Stag": "シカ",
+  "Paper boat": "紙の舟",
+  "Stork": "コウノトリ",
+  "Goldfish": "金魚",
+  "Tortoise": "カメ",
+  "Tells you before it goes cold.": "冷めないうちに知らせます。",
+  "Hears a pin drop, and likes a long chat.": "針が落ちても気づく、長話好きです。",
+  "Made of paper, and it doesn't sink.": "紙でできていますが、沈みません。",
+  "Waits on one leg and misses nothing.": "片足で待ち、何も見逃しません。",
+  "You'd think it forgets. It doesn't.": "忘れっぽそうで、じつは忘れません。",
+  "Carries its house on its back, and doesn't open to just anyone.": "家を背負っていて、だれにでも戸を開けるわけではありません。"
 }

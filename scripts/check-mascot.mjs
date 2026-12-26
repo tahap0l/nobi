@@ -3,6 +3,7 @@
 //
 //   npm run check:mascot          # all of it, in a good minute
 //   npm run check:mascot -- mouse # only what has that word in its name
+//   NOBI_MASCOT=tea npm run check:mascot   # with another mascot than the owl
 //
 // Starts a dev server and a browser without a window of its own (browser.mjs; NOBI_EDGE names another browser). The page
 // is the app's own; Rust is pretended (IN_PLACE_OF_RUST), and everything it is asked is written down. Nobody waits for
@@ -328,6 +329,7 @@ try {
       },
       /** Its page is up, it has come, and it stands there. */
       async start(chosen = {}) {
+        if (process.env.NOBI_MASCOT) chosen = { mascotTheme: process.env.NOBI_MASCOT, ...chosen };
         await p.open(`/buddy.html?chosen=${encodeURIComponent(JSON.stringify(chosen))}`, "!!window.rust?.there", "the mascot doesn't come up");
         await sleep(1800);
         await run("(rust.asked.length = 0, 1)");
