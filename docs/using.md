@@ -909,8 +909,8 @@ after five minutes; `tool_timeout_sec = 900` under `[mcp_servers.nobi]` in its `
 
 ## The mascot
 
-**There are twenty-two to choose from,** in **Settings → Mascot**: fourteen animals, from the owl and the fox
-to a Kangal dog and a small dragon, and eight that are none, among them a robot, a cloud, a lantern and a bead
+**There are thirty to choose from,** in **Settings → Mascot**: twenty animals, from the owl and the fox
+to a Kangal dog, a stork and a phoenix, and ten that are none, among them a robot, a cloud, a glass of tea and a bead
 against the evil eye. The one you pick sets the colors of Nobi's windows, too. Each has a sound of its own,
 which Nobi makes as it plays.
 

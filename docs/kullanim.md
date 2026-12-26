@@ -918,8 +918,8 @@ ya da [tavan](#kurallar-proje-güveni-ve-tavan) her durumda önce gelir. Codex b
 
 ## Maskot
 
-**Yirmi iki maskottan birini seçersin,** **Ayarlar → Maskot**'ta: on dördü hayvan, baykuştan tilkiye,
-Kangal'dan küçük bir ejderhaya; sekizi değil, robot, bulut, fener ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
+**Otuz maskottan birini seçersin,** **Ayarlar → Maskot**'ta: yirmisi hayvan, baykuştan tilkiye,
+Kangal'dan leyleğe ve Zümrüdüanka'ya; onu değil, robot, bulut, çay bardağı ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
 pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi ürettiği bir sesi vardır.
 
 <p align="center">

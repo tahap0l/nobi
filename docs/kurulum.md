@@ -88,7 +88,7 @@ Cevap verince Nobi, ajanlarına göz kulak olsun mu diye sorar. **Bağla…** te
 
 - **Ajanların**: Claude Code (ayrıntısı aşağıda) ve Nobi'nin bu bilgisayarda bulduğu diğerleri, her birinin yanında
   kendi **Bağla…** düğmesi. Nobi ardından adaya kadar bütün yolu kendisi dener, yalnız bir sorun varsa söz eder.
-- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 22 maskottan biri.
+- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 30 maskottan biri.
 - **Yeni sürüm çıkınca haber ver**: sen açana kadar kapalı.
 
 <p align="center">

@@ -732,8 +732,8 @@ function mascotLineup() {
     tortoise: { mood: "idle" },
   };
   lineup(
-    // Three rows, however many they are.
-    Math.max(7, Math.ceil(Object.keys(poses).length / 3)),
+    // Large enough to be looked at, and no row left half empty.
+    6,
     (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
   );
 }

@@ -40,7 +40,7 @@ da maskotu durur. Ücretsiz ve açık kaynaklıdır, Windows'ta, macOS'ta ve Lin
    başlat; her biri [projenin kendine ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır.
    Biri bittiğini söyleyince ada [bunun doğru olup olmadığını](docs/kullanim.md#bir-turdan-ne-çıktı) söyler: testlerin,
    gerçekten değişen dosyalar ve her biri için geri dönüş.
-3. **Maskotu günün geri kalanında da yanında.** Ona yaz, üstüne bir dosya bırak (fatura, PDF, fotoğraf),
+3. **Maskotu günün geri kalanında da yanında.** Onunla laflayabilirsin; üstüne bir dosya bırak (fatura, PDF, fotoğraf),
    ekranını göster; Windows'ta ve macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin
    ChatGPT'ne, Claude Code'una ya da Codex'ine sorar, istersen bir API anahtarını kullanır.
 
@@ -98,11 +98,13 @@ aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüne
 
 ## Maskotlar
 
-Yirmi iki tane var: baykuştan Kangal'a, robottan kaktüse. Ajanının ne yaptığını ve bir isteğin ne kadar riskli
-olduğunu adada ya da [masaüstünde](docs/kullanim.md#masaüstündeki-maskot) gösterirler.
+Otuz tane var: baykuştan Kangal'a, robottan çay bardağına ve Zümrüdüanka'ya. Ajanının ne yaptığını ve bir isteğin
+ne kadar riskli olduğunu adada ya da [masaüstünde](docs/kullanim.md#masaüstündeki-maskot) gösterirler. “Nasılsın” de
+ya da bir şaka iste; seçtiğin maskot [kendi diliyle cevap verir](docs/kullanim.md#onunla-sohbet): anında, çevrimdışı,
+hesapsız.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="Üç sırada yirmi iki maskot, her biri başka bir ruh hâlinde: alarmdaki şahin, Kangal ve nazar boncuğu, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, dizüstü bilgisayarlı robot, camının ardında uyuyan astronot ve arkasından güneş çıkan bulut aralarında"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="Beş sırada otuz maskot, her biri başka bir ruh hâlinde: alarmdaki şahin, Kangal ve nazar boncuğu, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, dizüstü bilgisayarlı robot, tabağında bir çay bardağı, su birikintisinde bir kâğıt gemi, kavanozunda bir Japon balığı ve Zümrüdüanka aralarında"></picture>
 </p>
 
 ## Gizlilik ve güvenlik

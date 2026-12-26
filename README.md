@@ -41,9 +41,9 @@ things.
    project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. When one says it is done, the island says
    [whether that holds](docs/using.md#what-came-of-a-turn): your tests, the files that really changed, and a way back
    for each.
-3. **Its mascot helps with the rest of the day.** Type to it, drop a file on it (a bill, a PDF, a photo), show
-   it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by itself; for the rest
-   it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
+3. **Its mascot keeps you company, and helps with the rest of the day.** Chat with it, drop a file on it (a bill, a
+   PDF, a photo), show it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by
+   itself; for the rest it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="61%" alt="The open island: a finished session with a dot on top, two at work below it, and under the list the Weather card: 8° and “Rain at 18:00, take an umbrella”, the next twelve hours one by one, and two times to go out: “Home 18:00, Rain 70%” and “Work 08:15, Ice is possible”"></picture>
@@ -101,11 +101,13 @@ show its sessions.
 
 ## Mascots
 
-There are twenty-two, from the owl and a Kangal dog to a robot and a cactus. They show what your agent is doing
-and how risky a request is, on the island or [on your desktop](docs/using.md#the-mascot-on-your-desktop).
+There are thirty, from the owl and a Kangal dog to a robot, a glass of tea and a phoenix. They show what your agent
+is doing and how risky a request is, on the island or [on your desktop](docs/using.md#the-mascot-on-your-desktop).
+Say `how are you` or `tell me a joke` and the one you chose [answers in its own
+way](docs/using.md#chatting-with-it), at once, offline and without an account.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Twenty-two mascots in three rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, the astronaut asleep behind its glass and the sun looking out from behind the cloud"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Thirty mascots in five rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, a glass of tea on its saucer, a paper boat in its puddle, a goldfish in a bowl and a phoenix"></picture>
 </p>
 
 ## Privacy and security

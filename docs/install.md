@@ -86,7 +86,7 @@ page:
 
 - **Your agents**: Claude Code (details below) and the others Nobi finds on this computer, each with a **Connect…**
   of its own. Nobi then tries the whole way to the island by itself, and speaks of it only when something is wrong.
-- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 22.
+- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 30.
 - **Tell me about new versions**: off until you switch it on.
 
 <p align="center">
