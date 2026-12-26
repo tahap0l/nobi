@@ -12,6 +12,7 @@ import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-word
 import { ME_WORDS } from "./me-words";
 import { saysNot, withoutForget } from "./not";
 import PHRASES from "./own-phrases.json";
+import { rather } from "./rather";
 import { workOut, type Worked } from "./sum";
 import { TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
@@ -283,7 +284,8 @@ function forbids(line: string, now: Date, lang: Lang): boolean {
 /** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
 export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
   const line = lineOf(raw);
-  const wish = line.length > LONGEST ? null : said(raw, line, now, lang)?.[0];
+  const meant = line.length > LONGEST ? null : meantBy(line, now, lang);
+  const wish = meant == null ? null : said(raw, meant, now, lang)?.[0];
   return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
 }
 
@@ -294,10 +296,20 @@ const LONGEST = 500;
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = lineOf(raw);
   if (!line) return [];
-  const found = line.length > LONGEST ? [] : said(raw, line, now, lang) ?? careful(byTime(raw.trim(), line, now, lang), raw, line, now, lang);
+  const meant = line.length > LONGEST ? null : meantBy(line, now, lang);
+  const found = meant == null ? [] : said(raw, meant, now, lang) ?? careful(byTime(raw.trim(), meant, now, lang), raw, meant, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
+}
+
+/**
+ * The line as it is meant: without a time that it takes back for another ("not at 3 but at 4", rather.ts). Null: it
+ * takes its time back and names no other, so nothing is to be made of it here.
+ */
+function meantBy(line: string, now: Date, lang: Lang): string | null {
+  const other = rather(line, now, lang);
+  return !other ? line : "line" in other ? other.line : null;
 }
 
 /** Without the marks of a question or a call, which Spanish also has in front. */
