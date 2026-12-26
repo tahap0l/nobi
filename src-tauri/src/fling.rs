@@ -65,6 +65,10 @@ fn build(theme: &str) -> Build {
         "goldfish" => (1.35, 0.08, 0.1),
         // The heaviest: it comes down like a stone, and lies where it fell.
         "tortoise" => (1.7, 0.03, 0.015),
+        // Light, and all spring: it lands on its feet and is off again.
+        "squirrel" => (0.6, 0.42, 0.01),
+        // Warm air under it: it comes down slowly, and settles.
+        "phoenix" => (0.4, 0.16, 0.03),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

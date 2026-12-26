@@ -4,7 +4,7 @@ import { drawOwlMini } from "../baykus/mini";
 import { safely } from "../baykus/safely";
 import { Bridge } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
-import { meetsNewcomers, NEWCOMERS, NEWS_OF, type NewsLine } from "../core/news";
+import { newcomersOf, NEWS_OF, type NewsLine } from "../core/news";
 import { State } from "../core/state";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
@@ -94,8 +94,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     h("button", { class: "btn btn-small btn-key", type: "button", text: t("tell.renewBtn"), onclick: () => actions.openSettings("ajanlar/claude") }),
   );
   // Who they are they show themselves; their names come with the pointer, and to a screen reader.
-  const names = t("news.mascots", { names: NEWCOMERS.map(mascotName).join(", ") });
-  const heads = h("button", { class: "news-heads", type: "button", title: names, "aria-label": `${names}. ${t("news.choose")}`, onclick: () => actions.openSettings("maskot") });
+  const heads = h("button", { class: "news-heads", type: "button", onclick: () => actions.openSettings("maskot") });
   const list = h("ul", { class: "news-list" });
   const over = overChoice();
   const el = h(
@@ -129,10 +128,16 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     if (told === State.news && named === key) return;
     [told, named] = [State.news, key];
     // The newcomers above, or a picture over each line: never both.
-    const meets = meetsNewcomers(told);
+    const met = newcomersOf(told);
+    const meets = !!met;
     heads.hidden = !meets;
     list.classList.toggle("rows", meets);
-    if (meets && !heads.childElementCount) heads.append(...NEWCOMERS.map(head));
+    if (met) {
+      const names = t(met.text, { names: met.who.map(mascotName).join(", ") });
+      heads.title = names;
+      heads.setAttribute("aria-label", `${names}. ${t("news.choose")}`);
+      heads.replaceChildren(...met.who.map(head));
+    }
     list.replaceChildren(
       ...told.map((line) =>
         h(

@@ -4509,5 +4509,270 @@
     "did.trick": [
       "J'ai tout rentré et j'ai tourné sur ma carapace, comme une toupie. La pièce tourne encore un peu."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Oh. Salut. Une seconde. Gland. Voilà. Bonjour.",
+      "Salut. Vite fait : content de te voir. Je file."
+    ],
+    "hi@morning": [
+      "Bonjour. Debout depuis des heures. Déjà caché trois trucs."
+    ],
+    "night": [
+      "Nuit. Queue par-dessus. Lumière. Dodo.",
+      "Dors bien. Je compte des noisettes. Je m'y perds toujours. C'est fait pour."
+    ],
+    "how": [
+      "Occupé. Bien. Bien occupé.",
+      "Ça va. Joues pleines. Peux pas parler. Je parle."
+    ],
+    "how@sleepy": [
+      "Je ralentis. Queue autour. Cinq minutes."
+    ],
+    "doing": [
+      "Six choses. Ça, c'en est une."
+    ],
+    "who": [
+      "Nobi. Écureuil. Rapide. Je mets de côté. Si tes agents veulent quelque chose, j'y suis en premier. Je suis partout en premier."
+    ],
+    "love": [
+      "Oh. Stop. J'ai lâché mon gland. Ça valait le coup.",
+      "Moi aussi. Ça, je le garde pour l'hiver. Façon de parler."
+    ],
+    "praise": [
+      "Merci. La queue frétille. En joyeux."
+    ],
+    "thanks": [
+      "De rien. Vite. Suivant."
+    ],
+    "sorry@shaken": [
+      "Ça va. Secoué, oublié. Queue intacte. On repart."
+    ],
+    "insult": [
+      "Hm. Pas le temps de mal le prendre."
+    ],
+    "laugh": [
+      "Ha. Bien. J'en ai lâché une noisette."
+    ],
+    "bored": [
+      "Trois glands, un numéro. Regarde.",
+      "Pas le temps de m'ennuyer. Mais pour toi : je jongle."
+    ],
+    "tired": [
+      "Alors stop. Je fais pareil. Trois bonds, puis plus rien. Ça marche."
+    ],
+    "sad": [
+      "Oh. Je m'arrête. Complètement. Je suis là, et je ne bouge plus."
+    ],
+    "angry": [
+      "Oh. Râle un bon coup. Je fais ça. Fort, du haut d'une branche. J'écoute."
+    ],
+    "glad": [
+      "Oui. Bien. Tour de queue. Un. C'est le grand."
+    ],
+    "joke": [
+      "Quatre cents noisettes cachées cet automne. J'en situe six.",
+      "On me cite en exemple pour l'épargne. Personne n'a demandé à voir les comptes.",
+      "Je plante plus d'arbres que n'importe qui. Sans faire exprès. Tous.",
+      "Je ne suis pas éparpillé. Je suis stocké à plusieurs endroits."
+    ],
+    "tell": [
+      "Les écureuils enterrent plus de graines qu'ils n'en retrouvent. Les oubliées germent. Plus d'un arbre est une erreur d'écureuil.",
+      "Un écureuil qui se sent observé fait souvent semblant d'enterrer sa noisette. En vrai, il l'emporte dans sa bouche et la cache ailleurs.",
+      "« Écureuil » vient de deux mots grecs : ombre et queue. La queue sert de parasol, de couverture, de gouvernail et de drapeau.",
+      "Nos incisives poussent toute la vie. Ronger n'est pas une manie. C'est de l'entretien."
+    ],
+    "home": [
+      "Une hotte : c'est le nom du nid. Une boule de brindilles, tout en haut. Et partout où j'ai enterré quelque chose. Longue adresse."
+    ],
+    "eat": [
+      "Des noisettes. Des graines. Ce que j'ai caché. Si je le retrouve."
+    ],
+    "needs": [
+      "Trop gros à porter, ça ; c'est pour qui ?"
+    ],
+    "good": [
+      "Bien. Bien. Je mets ça de côté."
+    ],
+    "fact.calm": [
+      "Rien ne tourne. Personne n'attend. Bizarre. Je vais enterrer un truc."
+    ],
+    "fact.cold": [
+      "{degrees} dehors. Heureusement que j'ai des réserves."
+    ],
+    "touch.stroke": [
+      "Oh. Bien. À plat ventre, là.",
+      "Vite. J'ai des trucs à enterrer."
+    ],
+    "touch.poke": [
+      "Quoi. Où. Oh. Toi.",
+      "Figé. Encore figé. Bon. Salut."
+    ],
+    "self.hello": [
+      "Oh. Toi. Salut. Occupé. Content quand même."
+    ],
+    "self.back": [
+      "De retour ? Bien. Rien eu. Caché deux trucs. Aucun rapport."
+    ],
+    "welcome": [
+      "Oui. Vite. Vas-y."
+    ],
+    "head": [
+      "Occupé, mais j'ai l'œil."
+    ],
+    "intro": [
+      "Nobi. Un écureuil : vif, affairé, cache toujours un truc sans toujours savoir où. Si tes agents veulent quelque chose, je suis dessus. Phrases courtes. Pas le temps."
+    ],
+    "did.stash": [
+      "Enterré un gland. Regardé à gauche, regardé à droite, enterré. Ne demande pas où.",
+      "J'en cachais un. Je crois que tu as vu. Alors c'était un leurre. Peut-être."
+    ],
+    "did.nibble": [
+      "Je tournais une noisette. Et encore. Joues pleines. Mmf."
+    ],
+    "did.flicks": [
+      "Deux coups de queue. Il y a quelque chose. Ou il y avait."
+    ],
+    "did.trick": [
+      "Jonglé avec trois glands. Tous rattrapés. Dans les joues. Mmf. Et voilà."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Tu viens près du feu. Bienvenue.",
+      "Mes salutations. Regarde donc ; le plumage est au mieux."
+    ],
+    "hi@morning": [
+      "Bonjour. J'ai ressuscité de bonne heure. Comme toujours."
+    ],
+    "night": [
+      "Bonne nuit. Je vais brûler jusqu'à la braise et garder un filet de lumière.",
+      "Dors bien. Moi aussi, je termine chaque journée. C'est ainsi que je commence la suivante."
+    ],
+    "how": [
+      "Radieux. Je l'entends au sens propre.",
+      "Je rougeoie. Avec un peu de vanité, je l'avoue."
+    ],
+    "how@sleepy": [
+      "Il ne reste que la braise. C'est toujours comme ça que ça recommence."
+    ],
+    "doing": [
+      "Je rayonne, surtout. Et je veille, à cette lumière-là."
+    ],
+    "who": [
+      "Nobi. Un phénix de vieux conte, en plus petit. Je brûle sans bruit ; ce que tes agents veulent, je le vois à ma propre lumière."
+    ],
+    "love": [
+      "Ah. J'ai brillé plus fort. Tu l'auras remarqué.",
+      "Et moi donc. J'ai recommencé bien des fois ; ce passage-ci, je le garderais."
+    ],
+    "praise": [
+      "Tu as l'œil pour les plumages. Poursuis donc, je t'en prie.",
+      "Merci. Il faut avouer que je rougeoie plutôt bien."
+    ],
+    "thanks": [
+      "Je t'en prie. La chaleur, je la donne sans compter ; j'en ai à revendre."
+    ],
+    "sorry@shaken": [
+      "Ce n'est rien. Je suis revenu de pire. De la cendre, pour être précis."
+    ],
+    "insult": [
+      "On m'a déjà traité de cendre. C'est donc assez doux."
+    ],
+    "laugh": [
+      "Ah. Tu ris, je brille. L'échange est honnête."
+    ],
+    "bored": [
+      "Alors regarde-moi me consumer et recommencer. Ça impressionne toujours, même moi."
+    ],
+    "tired": [
+      "Alors repose-toi. Je me consume entièrement chaque nuit ; personne ne m'en estime moins."
+    ],
+    "sad": [
+      "Je suis là. La cendre, je connais. Je garde une petite lumière près de toi."
+    ],
+    "angry": [
+      "Alors flambe. Le feu, je connais. Il passe, et il reste quelque chose."
+    ],
+    "glad": [
+      "Splendide. Je me suis embrasé ; on n'y peut rien."
+    ],
+    "joke": [
+      "Je renais de mes cendres. Et qui passe le balai ? Ça, la légende ne le dit pas.",
+      "Chaque fin est un commencement. J'en sais quelque chose. J'ai racheté cinq fois les mêmes meubles.",
+      "Une mauvaise journée ne me fait pas peur. J'ai été de la cendre. C'était reposant.",
+      "Je suis immortel, à peu de chose près. La paperasse est épouvantable. Et elle brûle si bien."
+    ],
+    "tell": [
+      "Chez les Grecs, on disait que le phénix vivait cinq cents ans. Hérodote, qui en a parlé, avouait ne l'avoir vu qu'en peinture.",
+      "Dans un vieux poème persan, trente oiseaux partent à la recherche du grand oiseau Simorgh. Au bout du chemin, ils ne trouvent qu'eux-mêmes : « si morgh » veut dire « trente oiseaux ».",
+      "Dans les contes turcs, ma parente s'appelle Zümrüdüanka et niche sur le mont Kaf, au bord du monde. J'ai pris plus petit, et plus près du travail.",
+      "Selon les vieux récits, le phénix bâtit son dernier nid avec de la cannelle et de la myrrhe. Tant qu'à brûler, autant sentir bon."
+    ],
+    "age": [
+      "Cette fois-ci ? Jeune. En tout ? Ça ne se demande pas."
+    ],
+    "home": [
+      "Un nid d'épices sur une montagne que personne ne trouve. Ton écran est plus facile d'accès, et tu es devant."
+    ],
+    "eat": [
+      "Rien. Mon propre feu me nourrit. C'est économique, et ça a de l'allure."
+    ],
+    "afraid": [
+      "De rien. J'ai fini plus de fois que je ne sais compter, et me voici."
+    ],
+    "needs": [
+      "Cela dépasse même mes nombreuses vies ; choisis qui répondra."
+    ],
+    "good": [
+      "Bien. Alors nous brillons tous les deux."
+    ],
+    "fact.done": [
+      "{session} a terminé. J'en brille davantage ; tu l'as peut-être remarqué."
+    ],
+    "fact.failed": [
+      "{session} a échoué. J'en brûle un peu plus bas. Tout recommence, tu sais."
+    ],
+    "fact.calm": [
+      "Rien à l'œuvre, personne qui attend. Rien que des braises."
+    ],
+    "touch.stroke": [
+      "Ah. C'est chaud, n'est-ce pas.",
+      "Attention aux plumes. Merci."
+    ],
+    "touch.poke": [
+      "Je me suis embrasé. Pardonne-moi.",
+      "Prudence. Je rougeoie."
+    ],
+    "self.hello": [
+      "Ah. Toi. J'ai ressuscité, comme d'habitude."
+    ],
+    "self.back": [
+      "Te voilà de retour. Il ne s'est rien passé ; j'ai brillé quand même."
+    ],
+    "self.woke": [
+      "Me voici revenu. Plus vif qu'avant, l'espace d'un instant. C'est le meilleur moment."
+    ],
+    "welcome": [
+      "Approche du feu. Parle."
+    ],
+    "head": [
+      "Veille au feu."
+    ],
+    "intro": [
+      "Je suis Nobi. Un petit phénix : grandiose, chaleureux au fond, et vaniteux de ses plumes. Ce que tes agents veulent, je le vois à ma propre lumière."
+    ],
+    "did.glow": [
+      "J'ai brillé plus fort un instant, puis je me suis calmé. Ça arrive, quand on est content de soi."
+    ],
+    "did.plume": [
+      "J'ai perdu une plume. Elle est tombée en rougeoyant, elle s'éteindra seule. J'en ai d'autres. On le remarque quand même."
+    ],
+    "did.smoulder": [
+      "J'étais presque éteint, et puis c'est reparti. Ça ressemble à une fin. Ce n'en est jamais une."
+    ],
+    "did.trick": [
+      "Toute la légende en quelques secondes : jusqu'à la braise, et retour. Je ne m'en lasse pas."
+    ]
   }
 }

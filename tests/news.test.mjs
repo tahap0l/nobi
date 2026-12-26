@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 await import("./fake-dom.mjs");
-const { markNewsSeen, meetsNewcomers, NEWCOMERS, NEWS, NEWS_OF, newsDue, newsFor, seenNews } = await import("../src/core/news.ts");
+const { markNewsSeen, newcomersOf, NEWCOMERS, NEWS, NEWS_OF, newsDue, newsFor, seenNews } = await import("../src/core/news.ts");
 const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 
 const titles = (version, seen, ...how) => newsFor(version, seen, ...how).map((line) => line.title);
@@ -12,13 +12,14 @@ const titles = (version, seen, ...how) => newsFor(version, seen, ...how).map((li
 test("each island hears of what is new to it, once", () => {
   // As 4.6.0 to 4.6.2 kept it: without the last number.
   assert.deepEqual(titles("4.6.4", "4.6"), ["news.place", "news.tabs"]);
-  assert.deepEqual(titles("4.6.9", "4.6"), titles("4.6.5", "4.6"), "whoever leaves a version out misses nothing");
+  assert.deepEqual(titles("4.6.8", "4.6"), titles("4.6.5", "4.6"), "whoever leaves a version out misses nothing");
   assert.deepEqual(titles("4.6.4", "4.5"), ["news.talk", "news.place", "news.tabs"], "what changes under one's hands comes first");
   assert.deepEqual(titles("4.6.4", null), titles("4.6.4", "4.5"));
   assert.deepEqual(titles("4.6.5", "4.6.4"), ["news.start", "news.left", "news.scripts"]);
   assert.deepEqual(titles("4.6.5", "4.6.3"), ["news.place", "news.start", "news.left"], "and one of what came before");
   assert.deepEqual(titles("4.6.5", "4.5"), ["news.talk", "news.start", "news.left"]);
   assert.equal(newsDue("4.6.4", "4.6.4"), false);
+  assert.deepEqual(titles("4.6.9", "4.6.5"), ["news.chat", "news.proof", "news.race"]);
   assert.equal(newsDue("4.6.9", NEWS_OF), false);
 });
 
@@ -48,9 +49,10 @@ test("nobody hears of what is not there yet, or of what another version brings",
 });
 
 test("the mascots are introduced to whoever hasn't met them", () => {
-  assert.equal(meetsNewcomers(newsFor("4.6.4", null)), true);
-  assert.equal(meetsNewcomers(newsFor("4.6.4", "4.6")), false);
-  for (const theme of NEWCOMERS) assert.ok(theme in MASCOT_THEMES, theme);
+  assert.equal(newcomersOf(newsFor("4.6.4", null)), NEWCOMERS["4.6.0"]);
+  assert.equal(newcomersOf(newsFor("4.6.4", "4.6")), null);
+  for (const seen of [null, "4.6", "4.6.5"]) assert.equal(newcomersOf(newsFor("4.6.9", seen)), NEWCOMERS["4.6.9"], "the newest of them");
+  for (const { who } of Object.values(NEWCOMERS)) for (const theme of who) assert.ok(theme in MASCOT_THEMES, theme);
 });
 
 test("without storage they stay away: they would come at every start", () => {

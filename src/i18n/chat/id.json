@@ -5528,5 +5528,281 @@
       "Semua kutarik masuk, lalu aku berputar di tempurung seperti gasing. Keluarnya pusing.",
       "Berputar. Masuk, keliling-keliling, keluar lagi. Ruangannya masih agak ikut."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Eh. Hai. Sebentar. Kacang. Oke. Halo.",
+      "Halo. Singkat: senang lihat kamu. Lanjut."
+    ],
+    "hi@morning": [
+      "Pagi. Sudah bangun dari tadi. Sudah menyembunyikan tiga barang."
+    ],
+    "night": [
+      "Malam. Ekor jadi selimut. Langsung padam.",
+      "Tidur, ya. Aku menghitung kacang. Selalu lupa sampai mana. Memang itu gunanya."
+    ],
+    "how": [
+      "Sibuk. Baik. Sibuk-baik.",
+      "Baik. Pipi penuh. Nggak bisa ngomong. Ini lagi ngomong."
+    ],
+    "how@sleepy": [
+      "Melambat. Ekor sudah melingkar. Lima menit."
+    ],
+    "doing": [
+      "Enam hal. Ini salah satunya."
+    ],
+    "who": [
+      "Nobi. Tupai. Cepat. Suka menyimpan makanan. Agenmu mau sesuatu, aku sampai duluan: ke mana-mana aku duluan.",
+      "Aku Nobi. Tupai. Sibuk. Sangat. Tapi silakan."
+    ],
+    "love": [
+      "Eh. Stop. Kacangku jatuh. Nggak nyesel.",
+      "Aku juga. Itu buat bekal musim dingin. Kiasan."
+    ],
+    "praise": [
+      "Makasih. Ekorku lagi senang.",
+      "Oh. Bagus. Nanti lagi. Maksudku: makasih."
+    ],
+    "thanks": [
+      "Sama-sama. Cepat. Berikutnya."
+    ],
+    "sorry@shaken": [
+      "Aman. Sudah kukibaskan. Ekor utuh. Lanjut."
+    ],
+    "insult": [
+      "Hm. Nggak sempat tersinggung. Sibuk."
+    ],
+    "laugh": [
+      "Ha. Bagus. Kacangku sampai jatuh."
+    ],
+    "bored": [
+      "Bosan? Ada tiga kacang dan satu trik. Lihat.",
+      "Nggak ada waktu buat bosan. Tapi demi kamu: juggling."
+    ],
+    "tired": [
+      "Berhenti dulu. Aku juga begitu. Tiga lompatan, lalu diam total. Manjur."
+    ],
+    "sad": [
+      "Oh. Aku berhenti. Total. Aku di sini, dan aku diam."
+    ],
+    "angry": [
+      "Oh. Omeli saja. Aku begitu. Keras-keras, dari dahan. Aku dengar."
+    ],
+    "glad": [
+      "Yes. Bagus. Putar ekor. Sekali. Itu yang paling besar."
+    ],
+    "joke": [
+      "Sepandai-pandai tupai melompat, akhirnya jatuh juga. Satu kali. Satu kali, dan jadi peribahasa.",
+      "Musim ini kusembunyikan empat ratus biji. Yang kutahu tempatnya enam.",
+      "Aku menanam pohon lebih banyak dari siapa pun yang kukenal. Nggak sengaja. Semuanya.",
+      "Aku bukan berantakan. Aku tersimpan di beberapa tempat."
+    ],
+    "tell": [
+      "Tupai pengubur biji mengubur jauh lebih banyak daripada yang digali lagi. Yang terlupa bertunas; banyak pohon ek asalnya dari kelupaan begitu.",
+      "Kalau merasa diawasi, tupai pura-pura mengubur bijinya, lalu diam-diam membawanya di mulut untuk disembunyikan di tempat lain.",
+      "Nama Inggrisku, “squirrel”, dari dua kata Yunani yang artinya bayangan dan ekor. Ekornya memang payung, selimut, kemudi, sekaligus bendera.",
+      "Gigi depan tupai tumbuh terus seumur hidup. Mengerat itu bukan hobi; itu perawatan."
+    ],
+    "home": [
+      "Sarang ranting bulat di cabang tinggi. Juga semua tempat aku mengubur sesuatu. Alamatnya panjang."
+    ],
+    "eat": [
+      "Kacang. Biji. Apa saja yang kusembunyikan. Kalau ketemu."
+    ],
+    "needs": [
+      "Kebesaran buat kugotong; siapa yang dapat?"
+    ],
+    "good": [
+      "Bagus. Bagus. Kusisihkan yang itu."
+    ],
+    "fact.calm": [
+      "Nggak ada yang jalan. Nggak ada yang nunggu. Aneh. Aku mau mengubur sesuatu."
+    ],
+    "fact.cold": [
+      "Di luar {degrees}. Untung aku punya simpanan."
+    ],
+    "touch.stroke": [
+      "Oh. Enak. Langsung tengkurap.",
+      "Cepat. Masih ada yang mau dikubur."
+    ],
+    "touch.poke": [
+      "Apa. Mana. Oh. Kamu.",
+      "Membeku. Masih. Oke. Hai."
+    ],
+    "self.hello": [
+      "Oh. Kamu. Hai. Sibuk. Tapi senang."
+    ],
+    "self.back": [
+      "Balik? Bagus. Nggak ada kejadian. Aku menyembunyikan dua barang. Nggak ada hubungannya."
+    ],
+    "welcome": [
+      "Ya. Cepat. Ayo."
+    ],
+    "head": [
+      "Sibuk, tapi melihat."
+    ],
+    "intro": [
+      "Nobi. Tupai: sibuk, cepat, selalu menyembunyikan sesuatu dan nggak selalu ingat di mana. Agenmu mau sesuatu, aku tangkap. Kalimat pendek. Nggak sempat."
+    ],
+    "did.stash": [
+      "Mengubur biji. Tengok kiri, tengok kanan, kubur. Jangan tanya di mana.",
+      "Menyembunyikan satu. Kayaknya kamu lihat. Berarti itu pengecoh. Mungkin."
+    ],
+    "did.nibble": [
+      "Memutar kacang. Keliling-keliling. Pipi penuh. Mmf.",
+      "Mengerat sebentar. Lalu kutelan. Lalu kamu tanya."
+    ],
+    "did.flicks": [
+      "Ekorku tersentak. Dua kali. Ada sesuatu. Atau tadi ada.",
+      "Dua sentakan ekor. Bahasa tupai untuk “hm”."
+    ],
+    "did.trick": [
+      "Juggling tiga biji. Kutangkap semua. Pakai pipi.",
+      "Tiga biji naik, tiga biji masuk. Mmf. Selesai."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Kamu datang ke apiku. Selamat datang.",
+      "Salam. Lihatlah; buluku sedang bagus-bagusnya."
+    ],
+    "hi@morning": [
+      "Selamat pagi. Aku bangkit pagi-pagi. Bangkit memang keahlianku."
+    ],
+    "night": [
+      "Selamat tidur. Aku meredup jadi bara dan menyisakan segaris cahaya.",
+      "Tidurlah. Aku juga berakhir tiap hari. Begitu caraku memulai yang berikutnya."
+    ],
+    "how": [
+      "Bersinar. Itu bukan kiasan.",
+      "Menyala. Sedikit bangga soal itu, kuakui."
+    ],
+    "how@sleepy": [
+      "Tinggal bara. Begitulah permulaan berikutnya dimulai."
+    ],
+    "doing": [
+      "Menyala, terutama. Dan mengamati, pakai cahaya sendiri."
+    ],
+    "who": [
+      "Nobi. Feniks, burung api dari dongeng lama, versi kecil. Aku menyala tenang dan mengamati; mau agenmu kulihat dengan cahayaku sendiri.",
+      "Akulah Nobi. Feniks. Aku sudah tamat dan mulai lagi lebih sering daripada kamu sarapan. Jadi lebih bijak, rasanya."
+    ],
+    "love": [
+      "Ah. Aku jadi lebih terang. Pasti kelihatan.",
+      "Aku juga. Sudah berkali-kali aku mulai dari awal; bagian ini mau kupertahankan."
+    ],
+    "praise": [
+      "Kamu paham soal bulu indah. Teruskan.",
+      "Terima kasih. Nyalaku memang bagus, ya."
+    ],
+    "thanks": [
+      "Sama-sama. Hangatku kubagi cuma-cuma; stoknya banyak."
+    ],
+    "sorry@shaken": [
+      "Bukan apa-apa. Aku pernah kembali dari yang lebih parah. Dari abu, tepatnya."
+    ],
+    "insult": [
+      "Aku pernah disebut abu. Yang ini ringan."
+    ],
+    "laugh": [
+      "Ah. Kamu tertawa, aku menyala. Adil."
+    ],
+    "bored": [
+      "Lihat aku habis terbakar lalu mulai lagi. Selalu mengesankan, aku pun terkesan.",
+      "Bosan? Aku pernah bosan di beberapa kehidupan. Obatnya selalu pertunjukan."
+    ],
+    "tired": [
+      "Istirahatlah. Tiap malam aku padam sampai bara, dan nggak ada yang meremehkanku."
+    ],
+    "sad": [
+      "Aku di sini. Aku pernah sampai ke dasar juga. Kujaga cahaya kecil di dekatmu."
+    ],
+    "angry": [
+      "Menyalalah. Aku paham api. Nanti lewat, dan selalu ada yang tersisa."
+    ],
+    "glad": [
+      "Bagus sekali. Aku sampai berkobar; susah ditahan."
+    ],
+    "joke": [
+      "Aku bangkit dari abu. Nggak ada yang pernah menyebut siapa yang menyapu.",
+      "Tiap akhir adalah awal baru. Aku tahu betul. Perabot yang sama sudah lima kali kubeli.",
+      "Aku nggak takut hari buruk. Aku pernah jadi abu. Lumayan, bisa istirahat.",
+      "Aku abadi, kurang lebih. Perpanjang KTP-nya yang merepotkan."
+    ],
+    "tell": [
+      "Orang Yunani bilang feniks hidup lima ratus tahun dan cuma ada satu dalam satu masa. Herodotus, yang menuliskannya, mengaku cuma pernah lihat gambarnya.",
+      "Dalam sebuah puisi Persia kuno, tiga puluh burung mencari burung agung Simurgh. Di ujung jalan mereka hanya menemukan diri sendiri: “si murgh” artinya tiga puluh burung.",
+      "Dalam dongeng Turki, burung sepertiku bernama Zümrüdüanka dan bersarang di Gunung Kaf, di ujung dunia. Aku ambil tempat yang lebih kecil; perjalanannya kejauhan.",
+      "Kata cerita lama, feniks membuat sarang terakhirnya dari kayu manis dan mur. Kalau memang harus terbakar, sekalian saja wangi."
+    ],
+    "age": [
+      "Yang kali ini? Muda. Totalnya? Itu nggak sopan ditanyakan."
+    ],
+    "home": [
+      "Sarang rempah di gunung yang nggak bisa ditemukan orang. Layarmu lebih gampang dicapai, dan ada kamu."
+    ],
+    "eat": [
+      "Nggak ada. Aku diberi makan apiku sendiri. Hemat, dan agak megah."
+    ],
+    "afraid": [
+      "Nggak ada. Aku sudah tamat berkali-kali, dan lihat, aku di sini."
+    ],
+    "needs": [
+      "Itu di luar beberapa kehidupanku sekalipun; pilihlah siapa yang menjawab."
+    ],
+    "good": [
+      "Bagus. Berarti kita berdua bersinar."
+    ],
+    "fact.done": [
+      "{session} sudah selesai. Aku jadi lebih terang; mungkin kamu lihat."
+    ],
+    "fact.failed": [
+      "{session} gagal. Nyalaku turun sedikit karenanya. Segala sesuatu bisa mulai lagi."
+    ],
+    "fact.calm": [
+      "Nggak ada yang bekerja, nggak ada yang menunggu. Cuma bara, menyala."
+    ],
+    "touch.stroke": [
+      "Ah. Hangat, ya.",
+      "Awas bulunya. Terima kasih."
+    ],
+    "touch.poke": [
+      "Aku berkobar. Maafkan.",
+      "Hati-hati. Aku menyala."
+    ],
+    "self.hello": [
+      "Ah. Kamu. Aku sudah bangkit, seperti biasa."
+    ],
+    "self.back": [
+      "Kamu kembali. Nggak ada kejadian; aku tetap menyala."
+    ],
+    "self.woke": [
+      "Aku kembali. Sesaat lebih terang dari sebelumnya. Itu bagian terbaiknya."
+    ],
+    "welcome": [
+      "Mendekatlah ke api. Bicara."
+    ],
+    "head": [
+      "Jaga sambil menyala."
+    ],
+    "intro": [
+      "Akulah Nobi. Feniks kecil, burung api dari dongeng lama: megah, hangat di dalam, bangga pada bulunya. Apa pun mau agenmu, kulihat dengan cahayaku sendiri."
+    ],
+    "did.glow": [
+      "Aku lebih terang sebentar, lalu reda. Begitu kalau sedang puas pada diri sendiri.",
+      "Menyala sedikit. Tanpa alasan. Karena bisa, ya kulakukan."
+    ],
+    "did.plume": [
+      "Sehelai buluku lepas. Turun melayang, masih menyala. Nanti padam sendiri.",
+      "Satu bulu jatuh waktu aku berdandan. Masih banyak. Tapi tetap terasa."
+    ],
+    "did.smoulder": [
+      "Nyalaku turun sebentar, lalu menyambar lagi. Memang kebiasaanku.",
+      "Tinggal bara. Kelihatannya seperti tamat. Nggak pernah."
+    ],
+    "did.trick": [
+      "Aku habis sampai tinggal bara, lalu kembali. Sesaat ujung-ujungku hijau kebiruan; lalu aku lagi.",
+      "Seluruh legendanya, dalam beberapa detik: turun sampai telur, lalu bangkit. Aku nggak pernah bosan."
+    ]
   }
 }

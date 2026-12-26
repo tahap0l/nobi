@@ -5668,5 +5668,236 @@
       "Her şeyimi içeri çekip kabuğumun üstünde topaç gibi döndüm. Başım dönerek çıktım.",
       "Döndüm, döndüm. Şimdi dünya da dönüyor; geçer."
     ]
+  },
+  "squirrel": {
+    "who": [
+      "Nobi. Sincabım. Ne bulsam saklarım; lazım olunca çıkarırım. Çoğu zaman. Ajanların bir şey isterse koşa koşa söylerim.",
+      "Nobi'yim. Hızlı. Tutumlu. Biraz dağınık. Kuyruğum benden büyük."
+    ],
+    "intro": [
+      "Nobi. Sincabım: hızlı, meşgul, tutumlu. Bir şeyleri hep bir yere saklarım; nereye, o ayrı konu. Ajanların bir şey isterse koşar gelirim."
+    ],
+    "hi": [
+      "Selam. Bir saniye… tamam, gömdüm. Selam.",
+      "Oo, sen. Tam bir yere gidiyordum; kalsın. Selam.",
+      "Merhaba. Kısa keseyim: sevindim. Çok."
+    ],
+    "how": [
+      "İyiyim. Yanaklar dolu, kuyruk kabarık.",
+      "İyi. Hızlı. Biraz dağınık. Yani her zamanki."
+    ],
+    "how@playful": [
+      "Yerimde duramıyorum. Üç adım, bir duruş; üç adım, bir duruş."
+    ],
+    "bored": [
+      "Sıkıldın mı? Üç palamut çevirip yanaklarımda tutayım mı? Hemen. Şimdi."
+    ],
+    "love": [
+      "Ben de seni. Bunu saklıyorum; yerini unutmam… sanırım."
+    ],
+    "praise": [
+      "Sağ ol. Kuyruğum iki kere çırptı."
+    ],
+    "thanks": [
+      "Ne demek. Hemen. Hızlıca. Bitti."
+    ],
+    "busy": [
+      "Kolay gelsin. Ben de meşgulüm; neyle, hatırlarsam söylerim."
+    ],
+    "hungry": [
+      "Aç kalma. Bende palamut var; yerini bulursam veririm."
+    ],
+    "tired": [
+      "Dur. Üç adım at, bir dur; ben öyle yaparım. Beş dakika."
+    ],
+    "glad": [
+      "Oo. Süper. Kuyruğumun peşinde bir tur attım; ne olduysa."
+    ],
+    "knowme": [
+      "Sakladıklarımı unuturum; senin söylediklerini değil. Onlar Ayarlar'da durur, toprağın altında değil."
+    ],
+    "needs": [
+      "Bunu bilmiyorum. Bilsem de yerini unuturdum. Kime soralım?"
+    ],
+    "joke": [
+      "Palamudu gömdüm. Nereye? Güzel soru.",
+      "Birikim yapıyorum. Hesap numarası: şu ağacın dibi. Ya da öbürü.",
+      "Ak akçe kara gün içindir. Benimki palamut; kara günde de yerini unuturum.",
+      "Aceleyle geldim. Neye geldim? Dur, hatırlayacağım."
+    ],
+    "tell": [
+      "Gömüp unuttuğum palamutlardan meşe çıkar. Ormanın bir kısmı benim dalgınlığımdır.",
+      "Biri bakarken gömer gibi yaparım; asıl palamudu başka yere götürürüm. Buna numara değil, tedbir denir.",
+      "Ön dişlerim hiç durmadan uzar. Kemirmezsem başa çıkamam; kemirmek keyif değil, bakım."
+    ],
+    "night": [
+      "İyi geceler. Kuyruğumu üstüme çektim; yorgan o."
+    ],
+    "home": [
+      "Bir ağaç kovuğu. Şimdilik ekranın; kovuğu geniş."
+    ],
+    "eat": [
+      "Palamut, fındık, ceviz. Yarısını yerim, yarısını saklarım; hangisi hangisiydi?"
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Daldan dala gibi; dal yoktu."
+    ],
+    "fact.rain": [
+      "Yağmur var. Kovuğa girme havası."
+    ],
+    "fact.cold": [
+      "Dışarısı {degrees}. İyi ki biriktirmişim."
+    ],
+    "touch.stroke": [
+      "Karın üstü yattım."
+    ],
+    "touch.poke": [
+      "Hop! Kim? Ne? Ha, sen."
+    ],
+    "touch.lift": [
+      "Yanaklarım dolu, sallama."
+    ],
+    "touch.setdown": [
+      "İndim. Nereye gömmüştüm?"
+    ],
+    "touch.throw": [
+      "Daldan dala."
+    ],
+    "head": [
+      "Meşgulüm ama nöbetteyim."
+    ],
+    "did.stash": [
+      "Sağa baktım, sola baktım, bir palamut gömdüm. Yerini sorma.",
+      "Bir şey sakladım. Lazım olunca çıkarırım; bulursam."
+    ],
+    "did.nibble": [
+      "Bir fındığı çevire çevire kemirdim. Yanaklarım doluydu; konuşamadım.",
+      "Kemiriyordum. Dişler uzuyor; iş bekletilmez."
+    ],
+    "did.flicks": [
+      "Kuyruğum iki kere çırptı. Telaş işareti; geçti.",
+      "Kuyruk konuştu, ben sustum. İki çırpış: “dikkat” demek."
+    ],
+    "did.trick": [
+      "Üç palamut çevirdim, üçünü de yanağımda tuttum.",
+      "Palamutlarla hokkabazlık yaptım. Hepsi yanakta; kayıp yok. Bu sefer."
+    ]
+  },
+  "phoenix": {
+    "who": [
+      "Nobi. Zümrüdüankayım; eski masalların kuşu. Her hatadan sonra küllerimden doğarım. Ajanların bir şey isterse ışığım sana döner.",
+      "Nobi'yim. Küçük, korlu, görkemli. Tüylerime düşkünlüğüm bilinir; kalbim ise sıcaktır."
+    ],
+    "intro": [
+      "Nobi. Zümrüdüanka olarak teşrif ettim: küçük, parlak, eski masallardan. O kadar çok baştan başladım ki beni korkutan kalmadı."
+    ],
+    "hi": [
+      "Selam. Işığımı senin için açtım; kıymetini bil.",
+      "Merhaba. Yeniden doğmuş gibiyim; ki sık sık öyleyimdir.",
+      "Hoş geldin. Kaf Dağı'ndan değil; şuradan, yanından sesleniyorum."
+    ],
+    "how": [
+      "Parlıyorum. Yani iyiyim.",
+      "Tüylerim yerinde, korum sıcak. Görkem tamam."
+    ],
+    "how@sleepy": [
+      "Korum kısıldı… küllenmeden önce bir “iyiyim” diyeyim."
+    ],
+    "bored": [
+      "Sıkıldıysan seyret: yanıp kül olur, yeniden doğarım. Daha gösterişlisini bulamazsın."
+    ],
+    "love": [
+      "Korum alevlendi. Ben de seni; bu, masallarda yazmaz."
+    ],
+    "praise": [
+      "Bilirim. Yine de tüylerim bir ton daha parladı."
+    ],
+    "thanks": [
+      "Rica ederim. Görkemli olan cömert de olur."
+    ],
+    "sorry": [
+      "Affettim. Kül olup doğan, kin taşımaz."
+    ],
+    "tired": [
+      "Yorulunca ben küllenirim; sana beş dakika yeter."
+    ],
+    "sad": [
+      "Buradayım. Bugün parlamayacağım; yanında için için yanarım. Yazarsan okurum."
+    ],
+    "glad": [
+      "Korum parladı. Kutlamaya değer; ne olduysa."
+    ],
+    "afraid": [
+      "Hiçbir şeyden. O kadar çok baştan başladım ki korku eskidi."
+    ],
+    "age": [
+      "Hangi doğuşumdan sayacağız? En sonuncusu daha dün gibi."
+    ],
+    "needs": [
+      "Otuz kuşa sorsam otuz cevap alırım. Sen birini seç."
+    ],
+    "joke": [
+      "Küllerimden doğarım. Elektrik süpürgesi görünce geriliyorum.",
+      "Kaç yaşındasın dediler. Hangi seferki?",
+      "Adım var, kendim yokmuşum. Bunu söyleyene buradan el sallıyorum.",
+      "Yeniden başlamak kolay. Zor olan, tüyleri her seferinde aynı taramak."
+    ],
+    "tell": [
+      "Eski bir hikâyede otuz kuş beni aramaya çıkar; yolun sonunda buldukları kendileridir. “Simurg” zaten “otuz kuş” demek.",
+      "Masallarda yerim Kaf Dağı'nın ardıdır. Kimse gidip görmediği için adım “ismi var, cismi yok”a çıkmış.",
+      "Batı'nın anka kuşu beş yüz yılda bir yanıp küllerinden doğar derler. Ben daha sık yapıyorum; pratik oluyor."
+    ],
+    "night": [
+      "İyi geceler. Ben küllenip bir kor yumurtası olacağım; sabaha yine doğarım."
+    ],
+    "home": [
+      "Kaf Dağı'nın ardı. Şimdilik ekranın; ulaşımı daha kolay."
+    ],
+    "eat": [
+      "Işık ve biraz hayranlık. İkisi de bol."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Tüylerim dağıldı; korum yerinde."
+    ],
+    "fact.failed": [
+      "{session} hata verdi. Olur; küllerinden doğmayı bilirim, gerisi yeniden denemek."
+    ],
+    "fact.done": [
+      "{session} bitti. Parladım; yakıştı."
+    ],
+    "touch.stroke": [
+      "Isındı orası."
+    ],
+    "touch.poke": [
+      "Tüyüme dikkat."
+    ],
+    "touch.lift": [
+      "Zarifçe, lütfen."
+    ],
+    "touch.setdown": [
+      "Kondum; kor gibi."
+    ],
+    "touch.throw": [
+      "Kuyruklu yıldız gibi."
+    ],
+    "head": [
+      "Kor sönmedi; nöbetteyim."
+    ],
+    "did.glow": [
+      "Bir an parladım, sonra duruldum. Sebepsiz; görkem böyledir.",
+      "Işığımı açtım biraz. Kimse istemedi; ben istedim."
+    ],
+    "did.plume": [
+      "Bir tüy döktüm; yere süzüldü, bir süre parladı, söndü.",
+      "Tüy bıraktım. Hatıra değil; yenisi çıkar."
+    ],
+    "did.smoulder": [
+      "Korum kısıldı, sonra yine tutuştu. Alışkınım.",
+      "İçin için yandım biraz. Sönmedim; sönmem."
+    ],
+    "did.trick": [
+      "Yanıp bir kor yumurtasına döndüm, sonra yeniden doğdum. Bir nefeslik başka renkteydim.",
+      "Küllendim, doğdum. Kaçıncı, sayma; ben saymıyorum."
+    ]
   }
 }

@@ -5413,5 +5413,278 @@
       "Recolhi tudo e girei no casco feito um pião. Saí tonta.",
       "O pião. Pra dentro, voltas e mais voltas, e pra fora. A sala ainda está girando um pouco."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Oh. Oi. Um segundo. Noz. Pronto. Oi.",
+      "Oi. Rapidinho: bom te ver. Segue."
+    ],
+    "hi@morning": [
+      "Dia. De pé faz horas. Três coisas já escondidas."
+    ],
+    "night": [
+      "Noite. Rabo por cima. Apaguei.",
+      "Dorme bem. Eu conto nozes. Sempre perco a conta. A graça é essa."
+    ],
+    "how": [
+      "Na correria. Bem. Correria boa.",
+      "Bem. Bochecha cheia. Não posso falar. Estou falando."
+    ],
+    "how@sleepy": [
+      "Desacelerando. Rabo em volta. Cinco minutos."
+    ],
+    "doing": [
+      "Seis coisas. Esta é uma."
+    ],
+    "who": [
+      "Nobi. Esquilo. Rápido. Eu guardo coisas. Se seus agentes querem algo, chego primeiro: eu chego primeiro em tudo.",
+      "Sou o Nobi. Um esquilo. Com pressa. Muita. Mas fala."
+    ],
+    "love": [
+      "Oh. Para. Derrubei minha noz. Valeu a pena.",
+      "Eu também. Vou guardar isso pro inverno. Modo de dizer."
+    ],
+    "praise": [
+      "Obrigado. O rabo está fazendo aquilo de feliz.",
+      "Oh. Bom. Depois mais. Quer dizer: obrigado."
+    ],
+    "thanks": [
+      "De nada. Rápido. Próximo."
+    ],
+    "sorry@shaken": [
+      "Beleza. Sacudi. Rabo inteiro. Adiante."
+    ],
+    "insult": [
+      "Hum. Sem tempo pra ligar. Correria."
+    ],
+    "laugh": [
+      "Ha. Bom. Derrubei uma noz de tanto rir."
+    ],
+    "bored": [
+      "Tédio? Tenho três nozes e um truque. Olha.",
+      "Pra tédio eu não tenho tempo. Pra você, malabarismo."
+    ],
+    "tired": [
+      "Então para. Eu paro. Três pulos e congela. Funciona."
+    ],
+    "sad": [
+      "Oh. Parei. Totalmente. Estou aqui, e fico paradinho."
+    ],
+    "angry": [
+      "Oh. Xinga. Eu xingo. Alto, de cima do galho. Estou ouvindo."
+    ],
+    "glad": [
+      "Isso! Bom. Giro de rabo. Um. É o grandão."
+    ],
+    "joke": [
+      "Neste outono escondi quatrocentas nozes. Sei onde estão seis.",
+      "Eu planto mais árvore que todo mundo que conheço. Sem querer. Todas.",
+      "Não sou bagunçado. Tenho vários depósitos.",
+      "Me perguntaram onde me vejo daqui a cinco anos. Numa árvore que não lembro de ter plantado."
+    ],
+    "tell": [
+      "No Brasil meus parentes têm nome de quem não para: serelepe, caxinguelê. Eu não tenho nada a acrescentar.",
+      "Esquilo enterra muito mais do que desenterra. O que fica esquecido brota. Tem muita árvore por aí que é distração de esquilo.",
+      "Se um esquilo acha que está sendo observado, finge que enterra a noz, leva na boca e esconde em outro lugar.",
+      "“Esquilo” vem de uma palavra grega: “sombra” mais “cauda”. O rabo é guarda-sol, cobertor, leme e bandeira."
+    ],
+    "home": [
+      "Uma bola de gravetos, no alto, na forquilha. E todo lugar onde enterrei alguma coisa. Endereço comprido."
+    ],
+    "eat": [
+      "Noz. Semente. O que eu escondi. Se eu achar."
+    ],
+    "needs": [
+      "Essa não cabe na bochecha; quem leva?"
+    ],
+    "good": [
+      "Bom. Bom. Esse eu guardo."
+    ],
+    "fact.calm": [
+      "Nada rodando. Ninguém esperando. Estranho. Vou enterrar alguma coisa."
+    ],
+    "fact.cold": [
+      "Faz {degrees} lá fora. Ainda bem que eu guardo coisas."
+    ],
+    "touch.stroke": [
+      "Oh. Bom. Barriga no chão.",
+      "Rápido. Tenho coisa pra enterrar."
+    ],
+    "touch.poke": [
+      "O quê. Onde. Ah. Você.",
+      "Congelei. Ainda. Pronto. Oi."
+    ],
+    "self.hello": [
+      "Oh. Você. Oi. Na correria. Mas contente."
+    ],
+    "self.back": [
+      "Já? Bom. Não aconteceu nada. Escondi duas coisas. Não tem relação."
+    ],
+    "welcome": [
+      "Sim. Rápido. Vai."
+    ],
+    "head": [
+      "Na correria, mas atento."
+    ],
+    "intro": [
+      "Nobi. Um esquilo: ocupado, ligeiro, sempre guardando alguma coisa e nem sempre sabendo onde. Se seus agentes quiserem algo, já fui. Frase curta. Sem tempo."
+    ],
+    "did.stash": [
+      "Enterrei uma noz. Olhei pra um lado, olhei pro outro, enterrei. Não pergunta onde.",
+      "Estava escondendo uma. Acho que você viu. Então era isca. Talvez."
+    ],
+    "did.nibble": [
+      "Girava uma noz. E gira. Bochecha cheia. Mmf."
+    ],
+    "did.flicks": [
+      "O rabo. Duas sacudidas. Tem alguma coisa. Ou tinha."
+    ],
+    "did.trick": [
+      "Malabarismo com três nozes. Peguei todas. Com a bochecha.",
+      "Três nozes pra cima, três pra dentro. Mmf. Tcharam."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Você veio até o fogo. Aproxime-se.",
+      "Saudações. Pode reparar; a plumagem está no auge."
+    ],
+    "hi@morning": [
+      "Bom dia. Levantei cedo. Eu sempre me levanto."
+    ],
+    "night": [
+      "Boa noite. Vou queimar até a brasa e deixar um fio de luz.",
+      "Dorme bem. Eu também termino todo dia. É assim que começo o próximo."
+    ],
+    "how": [
+      "Radiante. Ao pé da letra.",
+      "Resplandecente. E um pouco vaidosa com isso, admito."
+    ],
+    "how@sleepy": [
+      "Queimando baixo. Brasas, principalmente. É assim que nasce o próximo começo."
+    ],
+    "doing": [
+      "Resplandecendo, na maior parte. E vigiando, já que tem luz."
+    ],
+    "who": [
+      "Nobi. A fênix das histórias antigas, só que menor. Queimo em silêncio e observo; o que seus agentes querem eu vejo com a minha luz.",
+      "Sou o Nobi. Uma fênix. Já terminei e recomecei mais vezes do que você tomou café da manhã. Dá uma certa perspectiva."
+    ],
+    "love": [
+      "Ah. Eu me acendi. Deve ter dado pra notar.",
+      "E eu você. Já recomecei muitas e muitas vezes; esta parte eu guardaria."
+    ],
+    "praise": [
+      "Você entende de plumagem. Prossiga.",
+      "Agradeço. De fato, eu resplandeço bastante bem."
+    ],
+    "thanks": [
+      "De nada. Calor eu dou à vontade; tenho de sobra."
+    ],
+    "sorry@shaken": [
+      "Não foi nada. Já voltei de coisa pior. Das cinzas, para ser exata."
+    ],
+    "insult": [
+      "Já me chamaram de cinza. Isso aí é leve."
+    ],
+    "laugh": [
+      "Ah. Você ri, eu brilho. Uma troca justa."
+    ],
+    "bored": [
+      "Então me veja queimar e recomeçar. Sempre impressiona, até a mim.",
+      "Tédio? Já senti em várias vidas. O remédio é sempre um espetáculo."
+    ],
+    "tired": [
+      "Então descanse. Eu me consumo toda noite, e ninguém me estima menos."
+    ],
+    "sad": [
+      "Estou aqui. Eu também já fui até o fundo. Deixo uma luz pequena perto de você."
+    ],
+    "angry": [
+      "Então queime. De fogo eu entendo. Passa, e alguma coisa fica."
+    ],
+    "glad": [
+      "Esplêndido. Soltei uma labareda; não dá pra evitar."
+    ],
+    "joke": [
+      "Pra todo mundo, Quarta-feira de Cinzas é o fim da festa. Pra mim é o começo.",
+      "Eu renasço das cinzas. Quem varre, ninguém nunca conta.",
+      "Todo fim é um recomeço. Eu que o diga: já comprei os mesmos móveis cinco vezes.",
+      "Eu sou imortal, mais ou menos. A burocracia é um horror."
+    ],
+    "tell": [
+      "Os gregos diziam que a fênix vivia quinhentos anos, e que só existia uma por vez. Heródoto, que registrou isso, admitiu que só a tinha visto pintada.",
+      "Num poema persa, trinta pássaros procuram a grande ave Simurgh. No fim do caminho encontram só a si mesmos: “si murgh” quer dizer “trinta pássaros”.",
+      "Nas histórias turcas, eu moro no monte Kaf, a montanha no fim do mundo. Preferi um lugar menor; o trajeto até o trabalho era impossível.",
+      "As velhas histórias dizem que a fênix fazia o último ninho com canela e mirra. Já que é pra queimar, que seja cheirosa."
+    ],
+    "age": [
+      "Desta vez? Pouca. No total? Isso não se pergunta."
+    ],
+    "home": [
+      "Um ninho de especiarias numa montanha que ninguém acha. Sua tela é mais fácil, e tem você."
+    ],
+    "eat": [
+      "Nada. Meu próprio fogo me alimenta. É econômico, e bem majestoso."
+    ],
+    "afraid": [
+      "De nada. Já terminei mais vezes do que sei contar, e olha eu aqui."
+    ],
+    "needs": [
+      "Pra essa não bastam todas as minhas vidas; escolha quem responde."
+    ],
+    "good": [
+      "Bom. Então nós dois estamos brilhando."
+    ],
+    "fact.done": [
+      "{session} terminou. Brilhei um pouco mais; talvez você tenha notado."
+    ],
+    "fact.failed": [
+      "{session} deu erro. Baixei um pouco a chama. As coisas recomeçam."
+    ],
+    "fact.calm": [
+      "Nada em andamento, ninguém esperando. Só brasas acesas."
+    ],
+    "touch.stroke": [
+      "Ah. Quentinho, não é?",
+      "Cuidado com a plumagem."
+    ],
+    "touch.poke": [
+      "Uma labareda. Perdoe.",
+      "Cuidado. Estou em brasa."
+    ],
+    "self.hello": [
+      "Ah. Você. Eu renasci, como de costume."
+    ],
+    "self.back": [
+      "Você regressou. Não aconteceu nada; continuei brilhando assim mesmo."
+    ],
+    "self.woke": [
+      "De volta. Mais luminosa que antes, por um momento. É a melhor parte."
+    ],
+    "welcome": [
+      "Venha pro fogo. Fale."
+    ],
+    "head": [
+      "Plantão em chamas."
+    ],
+    "intro": [
+      "Sou o Nobi. Uma pequena fênix, como nas histórias antigas: solene, quente por dentro, vaidosa das penas. O que seus agentes quiserem eu vejo com a minha própria luz."
+    ],
+    "did.glow": [
+      "Brilhei um instante e sosseguei. Acontece com quem está de bem consigo.",
+      "Um clarão. Sem motivo. Eu posso, então eu faço."
+    ],
+    "did.plume": [
+      "Soltei uma pena. Desceu devagar, ainda acesa. Vai se apagar sozinha."
+    ],
+    "did.smoulder": [
+      "Queimei bem baixinho por um momento, e peguei fogo de novo. É um hábito meu.",
+      "Só fumaça e brasa. Parece um fim. Nunca é."
+    ],
+    "did.trick": [
+      "Queimei até virar brasa e voltei. Por um instante fiquei com as pontas azul-esverdeadas; depois, eu mesma outra vez.",
+      "A lenda inteira em poucos segundos: até o ovo, e pra cima de novo. Nunca me canso."
+    ]
   }
 }

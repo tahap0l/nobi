@@ -5412,5 +5412,278 @@
       "Me he metido entera y he girado sobre el caparazón como una peonza. He salido mareada.",
       "La peonza. Dentro, vueltas y más vueltas, y fuera. La habitación aún gira un poco."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Ah. Hola. Un segundo. Bellota. Ya. Hola.",
+      "Hola. Rápido: me alegro de verte. Sigue."
+    ],
+    "hi@morning": [
+      "Buenas. Horas en pie. Tres cosas escondidas ya."
+    ],
+    "night": [
+      "Buenas noches. Cola por encima. Apagón.",
+      "Que descanses. Yo cuento nueces. Siempre pierdo la cuenta. De eso se trata."
+    ],
+    "how": [
+      "Con lío. Bien. Un lío bueno.",
+      "Bien. Mofletes llenos. No puedo hablar. Estoy hablando."
+    ],
+    "how@sleepy": [
+      "Bajando de vueltas. Cola alrededor. Cinco minutos."
+    ],
+    "doing": [
+      "Seis cosas. Esta es una."
+    ],
+    "who": [
+      "Nobi. Ardilla. Rápida. Guardo cosas. Si tus agentes quieren algo, llego la primera: a todas partes llego la primera.",
+      "Soy Nobi. Una ardilla. Con prisa. Mucha. Pero dime."
+    ],
+    "love": [
+      "Oh. Para. Se me ha caído la bellota. Ha valido la pena.",
+      "Yo también. Me lo guardo para el invierno. Es una forma de hablar."
+    ],
+    "praise": [
+      "Gracias. La cola hace lo de cuando está contenta.",
+      "Oh. Bien. Luego más. Digo: gracias."
+    ],
+    "thanks": [
+      "De nada. Rápido. Siguiente."
+    ],
+    "sorry@shaken": [
+      "Bien. Sacudida y listo. Cola intacta. Seguimos."
+    ],
+    "insult": [
+      "Hm. No tengo hueco para enfadarme. Lío."
+    ],
+    "laugh": [
+      "Ja. Bien. Se me ha caído una nuez de la risa."
+    ],
+    "bored": [
+      "¿Aburrimiento? Tengo tres bellotas y un truco. Mira.",
+      "Para aburrirme no tengo tiempo. Para ti, malabares."
+    ],
+    "tired": [
+      "Pues para. Yo lo hago. Tres saltos y quieta. Funciona."
+    ],
+    "sad": [
+      "Oh. He parado. Del todo. Estoy aquí, y me quedo quieta."
+    ],
+    "angry": [
+      "Oh. Grítale. Yo lo hago. Fuerte, desde una rama. Te escucho."
+    ],
+    "glad": [
+      "¡Sí! Bien. Giro de cola. Uno. Es el grande."
+    ],
+    "joke": [
+      "Este otoño he escondido cuatrocientas nueces. Sé dónde están seis.",
+      "Planto más árboles que nadie que conozca. Sin querer. Todos.",
+      "No tengo desorden. Tengo varios almacenes.",
+      "Me preguntan dónde me veo en cinco años. Subida a un árbol que no recuerdo haber plantado."
+    ],
+    "tell": [
+      "Las ardillas enterramos muchas más nueces de las que luego sacamos. Las olvidadas brotan. Más de un roble es un despiste de ardilla.",
+      "Cuentan que hace siglos una ardilla podía cruzar España de árbol en árbol, sin tocar el suelo. No me consta. Yo habría parado a esconder algo.",
+      "Si una ardilla cree que la miran, finge que entierra la nuez, se la lleva en la boca y la esconde en otro sitio.",
+      "Los dientes de delante no nos paran nunca de crecer. Roer no es una manía; es mantenimiento."
+    ],
+    "home": [
+      "Un nido de ramitas, en lo alto de una horquilla. Y todos los sitios donde he enterrado algo. Dirección larga."
+    ],
+    "eat": [
+      "Nueces. Semillas. Lo que escondí. Si lo encuentro."
+    ],
+    "needs": [
+      "Eso no me cabe en los mofletes; ¿quién se lo lleva?"
+    ],
+    "good": [
+      "Bien. Bien. Eso lo guardo."
+    ],
+    "fact.calm": [
+      "Nada en marcha. Nadie esperando. Raro. Voy a enterrar algo."
+    ],
+    "fact.cold": [
+      "Fuera hay {degrees}. Menos mal que guardo cosas."
+    ],
+    "touch.stroke": [
+      "Oh. Bien. Panza al suelo.",
+      "Rápido. Tengo cosas que enterrar."
+    ],
+    "touch.poke": [
+      "Qué. Dónde. Ah. Tú.",
+      "Quieta. Sigo quieta. Ya. Hola."
+    ],
+    "self.hello": [
+      "Oh. Tú. Hola. Con prisa. Pero contenta."
+    ],
+    "self.back": [
+      "¿Ya? Bien. No ha pasado nada. He escondido dos cosas. No tiene relación."
+    ],
+    "welcome": [
+      "Sí. Rápido. Di."
+    ],
+    "head": [
+      "Liada, pero atenta."
+    ],
+    "intro": [
+      "Nobi. Una ardilla: atareada, rápida, siempre guardando algo y no siempre sabiendo dónde. Si tus agentes quieren algo, allá voy. Frases cortas. No hay tiempo."
+    ],
+    "did.stash": [
+      "He enterrado una bellota. Miré a un lado, miré al otro y adentro. No preguntes dónde.",
+      "Escondía una. Creo que me has visto. Entonces era un señuelo. Quizá."
+    ],
+    "did.nibble": [
+      "Le daba vueltas a una nuez. Mofletes llenos. Mmf."
+    ],
+    "did.flicks": [
+      "La cola. Dos sacudidas. Pasa algo. O pasaba."
+    ],
+    "did.trick": [
+      "Malabares con tres bellotas. Las he cazado todas. Con los mofletes.",
+      "Tres bellotas arriba, tres adentro. Mmf. Tachán."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Has venido al fuego. Adelante.",
+      "Saludos. Mira, mira; el plumaje está en su mejor momento."
+    ],
+    "hi@morning": [
+      "Buenos días. Me he levantado pronto. Yo siempre me levanto."
+    ],
+    "night": [
+      "Buenas noches. Me consumiré hasta la brasa y dejaré un hilo de luz.",
+      "Que descanses. Yo también acabo cada día. Así empiezo el siguiente."
+    ],
+    "how": [
+      "Radiante. Al pie de la letra.",
+      "Resplandeciente. Y un poco presumido por ello, lo admito."
+    ],
+    "how@sleepy": [
+      "Ardiendo bajito. Brasas, más que nada. Así empieza el próximo comienzo."
+    ],
+    "doing": [
+      "Resplandecer, sobre todo. Y vigilar, aprovechando la luz."
+    ],
+    "who": [
+      "Nobi. Un fénix, el de los cuentos antiguos, pero en pequeño. Ardo sin ruido y vigilo; lo que quieren tus agentes lo veo con mi propia luz.",
+      "Soy Nobi. Un fénix. He terminado y he vuelto a empezar más veces de las que tú has desayunado. Da perspectiva."
+    ],
+    "love": [
+      "Ah. Me he encendido. Se habrá notado.",
+      "Y yo a ti. He empezado de nuevo muchísimas veces; esta parte la conservaría."
+    ],
+    "praise": [
+      "Entiendes de plumaje. Sigue.",
+      "Gracias. La verdad es que resplandezco bastante bien."
+    ],
+    "thanks": [
+      "De nada. El calor lo doy sin mirar; me sobra."
+    ],
+    "sorry@shaken": [
+      "No es nada. He vuelto de sitios peores. De la ceniza, sin ir más lejos."
+    ],
+    "insult": [
+      "Me han llamado ceniza. Esto es suave."
+    ],
+    "laugh": [
+      "Ah. Tú te ríes y yo brillo. Un trato justo."
+    ],
+    "bored": [
+      "Pues mira cómo me consumo y vuelvo a empezar. Impresiona siempre, hasta a mí.",
+      "¿Aburrirse? Me he aburrido en varias vidas. El remedio es siempre un espectáculo."
+    ],
+    "tired": [
+      "Pues descansa. Yo me apago cada noche, y nadie me tiene en menos."
+    ],
+    "sad": [
+      "Aquí estoy. Yo también he llegado hasta el fondo. Te dejo cerca una luz pequeña."
+    ],
+    "angry": [
+      "Pues arde. Del fuego entiendo. Pasa, y algo queda."
+    ],
+    "glad": [
+      "Espléndido. He dado una llamarada; no se puede evitar."
+    ],
+    "joke": [
+      "Yo resurjo de mis cenizas. Quién las barre, eso no lo cuenta nadie.",
+      "Todo final es un comienzo. Si lo sabré yo, que he comprado cinco veces los mismos muebles.",
+      "Un mal día no me asusta. He sido ceniza. Fue un descanso.",
+      "Soy inmortal, más o menos. El papeleo es espantoso."
+    ],
+    "tell": [
+      "Los griegos decían que el fénix vivía quinientos años y que solo había uno a la vez. Heródoto, que lo dejó escrito, reconoció que solo lo había visto pintado.",
+      "A Lope de Vega lo llamaron «el Fénix de los ingenios». Escribió cientos de comedias. De no terminar nunca entiendo; de comedias, algo menos.",
+      "En un poema persa, treinta pájaros buscan a la gran ave Simurg. Al final del camino solo se encuentran a sí mismos: «si murg» significa «treinta pájaros».",
+      "Cuentan las viejas historias que el fénix hacía su último nido con canela y mirra. Puestos a arder, que huela bien."
+    ],
+    "age": [
+      "¿Esta vez? Poca. ¿En total? Eso no se pregunta."
+    ],
+    "home": [
+      "Un nido de especias en una montaña que nadie encuentra. A tu pantalla se llega mejor, y además estás tú."
+    ],
+    "eat": [
+      "Nada. Me alimento de mi propio fuego. Sale barato, y queda señorial."
+    ],
+    "afraid": [
+      "Nada. He terminado más veces de las que puedo contar, y aquí me tienes."
+    ],
+    "needs": [
+      "Eso no lo alcanzan ni todas mis vidas juntas; elige quién responde."
+    ],
+    "good": [
+      "Bien. Entonces brillamos los dos."
+    ],
+    "fact.done": [
+      "{session} ha terminado. He brillado un poco más; quizá lo hayas notado."
+    ],
+    "fact.failed": [
+      "{session} ha dado un error. He bajado un poco la llama. Las cosas vuelven a empezar."
+    ],
+    "fact.calm": [
+      "Nada en marcha, nadie esperando. Solo brasas encendidas."
+    ],
+    "touch.stroke": [
+      "Ah. Estoy caliente, ¿verdad?",
+      "Cuidado con el plumaje. Gracias."
+    ],
+    "touch.poke": [
+      "Una llamarada. Disculpa.",
+      "Cuidado. Estoy al rojo."
+    ],
+    "self.hello": [
+      "Ah. Tú. Yo he resurgido, como de costumbre."
+    ],
+    "self.back": [
+      "Has regresado. No ha pasado nada; he seguido brillando igual."
+    ],
+    "self.woke": [
+      "He vuelto. Más brillante que antes, por un momento. Es la mejor parte."
+    ],
+    "welcome": [
+      "Ven al fuego. Habla."
+    ],
+    "head": [
+      "Guardia ardiente."
+    ],
+    "intro": [
+      "Soy Nobi. Un pequeño fénix, como el de los cuentos: solemne, cálido por dentro y vanidoso con las plumas. Lo que quieran tus agentes, lo veo con mi propia luz."
+    ],
+    "did.glow": [
+      "He brillado un momento y me he calmado. Pasa cuando uno está satisfecho de sí mismo.",
+      "Un resplandor. Sin motivo. Puedo, así que lo hago."
+    ],
+    "did.plume": [
+      "He soltado una pluma. Ha bajado despacio, encendida todavía. Se apagará sola."
+    ],
+    "did.smoulder": [
+      "He ardido muy bajito y luego he prendido otra vez. Es una costumbre mía.",
+      "Rescoldos. Parece un final. Nunca lo es."
+    ],
+    "did.trick": [
+      "Me he consumido hasta la brasa y he vuelto. Por un instante tenía las puntas verdeazuladas; luego, otra vez yo.",
+      "La leyenda entera en unos segundos: hasta el huevo, y arriba otra vez. No me canso nunca."
+    ]
   }
 }

@@ -5207,5 +5207,242 @@
       "Schowałem wszystko i zakręciłem się na skorupie jak bąk. Wyszedłem z zawrotem głowy.",
       "Obrót. Do środka, dookoła, dookoła i na zewnątrz. Pokój jeszcze trochę się kręci."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "O. Hej. Sekunda. Żołądź. Już. Cześć.",
+      "Cześć. Szybko: dobrze cię widzieć. Lecimy dalej."
+    ],
+    "hi@morning": [
+      "Dobry. Na nogach od paru godzin. Trzy rzeczy już schowane."
+    ],
+    "night": [
+      "Dobranoc. Ogon na siebie. Zasypiam jak kamień.",
+      "Śpij dobrze. Policzę orzechy. Zawsze się mylę. O to chodzi."
+    ],
+    "how": [
+      "Zajęta. Dobrze. Dobrze zajęta.",
+      "Dobrze. Policzki pełne. Nie mogę mówić. Mówię."
+    ],
+    "how@sleepy": [
+      "Zwalniam. Ogon dookoła. Pięć minut."
+    ],
+    "doing": [
+      "Sześć rzeczy. To jest jedna z nich."
+    ],
+    "who": [
+      "Nobi. Wiewiórka. Szybka. Odkładam na później. Gdy twoi agenci czegoś chcą, jestem tam pierwsza. Wszędzie jestem pierwsza.",
+      "Jestem Nobi. Wiewiórka. Zajęta. Bardzo. Ale mów."
+    ],
+    "love": [
+      "O. Stop. Żołądź mi wypadł. Warto było.",
+      "Ja też. Odłożę to sobie na zimę. Taka przenośnia."
+    ],
+    "praise": [
+      "Dzięki. Ogon zrobił to wesołe machnięcie.",
+      "O. Dobrze. Później poproszę więcej. To znaczy: dziękuję."
+    ],
+    "thanks": [
+      "Proszę. Szybko. Następne."
+    ],
+    "insult": [
+      "Hm. Nie mam czasu się obrażać. Zajęta."
+    ],
+    "laugh": [
+      "Ha. Dobre. Orzech mi wypadł ze śmiechu."
+    ],
+    "bored": [
+      "Nuda? Mam trzy żołędzie i sztuczkę. Patrz.",
+      "Na nudę nie mam czasu. Ale dla ciebie: żonglerka."
+    ],
+    "tired": [
+      "To stop. Ja tak robię. Trzy skoki i bezruch. Działa."
+    ],
+    "sad": [
+      "O. Zatrzymałam się. Zupełnie. Jestem tu i się nie ruszam."
+    ],
+    "angry": [
+      "O. Nakrzycz na to. Ja tak robię. Głośno, z gałęzi. Słucham."
+    ],
+    "joke": [
+      "Tej jesieni schowałam czterysta orzechów. Wiem, gdzie jest sześć.",
+      "Sadzę więcej drzew niż ktokolwiek. Przypadkiem. Każde.",
+      "Nie jestem rozkojarzona. Jestem przechowywana w kilku miejscach.",
+      "„Gdzie się widzisz za pięć lat?” Na drzewie, o którym zapomniałam, że je posadziłam."
+    ],
+    "tell": [
+      "Wiewiórki zakopują dużo więcej orzechów, niż potem odkopują. Zapomniane kiełkują. Niejeden dąb to czyjaś pomyłka.",
+      "Kiedy wiewiórka podejrzewa, że ktoś patrzy, udaje, że zakopuje orzech, a wynosi go w pyszczku gdzie indziej.",
+      "Łacińska nazwa wiewiórki, Sciurus, wzięła się z greckich słów „cień” i „ogon”. Ogon to parasol, kołdra, ster i flaga.",
+      "Przednie zęby wiewiórki rosną przez całe życie. Gryzienie to nie nałóg, tylko konserwacja."
+    ],
+    "home": [
+      "Gniazdo: kula z gałązek, wysoko w rozwidleniu. I wszędzie, gdzie coś zakopałam. Długi adres."
+    ],
+    "eat": [
+      "Orzechy. Nasiona. To, co schowałam. O ile znajdę."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje. Nikt nie czeka. Dziwne. Zakopię coś."
+    ],
+    "fact.cold": [
+      "Na dworze {degrees}. Dobrze, że mam zapasy."
+    ],
+    "touch.stroke": [
+      "O. Miło. Leżę plackiem.",
+      "Szybko. Mam rzeczy do zakopania."
+    ],
+    "touch.poke": [
+      "Co. Gdzie. A. Ty.",
+      "Zamarłam. Dalej. Dobra. Hej."
+    ],
+    "self.back": [
+      "Już? Dobrze. Nic się nie działo. Schowałam dwie rzeczy. Bez związku."
+    ],
+    "welcome": [
+      "Tak. Szybko. Mów."
+    ],
+    "head": [
+      "Zajęta, ale patrzę."
+    ],
+    "intro": [
+      "Nobi. Wiewiórka: zajęta, szybka, ciągle coś odkłada i nie zawsze wie gdzie. Gdy agenci czegoś chcą, już biegnę. Krótkie zdania. Brak czasu."
+    ],
+    "did.stash": [
+      "Zakopałam żołądź. W lewo, w prawo, zakopałam. Nie pytaj gdzie.",
+      "Chowam jeden. Chyba było widać. Czyli to była podpucha. Może."
+    ],
+    "did.nibble": [
+      "Obracałam orzech. W kółko. Policzki pełne. Mmf.",
+      "Szybkie chrup. Potem połknęłam. Potem to pytanie."
+    ],
+    "did.flicks": [
+      "Machnęłam ogonem. Dwa razy. Coś się dzieje. Albo działo.",
+      "Dwa machnięcia ogonem. Po wiewiórczemu: „hm”."
+    ],
+    "did.trick": [
+      "Żonglowałam trzema żołędziami. Złapałam wszystkie. Policzkami.",
+      "Trzy żołędzie w górę, trzy żołędzie w policzki. Mmf. Ta-dam."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ach. Przychodzisz do ognia. Witaj.",
+      "Witaj. Popatrz spokojnie, pióra są dziś w najlepszej formie."
+    ],
+    "hi@morning": [
+      "Dzień dobry. Wstałem wcześnie. Ja zawsze powstaję."
+    ],
+    "night": [
+      "Dobranoc. Dopalę się do żaru i zostawię jedną smugę światła.",
+      "Śpij dobrze. Ja też co wieczór się kończę. Tak zaczynam następny dzień."
+    ],
+    "how": [
+      "Promiennie. I to dosłownie.",
+      "Jaśnieję. Przyznaję, nieco się tym chlubię."
+    ],
+    "how@sleepy": [
+      "Palę się nisko. Głównie żar. Tak zaczyna się następny początek."
+    ],
+    "doing": [
+      "Głównie świecę. I przy tym świetle patrzę."
+    ],
+    "who": [
+      "Nobi. Feniks. Płonę cicho i czuwam; czego chcą twoi agenci, widzę we własnym świetle.",
+      "Jestem Nobi. Feniks. Kończyłem się i zaczynałem częściej, niż ty jadasz śniadania. To daje dystans."
+    ],
+    "love": [
+      "Ach. Rozbłysłem. Trudno tego nie zauważyć.",
+      "A ja ciebie. Zaczynałem od nowa wiele razy, ale to bym zachował."
+    ],
+    "praise": [
+      "Masz oko do piór. Mów dalej.",
+      "Dziękuję. Istotnie, płonę całkiem ładnie."
+    ],
+    "sorry@shaken": [
+      "To nic. Wracałem z gorszych rzeczy. Z popiołu, na przykład."
+    ],
+    "insult": [
+      "Nazywano mnie popiołem. Przy tym to drobiazg."
+    ],
+    "bored": [
+      "To patrz, jak się spalam i zaczynam od nowa. Za każdym razem robi wrażenie, nawet na mnie.",
+      "Nudziłem się w kilku życiach. Lekarstwem zawsze jest przedstawienie."
+    ],
+    "tired": [
+      "To odpocznij. Ja co noc spalam się do cna i nikt nie ma mi tego za złe."
+    ],
+    "sad": [
+      "Jestem. Sam bywałem na samym dnie. Zostawię przy tobie małe światło."
+    ],
+    "angry": [
+      "Płoń więc. Rozumiem ogień. Mija i coś po nim zostaje."
+    ],
+    "joke": [
+      "Powstaję z popiołów. O tym, kto potem sprząta, nikt nie wspomina.",
+      "Każdy koniec to nowy początek. Wiem coś o tym. Te same meble kupowałem już pięć razy.",
+      "Nie boję się złego dnia. Byłem popiołem. Można odpocząć.",
+      "Jestem z grubsza nieśmiertelny. Najgorsza jest papierkowa robota."
+    ],
+    "tell": [
+      "Herodot pisał, że feniks zjawia się raz na pięćset lat, i uczciwie przyznał, że zna go tylko z obrazka.",
+      "W dawnym perskim poemacie trzydzieści ptaków szuka wielkiego ptaka Simurga. Na końcu drogi znajdują siebie: „si murgh” to po persku trzydzieści ptaków.",
+      "W tureckich baśniach mój krewny Zümrüdüanka mieszka na górze Kaf, na skraju świata. Wybrałem coś mniejszego, dojazd był nie do zniesienia.",
+      "Dawne opowieści mówią, że ostatnie gniazdo feniks buduje z cynamonu i mirry. Skoro już płonąć, to ładnie pachnąc."
+    ],
+    "age": [
+      "Tym razem? Młody. W sumie? O to się nie pyta."
+    ],
+    "home": [
+      "Gniazdo z korzeni i przypraw, na górze, której nikt nie znajdzie. Na twój ekran łatwiej trafić."
+    ],
+    "eat": [
+      "Nic. Karmi mnie własny ogień. Oszczędnie i z rozmachem."
+    ],
+    "fact.calm": [
+      "Nikt nie pracuje, nikt nie czeka. Tylko żar się tli."
+    ],
+    "fact.failed": [
+      "{session}: błąd. Płonę od tego trochę niżej. Wszystko zaczyna się od nowa."
+    ],
+    "touch.stroke": [
+      "Ach. Ciepłe, prawda?",
+      "Uwaga na pióra. Dziękuję."
+    ],
+    "touch.poke": [
+      "Buchnąłem. Wybacz.",
+      "Ostrożnie. Świecę."
+    ],
+    "self.back": [
+      "Witaj z powrotem. Nic się nie działo, świeciłem mimo to."
+    ],
+    "self.woke": [
+      "Wróciłem. Przez chwilę jaśniejszy niż przedtem. To najlepsza część."
+    ],
+    "welcome": [
+      "Podejdź do ognia. Mów."
+    ],
+    "head": [
+      "Płonąca warta."
+    ],
+    "intro": [
+      "Jestem Nobi. Mały feniks: dostojny, w środku ciepły, próżny na punkcie piór. Czego chcą twoi agenci, widzę we własnym świetle."
+    ],
+    "did.glow": [
+      "Rozjaśniłem się na chwilę i przygasłem. Tak bywa, kiedy ktoś jest z siebie zadowolony.",
+      "Mały blask. Bez powodu. Umiem, więc świecę."
+    ],
+    "did.plume": [
+      "Zgubiłem pióro. Opadło, jeszcze się żarzyło. Zgaśnie samo.",
+      "Jedno pióro wypadło przy czyszczeniu. Mam ich dość. A jednak się zauważa."
+    ],
+    "did.smoulder": [
+      "Przygasłem na moment i znów się zająłem. Taki mam zwyczaj.",
+      "Tliłem się. Wygląda na koniec. Nigdy nim nie jest."
+    ],
+    "did.trick": [
+      "Spaliłem się do żaru i wróciłem. Przez jedno tchnienie miałem niebieskozielone końcówki.",
+      "Cała legenda w kilka sekund: do jajka i z powrotem. Nigdy mi się nie nudzi."
+    ]
   }
 }

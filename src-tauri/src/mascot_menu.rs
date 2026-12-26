@@ -44,6 +44,8 @@ fn names() -> Vec<(&'static str, &'static str)> {
         ("stork", pick("Stork", "Leylek")),
         ("goldfish", pick("Goldfish", "Japon balığı")),
         ("tortoise", pick("Tortoise", "Tosbağa")),
+        ("squirrel", pick("Squirrel", "Sincap")),
+        ("phoenix", pick("Phoenix", "Zümrüdüanka")),
     ]
 }
 

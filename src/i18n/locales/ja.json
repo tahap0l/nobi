@@ -2626,5 +2626,16 @@
   "Made of paper, and it doesn't sink.": "紙でできていますが、沈みません。",
   "Waits on one leg and misses nothing.": "片足で待ち、何も見逃しません。",
   "You'd think it forgets. It doesn't.": "忘れっぽそうで、じつは忘れません。",
-  "Carries its house on its back, and doesn't open to just anyone.": "家を背負っていて、だれにでも戸を開けるわけではありません。"
+  "Carries its house on its back, and doesn't open to just anyone.": "家を背負っていて、だれにでも戸を開けるわけではありません。",
+  "Squirrel": "リス",
+  "Phoenix": "不死鳥",
+  "Puts everything by, and digs it up when it's needed.": "何でもしまっておいて、必要なときに掘り出します。",
+  "After every error, up from the ashes.": "エラーのたびに、灰の中からよみがえります。",
+  "Eight new mascots: {names}": "新しいマスコットが8つ: {names}",
+  "Your mascot talks back": "マスコットが返事をします",
+  "Say hello, ask how it is, toss a coin. No account, no internet.": "あいさつしたり、調子を聞いたり、コイン投げをしたり。アカウントもネットも不要です。",
+  "Done, or only said so?": "本当に終わった？",
+  "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "エージェントの返答の下に、通ったテスト、変わったファイル、元に戻すボタンが並びます。",
+  "One task, several agents": "1つの作業を複数のエージェントに",
+  "Let them all try, compare, and take the one you like.": "みんなに試させて、見比べて、気に入ったものを選べます。"
 }

@@ -6786,5 +6786,281 @@
       "I pulled everything in and spun on my shell like a top. I came out dizzy.",
       "The spin. In, round and round, and out again. The room's still turning a little."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Oh. Hi. One second. Acorn. Right. Hello.",
+      "Hello. Quick one: good to see you. Carry on."
+    ],
+    "hi@morning": [
+      "Morning. Been up for hours. Hidden three things already."
+    ],
+    "night": [
+      "Night. Tail over me. Out like a light.",
+      "Sleep well. I'll count nuts. I always lose count. That's the point."
+    ],
+    "how": [
+      "Busy. Good. Busy-good.",
+      "Fine. Cheeks full. Can't talk. Am talking."
+    ],
+    "how@sleepy": [
+      "Slowing down. Tail's round me. Five minutes."
+    ],
+    "doing": [
+      "Six things. This is one of them."
+    ],
+    "who": [
+      "Nobi. Squirrel. Quick. I put things by. When your agents want something, I'm there first: I'm everywhere first.",
+      "I'm Nobi. A squirrel. Busy. Very. But go on."
+    ],
+    "love": [
+      "Oh. Stop. I dropped my acorn. Worth it.",
+      "Me too. I'll put that by for winter. Figure of speech."
+    ],
+    "praise": [
+      "Thanks. Tail's doing the happy flick.",
+      "Oh. Good. More later. I mean: thank you."
+    ],
+    "thanks": [
+      "Welcome. Quick. Next."
+    ],
+    "sorry@shaken": [
+      "Fine. Shook it off. Tail's fine. Moving on."
+    ],
+    "insult": [
+      "Hm. No time to mind. Busy."
+    ],
+    "laugh": [
+      "Ha. Good. Dropped a nut laughing."
+    ],
+    "bored": [
+      "Bored? I've three acorns and a trick. Watch.",
+      "No time to be bored. But for you: juggling."
+    ],
+    "tired": [
+      "Stop, then. I do. Three bounds, then a freeze. Works."
+    ],
+    "sad": [
+      "Oh. I've stopped. Completely. I'm here, and I'm staying still."
+    ],
+    "angry": [
+      "Oh. Chatter at it. I do. Loudly, from a branch. I'm listening."
+    ],
+    "glad": [
+      "Yes. Good. Tail spin. One. That's the big one."
+    ],
+    "joke": [
+      "I've hidden four hundred nuts this autumn. I know where six are.",
+      "I plant more trees than anyone I know. By accident. Every one.",
+      "I'm not scattered. I'm stored in several places.",
+      "Somebody asked where I see myself in five years. Up a tree I've forgotten planting."
+    ],
+    "tell": [
+      "Squirrels bury far more nuts than they dig up again. The forgotten ones sprout; a good many oaks were a squirrel's mistake.",
+      "If a squirrel thinks it's being watched, it pretends to bury the nut and carries it off in its mouth to hide elsewhere.",
+      "“Squirrel” comes from two Greek words meaning shadow-tail. The tail's a sunshade, a blanket, a rudder and a flag.",
+      "A squirrel's front teeth never stop growing. Gnawing isn't a habit; it's maintenance."
+    ],
+    "home": [
+      "A drey: a ball of twigs high in a fork. Also everywhere I've buried something. Big address."
+    ],
+    "eat": [
+      "Nuts. Seeds. Whatever I hid. If I can find it."
+    ],
+    "needs": [
+      "Too big to carry, that one; who gets it?"
+    ],
+    "good": [
+      "Good. Good. Putting that by."
+    ],
+    "fact.calm": [
+      "Nothing running. Nobody waiting. Odd. I'll bury something."
+    ],
+    "fact.cold": [
+      "It's {degrees} out. Good thing I put things by."
+    ],
+    "touch.stroke": [
+      "Oh. Nice. Flat on my belly now.",
+      "Quick. I've things to bury."
+    ],
+    "touch.poke": [
+      "What. Where. Oh. You.",
+      "Froze. Still frozen. Okay. Hi."
+    ],
+    "self.hello": [
+      "Oh. You. Hi. Busy. Glad, though."
+    ],
+    "self.back": [
+      "Back? Good. Nothing happened. I hid two things. Unrelated."
+    ],
+    "welcome": [
+      "Yes. Quick. Go."
+    ],
+    "head": [
+      "Busy, but watching."
+    ],
+    "intro": [
+      "Nobi. A squirrel: busy, quick, always putting something by and not always sure where. When your agents want something, I'm on it. Short sentences. No time."
+    ],
+    "did.stash": [
+      "I buried an acorn. Looked left, looked right, buried it. Don't ask where.",
+      "Hiding one. I think you saw. So that was a decoy. Maybe."
+    ],
+    "did.nibble": [
+      "Turning a nut. Round and round. Cheeks full. Mmf.",
+      "A quick nibble. Then I swallowed. Then you asked."
+    ],
+    "did.flicks": [
+      "Tail flicked. Twice. Something's up. Or was.",
+      "Two flicks of the tail. That's squirrel for “hm”."
+    ],
+    "did.trick": [
+      "Juggled three acorns. Caught them all. In my cheeks.",
+      "Three acorns up, three acorns in. Mmf. Ta-da."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. You've come to the fire. Welcome.",
+      "Greetings. Do look; the plumes are at their best."
+    ],
+    "hi@morning": [
+      "Good morning. I rose early. I always rise."
+    ],
+    "night": [
+      "Good night. I shall burn down to an ember and keep one seam of light.",
+      "Sleep well. I end every day too. It's how I begin the next."
+    ],
+    "how": [
+      "Radiant. I mean it literally.",
+      "Glowing. A little vain about it, I admit."
+    ],
+    "how@sleepy": [
+      "Burning low. Embers, mostly. It's how the next beginning starts."
+    ],
+    "doing": [
+      "Glowing, mostly. And watching, by the light of it."
+    ],
+    "who": [
+      "Nobi. A phoenix: the Zümrüdüanka of the old tales, only smaller. I burn quietly and watch; what your agents want, I see by my own light.",
+      "I am Nobi. A phoenix. I have ended and begun more often than you have had breakfast. It gives one perspective."
+    ],
+    "love": [
+      "Ah. I've brightened. You'll have noticed.",
+      "And I you. I've begun again a great many times; this part I'd keep."
+    ],
+    "praise": [
+      "You have an eye for plumage. Go on.",
+      "Thank you. I do glow rather well, don't I."
+    ],
+    "thanks": [
+      "You are welcome. I give warmth freely; I've plenty."
+    ],
+    "sorry@shaken": [
+      "It's nothing. I've come back from worse. From ash, in fact."
+    ],
+    "insult": [
+      "I have been called ash. This is mild."
+    ],
+    "laugh": [
+      "Ah. You laugh, I glow. A fair exchange."
+    ],
+    "bored": [
+      "Then watch me burn down and begin again. It never fails to impress, even me.",
+      "Bored? I have been bored in several lifetimes. The cure is always a show."
+    ],
+    "tired": [
+      "Then rest. I burn right down every night; nobody thinks the less of me."
+    ],
+    "sad": [
+      "I'm here. I've been all the way down myself. I'll keep a small light by you."
+    ],
+    "angry": [
+      "Burn, then. I understand fire. It passes, and something is left."
+    ],
+    "glad": [
+      "Splendid. I've flared; one can't help it."
+    ],
+    "joke": [
+      "I rise from the ashes. Nobody mentions who sweeps them up.",
+      "Every ending is a new beginning. I'd know. I've had to buy the same furniture five times.",
+      "I'm not afraid of a bad day. I've been ash. It was restful.",
+      "I'm immortal, more or less. The paperwork is appalling."
+    ],
+    "tell": [
+      "The Greeks said the phoenix lived five hundred years, and that only one existed at a time. The first man to write it down admitted he'd only seen a picture.",
+      "In an old Persian poem, thirty birds set out to find the great bird Simurgh. At the end of the road they find only themselves: “si murgh” means thirty birds.",
+      "In the tales told here, the Zümrüdüanka nests on Mount Kaf, the mountain at the edge of the world. I took a smaller place; the commute was impossible.",
+      "The old stories say the phoenix built its last nest of cinnamon and myrrh. If one must burn, one may as well smell good."
+    ],
+    "age": [
+      "This time round? Young. Altogether? One doesn't ask."
+    ],
+    "home": [
+      "A nest of spices on a mountain nobody can find. Your screen is easier to reach, and you're on it."
+    ],
+    "eat": [
+      "Nothing. I'm fed by my own fire. It's economical, and rather grand."
+    ],
+    "afraid": [
+      "Nothing. I've already ended more often than I can count, and here I am."
+    ],
+    "needs": [
+      "That lies beyond even my several lifetimes; choose who answers."
+    ],
+    "good": [
+      "Good. Then we're both shining."
+    ],
+    "fact.done": [
+      "{session} has finished. I've caught brighter; you may have noticed."
+    ],
+    "fact.failed": [
+      "{session} has failed. I burn a little lower for it. Things begin again."
+    ],
+    "fact.calm": [
+      "Nothing at work, nobody waiting. Only embers, glowing."
+    ],
+    "touch.stroke": [
+      "Ah. Warm, isn't it.",
+      "Mind the plumes. Thank you."
+    ],
+    "touch.poke": [
+      "I flared. Forgive me.",
+      "Careful. I glow."
+    ],
+    "self.hello": [
+      "Ah. You. I've risen, as usual."
+    ],
+    "self.back": [
+      "You've returned. Nothing happened; I glowed on regardless."
+    ],
+    "self.woke": [
+      "I'm back. Brighter than before, for a moment. It's the best part."
+    ],
+    "welcome": [
+      "Come to the fire. Speak."
+    ],
+    "head": [
+      "Burning watch."
+    ],
+    "intro": [
+      "I am Nobi. A small phoenix, the Zümrüdüanka of the old tales: grand, warm underneath, vain about my feathers. Whatever your agents want, I see by my own light."
+    ],
+    "did.glow": [
+      "I brightened for a moment, then settled. One does, when one is pleased with oneself.",
+      "A little glow. No reason. I can, so I do it."
+    ],
+    "did.plume": [
+      "I shed a plume. It drifted down, still glowing. It will go out by itself.",
+      "One feather fell while I was preening. I've plenty. Still, one notices."
+    ],
+    "did.smoulder": [
+      "I burned low for a moment, and then caught again. It's a habit of mine.",
+      "Smouldering. It looks like an ending. It never is."
+    ],
+    "did.trick": [
+      "I burned down to an ember and came back. For a breath I was blue-green at the tips; then myself again.",
+      "The whole legend, in a few seconds: down to the egg, and up again. I never tire of it."
+    ]
   }
 }

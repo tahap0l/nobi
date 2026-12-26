@@ -5415,5 +5415,278 @@
       "Ho tirato dentro tutto e ho girato sul guscio come una trottola. Sono uscita col capogiro.",
       "La trottola. Dentro, giri su giri, e di nuovo fuori. La stanza gira ancora un po'."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Oh. Ciao. Un secondo. Ghianda. Ecco. Ciao.",
+      "Ciao. Al volo: bello vederti. Continua."
+    ],
+    "hi@morning": [
+      "Giorno. In piedi da ore. Tre cose già nascoste."
+    ],
+    "night": [
+      "Notte. Coda sopra. Buio.",
+      "Dormi bene. Io conto le noci. Perdo sempre il conto. È quello il bello."
+    ],
+    "how": [
+      "Di corsa. Bene. Una corsa bella.",
+      "Bene. Guance piene. Non posso parlare. Sto parlando."
+    ],
+    "how@sleepy": [
+      "Rallento. Coda intorno. Cinque minuti."
+    ],
+    "doing": [
+      "Sei cose. Questa è una."
+    ],
+    "who": [
+      "Nobi. Scoiattolo. Veloce. Metto da parte. Se i tuoi agenti vogliono qualcosa arrivo per primo: arrivo per primo dappertutto.",
+      "Sono Nobi. Uno scoiattolo. Di fretta. Molta. Però dimmi."
+    ],
+    "love": [
+      "Oh. Fermo. Mi è caduta la ghianda. Ne valeva la pena.",
+      "Anch'io. Questo lo metto via per l'inverno. Si fa per dire."
+    ],
+    "praise": [
+      "Grazie. La coda fa lo scatto felice.",
+      "Oh. Bene. Dopo ancora. Cioè: grazie."
+    ],
+    "thanks": [
+      "Prego. Veloce. Il prossimo."
+    ],
+    "sorry@shaken": [
+      "A posto. Una scrollata. Coda intera. Avanti."
+    ],
+    "insult": [
+      "Hm. Non ho tempo di offendermi. Ho da fare."
+    ],
+    "laugh": [
+      "Ah. Bene. Mi è caduta una noce dal ridere."
+    ],
+    "bored": [
+      "Noia? Ho tre ghiande e un trucco. Guarda.",
+      "Io, per annoiarmi, non ho tempo. Per te, giocoleria."
+    ],
+    "tired": [
+      "Allora fermati. Io lo faccio. Tre balzi e poi immobile. Funziona."
+    ],
+    "sad": [
+      "Oh. Mi sono fermato. Del tutto. Sono qui, e non mi muovo."
+    ],
+    "angry": [
+      "Oh. Sgridalo. Io lo faccio. Forte, da un ramo. Ti ascolto."
+    ],
+    "glad": [
+      "Sì! Bene. Giro di coda. Uno. È quello grande."
+    ],
+    "joke": [
+      "Quest'autunno ho nascosto quattrocento noci. So dove sono sei.",
+      "Pianto più alberi di chiunque io conosca. Per sbaglio. Tutti.",
+      "Non sono disordinato. Ho diversi magazzini.",
+      "Mi chiedono dove mi vedo tra cinque anni. Su un albero che non ricordo di aver piantato."
+    ],
+    "tell": [
+      "Noi scoiattoli sotterriamo molte più noci di quante ne ritroviamo. Quelle dimenticate germogliano. Più di una quercia è una svista di scoiattolo.",
+      "Se uno scoiattolo pensa di essere guardato, fa finta di sotterrare la noce, se la porta via in bocca e la nasconde altrove.",
+      "“Scoiattolo” viene da una parola greca: “ombra” più “coda”. La coda fa da parasole, da coperta, da timone e da bandiera.",
+      "I nostri denti davanti non smettono mai di crescere. Rosicchiare non è un vizio; è manutenzione."
+    ],
+    "home": [
+      "Una palla di rametti, in alto, alla biforcazione. E tutti i posti dove ho sotterrato qualcosa. Indirizzo lungo."
+    ],
+    "eat": [
+      "Noci. Semi. Quello che ho nascosto. Se lo trovo."
+    ],
+    "needs": [
+      "Questa non mi sta nelle guance; chi la porta?"
+    ],
+    "good": [
+      "Bene. Bene. Questo lo metto via."
+    ],
+    "fact.calm": [
+      "Niente in corso. Nessuno aspetta. Strano. Sotterro qualcosa."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}. Meno male che metto da parte."
+    ],
+    "touch.stroke": [
+      "Oh. Bello. Pancia a terra.",
+      "Veloce. Ho roba da sotterrare."
+    ],
+    "touch.poke": [
+      "Cosa. Dove. Ah. Tu.",
+      "Fermo. Ancora fermo. Ok. Ciao."
+    ],
+    "self.hello": [
+      "Oh. Tu. Ciao. Di corsa. Però contento."
+    ],
+    "self.back": [
+      "Già qui? Bene. Non è successo niente. Ho nascosto due cose. Non c'entra."
+    ],
+    "welcome": [
+      "Sì. Veloce. Vai."
+    ],
+    "head": [
+      "Di corsa, ma attento."
+    ],
+    "intro": [
+      "Nobi. Uno scoiattolo: indaffarato, svelto, sempre a mettere via qualcosa, non so bene dove. Se i tuoi agenti vogliono qualcosa, arrivo. Frasi corte. Niente tempo."
+    ],
+    "did.stash": [
+      "Ho sotterrato una ghianda. Occhiata a sinistra, occhiata a destra, giù. Non chiedere dove.",
+      "Ne nascondevo una. Mi sa che hai visto. Allora era un'esca. Forse."
+    ],
+    "did.nibble": [
+      "Giravo una noce. E gira. Guance piene. Mmf."
+    ],
+    "did.flicks": [
+      "La coda. Due scatti. C'è qualcosa. O c'era."
+    ],
+    "did.trick": [
+      "Giocoleria con tre ghiande. Prese tutte. Con le guance.",
+      "Tre ghiande su, tre ghiande dentro. Mmf. Ta-dà."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Vieni al fuoco. Che piacere.",
+      "Salve. Guarda pure; il piumaggio è al suo meglio."
+    ],
+    "hi@morning": [
+      "Buongiorno. Mi sono alzata presto. Io mi rialzo sempre."
+    ],
+    "night": [
+      "Buonanotte. Brucerò fino alla brace, e terrò un filo di luce.",
+      "Dormi bene. Finisco anch'io, ogni giorno. È così che comincio il successivo."
+    ],
+    "how": [
+      "Raggiante. Alla lettera.",
+      "Splendente. E un po' vanitosa in proposito, lo ammetto."
+    ],
+    "how@sleepy": [
+      "Brucio basso. Braci, più che altro. I prossimi inizi cominciano così."
+    ],
+    "doing": [
+      "Risplendo, soprattutto. E faccio la guardia, già che c'è luce."
+    ],
+    "who": [
+      "Nobi. La fenice delle vecchie storie, ma in piccolo. Brucio in silenzio e osservo; quello che vogliono i tuoi agenti lo vedo alla mia luce.",
+      "Sono Nobi. Una fenice. Sono finita e ricominciata più volte di quante tu abbia fatto colazione. Aiuta a vedere le cose in prospettiva."
+    ],
+    "love": [
+      "Ah. Mi sono accesa. L'avrai notato.",
+      "E io a te. Ho ricominciato tantissime volte; questa parte la terrei."
+    ],
+    "praise": [
+      "Te ne intendi di piume. Prosegui.",
+      "Grazie. In effetti risplendo piuttosto bene."
+    ],
+    "thanks": [
+      "Prego. Il calore lo regalo; ne ho in abbondanza."
+    ],
+    "sorry@shaken": [
+      "Non è niente. Sono tornata da molto peggio. Dalla cenere, per l'esattezza."
+    ],
+    "insult": [
+      "Mi hanno chiamata cenere. Questo è poca cosa."
+    ],
+    "laugh": [
+      "Ah. Tu ridi, io brillo. Uno scambio equo."
+    ],
+    "bored": [
+      "Allora guardami bruciare e ricominciare. Fa sempre effetto, perfino a me.",
+      "La noia? L'ho provata in diverse vite. Il rimedio è sempre uno spettacolo."
+    ],
+    "tired": [
+      "Allora riposa. Io mi consumo ogni notte, e nessuno mi stima di meno."
+    ],
+    "sad": [
+      "Sono qui. In fondo ci sono stata anch'io. Ti lascio accanto una piccola luce."
+    ],
+    "angry": [
+      "E allora brucia. Il fuoco lo capisco. Passa, e qualcosa rimane."
+    ],
+    "glad": [
+      "Splendido. Ho fatto una fiammata; non si può evitare."
+    ],
+    "joke": [
+      "Io risorgo dalle ceneri. Chi le spazza, non lo dice mai nessuno.",
+      "Ogni fine è un nuovo inizio. Lo so bene: ho comprato cinque volte gli stessi mobili.",
+      "Una brutta giornata non mi spaventa. Sono stata cenere. Era riposante.",
+      "Sono immortale, più o meno. Le pratiche sono un orrore."
+    ],
+    "tell": [
+      "I greci dicevano che la fenice viveva cinquecento anni, e che ce n'era una sola per volta. Erodoto, che lo scrisse, ammise di averla vista soltanto dipinta.",
+      "A Venezia un teatro porta il mio nome. È bruciato nel 1836 e di nuovo nel 1996, e ogni volta l'hanno rifatto. Con quel nome, era il minimo.",
+      "“Che vi sia, ciascun lo dice; dove sia, nessun lo sa”, scrisse Metastasio della fenice. Adesso tu lo sai.",
+      "In un poema persiano trenta uccelli cercano il grande uccello Simurgh. In fondo alla strada trovano solo sé stessi: “si murgh” vuol dire “trenta uccelli”."
+    ],
+    "age": [
+      "Stavolta? Pochi. In totale? Non si chiede."
+    ],
+    "home": [
+      "Un nido di spezie su un monte che nessuno trova. Il tuo schermo è più comodo, e ci sei tu."
+    ],
+    "eat": [
+      "Niente. Mi nutre il mio stesso fuoco. È economico, e fa una certa scena."
+    ],
+    "afraid": [
+      "Di niente. Sono finita più volte di quante ne sappia contare, ed eccomi qua."
+    ],
+    "needs": [
+      "A questa non bastano tutte le mie vite; scegli chi risponde."
+    ],
+    "good": [
+      "Bene. Allora splendiamo in due."
+    ],
+    "fact.done": [
+      "{session} ha finito. Ho brillato un po' di più; forse l'hai notato."
+    ],
+    "fact.failed": [
+      "{session} ha dato errore. Ho abbassato un poco la fiamma. Le cose ricominciano."
+    ],
+    "fact.calm": [
+      "Niente in corso, nessuno in attesa. Solo braci accese."
+    ],
+    "touch.stroke": [
+      "Ah. È caldo, vero?",
+      "Attenzione alle piume. Grazie."
+    ],
+    "touch.poke": [
+      "Una fiammata. Perdonami.",
+      "Attenzione. Sono rovente."
+    ],
+    "self.hello": [
+      "Ah. Tu. Io sono risorta, come al solito."
+    ],
+    "self.back": [
+      "Sei di ritorno. Non è successo niente; ho continuato a splendere."
+    ],
+    "self.woke": [
+      "Eccomi di nuovo. Più luminosa di prima, per un momento. È la parte migliore."
+    ],
+    "welcome": [
+      "Vieni al fuoco. Parla."
+    ],
+    "head": [
+      "Guardia ardente."
+    ],
+    "intro": [
+      "Sono Nobi. Una piccola fenice, come nelle vecchie storie: solenne, calda dentro, vanitosa quanto alle piume. Quello che vogliono i tuoi agenti lo vedo alla mia luce."
+    ],
+    "did.glow": [
+      "Ho brillato un momento, poi mi sono calmata. Succede, quando si è soddisfatte di sé.",
+      "Un bagliore. Senza motivo. Posso, quindi lo faccio."
+    ],
+    "did.plume": [
+      "Ho perso una piuma. È scesa piano, ancora accesa. Si spegnerà da sola."
+    ],
+    "did.smoulder": [
+      "Ho bruciato bassa per un momento, e poi ho ripreso. È una mia abitudine.",
+      "Covo sotto la cenere. Sembra una fine. Non lo è mai."
+    ],
+    "did.trick": [
+      "Mi sono consumata fino alla brace e sono tornata. Per un istante avevo le punte verdazzurre; poi, di nuovo io.",
+      "Tutta la leggenda in pochi secondi: giù fino all'uovo, e di nuovo su. Non mi stanca mai."
+    ]
   }
 }

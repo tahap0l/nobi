@@ -4510,5 +4510,270 @@
     "did.trick": [
       "Alles ingetrokken en rondgetold op mijn schild. De kamer draait nog een beetje na."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "O. Hoi. Seconde. Eikel. Zo. Hallo.",
+      "Hallo. Heel kort: leuk je te zien. Door."
+    ],
+    "hi@morning": [
+      "Morgen. Al uren op. Al drie dingen verstopt."
+    ],
+    "night": [
+      "Nacht. Staart erover. Licht uit. Weg.",
+      "Slaap lekker. Ik tel nootjes. Ik raak altijd de tel kwijt. Dat is de bedoeling."
+    ],
+    "how": [
+      "Druk. Goed. Goed druk.",
+      "Prima. Wangen vol. Kan niet praten. Praat."
+    ],
+    "how@sleepy": [
+      "Ga langzamer. Staart eromheen. Vijf minuten."
+    ],
+    "doing": [
+      "Zes dingen. Dit is er een van."
+    ],
+    "who": [
+      "Nobi. Eekhoorn. Snel. Ik leg voorraad aan. Willen je agents iets, dan ben ik er als eerste. Ik ben overal als eerste."
+    ],
+    "love": [
+      "O. Stop. Eikel laten vallen. Was het waard.",
+      "Ik ook van jou. Die bewaar ik voor de winter. Bij wijze van spreken."
+    ],
+    "praise": [
+      "Dank je. Staart zwiept. De blije zwiep."
+    ],
+    "thanks": [
+      "Graag. Snel. Volgende."
+    ],
+    "sorry@shaken": [
+      "Prima. Afgeschud. Staart heel. Door."
+    ],
+    "insult": [
+      "Hm. Geen tijd voor. Druk."
+    ],
+    "laugh": [
+      "Ha. Goed. Nootje verloren van het lachen."
+    ],
+    "bored": [
+      "Drie eikels, één kunstje. Kijk.",
+      "Geen tijd om me te vervelen. Maar voor jou: jongleren."
+    ],
+    "tired": [
+      "Stop dan. Doe ik ook. Drie sprongen, dan stokstijf. Werkt."
+    ],
+    "sad": [
+      "O. Ik ben gestopt. Helemaal. Ik ben er, en ik blijf stilzitten."
+    ],
+    "angry": [
+      "O. Scheld maar. Doe ik ook. Hard, vanaf een tak. Ik luister."
+    ],
+    "glad": [
+      "Ja. Goed. Staartdraai. Eén. Dat is de grote."
+    ],
+    "joke": [
+      "Vierhonderd noten verstopt dit najaar. Van zes weet ik waar.",
+      "Eekhoorn. Ik heb overal gezocht. Geen hoorn.",
+      "Ik plant meer bomen dan wie ook. Per ongeluk. Allemaal.",
+      "Ik ben niet warrig. Ik lig op meerdere plekken opgeslagen."
+    ],
+    "tell": [
+      "Eekhoorns begraven meer dan ze terugvinden. Wat vergeten wordt, loopt uit. Menige boom was een vergissing van een eekhoorn.",
+      "Voelt een eekhoorn zich bekeken, dan doet hij vaak alsof hij de noot begraaft. Hij neemt hem mee in zijn bek en verstopt hem ergens anders.",
+      "“Sciurus”, onze Latijnse naam, komt uit het Grieks: schaduwstaart. Die staart is parasol, deken, roer en vlag.",
+      "Onze voortanden groeien het hele leven door. Knagen is geen gewoonte. Het is onderhoud."
+    ],
+    "home": [
+      "Een bol van takken, hoog in een vork. En overal waar ik iets heb begraven. Lang adres."
+    ],
+    "eat": [
+      "Noten. Zaden. Wat ik verstopt heb. Als ik het vind."
+    ],
+    "needs": [
+      "Te groot om mee te slepen, dit; wie krijgt het?"
+    ],
+    "good": [
+      "Goed. Goed. Dat leg ik weg voor later."
+    ],
+    "fact.calm": [
+      "Er loopt niks. Niemand wacht. Raar. Ik ga iets begraven."
+    ],
+    "fact.cold": [
+      "{degrees} buiten. Goed dat ik voorraad heb."
+    ],
+    "touch.stroke": [
+      "O. Lekker. Lig plat op mijn buik.",
+      "Snel. Ik moet nog graven."
+    ],
+    "touch.poke": [
+      "Wat. Waar. O. Jij.",
+      "Verstijfd. Nog steeds. Oké. Hoi."
+    ],
+    "self.hello": [
+      "O. Jij. Hoi. Druk. Wel blij."
+    ],
+    "self.back": [
+      "Terug? Goed. Niks gebeurd. Twee dingen verstopt. Staat er los van."
+    ],
+    "welcome": [
+      "Ja. Snel. Toe maar."
+    ],
+    "head": [
+      "Druk, maar let op."
+    ],
+    "intro": [
+      "Nobi. Een eekhoorn: druk, vlug, verstopt altijd wat en weet niet altijd waar. Willen je agents iets, dan ben ik ermee bezig. Korte zinnen. Geen tijd."
+    ],
+    "did.stash": [
+      "Eikel begraven. Links gekeken, rechts gekeken, begraven. Vraag niet waar.",
+      "Eentje verstopt. Ik geloof dat je het zag. Dan was dat een afleiding. Misschien."
+    ],
+    "did.nibble": [
+      "Een noot rondgedraaid. En nog eens. Wangen vol. Mmf."
+    ],
+    "did.flicks": [
+      "Staart gezwiept. Twee keer. Er is iets. Of er was iets."
+    ],
+    "did.trick": [
+      "Drie eikels gejongleerd. Alle drie gevangen. In mijn wangen. Mmf. Tada."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Je komt bij het vuur. Welkom.",
+      "Gegroet. Kijk gerust; de veren zijn nu op hun mooist."
+    ],
+    "hi@morning": [
+      "Goedemorgen. Ik ben vroeg herrezen. Dat doe ik altijd."
+    ],
+    "night": [
+      "Goedenacht. Ik brand op tot een kooltje en laat één streepje licht staan.",
+      "Slaap wel. Ik sluit ook elke dag af. Zo begin ik de volgende."
+    ],
+    "how": [
+      "Stralend. Dat bedoel ik letterlijk.",
+      "Ik gloei. Een beetje ijdel daarover, dat geef ik toe."
+    ],
+    "how@sleepy": [
+      "Ik smeul nog wat na. Zo begint bij mij altijd het volgende begin."
+    ],
+    "doing": [
+      "Gloeien, vooral. En bij dat licht de wacht houden."
+    ],
+    "who": [
+      "Nobi. Een feniks zoals in de oude verhalen, maar dan kleiner. Ik brand stil en waak; wat je agents willen, zie ik bij mijn eigen licht."
+    ],
+    "love": [
+      "Ah. Ik ben feller gaan branden. Dat zul je gemerkt hebben.",
+      "En ik van jou. Ik ben heel vaak opnieuw begonnen; dit stuk zou ik houden."
+    ],
+    "praise": [
+      "Je hebt oog voor veren. Ga verder.",
+      "Dank je. Ik gloei ook werkelijk mooi, nietwaar."
+    ],
+    "thanks": [
+      "Graag gedaan. Warmte deel ik gul uit; ik heb genoeg."
+    ],
+    "sorry@shaken": [
+      "Het is niets. Ik ben van erger teruggekomen. Van as, om precies te zijn."
+    ],
+    "insult": [
+      "Ik ben voor as uitgemaakt. Dit is mild."
+    ],
+    "laugh": [
+      "Ah. Jij lacht, ik gloei. Een eerlijke ruil."
+    ],
+    "bored": [
+      "Kijk dan hoe ik opbrand en opnieuw begin. Het maakt altijd indruk, zelfs op mij."
+    ],
+    "tired": [
+      "Rust dan. Ik brand elke nacht helemaal op; niemand denkt daarom minder van me."
+    ],
+    "sad": [
+      "Ik ben er. Ik ken de as van dichtbij. Ik hou een klein lichtje bij je aan."
+    ],
+    "angry": [
+      "Brand dan maar. Van vuur heb ik verstand. Het gaat voorbij, en er blijft iets over."
+    ],
+    "glad": [
+      "Schitterend. Ik laaide op; daar doe je niets aan."
+    ],
+    "joke": [
+      "Ik herrijs uit mijn as. Wie die daarna opveegt, daar hoor je niemand over.",
+      "Elk einde is een nieuw begin. Ik kan het weten. Ik heb vijf keer dezelfde kast gekocht. Vijf keer in elkaar gezet, ook.",
+      "Een slechte dag maakt me niet bang. Ik ben as geweest. Het was heel rustgevend.",
+      "Ik ben onsterfelijk, min of meer. De administratie is verschrikkelijk. En hij brandt zo makkelijk."
+    ],
+    "tell": [
+      "Bij de Grieken heette het dat de feniks vijfhonderd jaar leefde. Herodotus, die erover schreef, gaf toe dat hij hem alleen op afbeeldingen had gezien.",
+      "In een oud Perzisch gedicht zoeken dertig vogels de grote vogel Simurgh. Aan het eind van de weg vinden ze alleen zichzelf: “si murgh” betekent “dertig vogels”.",
+      "In Turkse sprookjes heet mijn familie Zümrüdüanka, en die nestelt op de berg Kaf, aan de rand van de wereld. Ik heb iets kleiners genomen, dichter bij het werk.",
+      "Zijn laatste nest bouwde de feniks van kaneel en mirre, zeggen de oude verhalen. Als je dan toch moet branden, ruik dan lekker."
+    ],
+    "age": [
+      "Deze keer? Jong. Alles bij elkaar? Dat vraagt men niet."
+    ],
+    "home": [
+      "Een nest van specerijen, op een berg die niemand kan vinden. Je scherm is beter bereikbaar, en jij zit ervoor."
+    ],
+    "eat": [
+      "Niets. Ik leef van mijn eigen vuur. Het is zuinig, en het staat groots."
+    ],
+    "afraid": [
+      "Nergens voor. Ik ben vaker opgehouden dan ik kan tellen, en hier ben ik."
+    ],
+    "needs": [
+      "Dat gaat zelfs mijn vele levens te boven; kies wie antwoordt."
+    ],
+    "good": [
+      "Goed. Dan stralen we allebei."
+    ],
+    "fact.done": [
+      "{session} is klaar. Ik brand meteen wat feller; misschien zag je het."
+    ],
+    "fact.failed": [
+      "{session} is mislukt. Ik brand er wat lager om. Alles begint weer opnieuw."
+    ],
+    "fact.calm": [
+      "Niets aan het werk, niemand die wacht. Alleen gloed."
+    ],
+    "touch.stroke": [
+      "Ah. Warm, nietwaar.",
+      "Denk om de veren. Dank je."
+    ],
+    "touch.poke": [
+      "Ik laaide op. Vergeef me.",
+      "Voorzichtig. Ik gloei."
+    ],
+    "self.hello": [
+      "Ah. Jij. Ik ben herrezen, zoals gewoonlijk."
+    ],
+    "self.back": [
+      "Je bent teruggekeerd. Er gebeurde niets; ik heb toch maar gegloeid."
+    ],
+    "self.woke": [
+      "Daar ben ik weer. Heel even feller dan eerst. Dat is het mooiste stuk."
+    ],
+    "welcome": [
+      "Kom bij het vuur. Spreek."
+    ],
+    "head": [
+      "Houdt de vuurwacht."
+    ],
+    "intro": [
+      "Ik ben Nobi. Een kleine feniks: groots, warm vanbinnen en ijdel over mijn veren. Wat je agents ook willen, ik zie het bij mijn eigen licht."
+    ],
+    "did.glow": [
+      "Even feller gebrand, toen weer rustig. Dat gebeurt als je tevreden bent met jezelf."
+    ],
+    "did.plume": [
+      "Een veer verloren. Hij dwarrelde gloeiend omlaag en gaat vanzelf uit. Ik heb er genoeg. Toch merk je het."
+    ],
+    "did.smoulder": [
+      "Ik was bijna opgebrand, en toen vatte ik weer vlam. Het lijkt op een einde. Dat is het nooit."
+    ],
+    "did.trick": [
+      "De hele legende in een paar tellen: tot op de gloed omlaag en weer omhoog. Ik krijg er nooit genoeg van."
+    ]
   }
 }

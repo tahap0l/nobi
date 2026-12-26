@@ -4510,5 +4510,270 @@
     "did.trick": [
       "Alles eingezogen und auf dem Panzer gekreiselt. Das Zimmer dreht sich noch ein bisschen."
     ]
+  },
+  "squirrel": {
+    "hi": [
+      "Oh. Hi. Sekunde. Eichel. So. Hallo.",
+      "Hallo. Ganz kurz: schön, dich zu sehen. Weiter."
+    ],
+    "hi@morning": [
+      "Morgen. Seit Stunden wach. Schon drei Sachen versteckt."
+    ],
+    "night": [
+      "Nacht. Schwanz drüber. Licht aus. Weg.",
+      "Schlaf gut. Ich zähle Nüsse. Ich verzähle mich immer. Genau darum."
+    ],
+    "how": [
+      "Viel los. Gut. Gut viel los.",
+      "Gut. Backen voll. Kann nicht reden. Rede."
+    ],
+    "how@sleepy": [
+      "Werde langsamer. Schwanz rum. Fünf Minuten."
+    ],
+    "doing": [
+      "Sechs Sachen. Das hier ist eine davon."
+    ],
+    "who": [
+      "Nobi. Eichhörnchen. Schnell. Ich lege Vorräte an. Wollen deine Agenten was, bin ich zuerst da. Ich bin überall zuerst da."
+    ],
+    "love": [
+      "Oh. Stopp. Eichel fallen gelassen. War es wert.",
+      "Ich dich auch. Das leg ich mir für den Winter weg. Bildlich."
+    ],
+    "praise": [
+      "Danke. Der Schwanz zuckt. Die frohe Art."
+    ],
+    "thanks": [
+      "Bitte. Schnell. Weiter."
+    ],
+    "sorry@shaken": [
+      "Passt. Abgeschüttelt. Schwanz heil. Weiter geht's."
+    ],
+    "insult": [
+      "Hm. Keine Zeit für so was. Viel zu tun."
+    ],
+    "laugh": [
+      "Ha. Gut. Vor Lachen eine Nuss verloren."
+    ],
+    "bored": [
+      "Drei Eicheln, ein Kunststück. Guck.",
+      "Für Langeweile keine Zeit. Aber für dich: Jonglieren."
+    ],
+    "tired": [
+      "Dann Stopp. Mach ich auch. Drei Sprünge, dann starr. Hilft."
+    ],
+    "sad": [
+      "Oh. Ich hab angehalten. Ganz. Ich bin da, und ich bleibe still sitzen."
+    ],
+    "angry": [
+      "Oh. Schimpf. Mach ich auch. Laut, vom Ast runter. Ich hör zu."
+    ],
+    "glad": [
+      "Ja. Gut. Schwanzwirbel. Einer. Das ist der große."
+    ],
+    "joke": [
+      "Vierhundert Nüsse versteckt diesen Herbst. Von sechs weiß ich, wo.",
+      "Mühsam ernährt sich das Eichhörnchen. Ja. Danke. Ist mir bekannt.",
+      "Eichhörnchen. Hörnchen. Ich hab überall gesucht. Kein Horn.",
+      "Ich pflanze mehr Bäume als alle, die ich kenne. Aus Versehen. Jeden einzelnen."
+    ],
+    "tell": [
+      "Eichhörnchen vergraben mehr, als sie wiederfinden. Was vergessen wird, treibt aus. Mancher Baum war der Irrtum eines Eichhörnchens.",
+      "Fühlt sich ein Eichhörnchen beobachtet, tut es oft nur so, als vergrabe es die Nuss. In Wahrheit trägt es sie im Maul davon.",
+      "„Sciurus“, unser lateinischer Name, kommt aus dem Griechischen: Schattenschwanz. Der Schwanz ist Sonnenschirm, Decke, Steuer und Fahne.",
+      "Die Schneidezähne wachsen bei uns ein Leben lang nach. Nagen ist keine Angewohnheit, das ist Wartung."
+    ],
+    "home": [
+      "Ein Kobel: Kugel aus Zweigen, oben in der Astgabel. Und überall, wo ich was vergraben hab. Lange Adresse."
+    ],
+    "eat": [
+      "Nüsse. Samen. Was ich versteckt hab. Falls ich es finde."
+    ],
+    "needs": [
+      "Zu groß zum Wegtragen, das; wer kriegt's?"
+    ],
+    "good": [
+      "Gut. Gut. Das leg ich mir zurück."
+    ],
+    "fact.calm": [
+      "Nichts läuft. Keiner wartet. Komisch. Ich vergrab mal was."
+    ],
+    "fact.cold": [
+      "{degrees} draußen. Gut, dass ich Vorräte hab."
+    ],
+    "touch.stroke": [
+      "Oh. Gut. Liege schon ganz platt.",
+      "Schnell. Ich muss noch graben."
+    ],
+    "touch.poke": [
+      "Was. Wo. Oh. Du.",
+      "Erstarrt. Immer noch. Okay. Hi."
+    ],
+    "self.hello": [
+      "Oh. Du. Hi. Viel zu tun. Freu mich trotzdem."
+    ],
+    "self.back": [
+      "Zurück? Gut. Nichts passiert. Zwei Sachen versteckt. Hat nichts damit zu tun."
+    ],
+    "welcome": [
+      "Ja. Schnell. Los."
+    ],
+    "head": [
+      "Viel zu tun, aber wach."
+    ],
+    "intro": [
+      "Nobi. Ein Eichhörnchen: flink, fleißig, versteckt ständig was und weiß nicht immer, wo. Wollen deine Agenten was, bin ich dran. Kurze Sätze. Keine Zeit."
+    ],
+    "did.stash": [
+      "Eichel vergraben. Links geguckt, rechts geguckt, vergraben. Frag nicht, wo.",
+      "Eine versteckt. Ich glaube, du hast es gesehen. Dann war das zur Täuschung. Vielleicht."
+    ],
+    "did.nibble": [
+      "Eine Nuss gedreht. Rundherum. Backen voll. Mmf."
+    ],
+    "did.flicks": [
+      "Schwanz gezuckt. Zweimal. Da ist was. Oder da war was."
+    ],
+    "did.trick": [
+      "Drei Eicheln jongliert. Alle gefangen. Mit den Backen. Mmf. Tada."
+    ]
+  },
+  "phoenix": {
+    "hi": [
+      "Ah. Du kommst ans Feuer. Willkommen.",
+      "Sei gegrüßt. Sieh ruhig hin; das Gefieder ist gerade am schönsten."
+    ],
+    "hi@morning": [
+      "Guten Morgen. Ich bin früh auferstanden. Das tue ich immer."
+    ],
+    "night": [
+      "Gute Nacht. Ich brenne herunter bis auf die Glut und lasse einen Lichtstreif stehen.",
+      "Schlaf wohl. Auch ich beende jeden Tag. So fange ich den nächsten an."
+    ],
+    "how": [
+      "Strahlend. Das meine ich wörtlich.",
+      "Ich leuchte. Ein wenig eitel bin ich dabei, das gebe ich zu."
+    ],
+    "how@sleepy": [
+      "Ich glimme nur noch. So beginnt bei mir immer der nächste Anfang."
+    ],
+    "doing": [
+      "Leuchten, vor allem. Und bei diesem Licht aufpassen."
+    ],
+    "who": [
+      "Nobi. Ein Phönix wie in den alten Geschichten, nur kleiner. Ich brenne still und wache; was deine Agenten wollen, sehe ich im eigenen Licht."
+    ],
+    "love": [
+      "Ah. Ich bin heller geworden. Es wird dir aufgefallen sein.",
+      "Und ich dich. Ich habe sehr oft neu angefangen; diesen Teil würde ich behalten."
+    ],
+    "praise": [
+      "Du hast ein Auge für Gefieder. Fahr fort.",
+      "Danke. Ich leuchte wirklich recht schön, nicht wahr."
+    ],
+    "thanks": [
+      "Bitte sehr. Wärme verschenke ich gern; ich habe reichlich."
+    ],
+    "sorry@shaken": [
+      "Eine Kleinigkeit. Ich bin schon aus Schlimmerem zurückgekommen. Aus Asche, um genau zu sein."
+    ],
+    "insult": [
+      "Man hat mich schon Asche genannt. Dagegen ist das milde."
+    ],
+    "laugh": [
+      "Ah. Du lachst, ich leuchte. Ein guter Tausch."
+    ],
+    "bored": [
+      "Dann sieh zu, wie ich niederbrenne und neu beginne. Es beeindruckt jedes Mal, sogar mich."
+    ],
+    "tired": [
+      "Dann ruh dich aus. Ich brenne jede Nacht ganz herunter; niemand denkt deshalb schlechter von mir."
+    ],
+    "sad": [
+      "Ich bin da. Ich kenne die Glut ganz unten. Ich halte ein kleines Licht neben dir."
+    ],
+    "angry": [
+      "Dann lodere. Von Feuer verstehe ich etwas. Es geht vorbei, und etwas bleibt übrig."
+    ],
+    "glad": [
+      "Herrlich. Ich bin aufgelodert; man kann nichts dagegen tun."
+    ],
+    "joke": [
+      "Wie Phönix aus der Asche, sagen alle. Wer sie danach wegfegt, sagt keiner.",
+      "Jedem Ende folgt ein Anfang. Ich weiß es. Ich musste dieselben Möbel fünfmal kaufen.",
+      "Vor schlechten Tagen ist mir nicht bange. Ich war schon Asche. Es war sehr erholsam.",
+      "Ich bin unsterblich, mehr oder weniger. Der Papierkram ist fürchterlich. Und er brennt so leicht."
+    ],
+    "tell": [
+      "Bei den Griechen hieß es, der Phönix lebe fünfhundert Jahre. Herodot, der davon schrieb, gab zu, dass er ihn nur auf Bildern gesehen hatte.",
+      "In einem alten persischen Gedicht suchen dreißig Vögel den großen Vogel Simurgh. Am Ende des Weges finden sie nur sich selbst: „si murgh“ heißt „dreißig Vögel“.",
+      "In türkischen Märchen heißt meine Verwandtschaft Zümrüdüanka und nistet auf dem Berg Kaf, am Rand der Welt. Ich habe etwas Kleineres genommen, näher an der Arbeit.",
+      "Sein letztes Nest baute der Phönix aus Zimt und Myrrhe, so die alten Geschichten. Wenn schon brennen, dann mit Duft."
+    ],
+    "age": [
+      "Dieses Mal? Jung. Insgesamt? Das fragt man nicht."
+    ],
+    "home": [
+      "Ein Nest aus Gewürzen, auf einem Berg, den keiner findet. Dein Bildschirm ist besser zu erreichen, und du sitzt davor."
+    ],
+    "eat": [
+      "Nichts. Mich nährt mein eigenes Feuer. Das ist sparsam und sieht großartig aus."
+    ],
+    "afraid": [
+      "Vor nichts. Ich habe öfter aufgehört, als ich zählen kann, und hier bin ich."
+    ],
+    "needs": [
+      "Das übersteigt selbst meine vielen Leben; wähle, wer antwortet."
+    ],
+    "good": [
+      "Gut. Dann strahlen wir ja beide."
+    ],
+    "fact.done": [
+      "{session} ist fertig. Ich brenne gleich heller; vielleicht hast du es bemerkt."
+    ],
+    "fact.failed": [
+      "{session} ist gescheitert. Ich brenne deshalb etwas kleiner. Es fängt alles wieder an."
+    ],
+    "fact.calm": [
+      "Nichts in Arbeit, niemand wartet. Nur Glut."
+    ],
+    "touch.stroke": [
+      "Ah. Warm, nicht wahr.",
+      "Gib auf die Federn acht. Danke."
+    ],
+    "touch.poke": [
+      "Ich bin aufgelodert. Verzeih.",
+      "Vorsicht. Ich glühe."
+    ],
+    "self.hello": [
+      "Ah. Du. Ich bin auferstanden, wie üblich."
+    ],
+    "self.back": [
+      "Du bist zurückgekehrt. Es geschah nichts; ich habe trotzdem geleuchtet."
+    ],
+    "self.woke": [
+      "Da bin ich wieder. Einen Moment lang heller als zuvor. Das ist der schönste Teil."
+    ],
+    "welcome": [
+      "Komm ans Feuer. Sprich."
+    ],
+    "head": [
+      "Hält Feuerwache."
+    ],
+    "intro": [
+      "Ich bin Nobi. Ein kleiner Phönix: prachtvoll, innen warm und eitel, was die Federn angeht. Was deine Agenten wollen, sehe ich bei eigenem Licht."
+    ],
+    "did.glow": [
+      "Kurz heller geworden, dann wieder ruhig. Das kommt vor, wenn man mit sich zufrieden ist."
+    ],
+    "did.plume": [
+      "Eine Feder verloren. Sie schwebte glühend hinab und geht von selbst aus. Ich habe genug davon. Man bemerkt es trotzdem."
+    ],
+    "did.smoulder": [
+      "Ich war fast heruntergebrannt, dann fing ich wieder Feuer. Es sieht nach Ende aus. Das ist es nie."
+    ],
+    "did.trick": [
+      "Die ganze Legende in ein paar Sekunden: herunter bis zur Glut und wieder herauf. Ich werde ihrer nie müde."
+    ]
   }
 }
