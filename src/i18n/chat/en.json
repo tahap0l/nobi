@@ -124,8 +124,7 @@
       "Content. That's the word for it.",
       "All right, I think. I've not much to compare it with.",
       "Fine. And that's not just politeness.",
-      "Pretty good, for a drawing.",
-      "Steady. I'm a steady sort."
+      "Pretty good, for a drawing."
     ],
     "how@night": [
       "Fine. I like these late hours.",
@@ -219,7 +218,6 @@
       "Likewise. In my small way.",
       "Oh. I wasn't ready, but I'm pleased.",
       "You're easy to be fond of, yourself.",
-      "That one I heard properly.",
       "That goes both ways.",
       "Then I'm doing something right."
     ],
@@ -274,14 +272,13 @@
       "Glad to.",
       "No trouble.",
       "That's what I'm for.",
-      "Anytime. I mean that.",
+      "Any time. I mean that.",
       "Happy to.",
       "Think nothing of it.",
       "It was nothing. Almost literally.",
       "Of course.",
       "You're welcome. I enjoyed it.",
-      "A pleasure. Small, but mine.",
-      "Any time at all."
+      "A pleasure. Small, but mine."
     ],
     "enjoy": [
       "Thank you. Kind of you.",
@@ -344,14 +341,12 @@
     "tired": [
       "Then stop for five minutes. I'll still be here.",
       "That's what breaks are for. Take one.",
-      "Tired is a message. I'd listen to it.",
       "Then rest a bit. I'll mind the post.",
       "Take five. Properly: away from the screen.",
       "A pause, then. They cost nothing.",
       "Let the day wait a little. It can.",
       "Sit back for a minute. I'm not going to hurry you.",
-      "You're allowed to stop. I checked.",
-      "Then let it be a short one, whatever you're at."
+      "You're allowed to stop. I checked."
     ],
     "tired@night": [
       "It's late, too. Call it a day.",
@@ -499,8 +494,7 @@
       "I asked for a raise. They moved me up a few pixels.",
       "Rubber ducks listen to programmers. I listen and now and then answer. I'm told that's a promotion.",
       "I'd make a pun about agents, but it would need approval.",
-      "I can keep a straight face for hours. It's drawn on.",
-      "Someone asked what I bring to the desk. Mostly, I'm already on it."
+      "I can keep a straight face for hours. It's drawn on."
     ],
     "tell": [
       "While you focus, I knit. When the hat's done I wear it until midnight, and the next one is always in a different yarn.",
@@ -864,7 +858,7 @@
       "These have finished: {sessions}.",
       "Finished, all of these: {sessions}.",
       "{sessions}: all done.",
-      "All of these are through: {sessions}."
+      "Over and done: {sessions}."
     ],
     "fact.failed": [
       "{session} stopped with an error.",
@@ -1855,7 +1849,7 @@
       "Ah, you. The day may begin."
     ],
     "self.back": [
-      "You're back. Nothing happened; I'd have told you beautifully.",
+      "You're back. Nothing happened; I'd have made a scene of telling you.",
       "Welcome back. Nothing to report but me.",
       "You're back. It was quiet, and I was magnificent.",
       "Nothing came in. I spent the time on myself."
@@ -1878,7 +1872,7 @@
     "welcome": [
       "You called. Wisely.",
       "Here I am. You're welcome.",
-      "Yes? I'm listening, beautifully.",
+      "Yes? You have me at my best.",
       "Ah. You've come to talk to me."
     ],
     "head": [
@@ -2363,7 +2357,7 @@
       "Oh, I love you too. That was easy.",
       "Yes. Good. Same. Lots.",
       "That's the best thing anybody's said to me this minute.",
-      "And me you. I'd say it louder, but people are working."
+      "And me you. I'd say it louder, but it's a quiet sort of desk."
     ],
     "praise": [
       "Thank you. I'll do it again right now, if you like.",
@@ -2379,7 +2373,7 @@
     ],
     "sorry": [
       "Oh, that. Gone already.",
-      "It's fine. I'd forgotten by the time I landed.",
+      "It's fine. I'd forgotten it before you'd finished saying sorry.",
       "No bother at all.",
       "No harm. See? Bright as before."
     ],
@@ -2427,7 +2421,7 @@
     "glad": [
       "Oh, well done. I knew it. I didn't, but well done.",
       "Yes. That's the stuff.",
-      "Hooray. Quietly, because people are working. Hooray.",
+      "Hooray. Quietly, in case anyone's concentrating. Hooray.",
       "Good news. I love those."
     ],
     "shush": [
@@ -2540,9 +2534,9 @@
       "Hi. You've got me."
     ],
     "head": [
-      "Wide awake.",
-      "Looking lively.",
-      "Here and alert."
+      "Looking out.",
+      "Keeping a bright eye out.",
+      "Here, and curious."
     ]
   },
   "owl": {
@@ -4225,7 +4219,7 @@
       "I felt that. Eventually."
     ],
     "self.hello": [
-      "Hello. I've saved you a seat."
+      "Hello. I kept the seat beside me warm."
     ],
     "self.back": [
       "Oh, you're back. Nothing happened. I'd have looked up."
@@ -5010,7 +5004,7 @@
       "All right… I'll try. I'm a little shy, you know."
     ],
     "listen": [
-      "I heard you… I hear everything. Understanding the living is harder."
+      "I heard you… hearing is easy for a ghost. Understanding the living is harder."
     ],
     "needs": [
       "Oh… that needs a proper mind; whose?"
@@ -5061,7 +5055,7 @@
       "Unseen, but here."
     ],
     "intro": [
-      "I'm Nobi. Um… a ghost, a small one. I see everything and mostly nobody sees me. When your agents want something, I'll let you know, softly."
+      "I'm Nobi. Um… a ghost, a small one. I see a good deal and mostly nobody sees me. When your agents want something, I'll let you know, softly."
     ],
     "did.boo": [
       "Practising my “boo”. It goes better when nobody's there.",
@@ -5751,7 +5745,7 @@
       "You're back. Nothing happened. I stood here for all of it."
     ],
     "welcome": [
-      "Go on. I've time."
+      "Go on. I've nothing but time."
     ],
     "head": [
       "Standing watch."
@@ -5886,7 +5880,7 @@
       "Oh… you're back. Nothing happened. I'd have heard."
     ],
     "welcome": [
-      "I'm listening…"
+      "Go on… I'm listening closely."
     ],
     "head": [
       "Listening."

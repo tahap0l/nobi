@@ -34,6 +34,9 @@ interface Read {
   crisis: readonly Pattern[];
   crisisAlone: readonly Pattern[];
   figure: readonly Pattern[];
+  /** With their marks, as they are typed. */
+  typed: Pattern;
+  unlike: Pattern;
   beside: ReadonlySet<string>;
   thanks: ReadonlySet<string>;
   not: Pattern;
@@ -71,6 +74,7 @@ function readOf(lang: Lang): Read | null {
     how: (["good", "okay", "bad"] as const).flatMap((what) => list(table[what]).map((words) => ({ what, words }))),
     feels: FEELS.flatMap((what) => list(table.feels[what]).map((words) => ({ what, words }))),
     crisis: list(table.crisis), crisisAlone: list(table.crisisAlone), figure: list(table.figure),
+    typed: (table.crisisTyped ?? "").split("|").filter(Boolean), unlike: (table.crisisUnlike ?? "").split("|").filter(Boolean),
     beside, bare,
     thanks: new Set(dense(lang) ? table.thanks.split("|").map((word) => wordsOf(word, lang).join("")) : list(table.thanks).flat()),
     not: list(table.not).flat(), mine: list(table.mine).flat(),
@@ -107,12 +111,14 @@ function around(said: readonly string[], phrase: Pattern): string[] | null {
 function isBare(rest: readonly string[], lang: Lang, may: ReadonlySet<string>, name: ReadonlySet<string>): boolean {
   if (!dense(lang)) return rest.every((word) => may.has(word) || name.has(word));
   let left = rest.join("");
-  for (const word of [...may, ...name].sort((a, b) => b.length - a.length)) if (word) left = left.split(word).join("");
+  if (!left) return true;
+  // What is longer goes first: a short one may be a part of it.
+  for (const word of [...may, ...name].filter((word) => word && left.includes(word)).sort((a, b) => b.length - a.length)) left = left.split(word).join("");
   return !left;
 }
 
 /** Laughing is typed in a hundred ways. */
-const LAUGHS = /^(?:(?:a*(?:[hj]+[aeiou]+){2,}[hj]*)|(?:s*k*s*(?:sj|jk|kj|sk|ks){2,}\w*)|l+o+l+(?:o+l*)*|lmf?a+o+|rofl|x+d+|(?:k+e+){2,}k*|w{3,}|(?:хах?|ха|ах){2,}|ах[ах]+|[ㅋㅎ]{2,}|[哈呵嘿嘻]{2,}|笑+|草+|5{3,})$/u;
+const LAUGHS = /^(?:(?:a*(?:h+(?:a+|e+|i+|o+|u+)){2,}h*)|(?:s*k*s*(?:sj|jk|kj|sk|ks){2,}\w*)|l+o+l+(?:o+l*)*|lmf?a+o+|rofl|x+d+|(?:k+e+){2,}k*|w{3,}|(?:хах?|ха|ах){2,}|ах[ах]+|[ㅋㅎ]{2,}|[哈呵嘿嘻]{2,}|笑+|草+|5{3,})$/u;
 const FACES: readonly [RegExp, Intent][] = [
   [/💔|😢|😭|😞|😔|🙁|☹|😟|😥|🥺|😿|:-?\(|:'\(|;-?\(/u, "sad"],
   [/😡|😠|🤬|😤/u, "angry"],
@@ -139,11 +145,13 @@ export function hear(raw: string, lang: Lang, names: readonly string[] = []): He
   for (const tongue of tongues) if (isCrisis(words, tongue)) return { what: "crisis", sure: true };
   const face = FACES.find(([sign]) => sign.test(line))?.[1];
   if (!/[\p{L}\p{N}]/u.test(words)) return face ? { what: face, sure: true } : null;
-  if (LAUGHS.test(fold(words, lang).replace(/[\s.!…]+/g, ""))) return { what: "laugh", sure: true };
   for (const tongue of tongues) {
     const what = whole(words, tongue, names);
     if (what) return { what, sure: true };
   }
+  // After the words of the language: "hoi hoi" is a hello.
+  const laughs = fold(words, lang).replace(/[\s.!…]+/g, "");
+  if (LAUGHS.test(laughs) || (lang === "es" && /^a*(?:j+(?:a+|e+|i+|o+|u+)){2,}j*$/.test(laughs))) return { what: "laugh", sure: true };
   for (const tongue of tongues) {
     const what = feels(words, tongue);
     if (what) return { what, sure: false };
@@ -158,10 +166,13 @@ function whole(line: string, lang: Lang, names: readonly string[]): Intent | nul
   // "Coool" may be "cool", and "heyyy" is "hey".
   for (const run of [1, 2]) {
     const said = wordsOf(line, lang, run);
+    const there = new Set(said);
     // Only words that change nothing: what else is there to go by?
     let best: { what: Intent; length: number } | null = null;
     for (const { what, words } of read.intents) {
       if (words.length > said.length || (best && words.length <= best.length)) continue;
+      // Nearly all of the hundreds there are end here.
+      if (!there.has(words[0]) && !/[…~]$/.test(words[0])) continue;
       const rest = around(said, words);
       if (rest && isBare(rest, lang, read.beside, called)) best = { what, length: words.length };
     }
@@ -190,8 +201,11 @@ function feels(line: string, lang: Lang): Intent | null {
 function isCrisis(line: string, lang: Lang): boolean {
   const read = readOf(lang);
   if (!read) return false;
-  const said = wordsOf(line, lang);
+  const typed = line.normalize("NFC").toLowerCase();
+  // Something stands in its place: what was before it and behind it doesn't become one phrase.
+  const said = wordsOf(read.unlike.reduce((left, word) => left.replaceAll(word, " ø "), read.unlike.length ? typed : line), lang);
   const names = (all: readonly Pattern[]) => all.some((words) => around(said, words));
+  if (read.typed.some((word) => typed.includes(word))) return !names(read.figure);
   if (read.crisisAlone.some((words) => words.length === said.length && around(said, words))) return true;
   return names(read.crisis) && !names(read.figure);
 }

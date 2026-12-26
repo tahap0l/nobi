@@ -46,6 +46,9 @@ const UP_BY: Duration = Duration::from_secs(40);
 const GONE_BY: Duration = Duration::from_secs(10);
 /// Left alone for so long, its window goes, and the memory its page needs with it.
 static REST: Later = Later::new("talk-rest", Duration::from_secs(600), rest);
+/// It fades as it closes (`--d-fast`), and its page draws the empty window: hidden before that, it would come again with
+/// what was last seen in it, until the page had drawn the new.
+static FADES: Later = Later::new("talk-fades", Duration::from_millis(170), has_faded);
 
 /// A rectangle: x, y, width, height, in the unit places are saved in (`buddy::IN_POINTS`).
 type Rect = (f64, f64, f64, f64);
@@ -708,11 +711,25 @@ pub fn close(app: &AppHandle) {
     REST.poke(app);
     let handle = app.clone();
     let _ = crate::busy::on_main(app, "talk::close", move || {
-        if let Some(win) = window(&handle) {
-            crate::island::return_keys(&win);
-        }
         let _ = handle.emit_to(LABEL, "talk-closed", ());
+        if let Some(win) = window(&handle) {
+            // On a Mac the keyboard is back where it was once the window is gone, and not before.
+            if crate::island::return_keys(&win) && cfg!(target_os = "macos") {
+                crate::island::hide_bubble(&win);
+            }
+        }
+        FADES.poke(&handle);
         mascot(&handle, "");
+    });
+}
+
+/// Unless it has been opened again meanwhile.
+fn has_faded(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = crate::busy::on_main(app, "talk::has_faded", move || {
+        if let Some(win) = window(&handle).filter(|_| !is_open()) {
+            crate::island::hide_bubble(&win);
+        }
     });
 }
 

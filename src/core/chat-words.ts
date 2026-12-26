@@ -42,6 +42,13 @@ export type ChatWords = Record<Intent, string> & {
   crisisAlone: string;
   /** What sounds like it and isn't: "bu hata beni öldürecek". */
   figure: string;
+  /**
+   * Where nothing but its marks tells it from an everyday word, and they were typed. `crisisTyped` is meant then, and wherever
+   * it stands: "tự vẫn"; `crisisUnlike` isn't: "từ từ" (slowly) beside "tự tử". Without its marks such a word is in `crisis`
+   * or it isn't.
+   */
+  crisisTyped?: string;
+  crisisUnlike?: string;
 };
 
 /** English is typed in every language: it is always there. The others come with the lines of their language (chat-lines.ts). */

@@ -24,6 +24,7 @@ import { countdown, Timers } from "../core/timers";
 import { capital, spanName } from "../core/when-said";
 import type { Mood } from "../baykus/temper";
 import { mascot } from "../baykus/temper-link";
+import { dense } from "../core/when";
 import { dateFormat, getLang, ofPair, type Lang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { deg } from "../ui/cards/weather-parts";
@@ -175,7 +176,8 @@ export function says(line: string, asks: boolean, hands: Hands): Said | null {
   const now = around(asks);
   if (!now) return null;
   const reply = chat.answer(line, now, names());
-  const text = reply.parts.join(" ");
+  // Where words stand without a space, so do sentences.
+  const text = reply.parts.join(dense(getLang()) ? "" : " ");
   if (reply.felt) mascot().feel(reply.felt);
   gestures(reply.gesture, text);
   let from = 0;

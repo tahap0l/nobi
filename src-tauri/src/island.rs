@@ -974,9 +974,9 @@ pub fn take_keys(win: &WebviewWindow) {
     }
 }
 
-/// Puts the bubble away and gives the keyboard back to the window that had it, if it is still the bubble's.
-pub fn return_keys(win: &WebviewWindow) {
-    TALK_TYPES.store(false, Ordering::Relaxed);
+/// Gives the keyboard back to the window that had it before the bubble, if it is still the bubble's. Whether that had it.
+pub fn return_keys(win: &WebviewWindow) -> bool {
+    let had = TALK_TYPES.swap(false, Ordering::Relaxed);
     #[cfg(windows)]
     win::give_back(BEFORE_TALK.swap(0, Ordering::Relaxed) as isize, win.hwnd().map(|h| h.0 as isize).unwrap_or(0));
     #[cfg(target_os = "linux")]
@@ -987,6 +987,11 @@ pub fn return_keys(win: &WebviewWindow) {
             crate::x11::give_focus((before != 0).then_some(before as std::os::raw::c_ulong), own);
         }
     }
+    had
+}
+
+/// The mascot's bubble is closed: nothing is left of its window. On the main thread.
+pub fn hide_bubble(win: &WebviewWindow) {
     change_flags(win, |w| {
         let _ = w.hide();
     });

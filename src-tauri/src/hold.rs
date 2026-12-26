@@ -392,6 +392,22 @@ pub fn has_it() -> bool {
     HELD.load(Ordering::SeqCst)
 }
 
+/// Its window has said that it goes along with the hand. Some window managers (Openbox) keep that to themselves until
+/// it is let go of, and nothing that hangs from it could follow.
+static GOES: AtomicBool = AtomicBool::new(false);
+
+/// Its window has moved.
+pub fn moved() {
+    if has_it() {
+        GOES.store(true, Ordering::Relaxed);
+    }
+}
+
+/// It is in a hand, and nobody knows where that has it just now.
+pub fn is_hidden() -> bool {
+    has_it() && !GOES.load(Ordering::Relaxed)
+}
+
 /// The user has begun to carry it: from now on its window goes with the pointer. Answers whether the page will
 /// hear of the end (`buddy-dropped`, `buddy-flies`), or has to find out by itself. `less`: the system asks for less
 /// movement. `grip`: where the mouse has hold of it, in shares of the window; none: that is a finger or a pen, whose
@@ -399,6 +415,7 @@ pub fn has_it() -> bool {
 #[tauri::command(async)]
 pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Option<Pair>) -> bool {
     *LET_GO.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    GOES.store(false, Ordering::Relaxed);
     asks_for_less(less);
     stroll::end();
     let put = perch::rise();

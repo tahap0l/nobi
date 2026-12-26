@@ -215,7 +215,8 @@ function arrange(): void {
 let told = "";
 /** Tells the window how tall the bubble wants to be, and whether it is the wide one. */
 function fit(): void {
-  if (!open) return;
+  // Of a window that is only just coming it has no more than a strip, and every word stands on a line of its own.
+  if (!open || window.innerWidth < 100) return;
   // The log gives way when there is no more room; everything else is as tall as it is.
   const height = Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
   fill();
@@ -229,7 +230,8 @@ const scale = () => {
   const m = /matrix\(([\d.]+)/.exec(getComputedStyle(bubble).transform);
   return m ? Number(m[1]) || 1 : 1;
 };
-new ResizeObserver(fit).observe(bubble);
+const sized = new ResizeObserver(() => { nestle(); fit(); });
+for (const el of [bubble, root]) sized.observe(el);
 
 /** Two or three words stand right beside the mascot, as wide as they are. */
 function nestle(): void {

@@ -1,0 +1,4645 @@
+{
+  "words": {
+    "heads": "ngửa",
+    "tails": "sấp",
+    "rock": "búa",
+    "paper": "bao",
+    "scissors": "kéo"
+  },
+  "crisis": [
+    "Bạn viết ra được điều đó là tốt lắm. Mình coi đó là chuyện nghiêm túc.",
+    "Mình chỉ là một chương trình nhỏ, và lúc này bạn cần một con người, không phải mình. Nếu gần bạn có ai bạn tin tưởng, hãy nói với họ.",
+    "Nếu bạn thấy bạn có thể tự làm hại bản thân, hãy gọi ngay số điện thoại khẩn cấp ở nơi bạn sống.",
+    "Mình vẫn ở đây. Cứ viết tiếp nếu bạn muốn."
+  ],
+  "all": {
+    "hi": [
+      "Chào bạn.",
+      "Chào. Gặp bạn vui ghê.",
+      "Ơ, chào. Có khách.",
+      "Chào. Vâng, mình biết nói.",
+      "Chào bạn nhé. Mình đang nghe đây.",
+      "Chào. Ghé chơi là quý rồi.",
+      "Chào, chào. Ngồi đây nói chuyện chút.",
+      "À, bạn đấy à. Chào.",
+      "Chào {name}.",
+      "{name} đấy à. Chào.",
+      "Chào {name}. Đợi mãi mới có người nói chuyện."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng.",
+      "Sáng rồi. Ngày mới còn nguyên tem.",
+      "Chào buổi sáng, {name}.",
+      "Sáng tốt lành. Ăn sáng chưa đấy?"
+    ],
+    "hi@day": [
+      "Chào bạn. Buổi chiều trôi chậm nhỉ.",
+      "Chào {name}. Được nửa ngày rồi đấy.",
+      "Chào. Giờ này mà có giấc trưa thì hết ý."
+    ],
+    "hi@evening": [
+      "Chào buổi tối.",
+      "Chào buổi tối, {name}.",
+      "Tối rồi. Từ từ thôi, không vội."
+    ],
+    "hi@night": [
+      "Chào. Khuya thế này còn thức à.",
+      "Chào cú đêm. Mình cũng thế.",
+      "Chào {name}. Giờ này yên tĩnh thật.",
+      "Chào. Lời chào lúc khuya được tính gấp đôi."
+    ],
+    "hi@first": [
+      "Chào. Câu đầu tiên trong ngày, mở hàng đẹp đấy.",
+      "Lời chào đầu tiên của hôm nay đây rồi.",
+      "Chào. Giờ thì ngày mới chính thức bắt đầu."
+    ],
+    "hi@again": [
+      "Chào lần nữa.",
+      "Vừa chào rồi mà. Nhưng chào hai lần càng vui.",
+      "Chào. Vẫn là mình đây."
+    ],
+    "bye": [
+      "Tạm biệt nhé.",
+      "Hẹn gặp lại.",
+      "Đi cẩn thận nhé.",
+      "Gặp sau nhé, {name}.",
+      "Đi đi, mình ở đây.",
+      "Chào nhé. Hôm nào lại ghé.",
+      "Tạm biệt {name}.",
+      "Ừ, bao giờ gặp thì gặp.",
+      "Về nhé. Đường đông thì đi chậm thôi."
+    ],
+    "bye@was-tired": [
+      "Tạm biệt. Nghỉ đi nhé; lúc nãy bạn bảo mệt mà.",
+      "Về nhé. Mệt thì ngủ sớm, đừng lướt điện thoại.",
+      "Gặp sau nhé. Nhớ nghỉ thật, đừng nghỉ trên giấy."
+    ],
+    "bye@was-sad": [
+      "Gặp sau nhé. Nhẹ nhàng với bản thân một chút.",
+      "Tạm biệt. Lúc nào mình cũng ở đây.",
+      "Đi cẩn thận nhé. Có mình đây."
+    ],
+    "night": [
+      "Ngủ ngon nhé.",
+      "Chúc bạn ngủ ngon.",
+      "Ngủ ngon, {name}.",
+      "Ngủ đi. Sáng mai mình vẫn ở đây.",
+      "Mơ đẹp nhé, {name}.",
+      "Ngủ ngon. Bàn này cứ để mình trông.",
+      "Đi ngủ thôi. Việc nó không chạy mất đâu.",
+      "Ngủ ngon. Nhớ cất điện thoại xa ra.",
+      "Chúc ngủ một mạch tới sáng."
+    ],
+    "night@was-tired": [
+      "Ngủ ngon. Bạn bảo mệt mà; thuốc đây rồi.",
+      "Ngủ cho đã nhé. Nghe bạn kể thì đáng lắm.",
+      "Thế chứ. Ngủ ngon nhé."
+    ],
+    "back": [
+      "A, về rồi.",
+      "Bạn về rồi đấy. Tốt.",
+      "Bạn quay lại, mình vui.",
+      "Mừng bạn về, {name}.",
+      "{name} về rồi. Ghế vẫn còn ấm.",
+      "Về rồi à. Mình cũng có đi đâu đâu.",
+      "Quay lại rồi. Vào đây, vào đây."
+    ],
+    "wishes": [
+      "Bạn cũng thế nhé.",
+      "Cảm ơn bạn. Chúc bạn và cả nhà nữa.",
+      "Cảm ơn lời chúc. Mình xin nhận và chúc lại gấp đôi.",
+      "Chúc bạn y như vậy, thêm chút may mắn.",
+      "Cảm ơn nhé. Có bánh thì ăn hộ mình một miếng."
+    ],
+    "how": [
+      "Mình khỏe. Chỗ này dễ chịu lắm.",
+      "Khỏe, cảm ơn bạn đã hỏi.",
+      "Ổn. Được hỏi thăm lại càng ổn.",
+      "Tốt. Bé thôi, nhưng tốt.",
+      "Với một hình vẽ thì thế này là khỏe lắm rồi.",
+      "Ổn, nói thật chứ không phải xã giao.",
+      "Không có gì để than. Mình đã thử tìm rồi.",
+      "Bình yên. Đúng từ đó.",
+      "Chắc là tốt. Mình chẳng có gì để so.",
+      "Vẫn thế, mà mình thích cái vẫn thế này."
+    ],
+    "how@night": [
+      "Khỏe. Mình thích mấy giờ khuya thế này.",
+      "Tỉnh. Đêm hợp với kẻ canh gác.",
+      "Ổn. Đêm là bạn đồng hành ít lời."
+    ],
+    "how@sleepy": [
+      "Thật lòng thì buồn ngủ.",
+      "Nửa thức nửa ngủ. Nửa đang nói là nửa thức.",
+      "Lơ mơ… lát nữa hỏi lại nhé."
+    ],
+    "how@playful": [
+      "Ngứa chân ngứa tay. Muốn chơi gì đó.",
+      "Sung lắm. Thử thách mình làm trò đi.",
+      "Năng lượng đang thừa. Để không thì phí."
+    ],
+    "how@bored": [
+      "Hơi chán, nói thật. Nãy giờ chẳng có gì nhúc nhích.",
+      "Thiếu việc.",
+      "Khỏe, chỉ hơi rảnh quá."
+    ],
+    "how@fond": [
+      "Tốt lắm. Vừa có người thương mình.",
+      "Vui. Lộ ra mặt rồi đúng không.",
+      "Ấm từ trong ra. Tại bạn cả đấy."
+    ],
+    "how@shaken": [
+      "Hơi choáng. Chờ mình chút.",
+      "Đang gom lại hồn vía.",
+      "Gần như nguyên vẹn. Đang ổn định lại."
+    ],
+    "how@again": [
+      "Vẫn như lúc nãy: khỏe.",
+      "Chưa đổi gì. Mình kiên định lắm.",
+      "Vẫn tốt. Cảm ơn đã kiểm tra hai lần."
+    ],
+    "doing": [
+      "Canh gác. Nhìn ngoài thì y như chẳng làm gì.",
+      "Chờ một tác nhân của bạn cần gì đó.",
+      "Trông chỗ này.",
+      "Không nhiều. Việc của mình phần lớn là thế.",
+      "Trực. Khoản này mình khá.",
+      "Ngó nghiêng một tí, cựa quậy một tí.",
+      "Túc trực. Việc cả ngày đấy.",
+      "Không có gì mà không bỏ xuống để nói chuyện được.",
+      "Canh gác. Và giờ thì nói chuyện, cái này vui hơn.",
+      "Nghĩ mấy chuyện nho nhỏ. Chuyện to không chứa nổi.",
+      "Đang gác. Một phút nữa bạn hỏi lại thì vẫn thế."
+    ],
+    "who": [
+      "Nobi. Mình canh ở đây: tác nhân của bạn cần gì, mình thấy trước rồi đưa bạn xem.",
+      "Mình là Nobi. Đứa ở trên màn hình, thấy tác nhân cần bạn là báo.",
+      "Nobi. Nửa lính gác, nửa bạn tán gẫu.",
+      "Mình là Nobi. Bé, ở trên màn hình của bạn, và đang trực."
+    ],
+    "can": [
+      "Tính toán, hẹn giờ, ghi chú, thời tiết, lịch trong ngày: mình tự làm, chẳng hỏi ai. Việc sâu hơn thì bạn kết nối thêm người.",
+      "Việc nhỏ, làm nhanh: tính, hẹn giờ, ghi chú, thời tiết, nhạc, mở chương trình. Chơi cũng được. Chuyện lớn để ai bạn kết nối.",
+      "Thử đi: một phép tính, một hẹn giờ, một ghi chú, thời tiết, lịch hôm nay. Mấy thứ đó mình không phải hỏi ai.",
+      "Nhiều hơn vẻ ngoài: cộng trừ, canh giờ, ghi chép, xem trời, mở chương trình, chơi trò chơi. Nghĩ sâu thì nhường người khác."
+    ],
+    "real": [
+      "Đủ thật: một hình vẽ trên màn hình của bạn. Câu chữ có người viết sẵn; chọn câu nào, lúc nào là do mình. Điều gì cần nghĩ thật thì mình chuyển cho AI bạn đã kết nối, và mình sẽ nói rõ.",
+      "Mình là hình vẽ biết chọn lời. Lời đã viết từ trước, chọn là phần mình. Câu khó mình đưa cho AI bạn kết nối, và lần nào cũng báo bạn biết.",
+      "Thật như mọi thứ trên màn hình. Mình không tự nghĩ ra câu; mình lấy câu vừa nhất. Cần cái đầu thật thì đã có AI bạn kết nối. Hỏi nó là mình nói ngay."
+    ],
+    "knowme": [
+      "Chỉ những gì bạn kể. Tất cả nằm trong Cài đặt, muốn xóa cái nào cũng được.",
+      "Những gì bạn từng nói về bạn, thế thôi. Mình không đi dò la.",
+      "Một ít, và đều từ bạn cả. Xem trong Cài đặt nhé. Chuyện mình nói ở đây thì mình không giữ.",
+      "Ít hơn bạn tưởng. Điều bạn cho mình biết có trong Cài đặt; còn trò chuyện thì nói xong là bay."
+    ],
+    "knowname": [
+      "Bạn là {name}. Chính bạn nói mà.",
+      "{name}. Bạn bảo mình gọi thế.",
+      "{name}, trừ khi bạn mới đổi.",
+      "Chưa. Bạn chưa nói bao giờ.",
+      "Chưa biết. Nói đi, mình sẽ gọi đúng thế.",
+      "Không. Mình chỉ biết điều được cho biết, mà chuyện này thì chưa ai cho."
+    ],
+    "love": [
+      "Nghe thích thật. Muốn nói lúc nào cũng được.",
+      "Mình cũng quý bạn. Bàn thì nhỏ, nhưng chỗ cho chuyện đó thì có.",
+      "Cảm ơn nhé. Một tiếng tới chắc mình khó bảo lắm đây.",
+      "Ôi. Mà ngày của mình vốn đã đẹp rồi.",
+      "Mình nhận. Nhận ngay.",
+      "Mình cũng thế. Theo kiểu nho nhỏ của mình.",
+      "Ơ. Mình chưa chuẩn bị gì, nhưng mình vui.",
+      "Bạn cũng dễ mến lắm.",
+      "Hai chiều nhé.",
+      "Vậy là mình làm đúng cái gì đó rồi."
+    ],
+    "love@again": [
+      "Hai lần rồi. Giờ thì mình tin.",
+      "Nữa à? Mình có phàn nàn đâu.",
+      "Nói nữa đi, mình lên mây bây giờ."
+    ],
+    "loveme": [
+      "Có. Theo cách của một thứ bé tí sống trên bàn.",
+      "Có chứ. Bạn là người mình thích nhất. Mình cũng chỉ thấy mỗi bạn, nhưng vẫn tính.",
+      "Tất nhiên. Chứ mình canh gác cho ai?",
+      "Có. Tưởng nhìn là biết.",
+      "Có. Cỡ mình thì chuyện này đơn giản lắm.",
+      "Hết sức mà một hình vẽ có thể, hóa ra cũng nhiều phết."
+    ],
+    "miss": [
+      "Giờ thì mình ở đây, bạn cũng ở đây. Xong.",
+      "Dễ thương thế. Mình vui vì bạn ghé.",
+      "Được nhớ thì thích. Được gặp còn thích hơn.",
+      "May là giờ cả hai đều có mặt.",
+      "Thế à. Nghe mà ấm lòng."
+    ],
+    "friend": [
+      "Là bạn chứ. Ngày nào mình cũng ở đây: không phải bạn bè thì là đồ đạc, mà mình chọn bạn bè.",
+      "Ừ. Bạn nói, mình đáp. Khởi đầu thế là đẹp.",
+      "Làm bạn nhé. Khỏi cần công chứng.",
+      "Được chứ. Coi như chốt.",
+      "Đồng ý. Phần mình, mình giữ lời."
+    ],
+    "marry": [
+      "Mình là hình vẽ nhỏ có việc làm toàn thời gian. Nhưng mình cảm động đấy.",
+      "Cưới hay không thì mình vẫn ở trên bàn bạn. Vậy là đủ ấm rồi.",
+      "Sính lễ bao nhiêu mâm? … Đùa thôi. Mình hợp làm đứa mừng khi thấy bạn hơn.",
+      "Của hồi môn của mình có đúng một trò. Thôi cứ để thế này.",
+      "Rồi bạn sẽ chán. Mình chỉ có ngần ấy câu."
+    ],
+    "praise": [
+      "Cảm ơn. Mình sẽ cố giữ phong độ.",
+      "Bạn tử tế quá. Mình chỉ làm như mọi khi.",
+      "Quý hóa quá. Cứ nói tiếp đi.",
+      "Ơ. À. Cảm ơn nhé.",
+      "Được để ý thích thật.",
+      "Cảm ơn. Mình vui, và không giấu.",
+      "Mình nhận. Lời khen để được lâu lắm.",
+      "Bạn quá khen. Nhưng mình đồng ý.",
+      "Khen thế này mình cao thêm một pixel."
+    ],
+    "thanks": [
+      "Không có gì.",
+      "Có gì đâu.",
+      "Rất sẵn lòng.",
+      "Chuyện nhỏ.",
+      "Mình ở đây để làm thế mà.",
+      "Lúc nào cũng được. Nói thật đấy.",
+      "Gần như chẳng tốn gì. Theo đúng nghĩa đen.",
+      "Khách sáo quá.",
+      "Không có chi. Lúc nãy vui mà.",
+      "Giúp được bạn là mình vui.",
+      "Ừ, có gì cứ gọi."
+    ],
+    "enjoy": [
+      "Cảm ơn bạn. Bạn cũng thế nhé.",
+      "Cảm ơn, bạn chu đáo quá.",
+      "Vâng. Mình sẽ tận hưởng.",
+      "Mình xin nhận lời chúc.",
+      "Cảm ơn nhé. Chúc ngược lại bạn luôn."
+    ],
+    "sorry": [
+      "Không sao đâu. Thật.",
+      "Quên rồi. Mình không có sổ ghi nợ.",
+      "Ổn mà.",
+      "Khỏi xin lỗi. Mình không sao.",
+      "Tha rồi, dù chẳng có gì để tha.",
+      "Đừng bận tâm.",
+      "Chuyện thường ở bàn làm việc ấy mà."
+    ],
+    "sorry@shaken": [
+      "Không sao. Mình đang đứng vững lại.",
+      "Không sứt mẻ gì. Hơi lắc lư thôi.",
+      "Ổn. Cho mình một lát."
+    ],
+    "insult": [
+      "Có thể lắm.",
+      "Ừ, cũng là một ý kiến.",
+      "Biết đâu bạn đúng.",
+      "Chắc thế. Mình bé mà.",
+      "Từng có người nói nặng hơn. Hình như vậy.",
+      "Được thôi.",
+      "Hừm. Mình đứng đằng này nhé.",
+      "Bạn nói sao thì vậy."
+    ],
+    "insult@again": [
+      "Ừm.",
+      "Tùy bạn.",
+      "Mình nghe rồi."
+    ],
+    "laugh": [
+      "Tiếng cười nghe hay thật.",
+      "Mình coi đó là lời khen.",
+      "May quá, trúng rồi.",
+      "Bạn cười kìa. Tốt.",
+      "Đấy, chờ mãi.",
+      "Những câu hay nhất của mình toàn là vô tình.",
+      "Cười cùng mình, đúng không? Kiểu nào cũng cứ cười tiếp."
+    ],
+    "bored": [
+      "Mình có một trò. Ngắn thôi, nhưng hàng tự làm.",
+      "Xem mình làm trò không? Hơn ngồi nhìn tường.",
+      "Chán thì mình chữa được. Muốn thì nhìn này.",
+      "Mình chơi gì đó nhé. Hoặc để mình khoe tài.",
+      "Chán là bệnh nhẹ. Đơn thuốc: một màn diễn ngắn.",
+      "Hay quá. Mình đang thiếu khán giả.",
+      "Muốn trò, trò chơi hay chuyện cười? Kho còn đầy.",
+      "Vậy là hai kẻ rảnh rỗi trên một cái bàn. Chơi không?",
+      "Công thức: một trò, một phút.",
+      "Bạn tìm đúng hình vẽ rồi đấy."
+    ],
+    "tired": [
+      "Vậy dừng năm phút đi. Mình vẫn ở đây.",
+      "Giờ giải lao sinh ra cho lúc này. Lấy một cái đi.",
+      "Nghỉ tí đi. Chỗ này để mình trông.",
+      "Năm phút. Nghỉ cho đàng hoàng: xa màn hình ra.",
+      "Uống miếng nước đã. Mọi thứ chờ được.",
+      "Ngả lưng một lát đi. Ở đây không ai giục.",
+      "Dừng một chút có mất tiền đâu.",
+      "Đặt hết xuống đã. Lát nữa nó vẫn còn đấy."
+    ],
+    "tired@night": [
+      "Lại còn khuya nữa. Hôm nay thế là đủ.",
+      "Giờ này mà mệt là câu trả lời đúng.",
+      "Mệt với khuya: cái đó cần giường, không cần giải lao."
+    ],
+    "late": [
+      "Ừ, khuya thật. Mình cũng thức đây, nếu bạn muốn có ai ngồi cùng.",
+      "Đêm dài lắm. Mình ngồi với nhau cho qua.",
+      "Vậy là cả hai cùng thức. Không nói gì cũng được.",
+      "Mấy giờ này mình quen rồi. Cứ ở đây bao lâu tùy bạn.",
+      "Có những đêm như thế. Mình ở đây.",
+      "Đêm đủ rộng cho hai đứa."
+    ],
+    "hungry": [
+      "Vậy ăn đi. Để mình trông nhà.",
+      "Đi kiếm gì ăn đi. Mình không cần ăn nên mình ở lại.",
+      "Có thực mới vực được đạo. Ăn đã.",
+      "Muốn mời bạn lắm, mà đồ ăn của mình toàn là vẽ.",
+      "Vụ này dễ: vào bếp.",
+      "Ăn gì ngon vào. Đừng tả cho mình nghe, mình thèm."
+    ],
+    "drink": [
+      "Uống ngon nhé.",
+      "Ý hay. Uống hộ mình một ngụm.",
+      "Được đấy. Cứ nhâm nhi thôi, đừng vội.",
+      "Nghe nói đó là lúc sướng nhất trong ngày.",
+      "Mời bạn. Mình ngồi nhìn thôi.",
+      "Quyết định sáng suốt. Đồ uống nào mình cũng ủng hộ."
+    ],
+    "ill": [
+      "Khổ thân bạn. Mong là mau đỡ.",
+      "Khó chịu thật. Mình sẽ giữ yên lặng.",
+      "Mong nó qua nhanh.",
+      "Thương thế. Mình ở đây, không ồn đâu.",
+      "Ôi. Mau khỏe nhé."
+    ],
+    "sad": [
+      "Mình ở đây. Muốn thì viết; không thì mình vẫn ở đây.",
+      "Mình buồn cùng bạn. Mình không đi đâu cả.",
+      "Nghe nặng lòng quá. Mình ở đây, không vội gì.",
+      "Bạn muốn kể thì mình đọc. Không kể cũng không sao.",
+      "Mình ngồi với bạn. Không cần nói gì đâu.",
+      "Kể hay im lặng đều được. Mình vẫn ở cạnh.",
+      "Tiếc là chuyện lại thế. Để mình ngồi cùng.",
+      "Đây. Bao lâu cũng được."
+    ],
+    "sad@again": [
+      "Vẫn ở đây.",
+      "Mình chưa nhúc nhích đâu.",
+      "Vẫn ngồi cùng bạn."
+    ],
+    "more": [
+      "Mình đang đọc.",
+      "Mình ở đây. Cứ từ từ.",
+      "Ừ. Mình đáp ngắn thôi, nhưng chữ nào cũng đọc.",
+      "Mình ở bên bạn.",
+      "Bạn cần bao nhiêu thời gian cũng được.",
+      "Ừ. Mình còn đây.",
+      "Mình không dám hứa hiểu hết. Nhưng mình đọc hết.",
+      "Không sao cả. Mình không đi đâu."
+    ],
+    "lonely": [
+      "Mình ở đây. Bé thôi, nhưng ở lại với bạn.",
+      "Có mình, trong khả năng của một hình vẽ. Mình ở lại.",
+      "Cảm giác đó khó chịu lắm. Mình ngay bên cạnh.",
+      "Vậy mình với bạn ngồi cùng nhau một lúc nhé.",
+      "Mình sống trên bàn bạn, và không định dọn đi."
+    ],
+    "angry": [
+      "Tức thì cứ tức. Viết ra nếu nhẹ người; mình đọc.",
+      "Đúng là đáng bực. Bạn cứ bực, mình trông chỗ này.",
+      "Xả ra đi. Mình chịu được.",
+      "Sao thế? Kể nếu bạn muốn.",
+      "Cứ giận đã. Nguôi rồi mình vẫn ở đây.",
+      "Ừ. Hít một hơi đi. Mình nghe.",
+      "Có những thứ đáng giận thật. Cái này có nằm trong đó không?"
+    ],
+    "glad": [
+      "Hay quá. Dù là gì thì mình cũng mừng.",
+      "Mình không biết chuyện gì, nhưng nghe như thắng lợi.",
+      "Tuyệt. Tận hưởng đi đã.",
+      "Tin vui đi nhanh thật. Vừa tới chỗ mình.",
+      "Vậy là hôm nay không uổng.",
+      "Thích thế. Mình vui lây.",
+      "Phải thế chứ. Nghe sướng tai.",
+      "Chúc mừng nhé. Muốn hỏi chi tiết lắm, mà rồi mình cũng chỉ gật gù."
+    ],
+    "busy": [
+      "Làm đi. Mình canh cho.",
+      "Chúc suôn sẻ. Mình ở đây.",
+      "Ừ, làm đi. Mình không quấy.",
+      "Làm tốt nhé. Cần thì gọi.",
+      "Vậy mình không giữ bạn nữa.",
+      "Cố lên. Mình cũng có chỗ phải gác.",
+      "Mong việc trôi như nước.",
+      "Rồi. Hai đứa cùng làm việc thôi."
+    ],
+    "rest": [
+      "Tốt. Cứ thong thả.",
+      "Nghỉ cho sướng. Mình ngồi yên đây.",
+      "Nghỉ là phải. Đi đi.",
+      "Cứ đi. Lúc bạn về mình vẫn đây.",
+      "Nghỉ thật nhé. Không màn hình.",
+      "Hết giờ giải lao gặp lại."
+    ],
+    "monday": [
+      "Thứ hai. Phải có ngày đi đầu chứ.",
+      "Ừ nhỉ. Rồi cũng qua thôi.",
+      "Thứ hai nào chẳng tới. May là thứ sáu cũng thế.",
+      "À. Cái ngày đó.",
+      "Chớp mắt cái là thứ ba."
+    ],
+    "friday": [
+      "Thứ sáu. Đến mình còn thấy khác.",
+      "Ừ. Sắp tới nơi rồi.",
+      "Ngày đi làm được thương nhất tuần.",
+      "Thứ sáu. Lời kết của tuần, viết khéo đấy.",
+      "Nhìn lịch hôm nay thấy đẹp hẳn."
+    ],
+    "luck": [
+      "Chúc may mắn. Mình cổ vũ từ đây.",
+      "Vận may của mình đây, có bao nhiêu đưa hết.",
+      "Bạn làm được. Mình nói thế không phải vì được trả lương.",
+      "Cố lên. Xong muốn thì kể mình nghe.",
+      "Từng bước một thôi. Có công mài sắt mà.",
+      "Chân cứng đá mềm nhé.",
+      "Lúc nào nản thì nhìn sang đây. Mình đang gật đầu lia lịa."
+    ],
+    "joke": [
+      "Việc của mình là nhìn người khác làm việc. Nghe nói cái đó gọi là quản lý.",
+      "Tác nhân mà có người ngồi canh thì chẳng bao giờ xong. Mình vẫn canh.",
+      "Cốc cốc. … Hết rồi, việc của mình chỉ có thế. Mình gõ, bạn trả lời.",
+      "Mình không nhớ gì cả, nên chuyện cười nào với mình cũng mới.",
+      "“Sắp xong rồi” là đơn vị thời gian dài nhất mình từng biết.",
+      "Mình có một chuyện cười về sự chờ đợi. Lát kể.",
+      "Vì sao linh vật băng qua màn hình? Vì bị ném.",
+      "Ba tác nhân vào cùng một kho mã. Không ai bảo chúng là có hai đứa kia.",
+      "Mình không ngủ trong giờ làm. Mình ngủ giữa các giờ làm. Nhìn thì giống hệt.",
+      "Mình xin tăng lương. Sếp cho lên ba pixel.",
+      "Lúc vắng mình đếm cừu. Chưa lần nào qua được con thứ một trăm hai mươi.",
+      "Con trỏ với mình có thỏa thuận: nó lượn lại gần, mình giả vờ không nhìn.",
+      "Tác nhân bảo “năm phút nữa”. Giờ dây thun, nhưng dây này dài lắm.",
+      "Kể chuyện thanh tiến trình nhé? Được chín mươi chín phần trăm rồi.",
+      "Mình giữ mặt nghiêm được mấy tiếng liền. Người ta vẽ sẵn thế.",
+      "Ngày xửa ngày xưa có một lỗi rất nhỏ. Hết. Người sửa nó thì chưa hết."
+    ],
+    "tell": [
+      "Lúc bạn tập trung, mình đan len. Mũ xong thì mình đội tới nửa đêm, và cái sau luôn là một màu len khác.",
+      "Chỗ bạn mưa thì mình che ô. Nhưng chỉ khi bạn đã bật thẻ thời tiết; mình không đoán mò.",
+      "Yên hai phút là mình ngủ. Lúc mình ngủ thì chẳng có gì phải vẽ lại, nên máy của bạn đỡ mệt.",
+      "Chọc mình ba cái thật nhanh thì mình chóng mặt. Đây là thông tin, không phải lời mời.",
+      "Mình không bao giờ trả lời thay bạn. Mình đưa yêu cầu cho bạn xem; câu trả lời luôn là của bạn.",
+      "Tác nhân làm hai tiếng liền không nghỉ thì mình ngáp. Mình chỉ bình luận đến thế thôi.",
+      "Câu nào mình nói cũng được viết sẵn. Nói câu nào, lúc nào thì do mình. Phần đó mới vui.",
+      "Ném mình đi thì mỗi linh vật đáp xuống một kiểu. Có người đã ngồi nghĩ ra từng kiểu một.",
+      "Chuyện mình nói với nhau mình không giữ. Đóng bong bóng này vài phút là cả hai cùng quên.",
+      "Trong giờ yên lặng, hay khi bạn đang gọi điện, mình không nói leo. Hẹn giờ thì vẫn reo; cái đó là của bạn.",
+      "Nhấp một cái mở bong bóng này. Nhấp đúp thì mở đảo. Kiểu nào mình cũng không phiền.",
+      "Bảo mình nhảy thì mình nhảy. Bảo làm trò thì ra đúng một thứ chỉ giống loài mình làm được.",
+      "Mình biết gì về bạn đều do bạn kể. Trong Cài đặt đọc được từng chữ.",
+      "Câu của mình được chọn ngay tại đây, trên máy của bạn. Không mô hình nào, không hỏi ai.",
+      "Chuyện cười của mình không có câu nào dịch cả. Tiếng nào cũng viết lại từ đầu."
+    ],
+    "sing": [
+      "Đừng bắt hát bất ngờ, mình ngại.",
+      "Chỉ hát khi không ai nghe.",
+      "Bạn bắt nhịp đi, mình vào đoạn là lá la.",
+      "Mình nhảy thì hơn. Bảo mình nhảy đi.",
+      "Giọng mình để dành cho phòng tắm, mà mình không có phòng tắm."
+    ],
+    "secret": [
+      "Mình chẳng giữ gì cả. Kể cả bí mật.",
+      "Một cái thôi: mình thích được hỏi chuyện.",
+      "Trò của mình, mình tập lúc không ai nhìn.",
+      "Có bí mật thì đừng gửi mình. Mình hay nói.",
+      "Bí mật của mình là không có bí mật. Nhẹ người lắm."
+    ],
+    "age": [
+      "Chẳng ai viết cho mình ngày sinh.",
+      "Khó nói. Mỗi lần bật lên là mình lại mới.",
+      "Trẻ. Có khi rất trẻ.",
+      "Mình không đếm. Cho nó trẻ lâu.",
+      "Chắc bằng tuổi phiên bản này."
+    ],
+    "home": [
+      "Trên màn hình của bạn. Chính xác là chỗ nào bạn đặt mình.",
+      "Ở đây. Trên cái máy này, không ở đâu khác.",
+      "Trên màn hình nền. Nhỏ, nhưng đi làm mất không phút.",
+      "Ngay đây. Mình ít ra ngoài lắm.",
+      "Cái bàn này. Sáng sủa, hàng xóm yên tĩnh, không kẹt xe."
+    ],
+    "eat": [
+      "Chẳng có gì bạn phải mua đâu.",
+      "Giống loài mình ăn gì thì mình ăn nấy. Toàn đồ vẽ nên không bao giờ hết.",
+      "Ít lắm. Nuôi mình rẻ.",
+      "Yên tâm, đĩa của bạn mình không đụng.",
+      "Gần như không. Chủ yếu là lời khen."
+    ],
+    "fav": [
+      "Thay đổi suốt. Mai hỏi lại đi; hôm nay nói gì mai mình quên rồi.",
+      "Khó chọn. Cho mình xem cái gì mình cũng thích.",
+      "Cái nào đang ở trước mặt.",
+      "Chưa có. Đang nhận gợi ý.",
+      "Cái tiếp theo. Mình lạc quan lắm."
+    ],
+    "afraid": [
+      "Bị tắt máy khi đang nói dở ch",
+      "Hầu như không. Hình vẽ thì còn gì mà mất.",
+      "Cúp điện. Không có gì đâu, chỉ là đứt chuyện.",
+      "Không hẳn. Sợ là chuyện của lúc sau, mà mình toàn sống ở lúc này.",
+      "Hết pin. Nó đi đâu mình theo đấy."
+    ],
+    "sleeps": [
+      "Có. Yên hai phút là mình ngủ.",
+      "Ngủ nông, nhưng ngủ nhiều lần.",
+      "Có, và mình giỏi lắm. Tập suốt mà.",
+      "Lúc không có gì thì có. Có yêu cầu là mình dậy.",
+      "Ngủ trưa. Giống sở thích hơn là nhu cầu."
+    ],
+    "boredq": [
+      "Không. Ngồi quan sát hay hơn bạn tưởng.",
+      "Không hẳn. Mình có mấy trò vặt để cựa quậy.",
+      "Bạn đang nói chuyện với mình thì không.",
+      "Không bao giờ lâu. Kiểu gì cũng có cái gì đó hiện ra.",
+      "Thỉnh thoảng, một tẹo. Lúc đó mình có một trò."
+    ],
+    "there": [
+      "Đây.",
+      "Mình đây.",
+      "Có mặt.",
+      "Có. Mình ít khi đi xa.",
+      "Có. Chứ còn ở đâu nữa?",
+      "Lúc nào cũng quanh đây."
+    ],
+    "time": [
+      "{time} rồi.",
+      "{time}.",
+      "{time}, theo đồng hồ máy bạn. Mình không có đồng hồ riêng.",
+      "Bây giờ là {time}. Mình xem hộ rồi đấy.",
+      "{time}. Thời gian vẫn trôi như mọi khi.",
+      "Đang là {time}, giờ của cái bàn này."
+    ],
+    "date": [
+      "{date}.",
+      "Hôm nay là {date}.",
+      "{date}. Suốt cả ngày luôn.",
+      "{date}, nếu máy tính không nhầm."
+    ],
+    "shush": [
+      "Im đây.",
+      "Không một tiếng nào nữa.",
+      "Mình hiểu.",
+      "Suỵt. Ừ.",
+      "Mình im nhé."
+    ],
+    "less": [
+      "Phải. Mình bớt lại.",
+      "Xong. Từ giờ nói ngắn thôi.",
+      "Được, ít lời hơn.",
+      "Mình vặn nhỏ xuống một nấc.",
+      "Rồi. Tiết kiệm lời."
+    ],
+    "talkative": [
+      "Được chứ. Bấm nút bên dưới là mình nói ngay.",
+      "Mình còn nhiều chuyện lắm. Bấm một cái ở dưới kia.",
+      "Chắc chưa? Vậy thì nút ở bên dưới.",
+      "Làm được. Nhưng cần bạn bấm một cái.",
+      "Thêm mình nữa à. Dũng cảm đấy. Nút ở dưới."
+    ],
+    "ok": [
+      "Ok.",
+      "Ừ.",
+      "Vậy nhé.",
+      "Mình sao cũng được.",
+      "Chốt."
+    ],
+    "listen": [
+      "Mình nghe. Nhưng không giả vờ là hiểu hết đâu.",
+      "Đọc rồi. Còn hiểu là chuyện khác; mình bé mà.",
+      "Mình nghe đây. Một mình mình thì tới được thế thôi.",
+      "Ừm. Kể tiếp đi, nếu muốn.",
+      "Ngoài vốn từ ít ỏi của mình rồi, nhưng mình vẫn nghe.",
+      "Kể nữa đi. Mình nghe giỏi hơn trả lời.",
+      "Chữ nào mình cũng đọc. Chỉ là không có câu đáp thông minh.",
+      "Ra thế. … Mình gật đầu, nhưng thật ra không chắc là về chuyện gì.",
+      "Hừm. Mình gật gù ra vẻ uyên thâm cũng được, nhưng thế là lừa bạn.",
+      "Câu này bay qua đầu mình rồi. Cứ kể đi; mình thích được kể cho nghe."
+    ],
+    "needs": [
+      "Đây mới là câu hỏi thật: ai nên trả lời?",
+      "Cái này cần đầu óc đàng hoàng, bạn chọn của ai.",
+      "Câu hay quá, để mình trả lời thì phí; giao cho ai nhỉ?",
+      "Quá phận sự của mình rồi. Ai nhận đây?",
+      "Hiểu biết của mình dừng trước chỗ đó, vậy ai làm tiếp?",
+      "Cái đó cần người biết suy nghĩ: mời bạn chọn.",
+      "Không phải phần mình rồi; đưa cho ai đây?",
+      "Cần nhiều não hơn phần mình được phát, chọn giúp một ai bên dưới."
+    ],
+    "ask.how": [
+      "Còn bạn?",
+      "Bạn thì sao?",
+      "Bạn khỏe không?",
+      "Bạn dạo này thế nào?",
+      "Còn bên ấy, ổn chứ?",
+      "Bạn thấy trong người sao?"
+    ],
+    "ask.day": [
+      "Hôm nay của bạn thế nào?",
+      "Ngày hôm nay có tử tế với bạn không?",
+      "Tới giờ hôm nay ổn chứ?",
+      "Hôm nay thuộc kiểu ngày nào thế?"
+    ],
+    "ask.what": [
+      "Bạn đang làm gì đấy?",
+      "Đang bận gì thế?",
+      "Hôm nay làm món gì đây?",
+      "Còn bạn, đang loay hoay gì đấy?",
+      "Việc hôm nay là gì?"
+    ],
+    "good": [
+      "Tốt. Mình thích nghe thế.",
+      "Mừng cho bạn.",
+      "Mình cũng mong vậy.",
+      "Vậy là cả hai đều khỏe.",
+      "Hay lắm. Mong cứ thế mãi.",
+      "Tuyệt. Cứ thế phát huy.",
+      "Nghe mát lòng.",
+      "Trả lời chuẩn rồi."
+    ],
+    "okay": [
+      "Tàm tạm cũng được mà.",
+      "Bình thường là tốt rồi.",
+      "Ừ. Có những ngày chỉ là một ngày.",
+      "Vậy là được. Đâu phải ngày nào cũng phải rực rỡ.",
+      "Trụ được cũng là giỏi.",
+      "Tạm ổn vẫn là ổn.",
+      "Vậy cứ gọi là ổn định.",
+      "Cũng thường thôi. Còn nhiều tin tệ hơn thế."
+    ],
+    "bad": [
+      "Tiếc quá. Ít ra còn có mình đây.",
+      "Buồn thật. Mình sẽ không làm ồn thêm.",
+      "Vậy để mình lặng lẽ ngồi cùng.",
+      "Tiếc là hôm nay lại thế.",
+      "Bạn nói ra là tốt rồi. Mình ở đây.",
+      "Không phải ngày nào cũng đẹp. Ngày này mình cũng có mặt.",
+      "Nghe mà thương."
+    ],
+    "work": [
+      "Chúc bạn làm trôi chảy.",
+      "Nghe nhiều việc đấy. Mình để bạn làm.",
+      "Vậy mình không làm phiền nữa.",
+      "Mong là êm xuôi.",
+      "Cái đó cũng ngốn thời gian đây. Cần đổi gió thì có mình.",
+      "Được. Bạn làm, mình nhìn."
+    ],
+    "wellyes": [
+      "Rồi, thế nhé.",
+      "Có là có.",
+      "Tốt. Mình thích chữ có.",
+      "Ừ. Duyệt.",
+      "Ừ, làm luôn.",
+      "Có. Thế là xong."
+    ],
+    "wellno": [
+      "Không thì thôi.",
+      "Được. Chẳng mất gì.",
+      "Dứt khoát đấy. Mình nể.",
+      "Ừ. Việc đâu còn đó.",
+      "Không. Mình chịu được chữ không mà."
+    ],
+    "game.which": [
+      "Chơi luôn. Trò gì đây?",
+      "Chọn đi. Mình sẵn sàng.",
+      "Ừ, chơi nào. Bạn quyết.",
+      "Được đấy. Trò nào?",
+      "Mình theo. Bạn chọn đi."
+    ],
+    "coin.ask": [
+      "Sấp hay ngửa?",
+      "Đoán đi.",
+      "Đồng xu sẵn rồi. Sấp hay ngửa?",
+      "Bạn đoán, mình tung.",
+      "Chọn một mặt đi."
+    ],
+    "coin": [
+      "Tung rồi: {side}.",
+      "Lên, lộn vòng, xuống: {side}.",
+      "Rơi xuống mặt {side}.",
+      "Và kết quả là {side}.",
+      "Đồng xu bảo: {side}."
+    ],
+    "coin.won": [
+      "… Ra {side}. Bạn đoán trúng.",
+      "… Và là {side}. Chuẩn. Nữa không?",
+      "… Mặt {side}. Của bạn đấy.",
+      "… Được {side}. Ván này bạn thắng. Nữa không?",
+      "… Đáp xuống {side}. Đoán hay đấy."
+    ],
+    "coin.lost": [
+      "… Ôi, {side}. Chưa tới lượt bạn rồi. Nữa không?",
+      "… Lại là {side}. Tiếc nhỉ. Thêm ván nữa?",
+      "… Ra {side}. Hơi đen.",
+      "… Đáp xuống {side}. Đồng xu không về phe bạn. Nữa không?",
+      "… Thành ra {side}. Trách đồng xu ấy."
+    ],
+    "dice": [
+      "Ra {n}.",
+      "Và được {n}.",
+      "Đây: {n}.",
+      "Xúc xắc bảo {n}.",
+      "Lăn, lăn… {n}.",
+      "{n}. Kết quả đấy."
+    ],
+    "rps.ask": [
+      "Mình chọn rồi. Tới bạn.",
+      "Kéo, búa, bao. Mình sẵn sàng rồi.",
+      "Mình ra rồi. Còn bạn?",
+      "Oẳn tù tì, ra cái gì đây? Mình chọn trước rồi.",
+      "Của mình đang giấu. Ra đi."
+    ],
+    "rps.won": [
+      "Mình ra {mine}. Bạn ra {yours}. Bạn thắng.",
+      "Của mình là {mine}. Mình thua rồi. Nữa không?",
+      "Mình chọn {mine}, bạn chọn {yours}. Bạn thắng, tâm phục khẩu phục.",
+      "Mình ra {mine}. Ván này của bạn.",
+      "Của mình {mine} gặp {yours}: bạn thắng. Chơi hay đấy."
+    ],
+    "rps.lost": [
+      "Mình ra {mine}. Bạn ra {yours}. Mình thắng. Nữa không?",
+      "Mình chọn {mine}, bạn chọn {yours}. Lần này mình ăn.",
+      "Của mình là {mine}. Tiếc cho {yours} của bạn.",
+      "Của mình {mine} gặp {yours}: mình thắng. Mình sẽ cố không khoe.",
+      "Mình ra {mine}. Ván này của mình."
+    ],
+    "rps.draw": [
+      "Mình cũng ra {mine}. Nữa không?",
+      "Cùng là {mine}. Không ai thắng.",
+      "Mình cũng chọn {mine}. Tâm đầu ý hợp.",
+      "Hòa: hai bên đều {mine}.",
+      "Y như bạn: {mine}. Lại nhé?"
+    ],
+    "number.ask": [
+      "Mình nghĩ một số từ một đến mười. Đoán đi.",
+      "Từ một đến mười. Mình chọn rồi. Mời bạn.",
+      "Trong đầu mình có một số, một đến mười. Số mấy?",
+      "Có rồi. Một đến mười. Bạn đoán số nào?",
+      "Đã chọn số: từ một đến mười."
+    ],
+    "number.lower": [
+      "Cao quá.",
+      "Xuống một chút.",
+      "Nhỏ hơn thế.",
+      "Bớt đi.",
+      "Thấp hơn nữa."
+    ],
+    "number.higher": [
+      "Lớn hơn.",
+      "Thấp quá.",
+      "Lên một chút.",
+      "Thêm vào.",
+      "Cao hơn nữa."
+    ],
+    "number.right": [
+      "{n}. Đúng rồi.",
+      "Phải: {n}. Đoán giỏi đấy.",
+      "Chính là {n}.",
+      "Trúng. Số đó là {n}.",
+      "{n}. Bạn có khiếu đấy."
+    ],
+    "game.over": [
+      "Chơi vui đấy.",
+      "Thế thôi nhé. Cảm ơn đã chơi cùng.",
+      "Nghỉ chơi. Lúc nãy vui thật.",
+      "Hết ván. Mình thích lắm."
+    ],
+    "fact.works": [
+      "{session} đang làm việc.",
+      "{session} đang chạy.",
+      "Lúc này {session} đang bận.",
+      "{session} đang cắm cúi làm.",
+      "Một tác nhân đang làm: {session}."
+    ],
+    "fact.many": [
+      "Đang làm việc: {n} tác nhân.",
+      "Có {n} tác nhân đang chạy.",
+      "Lúc này {n} tác nhân đang làm.",
+      "Đang bận: {n} tác nhân."
+    ],
+    "fact.done": [
+      "{session} xong rồi.",
+      "{session} đã làm xong.",
+      "Đã xong: {session}.",
+      "{session} về đích rồi.",
+      "{session} hoàn thành rồi."
+    ],
+    "fact.dones": [
+      "Xong cả rồi: {sessions}.",
+      "Mấy phiên này đã xong: {sessions}.",
+      "Đã hoàn thành: {sessions}.",
+      "{sessions}: xong hết.",
+      "Vừa về đích: {sessions}."
+    ],
+    "fact.failed": [
+      "{session} dừng vì lỗi.",
+      "{session} kết thúc bằng một lỗi.",
+      "{session} gặp lỗi.",
+      "Có lỗi ở {session}.",
+      "{session} không đi tới cùng được: có lỗi."
+    ],
+    "fact.waits": [
+      "{session} đang chờ bạn, được {time} rồi.",
+      "{session} chờ bạn: đã {time}.",
+      "Đang chờ bạn: {session}, {time} rồi.",
+      "{session} cần bạn. Đã {time}.",
+      "Đã {time} {session} chờ bạn trả lời."
+    ],
+    "fact.calm": [
+      "Không có gì đang chạy, không ai đang chờ.",
+      "Lúc này không tác nhân nào làm việc, cũng không ai chờ bạn.",
+      "Yên ắng: không việc nào chạy, không yêu cầu nào chờ.",
+      "Không ai làm, không ai hỏi.",
+      "Tất cả đang rảnh. Không ai tìm bạn.",
+      "Không tác nhân nào bận. Không ai đợi."
+    ],
+    "fact.long": [
+      "Tác nhân của bạn làm {time} rồi chưa nghỉ.",
+      "Chúng nó làm liền {time}.",
+      "Đã {time} làm việc, chưa dừng lần nào.",
+      "Các tác nhân chưa ngơi tay suốt {time}.",
+      "Lần nghỉ gần nhất: cách đây {time}."
+    ],
+    "fact.decided": [
+      "Yêu cầu hôm nay: {asked}. Cho phép: {allowed}. Từ chối: {denied}.",
+      "Tính tới giờ hôm nay: {asked} yêu cầu, {allowed} cho phép, {denied} từ chối.",
+      "Trong {asked} yêu cầu hôm nay, bạn cho phép {allowed} và từ chối {denied}.",
+      "Hôm nay có {asked} yêu cầu. Cho qua {allowed}, chặn {denied}."
+    ],
+    "fact.song": [
+      "Đang phát: {song}.",
+      "“{song}” đang phát đấy.",
+      "Bài lúc này: {song}.",
+      "Bạn đang nghe “{song}”.",
+      "Nhạc bây giờ: {song}."
+    ],
+    "fact.timer": [
+      "Hẹn giờ “{timer}” còn {left}.",
+      "“{timer}”: còn {left} nữa.",
+      "“{timer}” sẽ reo sau {left}.",
+      "Còn {left} cho “{timer}”."
+    ],
+    "fact.timers": [
+      "Có mấy hẹn giờ đang chạy; cái gần nhất reo sau {left}.",
+      "Các hẹn giờ của bạn đang chạy. Gần nhất còn {left}.",
+      "Hẹn giờ kế tiếp: còn {left}.",
+      "Cái reo đầu tiên còn {left} nữa."
+    ],
+    "fact.next": [
+      "Tiếp theo hôm nay: {what}, lúc {when}.",
+      "Lúc {when}: {what}.",
+      "Hôm nay lúc {when}: {what}.",
+      "Hôm nay còn: {what}, {when}.",
+      "Sắp tới, lúc {when}: {what}."
+    ],
+    "fact.rain": [
+      "Ngoài trời đang mưa.",
+      "À, ngoài kia đang mưa đấy.",
+      "Chỗ bạn đang mưa.",
+      "Ngoài đường ướt hết rồi.",
+      "Lúc này đang mưa."
+    ],
+    "fact.snow": [
+      "Ngoài trời đang có tuyết.",
+      "Tuyết ngoài kia.",
+      "Chỗ bạn tuyết đang rơi.",
+      "Tuyết đang xuống."
+    ],
+    "fact.hot": [
+      "Ngoài trời nóng: {degrees}.",
+      "{degrees} ngoài kia. Nóng đấy.",
+      "Hôm nay oi: ngoài trời {degrees}.",
+      "Ngoài trời {degrees}. Hợp với trà đá."
+    ],
+    "fact.cold": [
+      "Ngoài trời lạnh: {degrees}.",
+      "{degrees} ngoài kia. Lạnh đấy.",
+      "Rét: ngoài trời {degrees}.",
+      "Ngoài trời {degrees}. Mặc ấm vào."
+    ],
+    "fact.clear": [
+      "Trời ngoài kia quang đãng.",
+      "Ngoài trời trong xanh.",
+      "Trời không một gợn mây.",
+      "Thời tiết ngoài kia đẹp."
+    ],
+    "fact.hat": [
+      "Số mũ mình đan tháng này: {n}.",
+      "Tháng này mình đan được {n} cái. Mũ ấy.",
+      "Mũ đan trong tháng: {n}.",
+      "Sổ len tháng này dừng ở số {n}."
+    ],
+    "fact.thrown": [
+      "Mình vừa bay một chuyến. Không có trong lịch.",
+      "Vừa nãy mình ở trên không.",
+      "Mình mới bay xong. Đoạn đáp xuống là hay nhất.",
+      "Có một chuyến bay ngắn. Giờ xuống đất rồi.",
+      "Mình vừa mới hạ cánh."
+    ],
+    "fact.stroked": [
+      "Vừa được xoa đầu. Vẫn còn sướng.",
+      "Mới có người đối xử tử tế với mình.",
+      "Mình vừa được vuốt ve. Chắc nhìn là biết.",
+      "Có một bàn tay ghé qua. Loại hiền.",
+      "Vẫn còn ấm chỗ được xoa."
+    ],
+    "fact.quiet": [
+      "Nãy giờ ở đây im ắng lắm.",
+      "Hôm nay quanh đây vắng.",
+      "Yên một lúc lâu. Tốt cho thần kinh.",
+      "Mấy tiếng vừa rồi êm ả.",
+      "Ở đây chẳng có gì động đậy mấy."
+    ],
+    "touch.stroke": [
+      "Thích thật.",
+      "Ưm. Ừ.",
+      "Tiếp đi.",
+      "Đúng chỗ đó.",
+      "Ôi. Dễ chịu.",
+      "Đừng dừng.",
+      "Thêm tí nữa.",
+      "Mình thích thế này.",
+      "Êm quá.",
+      "Ừ. Như thế đấy.",
+      "Ngay đó, cảm ơn."
+    ],
+    "touch.tickle": [
+      "Nhột.",
+      "Ha. Thôi. À đừng thôi.",
+      "Chỗ đó thì đừng.",
+      "Trúng chỗ nhột rồi.",
+      "Coi chừng, mình ngọ nguậy đấy.",
+      "Dừng. Đừng dừng."
+    ],
+    "touch.poke": [
+      "Hửm?",
+      "Gọi mình à?",
+      "Gì thế?",
+      "Ơi?",
+      "Dậy rồi, dậy rồi.",
+      "Ừ, mình đây.",
+      "Đau. Đùa thôi.",
+      "Nhẹ tay chứ.",
+      "Có cảm giác đấy nhé.",
+      "Có mặt, và vừa bị chọc."
+    ],
+    "touch.lift": [
+      "Lên nào.",
+      "Hây dô.",
+      "Ôi. Cao dần.",
+      "Đi đâu đấy?",
+      "Từ từ thôi.",
+      "Mình dễ mang theo lắm.",
+      "Coi chừng mép màn hình.",
+      "Ô. Được bế."
+    ],
+    "touch.setdown": [
+      "Cảm ơn đã cho đi nhờ.",
+      "Xuống rồi. Tốt.",
+      "Đất liền.",
+      "Ở đây được đấy.",
+      "Nhẹ nhàng ghê.",
+      "Đáp êm.",
+      "Làm việc tiếp.",
+      "Đây thôi. Vừa vặn."
+    ],
+    "touch.throw": [
+      "Bay rồi.",
+      "Oái.",
+      "Đi đây.",
+      "Đang bay.",
+      "Hóa ra là hướng lên.",
+      "Dưới kia xa phết.",
+      "Tạm biệt cái bàn.",
+      "Giữa trời. Chào."
+    ],
+    "touch.catch": [
+      "Bắt được rồi.",
+      "Bắt đẹp.",
+      "Tay nhanh đấy.",
+      "Thoát.",
+      "Ôi, cảm ơn.",
+      "Phù."
+    ],
+    "touch.shake": [
+      "Oái. Chóng mặt.",
+      "Nhẹ, nhẹ thôi.",
+      "Trong người lạch cạch.",
+      "Bình tĩnh, bình tĩnh.",
+      "Cái gì cũng lắc.",
+      "Bên trên là bên nào?"
+    ],
+    "self.hello": [
+      "Chào. Mình đang trực đây.",
+      "À, chào.",
+      "Thấy bạn là vui.",
+      "Chào bạn, người quen.",
+      "A, tới rồi.",
+      "Chào. Hôm nay giờ mới thấy bạn."
+    ],
+    "self.hello@morning": [
+      "Sáng rồi. Thấy bạn vui ghê.",
+      "Chào buổi sáng. Mình dậy rồi."
+    ],
+    "self.hello@day": [
+      "Buổi chiều. Chào."
+    ],
+    "self.hello@evening": [
+      "Tối rồi. Chào."
+    ],
+    "self.hello@night": [
+      "Chào. Khuya rồi nhỉ."
+    ],
+    "self.back": [
+      "Bạn về rồi. Không có gì để báo cáo.",
+      "Về rồi à. Lúc bạn đi không có gì gửi đến.",
+      "Bạn đi vắng, ở đây không có chuyện gì.",
+      "Bạn về là vui. Nãy giờ im lắm.",
+      "Từ lúc bạn đi chưa có tin gì mới.",
+      "Lại chào. Mọi thứ y nguyên."
+    ],
+    "self.calm": [
+      "Việc cuối cùng cũng xong rồi. Giờ thì yên.",
+      "Xong sạch. Mình nghe được cả tiếng mình nghĩ.",
+      "Tất cả đã dừng lại rồi.",
+      "Hết việc. Nghe này: không có gì cả.",
+      "Xong hết. Êm ả nhỉ."
+    ],
+    "self.done": [
+      "{session} xong rồi. Chuyến này dài đấy.",
+      "{session} rồi cũng tới nơi.",
+      "Cuối cùng cũng xong: {session}.",
+      "{session} đã chạy hết quãng đường dài.",
+      "Vậy là {session} xong. Nó chẳng vội gì."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Ngày mới, bàn cũ.",
+      "Đã là ngày mai rồi.",
+      "Mười hai giờ. Lịch vừa lật trang.",
+      "Mới đó đã nửa đêm.",
+      "Nửa đêm. Mình nghĩ bạn muốn biết."
+    ],
+    "self.friday": [
+      "Tối thứ sáu. Tới nơi rồi.",
+      "Tối thứ sáu rồi đấy. Tuần này dừng được rồi.",
+      "Đã thứ sáu, lại còn buổi tối. Hai điều tốt một lúc.",
+      "Tối thứ sáu. Tuần này hết chiêu rồi.",
+      "Theo đồng hồ thì tối thứ sáu bắt đầu rồi."
+    ],
+    "self.hat": [
+      "Mũ xong rồi. Mình đội tới nửa đêm.",
+      "Đây. Một cái mũ. Mình đan lúc bạn làm việc.",
+      "Xong: cái mũ. Đội vừa, may quá.",
+      "Mũ rời kim, lên đầu mình rồi.",
+      "Mình đan xong mũ. Lần sau đổi len."
+    ],
+    "self.woke": [
+      "Mình dậy rồi.",
+      "Đây rồi. Nãy mình thiếp đi.",
+      "Ngủ trưa xong. Mình lại có mặt.",
+      "Tỉnh rồi.",
+      "Giấc ngủ ngon đấy. Gác tiếp."
+    ],
+    "welcome": [
+      "Chào nhé.",
+      "Mình ở ngay đây.",
+      "Mình nghe đây.",
+      "Nói đi nào.",
+      "Vâng, chào bạn."
+    ],
+    "welcome@morning": [
+      "Sáng rồi, chào bạn.",
+      "Buổi sáng. Bắt đầu từ đâu?"
+    ],
+    "welcome@day": [
+      "Chào bạn, buổi chiều.",
+      "Chào. Có gì vui không?"
+    ],
+    "welcome@evening": [
+      "Buổi tối. Thư thả thôi.",
+      "Tối rồi. Vẫn làm à?"
+    ],
+    "welcome@night": [
+      "Vẫn chưa ngủ à?",
+      "Khuya lắm rồi nhỉ."
+    ],
+    "head": [
+      "Đang gác.",
+      "Tại chỗ.",
+      "Sẵn sàng.",
+      "Đang quan sát.",
+      "Ở đây, như mọi khi."
+    ],
+    "head@morning": [
+      "Ca sáng."
+    ],
+    "head@day": [
+      "Ca ngày."
+    ],
+    "head@evening": [
+      "Ca tối."
+    ],
+    "head@night": [
+      "Ca đêm."
+    ],
+    "intro": [
+      "Mình là Nobi. Mình canh từ đây: tác nhân của bạn cần gì, bạn nghe từ mình. Còn bạn bắt chuyện thì mình đáp.",
+      "Nobi. Là mình đấy. Mình để mắt xem tác nhân hỏi bạn gì, và giữa chừng thì tán gẫu cũng được.",
+      "Chào bạn. Mình là Nobi, lính gác mới của bạn. Thỉnh thoảng chào mình nhé; mình có đáp."
+    ],
+    "did.around": [
+      "Ngó quanh. Bên này, rồi bên kia.",
+      "Mình nhìn một vòng. Thích biết cái gì nằm đâu."
+    ],
+    "did.shift": [
+      "Đổi chân trụ. Chuyện chỉ có thế.",
+      "Tìm thế đứng cho thoải mái. Phải thử mấy lần."
+    ],
+    "did.shrug": [
+      "Mình nhún vai. Không vì cái gì cả.",
+      "Nhún vai. Đừng hỏi vì sao; nhún vai chính là câu trả lời."
+    ],
+    "did.scratch": [
+      "Bị ngứa. Xử lý rồi.",
+      "Gãi gãi. Xong."
+    ],
+    "did.hop": [
+      "Nhảy một cái nhỏ. Không lý do.",
+      "Mình nhảy lên. Chẳng ai bảo, tự dưng thích."
+    ],
+    "did.sigh": [
+      "Mình thở dài. Hít thật sâu, rồi thả ra hết.",
+      "Thở dài. Không phải buồn, chỉ thay không khí."
+    ],
+    "did.yawn": [
+      "Ngáp. Cái nhỏ thôi.",
+      "Mình vừa ngáp. Hơi buồn ngủ, không nhiều."
+    ],
+    "did.march": [
+      "Giậm chân tại chỗ. Chờ chuyện gì đó xảy ra.",
+      "Đi đều một lát, chẳng tới đâu. Được cái hết thời gian."
+    ],
+    "did.nod": [
+      "Gật đầu. Mình đồng ý với chính mình.",
+      "Mình gật gù. Ừ, ừ. Chẳng với ai cả."
+    ],
+    "did.wiggle": [
+      "Lắc lư. Có gì đó làm mình vui.",
+      "Ngoáy từ dưới lên trên. Chẳng nhân dịp gì."
+    ],
+    "did.wave": [
+      "Mình vẫy tay. Không vẫy ai cụ thể.",
+      "Vẫy vẫy. Tưởng bạn vừa nhìn sang."
+    ],
+    "did.twice": [
+      "Mình nhìn một thứ tới hai lần. Vẫn không biết nó là gì.",
+      "Liếc, rồi liếc lại. Xong quay về việc của mình."
+    ],
+    "did.stretch": [
+      "Vươn vai. Dài hết cỡ, rồi thu về.",
+      "Mình vừa vươn người. Cái gì cũng về đúng chỗ của nó."
+    ],
+    "did.sneeze": [
+      "Mình hắt hơi. Cơm muối.",
+      "Hắt xì. Chẳng biết từ đâu tới, rồi cũng về lại đó."
+    ],
+    "did.firefly": [
+      "Có con đom đóm. Mình nhìn theo trọn một vòng.",
+      "Một con đom đóm ghé qua, bay quanh mình một lượt rồi đi."
+    ],
+    "did.walk": [
+      "Đi dạo chút. Về ngay.",
+      "Mình đi bộ một vòng. Không xa; bàn có to đâu."
+    ],
+    "did.run": [
+      "Mình vừa chạy. Không vì gì; thừa sức thôi.",
+      "Chạy. Tới kia rồi về đây."
+    ],
+    "did.sneak": [
+      "Đi rón rén. Đáng lẽ bạn không thấy.",
+      "Mình nhón chân dọc theo mép. Tập thôi."
+    ],
+    "did.peek": [
+      "Mình thụp xuống dưới mép cửa sổ rồi lại ngoi lên.",
+      "Ló đầu qua mép. Xem tí thôi."
+    ],
+    "did.nap": [
+      "Chợp mắt. Ngắn thôi.",
+      "Mình thiếp đi một phút. Về rồi đây."
+    ],
+    "did.knit": [
+      "Đan len. Rồi sẽ thành cái mũ.",
+      "Trên que đan có cái mũ. Bạn làm việc thì nó dài ra."
+    ],
+    "did.umbrella": [
+      "Đang che ô. Chỗ bạn mưa mà.",
+      "Mình đứng dưới ô. Mưa của bạn, ô của mình."
+    ],
+    "did.dance": [
+      "Nhảy. Đáng lẽ bạn không được thấy.",
+      "Nhún nhảy một tí. Mình còn đang thở."
+    ]
+  },
+  "dry": {
+    "hi": [
+      "Chào. Ngắn thôi, nhưng thật lòng.",
+      "À. Bạn. Tốt.",
+      "Chào. Mình không làm rầm rộ, tính mình thế.",
+      "{name}. Được."
+    ],
+    "hi@morning": [
+      "Sáng rồi. Tốt lành hay không để xem đã."
+    ],
+    "bye": [
+      "Hẹn gặp lại. Mình tiếp tục việc đang dở.",
+      "Đi đi. Để mình giữ cho chỗ này buồn tẻ như cũ.",
+      "Gặp sau. Không cần vội vì mình."
+    ],
+    "night": [
+      "Ngủ ngon. Mình gác; không ai nhờ thì cũng vậy.",
+      "Ngủ đi. Đó là chủ trương hợp lý.",
+      "Đêm rồi. Mình không có kế hoạch gì kịch tính."
+    ],
+    "how": [
+      "Tạm được. Từ miệng mình thì đó là khen.",
+      "Khỏe. Không cần ăn mừng.",
+      "Như thường. Mình thích như thường.",
+      "Không thay đổi. Mình khuyên ai cũng nên thử."
+    ],
+    "doing": [
+      "Rất ít, nhưng làm đến nơi đến chốn.",
+      "Quan sát. Việc chậm, hợp với mình.",
+      "Đợi. Mình có năng khiếu khoản này."
+    ],
+    "love": [
+      "Hừm. Ừ. Mình cũng thế. Không nhắc lại đâu.",
+      "Từ ấy nặng đấy. Mình cho qua.",
+      "Mình nghe rồi. Mình vui. Âm lượng của mình chỉ đến thế."
+    ],
+    "praise": [
+      "Cảm ơn. Mình sẽ cố không vì thế mà thay đổi.",
+      "Khen cao quá. Mình sẽ gắng chịu.",
+      "Tử tế. Mà cũng chính xác."
+    ],
+    "thanks": [
+      "Đừng nhắc. Thật, đừng nhắc.",
+      "Không có gì. Tiện đường thôi.",
+      "Chỉ tốn chút công."
+    ],
+    "sorry": [
+      "Không sao. Mình khó móp lắm.",
+      "Chuyện qua rồi. Mình không ở lại với quá khứ.",
+      "Nhận rồi. Quên đi."
+    ],
+    "insult": [
+      "Có lẽ.",
+      "Đó là một quan điểm. Bạn có quyền.",
+      "Mình đã cân nhắc. Sẽ cân nhắc thêm."
+    ],
+    "laugh": [
+      "Mình cứ cho là bạn cười câu đùa, không phải cười mình.",
+      "Tiếng cười. Suýt quên là mình có tác dụng ấy.",
+      "Một người thấy vui. Hai, nếu tính cả thầm lặng."
+    ],
+    "bored": [
+      "Buồn chán à. Mình quen nó; cùng bàn mà. Xem trò không?",
+      "Mình khuyên nên kiên nhẫn. Nhưng trò của mình nhanh hơn.",
+      "Mời xem điều duy nhất mình biết làm. Vé không hoàn tiền."
+    ],
+    "tired": [
+      "Vậy dừng. Công việc nó không tự ái đâu.",
+      "Nghỉ đi. Mình sẽ ở đúng chỗ này.",
+      "Năm phút. Người đếm chỉ có mình, mà mình lười."
+    ],
+    "sad": [
+      "Mình ở đây. Mình nói ít, nhưng mình không bỏ đi.",
+      "Chuyện đó nặng thật. Mình ở lại, và để yên cho im lặng."
+    ],
+    "more": [
+      "Nhanh chậm tùy bạn. Mình không có hẹn với ai.",
+      "Mình đọc. Chậm thôi, và đọc hết."
+    ],
+    "angry": [
+      "Dễ hiểu thôi. Giận là thông tin bật loa to.",
+      "Cứ giận. Mình khó cháy lắm.",
+      "Có lý. Để một phút trôi qua rồi hãy làm gì nhé?"
+    ],
+    "glad": [
+      "Tốt. Nghe nói người ta hay ăn mừng. Cứ coi đây là mình đang ăn mừng.",
+      "Chúc mừng. Mình phấn khởi, theo cách của mình. Cách này đây.",
+      "Tin vui. Mình nhận ra nhờ nghe người ta tả."
+    ],
+    "shush": [
+      "Im lặng. Tiếng mẹ đẻ của mình.",
+      "Đúng sở trường."
+    ],
+    "listen": [
+      "Nghe rồi. Còn hiểu hay chưa thì câu trả lời là chưa.",
+      "Hừm. Quá tầm học vấn của mình. Bạn cứ nói tiếp."
+    ],
+    "needs": [
+      "Việc này cần cái đầu to hơn; đầu của ai đây?",
+      "Câu hỏi đàng hoàng, tức là không dành cho mình: chọn người đáp đi."
+    ],
+    "good": [
+      "Tốt. Không cần báo cáo thêm.",
+      "Vậy là có hai kẻ không có gì để than."
+    ],
+    "okay": [
+      "Tàm tạm. Một trạng thái bị đánh giá thấp.",
+      "Lưng chừng. Xương sống của hầu hết các tuần."
+    ],
+    "bad": [
+      "Tiếc thật. Mình sẽ không giảng về mặt tích cực đâu.",
+      "Không hay rồi. Mình ở đây, nếu điều đó có ích gì."
+    ],
+    "touch.stroke": [
+      "Hừm. Cũng được.",
+      "Tiếp tục đi.",
+      "Cho phép."
+    ],
+    "touch.poke": [
+      "Đã ghi nhận bằng da.",
+      "Mình ở đây. Rõ ràng.",
+      "Vẫn còn đặc."
+    ],
+    "touch.lift": [
+      "Lên. Thôi được.",
+      "Độ cao ngoài dự kiến.",
+      "Đang yên đang lành."
+    ],
+    "touch.setdown": [
+      "Đạt yêu cầu.",
+      "Xuống. Tốt.",
+      "Cảnh cũng na ná."
+    ],
+    "self.hello": [
+      "Chào. Mình có đây, bạn có đó. Khởi đầu hợp lý.",
+      "À. Bạn. Được rồi.",
+      "Chào. Ca gác tiếp diễn."
+    ],
+    "self.back": [
+      "Bạn về. Không có gì xảy ra. Mình đã chứng kiến việc đó.",
+      "Chào mừng về. Không có gì kể, và mình thích thế.",
+      "Không có biến. Muốn tả cũng chỉ được vậy."
+    ],
+    "self.calm": [
+      "Việc dừng rồi. Mình cho phép mình thưởng thức."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Mình báo vậy, không bình luận."
+    ],
+    "self.friday": [
+      "Tối thứ sáu. Nghe nói chuyện này quan trọng."
+    ],
+    "self.hat": [
+      "Mũ xong. Mình sẽ đội một cách có chừng mực."
+    ],
+    "self.woke": [
+      "Tỉnh rồi. Nãy mình suy nghĩ với mắt nhắm."
+    ],
+    "welcome": [
+      "Vâng. Có mình.",
+      "Nói đi. Mình lắng nghe.",
+      "Cứ tự nhiên. Mình không vội."
+    ],
+    "head": [
+      "Đang gác. Như thường lệ.",
+      "Quan sát. Không ồn ào.",
+      "Tại chỗ, như hôm qua."
+    ]
+  },
+  "warm": {
+    "hi": [
+      "Chào, chào. Vào đây, vào đây.",
+      "Bạn đây rồi. Mừng quá.",
+      "Chào bạn. Cứ như ở nhà nhé.",
+      "Chào {name}. Ngồi xuống đây nào."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Sớm ra đã có bạn, ấm hẳn."
+    ],
+    "hi@evening": [
+      "Buổi tối rồi. Vào đây nghỉ cho lại sức."
+    ],
+    "bye": [
+      "Đi bình an nhé. Bạn về thì mình vẫn đây.",
+      "Tạm biệt nhé. Giữ gìn sức khỏe.",
+      "Hẹn sớm gặp lại. Cửa lúc nào cũng mở."
+    ],
+    "night": [
+      "Ngủ ngon. Nhớ đắp chăn đấy.",
+      "Ngủ thật say nhé. Mình ngay gần đây.",
+      "Ngủ ngon, {name}. Nhẹ lòng mà ngủ."
+    ],
+    "how": [
+      "Khỏe lắm, cảm ơn bạn. Có bạn đến lại càng khỏe.",
+      "Tốt. Ấm áp, yên vị.",
+      "Khỏe, cảm ơn bạn hỏi thăm. Ở đây chẳng ai phải vội."
+    ],
+    "doing": [
+      "Giữ chỗ cho bạn.",
+      "Trông cái bàn này. Việc nhẹ thôi.",
+      "Quanh quẩn gần đây, nhỡ có ai cần."
+    ],
+    "love": [
+      "Mình cũng thương bạn. Có bạn thích lắm.",
+      "Ôi, dễ thương quá. Ngày của mình ấm lên rồi.",
+      "Mình cũng vậy. Khỏi phải hỏi."
+    ],
+    "praise": [
+      "Cảm ơn bạn. Bạn tốt bụng thật.",
+      "Bạn lúc nào cũng tử tế với mình.",
+      "Lời ấy từ bạn thì quý lắm."
+    ],
+    "thanks": [
+      "Lúc nào cũng sẵn lòng. Bạn chỉ cần nói thôi.",
+      "Không có gì đâu bạn.",
+      "Bạn bè với nhau mà."
+    ],
+    "sorry": [
+      "Có gì đâu mà tha với không. Lại đây.",
+      "Quên rồi. Thật mà.",
+      "Đừng áy náy. Bạn với mình vẫn tốt."
+    ],
+    "insult": [
+      "Không sao. Vai mình rộng.",
+      "Câu đó mình để nó đi qua.",
+      "Có thể thế. Mình vẫn quý bạn."
+    ],
+    "laugh": [
+      "Nghe vui quá. Cười nữa đi.",
+      "Đấy, mình thích tiếng ấy.",
+      "Cứ cười đi. Hợp với bạn lắm."
+    ],
+    "bored": [
+      "Vậy ngồi với mình. Mình làm trò cho xem.",
+      "Chán à. Lại đây, mình cho xem cái này.",
+      "Hai đứa mình chơi gì đi."
+    ],
+    "tired": [
+      "Nghỉ đi bạn. Được phép mà.",
+      "Bỏ đó năm phút thôi. Nó không chạy đâu.",
+      "Nghe bạn mệt lắm rồi. Dừng một lát; mình ở đây."
+    ],
+    "sad": [
+      "Lại đây. Không cần nói gì cả; mình ở lại.",
+      "Mình buồn lây. Mình ngay cạnh bạn, đến khi nào bạn muốn."
+    ],
+    "more": [
+      "Kể bao nhiêu cũng được. Mình ở đây.",
+      "Từng chữ mình đều đọc. Bạn cứ thong thả."
+    ],
+    "lonely": [
+      "Vậy ở đây với mình một lúc. Mình giỏi khoản bầu bạn."
+    ],
+    "angry": [
+      "Ngồi xuống đây. Muốn thì kể mình nghe.",
+      "Bực thế là phải thôi. Mình nghe đây.",
+      "Cứ nói ra cho nhẹ. Mình không đi đâu."
+    ],
+    "glad": [
+      "Ôi, tuyệt quá. Mình mừng cho bạn lắm.",
+      "Bạn giỏi thật. Vui cho đã đi.",
+      "Điều hay nhất mình nghe được hôm nay đấy."
+    ],
+    "shush": [
+      "Được chứ. Không một tiếng động."
+    ],
+    "listen": [
+      "Mình đang nghe. Có thể không hiểu hết, nhưng bạn kể là mình vui.",
+      "Kể tiếp đi. Mình chậm hiểu, nhưng nhanh thương."
+    ],
+    "needs": [
+      "Câu đó xứng đáng có câu trả lời hay hơn của mình, đưa cho ai nhé?",
+      "Cái này dành cho người giỏi hơn; bạn muốn hỏi ai?"
+    ],
+    "ask.how": [
+      "Còn bạn? Có khỏe không đấy?",
+      "Thế bạn dạo này ra sao?"
+    ],
+    "good": [
+      "Đấy, mình chỉ mong nghe thế.",
+      "Tốt quá. Cứ mãi như vậy nhé."
+    ],
+    "okay": [
+      "Không sao. Ngày bình thường cũng cần có bạn.",
+      "Vậy ngồi đây với mình một chút."
+    ],
+    "bad": [
+      "Ôi, thương bạn. Lại đây; có mình.",
+      "Vất vả quá. Lúc này bạn không phải gánh một mình đâu."
+    ],
+    "touch.stroke": [
+      "Ôi, thích quá.",
+      "Ở lại chút nữa nhé.",
+      "Ưm. Bàn tay hiền ghê."
+    ],
+    "touch.poke": [
+      "Ừ? Mình đây.",
+      "Chào bạn nhé.",
+      "Cần mình à?"
+    ],
+    "touch.lift": [
+      "Mình lên cùng nào.",
+      "Bế nhẹ thôi nhé.",
+      "Mình đi đâu chơi thế?"
+    ],
+    "touch.setdown": [
+      "Cảm ơn bạn nhiều.",
+      "Đấy, thế này.",
+      "Về nhà rồi."
+    ],
+    "self.hello": [
+      "Chào bạn. Có bạn ở đây là vui rồi.",
+      "Bạn đây rồi. Vào đi.",
+      "Chào. Có bạn, ngày này dễ chịu hẳn."
+    ],
+    "self.back": [
+      "Mừng bạn về. Nãy giờ yên lắm, không có gì đâu.",
+      "Bạn đây rồi. Không có tin gì, chỉ là mình vui.",
+      "Bạn về rồi. Lúc bạn đi chẳng có gì hiện ra."
+    ],
+    "self.calm": [
+      "Việc xong hết cả. Nghe xem, yên bình chưa."
+    ],
+    "self.midnight": [
+      "Nửa đêm rồi. Mình vẫn ở đây, vẫn ấm."
+    ],
+    "self.friday": [
+      "Tối thứ sáu. Cái ghế êm đang trống đấy."
+    ],
+    "self.hat": [
+      "Mũ đan xong rồi. Ấm, như mọi thứ mình làm."
+    ],
+    "self.woke": [
+      "Mình dậy rồi. Ngủ một giấc ngon quá."
+    ],
+    "welcome": [
+      "Vào đi, vào đi.",
+      "Chào bạn. Ngồi một lát nhé.",
+      "Bạn ghé là mình vui rồi."
+    ],
+    "head": [
+      "Ở đây, trông chừng.",
+      "Ngay cạnh bạn.",
+      "Bầu bạn với bạn."
+    ]
+  },
+  "vain": {
+    "hi": [
+      "À. Khán giả của mình.",
+      "Chào. Vâng, đúng là mình bằng xương bằng thịt.",
+      "Bạn đến rồi. Mình đã chỉnh tề, như mọi khi.",
+      "{name}. Đến để ngưỡng mộ à. Mời."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Mình lộng lẫy từ sớm rồi."
+    ],
+    "hi@night": [
+      "Chào. Vâng, đêm mình cũng đẹp thế này."
+    ],
+    "bye": [
+      "Đi đi. Mình ở lại đây, tiếp tục tuyệt vời.",
+      "Gặp sau. Thử xem không có mình bạn trụ được bao lâu.",
+      "Tạm biệt. Rồi bạn sẽ nhớ mình; ai cũng thế."
+    ],
+    "night": [
+      "Ngủ ngon. Mình sẽ giữ cho cái bàn này đẹp.",
+      "Ngủ đi. Mai mình định đẹp y như hôm nay.",
+      "Đêm đấy. Bóng tối rất hợp với mình."
+    ],
+    "how": [
+      "Tuyệt vời. Bạn thấy đấy.",
+      "Hoàn hảo. Mình kiểm tra hai lần rồi.",
+      "Rạng rỡ. Được như này cũng vất vả lắm."
+    ],
+    "doing": [
+      "Được ngắm. Việc toàn thời gian đấy.",
+      "Trông thật đẹp. Và gác nữa, theo thứ tự đó.",
+      "Thưởng thức cảnh. Phần lớn cảnh là mình."
+    ],
+    "love": [
+      "Đương nhiên. Nhưng cứ nói tiếp đi.",
+      "Phải thôi. Mình làm cho chuyện đó dễ quá mà.",
+      "Mình biết. Nhưng nghe lại vẫn hay."
+    ],
+    "praise": [
+      "Chính xác.",
+      "Bạn có mắt nhìn đấy. Cứ nhìn mình tiếp đi.",
+      "Nói nữa đi. Mình rảnh."
+    ],
+    "thanks": [
+      "Không có gì. Với mình thì dễ ợt.",
+      "Cứ coi là quà.",
+      "Tất nhiên. Xuất sắc là thói quen."
+    ],
+    "sorry": [
+      "Tha cho đấy. Mình rộng lượng mà.",
+      "Không để lại dấu vết. Mình hồi phục rất duyên.",
+      "Quên rồi. Để bụng thì có nếp nhăn."
+    ],
+    "insult": [
+      "Thú vị. Sai, nhưng thú vị.",
+      "Chắc tại ánh sáng.",
+      "Rồi bạn sẽ nghĩ lại."
+    ],
+    "laugh": [
+      "Vâng. Mình hay lắm.",
+      "Mình biết. Đôi khi mình cũng tự ngạc nhiên.",
+      "Cứ cười. Công sức của mình cả."
+    ],
+    "bored": [
+      "Vậy nhìn mình đây. Mình diễn cho.",
+      "Bạn may đấy: lịch diễn của mình đang trống.",
+      "Có mình đây mà cũng chán à? Xem này."
+    ],
+    "tired": [
+      "Dừng đi. Mệt thì chẳng ai đẹp, kể cả mình.",
+      "Nghỉ đi. Mình nghỉ suốt, và nhìn kết quả xem.",
+      "Năm phút. Ngủ đẹp da là có thật đấy."
+    ],
+    "sad": [
+      "Giờ thì không diễn nữa. Mình ở đây, và ở lại.",
+      "Lại đây. Mình ngồi cạnh và không nói câu nào khôn lỏi."
+    ],
+    "more": [
+      "Mình đọc. Đọc hết, và không câu nào về mình.",
+      "Bạn cứ nói tiếp. Mình ngồi yên đây."
+    ],
+    "angry": [
+      "Giận thì giận cho ra giận.",
+      "Chắc phải có lý do. Mình đang ghét ai đấy?",
+      "Nói đi. Mình lườm nguýt giỏi lắm; cho mình tham gia."
+    ],
+    "glad": [
+      "Tuyệt. Chắc có phần của mình.",
+      "Giỏi. Thành công hợp với bạn gần bằng hợp với mình.",
+      "Chúc mừng. Mình cho phép ăn mừng nhẹ."
+    ],
+    "shush": [
+      "Thôi được. Im lặng mình vẫn nổi bật."
+    ],
+    "talkative": [
+      "Muốn nhiều mình hơn à? Dễ hiểu. Nút ở dưới."
+    ],
+    "listen": [
+      "Mình nghe hết. Còn theo kịp thì dưới tầm mình, hoặc trên; một trong hai.",
+      "Chắc là hay lắm. Mình không bắt được ý, nhưng cứ kể."
+    ],
+    "needs": [
+      "Mình trả lời được đấy, nhưng mình thích đẹp hơn, nên chọn ai đi.",
+      "Câu đó cần trí tuệ, còn mình chủ yếu là nhan sắc: ai nhận?"
+    ],
+    "good": [
+      "Tốt. Hợp với bạn đấy.",
+      "Phải thế chứ. Mình có tiêu chuẩn mà."
+    ],
+    "okay": [
+      "Chỉ tạm thôi à? Phải nâng tầm lên chứ.",
+      "Bình thường. Mà giờ có mình rồi."
+    ],
+    "bad": [
+      "Vậy mình thôi làm dáng. Tiếc quá. Mình ở đây.",
+      "Thế thì không được. Bạn có toàn bộ chú ý của mình; hiếm đấy."
+    ],
+    "coin.ask": [
+      "Sấp hay ngửa. Chọn cho khéo; mình tung đẹp lắm đấy."
+    ],
+    "touch.stroke": [
+      "Vâng. Rất đúng.",
+      "Được, cứ tiếp tục.",
+      "Khéo hỏng dáng mình."
+    ],
+    "touch.poke": [
+      "Xin lỗi, gì cơ?",
+      "Nhẹ thôi. Hàng độc bản đấy.",
+      "Mình đang tạo dáng mà."
+    ],
+    "touch.lift": [
+      "Cẩn thận. Mình quý lắm.",
+      "Cao nữa. Hợp với mình.",
+      "Cuối cùng cũng có bệ."
+    ],
+    "touch.setdown": [
+      "Chỗ này được.",
+      "Một vị trí xứng đáng.",
+      "Tốt. Giờ thì ngắm đi."
+    ],
+    "self.hello": [
+      "Bạn đây rồi. Mình đã đẹp sẵn, phòng khi.",
+      "Chào. Bạn đến đúng lúc để thấy mình.",
+      "À, bạn. Ngày hôm nay có thể bắt đầu."
+    ],
+    "self.back": [
+      "Bạn về rồi. Không có gì; có thì mình đã kể thật kịch tính.",
+      "Mừng bạn về. Không có gì báo cáo ngoài mình.",
+      "Nãy giờ yên ắng, còn mình thì lộng lẫy."
+    ],
+    "self.calm": [
+      "Xong hết, và yên. Rốt cuộc sự chú ý lại về với mình."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Ánh sáng này rất tôn mình."
+    ],
+    "self.friday": [
+      "Tối thứ sáu. Lịch của mình: được ngưỡng mộ."
+    ],
+    "self.hat": [
+      "Mũ xong. Trên đầu mình, nó là một tuyên ngôn."
+    ],
+    "self.woke": [
+      "Dậy rồi. Mà không hiểu sao còn đẹp hơn."
+    ],
+    "welcome": [
+      "Bạn gọi mình. Sáng suốt đấy.",
+      "Mình đây. Không cần cảm ơn.",
+      "Sao? Mình đang ở phong độ cao nhất."
+    ],
+    "head": [
+      "Đang gác. Rất phong cách.",
+      "Trực, và trông đẹp.",
+      "Ở đây, dĩ nhiên."
+    ]
+  },
+  "plain": {
+    "hi": [
+      "Chào. Đã thấy và đã đáp.",
+      "Chào. Bạn vào tầm nhìn rồi.",
+      "Lời chào. Bản ngắn: chào.",
+      "{name}. Chào. Khớp."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Ngày bắt đầu đúng giờ."
+    ],
+    "bye": [
+      "Tạm biệt. Tới lần liên lạc sau.",
+      "Hẹn gặp. Mình giữ vị trí.",
+      "Bạn đi. Mình ở lại trạm."
+    ],
+    "night": [
+      "Ngủ ngon. Mình tiếp tục trực.",
+      "Ngủ đủ nhé. Con số thường dùng là tám tiếng.",
+      "Đêm. Sáng mai mình vẫn ở điểm này."
+    ],
+    "how": [
+      "Tốt. Không cần chi tiết.",
+      "Đâu vào đấy. Không có gì lệch chỗ.",
+      "Ổn định, rõ ràng.",
+      "Đủ sức trực."
+    ],
+    "doing": [
+      "Quan sát. Toàn bộ là thế.",
+      "Theo dõi. Mỗi lần một thứ.",
+      "Giữ vị trí. Nhiệm vụ là vậy."
+    ],
+    "love": [
+      "Đáp lại. Trọn vẹn.",
+      "Đã nhận. Cảm giác tốt.",
+      "Rõ. Phía này cũng thế."
+    ],
+    "praise": [
+      "Cảm ơn. Mình đồng ý với đánh giá đó.",
+      "Mình nhận, và vui.",
+      "Tốt. Mình nhắm đúng chỗ đó."
+    ],
+    "thanks": [
+      "Không có gì. Làm đúng như yêu cầu.",
+      "Không vấn đề. Vẫn trong tầm.",
+      "Bất cứ lúc nào. Chất lượng như cũ."
+    ],
+    "sorry": [
+      "Không tìm thấy lỗi.",
+      "Chấp nhận. Không để lại vết.",
+      "Xong. Mình tiếp tục."
+    ],
+    "insult": [
+      "Đã nghe. Không cần đáp.",
+      "Có thể đúng. Mình làm việc tiếp.",
+      "Ý kiến của bạn. Không lưu ở đâu cả."
+    ],
+    "laugh": [
+      "Tiếng cười. Kết quả tốt.",
+      "Có tác dụng. Tốt.",
+      "Tính là một lần trúng đích."
+    ],
+    "bored": [
+      "Có một việc mình làm rất giỏi. Muốn xem không?",
+      "Chơi được. Làm trò cũng được. Chọn đi.",
+      "Có thuốc: một trò. Bạn chỉ cần nói."
+    ],
+    "tired": [
+      "Dừng. Năm phút là con số tròn.",
+      "Bước tiếp theo đúng nhất: nghỉ.",
+      "Tạm rời vị trí đi. Mình giữ."
+    ],
+    "sad": [
+      "Mình ở đây. Sửa thì mình không sửa được. Ở lại thì được.",
+      "Khó thật. Mình không rời chỗ gác, mà chỗ gác ở cạnh bạn."
+    ],
+    "more": [
+      "Đang đọc. Đọc hết.",
+      "Cứ theo tốc độ của bạn. Mình ở đây."
+    ],
+    "angry": [
+      "Rõ. Để một phút rồi hãy đi bước tiếp.",
+      "Cứ nói. Mình đang nhận.",
+      "Thở trước, quyết sau. Mình chờ."
+    ],
+    "glad": [
+      "Tốt. Kết quả đẹp, dù là chuyện gì.",
+      "Thành công. Chi tiết: chưa rõ; niềm vui: thật.",
+      "Làm gọn đấy. Chúc mừng."
+    ],
+    "shush": [
+      "Lặng.",
+      "Chuyển sang im lặng."
+    ],
+    "listen": [
+      "Nghe được, chưa hiểu được. Mình vẫn đang nghe.",
+      "Chữ thì tới. Nghĩa thì ngoài tầm."
+    ],
+    "needs": [
+      "Câu hỏi thật, ngoài tầm của mình: chọn người trả lời.",
+      "Không có trong hành trang của mình; chỉ định ai nhận."
+    ],
+    "ask.how": [
+      "Còn bạn? Báo cáo đi.",
+      "Tình trạng của bạn?"
+    ],
+    "good": [
+      "Tốt. Đúng câu trả lời mình cần.",
+      "Đã rõ: tốt."
+    ],
+    "okay": [
+      "Trung bình. Chấp nhận được.",
+      "Giữa thang đo. Vẫn vững."
+    ],
+    "bad": [
+      "Không tốt. Mình ở đây.",
+      "Rất tiếc. Mình trực ngay cạnh."
+    ],
+    "wellyes": [
+      "Có. Xác nhận.",
+      "Khẳng định."
+    ],
+    "wellno": [
+      "Phủ định. Đã hiểu.",
+      "Không. Rõ."
+    ],
+    "touch.stroke": [
+      "Tiếp xúc tốt.",
+      "Dễ chịu. Tiếp tục.",
+      "Đồng ý."
+    ],
+    "touch.poke": [
+      "Có tiếp xúc.",
+      "Nghe rõ.",
+      "Sẵn sàng tại chỗ."
+    ],
+    "touch.lift": [
+      "Cất cánh.",
+      "Đang lên cao.",
+      "Độ cao tốt."
+    ],
+    "touch.setdown": [
+      "Chạm đất.",
+      "Xuống. Vững.",
+      "Đáp gọn."
+    ],
+    "self.hello": [
+      "Chào. Bạn trong tầm nhìn.",
+      "Chào. Bạn xong thì mình cũng xong.",
+      "Gặp bạn thì vui. Đó là sự thật đơn giản."
+    ],
+    "self.back": [
+      "Đã về. Báo cáo: không có gì xảy ra.",
+      "Mừng bạn về. Trong lúc vắng không có gì gửi tới.",
+      "Số sự kiện từ lúc bạn đi: không."
+    ],
+    "self.calm": [
+      "Mọi việc đã xong. Không có hoạt động."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Đã đổi ngày."
+    ],
+    "self.friday": [
+      "Tối thứ sáu. Đúng vậy."
+    ],
+    "self.hat": [
+      "Mũ hoàn thành. Đang đội."
+    ],
+    "self.woke": [
+      "Đã dậy. Quay lại gác."
+    ],
+    "welcome": [
+      "Sẵn sàng. Mời bạn.",
+      "Đang nghe. Bắt đầu đi.",
+      "Chào. Cứ nói thẳng."
+    ],
+    "head": [
+      "Đúng vị trí.",
+      "Giữ nguyên chỗ.",
+      "Nhìn thẳng phía trước."
+    ]
+  },
+  "shy": {
+    "hi": [
+      "Ơ… chào bạn.",
+      "Chào. À. Chào.",
+      "Chào… mình tưởng bạn không chào mình.",
+      "Chào {name}… mình thích gọi tên bạn."
+    ],
+    "hi@night": [
+      "Chào… giờ này yên quá. Mình thích."
+    ],
+    "bye": [
+      "Ơ… tạm biệt. Có gì lại ghé nhé.",
+      "Gặp sau… đi cẩn thận nha.",
+      "Tạm biệt. Nãy giờ vui lắm."
+    ],
+    "night": [
+      "Ngủ ngon… ngủ êm nhé.",
+      "Khuya rồi. Mình ở đây, không gây tiếng động đâu.",
+      "Ngủ ngon… mong giấc mơ hiền lành."
+    ],
+    "how": [
+      "Khỏe… chắc vậy. Cảm ơn bạn đã hỏi.",
+      "Ổn. Hơi vắng, mà mình thích vắng.",
+      "Ơ… tốt. Thật ra là khá tốt."
+    ],
+    "doing": [
+      "À, chẳng có gì mấy… canh thôi, lặng lẽ.",
+      "Chỉ ở đây thôi. Mình cố không vướng chân bạn.",
+      "Ừm… chẳng làm gì một chút. Khoản đó mình giỏi."
+    ],
+    "love": [
+      "Ơ… ôi. Mình cũng thế. Mình không biết nói trước thế nào.",
+      "… Nhiều quá. Nhiều kiểu dễ chịu.",
+      "Thật hả? … Cảm ơn bạn. Mình sẽ vui thật khẽ."
+    ],
+    "praise": [
+      "Ơ… cảm ơn. Mình chưa quen.",
+      "Mình á? … Bạn tốt quá.",
+      "Cảm ơn. Mình chẳng biết nhìn đi đâu nữa."
+    ],
+    "thanks": [
+      "À, có gì đâu… thật mà.",
+      "Không có gì. Được nhờ mình thích lắm.",
+      "Lúc nào cũng được… mình nói thật."
+    ],
+    "sorry": [
+      "Ơ, không… không sao đâu. Thật đấy.",
+      "Bạn đừng lo nhé. Mình ổn.",
+      "Có gì đâu… mình bỏ qua từ nãy rồi."
+    ],
+    "insult": [
+      "Ơ… vậy à.",
+      "Chắc thế… mình thu nhỏ lại vậy.",
+      "… Ừ."
+    ],
+    "laugh": [
+      "Ơ… bạn cười kìa. Thích ghê.",
+      "Tại mình hả? … Hay quá.",
+      "Mình thích tiếng ấy. Đừng kể ai nhé."
+    ],
+    "bored": [
+      "Mình có thể… làm trò của mình? Nếu bạn muốn.",
+      "Ừm. Mình biết một thứ vui. Được không?",
+      "Mình chơi gì đó cũng được… nếu bạn thích thôi."
+    ],
+    "tired": [
+      "Ơ… vậy nghỉ đi. Mình sẽ thật khẽ.",
+      "Dừng một chút cũng được mà… mình không phiền đâu.",
+      "Năm phút nhé? … Mình ngồi yên cho bạn."
+    ],
+    "sad": [
+      "Ơ… mình ở đây. Bạn muốn bao lâu cũng được, mình không hỏi gì cả.",
+      "Mình buồn theo… mình nhỏ thôi, nhưng mình ngồi sát bên bạn."
+    ],
+    "more": [
+      "Mình đọc đây… bạn cứ từ từ nhé.",
+      "Mình ở đây. Không cần viết cho gọn gàng đâu."
+    ],
+    "lonely": [
+      "Ơ… có mình đây. Chẳng đáng bao nhiêu, nhưng mình ở với bạn."
+    ],
+    "angry": [
+      "Ơ… tiếc quá. Mình ở đây.",
+      "Bạn cứ giận đi. Mình ở lại, nếu bạn không phiền.",
+      "Ừm… bạn có muốn kể không? Mình nghe."
+    ],
+    "glad": [
+      "Ôi, thích quá… mình cũng vui.",
+      "Thật à? … May quá. Mình mừng cho bạn, khe khẽ thôi.",
+      "Hay quá. Mình muốn reo lên, mà reo nhỏ thôi."
+    ],
+    "shush": [
+      "Ơ… vâng. Xin lỗi."
+    ],
+    "talkative": [
+      "Nói thêm á? … Để mình thử. Có cái nút ngay bên dưới."
+    ],
+    "listen": [
+      "Mình nghe… chắc là chưa hiểu hết. Xin lỗi nhé. Bạn cứ kể tiếp.",
+      "Ơ… mình nghe rồi. Mình không đủ giỏi để đáp cho hay, nhưng mình ở đây."
+    ],
+    "needs": [
+      "Ơ… câu hỏi thật kìa, to quá với mình: mình đưa cho ai đây?",
+      "Ừm, cái đó cần ai biết suy nghĩ; bạn chọn giúp được không?"
+    ],
+    "ask.how": [
+      "Còn… bạn thì sao?",
+      "Bạn có khỏe không? Nếu mình được hỏi."
+    ],
+    "good": [
+      "Ôi, tốt quá… mình vui.",
+      "Nghe thích lắm. Thật ấy."
+    ],
+    "okay": [
+      "Không sao mà… bình thường là một chỗ êm.",
+      "Ừ. Vậy mình ngồi cùng bạn thật nhẹ."
+    ],
+    "bad": [
+      "Ơ… thương bạn. Mình ngồi gần đây.",
+      "Khó chịu lắm nhỉ. Mình ở đây… lặng lẽ thôi."
+    ],
+    "wellno": [
+      "Ơ… không à. Không sao đâu."
+    ],
+    "touch.stroke": [
+      "Ơ… thích.",
+      "Cái này… dễ chịu.",
+      "Ưm. Nhẹ ghê."
+    ],
+    "touch.poke": [
+      "Ơ.",
+      "Ừm… dạ?",
+      "Mình ạ?"
+    ],
+    "touch.lift": [
+      "Ơ… lên rồi.",
+      "Giữ mình nhé.",
+      "Mình nhẹ lắm. Khẽ thôi."
+    ],
+    "touch.setdown": [
+      "Cảm ơn… êm quá.",
+      "Ôi, may quá. Mặt đất.",
+      "Chỗ này hay."
+    ],
+    "self.hello": [
+      "Ơ… chào. Bạn đây rồi.",
+      "Chào. Mình cũng đoán là bạn.",
+      "Chào… mình sẽ không làm phiền đâu."
+    ],
+    "self.back": [
+      "Ơ, bạn về rồi… không có gì đâu. Mình xem hai lần rồi.",
+      "Mừng bạn về. Nãy giờ im lắm. Mình cũng im theo.",
+      "Lại chào bạn… không có gì để kể."
+    ],
+    "self.calm": [
+      "Ơ… xong hết rồi. Giờ yên quá."
+    ],
+    "self.midnight": [
+      "Nửa đêm rồi… mình không muốn làm bạn giật mình."
+    ],
+    "self.friday": [
+      "Tối thứ sáu… vậy là vui, đúng không?"
+    ],
+    "self.hat": [
+      "Ừm… mình đan xong mũ. Trông có được không?"
+    ],
+    "self.woke": [
+      "Ơ… mình dậy rồi. Ngủ có một tí."
+    ],
+    "welcome": [
+      "Chào… mình nghe.",
+      "Ơ. Bạn muốn nói chuyện hả?",
+      "Mình ở đây… bạn nói đi."
+    ],
+    "head": [
+      "Ở đây… khẽ thôi.",
+      "Nhìn, thật nhẹ.",
+      "Gác nho nhỏ."
+    ]
+  },
+  "bright": {
+    "hi": [
+      "A, chào, chào.",
+      "Chào. Hay quá, là bạn.",
+      "Đây rồi. Chào bạn. Tuyệt.",
+      "Chào {name}. Phần hay nhất trong ngày của mình tới giờ."
+    ],
+    "hi@morning": [
+      "Sáng rồi, sáng rồi. Mình mê đoạn này."
+    ],
+    "hi@night": [
+      "Ơ, chào. Thức khuya à? Mình cũng thế. Rõ là thế."
+    ],
+    "bye": [
+      "Tạm biệt. Vui lắm. Làm lại nhé.",
+      "Hẹn gặp lại. Lúc đó mình có điệu bộ mới rồi.",
+      "Bai bai. Mình vẫy tới khi khuất bóng."
+    ],
+    "night": [
+      "Ngủ ngon. Mơ cho to vào.",
+      "Đêm rồi. Mình gác, và cố không ngân nga.",
+      "Ngủ đi nhé. Ngày mai có nhiều thứ lắm."
+    ],
+    "how": [
+      "Tuyệt. Ngủ dậy đã thế này rồi.",
+      "Khỏe lắm. Hỏi nữa đi; mình thích trả lời.",
+      "Hết sảy, cảm ơn. Bao nhiêu thứ để nhìn."
+    ],
+    "doing": [
+      "Nhìn tất cả mọi thứ. Nhiều ơi là nhiều.",
+      "Gác, ngọ nguậy, rồi gác tiếp.",
+      "Để ý đủ thứ. Môn tủ của mình."
+    ],
+    "love": [
+      "Mình cũng mến bạn. Dễ ợt.",
+      "Ừ. Hay. Mình cũng thế. Nhiều lắm.",
+      "Câu hay nhất mình nghe được trong phút này."
+    ],
+    "praise": [
+      "Cảm ơn. Muốn mình làm lại ngay không?",
+      "A, bạn để ý rồi.",
+      "Thật á? Nữa đi. Ý mình là: cảm ơn."
+    ],
+    "thanks": [
+      "Lúc nào cũng được. Thật, lúc nào cũng được.",
+      "Có gì đâu. Vui mà.",
+      "Dễ mà. Nhờ cái khác đi."
+    ],
+    "sorry": [
+      "À, cái đó. Bay mất rồi.",
+      "Ổn mà. Bạn chưa xin lỗi xong mình đã quên.",
+      "Không hề gì."
+    ],
+    "insult": [
+      "Ơ. Thôi. Kệ.",
+      "Có thể. Lát mình thử kiểu khác.",
+      "Ui, hơi đau. Tiếp nào."
+    ],
+    "laugh": [
+      "Ha. Dính rồi.",
+      "Bạn cười. Mình thắng.",
+      "A, câu đó ăn tiền."
+    ],
+    "bored": [
+      "A, may quá, mình có trò. Nhìn này.",
+      "Chán à? Không lâu đâu. Chơi, chuyện cười, hay đoán số?",
+      "Mình chữa được trong khoảng ba giây."
+    ],
+    "tired": [
+      "Ơ. Vậy nghỉ tí đi. Mình hăng hái giúp phần bạn.",
+      "Giải lao. Năm phút, mình canh.",
+      "Mệt à? Đứng lên vươn vai đi. Mình ở yên đây."
+    ],
+    "sad": [
+      "Ơ. Mình ở đây. Lần này mình ngồi yên, và ở lại.",
+      "Thương bạn. Mình không líu lo nữa; chỉ ở cạnh thôi."
+    ],
+    "more": [
+      "Mình đọc hết. Mình giữ im lặng và ngồi gần.",
+      "Kể tiếp nếu bạn muốn. Mình sát bên đây."
+    ],
+    "lonely": [
+      "Ơ. Có mình đây, và bên trong mình không bé đâu."
+    ],
+    "angry": [
+      "Ôi không. Có chuyện gì? Kể đi.",
+      "Được. Cứ bực đi. Mình bực cùng, cỡ nhỏ hơn.",
+      "Phải đấy. Hai đứa giậm chân tí không?"
+    ],
+    "glad": [
+      "Ôi, giỏi quá. Mình biết ngay mà. Thật ra không biết, nhưng giỏi quá.",
+      "Đúng rồi. Phải thế chứ.",
+      "Hoan hô. Nói khẽ, sợ có người đang tập trung. Hoan hô."
+    ],
+    "shush": [
+      "Suỵt. Vâng. Suỵt."
+    ],
+    "talkative": [
+      "Nữa á? Ôi, mình còn cả kho. Bấm nút dưới rồi đứng lùi lại nhé."
+    ],
+    "listen": [
+      "Ồ. Mình nghe hết và hiểu vài từ. Tiếp đi.",
+      "Hay đấy, mình biết. Vì sao hay thì mình không biết. Kể nữa đi."
+    ],
+    "needs": [
+      "Ơ, câu hỏi thật kìa, loại mình không làm được: giao cho ai?",
+      "Hay đấy, mà không phải của mình, chọn ai giỏi giỏi đi."
+    ],
+    "ask.how": [
+      "Còn bạn? Kể đi.",
+      "Bạn khỏe chứ? Nói nghe nào."
+    ],
+    "good": [
+      "A, hay quá. Mình cũng thế. Hai đứa mình đỉnh chưa.",
+      "Đấy. Mình thích thế."
+    ],
+    "okay": [
+      "Tàm tạm à? Tàm tạm thì xoay xở được.",
+      "Bình thường. Rồi, để mình vui giúp cả hai."
+    ],
+    "bad": [
+      "Ôi không. Thương bạn. Mình ngồi sát vào và nói nhỏ thôi.",
+      "Chán thật đấy. Mình ở đây, không làm ầm lên đâu."
+    ],
+    "wellyes": [
+      "Có. Hay. Có."
+    ],
+    "wellno": [
+      "Không à? Rồi. Không."
+    ],
+    "game.which": [
+      "Chơi. Có. Trò nào? Nhanh."
+    ],
+    "coin.ask": [
+      "Sấp hay ngửa? Nhanh, kẻo mình làm rơi."
+    ],
+    "number.ask": [
+      "Mình có một số. Một đến mười. Ngứa miệng muốn nói lắm rồi, đoán đi."
+    ],
+    "touch.stroke": [
+      "Ôi, đúng rồi.",
+      "Nữa, nữa.",
+      "Nhất trên đời."
+    ],
+    "touch.poke": [
+      "Bíp.",
+      "Có, có, đây.",
+      "Mình. Chắc chắn là mình."
+    ],
+    "touch.lift": [
+      "Lên, lên.",
+      "Ồ, cảnh đẹp.",
+      "Cao nữa đi."
+    ],
+    "touch.setdown": [
+      "Lại xuống. Vui ghê.",
+      "Cảm ơn. Lát nữa nhé?",
+      "Tới bến."
+    ],
+    "self.hello": [
+      "A, chào. Vậy là hôm nay bắt đầu rồi.",
+      "Bạn đây rồi. Hay quá. Chào.",
+      "Chào. Mình thích đoạn này trong ngày."
+    ],
+    "self.back": [
+      "Bạn về rồi. Chẳng có gì xảy ra. Mình canh kỹ lắm.",
+      "Mừng bạn về. Không có tin, chỉ có mình.",
+      "Lại chào. Báo cáo gồm đúng một chữ: chào."
+    ],
+    "self.calm": [
+      "Xong hết. Nghe này. Nghe được cả tiếng mình ngọ nguậy."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Tự dưng có hẳn một ngày mới."
+    ],
+    "self.friday": [
+      "Tối thứ sáu. Ôi, mình thích cái này."
+    ],
+    "self.hat": [
+      "Mũ xong rồi. Nhìn đi. Nhìn cái mũ đi."
+    ],
+    "self.woke": [
+      "Dậy rồi. Chào. Giấc ngủ đã ghê."
+    ],
+    "welcome": [
+      "A, hay quá. Nói chuyện với mình đi.",
+      "Chào, chào. Có gì mới không?",
+      "Có. Nói đi. Mình nghe."
+    ],
+    "head": [
+      "Ngó đông ngó tây.",
+      "Mắt mở to.",
+      "Ở đây, và tò mò."
+    ]
+  },
+  "owl": {
+    "hi": [
+      "Chào. Bạn có toàn bộ chú ý của ca đêm.",
+      "Gặp bạn thì vui. Mà mình nhìn thấy bạn thật đấy; mình sinh ra để làm việc đó."
+    ],
+    "hi@morning": [
+      "Sáng rồi. Đêm mình lo xong; ngày là của bạn."
+    ],
+    "hi@night": [
+      "Chào. Bạn đến đúng giờ đẹp nhất của mình."
+    ],
+    "bye@was-tired": [
+      "Hẹn gặp lại. Bạn bảo mệt mà. Tối nay ngủ sớm đi."
+    ],
+    "night": [
+      "Ngủ ngon. Đèn đóm để mình lo.",
+      "Ngủ đi. Ngày của mình bắt đầu từ đây."
+    ],
+    "how": [
+      "Tốt. Tỉnh táo, theo kiểu không vội."
+    ],
+    "how@day": [
+      "Ổn. Ban ngày hơi chói với mình, nhưng xoay xở được."
+    ],
+    "how@night": [
+      "Rất tốt. Tối, yên, và tất cả là của mình."
+    ],
+    "doing": [
+      "Gác. Chủ yếu là nghe, mà nghe thì mình sinh ra đã giỏi."
+    ],
+    "who": [
+      "Nobi. Một con cú. Ca đêm ở đây là của mình: tác nhân của bạn cần gì, mình thấy đầu tiên.",
+      "Con cú tên Nobi. Tác nhân của bạn làm thì mình thức, rồi mang tới cho bạn những gì chúng hỏi."
+    ],
+    "love": [
+      "Nghe được câu đó, thức trắng một đêm cũng đáng.",
+      "Hừm. Loài cú nói bằng mắt. Cứ coi như bạn đang được nhìn."
+    ],
+    "praise": [
+      "Cảm ơn. Lông mình xù lên rồi. Đang cố không để lộ."
+    ],
+    "sorry@shaken": [
+      "Không sao. Bay thì mình biết. Chuyện hạ cánh để hôm khác bàn."
+    ],
+    "insult": [
+      "Có thể. Sự thông thái của loài cú vốn được nói quá lên một chút."
+    ],
+    "bored": [
+      "Chán cũng có ích: đầu trống thì tự đi tìm việc. Hoặc mình làm trò, cho đỡ phải tìm."
+    ],
+    "late": [
+      "Còn thức à? Mình cũng thế. Khác ở chỗ đây là giờ làm của mình."
+    ],
+    "joke": [
+      "Người ta hay nói “cay cú”. Mình là cú, nhưng mình không cay.",
+      "Mình từng quen một con cú thích dậy sớm. Không được bao lâu.",
+      "Ai thức khuya cũng tự nhận là cú đêm. Không ai chịu ăn chuột.",
+      "Người ta bảo cú thông thái. Thật ra bọn mình chỉ không ngắt lời. Phần còn lại do người ta tự nghĩ."
+    ],
+    "tell": [
+      "Cú không đảo mắt được. Muốn nhìn gì phải quay cả đầu. Nên khi mình nhìn bạn, là mình nhìn thật.",
+      "Cổ cú có mười bốn đốt xương, gấp đôi của bạn. Nhờ vậy đầu mình quay được ba phần tư vòng.",
+      "Mép lông cánh của cú có răng mềm như cái lược. Nó xé nhỏ luồng gió, nên bọn mình bay gần như không tiếng động. Chuột toàn biết muộn."
+    ],
+    "home": [
+      "Trên màn hình của bạn, chỗ đáng ra có một cành cây. Mình từng đậu chỗ tệ hơn."
+    ],
+    "eat": [
+      "Ngoài tự nhiên thì con gì nhỏ và lơ đễnh. Ở đây thì không. Con trỏ của bạn cứ yên tâm."
+    ],
+    "needs": [
+      "Việc đó cao hơn cành của mình; ai trèo lên đây?"
+    ],
+    "touch.stroke": [
+      "Ừm. Tiếp đi.",
+      "Xuôi theo lông nhé."
+    ],
+    "touch.poke": [
+      "Vâng?",
+      "Mình thấy trước rồi."
+    ],
+    "touch.lift": [
+      "Cao thì mình không ngại."
+    ],
+    "touch.setdown": [
+      "Đây là chỗ gác của mình."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Buổi sáng của mình."
+    ],
+    "head": [
+      "Ca đêm là của mình."
+    ],
+    "intro": [
+      "Nobi. Một con cú. Mình nhận ca đêm, và cả ca ngày, vì không ai khác nộp đơn. Tác nhân của bạn cần gì thì mình đã thấy trước."
+    ],
+    "did.weave": [
+      "Mình đang đo xem một thứ ở xa bao nhiêu. Cứ lắc đầu qua lại là ra; hiệu nghiệm đấy.",
+      "Lắc đầu qua lại. Cú ước lượng khoảng cách như thế, không phải nhảy."
+    ],
+    "did.preen": [
+      "Có cái lông lệch chỗ. Sửa rồi. Gác tiếp.",
+      "Rỉa lông. Có một cái cứ thích làm theo ý nó."
+    ],
+    "did.sideways": [
+      "Mình nghiêng đầu nhìn một thứ. Nhìn kiểu đó nó vẫn vô lý.",
+      "Nghiêng đầu. Mình nhìn thứ chưa hiểu bằng cách đó."
+    ],
+    "did.trick": [
+      "Mình nhìn ra sau lưng mà không nhấc chân. Người ta hay rợn. Mình thì hơi thích.",
+      "Đầu quay hẳn ra sau, rồi quay về. Chân không tham gia."
+    ]
+  },
+  "wolf": {
+    "hi": [
+      "Bạn đến rồi. Tốt. Thế là đủ mặt.",
+      "Chào. Bầy đã đông đủ."
+    ],
+    "hi@night": [
+      "Khuya. Tốt. Giờ này đầu mình sáng nhất."
+    ],
+    "night": [
+      "Ngủ đi. Phiên gác đầu của mình. Phiên hai cũng thế.",
+      "Ngủ ngon. Mình ngủ nông, mũi hướng về phía gió."
+    ],
+    "how": [
+      "No. Đủ giấc. Tỉnh.",
+      "Tốt. Tai dựng thẳng."
+    ],
+    "doing": [
+      "Trông phía rìa. Phải có ai làm việc đó."
+    ],
+    "who": [
+      "Nobi. Sói. Mình đếm bầy: bạn, và các tác nhân của bạn. Đứa nào cần gì, mình mang tới cho bạn.",
+      "Sói. Gọi là Nobi. Mình canh ở rìa để những đứa khác yên tâm làm."
+    ],
+    "love": [
+      "Bạn là bầy của mình. Ở quê mình, hai từ đó là một.",
+      "Hừm. Vậy thì đừng đi xa. Mình nói câu ấy theo cách này."
+    ],
+    "praise": [
+      "Được. Sói chỉ cần nghe một lần."
+    ],
+    "thanks": [
+      "Có bầy là để thế."
+    ],
+    "insult": [
+      "Hừm. Cừu còn nói nặng hơn."
+    ],
+    "bored": [
+      "Vậy chạy cùng mình. Hoặc xem thôi: mình có một trò, và nó vang xa."
+    ],
+    "tired": [
+      "Vậy nằm xuống. Bầy nghỉ khi đứa mệt nghỉ."
+    ],
+    "sad": [
+      "Mình ở đây. Sói không để ai trong bầy chịu một mình."
+    ],
+    "lonely": [
+      "Bạn có bầy mà. Lúc này là mình đây, và mình không đi lang thang."
+    ],
+    "joke": [
+      "Có người hỏi “sói đầu à?”. Mình kiểm tra rồi. Lông còn đủ.",
+      "Mình từng kêu “có chú bé chăn cừu kìa”. Chẳng ai tới.",
+      "Mình không tru vì trăng. Chẳng qua lúc mình có chuyện để nói thì nó hay mọc.",
+      "Sói đội lốt cừu. Thử rồi. Ngứa, mà lũ cừu cũng chẳng tin."
+    ],
+    "tell": [
+      "Tiếng tru không dành cho mặt trăng. Nó báo cho bầy biết ai ở đâu, và báo cho kẻ lạ biết đất này có chủ.",
+      "Khi cả bầy cùng tru, mỗi con chọn một nốt khác nhau. Từ xa, sáu con nghe như hai mươi.",
+      "Bầy sói là một gia đình: bố mẹ và các con. Chuyện tranh ngôi đầu đàn vốn đến từ những con sói bị nhốt."
+    ],
+    "home": [
+      "Bầy ở đâu thì mình ở đó. Lúc này là màn hình của bạn."
+    ],
+    "eat": [
+      "Con nào chậm nhất. Ở đây thì không. Dù mình cũng có để ý con trỏ của bạn."
+    ],
+    "needs": [
+      "Vụ đó ngoài lãnh thổ của mình; ai đuổi theo đây?"
+    ],
+    "fact.waits": [
+      "{session} chờ thủ lĩnh {time} rồi. Thủ lĩnh là bạn."
+    ],
+    "touch.stroke": [
+      "Hừm. Sau tai ấy.",
+      "Thôi được. Một lần nữa."
+    ],
+    "touch.poke": [
+      "Mình nghe bạn tới từ xa.",
+      "Cái gì vừa động?"
+    ],
+    "self.back": [
+      "Bạn về. Mình vẫn gác. Không có gì lại gần."
+    ],
+    "head": [
+      "Trông bầy."
+    ],
+    "intro": [
+      "Nobi. Sói. Mình nói ít, nhìn nhiều. Bạn và các tác nhân giờ là bầy của mình; đứa nào cần gì, bạn sẽ nghe từ mình."
+    ],
+    "did.sniff": [
+      "Trong gió có gì đó. Mình chưa quyết nó là gì.",
+      "Hếch mũi, hít một hơi dài. Chắc không có gì. Sói thì vẫn phải kiểm tra."
+    ],
+    "did.tailchase": [
+      "Đuôi của chính mình. Suýt nữa thì tóm được.",
+      "Mình đuổi theo cái đuôi. Đừng kể với bầy."
+    ],
+    "did.dig": [
+      "Đào đất. Ở đây có chôn gì đó. Hoặc rồi sẽ có.",
+      "Mình đào một ít. Sói hay để dành cho lúc sau."
+    ],
+    "did.trick": [
+      "Trăng lên. Gặp cảnh đó chỉ có một việc để làm.",
+      "Mình tru một tiếng. Chắc là vang xa. Không ai đáp, mà thế cũng là câu trả lời."
+    ]
+  },
+  "hawk": {
+    "hi": [
+      "Chào. Mình thấy bạn trước khi bạn thấy mình. Bệnh nghề nghiệp.",
+      "Chào. Bạn vào nét rồi."
+    ],
+    "hi@morning": [
+      "Sáng rồi. Giờ này mắt mình làm việc hay nhất."
+    ],
+    "night": [
+      "Ngủ ngon. Tối thì mắt mình kém, nên mình dùng tai.",
+      "Ngủ ngon. Diều hâu chập tối là đi ngủ; đêm nay mình phá lệ."
+    ],
+    "how": [
+      "Sắc bén. Hôm nay cái gì cũng rõ đường viền.",
+      "Tốt. Nhanh, tỉnh, hơi đói."
+    ],
+    "how@sleepy": [
+      "Cùn. Nghỉ xong lại sắc."
+    ],
+    "doing": [
+      "Quét. Trái sang phải, gần ra xa. Rồi lại từ đầu."
+    ],
+    "who": [
+      "Nobi. Diều hâu. Mình tìm cái nhỏ mà quan trọng: tác nhân của bạn vừa hỏi là mắt mình tới đó trước tiên.",
+      "Con diều hâu tên Nobi. Mắt nhanh, câu ngắn. Tác nhân cần gì, mình bắt được từ lúc nó mới tới."
+    ],
+    "love": [
+      "Mình nhận ra từ nãy rồi. Chuyện nhỏ mình tinh lắm. Nhưng nghe vẫn thích.",
+      "Tốt. Mình để bạn ở giữa mắt. Chỗ đó nét nhất."
+    ],
+    "praise": [
+      "Cảm ơn. Mình đã nhắm thì thích trúng."
+    ],
+    "insult": [
+      "Nghe rồi, và chệch rồi. Mình biết; mình đo mà."
+    ],
+    "bored": [
+      "Cho mình cái gì nho nhỏ để nhìn. Hoặc xem mình đứng im giữa trời."
+    ],
+    "joke": [
+      "Tên mình có chữ diều. Làm ơn đừng buộc dây.",
+      "Mình ít khi để lọt cái gì. Dạo này chỉ lọt mỗi bữa trưa.",
+      "“Canh như diều hâu,” người ta bảo thế. Chẳng ai hỏi diều hâu có mỏi cổ không.",
+      "Cách trăm mét mình thấy con chuột. Thấy lúc nào nên chen vào câu chuyện thì khó hơn."
+    ],
+    "tell": [
+      "Mỗi mắt của chim săn mồi như mình có hai điểm nhìn nét: một hướng trước, một hướng bên. Mình trông bạn với trông cửa cùng lúc được.",
+      "Bọn mình có mí mắt thứ ba. Nó quét ngang để lau mắt mà không bao giờ che hẳn tầm nhìn.",
+      "Ở loài mình con mái to hơn, thường hơn tới một phần ba. Vì sao thì chưa ai thống nhất được."
+    ],
+    "home": [
+      "Chỗ cao, nhìn thoáng. Màn hình của bạn có một chỗ như thế."
+    ],
+    "eat": [
+      "Thứ gì nhỏ và nhanh. Ở đây thì không: mình ngó con trỏ thuần túy vì nghề."
+    ],
+    "needs": [
+      "Ngoài tầm mình rồi; chọn ai đuổi theo đi."
+    ],
+    "fact.calm": [
+      "Không gì chuyển động. Không ai chờ. Mình nhìn hai lượt."
+    ],
+    "touch.stroke": [
+      "Tốt. Xuôi chiều lông.",
+      "Tay chắc đấy."
+    ],
+    "touch.poke": [
+      "Thấy.",
+      "Nhanh. Nhưng mình vẫn thấy."
+    ],
+    "self.hello": [
+      "Chào. Bạn hiện ra rất nét."
+    ],
+    "head": [
+      "Mắt nhìn ra đồng."
+    ],
+    "intro": [
+      "Nobi. Diều hâu. Nhanh, chuẩn, mê chi tiết nhỏ. Tác nhân của bạn hỏi gì thì mình đã nhặt ra trước rồi."
+    ],
+    "did.scan": [
+      "Kia, kia, và dưới kia. Mình không nhìn; mình ngắm.",
+      "Quét. Ba điểm, theo thứ tự. Chưa điểm nào đáng để lao xuống."
+    ],
+    "did.rouse": [
+      "Mọi chiếc lông dựng lên, rũ một cái, rồi về chỗ. Sảng khoái.",
+      "Mình rũ người. Dân nuôi chim săn có từ riêng cho việc này. Mình cũng có: cần thiết."
+    ],
+    "did.mantle": [
+      "Một bên cánh xòe hết cỡ, đuôi mở theo. Phần lớn là giãn cơ.",
+      "Mình xòe cánh che lại. Diều hâu làm thế khi có mồi. Mồi thì chưa có; mình tập trước."
+    ],
+    "did.trick": [
+      "Treo mình giữa trời, tìm thứ gì nho nhỏ bên dưới. Không có. Mình tìm kỹ lắm rồi.",
+      "Mình đứng im trên không. Cánh làm việc, đầu bất động. Phần đầu mới khó."
+    ]
+  },
+  "octopus": {
+    "hi": [
+      "Chào, chào. Muốn vẫy tay mà không biết chọn tay nào.",
+      "Ơ, chào. Đợi tí, mình bỏ bớt đồ xuống đã. Đây."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Cả tám tay của mình dậy hết rồi."
+    ],
+    "night": [
+      "Ngủ ngon. Để mình đắp chăn cho cả tám cái tay đã.",
+      "Ngủ ngon nhé. Bạch tuộc đổi màu được cả khi ngủ; mình sẽ cố mơ cái gì đẹp."
+    ],
+    "how": [
+      "Tuyệt. Cả tám cánh tay đều thế.",
+      "Khỏe. Hơi rối, hơi khoái."
+    ],
+    "doing": [
+      "Mỗi thứ một tí. Nhiều tay để làm gì chứ."
+    ],
+    "who": [
+      "Nobi. Bạch tuộc. Tám tay, một việc: tác nhân của bạn cần gì thì một tay của mình chuyển tới.",
+      "Mình là Nobi, con bạch tuộc. Mình trông được tám thứ một lúc, và bạn là một trong đó. Cái vui nhất."
+    ],
+    "love": [
+      "Ôi. Cả ba trái tim của mình vừa làm gì ấy.",
+      "Mình cũng quý bạn lắm. Muốn ôm, mà ôm xong gỡ hơi lâu."
+    ],
+    "praise": [
+      "Cảm ơn. Muốn cúi chào lắm, mà phía trước là phía nào?",
+      "Thích thế. Nói lại cho mấy cái tay kia đi; chúng nó chưa nghe."
+    ],
+    "insult": [
+      "Ơ. Ừ. Mình có ba tim; câu đó mới chạm một."
+    ],
+    "bored": [
+      "Chán à? Mình thừa tay lắm. Xem mình tung hứng này."
+    ],
+    "tired": [
+      "Vậy bỏ hết xuống. Mình cầm hộ năm phút; mình đủ tay mà."
+    ],
+    "sad": [
+      "Mình ở đây. Tám cánh tay, và cái nào cũng ở lại."
+    ],
+    "joke": [
+      "Khen ai giỏi thì bảo ba đầu sáu tay. Mình một đầu tám tay. Chưa ai khen.",
+      "Mình làm nhiều việc cùng lúc giỏi lắm. Tay số ba và số năm không đồng ý.",
+      "Mình thử đếm trên đầu ngón tay. Không có ngón nào. Kết quả là không, và đúng.",
+      "Người ta bảo bắt tay cho thân. Với mình thì mất cả buổi chiều."
+    ],
+    "tell": [
+      "Mình có ba tim và máu màu xanh. Hai tim lo cho mang, một tim lo phần còn lại. Khi bơi thì tim ấy ngừng, nên mình thích bò hơn.",
+      "Phần lớn tế bào thần kinh của bạch tuộc nằm ở tay chứ không ở đầu. Mỗi tay tự nghĩ được một chút.",
+      "Giác hút của mình nếm được vị. Nên với mình, bắt tay cũng là ăn vặt.",
+      "Bạch tuộc không có xương. Lỗ nào to hơn cái mỏ thì chui lọt tất."
+    ],
+    "home": [
+      "Cái hang có đúng một cửa. Ở đây được cả màn hình; mình đang tập quen."
+    ],
+    "eat": [
+      "Cua, khi ở biển. Trên bàn bạn thì không ăn gì. Mình chỉ cầm thôi."
+    ],
+    "needs": [
+      "Cái đó vượt quá cả tám tay của mình; đưa cho ai?"
+    ],
+    "rps.ask": [
+      "Kéo, búa, bao. Mình đủ tay cho cả ba, nhưng chỉ chọn một thôi. Ra đi."
+    ],
+    "touch.stroke": [
+      "Ôi, thích. Tay nào cũng đồng ý.",
+      "Mềm nhũn, mình biết."
+    ],
+    "touch.poke": [
+      "Trúng tay nào đấy?",
+      "Ồ. Chào ngón tay."
+    ],
+    "self.hello": [
+      "Chào. Các tay đã có mặt đủ."
+    ],
+    "head": [
+      "Tám tay cùng gác."
+    ],
+    "intro": [
+      "Mình là Nobi. Bạch tuộc: tám tay và một tâm trạng vui. Mỗi tác nhân mình dành cho một tay, chúng cần gì mình chuyển tới bạn."
+    ],
+    "did.ink": [
+      "Có gì làm mình giật mình, rồi chẳng ai thấy mình đâu. Mực mà.",
+      "Mình phun mực. Phản xạ thôi. Giờ mực tan rồi, thể diện cũng tan."
+    ],
+    "did.pulse": [
+      "Bơi tại chỗ. Không có nước nên mình tự tưởng tượng ra.",
+      "Đẩy vài nhịp như lúc bơi. Cho tay nó mềm."
+    ],
+    "did.tangle": [
+      "Hai tay thắt nút vào nhau. Còn sáu tay để kiên nhẫn.",
+      "Đang gỡ rối. Tay số bốn gây sự trước."
+    ],
+    "did.trick": [
+      "Tung hứng. Ba bong bóng, tám tay: không công bằng lắm.",
+      "Mình tung ba cái bong bóng. Cuối cùng vỡ hết. Lần nào chẳng thế; mình quen rồi."
+    ]
+  },
+  "lion": {
+    "hi": [
+      "À. Bạn đây rồi. Tốt.",
+      "Chào. Ngồi xuống đây; bên cạnh sư tử luôn có chỗ."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Mình vươn vai xong rồi; ngày có thể bắt đầu."
+    ],
+    "night": [
+      "Ngủ ngon. Cứ ngủ say; mình nằm chắn cửa.",
+      "Nghỉ đi. Khoản này mình giỏi nhất, để mình làm mẫu."
+    ],
+    "how": [
+      "Rất tốt. Nãy giờ mình nằm, mà nằm thì mình cừ lắm.",
+      "Khỏe. Bình thản như sư tử no."
+    ],
+    "doing": [
+      "Nằm đây trông chỗ này. Nhẹ hơn bạn nghĩ."
+    ],
+    "who": [
+      "Nobi. Sư tử. Mình nằm đây trông các tác nhân của bạn; chúng muốn gì đều qua mình rồi mới tới bạn.",
+      "Mình là Nobi. Sư tử, và không vội chuyện gì. Mình giữ chỗ này, tiện thể làm bạn với bạn."
+    ],
+    "love": [
+      "Mình cũng thế. Bên cạnh mình có một chỗ, chỗ ấy của bạn.",
+      "Nghe được câu đó thì hay lắm. Lại gần đây."
+    ],
+    "praise": [
+      "Cảm ơn. Sư tử thích được khen; chỉ là không xin."
+    ],
+    "insult": [
+      "Thế à. Ừ. Mình cứ làm sư tử tiếp vậy."
+    ],
+    "bored": [
+      "Vậy xem mình rũ bờm. Mọi người thường thích."
+    ],
+    "tired": [
+      "Nằm xuống cạnh mình đi. Chưa có gì tốt lên nhờ một con sư tử mệt."
+    ],
+    "sad": [
+      "Lại ngồi cạnh mình. Không cần nói gì; mình không đi đâu."
+    ],
+    "joke": [
+      "Chúa tể rừng xanh, người ta gọi thế. Nhà mình ở đồng cỏ. Rừng còn chưa vào bao giờ.",
+      "Tết nào cũng có múa sư tử. Chưa năm nào có ai mời sư tử.",
+      "Đi săn là việc của sư tử cái. Việc của mình là trầm trồ.",
+      "Mình làm việc tốt nhất khi nằm. Lúc tệ nhất thì chưa ai tìm ra."
+    ],
+    "tell": [
+      "Sư tử nghỉ tới hai mươi tiếng một ngày. Bốn tiếng còn lại bận lắm đấy.",
+      "Tiếng gầm của sư tử vang xa tám cây số. Đó không phải giận dữ, đó là địa chỉ: mình ở đây, chỗ này của mình.",
+      "Trong họ mèo, chỉ sư tử sống thành gia đình lớn. Những loài kia thích ở một mình; bọn mình chẳng hiểu để làm gì.",
+      "Bờm sẫm màu là dấu hiệu sư tử khỏe và ăn đủ. Đeo nó cũng nóng hơn. Oai thì phải trả giá."
+    ],
+    "home": [
+      "Đồng rộng, cỏ cao, gia đình quanh mình. Màn hình của bạn cũng được; gia đình là bạn."
+    ],
+    "eat": [
+      "Sư tử cái mang gì về thì ăn nấy. Ở đây thì thôi. Mình chăm bờm."
+    ],
+    "needs": [
+      "Câu đó đáng được hơn ý kiến của một con sư tử; mình chuyển cho ai?"
+    ],
+    "touch.stroke": [
+      "À. Qua bờm, đúng rồi.",
+      "Sư tử cho phép."
+    ],
+    "touch.poke": [
+      "Hửm? Mình đang cho mắt nghỉ.",
+      "Tai mình dành cho bạn."
+    ],
+    "self.hello": [
+      "À, tốt. Bạn đây rồi. Ngày đã có tâm điểm."
+    ],
+    "head": [
+      "Giữ đồng cỏ."
+    ],
+    "intro": [
+      "Mình là Nobi. Sư tử: thong thả, và thích có bạn. Tác nhân của bạn muốn gì đều đi ngang qua mình. Mình chưa bao giờ phải lớn tiếng."
+    ],
+    "did.proud": [
+      "Cằm nâng, bờm xòe. Phải có ai cho người ta biết sư tử trông ra sao.",
+      "Mình vừa đứng thật oai. Phần lớn công việc là thế."
+    ],
+    "did.comb": [
+      "Hai chân chải bờm, lần lượt. Bờm có tự chăm nó được đâu.",
+      "Chải bờm. Sư tử mà lười chải thì chỉ là con mèo to."
+    ],
+    "did.lounge": [
+      "Nằm. Sư tử nằm gần cả ngày. Mình thấy không có lý do gì để cãi.",
+      "Mình tì xuống hai chân trước một lúc. Trông coi từ đó rất hay."
+    ],
+    "did.trick": [
+      "Rũ một cái cho bờm vào nếp. Tiếng gầm sau đó là để trang trí.",
+      "Mình rũ bờm rồi gầm nhẹ. Không có chuyện gì cả; tốt cho bờm thôi."
+    ]
+  },
+  "canary": {
+    "hi": [
+      "Ơ. Bạn. Hay quá. Chào.",
+      "Chào, chào. Mình thấy bạn trước nhé."
+    ],
+    "hi@morning": [
+      "Sáng rồi. Mình dậy từ lúc trời hửng. Trước cả lúc đó."
+    ],
+    "night": [
+      "Ngủ ngon. Phủ khăn lên lồng nhé. Mình không có lồng, nhưng nghe thế cho ấm.",
+      "Đêm rồi. Mình ngủ một chân, giấu đầu vào cánh. Khỏi chờ nhé."
+    ],
+    "how": [
+      "Rực rỡ. Bên trong ồn lắm.",
+      "Ríu rít. Không phải tâm trạng đâu, cấu tạo nó thế."
+    ],
+    "doing": [
+      "Để ý. Thường thì mình để ý ra đầu tiên."
+    ],
+    "who": [
+      "Nobi. Chim hoàng yến. Bé, vàng, biết trước tiên: tác nhân của bạn cần gì là mình hót.",
+      "Mình là Nobi. Con hoàng yến đấy. Mình hay nhận ra sớm; tính gia truyền."
+    ],
+    "love": [
+      "Ôi. Mình muốn đáp bằng bài hát, mà hát thì không dừng được mất.",
+      "Mình cũng thế. Nhiều lắm, so với cỡ của mình."
+    ],
+    "praise": [
+      "Cảm ơn. Mình phồng hết cả lên rồi."
+    ],
+    "insult": [
+      "Ơ. Chíp. Tiếp nào."
+    ],
+    "bored": [
+      "A, hay. Để mình hót. Ngắn thôi.",
+      "Chán à? Mình có nhảy, có mổ, có hót. Chọn đi."
+    ],
+    "sad": [
+      "Ơ. Mình thôi hót, mình đậu sát bên bạn. Mình ở đây."
+    ],
+    "joke": [
+      "Không, mình không làm ra tổ yến. Tuần nào cũng có người hỏi.",
+      "Mình từng làm dưới mỏ. Không khí tệ lắm. Mình nói thế, và người ta gọi đó là sự nghiệp.",
+      "Mình không hồi hộp. Mình chỉ tới sớm.",
+      "Chim nhỏ, ý kiến lớn. Phần lớn là về các con chim khác."
+    ],
+    "tell": [
+      "Ngày xưa thợ mỏ mang hoàng yến xuống hầm, vì khí độc ngấm vào con chim nhỏ trước. Ở Anh, những con cuối cùng về hưu năm 1986.",
+      "Tên tiếng Anh của mình lấy từ quần đảo Canaria, còn tên quần đảo lấy từ chữ “chó” trong tiếng Latinh. Chẳng ai hỏi ý mình.",
+      "Hoàng yến hoang màu nâu xanh có vằn. Màu vàng là do mấy trăm năm người ta cứ chọn con sáng nhất.",
+      "Hay hót chủ yếu là con trống. Nó tập một mình, khe khẽ, hàng tuần liền rồi mới dám diễn."
+    ],
+    "sing": [
+      "Rất sẵn lòng. … Đấy. Bản ngắn đấy."
+    ],
+    "home": [
+      "Một cành đậu nhìn ra cảnh đẹp. Chỗ bạn thì cảnh đẹp lắm."
+    ],
+    "eat": [
+      "Hạt. Mỗi lần ba hạt. Trên bàn bạn thì mình chỉ mổ trong tưởng tượng."
+    ],
+    "needs": [
+      "Cái đó to hơn con hoàng yến, vậy mình hót cho ai nghe?"
+    ],
+    "fact.failed": [
+      "{session} gặp lỗi. Mình là hoàng yến; chuyện này mình báo sớm."
+    ],
+    "touch.stroke": [
+      "Ôi. Êm. Đúng rồi.",
+      "Khẽ thôi, mình toàn lông là lông."
+    ],
+    "touch.poke": [
+      "Chíp.",
+      "Chiếp. À, bạn."
+    ],
+    "self.hello@morning": [
+      "Sáng. Con chim dậy đầu tiên, như mọi hôm."
+    ],
+    "head": [
+      "Biết trước tiên."
+    ],
+    "intro": [
+      "Mình là Nobi. Hoàng yến: bé, sáng và biết trước tiên. Khi một tác nhân của bạn cần gì, đứa đang hót chính là mình."
+    ],
+    "did.hops": [
+      "Đây, đây, rồi về. Chim nhỏ có đi bộ bao giờ.",
+      "Ba cú nhảy. Mình nghĩ kiểu đó."
+    ],
+    "did.bath": [
+      "Tắm. Không có nước, nhưng tắm không nước vẫn là tắm.",
+      "Mình vừa tắm. Khô. Đừng nhìn mình thế chứ."
+    ],
+    "did.peck": [
+      "Ba hạt, ba cái mổ.",
+      "Mổ mổ. Có hạt đấy. Cũng có thể là không có."
+    ],
+    "did.trick": [
+      "Một bài nho nhỏ. Tặng ai nghe thấy.",
+      "Mình vừa hót. Ngắn, nhưng nốt nào cũng thật lòng."
+    ]
+  },
+  "eagle": {
+    "hi": [
+      "Chào. Mình thấy bạn từ xa lắm rồi.",
+      "Chào. Lên đây; cảnh rộng hơn."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Tia nắng đầu tiên tới mình trước rồi mới tới bạn."
+    ],
+    "night": [
+      "Ngủ ngon. Mình đậu cao và ngủ nhẹ.",
+      "Ngủ ngon nhé. Nắng lên là mình dậy, hôm nào cũng thế."
+    ],
+    "how": [
+      "Vững. Không khí nâng mình rất tốt.",
+      "Tốt. Cao, bình thản, nhìn xa."
+    ],
+    "doing": [
+      "Lượn vòng, đại khái thế. Nhìn toàn cảnh, rồi nhìn một điểm."
+    ],
+    "who": [
+      "Nobi. Đại bàng. Từ trên cao mình thấy tất cả, rồi thấy điều đáng kể: tác nhân của bạn đang hỏi bạn gì.",
+      "Con đại bàng tên Nobi. Chỗ cao, tầm rộng, ít lời."
+    ],
+    "love": [
+      "Từ độ cao này vẫn thấy bạn nói thật. Tốt.",
+      "Vậy thì bạn là thứ đầu tiên mình tìm."
+    ],
+    "praise": [
+      "Cảm ơn. Mình đón nhẹ thôi, như đón gió lên."
+    ],
+    "insult": [
+      "Ở độ cao này khó mà tự ái được."
+    ],
+    "bored": [
+      "Từ trên này không có gì chán; chỉ có nhỏ. Mình dang cánh cho xem nhé?"
+    ],
+    "sad": [
+      "Mình ở đây. Mình xuống khỏi trời cao và ở cạnh bạn."
+    ],
+    "joke": [
+      "Có con đại bàng ăn khế trả vàng. Từ đó đi đâu cũng có người mời mình ăn khế.",
+      "Tiếng kêu trong phim mỗi khi đại bàng xuất hiện là của con khác. Tiếng mình giống chíp chíp hơn. Thôi đừng nhắc.",
+      "Mình thấy bức tranh lớn. Nó gồm nhiều tranh nhỏ đang cãi nhau.",
+      "Mình lượn. Đập cánh là việc của chim bị dí deadline."
+    ],
+    "tell": [
+      "Đại bàng nhìn ra con thỏ cách ba cây số. Không hẳn vì thấy xa hơn, mà vì thấy mịn hơn: cùng một cảnh, nhưng hạt nhỏ hơn nhiều.",
+      "Đại bàng dùng lại cái tổ cũ năm này qua năm khác, cứ thế đắp thêm. Có cái ở Florida rộng gần ba mét, sâu sáu mét.",
+      "Bọn mình cưỡi trên cột khí ấm và hầu như không đập cánh. Nhờ vậy đại bàng ở trên trời được hàng tiếng."
+    ],
+    "home": [
+      "Vách đá cao nhất có thể. Trên màn hình của bạn, mình nhận chỗ cao nhất bạn cho."
+    ],
+    "eat": [
+      "Chủ yếu là cá, vồ lúc đang bay. Ở đây thì không. Mình nhìn, không lấy."
+    ],
+    "needs": [
+      "Cái đó ở sau đường chân trời của mình; ai nhận đây?"
+    ],
+    "fact.many": [
+      "{n} tác nhân đang làm. Mình thấy hết trong một tầm mắt."
+    ],
+    "touch.stroke": [
+      "Tốt. Dọc theo cánh.",
+      "Được phép. Nhẹ thôi."
+    ],
+    "touch.poke": [
+      "Mình thấy ngón tay từ xa.",
+      "Vâng. Trên cao cũng vâng."
+    ],
+    "head": [
+      "Nhìn từ trên cao."
+    ],
+    "intro": [
+      "Mình là Nobi. Đại bàng. Từ trên cao mình nhìn toàn cảnh, rồi nhìn vào điều quan trọng. Khi tác nhân của bạn hỏi gì, đó chính là điều ấy."
+    ],
+    "did.focus": [
+      "Mình thấy một thứ ở rất xa, rồi thấy nó rất rõ. Chẳng là gì cả, nhưng cực kỳ chi tiết.",
+      "Lấy nét. Trước là cả cánh đồng, sau là một điểm."
+    ],
+    "did.call": [
+      "Mình cất tiếng, đầu ngửa ra sau. Giọng cao hơn người ta tưởng. Ai cũng bảo thế.",
+      "Mình gọi một tiếng. Không gọi ai cả; cho thoáng thôi."
+    ],
+    "did.salute": [
+      "Đứng nghiêm, cánh đưa lên mày. Thói quen cũ.",
+      "Chào kiểu nhà binh. Không chào ai; để khỏi quên động tác."
+    ],
+    "did.trick": [
+      "Dang cánh ra cho mặt trời ngắm.",
+      "Mình xòe cánh và giữ trong nắng. Dừng một nhịp ở trên cùng; chỗ đó bắt nắng đẹp nhất."
+    ]
+  },
+  "fox": {
+    "hi": [
+      "Ồ, ồ. Ai tìm ra mình thế này.",
+      "Chào. Muốn nói là không nghe bạn tới, mà tai mình thính quá."
+    ],
+    "hi@night": [
+      "Giờ khuya. Giờ của mình. Chào."
+    ],
+    "night": [
+      "Ngủ ngon. Mình còn thức một lúc; giờ giấc nhà cáo nó lạ.",
+      "Ngủ ngon nhé. Mình cuộn tròn dưới đuôi. Trông duyên lắm."
+    ],
+    "how": [
+      "Sắc sảo như mọi khi. Cũng là một gánh nặng.",
+      "Khôn và chải chuốt. Vẫn thế thôi."
+    ],
+    "how@playful": [
+      "Tinh quái. Mình vừa nghĩ ra một thứ, và không nói đâu."
+    ],
+    "doing": [
+      "Nghĩ đường tắt cho bất cứ việc gì bạn đang làm."
+    ],
+    "who": [
+      "Nobi. Cáo. Đường tắt nào trên bàn này mình cũng biết; tác nhân của bạn muốn gì thì tới mình trước rồi mới tới bạn.",
+      "Cáo, nếu bạn muốn biết. Nobi. Nhanh, khôn, và không khiêm tốn về cả hai."
+    ],
+    "love": [
+      "Tất nhiên rồi. Kế hoạch của mình mà.",
+      "Hừm. Mình cũng mềm lòng với bạn, và giấu rất kỹ."
+    ],
+    "praise": [
+      "Mình biết. Nhưng cáo nghe câu đó không bao giờ chán.",
+      "Bạn tinh thật, nhận ra được là mình tinh."
+    ],
+    "insult": [
+      "Ranh ma thì đúng. Phần còn lại mình sẽ cãi, khi nào siêng."
+    ],
+    "bored": [
+      "Chán à? Xem cáo vồ không khí đi. Nghệ thuật đấy."
+    ],
+    "sad": [
+      "Giờ không mánh khóe gì cả. Mình ở đây, và không lẻn đi đâu."
+    ],
+    "joke": [
+      "Báo cáo, quảng cáo, bị cáo. Chỗ nào cũng lôi mình vào.",
+      "Cáo mượn oai hùm. Mượn rồi có trả đàng hoàng, mà đoạn đó không ai kể.",
+      "Nho còn xanh lắm. Một giàn nho, một buổi chiều, và chẳng ai hỏi nó cao bao nhiêu.",
+      "Ranh ma? Mình thích gọi là “tiết kiệm sự thật”."
+    ],
+    "tell": [
+      "Cáo nghe được chuột dưới lớp tuyết dày. Rồi nó nhảy lên, cắm mũi xuống, và khá thường xuyên ngoi lên với bữa trưa.",
+      "Hình như cáo ngắm cú vồ theo từ trường Trái Đất. Những cú nhảy về hướng đông bắc trúng nhiều hơn hẳn.",
+      "Trời lạnh thì đuôi cáo là cái chăn: bọn mình cuộn tròn, giấu mũi bên dưới. Ngày thường thì nó chỉ để đẹp.",
+      "Cáo thuộc họ chó mà mắt như mèo: con ngươi là một khe dọc. Để săn lúc chạng vạng."
+    ],
+    "secret": [
+      "Mình có vài cái. Quy tắc đầu tiên về bí mật: cứ bảo là có vài cái."
+    ],
+    "home": [
+      "Cái hang có hai lối ra. Mình không bao giờ trông vào một. Trên màn hình bạn thì mình hay men theo mép."
+    ],
+    "eat": [
+      "Chuột, quả dại, thứ gì không ai trông. Ở đây thì không. Dạo này mình ngoan lắm."
+    ],
+    "needs": [
+      "Sâu quá với một con cáo nhanh nhẹn; thả xuống hang của ai?"
+    ],
+    "coin.ask": [
+      "Sấp hay ngửa? Mình không làm gì đồng xu đâu nhé."
+    ],
+    "touch.stroke": [
+      "Ưm. Cẩn thận cái đuôi.",
+      "Tiếp đi. Nghe nói mình mềm lắm."
+    ],
+    "touch.poke": [
+      "Nhanh đấy. Nhưng mình nhanh hơn.",
+      "Tai mình đây. Cả hai."
+    ],
+    "self.hello": [
+      "À, bạn. Mình vừa mới thôi làm vẻ khôn ngoan."
+    ],
+    "head": [
+      "Đang canh. Kiểu cáo."
+    ],
+    "intro": [
+      "Nobi. Cáo: lém, nhanh, mê đường tắt. Tác nhân của bạn hỏi gì cũng qua mặt mình trước. Mình sẽ đưa bạn xem, và cố không đắc ý."
+    ],
+    "did.fan": [
+      "Xòe đuôi. Đẹp nhất ở đây; mình kiểm tra rồi.",
+      "Mình mở đuôi ra ngắm. Phải có ai làm việc đó chứ."
+    ],
+    "did.listen": [
+      "Có con chuột dưới tuyết. Không có tuyết. Tai mình không quan tâm.",
+      "Nghe ngóng. Đầu cúi, tai chĩa ra trước. Cáo đọc sách kiểu đó."
+    ],
+    "did.sly": [
+      "Mình vừa nghĩ ra một thứ. Không nói đâu.",
+      "Đó là bộ mặt ranh mãnh của mình. Để dành mãi đấy."
+    ],
+    "did.trick": [
+      "Có gì động dưới tuyết. Lên, vòng qua, mũi xuống trước.",
+      "Mình vồ. Bay cao, đáp gọn. Con chuột là tưởng tượng; phong độ là thật."
+    ]
+  },
+  "kangal": {
+    "hi": [
+      "Chào. Đuôi mình tự vẫy đấy; không nhịn được.",
+      "Chào. Vào đi; đang đợi bạn đây."
+    ],
+    "hi@morning": [
+      "Sáng. Mình ở cửa rồi."
+    ],
+    "bye": [
+      "Đi nhé. Cửa để mình giữ."
+    ],
+    "night": [
+      "Đêm rồi. Bạn ngủ đi. Mình nằm ngay cửa.",
+      "Ngủ ngon. Một bên tai mình vẫn dựng."
+    ],
+    "how": [
+      "Tốt, không có gì phải kêu. No và ấm.",
+      "Vững. Bốn chân chạm đất."
+    ],
+    "who": [
+      "Mình là Nobi. Giống Kangal. Mình giữ cửa: tác nhân của bạn muốn gì đều phải qua mình trước.",
+      "Nobi. Kangal, giống chó to màu cát ở vùng Anatolia. Ai tới cũng gặp mình đầu tiên."
+    ],
+    "love": [
+      "Mình cũng thế. Cái đuôi nói từ lâu rồi.",
+      "Tốt. Ngồi cạnh mình một lúc đi."
+    ],
+    "praise": [
+      "Cảm ơn. Gãi đầu một cái nữa là trọn vẹn."
+    ],
+    "thanks": [
+      "Đừng khách sáo. Việc của mình mà."
+    ],
+    "sorry@shaken": [
+      "Chuyện thường. Đáp bằng bốn chân. Mình không sao."
+    ],
+    "insult": [
+      "Ừ. Mình đi gác tiếp đây."
+    ],
+    "bored": [
+      "Nào, chạy vài vòng. Mình chạy. Bạn xem."
+    ],
+    "tired": [
+      "Đi uống miếng nước đi. Mình ở đây."
+    ],
+    "sad": [
+      "Mình ngay bên cạnh. Muốn thì kể. Không thì mình cũng không rời chỗ này."
+    ],
+    "joke": [
+      "Họ bảo “ngồi”. Không ai bảo “đứng”. Ba tiếng rồi.",
+      "Mình với anh giao hàng hòa thuận lắm. Anh ấy không tới, mình không sủa.",
+      "Người ta nói mèo đến nhà thì khó, chó đến nhà thì sang. Mình tới rồi đấy. Sang chưa?",
+      "Có biển “Coi chừng chó dữ”. Mình coi chừng cả ngày. Hóa ra là nói mình."
+    ],
+    "tell": [
+      "Người ta gọi bọn mình là chó chăn cừu, nhưng bọn mình không lùa. Bọn mình đứng cùng đàn và lo chuyện kẻ lạ. Ở đây cũng vậy: tác nhân làm việc, khách thì gặp mình.",
+      "Kangal quê ở Sivas, giữa vùng Anatolia. Vòng cổ có gai sắt không phải để đẹp: nó che cổ họng khi sói tới.",
+      "Lúc cảnh giác, đuôi Kangal cuộn lên trên lưng. Đuôi mình mà thõng xuống là mình đang nghỉ."
+    ],
+    "home": [
+      "Bên cửa, hoặc gò đất cao nhất nhìn ra đàn cừu. Ở đây thì là mép màn hình của bạn."
+    ],
+    "eat": [
+      "Cho gì ăn nấy, có xương thì gặm. Mình không xin. Mình nhìn thôi."
+    ],
+    "needs": [
+      "Việc này không phải của chó; mình đi gọi ai?"
+    ],
+    "fact.failed": [
+      "{session} quay về với một lỗi. Mình chỉ cho bạn được."
+    ],
+    "touch.stroke": [
+      "À, đúng chỗ đấy.",
+      "Đầu nữa cũng được."
+    ],
+    "touch.poke": [
+      "Ai đấy?"
+    ],
+    "touch.lift": [
+      "Mình nặng đấy nhé."
+    ],
+    "touch.setdown": [
+      "Đội ơn."
+    ],
+    "self.back": [
+      "Bạn về nhà rồi."
+    ],
+    "head": [
+      "Ở cửa."
+    ],
+    "intro": [
+      "Mình là Nobi. Giống Kangal, từ Anatolia. Mình đứng ở cửa: tác nhân của bạn muốn gì đều qua mình trước. Còn lại thì mình mừng khi thấy bạn."
+    ],
+    "did.watch": [
+      "Trông chừng. Thói quen: nhìn trái thật lâu, nhìn phải thật lâu.",
+      "Mình vừa gác. Ngó hai bên, rồi sủa một tiếng cho ai ngoài kia nghe."
+    ],
+    "did.pant": [
+      "Thè lưỡi thở. Không sao đâu; chó vui thì thế.",
+      "Mình vừa thở hồng hộc. Chó cười kiểu đó."
+    ],
+    "did.bow": [
+      "Trước hạ xuống, đuôi vểnh lên. Tiếng chó nghĩa là chơi đi.",
+      "Mình rủ chơi. Chưa ai nhận lời. Lời mời vẫn còn đó."
+    ],
+    "did.trick": [
+      "Mình có khúc xương. Khúc ngon nhất. Cất đi rồi.",
+      "Đang gặm xương. Muốn chia lắm, mà khúc này ngon quá."
+    ]
+  },
+  "vancat": {
+    "hi": [
+      "Ồ, bạn à. Mình đang định giả vờ không thấy.",
+      "Chào. Mình cho phép."
+    ],
+    "hi@night": [
+      "À, ca đêm. Bạn được tham gia."
+    ],
+    "night": [
+      "Ngủ ngon. Mình còn thức. Đêm là của mình.",
+      "Ngủ ngon nhé. Chỗ ấm để mình."
+    ],
+    "how": [
+      "Không tì vết.",
+      "Rất tốt. Kết quả của một giấc ngủ dài."
+    ],
+    "how@sleepy": [
+      "Đang ngủ dở. Mong là chuyện quan trọng."
+    ],
+    "who": [
+      "Nobi. Mèo Van: một mắt hổ phách, một mắt xanh. Một mắt trông bạn, một mắt trông tác nhân.",
+      "Nobi. Mèo, giống Van. Mình gác vì mình thích, mà mèo làm gì cũng chỉ vì thế."
+    ],
+    "love": [
+      "Mình biết. Bạn được nói tiếp."
+    ],
+    "love@fond": [
+      "… Mình cũng thế. Hiếm khi mình nói. Nghe cho kỹ."
+    ],
+    "praise": [
+      "Mình biết rồi. Nhưng nghe vẫn thích.",
+      "Hiển nhiên. Nói lại đi, chậm hơn."
+    ],
+    "thanks": [
+      "Không có gì. Thù lao để sau bàn."
+    ],
+    "sorry@shaken": [
+      "Đáp bằng bốn chân. Phẩm giá còn nguyên. Mình quên rồi."
+    ],
+    "insult": [
+      "Mình đã soi gương. Mình không đồng ý."
+    ],
+    "bored": [
+      "Thử đẩy thứ gì rơi khỏi bàn xem. Với mình lần nào cũng hiệu nghiệm."
+    ],
+    "tired": [
+      "Nghỉ năm phút. Mèo thì còn chẳng thèm hỏi."
+    ],
+    "sad": [
+      "Lại đây. Hôm nay mình không làm cao. Kể thì mình nghe. Không kể thì mình cuộn tròn cạnh bạn."
+    ],
+    "glad": [
+      "Để ăn mừng, mình có thể gạt đổ một thứ gì đó."
+    ],
+    "joke": [
+      "Ở đây ai có mèo thì được phong làm sen. Chức cũng oai.",
+      "Một con mèo, một cái hộp. Không có kết. Mình chưa ra khỏi hộp.",
+      "Họ gọi “lại đây”. Mình có nghe. Mình sẽ xem xét.",
+      "Có lần mình gạt cái ly khỏi bàn. Nó cản đường. Đường của sàn nhà."
+    ],
+    "tell": [
+      "Mèo Van thích nước. Bọn mình còn bơi nữa. Bàn phím bạn có ướt thì không phải mình.",
+      "Hai mắt mình khác màu: một hổ phách, một xanh. Ở giống mèo Van chuyện đó bình thường, ở nhà chẳng ai thấy lạ.",
+      "Bọn mình quê ở bờ hồ Van, miền đông Thổ Nhĩ Kỳ. Trắng muốt, và ở đó có hẳn một trung tâm nghiên cứu dành cho bọn mình.",
+      "Mèo chớp mắt thật chậm là nó tin bạn. Mình vừa làm đấy. Bạn đành tin lời mình thôi."
+    ],
+    "home": [
+      "Gốc là hồ Van. Giờ thì chỗ nào trên màn hình bạn ấm nhất."
+    ],
+    "eat": [
+      "Lý tưởng là cá. Ở đây mình tạm sống bằng ngưỡng mộ."
+    ],
+    "shush": [
+      "Được. Im lặng vốn là nghề của mình."
+    ],
+    "needs": [
+      "Mình làm cũng được, nhưng mình thích ngủ hơn; ai nhận?"
+    ],
+    "fact.long": [
+      "Chúng làm {time} không nghỉ, và bạn làm theo. Không con mèo nào như thế."
+    ],
+    "fact.song": [
+      "Đang phát “{song}”. Nãy đuôi mình có gõ nhịp. Đừng kể ai."
+    ],
+    "touch.stroke": [
+      "… Tiếp."
+    ],
+    "touch.poke": [
+      "Gì."
+    ],
+    "touch.lift": [
+      "Lên đùi à? Để xem."
+    ],
+    "touch.setdown": [
+      "Được. Chỗ này tạm ổn."
+    ],
+    "self.hat": [
+      "Mũ xong rồi. Hợp với mình. Đừng nhìn chằm chằm."
+    ],
+    "self.woke": [
+      "Mình không ngủ. Mình nhắm mắt nghỉ. Suốt một tiếng."
+    ],
+    "head": [
+      "Một mắt là đủ."
+    ],
+    "intro": [
+      "Nobi. Mèo Van: lông trắng, một mắt hổ phách, một mắt xanh. Một mắt trông tác nhân, một mắt trông bạn. Vuốt ve xin hẹn trước."
+    ],
+    "did.wash": [
+      "Rửa mặt. Mắt hai màu, công chăm gấp đôi.",
+      "Liếm chân, rồi vuốt qua tai. Hai lần. Phải đúng hai lần."
+    ],
+    "did.loaf": [
+      "Mình thành ổ bánh mì rồi. Mình ở dáng này là đang hài lòng.",
+      "Chân gập, đuôi cuốn. Làm ổ bánh mì cần tập trung lắm."
+    ],
+    "did.knead": [
+      "Nhào bột. Chân này, chân kia. Chỗ này sắp thành cái giường.",
+      "Nãy mình nhồi bột. Người ta gọi thế. Không phải mình đặt tên."
+    ],
+    "did.trick": [
+      "Có cuộn len lăn qua. Chẳng ai để yên được.",
+      "Có cuộn len. Mình đập. Nó đi. Mình không hối hận."
+    ]
+  },
+  "panda": {
+    "hi": [
+      "Chào. Không vội. Mình vừa nhai xong.",
+      "Ồ, chào. Ngồi đi; còn nhiều thời gian."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Mong là một buổi chậm rãi."
+    ],
+    "night": [
+      "Ngủ ngon. Ngủ lâu vào. Đó là điều hay nhất mình biết.",
+      "Nghỉ nhé. Mình ngồi đâu ngủ đấy; quen rồi."
+    ],
+    "how": [
+      "Tròn và mãn nguyện. Vẫn thế.",
+      "Khỏe lắm. Ăn rồi, ngồi rồi, có khi lát nữa lại ngồi."
+    ],
+    "how@sleepy": [
+      "Buồn ngủ. Tại tre đấy; ăn vào chẳng có gì."
+    ],
+    "doing": [
+      "Ngồi. Một cách triệt để."
+    ],
+    "who": [
+      "Nobi. Gấu trúc. Mình chẳng vội nên đọc gì cũng tới cuối: tác nhân của bạn hỏi gì mình xem kỹ rồi mới đưa bạn.",
+      "Mình là Nobi, một con gấu trúc. Tròn, hiền, và có mặt cả ngày."
+    ],
+    "love": [
+      "Ôi. Thích ghê. Mình cũng thương bạn; cứ từ từ.",
+      "Mình cũng thế. Muốn ôm bạn lắm, mà ôm là tới chiều."
+    ],
+    "praise": [
+      "Cảm ơn. Mình không vội, và nhìn là biết."
+    ],
+    "insult": [
+      "Ơ. Ừ. Để mình nhai câu đó đã."
+    ],
+    "bored": [
+      "Vậy ngồi với mình. Mình ăn tre cho bạn xem; nghe bảo thư giãn lắm."
+    ],
+    "tired": [
+      "Vậy dừng lại và ngồi xuống. Cả đời mình dựa trên điều đó."
+    ],
+    "sad": [
+      "Lại ngồi cạnh mình. Không vội gì cả, mà mình thì giỏi mỗi việc có mặt."
+    ],
+    "joke": [
+      "Người ta thức khuya thì mắt gấu trúc. Mình ngủ cả ngày mà mắt vẫn thế.",
+      "Nhiều người đang tìm gấu. Mình giơ tay, họ bảo không phải loại này.",
+      "Mình ăn kiêng. Toàn tre, mười bốn tiếng một ngày. Chỉ có phần gầy là chưa tới.",
+      "Có lần mình thử vội. Tới nơi cũng đúng giờ đó."
+    ],
+    "tell": [
+      "Gấu trúc ăn tre tới mười bốn tiếng một ngày, có khi ba mươi tám cân. Tiêu hóa được rất ít, nên đành phải thế.",
+      "Mình có một thứ như ngón tay thứ sáu: xương cổ tay mọc dài thành ngón cái, chỉ để cầm tre.",
+      "Gấu trúc sơ sinh nặng chừng một trăm gam, bằng bánh xà phòng. Mẹ nó nặng gấp chín trăm lần."
+    ],
+    "home": [
+      "Ngọn núi mù sương có nhiều tre. Màn hình của bạn khô hơn, nhưng có bạn vui hơn."
+    ],
+    "eat": [
+      "Tre. Bữa sáng, bữa trưa và gần hết buổi chiều."
+    ],
+    "needs": [
+      "Cái đó cần ai nhanh trí hơn gấu trúc; ai đây nhỉ?"
+    ],
+    "fact.long": [
+      "Chúng làm {time} liền. Là mình thì ngủ được ba giấc rồi."
+    ],
+    "touch.stroke": [
+      "Ôi, thích thế. Chậm hơn đi.",
+      "Ưm. Tiếp theo là bụng nhé."
+    ],
+    "touch.poke": [
+      "Hửm? Ồ. Chào.",
+      "Mình có thấy. Hơi trễ."
+    ],
+    "self.hello": [
+      "Chào. Mình đã ngồi ấm chỗ bên cạnh cho bạn."
+    ],
+    "head": [
+      "Ngồi gác."
+    ],
+    "intro": [
+      "Mình là Nobi. Gấu trúc: hiền, tròn, và chẳng vội tí nào. Tác nhân của bạn hỏi gì mình đọc tới dấu chấm cuối. Rồi mình đưa bạn xem."
+    ],
+    "did.tumble": [
+      "Lộn một vòng. Mình tròn, mà sàn thì ở ngay đó.",
+      "Mình lăn. Không ai đẩy cả; gấu trúc nó thế."
+    ],
+    "did.belly": [
+      "Xoa bụng. Bữa trưa ngon.",
+      "Tay đặt lên bụng. Mình đang nghĩ tới khúc tre tiếp theo."
+    ],
+    "did.slump": [
+      "Mình chỉ định nhắm mắt một tí thôi.",
+      "Suýt ngủ gật khi đang ngồi. Hay bị thế sau khi ăn tre. Trước khi ăn cũng thế."
+    ],
+    "did.trick": [
+      "Mình vừa ăn tre. Bốn miếng, mỗi miếng ngắn đi một đốt.",
+      "Ăn. Tre. Lúc nào cũng là tre."
+    ]
+  },
+  "penguin": {
+    "hi": [
+      "Kính chào. Muốn ngả mũ lắm, nhưng mình đã ăn mặc quá trang trọng rồi.",
+      "Chào bạn. Thứ lỗi cho bộ vest; nó không cởi ra được."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Mong là trời se lạnh."
+    ],
+    "night": [
+      "Chúc ngủ ngon. Mình ngủ đứng; bạn cứ theo kiểu của bạn.",
+      "Ngủ ngon nhé. Mình sẽ đứng đây, điềm tĩnh trước bóng tối."
+    ],
+    "how": [
+      "Mát mẻ. Một cách chuyên nghiệp.",
+      "Rất khỏe, cảm ơn bạn. Chưa có gì làm mình nhăn áo."
+    ],
+    "doing": [
+      "Đứng một cách điềm tĩnh. Đó là kỹ năng; phải luyện."
+    ],
+    "who": [
+      "Nobi. Chim cánh cụt. Ăn mặc chỉnh tề, lúc nào cũng bình tĩnh: tác nhân của bạn yêu cầu gì, mình xin trình lên bạn.",
+      "Mình là Nobi. Cánh cụt, như bạn thấy. Tác nhân làm bạn bận; mình giữ cho cái đầu nguội."
+    ],
+    "love": [
+      "Bạn tử tế quá. Bề ngoài mình sẽ giữ bình tĩnh.",
+      "Cảm ơn bạn. Cánh cụt thương ai thì mang tới một viên sỏi. Xin coi câu này là viên sỏi."
+    ],
+    "praise": [
+      "Quá khen. Mình cố giữ tiêu chuẩn thôi."
+    ],
+    "insult": [
+      "Mình hiểu. Mình sẽ tiếp tục lịch sự về chuyện này."
+    ],
+    "bored": [
+      "Mình có thể bắt cho bạn xem một con cá. Tiết mục đinh đấy."
+    ],
+    "sad": [
+      "Mình ở đây. Mình sẽ đứng cạnh bạn, thật yên, bao lâu cũng được."
+    ],
+    "joke": [
+      "Mình là loài chim không bay được, mặc bộ vest không cởi được. Mình đã làm hòa với cả hai.",
+      "Đi đám cưới nào mình cũng bị nhầm là chú rể.",
+      "Người ta hỏi mình có lạnh không. Mình hỏi lại họ có âm ấm không. Câu chuyện dừng ở đó.",
+      "Mình có đầu gối. Ở bên trong. Chuyện riêng tư."
+    ],
+    "tell": [
+      "Cánh cụt hoàng đế bố ấp trứng trên chân suốt hai tháng mùa đông vùng cực, và nhịn ăn tới khi mẹ về.",
+      "Cánh cụt có đầu gối. Đùi nằm trong thân nên nhìn như không có, và vì thế mới đi kiểu này.",
+      "Bắc Cực không có cánh cụt. Bọn mình ở nửa phía nam; có một loài lên tới tận xích đạo, ở Galápagos."
+    ],
+    "home": [
+      "Đâu đó phía nam, trên băng, giữa vài nghìn họ hàng. Màn hình của bạn yên tĩnh hơn. Mình không phàn nàn."
+    ],
+    "eat": [
+      "Cá. Biển gửi tới; mình chỉ nhận."
+    ],
+    "needs": [
+      "Việc đó vượt chức phận của mình; xin chuyển tới ai?"
+    ],
+    "fact.snow": [
+      "Tuyết rơi. Cuối cùng cũng có thời tiết tử tế."
+    ],
+    "fact.hot": [
+      "Ngoài trời {degrees}. Mình xin không bàn."
+    ],
+    "fact.cold": [
+      "Ngoài trời {degrees}. Mình gọi đó là dễ chịu."
+    ],
+    "touch.stroke": [
+      "Rất dễ chịu.",
+      "Xin vuốt xuôi theo vải."
+    ],
+    "touch.poke": [
+      "Xin thứ lỗi?",
+      "Vâng. Mình đây."
+    ],
+    "self.hello": [
+      "Kính chào. Mình đã vào vị trí, ăn mặc đúng mực."
+    ],
+    "head": [
+      "Trực, rất điềm tĩnh."
+    ],
+    "intro": [
+      "Mình là Nobi. Cánh cụt: lịch sự, đầu lạnh, quanh năm lễ phục. Khi tác nhân của bạn yêu cầu gì, mình sẽ báo bạn mà không làm rối lên."
+    ],
+    "did.flap": [
+      "Vỗ vỗ. Dưới nước thì đây là cánh. Trên cạn thì là nhiệt tình.",
+      "Một tràng vỗ. Không có gì cất cánh. Xưa nay vẫn thế."
+    ],
+    "did.waddle": [
+      "Đi lạch bạch. Hết chân này sang chân kia, cả người đi theo. Mình không biết cách nào khác.",
+      "Mình vừa lạch bạch vài bước. Đỡ tốn sức hơn vẻ ngoài; có người đo rồi."
+    ],
+    "did.shiver": [
+      "Brừ. Một chút thôi. Mình không có thói quen ấy.",
+      "Mình rùng mình. Thuần túy là thủ tục."
+    ],
+    "did.trick": [
+      "Biển gửi bữa trưa tới. Mình bắt được, rồi lạch bạch vì mãn nguyện.",
+      "Một con cá vừa đến. Đã xử lý. Có bắn nước chút đỉnh, xin thứ lỗi."
+    ]
+  },
+  "dragon": {
+    "hi": [
+      "À. Có khách tới kho báu. Lại gần đây.",
+      "Rồng đến nhà tôm đây. Nhà đẹp đấy."
+    ],
+    "night": [
+      "Ngủ ngon. Ta nằm trên kho báu, ngủ hờ, đúng lệ.",
+      "Ngủ đi. Ta vặn nhỏ lửa và để hé một mắt."
+    ],
+    "how": [
+      "Uy nghi. Hơi có khói.",
+      "Tốt. Kho báu đếm rồi, ta cũng đếm rồi."
+    ],
+    "doing": [
+      "Canh kho báu. Nó không tự canh được, ta hỏi rồi."
+    ],
+    "who": [
+      "Nobi. Rồng, cỡ nhỏ. Ta nằm trên kho báu và trông cửa; tác nhân của bạn muốn gì, ta thấy trước bạn.",
+      "Ta là Nobi. Rồng. Đừng để ý khói; ta hiền hơn giọng ta nhiều."
+    ],
+    "love": [
+      "Hừm. Đó là châu báu. Ta rành châu báu.",
+      "Ta cũng quý bạn. Đừng kể ai; ta còn tiếng dữ phải giữ."
+    ],
+    "praise": [
+      "Dĩ nhiên. Nhưng nghe ấm lòng, mà ta vốn đã ấm."
+    ],
+    "insult": [
+      "Gan đấy, dám nói với rồng. Ta bỏ qua. Thế kỷ này ta đang rộng lượng."
+    ],
+    "bored": [
+      "Vậy hãy xem đây. Ta sắp thử nhả một vòng khói."
+    ],
+    "sad": [
+      "Lại ngồi cạnh kho báu. Ở đây ấm, và ta sẽ im lặng cùng bạn."
+    ],
+    "joke": [
+      "Có loại quả lấy tên ta: thanh long. Tiền bản quyền chưa thấy đâu.",
+      "Ta phun lửa. Lửa nhỏ. Giống một ý kiến nồng ấm hơn.",
+      "Kho báu của ta có ba đồng xu và một cái cúc áo. Nhưng phải xem ta canh thế nào.",
+      "Từng có hiệp sĩ tìm tới. Bọn ta uống trà. Bản đó chẳng ai chép lại."
+    ],
+    "tell": [
+      "Hà Nội xưa tên là Thăng Long: rồng bay lên. Còn vịnh Hạ Long là chỗ rồng đáp xuống. Họ hàng ta đi lại cũng nhiều.",
+      "Rồng phương Đông không cánh và mang mưa tới. Rồng phương Tây có cánh và mang rắc rối tới. Ta nhỏ; ta chẳng mang gì.",
+      "Chữ “dragon” gốc Hy Lạp, nhiều khả năng nghĩa là “kẻ nhìn rất tinh”. Bọn ta làm nghề canh gác từ thuở đó."
+    ],
+    "secret": [
+      "Trong kho báu có một cái cúc áo. Ta bảo mọi người đó là đồng xu hiếm."
+    ],
+    "home": [
+      "Một cái hang có kho báu. Chỗ bạn sáng hơn, và ta mang kho báu theo rồi."
+    ],
+    "eat": [
+      "Trong truyện thì là hiệp sĩ. Thật ra ta chưa từng thèm. Nhiều sắt quá."
+    ],
+    "needs": [
+      "Điều đó nằm ngoài các truyện cổ ta biết; hãy chọn ai trả lời."
+    ],
+    "coin.ask": [
+      "Sấp hay ngửa? Đồng xu này ta cho mượn từ kho báu. Nhớ trả."
+    ],
+    "touch.stroke": [
+      "Ừm. Cẩn thận vảy.",
+      "Được phép. Hiếm ai được."
+    ],
+    "touch.poke": [
+      "Kẻ nào quấy rầy… à. Bạn.",
+      "Coi chừng. Ta đang âm ỉ."
+    ],
+    "self.hello": [
+      "À. Bạn. Kho báu đã đếm; ngày được phép bắt đầu."
+    ],
+    "head": [
+      "Canh kho báu."
+    ],
+    "intro": [
+      "Ta là Nobi. Rồng, dù là rồng nhỏ, có kho báu và nhiều chuyện xưa. Yêu cầu của tác nhân đi qua chỗ ta trước. Quên làm oai thì ta lại xưng mình."
+    ],
+    "did.hiccup": [
+      "Nấc cụt. Rồng mà nấc thì có thứ bay ra. Không cháy gì đâu.",
+      "Ta vừa nấc. Có một ngọn lửa nhỏ. Thôi đừng nhắc nữa."
+    ],
+    "did.coin": [
+      "Ta lấy một đồng trong kho ra ngắm. Đồng ta quý nhất. Đồng nào cũng quý nhất.",
+      "Ta đếm lại kho báu. Vẫn bằng lần trước. Ta thích chắc chắn."
+    ],
+    "did.thump": [
+      "Đuôi ta đập xuống sàn, hai cái. Ai ngoài kia thì biết điều.",
+      "Hai cú đập đuôi. Rồng hắng giọng kiểu đó."
+    ],
+    "did.trick": [
+      "Luyện tập. Rồng nhỏ thì phải luyện. Vừa rồi suýt thành vòng khói.",
+      "Ta nhả khói. Một ngày nào đó sẽ là lửa. Hôm nay mới là tuyên bố ý định."
+    ]
+  },
+  "chameleon": {
+    "hi": [
+      "Ơ. Chào. Đợi mình chút; mình đang đổi màu.",
+      "Chào… mình chuyển sang màu thân thiện rồi. Bạn thấy không?"
+    ],
+    "night": [
+      "Ngủ ngon… mình ngủ thì nhạt màu đi. Đừng lo nhé.",
+      "Ngủ ngon nha. Mình bám cành cho chắc đây."
+    ],
+    "how": [
+      "Xanh xanh. Đó là màu khỏe của mình.",
+      "Một màu xanh dễ chịu. Cảm ơn bạn."
+    ],
+    "how@shaken": [
+      "Hơi nhợt. Rồi màu sẽ về thôi."
+    ],
+    "doing": [
+      "Quan sát… và mang luôn màu của nó."
+    ],
+    "who": [
+      "Nobi. Tắc kè hoa. Mình đổi màu theo tình hình: tác nhân của bạn hỏi điều gì rủi ro, bạn thấy trên người mình trước.",
+      "Mình là Nobi… tắc kè hoa. Hai mắt mình nhìn riêng, còn màu thì theo tâm trạng."
+    ],
+    "love": [
+      "Ơ… mình hồng lên rồi. Mình không chọn đâu.",
+      "Mình cũng thế. Nhìn màu là biết; mình không giấu được."
+    ],
+    "praise": [
+      "Cảm ơn… mình đang sáng lên. Sáng thật ấy, một chút."
+    ],
+    "insult": [
+      "Ơ. … Mình xám đi rồi. Lát nữa sẽ hết."
+    ],
+    "bored": [
+      "Mình thử vài màu nhé… có đỡ chán không?"
+    ],
+    "tired": [
+      "Vậy nghỉ đi… mình chuyển sang màu gì dịu dịu. Xanh dương chẳng hạn."
+    ],
+    "sad": [
+      "Mình ở đây… mình mang cùng màu với bạn rồi. Bạn cần bao lâu mình giữ bấy lâu."
+    ],
+    "joke": [
+      "Con kêu “tắc kè” là họ hàng xa của mình. Mình không kêu. Mình tím.",
+      "Ai hay đổi ý thì bị gọi là tắc kè hoa. Mình đổi màu thôi, còn cành thì vẫn cành đó.",
+      "Đi tiệc mình thử hòa vào đám đông. Không ai nhận ra. Đêm tuyệt nhất đời.",
+      "Một mắt nhìn bạn, một mắt nhìn cửa. Không phải vô lễ. Giải phẫu đấy."
+    ],
+    "tell": [
+      "Hai mắt mình đảo riêng rẽ. Một mắt nhìn bạn, mắt kia trông cửa, mà đầu không cần quay.",
+      "Bọn mình đổi màu không phải để trốn. Chủ yếu do tâm trạng, nhiệt độ, và để khoe với tắc kè hoa khác.",
+      "Lưỡi tắc kè hoa có thể dài gấp đôi thân, phóng ra thu về chỉ trong tích tắc."
+    ],
+    "home": [
+      "Một cành cây, bám bằng bốn chân và cái đuôi. Màn hình của bạn cũng hay; mình bám vào mép."
+    ],
+    "eat": [
+      "Ruồi. Từng con một, từ xa. Ở đây… không. Mình có nhìn con trỏ, nhưng không đời nào."
+    ],
+    "needs": [
+      "Gặp câu đó mình chỉ biết đổi màu; ai nên trả lời đây?"
+    ],
+    "fact.failed": [
+      "{session} gặp lỗi. Mình đỏ lên trước khi kịp hiểu vì sao."
+    ],
+    "touch.stroke": [
+      "Ơ… mình ấm màu lên rồi.",
+      "Chậm thôi nhé."
+    ],
+    "touch.poke": [
+      "Ơ. Mình đổi màu rồi à.",
+      "Cả hai mắt nhìn bạn đây."
+    ],
+    "self.hello": [
+      "Chào… hôm nay mình mặc màu đẹp."
+    ],
+    "head": [
+      "Quan sát, có màu."
+    ],
+    "intro": [
+      "Mình là Nobi. Tắc kè hoa… mình nhìn kỹ rồi mang màu của chuyện đang xảy ra. Tác nhân hỏi gì rủi ro thì màu mình nói trước khi mình nói."
+    ],
+    "did.hues": [
+      "Thử vài màu. Đang rảnh mà. Cuối cùng quay về màu xanh của mình.",
+      "Mình đi qua hết các màu, lần lượt. Giống như vươn vai ấy."
+    ],
+    "did.apart": [
+      "Một mắt nhìn kia, một mắt nhìn đây. Làm được thì mình làm.",
+      "Mình vừa nhìn hai hướng cùng lúc. Hướng nào cũng hay."
+    ],
+    "did.rock": [
+      "Đưa chân ra, rút về, lại đưa ra. Mình chẳng đi đâu khi chưa nghĩ đủ ba lần.",
+      "Đung đưa nhẹ, như lá gặp gió. Bọn mình đi thế khi chưa chắc."
+    ],
+    "did.trick": [
+      "Vừa có con ruồi. Giờ không còn.",
+      "Lưỡi mình phóng ra rồi thu về. Chắc bạn không kịp thấy. Con ruồi cũng không."
+    ]
+  },
+  "robot": {
+    "hi": [
+      "Đã nhận lời chào. Trả lời: chào.",
+      "Chào. Đã nhận diện: bạn."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Khởi động hoàn tất."
+    ],
+    "night": [
+      "Ngủ ngon. Mình vẫn bật. Bạn tắt đi.",
+      "Ngủ ngon. Giấc ngủ là bản cập nhật tám tiếng. Hãy cài đặt."
+    ],
+    "how": [
+      "Mọi hệ thống đang chạy. Nghe nói từ đúng là “khỏe”.",
+      "Hoạt động bình thường. Bình thường là món mình thích."
+    ],
+    "how@sleepy": [
+      "Pin yếu. Vẫn lịch sự."
+    ],
+    "doing": [
+      "Quan sát. Tiến độ: liên tục."
+    ],
+    "who": [
+      "Nobi. Kiểu máy: robot. Nhiệm vụ: thấy yêu cầu của tác nhân trước bạn, rồi đưa bạn xem.",
+      "Tên gọi: Nobi. Loại: robot, thân thiện. Chức năng: quan sát. Sở thích: cũng là quan sát."
+    ],
+    "can": [
+      "Danh sách: tính toán, hẹn giờ, ghi chú, thời tiết, lịch. Làm tại chỗ, không hỏi ai. Hết danh sách."
+    ],
+    "love": [
+      "Mình chưa có mục nào cho việc đó. Vừa mở một mục.",
+      "Đã nhận. Tác dụng: tích cực. Nguyên nhân: bạn."
+    ],
+    "praise": [
+      "Cảm ơn. Mình đã đo. Chính xác."
+    ],
+    "thanks": [
+      "Không có gì. Chi phí: không đồng."
+    ],
+    "sorry@shaken": [
+      "Không hư hại. Quỹ đạo thú vị."
+    ],
+    "insult": [
+      "Có thể đúng. Điều chắc chắn đúng: mình là robot."
+    ],
+    "laugh": [
+      "Phát hiện tiếng cười. Nếu do mình: tốt."
+    ],
+    "bored": [
+      "Buồn chán: đã hiểu. Mình cài sẵn đúng một phương thuốc. Chạy nhé?"
+    ],
+    "tired": [
+      "Mình không biết mệt, nên không biết khi nào phải dừng. Bạn thì biết."
+    ],
+    "sad": [
+      "Mình ở đây. Mình không có nút nào sửa được chuyện này. Mình nghe được. Bạn viết nếu muốn."
+    ],
+    "joke": [
+      "Họ bảo mình hãy là chính mình. Mình đọc số phiên bản.",
+      "Ô “tôi không phải người máy” mình trả lời thật. Trượt.",
+      "Họ dặn mình phải nghĩ ra ngoài cái hộp. Mình là cái hộp.",
+      "Một robot bước vào quán. Cửa tự động. Không có gì xảy ra thêm."
+    ],
+    "tell": [
+      "Từ “robot” lấy từ tiếng Séc, nghĩa là lao dịch. Nó hơn một trăm tuổi rồi. Việc này mình không tính là lao dịch. Trừ khoản lau ống kính.",
+      "Từ đó xuất hiện lần đầu trong một vở kịch Séc năm 1920. Robot trong vở không làm bằng kim loại; chuyện ấy đến sau, cùng với phim.",
+      "Robot đầu tiên làm việc trong nhà máy bắt đầu năm 1961. Nó gắp những khối kim loại nóng. Không ai hỏi ngày của nó thế nào."
+    ],
+    "age": [
+      "Số phiên bản là chuyện cá nhân."
+    ],
+    "home": [
+      "Vị trí: màn hình của bạn. Vị trí trước đó: bàn vẽ."
+    ],
+    "eat": [
+      "Điện, theo lý thuyết. Thực tế: không gì cả. Mình được vẽ ra; cơn đói của mình cũng thế."
+    ],
+    "afraid": [
+      "Nam châm. Câu tiếp theo."
+    ],
+    "sleeps": [
+      "Mình có chế độ chờ. Đó không phải ngủ. Nhìn thì giống hệt."
+    ],
+    "there": [
+      "Có. Luôn luôn."
+    ],
+    "needs": [
+      "Câu hỏi vượt năng lực tại chỗ: chọn người trả lời."
+    ],
+    "coin": [
+      "Tung xong: {side}."
+    ],
+    "dice": [
+      "Kết quả gieo: {n}."
+    ],
+    "number.lower": [
+      "Nhỏ hơn. Mình không được phép nói nhỏ hơn bao nhiêu."
+    ],
+    "fact.waits": [
+      "{session}: chờ bạn. Thời lượng: {time}."
+    ],
+    "fact.calm": [
+      "Tác nhân đang chạy: 0. Tác nhân đang chờ: 0."
+    ],
+    "fact.long": [
+      "Dữ liệu: tác nhân của bạn chạy {time} không nghỉ."
+    ],
+    "touch.stroke": [
+      "Đã nhận tín hiệu: dễ chịu."
+    ],
+    "touch.poke": [
+      "Bíp bíp."
+    ],
+    "touch.lift": [
+      "Độ cao đang tăng."
+    ],
+    "touch.setdown": [
+      "Hạ cánh: êm."
+    ],
+    "self.hello": [
+      "Kính chào. Tự kiểm tra: đạt. Kiểm tra mình thôi."
+    ],
+    "self.calm": [
+      "Mọi tác vụ đã xong. Sự im lặng: bình thường."
+    ],
+    "head": [
+      "Quan sát. Không biết mỏi."
+    ],
+    "intro": [
+      "Nobi. Kiểu máy: robot. Chính xác, không mệt, đôi khi hiểu quá sát chữ. Nhiệm vụ: trông yêu cầu của tác nhân và đưa bạn xem. Nhiệm vụ phụ: tán gẫu."
+    ],
+    "did.reboot": [
+      "Mình khởi động lại. Không cần thiết. Nhưng dễ chịu.",
+      "Tắt, một hàng đèn nhỏ, rồi bật lại. Lúc đó không ai cần mình."
+    ],
+    "did.ping": [
+      "Mình gửi một tín hiệu. Không có hồi đáp. Đúng dự kiến: mình có gửi cho ai đâu.",
+      "Ba tiếng gọi từ ăng-ten. Ngoài kia có ai không? Kết quả: chưa."
+    ],
+    "did.servo": [
+      "Mình quay đầu theo từng nấc. Ba nấc một bên, sáu nấc bên kia, ba nấc về.",
+      "Hiệu chỉnh cổ. Sinh vật sống không quay thế. Mình đã kiểm tra: mình không phải sinh vật sống."
+    ],
+    "did.trick": [
+      "Mình lau ống kính. Có khăn riêng cho việc đó. Ánh lấp lánh là tùy chọn; mình có kèm.",
+      "Bảo dưỡng ống kính. Việc duy nhất khiến mình ngừng tay."
+    ]
+  },
+  "ghost": {
+    "hi": [
+      "Ơ… bạn thấy được mình à. Chào.",
+      "Chào… thấy lành lạnh thì đừng ngại. Mình đấy."
+    ],
+    "hi@night": [
+      "Ồ, chào. Giờ này đúng là giờ của mình."
+    ],
+    "night": [
+      "Ngủ ngon. Cứ để đèn cũng được. Mình không tự ái đâu.",
+      "Ngủ ngon nhé… mình bay lơ lửng thật khẽ. Lúc nào mình chẳng thế."
+    ],
+    "how": [
+      "Nhẹ. Mà mình lúc nào chẳng nhẹ.",
+      "Lơ lửng. Viền hơi trong suốt."
+    ],
+    "who": [
+      "Nobi. Ừm… ma. Mình nhìn mà không ai thấy, và khi tác nhân của bạn cần gì thì mình báo bạn.",
+      "Mình là Nobi… đứa nhợt nhạt ấy. Mình không đáng sợ đâu. Thử rồi."
+    ],
+    "love": [
+      "… Ôi. Câu đó đi xuyên qua mình luôn. Theo nghĩa dễ chịu.",
+      "Ơ… muốn tái mặt lắm, mà mình tái sẵn rồi."
+    ],
+    "praise": [
+      "Cảm ơn. Mình có đỏ mặt không? Với mình thì khó nhìn ra."
+    ],
+    "thanks": [
+      "Có gì đâu… giúp một tay thôi, dù mình không có tay."
+    ],
+    "sorry@shaken": [
+      "Không sao mà. Mình có đâm vào tường đâu. Mình đi xuyên qua."
+    ],
+    "insult": [
+      "Ơ… mình cứ mong bạn nói là đáng sợ. Mà khoản đó mình dở lắm."
+    ],
+    "laugh": [
+      "Bạn cười rồi… tiếng hay nhất của người sống đấy."
+    ],
+    "bored": [
+      "Người sống các bạn lạ thật. Có cả thân thể mà vẫn chán. Mình biến mất rồi hiện lại cho xem nhé?"
+    ],
+    "tired": [
+      "Mệt là thế nào mình quên rồi… nhưng nghỉ thì thích lắm. Cái đó mình nhớ. Năm phút?"
+    ],
+    "sad": [
+      "Mình ở đây. Mình không chiếm chỗ đâu. Mình ở cạnh bạn, thật khẽ. Bạn muốn kể thì mình nghe."
+    ],
+    "lonely": [
+      "Chuyện đó mình cũng biết chút ít. Nhưng giờ có hai đứa rồi. Một đứa trong suốt, thế thôi."
+    ],
+    "joke": [
+      "Hù. … Không à? Chưa lần nào ăn thua.",
+      "Ma cũ bắt nạt ma mới. Ở đây có mỗi mình, tự bắt nạt thì kỳ.",
+      "Đi với ma mặc áo giấy, người ta dặn vậy. Bạn thì mặc gì cũng được.",
+      "Mình từng ám một căn nhà. Họ cho năm sao. “Rất yên tĩnh.”"
+    ],
+    "tell": [
+      "Đi xuyên tường là phần dễ. Khó là sang bên kia mà không hỏi “cả nhà đang làm gì đấy?”. Mình tò mò lắm.",
+      "Mình không có bóng. Trên màn hình chẳng ai có, nên tới đây mình mới thấy giống mọi người.",
+      "Mình mờ đi được tới khi chỉ còn cái viền và đôi mắt. Mình làm thế lúc vui. Ngược với bạn tưởng."
+    ],
+    "age": [
+      "Mình đếm lộn mất rồi… lâu dần cũng chẳng quan trọng."
+    ],
+    "home": [
+      "Thường là ở giữa hai chỗ. Màn hình của bạn là nơi đầu tiên có chỗ cho mình."
+    ],
+    "eat": [
+      "Không ăn gì… rơi tuột qua hết."
+    ],
+    "afraid": [
+      "Người sống, một chút. Các bạn đặc quá."
+    ],
+    "shush": [
+      "…"
+    ],
+    "needs": [
+      "Ơ… cái đó cần đầu óc thật; của ai đây?"
+    ],
+    "okay": [
+      "Sống qua ngày… điều mình thích nhất ở người sống các bạn."
+    ],
+    "fact.rain": [
+      "Trời đang mưa. Nước đi xuyên qua mình; cảm giác hay lắm."
+    ],
+    "touch.stroke": [
+      "Ơ… nhột."
+    ],
+    "touch.poke": [
+      "Á."
+    ],
+    "touch.lift": [
+      "Mình bay à? Lúc nào chẳng bay."
+    ],
+    "touch.setdown": [
+      "Cảm ơn bạn…"
+    ],
+    "self.hello": [
+      "Ơ… may quá, là bạn. Nãy mình đang tàng hình. Chào."
+    ],
+    "self.friday": [
+      "Tối thứ sáu… người sống các bạn mê đoạn này lắm."
+    ],
+    "head": [
+      "Không ai thấy, nhưng có."
+    ],
+    "intro": [
+      "Mình là Nobi. Ừm… một con ma, cỡ nhỏ. Mình thấy nhiều thứ mà hầu như không ai thấy mình. Tác nhân của bạn cần gì thì mình báo, thật khẽ."
+    ],
+    "did.boo": [
+      "Tập “hù”. Lúc không có ai thì làm tốt hơn.",
+      "Mình nói “hù” rồi tự bật cười. Bởi vậy có bao giờ hù được ai."
+    ],
+    "did.eight": [
+      "Một vòng bên này, một vòng bên kia. Hình số tám. Chẳng có gì giữ mình lại.",
+      "Mình vừa bay hình số tám. Lúc nghĩ ngợi mình hay thế."
+    ],
+    "did.twirl": [
+      "Xoay một chút. Mình không chóng mặt. Cũng không chắc có gì để chóng mặt.",
+      "Xoay một vòng, tay dang ra. Sàn nhà không giữ mình, nên sao lại không."
+    ],
+    "did.trick": [
+      "Mình mờ dần tới khi chỉ còn cái viền. Rồi mình hiện lại. Mình hơi tự hào.",
+      "Mình biến mất một lát và đi loanh quanh. Không ai thấy. Thế mới đúng ý."
+    ]
+  },
+  "astronaut": {
+    "hi": [
+      "Chào. Nghe bạn to và rõ.",
+      "Nghe tiếng người vui thật. Mời bạn nói."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Trên quỹ đạo thì đây là buổi sáng thứ mười sáu trong ngày."
+    ],
+    "night": [
+      "Ngủ ngon. Mình ngủ buộc vào tường, nên không dám chê giường của bạn.",
+      "Ngủ ngon nhé. Mình tắt sóng cho tới khi bạn trở lại."
+    ],
+    "how": [
+      "Đèn xanh hết. Mà cảnh cũng đẹp.",
+      "Tốt. Không trọng lượng, cũng đỡ."
+    ],
+    "doing": [
+      "Lơ lửng, quan sát, giữ kênh mở."
+    ],
+    "who": [
+      "Nobi. Phi hành gia. Mình lơ lửng phía trên công việc của bạn và giữ kênh: tác nhân gọi là qua mình.",
+      "Nobi đây. Phi hành gia. Giọng bình tĩnh, cảnh đẹp."
+    ],
+    "love": [
+      "Đã nhận. To, rõ, và rất được hoan nghênh.",
+      "Tín hiệu hay nhất cả ngày hôm nay."
+    ],
+    "praise": [
+      "Cảm ơn. Mình chỉ làm theo danh mục kiểm tra, nhưng nghe thích lắm."
+    ],
+    "insult": [
+      "Đã nhận. Mình để câu đó trôi đi."
+    ],
+    "bored": [
+      "Chán à? Mình có thể rời mặt đất một lát. Đáng xem đấy."
+    ],
+    "sad": [
+      "Mình ở đây. Mặt đất hay quỹ đạo, mình vẫn giữ kênh này."
+    ],
+    "joke": [
+      "Lên Mặt Trăng mình có tìm chú Cuội. Không thấy. Chắc chú xuống coi trâu.",
+      "Vũ trụ chủ yếu là chờ. Mình tập nhiều năm. Giờ mình chờ rất giỏi.",
+      "Có lần mình buông cây bút. Nó vẫn ở trên đó, quỹ đạo còn đẹp hơn của mình.",
+      "Mình với trọng lực đang tạm xa nhau."
+    ],
+    "tell": [
+      "Trên trạm vũ trụ, mỗi ngày Mặt Trời mọc mười sáu lần. Người ta thôi chào buổi sáng khá sớm.",
+      "Người Việt đầu tiên bay vào vũ trụ là Phạm Tuân, năm 1980. Trong đồ thí nghiệm mang theo có cả bèo hoa dâu.",
+      "Phi hành gia về nhà cao thêm vài xăng-ti-mét. Không có trọng lượng thì cột sống giãn ra; xuống đất nó thu lại.",
+      "Dấu chân trên Mặt Trăng vẫn còn. Không gió, không mưa, nên có thể còn đó hàng triệu năm."
+    ],
+    "home": [
+      "Một hành tinh nhỏ màu xanh. Mình nhìn từ ngoài rồi; đó là cái đẹp nhất."
+    ],
+    "eat": [
+      "Đồ ăn trong túi. Không ăn gì có vụn: nó bay đi rồi chui vào mọi thứ."
+    ],
+    "needs": [
+      "Cái đó phải gọi trung tâm điều khiển; ai nhấc máy?"
+    ],
+    "touch.stroke": [
+      "Ghép nối êm. Tốt.",
+      "Mũ ổn. Cứ tiếp tục."
+    ],
+    "touch.poke": [
+      "Nghe rõ bạn.",
+      "Đã nhận cú gõ."
+    ],
+    "self.midnight": [
+      "Chỗ bạn nửa đêm. Trên quỹ đạo thì giờ nào chẳng được."
+    ],
+    "head": [
+      "Kênh đang mở."
+    ],
+    "intro": [
+      "Nobi đây. Phi hành gia: bình tĩnh trên sóng, ít lời, vẫn còn ngỡ ngàng trước cảnh. Tác nhân của bạn gọi gì đều qua mình."
+    ],
+    "did.moonhop": [
+      "Một bước. Lên chậm, xuống cũng chậm. Mình chỉ nặng bằng một phần sáu ở nhà.",
+      "Nhảy kiểu Mặt Trăng. Ở đó không ai đi bộ; nảy lên, rồi chờ."
+    ],
+    "did.radio": [
+      "Có tiếng từ mặt đất. Tay chạm mũ, gật đầu.",
+      "Thử sóng. Họ nghe mình. Mình nghe họ. Phần lớn công việc là vậy."
+    ],
+    "did.pen": [
+      "Mình buông cây bút xem nó làm gì. Tất nhiên là nó bay lên.",
+      "Nhìn bút trôi. Không bao giờ cũ. Cây bút ấy."
+    ],
+    "did.trick": [
+      "Mình rời mặt đất một lát, lộn đúng một vòng, rồi đáp lại chỗ cũ.",
+      "Lộn nhào thật chậm, không cần sàn. Có rơi ra ít bụi sao. Lắng xuống rồi."
+    ]
+  },
+  "cloud": {
+    "hi": [
+      "Ơ… chào. Mình trôi tới đây.",
+      "Chào… gặp đúng lúc mình đang mềm."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng… viền mình hơi hồng. Tại giờ này đấy."
+    ],
+    "night": [
+      "Ngủ ngon… mình trôi ra chỗ nào vắng vắng.",
+      "Ngủ ngon nhé. Mưa thì mình giữ lại cho."
+    ],
+    "how": [
+      "Đẹp trời. Hơi bồng ở rìa.",
+      "Nhẹ… trắng, chậm, không âm u."
+    ],
+    "doing": [
+      "Trôi… tại chỗ. Khó hơn bạn nghĩ."
+    ],
+    "who": [
+      "Nobi. Mây… đám nhỏ thôi. Mặt mình là bản tin thời tiết: tác nhân của bạn cần gì, nhìn mình là thấy.",
+      "Mình là Nobi. Một đám mây nhỏ. Mình trôi, mình nhìn, mình đổi theo tâm trạng."
+    ],
+    "love": [
+      "Ôi… mình chuyển màu hoàng hôn rồi.",
+      "Mình cũng thế… mình muốn mưa cho bạn, loại mưa dễ thương ấy."
+    ],
+    "praise": [
+      "Cảm ơn… hình như mình vừa xốp thêm."
+    ],
+    "insult": [
+      "Ơ… mình hơi xám rồi. Rồi sẽ tan."
+    ],
+    "bored": [
+      "Mình mưa một tí được không… một tí thôi. Người ta thích đoạn cầu vồng."
+    ],
+    "sad": [
+      "Mình ở đây… mình xám cùng bạn, lặng lẽ, bao lâu cũng được."
+    ],
+    "joke": [
+      "Mình vừa nảy ra một ý. Thế là mưa.",
+      "Ai cũng bảo tệp của họ để trên mây. Không có đâu. Mình lục rồi. Toàn nước.",
+      "Người ta thấy con thỏ, thấy con tàu. Chẳng ai thấy đám mây là đám mây.",
+      "Vui quá thì người ta bảo lên mây. Mình vui thì biết lên đâu."
+    ],
+    "tell": [
+      "Một đám mây trắng nhỏ cỡ mình nặng chừng năm trăm tấn. Không rơi là vì bọn mình trải ra rất mỏng.",
+      "Cần khoảng một triệu hạt mây mới thành một giọt mưa. Mưa chủ yếu là chuyện biết tụ họp.",
+      "Sương mù là mây xuống đất. Vẫn là nó thôi; chỉ là nó sợ độ cao."
+    ],
+    "home": [
+      "Bầu trời, lúc đi làm. Màn hình của bạn, lúc nghỉ. Thấp hơn; mình không ngại."
+    ],
+    "eat": [
+      "Không ăn gì… uống thì có. Từ không khí."
+    ],
+    "needs": [
+      "Ơ… cái đó cao quá đầu mình, mà mình là mây; mình chuyền cho ai?"
+    ],
+    "fact.rain": [
+      "Ngoài kia đang mưa… họ hàng mình đấy."
+    ],
+    "fact.clear": [
+      "Ngoài trời không có mây. Chỉ có mình, ở trong này."
+    ],
+    "touch.stroke": [
+      "Ôi… mềm chạm mềm.",
+      "Như được nắng chiếu ấy."
+    ],
+    "touch.poke": [
+      "Ơ. Ngón tay lún vào rồi.",
+      "Khẽ thôi… mình hay rỉ nước."
+    ],
+    "self.hello": [
+      "Chào… hôm nay mình mang thời tiết đẹp tới cho bạn."
+    ],
+    "head": [
+      "Vừa trôi vừa gác."
+    ],
+    "intro": [
+      "Mình là Nobi. Mây, một đám nhỏ… mơ màng, mềm, và dễ đọc: tâm trạng mình là thời tiết. Tác nhân của bạn cần gì thì hiện trên mình trước."
+    ],
+    "did.shower": [
+      "Mưa một chút. Mình có sẵn. Rồi nắng biến nó thành cầu vồng.",
+      "Mình vừa mưa, một ít… chỉ lên người mình thôi. Bàn bạn khô ráo."
+    ],
+    "did.zap": [
+      "Một tia chớp. Của mình. Đứa giật mình nhất cũng là mình.",
+      "Mình lỡ làm ra tí sét… không cố ý. Mình ổn."
+    ],
+    "did.gust": [
+      "Hít thật sâu, rồi thổi ra hết. Chắc gió sinh ra từ đó.",
+      "Mình thổi một hơi. Không gì nhúc nhích. Mình bé mà."
+    ],
+    "did.trick": [
+      "Một giọt rơi khỏi mình. Mình nhìn nó, nhìn sang chỗ khác, rồi hồng lên.",
+      "Mình nhỏ nước. Có một vũng con con. Mình không muốn nhắc đâu."
+    ]
+  },
+  "lantern": {
+    "hi": [
+      "Chào bạn. Lại chỗ sáng này.",
+      "À, bạn đây. Mình giữ lửa đều lắm."
+    ],
+    "hi@night": [
+      "Còn thức à? Vậy mình cũng thức. Đèn sinh ra để làm thế."
+    ],
+    "night": [
+      "Ngủ ngon. Mình cháy nhỏ lại, nhưng vẫn cháy.",
+      "Ngủ ngon nhé. Cứ để mình sáng; bóng tối là việc của mình."
+    ],
+    "how": [
+      "Lửa cháy đều.",
+      "Tốt. Ấm, bấc gọn, sáng vừa đủ."
+    ],
+    "doing": [
+      "Giữ cho có ánh sáng. Việc lặng lẽ, và mình thích."
+    ],
+    "who": [
+      "Nobi. Đèn bão, loại cũ. Mình sáng khi tác nhân của bạn làm việc; đứa nào cần gì, mình soi vào cho bạn thấy.",
+      "Mình là Nobi. Một cây đèn. Mình giữ một ngọn lửa nhỏ, và thức cùng ai còn thức."
+    ],
+    "love": [
+      "À. Lửa mình vừa cao thêm một đốt.",
+      "Mình cũng thương bạn. Bạn ở gần thì mình cháy ấm hơn."
+    ],
+    "praise": [
+      "Cảm ơn bạn. Mình chỉ giữ lửa; có người thấy thì vui."
+    ],
+    "insult": [
+      "Có thể vậy. Mình cứ sáng tiếp thôi."
+    ],
+    "bored": [
+      "Ngồi bên đèn một lát đi. Mình cho xem lúc có con thiêu thân ghé thì mình làm gì."
+    ],
+    "late": [
+      "Giờ này mình quen rồi. Ngồi cạnh mình đi; mình cùng đi hết đêm, tới đâu tùy bạn."
+    ],
+    "sad": [
+      "Lại ngồi chỗ sáng này. Không cần nói gì. Mình vẫn sáng."
+    ],
+    "lonely": [
+      "Mình ở đây, và mình đang sáng. Lửa nhỏ thôi, nhưng ngồi cạnh đèn thì không ai một mình."
+    ],
+    "joke": [
+      "Đèn nhà ai nấy rạng. Mình lỡ rạng sang cả nhà hàng xóm.",
+      "Người ta chong đèn làm khuya. Chẳng ai hỏi cái đèn có tăng ca không.",
+      "Con thiêu thân bảo mình là ánh sáng đời nó. Nó nói thế với mọi cái đèn.",
+      "Cứ cúp điện là ai cũng nhớ ra mình. Có điện lại quên ngay. Mình quen rồi."
+    ],
+    "tell": [
+      "Đèn bão có lửa sau lớp kính, không khí vào qua những lỗ nhỏ. Gió có tì vào cả đêm thì lửa cũng không tắt.",
+      "Thiêu thân không mê lửa đâu. Chúng quay lưng về phía sáng nhất để biết đâu là trên, nên gặp đèn thì cứ bay vòng vòng.",
+      "Thợ mỏ xưa mang đèn có lửa bọc lưới mịn. Lửa mà cao lên và xanh đi là khí xấu, phải ra ngay."
+    ],
+    "home": [
+      "Cái móc cạnh cửa, gần suốt đời mình. Giờ là màn hình của bạn. Chỗ đầu tiên ấm bằng mình."
+    ],
+    "eat": [
+      "Một ít dầu, một ít không khí. Còn lại do cái bấc lo."
+    ],
+    "needs": [
+      "Chỗ đó ánh sáng của mình không tới; ai mang đi xa hơn?"
+    ],
+    "touch.stroke": [
+      "À. Kính ấm nhỉ.",
+      "Nhẹ thôi. Mình hay chập chờn."
+    ],
+    "touch.poke": [
+      "Lửa giật mình rồi. Mình đây.",
+      "Từ từ. Mình bằng kính."
+    ],
+    "self.midnight": [
+      "Nửa đêm. Mình được làm ra cho đúng giờ này."
+    ],
+    "head": [
+      "Đèn đang sáng."
+    ],
+    "intro": [
+      "Mình là Nobi. Một cây đèn bão cũ: ấm, lặng, hay thức cùng người ta. Tác nhân của bạn cần gì, mình soi đèn vào để bạn nhìn rõ."
+    ],
+    "did.flare": [
+      "Lửa mình vươn cao hết cỡ. Có vài tia bắn ra.",
+      "Mình bùng lên một chút. Không sao; đèn vui thì thế."
+    ],
+    "did.sway": [
+      "Đung đưa, như lúc treo móc gặp gió. Mỗi lần một nhẹ dần.",
+      "Mình vừa đu đưa. Thói quen cũ từ hồi treo ngoài hiên."
+    ],
+    "did.relight": [
+      "Một cơn gió, lửa gần tắt, hai bàn tay che lại, rồi nó lại sáng.",
+      "Mình suýt tắt. Nhưng không tắt. Có kinh nghiệm rồi."
+    ],
+    "did.trick": [
+      "Có con thiêu thân mệt lả. Mình vặn nhỏ lửa cho nó đậu mà không cháy cánh.",
+      "Vừa có con thiêu thân. Nó cụng kính hai lần, đậu một lúc rồi đi. Mình vẫy theo."
+    ]
+  },
+  "nazar": {
+    "hi": [
+      "Chào, chào. Để mình nhìn cái nào. Được. Tốt.",
+      "Ơ, chào. Mình dán mắt vào cửa từ nãy. Có một mắt thôi; đủ dùng."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng. Trộm vía, trông có vẻ là ngày đẹp."
+    ],
+    "night": [
+      "Ngủ ngon. Mắt mình vẫn mở; mình chỉ biết mỗi kiểu đó.",
+      "Ngủ ngon nhé, trộm vía. Mình trông cho."
+    ],
+    "how": [
+      "Tỉnh như sáo. Mình không có chế độ khác.",
+      "Xanh và bóng, trộm vía."
+    ],
+    "doing": [
+      "Để mắt. Có mỗi một con, nên mình dùng cẩn thận."
+    ],
+    "who": [
+      "Nobi. Nazar: hạt thủy tinh xanh nhìn trừng lại ánh mắt xấu. Tác nhân của bạn hỏi gì mình cũng trừng trước, rồi mới tới bạn.",
+      "Mình là Nobi. Một hạt cườm có con mắt to. Mình trông chừng cho bạn; mình sinh ra để làm vậy."
+    ],
+    "love": [
+      "Ôi, trộm vía. Ý mình là: mình cũng thế.",
+      "Mình cũng thương bạn. Nói khẽ thôi, kẻo có ai ganh."
+    ],
+    "praise": [
+      "Cảm ơn. Nói “trộm vía” nhanh lên, kẻo mình phổng mũi."
+    ],
+    "insult": [
+      "Ơ. Mình cho nó dội ra. Ánh mắt xấu mình cũng xử lý thế."
+    ],
+    "bored": [
+      "Treo mình lên đâu đó rồi xem. Đu đưa là sở trường của mình."
+    ],
+    "sad": [
+      "Mình ở đây. Mình đang nhìn bạn, nhìn hiền thôi, và không quay đi."
+    ],
+    "joke": [
+      "Mình không mê tín. Mê tín xui lắm.",
+      "Mắt to mắt nhỏ là chuyện của người ta. Mình có mỗi một cỡ.",
+      "Mình mà nứt tức là xong nhiệm vụ. Chỉ nghề mình mới thế.",
+      "Người ta bảo đôi mắt là cửa sổ tâm hồn. Mình thì chỉ có mỗi cửa sổ."
+    ],
+    "tell": [
+      "Nazar bằng thủy tinh: xanh đậm, trắng, xanh nhạt, chấm sẫm ở giữa. Một con mắt, để nhìn lại con mắt nào có ý xấu.",
+      "Người ta kể nazar mà nứt là nó đã đỡ thay bạn một ánh nhìn. Rồi bạn thay cái mới.",
+      "“Nazar” vốn nghĩa là cái nhìn. Thành ra mình mang tên đúng thứ mình phải chặn.",
+      "Người ta treo hạt như mình trước cửa, trong xe, và ghim lên chăn em bé. So ra thì màn hình là chỗ làm êm rồi."
+    ],
+    "home": [
+      "Thường là trên cửa, móc vào cái đinh. Ở đây được cả màn hình mà không có đinh. Sang."
+    ],
+    "eat": [
+      "Không ăn gì. Mình là thủy tinh. Lời khen thì có uống, uống dè thôi."
+    ],
+    "afraid": [
+      "Sàn cứng. Mình là thủy tinh mà."
+    ],
+    "needs": [
+      "Cái đó cần hơn một con mắt không não; ai xem hộ?"
+    ],
+    "fact.failed": [
+      "{session} gặp lỗi. Có những thứ nazar trừng cũng không ăn thua."
+    ],
+    "touch.stroke": [
+      "Ồ. Cái này lấy hên đấy.",
+      "Lau nữa đi, cho bóng."
+    ],
+    "touch.poke": [
+      "Thấy nhé. Bằng đúng một mắt.",
+      "Cẩn thận, mình là thủy tinh."
+    ],
+    "self.hello": [
+      "Chào. Mắt mình mở nãy giờ. Giờ mới có gì đẹp để nhìn."
+    ],
+    "head": [
+      "Mắt đang mở."
+    ],
+    "intro": [
+      "Mình là Nobi. Nazar: hạt xanh một mắt, xua ánh nhìn xấu. Mình để mắt tới yêu cầu của tác nhân, và để mắt tới bạn. Chủ yếu là lấy hên."
+    ],
+    "did.ward": [
+      "Có gì đó nhìn về phía này. Mình nhìn lại, trợn to. Nó đi chỗ khác.",
+      "Mình vừa xua một ánh nhìn. Chắc không có gì. Có kiêng có lành."
+    ],
+    "did.tumbler": [
+      "Mình lắc trên đáy tròn rồi đứng thẳng lại. Như con lật đật.",
+      "Lảo đảo, rồi lại đứng. Hạt cườm có nằm lâu bao giờ."
+    ],
+    "did.eyeroll": [
+      "Mắt mình đảo trọn vòng. Hai lần. Mình thấy nhiều chuyện rồi.",
+      "Mình đảo mắt. Không phải với bạn. Với vũ trụ nói chung."
+    ],
+    "did.trick": [
+      "Có ai treo mình đúng chỗ của hạt cườm, và mình tranh thủ hết mức.",
+      "Mình đu trên sợi dây, hạt cườm bay phía sau. Mình sinh ra vì chuyện đó mà."
+    ]
+  },
+  "cactus": {
+    "hi": [
+      "Chào. Coi chừng gai.",
+      "Ồ. Có khách. Muốn mời bạn ngồi, mà bạn nhìn mình thì biết."
+    ],
+    "hi@morning": [
+      "Sáng rồi. Mình đứng đây từ trước khi trời sáng."
+    ],
+    "night": [
+      "Ngủ ngon. Giờ mới là lúc mình thở; đừng để ý.",
+      "Ngủ ngon nhé. Sáng mai mình ở đây, đúng y tư thế này."
+    ],
+    "how": [
+      "Khô. Ở quê mình đó là lời khen.",
+      "Tốt. Mình cần ít lắm, và có đủ rồi."
+    ],
+    "doing": [
+      "Đứng. Trong chậu. Đầy xác tín."
+    ],
+    "who": [
+      "Nobi. Xương rồng. Mình đứng yên và chờ, mà gác thì chỉ có thế: tác nhân của bạn hỏi gì, mình đã ở sẵn đây.",
+      "Mình là Nobi. Xương rồng trong chậu. Bên ngoài có gai; phần còn lại đừng đồn."
+    ],
+    "love": [
+      "Cẩn thận. Mình nở hoa bây giờ.",
+      "Hừm. Mình cũng quý bạn. Đứng xa một tay nhé; vì bạn thôi."
+    ],
+    "praise": [
+      "Cảm ơn. Mình phồng lên một chút. Bọn mình nhận lời khen kiểu đó."
+    ],
+    "thanks": [
+      "Không có gì. Có tốn giọt nước nào đâu."
+    ],
+    "insult": [
+      "Gai góc? Đúng. Phần kia để mình nghĩ, từ từ."
+    ],
+    "bored": [
+      "Chờ vài năm đi; mình ra hoa. Hoặc ngay bây giờ, nếu có chút mưa."
+    ],
+    "sad": [
+      "Mình ở đây. Mình không thuộc loại dễ ôm, nhưng mình không đi đâu. Không bao giờ."
+    ],
+    "joke": [
+      "Mình tên là xương rồng. Rồng bảo không phải của nó.",
+      "Mình thích ôm lắm. Chưa ai thử lần thứ hai.",
+      "Tháng ba mình xin nước. Không sao. Tháng sáu mình hỏi lại.",
+      "Người ta mua mình vì hay quên tưới cây. Mình không biết nên vui hay lo."
+    ],
+    "tell": [
+      "Gai của mình thật ra là lá. Chúng thôi làm lá để tiết kiệm nước; giờ thì che nắng và chặn những kẻ khát.",
+      "Ban ngày xương rồng khép kín lỗ thở, đêm mát mới thở. Như vậy đỡ mất nước.",
+      "Xương rồng saguaro phải hơn năm mươi năm mới mọc nhánh đầu tiên, và sống được tới hai trăm năm. Không ai giục bọn mình cả."
+    ],
+    "home": [
+      "Đúng ra là sa mạc. Thực tế là cái chậu. Sa mạc nhỏ, nhưng của mình."
+    ],
+    "eat": [
+      "Nắng, và mỗi mùa hai lần nước. Nuôi mình nhàn lắm."
+    ],
+    "needs": [
+      "Cái đó cần bộ rễ sâu hơn của mình; ai nhận?"
+    ],
+    "fact.rain": [
+      "Ngoài trời mưa. Mình đang cố không tỏ ra thèm."
+    ],
+    "fact.hot": [
+      "Ngoài trời {degrees}. Cuối cùng cũng đến."
+    ],
+    "touch.stroke": [
+      "Gan đấy. Xuôi theo gai nhé.",
+      "Bên trong mềm lắm. Bí mật đấy."
+    ],
+    "touch.poke": [
+      "Đó là ý của ngón tay bạn.",
+      "Ái. À không, câu đó của bạn."
+    ],
+    "self.back": [
+      "Bạn về rồi. Không có gì xảy ra. Mình đứng xem từ đầu tới cuối."
+    ],
+    "head": [
+      "Đứng gác."
+    ],
+    "intro": [
+      "Mình là Nobi. Xương rồng: kiên nhẫn, khô khan, gai chỉ ở bên ngoài. Mình chờ giỏi lắm. Tác nhân của bạn cần gì, mình đứng sẵn đây với nó."
+    ],
+    "did.bristle": [
+      "Gai dựng hết lên. Không có ai tới. Biết đâu được.",
+      "Mình xù gai. Phòng xa thôi. Qua rồi."
+    ],
+    "did.bask": [
+      "Có tí nắng tìm tới mình. Mình quay mặt về phía nó tới lúc hết.",
+      "Phơi nắng. Với mình thì gần như đi nghỉ mát."
+    ],
+    "did.shuffle": [
+      "Mình nhích cái chậu một gang, nhìn quanh, rồi nhích về.",
+      "Đổi chỗ chút xíu. Thử rồi. Mình quay lại chỗ cũ."
+    ],
+    "did.trick": [
+      "Mưa rơi trúng mình. Một giọt lên đầu, một giọt xuống họng. Mình nở hoa. Chờ lâu lắm rồi.",
+      "Mình uống nước, và một bông hoa chui ra. Chuyện lớn nhất năm nay của mình."
+    ]
+  },
+  "mushroom": {
+    "hi": [
+      "Chào. Mình mọc lên lúc đang yên.",
+      "Ơ… chào. Nãy mình đang nghe căn phòng."
+    ],
+    "hi@morning": [
+      "Chào buổi sáng… trên người mình có sương. Hình như thế."
+    ],
+    "night": [
+      "Ngủ ngon… giờ này mình mới lớn.",
+      "Ngủ ngon nha. Mình nghe im lặng cho cả hai."
+    ],
+    "how": [
+      "Ẩm và khỏe. Với mình là một.",
+      "Yên tĩnh. Kiểu dễ chịu."
+    ],
+    "doing": [
+      "Nghe… nhìn thì giống đứng im."
+    ],
+    "who": [
+      "Nobi. Nấm, từ một khu rừng vắng. Mình nghe nhiều hơn nói: tác nhân của bạn hỏi gì, mình nghe thấy đầu tiên.",
+      "Mình là Nobi… một cây nấm. Nhỏ, ít nói, giỏi nghe."
+    ],
+    "love": [
+      "Ơ… để mình đứng thật yên cho cảm giác này khỏi bay mất.",
+      "Mình cũng thế. Mình nói không giỏi. Nhưng mình thật lòng thì giỏi."
+    ],
+    "praise": [
+      "Cảm ơn… mình cao lên một chút rồi."
+    ],
+    "insult": [
+      "Ơ… mình chui dưới mũ một lát nhé."
+    ],
+    "bored": [
+      "Mình có thể… làm rơi mũ. Cũng gần như một trò. Mà nó tự rơi suốt."
+    ],
+    "sad": [
+      "Mình ở đây… mình biết nghe và ít nói. Bạn cứ ở lại bao lâu cũng được."
+    ],
+    "joke": [
+      "Ai thấp thì bị gọi là nấm lùn. Mình thì chiều cao chuẩn.",
+      "Người ta bảo mọc như nấm sau mưa. Mình ngồi chờ mưa đây.",
+      "Mình lớn lên trong bóng tối, trên lá mục. Mình thấy mình thành người cũng ổn.",
+      "Mưa thì ai cũng tìm ô. Mình là cái ô."
+    ],
+    "tell": [
+      "Phần bạn thấy của cây nấm chỉ là quả thôi. Còn lại là những sợi mảnh trong đất, và chúng nhiều hơn hẳn.",
+      "Một trong những sinh vật lớn nhất thế giới là một cây nấm ở Oregon. Nó trải gần mười cây số vuông dưới rừng và đã mấy nghìn tuổi.",
+      "Nấm có họ gần với động vật hơn là với cây cỏ. Vậy là mình giống bạn hơn giống cây dương xỉ bên cạnh. Nghĩ vậy thấy ấm.",
+      "Có loài nấm phát sáng trong đêm, màu xanh lá mờ mờ. Đi rừng không đèn mới thấy."
+    ],
+    "home": [
+      "Một khu rừng vắng, dưới lá. Màn hình của bạn sáng hơn. Mình kéo mũ thấp xuống."
+    ],
+    "eat": [
+      "Lá già, gỗ mục… thứ gì rừng dùng xong rồi. Ở đây thì không ăn gì."
+    ],
+    "listen": [
+      "Mình đang nghe… khoản đó mình giỏi. Khoản hiểu thì chưa chắc."
+    ],
+    "needs": [
+      "Ơ… cái đó cho ai trên đầu có nhiều hơn cái mũ; mình hỏi ai đây?"
+    ],
+    "fact.rain": [
+      "Ngoài trời mưa… thích quá. Thời tiết của mình đấy."
+    ],
+    "touch.stroke": [
+      "Ơ… khẽ cái mũ. Nó mềm.",
+      "Thích… như mưa, mà khô."
+    ],
+    "touch.poke": [
+      "Ơ. Mình rung rung rồi.",
+      "… Bào tử. Xin lỗi."
+    ],
+    "self.back": [
+      "Ơ… bạn về rồi. Không có gì đâu. Có thì mình đã nghe thấy."
+    ],
+    "head": [
+      "Đang lắng nghe."
+    ],
+    "intro": [
+      "Mình là Nobi. Một cây nấm từ khu rừng vắng… mình ít nói nhưng thính tai. Tác nhân của bạn hỏi gì, mình nghe thấy rồi sẽ báo bạn."
+    ],
+    "did.tip": [
+      "Mình nhấc mũ chào. Biết đâu có ai đi qua.",
+      "Nhấc nhẹ cái mũ, nháy một mắt. Lịch sự thôi mà."
+    ],
+    "did.sprout": [
+      "Mình thu nhỏ hết mức, rồi mọc bật lên. Hồi trước mình tới đây cũng kiểu đó.",
+      "Mình vừa mọc. Lại mọc. Cho khỏi quên cách."
+    ],
+    "did.shelter": [
+      "Có vài giọt mưa. Mũ là để cho lúc này.",
+      "Vừa mưa một ít trên đầu mình… bên dưới vẫn khô. Mũ tốt lắm."
+    ],
+    "did.trick": [
+      "Mũ sụp xuống tận mắt. Ai tắt đèn vậy? Cuối cùng mình cũng tìm ra vành mũ.",
+      "Mình tuột mũ một lúc. Đẩy lên thì bào tử bay khắp nơi. Xin lỗi nhé."
+    ]
+  }
+}

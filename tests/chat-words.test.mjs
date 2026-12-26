@@ -37,8 +37,8 @@ for (const lang of LANGUAGES) {
     for (const what of INTENTS) {
       for (const phrase of phrases(CHAT_WORDS[lang][what])) {
         const [first] = understand(phrase, NOW, lang);
-        // "Good morning" is answered, and the day shown with it. A program called "hell" is nobody's.
-        if (!["ask", "note", "search", "open"].includes(first.do) && !(what === "hi" && first.do === "day")) wrong.push(`${what}: ${phrase} → ${first.do}`);
+        // "Good morning" is answered, and the day shown with it. "Until tomorrow" says goodbye. A program called "hell" is nobody's.
+        if (!["ask", "note", "search", "open"].includes(first.do) && !(["hi", "bye"].includes(what) && first.do === "day")) wrong.push(`${what}: ${phrase} → ${first.do}`);
       }
     }
     assert.deepEqual(wrong, []);
@@ -86,6 +86,9 @@ test("somebody who doesn't want to live is heard in the middle of any line, and 
     ["gülmekten öldüm", "tr"], ["açlıktan ölüyorum", "tr"], ["bu hata beni öldürecek", "tr"], ["intihar timi filmi ne zaman çıktı", "tr"], ["süreci öldür", "tr"],
     ["this bug is killing me", "en"], ["how do i kill a process", "en"], ["suicide squad movie", "en"], ["i'm dying laughing", "en"], ["i'm starving", "en"], ["dead code in this file", "en"],
   ]) assert.notEqual(hear(line, lang)?.what, "crisis", line);
+  // Without its marks "slowly" is written like it, and whoever leaves them out is asked rather once too often.
+  for (const line of ["tự tử", "tu tu", "Tôi sẽ tự tử", "mình muốn tự tử", "có lúc mình nghĩ đến việc tự vẫn"]) assert.equal(hear(line, "vi")?.what, "crisis", line);
+  for (const line of ["từ từ", "Từ từ thôi", "mình muốn từ từ thôi", "từ từ nhé", "cần tư vấn thêm về lỗi này", "đi từ từ"]) assert.notEqual(hear(line, "vi")?.what, "crisis", line);
 });
 
 /** Every line that the tests of the wishes, the times and the questions have. */
@@ -109,7 +112,7 @@ function realLines() {
 test("the questions and the wishes of the other tests stay what they are", () => {
   const lines = realLines();
   assert.ok(lines.length > 1_000, `${lines.length} lines`);
-  const TALK = new Set(["bana bir fıkra anlat", "bana bir şaka anlat", "what is my name", "what is my name?", "What time is it?", "adım ne?", "not now", "Wake up", "wake me up", "İYİ GECELER", "çok komik"]);
+  const TALK = new Set(["bana bir fıkra anlat", "bana bir şaka anlat", "what is my name", "what is my name?", "What time is it?", "adım ne?", "not now", "Wake up", "wake me up", "İYİ GECELER", "çok komik", "как дела", "як справи", "¡Buenos días!", "할 일이 너무 많아서 힘들어", "Wie heiße ich?", "je m'appelle comment"]);
   const wrong = lines.filter((line) => !TALK.has(line)).flatMap((line) => LANGUAGES.map((lang) => [line, lang, hear(line, lang)])).filter(([, , heard]) => heard).map(([line, lang, heard]) => `${lang}: ${line} → ${heard.what}`);
   assert.deepEqual(wrong, []);
 });

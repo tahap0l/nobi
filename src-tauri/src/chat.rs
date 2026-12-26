@@ -10,7 +10,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
 use crate::settings::Settings;
-use crate::{hands, hold, island, presence, quiet, sys, talk};
+use crate::{hands, hold, island, log, presence, quiet, sys, talk};
 
 /// `talk_level`: "silent", it answers and says nothing of its own accord; "little", what `nudge.rs` has; "normal", a
 /// hello in the morning and a word when it is touched as well; "chatty", more of all that.
@@ -76,17 +76,18 @@ const GONE: Duration = Duration::from_secs(5 * 60);
 const TRIES: u32 = 30;
 
 /// Two or three words beside the mascot, without a bubble to type in: it was touched, or something is so for once.
+/// Whether it says them; for one of its own moments, whether it will if there is a pause.
 #[tauri::command(async)]
-pub fn chat_thought(app: AppHandle, what: String) {
+pub fn chat_thought(app: AppHandle, what: String) -> bool {
     let touched = TOUCHES.contains(&what.as_str());
     if !touched && !MOMENTS.contains(&what.as_str()) {
-        return;
+        return false;
     }
     if touched {
-        say(&app, &what, true);
-    } else {
-        moment(&app, what);
+        return say(&app, &what, true);
     }
+    moment(&app, what);
+    true
 }
 
 fn say(app: &AppHandle, what: &str, touched: bool) -> bool {
@@ -95,13 +96,14 @@ fn say(app: &AppHandle, what: &str, touched: bool) -> bool {
     let now = presence::unix();
     let mut said = SAID.lock().unwrap_or_else(PoisonError::into_inner);
     // It is in a hand: the words come once it is let go, or they would trail behind.
-    let held = hold::has_it() && !matches!(what, "lift" | "shake");
+    let held = hold::has_it() && (hold::is_hidden() || !matches!(what, "lift" | "shake"));
     if held || !said.may(&limit, touched, now) || !is_free(&s) {
         return false;
     }
     said.of(touched).push(now);
     drop(said);
     let pool = format!("{}.{what}", if touched { "touch" } else { "self" });
+    log::line(format!("the mascot says a word: {pool}"));
     talk::say(app, "thought", &serde_json::json!({ "pool": pool }).to_string());
     true
 }

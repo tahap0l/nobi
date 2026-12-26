@@ -18,6 +18,9 @@ html, body {
   -webkit-user-select: none;
   cursor: default;
 }
+/* Nothing hangs out of it, not even what is there for a moment: GTK gives the window the height that its page once had, and
+ * one that should be lower than that stood in front of the mascot. */
+body { position: fixed; inset: 0; overflow: clip; }
 html:lang(ko) { word-break: keep-all; }
 
 button, input, textarea { font: inherit; color: inherit; }

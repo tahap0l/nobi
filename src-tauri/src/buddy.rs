@@ -239,6 +239,7 @@ pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
     win.on_window_event(move |event| match event {
         tauri::WindowEvent::Moved(_) => {
             stand::moved(&handle);
+            crate::hold::moved();
             crate::talk::follow(&handle);
         }
         // Only ever hidden, like the settings window: it is switched off in Settings.

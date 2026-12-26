@@ -1009,7 +1009,8 @@ let spokeAt = -Infinity;
 function word(what: string): void {
   if (talks || calls(islandMood) || performance.now() - spokeAt < WORDS_MS) return;
   spokeAt = performance.now();
-  window.setTimeout(() => void Bridge.chatThought(what), WORD_MS);
+  // What it kept to itself doesn't stand in the way of the next.
+  window.setTimeout(() => void Bridge.chatThought(what).then((said) => { if (said === false) spokeAt = -Infinity; }), WORD_MS);
 }
 /** When a hand last stroked or tickled it (performance.now()). */
 let strokedAt = -Infinity;
@@ -1124,9 +1125,10 @@ canvas.addEventListener("pointermove", (e) => {
     // Where in its window the mouse has hold of it. With a finger or a pen the system carries it (hold.rs).
     const grip = e.pointerType === "mouse" ? ([down.x / window.innerWidth, down.y / window.innerHeight] as const) : null;
     void Bridge.buddyLift(prefersReducedMotion(), grip).then((will) => {
-      // Up already, before Rust had begun to look. Else its wings are out from now on, and don't wait for the first word of its window's.
+      // Up already, before Rust had begun to look. Else its wings are out from now on, and don't wait for the first word of
+      // its window's: there are window managers that say where they took it only once they have let go of it.
       if (!down) isUp();
-      else if (will && holdsOn && grip && dragging) carriedAlong();
+      else if (will && grip && dragging) carriedAlong();
       if (will || !hears) return;
       hears = false;
       untilRest();

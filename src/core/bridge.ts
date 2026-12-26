@@ -919,7 +919,7 @@ export const Bridge = {
   /** "Not this again", or yes and no to the mornings. */
   nudgeSet: (reason: Nudge, on: boolean) => call<void>("nudge_set", { reason, on }),
   /** Two or three words beside the mascot, without a bubble: it was touched, or something is so for once (chat.rs). */
-  chatThought: (what: string) => call<void>("chat_thought", { what }),
+  chatThought: (what: string) => call<boolean>("chat_thought", { what }),
   /** The bubble asks what goes on; the island's page hears "chat-facts-wanted" and answers with `chatFacts`. */
   chatFactsWanted: () => call<void>("chat_facts_wanted"),
   chatFacts: (facts: string) => call<void>("chat_facts", { facts }),

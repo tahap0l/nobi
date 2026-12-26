@@ -45,7 +45,7 @@ for (const lang of files) {
     const words = wordsIn(lang);
     const rnd = dice(lang.length * 7919);
     const of = (all) => all[Math.floor(rnd() * all.length)];
-    const intents = Object.keys(words).filter((name) => typeof words[name] === "string" && !["beside", "not", "mine", "crisis", "crisisAlone", "figure"].includes(name));
+    const intents = Object.keys(words).filter((name) => typeof words[name] === "string" && !["beside", "not", "mine", "crisis", "crisisAlone", "crisisTyped", "crisisUnlike", "figure"].includes(name));
     for (let i = 0; i < 4_000; i++) {
       const theme = of(Object.keys(MASCOT_THEMES));
       const facts = { ...EMPTY };
@@ -69,7 +69,7 @@ for (const lang of files) {
         const reply = chat.answer(line, around);
         const where = `${theme}, “${line}” → ${JSON.stringify(reply.parts)}`;
         assert.ok(reply.parts.length && reply.parts.every((part) => part.trim()), where);
-        assert.doesNotMatch(reply.parts.join(" "), /[{}]|undefined|null|NaN/, where);
+        assert.doesNotMatch(reply.parts.join(" "), /[{}]|\b(?:undefined|null|NaN)\b/, where);
       }
     }
   });
