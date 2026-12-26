@@ -138,7 +138,8 @@ impl Conn {
             let devices = std::slice::from_raw_parts(all, usize::try_from(count).unwrap_or(0));
             // What the pointer is made of just now is a copy of the mouse that moved it last.
             let moved_by = devices.iter().find(|one| one._use == xinput2::XIMasterPointer).and_then(|pointer| {
-                let classes = std::slice::from_raw_parts(pointer.classes, usize::try_from(pointer.num_classes).unwrap_or(0));
+                let classes =
+                    std::slice::from_raw_parts(pointer.classes, usize::try_from(pointer.num_classes).unwrap_or(0));
                 classes.first().map(|class| (**class).sourceid)
             });
             let named = |id| devices.iter().find(|one| one.deviceid == id).map(|one| CStr::from_ptr(one.name));
