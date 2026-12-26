@@ -24,6 +24,7 @@ const SOUNDS: SoundName[] = [
   "timer",
   "reminder",
   "hoot",
+  "talk",
   "allow",
   "deny",
   "peek",

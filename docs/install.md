@@ -462,7 +462,7 @@ The buttons on **Settings → About** show these files in File Explorer.
 
 **Your own sounds.** A file in the sounds folder plays in the place of the sound it is named after:
 `finish.wav`, say. The names are `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`,
-`hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke` and `dizzy`. It takes wav, mp3, m4a,
+`hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke`, `dizzy` and `talk`. It takes wav, mp3, m4a,
 ogg and flac of 1 MB at most and plays the first ten seconds; where a file can't be played, Nobi's own sound
 does.
 

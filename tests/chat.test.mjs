@@ -70,6 +70,23 @@ test("it asks back, takes up the answer, and doesn't ask twice in a row", () => 
   assert.deepEqual([say(g, "not bad"), say(chat(0.99), "i'm fine"), g.takes("i'm fine", "en", [], 0, true)], [["okay"], ["good"], "mine"]);
 });
 
+test("a yes to a game is a game, and to a trick a trick", () => {
+  const offering = (bored) => around({ lines: { ...lines(), all: { ...lines().all, bored: [bored] } } });
+  const c = chat();
+  const first = c.answer("i'm bored", offering("Shall we play a game?"));
+  assert.deepEqual(first.offers, [{ do: "trick" }, { do: "say", line: "let's play" }]);
+  assert.deepEqual(say(c, "yes"), ["game.which"]);
+  const d = chat();
+  say(d, "i'm bored", offering("Shall I do my trick?"));
+  assert.equal(d.answer("yes", around()).does, "trick");
+  // "How are you" – "fine": it doesn't ask how they are a second time.
+  for (let i = 0; i < 200; i++) {
+    const e = new Chat({ said: [], met: "x" });
+    say(e, "how are you");
+    assert.ok(!say(e, "fine").includes("ask.how"));
+  }
+});
+
 test("told to be quiet, or sleepy, it asks nothing", () => {
   const c = chat(0.5);
   c.hush();

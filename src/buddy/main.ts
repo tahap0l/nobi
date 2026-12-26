@@ -1021,6 +1021,9 @@ let click: Settings["buddyClick"] = "talk";
 /** Its bubble (src/talk/): not there, there, or waiting for an answer in it. */
 let talks: "" | "open" | "thinks" = "";
 
+/** It is quiet round the user as its bubble opens: it talks without a sound (talk.rs). */
+let mum = false;
+
 /** Its voice, and then the sound of this page rests again. */
 function says(cue: SoundName) {
   Sound.play(cue);
@@ -1455,8 +1458,12 @@ async function main() {
   self.onSay = (kind, seconds) => {
     stir(true);
     owl.say(kind, seconds);
+    // And it murmurs along, but not to somebody who is sad.
+    if (kind !== "soft" && kind !== "think" && !away && !mum) Sound.murmur(seconds ?? 1, kind === "question" ? "up" : kind === "whisper" ? "low" : "down");
   };
+  await onEvent<boolean>("buddy-mum", (on) => { mum = on; });
   self.onHush = () => {
+    Sound.hush();
     owl.hush();
     wake();
   };

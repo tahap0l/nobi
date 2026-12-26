@@ -15,7 +15,7 @@
 // is awake for as long as an agent works.)
 
 import type { MascotTheme } from "./mascot-theme";
-import { VOICE_RATE, renderVoice, type VoiceMood } from "./voice";
+import { VOICE_RATE, babble, renderVoice, type Tune, type VoiceMood } from "./voice";
 
 export type SoundName =
   | "hoot"
@@ -34,7 +34,8 @@ export type SoundName =
   | "blip"
   | "focus"
   | "timer"
-  | "reminder";
+  | "reminder"
+  | "talk";
 
 /** A file of the user's for one cue, as `sounds.rs` reads it. */
 interface CustomSoundFile {
@@ -153,6 +154,8 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0, freq: 988, dur: 0.09, wave: "sine", gain: 0.38 },
     { at: 0.15, freq: 988, dur: 0.16, wave: "sine", gain: 0.32 },
   ],
+  // The mascot talks in the bubble. Without a voice of its own it only makes itself noticed.
+  talk: [{ at: 0, freq: 660, to: 740, dur: 0.06, wave: "sine", gain: 0.22 }],
 };
 
 /** Every cue's name: the names a file of the user's may carry. */
@@ -286,6 +289,42 @@ class SoundEngine {
     this.pitch = 1;
   }
 
+  /** The mascot says something that takes so many `seconds`: it murmurs along in its own voice. A file of the user's plays instead. */
+  murmur(seconds: number, tune: Tune): void {
+    if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has("talk")) return;
+    if (!this.speaker || this.hasCustom("talk")) return this.play("talk");
+    this.talks(this.speaker, seconds, tune);
+  }
+  /** Whatever it says is over: another line, or the user is typing. */
+  hush(): void {
+    this.talking?.stop();
+    this.talking = null;
+  }
+  private talking: AudioBufferSourceNode | null = null;
+  private sentences = 0;
+
+  private talks(theme: MascotTheme, seconds: number, tune: Tune): void {
+    const ctx = this.ensure();
+    const master = this.master;
+    if (!ctx || !master) return;
+    this.cancelIdle();
+    if (ctx.state === "suspended") void ctx.resume();
+    this.hush();
+    const samples = babble(theme, seconds, tune, this.sentences++);
+    const buffer = ctx.createBuffer(1, samples.length, VOICE_RATE);
+    buffer.getChannelData(0).set(samples);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = 1.6;
+    src.connect(gain).connect(master);
+    src.start(ctx.currentTime + 0.01);
+    src.onended = () => { if (this.talking === src) this.talking = null; };
+    this.talking = src;
+    this.ends = Math.max(this.ends, performance.now() + buffer.duration * 1000);
+    this.suspendAfter(0);
+  }
+
   /**
    * A preview button in Settings: plays regardless of mute and quiet. Like every
    * cue it suspends the context once it has finished; a later one puts that off.
@@ -309,6 +348,7 @@ class SoundEngine {
 
   /** Plays regardless of mute and quiet: play() checks those first. */
   force(name: SoundName, mood?: VoiceMood) {
+    if (name === "talk" && this.speaker && !this.hasCustom(name)) return this.talks(this.speaker, 1.1, "down");
     const ctx = this.ensure();
     const master = this.master;
     if (!ctx || !master) return;

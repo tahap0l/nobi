@@ -658,6 +658,8 @@ fn show(app: &AppHandle, wish: &Wish) {
     }
     put(app, &win, &anchor, side, size);
     let _ = app.emit_to(LABEL, "talk-open", wish);
+    // In a call, in quiet hours or in front of a film it talks without a sound.
+    let _ = app.emit_to(buddy::LABEL, "buddy-mum", crate::quiet::reason_at_once(&crate::current(app)).is_some());
     mascot(app, "open");
     if !wish.unasked() {
         crate::island::take_keys(&win);

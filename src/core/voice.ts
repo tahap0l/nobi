@@ -859,12 +859,51 @@ const LEVEL = 0.2;
 /** One call of one mascot: samples between -1 and 1 at `VOICE_RATE`. */
 export function renderVoice(theme: MascotTheme, mood: VoiceMood): Float32Array {
   const voice = VOICES[theme] ?? VOICES.owl;
-  const call = voice[mood];
+  return made(voice[mood], `${theme} ${mood}`, voice.level);
+}
+
+/** The way what it says ends: like a question, like a sentence, or under its breath. */
+export type Tune = "up" | "down" | "low";
+/** So many of its noises a second, a pause after every second or third as after a word, and no longer than that at a time. */
+const TALKS = { every: 0.118, pause: 0.075, most: 2.2, level: 0.42 } as const;
+
+/**
+ * It talks, in noises and not in words: the sound it makes when it is poked, cut short and set one after the other with
+ * the tune of a sentence. `n` tells one sentence from the next; `seconds`: as long as the words take to come.
+ */
+export function babble(theme: MascotTheme, seconds: number, tune: Tune, n: number): Float32Array {
+  const voice = VOICES[theme] ?? VOICES.owl;
+  // What belongs to its first sound: a glass has several notes at once.
+  const unit = voice.poke.filter((s) => s.at < 0.05);
+  const chance = dice(Math.imul(n + 1, 2654435761) >>> 0);
+  const call: Syllable[] = [];
+  const long = Math.min(TALKS.most, Math.max(0.3, seconds));
+  let word = 2 + Math.floor(chance() * 2);
+  for (let at = 0; at < long; ) {
+    const through = at / long;
+    // Sentences sink a little on their way; a question comes up at its end.
+    const sinks = tune === "up" ? (through > 0.72 ? 0.9 + (through - 0.72) * 1.25 : 0.98) : 1.05 - 0.16 * through;
+    const high = sinks * (0.93 + chance() * 0.14) * (tune === "low" ? 0.86 : 1);
+    const len = 0.07 + chance() * 0.045;
+    for (const s of unit) {
+      const short = Math.min(s.len, len);
+      call.push({ ...s, at: at + s.at, len: short, hz: s.hz?.map((f) => f * high), amp: (s.amp ?? 1) * (0.75 + chance() * 0.25), rise: Math.min(s.rise ?? 0.012, short * 0.25), fall: short * 0.55 });
+    }
+    at += TALKS.every * (0.9 + chance() * 0.25);
+    if (--word <= 0) {
+      word = 2 + Math.floor(chance() * 3);
+      at += TALKS.pause;
+    }
+  }
+  return made(call, `${theme} ${n}`, (voice.level ?? 1) * TALKS.level * (tune === "low" ? 0.7 : 1));
+}
+
+function made(call: Call, seed: string, level = 1): Float32Array {
   const length = Math.max(...call.map((s) => s.at + s.len));
   const out = new Float32Array(Math.ceil(length * VOICE_RATE) + BLOCK);
-  const chance = dice([...`${theme} ${mood}`].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261));
+  const chance = dice([...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261));
   for (const s of call) sing(out, s, chance);
-  const gain = (LEVEL * (voice.level ?? 1)) / Math.max(1e-6, loudness(out));
+  const gain = (LEVEL * level) / Math.max(1e-6, loudness(out));
   // A peak bends instead of breaking off.
   for (let i = 0; i < out.length; i++) out[i] = Math.tanh(out[i] * gain);
   return out;

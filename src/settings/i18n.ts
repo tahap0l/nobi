@@ -1439,6 +1439,8 @@ const M = {
   "snd.tickDesc": ["Riskli bir isteği onaylamak için basılı tutarken", "While you hold to approve a risky request"],
   "snd.poke": ["Dürtme", "Poke"],
   "snd.pokeDesc": ["Maskota tıkladığında", "You click the mascot"],
+  "snd.talk": ["Sohbet", "Small talk"],
+  "snd.talkDesc": ["Balonda sana cevap verirken kendi sesiyle mırıldanır", "It murmurs along in its own voice as it answers you in the bubble"],
   "snd.dizzy": ["Baş dönmesi", "Dizzy"],
   "snd.dizzyDesc": ["Maskotu üst üste dürtüp başını döndürdüğünde", "You poke the mascot until its head spins"],
   "toastEv.approval": ["İzin isteği", "Approval request"],

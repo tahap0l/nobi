@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { mayLookUp, question, readAnswer, readAct } = await import("../src/core/mind.ts");
+const { heardBy, mayLookUp, question, readAnswer, readAct } = await import("../src/core/mind.ts");
 
 const NOW = new Date(2026, 11, 23, 19, 5);
 
@@ -58,4 +58,31 @@ test("what doesn't fit is no button", () => {
   const many = Array.from({ length: 9 }, (_, i) => `::do {"open":"App ${i}"}`).join("\n");
   assert.equal(readAnswer(many).acts.length, 4);
   assert.equal(readAnswer('::do {"open":"A"}\n::do {"open":"A"}').acts.length, 1);
+});
+
+test("a question is put as ever, with one line more on who is asked", () => {
+  const plain = question("how do owls see at night", [], NOW, "en").split("\n");
+  const asked = question("how do owls see at night", [], NOW, "en", {}, [], { is: "an owl on night watch: calm, well read, a little dry", mood: "calm", small: false }).split("\n");
+  const more = asked.filter((line) => !plain.includes(line));
+  assert.deepEqual(plain.filter((line) => !asked.includes(line)), [], "every note stands there word for word");
+  assert.equal(more.length, 1);
+  assert.match(more[0], /^- You speak as Nobi, an owl .*exact and as short/);
+});
+
+test("small talk is asked for as that, and nobody is told anything of the user", () => {
+  const as = { is: "a cactus: patient, dry", mood: "a little tired", small: true };
+  const asked = question("what a strange day", [{ asked: "hi", answer: "Hello." }], NOW, "en", {}, [], as);
+  assert.match(asked, /small talk/);
+  assert.match(asked, /a cactus: patient, dry/);
+  assert.match(asked, /a little tired/);
+  assert.match(asked, /local emergency number/);
+  assert.doesNotMatch(asked, /::do|At most five/);
+});
+
+test("what the mascot answered itself goes along with no question, but to this computer", () => {
+  const small = { asked: "i'm so tired of my boss", answer: "Sit for five.", own: false, strange: false, stays: "here", by: "", small: true };
+  const before = [{ asked: "what is a monad", answer: "…", stays: "", by: "openai" }, small];
+  assert.ok(!heardBy("", before, "openai").includes(small));
+  assert.ok(!heardBy("https://my.server", before).includes(small));
+  assert.ok(heardBy("here", before).includes(small));
 });

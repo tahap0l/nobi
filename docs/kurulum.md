@@ -467,7 +467,7 @@ ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope use
 
 **Kendi seslerin.** Sesler klasöründeki bir dosya, adını taşıdığı sesin yerine çalar: örneğin `finish.wav`.
 Adlar: `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`, `hoot`, `allow`, `deny`, `peek`,
-`open`, `close`, `blip`, `tick`, `poke` ve `dizzy`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
+`open`, `close`, `blip`, `tick`, `poke`, `dizzy` ve `talk`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
 saniyesi çalar; çalınamayan bir dosyanın yerine Nobi'nin kendi sesi çalar.
 
 ## 11. Sorun giderme

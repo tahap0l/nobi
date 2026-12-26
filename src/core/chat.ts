@@ -295,6 +295,8 @@ const THROWS = ["rock", "paper", "scissors"] as const;
 
 type Expects =
   | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "yes" | "more" }
+  /** Its trick or a game, whichever it has spoken of. */
+  | { of: "pastime"; game: boolean }
   | { of: "number"; is: number };
 
 /** How long ago each line was said, over the days: a list of numbers, the last one last (`Kept`). */
@@ -352,7 +354,7 @@ export class Chat {
     const digits = /^\s*\d{1,2}\s*[.!]?\s*$/.test(line);
     switch (expects.of) {
       case "number": return digits;
-      case "coin": case "rps": case "game": case "trick": case "yes": return false;
+      case "coin": case "rps": case "game": case "trick": case "pastime": case "yes": return false;
       case "more": return !isForTheHead(line, lang);
       case "how": case "day": return !!howIs(line, lang);
       // Whatever they are at: it is wished well. Somebody who can think has more to say to it.
@@ -422,6 +424,8 @@ export class Chat {
         if (word === "tired" || word === "sad" || word === "ill" || word === "bored") return this.to(word, a, a.at.getTime());
         // "Fine, and you?" to "hello, how are you?": then it says how it is, and leaves it at that.
         if (is.asks && this.last !== "how") return this.reply(["how"], a, { gesture: "tell" });
+        // How it is has been said: whatever it asks next is about something else.
+        this.last = null;
         return this.reply([is.how], a, is.how === "bad" ? { gesture: "soft", expects: { of: "more" } } : { goesOn: is.how === "good" });
       }
       case "what":
@@ -431,7 +435,8 @@ export class Chat {
         if (word === "thanks") return this.reply(["thanks"], a, { felt: "thanks", gesture: "soft" });
         if (!word && isForTheHead(raw, a.lang)) return null;
         return this.reply([LOW.has(word as Intent) ? "sad" : "more"], a, { gesture: "soft", again: true, keep: false, expects: { of: "more" } });
-      case "trick":
+      case "trick": case "pastime":
+        if ((word === "yes" || word === "ok") && expects.of === "pastime" && expects.game) return this.to("play", a, a.at.getTime());
         if (word === "yes" || word === "ok") return this.reply(["wellyes"], a, { gesture: "yes", does: "trick" });
         return word === "no" ? this.reply(["wellno"], a) : null;
       case "yes":
@@ -479,7 +484,11 @@ export class Chat {
       case "ill": return this.reply([what], a, { ...base, felt: "talk" });
       case "tired":
         return this.reply(facts.longMs ? [what, "fact.long"] : [what], a, { ...base, felt: "talk", offers: [{ do: "timer", minutes: 5 }] });
-      case "bored": return this.reply([what], a, { ...base, offers: isLow ? [] : [{ do: "trick" }], expects: { of: "trick" } });
+      case "bored": {
+        const reply = this.reply([what], a, { ...base, offers: isLow ? [] : [{ do: "trick" }, ...this.once("play", a)] });
+        this.expects = isLow ? null : { of: "pastime", game: this.namesGame(reply.parts.join(" "), a) };
+        return reply;
+      }
       case "hi": case "wishes": case "back": {
         const day = `${a.at.getFullYear()}-${a.at.getMonth()}-${a.at.getDate()}`;
         const first = this.met !== day;
@@ -528,7 +537,13 @@ export class Chat {
     const words = wordsIn(a.lang) ?? wordsIn("en")!;
     return (["coin", "rps", "number", "dice"] as const).map((what) => ({ do: "say", line: words[what].split("|")[0] }));
   }
-  private once = (what: "coin" | "dice" | "rps" | "number", a: Around): Offer[] => [{ do: "say", line: (wordsIn(a.lang) ?? wordsIn("en")!)[what].split("|")[0] }];
+  /** Whether it has spoken of a game: a yes means that then. */
+  private namesGame(said: string, a: Around): boolean {
+    const words = wordsIn(a.lang);
+    const line = wordsOf(said, a.lang);
+    return !!words && (["play", "coin", "dice", "rps", "number"] as const).some((what) => words[what].split("|").some((phrase) => around(line, wordsOf(phrase, a.lang))));
+  }
+  private once = (what: "play" | "coin" | "dice" | "rps" | "number", a: Around): Offer[] => [{ do: "say", line: (wordsIn(a.lang) ?? wordsIn("en")!)[what].split("|")[0] }];
 
   private game(what: "coin" | "rps" | "number", a: Around): Reply {
     const picks = (words: readonly Word[]): Offer[] => words.map((word) => ({ do: "say", line: a.lines.words[word], as: word }));
