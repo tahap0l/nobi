@@ -53,6 +53,7 @@ mod native {
 
     use super::{opens, Entry};
     use crate::let_go::{self, Button};
+    use crate::x11::Conn;
 
     thread_local! {
         /// The menu on the screen: gone as soon as nobody holds it.
@@ -75,15 +76,25 @@ mod native {
 
     /// A Wayland session: a menu of an X11 program's hears of the pointer and the keys while they are at one of those, and
     /// of nothing else. A click beside it and Escape are for somebody else, so it would stand there until something in
-    /// it was chosen. It goes by itself instead, once the pointer has left it.
+    /// it was chosen. It goes by itself instead, once the pointer has left it. Where nobody says that it has, it goes
+    /// once the pointer has been still on it for long.
     fn goes_by_itself(menu: &gtk::Menu, pointer: &gdk::Device) {
-        let (menu, pointer) = (menu.downgrade(), pointer.clone());
+        let (menu, pointer, x11) = (menu.downgrade(), pointer.clone(), Conn::open());
         let (mut came, mut last) = (false, Instant::now());
+        let (mut seen, mut moved) = ((0, 0), last);
         glib::timeout_add_local(Duration::from_millis(100), move || {
             let Some(menu) = menu.upgrade().filter(|_| super::is_open()) else { return glib::ControlFlow::Break };
-            if is_on(&menu, pointer.window_at_position().0.as_ref()) {
+            let (window, x, y) = pointer.window_at_position();
+            let is_there = is_on(&menu, window.as_ref());
+            if is_there {
                 (came, last) = (true, Instant::now());
-            } else if last.elapsed() > if came { LEFT } else { COMES } {
+            }
+            if (x, y) != seen {
+                (seen, moved) = ((x, y), Instant::now());
+            }
+            let left = last.elapsed() > if came { LEFT } else { COMES };
+            let lost = is_there && moved.elapsed() > COMES && x11.as_ref().is_some_and(Conn::loses_pointer);
+            if left || lost {
                 menu.popdown();
                 return glib::ControlFlow::Break;
             }
@@ -192,7 +203,7 @@ mod native {
             Err(err) => return log::line(format!("a menu: {err}")),
         };
         let window = window.clone();
-        outside(move || {
+        crate::busy::outside(move || {
             // Windows gives a menu's window the foreground; the one that had it gets it back.
             #[cfg(windows)]
             let before = crate::island::foreground();
@@ -208,60 +219,5 @@ mod native {
                 crate::island::give_back(before, hwnd.0 as isize);
             }
         });
-    }
-
-    /// Runs `what` on this thread, the main one, once it is out of whatever it
-    /// is in now: called by the message loop itself.
-    #[cfg(windows)]
-    fn outside(what: impl FnOnce() + 'static) {
-        use std::cell::RefCell;
-
-        use windows::Win32::Foundation::HWND;
-        use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
-
-        thread_local! {
-            static NEXT: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
-        }
-
-        unsafe extern "system" fn now(_: HWND, _: u32, timer: usize, _: u32) {
-            // SAFETY: a timer of this thread's, without a window, as it was made below.
-            let _ = unsafe { KillTimer(None, timer) };
-            if let Some(what) = NEXT.with(|next| next.borrow_mut().take()) {
-                what();
-            }
-        }
-
-        NEXT.with(|next| next.replace(Some(Box::new(what))));
-        // SAFETY: `now` has the shape of a TIMERPROC and touches this thread's own data only.
-        unsafe { SetTimer(None, 0, 1, Some(now)) };
-    }
-
-    #[cfg(target_os = "macos")]
-    fn outside(what: impl FnOnce() + 'static) {
-        use std::cell::Cell;
-        use std::ffi::c_void;
-
-        #[link(name = "CoreFoundation", kind = "framework")]
-        extern "C" {
-            static kCFRunLoopDefaultMode: *const c_void;
-            fn CFRunLoopGetMain() -> *mut c_void;
-            fn CFRunLoopPerformBlock(run_loop: *mut c_void, mode: *const c_void, block: *const c_void);
-            fn CFRunLoopWakeUp(run_loop: *mut c_void);
-        }
-
-        let what = Cell::new(Some(what));
-        let block = block2::RcBlock::new(move || {
-            if let Some(what) = what.take() {
-                what();
-            }
-        });
-        let raw: *const block2::Block<dyn Fn()> = &*block;
-        // SAFETY: the main run loop lives as long as the program, and keeps a
-        // copy of the block; it calls it on the main thread, where this is.
-        unsafe {
-            let main = CFRunLoopGetMain();
-            CFRunLoopPerformBlock(main, kCFRunLoopDefaultMode, raw.cast());
-            CFRunLoopWakeUp(main);
-        }
     }
 }

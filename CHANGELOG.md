@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: a file that is dragged off the shelf no longer keeps everything waiting.** The open island stood in the
+  way until the file was let go of, and a request that came meanwhile showed only then. `Esc` calls such a drag off
+  whichever program has the keyboard; it could be ignored, and the file landed where the mouse was.
+- **Ubuntu in a virtual machine: the open island folds once the mouse has left it, and so does a menu go.** After an
+  update of Ubuntu nobody says any more that such a mouse has left, and both stayed.
+- **macOS: a program on the shelf goes by its name.** It was called “Calculator.a…”, with its ending broken in two.
+
 ## [4.6.7] - 2026-12-26
 
 4.6.6 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.

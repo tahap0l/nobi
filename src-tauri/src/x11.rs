@@ -16,7 +16,7 @@
 // libX11, libXi and libXfixes are loaded at run time (x11-dl), so a desktop
 // without them simply goes without these features instead of failing to start.
 
-use std::ffi::CString;
+use std::ffi::{CStr, CString};
 use std::os::raw::{c_int, c_uchar, c_uint, c_ulong};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -117,6 +117,35 @@ impl Conn {
             }
         }
         any
+    }
+
+    /// XWayland, and a mouse that says where it is instead of how far it has gone: a virtual machine's, a remote
+    /// desktop's. The X server overlooks there that it has left our windows for another program's, or for the desktop,
+    /// and for all it knows the pointer stands where it was last seen.
+    pub fn loses_pointer(&self) -> bool {
+        let Some(xi) = xinput() else { return false };
+        let (mut major, mut minor, mut count) = (2, 2, 0);
+        // SAFETY: the list is Xlib's own, `count` long, with as many classes and a name to each as it says, and is
+        // given back once it has been read.
+        unsafe {
+            if (xi.XIQueryVersion)(self.dpy, &mut major, &mut minor) != xlib::Success as c_int {
+                return false;
+            }
+            let all = (xi.XIQueryDevice)(self.dpy, xinput2::XIAllDevices, &mut count);
+            if all.is_null() {
+                return false;
+            }
+            let devices = std::slice::from_raw_parts(all, usize::try_from(count).unwrap_or(0));
+            // What the pointer is made of just now is a copy of the mouse that moved it last.
+            let moved_by = devices.iter().find(|one| one._use == xinput2::XIMasterPointer).and_then(|pointer| {
+                let classes = std::slice::from_raw_parts(pointer.classes, usize::try_from(pointer.num_classes).unwrap_or(0));
+                classes.first().map(|class| (**class).sourceid)
+            });
+            let named = |id| devices.iter().find(|one| one.deviceid == id).map(|one| CStr::from_ptr(one.name));
+            let lost = moved_by.and_then(named).is_some_and(|name| name.to_bytes().starts_with(b"xwayland-pointer:"));
+            (xi.XIFreeDeviceInfo)(all);
+            lost
+        }
     }
 
     /// Whether Ctrl is held.

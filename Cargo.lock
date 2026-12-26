@@ -2619,6 +2619,7 @@ dependencies = [
  "webkit2gtk",
  "webview2-com",
  "windows",
+ "windows-core",
  "x11-dl",
  "x11rb",
 ]
