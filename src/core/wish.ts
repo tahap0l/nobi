@@ -502,7 +502,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     const bare = (rest: string | null) => rest === "" || (rest != null && readWhen(rest, now, lang)?.text === "");
     const about = day.map(({ phrase, alone }) => ({ alone, rest: besides(left, phrase, lang), whole: besides(folded, phrase, lang) }))
       .filter(({ alone, rest, whole }) => (alone ? rest === "" || bare(whole) : rest != null));
-    // "Plan my day" is for the agent, and the notes go along with it (`aboutTheDay` in src/talk/).
+    // "Plan my day" is for the agent, and the notes go along with it (`dayAlong` in src/talk/main.ts).
     if (about.length) return about.some(({ alone, rest }) => alone || (few(rest) && isBare(rest, lang))) ? [{ do: "day", date }] : [ask, { do: "day", date }];
   }
 

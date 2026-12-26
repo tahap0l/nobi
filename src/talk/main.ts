@@ -23,7 +23,7 @@ import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
 import { isSameDisplay, type Look, type Part } from "../core/look";
-import { heardBy, isStrange, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
+import { heardBy, isStrange, makerOf, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
@@ -115,6 +115,10 @@ root.append(bubble);
 /** How the line for a talk is opened; the pictures have a pretend one. */
 let opens = connect;
 /** Talking with it out loud; null where the web view can't. */
+/** Whose service the voice is. */
+const LIVE_MAKER = "openai";
+/** Those the user has let read what others were asked before; until it is forgotten. */
+let tellsOn: ReadonlySet<string> = new Set();
 const live = canTalk() ? talking({
   turn: () => turn(""),
   draw: (what) => drawn(() => {
@@ -130,11 +134,11 @@ const live = canTalk() ? talking({
     if (!on && open) box.focus();
   },
   there: () => open && !quiet,
-  before: () => heardBy("", turns),
+  before: () => heardBy("", turns, LIVE_MAKER, tellsOn),
   over: (said) => {
     const among = turns;
     // Where nobody can look for what stays here, none of it is told on.
-    vault.held(said).then((said) => among.push(...said), () => {});
+    vault.held(said).then((said) => among.push(...said.map((turn) => ({ ...turn, by: LIVE_MAKER }))), () => {});
   },
   doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled(), vault }),
 }, (tells) => opens(tells)) : null;
@@ -165,9 +169,9 @@ type Whom = Pick<Answerer, "who" | "stays">;
 /**
  * The question that is being answered. `goes`: as it goes out, without what stays here; empty until it is on its way.
  * `who`: by somebody else than usual. `stays`: where it does (`Answerer.stays`). `among`: the talk it belongs to.
- * `came`: as much of the answer as is there.
+ * `by`: whose service it is, and `kept`: so much of what others were asked it wasn't told. `came`: as much of the answer as is there.
  */
-let asking: { id: string; turn: HTMLElement; asked: string; goes: string; errand: Errand | null; who?: Whom; stays: string; among: Turn[]; about: object | null; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
+let asking: { id: string; turn: HTMLElement; asked: string; goes: string; errand: Errand | null; who?: Whom; stays: string; by: string; kept: number; among: Turn[]; about: object | null; enclosed: Enclosed | null; own: boolean; strange: boolean; came: string } | null = null;
 /** What was said. Forgotten, it is another list: an answer that is still coming belongs to the one before. */
 let turns: Turn[] = [];
 
@@ -299,6 +303,21 @@ function takesRing(): boolean {
  */
 interface Put { el?: HTMLElement; errand?: Errand | null; who?: Whom; about?: object | null }
 
+/** What of the agenda goes along with a question about it: of the day it names, or of those to come. */
+function dayAlong(asked: string): Along {
+  const wish = understand(asked, new Date(), getLang()).find((w) => w.do === "day");
+  if (!wish) return {};
+  const date = wish.do === "day" ? wish.date : null;
+  return { day: dayForMind(new Date(), date), calendars: calendarsForMind(new Date(), date) };
+}
+
+/** "3 notes · 2 events": what of the user's own leaves with the question, beside it. */
+function alongText({ day, calendars }: Along): string {
+  const lines = (text?: string) => (text ? text.split("\n").length : 0);
+  const [notes, events] = [lines(day), lines(calendars)];
+  return [notes ? k("k.ask.notes", { n: notes }) : "", events ? k("k.ask.events", { n: events }) : ""].filter(Boolean).join(" · ");
+}
+
 function ask(asked: string, { el, errand = null, who, about = gift.about }: Put = {}): void {
   if (about && about !== gift.about) return anew(asked, errand, el);
   if (!el) {
@@ -318,10 +337,15 @@ function ask(asked: string, { el, errand = null, who, about = gift.about }: Put 
   // The user's notes, and what their calendars have, go along only with a question about them, and what he gave
   // for as long as it lies there.
   const enclosed = about && gift.enclosed(errand);
-  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {});
+  const along: Along = enclosed?.along ?? dayAlong(asked);
   const stays = (who ?? mind)?.stays ?? "";
-  const before = heardBy(stays, turns);
-  asking = { id, turn: el, asked, goes: "", errand, who, stays, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), came: "" };
+  const by = makerOf((who ?? mind)?.who);
+  const before = heardBy(stays, turns, by, tellsOn);
+  const goesAlong = stays === "here" ? "" : alongText(along);
+  if (goesAlong && !el.querySelector(".about")) el.firstElementChild?.append(h("span", { class: "about", text: goesAlong }));
+  // What others were asked before stays with them, until the user says otherwise.
+  const kept = heardBy(stays, turns).length - before.length;
+  asking = { id, turn: el, asked, goes: "", errand, who, stays, by, kept, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), came: "" };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
@@ -375,11 +399,9 @@ function pickWho(): void {
   toEnd();
 }
 
-const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
-
 function heard(news: MindNews): void {
   if (!asking || news.id !== asking.id) return;
-  const { turn: el, asked, goes: sent, errand, who, stays: at, among, about, enclosed, own, strange, came } = asking;
+  const { turn: el, asked, goes: sent, errand, who, stays: at, by, kept: untold, among, about, enclosed, own, strange, came } = asking;
   // What stayed on this computer is back in the answer, and only there: what is told on later goes without it.
   const heardText = vault.restore(news.text) + (enclosed?.rest ?? "");
   const words = (text: string) => (enclosed?.writes ? say(text) : planView(text));
@@ -400,7 +422,7 @@ function heard(news: MindNews): void {
     if (news.state === "done") {
       const { text } = readAnswer(heardText, false, strange);
       const acts = withKept(readAnswer(news.text, false, strange).acts, (text) => vault.restore(text));
-      among.push({ asked: sent, answer: news.text, own, strange, stays: at });
+      among.push({ asked: sent, answer: news.text, own, strange, stays: at, by });
       if (enclosed?.writes) gift.finished(text);
       const pages = strange ? null : sourcesRow(news.sources);
       const read = enclosed?.point ? readSteps(heardText) : null;
@@ -421,7 +443,16 @@ function heard(news: MindNews): void {
         });
         root.classList.add("steps");
         answers.replaceChildren(steps.el, h("div", { class: "acts" }, ...acts.map(actButton)));
-      } else answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      } else {
+        const name = (who?.who === mind?.who || !who ? mind : null)?.name ?? "";
+        const tellsAll = untold && name && !enclosed ? button(k("k.ask.before", { name }), () => {
+          tellsOn = new Set([...tellsOn, by]);
+          among.pop();
+          answers.remove();
+          ask(asked, { el, errand, who, about });
+        }) : null;
+        answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text), tellsAll));
+      }
     } else if (news.state === "stopped") {
       answers.replaceChildren(...kept, say(k("k.ask.stopped"), "answer dim"));
     } else {
@@ -813,6 +844,7 @@ function forget(): void {
   waitNoMore();
   log.replaceChildren();
   turns = [];
+  tellsOn = new Set();
   gift.away();
   vault.empty();
 }

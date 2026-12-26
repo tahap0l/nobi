@@ -310,6 +310,53 @@ const TRIALS = [
       await p.do("says('done', 'Yes.')");
     }
   }],
+  ["what one service was asked another one hears of only at a press", async (p, wants) => {
+    await p.ask("my first question");
+    await p.asked(1);
+    await p.do("says('done', 'Yes.')");
+    await p.do("mind('claude')");
+    await sleep(100);
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(!second.text.includes("my first question"), "it does", second.text);
+    await p.do("says('done', 'About what?')");
+    await p.do("press('Let claude read what came before')");
+    const [, , third] = await p.asked(3);
+    wants(third.text.includes("my first question") && third.text.includes("and what now"), "it still doesn't", third.text);
+    await p.do("says('done', 'Now I know.')");
+    await p.do("mind('gemini')");
+    await sleep(100);
+    await p.ask("and you");
+    const last = (await p.asked(4)).at(-1);
+    wants(!last.text.includes("my first question") && !last.text.includes("and what now"), "a yes to one is none to another", last.text);
+  }],
+  ["…and the same service by another way still does", async (p, wants) => {
+    await p.ask("my first question");
+    await p.asked(1);
+    await p.do("says('done', 'Yes.')");
+    await p.do("mind('codex')");
+    await sleep(100);
+    await p.ask("and what now");
+    const [, second] = await p.asked(2);
+    wants(second.text.includes("my first question"), "it doesn't", second.text);
+  }],
+  ["what of the agenda goes along stands beside the question, and only of the day it asks about", async (p, wants) => {
+    await p.do("note('n1', 'dentist', 0, null)");
+    await p.do("note('n2', 'bake a cake', 0, null)");
+    await p.do("note('n3', 'call the lawyer', 3, null)");
+    await p.ask("plan my day today");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("dentist") && first.text.includes("bake a cake"), "today's notes don't go along", first.text);
+    wants(!first.text.includes("lawyer"), "another day's do", first.text);
+    const words = await p.do("words()");
+    wants(words.includes("with 2 of your notes"), "nothing says so", words);
+    await p.do("says('done', 'The dentist.')");
+    await p.do("mind('ollama')");
+    await sleep(100);
+    await p.ask("plan my day tomorrow");
+    await sleep(200);
+    wants(!(await p.do("words()")).split("plan my day tomorrow").pop().includes("of your notes"), "on this computer nothing leaves");
+  }],
   ["another account doesn't hear what was still being answered either", async (p, wants) => {
     await p.ask("my first secret");
     await p.asked(1);

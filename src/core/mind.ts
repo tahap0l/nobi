@@ -31,6 +31,15 @@ export interface Turn {
   strange?: boolean;
   /** Where it stays, by whom it was put to (`Answerer.stays`). Nothing: it may be told on. */
   stays?: string;
+  /** Whose service has heard it (`makerOf`). */
+  by?: string;
+}
+
+/** Whose service one of them is: ChatGPT, Codex and a key of OpenAI's all go to the same place. "" for nobody. */
+export function makerOf(mind: string | undefined): string {
+  if (mind === "chatgpt" || mind === "codex") return "openai";
+  if (mind === "claude") return "anthropic";
+  return mind === "gemini" ? "google" : mind ?? "";
 }
 
 /** What goes along with a question because the user put it there. */
@@ -63,10 +72,11 @@ export const mayLookUp = (before: readonly Turn[], along: Along): boolean =>
 /**
  * What was said before, as far as whoever is asked now may hear of it: what stays on the user's own computer goes to
  * nobody on the internet, and what a server of theirs was asked goes to no other. What is told to this computer leaves
- * for nowhere. `stays`: that one's (`Answerer.stays`).
+ * for nowhere. `stays`: that one's (`Answerer.stays`). `maker`: whose service it is; what another one was asked it hears
+ * only where the user has said so (`told`).
  */
-export const heardBy = (stays: string, before: readonly Turn[]): Turn[] =>
-  before.filter((turn) => !turn.stays || turn.stays === stays || stays === "here");
+export const heardBy = (stays: string, before: readonly Turn[], maker = "", told: ReadonlySet<string> = new Set()): Turn[] =>
+  before.filter((turn) => stays === "here" || ((!turn.stays || turn.stays === stays) && (!maker || !turn.by || turn.by === maker || told.has(maker))));
 
 const isGiven = (along: Along) => along.copied != null || !!along.attached;
 

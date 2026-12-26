@@ -319,19 +319,20 @@ const MOST_TOLD = 40;
 const toldAt = (date: string, time: string | null) =>
   `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(date))} ${date}${time ? ` ${time}` : ""}`;
 
-/** The notes of today and the days to come, as a question carries them. */
-export function dayForMind(now = new Date()): string {
+/** The notes of today and the days to come, as a question carries them. `day`: it asks about that one, and about no other. */
+export function dayForMind(now = new Date(), day: string | null = null): string {
   const today = dayKey(now);
   return Agenda.all()
-    .filter((i) => i.date >= today && !i.done)
+    .filter((i) => (day ? i.date === day : i.date >= today) && !i.done)
     .slice(0, MOST_TOLD)
     .map((i) => `${toldAt(i.date, i.time)}: ${i.text}${i.repeat ? ` (${ruleName(i.repeat)})` : ""}`)
     .join("\n");
 }
 
-/** What the calendars have from now on, for the next two weeks. Apart from the notes: others wrote it. */
-export function calendarsForMind(now = new Date()): string {
-  const [at, last] = [momentOf(now), `${addDays(dayKey(now), 14)} 00:00`];
+/** What the calendars have from now on, for the next two weeks or on `day` alone. Apart from the notes: others wrote it. */
+export function calendarsForMind(now = new Date(), day: string | null = null): string {
+  const at = day && day !== dayKey(now) ? `${day} 00:00` : momentOf(now);
+  const last = `${day ? addDays(day, 1) : addDays(dayKey(now), 14)} 00:00`;
   return Events.all()
     .filter((e) => e.end > at && e.start < last)
     .slice(0, MOST_TOLD)

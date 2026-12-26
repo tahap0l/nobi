@@ -107,6 +107,11 @@ const tr = {
   "k.ask.thinks": "Düşünüyorum…",
   "k.ask.searches": "Web'e bakıyorum…",
   "k.ask.stopped": "Durdum.",
+  "k.ask.before": "Öncekileri {name} de okusun",
+  "k.ask.notes": "{n} notunla",
+  "k.ask.notes#one": "Bir notunla",
+  "k.ask.events": "{n} etkinliğinle",
+  "k.ask.events#one": "Bir etkinliğinle",
   "k.act.failed": "Bunu yapamadım.",
 
   // What it says by itself (src-tauri/src/nudge.rs).
@@ -342,6 +347,11 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.ask.thinks": "Thinking…",
   "k.ask.searches": "Looking on the web…",
   "k.ask.stopped": "Stopped.",
+  "k.ask.before": "Let {name} read what came before",
+  "k.ask.notes": "with {n} of your notes",
+  "k.ask.notes#one": "with one of your notes",
+  "k.ask.events": "with {n} of your events",
+  "k.ask.events#one": "with one of your events",
   "k.act.failed": "I couldn't do that.",
 
   "k.nudge.morning": "Good morning, {name}",
