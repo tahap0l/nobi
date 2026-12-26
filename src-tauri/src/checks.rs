@@ -460,7 +460,8 @@ fn last_lines(text: &str) -> String {
     };
     let lines: Vec<&str> = plain.lines().map(str::trim_end).collect();
     let end = lines.iter().rposition(|line| !line.is_empty()).map_or(0, |last| last + 1);
-    let shown = lines[end.saturating_sub(LINES)..end].iter().map(|line| line.chars().take(WIDE).collect::<String>());
+    let shown = lines[end.saturating_sub(LINES)..end].iter().skip_while(|line| line.is_empty());
+    let shown = shown.map(|line| line.chars().take(WIDE).collect::<String>());
     crate::redact::redact(&shown.collect::<Vec<_>>().join("\n"))
 }
 

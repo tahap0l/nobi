@@ -2,13 +2,15 @@
 // (snap.rs), its commands are weighed as they go by, and while its page is open somebody looks now and then whether what
 // was found still holds. What it all means is result.ts's to say.
 
-import { IslandBridge, type Anchor } from "../core/bridge";
+import { Bridge, IslandBridge, type Anchor } from "../core/bridge";
 import { newProof, noteCall, type Counts, type Ran, type TurnResult } from "../core/result";
 import { State, type Session } from "../core/state";
 
 /** Between two looks at a page that is open; where a look takes long, so many times that. */
 const LOOK_MS = 8_000;
-const LAZY = 25;
+const LAZY = 12;
+/** The pointer comes to it: whoever is about to read it gets what is so now. */
+const FRESH_MS = 1_200;
 
 /** Agents whose word a failed command has. Of any other that is known once it has told of one. */
 const TELLS = new Set(["", "Gemini", "Copilot"]);
@@ -116,11 +118,18 @@ export function lookAtResult(s: Session): void {
   void lookAgain(s);
 }
 
+/** Somebody comes to read it. */
+export function lookAtOnce(s: Session): void {
+  const r = s.result;
+  if (r && hasResult(s) && performance.now() - (looks.get(r)?.at ?? 0) > FRESH_MS) void lookAgain(s);
+}
+
 /** Whether a check's button is on the screen: only then a press may stand behind one. Asked anew with every change. */
 let waits = false;
 export function checksWait(): void {
   const s = State.mode === "expanded" && State.view === "session" && !State.paused ? State.session(State.detailId ?? "") : undefined;
-  const on = !!s && hasResult(s) && !!s.result!.checks?.checks.length && !s.result!.running;
+  // While one runs, too: the press that has started it may still be on its way to be looked at.
+  const on = !!s && hasResult(s) && !!s.result!.checks?.checks.length;
   if (on === waits) return;
   waits = on;
   void IslandBridge.checksWait(on);
@@ -141,6 +150,7 @@ export async function runChecks(s: Session, anchor: Anchor): Promise<string | nu
     for (const one of ran) State.step(s, `${mark(one)} ${one.line}`);
   } catch (err) {
     why = String(err).replace(/^Error:\s*/, "");
+    void Bridge.log(`the checks didn't start: ${why}`);
   }
   r.running = null;
   State.notify();

@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 
 const { fire } = await import("./fake-dom.mjs");
 globalThis.HTMLElement ??= class {};
-const { IslandBridge } = await import("../src/core/bridge.ts");
+const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 const { State } = await import("../src/core/state.ts");
 const { verdictOf } = await import("../src/core/result.ts");
 const { setLang } = await import("../src/i18n/core.ts");
@@ -14,6 +14,7 @@ const { callOver, checksWait, lookAgain, turnBegins, turnEnds } = await import("
 const { buildResultCard, countsText } = await import("../src/ui/result-card.ts");
 
 await setLang("en");
+Bridge.log = async () => {};
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 const file = (name, over = {}) => ({ file: name, created: false, gone: false, added: 3, removed: 1, binary: false, diff: "@@ -1 +1 @@\n-a\n+b", cut: false, back: true, ...over });
 const turned = (over = {}) => ({ root: "/w", files: [file("src/a.ts")], more: 0, print: "A", why: null, shared: false, large: 0, missed: 0, ...over });
@@ -252,9 +253,7 @@ test("the click guard listens only while a check's button is there", () => {
   assert.deepEqual(told(), [true]);
   s.result = { ...card, running: { id: "1", line: "npm test", at: 1 } };
   checksWait();
-  s.result = card;
-  checksWait();
-  assert.deepEqual(told(), [true, false, true], "not while one runs");
+  assert.deepEqual(told(), [true], "the press that started it still has to be looked at");
   State.view = "overview";
   checksWait();
   assert.deepEqual(told().at(-1), false);

@@ -4,7 +4,7 @@
 import { IslandBridge, type Anchor } from "../core/bridge";
 import { foldersOf, isFresh, isOwnFresh, ownOf, verdictOf, type Counts, type Ran, type TurnFile, type TurnResult, type Verdict } from "../core/result";
 import type { Session } from "../core/state";
-import { addCheck, giveBack, hasResult, lookAtResult, removeCheck, runChecks, stopChecks } from "../island/results";
+import { addCheck, giveBack, hasResult, lookAtOnce, lookAtResult, removeCheck, runChecks, stopChecks } from "../island/results";
 import { fmtNum } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
@@ -171,6 +171,7 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
     detailsBtn.setAttribute("aria-expanded", String(!details.hidden));
     again();
   });
+  el.addEventListener("pointerenter", () => session && lookAtOnce(session));
   why.addEventListener("click", () => {
     says = !says;
     again();
@@ -330,7 +331,11 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
     why.classList.toggle("has-output", !!failed);
     why.title = failed ? t("res.output") : reason;
     output.hidden = !failed || !(says || (verdict === "failed" && isFresh(r, failed)));
-    if (!output.hidden) output.replaceChildren(revealed(failed!.said));
+    if (!output.hidden) {
+      output.replaceChildren(revealed(failed!.said));
+      // What went wrong stands at the end.
+      output.scrollTop = output.scrollHeight;
+    }
     paintChooser(r);
     paintNotes(r);
     paintFiles(s, r);
