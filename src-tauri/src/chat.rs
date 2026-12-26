@@ -157,7 +157,8 @@ pub fn tick(app: &AppHandle) {
     let t = sys::local_time();
     let date = format!("{:04}-{:02}-{:02}", t.year, t.month, t.day);
     let mut hours = HOURS.lock().unwrap_or_else(PoisonError::into_inner);
-    let what = hours.look(t.year * 10_000 + t.month * 100 + t.day, t.hour * 60 + t.minute, crate::agenda::weekday(&date));
+    let what =
+        hours.look(t.year * 10_000 + t.month * 100 + t.day, t.hour * 60 + t.minute, crate::agenda::weekday(&date));
     drop(hours);
     if let Some(what) = what {
         moment(app, what.into());

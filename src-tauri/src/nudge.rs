@@ -358,7 +358,10 @@ fn wait_for_a_moment(app: &AppHandle) {
 fn look_for_a_moment(app: &AppHandle) {
     let s = crate::current(app);
     // A system that doesn't say is taken at its word: nobody types.
-    let now = Now { chatty: s.talk_level == "chatty", ..Now::here(hands::idle().unwrap_or(Duration::from_secs(PAUSE as u64))) };
+    let now = Now {
+        chatty: s.talk_level == "chatty",
+        ..Now::here(hands::idle().unwrap_or(Duration::from_secs(PAUSE as u64)))
+    };
     // Whether somebody is in a call takes a moment to find out: asked last, and only in a pause.
     let busy = !(PAUSE..=GONE).contains(&now.idle)
         || !presence::is_out()
@@ -447,7 +450,14 @@ mod tests {
     /// On the day `d` at hh:mm, `idle` seconds after the last input.
     fn at(d: u32, h: i64, m: i64, idle: i64) -> Now {
         let minute = (h * 60 + m) as u32;
-        Now { at: i64::from(d) * DAY + h * 3600 + m * 60, day: 20_261_200 + d, minute, idle, busy: false, chatty: false }
+        Now {
+            at: i64::from(d) * DAY + h * 3600 + m * 60,
+            day: 20_261_200 + d,
+            minute,
+            idle,
+            busy: false,
+            chatty: false,
+        }
     }
 
     /// Seen last in the evening of the 10th.

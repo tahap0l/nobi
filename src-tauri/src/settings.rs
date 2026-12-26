@@ -1075,7 +1075,8 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
         (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
     }
     // Who has switched off whatever it says by itself doesn't want it to begin with something else.
-    if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits {
+    if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits
+    {
         settings.talk_level = "little".into();
     }
     if file.contains_key("promptProvider") {

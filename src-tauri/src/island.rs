@@ -977,6 +977,9 @@ pub fn take_keys(win: &WebviewWindow) {
 /// Gives the keyboard back to the window that had it before the bubble, if it is still the bubble's. Whether that had it.
 pub fn return_keys(win: &WebviewWindow) -> bool {
     let had = TALK_TYPES.swap(false, Ordering::Relaxed);
+    // Hidden it is what gives it back there (`hide_bubble`).
+    #[cfg(target_os = "macos")]
+    let _ = win;
     #[cfg(windows)]
     win::give_back(BEFORE_TALK.swap(0, Ordering::Relaxed) as isize, win.hwnd().map(|h| h.0 as isize).unwrap_or(0));
     #[cfg(target_os = "linux")]
