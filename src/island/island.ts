@@ -6,6 +6,7 @@ import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood, type 
 import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
+import { mascot } from "../baykus/temper-link";
 import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
@@ -142,6 +143,10 @@ const WORDS_FIRST_MS = 50;
 export class Island {
   readonly fsm = new IslandStateMachine();
   readonly owl = new OwlEngine();
+  /** How the mascot is over minutes: the same for this one, the one on the desktop and the one that speaks. */
+  private readonly self = mascot();
+  /** When a minute of the agents' work last wore on it. */
+  private workedAt = 0;
   private readonly wardrobe = new Wardrobe((outfit, yarn) => {
     this.owl.setOutfit(outfit, yarn);
     this.ensureRunning();
@@ -356,6 +361,13 @@ export class Island {
     this.wireInput();
     this.owl.overhang = OWL_OVERHANG;
     this.owl.onDizzy = () => Sound.play("dizzy");
+    // Somebody lives with this one: it minds what goes on, and what it says in its bubble it says with its hands here.
+    this.owl.aware = true;
+    this.owl.temper = this.self.temper;
+    this.self.onSay = (kind, seconds) => {
+      if (State.mode === "expanded" && this.owl.say(kind, seconds)) this.ensureRunning();
+    };
+    this.self.onHush = () => this.owl.hush();
     this.greeting.onComplete = () => {
       if (!this.firstRequest()) this.fsm.greetComplete();
     };
@@ -517,6 +529,7 @@ export class Island {
 
   /** A one-shot reaction, played by the island's mascot and the desktop one alike. */
   react(emote: OwlEmote) {
+    if (emote === "approve" || emote === "deny") this.self.feel(emote === "approve" ? "approved" : "denied");
     this.owl.triggerEmote(emote);
     this.tellTwin(emote);
     this.ensureRunning();
@@ -2573,9 +2586,18 @@ export class Island {
     if (State.mode === "expanded" && this.isOwlHit(x, y)) {
       if (!this.onMascot) this.owl.blink();
       this.onMascot = true;
+      const across = clamp((x - (this.islandRect().x + this.owlX.value)) / (this.owlSize.value / 2), -1, 1);
       if (this.stroke.move(x, this.owlSize.value, performance.now(), this.lastMood)) {
-        this.owl.triggerEmote("love");
-        Sound.play("hoot");
+        // A finger that tickles is laughed at; a hand that strokes pleases it.
+        this.owl.touch(this.stroke.quick ? "tickle" : "stroke", across);
+        if (!this.stroke.quick) {
+          this.owl.triggerEmote("love");
+          Sound.play("hoot");
+        }
+        this.ensureRunning();
+      } else if (performance.now() - this.stroke.turnedAt < 400 && this.owl.touchedLately) {
+        this.owl.touch(this.stroke.quick ? "tickle" : "stroke", across, 0);
+        this.ensureRunning();
       }
     } else if (this.onMascot) {
       this.onMascot = false;
@@ -2764,7 +2786,13 @@ export class Island {
       this.owl.setMusic(State.newSong || (State.mode === "expanded" && this.withCards && State.music));
       if (State.newSong && this.nodsTo !== State.media.since) {
         this.nodsTo = State.media.since;
+        this.self.feel("song");
         this.tellTwin("dance");
+      }
+      // A minute of the agents' work wears on it a little.
+      if ((mood === "working" || mood === "thinking") && nowMs - this.workedAt > 60_000) {
+        this.workedAt = nowMs;
+        this.self.feel("work");
       }
     }
 
@@ -3105,6 +3133,9 @@ export class Island {
     if (mood !== this.lastMood) {
       this.lastMood = mood;
       this.owl.setMood(mood);
+      // What the day does to it.
+      if (mood === "finished") this.self.feel("done");
+      else if (mood === "error" || mood === "danger") this.self.feel(mood);
     }
     const doing = this.doing(mood);
     if (doing !== this.lastDoing) {
