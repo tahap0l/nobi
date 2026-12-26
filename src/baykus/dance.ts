@@ -103,6 +103,7 @@ function danceOf(theme: MascotTheme): Trick {
   const swing = (beat: number) => Math.sin(Math.PI * beat);
 
   return {
+    name: "dance",
     dur,
     look(to, sec) {
       const f = figures(sec);

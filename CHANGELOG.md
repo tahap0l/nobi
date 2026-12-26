@@ -7,8 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-What an agent says it has done, and what has come of it: a card that tells the two apart. And the mascot understands what
-a line takes back, calls off or can't mean.
+What an agent says it has done, and what has come of it: a card that tells the two apart. One task can go to several agents,
+or on to another one, within bounds you set. And the mascots move twice as much, and understand what a line takes back,
+calls off or can't mean.
 
 ### Added
 
@@ -22,6 +23,30 @@ a line takes back, calls off or can't mean.
     press. A result holds for the content it ran on: when a file is changed it is out of date, and when the change is
     taken back it holds again. The agent's own test run stands beside it and never counts as yours.
   - Two work trees of a project that couldn't be merged are told of, with the files, before anybody tries.
+- **Hand a task over to another agent.** What was asked, what it changed, which tests ran and what failed goes to the
+  one you choose, as text you see first, into the same folder or a work tree of its own.
+- **One task for several agents.** Each works in a work tree of its own, from the same commit; side by side stand the
+  tests, the files, the lines, the new packages, the time and, where the agent says so, the cost. What an agent doesn't
+  say is left open and never taken for nothing. The one you like comes into your project with a press, and out again
+  with another: no commit, no push, no merge.
+- **Notes on a project**, a page of your own for each: how it is built, what was decided, what not to touch. They go
+  along with a message only when you say so, exactly as they stand there. What looks like a key is masked before it is
+  written down. Saved to a file, deleted or switched off in Settings.
+- **Bounds for a task.** Folders it keeps to, files it leaves alone, a question before the network or before a command,
+  and a time. Whatever crosses one is asked about, whoever would have let it through; what a script changed outside of
+  them stands on the card of the result. They only ever add a question: a rule that denies still denies, and HIGH and
+  CRITICAL take what they always took.
+- **“That's not what I meant.”** Under what the mascot has done by itself with a line it read wrongly: it takes that back,
+  shows how else the line can be meant, and does that instead. The line is noted on your computer, without names,
+  addresses, numbers or keys, for whoever wants to teach it; in Settings you save the list to a file or delete it. It is
+  never sent anywhere.
+- **What you use Nobi for:** minimal, personal or developer. The setup asks, and General has it. It sets what you see of
+  Nobi, and Settings begin with the pages that belong to it; the others are one press away. Nothing that guards you
+  changes with it, and whoever chooses nothing keeps everything as it was.
+- **Who can do what:** a table of all the agents on the page Agents, with what Nobi can do for each and the version it was
+  tried with.
+- **Files with settings come along into a work tree for this once, or always in this project.** Until now a press meant always.
+- **What goes along with a question stands beside it**: how many of your notes and events the service gets with it.
 - **The mascot takes a note or a timer off when you say so.** `cancel tomorrow's 3 o'clock meeting`, `yarın 3'teki
   toplantıyı iptal et`, `5 dk sayacı iptal et`, `stop the tea timer`: it looks in your notes and your timers and shows
   what fits the day, the hour, the length and the words, each with a button of its own. Nothing is deleted or stopped
@@ -32,7 +57,24 @@ a line takes back, calls off or can't mean.
   hatırlat`. Until now only the Day card could set that.
 - **Quiet for as long as you say:** `don't disturb me for 10 minutes`, `1 saat sessiz ol`, a day at most. It was
   always an hour.
+- **The mascots have more of a life of their own.** Between two tricks each of them does small things every few
+  seconds: it looks round, shifts its weight, scratches, yawns, hops, and three things that only its kind does (a cat
+  washes its face, a robot runs a self-test, a ghost says boo). Never the same thing twice in a row, its own things
+  first, and by the hour: late at night it yawns rather than hops and takes its time.
+- **On the desktop it sets out more often and in more ways**: at a walk, at a run, in hops, on tiptoe, or down under
+  its window's edge for a look about. Its feet go as fast as its window, softly off and softly to a stop; it leans
+  back before the first step and on past the last, its tail comes after, and it has a shadow where it stands.
+- **It naps instead of sleeping for good.** After its two calm minutes it still falls asleep and draws nothing; a few
+  minutes later it looks whether somebody is there (the mouse has moved, nobody types, no quiet hour, call or film),
+  and if so it yawns, stretches and is up for under a minute. After a long spell of the agents' work it stretches, and
+  an ear turns to a mouse that begins to move beside it.
 
+### Changed
+
+- At *Normal* a trick comes after 30 seconds of rest at least (45 before), at *Lively* after 12 (16). *Calm*, *Only
+  when needed*, less movement, typing, a quiet hour and a call keep it as still as they did.
+- **What you asked one AI service stays with it.** Changed to another one, the conversation begins anew; a button says so
+  and takes the earlier questions along when you want that.
 ### Fixed
 
 - **Settings say “All is well” only once somebody looked.** The whole way from an agent to the island is tried as the
@@ -75,6 +117,10 @@ a line takes back, calls off or can't mean.
 - **`5'e 10 kala ara` is at ten to five.** It was a note for five o'clock called “10 kala ara”.
 - “Eine halbe Stunde” and “una mezz'ora” are half an hour, “yarın sabahki”, “pazartesi günkü” and “4 Ocak'taki” the
   day and the time they name.
+- The eagle's middle crest feather no longer flips from side to side after it has turned its head.
+- On the desktop the tails of the fox, the Van cat and the dragon are no longer cut off at the edge of the mascot's
+  window when they wag.
+- Called to another place on foot, the mascot takes steps on the way.
 
 ## [4.6.8] - 2026-12-26
 

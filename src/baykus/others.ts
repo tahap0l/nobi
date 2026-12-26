@@ -145,6 +145,7 @@ export const dragon: Character = {
   signs: { bang: [51, -45], question: [-46, -49], z: [40, -42], drop: [42, -37], voice: [39, -38], badge: -61 },
   wears: { cap: { dye: 1 }, flower: { x: 30, y: -36 } },
   hasTail: true,
+  tailOut: 0.15,
   fluff: 0.35,
   tail(s, C) {
     const { ctx } = s;
@@ -407,8 +408,9 @@ export const chameleon: Character = {
     const own = s.live * (1 - s.approval) * (1 - s.danger) * (1 - s.asleep);
     // Dizzy, they roll round, each its own way.
     const roll = s.still ? side * 0.8 : s.t * 9 * side;
-    const gx = Math.max(-1, Math.min(1, s.gazeX + own * 0.9 * Math.sin(s.t * 0.7 + side * 1.9))) * (1 - s.dizzy) + Math.cos(roll) * s.dizzy;
-    const gy = Math.max(-1, Math.min(1, s.gazeY + own * 0.7 * Math.sin(s.t * 0.9 + side * 2.6))) * (1 - s.dizzy) + Math.sin(roll) * s.dizzy;
+    // Asked to, each goes its own way on purpose (`Stage.apart`).
+    const gx = Math.max(-1, Math.min(1, s.gazeX + side * s.apart + own * 0.9 * Math.sin(s.t * 0.7 + side * 1.9))) * (1 - s.dizzy) + Math.cos(roll) * s.dizzy;
+    const gy = Math.max(-1, Math.min(1, s.gazeY + side * 0.8 * s.apart + own * 0.7 * Math.sin(s.t * 0.9 + side * 2.6))) * (1 - s.dizzy) + Math.sin(roll) * s.dizzy;
     const [x, y] = [gx * r * 0.62, -gy * r * 0.62];
     const closed = Math.max(1 - open, 0);
     ctx.save();

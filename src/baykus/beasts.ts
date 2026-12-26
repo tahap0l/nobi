@@ -145,6 +145,7 @@ export const fox: Character = {
   signs: { z: [47, -44], drop: [46, -25] },
   limbsInFront: true,
   hasTail: true,
+  tailOut: 0.12,
   tail: (s, C) => brush(s, C, 14, 40, FOX_TAIL, FOX_TAIL_TIP, C.light),
   torso(s, C) {
     s.fill(FOX_BIB, C.belly);
@@ -387,6 +388,7 @@ export const vancat: Character = {
   hasTail: true,
   neck: 0.34,
   blush: 0.35,
+  tailOut: 0.06,
   tail(s, C) {
     const { ctx } = s;
     ctx.save();

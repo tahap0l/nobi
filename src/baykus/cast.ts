@@ -135,6 +135,11 @@ export interface Character {
   /** A tail that shows, so an idle flick of it is worth playing. */
   hasTail?: boolean;
   /**
+   * Its tail stands far out to its right. In a room hardly wider than itself (`OwlEngine.narrow`: the window of
+   * the mascot on the desktop) it swings out no further than this (rad), and nothing it does pushes it out.
+   */
+  tailOut?: number;
+  /**
    * Something of it that moves by itself faster than breath does: hundredths of its
    * width a second, as it is now where that depends on something. Light that comes
    * and goes counts for as much as makes its steps too small to see.

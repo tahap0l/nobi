@@ -216,8 +216,9 @@ export class Stage {
   footUp = 6;
   bob = 0;
   sway = 0;
-  /** From one foot to the other it is in the air, and its feet with it. */
+  /** From one foot to the other it is in the air, and its feet with it; in hops both feet leave the ground at once. */
   leaps = false;
+  together = false;
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;
@@ -228,6 +229,8 @@ export class Stage {
   /** The right hand brought up to its face, 0–1, and how much of it has faded away (tricks). */
   touch = 0;
   gone = 0;
+  /** Each eye looks its own way, so far from where both look, −1..1: for whoever has eyes that can. */
+  apart = 0;
   iris = (_side: number): string => "#000000";
   /** How strongly each of these moods shows. */
   danger = 0;
@@ -247,11 +250,12 @@ export class Stage {
   /** The head against the body: lower (+), and rolled (rad). */
   headDy = 0;
   roll = 0;
-  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there; how far it is stretched, and turned head over heels (rad). */
+  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there; how far it is stretched, turned head over heels and leant about its feet (rad). */
   lift = 0;
   aside = 0;
   tall = 1;
   spin = 0;
+  lean = 0;
   /** Hearts for eyes, and eyes that swim. */
   love = 0;
   dizzy = 0;
@@ -347,7 +351,7 @@ export class Stage {
   /** Draws a foot that stands at `x`, wherever its step has it; `draw` has it at 0. A `stiff` one is put down flat (0..1). */
   foot(x: number, draw: () => void, stiff = 0): void {
     const { ctx } = this;
-    const { x: dx, y: dy, turn } = this.footfall(x, x < 0 ? 0.5 : 0);
+    const { x: dx, y: dy, turn } = this.footfall(x, x < 0 && !this.together ? 0.5 : 0);
     ctx.save();
     ctx.translate(x + dx, dy);
     if (turn !== 0) {
