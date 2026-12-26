@@ -408,7 +408,6 @@
       "Non rispondo mai a una richiesta al posto tuo. Te la mostro, e la risposta è sempre tua.",
       "Quando i tuoi agenti lavorano da due ore senza una pausa, sbadiglio. È l'unico commento che mi concedo.",
       "Quello che ci diciamo non me lo tengo. Chiudi questo fumetto per qualche minuto e la chiacchierata sparisce, per te e per me.",
-      "Nessuna delle mie battute è tradotta. In ogni lingua che parlo le hanno scritte da capo.",
       "Ogni mascotte atterra a modo suo, quando la lanciano. Qualcuno ci ha pensato, una per una.",
       "Le mie frasi vengono scelte qui, sul tuo computer. Non si chiede niente a nessuno."
     ],
@@ -1073,7 +1072,7 @@
       "Prego. Mi è costato solo fatica."
     ],
     "sorry": [
-      "Nessuna ammaccatura. Sono di quelli duri.",
+      "Nessuna ammaccatura. Ci vuole ben altro.",
       "È passata. Non ci rimugino.",
       "Sono cose che accadono."
     ],
@@ -1095,7 +1094,7 @@
     "tired": [
       "Allora fermati. Il lavoro non si offende.",
       "Riposa. Io sarò esattamente qui.",
-      "Cinque minuti. L'unico che li conta sono io, e non ne ho voglia."
+      "Cinque minuti. Li conto solo io, e non ne ho voglia."
     ],
     "sad": [
       "Sono qui. Parlo poco, ma non me ne vado.",
@@ -1140,12 +1139,12 @@
     "touch.poke": [
       "Notato.",
       "Sono qui. È evidente.",
-      "Sono ancora solido."
+      "Sono ancora in piedi."
     ],
     "touch.lift": [
       "Su. E sia.",
       "Quota imprevista.",
-      "Stavo comodo. Lo sto ancora."
+      "Stavo bene. Sto ancora bene."
     ],
     "touch.setdown": [
       "Adeguato.",

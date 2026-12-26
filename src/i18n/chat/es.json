@@ -408,7 +408,6 @@
       "Nunca contesto a una solicitud por ti. Te la enseño, y la respuesta es siempre tuya.",
       "Cuando tus agentes llevan dos horas sin parar, bostezo. Es el único comentario que me permito.",
       "Lo que hablamos no me lo quedo. Cierra este bocadillo unos minutos y la charla se borra, para ti y para mí.",
-      "Ninguno de mis chistes está traducido. En cada idioma que hablo me los escribieron de nuevo.",
       "Cada mascota cae a su manera cuando la lanzan. Alguien se sentó a pensarlo, una por una.",
       "Mis frases se eligen aquí mismo, en tu ordenador. No le preguntan a nadie."
     ],
@@ -1095,7 +1094,7 @@
     "tired": [
       "Pues para. El trabajo no se va a ofender.",
       "Descansa. Yo estaré exactamente aquí.",
-      "Cinco minutos. El único que los cuenta soy yo, y me da pereza."
+      "Cinco minutos. Nadie los cuenta más que yo, y me da pereza."
     ],
     "sad": [
       "Aquí estoy. Hablo poco, pero tampoco me voy.",
@@ -1140,7 +1139,7 @@
     "touch.poke": [
       "Percibido.",
       "Aquí estoy. Es evidente.",
-      "Sigo siendo sólido."
+      "Sigo en pie."
     ],
     "touch.lift": [
       "Arriba. Sea.",
@@ -1831,7 +1830,7 @@
     ],
     "sorry": [
       "Ah, eso. Ya ni me acuerdo.",
-      "Nada, nada. ¿Ves? Como nuevo.",
+      "Nada, nada. ¿Ves? Ni un rasguño.",
       "Lo olvidé antes de que acabaras de pedir perdón."
     ],
     "insult": [
@@ -1855,7 +1854,7 @@
       "Estírate un poco. Yo no me muevo."
     ],
     "sad": [
-      "Oh. Estoy aquí. Por una vez me quedo quieto, y me quedo.",
+      "Oh. Estoy aquí. Por una vez no me muevo, y me quedo.",
       "Lo siento. Nada de cháchara; solo estoy contigo."
     ],
     "more": [
