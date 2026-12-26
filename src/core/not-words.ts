@@ -96,7 +96,8 @@ export const NOT_WORDS: Record<Lang, NotWords> = {
   ja: {
     things: "タイマー|アラーム|リマインダー|リマインド|目覚まし|目覚し|カウントダウン|メモ|通知",
     set: "しないで|しなくていい|しなくて大丈夫|かけないで|かけなくていい|掛けないで|つけないで|つけなくていい|始めないで|作らないで|入れないで|鳴らさないで|鳴らさなくていい|いらない|いりません|要らない|要りません|不要|必要ない|するな",
-    tell: "リマインドしないで|リマインドしなくて|リマインドするな|思い出させないで|知らせないで|知らせなくて|教えないで|教えなくて|起こさないで|起こさなくて|起こすな|通知しないで|メモしないで",
+    // Nobody says "me" there: what one does to somebody else stands by its verb.
+    tell: "リマインドしないで|リマインドしなくて|リマインドするな|思い出させないで|知らせないで|知らせなくて|教えないで|教えなくて|起こさないで|起こさなくて|起こすな|通知しないで|メモしないで|邪魔しないで|邪魔するな|話しかけないで|連絡しないで|電話しないで",
     off: "#止めて|#止める|#止め|#停止|#ストップ|#消して|#消す|#キャンセル|#取り消|#取消|#削除|#解除|#中止|#終了|#オフ|#やめて|#切って|#外して|#なし|#無し",
     nothing: "何もしないで|何もするな|なにもしないで|何もしなくていい", forget: "忘れないで|忘れないでください|忘れずに|忘れず|忘れるな",
   },
@@ -165,4 +166,32 @@ export const NOT_WORDS: Record<Lang, NotWords> = {
     off: "取消…#|停止…#|停掉…#|暫停…#|關掉…#|關閉…#|關了…#|刪除…#|刪掉…#|清除…#|結束…#|終止…#|忽略…#|#取消|#停止|#停掉|#停了|#暫停|#關掉|#關閉|#關了|#刪除|#刪掉|不要#|不需要#|無#",
     nothing: "什麼都不要做|什麼都別做|什麼也不要做|什麼也別做|什麼都不做|什麼也不做|別做任何事|不要做任何事", forget: "別忘|別忘了|別忘記|不要忘|不要忘了|不要忘記|勿忘|記得",
   },
+};
+
+/**
+ * Not to be done to me: "don't call *me*", "*beni* arama", "ruf *mich* nicht an". Whoever says so talks to the one who
+ * reads it, and wants no reminder of it; "don't call Sam at 5" is one for oneself. In small letters without their
+ * marks, on the line without its time; "don't let me forget" asks for something, and is none of these. Japanese says
+ * no "me" there: what one does to somebody else stands by its verb, among `tell`.
+ */
+export const NOT_ME: Partial<Record<Lang, RegExp>> = {
+  // "Don't let me forget" and "don't make me late" ask for something.
+  en: /(?:^|[^\p{L}])(?:don't|do not|dont|never|stop|quit)\s+(?!let\s|make\s|help\s)(?:\p{L}+\s+){1,2}?(?:me|us)(?!\p{L})|(?:^|[^\p{L}])(?:do not disturb|leave me alone|leave me be)(?!\p{L})/u,
+  // "Beni arama", "aramayın beni"; "beni 5'te ara" asks for a call.
+  tr: /(?:^|[^\p{L}])beni\s+(?:[^\s,]+\s+){0,3}\p{L}{2,}m[ae](?:yin|sana)?$|(?:^|[^\p{L}])\p{L}{2,}m[ae](?:yin|sana)?\s+beni$/u,
+  // "Ruf mich nicht an"; "erinnere mich, nicht zu rauchen" is a reminder.
+  de: /(?:^|[^\p{L}])(?:mich|mir)\s+(?:[^\s,]+\s+){0,3}nicht(?!\s+zu\s)(?:\s+\p{L}+)?$|(?:^|[^\p{L}])nicht\s+(?:mehr\s+)?storen(?!\p{L})/u,
+  es: /(?:^|[^\p{L}])(?:no|nunca|jamas)\s+(?:me|nos)\s+(?!olvid|dej|hag)\p{L}+|(?:^|[^\p{L}])no molestar(?!\p{L})/u,
+  fr: /(?:^|[^\p{L}])(?:ne\s+)?(?:me\s+|m')(?!laisse|fais)\p{L}+\s+(?:pas|plus)(?!\p{L})|(?:^|[^\p{L}])ne pas deranger(?!\p{L})/u,
+  id: /(?:^|[^\p{L}])(?:jangan|tidak usah|tak usah|nggak usah|gak usah|ga usah)\s+(?!lupa|biarkan|sampai)(?:\p{L}+\s+){1,2}?(?:aku|saya|gue|gw)(?!\p{L})|(?:^|[^\p{L}])jangan ganggu(?!\p{L})/u,
+  it: /(?:^|[^\p{L}])non\s+(?:mi\s+(?!dimentic|lasci|far)\p{L}+|(?!dimentic|lasci)\p{L}+[aei]rmi|disturbare)(?!\p{L})/u,
+  ko: /(?:^|\s)(?:나를|날|나한테|나에게|저를|절|저한테|저에게)\s+(?:\S+\s+){0,3}\S*지\s*(?:마|말)\S*$|방해하지\s*(?:마|말)/u,
+  nl: /(?:^|[^\p{L}])\p{L}+\s+(?:me|mij)\s+(?:[^\s,]+\s+){0,3}niet(?!\s+te\s)(?:\s+\p{L}+)?$|(?:^|[^\p{L}])niet\s+storen(?!\p{L})/u,
+  pl: /(?:^|[^\p{L}])nie\s+(?!zapom|pozw|daj)\p{L}+\s+(?:do\s+)?(?:mi|mnie)(?!\p{L})|(?:^|[^\p{L}])(?:mi|mnie)\s+nie\s+(?!zapom)\p{L}+|(?:^|[^\p{L}])nie przeszkadzac(?!\p{L})/u,
+  "pt-BR": /(?:^|[^\p{L}])(?:nao|nunca)\s+(?:me|nos)\s+(?!esque|deix|fac)\p{L}+|(?:^|[^\p{L}])nao perturbe(?!\p{L})/u,
+  ru: /(?:^|[^\p{L}])не\s+(?!забу|забы|дай|давай)\p{L}+\s+(?:меня|мне)(?!\p{L})|(?:^|[^\p{L}])(?:меня|мне)\s+не\s+(?!забу|забы)\p{L}+|(?:^|[^\p{L}])не беспокоить(?!\p{L})/u,
+  uk: /(?:^|[^\p{L}])не\s+(?!забу|дай|давай)\p{L}+\s+(?:мене|мені)(?!\p{L})|(?:^|[^\p{L}])(?:мене|мені)\s+не\s+(?!забу)\p{L}+|(?:^|[^\p{L}])не турбувати(?!\p{L})/u,
+  vi: /(?:^|[^\p{L}])(?:đừng|chớ|dung|cho)\s+(?!quên|quen|để\s|de\s)(?:\p{L}+\s+){1,3}?(?:tôi|mình|toi|minh)(?!\p{L})|(?:^|[^\p{L}])(?:đừng|dung) (?:làm phiền|lam phien)(?!\p{L})/u,
+  "zh-Hans": /(?:别|不要|不用|请勿|甭)(?!忘|让)[^，,。\s]{1,4}我(?![们的])|(?:别|不要|请勿)打扰/u,
+  "zh-Hant": /(?:別|不要|不用|請勿|甭)(?!忘|讓)[^，,。\s]{1,4}我(?![們的])|(?:別|不要|請勿)打擾/u,
 };

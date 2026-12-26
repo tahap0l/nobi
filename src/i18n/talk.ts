@@ -58,6 +58,15 @@ const tr = {
   "k.do.birthday": "Doğum günün {day}",
   "k.do.ask": "Sor",
   "k.do.search": "Web'de ara",
+  // A time that there is none of: the line stays, and its words are marked to be typed anew.
+  "k.do.noTime": "“{time}” diye bir saat yok. Saat kaçta?",
+  "k.do.noDay": "“{day}” diye bir gün yok. Hangi gün?",
+  // What a line takes off the agenda or the timers: where several match, and where nothing does.
+  "k.drop.which": "Hangisini sileyim?",
+  "k.drop.whichTimer": "Hangi sayacı durdurayım?",
+  "k.drop.noNote": "Böyle bir not yok.",
+  "k.drop.none": "Böyle bir not ya da sayaç yok.",
+  "k.drop.noTimer": "Böyle bir sayaç yok.",
 
   // What came of it.
   "k.timer.full": "Bu kadar sayaç yeter: önce birini durdur.",
@@ -115,6 +124,8 @@ const tr = {
   // The computer's own controls.
   "k.do.louder": "Sesi yükselt",
   "k.do.quieter": "Sesi kıs",
+  "k.do.quietFor": "Rahatsız etme: {time}",
+  "k.own.quietFor": "{time} sessizim",
   "k.do.awake": "Bilgisayar {time} uyanık kalsın",
   "k.sound.is": "Ses: {level}",
   "k.sound.off": "Ses kapalı.",
@@ -285,6 +296,13 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.do.birthday": "Your birthday: {day}",
   "k.do.ask": "Ask",
   "k.do.search": "Search the web",
+  "k.do.noTime": "There is no “{time}”. What time?",
+  "k.do.noDay": "There is no “{day}”. Which day?",
+  "k.drop.which": "Which one shall I delete?",
+  "k.drop.whichTimer": "Which timer shall I stop?",
+  "k.drop.noNote": "There is no such note.",
+  "k.drop.none": "There is no such note or timer.",
+  "k.drop.noTimer": "There is no such timer.",
 
   "k.timer.full": "That's enough timers: stop one first.",
   "k.timer.stopped": "Timer stopped.",
@@ -339,6 +357,8 @@ const en: { [K in keyof typeof tr]: string } = {
 
   "k.do.louder": "Louder",
   "k.do.quieter": "Quieter",
+  "k.do.quietFor": "Do not disturb: {time}",
+  "k.own.quietFor": "Quiet for {time}",
   "k.do.awake": "Keep awake for {time}",
   "k.sound.is": "Sound: {level}",
   "k.sound.off": "The sound is off.",

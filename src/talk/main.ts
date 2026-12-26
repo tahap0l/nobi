@@ -40,6 +40,7 @@ import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
+import { dropOf, type Drop } from "./drop";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
@@ -506,8 +507,17 @@ function wishesIn(text: string): Row[] {
   const all: Row[] = wishes.slice(0, unknown ? OFFERS - 1 : OFFERS).map((wish) => ({
     ...offerOf(wish),
     by: wish.do === "ask" && mind?.agreed ? mind.name : "",
-    press: () => go(wish),
+    // A time that there is none of is typed anew where it stands: the line stays as it is.
+    press: () => (wish.do === "when" ? marks(wish.said) : go(wish)),
   }));
+  // "Cancel the 3 o'clock meeting": what the line takes off comes first where it can mean nothing else, or was found by
+  // its time; found by its words alone, it is the second way. Not beside a sum, a deed or anything else that is certain.
+  const [first] = wishes;
+  const drop = !first || first.do === "ask" || first.do === "note" || first.do === "timer" || first.do === "search" ? dropOf(text, new Date()) : null;
+  if (drop) {
+    all.splice(drop.first ? 0 : Math.min(1, all.length), 0, { icon: drop.icon, text: drop.text, press: () => takeOff(drop) });
+    all.length = Math.min(all.length, OFFERS);
+  }
   if (!unknown) return all;
   const asks: Row = { icon: ICONS.go, text: k("k.do.mean", { name: unknown }), press: () => { box.value = ""; means(unknown); } };
   // Everybody has a program for the mail; "open the jar" is rather a question.
@@ -572,15 +582,36 @@ function go(wish: Wish): void {
   void does(wish, text);
 }
 
+/** What the line takes off is shown, each with its button: nothing goes before that is pressed. */
+function takeOff(drop: Drop, asked = box.value.trim()): void {
+  box.value = "";
+  typed();
+  turn(asked).append(drop.view());
+  toEnd();
+}
+
+/** These words of the line are marked: what is typed next takes their place, and the rest stays. */
+function marks(said: string): void {
+  const found = new RegExp(said.split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")).exec(box.value);
+  box.focus();
+  if (found) box.setSelectionRange(found.index, found.index + found[0].length);
+}
+
 async function does(wish: Wish, asked: string): Promise<void> {
   if (wish.do === "look") return void Bridge.lookNow();
+  if (wish.do === "when") {
+    // Nothing is done with it: it is in the line again, with what is to be typed anew marked.
+    if (!box.value) box.value = asked;
+    typed();
+    return marks(wish.said);
+  }
   if (wish.do === "ask") {
     // What was given may still be on its way from the disk.
     const { about } = gift;
     await gift.ready;
     return ask(wish.text, { about });
   }
-  if (wish.do === "own") return own(wish.what, asked);
+  if (wish.do === "own") return own(wish.what, asked, wish.ms);
   const el = turn(asked);
   const wait = dots();
   const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
@@ -592,8 +623,8 @@ async function does(wish: Wish, asked: string): Promise<void> {
 }
 
 /** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
-function own(what: Own, asked: string): void {
-  const { says, leaves } = ownDeed(what);
+function own(what: Own, asked: string, ms = 0): void {
+  const { says, leaves } = ownDeed(what, ms);
   if (leaves) return aside(leaves);
   const el = turn(asked);
   if (says) el.append(says);
@@ -898,7 +929,9 @@ function demo(asks: URLSearchParams): void {
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: framed ? window.innerHeight : Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
-  if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
+  const drop = wish ? dropOf(wish, new Date()) : null;
+  if (wish && drop?.first) takeOff(drop, wish);
+  else if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
   if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
   const [given, looks, below] = ["give", "look", "under"].map((name) => asks.get(name));

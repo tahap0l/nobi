@@ -7,6 +7,32 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+What an agent says it has done, and what has come of it: a card that tells the two apart. And the mascot understands what
+a line takes back, calls off or can't mean.
+
+### Added
+
+- **What came of a turn, on the session's page.** Under the agent's answer stands how sure anybody can be of it: verified,
+  partly verified, failed, not tested, out of date, or only the agent's word.
+  - The files are those that really are others now, whatever wrote them: an edit, a patch, a script. Nobi has git look at
+    the folder as the turn begins and as it ends, beside the repository; no index, branch or file in it is touched.
+  - Each file goes back to what it was before the turn with a press, and comes again with another, never over anything
+    that was written since.
+  - **Your own check.** Choose the command that tests the project once (`npm test`, `cargo test`, …) and run it with a
+    press. A result holds for the content it ran on: when a file is changed it is out of date, and when the change is
+    taken back it holds again. The agent's own test run stands beside it and never counts as yours.
+  - Two work trees of a project that couldn't be merged are told of, with the files, before anybody tries.
+- **The mascot takes a note or a timer off when you say so.** `cancel tomorrow's 3 o'clock meeting`, `yarın 3'teki
+  toplantıyı iptal et`, `5 dk sayacı iptal et`, `stop the tea timer`: it looks in your notes and your timers and shows
+  what fits the day, the hour, the length and the words, each with a button of its own. Nothing is deleted or stopped
+  before that is pressed, and **Undo** brings it back. Where several fit it asks which one, and where nothing does it
+  says so. `cancel the meeting tomorrow at 3` may as well be a reminder to call it off: it is one until such a meeting
+  stands in your notes. What a calendar kept elsewhere has is not touched.
+- **A reminder as early as you say:** `remind me 10 minutes before the meeting at 3`, `3'teki toplantıdan 10 dk önce
+  hatırlat`. Until now only the Day card could set that.
+- **Quiet for as long as you say:** `don't disturb me for 10 minutes`, `1 saat sessiz ol`, a day at most. It was
+  always an hour.
+
 ### Fixed
 
 - **Settings say “All is well” only once somebody looked.** The whole way from an agent to the island is tried as the
@@ -28,6 +54,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A shortcut that another program has isn't named in the news any more**, and the side menu marks Shortcuts as long as
   there is one.
 - **Ubuntu, Debian: `sudo apt remove nobi` takes your hooks out with the package**, as the uninstaller on Windows does.
+- **A time that is taken back for another one counts as the other.** `5 dk sonra değil 10 dk sonra hatırlat` set a
+  timer of five minutes called “değil 10 dk sonra”, and `not in 5 minutes, in 10 minutes remind me` one of fifteen.
+  It is ten minutes now, `yarın değil öbür gün toplantı` is on the day after tomorrow and `saat 3 değil 4'te ara` at
+  four. “X değil Y”, “not X but Y”, “nicht X, sondern Y”, “no X sino Y”, “X, no, Y” and their like; where a time is
+  taken back and no other is named, nothing is set.
+- **What is over sets nothing.** `5 dk önce`, `1 saat önce hatırlat` and `vor 5 Minuten` started a timer called “önce”
+  or “vor”. They are questions now, like `the meeting was at 3 yesterday`.
+- **A time that there is none of is asked for again.** `Yarın saat 10:75 toplantı` and `yarın 25:00 toplantı` became a
+  note for tomorrow with the time left in its text. The bubble says that there is no such time, or no such day (31
+  February), and Enter leaves the line as it was typed, with those words marked to be typed anew.
+- **Taking something off is no reminder to do so.** `Yarın saat 3'teki toplantıyı iptal et` made a new reminder for
+  three o'clock, and `5 dk sayacı iptal et` offered a timer called “sayacı iptal et”.
+- **Work on a file, a page or a program goes to whoever answers you.** `README dosyasına kurulum adımları ekle`, `Bu
+  HTML sayfasına bir buton ekle` and `add installation steps to the README` were noted down. `alışveriş listesine süt
+  ekle` still is a note, and `README'yi yarın 9'da gözden geçirmeyi hatırlat` a reminder.
+- **Not to be disturbed is no timer.** `10 dakika sonra beni rahatsız etme` set a timer called “beni rahatsız etme”,
+  and `don't call me in 10 minutes` one called “don't call me”. The first is quiet for ten minutes now; the second is
+  said to whoever reads it, and nothing is set.
+- **`5'e 10 kala ara` is at ten to five.** It was a note for five o'clock called “10 kala ara”.
+- “Eine halbe Stunde” and “una mezz'ora” are half an hour, “yarın sabahki”, “pazartesi günkü” and “4 Ocak'taki” the
+  day and the time they name.
 
 ## [4.6.8] - 2026-12-26
 
