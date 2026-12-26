@@ -1198,7 +1198,7 @@ export class OwlEngine {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
       this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
-      this.trick !== null || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
+      (this.trick !== null && !this.trick.small) || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
     ) {
       return true;
     }
@@ -1216,6 +1216,8 @@ export class OwlEngine {
   pause(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
     if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
+    // One of the small things between two tricks: every other frame shows it as well.
+    if (this.trick !== null) return HALF_RATE_MS;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
     const of = (part: Param, reach: number) => v(this.springs[P[part]], reach);
     const { flows = 0 } = this.who;
