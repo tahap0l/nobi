@@ -76,6 +76,7 @@ calls off or can't mean.
   when needed*, less movement, typing, a quiet hour and a call keep it as still as they did.
 - **What you asked one AI service stays with it.** Changed to another one, the conversation begins anew; a button says so
   and takes the earlier questions along when you want that.
+
 ### Fixed
 
 - **Settings say “All is well” only once somebody looked.** The whole way from an agent to the island is tried as the
