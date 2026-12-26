@@ -36,9 +36,10 @@ da maskotu durur. Ücretsiz ve açık kaynaklıdır, Windows'ta, macOS'ta ve Lin
    YÜKSEK ve KRİTİK için düğmeyi basılı tutman gerekir. Claude Code otomatik moddayken bile geri alınamayacak
    işlemler senin onayını bekler. Bir komutun sildiği dosyaların çoğunu geri getirebilirsin.
 2. **Bütün ajanlarını tek yerde gösterir, yenisini de başlatır.** Sana ihtiyacı olan en üsttedir. Doğru terminali
-   aramadan sorusunu cevapla, planını onayla, ona yaz ya da onu durdur. Adadan başlattığın ajan [projenin kendine
-   ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır. Betiklerin de sana [orada
-   sorabilir](docs/kullanim.md#kendi-betiklerinden-bildirim-ve-soru).
+   aramadan sorusunu cevapla, planını onayla, ona yaz ya da onu durdur. Adadan bir ajanı ya da aynı iş için birkaçını
+   başlat; her biri [projenin kendine ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır.
+   Biri bittiğini söyleyince ada [bunun doğru olup olmadığını](docs/kullanim.md#bir-turdan-ne-çıktı) söyler: testlerin,
+   gerçekten değişen dosyalar ve her biri için geri dönüş.
 3. **Maskotu günün geri kalanında da yanında.** Ona yaz, üstüne bir dosya bırak (fatura, PDF, fotoğraf),
    ekranını göster; Windows'ta ve macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin
    ChatGPT'ne, Claude Code'una ya da Codex'ine sorar, istersen bir API anahtarını kullanır.

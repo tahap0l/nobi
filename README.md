@@ -37,8 +37,10 @@ things.
    command deletes can be restored.
 2. **It shows all your agents in one place, and starts them.** Whoever needs you comes first. Answer a question,
    approve a plan, write to an agent or stop it, without looking for the right terminal. Start one from the
-   island, and it works in [a copy of the project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. Your
-   scripts can [ask you there](docs/using.md#notices-and-questions-from-your-scripts), too.
+   island, or several on the same task, each in [a copy of the
+   project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. When one says it is done, the island says
+   [whether that holds](docs/using.md#what-came-of-a-turn): your tests, the files that really changed, and a way back
+   for each.
 3. **Its mascot helps with the rest of the day.** Type to it, drop a file on it (a bill, a PDF, a photo), show
    it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by itself; for the rest
    it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
