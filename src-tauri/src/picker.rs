@@ -142,6 +142,7 @@ mod gtk3 {
             What::Save => gtk::FileChooserAction::Save,
         };
         let over = ask.over.as_ref().and_then(|over| over.gtk_window().ok());
+        let there = windows();
         let dialog = gtk::FileChooserNative::new(Some(ask.title), over.as_ref(), action, None, None);
         dialog.set_select_multiple(ask.what == What::Files);
         dialog.set_do_overwrite_confirmation(true);
@@ -170,33 +171,49 @@ mod gtk3 {
             let it = own.borrow_mut().take();
             glib::idle_add_local_once(move || drop::<Option<gtk::FileChooserNative>>(it));
         });
-        let there = windows();
-        dialog.show();
-        it.replace(Some(dialog));
-        // Where the desktop shows one of its own (a portal), there is none.
+        // The window behind it, which is there and not shown yet.
         for window in windows().into_iter().filter(|window| !there.contains(window)) {
-            fit(&window);
             // The island and the mascot's bubble lie above every other window.
             window.set_keep_above(over.is_none());
+            // GTK sizes it more than once until it is on the screen, and says so each time.
+            if let Some(inside) = inside(window.upcast_ref()) {
+                let window = window.downgrade();
+                inside.connect_local("default-size-changed", true, move |_| {
+                    window.upgrade().iter().for_each(fit);
+                    None
+                });
+            }
         }
+        dialog.show();
+        it.replace(Some(dialog));
     }
 
-    /// GTK's own dialogs that are on the screen.
+    /// GTK's own dialogs, shown or not.
     fn windows() -> Vec<gtk::Window> {
         let all = gtk::Window::list_toplevels().into_iter().filter_map(|one| one.downcast::<gtk::Window>().ok());
-        all.filter(|window| window.is::<gtk::FileChooserDialog>() && window.is_visible()).collect()
+        all.filter(gtk::Window::is::<gtk::FileChooserDialog>).collect()
     }
 
-    /// GTK has just given it a size, by its letters or as the last one was left, on whatever screen that was. Nothing
-    /// of it is drawn yet.
+    /// What such a window is filled with.
+    fn inside(widget: &gtk::Widget) -> Option<gtk::FileChooserWidget> {
+        if let Some(it) = widget.downcast_ref::<gtk::FileChooserWidget>() {
+            return Some(it.clone());
+        }
+        let mut found = None;
+        if let Some(holds) = widget.downcast_ref::<gtk::Container>() {
+            holds.forall(|one| found = found.take().or_else(|| inside(one)));
+        }
+        found
+    }
+
+    /// GTK has just given it a size, by its letters or as the last one was left, on whatever screen that was.
     fn fit(window: &gtk::Window) {
         let Some(room) = room(window) else { return };
         let (least, _) = window.preferred_size();
         let size = window.size();
         let to = super::fitting(size, (least.width, least.height), (room.width(), room.height()));
-        if to != size {
-            window.resize(to.0, to.1);
-        }
+        // Even to the size it has: that is what is on the screen, and GTK may have asked for another since.
+        window.resize(to.0, to.1);
     }
 
     /// What a panel leaves of the screen it comes up on: its parent's, or the one the mouse is on.
@@ -208,6 +225,29 @@ mod gtk3 {
             display.monitor_at_point(x, y)
         });
         monitor.or_else(|| display.primary_monitor()).map(|monitor| monitor.workarea())
+    }
+
+    /// On a screen of its own (`xvfb-run -s "-screen 0 1366x768x24" cargo test --lib -- --ignored a_real_dialog`).
+    #[test]
+    #[ignore = "needs a display"]
+    fn a_real_dialog_is_all_on_the_screen() {
+        gtk::init().unwrap();
+        let (tell, told) = std::sync::mpsc::channel();
+        let ask = Ask { start: Some(crate::sys::home()), ..Ask::new("Choose a folder", What::Folder) };
+        open(ask, Box::new(move |chosen| tell.send(chosen).unwrap()));
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::time::Instant::now() < until {
+            gtk::main_iteration_do(false);
+        }
+        let all = windows();
+        let [window] = &all[..] else { panic!("{} dialogs", all.len()) };
+        let room = room(window).unwrap();
+        let (w, h) = window.size();
+        assert!(w <= room.width() && h <= room.height() - 40, "{w}x{h} in {room:?}");
+        window.close();
+        while told.try_recv().is_err() {
+            gtk::main_iteration_do(true);
+        }
     }
 }
 
