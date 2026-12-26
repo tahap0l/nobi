@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.6.8] - 2026-12-26
+
+4.6.7 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.
+
 ### Fixed
 
 - **Windows: a file that is dragged off the shelf no longer keeps everything waiting.** The open island stood in the
@@ -670,7 +674,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.7...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.8...HEAD
+[4.6.8]: https://github.com/tahap0l/nobi/compare/v4.6.7...v4.6.8
 [4.6.7]: https://github.com/tahap0l/nobi/compare/v4.6.6...v4.6.7
 [4.6.6]: https://github.com/tahap0l/nobi/compare/v4.6.5...v4.6.6
 [4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5

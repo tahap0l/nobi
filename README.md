@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.6.7</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.6.8</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and 21 more agents · 17 languages</sub></p>
