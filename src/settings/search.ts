@@ -320,6 +320,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "ajanlar", title: "agents.here" },
   { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
   { tab: "ajanlar", title: "agents.other.title", rows: [{ label: "agents.other.name", fk: "other-agent:name" }], fk: "fold:other-tool" },
+  { tab: "ajanlar", title: "can.title", fk: "fold:can" },
   { tab: "ajanlar", title: "scripts.title", fk: "fold:scripts", rows: [{ label: "scripts.link", fk: "scripts:link", on: ["macos", "linux"] }] },
 
   // Prompt Studio

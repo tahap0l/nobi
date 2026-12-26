@@ -974,6 +974,19 @@ code.path,
 .folds > .agent-row { min-height: 44px; border: 0; }
 .folds > .agent-row + .fold { padding-top: 0; border: 0; }
 /* Those that aren't connected, one line each; two beside each other where nothing else stands in them. */
+/* Who can do what: one line an agent, one column a question. */
+.can-wrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
+.can { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.can th { font-weight: var(--w-book); text-align: start; }
+.can thead th { padding: 4px 5px 9px; color: var(--muted); font-size: var(--t-meta); text-align: center; vertical-align: bottom; }
+.can thead th:first-child { padding-left: 0; text-align: start; }
+.can tbody th { padding: 8px 10px 8px 0; color: var(--text); white-space: nowrap; }
+.can td { padding: 8px 5px; color: var(--muted); text-align: center; }
+.can tbody tr { border-top: 1px solid var(--line); }
+.can .ico { display: inline-block; vertical-align: middle; }
+.can .can-yes { color: var(--green-ink); }
+.can .can-part { color: var(--amber-ink); }
+.can .can-tried { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .agent-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; }
 .agent-list > .agent-row { padding: 7px 0; border: 0; }
 /* A tool Nobi has no name for: its name, its file, and in. */

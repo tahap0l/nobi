@@ -3,11 +3,12 @@
 // and the rest are folded away under one. Each connection is shown as a diff, backed up
 // and written only after the user confirms it (review.ts).
 
-import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
+import { AGENTS_CAN } from "../../core/agents-can";
+import type { AgentHookStatus, AgentProvider, KnownAgent } from "../../core/bridge";
 import { dateFormat, getPlatform } from "../../i18n/core";
 import { OTHER_AGENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
-import { agentCard, agentRow, lineOf, nowhere, type AgentFace, type Answered } from "../agent-card";
+import { agentCard, agentRow, lineOf, nowhere, type AgentFace, type Answered, type Connection } from "../agent-card";
 import { AGENT_PROVIDERS, lostInMove, toolName } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
 import { cache, checked, outOfReach } from "../data";
@@ -376,6 +377,43 @@ function line(s: ProviderState): HTMLElement {
   return agentRow(faceOf(s), forget);
 }
 
+// ── What each can do ──────────────────────────────────────────────────────────
+
+/** A cell of the table: done, done in part, or not; said in words to whoever points at it or can't see it. */
+function cell(how: "yes" | "part" | "no", words: string): HTMLElement {
+  return h("td", { class: `can-${how}`, title: words }, how === "no" ? h("span", { "aria-hidden": "true", text: "–" }) : icon(how === "yes" ? "check" : "part", 15), h("span", { class: "sr-only", text: words }));
+}
+
+function canRow(id: KnownAgent | "claude", status: Connection | null): HTMLElement {
+  const { tried, asks, takes, stops, starts } = AGENTS_CAN[id];
+  const there = !!status?.installed;
+  const here = there || (!!status && status.found !== false);
+  return h(
+    "tr",
+    {},
+    h("th", { scope: "row", text: id === "claude" ? t("claude.title") : t(`agents.${id}`) }),
+    cell(here ? "yes" : "no", t(here ? "can.here" : "agents.pill.nowhere")),
+    cell(there ? "yes" : "no", t(there ? "agents.statusOwned" : "agents.statusMissing")),
+    // Whichever is connected is seen at work.
+    cell("yes", t("can.sessions")),
+    cell(asks === "island" ? "yes" : asks === "window" ? "part" : "no", t(asks === "island" ? "can.asks.island" : asks === "window" ? "agents.pill.ownWindow" : "can.asks.nothing")),
+    cell(takes === "yes" ? "yes" : "part", t(`can.takes.${takes}`)),
+    cell(stops === "yes" ? "yes" : stops === "told" ? "part" : "no", t(`can.stops.${stops}`)),
+    cell(starts ? "yes" : "no", t(starts ? "can.starts" : "can.startsNot")),
+    cell(starts ? "yes" : "no", t(starts ? "can.tree" : "can.startsNot")),
+    h("td", { class: "can-tried", title: tried === "docs" ? t("can.tried.docs") : tried ? undefined : t("can.tried.no") }, tried === "docs" ? t("can.tried.docsShort") : (tried ?? "–")),
+  );
+}
+
+function abilities(): HTMLElement {
+  const of = (id: KnownAgent | "claude") => (id === "claude" ? cache.hookStatus : (cache.agentStatus[id] ?? null));
+  // The user's own first: connected, then here, then the rest, each in the table's order.
+  const rank = (id: KnownAgent | "claude") => (of(id)?.installed ? 0 : of(id)?.found === false ? 2 : 1);
+  const ids = (Object.keys(AGENTS_CAN) as (KnownAgent | "claude")[]).sort((a, b) => rank(a) - rank(b));
+  const head = (["agent", "here", "linked", "sessions", "asks", "takes", "stops", "starts", "tree", "tried"] as const).map((it) => h("th", { scope: "col", text: t(`can.col.${it}`) }));
+  return fold("can", t("can.title"), null, h("div", { class: "can-wrap" }, h("table", { class: "can" }, h("thead", {}, h("tr", {}, ...head)), h("tbody", {}, ...ids.map((id) => canRow(id, of(id)))))));
+}
+
 function render(): HTMLElement {
   const all = inOrder().filter((s) => s.loaded);
   const cards = all.filter(hasCard);
@@ -397,6 +435,7 @@ function render(): HTMLElement {
         : null,
       otherTool(),
       scriptsFold(),
+      abilities(),
     ),
   );
 }
