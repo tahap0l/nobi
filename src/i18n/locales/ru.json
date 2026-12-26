@@ -2839,5 +2839,6 @@
   "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Предложи 5 идей подарка для [кому] с бюджетом [бюджет]. О человеке: [интересы]. Одним предложением скажи, почему подходит каждый.",
   "No agent was found on this computer.": "На этом компьютере не найдено ни одного агента.",
   "Install {agent}": "Установить {agent}",
-  "The connection test with {agent} didn't pass.": "Проверка связи с {agent} не пройдена."
+  "The connection test with {agent} didn't pass.": "Проверка связи с {agent} не пройдена.",
+  "deleted": "удалён"
 }

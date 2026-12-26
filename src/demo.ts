@@ -357,14 +357,14 @@ function review(island: Island) {
     hook_event_name: "PostToolUse",
     tool_name: "Edit",
     tool_input: { file_path: "src/cart.ts" },
-    nobi_change: {
+    nobi_changes: [{
       file: "src/cart.ts",
       added: 1,
       removed: 1,
       created: false,
       diff: "@@ -12,3 +12,3 @@\n export const SHIPPING_FEE = 49;\n-export const FREE_SHIPPING_THRESHOLD = 500;\n+export const FREE_SHIPPING_THRESHOLD = 750;\n export const MAX_ITEMS = 40;",
       cut: false,
-    },
+    }],
   });
   const made = State.session("rv-tests")?.changes.find((c) => c.file === "src/cart.ts");
   if (made) made.t = Date.now() - 42_000;
@@ -548,14 +548,14 @@ function workDone(island: Island) {
       cwd: P.app,
       tool_name: created ? "Write" : "Edit",
       tool_input: { file_path: file },
-      nobi_change: {
+      nobi_changes: [{
         file,
         added: lines.filter((l) => l.startsWith("+")).length,
         removed: lines.filter((l) => l.startsWith("-")).length,
         created,
         diff,
         cut: false,
-      },
+      }],
     });
   };
   change("src/settings/tabs/index.ts", "+export const TABS = [genel, claude, rules];\n+export type TabId = (typeof TABS)[number][\"id\"];", true);
@@ -1008,7 +1008,7 @@ export async function runDemo(island: Island, name: string) {
             cwd: P.app,
             hook_event_name: "PostToolUse",
             tool_name: "Edit",
-            nobi_change: { ...edits[n++ % edits.length], diff: "", cut: false },
+            nobi_changes: [{ ...edits[n++ % edits.length], diff: "", cut: false }],
           });
         edit();
         window.setInterval(edit, 6000);

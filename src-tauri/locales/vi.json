@@ -492,5 +492,7 @@
   "git took too long to make the worktree.": "git mất quá nhiều thời gian để tạo worktree.",
   "That worktree isn't there any more.": "Worktree này không còn ở đó nữa.",
   "git didn't remove the worktree: {why}": "git không xóa được worktree: {why}",
-  "git took too long to remove the worktree.": "git mất quá nhiều thời gian để xóa worktree."
+  "git took too long to remove the worktree.": "git mất quá nhiều thời gian để xóa worktree.",
+  "Changes several files with one patch": "Sửa nhiều tệp bằng một bản vá",
+  "Changes a file with a patch": "Sửa một tệp bằng bản vá"
 }

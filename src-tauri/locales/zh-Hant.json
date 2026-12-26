@@ -494,5 +494,7 @@
   "git took too long to make the worktree.": "git 建立 worktree 花的時間太長了。",
   "That worktree isn't there any more.": "這個 worktree 已經不在了。",
   "git didn't remove the worktree: {why}": "git 沒能移除 worktree：{why}",
-  "git took too long to remove the worktree.": "git 移除 worktree 花的時間太長了。"
+  "git took too long to remove the worktree.": "git 移除 worktree 花的時間太長了。",
+  "Changes several files with one patch": "用一個修補檔修改多個檔案",
+  "Changes a file with a patch": "用修補檔修改一個檔案"
 }

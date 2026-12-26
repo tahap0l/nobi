@@ -165,7 +165,7 @@ fn expand(path: &str) -> Option<Vec<PathBuf>> {
     Some(at)
 }
 
-fn exists(path: &Path) -> bool {
+pub(super) fn exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
 

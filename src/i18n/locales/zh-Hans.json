@@ -2444,5 +2444,6 @@
   "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "给我 5 个送给[对方]的礼物点子，预算[预算]。关于这个人：[兴趣]。请各用一句话说明为什么合适。",
   "No agent was found on this computer.": "在这台电脑上没有找到代理。",
   "Install {agent}": "安装 {agent}",
-  "The connection test with {agent} didn't pass.": "与 {agent} 的连接测试未通过。"
+  "The connection test with {agent} didn't pass.": "与 {agent} 的连接测试未通过。",
+  "deleted": "已删除"
 }

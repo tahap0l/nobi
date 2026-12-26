@@ -149,15 +149,17 @@ interface HookPayload {
   nobi_answer?: { text: string; cut: boolean };
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
   nobi_kind?: "permission" | "question" | "plan";
-  /** PostToolUse of a file edit: what changed (the relay's summary). */
-  nobi_change?: {
+  /** PostToolUse of a file edit: what changed (the relay's summary); a patch of Codex's changes several files. */
+  nobi_changes?: {
     file: string;
     added: number;
     removed: number;
     created: boolean;
     diff: string;
     cut: boolean;
-  };
+    /** The patch takes the file away. */
+    gone?: boolean;
+  }[];
   /**
    * Only on a request handed back by `approval_pending`, when Rust says
    * how long it has been waiting already: the card's countdown starts from there.
@@ -845,16 +847,22 @@ function handle(island: Island, p: HookPayload) {
         endedByHand(island, s);
         break;
       }
-      const c = event === "PostToolUse" ? p.nobi_change : undefined;
-      if (c && c.file) {
+      const changes = (event === "PostToolUse" && p.nobi_changes?.filter((c) => c.file)) || [];
+      for (const c of changes) {
         // The path is pinned to this event's cwd: a later `cd` must not change
         // what a relative path meant. No session id of its own, no comparing.
         const key = p.session_id ? pathKey(c.file, p.cwd) : null;
         State.addChange(s, { ...c, t: Date.now(), key });
+        if (c.gone) {
+          State.step(s, t("step.deleted", { name: lastPathComponent(c.file), n: 1 }), undefined, undefined, "gone");
+          continue;
+        }
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
-        if (State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(c.file), c);
       }
+      // One line ticks by at a time: the largest of them.
+      const [most] = [...changes].sort((a, b) => b.added + b.removed - a.added - a.removed);
+      if (most && State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(most.file), most);
       if (p.nobi_task && !s.tasks?.some((task) => task.id === p.nobi_task)) {
         const { command, description } = p.tool_input ?? {};
         const said = { id: p.nobi_task, type: "shell", command, description };
@@ -1504,12 +1512,11 @@ function lookForCircles(island: Island, s: Session, p: HookPayload) {
   const who = p.agent_id ?? "";
   const rounds = s.rounds.get(who) ?? newRounds();
   s.rounds.set(who, rounds);
-  const { added = 0, removed = 0 } = p.nobi_change ?? {};
   const call: Ended = {
     tool: p.tool_name ?? "",
     input: p.tool_input ?? {},
     failed: p.hook_event_name === "PostToolUseFailure" || p.nobi_failed === true,
-    changed: added + removed > 0,
+    changed: !!p.nobi_changes?.some((c) => c.added + c.removed > 0 || c.gone),
     same: p.nobi_same ?? "",
     cut: p.nobi_truncated === true,
   };

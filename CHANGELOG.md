@@ -20,6 +20,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   isn't covered by the island.
 - **The settings window fits on small screens, and on large ones seen from close** (1366x768 at 125 %, 1280x720 at
   150 %), and comes back into sight when the display it was on has been unplugged.
+- **What Codex edits is seen.** It hands its edits over as patches, and none of them showed: no changed files, nothing to
+  look at first, no notice when two agents write to the same file. Each file of a patch now counts as an edit, in the
+  risk of a request as well, and what a patch deletes can be restored.
+- **What there is to look at first in a session no longer goes away after a dozen files.** A deleted test or a key in the
+  code was told of only as long as its file was among the last twelve.
 - **A shortcut that another program has isn't named in the news any more**, and the side menu marks Shortcuts as long as
   there is one.
 - **Ubuntu, Debian: `sudo apt remove nobi` takes your hooks out with the package**, as the uninstaller on Windows does.

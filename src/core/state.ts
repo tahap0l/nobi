@@ -255,6 +255,8 @@ export interface FileChange {
   added: number;
   removed: number;
   created: boolean;
+  /** Its last change took it away. */
+  gone?: boolean;
   /** Unified-diff lines, possibly cut (`cut`). */
   diff: string;
   cut: boolean;

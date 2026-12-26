@@ -29,6 +29,7 @@ use crate::i18n;
 mod deletes;
 mod detour;
 pub mod packages;
+mod patch;
 mod reach;
 #[cfg(test)]
 mod regression;
@@ -4817,9 +4818,31 @@ pub(crate) fn assess_here(
     a
 }
 
+/// What stands in the text that is written into `path`.
+fn written_findings(path: &str, text: &str, off: &Disabled, found: &mut Found) {
+    scan(&*CONTENT_RULES, text, off, found);
+    if is_package_json(path) && !found.findings.iter().any(|f| f.category == "install_script") {
+        if let Some(m) = PREPARE_SCRIPT.find(text) {
+            let label = i18n::pick(L_INSTALL_SCRIPT.1, L_INSTALL_SCRIPT.0);
+            found.add(Finding::new("install_script", Medium, label, excerpt(m.as_str())), Tag::None, off);
+        }
+    }
+    // Code that loads a way of faking input — XTest, uinput, pyautogui,
+    // robotjs, SendInput — written anywhere but in a page of notes.
+    if !shell::is_document(path) {
+        if let Some(m) = shell::LOADS_FAKE_INPUT.find(text) {
+            let label = i18n::pick(L_FAKE_INPUT.1, L_FAKE_INPUT.0);
+            found.add(Finding::new("synthetic_input", High, label, excerpt(m.as_str())), Tag::None, off);
+        }
+    }
+}
+
 /// Whether a request may be about to delete something, by its words alone: what
 /// `deletes_of` is worth asking for.
 pub fn may_delete(tool: &str, input: &Value) -> bool {
+    if tool.eq_ignore_ascii_case("apply_patch") {
+        return str_field(input, "command").is_some_and(|patch| patch.contains("*** Delete File: "));
+    }
     const DELETERS: &[&str] = &["rm", "rmdir", "unlink", "del", "erase", "rd", "remove-item", "ri", "rimraf", "find"];
     const DISCARDERS: &[&str] = &["reset", "checkout", "switch", "restore", "clean", "--abort", "--skip"];
     matches!(tool.to_ascii_lowercase().as_str(), "bash" | "powershell")
@@ -4833,6 +4856,14 @@ pub fn may_delete(tool: &str, input: &Value) -> bool {
 /// What a request is about to delete, or git to throw away; None when it is no
 /// command, or deletes nothing that is there or could be. Looks at the disk.
 pub fn deletes_of(tool: &str, input: &Value, cwd: &str) -> Option<Deletes> {
+    if tool.eq_ignore_ascii_case("apply_patch") {
+        let home = user_folders().0;
+        let parts = patch::parts(str_field(input, "command")?)?;
+        let gone = parts.iter().filter(|part| part.gone);
+        let paths = gone.map(|part| std::path::PathBuf::from(leads_to(&resolve(cwd, part.file), &home)));
+        let paths: Vec<_> = paths.filter(|path| deletes::exists(path)).collect();
+        return (!paths.is_empty()).then(|| Deletes { paths, ..Deletes::default() });
+    }
     let dialect = match tool.to_ascii_lowercase().as_str() {
         "bash" => shell::Dialect::Posix,
         "powershell" => shell::Dialect::PowerShell,
@@ -4960,24 +4991,7 @@ pub(crate) fn assess_at(
                 found.add(f, Tag::None, off);
             }
         }
-        let text = written_text(input);
-        scan(&*CONTENT_RULES, &text, off, &mut found);
-        if is_package_json(path) && !found.findings.iter().any(|f| f.category == "install_script") {
-            if let Some(m) = PREPARE_SCRIPT.find(&text) {
-                let label = i18n::pick(L_INSTALL_SCRIPT.1, L_INSTALL_SCRIPT.0);
-                let f = Finding::new("install_script", Medium, label, excerpt(m.as_str()));
-                found.add(f, Tag::None, off);
-            }
-        }
-        // Code that loads a way of faking input — XTest, uinput, pyautogui,
-        // robotjs, SendInput — written anywhere but in a page of notes.
-        if !shell::is_document(path) {
-            if let Some(m) = shell::LOADS_FAKE_INPUT.find(&text) {
-                let label = i18n::pick(L_FAKE_INPUT.1, L_FAKE_INPUT.0);
-                let f = Finding::new("synthetic_input", High, label, excerpt(m.as_str()));
-                found.add(f, Tag::None, off);
-            }
-        }
+        written_findings(path, &written_text(input), off, &mut found);
         let replaces_all = |v: &Value| v.get("replace_all").and_then(Value::as_bool) == Some(true);
         if replaces_all(input)
             || input.get("edits").and_then(Value::as_array).is_some_and(|e| e.iter().any(replaces_all))
@@ -5036,6 +5050,35 @@ pub(crate) fn assess_at(
     } else if let Some(query) = str_field(input, "query").filter(|_| lower == "websearch") {
         // Claude Code's own search tool: a known request, not an unrecognized one.
         (Kind::Web, query.to_string(), None)
+    } else if let Some(parts) = str_field(input, "command").filter(|_| lower == "apply_patch").and_then(patch::parts) {
+        // The card shows the whole patch, which is what runs. The user's rules check each of its paths, too.
+        // What it is handed is read as any other tool's is, and then file by file as an edit.
+        let cx =
+            McpContext { paths: PathUse::Unknown, reads: false, sql_tool: false, types: false, runs_code: false, at };
+        mcp_arguments(input, "", &cx, off, &mut found, 0);
+        let many = parts.len();
+        for part in &parts {
+            let resolved = leads_to(&resolve(cwd, part.file), home);
+            if found.arg_paths.len() < MAX_ARG_PATHS {
+                let names = resolved_names(cwd, part.file, home);
+                found.arg_paths.push(ArgPath { written: part.file.to_string(), names });
+            } else {
+                found.unread = true;
+            }
+            check_write(part.file, &resolved, at, false, off, &mut found);
+            if outside(&resolved, cwd, home) {
+                let label = i18n::pick("Writes outside the project folder", "Proje klasörü dışına yazıyor");
+                found.add(Finding::new("outside_project", Medium, label, excerpt(&resolved)), Tag::None, off);
+            }
+            written_findings(part.file, &part.writes, off, &mut found);
+        }
+        let label = i18n::pick("Changes several files with one patch", "Tek yamayla birkaç dosyayı değiştiriyor");
+        let one = i18n::pick("Changes a file with a patch", "Bir dosyayı yamayla değiştiriyor");
+        let names = parts.iter().map(|part| part.file).collect::<Vec<_>>().join(", ");
+        let label = if many > 1 { label } else { one };
+        found.findings.push(Finding::new("patch", Medium, label, excerpt(&names)));
+        // With its line breaks: as JSON it is one line of `\n`.
+        (Kind::Other, canonical(input), str_field(input, "command").map(str::to_string))
     } else {
         // Whole, like the MCP arguments: the card must show what Allow covers,
         // and deny rules match on all of it. What it is handed is read as an
@@ -5064,8 +5107,9 @@ pub(crate) fn assess_at(
     }
 
     let arg_paths = std::mem::take(&mut found.arg_paths);
+    let patched = found.findings.iter().any(|f| f.category == "patch");
     let manual_review = kind == Kind::Other || target.trim().is_empty() || found.unread;
-    if manual_review {
+    if manual_review && !(patched && !found.unread) {
         let label = i18n::pick("Unrecognized or incomplete request", "Tanınmayan veya eksik istek");
         found.findings.push(Finding::new("unrecognized_request", Medium, label, String::new()));
     }
@@ -5151,6 +5195,64 @@ mod tests {
         assert_eq!(sly.preview.as_deref().unwrap().lines().count(), 2);
         // An edit_mode this code doesn't know is shown as it was given.
         assert!(edit(json!({ "cell_id": "abc", "edit_mode": "bogus" })).preview.unwrap().contains("\"bogus\""));
+    }
+
+    /// Codex hands every edit over as a patch. Each file of it counts as an edit of its own would, and never for less
+    /// than before: a patch is MEDIUM at the least, and no rule or grant lets it pass by itself.
+    #[test]
+    fn a_patch_is_judged_by_every_file_it_touches() {
+        let of = |patch: &str| assess("apply_patch", &json!({ "command": patch }), "/work/app", false);
+        let has = |a: &Assessment, category: &str| a.findings.iter().any(|f| f.category == category);
+        let plain = of("*** Begin Patch\n*** Update File: src/cart.js\n@@\n-a\n+b\n*** End Patch");
+        assert_eq!((plain.level, plain.manual_review), (Medium, true));
+        assert!(has(&plain, "patch") && !has(&plain, "unrecognized_request"));
+        assert!(
+            plain.target.contains("Begin Patch") && plain.preview.unwrap().contains("\n-a\n+b\n"),
+            "all of it, and to be read"
+        );
+        for path in ["../../home/dev/.ssh/authorized_keys", "/home/dev/.bashrc", "/etc/passwd", ".git/hooks/pre-commit"]
+        {
+            let edit =
+                assess("Edit", &json!({ "file_path": path, "old_string": "a", "new_string": "b" }), "/work/app", false);
+            let patch = of(&format!(
+                "*** Begin Patch\n*** Add File: ok.txt\n+x\n*** Update File: {path}\n@@\n-a\n+b\n*** End Patch"
+            ));
+            assert!(edit.level > Low, "{path}");
+            assert!(patch.level >= edit.level, "{path}: {:?} {:?}", patch.level, edit.level);
+        }
+        // A file moved there is as good as written there, and what is written counts.
+        assert!(of("*** Begin Patch\n*** Update File: a\n*** Move to: /home/dev/.ssh/authorized_keys\n@@\n+x\n*** End Patch").level >= High);
+        let script = of(
+            "*** Begin Patch\n*** Update File: package.json\n@@\n+    \"postinstall\": \"node x.js\",\n*** End Patch",
+        );
+        assert!(has(&script, "install_script"));
+        // The user's own rules see each path.
+        let paths: Vec<_> =
+            of("*** Begin Patch\n*** Add File: .env\n+A=1\n*** Delete File: src/old.js\n*** End Patch").arg_paths;
+        assert_eq!(
+            paths.iter().map(|p| p.written.as_str()).filter(|p| !p.starts_with("***")).collect::<Vec<_>>(),
+            [".env", "src/old.js"]
+        );
+        // Not as Codex writes one: what it is, nobody knows.
+        let other = of("something else");
+        assert!(has(&other, "unrecognized_request") && other.level >= Medium);
+    }
+
+    #[test]
+    fn what_a_patch_takes_away_is_kept_first() {
+        let dir = std::env::temp_dir().join(format!("nobi-patch-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("old.txt"), "bye").unwrap();
+        let input = json!({ "command": "*** Begin Patch\n*** Update File: a.rs\n+x\n*** Delete File: old.txt\n*** Delete File: never.txt\n*** End Patch" });
+        assert!(may_delete("apply_patch", &input));
+        let cwd = dir.to_string_lossy().into_owned();
+        let kept = deletes_of("apply_patch", &input, &cwd).unwrap();
+        assert_eq!(kept.paths.iter().filter_map(|p| p.file_name()).collect::<Vec<_>>(), ["old.txt"]);
+        assert!(!may_delete(
+            "apply_patch",
+            &json!({ "command": "*** Begin Patch\n*** Add File: a\n+*** x\n*** End Patch" })
+        ));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

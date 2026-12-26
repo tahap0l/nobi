@@ -177,7 +177,7 @@ const changed = (session_id, cwd, file, over = {}) => ({
   cwd,
   tool_name: "Edit",
   tool_input: { file_path: file },
-  nobi_change: { file, added: 1, removed: 1, created: false, diff: DIFF, cut: false },
+  nobi_changes: [{ file, added: 1, removed: 1, created: false, diff: DIFF, cut: false }],
   ...over,
 });
 const asks = (session_id, cwd, file, over = {}) => ({
@@ -255,7 +255,7 @@ test("a repeated edit: the last diff's own size, not the running total", () => {
   injectHook(
     island,
     changed("s1", "/home/dev/shop", "src/cart.ts", {
-      nobi_change: { file: "src/cart.ts", added: 3, removed: 0, created: false, diff: "@@ -2 +2,4 @@\n+x\n+y\n+z", cut: false },
+      nobi_changes: [{ file: "src/cart.ts", added: 3, removed: 0, created: false, diff: "@@ -2 +2,4 @@\n+x\n+y\n+z", cut: false }],
     }),
   );
   injectHook(island, asks("s2", "/home/dev/shop", "src/cart.ts"));
@@ -271,7 +271,7 @@ test("a cut diff stays marked as cut", () => {
   injectHook(
     island,
     changed("s1", "/home/dev/shop", "src/cart.ts", {
-      nobi_change: { file: "src/cart.ts", added: 900, removed: 0, created: true, diff: "@@ -0,0 +1,900 @@\n+a", cut: true },
+      nobi_changes: [{ file: "src/cart.ts", added: 900, removed: 0, created: true, diff: "@@ -0,0 +1,900 @@\n+a", cut: true }],
     }),
   );
   injectHook(island, asks("s2", "/home/dev/shop", "src/cart.ts"));

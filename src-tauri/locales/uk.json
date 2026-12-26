@@ -527,5 +527,7 @@
   "git took too long to make the worktree.": "git надто довго створював worktree.",
   "That worktree isn't there any more.": "Цього worktree більше немає.",
   "git didn't remove the worktree: {why}": "git не видалив worktree: {why}",
-  "git took too long to remove the worktree.": "git надто довго видаляв worktree."
+  "git took too long to remove the worktree.": "git надто довго видаляв worktree.",
+  "Changes several files with one patch": "Змінює кілька файлів одним патчем",
+  "Changes a file with a patch": "Змінює файл патчем"
 }

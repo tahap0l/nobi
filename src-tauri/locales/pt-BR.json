@@ -506,5 +506,7 @@
   "git took too long to make the worktree.": "O git demorou demais para criar a worktree.",
   "That worktree isn't there any more.": "Essa worktree não existe mais.",
   "git didn't remove the worktree: {why}": "O git não removeu a worktree: {why}",
-  "git took too long to remove the worktree.": "O git demorou demais para remover a worktree."
+  "git took too long to remove the worktree.": "O git demorou demais para remover a worktree.",
+  "Changes several files with one patch": "Altera vários arquivos com um só patch",
+  "Changes a file with a patch": "Altera um arquivo com um patch"
 }

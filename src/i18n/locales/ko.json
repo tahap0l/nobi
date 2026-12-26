@@ -2432,5 +2432,6 @@
   "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "[받는 사람]에게 줄 [예산] 예산의 선물 아이디어 5가지를 주세요. 그 사람에 대해: [관심사]. 왜 어울리는지 한 문장씩 적어 주세요.",
   "No agent was found on this computer.": "이 컴퓨터에서 에이전트를 찾지 못했습니다.",
   "Install {agent}": "{agent} 설치",
-  "The connection test with {agent} didn't pass.": "{agent} 연결 테스트를 통과하지 못했습니다."
+  "The connection test with {agent} didn't pass.": "{agent} 연결 테스트를 통과하지 못했습니다.",
+  "deleted": "삭제됨"
 }

@@ -42,7 +42,7 @@ export function changeList(changes: FileChange[], open: Set<string>, toggle: (fi
       "button",
       { class: `change-row${open.has(c.file) ? " open" : ""}`, type: "button", title: c.file },
       h("span", { class: "change-file", text: lastPathComponent(c.file) }),
-      c.created ? h("span", { class: "change-new", text: t("ch.new") }) : null,
+      c.gone ? h("span", { class: "change-new", text: t("ch.gone") }) : c.created ? h("span", { class: "change-new", text: t("ch.new") }) : null,
       h("span", { class: "grow" }),
       c.added ? h("span", { class: "change-add", text: `+${c.added}` }) : null,
       c.removed ? h("span", { class: "change-del", text: `−${c.removed}` }) : null,

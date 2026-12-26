@@ -2425,5 +2425,6 @@
   "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Geef me 5 cadeau-ideeën voor [wie] met een budget van [budget]. Over deze persoon: [interesses]. Zeg in één zin waarom elk cadeau past.",
   "No agent was found on this computer.": "Er is geen agent gevonden op deze computer.",
   "Install {agent}": "{agent} installeren",
-  "The connection test with {agent} didn't pass.": "De verbindingstest met {agent} is niet geslaagd."
+  "The connection test with {agent} didn't pass.": "De verbindingstest met {agent} is niet geslaagd.",
+  "deleted": "verwijderd"
 }

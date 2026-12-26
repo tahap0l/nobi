@@ -2456,5 +2456,6 @@
   "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Me dê 5 ideias de presente para [quem] com um orçamento de [orçamento]. Sobre a pessoa: [interesses]. Diga em uma frase por que cada uma combina.",
   "No agent was found on this computer.": "Nenhum agente foi encontrado neste computador.",
   "Install {agent}": "Instalar {agent}",
-  "The connection test with {agent} didn't pass.": "O teste de conexão com {agent} não passou."
+  "The connection test with {agent} didn't pass.": "O teste de conexão com {agent} não passou.",
+  "deleted": "excluído"
 }

@@ -2443,5 +2443,6 @@
   "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "[相手]への[予算]以内のプレゼントを 5つ提案してください。相手について: [興味]。それぞれ合う理由を 1文で教えてください。",
   "No agent was found on this computer.": "このパソコンにエージェントが見つかりませんでした。",
   "Install {agent}": "{agent} をインストール",
-  "The connection test with {agent} didn't pass.": "{agent} との接続テストに通りませんでした。"
+  "The connection test with {agent} didn't pass.": "{agent} との接続テストに通りませんでした。",
+  "deleted": "削除"
 }

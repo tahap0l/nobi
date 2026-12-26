@@ -500,5 +500,7 @@
   "git took too long to make the worktree.": "git이 워크트리를 만드는 데 너무 오래 걸렸습니다.",
   "That worktree isn't there any more.": "이 워크트리는 더는 없습니다.",
   "git didn't remove the worktree: {why}": "git이 워크트리를 제거하지 못했습니다: {why}",
-  "git took too long to remove the worktree.": "git이 워크트리를 제거하는 데 너무 오래 걸렸습니다."
+  "git took too long to remove the worktree.": "git이 워크트리를 제거하는 데 너무 오래 걸렸습니다.",
+  "Changes several files with one patch": "패치 하나로 여러 파일을 변경합니다",
+  "Changes a file with a patch": "패치로 파일을 변경합니다"
 }

@@ -530,5 +530,7 @@
   "git took too long to make the worktree.": "Tworzenie worktree trwało zbyt długo i git nie skończył.",
   "That worktree isn't there any more.": "Tego worktree już nie ma.",
   "git didn't remove the worktree: {why}": "git nie usunął worktree: {why}",
-  "git took too long to remove the worktree.": "Usuwanie worktree trwało zbyt długo i git nie skończył."
+  "git took too long to remove the worktree.": "Usuwanie worktree trwało zbyt długo i git nie skończył.",
+  "Changes several files with one patch": "Zmienia kilka plików jedną łatką",
+  "Changes a file with a patch": "Zmienia plik łatką"
 }
