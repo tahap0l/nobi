@@ -218,6 +218,7 @@ pub const MASCOT_THEMES: &[&str] = &[
     "nazar",
     "cactus",
     "mushroom",
+    "tea",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -14,6 +14,7 @@ import { clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { roundRect } from "../core/round-rect";
 import { shape, type Stage } from "./stage";
+import { teaLine } from "./wares";
 
 const TAU = Math.PI * 2;
 
@@ -1284,6 +1285,70 @@ const slip: Trick = {
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
 /** What only one does. */
+// ── The tea glass's: the pour ───────────────────────────────────────────────
+
+/** Filled from high up, in the thin stream of a tea garden, and not a drop beside it; then one proud clink of the spoon. */
+const pour: Trick = {
+  name: "pour",
+  dur: 4.3,
+  look(to, sec) {
+    const up = hump(sec, 0.2, 0.6, 2.7, 3.1);
+    to("gazeY", 0.95 * up);
+    to("nod", -2.4 * up);
+    to("eye", 1 + 0.12 * up);
+    to("tuft", 0.7 * up);
+    to("happy", hump(sec, 3.1, 3.4, 3.9, 4.25));
+    to("blush", 0.7 * hump(sec, 2.6, 3.2, 3.9, 4.25));
+  },
+  move(m, sec) {
+    // It fills to the brim, and what was too much is gone again by the end.
+    m.own = hump(sec, 0.8, 2.6, 3.4, 4.25);
+    m.tall = 0.02 * hump(sec, 0.3, 0.7, 2.7, 3.1);
+  },
+  beats: [[0.78, (k) => k.squash(1.4)], [2.78, (k) => k.squash(-1.4)], [3.2, (k) => k.flick(1, 10)], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    const head = seg(sec, 0.55, 0.8);
+    const tail = seg(sec, 2.5, 2.75);
+    if (head <= 0 || tail >= 1) return;
+    const { ctx } = s;
+    // Where it meets the tea, and where it comes from: above the window's edge.
+    const to = teaLine(s) + s.headDy;
+    const [y0, y1] = [lerp(-84, to, tail), lerp(-84, to, head)];
+    const at = (y: number) => 5.6 * ((to - y) / (to + 84)) ** 2 + 0.5 * Math.sin(sec * 9 + y * 0.12);
+    s.fade(w, () => {
+      // Out of thin air: it is not there yet where the window ends.
+      for (const [id, color, width] of [["dark", "#C9431A", 2.6], ["light", "#F5892F", 1.4]] as const) {
+        const thin = s.grad(`pour/${id}`, (c) => {
+          const g = c.createLinearGradient(0, -80, 0, -62);
+          g.addColorStop(0, `${color}00`);
+          g.addColorStop(1, `${color}ff`);
+          return g;
+        });
+        ctx.beginPath();
+        ctx.moveTo(at(y0), y0);
+        for (let i = 1; i <= 8; i++) {
+          const y = lerp(y0, y1, i / 8);
+          ctx.lineTo(at(y), y);
+        }
+        ctx.strokeStyle = thin;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+      // Where it falls in: rings on the tea, and a drop or two that leap.
+      if (head >= 1 && tail <= 0) {
+        for (let i = 0; i < 2; i++) {
+          const u = (sec * 1.7 + i * 0.5) % 1;
+          ctx.globalAlpha *= 1 - u;
+          s.strokes("#FFD9A8", 0.8, (c) => c.ellipse(0, to + 0.4, 2 + 9 * u, 0.6 + 1.6 * u, 0, 0, TAU));
+          ctx.globalAlpha /= 1 - u;
+          const hop = (sec * 2.3 + i * 0.37) % 1;
+          s.dot((i ? 4.4 : -3.6) * hop, to - 6 * hop * (1 - hop) * 4 * 0.5, 0.9, 0.9, "#F5892F");
+        }
+      }
+    });
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1307,4 +1372,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   nazar: swing,
   cactus: drink,
   mushroom: slip,
+  tea: pour,
 };

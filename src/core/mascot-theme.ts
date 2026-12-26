@@ -22,6 +22,7 @@ export const MASCOT_THEMES = {
   nazar: { tr: "Nazar boncuğu", en: "Evil eye bead", bg: "#0a1230", accent: "#7a98ff" },
   cactus: { tr: "Kaktüs", en: "Cactus", bg: "#0c2b0c", accent: "#79c94f" },
   mushroom: { tr: "Mantar", en: "Mushroom", bg: "#2a1022", accent: "#d98ac0" },
+  tea: { tr: "Çay bardağı", en: "Tea glass", bg: "#2b100a", accent: "#ff9a55" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

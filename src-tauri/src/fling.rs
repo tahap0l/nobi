@@ -53,6 +53,8 @@ fn build(theme: &str) -> Build {
         "nazar" => (1.3, 0.52, 0.08),
         "cactus" => (1.2, 0.14, 0.01),
         "mushroom" => (0.75, 0.5, 0.02),
+        // Glass on a saucer: it comes down once, and the saucer slides.
+        "tea" => (1.2, 0.1, 0.12),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

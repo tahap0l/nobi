@@ -48,6 +48,7 @@ const M = {
   "genel.trait.nazar": ["Kem göze gözünü dikip bakar.", "Stares the evil eye down."],
   "genel.trait.cactus": ["Sabırlıdır ama elletmez.", "Patient, but hands off."],
   "genel.trait.mushroom": ["Sessizdir, her şeyi duyar.", "Keeps quiet and hears everything."],
+  "genel.trait.tea": ["İş soğumadan haber verir.", "Tells you before it goes cold."],
   "genel.buddy.title": ["Masaüstünde", "On the desktop"],
   "genel.buddy.lively": ["Ne kadar hareketli", "How lively"],
   "genel.buddy.lively.needed": ["Yalnızca gerekince", "Only when needed"],

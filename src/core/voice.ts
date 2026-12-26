@@ -156,6 +156,16 @@ function murmur(at: number, len: number, hz: readonly number[], amp = 1, more: P
   return { at, len, hz, amp, round: 1.5, mouth: ["mmum", 0.86], breath: 0.05, waver: [5.5, 0.12], rise: len * 0.24, fall: len * 0.42, ...more };
 }
 
+/** A teaspoon against a thin glass with tea in it: lower than glass on glass, and it rings on in the tea. */
+function ting(at: number, hz: number, amp = 1, ring = 0.09): Syllable[] {
+  const len = ring * 3.8;
+  return [
+    { at, len, hz: [hz * 1.012, hz, hz], amp, round: 3.6, rise: 0.002, fall: len * 0.62, ring },
+    { at, len: len * 0.55, hz: [hz * 2.71], amp: amp * 0.34, round: 4.6, rise: 0.0015, fall: len * 0.3, ring: ring * 0.4 },
+    { at, len: 0.014, amp: amp * 0.42, breath: 1, hiss: [hz * 3.1, hz * 2.2], rise: 0.0015, fall: 0.01 },
+  ];
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -668,6 +678,20 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     sad: [murmur(0, 0.86, [311, 294, 262, 220, 175], 1, { waver: [4.6, 0.34], fall: 0.42 }), poff(0.7, 0.3, 0.2)],
     poke: [murmur(0, 0.14, [294, 440, 370], 1, { mouth: ["mom", 1], rise: 0.012, fall: 0.06 }), poff(0.1, 0.45, 0.08)],
+  },
+  tea: {
+    // A spoon that asks, tea that is poured, a rattle on the saucer, a drop, a tap.
+    ask: [...ting(0, 1175, 0.75, 0.06), ...ting(0.17, 1568, 1, 0.11)],
+    done: [
+      ...ting(0, 1319, 0.8, 0.06), bubble(0.13, 392, 0.7), bubble(0.21, 466, 0.75), bubble(0.29, 554, 0.8), bubble(0.37, 659, 0.85),
+      ...ting(0.47, 1760, 1, 0.13),
+    ],
+    alarm: [
+      gust(0, 0.72, 1900, 4200, 0.5, { growl: [23, 0.6] }),
+      ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => ting(0.03 + i * 0.092, i % 2 ? 1865 : 1661, 0.6 + 0.05 * i, 0.03)),
+    ],
+    sad: [...ting(0, 988, 0.8, 0.09), bubble(0.26, 330, 0.8, 0.14), { at: 0.42, len: 0.5, hz: [740, 698, 587, 494], amp: 0.7, round: 3.4, waver: [5, 0.3], rise: 0.06, fall: 0.3 }],
+    poke: [...ting(0, 1480, 1, 0.04), bubble(0.07, 440, 0.6, 0.09)],
   },
 };
 

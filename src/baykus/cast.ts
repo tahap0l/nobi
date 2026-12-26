@@ -14,6 +14,7 @@ import { chameleon, dragon, octopus } from "./others";
 import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
+import { tea } from "./wares";
 
 export interface Palette {
   headTop: string;
@@ -134,6 +135,8 @@ export interface Character {
   blush?: number;
   /** A tail that shows, so an idle flick of it is worth playing. */
   hasTail?: boolean;
+  /** Something in it is liquid: the engine keeps how it leans and swings (`Stage.slosh`). */
+  sloshes?: boolean;
   /**
    * Its tail stands far out to its right. In a room hardly wider than itself (`OwlEngine.narrow`: the window of
    * the mascot on the desktop) it swings out no further than this (rad), and nothing it does pushes it out.
@@ -181,6 +184,8 @@ export interface Character {
   neckwear?(s: Stage, C: Palette, accent: string | null, y: number): void;
   /** It wears that round the whole of itself, under its arms. */
   belted?: boolean;
+  /** Where its neck is, where that is not just below its head: a glass has its waist. What is tied round a neck is tied there. */
+  collar?: number;
   /** The colour of its lids, for a face that changes its own. */
   lid?(s: Stage): string;
   /** In the eye's frame, over the eye. */
@@ -199,4 +204,5 @@ export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
+  tea,
 };

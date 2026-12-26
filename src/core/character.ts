@@ -41,6 +41,7 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   nazar: { pitch: 1.6, rate: 0.9, is: "a nazar, the blue bead against the evil eye: wide awake and caring, a little superstitious for the fun of it", voice: "aabha" },
   cactus: { pitch: 0.9, rate: 0.8, is: "a cactus: patient, dry, a bit prickly and soft inside", voice: "cinder" },
   mushroom: { pitch: 1.2, rate: 0.8, is: "a mushroom from a quiet forest: soft-spoken, a good listener who says little", voice: "pearl" },
+  tea: { pitch: 1.1, rate: 0.95, is: "a glass of tea on its saucer: warm and sociable, the one who says sit down a minute; you love a chat and never hurry anybody", voice: "marin" },
 };
 
 export function toneOf(theme: MascotTheme): Tone {

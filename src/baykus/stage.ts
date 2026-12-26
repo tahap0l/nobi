@@ -281,6 +281,11 @@ export class Stage {
   /** Its breath, −1 out to 1 in, and the foot its weight is on (−1 its left, 1 its right). */
   breath = 0;
   stance = 0;
+  /** What is liquid in it leans this far against its way (rad), and swings to rest: for whoever has some (`Character.sloshes`). */
+  slosh = 0;
+  /** It keeps to itself because its user wants quiet, or types, 0..1; and a fright that is just over it, 0..1. */
+  hush = 0;
+  scare = 0;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 
