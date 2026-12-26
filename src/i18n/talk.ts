@@ -58,6 +58,9 @@ const tr = {
   "k.do.birthday": "Doğum günün {day}",
   "k.do.ask": "Sor",
   "k.do.search": "Web'de ara",
+  // A time that there is none of: the line stays, and its words are marked to be typed anew.
+  "k.do.noTime": "“{time}” diye bir saat yok. Saat kaçta?",
+  "k.do.noDay": "“{day}” diye bir gün yok. Hangi gün?",
 
   // What came of it.
   "k.timer.full": "Bu kadar sayaç yeter: önce birini durdur.",
@@ -285,6 +288,8 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.do.birthday": "Your birthday: {day}",
   "k.do.ask": "Ask",
   "k.do.search": "Search the web",
+  "k.do.noTime": "There is no “{time}”. What time?",
+  "k.do.noDay": "There is no “{day}”. Which day?",
 
   "k.timer.full": "That's enough timers: stop one first.",
   "k.timer.stopped": "Timer stopped.",

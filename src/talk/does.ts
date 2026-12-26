@@ -63,6 +63,7 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "me": return { icon: ICONS.me, text: wish.what === "name" ? kName("k.do.name", capital(wish.value)) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
+    case "when": return wish.of === "time" ? { icon: ICONS.timer, text: k("k.do.noTime", { time: wish.said }) } : { icon: ICONS.day, text: k("k.do.noDay", { day: wish.said }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
   }

@@ -754,11 +754,36 @@ function dayOfNumbers(x: RegExpMatchArray, now: Date, lang: Lang): Date | null {
   // "24/12" can only be read one way, wherever one lives. With a dot the day comes first, so that "10.30" is none; but where the month always does.
   const first = Number(x[1]) <= 12 && (!x[3] && /^\d+\./.test(x[0]) ? syllables(lang) : Number(x[2]) > 12 || monthFirst(lang));
   const [day, month] = iso ? [Number(x[3]), Number(x[2])] : first ? [Number(x[2]), Number(x[1])] : [Number(x[1]), Number(x[2])];
-  const year = iso ? Number(x[1]) : x[3] ? Number(x[3]) + (x[3].length === 2 ? 2000 : 0) : now.getFullYear();
-  let at = new Date(year, month - 1, day, 12);
-  if (!iso && !x[3] && at < noonOf(now)) at = new Date(year + 1, month - 1, day, 12);
+  const year = iso ? Number(x[1]) : x[3] ? Number(x[3]) + (x[3].length === 2 ? 2000 : 0) : null;
+  const at = year == null ? nextDate(month - 1, day, now) : new Date(year, month - 1, day, 12);
   // "1.2.13" is a version, not a day long gone; and there is no 14.30.
-  return at.getMonth() === month - 1 && at.getDate() === day && at >= noonOf(now) ? at : null;
+  return at && at.getMonth() === month - 1 && at.getDate() === day && at >= noonOf(now) ? at : null;
+}
+
+/** The next day of that number in that month (0 is January) there is, from today on: a 29th of February in some years only. Null: there is none. */
+function nextDate(month: number, day: number, now: Date): Date | null {
+  for (let year = now.getFullYear(); year <= now.getFullYear() + 8; year++) {
+    const at = new Date(year, month, day, 12);
+    if (at.getMonth() === month && at.getDate() === day && at >= noonOf(now)) return at;
+  }
+  return null;
+}
+
+/** The month and the day of a match of the reader's pattern for a date by its month's name, and its year where it says one. */
+function monthDay(m: RegExpMatchArray, r: Reader, lang: Lang): { month: number; day: number; year: number | null } {
+  return syllables(lang) ? { month: han(m[1]) - 1, day: han(m[2]), year: null } : { month: r.months.get(m[2] ?? m[3]) ?? 0, day: Number(m[1] ?? m[4]), year: m[5] ? Number(m[5]) : null };
+}
+
+/** "3 Ara" is the third of December, "3 ara" three breaks. */
+const isMonth = (x: RegExpMatchArray, text: string, lang: Lang) => lang !== "tr" || x[2] !== "ara" || /\d\s*A/.test(text.slice(x.index!, x.index! + x[0].length));
+
+/**
+ * Every day that `line` names by its month, whether there is such a day or not ("31 February"): where it stands, its
+ * number, its month (0 is January), and its year where one is said.
+ */
+export function monthDaysIn(line: string, lang: Lang): { from: number; to: number; day: number; month: number; year: number | null }[] {
+  const r = reader(lang);
+  return every(r.re.date, foldLine(line, lang), r).filter((m) => isMonth(m, line, lang)).map((m) => ({ from: m.index, to: m.index + m[0].length, ...monthDay(m, r, lang) }));
 }
 
 /** Words that name a day, or say that something comes again, and whether a date is the day they name. */
@@ -1184,15 +1209,11 @@ function readIn(line: string, now: Date, lang: Lang, once = false): When | null 
       date = today;
       part = "evening";
       take(m);
-    // "3 Ara" is the third of December, "3 ara" three breaks.
-    } else if ((m = find(r.re.date, (x) => ok(x) && (lang !== "tr" || x[2] !== "ara" || /\d\s*A/.test(text.slice(x.index, x.index + x[0].length)))))) {
-      const month = syllables(lang) ? han(m[1]) - 1 : r.months.get(m[2] ?? m[3]) ?? 0;
-      const day = syllables(lang) ? han(m[2]) : Number(m[1] ?? m[4]);
-      const year = m[5] ? Number(m[5]) : now.getFullYear();
-      let at = new Date(year, month, day, 12);
-      // The next one there is.
-      if (!m[5] && at < noonOf(now)) at = new Date(year + 1, month, day, 12);
-      if (at.getMonth() === month) {
+    } else if ((m = find(r.re.date, (x) => ok(x) && isMonth(x, text, lang)))) {
+      const { month, day, year } = monthDay(m, r, lang);
+      // The next one there is: the 29th of February in a year that has it.
+      const at = year == null ? nextDate(month, day, now) : new Date(year, month, day, 12);
+      if (at?.getMonth() === month) {
         date = at;
         take(m);
       }

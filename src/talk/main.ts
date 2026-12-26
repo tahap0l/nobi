@@ -506,7 +506,8 @@ function wishesIn(text: string): Row[] {
   const all: Row[] = wishes.slice(0, unknown ? OFFERS - 1 : OFFERS).map((wish) => ({
     ...offerOf(wish),
     by: wish.do === "ask" && mind?.agreed ? mind.name : "",
-    press: () => go(wish),
+    // A time that there is none of is typed anew where it stands: the line stays as it is.
+    press: () => (wish.do === "when" ? marks(wish.said) : go(wish)),
   }));
   if (!unknown) return all;
   const asks: Row = { icon: ICONS.go, text: k("k.do.mean", { name: unknown }), press: () => { box.value = ""; means(unknown); } };
@@ -572,8 +573,21 @@ function go(wish: Wish): void {
   void does(wish, text);
 }
 
+/** These words of the line are marked: what is typed next takes their place, and the rest stays. */
+function marks(said: string): void {
+  const found = new RegExp(said.split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")).exec(box.value);
+  box.focus();
+  if (found) box.setSelectionRange(found.index, found.index + found[0].length);
+}
+
 async function does(wish: Wish, asked: string): Promise<void> {
   if (wish.do === "look") return void Bridge.lookNow();
+  if (wish.do === "when") {
+    // Nothing is done with it: it is in the line again, with what is to be typed anew marked.
+    if (!box.value) box.value = asked;
+    typed();
+    return marks(wish.said);
+  }
   if (wish.do === "ask") {
     // What was given may still be on its way from the disk.
     const { about } = gift;

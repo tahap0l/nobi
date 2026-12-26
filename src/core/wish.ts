@@ -11,6 +11,7 @@ import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { countedBack } from "./before";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
+import { neverIn } from "./never";
 import { saysNot, withoutForget } from "./not";
 import PHRASES from "./own-phrases.json";
 import { rather } from "./rather";
@@ -61,11 +62,13 @@ export type Wish =
   | { do: "open"; name: string }
   /** What they say of themselves: what to call them, or their birthday ("05-29"). */
   | { do: "me"; what: "name" | "birthday"; value: string }
+  /** A time of day, or a day, that there is none of: `said` are its words in the line, to be typed anew. */
+  | { do: "when"; of: "time" | "day"; said: string }
   | { do: "ask"; text: string }
   | { do: "search"; text: string };
 
 /** What is done here, without anybody thinking about it. */
-export type PlainWish = Exclude<Wish, { do: "ask" | "look" }>;
+export type PlainWish = Exclude<Wish, { do: "ask" | "look" | "when" }>;
 
 const SIGNS = /[\s.!…。！]+$/u;
 /** A line this long isn't "the weather" any more, nor one that says so many words besides. */
@@ -287,7 +290,7 @@ function forbids(line: string, now: Date, lang: Lang): boolean {
 export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
   const line = lineOf(raw);
   const wish = line.length > LONGEST ? null : weighed(raw, line, now, lang, true)[0];
-  return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
+  return wish && wish.do !== "ask" && wish.do !== "look" && wish.do !== "when" ? wish : null;
 }
 
 /** A line that is longer is told to somebody, and read anew with every key it takes too long. */
@@ -311,14 +314,27 @@ const KEPT_RUN = /\uE100+/g;
 
 /**
  * What the words and the times of `line` make of it, once what stands against them is weighed: a time that is taken
- * back for another (rather.ts), and a length that is not counted from now (before.ts). `sure`: only what its words
- * say, and not what a time alone would make of it. Empty: nothing, or nothing that is certain enough to be done here.
+ * back for another (rather.ts), a length that is not counted from now (before.ts), and a time that can't be
+ * (never.ts). `sure`: only what its words say, and not what a time alone would make of it. Empty: nothing, or nothing
+ * that is certain enough to be done here.
  */
 function weighed(raw: string, line: string, now: Date, lang: Lang, sure: boolean): Wish[] {
   // "Not at 3 but at 4": the line as it is meant. Where it takes its time back and names no other, nothing is set.
   const other = rather(line, now, lang);
   if (other && !("line" in other)) return [];
   const meant = other?.line ?? line;
+  const found = counted(raw, meant, now, lang, sure);
+  // "Tomorrow at 10:75": what would be a note without its time asks for one that there is. A question, work for the
+  // head and "note: the code is 25:99" mean no time by it.
+  const [first] = found;
+  if (first && first.do !== "timer" && first.do !== "note" && first.do !== "day") return found;
+  if (asksSomething(line, lang) || isWork(line, lang) || (/^[^:：]{1,20}[:：]/.test(meant) && inside(unasked(meant), shapesOf(lang).parts.note, lang))) return found;
+  const never = neverIn(meant, now, lang);
+  return never ? [{ do: "when", ...never }] : found;
+}
+
+/** What `meant` asks for, with a length in it that is not counted from now on weighed (before.ts). */
+function counted(raw: string, meant: string, now: Date, lang: Lang, sure: boolean): Wish[] {
   const read = (text: string): Wish[] => said(raw, text, now, lang) ?? (sure ? [] : careful(byTime(raw.trim(), text, now, lang), raw, text, now, lang));
   const back = countedBack(meant, now, lang);
   if (!back) return read(meant);
