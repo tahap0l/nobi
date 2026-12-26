@@ -15,7 +15,7 @@ import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import "../ui/marks";
 import { api, initApi, type SettingsWarning } from "./api";
-import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, tryTheWay, watchesNobody } from "./data";
+import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, tryTheWay, wantsAgents, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
 import { drillWaits } from "./drill";
 import { loadCalendars } from "./calendars";
@@ -26,6 +26,7 @@ import { appIcon, icon } from "./icons";
 import { buildLamp } from "./lamp";
 import { applyLanguage, initLanguage } from "./lang";
 import { followLive } from "./live";
+import { foldedPages } from "../core/purpose";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
 import { SEARCH_INDEX, searchSettings, type Hit, type Named, type TabText } from "./search";
 import {
@@ -184,6 +185,7 @@ function buildShell() {
       navEl.append(btn);
     }
   }
+  navEl.append(morePages);
   searchIn.addEventListener("input", () => {
     picked = 0;
     paintSearch();
@@ -242,6 +244,7 @@ function paintShellTexts() {
   if (searchIn.value) paintSearch();
   brandSub.textContent = t("shell.settings");
   for (const [id, { label }] of navButtons) label.textContent = TABS[id].title();
+  morePages.querySelector(".nav-label")!.textContent = t("shell.allPages");
   nameNav();
   const tab = TABS[active];
   titleEl.textContent = tab.title();
@@ -291,6 +294,27 @@ async function refreshQuiet() {
   paintSideFoot();
 }
 
+/** The pages behind "All pages" have been asked for; so they stay as long as the window lives. */
+let allPages = false;
+const morePages = h("button", { type: "button", class: "nav-item nav-more", "data-fk": "nav-more" }, icon("down", 18), h("span", { class: "nav-label" }));
+morePages.addEventListener("click", () => {
+  const first = [...navButtons.values()].find(({ btn }) => btn.hidden)?.btn;
+  allPages = true;
+  foldMenu();
+  first?.focus();
+});
+
+/** What the user has no use for (core/purpose.ts) isn't in the menu until it is asked for; but the page that is open is, and one with something to say. */
+function foldMenu() {
+  const folded = allPages ? [] : foldedPages(settings().purpose);
+  let rest = false;
+  for (const [id, { btn, badge }] of navButtons) {
+    btn.hidden = folded.includes(id) && id !== active && !/\b(warn|news)\b/.test(badge.className);
+    rest ||= btn.hidden;
+  }
+  morePages.hidden = !rest;
+}
+
 function paintBadges() {
   const s = settings();
   const rules = s.rules.filter((r) => r.enabled).length;
@@ -303,7 +327,7 @@ function paintBadges() {
   }
   const ab = navButtons.get("ajanlar")?.badge;
   if (ab) {
-    const warn = watchesNobody() || agentsNeedAttention();
+    const warn = (watchesNobody() && wantsAgents()) || agentsNeedAttention();
     ab.className = `nav-badge${warn ? " warn" : ""}`;
     ab.title = warn ? t("shell.hookWarn") : "";
   }
@@ -313,6 +337,7 @@ function paintBadges() {
     sb.className = `nav-badge${taken ? " warn" : ""}`;
     sb.title = taken ? `${t(`hk.${taken.action}`)}: ${taken.error ?? t("hk.failed")}` : "";
   }
+  foldMenu();
 }
 
 // ── Save indicator and window-wide problems ───────────────────────────────────

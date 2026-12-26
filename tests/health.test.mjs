@@ -34,6 +34,7 @@ test("all is well only once that was looked at", () => {
   assert.equal(standing({ ...known, checks: { claude: false } }), "wrong", "the check failed");
   assert.equal(standing({ ...known, checks: { claude: true, codex: false } }), "wrong", "one of two does");
   assert.equal(standing({ ...known, needs: 1 }), "wrong");
+  assert.equal(standing({ ...known, nobody: true, checks: {}, wanted: false }), "fine", "nobody is missed where none is wanted");
   // What is wrong is said before everything was looked at.
   assert.equal(standing({ ...known, known: false, needs: 1 }), "wrong");
   assert.equal(standing({ known: true, needs: 0, nobody: true, checks: {} }), "nobody", "no agent is connected: there is no way to try");

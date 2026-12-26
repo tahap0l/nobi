@@ -98,6 +98,8 @@ button:disabled { cursor: default; }
 .nav-item.first:not(:first-child) { margin-top: 11px; }
 .nav-item .ico { flex-shrink: 0; }
 .nav-item:hover { background: var(--sunk); color: var(--text); }
+.nav-item[hidden] { display: none; }
+.nav-more { color: var(--muted); font-weight: var(--w-book); }
 .nav-item.on { background: var(--raised); color: var(--text); font-weight: var(--w-bold); }
 .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-badge { display: none; }
@@ -1521,6 +1523,14 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
 /* What is wrong with it stands under it. */
 .wz-agents :is(.notice, .health) { flex-basis: 100%; margin: 0; }
 .wz-agents .checklist .ok { display: none; }
+.wz-asks { margin: 9px 0 11px; color: var(--strong); font-size: var(--t-body); font-weight: var(--w-bold); }
+.wz-purposes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); margin-bottom: 11px; }
+.wz-purpose { display: flex; flex-direction: column; gap: 5px; padding: 13px 14px 14px; border: 1.5px solid transparent; border-radius: var(--r-control); background: var(--raised); color: var(--text-2); font-size: var(--t-meta); line-height: 1.4; text-align: start; transition: background-color var(--d-fast), border-color var(--d-fast); }
+.wz-purpose:hover { background: var(--raised-hover); }
+.wz-purpose strong { color: var(--strong); font-size: var(--t-body); font-weight: var(--w-bold); }
+.wz-purpose .ico { margin-bottom: 3px; color: var(--muted); }
+.wz-purpose.on { border-color: var(--accent); }
+.wz-purpose.on .ico { color: var(--accent); }
 .wz-pick { display: inline-flex; align-items: center; gap: var(--s-2); height: 40px; margin: -4px 0; padding: 0 12px 0 6px; border: 0; border-radius: var(--r-control); background: var(--raised); color: var(--text); font-size: var(--t-body); font-weight: var(--w-medium); transition: background-color var(--d-fast); }
 .wz-pick:hover { background: var(--raised-hover); }
 .wz-pick canvas { width: 32px; height: 32px; }

@@ -125,6 +125,9 @@ export function watchesNobody(): boolean {
   return !cache.hookStatus?.installed && !everyAgent().some((p) => cache.agentStatus[p]?.installed);
 }
 
+/** Nobi is there for the user's agents, among others: then having none is worth a word. */
+export const wantsAgents = () => settings().purpose !== "personal";
+
 export async function loadCategories(): Promise<CategoryInfo[]> {
   if (!cache.categories) cache.categories = (await api.riskCategories()) ?? [];
   return cache.categories;

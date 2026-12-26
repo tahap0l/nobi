@@ -4,12 +4,14 @@
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { AuditStats } from "../../core/bridge";
 import { wornNow } from "../../core/outfit";
+import { choosePurpose, PURPOSES, type Purpose } from "../../core/purpose";
 import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
 import { api } from "../api";
 import {
   agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, checks, claudeDiffers, everyAgent, loadCategories, loadHookStatus, outOfReach, tryTheWay,
+  wantsAgents,
   watchesNobody,
 } from "../data";
 import { localDayStarts } from "../days";
@@ -19,7 +21,7 @@ import { icon, type IconName } from "../icons";
 import { languagePicker } from "../lang";
 import { app, go, refreshBadges, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtNum, row, segmented, toggle, type BtnOpts } from "../ui";
+import { button, card, fmtNum, row, segmented, toast, toggle, type BtnOpts } from "../ui";
 import { providerTitle } from "./ajanlar";
 import { updateOffered } from "./hakkinda";
 
@@ -177,7 +179,7 @@ function offLine(s: Settings): HTMLElement | null {
 
 function nowCard(s: Settings): HTMLElement {
   const list = needs();
-  const how = standing({ known: known(), needs: list.length, nobody: watchesNobody(), checks: checks() });
+  const how = standing({ known: known(), needs: list.length, nobody: watchesNobody(), checks: checks(), wanted: wantsAgents() });
   const first = how === "nobody";
   const quiet = s.dnd ? t("now.dnd") : null;
   const title = paused
@@ -304,6 +306,20 @@ function basics(s: Settings): HTMLElement {
     {},
     // The globe says it to whoever can't read the language it is in.
     row(h("span", { class: "row-sign" }, icon("globe", 17), t("genel.langTitle")), null, languagePicker("lang")),
+    row(
+      t("purpose.title"),
+      null,
+      segmented(
+        PURPOSES.map((v) => [v, t(`purpose.${v}`)] as const),
+        s.purpose as Purpose,
+        (v) => {
+          update((x) => choosePurpose(x, v));
+          toast(t("purpose.set"));
+          rerender("genel");
+        },
+        { fk: "purpose", label: t("purpose.title") },
+      ),
+    ),
     row(
       t("genel.tone"),
       s.tone === "clock" ? t("genel.toneClock") : null,

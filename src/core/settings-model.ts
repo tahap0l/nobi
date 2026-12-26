@@ -131,6 +131,8 @@ export interface Settings {
   islandWeatherPlace: import("./island-widgets").WeatherPlace | null;
   /** The first-run welcome has been completed or skipped. */
   onboarded: boolean;
+  /** What Nobi is used for (core/purpose.ts); "" until it is chosen. */
+  purpose: import("./purpose").Purpose | "";
   /** Reminders stay until they are answered; false only until Rust has caught up on an older agenda. */
   agendaStays: boolean;
   autostart: boolean;
@@ -350,6 +352,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islandWeatherCity: "",
   islandWeatherPlace: null,
   onboarded: false,
+  purpose: "",
   agendaStays: true,
   autostart: false,
   screen: "primary",

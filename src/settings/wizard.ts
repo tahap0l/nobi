@@ -6,6 +6,7 @@
 
 import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
 import { wornNow } from "../core/outfit";
+import { choosePurpose, PURPOSES, type Purpose } from "../core/purpose";
 import { onLangChange } from "../i18n/core";
 import { h } from "../ui/dom";
 import { mascotName } from "../ui/labels";
@@ -13,14 +14,14 @@ import { isConnected, setupRow, type AgentFace } from "./agent-card";
 import { api } from "./api";
 import { loadHookStatus, outOfReach } from "./data";
 import { t } from "./i18n";
-import { appIcon, icon } from "./icons";
+import { appIcon, icon, type IconName } from "./icons";
 import { languagePicker } from "./lang";
 import { mascotPicker, portrait } from "./mascot-picker";
 import { focusPage, go, leaveWindow, rerender } from "./nav";
 import { settings, update } from "./store";
 import { agentsHere, readAgents } from "./tabs/ajanlar";
 import { claudeFace } from "./tabs/claude";
-import { button, holdKeyboard, pushLayer, row, stateNotice, toggle } from "./ui";
+import { button, holdKeyboard, pushLayer, rovingRadios, row, stateNotice, toggle } from "./ui";
 
 const w = {
   overlay: null as HTMLElement | null,
@@ -170,8 +171,8 @@ function lookAfter(all: AgentFace[]) {
 function agentList(all: AgentFace[]): HTMLElement {
   const nobody = outOfReach();
   const relay = all.some((a) => a.status && !a.status.hookReady);
-  // One button stands out: the first agent's, until one is connected and the way on is.
-  const first = all.some(isConnected) ? undefined : all.find((a) => a.loaded);
+  // One button stands out: the first agent's, until one is connected and the way on is, or for whoever has none.
+  const first = all.some(isConnected) || settings().purpose === "personal" ? undefined : all.find((a) => a.loaded);
   return h(
     "div",
     { class: "wz-card" },
@@ -243,6 +244,33 @@ function mascotRows(): (HTMLElement | null)[] {
   ];
 }
 
+// ── What it is for ────────────────────────────────────────────────────────────
+
+const SIGNS: Record<Purpose, IconName> = { minimal: "island", personal: "mascot", developer: "agents" };
+
+/** Three ways to use Nobi. Chosen, it is set up for that; the pages under it show it, too. */
+function purposes(): HTMLElement {
+  const chosen = settings().purpose;
+  const all = PURPOSES.map((purpose) => {
+    const el = h(
+      "button",
+      { type: "button", class: `wz-purpose${purpose === chosen ? " on" : ""}`, role: "radio", "aria-checked": String(purpose === chosen), "data-fk": `wz:purpose:${purpose}` },
+      icon(SIGNS[purpose], 20),
+      h("strong", { text: t(`purpose.${purpose}`) }),
+      h("span", { text: t(`purpose.${purpose}.what`) }),
+    );
+    el.addEventListener("click", () => {
+      update((x) => choosePurpose(x, purpose));
+      paint();
+      rerender("genel");
+    });
+    return el;
+  });
+  const group = h("div", { class: "wz-purposes", role: "radiogroup", "aria-label": t("purpose.title") }, ...all);
+  rovingRadios(group, all);
+  return h("div", { class: "wz-card" }, h("h3", { class: "wz-asks", text: t("purpose.title") }), group);
+}
+
 // ── Frame ─────────────────────────────────────────────────────────────────────
 
 const focusOn = (fk: string) => w.panel?.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
@@ -251,7 +279,8 @@ function paint() {
   const { panel } = w;
   if (!panel) return;
   const all = agents();
-  const ready = all.some(isConnected);
+  // Whoever has no agents has nothing to skip.
+  const ready = all.some(isConnected) || settings().purpose === "personal";
   const s = settings();
   const body = h(
     "div",
@@ -267,6 +296,7 @@ function paint() {
         h("p", { class: "wz-tagline", text: t("wz.connect.p") }),
       ),
     ),
+    purposes(),
     agentList(all),
     h(
       "div",
@@ -280,7 +310,7 @@ function paint() {
     "div",
     { class: "wz-foot" },
     ready
-      ? button(t("wz.finish"), { kind: "primary", icon: "check", fk: "wz:finish", onClick: () => close(true) })
+      ? button(t("wz.finish"), { kind: "primary", icon: "check", fk: "wz:finish", onClick: () => close(all.some(isConnected)) })
       : button(t("wz.skip"), { kind: "ghost", title: t("wz.skipTitle"), fk: "wz:finish", onClick: () => close() }),
   );
   const shut = button("", { kind: "subtle", small: true, icon: "close", title: t("wz.closeTitle"), fk: "wz:close", onClick: () => close() });

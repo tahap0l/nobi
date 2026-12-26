@@ -41,6 +41,7 @@ function everywhere(check) {
 /** Settings without a row, and who changes them instead. */
 const KEPT = {
   onboarded: "the wizard, once",
+  purpose: "General and the wizard, both through core/purpose.ts",
   agendaStays: "Rust, once: the first start whose reminders stay",
   buddyPos: "the mouse that carries the mascot",
   buddyEdge: "the mouse, or the mascot's menu",

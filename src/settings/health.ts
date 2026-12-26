@@ -22,10 +22,10 @@ export type Checks = Partial<Record<AgentProvider | "claude", boolean>>;
 /** How Nobi stands. `fine` says that somebody looked, and found nothing. */
 export type Standing = "checking" | "wrong" | "nobody" | "fine";
 
-/** `known`: every connection was read; `needs`: so many things want the user; `nobody`: no agent is connected. */
-export function standing({ known, needs, nobody, checks }: { known: boolean; needs: number; nobody: boolean; checks: Checks }): Standing {
+/** `known`: every connection was read; `needs`: so many things want the user; `nobody`: no agent is connected; `wanted`: there should be one. */
+export function standing({ known, needs, nobody, checks, wanted = true }: { known: boolean; needs: number; nobody: boolean; checks: Checks; wanted?: boolean }): Standing {
   const tried = Object.values(checks).filter((passed) => passed !== undefined);
   if (needs || tried.includes(false)) return "wrong";
-  if (nobody) return "nobody";
+  if (nobody) return wanted ? "nobody" : "fine";
   return known && tried.length ? "fine" : "checking";
 }

@@ -63,6 +63,7 @@ export interface IndexCard {
 const WORDS: Partial<Record<MsgKey, string>> = {
   "now.pause": "pause; duraklat; quit; exit; close nobi; çıkış; kapat",
   "genel.langTitle": "language; english; turkish; dil; türkçe; ingilizce",
+  "purpose.title": "mode; minimal; personal; developer; use; kullanım modu; mod; sade; kişisel; geliştirici; amaç",
   "genel.tone": "theme; dark mode; dark; light; night mode; light mode; tema; karanlık mod; koyu; açık tema; gece modu; koyu tema",
   "genel.autostart": "start at login; startup; autostart; launch; başlangıçta aç; otomatik başlat; windows ile başlat",
   "genel.mascotTheme": "mascot; owl; pet; color; colour; maskot; baykuş; renk",
@@ -191,6 +192,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "now.pause" },
       { label: "now.island" },
       { label: "genel.langTitle" },
+      { label: "purpose.title", fk: "purpose" },
       { label: "genel.tone", hint: "genel.toneClock" },
       { label: "genel.autostart" },
     ],

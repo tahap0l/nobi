@@ -151,6 +151,9 @@ impl Default for Hotkeys {
 /// When the windows are light and when dark (`src/ui/tone.ts` TONES).
 pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
 
+/// What Nobi is used for (`src/core/purpose.ts`); empty until it is chosen.
+pub const PURPOSES: [&str; 3] = ["minimal", "personal", "developer"];
+
 /// What the mascot wears (`src/core/outfit.ts` OUTFIT_PREFS): nothing, what the season asks for, or one piece.
 pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"];
 
@@ -237,6 +240,8 @@ pub struct Settings {
     pub island_weather_place: Option<crate::widgets::Place>,
     /// The first-run welcome has been completed or skipped.
     pub onboarded: bool,
+    /// What it is used for (`PURPOSES`): what of Nobi is seen, and which pages the menu in Settings has at first.
+    pub purpose: String,
     /// Reminders stay in sight until they are answered. A file from before they did doesn't say so: what was due
     /// by then is taken as read, once (agenda.rs `read_by_now`).
     #[serde(default = "bool::default")]
@@ -467,6 +472,7 @@ impl Default for Settings {
             island_weather_city: String::new(),
             island_weather_place: None,
             onboarded: false,
+            purpose: String::new(),
             agenda_stays: true,
             autostart: false,
             screen: "primary".into(),
@@ -702,6 +708,9 @@ impl Settings {
         }
         if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
             self.mascot_outfit = d.mascot_outfit;
+        }
+        if !PURPOSES.contains(&self.purpose.as_str()) {
+            self.purpose.clear();
         }
         if !TONES.contains(&self.tone.as_str()) {
             self.tone = d.tone;
@@ -2017,6 +2026,7 @@ mod tests {
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
         file["projectNotes"] = true.into();
+        file["purpose"] = "".into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
