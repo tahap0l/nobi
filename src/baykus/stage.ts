@@ -286,6 +286,13 @@ export class Stage {
   /** It keeps to itself because its user wants quiet, or types, 0..1; and a fright that is just over it, 0..1. */
   hush = 0;
   scare = 0;
+  /** A hand strokes it: how much of that shows, 0..1, and where the hand is across it, −1..1. A joy that has just come over it, 0..1. */
+  pet = 0;
+  petAt = 0;
+  joy = 0;
+  /** How dark it is outside by the hour, 0 by day to 1 at night; and whether these are the long nights round the new year, when lights are hung up. */
+  night = 0;
+  lights = false;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 

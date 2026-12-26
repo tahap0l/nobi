@@ -180,6 +180,8 @@ export const isNight = (hour: number): boolean => {
 export const DAY_OF: Partial<Record<MascotTheme, number>> = {
   owl: 11, ghost: 12, lantern: 10, cloud: 9, octopus: 9, wolf: 8, fox: 6, dragon: 5, mushroom: 5, vancat: 4, lion: 2, panda: 1,
   canary: -3, kangal: -2, hawk: -1, eagle: -1,
+  // Those who came last: the stag is about at dawn.
+  stag: -1,
 };
 
 export const dayOf = (theme: MascotTheme): number => DAY_OF[theme] ?? 0;

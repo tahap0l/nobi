@@ -679,6 +679,20 @@ const VOICES: Record<MascotTheme, Voice> = {
     sad: [murmur(0, 0.86, [311, 294, 262, 220, 175], 1, { waver: [4.6, 0.34], fall: 0.42 }), poff(0.7, 0.3, 0.2)],
     poke: [murmur(0, 0.14, [294, 440, 370], 1, { mouth: ["mom", 1], rise: 0.012, fall: 0.06 }), poff(0.1, 0.45, 0.08)],
   },
+  stag: {
+    // A young stag's bleat, low and a little through the nose; alarmed, it snorts and barks.
+    ask: [{ at: 0, len: 0.36, hz: [247, 277, 311, 392], round: 0.9, mouth: ["mue", 1.04], breath: 0.3, waver: [7, 0.25], rise: 0.03, fall: 0.13 }],
+    done: [
+      { at: 0, len: 0.15, hz: [233, 262], amp: 0.8, round: 0.9, mouth: ["mu", 1.04], breath: 0.3, rise: 0.02, fall: 0.05 },
+      { at: 0.21, len: 0.4, hz: [294, 415, 392, 330], round: 0.8, mouth: ["mee", 1.04], breath: 0.3, waver: [6, 0.35], rise: 0.03, fall: 0.17 },
+    ],
+    alarm: [
+      gust(0, 0.13, 1700, 800, 0.8),
+      ...again(2, 0.21, { at: 0.15, len: 0.16, hz: [466, 554, 440, 294], round: 0.8, mouth: ["ao", 0.96], breath: 0.5, growl: [58, 0.45], rise: 0.006, fall: 0.08 }, 1.06),
+    ],
+    sad: [{ at: 0, len: 0.66, hz: [330, 311, 277, 220], round: 1.1, mouth: ["muuu", 1], breath: 0.25, waver: [5.5, 0.5], rise: 0.09, fall: 0.32 }],
+    poke: [{ at: 0, len: 0.14, hz: [392, 523, 370], round: 0.9, mouth: ["e", 1.1], breath: 0.35, rise: 0.01, fall: 0.07 }],
+  },
   tea: {
     // A spoon that asks, tea that is poured, a rattle on the saucer, a drop, a tap.
     ask: [...ting(0, 1175, 0.75, 0.06), ...ting(0.17, 1568, 1, 0.11)],

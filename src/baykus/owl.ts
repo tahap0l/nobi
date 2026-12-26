@@ -824,6 +824,8 @@ export class OwlEngine {
   private readonly joy = new Spring(0, 1.2, 0.75);
   /** Seconds since it last shrank from a pointer that came fast. */
   private flinched = 9;
+  /** When it last did what only its kind does about something beside it (`Character.heeds`), in its own seconds. */
+  private heeded = -60;
   /**
    * What is liquid in it (`Character.sloshes`) stays behind as it sets off, runs up its side as it stops, and swings
    * to rest; where its body was to the side a moment ago, for that.
@@ -1191,6 +1193,14 @@ export class OwlEngine {
     if (this.fStill || !this.free || this.trick !== null || this.idleT >= 0) return;
     this.flickSide = side < 0 ? -1 : 1;
     this.flick.velocity += 8;
+    this.heedful(0.5);
+  }
+
+  /** What only its kind does when something happens beside it (`Character.heeds`): now and then, and not twice in a quarter of a minute. */
+  private heedful(chance: number): void {
+    const own = this.who.heeds;
+    if (own === undefined || !this.alive || this.t - this.heeded < 14 || this.rndIdle() >= chance) return;
+    if (this.act(own)) this.heeded = this.t;
   }
 
   /**
@@ -1212,6 +1222,7 @@ export class OwlEngine {
     }
     // It stays with what happened for a moment before it is at its own things again.
     this.nextIdle = Math.max(this.nextIdle, this.idleWait + hold + 0.7);
+    if (much >= 0.8 && this.trick === null && this.idleT < 0) this.heedful(0.55);
   }
 
   /**
@@ -1786,12 +1797,19 @@ export class OwlEngine {
     }
   }
 
-  /** Reads its temper anew, once a second. */
+  /** Reads the hour and its temper anew, once a second. */
   private mind(): void {
-    const { temper } = this;
-    if (temper === null || this.t - this.readAt < 1) return;
+    if (this.t - this.readAt < 1) return;
     this.readAt = this.t;
     const now = this.clock();
+    // How dark it is outside, for whoever shows that on itself; and the long nights round the new year.
+    const hour = this.hour();
+    const g = this.stage;
+    g.night = hour >= 20 || hour < 6 ? 1 : hour === 19 || hour === 6 ? 0.5 : 0;
+    const day = new Date(now);
+    g.lights = g.night > 0 && ((day.getMonth() === 11 && day.getDate() >= 20) || (day.getMonth() === 0 && day.getDate() <= 5));
+    const { temper } = this;
+    if (temper === null) return;
     // Whose temper it is: an owl is fresh when a canary is long asleep.
     temper.lives(dayOf(this.theme));
     const r = temper.read(now, this.hour());
@@ -2613,6 +2631,9 @@ export class OwlEngine {
     g.slosh = who.sloshes ? this.slosh.value : 0;
     g.hush = clamp(this.hushW.value, 0, 1);
     g.scare = clamp(this.scare.value, 0, 1);
+    g.pet = pet;
+    g.petAt = this.petAt;
+    g.joy = clamp(this.joy.value, 0, 1);
 
     // Head: it bobs on the neck a beat behind the body.
     const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];

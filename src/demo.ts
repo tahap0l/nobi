@@ -725,6 +725,7 @@ function mascotLineup() {
     cactus: { mood: "finished" },
     mushroom: { mood: "working", activity: "read" },
     tea: { emote: "happy" },
+    stag: { mood: "question" },
   };
   lineup(
     // Three rows, however many they are.

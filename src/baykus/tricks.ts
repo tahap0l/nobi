@@ -100,6 +100,12 @@ export function hump(t: number, a: number, b: number, c: number, d: number): num
   return x * x * (3 - 2 * x);
 }
 
+/** What swings on after `at`, `hz` times a second, and has died away after `life` seconds. */
+function swings(t: number, at: number, hz: number, life: number): number {
+  const u = t - at;
+  return u <= 0 || u >= life ? 0 : Math.sin(u * hz * TAU) * (1 - u / life) ** 2;
+}
+
 /** A soft round light. */
 export function shine(s: Stage, id: string, x: number, y: number, r: number, color: string): void {
   const { ctx } = s;
@@ -1349,6 +1355,73 @@ const pour: Trick = {
   },
 };
 
+// ── The stag's: the leaf ────────────────────────────────────────────────────
+
+const LEAF_FORM = shape([0, -5.4, 1], [3.4, -2.4], [3.8, 1.6], [0.8, 5, 1], [-3, 2.4], [-3.6, -1.6]);
+/** Where the leaf lies on the one antler and on the other, and how high it flies between them. */
+const [FROM, TO, HIGH] = [[-36, -55], [35, -54], -70] as const;
+
+/** A leaf comes down on one of its antlers. A shake of its head, and it is caught on the other. */
+const toss: Trick = {
+  name: "toss",
+  dur: 4.6,
+  look(to, sec) {
+    const sees = hump(sec, 0.7, 1.1, 1.9, 2.1);
+    const after = hump(sec, 2.2, 2.5, 3.1, 3.3);
+    to("gazeX", -0.75 * sees + 0.8 * after - 0.75 * hump(sec, 0.1, 0.5, 0.7, 1.1) + 0.6 * hump(sec, 3.9, 4.1, 4.3, 4.6));
+    to("gazeY", 0.9 * (hump(sec, 0.1, 0.5, 1.9, 2.1) + after));
+    to("eye", 1 + 0.1 * sees);
+    to("tuft", 0.6 * hump(sec, 0.5, 0.8, 3, 3.3));
+    to("happy", hump(sec, 3.15, 3.35, 3.8, 4.05));
+    to("blush", 0.5 * hump(sec, 3.1, 3.4, 3.9, 4.2));
+  },
+  move(m, sec) {
+    // Down on that side, and up with a jerk: the leaf goes its own way.
+    m.roll = -0.17 * hump(sec, 1.55, 2.02, 2.06, 2.2) + 0.2 * hump(sec, 2.04, 2.22, 2.4, 2.9) + 0.05 * swings(sec, 2.9, 2.4, 0.5);
+    m.tall = -0.03 * hump(sec, 1.6, 2, 2.04, 2.14) + 0.03 * hump(sec, 2.06, 2.2, 2.5, 2.9) + 0.025 * hump(sec, 3.1, 3.3, 3.9, 4.2);
+    m.wag = 0.16 * Math.sin((sec - 3.2) * TAU * 2.4) * hump(sec, 3.15, 3.3, 3.8, 4);
+  },
+  beats: [[1.02, (k) => k.flick(-1, 7)], [2.08, (k) => k.squash(-2.4)], [3.02, (k) => (k.flick(1, 8), k.squash(1.6))], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    const { ctx } = s;
+    // It comes down, lies there, flies, lies again, and slips off.
+    let [x, y, turn, a] = [0, 0, 0, 1];
+    if (sec < 1) {
+      const u = sec;
+      x = FROM[0] + 10 * (1 - u) + 6 * Math.sin(u * 9);
+      y = lerp(-80, FROM[1], u * u * (3 - 2 * u));
+      turn = 0.9 * Math.sin(u * 9 + 1);
+      a = seg(sec, 0.05, 0.3);
+    } else if (sec < 2.1) {
+      [x, y, turn] = [FROM[0] + 0.3 * Math.sin(sec * 3), FROM[1], -0.3];
+    } else if (sec < 3) {
+      const u = (sec - 2.1) / 0.9;
+      x = lerp(FROM[0], TO[0], u);
+      y = lerp(FROM[1], TO[1], u) + (HIGH - (FROM[1] + TO[1]) / 2) * 4 * u * (1 - u);
+      turn = -0.3 + 7.4 * u;
+    } else if (sec < 3.9) {
+      [x, y, turn] = [TO[0], TO[1], 0.5];
+    } else {
+      const u = (sec - 3.9) / 0.7;
+      x = TO[0] + 12 * u + 4 * Math.sin(u * 7);
+      y = lerp(TO[1], -22, u * u);
+      turn = 0.5 + 2.4 * u;
+      a = 1 - seg(u, 0.5, 1);
+    }
+    s.fade(w * a, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      s.fill(LEAF_FORM, s.down2("toss/leaf", -5, 5, "#F2B33A", "#D9641E"));
+      s.fade(s.d1, () => s.strokes("#9A4A12", 0.7, (c) => {
+        c.moveTo(0, -4.6);
+        c.lineTo(0.4, 6.6);
+      }));
+      ctx.restore();
+    });
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1373,4 +1446,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   cactus: drink,
   mushroom: slip,
   tea: pour,
+  stag: toss,
 };

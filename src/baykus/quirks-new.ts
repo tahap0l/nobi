@@ -96,10 +96,79 @@ const clink: Trick = {
   },
 };
 
-export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea"> = {
-  tea: [stir, swirl, clink],
+// ── The stag ────────────────────────────────────────────────────────────────
+
+/** The stop: in the middle of a step it stands stock-still, a forefoot off the ground, and only its ears move. */
+const halt: Trick = {
+  name: "halt",
+  dur: 3.1,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    const still = hump(sec, 0.22, 0.34, 2.1, 2.5);
+    to("wingL", 0.46 * go(sec, 0.1, 0.34, 0.2, 0) * (1 - go(sec, 2.2, 2.7, 0, 0.1)));
+    to("eye", 1 + 0.1 * still);
+    to("pupil", 1 - 0.14 * still);
+    to("tuft", 0.9 * still);
+    // Its eyes go where its ears have been, slowly.
+    to("gazeX", 0.6 * hump(sec, 0.9, 1.7, 2.1, 2.5));
+    to("gazeY", 0.1 * still);
+  },
+  move(m, sec) {
+    // It grows a little, and then it does not move at all.
+    m.tall = 0.022 * hump(sec, 0.22, 0.34, 2.1, 2.5);
+    m.lean = -0.016 * hump(sec, 0.22, 0.34, 2.1, 2.5);
+  },
+  beats: [
+    [0.3, (k) => k.squash(-1.4)], [0.72, (k) => k.flick(-1, 7)], [1.18, (k) => k.flick(1, 8)], [1.62, (k) => k.flick(-1, 5)],
+    [2.24, (k) => k.squash(1.6)], [2.5, (k) => k.blink()], [2.6, (k) => k.tail(3)],
+  ],
 };
 
-// Kept for the others that are to come.
-void go;
-void TAU;
+/** Two ears, two things to hear: one goes forward and one back, and then the other way about. */
+const prick: Trick = {
+  name: "prick",
+  dur: 2.7,
+  small: true,
+  look(to, sec) {
+    const one = there(sec, 0.1, 0.4, 1.0, 1.3, 0.1, 0.08);
+    const other = there(sec, 1.2, 1.5, 2.0, 2.4, 0.1, 0.08);
+    to("gazeX", 0.5 * (one - other));
+    to("tuft", 0.5 * (one + other));
+    to("tilt", 0.05 * (other - one));
+  },
+  move(m, sec) {
+    m.own = there(sec, 0.1, 0.4, 1.0, 1.3, 0.2, 0.12) - there(sec, 1.2, 1.5, 2.0, 2.4, 0.2, 0.12);
+  },
+  beats: [[0.36, (k) => k.flick(1, 4)], [1.46, (k) => k.flick(-1, 4)], [2.42, (k) => k.blink()]],
+};
+
+/** A look over its shoulder, and the white of its tail goes up and flags twice. */
+const flag: Trick = {
+  name: "flag",
+  dur: 2.5,
+  small: true,
+  suits: "lively",
+  look(to, sec) {
+    const back = there(sec, 0.1, 0.5, 1.7, 2.2, 0.1, 0.06);
+    to("gazeX", 0.85 * back);
+    to("gazeY", -0.35 * back);
+    to("tuft", 0.5 * back);
+    to("happy", hump(sec, 2.05, 2.2, 2.35, 2.5));
+  },
+  move(m, sec) {
+    const back = there(sec, 0.18, 0.62, 1.7, 2.25);
+    m.turn = 0.5 * back;
+    m.lean = 0.03 * back;
+    // Up it goes, and to and fro twice.
+    const up = there(sec, 0.5, 0.74, 1.6, 2, 0.2, 0.1);
+    m.wag = -0.74 * up + 0.2 * Math.sin((sec - 0.8) * TAU * 2.6) * hump(sec, 0.8, 0.9, 1.5, 1.6) + 0.1 * settle(sec, 2, 2.6, 0.45);
+  },
+  beats: [[2.2, (k) => k.blink()]],
+};
+
+export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag"> = {
+  tea: [stir, swirl, clink],
+  stag: [halt, prick, flag],
+};
+

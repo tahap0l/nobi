@@ -23,6 +23,7 @@ export const MASCOT_THEMES = {
   cactus: { tr: "Kaktüs", en: "Cactus", bg: "#0c2b0c", accent: "#79c94f" },
   mushroom: { tr: "Mantar", en: "Mushroom", bg: "#2a1022", accent: "#d98ac0" },
   tea: { tr: "Çay bardağı", en: "Tea glass", bg: "#2b100a", accent: "#ff9a55" },
+  stag: { tr: "Geyik", en: "Stag", bg: "#231a12", accent: "#e8b987" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;
@@ -30,6 +31,7 @@ export type MascotTheme = keyof typeof MASCOT_THEMES;
 /** The animals, who were here first. Whoever is not on this list is something else: a lantern, a cactus… */
 const ANIMALS: ReadonlySet<MascotTheme> = new Set<MascotTheme>([
   "owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle", "fox", "kangal", "vancat", "panda", "penguin", "dragon", "chameleon",
+  "stag",
 ]);
 
 export type MascotKind = "animals" | "others";

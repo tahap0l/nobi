@@ -15,6 +15,7 @@ import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
 import { tea } from "./wares";
+import { stag } from "./wild";
 
 export interface Palette {
   headTop: string;
@@ -138,6 +139,11 @@ export interface Character {
   /** Something in it is liquid: the engine keeps how it leans and swings (`Stage.slosh`). */
   sloshes?: boolean;
   /**
+   * What it does when something stirs or happens beside it, where the others only look: one of its own small things,
+   * by name (the stag stops in mid-step). Now and then, not every time.
+   */
+  heeds?: string;
+  /**
    * Its tail stands far out to its right. In a room hardly wider than itself (`OwlEngine.narrow`: the window of
    * the mascot on the desktop) it swings out no further than this (rad), and nothing it does pushes it out.
    */
@@ -204,5 +210,5 @@ export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
-  tea,
+  tea, stag,
 };
