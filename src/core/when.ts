@@ -158,7 +158,7 @@ interface Reader {
   /** What may stand right behind a day, glued to it or not: "Freitagnachmittag". */
   behind: Map<string, Part>;
   re: Record<
-    "time" | "twelve" | "ofPart" | "bareHour" | "through" | "past" | "everyDay" | "otherDay" | "otherUnit" | "moreDays" | "monthDay" | "onDays" | "nextDay" | "workdays" | "dayPart" | "behind" | "afterDay" | "ownShort" | "dayRun" | "dayBefore" | "dayBehind" | "alone" | "range" | "dayMonth" | "itsName" | "itsNumber" | "quarter" | "times" | "clock" | "single" | "everyUnit" | "spanFrom" | "fromSpan" | "bare" | "near" | "nextMonth" | "day" | "shortDay" | "date" | "tonight" | "part" | "oclock" | "clockWord" | "led" | "counted" | "halfHour" | "at" | "suffix",
+    "time" | "twelve" | "ofPart" | "bareHour" | "through" | "past" | "everyDay" | "otherDay" | "otherUnit" | "moreDays" | "monthDay" | "onDays" | "nextDay" | "workdays" | "dayPart" | "behind" | "afterDay" | "ownShort" | "dayRun" | "dayBefore" | "dayBehind" | "alone" | "range" | "dayMonth" | "itsName" | "itsNumber" | "quarter" | "times" | "clock" | "single" | "everyUnit" | "spanFrom" | "fromSpan" | "bare" | "length" | "near" | "nextMonth" | "day" | "shortDay" | "date" | "tonight" | "part" | "oclock" | "clockWord" | "led" | "counted" | "halfHour" | "at" | "suffix",
     RegExp
   >;
   words: TimeWords;
@@ -389,7 +389,9 @@ function reader(lang: Lang): Reader {
   /** "a las 3 y media", "saat 3 buçukta", "3時半". */
   const half = `(?<half>${any(of(["半", "반", lang === "tr" ? said.halfBefore : said.halfAfter].filter(Boolean).join("|")))})`;
   /** "Sekizde", "8'den sonra", "8'e kadar", "8 gibi", and "8 de" for "8'de": Turkish says behind an hour that it is one. */
-  const tail = `(?:'?(?:[dt][ae]n\\s+(?:sonra|once|itibaren)|[dt][ae]n?|y?[ae]\\s+dogru|y?[ae])|\\s+(?:gibi|civari|civarinda|sularinda|[dt][ae]))${right}`;
+  /** "3'teki", "yarınki", "3'tekini": the one at that time, in whatever case it stands. */
+  const ki = "(?:l[ae]r)?(?:n?[iu]|n?[dt][ae]n?|[yn]?[ae])?";
+  const tail = `(?:'?(?:[dt][ae]n\\s+(?:sonra|once|itibaren)|[dt][ae]ki${ki}|[dt][ae]n?|y?[ae]\\s+dogru|y?[ae])|\\s+(?:gibi|civari|civarinda|sularinda|[dt][ae]))${right}`;
   /** The minutes' own word may follow where that of the hour stands: "в 8 часов 30 *минут*", "8 giờ 30 *phút*". */
   const minute = any([...units].filter(([x, to]) => to === "minute" && x.length > 2).map(([x]) => x));
   /** The hours as they stand behind a half or a quarter. */
@@ -503,7 +505,9 @@ function reader(lang: Lang): Reader {
       spanFrom: re(`${length(true)}\\.?\\s*(?:'?\\p{L}{0,3}\\s+)?${later}${right}`),
       fromSpan: re(`${from}${gap}${length(true)}${right}`),
       bare: re(`${length(false)}${right}`),
-      near: re(`(${any(near.keys())})${{ tr: "(?:'?(?:y?[ae]|ki|[dt][ae]n))?", ko: "(?:에는|에|까지|부터)?" }[lang as string] ?? ""}${ends}`),
+      // As it stands beside a word that says so: "an hour | ago", "vor | einer Stunde" (`lengthsIn`).
+      length: re(`${length(true)}${right}`),
+      near: re(`(${any(near.keys())})${{ tr: `(?:'?(?:y?[ae]|k[iu]${ki}|[dt][ae]n))?`, ko: "(?:에는|에|까지|부터)?" }[lang as string] ?? ""}${ends}`),
       nextMonth: re(`${any(nextMonth)}${right}`),
       day: re(`${day}${dayEnd}`),
       itsName: re(`[(（]\\s*(${[...forms, ...shortForms].map(([x]) => x).join("|")}${lang.startsWith("zh") ? "|[日一二三四五六]" : ""})\\s*[)）]|${day}${dayEnd}${syllables(lang) ? "" : `|(${shortForms.map(([x]) => x).join("|")})${right}`}`),
@@ -529,7 +533,7 @@ function reader(lang: Lang): Reader {
       past: re(extra.past ? `(?<at>${before(w.at)})?(?<n>\\d{1,2}|${any(numbers.keys())})(?:\\s+${minute})?\\s+(?:(?<past>${any(of(past))})|(?<to>${any(of(to))}))\\s+(?<h>\\d{1,2}|${hourWord})(?![\\d.:]|\\s*(?:${unit}|${PEOPLE})(?!\\p{L}))${right}` : "(?!)"),
       // "В полдевятого" is one word, and "пол первого этажа" a floor (`isFloor`).
       halfHour: re(extra.halfHour ? `(?:${before(w.at)})?${lang === "ru" ? `${any(of(extra.halfHour.slice(2)))}\\s*` : before(extra.halfHour.slice(2))}(\\d{1,2}|${behindHalf})(?!\\s*${unit}${right}|[\\d:.%/])${right}` : "(?!)"),
-      at: re(`${before(w.at)}(?<h>\\d{1,2}${/^(fr|ja|ko|vi|zh-Han[st])$/.test(lang) ? "" : `|${hourWords}${lang === "tr" ? "" : "(?!\\p{L})"}`})(?:[:.](?<m>\\d{2})|\\s+${half}${spaced && lang !== "ko" ? `|${minutes}` : ""})?${lang === "es" ? "(?:\\s*(?:horas?|hs|hrs)(?!\\p{L}))?" : ""}(?![\\d:%/]|\\s*(?:${noHours}${lang === "uk" ? "|осіб|особи|людеи|гостеи|персон" : ""})${right})(?:'?[dt][ae]|'y?[ae]${lang === "tr" ? "|\\s+[dt][ae]" : ""})?${right}`),
+      at: re(`${before(w.at)}(?<h>\\d{1,2}${/^(fr|ja|ko|vi|zh-Han[st])$/.test(lang) ? "" : `|${hourWords}${lang === "tr" ? "" : "(?!\\p{L})"}`})(?:[:.](?<m>\\d{2})|\\s+${half}${spaced && lang !== "ko" ? `|${minutes}` : ""})?${lang === "es" ? "(?:\\s*(?:horas?|hs|hrs)(?!\\p{L}))?" : ""}(?![\\d:%/]|\\s*(?:${noHours}${lang === "uk" ? "|осіб|особи|людеи|гостеи|персон" : ""})${right})(?:${lang === "tr" ? `'?[dt][ae]ki${ki}|` : ""}'?[dt][ae]|'y?[ae]${lang === "tr" ? "|\\s+[dt][ae]" : ""})?${right}`),
       // "Sekizde", "on dokuz otuzda", "8 buçukta": `isOclock` tells them from "onda", which is at his place, and "üçte bir", a third.
       suffix: re(lang === "tr" ? `(?<h>\\d{1,2}|${hourWord})(?:[:.](?<m>\\d{2})|\\s+${half}|\\s+(?<mw>${minuteWord}))?(?<tail>${tail})` : "(?!)"),
     },
@@ -597,12 +601,25 @@ export function lengthOf(line: string, lang: Lang): number | null {
   r.re.bare.lastIndex = 0;
   const m = r.re.bare.exec(folded);
   if (!m || m[0] !== folded) return null;
-  const { w, n, h, b, a, u, n2, u2, n3, u3 } = m.groups!;
+  const all = lengthIn(m, r);
+  return all > 0 && all <= LONGEST ? all : null;
+}
+
+/** How long a match of a length is, in ms; NaN where it counts months or years, which are of no fixed length. */
+function lengthIn({ groups: g = {} }: RegExpExecArray, r: Reader): number {
   const ms = { second: SECOND, minute: MINUTE, hour: HOUR, day: DAY, week: 7 * DAY, month: NaN, year: NaN };
   const of = (many: number, unit: string) => many * ms[r.units.get(unit) ?? "year"];
-  const all = w ? (r.named.get(w.replace(/\s+/g, " ")) ?? NaN) * MINUTE
-    : of((n ? r.count(n) : h ? 0.5 : 1) + (b || a ? 0.5 : 0), u) + (n2 ? of(r.count(n2), u2) : 0) + (n3 ? of(r.count(n3), u3) : 0);
-  return all > 0 && all <= LONGEST ? all : null;
+  return g.w ? (r.named.get(g.w.replace(/\s+/g, " ")) ?? NaN) * MINUTE
+    : of((g.n ? r.count(g.n) : g.h ? 0.5 : 1) + (g.b || g.a ? 0.5 : 0), g.u) + (g.n2 ? of(r.count(g.n2), g.u2) : 0) + (g.n3 ? of(r.count(g.n3), g.u3) : 0);
+}
+
+/**
+ * Every length that stands in `line`, as one says it beside a word for it: "5 minutes", "an hour", "einer Stunde", "半小时".
+ * From where to where, and how long it is in ms. What it is counted from is for whoever asks to say (before.ts).
+ */
+export function lengthsIn(line: string, lang: Lang): { from: number; to: number; ms: number }[] {
+  const r = reader(lang);
+  return every(r.re.length, fold(line, lang), r).map((m) => ({ from: m.index, to: m.index + m[0].length, ms: lengthIn(m, r) }));
 }
 
 /** `line` without the length in it, which is no time by itself: "Timer für 5 Minuten abbrechen" says "Timer abbrechen". */

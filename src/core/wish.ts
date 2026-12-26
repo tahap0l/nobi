@@ -8,6 +8,7 @@
 
 import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isTold, isWork } from "./asked";
+import { countedBack } from "./before";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
 import { saysNot, withoutForget } from "./not";
@@ -39,7 +40,8 @@ export type Wish =
   | { do: "sum"; worked: Worked }
   /** So long from now, to the second. */
   | { do: "timer"; ms: number; text: string }
-  | { do: "note"; text: string; when: When | null }
+  /** `early`: it reminds so many minutes before its time. */
+  | { do: "note"; text: string; when: When | null; early?: number }
   /** What the day (YYYY-MM-DD; null: today) has in store. */
   | { do: "day"; date: string | null }
   | { do: "weather"; date: string | null }
@@ -284,8 +286,7 @@ function forbids(line: string, now: Date, lang: Lang): boolean {
 /** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
 export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
   const line = lineOf(raw);
-  const meant = line.length > LONGEST ? null : meantBy(line, now, lang);
-  const wish = meant == null ? null : said(raw, meant, now, lang)?.[0];
+  const wish = line.length > LONGEST ? null : weighed(raw, line, now, lang, true)[0];
   return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
 }
 
@@ -296,20 +297,64 @@ const LONGEST = 500;
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = lineOf(raw);
   if (!line) return [];
-  const meant = line.length > LONGEST ? null : meantBy(line, now, lang);
-  const found = meant == null ? [] : said(raw, meant, now, lang) ?? careful(byTime(raw.trim(), meant, now, lang), raw, meant, now, lang);
+  const found = line.length > LONGEST ? [] : weighed(raw, line, now, lang, false);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
 }
 
+/** A note reminds a week before its time at the earliest (`MAX_EARLY` in src-tauri/src/agenda.rs). */
+const EARLIEST = 7 * 24 * 60;
+/** Stands in a line for words that are no time of its own: so many of it as those words were long. */
+const KEPT = "\uE100";
+const KEPT_RUN = /\uE100+/g;
+
 /**
- * The line as it is meant: without a time that it takes back for another ("not at 3 but at 4", rather.ts). Null: it
- * takes its time back and names no other, so nothing is to be made of it here.
+ * What the words and the times of `line` make of it, once what stands against them is weighed: a time that is taken
+ * back for another (rather.ts), and a length that is not counted from now (before.ts). `sure`: only what its words
+ * say, and not what a time alone would make of it. Empty: nothing, or nothing that is certain enough to be done here.
  */
-function meantBy(line: string, now: Date, lang: Lang): string | null {
+function weighed(raw: string, line: string, now: Date, lang: Lang, sure: boolean): Wish[] {
+  // "Not at 3 but at 4": the line as it is meant. Where it takes its time back and names no other, nothing is set.
   const other = rather(line, now, lang);
-  return !other ? line : "line" in other ? other.line : null;
+  if (other && !("line" in other)) return [];
+  const meant = other?.line ?? line;
+  const read = (text: string): Wish[] => said(raw, text, now, lang) ?? (sure ? [] : careful(byTime(raw.trim(), text, now, lang), raw, text, now, lang));
+  const back = countedBack(meant, now, lang);
+  if (!back) return read(meant);
+  if (back.what === "ago") {
+    // "5 minutes ago" is over: its words stay words, and whatever else the line says is read without them.
+    const found = read(`${meant.slice(0, back.from)}${KEPT.repeat(back.to - back.from)}${meant.slice(back.to)}`);
+    const words = (text: string) => text.replace(KEPT_RUN, meant.slice(back.from, back.to));
+    const [first] = found;
+    // A reminder without a time of its own, "remind me an hour ago", is none.
+    if (first?.do === "note" && !first.when) return [];
+    return found.map((w): Wish => (w.do === "timer" || w.do === "note" ? { ...w, text: words(w.text) } : w));
+  }
+  // "10 minutes before the meeting at 3": that is how early the meeting reminds. Before or after nothing that has a time, it is asked about.
+  const [first, ...more] = read(`${meant.slice(0, back.from)}${dense(lang) ? "" : " "}${meant.slice(back.to)}`.replace(/\s+/g, " ").trim());
+  const minutes = Math.round(back.ms / 60_000);
+  if (first?.do !== "note" || !first.when?.time || first.when.from != null || !(minutes >= 1 && minutes <= EARLIEST)) return [];
+  const text = withoutCall(first.text, lang);
+  if (back.what === "before") return [{ ...first, text, early: minutes }, ...more];
+  // "10 minutes after the meeting at 3" is at ten past three, and on the day that is then.
+  const at = new Date(`${first.when.date}T${first.when.time}`);
+  at.setMinutes(at.getMinutes() + minutes);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const when = { ...first.when, date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`, time: `${pad(at.getHours())}:${pad(at.getMinutes())}` };
+  return first.when.repeat || first.when.also ? [] : [{ ...first, text, when }, ...more];
+}
+
+/** `text` without the words that only ask to be told, which the length stood before: "下午3点开会前10分钟 | 提醒我" is about the meeting. */
+function withoutCall(text: string, lang: Lang): string {
+  const folded = fold(text, lang);
+  const loose = dense(lang) || lang === "ko";
+  for (const phrase of [...shapesOf(lang).call].sort((a, b) => b.length - a.length)) {
+    if (folded.length > phrase.length && folded.endsWith(phrase) && (loose || !/[\p{L}\p{N}]/u.test(folded[folded.length - phrase.length - 1]))) {
+      return text.slice(0, -phrase.length).replace(/[\s,，、に]+$/u, "") || text;
+    }
+  }
+  return text;
 }
 
 /** Without the marks of a question or a call, which Spanish also has in front. */

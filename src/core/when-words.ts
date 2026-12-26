@@ -260,7 +260,7 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
     counts: "al|satın al|getir|götür|sipariş et|ısmarla|haşla|pişir|ye|iç|yaz|yazdır|gönder|at|bas",
     startBehind: "itibaren|başlayarak",
     once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 haftaya bugün|7 önümüzdeki hafta|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
-    trail: "için|itibaren|kadar", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var|5 beş geçe|-5 beş kala|-5 beş var|10 on geçe|-10 on kala|-10 on var|20 yirmi geçe|-20 yirmi kala|-20 yirmi var|25 yirmi beş geçe|-25 yirmi beş kala",
+    trail: "için|itibaren|kadar", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var|5 beş geçe|-5 beş kala|-5 beş var|10 on geçe|-10 on kala|-10 on var|20 yirmi geçe|-20 yirmi kala|-20 yirmi var|25 yirmi beş geçe|-25 yirmi beş kala|-25 yirmi beş var|5 5 geçe|-5 5 kala|-5 5 var|10 10 geçe|-10 10 kala|-10 10 var|15 15 geçe|-15 15 kala|-15 15 var|20 20 geçe|-20 20 kala|-20 20 var|25 25 geçe|-25 25 kala|-25 25 var",
     measures: "saat|dakika|dk|buçuk|yarım|bardak|fincan|kupa|şişe|kaşık|tane|adet|hap|tablet|kapsül|doz|damla|sayfa|bölüm|litre|kilo|paket|dilim|porsiyon|avuç|tur|set|veya|ya da",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },

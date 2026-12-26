@@ -2,8 +2,8 @@
 // things come in: it never throws, and says so when something didn't work.
 
 import { Agenda, addDays, dayKey, parseDay } from "../core/agenda";
-import { fresh, momentOf } from "../core/agenda-rules";
-import { ruleName, whenName } from "../core/agenda-said";
+import { fresh, momentOf, rings } from "../core/agenda-rules";
+import { earlyName, ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import { Events } from "../core/events";
 import { Me } from "../core/me";
@@ -47,7 +47,9 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
       const { date, time, repeat, also } = wish.when;
       const when = whenName({ date, time, repeat: repeat && ruleOf(repeat, date), also });
-      return { icon: ICONS.note, text: capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when })) };
+      const text = capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when }));
+      // "Tomorrow, 15:00: the meeting · 10 min before".
+      return { icon: ICONS.note, text: wish.early ? `${text} · ${earlyName(wish.early)}` : text };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
@@ -145,10 +147,10 @@ async function setTimer(text: string, ms: number): Promise<HTMLElement> {
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 
-/** `also`: further times, "at 9 and 21"; each is a note of its own. */
-export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null, also: Also[] = []): Promise<HTMLElement> {
+/** `also`: further times, "at 9 and 21"; each is a note of its own. `early`: it reminds so many minutes before its time. */
+export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null, also: Also[] = [], early = 0): Promise<HTMLElement> {
   const items = [{ date, time }, ...also].map((at) => {
-    const note: AgendaItem = { id: Agenda.newId(), text, ...at, done: false };
+    const note: AgendaItem = { id: Agenda.newId(), text, ...at, done: false, ...(early && at.time ? { early } : {}) };
     return fresh(repeat ? { ...note, repeat: ruleOf(repeat, at.date) } : note, momentOf(new Date()));
   });
   const [item, ...more] = items;
@@ -160,8 +162,10 @@ export async function keepNote(text: string, date: string, time: string | null, 
     await drop().catch(() => {});
     return trouble(err);
   }
+  // The moment it reminds at, where that is earlier than its time and still to come.
+  const [day, minute] = (item.early && !item.later && rings(item) || "").split(" ");
   const said = item.seen ? k("k.note.gone")
-    : time ? k("k.note.keptAt", { when: whenName({ ...item, also: more }) })
+    : time ? k("k.note.keptAt", { when: minute ? whenName({ date: day, time: minute, repeat: item.repeat }) : whenName({ ...item, also: more }) })
     : item.repeat ? k("k.note.keptOn", { day: ruleName(item.repeat) })
     : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
   const box = h("div", { class: "turn-body" });
@@ -227,7 +231,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
   switch (wish.do) {
     case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
-    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat, wish.when?.also);
+    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat, wish.when?.also, wish.early);
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();
