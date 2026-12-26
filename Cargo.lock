@@ -2581,7 +2581,7 @@ dependencies = [
 
 [[package]]
 name = "nobi"
-version = "4.6.6"
+version = "4.6.7"
 dependencies = [
  "auto-launch",
  "aws-lc-rs",
@@ -2619,13 +2619,14 @@ dependencies = [
  "webkit2gtk",
  "webview2-com",
  "windows",
+ "windows-core",
  "x11-dl",
  "x11rb",
 ]
 
 [[package]]
 name = "nobi-hook"
-version = "4.6.6"
+version = "4.6.7"
 dependencies = [
  "libc",
  "serde_json",

@@ -46,7 +46,8 @@ export function buildShelf(): Card {
   const everybody = () => Shelf.tiles().filter(isHere).map((tile) => tile.id);
 
   function one(tile: Tile): HTMLElement {
-    const [name, kind] = tile.folder ? [tile.name, ""] : nameAndKind(tile.name);
+    // A program is a folder, too, on macOS.
+    const [name, kind] = tile.folder && !/\.app$/.test(tile.name) ? [tile.name, ""] : nameAndKind(tile.name);
     const said = h("span", { class: "shelf-name" });
     reveal(said, name);
     const sheet = h("span", { class: "shelf-sheet" }, kind || icon(tile.folder ? FOLDER : SHEET, 19));

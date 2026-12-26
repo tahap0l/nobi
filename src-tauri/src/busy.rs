@@ -104,6 +104,62 @@ pub fn on_main(at: &impl Manager<Wry>, what: &'static str, act: impl FnOnce() + 
     })
 }
 
+/// Runs `what` on this thread, the main one, once it is out of whatever it is in now: called by the message loop itself.
+/// tao puts by what comes in while it is in the middle of a turn, so anything with a loop of its own (a menu, a drag)
+/// that began there would keep every window waiting until it is over.
+#[cfg(windows)]
+pub fn outside(what: impl FnOnce() + 'static) {
+    use std::cell::RefCell;
+
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+
+    thread_local! {
+        static NEXT: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
+    }
+
+    unsafe extern "system" fn now(_: HWND, _: u32, timer: usize, _: u32) {
+        // SAFETY: a timer of this thread's, without a window, as it was made below.
+        let _ = unsafe { KillTimer(None, timer) };
+        if let Some(what) = NEXT.with(|next| next.borrow_mut().take()) {
+            what();
+        }
+    }
+
+    NEXT.with(|next| next.replace(Some(Box::new(what))));
+    // SAFETY: `now` has the shape of a TIMERPROC and touches this thread's own data only.
+    unsafe { SetTimer(None, 0, 1, Some(now)) };
+}
+
+#[cfg(target_os = "macos")]
+pub fn outside(what: impl FnOnce() + 'static) {
+    use std::cell::Cell;
+    use std::ffi::c_void;
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        static kCFRunLoopDefaultMode: *const c_void;
+        fn CFRunLoopGetMain() -> *mut c_void;
+        fn CFRunLoopPerformBlock(run_loop: *mut c_void, mode: *const c_void, block: *const c_void);
+        fn CFRunLoopWakeUp(run_loop: *mut c_void);
+    }
+
+    let what = Cell::new(Some(what));
+    let block = block2::RcBlock::new(move || {
+        if let Some(what) = what.take() {
+            what();
+        }
+    });
+    let raw: *const block2::Block<dyn Fn()> = &*block;
+    // SAFETY: the main run loop lives as long as the program, and keeps a
+    // copy of the block; it calls it on the main thread, where this is.
+    unsafe {
+        let main = CFRunLoopGetMain();
+        CFRunLoopPerformBlock(main, kCFRunLoopDefaultMode, raw.cast());
+        CFRunLoopWakeUp(main);
+    }
+}
+
 fn measuring() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("NOBI_BUSY").is_some())

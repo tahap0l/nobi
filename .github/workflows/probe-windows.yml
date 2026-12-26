@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        which: ["new"]
+        which: ["new", "published"]
     runs-on: windows-latest
     timeout-minutes: 55
     steps:
@@ -54,8 +54,8 @@ jobs:
           path: built
       - name: Get the published Nobi
         shell: pwsh
-        run: Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.6/Nobi-setup.exe -OutFile Nobi-setup.exe
+        run: Invoke-WebRequest https://github.com/tahap0l/nobi/releases/download/v4.6.7/Nobi-setup.exe -OutFile Nobi-setup.exe
       - name: Look
         env:
           NOBI_EXE: ${{ matrix.which == 'new' && 'built\nobi.exe' || '' }}
-        run: node probe/menus.mjs .\Nobi-setup.exe
+        run: node probe/shelf.mjs .\Nobi-setup.exe
