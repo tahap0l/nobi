@@ -35,8 +35,8 @@ calls off or can't mean.
 - **Bounds for a task.** Folders it keeps to, files it leaves alone, a question before the network or before a command,
   and a time. Whatever crosses one is asked about, whoever would have let it through; what a script changed outside of
   them stands on the card of the result. They only ever add a question: a rule that denies still denies, and HIGH and
-  CRITICAL take what they always took. An agent that no hook can stop before a call (Cursor's, Amp) isn't promised to
-  ask: the island says when it goes past one.
+  CRITICAL take what they always took. Amp can't be stopped before a call, so of Amp the island says when
+  it goes past one.
 - **“That's not what I meant.”** Under what the mascot has done by itself with a line it read wrongly: it takes that back,
   shows how else the line can be meant, and does that instead. The line is noted on your computer, without
   addresses, phone numbers and keys, for whoever wants to teach it; in Settings you save the list to a file or delete it.

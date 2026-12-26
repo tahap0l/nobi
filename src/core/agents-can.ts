@@ -18,8 +18,8 @@ export interface Can {
 
 const can = (tried: Can["tried"], asks: Can["asks"], takes: Can["takes"], stops: Can["stops"], starts: boolean): Can => ({ tried, asks, takes, stops, starts });
 
-/** Agents no hook can hold before a call: of a task's bounds they are told, and what they cross all the same is said (agents.rs `Way::No`). */
-export const NEVER_HELD: ReadonlySet<string> = new Set(["cursor", "amp", "antigravity", "kiro", "devin", "auggie"]);
+/** Agents whose commands nobody hears of before they run, so that a task's bound can only tell of them (agents.rs `is_never_asked`). */
+export const NEVER_HELD: ReadonlySet<string> = new Set(["amp", "antigravity", "kiro", "devin", "auggie"]);
 
 export const AGENTS_CAN: Readonly<Record<KnownAgent | "claude", Can>> = {
   claude: can("2.1.357", "island", "yes", "yes", true),

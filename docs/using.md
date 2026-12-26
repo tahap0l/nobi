@@ -839,8 +839,9 @@ before it is written down. A finished task can be added to them from its card.
   A name without a `/` is whatever is called so, wherever it lies, and `*` stands for any part of a name. The agent is
   told both.
 - **Asks before the network** and **Asks before a command**: your own checks of the project are let through, unless the
-  task has rewritten what they do. No hook can stop Cursor's agent or Amp before a call: with one of them chosen, the two
-  say **Tells when it uses the network** and **Tells when it runs a command**, and that is what the island does.
+  task has rewritten what they do. Amp can't be stopped before a call: with it chosen, the two say **Tells when
+  it uses the network** and **Tells when it runs a command**, and that is what the island does. Of a file that Cursor's
+  agent writes outside of its bounds the island tells afterwards, too.
 - **At most 15 minutes,** up to two hours: when they are over and it still works, the island says so. It isn't stopped.
 
 What crosses a bound is asked about, whoever would have let it through. That is only ever one question more: a rule that

@@ -194,9 +194,11 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bo
     }
 }
 
-/// Whether there is no way to have a call of `agent` asked about before it is made.
-pub fn is_never_asked(agent: &str) -> bool {
-    known(agent).is_some_and(|row| row.way == Way::No)
+/// Whether nobody hears of such a call of `agent` before it is made, so that it can only be told of. Cursor asks about each
+/// command and each call to an MCP server; of a file it has written there is word afterwards.
+pub fn is_never_asked(agent: &str, tool: &str) -> bool {
+    let requests = agent == "Cursor" && (tool == "Bash" || tool.starts_with("mcp__"));
+    !requests && known(agent).is_some_and(|row| row.way == Way::No)
 }
 
 /// How long a request of `agent` may wait for a person. None where its hook has no
@@ -355,12 +357,14 @@ mod tests {
         for agent in ["Vibe", "Goose", "Kimi", "Droid"] {
             assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, true), Asks::Here(DECISION_TIMEOUT), "{agent}");
             assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, false), Asks::No, "{agent}");
-            assert!(!is_never_asked(agent), "{agent}");
+            assert!(!is_never_asked(agent, "Edit"), "{agent}");
         }
         for agent in ["Amp", "Cursor", "Kiro"] {
             assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, true), Asks::No, "{agent}");
-            assert!(is_never_asked(agent), "{agent}");
+            assert!(is_never_asked(agent, "Edit"), "{agent}");
         }
+        assert!(!is_never_asked("Cursor", "Bash") && !is_never_asked("Cursor", "mcp__db__query"), "its own requests");
+        assert!(is_never_asked("Amp", "Bash"));
     }
 
     #[test]

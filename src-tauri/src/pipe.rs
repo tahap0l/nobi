@@ -648,7 +648,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     if !hears
         && matches!(event.as_str(), "PreToolUse" | "PostToolUse")
-        && agents::is_never_asked(str_of(&payload, "agent_name"))
+        && agents::is_never_asked(str_of(&payload, "agent_name"), str_of(&payload, "tool_name"))
     {
         // Nobody can ask before it: what crosses a bound of its task is at least said.
         if let Some(why) = crossed(&settings, &payload, &app.state::<SessionGrants>()) {

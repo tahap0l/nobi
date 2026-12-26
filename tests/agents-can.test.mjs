@@ -25,11 +25,12 @@ test("the table of what an agent can do says what the installation guide says", 
   assert.deepEqual(said, told);
 });
 
-test("those that can't be held before a call are those Rust can't hold", () => {
+test("those whose commands can't be held are those Rust can't hold", () => {
   const rows = read("src-tauri/src/agents.rs").split("const ROWS")[1].split("\n];")[0];
   const never = [...rows.matchAll(/row\("[^"]+", Provider::(\w+), Way::No,/g)].map((m) => m[1].toLowerCase());
   assert.ok(never.length > 3);
-  assert.deepEqual([...NEVER_HELD].sort(), never.sort());
+  // Cursor asks about each command and each call to an MCP server.
+  assert.deepEqual([...NEVER_HELD].sort(), never.filter((name) => name !== "cursor").sort());
 });
 
 test("those it says Nobi can start are those it starts", () => {

@@ -848,8 +848,9 @@ maskelenir. Biten bir iş kartından notlara eklenebilir.
   payments`. İçinde `/` olmayan bir ad, nerede durursa dursun adı o olan her şeydir; `*` adın herhangi bir parçasının
   yerine geçer. İkisi ajana da söylenir.
 - **Ağa çıkmadan sorsun** ve **Komuttan önce sorsun**: projenin kendi denetimlerine, iş onların yaptığını
-  değiştirmediyse, izin verilir. Cursor'ın ajanını ve Amp'i bir çağrıdan önce hiçbir kanca durduramaz: onlardan biri
-  seçiliyken bu ikisi **Ağa çıkınca haber ver** ve **Komut çalıştırınca haber ver** olur, adanın yaptığı da budur.
+  değiştirmediyse, izin verilir. Amp bir çağrıdan önce durdurulamaz: o seçiliyken bu ikisi **Ağa çıkınca
+  haber ver** ve **Komut çalıştırınca haber ver** olur, adanın yaptığı da budur. Cursor'ın ajanı sınırların dışında bir
+  dosya yazarsa ada bunu da sonradan söyler.
 - **En çok 15 dk,** iki saate kadar: süre geçer ve ajan hâlâ çalışıyorsa ada söyler. Onu durdurmaz.
 
 Bir sınırı aşan sana sorulur, onu kim geçirecek olsa da. Bu yalnızca fazladan bir sorudur: reddeden bir kural yine
