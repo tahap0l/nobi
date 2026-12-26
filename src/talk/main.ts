@@ -347,9 +347,9 @@ function ask(asked: string, { el, errand = null, who, about = gift.about }: Put 
   if (mind && !mind.agreed && !who) {
     // It waits: somebody may be chosen here, or on the page in Settings while the bubble is closed.
     // It says itself that somebody has to be asked for that.
-    const needs = errand || about ? "" : lineOf("needs");
-    if (needs && !el.querySelector(".answer")) el.append(say(needs));
-    const words = chooser({ mind, settled: () => void settled(), others: toOthers, drawn: grown, chosen: () => { words.remove(); ask(asked, { el, errand, about }); } });
+    const title = errand || about ? "" : lineOf("needs");
+    if (title) gestures("think", title);
+    const words = chooser({ title, mind, settled: () => void settled(), others: toOthers, drawn: grown, chosen: () => { words.remove(); ask(asked, { el, errand, about }); } });
     el.append(words);
     return toEnd();
   }
@@ -619,7 +619,7 @@ async function chats(asked: string): Promise<void> {
         case "note": return button(k("k.chat.note"), () => void does({ do: "note", text: line, when: null }, ""));
         case "search": return button(k("k.do.search"), () => void does({ do: "search", text: line }, ""));
         case "who": return button(k("k.chat.who"), pickWho);
-        case "knows": return button(k("k.chat.knows"), () => aside(() => void Bridge.openSettingsWindow("maskot/knows.name")));
+        case "knows": return button(k("k.chat.knows"), () => aside(() => void Bridge.openSettingsWindow("maskot/meName")));
         case "chatty": {
           const more = button(k("k.chat.chatty"), () => { void Bridge.chatLevel("chatty"); more.replaceWith(say(k("k.chat.chatty.on"), "answer dim")); });
           return more;

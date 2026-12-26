@@ -12,7 +12,7 @@ import { asksSomething, isWork } from "./asked";
 import { familyOf } from "./character";
 import { factsWorth, varsOf, type ChatFacts } from "./chat-facts";
 import { candidates, filled, type Lines, type PoolName, type Word } from "./chat-lines";
-import { CHAT_WORDS, FEELS, INTENTS, type ChatWords, type Intent } from "./chat-words";
+import { FEELS, INTENTS, wordsIn, type ChatWords, type Intent } from "./chat-words";
 import type { MascotTheme } from "./mascot-theme";
 import { dense, fold } from "./when";
 
@@ -48,11 +48,11 @@ const flat = (text: string, lang: Lang, run: number) => fold(text, lang).replace
 const wordsOf = (text: string, lang: Lang, run = 1): string[] =>
   dense(lang) ? Array.from(flat(text, lang, run).replace(/[^\p{L}\p{N}…~]+/gu, "")) : flat(text, lang, run).split(/[^\p{L}\p{M}\p{N}…~]+/u).filter(Boolean);
 
-const reads = new Map<Lang, Read | null>();
+const reads = new Map<Lang, Read>();
 function readOf(lang: Lang): Read | null {
   const known = reads.get(lang);
-  if (known !== undefined) return known;
-  const table: ChatWords | undefined = CHAT_WORDS[lang];
+  if (known) return known;
+  const table: ChatWords | undefined = wordsIn(lang);
   const list = (text: string) => text.split("|").filter(Boolean).map((phrase) => wordsOf(phrase, lang));
   const beside = new Set(!table ? [] : dense(lang) ? table.beside.split("|").map((word) => wordsOf(word, lang).join("")) : list(table.beside).flat());
   const bare = new Map<string, Intent | null>();
@@ -75,7 +75,8 @@ function readOf(lang: Lang): Read | null {
     thanks: new Set(dense(lang) ? table.thanks.split("|").map((word) => wordsOf(word, lang).join("")) : list(table.thanks).flat()),
     not: list(table.not).flat(), mine: list(table.mine).flat(),
   } : null;
-  reads.set(lang, made);
+  // Its file may not have been read yet.
+  if (made) reads.set(lang, made);
   return made;
 }
 
@@ -337,6 +338,8 @@ export class Chat {
   takes(line: string, lang: Lang, names: readonly string[], now: number, asks: boolean): "mine" | "maybe" | null {
     if (this.isAwaited(line, lang, asks)) return "mine";
     const heard = hear(line, lang, names);
+    // "I'm fine" says how somebody is, asked or not.
+    if (!heard && howIs(line, lang)) return "mine";
     if (heard) return heard.sure || LOW.has(heard.what as Intent) || !asks ? "mine" : "maybe";
     // Who is having a bad time and writes on is not handed over to anybody.
     return now < this.low && !isForTheHead(line, lang) ? "mine" : null;
@@ -394,10 +397,10 @@ export class Chat {
     this.expects = null;
     const heard = hear(raw, a.lang, names);
     if (heard?.what === "crisis") return this.crisis(now, a);
-    if (expects) {
-      const reply = this.awaited(expects, raw, heard, a);
-      if (reply) return reply;
-    }
+    // It has said how it is, or hello: how they are may well come unasked.
+    const awaits = expects ?? (this.last === "how" || this.last === "hi" || this.last === "back" || !heard ? { of: "how" as const } : null);
+    const reply = awaits && (expects || now >= this.low) ? this.awaited(awaits, raw, heard, a) : null;
+    if (reply) return reply;
     if (heard) return this.to(heard.what as Intent, a, now);
     if (now < this.low) return this.reply(["more"], a, { gesture: "soft", keep: false, expects: { of: "more" } });
     return this.reply(["listen"], a, { offers: a.asks ? [] : [{ do: "note" }, { do: "search" }, { do: "who" }] });
@@ -522,10 +525,10 @@ export class Chat {
   }
 
   private games(a: Around): Offer[] {
-    const words = CHAT_WORDS[a.lang] ?? CHAT_WORDS.en!;
+    const words = wordsIn(a.lang) ?? wordsIn("en")!;
     return (["coin", "rps", "number", "dice"] as const).map((what) => ({ do: "say", line: words[what].split("|")[0] }));
   }
-  private once = (what: "coin" | "dice" | "rps" | "number", a: Around): Offer[] => [{ do: "say", line: (CHAT_WORDS[a.lang] ?? CHAT_WORDS.en!)[what].split("|")[0] }];
+  private once = (what: "coin" | "dice" | "rps" | "number", a: Around): Offer[] => [{ do: "say", line: (wordsIn(a.lang) ?? wordsIn("en")!)[what].split("|")[0] }];
 
   private game(what: "coin" | "rps" | "number", a: Around): Reply {
     const picks = (words: readonly Word[]): Offer[] => words.map((word) => ({ do: "say", line: a.lines.words[word], as: word }));

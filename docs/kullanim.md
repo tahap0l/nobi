@@ -970,11 +970,35 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   - Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir duraklamada: sen yazarken,
     görüşmedeyken, sessiz saatlerde ya da film izlerken konuşmaz. İlk sabah, her sabah söyleyeyim mi diye
     sorar.
+  - Bitenin sonucunu da söyler, bakıldığı kadarıyla: *Doğrulandı · 14 geçti · 3 dosya*.
+  - Bunların ne kadar olacağını aynı sayfadaki **Konuşkanlık** belirler. *Sessiz*: sorana cevap verir, kendiliğinden
+    hiçbir şey söylemez. *Az*: yukarıdakiler. *Normal*: günün boşsa bir günaydın, bir de ona dokununca, sen dönünce ya da
+    uzun bir iş bitince yanında, balonsuz iki üç kelime. *Konuşkan*: ikisinden de daha çok. `az konuş` bir basamak indirir.
   - **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot → Kendiliğinden söyledikleri** de. Üst üste
     iki kez okumadan bıraktığın bir hafta susar.
 - **Ona söylediğini bilir.** `bana Ada de`, seni adınla karşılasın; `doğum günüm 5 Mayıs`, mevsime göre
   giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
   **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
+
+### Onunla sohbet
+
+`nasılsın`, `canım sıkıldı`, `bana bir şaka yap`, `ne yapıyorsun`, `seni seviyorum`, `iyi geceler`: maskot bunlara kendisi
+cevap verir; hemen, internetsiz, hesap istemeden ve kimseye sormadan. Her biri kendince: baykuş kuru konuşur, Kangal sıcak,
+Van kedisi biraz nazlı.
+
+- Ne olup bittiğini bilir: saati, kartı açıksa havayı, Medya kartındaki şarkıyı, ajanlarını. `ben yokken ne oldu` biteni,
+  hata vereni ve seni bekleyeni adıyla söyler; `ne kadardır çalışıyoruz` ve `bugün ne yaptık` da cevapsız kalmaz.
+  Bilmediğini söylemez.
+- Geri sorar ve verdiğin cevaba döner. `yazı tura`, `taş kâğıt makas`, `zar at` ve `sayı tut` oyundur. Aynı lafı art arda
+  etmez.
+- Hâli belli olur: gece geç saatte çoğunun uykusu vardır (baykuşun yoktur), fırlatılınca sarsılır, okşanınca sana ısınır.
+- Üzgünsen yanında olduğunu söyler; şaka yapmaz, akıl vermez. Yaşamak istemediğini yazana tek ve yalın bir metin çıkar,
+  altında yardım hattı arayan bir düğmeyle.
+- Biri bağlıysa sorun her zamanki gibi ona gider ve o, seçtiğin maskot gibi cevap verir. Sohbet olduğu belli olmayan satır
+  da ona gider; sohbet olduğu kesin olan ve üzgünlükten söz eden satır maskotta kalır.
+- İkinizin arasında söylenenler bu bilgisayarda kalır: yazılmaz, sonradan bir yapay zekâya sorduğun soruyla da gitmez.
+
+**Ayarlar → Maskot**'ta, seçmeden önce her birine bir şey söyleyebilirsin.
 
 ### Maskota sorma
 

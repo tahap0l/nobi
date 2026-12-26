@@ -18,6 +18,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
 import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
+import { stageTalk } from "../stage-talk";
 import { settings, update } from "../store";
 import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
@@ -82,6 +83,7 @@ function stageCard(s: Settings): HTMLElement {
   };
   const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
   const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
+  const talk = stageTalk(s.mascotTheme, () => stage?.mascot ?? null);
   const picker = mascotPicker({
     fk: "mascotTheme",
     label: t("genel.mascotTheme"),
@@ -89,6 +91,7 @@ function stageCard(s: Settings): HTMLElement {
       stage?.mascot?.setTheme(theme);
       name.textContent = mascotName(theme);
       trait.textContent = t(`genel.trait.${theme}`);
+      talk.meet(theme);
     },
     onChoose: () => {
       stage?.mascot?.emote("happy");
@@ -115,6 +118,7 @@ function stageCard(s: Settings): HTMLElement {
         { class: "mascot-stage-text" },
         name,
         trait,
+        talk.el,
         h("button", { type: "button", class: "btn btn-sm mascot-stage-act", title, onclick: perform }, act),
       ),
     ),

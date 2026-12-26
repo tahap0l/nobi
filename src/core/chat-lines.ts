@@ -11,6 +11,7 @@
 
 import type { Mood } from "../baykus/temper";
 import type { Lang } from "../i18n/core";
+import { learnWords } from "./chat-words";
 import type { MascotTheme } from "./mascot-theme";
 
 /** The six ways to talk. Which character has which stands in character.ts. */
@@ -148,11 +149,11 @@ export const filled = (line: string, vars: Readonly<Record<string, unknown>> = {
   line.replace(SLOT, (all, name: string) => (vars[name] === undefined ? all : String(vars[name])));
 
 const loaded = new Map<Lang, Promise<Lines>>();
-/** The lines of a language, read once somebody has something to say. */
+/** The lines of a language, and what is said to it there, read once somebody has something to say. */
 export function linesOf(lang: Lang): Promise<Lines> {
   let lines = loaded.get(lang);
   if (!lines) {
-    lines = (import(`../i18n/chat/${lang}.json`) as Promise<{ default: Lines }>).then((file) => file.default);
+    lines = Promise.all([import(`../i18n/chat/${lang}.json`) as Promise<{ default: Lines }>, learnWords(lang)]).then(([file]) => file.default);
     // Tried again another time: a file may not have been read for once.
     lines.catch(() => loaded.delete(lang));
     loaded.set(lang, lines);

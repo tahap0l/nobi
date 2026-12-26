@@ -107,6 +107,15 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   `quiet::reason` first, with limits against a flood, in memory only. An answer goes back to whoever asked and does nothing in Nobi. The words
   (`nobi notify`, `ask`, `progress`, `mcp`), what they print and their exit codes stand in people's scripts: they are only added to, and
   nothing that isn't understood ends with 0. How `nobi` is called is `command.rs`: nobody's PATH is touched, a link is made on a press only.
+- **Small talk is the mascot's own** (`src/core/chat.ts`): what people say stands in `src/i18n/hears/<lang>.json`, what it says to that in
+  `src/i18n/chat/<lang>.json`, written for each language and not translated; `chat-lines.ts` has the pools and `chat-check.ts` what a file has to
+  keep to (`npm run check:chat`). A language without a line has that language's `all`, never English. No model and no network: a line with a slot is
+  said only while something stands for it (`varsOf`), and nothing claims what nobody saw (“all is well”), a thing it didn't do, or that somebody owes it
+  something. Who is sad gets no joke, no question and no advice, and is never handed to an AI by itself; `crisis` is one text for all characters, and a
+  change to it or to the words it is told by is read by somebody who speaks the language. What is said there has `stays: "here"`: it leaves with no
+  question. A new phrase must be no wish (`tests/chat-words.test.mjs`).
+- **How much it says of its own accord is one setting** (`talk_level`, `chat.rs`): a word without a bubble, to a hand or for a moment, passes
+  `say` there and `quiet::reason` first. The pages ask for one by its name and never bring the words.
 - **What the mascot says by itself goes through `nudge.rs`** (the moment) and `src/island/nudges.ts` (the words): never past `quiet::reason`, never into typing, three times a
   day at most, each reason with a switch in Settings and **Not this again** in the bubble. What the user has set themselves, a timer, a note, a meeting,
   isn't one of these. What it knows about the user (`me.rs`, `me.json`) it was told by them: nothing is found out, nothing of it goes along with a

@@ -37,11 +37,13 @@ export interface Choosing {
   drawn?(): void;
   /** Somebody is there to answer, chosen here or in Settings. Called once: then the picker has done its work. */
   chosen?(): void;
+  /** What stands over it, where the mascot says in its own words that somebody has to be asked. */
+  title?: string;
 }
 
-export function chooser({ mind, settled, others, drawn, chosen }: Choosing): HTMLElement {
+export function chooser({ mind, settled, others, drawn, chosen, title }: Choosing): HTMLElement {
   const [row, needs] = [h("div"), h("div", { class: "answers" })];
-  const el = h("div", { class: "answers" }, say(k("k.who.title")), row, needs);
+  const el = h("div", { class: "answers" }, say(title || k("k.who.title")), row, needs);
   let picked: Mind | null = null;
   let leave: (() => void) | null = null;
 

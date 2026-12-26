@@ -33,6 +33,10 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
   when and how often it has said something by itself. No question to an AI takes any of it along, and an
   export of your settings leaves it out. **Forget all of it** in **Settings → Mascot** empties the file.
+- **Which of its own lines the mascot has said** (in the storage of its bubble's page), so that you don't hear the same
+  one again soon: a number for each, and the day of the last hello. What you say to it in small talk is answered on this
+  computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
+  its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
 - **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
   belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
@@ -510,6 +514,10 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   fareye en son ne zaman dokunduğun, sabahı bir moladan ayırabilsin diye, ve kendiliğinden ne zaman, kaç kez
   konuştuğu. Hiçbiri yapay zekâya giden bir soruyla gitmez, ayarlarını dışa aktarınca dosyaya yazılmaz.
   **Ayarlar → Maskot**'taki **Hepsini unut** dosyayı boşaltır.
+- **Maskotun kendi sözlerinden hangilerini söylediği** (balonunun sayfasına ait depoda), aynısını kısa sürede yeniden
+  duymayasın diye: her söz için bir sayı ve son selamın günü. Sohbet ederken ona yazdıkların bu bilgisayarda cevaplanır,
+  hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
+  sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar.
 - **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
   söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
   de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden

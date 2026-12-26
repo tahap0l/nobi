@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-const { CHAT_WORDS, FEELS, INTENTS } = await import("../src/core/chat-words.ts");
+const { FEELS, INTENTS, learnWords, wordsIn } = await import("../src/core/chat-words.ts");
 const { hear, howIs } = await import("../src/core/chat.ts");
 const { understand } = await import("../src/core/wish.ts");
 
 const NOW = new Date(2026, 11, 26, 15, 0);
-const LANGUAGES = Object.keys(CHAT_WORDS);
+const LANGUAGES = readdirSync(new URL("../src/i18n/hears/", import.meta.url)).map((name) => name.replace(".json", ""));
+for (const lang of LANGUAGES) await learnWords(lang);
+const CHAT_WORDS = Object.fromEntries(LANGUAGES.map((lang) => [lang, wordsIn(lang)]));
 const phrases = (text) => text.split("|").filter(Boolean);
 
 for (const lang of LANGUAGES) {

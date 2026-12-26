@@ -383,12 +383,12 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 #root.quiet:is([data-side="left"], [data-side="right"]) .point { display: none; }
 
 /* What it says itself comes word by word, as it is said; the lines stand where they will stand from the first. */
-.spoken > span { opacity: 0; animation: spoken 0.18s var(--ease-out) forwards; white-space: pre-wrap; }
+.spoken > span { opacity: 0; animation: spoken var(--d-fast) var(--ease-out) forwards; white-space: pre-wrap; }
 @keyframes spoken { to { opacity: 1; } }
 
 /* Two or three words beside it: no more of a bubble than they need. */
 #root.brief .bubble { align-self: flex-start; width: max-content; max-width: 100%; cursor: pointer; }
-#root.brief .sheet { border-radius: 17px; }
+#root.brief .sheet { border-radius: var(--r-card); }
 #root.brief .log { padding: 7px 13px 8px; -webkit-mask: none; mask: none; }
 #root.brief .answer { cursor: pointer; user-select: none; -webkit-user-select: none; }
 #root.brief .point { left: calc(var(--tip, 50%) - 9px); width: 18px; height: 8px; }

@@ -22,6 +22,9 @@ export function outcomeOf(s: Session): string {
   return [r ? t(`res.v.${verdictOf(r)}`) : "", own?.counts ? countsText(own.counts) : "", files ? t("turn.files", { n: files }) : ""].filter(Boolean).join(" · ");
 }
 
+/** There is something to say of it: a file it changed, or a check that ran. Of a turn that only talked it is over, and no more. */
+export const hasOutcome = ({ result: r }: Session): boolean => !!r && (!!ownOf(r) || !!r.turned?.files.length);
+
 export function phoneLine(s: Session): string {
   const r = s.result;
   return `${s.failure || (r && verdictOf(r) === "failed") ? "✗" : "✓"} ${projectOf(s)}: ${outcomeOf(s)}`;

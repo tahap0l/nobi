@@ -14,7 +14,7 @@ import { capital } from "../core/when-said";
 import { t } from "../i18n/island";
 import { colorOf } from "../ui/cards/day-event";
 import { weatherSentence } from "../ui/cards/weather-parts";
-import { outcomeOf } from "./phone-line";
+import { hasOutcome, outcomeOf } from "./phone-line";
 
 /** So many lines are read in passing. */
 const MOST = 3;
@@ -49,7 +49,7 @@ function ended(since: number): Facts | null {
   const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error"))
     .sort((a, b) => Number(b.state === "error") - Number(a.state === "error") || b.stateSince - a.stateSince);
   // What came of it, where that was looked at; a turn that broke off is no result.
-  const how = (s: Session) => (s.state === "finished" && outcomeOf(s)) || t(`state.${s.state}`);
+  const how = (s: Session) => (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
   return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: how(s), bar: `--cal: ${s.accent}` }))) : null;
 }
 

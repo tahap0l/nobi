@@ -4,6 +4,7 @@
 
 import type { MascotTheme } from "../core/mascot-theme";
 import type { Outfit } from "../core/outfit";
+import type { Saying } from "./saying";
 import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood } from "./owl";
 
 export interface EmbeddedMascot {
@@ -22,6 +23,8 @@ export interface EmbeddedMascot {
   poke(): void;
   /** One of the things only this mascot does (tricks.ts). */
   trick(): void;
+  /** It says something of that kind for so many seconds. */
+  say(kind: Saying, seconds: number): void;
   destroy(): void;
 }
 
@@ -177,6 +180,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     trick() {
       engine.play("own");
+      refresh();
+    },
+    say(kind, seconds) {
+      engine.say(kind, seconds);
       refresh();
     },
     destroy() {

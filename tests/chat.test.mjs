@@ -64,6 +64,10 @@ test("it asks back, takes up the answer, and doesn't ask twice in a row", () => 
   say(f, "how are you");
   assert.deepEqual(say(f, "tell me a joke"), ["joke"]);
   assert.equal(f.takes("why is the sky blue", "en", [], 0, false), null);
+  // Nobody asked, and they say it all the same.
+  const g = chat(0.99);
+  say(g, "how are you");
+  assert.deepEqual([say(g, "not bad"), say(chat(0.99), "i'm fine"), g.takes("i'm fine", "en", [], 0, true)], [["okay"], ["good"], "mine"]);
 });
 
 test("told to be quiet, or sleepy, it asks nothing", () => {

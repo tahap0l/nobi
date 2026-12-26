@@ -14,6 +14,7 @@ const M = {
   "genel.mascots.animals": ["Hayvanlar", "Animals"],
   "genel.mascots.others": ["Diğerleri", "Others"],
   "genel.mascotStageTitle": ["Tıkla: sıradaki hareketi oynatır", "Click: plays the next move"],
+  "genel.stage.say": ["Ona bir şey söyle", "Say something to it"],
   "genel.stage.tap": ["Tıkla, neler yaptığını gör", "Click to see what it does"],
   "genel.stage.read": ["Ajan dosya okuyor", "The agent reads a file"],
   "genel.stage.write": ["Ajan kod yazıyor", "The agent writes code"],

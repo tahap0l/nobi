@@ -493,6 +493,7 @@ function fly(way: NonNullable<typeof thrown>, now: number) {
   if (ms < flight.ms) return;
   if (flight.dizzy) felt("shake");
   thrown = null;
+  if (landings(flight, 0, flight.ms).some((hard) => hard >= 0.3)) word("throw");
 }
 
 /** Its flight is over, wherever it is. */
@@ -704,6 +705,8 @@ function stir(loud = false) {
   if (napping && !loud) return;
   napping = false;
   lastStir = performance.now();
+  // Somebody woke it who let it sleep for half an hour.
+  if (asleep && loud && self.read().since > 30 * 60) word("woke");
   if (asleep) self.feel("wake");
   asleep = false;
   sleepsOn();
@@ -993,6 +996,20 @@ const stroke = new Stroke();
  */
 function felt(what: Touch, at = 0, much = 1): void {
   owl.touch(what, at, much);
+  if (much && SAYS_TO.has(what)) word(what);
+}
+
+/** What it has two or three words for. Of a throw it speaks once it is down (`fly`). */
+const SAYS_TO: ReadonlySet<string> = new Set(["stroke", "tickle", "poke", "lift", "setdown", "catch", "shake"]);
+/** A hand is felt first, and spoken to then; and one that goes on is spoken to once. How often at most says chat.rs. */
+const WORD_MS = 450;
+const WORDS_MS = 5_000;
+let spokeAt = -Infinity;
+/** Two or three words beside it, without a bubble (src/talk/, "thought"). Not into its talk, and not while somebody waits for the user. */
+function word(what: string): void {
+  if (talks || calls(islandMood) || performance.now() - spokeAt < WORDS_MS) return;
+  spokeAt = performance.now();
+  window.setTimeout(() => void Bridge.chatThought(what), WORD_MS);
 }
 /** When a hand last stroked or tickled it (performance.now()). */
 let strokedAt = -Infinity;

@@ -20,6 +20,7 @@ import { tone as usageTone } from "../core/limits";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
 import { prefersReducedMotion } from "../core/motion";
 import { queueSummary } from "../core/queue-summary";
+import { learnLines, quip } from "../core/quip";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { type Turned } from "../core/result";
@@ -1278,6 +1279,25 @@ function buildEmpty(actions: ViewActions): ViewHost {
   const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, resume, start), drill);
   const said = buildSaidRows(actions);
   const el = h("div", { class: "view view-empty" }, status, said.el, dock.el);
+  // In the mascot's own words, once they are read.
+  learnLines(() => sync());
+  function sync() {
+    dock.refresh();
+    said.sync();
+    const { hooked, outOfReach, paused, settings } = State;
+    title.textContent = outOfReach?.says ?? (paused ? t("cp.paused") : quip("head", settings.mascotTheme) || t("empty.title"));
+    // Whoever has Nobi for the day and not for agents isn't asked for one.
+    const personal = !hooked && !outOfReach && settings.purpose === "personal";
+    hint.textContent = outOfReach?.why ?? ((paused && hooked) || personal ? "" : t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked"));
+    hint.hidden = !hint.textContent;
+    // One thing at a time: with no agent connected that comes first.
+    drill.hidden = !!outOfReach || !hooked || paused || !First.offersDrill();
+    First.shows(drill.hidden ? null : "drill");
+    setup.style.display = hooked || outOfReach || personal ? "none" : "";
+    // A session started from here shows up only through the hooks.
+    start.style.display = hooked && !outOfReach && !paused ? "" : "none";
+    resume.style.display = paused && !outOfReach ? "" : "none";
+  }
   return {
     el,
     height: () => Math.max(180, HEADER_H + el.offsetHeight + VIEW_GAP),
@@ -1285,21 +1305,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
       dock.refresh();
       said.sync();
     },
-    sync() {
-      dock.refresh();
-      said.sync();
-      const { hooked, outOfReach, paused } = State;
-      title.textContent = outOfReach?.says ?? t(paused ? "cp.paused" : "empty.title");
-      hint.textContent = outOfReach?.why ?? (paused && hooked ? "" : t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked"));
-      hint.hidden = !hint.textContent;
-      // One thing at a time: with no agent connected that comes first.
-      drill.hidden = !!outOfReach || !hooked || paused || !First.offersDrill();
-      First.shows(drill.hidden ? null : "drill");
-      setup.style.display = hooked || outOfReach ? "none" : "";
-      // A session started from here shows up only through the hooks.
-      start.style.display = hooked && !outOfReach && !paused ? "" : "none";
-      resume.style.display = paused && !outOfReach ? "" : "none";
-    },
+    sync,
   };
 }
 

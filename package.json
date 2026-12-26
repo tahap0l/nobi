@@ -18,6 +18,7 @@
     "lint": "cargo clippy --workspace --all-targets -- -D warnings && tsc --noEmit",
     "fmt": "cargo fmt --all",
     "screenshots": "node scripts/screenshots.mjs",
+    "check:chat": "node --import ./tests/setup.mjs scripts/check-chat.mjs",
     "check:invisible": "node scripts/check-invisible.mjs",
     "check:dom": "node scripts/check-dom-sinks.mjs",
     "check:card": "node scripts/check-card.mjs",

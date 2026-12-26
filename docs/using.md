@@ -963,12 +963,38 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   - That is three times a day at most, with three quarters of an hour between, and only in a pause: not while
     you type, not in a call, in quiet hours or in front of a film. The first morning it asks whether it should
     every morning.
+  - Of what ended it says what came of it, as far as anybody looked: *Verified · 14 passed · 3 files*.
+  - **How talkative**, on the same page, sets how much there is of all that. *Silent*: it answers and says nothing of
+    its own accord. *A little*: what stands above. *Normal*: a hello on a morning with nothing in it as well, and two or
+    three words beside it, without a bubble, when you touch it, when you come back or when a long run is over. *Chatty*:
+    more of both. `talk less` turns it down a step.
   - **Not this again** ends one of them, and so does **Settings → Mascot → What it says by itself**. One you
     leave unread twice in a row rests for a week.
 - **It knows what you tell it.** `call me Ada`, and it greets you by name; `my birthday is 5 May`, and it
   wears a party hat on that day, if it dresses by the season; `open my mail`, and it asks once which program
   you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
   it along.
+
+### Chatting with it
+
+`how are you`, `I'm bored`, `tell me a joke`, `what are you doing`, `I love you`, `good night`: the mascot answers that by
+itself, at once and offline, with no account and nobody asked. Each of them in its own way: the owl is dry, the Kangal
+warm, the Van cat a little proud.
+
+- It knows what goes on: the hour, the weather if its card is on, the song on the Media card, your agents. `what did I
+  miss` names what ended, what failed and who waits; `how long have we been working` and `what did we do today` have an
+  answer too. What it doesn't know it doesn't say.
+- It asks back, and takes up what you say to that. `heads or tails`, `rock paper scissors`, `roll a die` and `guess the
+  number` are games. It doesn't say the same thing twice in a row.
+- How it is shows: late at night most of them are sleepy (not the owl), thrown it is shaken, stroked it is fond of you.
+- If you are sad it says that it is there, and leaves out jokes and advice. Somebody who writes that they don't want to
+  live gets one plain text, and a button to look for a helpline.
+- With somebody connected, your question goes to them as ever, and they answer as the mascot you chose would. What only
+  may be small talk goes to them too; a line that surely is one, and one about being sad, stays with the mascot.
+- What is said between the two of you stays on this computer. It isn't written down, and goes along with no question
+  you put to an AI later.
+
+In **Settings → Mascot** you can say something to any of them before you choose.
 
 ### Asking the mascot
 

@@ -13,6 +13,22 @@ calls off or can't mean.
 
 ### Added
 
+- **The mascot talks with you.** `how are you`, `I'm bored`, `tell me a joke`, `what are you doing`, `I love you`: until now
+  each of these ended at the question who should answer it. Now the mascot answers by itself, at once, offline and
+  without an account.
+  - Every one of them has a way of its own to talk, and lines written for it: the owl is dry, the Kangal warm, the Van cat a
+    little proud. It asks back, takes up the answer, plays heads or tails, and doesn't repeat itself.
+  - It knows what goes on and makes nothing up: the hour, the weather, the song, what it did a moment ago, and of your agents
+    what ended, what failed and who waits (`what did I miss`).
+  - Somebody who is sad gets no joke and no advice; somebody in danger gets one plain text and a way to a helpline.
+  - What is said to it stays on your computer: it isn't written down, and goes along with no question to an AI.
+- **Two or three words beside it, without a bubble,** when you stroke it, lift it or throw it, when you come back, and when a
+  long run is over. **How talkative** in Settings → Mascot has four steps, from *Silent* to *Chatty*; `talk less` turns it down.
+- **Whoever answers your questions answers as the mascot you chose.** In the choice of words only: the answer is as exact as
+  it was.
+- **In Settings a mascot says who it is, and answers you,** before you choose it. Over the empty island and the empty bubble
+  each has words of its own.
+- **“While you were away” says what came of it:** *Verified · 14 passed · 3 files*, where only *Done* stood.
 - **What came of a turn, on the session's page.** Under the agent's answer stands how sure anybody can be of it: verified,
   partly verified, failed, not tested, out of date, or only the agent's word.
   - The files are those that really are others now, whatever wrote them: an edit, a patch, a script. Nobi has git look at

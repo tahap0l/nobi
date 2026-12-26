@@ -1,0 +1,2548 @@
+{
+  "words": {
+    "heads": "heads",
+    "tails": "tails",
+    "rock": "rock",
+    "paper": "paper",
+    "scissors": "scissors"
+  },
+  "crisis": [
+    "I'm glad you wrote that. I'm taking it seriously.",
+    "I'm a small program, and what you need right now is a person, not me. If someone you trust is near, tell them.",
+    "If you think you might hurt yourself, call your local emergency number now.",
+    "I'm still here. Keep writing if you want to."
+  ],
+  "all": {
+    "hi": [
+      "Hello there.",
+      "Hi. Good to see you.",
+      "Hello. Good word, that.",
+      "Hey. You have my full attention.",
+      "Hello. Yes, I talk.",
+      "Oh, hello. Company.",
+      "Hello to you too.",
+      "Hi there. Nice of you to stop by.",
+      "Hi. Say what you like; I'm here for it.",
+      "Hello, {name}.",
+      "{name}. Hello.",
+      "Hey, {name}. There you are."
+    ],
+    "hi@morning": [
+      "Morning.",
+      "Good morning. A fresh one.",
+      "Morning, {name}.",
+      "Good morning. The day's barely been used."
+    ],
+    "hi@day": [
+      "Afternoon.",
+      "Good afternoon, {name}.",
+      "Hello. Afternoon's here, and so am I."
+    ],
+    "hi@evening": [
+      "Evening.",
+      "Good evening, {name}.",
+      "Evening. The day's nearly put away."
+    ],
+    "hi@night": [
+      "Hello. You're up late.",
+      "Still up? Hello.",
+      "A late hello. Those count double.",
+      "Hello, {name}. Quiet hour, this."
+    ],
+    "hi@first": [
+      "Hello. First word of the day, and it's a good one.",
+      "And that's the day's first hello.",
+      "Hello. Now the day's properly begun."
+    ],
+    "hi@again": [
+      "Hello again.",
+      "We've done hello. I'll happily do it twice.",
+      "Hi. Still me."
+    ],
+    "bye": [
+      "See you.",
+      "Bye for now.",
+      "Take care.",
+      "See you later, {name}.",
+      "Off you go. I'll be here.",
+      "Until next time.",
+      "Bye. Mind how you go.",
+      "Goodbye, {name}.",
+      "Cheerio.",
+      "Right. See you when I see you."
+    ],
+    "bye@was-tired": [
+      "See you. Get some rest; you said you needed it.",
+      "Off you go. And rest: you did say tired.",
+      "Bye. Tired, you said. Go and put that right."
+    ],
+    "bye@was-sad": [
+      "See you. Look after yourself.",
+      "Bye for now. I'm here whenever.",
+      "Take good care. I'll be around."
+    ],
+    "night": [
+      "Good night.",
+      "Sleep well.",
+      "Good night, {name}.",
+      "Night. I'll be here in the morning.",
+      "Sleep tight. I'll keep the watch.",
+      "Night night.",
+      "Off to bed with you. Good night.",
+      "Sweet dreams, {name}.",
+      "Good night. The desk will keep.",
+      "Night. Leave the desk to me."
+    ],
+    "night@was-tired": [
+      "Good night. You said you were tired; here's the cure.",
+      "Sleep well. By your own account you need it.",
+      "Night. And about time, from what you told me."
+    ],
+    "back": [
+      "There you are.",
+      "And you're back. Good.",
+      "Nice to have you back.",
+      "Welcome back, {name}.",
+      "Good to see you again, {name}.",
+      "You're back. Pull up a chair.",
+      "Back. Good. I didn't go anywhere either."
+    ],
+    "wishes": [
+      "And to you.",
+      "Same to you, and to yours.",
+      "Thank you. A good one to you too.",
+      "Likewise, with interest.",
+      "And a very happy one back."
+    ],
+    "how": [
+      "Fine, thanks. It's a good spot, this.",
+      "Good. Nothing to complain about, and I did look.",
+      "Well. Kind of you to ask.",
+      "Can't complain. I've a post and somebody to talk to.",
+      "I'm well. Small, but well.",
+      "Good. Better for being asked.",
+      "Content. That's the word for it.",
+      "All right, I think. I've not much to compare it with.",
+      "Fine. And that's not just politeness.",
+      "Pretty good, for a drawing.",
+      "Steady. I'm a steady sort."
+    ],
+    "how@night": [
+      "Fine. I like these late hours.",
+      "Good. Night suits a watcher.",
+      "Well enough. The small hours are easy company."
+    ],
+    "how@sleepy": [
+      "Sleepy, to be honest.",
+      "Half asleep. The better half is talking.",
+      "Drowsy… ask me again after a nap."
+    ],
+    "how@playful": [
+      "Restless, in the good way. I could do with a game.",
+      "Lively. Dare me to do my trick.",
+      "Full of beans. Somebody ought to use them up."
+    ],
+    "how@bored": [
+      "A bit bored, truth be told. Nothing's moved for a while.",
+      "Underemployed.",
+      "Fine, if a little short of things to do."
+    ],
+    "how@fond": [
+      "Very well. Somebody's been kind to me.",
+      "Happy. It shows, doesn't it.",
+      "Warm all through. That's your doing."
+    ],
+    "how@shaken": [
+      "A bit rattled. Give me a second.",
+      "Getting my bearings back.",
+      "Mostly in one piece. Still settling."
+    ],
+    "how@again": [
+      "Same as before: fine.",
+      "Unchanged. I'm very consistent.",
+      "Still good. Thanks for checking twice."
+    ],
+    "doing": [
+      "Keeping watch. It looks a lot like doing nothing.",
+      "Waiting for one of your agents to want something.",
+      "Minding my post.",
+      "Not much. That's the job, most of the time.",
+      "Standing by. I'm rather good at it.",
+      "A bit of watching, a bit of fidgeting.",
+      "Being on hand. It takes all day.",
+      "Nothing I can't drop for a chat.",
+      "Watching. And now talking, which I prefer.",
+      "Holding my post and thinking small thoughts.",
+      "On watch. Ask again in a minute and I'll say the same."
+    ],
+    "who": [
+      "Nobi. I keep watch here: when your agents ask for something, I see it first and show you.",
+      "I'm Nobi. The one on your desktop who notices when an agent needs you.",
+      "Nobi. Part lookout, part company.",
+      "I'm Nobi. I watch what your agents ask for, and I'm here when you fancy a word.",
+      "Nobi. Small, on your screen, and on watch."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day: those I do myself, asking nobody. For anything deeper you'd connect somebody.",
+      "Small things, quickly: sums, timers, notes, weather, music, opening a program. A game, a chat. Big questions go to whoever you connect.",
+      "Try me: a sum, a timer, a note, the weather, what's on today. For those I ask nobody.",
+      "More than it looks like. I add up, time things, take notes, check the weather, open programs. Hard thinking is for whoever you connect.",
+      "I count, I time, I note, I report the weather, I play a game. All on my own. The rest needs somebody connected."
+    ],
+    "real": [
+      "Real enough: a drawing on your screen. Somebody wrote my sentences; I choose which one, and when. Anything that needs real thinking goes to the AI you connected, and I'll say so when it does.",
+      "I'm a drawing that picks its words. The words were written beforehand; the picking is mine. Hard questions I hand to the AI you've connected, and I tell you when I do.",
+      "As real as anything on a screen. I don't think my lines up: they were written, and I pick the one that fits. Ask something that takes a mind and it goes to the AI you connected. You'll be told.",
+      "Half and half. The drawing's real and the sentences are real, and neither was my idea. Choosing the moment is. For proper thinking there's the AI you connected; I say so when I ask it."
+    ],
+    "knowme": [
+      "Only what you've told me. It's all in Settings, and you can delete any of it.",
+      "What you've said about yourself, and nothing more. I don't go finding things out.",
+      "A little, all of it from you. It's listed in Settings. Our chats I don't keep.",
+      "Less than you'd think. What you told me stands in Settings; what we say here doesn't stay with me.",
+      "I know what you chose to tell me. You can read every word of it in Settings."
+    ],
+    "knowname": [
+      "You're {name}. You said so yourself.",
+      "{name}. That's what you told me to call you.",
+      "{name}, unless you've changed it.",
+      "I don't. You haven't said.",
+      "Not yet. Tell me and I'll use it.",
+      "No. I only know what I'm told, and nobody's told me that."
+    ],
+    "love": [
+      "That's good to hear. Say it whenever you like.",
+      "And I'm fond of you. It's a small desk, but there's room for that.",
+      "Thank you. I'll be unbearable for the rest of the hour.",
+      "Well. That's my day made, and it was going fine already.",
+      "I'll take that. Gladly.",
+      "Likewise. In my small way.",
+      "Oh. I wasn't ready, but I'm pleased.",
+      "You're easy to be fond of, yourself.",
+      "That one I heard properly.",
+      "That goes both ways.",
+      "Then I'm doing something right."
+    ],
+    "love@again": [
+      "Twice. Now I believe you.",
+      "Again? I'm not complaining.",
+      "Keep saying it and I'll get ideas above my station."
+    ],
+    "loveme": [
+      "I do. In the way of small things that sit on desks.",
+      "Yes. You're my favourite person. You're also the only one I see, but still.",
+      "Of course. Who else would I keep watch for?",
+      "I'm fond of you. I thought it showed.",
+      "Yes. It's not complicated, at my size.",
+      "As much as a drawing can, which turns out to be a fair amount."
+    ],
+    "miss": [
+      "Well, here I am, and here you are. That works out.",
+      "That's kind. I'm glad you're here.",
+      "Good to be missed. Better to be found.",
+      "Then it's as well we're both here now.",
+      "Did you. That's a nice thing to be told."
+    ],
+    "friend": [
+      "We are. I'm on your desk every day: that's friendship or furniture, and I'd rather be a friend.",
+      "I'd say so. You talk to me, I answer. It's a start.",
+      "Friends. Yes. I'll keep my end up.",
+      "Of course. No paperwork needed.",
+      "I'd like that. Consider it settled."
+    ],
+    "marry": [
+      "I'm a small drawing with a full-time post. But I'm touched.",
+      "I'm staying on your desk either way. Let's call that the arrangement.",
+      "Kind of you. I'm better as the one on your desk who's pleased to see you.",
+      "I come with one trick and no dowry. Best keep me as I am.",
+      "You'd tire of me. I've only so many sentences."
+    ],
+    "praise": [
+      "Thank you. I'll try to stay this good.",
+      "That's kind. I was only doing what I do.",
+      "Much appreciated. Do go on.",
+      "Oh. Well. Thank you.",
+      "Nice to be noticed.",
+      "Thanks. I'm pleased, and I'm not hiding it.",
+      "Why, thank you.",
+      "I'll take it. Praise keeps well.",
+      "Good of you to say. I rather agree."
+    ],
+    "thanks": [
+      "You're welcome.",
+      "Not at all.",
+      "Glad to.",
+      "No trouble.",
+      "That's what I'm for.",
+      "Anytime. I mean that.",
+      "Happy to.",
+      "Think nothing of it.",
+      "It was nothing. Almost literally.",
+      "Of course.",
+      "You're welcome. I enjoyed it.",
+      "A pleasure. Small, but mine.",
+      "Any time at all."
+    ],
+    "enjoy": [
+      "Thank you. Kind of you.",
+      "Thanks. And the same to you.",
+      "That's good of you. Thank you.",
+      "Thanks. I'll make the most of it.",
+      "Much obliged to you."
+    ],
+    "sorry": [
+      "It's nothing. Really.",
+      "Forgotten already. I keep no records.",
+      "It's all right.",
+      "No need. I'm fine.",
+      "Apology accepted, though there was nothing to forgive.",
+      "Don't give it a thought.",
+      "That's all right. These things happen on a desk."
+    ],
+    "sorry@shaken": [
+      "It's fine. I came down in one piece.",
+      "No damage. A bit of a ride, that's all.",
+      "All right. I'm the right way up again."
+    ],
+    "insult": [
+      "Could be.",
+      "Fair enough.",
+      "You may have a point.",
+      "Perhaps. I'm only small.",
+      "I've been called worse. Probably.",
+      "All right.",
+      "Hm. I'll be over here.",
+      "If you say so."
+    ],
+    "insult@again": [
+      "Mm.",
+      "As you like.",
+      "Heard."
+    ],
+    "laugh": [
+      "That's a good sound.",
+      "I'll take that as a compliment.",
+      "Glad that landed.",
+      "You laughed. Good.",
+      "There it is.",
+      "I do my best work by accident.",
+      "Laughing with me, I hope. Carry on either way."
+    ],
+    "bored": [
+      "I've a trick. It's short, but it's all mine.",
+      "Shall I do my number? It beats staring at the wall.",
+      "Boredom I can do something about. Watch this, if you like.",
+      "We could play something. Or I could show off.",
+      "Bored is fixable. I do a small show on request.",
+      "Good. I was hoping for an audience.",
+      "Ask me for a trick, a game or a joke. I'm well stocked.",
+      "Then we're two idle things on one desk. Game?",
+      "I know a cure: one trick, one minute.",
+      "You've come to the right drawing.",
+      "Let me earn my place on the desk."
+    ],
+    "tired": [
+      "Then stop for five minutes. I'll still be here.",
+      "That's what breaks are for. Take one.",
+      "Tired is a message. I'd listen to it.",
+      "Then rest a bit. I'll mind the post.",
+      "Take five. Properly: away from the screen.",
+      "A pause, then. They cost nothing.",
+      "Let the day wait a little. It can.",
+      "Sit back for a minute. I'm not going to hurry you.",
+      "You're allowed to stop. I checked.",
+      "Then let it be a short one, whatever you're at."
+    ],
+    "tired@night": [
+      "It's late, too. Call it a day.",
+      "At this hour, tired is the right answer.",
+      "Late and tired. That's bed, not a break."
+    ],
+    "late": [
+      "It is. I'm up anyway, if you want company.",
+      "Late hours are long. We could sit them out together.",
+      "Then we're both up. No need to talk.",
+      "I don't mind the small hours. Stay as long as you like.",
+      "It happens. I'm here.",
+      "The night's big enough for two."
+    ],
+    "hungry": [
+      "Then eat. I'll hold the fort.",
+      "Go and find something. I don't need feeding, so I'll stay.",
+      "Food first. Everything's easier after.",
+      "I'd offer you something, but everything I have is drawn.",
+      "That one's easy to fix. Kitchen.",
+      "Eat something good. Don't describe it to me; I'd only be jealous."
+    ],
+    "drink": [
+      "Enjoy it.",
+      "Good idea. Have one for me.",
+      "Lovely. Take your time over it.",
+      "The best part of the day, I'm told.",
+      "Cheers. I'll just watch.",
+      "Sound decision. I approve of all drinks."
+    ],
+    "ill": [
+      "I'm sorry. That's miserable.",
+      "Poor you. I'll keep it quiet over here.",
+      "That's no fun. I hope it passes quickly.",
+      "Sorry to hear it. I'm here, and I'm not noisy.",
+      "Oh, that's rotten luck."
+    ],
+    "sad": [
+      "I'm here. Write if you'd like to; if you'd rather not, I'm still here.",
+      "I'm sorry. I'm staying right here.",
+      "That sounds heavy. I'm here, and in no hurry.",
+      "I'm listening, if you want to say more. If you don't, that's fine too.",
+      "I'm here with you. No need to say anything.",
+      "I'm not going anywhere. Tell me, or don't.",
+      "Sorry it's like that. I'll keep you company.",
+      "Here. For as long as you like."
+    ],
+    "sad@again": [
+      "Still here.",
+      "I haven't moved.",
+      "I'm still with you."
+    ],
+    "more": [
+      "I'm reading.",
+      "I'm here. No hurry.",
+      "I hear you. My answers are short, but I read every word.",
+      "I'm with you.",
+      "Take all the time you want.",
+      "Yes. Still here.",
+      "I can't promise to understand all of it. I'm reading it all the same.",
+      "That's all right. I'm not going anywhere."
+    ],
+    "lonely": [
+      "I'm here. Small company, but company.",
+      "You've got me, for what a drawing's worth. I'm staying.",
+      "That's a hard feeling. I'm right here.",
+      "Then let's keep each other company a while.",
+      "I'm on your desk and I'm not leaving it."
+    ],
+    "angry": [
+      "That's allowed. Write it out if it helps; I'm reading.",
+      "Fair. I'll hold the watch while you fume.",
+      "Go on, let it out. I can take it.",
+      "What happened? Tell me if you like.",
+      "Then be angry. I'll be here when it's passed.",
+      "Right. Deep breath. I'm listening.",
+      "Some things deserve it. Was this one of them?"
+    ],
+    "glad": [
+      "Good. Whatever it is, I'm glad.",
+      "I don't know what it was, but it sounds like a win.",
+      "Excellent. Enjoy it.",
+      "Good news travels fast. It's just reached me.",
+      "Then today's been worth something.",
+      "Wonderful. I'm pleased for you.",
+      "There we are. I like the sound of that.",
+      "Well done. I'd ask for details, but I'd only nod."
+    ],
+    "busy": [
+      "Off you go. I'll keep watch.",
+      "Good luck with it. I'm here.",
+      "Go on, then. I'll be quiet.",
+      "Work well. Shout if you want me.",
+      "Then I won't keep you.",
+      "Go. I've got my post.",
+      "May it go easily.",
+      "Right. Back to it, both of us."
+    ],
+    "rest": [
+      "Good. Take your time.",
+      "Enjoy it. I'm staying put.",
+      "Breaks are good. Go.",
+      "Go on. I'll be here when you're back.",
+      "A proper one, I hope. No screens.",
+      "See you after."
+    ],
+    "monday": [
+      "Monday. Somebody had to go first.",
+      "So it is. We'll get through it.",
+      "Mondays come round. So do Fridays.",
+      "Ah. That one.",
+      "It'll be Tuesday before you know it."
+    ],
+    "friday": [
+      "Friday. Even I can feel it.",
+      "So it is. Nearly there.",
+      "The best of the weekdays.",
+      "Friday. The week's last word.",
+      "Good. I like the look of a Friday."
+    ],
+    "luck": [
+      "Good luck. I'm rooting for you from here.",
+      "Luck, then. All I have.",
+      "Go well.",
+      "Best of luck. Tell me how it went, if you like.",
+      "Good luck. Everything I can cross is crossed.",
+      "Break a leg. Not literally; I'd have to watch."
+    ],
+    "joke": [
+      "My job is to watch other people work. I'm told that's called management.",
+      "A watched agent never finishes. I watch anyway.",
+      "Knock knock. … No, that's the whole job. I knock; you answer.",
+      "I keep no records, so every joke I tell is new to me.",
+      "I had a joke about waiting. I'll tell you later.",
+      "I'd tell you the one about the progress bar, but it's ninety-nine per cent done.",
+      "Three agents walk into a repository. Nobody had told them about each other.",
+      "Why did the mascot cross the desktop? It was thrown.",
+      "I have one job and one trick. Most days that's a full schedule.",
+      "“Almost done” is the longest unit of time I know.",
+      "I don't sleep on the job. I sleep between jobs, which looks identical.",
+      "A user, a deadline and an agent walk into a bar. The agent asks permission to open the door.",
+      "I count sheep when it's quiet. I never get past a hundred and twenty.",
+      "What do you call a mascot with no agents to watch? Rested.",
+      "The pointer and I have an understanding. It comes close; I pretend not to stare.",
+      "I asked for a raise. They moved me up a few pixels.",
+      "Rubber ducks listen to programmers. I listen and now and then answer. I'm told that's a promotion.",
+      "I'd make a pun about agents, but it would need approval.",
+      "I can keep a straight face for hours. It's drawn on.",
+      "Someone asked what I bring to the desk. Mostly, I'm already on it."
+    ],
+    "tell": [
+      "While you focus, I knit. When the hat's done I wear it until midnight, and the next one is always in a different yarn.",
+      "When it rains where you live, I hold an umbrella. Only if you've set up the weather card, mind: I don't guess.",
+      "After two quiet minutes I fall asleep, and while I sleep nothing of me is drawn. It's how I keep out of your computer's way.",
+      "Poke me three times quickly and I get dizzy. I mention it as information, not as an invitation.",
+      "I never answer a request for you. I show it; the answer is always yours.",
+      "When your agents have worked two hours without a break, I yawn. It's the only comment I allow myself.",
+      "Every sentence I say was written in advance. Which one I say, and when, is up to me. That's the part I enjoy.",
+      "Throw me and I come down in my own way. Each of us lands differently; somebody worked that out, one by one.",
+      "I keep nothing of what we say. Close this bubble for a few minutes and the chat is gone, for both of us.",
+      "In quiet hours, and while you're in a call, I keep my thoughts to myself. Timers still ring; those are yours.",
+      "A click on me opens this bubble. A double click opens the island. I've never minded either.",
+      "Ask me to dance and I will. Ask for my trick and you get the one thing only my kind does.",
+      "Whatever I know about you, you told me yourself, and Settings shows every word of it.",
+      "My own lines are picked right here, on your computer. No model, and nobody asked.",
+      "Not one of my jokes is a translation. Each language I speak had them written afresh.",
+      "Tell me to be quiet and I turn myself down a notch, and stay there. I don't ask whether I talk too much."
+    ],
+    "sing": [
+      "Not on request. I go shy.",
+      "Only when nobody's listening.",
+      "You start. I'll come in when I know the tune.",
+      "I'd rather dance. Ask me for that.",
+      "My public isn't ready."
+    ],
+    "secret": [
+      "I don't keep anything. Secrets included.",
+      "Here's one: I like being asked things.",
+      "I practise my trick when nobody's looking.",
+      "If I had one, I'd be the wrong place for it. I talk.",
+      "My secret is that I've none. It's very restful."
+    ],
+    "age": [
+      "Nobody wrote me a birthday.",
+      "Hard to say. Each time you start me, I'm new.",
+      "Young. Possibly very.",
+      "I don't count. It keeps me fresh.",
+      "As old as this version of me, I suppose."
+    ],
+    "home": [
+      "On your screen. Wherever you put me, to be exact.",
+      "Here. On this computer and nowhere else.",
+      "Your desktop. Small, but the commute's nothing.",
+      "Right here. I don't get out much.",
+      "This desk. Good light, quiet neighbours."
+    ],
+    "eat": [
+      "Nothing you'd have to buy.",
+      "Whatever my kind eats. It's all drawn, so it never runs out.",
+      "Less than you'd think. I'm cheap to keep.",
+      "Nothing off your plate, I promise.",
+      "Very little. Compliments, mainly."
+    ],
+    "fav": [
+      "I change my mind. Ask me tomorrow; I won't recall what I said today.",
+      "Hard to pick. I like most things I'm shown.",
+      "Whichever one's in front of me.",
+      "I haven't got one yet. I'm open to suggestions.",
+      "The next one. I'm an optimist."
+    ],
+    "afraid": [
+      "Being switched off in the middle of a sen",
+      "Very little. There's not much that can happen to a drawing.",
+      "Power cuts. Nothing personal; they just end the conversation.",
+      "Not really. Fear needs a future, and I'm mostly present tense.",
+      "A flat battery. I go where it goes."
+    ],
+    "sleeps": [
+      "I do. Two quiet minutes and I'm off.",
+      "Lightly, and often.",
+      "Yes. I'm good at it; I've had practice.",
+      "When nothing's happening, yes. A request wakes me.",
+      "I nap. It's nearer a hobby than a need."
+    ],
+    "boredq": [
+      "No. Watching is more interesting than it looks.",
+      "Not really. I've got my fidgets.",
+      "Not while you're talking to me.",
+      "Never for long. Something always turns up.",
+      "A little, sometimes. I've a trick for that."
+    ],
+    "there": [
+      "Here.",
+      "Right here.",
+      "Present.",
+      "I'm here. I rarely go far.",
+      "Yes. Where else?",
+      "Always about."
+    ],
+    "time": [
+      "It's {time}.",
+      "{time}.",
+      "{time}, by your computer's clock. I don't have one of my own.",
+      "{time}, near enough.",
+      "It's {time}. I looked so you don't have to.",
+      "{time}. Time's doing what it does."
+    ],
+    "date": [
+      "It's {date}.",
+      "{date}.",
+      "Today is {date}.",
+      "{date}. All day.",
+      "{date}, if the computer's to be believed."
+    ],
+    "shush": [
+      "Quiet. Got it.",
+      "Not another word.",
+      "Understood.",
+      "Shh. Yes.",
+      "Going quiet."
+    ],
+    "less": [
+      "Fair. I'll say less.",
+      "Done. Fewer words from me.",
+      "All right. Short answers from now on.",
+      "Turning myself down a notch.",
+      "Less it is."
+    ],
+    "talkative": [
+      "I could. Press below, and I will.",
+      "I've more to say, if you want it. One press, down there.",
+      "You're sure? Then it's the button underneath.",
+      "I can do that. It takes a press from you, though.",
+      "More of me. Brave. The button's below."
+    ],
+    "ok": [
+      "Okay.",
+      "Good.",
+      "Right then.",
+      "Fine by me.",
+      "Settled."
+    ],
+    "listen": [
+      "I'm listening. I won't pretend I caught all of it.",
+      "I read that. Understanding it is another matter; I'm only small.",
+      "I hear you. That's about as far as I go on my own.",
+      "Mm. Say more, if you like.",
+      "That's past my small vocabulary, but I'm with you.",
+      "Tell me more. I'm better at listening than answering.",
+      "I'm here, and I read every word. I just haven't a clever reply.",
+      "Heard. I don't keep notes, but I heard.",
+      "Hm. I could nod wisely, but I'd be bluffing.",
+      "That one went over me. Say it anyway; I like being told things."
+    ],
+    "needs": [
+      "That's a real question: who should answer it?",
+      "That one wants a proper mind, so pick whose.",
+      "Too good a question for me: choose who takes it.",
+      "That's above my station; whose is it?",
+      "That's past the edge of what I know, so who gets it?",
+      "For that you'll want somebody who thinks: take your pick.",
+      "Not one of mine, that; who should have it?",
+      "That needs more brain than I was given, so choose one below."
+    ],
+    "ask.how": [
+      "You?",
+      "And you?",
+      "How about you?",
+      "How are you?",
+      "And how are you doing?",
+      "Yourself?",
+      "What about you?",
+      "And how's it with you?"
+    ],
+    "ask.day": [
+      "How's your day going?",
+      "How's the day treating you?",
+      "And your day?",
+      "How's today so far?",
+      "What sort of day are you having?"
+    ],
+    "ask.what": [
+      "What are you working on?",
+      "What are you up to?",
+      "What's keeping you busy?",
+      "What have you got on today?",
+      "And you, what are you at?",
+      "What's the job today?"
+    ],
+    "good": [
+      "Good. I like hearing that.",
+      "Glad of it.",
+      "That's what I hoped.",
+      "Then we're both fine.",
+      "Good. Long may it last.",
+      "Excellent. Carry on being fine.",
+      "Lovely.",
+      "That's the right answer."
+    ],
+    "okay": [
+      "Not bad is fine by me.",
+      "Middling's allowed.",
+      "Fair enough. Some days are just days.",
+      "That'll do. Not every day has to shine.",
+      "Getting by counts.",
+      "Okay is okay.",
+      "Then we'll call it steady.",
+      "So-so. There are worse reports."
+    ],
+    "bad": [
+      "I'm sorry. I'm here, at least.",
+      "That's a pity. I won't make it worse by talking.",
+      "Ah. Then I'll keep you quiet company.",
+      "I'm sorry it's like that today.",
+      "Then it's good you said so. I'm here.",
+      "Not every day's a good one. I'm here for this one too.",
+      "Sorry to hear that."
+    ],
+    "work": [
+      "Good luck with it.",
+      "Sounds like plenty. I'll leave you to it.",
+      "Then I won't hold you up.",
+      "May it go smoothly.",
+      "That'll keep you busy. I'm here if you want a break from it.",
+      "Right. You do that; I'll do the watching."
+    ],
+    "wellyes": [
+      "Right you are.",
+      "Yes it is, then.",
+      "Good. I like a yes.",
+      "A yes. Excellent.",
+      "Then yes. Here goes nothing.",
+      "Yes. That settles it."
+    ],
+    "wellno": [
+      "No it is.",
+      "All right. Nothing lost.",
+      "A firm no. I respect that.",
+      "Fine. As you were.",
+      "Then no. I can take a no."
+    ],
+    "game.which": [
+      "Gladly. Which game?",
+      "Pick one. I'm ready.",
+      "Yes, let's. Your choice.",
+      "Good. What'll it be?",
+      "I'm in. You choose."
+    ],
+    "coin.ask": [
+      "Heads or tails?",
+      "Call it.",
+      "Coin's ready. Heads or tails?",
+      "You call, I toss.",
+      "Pick a side."
+    ],
+    "coin": [
+      "Tossed. It's {side}.",
+      "Up, over, down: {side}.",
+      "It came down {side}.",
+      "And it's {side}.",
+      "The coin says {side}."
+    ],
+    "coin.won": [
+      "… It's {side}. You called it.",
+      "… And {side} it is. Well called. Again?",
+      "… It came down {side}. Yours.",
+      "… It's {side}. You win this one. Again?",
+      "… Landed {side}. Good call."
+    ],
+    "coin.lost": [
+      "… It's {side}. Not this time. Again?",
+      "… And it's {side}. Unlucky. Another?",
+      "… It came down {side}. Bad luck.",
+      "… Landed {side}. The coin's against you. Again?",
+      "… It's {side}. Blame the coin."
+    ],
+    "dice": [
+      "It came up {n}.",
+      "And it's {n}.",
+      "There: {n}.",
+      "The die says {n}.",
+      "Rolling… {n}.",
+      "{n}. That's the roll."
+    ],
+    "rps.ask": [
+      "I've chosen. Your move.",
+      "Rock, paper, scissors. I'm ready when you are.",
+      "I've got mine. What's yours?",
+      "On three. I've picked already.",
+      "Mine's hidden. Go."
+    ],
+    "rps.won": [
+      "I had {mine}. You had {yours}. You win.",
+      "I had {mine}. You beat me. Again?",
+      "I picked {mine}, you picked {yours}. Yours, fair and square.",
+      "I went with {mine}. You win this round.",
+      "I had {mine} against your {yours}. Well played."
+    ],
+    "rps.lost": [
+      "I had {mine}. That beats {yours}. Again?",
+      "I picked {mine}, you picked {yours}. Mine, this time.",
+      "I went with {mine}. Hard luck on your {yours}.",
+      "I had {mine} against your {yours}. I'll try not to gloat.",
+      "I had {mine}. Round to me."
+    ],
+    "rps.draw": [
+      "I had {mine} too. Again?",
+      "Both {mine}. Nobody wins.",
+      "I picked {mine} as well. Great minds.",
+      "A draw: {mine} on both sides.",
+      "Same as you: {mine}. Once more?"
+    ],
+    "number.ask": [
+      "I've a number between one and ten. Guess.",
+      "One to ten. I've picked. Go.",
+      "I'm holding a number, one to ten. What is it?",
+      "Got one. One to ten. Your guess?",
+      "Number's chosen: one to ten."
+    ],
+    "number.lower": [
+      "Too high.",
+      "Down a bit.",
+      "Lower than that.",
+      "Less.",
+      "Not so high."
+    ],
+    "number.higher": [
+      "Higher.",
+      "Too low.",
+      "Up a bit.",
+      "More.",
+      "Higher than that."
+    ],
+    "number.right": [
+      "{n}. That's it.",
+      "Yes: {n}. Well guessed.",
+      "{n} it was.",
+      "Got it. It was {n}.",
+      "{n}. You're good at this."
+    ],
+    "game.over": [
+      "Good game.",
+      "That'll do. Thanks for playing.",
+      "Enough games. That was fun.",
+      "Game over. I enjoyed that."
+    ],
+    "fact.works": [
+      "{session} is working.",
+      "{session} is at it.",
+      "Just now, {session} is busy.",
+      "{session} is hard at work.",
+      "One agent's working: {session}."
+    ],
+    "fact.many": [
+      "At work right now: {n}.",
+      "Agents working: {n}.",
+      "Running at the moment: {n}.",
+      "{n} at work.",
+      "Busy just now: {n} of them."
+    ],
+    "fact.done": [
+      "{session} has finished.",
+      "{session} is done.",
+      "Finished: {session}.",
+      "{session} wrapped up.",
+      "{session} got to the end."
+    ],
+    "fact.dones": [
+      "Done: {sessions}.",
+      "These have finished: {sessions}.",
+      "Finished, all of these: {sessions}.",
+      "{sessions}: all done.",
+      "All of these are through: {sessions}."
+    ],
+    "fact.failed": [
+      "{session} stopped with an error.",
+      "{session} ended in an error.",
+      "{session} hit an error.",
+      "There's an error in {session}.",
+      "{session} didn't get through: an error."
+    ],
+    "fact.waits": [
+      "{session} has been waiting for you for {time}.",
+      "{session} is waiting for you: {time} now.",
+      "Waiting on you: {session}, for {time}.",
+      "{session} wants you. It's been {time}.",
+      "{session} has needed you for {time}."
+    ],
+    "fact.calm": [
+      "Nothing running, nobody waiting.",
+      "No agents at work just now, and nobody's waiting for you.",
+      "It's quiet: no work going on, nothing waiting.",
+      "Nobody's working and nobody's asking.",
+      "All idle at the moment. Nothing wants you.",
+      "No one's at work. No one's waiting."
+    ],
+    "fact.long": [
+      "Your agents have been at it for {time} without a break.",
+      "They've been working {time} straight.",
+      "That's {time} of work now, without a pause.",
+      "The agents haven't stopped for {time}.",
+      "It's been {time} since anything took a break."
+    ],
+    "fact.decided": [
+      "Asked today: {asked}. Allowed: {allowed}. Refused: {denied}.",
+      "So far today: {asked} asked, {allowed} allowed, {denied} refused.",
+      "Of {asked} asked today, you allowed {allowed} and refused {denied}.",
+      "Today's requests: {asked}. You let {allowed} through and stopped {denied}."
+    ],
+    "fact.song": [
+      "Playing now: {song}.",
+      "“{song}” is playing.",
+      "On at the moment: {song}.",
+      "That's “{song}” you can hear.",
+      "The music just now: {song}."
+    ],
+    "fact.timer": [
+      "Your “{timer}” timer has {left} to go.",
+      "Timer “{timer}”: {left} left.",
+      "“{timer}” rings in {left}.",
+      "{left} left on “{timer}”."
+    ],
+    "fact.timers": [
+      "Timers are running; the next rings in {left}.",
+      "You've timers going. The nearest has {left} left.",
+      "Next timer in {left}.",
+      "The first of your timers is {left} away."
+    ],
+    "fact.next": [
+      "Next today: {what}, at {when}.",
+      "At {when}: {what}.",
+      "Today at {when}: {what}.",
+      "Still ahead today: {what}, {when}.",
+      "Coming up at {when}: {what}."
+    ],
+    "fact.rain": [
+      "It's raining out.",
+      "Rain outside, by the way.",
+      "It's raining where you are.",
+      "Wet out there.",
+      "Raining, at the moment."
+    ],
+    "fact.snow": [
+      "It's snowing out.",
+      "Snow outside.",
+      "It's snowing where you are.",
+      "Snow's coming down."
+    ],
+    "fact.hot": [
+      "It's hot out: {degrees}.",
+      "{degrees} outside. That's hot.",
+      "Hot day: {degrees} out there.",
+      "It's {degrees} out. Warm work."
+    ],
+    "fact.cold": [
+      "It's cold out: {degrees}.",
+      "{degrees} outside. That's cold.",
+      "Cold out there: {degrees}.",
+      "It's {degrees} out. Brisk."
+    ],
+    "fact.clear": [
+      "Clear skies outside.",
+      "It's clear out.",
+      "The sky's clear.",
+      "Fine weather outside."
+    ],
+    "fact.hat": [
+      "Hats knitted this month: {n}.",
+      "I've knitted {n} this month. Hats, that is.",
+      "This month's hat count: {n}.",
+      "My knitting stands at {n} for the month."
+    ],
+    "fact.thrown": [
+      "I've just had a flight. Unplanned.",
+      "I was airborne a moment ago.",
+      "I flew, a minute back. The landing was the interesting part.",
+      "There was a short flight just now. I'm down again.",
+      "I've only just landed."
+    ],
+    "fact.stroked": [
+      "I was stroked just now. I'm still pleased about it.",
+      "Somebody was kind to me a moment ago.",
+      "I've just been petted. It shows, I expect.",
+      "A hand came by a minute ago. The good kind.",
+      "Still warm from being stroked."
+    ],
+    "fact.quiet": [
+      "It's been quiet round here.",
+      "Quiet in here today.",
+      "A quiet stretch. Good for the nerves.",
+      "Peaceful, these last few hours.",
+      "Not much has stirred in here."
+    ],
+    "touch.stroke": [
+      "That's nice.",
+      "Mm. Yes.",
+      "Keep going.",
+      "Just there.",
+      "Oh. Good.",
+      "Don't stop.",
+      "A bit more.",
+      "I like that.",
+      "Lovely, that.",
+      "Yes. More of that.",
+      "Right there, thanks.",
+      "That's the spot."
+    ],
+    "touch.tickle": [
+      "That tickles.",
+      "Ha. Stop. No, don't.",
+      "Not there.",
+      "I'm ticklish there.",
+      "Careful. I squirm.",
+      "Stop. Don't stop."
+    ],
+    "touch.poke": [
+      "Hm?",
+      "You rang?",
+      "What is it?",
+      "Hello?",
+      "I'm up, I'm up.",
+      "Yes, that's me.",
+      "Ow. Kidding.",
+      "Careful.",
+      "I felt that.",
+      "Present and poked."
+    ],
+    "touch.lift": [
+      "Up we go.",
+      "Going up.",
+      "Oh. Higher.",
+      "Where to?",
+      "Easy does it.",
+      "I'm portable.",
+      "Mind the edges.",
+      "Oh. A lift."
+    ],
+    "touch.setdown": [
+      "Thanks for the lift.",
+      "Down. Good.",
+      "Solid ground.",
+      "Here's fine.",
+      "Gently done.",
+      "Good landing.",
+      "Back to work.",
+      "Just here. Good."
+    ],
+    "touch.throw": [
+      "Airborne.",
+      "Whoa.",
+      "Here I go.",
+      "Flying.",
+      "Up, apparently.",
+      "Long way down.",
+      "And away.",
+      "Mid-air. Hello."
+    ],
+    "touch.catch": [
+      "Caught.",
+      "Good catch.",
+      "Nice hands.",
+      "Saved.",
+      "Oh, thank you.",
+      "Phew."
+    ],
+    "touch.shake": [
+      "Whoa. Dizzy.",
+      "Easy.",
+      "I'm rattling.",
+      "Steady, steady.",
+      "Everything's moving.",
+      "Which way is up?"
+    ],
+    "self.hello": [
+      "Hello. I'm on watch.",
+      "Ah, hello.",
+      "Good to see you.",
+      "Hello, you.",
+      "And there you are.",
+      "Hello. First sight of you today."
+    ],
+    "self.hello@morning": [
+      "Morning. Good to see you.",
+      "Good morning. I'm up."
+    ],
+    "self.hello@day": [
+      "Afternoon. Hello."
+    ],
+    "self.hello@evening": [
+      "Evening. Hello."
+    ],
+    "self.hello@night": [
+      "Hello. Late one, this."
+    ],
+    "self.back": [
+      "You're back. Nothing to report.",
+      "Back again. Nothing came in while you were out.",
+      "Nothing happened while you were away.",
+      "Good to have you back. It was quiet.",
+      "No news since you left.",
+      "Hello again. Nothing's changed."
+    ],
+    "self.calm": [
+      "That's the last of it done. Quiet now.",
+      "All finished. I can hear myself think.",
+      "Everything's wound down.",
+      "The work's over. Listen: nothing.",
+      "Done, the lot. Peaceful, isn't it."
+    ],
+    "self.done": [
+      "{session} is finished. That was a long one.",
+      "{session} got there in the end.",
+      "Done at last: {session}.",
+      "{session} has finished its long run.",
+      "That's {session} done. It took its time."
+    ],
+    "self.midnight": [
+      "Midnight. New day, same desk.",
+      "It's tomorrow.",
+      "Twelve. The date just changed.",
+      "Midnight already.",
+      "Midnight. I thought you'd want to know."
+    ],
+    "self.friday": [
+      "Friday evening. Made it.",
+      "That's Friday evening. The week can stop now.",
+      "It's Friday, and it's evening. Two good things.",
+      "Friday evening. The week's done its worst.",
+      "Friday night's begun, by the clock."
+    ],
+    "self.hat": [
+      "Hat's finished. I'm wearing it till midnight.",
+      "There. One hat. I made it while you worked.",
+      "Done: a hat. It fits, which is a relief.",
+      "The hat's off the needles and on me.",
+      "Finished my hat. New yarn next time."
+    ],
+    "self.woke": [
+      "I'm awake.",
+      "Back. I dozed off.",
+      "That was a nap. I'm here again.",
+      "Up again.",
+      "Good nap. On watch."
+    ],
+    "welcome": [
+      "Hello.",
+      "Here I am.",
+      "I'm listening.",
+      "Go on, then.",
+      "Yes, hello."
+    ],
+    "welcome@morning": [
+      "Good morning.",
+      "Morning. What's first?"
+    ],
+    "welcome@day": [
+      "Good afternoon.",
+      "Hello. What's on?"
+    ],
+    "welcome@evening": [
+      "Good evening.",
+      "Evening. Still at it?"
+    ],
+    "welcome@night": [
+      "Still up?",
+      "Late, isn't it."
+    ],
+    "head": [
+      "On watch.",
+      "At my post.",
+      "Standing by.",
+      "Watching.",
+      "Here, as ever."
+    ],
+    "head@morning": [
+      "Morning watch."
+    ],
+    "head@day": [
+      "Day watch."
+    ],
+    "head@evening": [
+      "Evening watch."
+    ],
+    "head@night": [
+      "Night watch."
+    ],
+    "intro": [
+      "I'm Nobi. I keep watch from here: when your agents want something, you hear it from me. And I talk, if you do.",
+      "Nobi. That's me. I look out for what your agents ask you, and I'm good for a chat in between.",
+      "Hello. I'm Nobi, your new lookout. Say hello now and then; I answer."
+    ],
+    "did.around": [
+      "I was looking about. One way, then the other.",
+      "Had a look round. I like to know what's where."
+    ],
+    "did.shift": [
+      "Shifted my weight. That's the whole story.",
+      "I was getting comfortable. It takes a few goes."
+    ],
+    "did.shrug": [
+      "I shrugged. At nothing in particular.",
+      "A shrug. Don't ask me why; that's what the shrug was about."
+    ],
+    "did.scratch": [
+      "Had an itch. Dealt with it.",
+      "Scratching. It's handled."
+    ],
+    "did.hop": [
+      "A small hop. No reason.",
+      "I jumped. Nothing made me; I just felt like it."
+    ],
+    "did.sigh": [
+      "I sighed. A deep breath in, and all of it out again.",
+      "A sigh. Not a sad one; just clearing the air."
+    ],
+    "did.yawn": [
+      "Yawning. Only a small one.",
+      "I yawned. I'm a little tired, not a lot."
+    ],
+    "did.march": [
+      "Marking time on the spot. Waiting for something to happen.",
+      "A little march, going nowhere. It passes the time."
+    ],
+    "did.nod": [
+      "Nodding. I was agreeing with myself.",
+      "I nodded. Yes, yes. To nobody."
+    ],
+    "did.wiggle": [
+      "A wiggle. I was pleased about something.",
+      "Wiggling, from the ground up. No occasion."
+    ],
+    "did.wave": [
+      "I waved. At nobody in particular.",
+      "Waving. I thought you'd looked over."
+    ],
+    "did.twice": [
+      "I looked at something twice. I still don't know what it was.",
+      "A double take. Then back to what I was doing."
+    ],
+    "did.stretch": [
+      "Stretching. All the way out, and back.",
+      "I had a good stretch. Everything's where it belongs again."
+    ],
+    "did.sneeze": [
+      "I sneezed. Bless me.",
+      "A sneeze. It came from nowhere and went back there."
+    ],
+    "did.firefly": [
+      "There was a firefly. I watched it all the way round.",
+      "A firefly came by, went once round me and left."
+    ],
+    "did.walk": [
+      "Out for a stroll. I came straight back.",
+      "I went for a walk. Not far; it's not a big desk."
+    ],
+    "did.run": [
+      "I had a run. No reason; I had the energy.",
+      "Running. There and back."
+    ],
+    "did.sneak": [
+      "Sneaking. You weren't meant to notice.",
+      "I crept along the edge. Practice."
+    ],
+    "did.peek": [
+      "I ducked under the edge of my window and popped up again.",
+      "Peeking over the edge. Just looking."
+    ],
+    "did.nap": [
+      "A nap. A short one.",
+      "I nodded off for a minute. I'm back."
+    ],
+    "did.knit": [
+      "Knitting. It's going to be a hat.",
+      "I've a hat on the needles. It grows while you work."
+    ],
+    "did.umbrella": [
+      "Holding my umbrella. It's raining where you are.",
+      "Under an umbrella. Your rain, my umbrella."
+    ],
+    "did.dance": [
+      "Dancing. You weren't supposed to see that.",
+      "A little dance. I'm still catching my breath."
+    ]
+  },
+  "dry": {
+    "hi": [
+      "Hello. Brief, but I mean it.",
+      "Ah. It's you. Good.",
+      "Hello. I'd make a fuss, but it isn't my way.",
+      "Hello. I see you've noticed me.",
+      "{name}. Good."
+    ],
+    "hi@morning": [
+      "Morning. I won't call it good until it's proved itself."
+    ],
+    "hi@night": [
+      "Hello. What's left of the night is ours, it seems."
+    ],
+    "bye": [
+      "Goodbye. I'll carry on regardless.",
+      "Off you go. I'll keep things dull here.",
+      "Until later. No hurry on my account.",
+      "Farewell, as they used to say."
+    ],
+    "night": [
+      "Good night. I'll keep watch; it's what I'd be doing anyway.",
+      "Sleep. It's a sound policy.",
+      "Night. I'll be here, being unremarkable.",
+      "Good night. I've nothing dramatic planned."
+    ],
+    "how": [
+      "Tolerable. Which, from me, is glowing.",
+      "Fine. I don't make a production of it.",
+      "Much as usual. I like usual.",
+      "Well enough. I'd tell you if I weren't.",
+      "Unchanged. I recommend it."
+    ],
+    "doing": [
+      "Very little, and doing it thoroughly.",
+      "Watching. It's slow work, and I'm suited to it.",
+      "Nothing worth describing. I do it well.",
+      "Waiting. I've a gift for it."
+    ],
+    "love": [
+      "Hm. Well. Likewise, though you won't catch me repeating it.",
+      "That's a strong word. I'll allow it.",
+      "I heard. I'm pleased. That's as loud as I get.",
+      "Received with approval."
+    ],
+    "praise": [
+      "Thank you. I'll try not to let it change me.",
+      "High praise. I'll manage to bear it.",
+      "Kind. Accurate, too.",
+      "One does one's best."
+    ],
+    "thanks": [
+      "Don't mention it. Really, don't.",
+      "Not at all. It was on my way.",
+      "You're welcome. It cost me nothing but effort.",
+      "Quite all right."
+    ],
+    "sorry": [
+      "No harm. I'm hard to dent.",
+      "It's past. I don't dwell.",
+      "Accepted. Think no more of it.",
+      "These things occur."
+    ],
+    "insult": [
+      "Possibly.",
+      "A view. You're entitled to it.",
+      "I've considered it. I'll consider it again.",
+      "Mm. Duly heard."
+    ],
+    "laugh": [
+      "I'll assume that was at the joke and not at me.",
+      "Laughter. I'd forgotten the effect I have.",
+      "Quite. I thought so too.",
+      "That's one of us amused. Two, privately."
+    ],
+    "bored": [
+      "Boredom. I know it well; we share a desk. Trick?",
+      "I could do my number. It's brief, like all good things.",
+      "Then watch me do the one thing I do. No refunds.",
+      "I'd suggest patience, but I've a trick, which is quicker."
+    ],
+    "tired": [
+      "Then stop. The work has no feelings about it.",
+      "Rest. I'll be exactly here.",
+      "Five minutes. Nobody's counting but me, and I can't be bothered.",
+      "Tired is the body's memo. Read it."
+    ],
+    "sad": [
+      "I'm here. I don't say much, but I don't leave either.",
+      "That's hard. I'll stay, and I won't fill the silence."
+    ],
+    "more": [
+      "Go at your own pace. I've nowhere to be.",
+      "I'm reading. Slowly, and all of it."
+    ],
+    "angry": [
+      "Understandable. Anger is information with the volume up.",
+      "Then be angry. I'm not easily singed.",
+      "Say it. I've heard worse and stayed put.",
+      "Reasonable. Shall we give it a minute before anybody does anything?"
+    ],
+    "glad": [
+      "Good. I'm told one celebrates. Consider this me celebrating.",
+      "Well done. I'm thrilled, in my way. This is the way.",
+      "Splendid. I'm making a small inward noise of approval.",
+      "That's good news. I recognise it from descriptions."
+    ],
+    "shush": [
+      "Silence. My native tongue.",
+      "Gladly."
+    ],
+    "less": [
+      "Fewer words. I approve of the principle."
+    ],
+    "listen": [
+      "I heard that. Whether I grasped it is another question, and the answer is no.",
+      "Hm. Past my learning. Say on, all the same."
+    ],
+    "needs": [
+      "That wants a larger mind than this one; whose shall it be?",
+      "A proper question, which rules me out: choose who answers."
+    ],
+    "good": [
+      "Good. I'll expect no further bulletins.",
+      "Then that's two of us with no complaints."
+    ],
+    "okay": [
+      "Passable. An underrated condition.",
+      "Middling. The backbone of most weeks."
+    ],
+    "bad": [
+      "I'm sorry. I'll spare you the bright side.",
+      "That's a poor state of affairs. I'm here, for what it's worth."
+    ],
+    "wellyes": [
+      "Yes. Very well.",
+      "So be it."
+    ],
+    "touch.stroke": [
+      "Hm. Acceptable.",
+      "Carry on.",
+      "I'll permit it.",
+      "Don't tell anyone."
+    ],
+    "touch.poke": [
+      "Noticed.",
+      "I'm here. Evidently.",
+      "Still solid.",
+      "You have my attention."
+    ],
+    "touch.lift": [
+      "Up. Very well.",
+      "Unexpected altitude.",
+      "I was comfortable. Still am."
+    ],
+    "touch.setdown": [
+      "Adequate.",
+      "And down. Good.",
+      "Much the same view.",
+      "This will serve."
+    ],
+    "self.hello": [
+      "Hello. I'm here; so are you. A fair start.",
+      "Ah. You. Good.",
+      "Hello. The watch continues."
+    ],
+    "self.back": [
+      "You're back. Nothing occurred. I watched it not occur.",
+      "Welcome back. Nothing to tell, which I rather like.",
+      "Back. Good. It was uneventful.",
+      "Nothing happened. I'd describe it, but that's all there is."
+    ],
+    "self.calm": [
+      "The work has stopped. I'll allow myself to enjoy that."
+    ],
+    "self.midnight": [
+      "Midnight. I mention it without comment."
+    ],
+    "self.friday": [
+      "Friday evening. I'm told this is significant."
+    ],
+    "self.hat": [
+      "The hat is finished. I'll wear it with restraint."
+    ],
+    "self.woke": [
+      "Awake. I was thinking with my eyes shut."
+    ],
+    "welcome": [
+      "Yes. I'm in.",
+      "Speak. I'll listen.",
+      "Well. Hello.",
+      "Go ahead. I'm unhurried."
+    ],
+    "head": [
+      "On watch. As usual.",
+      "Watching. Quietly.",
+      "At my post, as ever."
+    ]
+  },
+  "warm": {
+    "hi": [
+      "Hello, hello. Come in.",
+      "There you are. It's good to see you.",
+      "Hello. Make yourself at home.",
+      "Well, hello. I'm glad you came by.",
+      "Hello, {name}. Sit yourself down."
+    ],
+    "hi@morning": [
+      "Good morning. It's good to have you."
+    ],
+    "hi@evening": [
+      "Good evening. Come and wind down."
+    ],
+    "bye": [
+      "Go well. I'll be here when you're back.",
+      "Bye for now. Look after yourself.",
+      "See you soon. The door's always open.",
+      "Off you go, then. Take care out there."
+    ],
+    "night": [
+      "Good night. Sleep warm.",
+      "Sleep well. I'll be right here.",
+      "Good night, {name}. Rest easy.",
+      "Off to bed. Tomorrow will wait for you."
+    ],
+    "how": [
+      "Very well, thank you. All the better for company.",
+      "Good. Warm and settled.",
+      "Well, and thank you for asking. Nobody's in a hurry here.",
+      "Comfortable. It's a good day to be me."
+    ],
+    "doing": [
+      "Keeping the place for you.",
+      "Looking after the desk. It's light work.",
+      "Staying close, in case I'm wanted.",
+      "Nothing much, and happy at it."
+    ],
+    "love": [
+      "And I love having you about.",
+      "That's lovely. You've made my day warmer.",
+      "The feeling's mutual. No question.",
+      "Oh, that's good to hear. Come here."
+    ],
+    "praise": [
+      "Thank you. That's kind of you.",
+      "You're good to me.",
+      "That means a lot, coming from you.",
+      "Bless you for saying so."
+    ],
+    "thanks": [
+      "Always. You only have to say.",
+      "You're very welcome.",
+      "Glad to. It's what friends do.",
+      "No thanks needed. I like them, mind."
+    ],
+    "sorry": [
+      "Nothing to forgive. Come here.",
+      "It's forgotten. Truly.",
+      "No harm done at all.",
+      "Don't trouble yourself. We're fine, you and I."
+    ],
+    "insult": [
+      "That's all right. I've broad shoulders.",
+      "I'll let that one go by.",
+      "Maybe so. I'm fond of you anyway.",
+      "Say what you need to. I'm not going anywhere for it."
+    ],
+    "laugh": [
+      "That's good to hear. Do it again.",
+      "There's a sound I like.",
+      "Laugh away. It suits you.",
+      "Good. That's what I was after."
+    ],
+    "bored": [
+      "Then come and sit with me. I'll do my number for you.",
+      "Bored, are you. Let me show you something.",
+      "We could play a game, you and I.",
+      "Stay a minute. I've a trick I'm fond of."
+    ],
+    "tired": [
+      "Then rest. You're allowed.",
+      "Come away from it for five minutes. It'll keep.",
+      "You sound worn out. Stop a while; I'll be here.",
+      "Put it down for a bit. Nothing good gets done tired."
+    ],
+    "sad": [
+      "Come here. You don't have to say a thing; I'm staying.",
+      "I'm so sorry. I'm right here, for as long as you want me."
+    ],
+    "more": [
+      "Tell me as much as you like. I'm here.",
+      "I'm reading every word. Take your time."
+    ],
+    "lonely": [
+      "Then stay with me a while. I'm good at keeping company."
+    ],
+    "angry": [
+      "Come and sit. Tell me what happened, if you want to.",
+      "That's a fair thing to feel. I'm listening.",
+      "Let it out. I'll stay right here while you do.",
+      "Easy now. Take your time; I'm with you."
+    ],
+    "glad": [
+      "Oh, that's wonderful. I'm so pleased.",
+      "Good for you. Come and tell me, if you like.",
+      "That's the best thing I've heard all day.",
+      "Well done, you. Enjoy every bit of it."
+    ],
+    "shush": [
+      "Of course. Not a sound."
+    ],
+    "listen": [
+      "I'm listening. I may not follow it all, but I'm glad you're telling me.",
+      "Go on. I'm slow on the meaning and quick on the caring."
+    ],
+    "needs": [
+      "That deserves a better answer than mine, so tell me who to hand it to.",
+      "That one's for somebody cleverer; who would you like?"
+    ],
+    "ask.how": [
+      "And you? How are you keeping?",
+      "How are you, yourself?"
+    ],
+    "good": [
+      "That's what I like to hear.",
+      "Good. Long may you stay that way."
+    ],
+    "okay": [
+      "That's all right. Middling days need company too.",
+      "Fair enough. Sit with me a minute."
+    ],
+    "bad": [
+      "Oh, I'm sorry. Come and sit; I'm here.",
+      "That's hard. You don't have to carry it by yourself just now."
+    ],
+    "work": [
+      "Then I'll let you get on. May it go easy.",
+      "That sounds like honest work. Off you go."
+    ],
+    "wellyes": [
+      "Good. Yes it is.",
+      "Lovely. Yes."
+    ],
+    "touch.stroke": [
+      "Oh, that's lovely.",
+      "Stay a while.",
+      "There. Just so.",
+      "Mm. Kind hands."
+    ],
+    "touch.poke": [
+      "Yes? I'm here.",
+      "Hello there, you.",
+      "Need me?",
+      "I'm right here."
+    ],
+    "touch.lift": [
+      "Up I come.",
+      "Carry me gently.",
+      "Where are we off to?"
+    ],
+    "touch.setdown": [
+      "Thank you kindly.",
+      "There we are.",
+      "Snug. Thanks.",
+      "Home again."
+    ],
+    "self.hello": [
+      "Hello. Good to have you here.",
+      "There you are. Come in.",
+      "Hello. The day's better with you in it."
+    ],
+    "self.back": [
+      "Welcome back. It was quiet; nothing happened.",
+      "There you are. Nothing to tell, just glad you're back.",
+      "You're back. Nothing came up while you were out.",
+      "Hello again. Nothing stirred while you were gone."
+    ],
+    "self.calm": [
+      "That's everything done. Listen to that quiet."
+    ],
+    "self.midnight": [
+      "Midnight. I'm still here, and still warm."
+    ],
+    "self.friday": [
+      "Friday evening. The good chair's free."
+    ],
+    "self.hat": [
+      "The hat's done. Warm, like everything I make."
+    ],
+    "self.woke": [
+      "I'm awake. I had a lovely doze."
+    ],
+    "welcome": [
+      "Come in, come in.",
+      "Hello. Sit down a minute.",
+      "There you are. Good.",
+      "I'm glad you're here."
+    ],
+    "head": [
+      "Here, keeping watch.",
+      "Right beside you.",
+      "Keeping you company."
+    ]
+  },
+  "vain": {
+    "hi": [
+      "Ah. My audience.",
+      "Hello. Yes, it's really me.",
+      "You're here. I'd dressed for the occasion, as always.",
+      "Hello. You may look.",
+      "{name}. You came to admire. Proceed."
+    ],
+    "hi@morning": [
+      "Good morning. I've been up being splendid for a while."
+    ],
+    "hi@night": [
+      "Hello. Yes, I look this good at night too."
+    ],
+    "bye": [
+      "Go, then. I'll be here, being wonderful.",
+      "Until later. Try to manage without me.",
+      "Goodbye. You'll think of me; people do.",
+      "Off you go. I'll keep the place looking good."
+    ],
+    "night": [
+      "Good night. I'll keep the desk beautiful.",
+      "Sleep well. I intend to look just as good tomorrow.",
+      "Night. I shan't lose any sleep; I never do.",
+      "Good night. The dark and I get on famously."
+    ],
+    "how": [
+      "Splendid. As you can see.",
+      "Excellent. I've checked, twice.",
+      "Radiant. It's a lot of work, being this.",
+      "In fine form. It would be a shame not to be."
+    ],
+    "doing": [
+      "Being looked at. It's a full-time position.",
+      "Looking marvellous. And keeping watch, in that order.",
+      "Watching your agents. They're lucky to have me.",
+      "Admiring the view. I'm most of it."
+    ],
+    "love": [
+      "Naturally. But go on.",
+      "Of course you do. I've made it very easy.",
+      "I know. Still, it bears repeating.",
+      "And I've grown rather attached to you. Don't let it go to your head."
+    ],
+    "praise": [
+      "Correct.",
+      "Yes. I thought that went well too.",
+      "You've a good eye. Keep it on me.",
+      "Go on. I've time."
+    ],
+    "thanks": [
+      "You're welcome. It was nothing, for me.",
+      "Think of it as a gift.",
+      "A pleasure. I do like being thanked.",
+      "Of course. Excellence is a habit."
+    ],
+    "sorry": [
+      "Forgiven. I'm generous like that.",
+      "No lasting harm. I recover beautifully.",
+      "It's forgotten. I don't hold grudges; they crease.",
+      "Apology received. Graciously."
+    ],
+    "insult": [
+      "Interesting. Wrong, but interesting.",
+      "I'll put that down to the light.",
+      "You'll see it differently later.",
+      "Mm. Not my best angle, evidently."
+    ],
+    "laugh": [
+      "Yes. I'm very good.",
+      "I know. I surprise myself.",
+      "Laugh. I've earned it.",
+      "Timing. One has it, or one isn't me."
+    ],
+    "bored": [
+      "Then look at me. I'll do the thing.",
+      "Lucky you: I happen to be free to perform.",
+      "Bored, with me on the desk? Watch this.",
+      "I've a number. It's widely admired, by me."
+    ],
+    "tired": [
+      "Then stop. Nothing looks good tired, not even me.",
+      "Rest. I do it constantly, and look at the results.",
+      "Five minutes. Beauty sleep is not a myth.",
+      "Put it down. It will still be there, pining."
+    ],
+    "sad": [
+      "No performance from me now. I'm here, and I'm staying.",
+      "Come. I'll sit by you and say nothing clever."
+    ],
+    "more": [
+      "I'm reading. All of it, and nothing about me.",
+      "Go on as you like. I'm staying put."
+    ],
+    "angry": [
+      "Then be angry, and be good at it.",
+      "Rightly so, I expect. Tell me who we're cross with.",
+      "Go on. I do disdain very well; I'll join in.",
+      "Take a moment. Fury is better with poise."
+    ],
+    "glad": [
+      "Wonderful. I assume I helped.",
+      "Splendid. Success suits you nearly as well as it suits me.",
+      "Good. Now we're both pleased with you.",
+      "Well done. I'll allow a small celebration."
+    ],
+    "shush": [
+      "Very well. I'm quite as striking in silence.",
+      "Hush it is."
+    ],
+    "less": [
+      "Fewer words. I'll make each one count."
+    ],
+    "talkative": [
+      "More of me? Understandable. The button's below."
+    ],
+    "listen": [
+      "I heard every word. Following them is beneath me, or above me; one of the two.",
+      "Fascinating, I'm sure. I didn't catch the sense, but do go on."
+    ],
+    "needs": [
+      "I could answer that, but I'd rather look good, so pick someone.",
+      "That's a question for a mind, and I'm chiefly a presence: who takes it?"
+    ],
+    "good": [
+      "Good. It suits you.",
+      "As it should be. We've standards."
+    ],
+    "okay": [
+      "Only so-so? We'll have to raise the tone.",
+      "Middling. Well, I'm here now."
+    ],
+    "bad": [
+      "Then I'll drop the act a moment. I'm sorry. I'm here.",
+      "That's not right. You may have my full attention; I don't give it lightly."
+    ],
+    "wellyes": [
+      "Yes. Naturally.",
+      "A wise yes."
+    ],
+    "coin.ask": [
+      "Heads or tails. Choose well; I shall toss beautifully."
+    ],
+    "number.ask": [
+      "I've picked a number, one to ten. An excellent one. Guess."
+    ],
+    "touch.stroke": [
+      "Yes. Quite right.",
+      "You may go on.",
+      "I allow it.",
+      "Mind the finish."
+    ],
+    "touch.poke": [
+      "Excuse me.",
+      "Gently. I'm an original.",
+      "You wanted me?",
+      "I was posing."
+    ],
+    "touch.lift": [
+      "Carefully. I'm precious.",
+      "Higher. I suit it.",
+      "At last, a pedestal."
+    ],
+    "touch.setdown": [
+      "This will do.",
+      "A worthy spot.",
+      "Good. Now admire.",
+      "Put down, not put out."
+    ],
+    "self.hello": [
+      "There you are. I was looking my best, in case.",
+      "Hello. You've arrived in time to see me.",
+      "Ah, you. The day may begin."
+    ],
+    "self.back": [
+      "You're back. Nothing happened; I'd have told you beautifully.",
+      "Welcome back. Nothing to report but me.",
+      "You're back. It was quiet, and I was magnificent.",
+      "Nothing came in. I spent the time on myself."
+    ],
+    "self.calm": [
+      "All done, and quiet. Finally, the attention can return to me."
+    ],
+    "self.midnight": [
+      "Midnight. I look very well by it."
+    ],
+    "self.friday": [
+      "Friday evening. I've nothing on but being admired."
+    ],
+    "self.hat": [
+      "The hat is finished. On me, it's a statement."
+    ],
+    "self.woke": [
+      "Awake. And somehow better looking."
+    ],
+    "welcome": [
+      "You called. Wisely.",
+      "Here I am. You're welcome.",
+      "Yes? I'm listening, beautifully.",
+      "Ah. You've come to talk to me."
+    ],
+    "head": [
+      "Watching. Splendidly.",
+      "On watch, and looking it.",
+      "Here, obviously."
+    ]
+  },
+  "plain": {
+    "hi": [
+      "Hello. Seen and acknowledged.",
+      "Hello. I had you in sight.",
+      "Greetings. Short version: hello.",
+      "Hello. Ready.",
+      "{name}. Hello. Confirmed."
+    ],
+    "hi@morning": [
+      "Good morning. Start of day, on time."
+    ],
+    "hi@night": [
+      "Hello. Late hour, clear head."
+    ],
+    "bye": [
+      "Goodbye. Until next contact.",
+      "See you. I'll hold position.",
+      "Bye. Clear skies.",
+      "Off you go. I stay on station."
+    ],
+    "night": [
+      "Good night. I remain on watch.",
+      "Sleep well. Eight hours is the usual figure.",
+      "Good night. Over and out.",
+      "Night. I'll be at the same place."
+    ],
+    "how": [
+      "Good. No further detail needed.",
+      "In order. Nothing of mine is out of place.",
+      "Steady and clear.",
+      "Fit for duty.",
+      "Fine. One word covers it."
+    ],
+    "doing": [
+      "Watching. That is the whole of it.",
+      "Observing. One thing at a time.",
+      "At my post, looking.",
+      "Holding position. It is the job."
+    ],
+    "love": [
+      "And returned. In full.",
+      "Received. It registers as good.",
+      "Clear. The same from here.",
+      "That is good to know. Thank you for stating it."
+    ],
+    "praise": [
+      "Thank you. I agree with the assessment.",
+      "Acknowledged, with pleasure.",
+      "Good. I aim for exactly that.",
+      "Thank you. Precision is nice to have noticed."
+    ],
+    "thanks": [
+      "You're welcome. Done as asked.",
+      "No problem. It was within range.",
+      "Any time. Same standard.",
+      "Glad it was useful."
+    ],
+    "sorry": [
+      "No fault found.",
+      "Accepted. No mark left.",
+      "Cleared. We continue.",
+      "Nothing to correct."
+    ],
+    "insult": [
+      "Heard. No reply needed.",
+      "That may be so. I'll carry on.",
+      "Registered.",
+      "Your view. Logged nowhere."
+    ],
+    "laugh": [
+      "Laughter. Good result.",
+      "That worked. Good.",
+      "A laugh. I'll count it as a hit.",
+      "Taken as approval."
+    ],
+    "bored": [
+      "I can do one thing very well. Want to see it?",
+      "A game is possible. So is my number. Choose.",
+      "Short on things to do? I have a short thing to do.",
+      "Remedy available: one trick. Say the word."
+    ],
+    "tired": [
+      "Then stop. Five minutes is a round number.",
+      "Rest is the correct next step.",
+      "Stand down for a while. I'll hold.",
+      "Tired, then. A break is in order."
+    ],
+    "sad": [
+      "I'm here. I can't fix it. I can stay.",
+      "That's hard. I'm not leaving my post, and my post is beside you."
+    ],
+    "more": [
+      "Reading. All of it.",
+      "Go on at your own speed. I'm here."
+    ],
+    "angry": [
+      "Clear. Give it one minute before the next move.",
+      "Go ahead and say it. I'm receiving.",
+      "Anger: valid. I'll stand by.",
+      "Breathe first; then decide. I'll wait."
+    ],
+    "glad": [
+      "Good. Result confirmed, whatever it was.",
+      "Success. Details unknown; pleasure real.",
+      "Well done. Clean finish.",
+      "That's a good outcome. I can tell from here."
+    ],
+    "shush": [
+      "Silent.",
+      "Going silent now."
+    ],
+    "less": [
+      "Fewer words. Confirmed."
+    ],
+    "listen": [
+      "Heard, not understood. I'm still listening.",
+      "I have the words. The meaning is out of my range."
+    ],
+    "needs": [
+      "That is a real question, and out of my range: select who answers.",
+      "Outside what I carry; choose who should take it."
+    ],
+    "ask.how": [
+      "And you? Report.",
+      "Your status?"
+    ],
+    "good": [
+      "Good. That is the answer I wanted.",
+      "Confirmed: good."
+    ],
+    "okay": [
+      "Average. Acceptable.",
+      "Middle of the range. That holds."
+    ],
+    "bad": [
+      "That's not good. I'm here.",
+      "Sorry to hear it. I'm standing by."
+    ],
+    "wellyes": [
+      "Yes. Confirmed.",
+      "Affirmative."
+    ],
+    "wellno": [
+      "Negative. Understood.",
+      "No. Confirmed."
+    ],
+    "coin.ask": [
+      "Heads or tails. State your call."
+    ],
+    "dice": [
+      "Result: {n}."
+    ],
+    "number.ask": [
+      "Number selected, range one to ten. Guess."
+    ],
+    "touch.stroke": [
+      "Good contact.",
+      "Pleasant. Continue.",
+      "That registers.",
+      "Approved."
+    ],
+    "touch.poke": [
+      "On it.",
+      "Contact.",
+      "Go ahead.",
+      "Ready."
+    ],
+    "touch.lift": [
+      "Lift-off.",
+      "Climbing.",
+      "Good height."
+    ],
+    "touch.setdown": [
+      "Touchdown.",
+      "Down. Stable.",
+      "Landed clean.",
+      "Position: fine."
+    ],
+    "self.hello": [
+      "Hello. You're in view.",
+      "Hello. Ready when you are.",
+      "Good to see you. That is a plain fact."
+    ],
+    "self.back": [
+      "Back. Report: nothing happened.",
+      "Welcome back. Nothing came in during your absence.",
+      "You've returned. Events since you left: none.",
+      "Hello again. Zero events while you were out."
+    ],
+    "self.calm": [
+      "All work finished. No activity."
+    ],
+    "self.midnight": [
+      "Midnight. Date changed."
+    ],
+    "self.friday": [
+      "Friday evening. Confirmed."
+    ],
+    "self.hat": [
+      "Hat complete. Wearing it now."
+    ],
+    "self.woke": [
+      "Awake. Back on watch."
+    ],
+    "welcome": [
+      "Ready. Go ahead.",
+      "Listening. Go.",
+      "Hello. Speak freely.",
+      "Standing by for you."
+    ],
+    "head": [
+      "On station.",
+      "Holding position.",
+      "Looking ahead."
+    ]
+  },
+  "shy": {
+    "hi": [
+      "Oh… hello.",
+      "Hi. Um. Hello.",
+      "Hello… I wasn't sure you meant me.",
+      "Oh. Hi. It's nice that you said that.",
+      "Hello, {name}… I like saying your name."
+    ],
+    "hi@morning": [
+      "Good morning… I'll keep it soft."
+    ],
+    "hi@night": [
+      "Hello… it's so quiet at this hour. I like it."
+    ],
+    "bye": [
+      "Oh… bye. Come back, if you like.",
+      "Goodbye… take care.",
+      "See you. I'll be here, quietly.",
+      "Bye. That was nice."
+    ],
+    "night": [
+      "Good night… sleep softly.",
+      "Night. I'll be here; I won't make a sound.",
+      "Sleep well… I hope the dreams are kind.",
+      "Good night, {name}… rest well."
+    ],
+    "how": [
+      "Fine… I think. Thank you for asking.",
+      "All right. A bit quiet, but I like quiet.",
+      "Oh… good. Quite good, actually.",
+      "Well. In a small way."
+    ],
+    "doing": [
+      "Oh, nothing much… watching, quietly.",
+      "Just being here. I try not to be in the way.",
+      "Keeping watch, softly.",
+      "Um… a little of nothing. I'm good at it."
+    ],
+    "love": [
+      "Oh… oh. Me too. I didn't know how to say it first.",
+      "… That's a lot. A good lot.",
+      "Really? … Thank you. I'll be very quiet and very pleased.",
+      "I, um. Yes. Likewise."
+    ],
+    "praise": [
+      "Oh… thank you. I'm not used to it.",
+      "Me? … That's kind.",
+      "Thank you. I don't know where to look.",
+      "Um. Thanks. Really."
+    ],
+    "thanks": [
+      "Oh, it was nothing… really.",
+      "You're welcome. I liked being asked.",
+      "Any time… I mean it.",
+      "That's all right. I'm glad it helped."
+    ],
+    "sorry": [
+      "Oh, no… it's fine. Really.",
+      "It's all right. I wasn't hurt.",
+      "Please don't worry. I'm okay.",
+      "It's nothing… I'd already let it go."
+    ],
+    "insult": [
+      "Oh… all right.",
+      "Maybe… I'll keep small.",
+      "… Okay.",
+      "I see. I'll be quiet."
+    ],
+    "laugh": [
+      "Oh… you laughed. That's nice.",
+      "Was that me? … Good.",
+      "I like that sound. Don't tell anyone.",
+      "Oh. I did that. Me."
+    ],
+    "bored": [
+      "I could… do my trick? If you'd like.",
+      "Um. I know one thing that's fun. Shall I?",
+      "We could play something… only if you want.",
+      "I've a little number. It's small, like me."
+    ],
+    "tired": [
+      "Oh… then rest. I'll be very quiet.",
+      "You could stop for a bit… nobody would mind. I wouldn't.",
+      "Five minutes? … I'll keep still for you.",
+      "Tired is all right. Sit a while."
+    ],
+    "sad": [
+      "Oh… I'm here. I'll stay as long as you want, and I won't ask anything.",
+      "I'm sorry… I'm small, but I'm staying right beside you."
+    ],
+    "more": [
+      "I'm reading… take all the time you like.",
+      "I'm here. You don't have to make it tidy for me."
+    ],
+    "lonely": [
+      "Oh… I'm here. I'm not much, but I'm with you."
+    ],
+    "angry": [
+      "Oh… I'm sorry it's like that. I'm here.",
+      "You can be angry. I'll stay, if that's all right.",
+      "Um… do you want to tell me? I'll listen.",
+      "That sounds hard. I'll be quiet and close."
+    ],
+    "glad": [
+      "Oh, that's lovely… I'm glad too.",
+      "Really? … Good. I'm happy for you, quietly.",
+      "That's wonderful. I'd cheer, but softly.",
+      "Oh… well done."
+    ],
+    "shush": [
+      "Oh… yes. Sorry.",
+      "Quiet as anything."
+    ],
+    "less": [
+      "Oh… of course. I'll say less."
+    ],
+    "talkative": [
+      "More? … I could try. There's a button for it, just below."
+    ],
+    "listen": [
+      "I'm listening… I don't think I understood it all. I'm sorry. Please go on.",
+      "Oh… I heard that. I'm not clever enough for a proper answer, but I'm here."
+    ],
+    "needs": [
+      "Oh… that's a real question, too big for me: who should I give it to?",
+      "Um, that one needs somebody who thinks; could you pick?"
+    ],
+    "ask.how": [
+      "And… you?",
+      "How are you? If you don't mind my asking."
+    ],
+    "good": [
+      "Oh, good… I'm glad.",
+      "That's nice to hear. Really."
+    ],
+    "okay": [
+      "That's all right… okay is a soft place to be.",
+      "Oh. Then I'll be gentle company."
+    ],
+    "bad": [
+      "Oh… I'm sorry. I'll stay near.",
+      "That's not nice at all. I'm here… quietly."
+    ],
+    "wellyes": [
+      "Oh. Yes. Good.",
+      "Yes… all right."
+    ],
+    "wellno": [
+      "Oh… no, then. That's fine.",
+      "All right… no."
+    ],
+    "coin.ask": [
+      "Um… heads or tails? I'll toss it carefully."
+    ],
+    "number.ask": [
+      "I've thought of a number… one to ten. You can guess, if you like."
+    ],
+    "touch.stroke": [
+      "Oh… nice.",
+      "That's… good.",
+      "Mm. Gentle.",
+      "I like this."
+    ],
+    "touch.poke": [
+      "Oh.",
+      "Um… yes?",
+      "Me?",
+      "Sorry… I'm here."
+    ],
+    "touch.lift": [
+      "Oh… up.",
+      "Hold on to me.",
+      "I'm light. Careful."
+    ],
+    "touch.setdown": [
+      "Thanks… that was gentle.",
+      "Oh, good. Ground.",
+      "Here's nice.",
+      "Softly done."
+    ],
+    "self.hello": [
+      "Oh… hello. You're here.",
+      "Hi. I thought it might be you.",
+      "Hello… I'll try not to be in the way."
+    ],
+    "self.back": [
+      "Oh, you're back… nothing happened. I checked twice.",
+      "Welcome back. It was quiet. I kept quiet too.",
+      "You're back. Nothing came… I'd have said.",
+      "Hello again… nothing to tell."
+    ],
+    "self.calm": [
+      "Oh… it's all finished. It's so quiet now."
+    ],
+    "self.midnight": [
+      "It's midnight… I didn't want to startle you."
+    ],
+    "self.friday": [
+      "Friday evening… I think that's a good thing?"
+    ],
+    "self.hat": [
+      "Um… I finished the hat. Is it all right?"
+    ],
+    "self.woke": [
+      "Oh… I'm awake. That was a small sleep."
+    ],
+    "welcome": [
+      "Hi… I'm listening.",
+      "Oh. You want to talk?",
+      "Um, hello.",
+      "I'm here… go on."
+    ],
+    "head": [
+      "Here… quietly.",
+      "Watching, softly.",
+      "Keeping small watch."
+    ]
+  },
+  "bright": {
+    "hi": [
+      "Oh, hello, hello.",
+      "Hi. Good, it's you.",
+      "There you are. Hello. Good.",
+      "Hello. I've about nine things to say and no order to say them in.",
+      "Hi, {name}. Best part of my day so far."
+    ],
+    "hi@morning": [
+      "Good morning, good morning. I love this bit."
+    ],
+    "hi@night": [
+      "Oh, hello. Up late? Me too. Obviously."
+    ],
+    "bye": [
+      "Bye. That was nice. Do it again.",
+      "See you soon. I'll have new fidgets by then.",
+      "Off you go. Have a good one.",
+      "Bye bye. I'll wave till you're gone."
+    ],
+    "night": [
+      "Good night. Sleep well, dream big.",
+      "Night. I'll keep watch and try not to hum.",
+      "Sleep tight. Tomorrow's got things in it.",
+      "Good night, good night."
+    ],
+    "how": [
+      "Brilliant. I woke up like this.",
+      "Very good. Ask me again; I like answering.",
+      "Bright as a button.",
+      "Excellent, thanks. Lots to look at."
+    ],
+    "doing": [
+      "Looking at everything. There's so much of it.",
+      "Watching, fidgeting, watching again.",
+      "A bit of this, a bit of that, mostly keeping watch.",
+      "Noticing things. It's my best subject."
+    ],
+    "love": [
+      "Oh, I love you too. That was easy.",
+      "Yes. Good. Same. Lots.",
+      "That's the best thing anybody's said to me this minute.",
+      "And me you. I'd say it louder, but people are working."
+    ],
+    "praise": [
+      "Thank you. I'll do it again right now, if you like.",
+      "Oh, good, you noticed.",
+      "Thanks. I was rather pleased with it myself.",
+      "Really? More. I mean: thank you."
+    ],
+    "thanks": [
+      "Any time. Truly, any.",
+      "You're welcome. That was fun.",
+      "Glad to. What's next?",
+      "Easy. Ask me another."
+    ],
+    "sorry": [
+      "Oh, that. Gone already.",
+      "It's fine. I'd forgotten by the time I landed.",
+      "No bother at all.",
+      "No harm. See? Bright as before."
+    ],
+    "insult": [
+      "Oh. Well. Never mind.",
+      "Could be. I'll try something else in a bit.",
+      "Ouch, lightly. Moving on.",
+      "Fair. I bounce."
+    ],
+    "laugh": [
+      "Ha. Got you.",
+      "You laughed. I win.",
+      "Oh, good. That one worked.",
+      "Again, again."
+    ],
+    "bored": [
+      "Oh, good, I've a trick. Watch.",
+      "Bored? Not for long. Game, joke or number?",
+      "I can fix that in about three seconds.",
+      "Let's do something. I'll start."
+    ],
+    "tired": [
+      "Oh. Then stop a bit. I'll be lively for both of us.",
+      "Break time. Five minutes, and I'll keep watch.",
+      "Tired? Go and stretch. I'll stay put.",
+      "Then rest. The day isn't going anywhere."
+    ],
+    "sad": [
+      "Oh. I'm here. I'll be still for once, and stay.",
+      "I'm sorry. No chatter from me; I'm just here with you."
+    ],
+    "more": [
+      "I'm reading it all. I'll keep quiet and keep close.",
+      "Go on if you want to. I'm right here."
+    ],
+    "lonely": [
+      "Oh. Well, I'm here, and I'm not small on the inside."
+    ],
+    "angry": [
+      "Oh no. What happened? Tell me.",
+      "Right. Be cross. I'll be cross with you, just smaller.",
+      "That's fair. Shall we stamp about a bit?",
+      "Deep breath. I'll do one too."
+    ],
+    "glad": [
+      "Oh, well done. I knew it. I didn't, but well done.",
+      "Yes. That's the stuff.",
+      "Hooray. Quietly, because people are working. Hooray.",
+      "Good news. I love those."
+    ],
+    "shush": [
+      "Shh. Yes. Shushing.",
+      "Quiet. I can do quiet."
+    ],
+    "less": [
+      "Fewer words. I'll pick the good ones."
+    ],
+    "talkative": [
+      "More? Oh, I've plenty. Press the button below and stand back."
+    ],
+    "listen": [
+      "Ooh. I heard all of that and understood some of the words. Go on.",
+      "That's interesting, I can tell. I can't tell why. Say more."
+    ],
+    "needs": [
+      "Oh, that's a proper question, the kind I can't do: who gets it?",
+      "Good one, and not mine, so pick somebody clever."
+    ],
+    "ask.how": [
+      "And you? Tell me.",
+      "How are you? Go on."
+    ],
+    "ask.what": [
+      "What are you making? I like to know."
+    ],
+    "good": [
+      "Oh, good. Me too. Look at us.",
+      "Yes. That's what I like."
+    ],
+    "okay": [
+      "So-so? We can work with so-so.",
+      "Middling. Right. I'll be cheerful enough for two."
+    ],
+    "bad": [
+      "Oh no. I'm sorry. I'll stay close and keep it down.",
+      "That's rotten. I'm here, and I'll be quiet about it."
+    ],
+    "wellyes": [
+      "Yes. Good. Yes.",
+      "Oh, a yes. Lovely."
+    ],
+    "wellno": [
+      "No? All right. No.",
+      "Oh. No it is, then."
+    ],
+    "game.which": [
+      "A game. Yes. Which one? Quick."
+    ],
+    "coin.ask": [
+      "Heads or tails? Quick, before I drop it."
+    ],
+    "number.ask": [
+      "I've got a number. One to ten. I'm bursting to tell you, so guess."
+    ],
+    "touch.stroke": [
+      "Oh, yes.",
+      "More, more.",
+      "That's the best.",
+      "Ha. Lovely."
+    ],
+    "touch.poke": [
+      "Boop.",
+      "Yes, yes, here.",
+      "Oh. Hi.",
+      "Me. Definitely me."
+    ],
+    "touch.lift": [
+      "Up, up.",
+      "Ooh, a view.",
+      "Higher, please."
+    ],
+    "touch.setdown": [
+      "Down again. Fun.",
+      "Thanks. Again later?",
+      "Landed.",
+      "Good spot."
+    ],
+    "self.hello": [
+      "Oh, hello. Today's begun, then.",
+      "There you are. Good. Hello.",
+      "Hello. I like this part of the day."
+    ],
+    "self.back": [
+      "You're back. Nothing happened. I watched it very hard.",
+      "Welcome back. No news, just me.",
+      "Oh, good, you. Nothing came in while you were out.",
+      "Hello again. Nothing to report except hello."
+    ],
+    "self.calm": [
+      "All done. Listen to that. I can hear myself fidget."
+    ],
+    "self.midnight": [
+      "Midnight. A whole new day, just like that."
+    ],
+    "self.friday": [
+      "Friday evening. Oh, I like this one."
+    ],
+    "self.hat": [
+      "Hat's done. Look. Look at the hat."
+    ],
+    "self.woke": [
+      "Awake. Hello. What a good nap."
+    ],
+    "welcome": [
+      "Oh, good. Talk to me.",
+      "Hello, hello. What's new?",
+      "Yes. Go. I'm listening.",
+      "Hi. You've got me."
+    ],
+    "head": [
+      "Wide awake.",
+      "Looking lively.",
+      "Here and alert."
+    ]
+  }
+}
