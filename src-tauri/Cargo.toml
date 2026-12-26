@@ -164,7 +164,7 @@ raw-window-handle = "0.6"
 x11-dl = "2"
 # Global shortcuts (hotkeys/x11.rs) and the picture of the screen (look/linux.rs): already
 # in the tree through the shortcut plugin's X11 backend, which Nobi doesn't start on Linux.
-x11rb = { version = "0.13", features = ["screensaver", "shape", "xkb"] }
+x11rb = { version = "0.14", features = ["screensaver", "shape", "xkb"] }
 
 [features]
 # Only for .github/workflows/update-test.yml: a release server and a key of the
