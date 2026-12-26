@@ -133,6 +133,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "tester.drill": "drill; practice; quiz; tatbikat; alıştırma",
   "rules.yours": "rules; whitelist; allowlist; block; kural; beyaz liste; engelle; yasakla",
   "proj.title": "trusted; trust; project; güvenilen klasör; proje",
+  "proj.notes": "memory; remember; hafıza; hatırla",
   "reasons.title": "deny reason; message; ret gerekçesi; mesaj",
   "del.title": "undo; deleted files; trash; restore; geri al; silinen dosya; çöp kutusu",
   "hist.keep": "history; log; logs; audit; geçmiş; günlük",
@@ -337,7 +338,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "kurallar", title: "rules.yours", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
   { tab: "kurallar", title: "sug.title", desc: "sug.desc" },
   { tab: "kurallar", title: "grants.title", desc: "grants.desc" },
-  { tab: "kurallar", title: "proj.title", desc: "proj.trustedText" },
+  { tab: "kurallar", title: "proj.title", desc: "proj.trustedText", rows: [{ label: "proj.notes", hint: "proj.notesNone", fk: "projectNotes" }] },
   { tab: "kurallar", title: "reasons.title", desc: "reasons.desc" },
 
   // History

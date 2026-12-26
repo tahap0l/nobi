@@ -374,6 +374,8 @@ pub struct Settings {
     /// Days to keep what an agent's command deletes, so that it can be put back
     /// (`undo`); 0 keeps nothing.
     pub undo_days: u32,
+    /// What the user wants remembered of a project may be kept (`project_notes`).
+    pub project_notes: bool,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -525,6 +527,7 @@ impl Default for Settings {
             brake: "high".into(),
             brake_bypass: "critical".into(),
             undo_days: 7,
+            project_notes: true,
             input_guard: true,
             update_notify: false,
             package_check: false,
@@ -2013,6 +2016,7 @@ mod tests {
         }
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
+        file["projectNotes"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

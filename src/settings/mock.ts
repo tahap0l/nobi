@@ -2255,6 +2255,8 @@ export async function createMockApi(): Promise<Api> {
       emit("undo-changed", null);
       return { files, left, beside: beside ? ["index (old copy).ts"] : [] };
     },
+    projectNotesCount: async () => 3,
+    projectNotesForget: async () => {},
     undoForget: async (id: string | null) => {
       await delay(40);
       deletes = id === null ? [] : deletes.filter((x) => x.id !== id);

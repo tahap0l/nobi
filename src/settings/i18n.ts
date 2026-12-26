@@ -1280,6 +1280,12 @@ const M = {
   "hist.blankLines": ["⟦{n} boş satır⟧", "⟦{n} blank lines⟧"],
   "hist.spaces": ["⟦{n} boşluk⟧", "⟦{n} spaces⟧"],
   "proj.manual": ["Elle yaz", "Type a path"],
+  "proj.notes": ["Proje notları", "Project notes"],
+  "proj.notesNone": ["Ajan başlatırken yazdığın notlar burada, bu bilgisayarda durur.", "What you note as you start an agent stays here, on this computer."],
+  "proj.notesOne": ["Bir projede not var.", "One project has notes."],
+  "proj.notesOther": ["{n} projede not var.", "{n} projects have notes."],
+  "proj.notesDelete": ["Hepsini sil", "Delete all"],
+  "proj.notesSure": ["Hepsi silinsin mi?", "Delete all of them?"],
   "proj.notAbsolute": [
     "Tam bir klasör yolu değil; hiçbir oturumla eşleşmez. Klasörü seç ya da tam yolu yaz (~/ ile başlayabilir).",
     "Not a full folder path, so it never matches a session. Pick the folder or type the full path (~/ works).",

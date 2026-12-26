@@ -181,6 +181,8 @@ const settingsCommands = {
       separator,
     }),
   /** What agents' commands deleted and Nobi keeps, newest first. */
+  projectNotesCount: () => invokeOrNull<number>("project_notes_count"),
+  projectNotesForget: () => invoke<void>("project_notes_forget"),
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
   /** Lets one delete go for good, or, with null, all of them. */
   undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),

@@ -1463,6 +1463,11 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** What the user wants remembered of the project a folder is in (project_notes.rs). */
+  projectNotes: (cwd: string) => call<{ text: string }>("project_notes", { cwd }),
+  /** Writes it anew. `masked`: something in it looked like a key; `cut`: it was too long. */
+  projectNotesSet: (cwd: string, text: string) => callOrThrow<{ text: string; masked: boolean; cut: boolean }>("project_notes_set", { cwd, text }),
+  projectNotesExport: (cwd: string) => callOrThrow<string | null>("project_notes_export", { cwd }),
   /** A text without what looks like a key or a password in it; null when there is none (given.rs). */
   givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
   // ── What came of a turn (snap.rs, checks.rs, clash.rs) ──

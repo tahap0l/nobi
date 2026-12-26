@@ -13,6 +13,7 @@ import { began as raceBegan } from "../island/races";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon, refocus, rovingKeys } from "./dom";
+import { buildProjectNotes } from "./project-notes";
 import { buildWorktree } from "./worktree";
 
 export interface LaunchHost {
@@ -169,7 +170,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
     if (folder) void askPlace(folder);
     paint();
   });
-  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, agentRow, folderRow, placeRow, treeLine.el);
+  const notes = buildProjectNotes(() => host.changed(), () => host.focus(), (text, kind) => host.say(text, kind));
+  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, agentRow, folderRow, placeRow, notes.el, treeLine.el);
   const settled = () => {
     if (given) treeLine.show(null);
     given = false;
@@ -407,6 +409,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     paintFolders(list);
     paintPlace();
     if (nobody) placeRow.hidden = true;
+    notes.show(nobody ? null : folder);
     host.changed();
   }
 
@@ -504,6 +507,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       store(KEYS.folders, JSON.stringify(folders));
       [where, changesToo, settingsToo, several] = [null, false, false, null];
       First.note("next");
+      notes.sent();
       void askPlace(in_);
       paint();
     }
@@ -513,6 +517,12 @@ export function buildLauncher(host: LaunchHost): Launcher {
     host.changed();
     return { ok: runs.length > 0 && !why, stays: !!why };
   }
+
+  /** The message, with what is to be remembered of the project behind it where the user wants it to go along. */
+  const withNotes = (text: string) => {
+    const page = notes.along();
+    return page ? `${text}\n\n${t("pn.head")}\n${page}` : text;
+  };
 
   async function start(text: string): Promise<{ ok: boolean | null; stays: boolean }> {
     const nothing = { ok: false, stays: true };
@@ -526,7 +536,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       return { ok: null, stays: true };
     }
     const [its, in_] = [agent(), folder];
-    if (several && several.size > 1 && place()) return startSeveral(text, agents.filter((a) => several!.has(a.id)), in_);
+    if (several && several.size > 1 && place()) return startSeveral(withNotes(text), agents.filter((a) => several!.has(a.id)), in_);
     busy = true;
     host.changed();
     // A terminal is quick, and the files of a large project aren't.
@@ -537,11 +547,12 @@ export function buildLauncher(host: LaunchHost): Launcher {
       const to = now(at);
       const tree = to === "new";
       const along = { settings: tree && (settingsToo || comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined)), changes: tree && changesToo };
-      const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: text, agent: its.id, tree, along });
+      const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: withNotes(text), agent: its.id, tree, along });
       folders = rememberFolder(folders, in_);
       store(KEYS.folders, JSON.stringify(folders));
       store(KEYS.agent, its.id);
       settled();
+      notes.sent();
       // Whoever has just come knows how it goes on now.
       First.note("next");
       [where, changesToo, settingsToo] = [null, false, false];

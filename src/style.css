@@ -2806,6 +2806,10 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-row[hidden] { display: none; }
 .asst-row > svg { flex: none; width: 24px; height: 32px; margin-left: 4px; padding: 0 5px; color: var(--muted); }
 .asst-choices { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
+.notes-sheet { margin: 4px 0 2px 24px; }
+.notes-page { display: block; width: 100%; min-height: 84px; max-height: 170px; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-control); background: var(--sunk); color: var(--text); font-family: inherit; font-size: var(--t-small); line-height: 1.5; resize: vertical; }
+.notes-page:focus { border-color: var(--blue); outline: none; }
+.notes-foot { display: flex; align-items: center; min-height: 26px; }
 .asst-row .asst-chip > span { display: block; max-width: 176px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asst-none { flex: 1 0 100%; padding: 0 4px; color: var(--text-2); font-size: var(--t-body); line-height: 32px; }
 /* What git doesn't have comes along only when it is lit. */

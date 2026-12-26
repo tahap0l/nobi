@@ -15,6 +15,7 @@ import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
 import { diffView } from "./interactive";
 import { revealed } from "./island-reveal";
+import { noteDown } from "./project-notes";
 import { agentName } from "./tell";
 
 const UNDO = "M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13";
@@ -24,6 +25,7 @@ const PLAY = "M7 4.5v15l12-7.5z";
 const STOP = "M6 6h12v12H6z";
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const CHEVRON = "M9 6l6 6-6 6";
+const NOTE = "M6 3.5h9l4 4V20.5H6zM15 3.5v4h4M9 12h7M9 15.5h5";
 const FORK = "M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9";
 
 /** Files shown before the rest is asked for. */
@@ -139,12 +141,24 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
       again();
     });
   });
+  const notesBtn = h("button", { class: "res-fold", type: "button", hidden: true, title: t("pn.add"), "aria-label": t("pn.add") }, icon(NOTE, 13));
+  notesBtn.addEventListener("click", () => {
+    const [s, r] = [session, shown];
+    if (!s || !r?.turned) return;
+    const verdict = verdictOf(r);
+    const line = `- ${new Date().toISOString().slice(0, 10)}: ${r.goal.replace(/\s+/g, " ").trim().slice(0, 160)} (${[t(`res.v.${verdict}`), reasonOf(r, agentName(s))].filter(Boolean).join(", ")})`;
+    void noteDown(r.turned.root || s.cwd, line).then((ok) => {
+      if (session !== s) return;
+      word = ok ? `said ${t("pn.added")}` : "press";
+      again();
+    });
+  });
   const onward = h("button", { class: "res-fold res-onward", type: "button" }, h("span", { text: t("hand.go") }), icon(CHEVRON, 11));
   onward.addEventListener("click", () => session && goOn(session));
 
   const el = h("section", { class: "detail-result", hidden: true, "aria-label": t("res.title") },
     h("div", { class: "res-head", role: "status" }, badge, h("span", { class: "grow" }), run),
-    why, refused, output, chooser, notes, list, others, h("div", { class: "res-foot" }, detailsBtn, h("span", { class: "grow" }), brings, onward), details);
+    why, refused, output, chooser, notes, list, others, h("div", { class: "res-foot" }, detailsBtn, h("span", { class: "grow" }), notesBtn, brings, onward), details);
 
   let session: Session | null = null;
   let shown: TurnResult | null = null;
@@ -407,6 +421,7 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
     paintNotes(r);
     paintFiles(s, r);
     paintDetails(s, r);
+    notesBtn.hidden = !r.goal || !State.settings.projectNotes;
     // Only from a worktree there is somewhere to bring it.
     brings.hidden = !treeAt(r.turned!.root) || !r.turned!.print;
     if (!brings.hidden) {

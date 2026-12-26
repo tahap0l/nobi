@@ -90,6 +90,7 @@ mod post;
 mod practice;
 mod presence;
 mod programs;
+mod project_notes;
 mod prompts;
 mod pull;
 mod pulse;
@@ -2555,6 +2556,11 @@ pub fn run() {
             snap::turn_restore,
             snap::turn_forget,
             snap::tree_bring,
+            project_notes::project_notes,
+            project_notes::project_notes_set,
+            project_notes::project_notes_export,
+            project_notes::project_notes_count,
+            project_notes::project_notes_forget,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2919,6 +2925,8 @@ mod tests {
             "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
+            "project_notes" | "project_notes_set" | "project_notes_export" => ISLAND,
+            "project_notes_count" | "project_notes_forget" => SETTINGS,
             // What another agent is told goes through it as well.
             "given_masked" => ISLAND_AND_TALK,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_restore" | "turn_forget" | "tree_bring"

@@ -230,6 +230,8 @@ export interface Settings {
   brakeBypass: Brake;
   /** Days to keep what an agent's command deletes, so that it can be put back (undo.rs); 0 keeps nothing. */
   undoDays: number;
+  /** What the user wants remembered of a project may be kept (project_notes.rs). */
+  projectNotes: boolean;
   /**
    * Approvals must come from a physical mouse click: clicks synthesised by another
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
@@ -400,6 +402,7 @@ export const DEFAULT_SETTINGS: Settings = {
   brake: "high",
   brakeBypass: "critical",
   undoDays: 7,
+  projectNotes: true,
   inputGuard: true,
   updateNotify: false,
   packageCheck: false,
