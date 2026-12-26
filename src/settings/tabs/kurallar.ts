@@ -21,6 +21,7 @@ import {
   fmtClock,
   fmtNum,
   iconButton,
+  inlineConfirm,
   levelChip,
   levelLabel,
   modal,
@@ -1635,9 +1636,6 @@ function projectsCard(): HTMLElement {
 
 /** How many projects have notes (project_notes.rs); null until somebody has looked. */
 let notesOf: number | null = null;
-/** The press that deletes them all has been made once, and stands for so long. */
-let notesSure = 0;
-
 /** What is remembered of projects is written on the island; here it is switched off, and deleted. */
 function notesRow(): HTMLElement {
   if (notesOf === null) {
@@ -1647,18 +1645,9 @@ function notesRow(): HTMLElement {
       if (n) rerender("kurallar");
     });
   }
-  const sure = Date.now() < notesSure;
-  const gone = button(sure ? t("proj.notesSure") : t("proj.notesDelete"), {
-    kind: sure ? "danger" : "subtle", small: true, fk: "proj:notesDelete",
-    onClick: () => {
-      if (!sure) {
-        notesSure = Date.now() + 4_000;
-        window.setTimeout(() => rerender("kurallar"), 4_050);
-        return rerender("kurallar");
-      }
-      notesSure = 0;
-      void api.projectNotesForget().then(() => { notesOf = 0; rerender("kurallar"); }, (err) => toast(errText(err), "error"));
-    },
+  const gone = inlineConfirm({
+    label: t("proj.notesDelete"), small: true, fk: "projectNotesDelete",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.projectNotesForget().then(() => { notesOf = 0; rerender("kurallar"); }),
   });
   return row(t("proj.notes"), notesOf ? tn(notesOf, "proj.notesOne", "proj.notesOther") : t("proj.notesNone"),
     h("div", { class: "btn-row" }, notesOf ? gone : null, toggle(settings().projectNotes, (v) => update((x) => (x.projectNotes = v)), { label: t("proj.notes"), fk: "projectNotes" })));

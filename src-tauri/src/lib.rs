@@ -74,6 +74,7 @@ mod me;
 mod menu;
 mod migrate;
 mod mind;
+mod misread;
 #[cfg(target_os = "linux")]
 mod motion;
 mod noted;
@@ -2556,6 +2557,10 @@ pub fn run() {
             snap::turn_restore,
             snap::turn_forget,
             snap::tree_bring,
+            misread::misread_add,
+            misread::misread_count,
+            misread::misread_export,
+            misread::misread_forget,
             project_notes::project_notes,
             project_notes::project_notes_set,
             project_notes::project_notes_export,
@@ -2926,7 +2931,10 @@ mod tests {
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "project_notes" | "project_notes_set" | "project_notes_export" => ISLAND,
-            "project_notes_count" | "project_notes_forget" => SETTINGS,
+            "misread_add" => TALK,
+            "project_notes_count" | "project_notes_forget" | "misread_count" | "misread_export" | "misread_forget" => {
+                SETTINGS
+            }
             // What another agent is told goes through it as well.
             "given_masked" => ISLAND_AND_TALK,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_restore" | "turn_forget" | "tree_bring"

@@ -41,6 +41,7 @@ import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
 import { dropOf, type Drop } from "./drop";
+import { notMeant } from "./misread";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
@@ -649,8 +650,24 @@ async function does(wish: Wish, asked: string): Promise<void> {
   const said = await fulfil(wish).catch(() => say(k("k.failed"), "answer failed"));
   window.clearTimeout(late);
   wait.remove();
-  el.append(said);
+  el.append(said, ...[notMeant(wish, asked, said, () => otherWays(asked, wish), () => anewLine(asked))].filter((it) => it !== null));
   toEnd();
+}
+
+/** The other ways to take a line that was taken wrongly. */
+function otherWays(line: string, not: Wish): { wish: Wish["do"]; row: Row }[] {
+  return understand(line, new Date(), getLang())
+    .filter((wish) => wish.do !== not.do && wish.do !== "when" && (wish.do !== "ask" || mind))
+    .slice(0, OFFERS)
+    .map((wish) => ({ wish: wish.do, row: { ...offerOf(wish), press: () => void does(wish, line) } }));
+}
+
+/** The line stands in the box again. */
+function anewLine(line: string): void {
+  box.value = line;
+  typed();
+  box.focus();
+  box.select();
 }
 
 /** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
@@ -658,7 +675,7 @@ function own(what: Own, asked: string, ms = 0): void {
   const { says, leaves } = ownDeed(what, ms);
   if (leaves) return aside(leaves);
   const el = turn(asked);
-  if (says) el.append(says);
+  if (says) el.append(says, ...[notMeant({ do: "own", what, said: asked, ms }, asked, says, () => otherWays(asked, { do: "own", what, said: asked }), () => anewLine(asked))].filter((it) => it !== null));
 }
 
 /** The bubble goes, and then that happens. */

@@ -87,6 +87,12 @@ export function button(text: string, act: () => void | Promise<void>, main = fal
   return el;
 }
 
+/** The button that takes a deed back, for whoever says that it wasn't meant (misread.ts). */
+export function wayBack(el: HTMLButtonElement): HTMLButtonElement {
+  el.dataset.back = "";
+  return el;
+}
+
 export const acts = (...all: (Node | null)[]) => h("div", { class: "acts" }, ...all);
 
 export async function copy(text: string): Promise<boolean> {
@@ -131,7 +137,7 @@ export function timerView(timer: Timer): HTMLElement {
       buttons.remove();
     }
   };
-  const buttons = acts(button(k("k.stop"), async () => { await Timers.stop(timer.id); clock.textContent = k("k.timer.stopped"); clock.classList.remove("big"); buttons.remove(); }));
+  const buttons = acts(wayBack(button(k("k.stop"), async () => { await Timers.stop(timer.id); clock.textContent = k("k.timer.stopped"); clock.classList.remove("big"); buttons.remove(); })));
   el.append(...(timer.text ? [say(capital(timer.text))] : []), clock, buttons);
   tick();
   return el;
@@ -179,7 +185,7 @@ export async function keepNote(text: string, date: string, time: string | null, 
     }
   });
   // "yarın, 15:00 hatırlatırım" begins with the day.
-  box.append(say(capital(said)), acts(undo));
+  box.append(say(capital(said)), acts(wayBack(undo)));
   return box;
 }
 

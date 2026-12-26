@@ -194,6 +194,9 @@ commands.allow = [
   "live_begin",
   "hotkeys_status",
   "open_location",
+  "misread_count",
+  "misread_export",
+  "misread_forget",
   "project_notes_count",
   "project_notes_forget",
   "undo_list",
@@ -369,6 +372,7 @@ commands.allow = [
   "buddy_open_island",
   "set_dnd",
   "open_site",
+  "misread_add",
   "open_search",
   # The computer's own controls, and staying awake.
   "controls",

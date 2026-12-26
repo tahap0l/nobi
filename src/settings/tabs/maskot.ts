@@ -13,8 +13,8 @@ import { SEARCHES, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
-import { api } from "../api";
-import { t, type MsgKey } from "../i18n";
+import { api, errText } from "../api";
+import { t, tn, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
 import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
@@ -251,9 +251,29 @@ export function knowsCard(): HTMLElement {
     row(t("me.birthday"), null, birthdayPicker(birthday)),
     ...Object.entries(words).map(([word, program]) =>
       row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
+    misreadRow(),
   );
 }
 Me.subscribe(() => rerender("maskot"));
+
+/** Lines the user said weren't meant as they were read (misread.rs); null until somebody has looked. */
+let misread: number | null = null;
+function misreadRow(): HTMLElement | null {
+  if (misread === null) {
+    misread = 0;
+    void api.misreadCount().then((n) => {
+      misread = n ?? 0;
+      if (n) rerender("maskot");
+    });
+  }
+  if (!misread) return null;
+  const forget = inlineConfirm({
+    label: t("misread.delete"), small: true, fk: "misreadForget",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.misreadForget().then(() => { misread = 0; rerender("maskot"); }),
+  });
+  const save = button(t("misread.export"), { kind: "subtle", small: true, fk: "misreadExport", onClick: () => void api.misreadExport().then((path) => path && toast(path), (err) => toast(errText(err), "error")) });
+  return row(t("misread.title"), tn(misread, "misread.one", "misread.other"), h("div", { class: "btn-row" }, save, forget));
+}
 // How lively it is hangs on the system, too.
 onReducedMotion(() => rerender("maskot"));
 

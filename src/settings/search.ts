@@ -218,7 +218,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     ],
   },
   { tab: "maskot", title: "says.title", rows: [{ label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
-  { tab: "maskot", title: "me.title", rows: [{ label: "me.name" }, { label: "me.birthday" }] },
+  { tab: "maskot", title: "me.title", rows: [{ label: "me.name" }, { label: "me.birthday" }, { label: "misread.title" }] },
 
   // Who answers
   {

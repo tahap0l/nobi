@@ -1222,6 +1222,8 @@ export const Bridge = {
   pageScale: (ratio: number) => call<void>("page_scale", { ratio }),
   reposition: () => call<void>("reposition"),
 
+  /** The user says what they had wanted instead of what the mascot did with a line (misread.rs). It stays on this computer. */
+  misreadAdd: (line: string, language: string, got: string, wanted: string) => callOrThrow<void>("misread_add", { line, language, got, wanted }),
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
   /** `beside`: a file whose name another one has by now goes next to it. */
   undoRestore: (id: string, beside = false) => callOrThrow<TakenBack>("undo_restore", { id, beside }),

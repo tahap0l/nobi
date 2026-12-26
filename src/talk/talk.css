@@ -394,3 +394,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   .sheet, .composer { border: 2px solid CanvasText; }
   .offer.on, .act.main { outline: 2px solid Highlight; }
 }
+
+/* Under what it did by itself: the way to say that it wasn't meant so (misread.ts). */
+.not-meant { margin-top: 2px; }
+.not-meant-button { padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--t-meta); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+.not-meant-button:hover { color: var(--text); text-decoration-color: currentColor; }
+.not-meant-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: var(--r-small); }

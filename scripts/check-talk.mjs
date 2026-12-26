@@ -20,7 +20,7 @@ import { NO_BROWSER, findBrowser, sleep, visit, withPage } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
 
 const IN_PLACE_OF_RUST = `(() => {
-  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [], gone = [], hushed = [];
+  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [], gone = [], hushed = [], misread = [];
   let next = 1, signedIn = true, looksNow = true, pictures = 0, mind = { who: "chatgpt", name: "ChatGPT", agreed: true, stays: "" };
   // The agenda and the timers, as Rust keeps them.
   let notes = [], running = [];
@@ -51,6 +51,7 @@ const IN_PLACE_OF_RUST = `(() => {
     timers: () => running,
     timer_set: ({ text, ms }) => (running = [...running, { id: "set" + next++, text, at: Date.now() + ms, length: ms }]),
     timer_stop: ({ id }) => (gone.push(id), (running = running.filter((timer) => timer.id !== id))),
+    misread_add: (it) => void misread.push(it),
     set_dnd: ({ on, long }) => void hushed.push(on ? long : "off"),
     look_now: ({ display }) => (looks.push(display ?? null), looksNow),
     look_picture: async () => {
@@ -85,7 +86,7 @@ const IN_PLACE_OF_RUST = `(() => {
   };
   const over = (message) => line.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
   window.rust = {
-    emit, asked, looks, told, opened, gone, hushed,
+    emit, asked, looks, told, opened, gone, hushed, misread,
     note: (id, text, days, time) => ((notes = [...notes, { id, text, date: dayIn(days), time, done: false }]), emit("agenda-changed", notes)),
     timer: (id, text, minutes, left) => ((running = [...running, { id, text, at: Date.now() + left * 60000, length: minutes * 60000 }]), emit("timers-changed", running)),
     kept: () => notes.map((note) => note.id).join(),
@@ -498,6 +499,35 @@ const TRIALS = [
     await p.do("type('remind me an hour ago')");
     const offers = await p.do("offers()");
     wants(!offers.some((offer) => offer.startsWith("Timer")), "a timer is offered", offers.join(" / "));
+  }],
+  ["what wasn't meant so is taken back, and what was meant is done instead", async (p, wants) => {
+    const says = async (text) => {
+      await p.do(`type("${text}")`);
+      await p.do("enter()");
+      await sleep(250);
+    };
+    const notMeant = async () => {
+      await p.do(`press("That's not what I meant")`);
+      await sleep(250);
+    };
+    await says("in 5 minutes tea");
+    wants((await p.do("runs()")) === "5 tea", "no timer was set", await p.do("runs()"));
+    await notMeant();
+    wants((await p.do("runs()")) === "", "the timer still runs");
+    await p.do("press('Ask')");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("in 5 minutes tea"), "it wasn't asked instead", first.text);
+    const noted = await p.do("misread.map((it) => [it.line, it.language, it.got, it.wanted].join('|')).join()");
+    wants(noted === "in 5 minutes tea|en|timer|ask", "it is noted otherwise", noted);
+    // What was there before stays, and the line can be typed anew.
+    await p.do("says('done', 'Tea.')");
+    await p.do("note('old', 'milk', 0, null)");
+    await says("tomorrow at 9 dentist");
+    wants((await p.do("kept()")) !== "old", "no note was kept", await p.do("words()"));
+    await notMeant();
+    wants((await p.do("kept()")) === "old", "the note is still there", await p.do("kept()"));
+    await p.do("press('Something else')");
+    wants((await p.do("line()")) === "tomorrow at 9 dentist", "the line isn't there to be typed anew", await p.do("line()"));
   }],
   ["not to be disturbed for ten minutes is quiet for ten minutes, and no timer", async (p, wants) => {
     await p.do(`type("don't disturb me for 10 minutes")`);
