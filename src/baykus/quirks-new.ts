@@ -234,9 +234,83 @@ const crease: Trick = {
   beats: [[0.62, (k) => k.squash(0.7)], [1.9, (k) => (k.squash(-1.8), k.jolt(1.5))], [2.2, (k) => k.blink()]],
 };
 
-export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat"> = {
+// ── The stork ───────────────────────────────────────────────────────────────
+
+/** The leg that is up goes out to the side; it leans too far, catches itself with a jerk and both wings, and stands again as if nothing had been. */
+const oneleg: Trick = {
+  name: "oneleg",
+  dur: 3.6,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    const caught = bump(sec, 1.78, 2.2) + 0.7 * bump(sec, 2.74, 3.1);
+    to("wingL", 0.34 * caught);
+    to("wingR", 0.34 * caught);
+    to("eye", 1 + 0.1 * caught);
+    to("gazeY", -0.3 * hump(sec, 0.2, 0.5, 1.6, 1.8));
+    to("tuft", 0.4 * caught);
+    to("slant", -0.1 * hump(sec, 3, 3.2, 3.4, 3.6));
+  },
+  move(m, sec) {
+    m.other = hump(sec, 0.2, 0.7, 2.9, 3.4);
+    // Off its balance slowly, and back in a tenth of the time; once more, less far, the other way.
+    const ease = (u: number): number => u * u * (3 - 2 * u);
+    const over = (from: number, to: number): number => Math.max(0, Math.min(1, (sec - from) / (to - from)));
+    m.lean = 0.08 * over(0.7, 1.8) * (1 - ease(over(1.8, 1.93))) - 0.05 * over(2.05, 2.76) * (1 - ease(over(2.76, 2.88))) + 0.018 * settle(sec, 1.93, 3, 0.4);
+    m.roll = -0.6 * m.lean;
+  },
+  beats: [[1.82, (k) => (k.squash(-1.2), k.jolt(1.4))], [2.78, (k) => k.squash(-0.8)], [3.2, (k) => k.blink()]],
+};
+
+/** Its head goes right back onto its shoulders and its bill rattles: that is how it laughs, and how it says hello. */
+const clatter: Trick = {
+  name: "clatter",
+  dur: 2.7,
+  small: true,
+  suits: "lively",
+  look(to, sec) {
+    const back = hump(sec, 0.25, 0.55, 1.85, 2.25);
+    to("happy", hump(sec, 0.5, 0.65, 1.8, 2));
+    to("wingL", 0.2 * back);
+    to("wingR", 0.2 * back);
+    to("blush", 0.5 * hump(sec, 1.6, 2, 2.3, 2.7));
+  },
+  move(m, sec) {
+    m.own = there(sec, 0.2, 0.56, 1.85, 2.3, 0.16, 0.08);
+    // Ten times a second, as long as its head is back.
+    m.mouth = 0.6 * (0.5 - 0.5 * Math.cos((sec - 0.62) * TAU * 10)) * hump(sec, 0.62, 0.7, 1.72, 1.8);
+    m.tall = 0.015 * hump(sec, 0.3, 0.6, 1.8, 2.2);
+  },
+  beats: [[0.56, (k) => k.squash(0.8)], [2.3, (k) => (k.squash(1.2), k.blink())]],
+  front(s, sec, w) {
+    for (const at of [0.7, 1.0, 1.3]) s.fade(w * s.d1, () => ting(s, 4, -62, (sec - at) / 0.45, "#FFC9B8"));
+  },
+};
+
+/** It bends right down, comes up with a twig in its bill, turns it over in its mind, and lays it at its feet with the others. */
+const twig: Trick = {
+  name: "twig",
+  dur: 3.9,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    to("gazeY", -0.6 * (hump(sec, 0.1, 0.4, 0.9, 1.2) + hump(sec, 2.3, 2.6, 3.1, 3.4)));
+    to("tilt", 0.1 * hump(sec, 1.6, 1.8, 2.1, 2.3));
+    to("happy", hump(sec, 3.5, 3.65, 3.78, 3.9));
+  },
+  move(m, sec) {
+    m.own = -(there(sec, 0.2, 0.9, 1.1, 1.7, 0.08, 0.04) + there(sec, 2.4, 3, 3.15, 3.7, 0.08, 0.04));
+    // In its bill from the first bend to the second.
+    m.other = -hump(sec, 0.96, 1.04, 3.04, 3.12);
+    m.lean = 0.03 * hump(sec, 0.3, 0.9, 1.1, 1.6) + 0.03 * hump(sec, 2.5, 3, 3.15, 3.6);
+  },
+  beats: [[1.0, (k) => k.squash(0.8)], [1.9, (k) => k.blink()], [3.1, (k) => k.squash(0.8)]],
+};
+
+export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork"> = {
   tea: [stir, swirl, clink],
   stag: [halt, prick, flag],
   paperboat: [skim, ripple, crease],
+  stork: [oneleg, clatter, twig],
 };
 

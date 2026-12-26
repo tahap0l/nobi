@@ -1805,6 +1805,7 @@ export class OwlEngine {
     // How dark it is outside, for whoever shows that on itself; and the long nights round the new year.
     const hour = this.hour();
     const g = this.stage;
+    g.hour = hour;
     g.night = hour >= 20 || hour < 6 ? 1 : hour === 19 || hour === 6 ? 0.5 : 0;
     const day = new Date(now);
     g.lights = g.night > 0 && ((day.getMonth() === 11 && day.getDate() >= 20) || (day.getMonth() === 0 && day.getDate() <= 5));
@@ -2660,6 +2661,8 @@ export class OwlEngine {
     g.lift = lift;
     g.aside = shakeX;
     g.tall = sy;
+    // One that is never quite in balance leans a little by itself.
+    if (who.sways) lean += who.sways(g) * (1 - ow);
     g.lean = lean;
     // Pulled along it stands on its heel, the other foot in the air.
     // Pulled along it stands on its heel; left alone, on the foot its weight is on.
@@ -2700,6 +2703,7 @@ export class OwlEngine {
 
     if (who.under) who.under(g, C);
     else if (this.shadow > 0.01) this.drawShadow(g, lift);
+    who.floor?.(g, C);
     // What a trick brings along is the other way round with it.
     const mirrored = (draw: NonNullable<Trick["back"]>) => {
       if (this.side > 0) return draw(g, trickT, trickW);

@@ -171,6 +171,14 @@ function rustle(at: number, len = 0.07, amp = 0.8, hz = 5200): Syllable {
   return { at, len, amp, breath: 1, hiss: [hz, hz * 0.42], growl: [41, 0.85], rise: 0.003, fall: len * 0.7 };
 }
 
+/** A long bill that claps shut: wood on wood, dry, and over at once. */
+function clack(at: number, hz = 620, amp = 1): Syllable[] {
+  return [
+    { at, len: 0.05, hz: [hz * 1.22, hz], amp, round: 2.4, rise: 0.0015, fall: 0.036, ring: 0.02 },
+    { at, len: 0.012, amp: amp * 0.5, breath: 1, hiss: [hz * 4.2, hz * 2.6], rise: 0.001, fall: 0.009 },
+  ];
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -705,6 +713,14 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     sad: [{ at: 0, len: 0.66, hz: [330, 311, 277, 220], round: 1.1, mouth: ["muuu", 1], breath: 0.25, waver: [5.5, 0.5], rise: 0.09, fall: 0.32 }],
     poke: [{ at: 0, len: 0.14, hz: [392, 523, 370], round: 0.9, mouth: ["e", 1.1], breath: 0.35, rise: 0.01, fall: 0.07 }],
+  },
+  stork: {
+    // It has no voice: it clatters its bill. Slowly up for a question, a roll for what is done, fast and hard for an alarm.
+    ask: [...clack(0, 540, 0.7), ...clack(0.12, 640, 0.85), ...clack(0.22, 790, 1)],
+    done: [...[0, 1, 2, 3, 4].flatMap((i) => clack(i * 0.072, 600 + 36 * i, 0.66 + 0.07 * i)), ...clack(0.44, 900, 1)],
+    alarm: [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((i) => clack(i * 0.06, i % 2 ? 1010 : 880, 0.74 + 0.03 * i)),
+    sad: [...clack(0, 520, 0.8), ...clack(0.25, 430, 0.68), ...clack(0.58, 360, 0.52)],
+    poke: [...clack(0, 830, 1), ...clack(0.07, 940, 0.8)],
   },
   tea: {
     // A spoon that asks, tea that is poured, a rattle on the saucer, a drop, a tap.

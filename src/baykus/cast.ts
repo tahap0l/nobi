@@ -15,7 +15,7 @@ import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
 import { paperboat, tea } from "./wares";
-import { stag } from "./wild";
+import { stag, stork } from "./wild";
 
 export interface Palette {
   headTop: string;
@@ -143,6 +143,8 @@ export interface Character {
    * does not swell with its breath. It shows these on itself in its own way (`Stage.squash`, `Stage.stretch`).
    */
   stiff?: number;
+  /** How far it leans by itself just now (rad), for one that is never quite in balance: no further than a breath is seen. */
+  sways?(s: Stage): number;
   /** The radius its face goes round on when it turns, where that is not half its width: a flat thing is wider than its face goes. */
   round?: number;
   /**
@@ -211,11 +213,13 @@ export interface Character {
    */
   under?(s: Stage, C: Palette): void;
   over?(s: Stage, C: Palette): void;
+  /** On the floor it stands on, over its shadow and behind itself: what it has built there. */
+  floor?(s: Stage, C: Palette): void;
 }
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
-  tea, stag, paperboat,
+  tea, stag, paperboat, stork,
 };

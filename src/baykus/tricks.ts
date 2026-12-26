@@ -1453,6 +1453,56 @@ const refold: Trick = {
   ],
 };
 
+// ── The stork's: the twig on its bill ───────────────────────────────────────
+
+const TWIG_FORM = shape([-11, 0.4, 1], [0, -1.6], [11, 0.2, 1], [0, 1]);
+
+/** It picks up a twig, tosses it, catches it by the middle on its bill, and keeps it level there for as long as it can keep a straight face. */
+const balance: Trick = {
+  name: "balance",
+  dur: 5.2,
+  look(to, sec) {
+    to("gazeY", -0.6 * hump(sec, 0.1, 0.4, 0.8, 1.1) + 0.9 * hump(sec, 1.5, 1.7, 2.4, 2.6));
+    to("eye", 1 + 0.1 * hump(sec, 1.5, 1.7, 2.3, 2.5));
+    to("wingL", 0.3 * hump(sec, 2.4, 2.7, 3.9, 4.2));
+    to("wingR", 0.3 * hump(sec, 2.4, 2.7, 3.9, 4.2));
+    to("happy", hump(sec, 4.4, 4.6, 4.9, 5.15));
+    to("blush", 0.6 * hump(sec, 4.3, 4.6, 4.9, 5.2));
+  },
+  move(m, sec) {
+    // Down for it, up with it, a flick of the head, and back under it as it comes down.
+    m.own = -hump(sec, 0.2, 0.8, 0.95, 1.5) + hump(sec, 1.56, 1.72, 4.1, 4.5);
+    m.other = -hump(sec, 0.86, 0.94, 1.6, 1.66) - hump(sec, 2.42, 2.46, 4.2, 4.3);
+    m.lean = 0.02 * Math.sin((sec - 2.5) * 5.2) * hump(sec, 2.5, 2.7, 3.9, 4.1);
+  },
+  beats: [[0.9, (k) => k.squash(0.8)], [1.6, (k) => k.squash(-1.6)], [2.44, (k) => k.squash(1.4)], [4.4, (k) => k.blink()]],
+  front(s, sec, w) {
+    // In the air between the flick and the catch; and once more as it lets it slip off.
+    const { ctx } = s;
+    let [x, y, turn, a] = [0, 0, 0, 0];
+    const [bx, by] = [3.4 + s.aside, -86 + s.headDy + 15 + 2];
+    if (sec > 1.63 && sec < 2.44) {
+      const u = (sec - 1.63) / 0.81;
+      [x, y, turn, a] = [bx - 6 * (1 - u), by + 30 - 30 * u - 46 * u * (1 - u), 7.4 * (1 - u) * (1 - u), 1];
+    } else if (sec > 4.26) {
+      const u = (sec - 4.26) / 0.7;
+      [x, y, turn, a] = [bx + 20 * u, by + 40 + 76 * u * u, 2.6 * u, 1 - Math.max(0, (u - 0.6) / 0.4)];
+    }
+    if (a <= 0) return;
+    s.fade(w * a, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      s.fill(TWIG_FORM, "#6E4D2A");
+      s.fade(s.d1, () => s.strokes("#A57A48", 1, (c) => {
+        c.moveTo(-10, -0.2);
+        c.quadraticCurveTo(0, -1.8, 10, -0.4);
+      }));
+      ctx.restore();
+    });
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1479,4 +1529,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   tea: pour,
   stag: toss,
   paperboat: refold,
+  stork: balance,
 };

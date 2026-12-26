@@ -59,6 +59,8 @@ fn build(theme: &str) -> Build {
         "stag" => (1.05, 0.38, 0.015),
         // Paper: the air carries it a long way, and it comes down without a sound.
         "paperboat" => (0.22, 0.06, 0.07),
+        // Long legs under a light body: it comes down on them, and takes a step.
+        "stork" => (0.7, 0.3, 0.04),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

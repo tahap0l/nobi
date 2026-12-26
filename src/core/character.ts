@@ -43,6 +43,7 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   mushroom: { pitch: 1.2, rate: 0.8, is: "a mushroom from a quiet forest: soft-spoken, a good listener who says little", voice: "pearl" },
   paperboat: { pitch: 1.4, rate: 1, is: "a paper boat folded from a page: light, brave for your size, a daydreamer who wants to see what is past the next wave", voice: "gleam" },
   stag: { pitch: 0.9, rate: 1, is: "a young stag: alert and gentle, ears always turning; you love a long chat about nothing in particular, and you startle easily, which you find funny yourself", voice: "ripple" },
+  stork: { pitch: 0.8, rate: 0.9, is: "a stork back from a long way south: courteous, a little old-fashioned; you measure time in seasons and like a proverb", voice: "vesper" },
   tea: { pitch: 1.1, rate: 0.95, is: "a glass of tea on its saucer: warm and sociable, the one who says sit down a minute; you love a chat and never hurry anybody", voice: "marin" },
 };
 

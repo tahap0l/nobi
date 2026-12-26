@@ -27,7 +27,7 @@ function canvas() {
 }
 
 /** A mascot that minds what goes on, at a time of its own: 96 wide, as on the desktop. */
-function mascot(theme, { seed = 3, at = Date.UTC(2026, 5, 10, 12), hour = 14 } = {}) {
+function mascot(theme, { seed = 3, at = Date.UTC(2026, 5, 10, 12), hour = 14, alone = false } = {}) {
   const engine = new OwlEngine(seed);
   let clock = at;
   engine.clock = () => clock;
@@ -37,6 +37,11 @@ function mascot(theme, { seed = 3, at = Date.UTC(2026, 5, 10, 12), hour = 14 } =
   engine.temper = new Temper(clock, hour);
   engine.setSkin(theme);
   engine.setRests(30);
+  // Left to itself altogether: it does nothing of its own accord, so that what it shows on itself can be told.
+  if (alone) {
+    engine.aware = engine.ambientIdle = false;
+    engine.setRests(Infinity);
+  }
   const ctx = canvas();
   engine.draw(ctx, 96, 152);
   const step = (seconds, each) => {
@@ -59,6 +64,7 @@ const DOES = {
   tea: [["stir", "swirl", "clink"], "pour"],
   stag: [["halt", "prick", "flag"], "toss"],
   paperboat: [["skim", "ripple", "crease"], "refold"],
+  stork: [["oneleg", "clatter", "twig"], "balance"],
 };
 
 test("each of them does what its words are written for, by those names", () => {
@@ -158,4 +164,41 @@ test("the paper boat's water stays on the floor when a hand lifts the boat out o
   engine.flight = 0;
   step(0.3);
   assert.equal(water(), true, "put down again");
+});
+
+test("the stork is never quite in balance on its one leg, but no more than a breath is seen; and its nest grows with the day", async () => {
+  const { nestAt } = await import("../src/baykus/wild.ts");
+  const { engine, step, draw } = mascot("stork", { alone: true });
+  const leans = [];
+  step(40, () => {
+    draw();
+    leans.push(engine.stage.lean);
+  });
+  const [least, most] = [Math.min(...leans), Math.max(...leans)];
+  assert.ok(most - least > 0.008, `it stands like a post: ${least} to ${most}`);
+  assert.ok(Math.max(Math.abs(least), Math.abs(most)) < 0.03, `it nearly falls over: ${least} to ${most}`);
+  // Never by the clock: no two of its corrections are the same while apart.
+  const jerks = [];
+  let off = false;
+  leans.forEach((lean, i) => {
+    if (Math.abs(lean) > 0.008) off = true;
+    else if (off && Math.abs(lean) < 0.002) {
+      off = false;
+      jerks.push(i / 60);
+    }
+  });
+  assert.ok(jerks.length >= 3, `it corrected itself ${jerks.length} times in 40 s`);
+  const gaps = jerks.slice(1).map((at, i) => at - jerks[i]);
+  assert.ok(Math.max(...gaps) - Math.min(...gaps) > 0.3, `always after ${gaps[0]} s`);
+  // Held still it does none of it.
+  const still = mascot("stork");
+  still.engine.reducedMotion = true;
+  still.step(3);
+  still.draw();
+  assert.equal(still.engine.stage.lean, 0);
+  // The nest: nothing in the morning, more by the hour, done by evening and there all night.
+  assert.equal(nestAt(7), 0);
+  assert.ok(nestAt(10) > 0 && nestAt(10) < nestAt(15) && nestAt(15) < nestAt(19));
+  assert.equal(nestAt(22), 1);
+  assert.equal(nestAt(3), 1);
 });

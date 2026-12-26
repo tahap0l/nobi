@@ -1,9 +1,14 @@
-// Those of the woods and the old tales who came last: the stag (see cast.ts).
+// Those of the woods, the roofs and the old tales who came last: the stag and the stork (see cast.ts).
 
 import { clamp, lerp } from "../core/anim";
 import type { Character, Palette } from "./cast";
-import { arm, COMMON, ear, mouth, onCrown, paws, scaled } from "./parts";
+import { arm, COMMON, ear, feathers, mouth, onCrown, paws, scaled } from "./parts";
 import { Outline, shape, sym, type Stage } from "./stage";
+
+const smooth = (x: number): number => {
+  const u = clamp(x, 0, 1);
+  return u * u * (3 - 2 * u);
+};
 
 // ── The stag ────────────────────────────────────────────────────────────────
 // A young red deer: antlers wider than its head, the left one a point richer than the right, and two ears that
@@ -248,4 +253,368 @@ export const stag: Character = {
   brow: (s, C, side, r) => lashes(s, C.line, side, r),
 };
 
-export type { Palette };
+// ── The stork ───────────────────────────────────────────────────────────────
+// Back from a long way south: a small head on a long neck, a long red bill, black flight feathers and two long red
+// legs, of which it stands on one. It drifts off its balance very slowly and puts itself right with a small jerk;
+// on its way its head stays where it is in the air while its body walks on under it, and then comes after in one
+// go. It has no voice: it throws its head back and clatters its bill. By evening there is a nest at its feet.
+
+const STORK_HEAD = new Outline(sym([0, -59.8], [10.2, -58.7], [17.4, -51.5], [18.5, -41.7], [14.2, -32.7], [6.3, -28.9], [0, -28.4]));
+const STORK_BODY = new Outline(sym([0, -4], [9.6, -3], [18.6, 3], [23, 13], [21.6, 23.6], [14, 31], [5, 33.6], [0, 34]));
+const STORK_WING = shape([0, -5], [-8.4, -1], [-10.8, 10], [-9.2, 21], [-6.6, 31, 1], [-3.6, 26], [-0.6, 33.4, 1], [1.4, 27], [4.6, 30, 1], [5.6, 15], [4.4, 1]);
+/** Its flight feathers: the black of it, which lies like roof tiles. */
+const STORK_FLIGHT = shape([-10.6, 11.6, 1], [-5, 14.6], [0, 12.2], [5.6, 14, 1], [4.6, 30, 1], [1.4, 27], [-0.6, 33.4, 1], [-3.6, 26], [-6.6, 31, 1], [-9.2, 21]);
+/** The feathers of its breast, where its neck goes into it; asleep, its bill is tucked in there. */
+const STORK_BREAST = sym([0, -2], [7, -1], [11.6, 5], [9, 9.6, 1], [8.6, 14], [5, 13, 1], [3.6, 18.6], [0, 16.4, 1]);
+const [NECK_TOP, NECK_BASE] = [-31.6, 8] as const;
+/** Where the middle of its face is: its bill grows from there. */
+const BILL_AT = -38.4;
+const LEG = "#E8452C";
+const TWIGS = ["#8A6238", "#A57A48", "#6E4D2A"] as const;
+
+/** How far its head is thrown back for a clatter, and how far it is bent down to the ground (`Moves.own`, above and below nought). */
+const thrown = (s: Stage): number => clamp(s.own, 0, 1);
+const bent = (s: Stage): number => clamp(-s.own, 0, 1);
+
+/**
+ * Where its head is against where it rests: on its way it stays behind and then comes after in one go, thrown back
+ * it lies on its shoulders, bent down it is at its feet, asleep it is sunk on its breast, and a fright or a hand
+ * stretches its neck.
+ */
+function headAt(s: Stage): readonly [x: number, y: number] {
+  const [back, down, sleeps] = [thrown(s), bent(s), smooth(s.asleep)];
+  let x = 0;
+  if (Math.abs(s.pace) > 0.004) {
+    // Two steps to a stride, and a thrust of the head to each of them.
+    const u = (((s.stride * 2) % 1) + 1) % 1;
+    x = 7 * s.pace * (u < 0.76 ? 0.5 - u / 0.76 : smooth((u - 0.76) / 0.24) - 0.5);
+  }
+  const reach = 15 * Math.sin(Math.PI * Math.min(1, down * 1.1) * 0.5);
+  return [x + reach - 5 * sleeps, 15 * back + 62 * down * down * (3 - 2 * down) + 24 * sleeps - 6.5 * s.scare - 4.5 * s.pet - 30 * s.stretch];
+}
+
+/** Which way its bill points, from straight down (rad, to our right is +): to the side it turns to, up when it clatters, down when it bends, into its breast asleep. */
+function billWay(s: Stage): number {
+  const rests = Math.atan2(0.46 + 2.3 * Math.sin(s.yaw), 1);
+  return lerp(lerp(lerp(rests, Math.PI - 0.16, thrown(s)), 0.06, bent(s)), 0.62, smooth(s.asleep));
+}
+
+/** The tip of its bill, in the frame of its head, and how long the bill is. */
+export function billTip(s: Stage): readonly [x: number, y: number, long: number, way: number] {
+  const way = billWay(s);
+  const long = (27 + 5 * Math.abs(Math.sin(way))) * (1 - 0.5 * smooth(s.asleep));
+  const [dx, dy] = headAt(s);
+  return [dx + long * Math.sin(way), dy + BILL_AT + long * Math.cos(way), long, way];
+}
+
+/** Its neck: from its breast to under its head, wherever that is. An S at rest, straight when it stretches. */
+function neck(s: Stage, C: Palette, dx: number, dy: number): void {
+  const { ctx } = s;
+  const [tx, ty] = [dx, NECK_TOP + dy + 2];
+  // The shorter the way, the more of an S it lies in.
+  const slack = clamp(1 - Math.hypot(tx, ty - NECK_BASE) / 44, -0.2, 1);
+  const curve = 3 + 13 * Math.max(0, slack);
+  const n = 12;
+  const side = (k: number, i: number): [number, number] => {
+    const u = i / n;
+    const mid = lerp(tx, 0, u) + curve * Math.sin(Math.PI * 2 * u) * (1 - 0.3 * u);
+    return [mid + k * lerp(5, 8.8, u * u), lerp(ty, NECK_BASE, u)];
+  };
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) ctx.lineTo(...side(-1, i));
+  for (let i = n; i >= 0; i--) ctx.lineTo(...side(1, i));
+  ctx.closePath();
+  ctx.fillStyle = s.grad("stork/neck", (c) => {
+    const g = c.createLinearGradient(-9, 0, 9, 0);
+    g.addColorStop(0, "#FFFFFF");
+    g.addColorStop(0.55, C.headBottom);
+    g.addColorStop(1, "#C5CEDD");
+    return g;
+  });
+  ctx.fill();
+  // Its edge, for a ground as white as it is.
+  s.fade(0.55, () =>
+    s.strokes("#93A1B9", 0.9, (c) => {
+      for (const k of [-1, 1]) {
+        c.moveTo(...side(k, 0));
+        for (let i = 1; i <= n; i++) c.lineTo(...side(k, i));
+      }
+    }),
+  );
+}
+
+/** One long red leg from the hip to the foot, and its three toes; `fold`: how far it is drawn up, `out`: stretched out to the side for its balance. */
+function leg(s: Stage, side: number, fold: number, out: number): void {
+  const { ctx } = s;
+  const [hx, hy] = [side * 7, 30];
+  const step = s.footfall(side * 8, side < 0 ? 0.5 : 0);
+  // On the ground; drawn up under its belly; or held out to the side.
+  let [fx, fy] = [side * 8 + step.x, 48 + step.y];
+  [fx, fy] = [lerp(fx, side * 10.6, fold), lerp(fy, 38.6, fold)];
+  [fx, fy] = [lerp(fx, side * 27, out), lerp(fy, 41, out)];
+  const bend = (2 + 6.4 * fold) * (1 - out);
+  const [kx, ky] = [(hx + fx) / 2 + side * bend, (hy + fy) / 2 - 1.4 * fold + 2 * out];
+  s.strokes("#9C2617", 3.4, (c) => {
+    c.moveTo(hx, hy);
+    c.lineTo(kx, ky);
+    c.lineTo(fx, fy);
+  });
+  s.strokes(LEG, 2.2, (c) => {
+    c.moveTo(hx, hy);
+    c.lineTo(kx, ky);
+    c.lineTo(fx, fy);
+  });
+  s.dot(kx, ky, 2.1, 2.1, LEG);
+  // A ring on the leg it stands on, in the session's colour: it has been counted.
+  if (s.accent !== null && side > 0) {
+    const [rx, ry] = [lerp(kx, fx, 0.45), lerp(ky, fy, 0.45)];
+    s.strokes(s.accent, Math.max(3.6, 1.7 * s.px), (c) => {
+      c.moveTo(rx - 1.9, ry);
+      c.lineTo(rx + 1.9, ry);
+    });
+  }
+  // Three toes: spread on the ground, hanging when the leg is up.
+  ctx.save();
+  ctx.translate(fx, fy);
+  ctx.rotate(step.turn + side * (0.5 * fold + 0.9 * out));
+  const hang = Math.max(fold, out);
+  s.strokes(LEG, 1.9, (c) => {
+    for (const k of [-1, 0, 1]) {
+      c.moveTo(0, 0);
+      c.lineTo(lerp(k * 5.4, k * 2, hang) + side * 0.8, lerp(k === 0 ? 2.4 : 1.6, 5, hang));
+    }
+  });
+  ctx.restore();
+}
+
+/** Which of its legs is drawn up: it stands on its right one unless its weight is all on the left; changing, both are down for a moment. */
+function drawnUp(s: Stage): readonly [left: number, right: number] {
+  const stands = (1 - Math.min(1, 2.5 * Math.abs(s.pace))) * (1 - clamp(s.aloft * 3, 0, 1));
+  return [smooth((s.stance + 0.45) / 0.3) * stands, smooth((-s.stance - 0.55) / 0.3) * stands];
+}
+
+/** So much of its nest is built at this hour, 0..1: it begins again every morning, and by evening it is done. */
+export const nestAt = (hour: number): number => (hour >= 20 || hour < 6 ? 1 : hour < 9 ? 0 : (hour - 8) / 12);
+/** Where the twigs of its nest lie, one after the other: across, how high, how long, and turned how far. */
+const NEST: readonly (readonly [x: number, y: number, long: number, turn: number])[] = [
+  [-10, 50.8, 19, 0.07], [11, 51.2, 20, -0.1], [0, 52.6, 22, 0.03], [-20, 49.4, 13, -0.3], [21, 49.6, 14, 0.28], [-7, 49, 16, -0.16], [8, 48.8, 16, 0.2],
+  [-25, 47.6, 10, 0.72], [25, 47.8, 10, -0.7],
+];
+
+export const stork: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#FFFFFF", headBottom: "#EDF1F7", bodyTop: "#FFFFFF", bodyBottom: "#E3E8F1",
+    belly: "#FFFFFF", bellyMark: "#D9E0EC", wing: "#FFFFFF", wingTip: "#E6EBF3", wingEdge: "#FFFFFF",
+    shadow: "#5A6C90", line: "#232733", lid: "#E4E9F1", irisRim: "#1F1A22", iris: "#A8672E", pupil: "#0F0A08",
+    beak: "#F0492E", beakDark: "#A9281A", nose: "#A9281A", mouth: "#5A130C", feet: LEG, crease: "#9C2617",
+    mark: "#1B202D", light: "#FFFFFF", inner: "#39445F",
+  },
+  head: STORK_HEAD,
+  body: STORK_BODY,
+  eye: { x: 8.5, y: -46, r: 5.9, tall: 1.04 },
+  shoulder: { x: 19, y: 5 },
+  bust: [26, -62, -8],
+  signs: { bang: [27, -52], question: [-27, -52], z: [25, -58], dots: [25, -60], drop: [20, -47], voice: [26, -38], badge: -66, ring: 36 },
+  wears: {
+    hat: { y: -57, size: 0.58 }, party: { x: 0, size: 0.64 }, crown: { x: 0, size: 0.56 }, flower: { x: 16.5, y: -58.5, size: 0.6 }, bow: { neck: true, size: 0.62 },
+    arms: 17,
+  },
+  collar: -11,
+  limbsInFront: false,
+  fluff: 0.7,
+  neck: 0,
+  hasTail: false,
+  gait: { stride: 0.56, hold: 0.52, up: 9, bob: 1.2 },
+  // On one leg it is never quite still: off its balance very slowly, and back with a small jerk, never after the same while.
+  sways(s) {
+    if (s.still || s.asleep > 0.5 || Math.abs(s.pace) > 0.01 || s.aloft > 0) return 0;
+    const u = (s.t / 7.3 + 0.35 * Math.sin(s.t / 13.7)) % 1;
+    const far = 0.014 + 0.008 * Math.sin(s.t / 23);
+    return far * (u < 0.965 ? u / 0.965 : 1 - smooth((u - 0.965) / 0.035)) * (s.stance < -0.5 ? 1 : -1) * s.live;
+  },
+  floor(s) {
+    // Its nest, as far as it has got today.
+    const built = nestAt(s.hour);
+    if (built <= 0 || s.d1 <= 0.01) return;
+    const twigs = Math.max(1, Math.round(NEST.length * built));
+    s.fade(s.d1, () => {
+      for (let i = 0; i < twigs; i++) {
+        const [x, y, long, turn] = NEST[i];
+        const [ax, ay] = [(Math.cos(turn) * long) / 2, (Math.sin(turn) * long) / 2];
+        s.strokes(TWIGS[i % 3], 2.1, (c) => {
+          c.moveTo(x - ax, y - ay);
+          c.quadraticCurveTo(x, y + (i % 2 ? -0.9 : 0.7), x + ax, y + ay);
+        });
+      }
+    });
+  },
+  torso(s, C) {
+    const [left, right] = drawnUp(s);
+    // What a trick does with the leg that is up (`Moves.other` above nought): out to the side, for its balance.
+    const out = clamp(s.other, 0, 1);
+    leg(s, -1, left, left * out);
+    leg(s, 1, right, right * out);
+    // The lower edge of its belly over where its legs begin, and the feathers of its breast.
+    s.fade(s.d1 * 0.5, () => s.strokes(C.bellyMark, 1.2, (c) => {
+      c.moveTo(-12, 31.4);
+      c.quadraticCurveTo(0, 35.6, 12, 31.4);
+    }));
+    // Its edge, for a ground as white as it is.
+    s.fade(0.5, () => {
+      STORK_BODY.path(s.ctx);
+      s.ctx.strokeStyle = "#93A1B9";
+      s.ctx.lineWidth = Math.max(0.9, 0.5 * s.px);
+      s.ctx.stroke();
+    });
+    s.fill(STORK_BREAST, C.belly);
+    s.model("breast", 0, 6, 13, C.shadow, 0.35, 0);
+    s.fade(s.d1 * s.d2 * 0.6, () => feathers(s, C.bellyMark, [[20, 3, 8], [26, 2, 8]]));
+  },
+  limb(s, C) {
+    s.fill(STORK_WING, s.down2("stork/wing", -4, 30, C.wing, C.wingTip));
+    s.solid("stork/wing", -3, 10, 19, C.shadow, 0.6, 0.3);
+    s.fill(STORK_FLIGHT, C.mark);
+    s.fade(s.d1, () => {
+      // A gloss on the black, and the edge of each feather.
+      s.strokes(C.inner, 1, (c) => {
+        for (const x of [-6.4, -2.4, 1.8]) {
+          c.moveTo(x, 15.4);
+          c.lineTo(x - 0.4, 25.4);
+        }
+      });
+      s.fade(0.6, () => s.strokes("#93A1B9", 0.8, (c) => {
+        c.moveTo(-0.6, -4.6);
+        c.quadraticCurveTo(-9.6, -1, -10.8, 10);
+      }));
+    });
+  },
+  behind(s, C) {
+    const { ctx } = s;
+    const [dx, dy] = headAt(s);
+    // Alone, in a small picture, there is no more of its neck than a head needs.
+    if (!s.alone) neck(s, C, dx, dy);
+    else {
+      ctx.beginPath();
+      ctx.rect(-5.6, NECK_TOP - 2, 11.2, 20);
+      ctx.fillStyle = C.headBottom;
+      ctx.fill();
+    }
+    ctx.translate(dx, dy);
+  },
+  face(s, C) {
+    // A little grey over its eyes, as if it had drawn its brows together long ago.
+    s.fade(s.d1 * 0.22, () => {
+      for (const x of [-8.5, 8.5]) {
+        const f = s.facing(x);
+        if (f > 0.1) s.dot(s.at(x), -52.6 + s.py, 7 * f, 2.2, C.shadow);
+      }
+    });
+  },
+  out: 0,
+  muzzle(s, C) {
+    const { ctx } = s;
+    const way = billWay(s);
+    const long = (27 + 5 * Math.abs(Math.sin(way))) * (1 - 0.5 * smooth(s.asleep));
+    ctx.save();
+    ctx.translate(0, BILL_AT);
+    // Down is where it points at rest; from here on the bill lies along +y.
+    ctx.rotate(-way);
+    const gape = 0.5 * s.mouth;
+    const half = (open: number, color: string | CanvasGradient, k: number) => {
+      ctx.save();
+      ctx.rotate(k * open);
+      ctx.beginPath();
+      ctx.moveTo(0, -1.4);
+      ctx.quadraticCurveTo(k * 5.6, 1, k * 3.4, 0.46 * long);
+      ctx.lineTo(k * 0.5, long);
+      ctx.lineTo(0, long - 0.6);
+      ctx.lineTo(0, -1.4);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    };
+    if (gape > 0.01) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-Math.sin(gape * 0.9) * long * 0.8, long * 0.8);
+      ctx.lineTo(Math.sin(gape * 0.9) * long * 0.8, long * 0.8);
+      ctx.closePath();
+      ctx.fillStyle = C.mouth;
+      ctx.fill();
+    }
+    half(0.9 * gape, s.down2("stork/bill/low", 0, 30, "#DA3C26", C.beakDark), 1);
+    half(0.9 * gape, s.down2("stork/bill/up", 0, 30, C.beak, "#C9321F"), -1);
+    s.fade(s.d1, () => {
+      if (gape <= 0.01) s.strokes(C.beakDark, 0.8, (c) => {
+        c.moveTo(0, 1);
+        c.lineTo(0, long - 1);
+      });
+      ctx.save();
+      ctx.rotate(-0.9 * gape);
+      s.fade(0.6, () => s.strokes("#FFB29C", 1, (c) => {
+        c.moveTo(-3, 2.4);
+        c.lineTo(-1.6, 0.56 * long);
+      }));
+      ctx.restore();
+    });
+    // What it has in it (`Moves.other` below nought): a twig, held by the middle.
+    const holds = clamp(-s.other, 0, 1);
+    if (holds > 0.02) {
+      s.fade(holds, () => {
+        const wobble = s.still ? 0 : 0.07 * Math.sin(s.t * 5.3) * thrown(s);
+        ctx.save();
+        ctx.translate(0, long - 1.4);
+        ctx.rotate(wobble);
+        s.strokes(TWIGS[2], 2.6, (c) => {
+          c.moveTo(-11, 0.6);
+          c.quadraticCurveTo(0, -1.2, 11, 0.4);
+        });
+        s.strokes(TWIGS[1], 1.2, (c) => {
+          c.moveTo(-10.4, 0.1);
+          c.quadraticCurveTo(0, -1.7, 10.4, -0.1);
+          c.moveTo(5.4, -0.6);
+          c.lineTo(8.6, -3.6);
+        });
+        ctx.restore();
+      });
+    }
+    ctx.restore();
+  },
+  front(s, C) {
+    // Asleep, its bill is in the feathers of its breast: these lie over it.
+    const sleeps = smooth(s.asleep);
+    if (sleeps < 0.3) return;
+    const [x, y, long, way] = billTip(s);
+    const [dx, dy] = headAt(s);
+    s.fade((sleeps - 0.3) / 0.7, () => {
+      const { ctx } = s;
+      ctx.save();
+      ctx.translate(x - dx - 0.3 * long * Math.sin(way), y - dy - 0.3 * long * Math.cos(way));
+      s.dot(0, 0, 6.6, 5.6, C.belly);
+      s.dot(-4.6, 2.6, 4.6, 4, C.belly);
+      s.dot(4, 3.4, 5, 4.2, C.headBottom);
+      s.fade(s.d1 * 0.6, () => feathers(s, C.bellyMark, [[0.6, 2, 6.4], [5, 2, 6]]));
+      ctx.restore();
+    });
+  },
+  nape(s, C, x, k) {
+    s.strokes(C.bellyMark, 1.6, (c) => {
+      for (const [y, half] of [[-48, 5], [-41, 4]] as const) {
+        c.moveTo(x - half * k, y - 3.4);
+        c.lineTo(x, y);
+        c.lineTo(x + half * k, y - 3.4);
+      }
+    });
+  },
+  cap(s, _C, head) {
+    s.fade(0.5, () => {
+      head.path(s.ctx);
+      s.ctx.strokeStyle = "#93A1B9";
+      s.ctx.lineWidth = Math.max(0.9, 0.5 * s.px);
+      s.ctx.stroke();
+    });
+  },
+  neckwear() {},
+};

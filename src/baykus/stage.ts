@@ -295,6 +295,8 @@ export class Stage {
   /** How dark it is outside by the hour, 0 by day to 1 at night; and whether these are the long nights round the new year, when lights are hung up. */
   night = 0;
   lights = false;
+  /** The hour of the day, 0 to 23. */
+  hour = 12;
   /**
    * For one that does not give like the others (`Character.stiff`): how far it is squashed (+) or stretched (−) by a
    * landing or a start, and how much taller (+) or lower it makes itself, as the others show by their shape.
