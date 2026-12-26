@@ -269,6 +269,8 @@ export class Stage {
   pointing = 0;
   /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
   own = 0;
+  /** And a second thing only this character can do, −1..1 (`Moves.other`). */
+  other = 0;
   /** How far a hat is pulled over the top of its head, 0..1: a crest lies down under it. */
   hat = 0;
   /**
@@ -293,6 +295,16 @@ export class Stage {
   /** How dark it is outside by the hour, 0 by day to 1 at night; and whether these are the long nights round the new year, when lights are hung up. */
   night = 0;
   lights = false;
+  /**
+   * For one that does not give like the others (`Character.stiff`): how far it is squashed (+) or stretched (−) by a
+   * landing or a start, and how much taller (+) or lower it makes itself, as the others show by their shape.
+   */
+  squash = 0;
+  stretch = 0;
+  /** It is in the air and not by a hop of its own, 0..1: carried, held up, thrown, or on its way in. What lies on the floor under it stays there. */
+  aloft = 0;
+  /** The session's colour, where it has one. */
+  accent: string | null = null;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 

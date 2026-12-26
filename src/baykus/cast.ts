@@ -14,7 +14,7 @@ import { chameleon, dragon, octopus } from "./others";
 import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
-import { tea } from "./wares";
+import { paperboat, tea } from "./wares";
 import { stag } from "./wild";
 
 export interface Palette {
@@ -139,6 +139,13 @@ export interface Character {
   /** Something in it is liquid: the engine keeps how it leans and swings (`Stage.slosh`). */
   sloshes?: boolean;
   /**
+   * How little it gives, 0..1: one made of paper or of horn is not squashed by a landing nor stretched by a leap, and
+   * does not swell with its breath. It shows these on itself in its own way (`Stage.squash`, `Stage.stretch`).
+   */
+  stiff?: number;
+  /** The radius its face goes round on when it turns, where that is not half its width: a flat thing is wider than its face goes. */
+  round?: number;
+  /**
    * What it does when something stirs or happens beside it, where the others only look: one of its own small things,
    * by name (the stag stops in mid-step). Now and then, not every time.
    */
@@ -210,5 +217,5 @@ export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
-  tea, stag,
+  tea, stag, paperboat,
 };

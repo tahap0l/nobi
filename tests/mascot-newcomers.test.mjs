@@ -58,6 +58,7 @@ function mascot(theme, { seed = 3, at = Date.UTC(2026, 5, 10, 12), hour = 14 } =
 const DOES = {
   tea: [["stir", "swirl", "clink"], "pour"],
   stag: [["halt", "prick", "flag"], "toss"],
+  paperboat: [["skim", "ripple", "crease"], "refold"],
 };
 
 test("each of them does what its words are written for, by those names", () => {
@@ -113,4 +114,48 @@ test("lights hang in the stag's antlers in the long nights round the new year, a
   assert.equal(lit(Date.UTC(2026, 11, 27, 12), 13), false, "by day");
   assert.equal(lit(Date.UTC(2027, 0, 9, 12), 22), false, "a week into the year");
   assert.equal(lit(Date.UTC(2026, 6, 14, 12), 23), false, "in summer");
+});
+
+test("paper keeps its shape: a landing does not squash it, and what has happened to it stays in it as creases for a while", () => {
+  const { engine, step, draw } = mascot("paperboat");
+  const creased = () => draw().includes("#8C99B3");
+  step(1);
+  assert.equal(creased(), false, "nothing has happened to it yet");
+  // It comes down hard: an owl is squashed by that, paper is not.
+  const owl = mascot("owl");
+  owl.step(1);
+  for (const it of [engine, owl.engine]) it.land(1.5);
+  let [flat, flatOwl] = [1, 1];
+  step(0.4, () => {
+    draw();
+    flat = Math.min(flat, engine.stage.tall);
+  });
+  owl.step(0.4, () => {
+    owl.draw();
+    flatOwl = Math.min(flatOwl, owl.engine.stage.tall);
+  });
+  assert.ok(flatOwl < 0.97, `an owl gives: ${flatOwl}`);
+  assert.equal(flat, 1, "paper does not");
+  // Thrown, it is crumpled; a minute later that still shows, and after a quarter of an hour it does not.
+  step(2);
+  engine.touch("throw", 0, 1.5);
+  step(1.2);
+  assert.equal(creased(), true, "thrown a moment ago");
+  step(60);
+  assert.equal(creased(), true, "a minute later");
+  step(900);
+  assert.equal(creased(), false, "long after");
+});
+
+test("the paper boat's water stays on the floor when a hand lifts the boat out of it", () => {
+  const { engine, step, draw } = mascot("paperboat");
+  const water = () => draw().includes("#E4F1FF");
+  step(1);
+  assert.equal(water(), true);
+  engine.flight = 1;
+  step(0.3);
+  assert.equal(water(), false, "carried");
+  engine.flight = 0;
+  step(0.3);
+  assert.equal(water(), true, "put down again");
 });

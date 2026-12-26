@@ -57,6 +57,8 @@ fn build(theme: &str) -> Build {
         "tea" => (1.2, 0.1, 0.12),
         // It comes down on four springs, and bounds on.
         "stag" => (1.05, 0.38, 0.015),
+        // Paper: the air carries it a long way, and it comes down without a sound.
+        "paperboat" => (0.22, 0.06, 0.07),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

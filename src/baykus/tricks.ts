@@ -47,6 +47,8 @@ export interface Moves {
   spin: number;
   /** The part only this one has (a flame, a flower, a cap), turned down or out of its place: −1–1. */
   own: number;
+  /** Another thing only this one can do, for one that has two of them: −1–1. */
+  other: number;
   /** From foot to foot on the spot, 0–1, and which beat of the music it is on: a step to each. */
   steps: number;
   beat: number;
@@ -1422,6 +1424,35 @@ const toss: Trick = {
   },
 };
 
+// ── The paper boat's: boat, hat, dart, boat ─────────────────────────────────
+
+/** Three folds in as many seconds, each through the flat and each landing with a small bounce: a hat, a dart, and a boat again. */
+const refold: Trick = {
+  name: "refold",
+  dur: 4.3,
+  look(to, sec) {
+    to("eye", 1 + 0.07 * (hump(sec, 1, 1.1, 1.3, 1.5) + hump(sec, 2, 2.1, 2.3, 2.5)));
+    to("gazeY", 0.4 * hump(sec, 0.1, 0.3, 0.45, 0.6));
+    to("happy", hump(sec, 3.3, 3.5, 3.9, 4.2));
+    to("blush", 0.6 * hump(sec, 3.2, 3.5, 3.9, 4.2));
+  },
+  move(m, sec) {
+    const fold = (from: number): number => {
+      const u = seg(sec, from, from + 0.56);
+      return u * u * (3 - 2 * u);
+    };
+    m.own = (fold(0.5) + fold(1.5) + fold(2.5)) / 3;
+    // The dart points to its right, so its face goes to its tail.
+    m.turn = -0.5 * hump(sec, 1.72, 1.86, 2.66, 2.8);
+    // A breath before each fold.
+    m.tall = 0.03 * (hump(sec, 0.2, 0.4, 0.5, 0.6) + hump(sec, 1.2, 1.4, 1.5, 1.6) + hump(sec, 2.2, 2.4, 2.5, 2.6));
+  },
+  beats: [
+    [1.06, (k) => (k.hop(3.4, 0.26), k.squash(1.6))], [2.06, (k) => (k.hop(3.4, 0.26), k.squash(1.6))], [3.06, (k) => (k.hop(4.4, 0.3), k.squash(2.2))],
+    [3.4, (k) => k.blink()],
+  ],
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1447,4 +1478,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   mushroom: slip,
   tea: pour,
   stag: toss,
+  paperboat: refold,
 };

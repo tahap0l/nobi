@@ -24,6 +24,7 @@ export const MASCOT_THEMES = {
   mushroom: { tr: "Mantar", en: "Mushroom", bg: "#2a1022", accent: "#d98ac0" },
   tea: { tr: "Çay bardağı", en: "Tea glass", bg: "#2b100a", accent: "#ff9a55" },
   stag: { tr: "Geyik", en: "Stag", bg: "#231a12", accent: "#e8b987" },
+  paperboat: { tr: "Kâğıt gemi", en: "Paper boat", bg: "#0b1a2e", accent: "#8ec5ff" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

@@ -4,7 +4,7 @@
 import { clamp, lerp } from "../core/anim";
 import type { Character } from "./cast";
 import { signColors } from "./ground";
-import { COMMON } from "./parts";
+import { COMMON, spiral } from "./parts";
 import { Outline, shape, sym, type Stage } from "./stage";
 
 const TAU = Math.PI * 2;
@@ -480,5 +480,331 @@ export const tea: Character = {
         c.quadraticCurveTo(0, y + 2.2, wide(y) - 2, y - 2.6);
       }),
     );
+  },
+};
+
+// ── The paper boat ──────────────────────────────────────────────────────────
+// The boat every child folds from a page: a hull with two raised points and a sail in the middle. Paper does not
+// squash, it folds: it rocks on the water of its puddle, turns about its keel, crumples when it is startled and lies
+// flat as a sheet when it sleeps. What happens to it stays in it as creases for a while. Its face is drawn on it in
+// pencil, and it rows with two toothpicks that it keeps inside.
+
+const KEEL = 47.4;
+/** Its points, the middle of its near and of its far side, the top and the foot of its sail, and half its keel. */
+const [TIP_X, TIP_Y, NEAR_Y, FAR_Y, SAIL_Y, SAIL_X, KEEL_X] = [50, -10, 4, -3, -40, 22, 27] as const;
+/** Where the edge of its sail goes behind its far side. */
+const [MEET_X, MEET_Y] = [16.93, -5.37] as const;
+const BOAT = new Outline(sym([0, SAIL_Y, 1], [MEET_X, MEET_Y, 1], [TIP_X, TIP_Y, 1], [KEEL_X, KEEL, 1], [0, KEEL, 1]));
+
+/** Paper in the light, turned from it, and seen from inside; its edge, its folds, the lines it was ruled with, and where it has been wet. */
+const PAPER = {
+  lit: "#FFFFFF", plane: "#F0F3F9", side: "#D9E0EC", turn: "#C3CDDF", inside: "#8E9CB8", edge: "#8090AC", fold: "#A9B5CC", rule: "#8FB0EA", margin: "#EE93AB",
+  wet: "#A9BEE2", crumple: "#8C99B3",
+} as const;
+
+/** A flat piece of it: straight edges, one tone. */
+function facet(ctx: CanvasRenderingContext2D, color: string | CanvasGradient, ...at: number[]): void {
+  ctx.beginPath();
+  ctx.moveTo(at[0], at[1]);
+  for (let i = 2; i < at.length; i += 2) ctx.lineTo(at[i], at[i + 1]);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+/** Lines along folds, or the edge of a piece. */
+function folds(s: Stage, color: string, width: number, ...lines: (readonly number[])[]): void {
+  s.strokes(color, width, (c) => {
+    for (const at of lines) {
+      c.moveTo(at[0], at[1]);
+      for (let i = 2; i < at.length; i += 2) c.lineTo(at[i], at[i + 1]);
+    }
+  });
+}
+
+/**
+ * Which of its shapes it is in, and how far that is open: a trick (`Moves.own` above nought) takes it from boat to
+ * hat to dart and to boat again, and between any two it lies flat for a moment. 0 the boat, 1 the hat, 2 the dart.
+ */
+function folded(s: Stage): readonly [shape: number, open: number] {
+  const p = 3 * clamp(s.own, 0, 1);
+  return [Math.round(p) % 3, Math.abs(Math.cos(Math.PI * p))];
+}
+
+/** A fright that is on it: one it was given, or eyes as wide as they go. */
+const fright = (s: Stage): number => clamp(Math.max(s.scare, 2 * (s.surprise - 0.5)), 0, 1);
+
+/** How much it is crumpled: by a fright that is on it, and by what it has not got over yet. A hand smooths it. */
+function crumpled(s: Stage): number {
+  return clamp(Math.max(fright(s), 0.5 * s.danger, 0.9 * s.ruffled) - 0.8 * s.pet, 0, 1);
+}
+
+/** Where it has been crumpled: the lines that stay. */
+const CRUMPLES: readonly (readonly number[])[] = [
+  [-31, 9, -23, 17, -27, 27], [-13, 29, -5, 37, -10, 44], [8, 13, 16, 22, 12, 30, 19, 39], [27, 3, 32, 14], [-6, -19, -1, -9, -5, 1], [5, -25, 9, -13],
+  [-18, 12, -11, 20], [31, 21, 26, 30],
+];
+
+/** The boat: its near side in two planes that meet in the middle, its ends turned away, its far side seen from inside, and the sail. */
+function boat(s: Stage): void {
+  const { ctx } = s;
+  // It gives by folding: its points go down and out when it lands, its sail goes up when it stretches.
+  const give = clamp(s.squash, -1.5, 1.5);
+  const up = 46 * s.stretch;
+  const [tx, ty] = [TIP_X + 1.5 * give, TIP_Y + 3.2 * give - 0.7 * up];
+  const top = SAIL_Y + 2.6 * give - up;
+  // Where the fold of an end meets the rim.
+  const [ex, ey] = [0.72 * tx, lerp(NEAR_Y, ty, 0.72)];
+  const edge = (y: number): number => ex + ((KEEL_X - ex) * (y - ey)) / (KEEL - ey);
+  // A dog-ear (`Moves.other`): its right point folds over along a line from the rim to its edge, and shows its other side.
+  const bent = clamp(s.other, 0, 1);
+  const [px, py] = [lerp(tx, KEEL_X, 0.25), lerp(ty, KEEL, 0.25)];
+  const [bx, by] = [lerp(tx, 0.56 * tx, bent) + 5 * Math.sin(Math.PI * bent), lerp(ty, 5.4, bent) - 2 * Math.sin(Math.PI * bent)];
+  // Where the far rim ends on that side.
+  const [rx, ry] = [lerp(tx, ex + 3, bent), lerp(ty, ey - 2, bent)];
+  facet(ctx, PAPER.inside, -tx, ty, 0, FAR_Y, rx, ry, 0, NEAR_Y);
+  facet(ctx, PAPER.lit, 0, top, -SAIL_X, NEAR_Y + 1, 0, NEAR_Y + 2);
+  facet(ctx, PAPER.side, 0, top, SAIL_X, NEAR_Y + 1, 0, NEAR_Y + 2);
+  // One tone under all of the near side, so that no ground shows between two planes.
+  facet(ctx, PAPER.side, -tx, ty, 0, NEAR_Y, ex, ey, px, py, KEEL_X, KEEL, -KEEL_X, KEEL);
+  facet(ctx, PAPER.plane, -ex, ey, 0, NEAR_Y, 0, KEEL, -KEEL_X, KEEL);
+  facet(ctx, PAPER.turn, ex, ey, px, py, KEEL_X, KEEL);
+  s.fade(s.d1, () => {
+    // Wet where it lies in the water.
+    s.fade(0.55, () => facet(ctx, PAPER.wet, -edge(KEEL - 6) - 1.6, KEEL - 6, edge(KEEL - 6) + 1.6, KEEL - 6, KEEL_X, KEEL, -KEEL_X, KEEL));
+    // The page it was: ruled, with a margin.
+    s.fade(0.5 * s.d2 + 0.2, () => {
+      s.strokes(PAPER.rule, 0.7, (c) => {
+        for (let y = 12.6; y < KEEL - 7; y += 6.4) {
+          c.moveTo(-edge(y) + 1.2, y);
+          c.lineTo(-0.8, y);
+          c.moveTo(0.8, y);
+          c.lineTo(edge(y) - 1.2, y);
+        }
+      });
+      folds(s, PAPER.margin, 0.8, [-29, 0.6, -29, 33]);
+    });
+    // The hem along its rim, folded over: the brightest of it.
+    facet(ctx, "#FFFFFFc8", -tx, ty, 0, NEAR_Y, ex, ey, ex - 1, ey + 4.2, 0, NEAR_Y + 4.4, -tx + 3, ty + 4);
+    folds(s, PAPER.fold, 0.8, [0, NEAR_Y, 0, KEEL], [0, top + 2, 0, NEAR_Y], [-ex, ey, -KEEL_X, KEEL], [ex, ey, KEEL_X, KEEL], [-tx + 3, ty + 4, 0, NEAR_Y + 4.4, ex - 1, ey + 4.2]);
+    // Ironed by a hand: glossy for a moment.
+    if (s.pet > 0.02) s.fade(0.7 * s.pet, () => facet(ctx, "#FFFFFF", -23, 6, -14, 6.8, -22, KEEL - 7, -30, KEEL - 7));
+  });
+  // In the session's colour: a line drawn along the hem, however small it is.
+  if (s.accent !== null) folds(s, s.accent, Math.max(2.6, 1.3 * s.px), [-tx + 5, ty + 6.4, 0, NEAR_Y + 7, ex - 2, ey + 6.6]);
+  // The point itself: turned away as it stands, its other side once it is over.
+  facet(ctx, bent > 0.5 ? PAPER.lit : PAPER.turn, ex, ey, bx, by, px, py);
+  // Its edge: what a light ground would swallow.
+  const meets = (MEET_Y - top) / (NEAR_Y + 1 - top);
+  s.fade(0.75, () =>
+    folds(s, PAPER.edge, 1, [0, top, SAIL_X * meets, MEET_Y, rx, ry], [ex, ey, bx, by, px, py, KEEL_X, KEEL, -KEEL_X, KEEL, -tx, ty, -SAIL_X * meets, MEET_Y, 0, top]),
+  );
+}
+
+/** The hat it can be folded into: a peak, and a brim turned up. */
+function paperHat(s: Stage): void {
+  const { ctx } = s;
+  facet(ctx, PAPER.plane, 0, -32, -39, 30, 0, 30);
+  facet(ctx, PAPER.side, 0, -32, 39, 30, 0, 30);
+  facet(ctx, PAPER.lit, -45, 27, 45, 27, 42, KEEL, -42, KEEL);
+  facet(ctx, PAPER.turn, 45, 27, 34, 27, 31, KEEL, 42, KEEL);
+  s.fade(s.d1, () => folds(s, PAPER.fold, 0.8, [0, -32, 0, 27], [-45, 27, 45, 27], [-34, 27, -31, KEEL]));
+  s.fade(0.75, () => folds(s, PAPER.edge, 1, [0, -32, 37, 27, 45, 27, 42, KEEL, -42, KEEL, -45, 27, -37, 27, 0, -32]));
+}
+
+/** The dart it can be folded into, from its side: a wing, and the keel it is held by. Never its resting shape. */
+function dart(s: Stage): void {
+  const { ctx } = s;
+  facet(ctx, PAPER.turn, 47, 36, -45, -16, -33, -22);
+  facet(ctx, PAPER.plane, 47, 36, -45, -16, -43, 27);
+  facet(ctx, PAPER.side, 47, 36, -43, 27, -41, KEEL);
+  s.fade(s.d1, () => folds(s, PAPER.fold, 0.8, [47, 36, -43, 27], [47, 36, -45, -16]));
+  s.fade(0.75, () => folds(s, PAPER.edge, 1, [47, 36, -33, -22, -45, -16, -41, KEEL, 47, 36]));
+}
+
+/** The sheet it is when it sleeps, with the folds of a boat still in it. */
+function sheet(s: Stage): void {
+  const { ctx } = s;
+  const top = -64;
+  facet(ctx, PAPER.plane, -41, top, 41, top, 41, KEEL, -41, KEEL);
+  facet(ctx, PAPER.side, 0, top, 41, top, 41, KEEL, 0, KEEL);
+  facet(ctx, PAPER.lit, -41, top, 0, top, -41, -8);
+  facet(ctx, PAPER.turn, 41, top, 0, top, 41, -8);
+  s.fade(s.d1, () => {
+    s.fade(0.5, () =>
+      s.strokes(PAPER.rule, 1.6, (c) => {
+        for (let y = top + 9; y < KEEL - 3; y += 12) {
+          c.moveTo(-39, y);
+          c.lineTo(39, y);
+        }
+      }),
+    );
+    folds(s, PAPER.fold, 0.9, [0, top, 0, KEEL], [-41, -8, 41, -8], [-41, -8, 0, top, 41, -8], [-41, -8, 0, KEEL, 41, -8]);
+  });
+  s.fade(0.75, () => folds(s, PAPER.edge, 1, [-41, top, 41, top, 41, KEEL, -41, KEEL, -41, top]));
+}
+
+export const paperboat: Character = {
+  colors: {
+    ...COMMON,
+    // Its eyes are drawn in pencil, and in crayon when something is up.
+    irisAmber: "#E8891A", irisRed: "#E23B4A", blush: "#FFA9BC",
+    headTop: PAPER.lit, headBottom: PAPER.plane, bodyTop: PAPER.lit, bodyBottom: PAPER.plane,
+    belly: PAPER.lit, bellyMark: PAPER.side, wing: "#E9CFA2", wingTip: "#B88F56", wingEdge: "#FFFFFF",
+    shadow: "#5F7096", line: "#39404F", lid: PAPER.plane, irisRim: "#39404F", iris: "#39404F", pupil: "#39404F",
+    beak: "#39404F", beakDark: "#232833", nose: "#39404F", mouth: "#4B5263", feet: PAPER.side, crease: PAPER.fold,
+    mark: PAPER.fold, light: "#FFFFFF", inner: PAPER.inside,
+  },
+  head: BOAT,
+  eye: { x: 12.8, y: 17, r: 6.8 },
+  shoulder: { x: 23, y: -2 },
+  bust: [51.5, -41.5, 50],
+  signs: { bang: [34, -32], question: [-34, -32], z: [34, -27], dots: [32, -32], drop: [42, -21], voice: [52, -9], badge: -60, ring: 50 },
+  // On the top of its sail, small; a blossom at its rim; a bow under its sail.
+  wears: {
+    hat: { x: 0, y: -27, size: 0.66, sag: 0.6 }, party: { x: 0, y: -31, size: 0.72 }, crown: { x: 0, y: -29, size: 0.64 }, flower: { x: 33, y: -4 },
+    bow: { neck: true, size: 0.8 }, arms: 24,
+  },
+  collar: 7,
+  limbsInFront: true,
+  fluff: 0,
+  neck: 0,
+  hasTail: false,
+  glides: true,
+  light: 1.5,
+  // It gives by folding, and the face that is drawn on it goes no further round than its near side is wide.
+  stiff: 1,
+  round: 31,
+  nape: () => {},
+  torso() {},
+  neckwear() {},
+  limb(s, _C, raise) {
+    // A toothpick with a slip of paper round its end: out only while there is something to do with it.
+    const out = clamp(Math.max(2.6 * raise, s.holding, s.pointing, 2.4 * Math.abs(s.pace)), 0, 1) * (1 - s.asleep);
+    if (out < 0.03 || folded(s)[0] !== 0) return;
+    const { ctx } = s;
+    s.fade(out, () => {
+      ctx.scale(1, 0.5 + 0.5 * out);
+      folds(s, "#A77F47", 2.4, [0, -6, -0.8, 27]);
+      folds(s, "#EBD3A8", 1.1, [-0.4, -6, -1.2, 27]);
+      facet(ctx, PAPER.lit, -6, 21.6, 2.6, 20.6, 4, 34.6, -5, 36.4);
+      facet(ctx, PAPER.side, 2.6, 20.6, 5, 22.4, 6.2, 35.6, 4, 34.6);
+      s.fade(0.7, () => folds(s, PAPER.edge, 0.8, [-6, 21.6, 2.6, 20.6, 5, 22.4, 6.2, 35.6, 4, 34.6, -5, 36.4, -6, 21.6]));
+    });
+  },
+  behind(s) {
+    const { ctx } = s;
+    const [, open] = folded(s);
+    const flat = smooth(s.asleep);
+    // It rocks on its water with every breath, about its keel, and dips its bow to where it turns.
+    const rock = 0.042 * s.breath * (1 - flat) + 0.1 * Math.sin(s.yaw) * s.c0;
+    const small = 1 - 0.3 * fright(s) - 0.07 * s.danger;
+    ctx.translate(0, KEEL);
+    ctx.rotate(rock);
+    // Asleep it is a sheet on the floor, seen from a little above: its edges lift with its breath.
+    if (flat > 0) ctx.transform(1, 0, -0.42 * flat, 1, 0, 0);
+    ctx.scale(small * (1 + 0.06 * flat), small * Math.max(0.04, open) * lerp(1, 0.25 + 0.016 * s.breath, flat));
+    ctx.translate(0, -KEEL);
+  },
+  skin(s) {
+    const [shape] = folded(s);
+    const flat = smooth(s.asleep);
+    const unfolded = clamp((flat - 0.5) / 0.3, 0, 1);
+    if (unfolded > 0) s.fade(unfolded, () => sheet(s));
+    if (unfolded < 1) s.fade(1 - unfolded, () => (shape === 0 ? boat(s) : shape === 1 ? paperHat(s) : dart(s)));
+    // What has happened to it is still in it.
+    const creases = crumpled(s);
+    if (creases > 0.03) s.fade(0.85 * creases * s.d1, () => folds(s, PAPER.crumple, 0.8, ...CRUMPLES));
+  },
+  eyeball(s, _C, side, r, open) {
+    // Pencil, and the crayon of what is going on.
+    const color = s.iris(side);
+    const width = Math.max(1.7, 0.8 * s.px);
+    if (s.dizzy > 0.02) s.fade(s.dizzy, () => spiral(s, r, side, color));
+    if (s.dizzy > 0.98) return;
+    if (s.love > 0.5) return s.heartEye(r);
+    if (s.happy > 0.5 || open < 0.24) {
+      // Glad: an arc that smiles. Shut: a short line, hollow like a lid.
+      const glad = s.happy > 0.5;
+      s.strokes(color, width, (c) => {
+        c.moveTo(-0.84 * r, glad ? 0.3 * r : -0.06 * r);
+        c.quadraticCurveTo(0, glad ? -0.86 * r : 0.5 * r, 0.84 * r, glad ? 0.3 * r : -0.06 * r);
+      });
+      return;
+    }
+    // A dot pressed hard, taller than wide: it goes where it looks.
+    const big = 0.62 + 0.38 * s.pupil;
+    const [x, y] = [0.36 * r * s.gazeX, -0.3 * r * s.gazeY];
+    s.dot(x, y, 0.6 * r * big, 0.84 * r * big * Math.min(1, 1.2 * open), color);
+    s.fade(Math.max(s.d1, 0.6), () => s.dot(x - 0.2 * r, y - 0.3 * r, 0.2 * r, 0.24 * r, "#FFFFFF"));
+    // Wide with wonder: a ring round it.
+    if (s.surprise > 0.2) s.fade(s.surprise, () => s.strokes(color, 0.6 * width, (c) => c.ellipse(0, 0, 1.05 * r, 1.2 * r, 0, 0, TAU)));
+  },
+  brow(s, C, side, r) {
+    // A stroke over each eye when there is something to say with it.
+    const much = clamp(Math.max(2.4 * Math.abs(s.slant), s.surprise, s.thinking, s.question, s.error), 0, 1);
+    if (much < 0.06 || s.happy > 0.6) return;
+    const [inner, lift] = [-side * 0.9 * r, -1.5 * r - 0.3 * r * s.surprise];
+    s.fade(much, () =>
+      s.strokes(C.line, 1.5, (c) => {
+        c.moveTo(-inner, lift - 0.34 * r * s.slant);
+        c.lineTo(inner, lift + 0.5 * r * s.slant);
+      }),
+    );
+  },
+  out: 0,
+  muzzle(s, C) {
+    const y = 31.4;
+    const o = s.mouth;
+    if (o > 0.02) {
+      s.dot(0, y + 0.8 * o, 2.8 + 1.2 * o, 1 + 3.2 * o, C.mouth);
+      return;
+    }
+    const curl = 2.6 + 2.2 * s.happy - 5 * Math.min(1, Math.max(0, -s.slant)) - 3.2 * Math.max(0, s.slant);
+    s.strokes(C.line, 1.6, (c) => {
+      c.moveTo(-4.4, y - 1);
+      c.quadraticCurveTo(0, y - 1 + curl, 4.4, y - 1);
+    });
+  },
+  cap(s) {
+    // Glad, it runs up a flag: a toothpick mast with a pennant.
+    const up = clamp(Math.max(s.joy, s.finished, 1.3 * s.happy - 0.3, s.love), 0, 1) * (1 - s.asleep) * (1 - s.hat);
+    if (up < 0.03 || folded(s)[0] !== 0) return;
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, SAIL_Y + 2.6 * clamp(s.squash, -1.5, 1.5) - 46 * s.stretch + 2);
+    ctx.rotate(-0.12 + 0.2 * s.lag);
+    ctx.scale(1, up);
+    folds(s, "#A77F47", 1.8, [0, 2, 0, -21]);
+    const wave = 1.6 * s.breath;
+    facet(ctx, "#E5484D", 0, -21, 13, -16.4 + wave, 0, -11.6);
+    s.fade(s.d1 * 0.5, () => facet(ctx, "#FF8A8E", 0, -21, 13, -16.4 + wave, 0, -17.8));
+    ctx.restore();
+  },
+  under(s) {
+    // The water it lies on: a thin sheet of it, and rings that go out from the boat as it rocks. It stays where the boat was lifted from.
+    const there = (1 - s.aloft) * (1 - 0.6 * smooth(s.asleep));
+    if (there < 0.02) return;
+    const { ctx } = s;
+    s.fade(there, () => {
+      ctx.save();
+      ctx.translate(0, KEEL + 1.8);
+      s.dot(0, 0, 44, 4.6, s.grad("boat/puddle", (c) => {
+        const g = c.createRadialGradient(0, 0, 4, 0, 0, 44);
+        g.addColorStop(0, "#6FB4F5d0");
+        g.addColorStop(0.7, "#5A9BE8a8");
+        g.addColorStop(1, "#4F8EDC40");
+        return g;
+      }));
+      s.fade(s.d1, () => {
+        // Rings: one that goes out with its breath, more when it has just come down or a trick stirs the water.
+        const stir = clamp(Math.abs(s.squash) + Math.max(0, -s.own), 0, 1);
+        const u = s.still ? 0.4 : 0.5 + 0.5 * s.breath;
+        s.fade(0.75 * (1 - 0.7 * u) + 0.25 * stir, () => s.strokes("#E4F1FF", 0.9, (c) => c.ellipse(s.aside, 0, 29 + 9 * u + 4 * stir, 2.5 + 1.1 * u, 0, 0, TAU)));
+        if (stir > 0.04) s.fade(stir, () => s.strokes("#E4F1FF", 0.8, (c) => c.ellipse(s.aside, 0, 22 + 16 * ((s.t * 1.3) % 1), 1.8 + 1.6 * ((s.t * 1.3) % 1), 0, 0, TAU)));
+        s.fade(0.8, () => s.strokes("#FFFFFF", 0.9, (c) => c.ellipse(-8, 0.6, 30, 3.4, 0, 0.62 * Math.PI, 0.86 * Math.PI)));
+      });
+      ctx.restore();
+    });
   },
 };

@@ -166,6 +166,11 @@ function ting(at: number, hz: number, amp = 1, ring = 0.09): Syllable[] {
   ];
 }
 
+/** Stiff paper that is folded, or snaps: a dry burst, and gone. */
+function rustle(at: number, len = 0.07, amp = 0.8, hz = 5200): Syllable {
+  return { at, len, amp, breath: 1, hiss: [hz, hz * 0.42], growl: [41, 0.85], rise: 0.003, fall: len * 0.7 };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -678,6 +683,14 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     sad: [murmur(0, 0.86, [311, 294, 262, 220, 175], 1, { waver: [4.6, 0.34], fall: 0.42 }), poff(0.7, 0.3, 0.2)],
     poke: [murmur(0, 0.14, [294, 440, 370], 1, { mouth: ["mom", 1], rise: 0.012, fall: 0.06 }), poff(0.1, 0.45, 0.08)],
+  },
+  paperboat: {
+    // Paper that is folded and snaps straight, and the drop of water under it.
+    ask: [rustle(0, 0.06, 0.6), bubble(0.1, 587, 0.85, 0.12), bubble(0.25, 880, 1, 0.15)],
+    done: [rustle(0, 0.05, 0.6), rustle(0.09, 0.05, 0.7, 6400), bubble(0.19, 523, 0.8), bubble(0.3, 698, 0.9), bubble(0.41, 1047, 1, 0.16)],
+    alarm: [...again(5, 0.105, rustle(0, 0.085, 0.9, 4400), 1.07, 1.03), gust(0.5, 0.26, 6000, 2200, 0.5)],
+    sad: [gust(0, 0.46, 3000, 900, 0.5, { growl: [19, 0.5] }), bubble(0.4, 330, 0.75, 0.2)],
+    poke: [rustle(0, 0.055, 1, 5800), bubble(0.05, 740, 0.5, 0.07)],
   },
   stag: {
     // A young stag's bleat, low and a little through the nose; alarmed, it snorts and barks.

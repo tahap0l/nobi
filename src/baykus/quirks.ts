@@ -15,6 +15,8 @@ export const QUIRKS: Record<MascotTheme, readonly Trick[]> = { ...ANIMALS, ...OT
 const NOT: Partial<Record<MascotTheme, readonly string[]>> = {
   // Its hand at its face has the cloth in it: that is its number.
   robot: ["scratch"],
+  // It has no hand to scratch with: its oars stay inside.
+  paperboat: ["scratch"],
 };
 
 /** The small things of one of them: everybody's, and its own. */

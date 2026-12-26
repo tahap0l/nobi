@@ -167,8 +167,76 @@ const flag: Trick = {
   beats: [[2.2, (k) => k.blink()]],
 };
 
-export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag"> = {
+// ── The paper boat ──────────────────────────────────────────────────────────
+
+/** It tips its bow, catches a breath of air and skims out over its puddle; then it comes home and rocks to rest. */
+const skim: Trick = {
+  name: "skim",
+  dur: 3,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    const out = there(sec, 0.1, 0.5, 1.5, 2.2, 0.1, 0.06);
+    to("gazeX", 0.8 * out);
+    to("gazeY", 0.15 * out);
+    to("eye", 1 + 0.05 * hump(sec, 0.5, 0.8, 1.2, 1.5));
+    to("happy", hump(sec, 2.5, 2.7, 2.85, 3));
+  },
+  move(m, sec) {
+    // Back a little first, then out with its bow down, and home again; what is left of it is a rocking.
+    m.x = 7 * there(sec, 0.4, 1.1, 1.5, 2.3, 0.2, 0.1);
+    m.lean = 0.07 * hump(sec, 0.3, 0.6, 0.9, 1.2) - 0.05 * hump(sec, 1.45, 1.7, 2, 2.3) + 0.04 * settle(sec, 2.3, 1.7, 0.7);
+    m.turn = 0.3 * hump(sec, 0.2, 0.5, 1.3, 1.6);
+    m.own = -0.6 * hump(sec, 0.5, 0.8, 2.2, 2.7);
+  },
+  beats: [[1.12, (k) => k.squash(1.2)], [2.32, (k) => k.squash(1.6)], [2.6, (k) => k.blink()]],
+};
+
+/** It rocks from side to side and looks down at the rings that go out over its puddle. */
+const ripple: Trick = {
+  name: "ripple",
+  dur: 2.8,
+  small: true,
+  look(to, sec) {
+    const w = hump(sec, 0.1, 0.4, 2, 2.5);
+    to("gazeY", -0.7 * w);
+    to("gazeX", 0.4 * Math.sin(sec * 4.6) * w);
+    to("happy", hump(sec, 2.3, 2.5, 2.65, 2.8));
+  },
+  move(m, sec) {
+    const w = hump(sec, 0.15, 0.5, 1.7, 2.3);
+    m.roll = 0.11 * Math.sin((sec - 0.15) * TAU * 1.15) * w + 0.03 * settle(sec, 2.3, 1.8, 0.5);
+    // The water is stirred.
+    m.own = -hump(sec, 0.2, 0.6, 2.1, 2.7);
+  },
+  beats: [[0.5, (k) => k.squash(0.8)], [2.5, (k) => k.blink()]],
+};
+
+/** One of its points has got a dog-ear. It looks at it for a while, and snaps it straight. */
+const crease: Trick = {
+  name: "crease",
+  dur: 2.9,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    const sees = there(sec, 0.5, 0.8, 2, 2.3, 0.1, 0.06);
+    to("gazeX", 0.9 * sees);
+    to("gazeY", 0.3 * sees);
+    to("slant", 0.25 * hump(sec, 0.9, 1.1, 1.6, 1.8));
+    to("tilt", 0.06 * sees);
+    to("happy", hump(sec, 2.3, 2.5, 2.7, 2.9));
+  },
+  move(m, sec) {
+    // It comes slowly, and is gone in a snap.
+    m.other = hump(sec, 0.1, 0.6, 1.86, 1.96);
+    m.lean = 0.025 * hump(sec, 1.4, 1.8, 1.86, 1.96) - 0.03 * settle(sec, 1.96, 2.6, 0.6);
+  },
+  beats: [[0.62, (k) => k.squash(0.7)], [1.9, (k) => (k.squash(-1.8), k.jolt(1.5))], [2.2, (k) => k.blink()]],
+};
+
+export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat"> = {
   tea: [stir, swirl, clink],
   stag: [halt, prick, flag],
+  paperboat: [skim, ripple, crease],
 };
 

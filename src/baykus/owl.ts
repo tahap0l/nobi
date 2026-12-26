@@ -835,7 +835,7 @@ export class OwlEngine {
   /** How much it keeps to itself because its user wants quiet, or types: for one that shows that on itself. */
   private readonly hushW = new Spring(0, 0.6, 0.9);
   private readonly moves: Moves = {
-    mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0, steps: 0, beat: 0,
+    mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0, other: 0, steps: 0, beat: 0,
     apart: 0, flush: 0, hue: 0,
   };
   private readonly aim = (part: Param, value: number) => {
@@ -2337,7 +2337,7 @@ export class OwlEngine {
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
     m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = m.own = m.steps = m.beat = 0;
-    m.apart = m.flush = m.hue = 0;
+    m.apart = m.flush = m.hue = m.other = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       const done = this.trickT >= trick.dur && !this.trickDropped;
       this.trick = null;
@@ -2541,8 +2541,10 @@ export class OwlEngine {
     const tall =
       own.tall * ow + told.tall + way.low * Math.abs(pace) + pet * (this.pet === "melt" ? -0.045 : this.pet === "push" ? 0.035 : 0) -
       (still ? 0 : 0.02 * tickle * Math.abs(Math.sin(t * 11))) - 0.03 * Math.max(0, this.scare.value);
-    const sx = (1 + 0.075 * sq) * (1 + 0.05 * puff + 0.022 * pulse) * (1 - 0.6 * tall);
-    const sy = (1 - 0.09 * sq) * (1 + 0.013 * breath) * (1 + 0.03 * puff + 0.022 * pulse) * (1 + tall);
+    // One that is stiff keeps its shape, and shows these on itself in its own way.
+    const give = 1 - (who.stiff ?? 0);
+    const sx = (1 + 0.075 * sq * give) * (1 + (0.05 * puff + 0.022 * pulse) * give) * (1 - 0.6 * tall * give);
+    const sy = (1 - 0.09 * sq * give) * (1 + 0.013 * breath * give) * (1 + (0.03 * puff + 0.022 * pulse) * give) * (1 + tall * give);
 
     // What the character's parts read.
     const tuft = sp[P.tuft].value;
@@ -2557,7 +2559,7 @@ export class OwlEngine {
     // A turn cut short goes back the nearest way.
     g.yaw = this.yaw.value + spin + head.yaw + (this.trickDropped ? wrapAngle(own.turn) * ow : own.turn) + told.turn;
     g.c0 = Math.cos(g.yaw);
-    g.a = who.head.a;
+    g.a = who.round ?? who.head.a;
     g.py = -this.pitch.value * 3.2;
     g.up = Math.max(0, tuft);
     g.down = Math.max(0, -tuft);
@@ -2634,6 +2636,10 @@ export class OwlEngine {
     g.pet = pet;
     g.petAt = this.petAt;
     g.joy = clamp(this.joy.value, 0, 1);
+    g.squash = sq;
+    g.stretch = tall;
+    g.aloft = this.tumble !== 0 ? 1 : clamp(Math.max(this.flight, hangs), 0, 1);
+    g.accent = this._accent;
 
     // Head: it bobs on the neck a beat behind the body.
     const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];
@@ -2650,6 +2656,7 @@ export class OwlEngine {
     g.headDy = headDy;
     g.roll = roll;
     g.own = own.own * ow;
+    g.other = own.other * ow;
     g.lift = lift;
     g.aside = shakeX;
     g.tall = sy;
@@ -2935,7 +2942,7 @@ export class OwlEngine {
 
     // What it wears for the job.
     const mw = this.musicW.value;
-    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4, who.corner);
+    if (mw > 0.02) headphones(g, mw, who.round ?? who.head.a, who.head.top, eye.y + 4, who.corner);
     this.clothes.draw(g, who, mw, false);
     who.cap?.(g, C, who.head);
     this.clothes.draw(g, who, mw, true);
