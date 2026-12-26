@@ -65,3 +65,28 @@ test("the worst comes first, and a line taken back counts for nothing", () => {
   assert.deepEqual(told(c).map(([kind]) => kind), ["secret", "testsGone", "checksOff", "unfinished"]);
   assert.deepEqual(told(change("/w/a.ts", "@@\n-// TODO: later", ["@@\n+// TODO: later"])), []);
 });
+
+test("what is wrong with a file is still told after many others were changed", async () => {
+  await import("./fake-dom.mjs");
+  const { State } = await import("../src/core/state.ts");
+  State.sessions = [];
+  const s = State.touch("long", "/w", "w");
+  const edit = (file, diff) => State.addChange(s, { file, key: file, diff, added: 1, removed: 1, created: false, cut: false, t: 1 });
+  const say = () => reviewOf(s.changes, s.olderChanges.notes).map((n) => [n.kind, n.file, ...n.what]);
+  edit("/w/config.ts", `@@\n+const key = "${"sk-ant-" + "a1B2".repeat(8)}";`);
+  edit("/w/cart.test.ts", '@@\n-  it("adds up", () => {\n-  it("rounds", () => {');
+  const found = [["secret", "/w/config.ts"], ["testsGone", "/w/cart.test.ts", "adds up", "rounds"]];
+  assert.deepEqual(say(), found);
+  for (let i = 0; i < 12; i++) edit(`/w/src/a${i}.ts`, "@@\n+x");
+  assert.deepEqual(say(), found, "a dozen files later");
+  assert.equal(s.changes.length, 14);
+  for (let i = 0; i < 100; i++) edit(`/w/src/b${i}.ts`, "@@\n+x");
+  assert.deepEqual(say(), found, "and when they are no longer in the list");
+  assert.equal(s.changes.length + s.olderChanges.files.size, 114, "all of them are counted");
+  // One of the tests turned up elsewhere after all.
+  edit("/w/sum.test.ts", '@@\n+  it("rounds", () => {');
+  assert.deepEqual(say(), [["secret", "/w/config.ts"], ["testsGone", "/w/cart.test.ts", "adds up"]]);
+  // The key is taken out again.
+  edit("/w/config.ts", "@@\n+const key = process.env.KEY;");
+  assert.equal(s.olderChanges.files.has("/w/config.ts"), false);
+});

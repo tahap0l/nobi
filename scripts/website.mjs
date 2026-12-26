@@ -85,8 +85,11 @@ function cell({ has, says, from }) {
   return `<td>${word}${more}${source}</td>`;
 }
 
+/** The version the site is released with, from package.json. */
+const version = () => JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
 function compareTable() {
-  const head = products.map(({ name, read: day }) => `<th scope="col">${text(name)}<small>${both(day)}</small></th>`).join("");
+  const head = products.map(({ name, read: day }) => `<th scope="col">${text(name)}<small>${both(day === "{{version}}" ? version() : day)}</small></th>`).join("");
   const body = rows.map((row) =>
     row.group
       ? `<tr class="group"><th scope="colgroup" colspan="${products.length + 1}">${both(row.group)}</th></tr>`

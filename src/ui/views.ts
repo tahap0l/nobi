@@ -688,7 +688,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     paintBranch(r.tree, s.tree?.name ?? "", s.branch);
     paintBranch(r.branch, small ? "" : ownBranch(s));
     // Told once the turn is over: what an agent leaves half done on its way is its own business.
-    const notes = s.over ? reviewOf(s.changes) : [];
+    const notes = s.over ? reviewOf(s.changes, s.olderChanges.notes) : [];
     r.flag.hidden = !notes.length;
     if (notes.length) {
       const tip = `${t("rv.title")}\n${notes.map(reviewText).join("\n")}`;
@@ -1114,14 +1114,14 @@ function buildSession(actions: ViewActions): ViewHost {
       key = next;
       paintAge(s);
       paintNow(s);
-      const notes = reviewOf(s.changes);
+      const notes = reviewOf(s.changes, s.olderChanges.notes);
       reviewSlot.replaceChildren(...(notes.length ? [reviewList(notes.slice(0, REVIEW_ROWS), (file) => showEdits(file))] : []));
       const usage = gauges(s.usage, State.limitsOf(s), way, () => actions.compact(s.id));
       refocus(gaugeSlot, usage ? [usage] : []);
       changesSlot.replaceChildren(
         ...(s.changes.length
           ? [
-              h("div", { class: "detail-sub", text: t("ch.title", { n: s.changes.length }) }),
+              h("div", { class: "detail-sub", text: t("ch.title", { n: s.changes.length + s.olderChanges.files.size }) }),
               changeList(s.changes, openDiffs, (file) => {
                 if (openDiffs.has(file)) openDiffs.delete(file);
                 else openDiffs.add(file);

@@ -109,6 +109,7 @@ test("the site tells of the version it is released with", () => {
     const said = index.slice(index.indexOf(part)).match(/<time datetime="([^"]+)"/)?.[1];
     if (day) assert.equal(said, day, `the day of ${news}: ${part}`);
   }
+  assert.match(fill(read("compare.html")), new RegExp(`Nobi<small>${version.replaceAll(".", "\\.")}</small>`), "the column of its own on the page beside the others");
   // A browser keeps the old styles and scripts as long as their address stays the same.
   for (const page of PAGES) {
     const kept = [...read(page).matchAll(/\?v=([\d.]+)/g)].map((m) => m[1]);

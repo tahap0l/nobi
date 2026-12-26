@@ -25,6 +25,7 @@ import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
+import { reviewOf, type ReviewNote } from "./review";
 import { atHand, questions, type Said } from "./said";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
@@ -144,8 +145,10 @@ export interface Session {
   deleted: number;
   /** Those deletes, newest first (kept short). */
   deletes: SessionDelete[];
-  /** Files changed this session, newest first (kept short). */
+  /** Files changed this session, newest first, with their edits. */
   changes: FileChange[];
+  /** Those that didn't fit any more: by name, with what there was to look at in them. */
+  olderChanges: { files: Set<string>; notes: ReviewNote[] };
   usage: SessionUsage | null;
   /** The turn being counted: since the last prompt, or since the session was first seen. */
   turn: Turn;
@@ -373,8 +376,10 @@ export const DECISION_WINDOW_MS = 108_000;
 export const MAX_QUEUE = 12;
 /** Calls of an agent that has no question of its own wait here all the same, up to this many. */
 export const MOST_HERE_ONLY = 40;
-/** Files kept per session in the change list. */
-const MAX_CHANGES = 12;
+/** Files kept per session in the change list, with their edits: a large task changes dozens. */
+const MAX_CHANGES = 60;
+/** What there is to look at in files that are no longer among them. */
+const MAX_OLDER_NOTES = 40;
 /** Edits of one file kept before its newest. */
 const MAX_EARLIER = 11;
 /** Deletes shown per session; Settings, History has them all. */
@@ -647,6 +652,7 @@ class AppState {
         deleted: 0,
         deletes: [],
         changes: [],
+        olderChanges: { files: new Set(), notes: [] },
         usage: null,
         turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0, deleted: 0 }, now),
         lastTurn: null,
@@ -760,7 +766,14 @@ class AppState {
         dropped: dropped + Math.max(0, all.length - MAX_EARLIER),
       };
     }
-    s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
+    const all = [c, ...s.changes.filter((x) => x.file !== c.file)];
+    s.changes = all.slice(0, MAX_CHANGES);
+    s.olderChanges.files.delete(c.file);
+    // The list ends somewhere, and what is wrong with a file at its end doesn't.
+    for (const gone of all.slice(MAX_CHANGES)) {
+      s.olderChanges.files.add(gone.file);
+      s.olderChanges.notes = [...reviewOf([gone]), ...s.olderChanges.notes.filter((note) => note.file !== gone.file)].slice(0, MAX_OLDER_NOTES);
+    }
   }
 
   /** Records what a command of the session deleted, newest first. */

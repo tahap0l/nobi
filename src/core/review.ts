@@ -136,20 +136,24 @@ const slashes = (file: string) => file.replace(/\\/g, "/");
 /** A session's list of changes is a new one with every edit: what was found in the last is found again for nothing. */
 const known = new WeakMap<FileChange[], ReviewNote[]>();
 
-/** What deserves a look among a session's changes, the most important first. */
-export function reviewOf(changes: FileChange[]): ReviewNote[] {
+/** What deserves a look among a session's changes, the most important first. `older`: what was found in files that are no longer in the list. */
+export function reviewOf(changes: FileChange[], older: readonly ReviewNote[] = []): ReviewNote[] {
   const had = known.get(changes);
   if (had) return had;
-  const notes = look(changes);
+  const notes = look(changes, older);
   known.set(changes, notes);
   return notes;
 }
 
-function look(changes: FileChange[]): ReviewNote[] {
+function look(changes: FileChange[], older: readonly ReviewNote[]): ReviewNote[] {
   const files = changes.map((c) => ({ c, file: slashes(c.file), ...net(c) }));
   // A test that turned up again in another file has only moved.
   const kept = new Set(files.flatMap((f) => testNames(f.added)));
-  const notes: ReviewNote[] = [];
+  const notes: ReviewNote[] = older.flatMap((note) => {
+    if (note.kind !== "testsGone") return [note];
+    const what = note.what.filter((name) => !kept.has(name));
+    return what.length ? [{ ...note, what, n: what.length }] : [];
+  });
   for (const { c, file, added, removed } of files) {
     const note = (kind: ReviewKind, n: number, what: string[] = []) => {
       if (n > 0) notes.push({ kind, file: c.file, n, what: [...new Set(what)] });
