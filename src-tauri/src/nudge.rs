@@ -1,5 +1,5 @@
 //! What the mascot says without being asked, and when. Rarely: three times a day at most and never twice within
-//! three quarters of an hour; in a pause, not into somebody's typing; not while something waits for an answer, in
+//! three quarters of an hour (six and forty minutes for who wants it chatty, `chat::LEVELS`; never for who wants it silent); in a pause, not into somebody's typing; not while something waits for an answer, in
 //! quiet hours, in a call or in front of a film. What finds no such moment within ten minutes is no news any more
 //! and dropped, unless an agent still waits. What is left to run out unread twice rests for a week, and "Not
 //! this again" is one press. Every reason has a switch in Settings, and the morning asks first whether it may.
@@ -33,6 +33,8 @@ pub enum Reason {
     Waits,
     /// Rain at the time they go out.
     Rain,
+    /// A morning with nothing to tell but a hello.
+    Hello,
 }
 
 impl Reason {
@@ -44,6 +46,7 @@ impl Reason {
             Reason::Back => "back",
             Reason::Waits => "waits",
             Reason::Rain => "rain",
+            Reason::Hello => "hello",
         }
     }
 }
@@ -62,6 +65,8 @@ struct Now {
     idle: i64,
     /// No moment for it: quiet, a bubble open already, a mascot that isn't there.
     busy: bool,
+    /// The user wants to hear more of it.
+    chatty: bool,
 }
 
 /// Kept in me.json (`me.rs`).
@@ -103,6 +108,9 @@ enum Verdict {
 /// So many a day, and so long between two.
 const A_DAY: u8 = 3;
 const BETWEEN: i64 = 45 * 60;
+/// The same for who wants it chatty.
+const MORE_A_DAY: u8 = 6;
+const LESS_BETWEEN: i64 = 40 * 60;
 /// A night's rest, and a break worth a word.
 const NIGHT: i64 = 4 * 3600;
 const BREAK: i64 = 20 * 60;
@@ -163,9 +171,10 @@ impl Memory {
         if self.day != now.day {
             (self.day, self.said) = (now.day, 0);
         }
-        let rests = self.unread.get(&reason).is_some_and(|(_, until)| (1..=WEEK).contains(&(until - now.at)));
-        let full = self.said >= A_DAY;
-        let is_just_said = self.last > 0 && (0..BETWEEN).contains(&(now.at - self.last));
+        let rests = self.rests(reason, now.at);
+        let (most, between) = if now.chatty { (MORE_A_DAY, LESS_BETWEEN) } else { (A_DAY, BETWEEN) };
+        let full = self.said >= most;
+        let is_just_said = self.last > 0 && (0..between).contains(&(now.at - self.last));
         let since = *self.waiting.entry(reason).or_insert(now.at);
         let (is_over, is_early) = match reason {
             // Worth waiting for as long as it is one, and no part of the count.
@@ -183,6 +192,11 @@ impl Memory {
         }
         self.waiting.remove(&reason);
         Verdict::Speak
+    }
+
+    /// Nobody read that twice in a row: it is let be for a week.
+    fn rests(&self, reason: Reason, at: i64) -> bool {
+        self.unread.get(&reason).is_some_and(|(_, until)| (1..=WEEK).contains(&(until - at)))
     }
 
     /// It has said something. `asks`: with the question whether it should every morning.
@@ -210,12 +224,14 @@ impl Memory {
 /// Whether the user wants to hear of it at all.
 fn is_wanted(s: &Settings, reason: Reason, asked: u8) -> bool {
     s.buddy
+        && s.talk_level != "silent"
         && match reason {
             Reason::Birthday => true,
             Reason::Morning => s.says_morning == "on" || (s.says_morning == "ask" && asked < ASKS),
             Reason::Back => s.says_back,
             Reason::Waits => s.says_waits,
             Reason::Rain => s.says_rain && !s.island_weather_city.is_empty(),
+            Reason::Hello => matches!(s.talk_level.as_str(), "normal" | "chatty"),
         }
 }
 
@@ -230,6 +246,7 @@ impl Now {
             minute: t.hour * 60 + t.minute,
             idle: idle.as_secs() as i64,
             busy: false,
+            chatty: false,
         }
     }
 
@@ -341,7 +358,7 @@ fn wait_for_a_moment(app: &AppHandle) {
 fn look_for_a_moment(app: &AppHandle) {
     let s = crate::current(app);
     // A system that doesn't say is taken at its word: nobody types.
-    let now = Now::here(hands::idle().unwrap_or(Duration::from_secs(PAUSE as u64)));
+    let now = Now { chatty: s.talk_level == "chatty", ..Now::here(hands::idle().unwrap_or(Duration::from_secs(PAUSE as u64))) };
     // Whether somebody is in a call takes a moment to find out: asked last, and only in a pause.
     let busy = !(PAUSE..=GONE).contains(&now.idle)
         || !presence::is_out()
@@ -382,7 +399,14 @@ pub fn nudge_say(app: AppHandle, reason: Reason, about: String) {
     if about.len() > 8_000 || talk::is_open() || !presence::is_out() {
         return;
     }
-    let asks = reason == Reason::Morning && crate::current(&app).says_morning == "ask";
+    let s = crate::current(&app);
+    // The island made a hello of a morning with nothing in it: that has a switch and a rest of its own.
+    if reason == Reason::Hello
+        && !(is_wanted(&s, reason, 0) && me::remembers_for_now(|memory| !memory.rests(reason, presence::unix())))
+    {
+        return;
+    }
+    let asks = reason == Reason::Morning && s.says_morning == "ask";
     me::remembers(|memory| memory.spoke(presence::unix(), reason, asks));
     log::line(format!("the mascot says something by itself: {}", reason.word()));
     talk::say(&app, reason.word(), &about);
@@ -409,6 +433,7 @@ pub fn nudge_set(app: AppHandle, reason: Reason, on: bool) {
         Reason::Back => s.says_back = on,
         Reason::Waits => s.says_waits = on,
         Reason::Rain => s.says_rain = on,
+        Reason::Hello => s.talk_level = "little".into(),
         Reason::Birthday => {}
     });
 }
@@ -422,7 +447,7 @@ mod tests {
     /// On the day `d` at hh:mm, `idle` seconds after the last input.
     fn at(d: u32, h: i64, m: i64, idle: i64) -> Now {
         let minute = (h * 60 + m) as u32;
-        Now { at: i64::from(d) * DAY + h * 3600 + m * 60, day: 20_261_200 + d, minute, idle, busy: false }
+        Now { at: i64::from(d) * DAY + h * 3600 + m * 60, day: 20_261_200 + d, minute, idle, busy: false, chatty: false }
     }
 
     /// Seen last in the evening of the 10th.
@@ -499,6 +524,25 @@ mod tests {
         // Set back by an hour, the clock says no word is too much.
         memory.last = at(12, 9, 0, 0).at;
         assert_eq!(memory.may_speak(&at(12, 8, 0, 10), Reason::Back), Verdict::Speak);
+    }
+
+    #[test]
+    fn who_wants_it_chatty_hears_twice_as_much_and_who_wants_it_silent_nothing() {
+        let mut memory = evening_before();
+        let mut said = 0;
+        for m in 0..12 * 60 {
+            let now = Now { chatty: true, ..at(11, 8 + m / 60, m % 60, 10) };
+            if memory.may_speak(&now, Reason::Back) == Verdict::Speak {
+                memory.spoke(now.at, Reason::Back, false);
+                said += 1;
+            }
+        }
+        assert_eq!(said, MORE_A_DAY);
+        let s = |level: &str| Settings { buddy: true, talk_level: level.into(), ..Settings::default() };
+        for reason in [Reason::Birthday, Reason::Morning, Reason::Back, Reason::Waits, Reason::Hello] {
+            assert!(!is_wanted(&s("silent"), reason, 0) && is_wanted(&s("normal"), reason, 0), "{reason:?}");
+        }
+        assert!(is_wanted(&s("little"), Reason::Back, 0) && !is_wanted(&s("little"), Reason::Hello, 0));
     }
 
     #[test]

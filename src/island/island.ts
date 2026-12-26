@@ -45,6 +45,7 @@ import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { startable } from "../ui/launcher";
 import { handOver } from "../ui/result-card";
+import { hearChat } from "./chat-facts";
 import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
@@ -398,6 +399,7 @@ export class Island {
       }
     });
     hearNudges();
+    hearChat();
     Update.load();
     void onEvent<string>("update-found", (v) => {
       void this.refreshQuiet().then(() => {

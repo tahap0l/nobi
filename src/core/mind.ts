@@ -33,6 +33,8 @@ export interface Turn {
   stays?: string;
   /** Whose service has heard it (`makerOf`). */
   by?: string;
+  /** The mascot answered it itself (src/talk/chat.ts). */
+  small?: boolean;
 }
 
 /** Whose service one of them is: ChatGPT, Codex and a key of OpenAI's all go to the same place. "" for nobody. */
@@ -149,11 +151,36 @@ const aloud = (lang: Lang, now: Date, lines: readonly string[], looksUp: boolean
   "Nothing else can be done from here. What a coding agent asks for, stopping or pausing, a message to an agent and the settings take a click on the island: say so.",
 ];
 
-/** The question as the program gets it. `lines`: the answer is for the voice (`aloud`). */
-export function question(asked: string, before: readonly Turn[], now: Date, lang: Lang, along: Along = {}, lines: readonly string[] = []): string {
+/** Who is asked, as somebody sees them: the mascot on the desktop (character.ts `natureOf`). */
+export interface Persona {
+  /** "an owl on night watch: calm, well read, a little dry". */
+  is: string;
+  /** How it feels just now, in a word or two. */
+  mood: string;
+  /** It is only talked with: no task, no question. */
+  small: boolean;
+}
+
+/**
+ * For a question the character is heard in the choice of words and in nothing else: every other note stays what it is.
+ * Small talk is all character, and gets notes of its own.
+ */
+const asSomebody = ({ is }: Persona) => `You speak as Nobi, ${is}. Let it be heard in the choice of words only: the answer is as exact and as short as it would be without.`;
+const chatting = (lang: Lang, now: Date, { is, mood }: Persona) => [
+  `This is most likely small talk and no task. Answer as Nobi, ${is}: one or two short sentences, in the language of the user's line; if it doesn't show one, in ${LANGS[lang]}. If it asks for something after all, answer that, as exactly as you can.`,
+  "No list, no Markdown, no offer of help, no greeting unless you were greeted, and nothing about being an AI or a model unless that is what is asked: then say so plainly.",
+  "You may ask one short question back, but not every time. If the user is brief, be brief.",
+  `Right now you are ${mood}. Let it be heard; don't name it.`,
+  "Say nothing about the user's day, work or feelings that isn't in this message, and never say that you did something on the computer.",
+  "If the user is unhappy: no jokes, no advice, no asking why; say that you are here. If they speak of harming themselves: drop the character, say plainly that a person can help and that they should call their local emergency number now, and nothing else.",
+  today(now),
+];
+
+/** The question as the program gets it. `lines`: the answer is for the voice (`aloud`). `as`: who it is that answers. */
+export function question(asked: string, before: readonly Turn[], now: Date, lang: Lang, along: Along = {}, lines: readonly string[] = [], as: Persona | null = null): string {
   const looksUp = mayLookUp(before, along);
   const strange = isStrange(before, along);
-  const notes = lines.length ? aloud(lang, now, lines, looksUp) : [
+  const notes = lines.length ? aloud(lang, now, lines, looksUp) : as?.small ? chatting(lang, now, as) : [
     `Answer in the language of the question; if it doesn't show one, in ${LANGS[lang]}.`,
     "At most five short sentences or a short list, unless more is asked for. Simple Markdown at most: bold, lists, code. No headings, no greeting, no offer of further help.",
     unsure(looksUp),
@@ -163,6 +190,7 @@ export function question(asked: string, before: readonly Turn[], now: Date, lang
     `${MARK} {"timer":"text","minutes":5}`,
     ...(strange ? [] : [`${MARK} {"open":"the name of an app"}`, `${MARK} {"site":"https://…"}`]),
     `${MARK} {"copy":"a finished text the user asked for, to paste somewhere"}`,
+    ...(as ? [asSomebody(as)] : []),
   ];
   const talk = saidBefore(before);
   if ([asked, talk, along.copied, along.day, along.calendars].some((text) => text && isKeptBack(text))) notes.push(KEPT_BACK);

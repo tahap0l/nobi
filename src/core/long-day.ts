@@ -3,7 +3,7 @@
 // about the time without a word or a number.
 
 const BREAK_MS = 20 * 60_000;
-const LONG_MS = 2 * 3_600_000;
+export const LONG_MS = 2 * 3_600_000;
 const AGAIN_MS = 45 * 60_000;
 
 export class LongDay {
@@ -20,6 +20,11 @@ export class LongDay {
     this.last = now;
   }
 
+  /** So long they have been at it by now, in milliseconds; 0 while they rest. */
+  lasts(now: number): number {
+    return now - this.last > BREAK_MS ? 0 : now - this.since;
+  }
+
   /** A turn has ended. True when it is time for a yawn. */
   rests(now: number): boolean {
     this.works(now);
@@ -28,3 +33,6 @@ export class LongDay {
     return true;
   }
 }
+
+/** Agents at work today, for the mascot that gets tired of it and may be asked how long. */
+export const workday = new LongDay();

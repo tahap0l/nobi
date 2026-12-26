@@ -22,6 +22,7 @@ mod brake;
 mod buddy;
 mod busy;
 mod call;
+mod chat;
 mod carry;
 mod chatgpt;
 mod checks;
@@ -2546,6 +2547,10 @@ pub fn run() {
             nudge::nudge_waits,
             nudge::nudge_heard,
             nudge::nudge_set,
+            chat::chat_thought,
+            chat::chat_facts_wanted,
+            chat::chat_facts,
+            chat::chat_level,
             checks::checks_of,
             checks::check_add,
             checks::check_remove,
@@ -2960,6 +2965,7 @@ mod tests {
             | "hat_done"
             | "nudge_say"
             | "nudge_waits"
+            | "chat_facts"
             | "log_line"
             | "set_collapsed"
             | "island_lift"
@@ -3066,6 +3072,9 @@ mod tests {
             "ring_ready" => &["ring"],
             // What became of a word of the mascot's own, and "Not this again".
             "nudge_heard" | "nudge_set" => TALK,
+            // Small talk: what goes on, and how much of it there is to be; and a word without a bubble.
+            "chat_facts_wanted" | "chat_level" => TALK,
+            "chat_thought" => ISLAND_AND_BUDDY,
             // Whoever says that Nobi is on watch has to know when nothing can come in.
             "out_of_reach" => &["island", "settings"],
             // Whoever asks for an answer shows who will give it.

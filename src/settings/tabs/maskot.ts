@@ -9,7 +9,7 @@ import { Me } from "../../core/me";
 import { tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
-import { SEARCHES, type Settings } from "../../core/settings-model";
+import { SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
@@ -210,8 +210,17 @@ function deskCard(s: Settings): HTMLElement {
 function saysCard(s: Settings): HTMLElement {
   const one = (key: MsgKey, fk: string, on: boolean, keep: (x: Settings, on: boolean) => void) =>
     row(t(key), null, toggle(on, (now) => update((x) => keep(x, now)), { label: t(key), fk }));
+  const level = segmented(TALK_LEVELS.map((how) => [how, t(`says.level.${how}`)] as const), s.talkLevel, (how) => {
+    const [was, now] = [s.talkLevel, how].map((one) => one === "silent");
+    update((x) => (x.talkLevel = how));
+    if (was !== now) rerender("maskot");
+  }, { label: t("says.level"), fk: "talkLevel" });
+  const first = row(t("says.level"), null, level);
+  // Whoever is silent says none of the rest.
+  if (s.talkLevel === "silent") return card({ title: t("says.title"), icon: "assistant" }, first);
   return card(
     { title: t("says.title"), icon: "assistant" },
+    first,
     one("says.morning", "saysMorning", s.saysMorning !== "off", (x, on) => (x.saysMorning = on ? "on" : "off")),
     one("says.back", "saysBack", s.saysBack, (x, on) => (x.saysBack = on)),
     one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),

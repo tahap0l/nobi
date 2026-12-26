@@ -105,6 +105,9 @@ export interface AppRule {
   how: (typeof APP_HOW)[number];
 }
 
+export const TALK_LEVELS = ["silent", "little", "normal", "chatty"] as const;
+export type TalkLevel = (typeof TALK_LEVELS)[number];
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -177,6 +180,8 @@ export interface Settings {
   saysBack: boolean;
   saysWaits: boolean;
   saysRain: boolean;
+  /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
+  talkLevel: TalkLevel;
   /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
   islandHidden: string[];
   /** The card that is open under the sessions, or "" (the island keeps it). */
@@ -380,6 +385,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saysBack: true,
   saysWaits: true,
   saysRain: true,
+  talkLevel: "normal",
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",

@@ -213,6 +213,7 @@ pub fn tick(app: &AppHandle) {
         settle(app);
     }
     crate::nudge::tick(app);
+    crate::chat::tick(app);
 }
 
 /// Changes what only Rust keeps: in memory, on disk, in every window.

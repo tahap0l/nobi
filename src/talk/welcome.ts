@@ -15,6 +15,7 @@ import { timerLine } from "../ui/cards/timers";
 import { units, weatherSentence } from "../ui/cards/weather-parts";
 import { h, icon, refocus } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
+import { lineOf } from "./chat";
 import { ICONS } from "./icons";
 import * as song from "./song";
 
@@ -124,7 +125,8 @@ export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
     const all = [weatherTile(does), dayTile(does, asks), ...(running.length ? running.slice(0, 2).map((t) => timerTile(t, does)) : [timerTile(undefined, does)]), song.songTile(does)];
     refocus(tiles, all.filter((el): el is HTMLElement => !!el));
   };
-  into.replaceChildren(h("div", { class: "hello", text: hello(new Date().getHours()) }), tiles);
+  // In its own words, where the language has some.
+  into.replaceChildren(h("div", { class: "hello", text: lineOf("welcome") || hello(new Date().getHours()) }), tiles);
   redraw = draw;
   draw();
   if (State.settings.islandMedia) void song.ask();

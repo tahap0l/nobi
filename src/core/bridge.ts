@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
 import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
-import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
+import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
@@ -523,7 +523,7 @@ export interface Known {
 }
 
 /** What the mascot says by itself, and why (nudge.rs `Reason`). */
-export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain";
+export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello";
 
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {
@@ -918,6 +918,13 @@ export const Bridge = {
   nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
   /** "Not this again", or yes and no to the mornings. */
   nudgeSet: (reason: Nudge, on: boolean) => call<void>("nudge_set", { reason, on }),
+  /** Two or three words beside the mascot, without a bubble: it was touched, or something is so for once (chat.rs). */
+  chatThought: (what: string) => call<void>("chat_thought", { what }),
+  /** The bubble asks what goes on; the island's page hears "chat-facts-wanted" and answers with `chatFacts`. */
+  chatFactsWanted: () => call<void>("chat_facts_wanted"),
+  chatFacts: (facts: string) => call<void>("chat_facts", { facts }),
+  /** How much the mascot says of its own accord. */
+  chatLevel: (level: TalkLevel) => call<void>("chat_level", { level }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to

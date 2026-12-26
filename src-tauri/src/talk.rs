@@ -107,6 +107,8 @@ static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
 /// How often its window has been made: whoever waits for one doesn't take the next for it.
 static MADE: AtomicU64 = AtomicU64::new(0);
 static OPEN: AtomicBool = AtomicBool::new(false);
+/// What is open is only a word beside the mascot (`chat.rs`): a click on that opens the bubble, and doesn't close it.
+static THOUGHT: AtomicBool = AtomicBool::new(false);
 /// It hangs from the island though there is a mascot (`Wish::by_island`).
 static BY_ISLAND: AtomicBool = AtomicBool::new(false);
 
@@ -601,7 +603,7 @@ pub fn say(app: &AppHandle, how: &str, about: &str) {
 
 /// A click on the mascot, or the shortcut: open, or done with it.
 pub fn toggle(app: &AppHandle) {
-    if is_open() {
+    if is_open() && !THOUGHT.load(Ordering::SeqCst) {
         close(app);
     } else {
         open(app, Wish { how: "ask".into(), ..Wish::default() });
@@ -640,6 +642,7 @@ fn show(app: &AppHandle, wish: &Wish) {
     crate::revive::wanted(app, LABEL);
     crate::stroll::end();
     let was_open = OPEN.swap(true, Ordering::SeqCst);
+    THOUGHT.store(wish.how == "thought", Ordering::SeqCst);
     look_after(app, OPENED.fetch_add(1, Ordering::SeqCst) + 1, wish);
     let side = side(&anchor);
     let size = stands().filter(|_| was_open).map_or(SMALLEST, |(_, _, size)| size);

@@ -117,6 +117,19 @@ const tr = {
   "k.ask.events#one": "Bir etkinliğinle",
   "k.act.failed": "Bunu yapamadım.",
 
+  // Small talk (src/talk/chat.ts). What the mascot says itself stands in src/i18n/chat/.
+  "k.chat.say": "Söyle",
+  "k.chat.more": "{n} tane daha",
+  "k.chat.trick": "Numaranı yap",
+  "k.chat.note": "Not al",
+  "k.chat.who": "Birini bağla",
+  "k.chat.chatty": "Konuşkan ol",
+  "k.chat.chatty.on": "Artık daha çok konuşurum.",
+  "k.chat.knows": "Hakkımda bildiklerin",
+  "k.chat.helpline": "Yardım hattı ara",
+  "k.chat.helpline.search": "kriz yardım hattı",
+  "k.chat.with": "{name} ile konuş",
+
   // What it says by itself (src-tauri/src/nudge.rs).
   "k.nudge.morning": "Günaydın, {name}",
   "k.nudge.birthday": "İyi ki doğdun!",
@@ -359,6 +372,18 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.ask.events": "with {n} of your events",
   "k.ask.events#one": "with one of your events",
   "k.act.failed": "I couldn't do that.",
+
+  "k.chat.say": "Say it",
+  "k.chat.more": "{n} more",
+  "k.chat.trick": "Do your trick",
+  "k.chat.note": "Note it",
+  "k.chat.who": "Connect somebody",
+  "k.chat.chatty": "Be chatty",
+  "k.chat.chatty.on": "I'll talk more from now on.",
+  "k.chat.knows": "What you know about me",
+  "k.chat.helpline": "Find a helpline",
+  "k.chat.helpline.search": "crisis helpline",
+  "k.chat.with": "Talk with {name}",
 
   "k.nudge.morning": "Good morning, {name}",
   "k.nudge.birthday": "Happy birthday!",

@@ -25,7 +25,7 @@ import { headlineOf } from "../core/headline";
 import { sourcesOf, withMessage, withSources } from "../core/heard-from";
 import { treeIn, treeName, type TreeName } from "../core/launcher";
 import { backTasks } from "../core/left";
-import { LongDay } from "../core/long-day";
+import { workday } from "../core/long-day";
 import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-stop";
 import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
@@ -45,6 +45,7 @@ import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
+import { turnOver } from "./chat-facts";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
 
 interface HookPayload {
@@ -682,8 +683,6 @@ export function injectHook(island: Island, payload: HookPayload) {
   State.notify();
 }
 
-/** Agents at work today, for the mascot that gets tired of it. */
-const day = new LongDay();
 /** The yawn waits until the joy about a finished turn is over. */
 const AFTER_JOY_MS = 7_500;
 
@@ -692,8 +691,8 @@ function handle(island: Island, p: HookPayload) {
   // Its session has gone with its card.
   if (p.nobi_practice && event !== "PermissionRequest") return;
   applyQuiet(p);
-  if (event === "PreToolUse" || event === "UserPromptSubmit") day.works(Date.now());
-  if (event === "Stop" && day.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
+  if (event === "PreToolUse" || event === "UserPromptSubmit") workday.works(Date.now());
+  if (event === "Stop" && workday.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
 
   // A Monday's recap waits for the first moment of work (island.ts showRecap).
   if (event === "SessionStart" || event === "UserPromptSubmit") island.showNews() || void island.showRecap(false);
@@ -1108,6 +1107,7 @@ function beginTurn(s: Session, late = false) {
 /** The turn is over and came to something: said once, and kept until it has been looked at. */
 function finish(island: Island, s: Session) {
   First.note("turned");
+  turnOver(Date.now() - s.turn.at);
   turnIsOver(s);
   s.fresh = !onItsPage(s);
   State.setState(s, "finished");

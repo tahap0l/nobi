@@ -301,6 +301,9 @@ pub struct Settings {
     pub says_back: bool,
     pub says_waits: bool,
     pub says_rain: bool,
+    /// How much the mascot says of its own accord (`chat::LEVELS`): "silent", "little", "normal" or "chatty". It
+    /// answers whatever stands here.
+    pub talk_level: String,
     /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
     /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
@@ -501,6 +504,7 @@ impl Default for Settings {
             says_back: true,
             says_waits: true,
             says_rain: true,
+            talk_level: "normal".into(),
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),
@@ -652,6 +656,9 @@ impl Settings {
         }
         if !crate::nudge::MORNING.contains(&self.says_morning.as_str()) {
             self.says_morning = "ask".into();
+        }
+        if !crate::chat::LEVELS.contains(&self.talk_level.as_str()) {
+            self.talk_level = "normal".into();
         }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
         self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };
@@ -1066,6 +1073,10 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
     }
     if !file.contains_key("saysBack") {
         (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
+    }
+    // Who has switched off whatever it says by itself doesn't want it to begin with something else.
+    if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits {
+        settings.talk_level = "little".into();
     }
     if file.contains_key("promptProvider") {
         one_who_answers(&mut settings, file);
@@ -2031,6 +2042,7 @@ mod tests {
         file["projectNotes"] = true.into();
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
+        file["talkLevel"] = "normal".into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

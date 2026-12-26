@@ -14,12 +14,17 @@ function projectOf(s: Session): string {
   return (treeAt(at)?.home ?? at).split(/[\\/]/).filter(Boolean).pop() ?? "Nobi";
 }
 
-export function phoneLine(s: Session): string {
+/** "Verified · 14 passed · 3 files": how sure anybody can be of it, and what there is of it. "" where nobody has looked. */
+export function outcomeOf(s: Session): string {
   const r = s.result;
   const own = r && ownOf(r);
   const files = r?.turned ? r.turned.files.length + r.turned.more : 0;
-  const said = [r ? t(`res.v.${verdictOf(r)}`) : "", own?.counts ? countsText(own.counts) : "", files ? t("turn.files", { n: files }) : ""];
-  return `${s.failure || (r && verdictOf(r) === "failed") ? "✗" : "✓"} ${projectOf(s)}: ${said.filter(Boolean).join(" · ")}`;
+  return [r ? t(`res.v.${verdictOf(r)}`) : "", own?.counts ? countsText(own.counts) : "", files ? t("turn.files", { n: files }) : ""].filter(Boolean).join(" · ");
+}
+
+export function phoneLine(s: Session): string {
+  const r = s.result;
+  return `${s.failure || (r && verdictOf(r) === "failed") ? "✗" : "✓"} ${projectOf(s)}: ${outcomeOf(s)}`;
 }
 
 export function tellPhone(s: Session): void {

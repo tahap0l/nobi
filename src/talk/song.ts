@@ -58,6 +58,9 @@ async function press(track: IslandMedia, action: PlayerDeed): Promise<MediaTold 
 }
 const toggles = (track: IslandMedia) => press(track, track.playing ? "pause" : "play");
 
+/** The one that is meant, as it was known last. */
+export const playing = (): IslandMedia | null => now;
+
 /** `redraw`: the tile has to come, to go or to change. */
 export function listen(redraw: () => void): void {
   tileChanged = redraw;

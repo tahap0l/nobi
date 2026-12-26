@@ -9,11 +9,12 @@ import { Focus } from "../core/focus";
 import { Me } from "../core/me";
 import type { FactRow, Facts } from "../core/nudge";
 import { Weather } from "../core/readings";
-import { State } from "../core/state";
+import { State, type Session } from "../core/state";
 import { capital } from "../core/when-said";
 import { t } from "../i18n/island";
 import { colorOf } from "../ui/cards/day-event";
 import { weatherSentence } from "../ui/cards/weather-parts";
+import { outcomeOf } from "./phone-line";
 
 /** So many lines are read in passing. */
 const MOST = 3;
@@ -47,11 +48,13 @@ function day(now: Date): Facts | null {
 function ended(since: number): Facts | null {
   const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error"))
     .sort((a, b) => Number(b.state === "error") - Number(a.state === "error") || b.stateSince - a.stateSince);
-  return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: t(`state.${s.state}`), bar: `--cal: ${s.accent}` }))) : null;
+  // What came of it, where that was looked at; a turn that broke off is no result.
+  const how = (s: Session) => (s.state === "finished" && outcomeOf(s)) || t(`state.${s.state}`);
+  return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: how(s), bar: `--cal: ${s.accent}` }))) : null;
 }
 
 /** Who has been waiting for the user since when, the longest first. `chain`: its processes, where it asks in its own window. */
-function waiting(): { session: string; since: number; chain: number[] }[] {
+export function waiting(): { session: string; since: number; chain: number[] }[] {
   return [
     ...State.approvals.map((a) => ({ session: State.session(a.sessionId)?.name ?? "", since: a.receivedAt, chain: [] })),
     ...State.sessions.filter((s) => s.state === "question" || s.state === "elsewhere").map((s) => ({ session: s.name, since: s.stateSince, chain: s.parents })),
@@ -86,12 +89,17 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
     case "morning": return day(now) ?? ended(since);
     case "back": return ended(since);
     case "waits": return whoWaits(now.getTime());
+    // Rust never asks for that: a morning with nothing in it becomes one (`hearNudges`).
+    case "hello": return null;
     case "rain": {
       const says = weather();
       return says ? facts([], { weather: says }) : null;
     }
   }
 }
+
+/** Gone for so long, somebody is welcomed back. */
+const AWAY_MS = 40 * 60_000;
 
 /** Rust has found a moment for one of them. */
 export function hearNudges(): void {
@@ -101,6 +109,11 @@ export function hearNudges(): void {
   window.setInterval(() => lookWhoWaits(), 30_000);
   void onEvent<{ reason: Nudge; since: number }>("nudge", ({ reason, since }) => {
     const said = factsFor(reason, since);
-    if (said) void Bridge.nudgeSay(reason, JSON.stringify(said));
+    if (said) return void Bridge.nudgeSay(reason, JSON.stringify(said));
+    // Nothing to tell is no reason to say nothing to somebody who comes in: a hello, or a word beside it (chat.rs has the
+    // last word on both). Whoever focuses hears neither.
+    if (State.paused || Focus.hushes) return;
+    if (reason === "morning") void Bridge.nudgeSay("hello", JSON.stringify(facts([])));
+    else if (reason === "back" && Date.now() - since >= AWAY_MS) void Bridge.chatThought("back");
   });
 }

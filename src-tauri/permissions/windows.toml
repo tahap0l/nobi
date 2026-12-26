@@ -30,6 +30,8 @@ commands.allow = [
   "hat_done",
   "nudge_say",
   "nudge_waits",
+  "chat_facts",
+  "chat_thought",
   "me_read",
   "buddy_menu",
   "quiet_state",
@@ -313,6 +315,7 @@ commands.allow = [
   "buddy_cursor",
   "talk_toggle",
   "talk_soon",
+  "chat_thought",
   "talk_close",
   "me_read",
 ]
@@ -408,6 +411,9 @@ commands.allow = [
   "me_tell",
   "nudge_heard",
   "nudge_set",
+  # Small talk: what goes on, asked of the island, and how much of it there is to be.
+  "chat_facts_wanted",
+  "chat_level",
 ]
 
 [[permission]]
