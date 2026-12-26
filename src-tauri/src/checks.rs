@@ -217,6 +217,12 @@ fn checks_in(file: &Path, cwd: &Path) -> Checks {
     Checks { checks, offers }
 }
 
+/// Whether `command` is one of the checks the user has picked for the project `cwd` is in, as they wrote it.
+pub fn is_own(cwd: &Path, command: &str) -> bool {
+    let command = command.trim();
+    checks_in(&file(), cwd).checks.iter().any(|check| check.line == command && !check.moved)
+}
+
 /// Picks a check. The error is a word the page has a sentence for.
 fn add(file: &Path, cwd: &Path, line: &str) -> Result<Checks, String> {
     let line = line.trim();

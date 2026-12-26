@@ -5,6 +5,7 @@
 import { Bridge, IslandBridge, type Anchor } from "../core/bridge";
 import { newProof, noteCall, type Counts, type Given, type Ran, type TurnResult } from "../core/result";
 import { State, type Session } from "../core/state";
+import { boundsCrossed } from "./bounds";
 
 /** Between two looks at a page that is open; where a look takes long, so many times that. */
 const LOOK_MS = 8_000;
@@ -58,7 +59,7 @@ export function callOver(s: Session, { tool, input, failed, counts, changed }: O
 export function turnEnds(s: Session): void {
   const result: TurnResult = {
     goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: s.prompt ? Math.max(0, Date.now() - s.turn.at) : null,
-    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), brought: false, clashes: null, wary: s.traps.length > 0,
+    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), brought: false, clashes: null, wary: s.traps.length > 0, outside: [],
   };
   s.result = result;
   void IslandBridge.turnEnds(s.id).then((turned) => {
@@ -69,6 +70,7 @@ export function turnEnds(s: Session): void {
       s.lastTurn = { ...s.lastTurn, files: turned.files.length + turned.more, added: sum("added"), removed: sum("removed") };
     }
     result.turned = turned ?? { root: "", files: [], more: 0, print: null, why: "failed", shared: false, large: 0, missed: 0 };
+    void boundsCrossed(s, result);
     State.notify();
   });
 }

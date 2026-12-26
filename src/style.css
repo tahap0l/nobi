@@ -2807,6 +2807,14 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-row > svg { flex: none; width: 24px; height: 32px; margin-left: 4px; padding: 0 5px; color: var(--muted); }
 .asst-choices { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
 .notes-sheet { margin: 4px 0 2px 24px; }
+.bounds-sheet { display: grid; gap: 6px; margin: 4px 0 4px 24px; }
+.bounds-sheet label { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 10px; color: var(--muted); font-size: var(--t-small); }
+.bounds-line { width: 100%; height: 28px; padding: 0 9px; border: 1px solid transparent; border-radius: var(--r-control); background: var(--sunk); color: var(--text); font: inherit; }
+.bounds-line:focus { border-color: var(--blue); outline: none; }
+.asst-choices.bounds-asks { margin-left: -10px; padding-top: 2px; }
+/* Side by side while folded; the one that is open has a line to itself. */
+.asst-pair { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.asst-pair > .notes:has([aria-expanded="true"]) { flex: 1 0 100%; }
 .notes-page { display: block; width: 100%; min-height: 84px; max-height: 170px; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-control); background: var(--sunk); color: var(--text); font-family: inherit; font-size: var(--t-small); line-height: 1.5; resize: vertical; }
 .notes-page:focus { border-color: var(--blue); outline: none; }
 .notes-foot { display: flex; align-items: center; min-height: 26px; }

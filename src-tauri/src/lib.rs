@@ -17,6 +17,7 @@ mod assistant;
 mod audit;
 mod awake;
 mod beside;
+mod bounds;
 mod brake;
 mod buddy;
 mod busy;
@@ -2557,6 +2558,8 @@ pub fn run() {
             snap::turn_restore,
             snap::turn_forget,
             snap::tree_bring,
+            bounds::bounds_of,
+            bounds::bounds_crossed,
             misread::misread_add,
             misread::misread_count,
             misread::misread_export,
@@ -2930,7 +2933,7 @@ mod tests {
             "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
-            "project_notes" | "project_notes_set" | "project_notes_export" => ISLAND,
+            "project_notes" | "project_notes_set" | "project_notes_export" | "bounds_of" | "bounds_crossed" => ISLAND,
             "misread_add" => TALK,
             "project_notes_count" | "project_notes_forget" | "misread_count" | "misread_export" | "misread_forget" => {
                 SETTINGS

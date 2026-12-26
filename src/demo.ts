@@ -423,7 +423,7 @@ function resultOf(verdict: string, params: URLSearchParams) {
     running: verdict === "waiting" ? { id: "1", line: "npm test", at: Date.now() - 41_000 } : null,
     costFrom: 0.1, given: new Set(params.has("given") ? ["old/panel.ts"] : []), brought: false,
     clashes: params.has("clash") ? { others: [{ root: `${P.app}-fix`, branch: "fix-login", base: "a1b2c3d", files: ["src/settings/tabs.ts", "src/ui/list.ts"], both: [], changed: 4 }], more: 0, why: null } : null,
-    wary: false,
+    wary: false, outside: params.has("bounds") ? ["src/pay/card.ts", ".github/workflows/ci.yml"] : [],
   };
   // `&race`: two others have the same task, one of them still at work.
   if (params.has("race")) {

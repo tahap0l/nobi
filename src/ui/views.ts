@@ -116,7 +116,7 @@ export interface ViewActions extends LeftActions, AskedActions {
   /** A text that gives agents orders is fine, whichever session read it. */
   fine(trapId: string): void;
   /** The user has seen that the session goes in circles. */
-  seen(sessionId: string, what: "circle" | "starts"): void;
+  seen(sessionId: string, what: "circle" | "starts" | "late"): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**

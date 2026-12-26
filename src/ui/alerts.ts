@@ -9,13 +9,15 @@ import { t } from "../i18n/island";
 import { circleText } from "./circle-text";
 import { h, icon } from "./dom";
 import { revealed } from "./island-reveal";
+import { SIGNS } from "./signs";
+import { spanOf } from "./task-bounds";
 import { agentName, canStopNow, canTell } from "./tell";
 
 export interface AlertActions {
   /** The text is fine, whichever session read it. */
   fine(trapId: string): void;
   /** The user has seen that it goes in circles, or what starts by itself. */
-  seen(sessionId: string, what: "circle" | "starts"): void;
+  seen(sessionId: string, what: "circle" | "starts" | "late"): void;
 }
 
 const SHIELD = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01";
@@ -26,6 +28,7 @@ const LOOP = "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0
 export function alertLine(s: Session): string | null {
   if (s.traps.length) return `⚠ ${t(s.traps[0].kind === "hidden" ? "trap.hidden" : "trap.orders")}`;
   if (s.starts) return `⚠ ${t(s.starts.new ? "start.new" : "start.title")}`;
+  if (s.late) return `⏳ ${t("bd.late", { time: spanOf(s.late) })}`;
   return s.circle && `↻ ${circleText(s.circle)}`;
 }
 
@@ -61,7 +64,7 @@ export function buildAlerts(actions: AlertActions): { el: HTMLElement; sync(s: S
     el,
     sync(s) {
       // What can be done about it changes with the session's state.
-      const next = JSON.stringify([s.id, s.traps, s.starts, s.circle, s.hears, canStopNow(s), canTell(s)]);
+      const next = JSON.stringify([s.id, s.traps, s.starts, s.circle, s.late, s.hears, canStopNow(s), canTell(s)]);
       if (next === drawn) return;
       drawn = next;
       const { traps, starts, circle } = s;
@@ -96,6 +99,7 @@ export function buildAlerts(actions: AlertActions): { el: HTMLElement; sync(s: S
               ),
             ]
           : []),
+        ...(s.late ? [box(SIGNS.late, t("bd.late", { time: spanOf(s.late) }), [], button(t("circle.seen"), t("circle.seenTitle"), () => actions.seen(s.id, "late")))] : []),
         ...(circle
           ? [
               box(

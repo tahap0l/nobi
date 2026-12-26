@@ -38,11 +38,13 @@ import {
 import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
+import { spanOf } from "../ui/task-bounds";
 import { LEVEL_LABEL } from "../ui/labels";
 import { limitLine, limitText, resetNote } from "../ui/limit-text";
 import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
+import { boundsBegin, whenLate } from "./bounds";
 import { callOver, turnBegins, turnEnds, turnGone } from "./results";
 
 interface HookPayload {
@@ -603,6 +605,7 @@ export function registerHookHandlers(island: Island) {
     onSelfStarts(island, m);
     State.notify();
   });
+  tellsWhenLate(island);
   void onEvent<Pulse>("session-pulse", (m) => {
     onPulse(island, m);
     State.notify();
@@ -1088,6 +1091,7 @@ function beginTurn(s: Session, late = false) {
   startOver(s);
   s.turn = startTurn(s, Date.now());
   turnBegins(s, late);
+  boundsBegin(s);
   s.lastTurn = null;
   s.answer = null;
   s.failure = null;
@@ -1510,6 +1514,7 @@ export function onSelfStarts(island: Island, m: SelfStarting) {
 function startOver(s: Session) {
   s.rounds.clear();
   s.circle = null;
+  s.late = null;
 }
 
 /** A call is over: what it says of the turn, and whether its agent goes around in circles. */
@@ -1558,6 +1563,15 @@ function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<H
   State.step(s, `⚠ ${text} · ${where}`, "high");
   trouble(island, s, t("fl.trap", { name: s.name }), `${text} · ${where}`);
   island.react("surprised");
+}
+
+/** Tells when a task takes longer than it was given. */
+export function tellsWhenLate(island: Island): void {
+  whenLate((s, minutes) => {
+    const text = t("bd.late", { time: spanOf(minutes) });
+    State.step(s, `⏳ ${text}`);
+    trouble(island, s, t("fl.late", { name: s.name, time: spanOf(minutes) }), text);
+  });
 }
 
 /** News that wants a look, though nobody has to decide anything. */

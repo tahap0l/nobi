@@ -129,7 +129,9 @@ pub fn word(req: &rules::Request, eval: &Evaluation, serious: bool, settings: &S
         // Claude Code asks for. Here it would meet every file Claude reads.
         Outcome::Deny if eval.by_pattern || !looks => return Word::Deny,
         Outcome::Deny | Outcome::Allow => return Word::Go,
-        Outcome::Ask if eval.always_ask && eval.by_pattern => return Word::Ask(reason(a)),
+        Outcome::Ask if eval.always_ask && eval.by_pattern => {
+            return Word::Ask(eval.bound.as_ref().map_or_else(|| reason(a), |why| format!("Nobi: {why}")));
+        }
         Outcome::Ask => {}
     }
     if serious && threshold(settings, mode).is_some_and(|least| a.level >= least) {

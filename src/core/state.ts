@@ -217,6 +217,10 @@ export interface Session {
   inView: boolean;
   /** It goes around in circles, until it finds a way out or the user has seen it. */
   circle: Circle | null;
+  /** What its task was given to keep to (island/bounds.ts); null: nothing, or nobody has looked. */
+  bounds: import("./bounds").Bounds | null;
+  /** It has taken longer than these minutes it was given; null: it hasn't, or the user has seen it. */
+  late: number | null;
   /** It clicks and types on the user's computer or in their browser this turn (hands.ts). */
   hands: Hands | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
@@ -699,6 +703,8 @@ class AppState {
         starts: null,
         inView: false,
         circle: null,
+        bounds: null,
+        late: null,
         hands: null,
         rounds: new Map(),
       };

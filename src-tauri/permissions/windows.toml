@@ -140,6 +140,8 @@ commands.allow = [
   "turn_forget",
   "tree_clashes",
   "tree_bring",
+  "bounds_of",
+  "bounds_crossed",
   "project_notes",
   "project_notes_set",
   "project_notes_export",

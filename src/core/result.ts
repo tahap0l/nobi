@@ -154,6 +154,8 @@ export interface TurnResult {
   clashes: Clashes | null;
   /** The session has read orders meant for its agent. */
   wary: boolean;
+  /** Files outside the bounds its task was given. */
+  outside: string[];
 }
 
 /** The seven things that can be said of a turn. */

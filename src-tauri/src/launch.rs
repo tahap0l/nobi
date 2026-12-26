@@ -484,6 +484,9 @@ pub struct Wish {
     tree: bool,
     #[serde(default)]
     along: Along,
+    /// What the task is to keep to.
+    #[serde(default)]
+    bounds: crate::bounds::Bounds,
 }
 
 /// A line that is ready to run, the name of the agent's own work tree, and that itself where Nobi has made it.
@@ -561,9 +564,12 @@ fn prepare(wish: &Wish, files: &[files::Given]) -> Result<Ready, Failure> {
 /// Says in which terminal it runs, and the name of its work tree.
 fn launch(wish: &Wish, files: &[files::Given]) -> Result<(String, Option<String>), Failure> {
     let Ready { line, tree, made } = prepare(wish, files)?;
+    // Before it runs: its first word may come at once.
+    crate::bounds::begins(&line.folder, wish.bounds.clone());
     match start(&line) {
         Ok(terminal) => Ok((terminal, tree)),
         Err(failure) => {
+            crate::bounds::never_began(&line.folder);
             // Nobody will work in it.
             if let Some(made) = &made {
                 worktrees::unmake(made);
@@ -901,6 +907,7 @@ mod tests {
             agent: agent.into(),
             tree: true,
             along: Along::default(),
+            bounds: crate::bounds::Bounds::default(),
         };
         let own = |path: &str| repo.at(path).to_string_lossy().into_owned();
         let words = |line: &Line| arguments(line, false).unwrap();

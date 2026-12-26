@@ -14,6 +14,7 @@ import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import { buildProjectNotes } from "./project-notes";
+import { buildTaskBounds } from "./task-bounds";
 import { buildWorktree } from "./worktree";
 
 export interface LaunchHost {
@@ -171,7 +172,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
     paint();
   });
   const notes = buildProjectNotes(() => host.changed(), () => host.focus(), (text, kind) => host.say(text, kind));
-  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, agentRow, folderRow, placeRow, notes.el, treeLine.el);
+  const bounds = buildTaskBounds(() => host.changed(), () => host.focus());
+  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, agentRow, folderRow, placeRow, h("div", { class: "asst-pair" }, notes.el, bounds.el), treeLine.el);
   const settled = () => {
     if (given) treeLine.show(null);
     given = false;
@@ -410,6 +412,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     paintPlace();
     if (nobody) placeRow.hidden = true;
     notes.show(nobody ? null : folder);
+    bounds.show(!nobody && !!folder);
     host.changed();
   }
 
@@ -494,7 +497,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     // One after the other: each opens a terminal, and git makes one worktree at a time.
     for (const one of its) {
       try {
-        const began = await IslandBridge.launchSession({ folder: in_, prompt: text, agent: one.id, tree: true, along });
+        const began = await IslandBridge.launchSession({ folder: in_, prompt: text, agent: one.id, tree: true, along, bounds: bounds.now() });
         if (began?.tree) runs.push({ agent: one.id, name: one.name, tree: began.tree });
       } catch (err) {
         why = `${one.name}: ${(err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim() || t("as.failed")}`;
@@ -508,6 +511,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       [where, changesToo, settingsToo, several] = [null, false, false, null];
       First.note("next");
       notes.sent();
+      bounds.sent();
       void askPlace(in_);
       paint();
     }
@@ -518,10 +522,10 @@ export function buildLauncher(host: LaunchHost): Launcher {
     return { ok: runs.length > 0 && !why, stays: !!why };
   }
 
-  /** The message, with what is to be remembered of the project behind it where the user wants it to go along. */
+  /** The message, with the task's bounds, and what is to be remembered of the project where the user wants it to go along. */
   const withNotes = (text: string) => {
     const page = notes.along();
-    return page ? `${text}\n\n${t("pn.head")}\n${page}` : text;
+    return [text, bounds.words(), page && `${t("pn.head")}\n${page}`].filter(Boolean).join("\n\n");
   };
 
   async function start(text: string): Promise<{ ok: boolean | null; stays: boolean }> {
@@ -547,12 +551,13 @@ export function buildLauncher(host: LaunchHost): Launcher {
       const to = now(at);
       const tree = to === "new";
       const along = { settings: tree && (settingsToo || comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined)), changes: tree && changesToo };
-      const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: withNotes(text), agent: its.id, tree, along });
+      const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: withNotes(text), agent: its.id, tree, along, bounds: bounds.now() });
       folders = rememberFolder(folders, in_);
       store(KEYS.folders, JSON.stringify(folders));
       store(KEYS.agent, its.id);
       settled();
       notes.sent();
+      bounds.sent();
       // Whoever has just come knows how it goes on now.
       First.note("next");
       [where, changesToo, settingsToo] = [null, false, false];

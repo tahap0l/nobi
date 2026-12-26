@@ -308,6 +308,10 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
       const same = other.both.filter((file) => SCHEMA_FILE.test(file));
       if (same.length) note(FORK, t("res.bothSchema", { tree: other.branch || lastPart(other.root.replaceAll("\\", "/")) }), lastPart(same[0]), same.join("\n"));
     }
+    if (r.outside.length) {
+      const [first, ...more] = r.outside.map(lastPart);
+      note(MARKS.failed, t("res.outside"), more.length ? `${first} +${more.length}` : first, r.outside.join("\n"));
+    }
     const { turned } = r;
     if (turned!.shared) note(FORK, t("res.shared"));
     if (r.proof.start === "late" && turned!.print) note(MARKS.stale, t("res.late"));
