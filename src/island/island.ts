@@ -255,6 +255,8 @@ export class Island {
   private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
+  /** Its menu, or its mascot's, is on the screen. */
+  private menuOpen = false;
   /** Whether the settings window has been asked for ahead: whoever opens the island may go on to it. */
   private settingsSoon = false;
   private onMascot = false;
@@ -976,7 +978,7 @@ export class Island {
       waits: this.isNeeded,
       sent: this.sentAway,
       called:
-        this.wasInIsland || this.hand.holds || Shelf.near || !!State.talk || !!flash?.word ||
+        this.wasInIsland || this.menuOpen || this.hand.holds || Shelf.near || !!State.talk || !!flash?.word ||
         performance.now() - this.leftAt < LINGERS_MS,
       news: !!flash,
       busy: this.goesOn,
@@ -996,6 +998,19 @@ export class Island {
       if (State.mode === "expanded") this.fsm.forcePetit();
       this.syncRest();
     }
+  }
+
+  /** Rust: the island stays where it is for as long as its menu hangs from it, wherever in that the mouse is. */
+  menu(open: boolean) {
+    this.menuOpen = open;
+    if (!open) this.isLeft();
+    this.syncRest();
+  }
+
+  /** Nobody is at it any more: a moment later it may go. */
+  private isLeft() {
+    this.leftAt = performance.now();
+    window.setTimeout(() => this.syncRest(), LINGERS_MS + 20);
   }
 
   /** Rust: what lies below it now is something else, or somebody else is in front. */
@@ -2559,10 +2574,7 @@ export class Island {
     }
     if (inIsland !== this.wasInIsland) {
       this.wasInIsland = inIsland;
-      if (!inIsland) {
-        this.leftAt = performance.now();
-        window.setTimeout(() => this.syncRest(), LINGERS_MS + 20);
-      }
+      if (!inIsland) this.isLeft();
       this.syncRest();
     }
     // Awake, the mascot follows the cursor. Asleep its eyes are shut, so a cursor

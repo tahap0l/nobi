@@ -13,6 +13,8 @@ use objc2_app_kit::{
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize, NSString, NSURL};
 use tauri::WebviewWindow;
 
+use crate::let_go::{self, Button};
+
 /// How large an icon under the mouse is, in points.
 const ICON: f64 = 48.0;
 
@@ -60,12 +62,10 @@ pub fn begin(win: &WebviewWindow, paths: &[PathBuf], over: impl FnOnce(bool) + '
         return;
     }
     let at = window.mouseLocationOutsideOfEventStream();
-    let event = |what| {
-        NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
-        what, at, NSEventModifierFlags::empty(), 0.0, window.windowNumber(), None, 0, 1, 1.0,
-    )
-    };
-    let (Some(view), Some(drags)) = (window.contentView(), event(NSEventType::LeftMouseDragged)) else { return };
+    let drags = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::LeftMouseDragged, at, NSEventModifierFlags::empty(), 0.0, window.windowNumber(), None, 0, 1, 1.0,
+    );
+    let (Some(view), Some(drags)) = (window.contentView(), drags) else { return };
     let place = NSRect::new(NSPoint::new(at.x - ICON / 2.0, at.y - ICON / 2.0), NSSize::new(ICON, ICON));
     let item = |path: &PathBuf| {
         let path = NSString::from_str(&path.to_string_lossy());
@@ -77,6 +77,11 @@ pub fn begin(win: &WebviewWindow, paths: &[PathBuf], over: impl FnOnce(bool) + '
         item
     };
     let items: Vec<_> = paths.iter().map(item).collect();
+    let page = win.clone();
+    let over = move |taken| {
+        let_go::tell(&page, Button::Left);
+        over(taken);
+    };
     let giver = Giver::alloc(mtm).set_ivars(Cell::new(Some(Box::new(over) as Over)));
     // SAFETY: NSObject's own `init`.
     let giver: Retained<Giver> = unsafe { msg_send![super(giver), init] };
@@ -87,9 +92,5 @@ pub fn begin(win: &WebviewWindow, paths: &[PathBuf], over: impl FnOnce(bool) + '
     );
     session.setDraggingFormation(NSDraggingFormation::Pile);
     GIVER.set(Some(giver));
-    // The page saw the button go down, and the mouse is the drag's from now on: unless it hears that it was let
-    // go it takes the next click for the end of this one.
-    if let (Some(page), Some(up)) = (view.hitTest(at), event(NSEventType::LeftMouseUp)) {
-        page.mouseUp(&up);
-    }
+    let_go::tell(win, Button::Left);
 }

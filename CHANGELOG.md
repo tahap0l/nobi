@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.6.7] - 2026-12-26
+
+4.6.6 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.
+
+### Fixed
+
+- **Ubuntu and macOS: the first click on the island after its menu does what a click does.** It was lost, and only the
+  second one opened the island. On macOS the same is true after a file was dragged off the shelf.
+- **The folded island stays for as long as its menu is open.** Called back from the edge, it was gone again after three
+  seconds and left the menu hanging there.
+
 ## [4.6.6] - 2026-12-26
 
 4.6.5 was tried from end to end on Windows, Ubuntu and macOS. This is what came to light there, mended.
@@ -650,7 +661,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.6...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.7...HEAD
+[4.6.7]: https://github.com/tahap0l/nobi/compare/v4.6.6...v4.6.7
 [4.6.6]: https://github.com/tahap0l/nobi/compare/v4.6.5...v4.6.6
 [4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5
 [4.6.4]: https://github.com/tahap0l/nobi/compare/86721e272ffd...v4.6.4

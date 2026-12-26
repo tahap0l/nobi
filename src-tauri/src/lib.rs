@@ -52,6 +52,8 @@ mod later;
 mod launch;
 mod ledge;
 mod leftover;
+#[cfg(not(windows))]
+mod let_go;
 mod live;
 mod log;
 mod look;

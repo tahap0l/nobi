@@ -4,18 +4,19 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use gtk::gdk::{self, DragAction, EventType, ModifierType};
-use gtk::glib::translate::{ToGlibPtr, ToGlibPtrMut};
+use gtk::gdk::{DragAction, ModifierType};
 use gtk::glib::{self, Propagation, SignalHandlerId};
 use gtk::prelude::*;
 use gtk::{gio, TargetList, Widget};
 use tauri::WebviewWindow;
 
+use crate::let_go::{self, Button};
+
 /// Returns at once: the drag goes on by itself. Without one, `over` is never called and is let go.
 pub fn begin(win: &WebviewWindow, paths: &[PathBuf], over: impl FnOnce(bool) + 'static) {
     let Ok(window) = win.gtk_window() else { return };
     // Let go again already: a drag that begins now would hang on the mouse until the next click.
-    if !mouse(window.upcast_ref()).is_some_and(|at| at.held) {
+    if is_held(window.upcast_ref()) != Some(true) {
         return;
     }
     let uris: Vec<_> = paths.iter().filter_map(|path| glib::filename_to_uri(path, None).ok()).collect();
@@ -45,40 +46,11 @@ pub fn begin(win: &WebviewWindow, paths: &[PathBuf], over: impl FnOnce(bool) + '
         }
     });
     listens.borrow_mut().extend([gives, fails, ends]);
-    let _ = win.with_webview(|page| let_go(page.inner().upcast_ref()));
+    let_go::tell(win, Button::Left);
 }
 
-struct Mouse {
-    device: gdk::Device,
-    over: gdk::Window,
-    /// Within that window.
-    at: (f64, f64),
-    held: bool,
-}
-
-fn mouse(over: &Widget) -> Option<Mouse> {
-    let device = over.display().default_seat()?.pointer()?;
-    let over = over.window()?;
-    let (_, x, y, state) = over.device_position_double(&device);
-    Some(Mouse { device, over, at: (x, y), held: state.contains(ModifierType::BUTTON1_MASK) })
-}
-
-/// The page saw the button go down, and the mouse is the drag's from now on. Unless it hears that it was let go it
-/// goes on with that press: it selects text along the way, and takes the next click for the end of this one.
-fn let_go(page: &Widget) {
-    let Some(mouse) = mouse(page) else { return };
-    let mut up = gdk::Event::new(EventType::ButtonRelease);
-    up.set_device(Some(&mouse.device));
-    let (left, top) = (mouse.over.origin().1, mouse.over.origin().2);
-    // SAFETY: made as a release just now, so it is one of a button, all its own. The window is counted once more,
-    // which GDK takes off again with the event.
-    unsafe {
-        let up: *mut gdk::ffi::GdkEvent = up.to_glib_none_mut().0;
-        let up = &mut *up.cast::<gdk::ffi::GdkEventButton>();
-        up.window = mouse.over.to_glib_full();
-        (up.x, up.y) = mouse.at;
-        (up.x_root, up.y_root) = (up.x + f64::from(left), up.y + f64::from(top));
-        (up.button, up.state) = (1, gdk::ffi::GDK_BUTTON1_MASK);
-    }
-    page.event(&up);
+/// Its first button is down.
+fn is_held(over: &Widget) -> Option<bool> {
+    let mouse = over.display().default_seat()?.pointer()?;
+    Some(over.window()?.device_position(&mouse).3.contains(ModifierType::BUTTON1_MASK))
 }
