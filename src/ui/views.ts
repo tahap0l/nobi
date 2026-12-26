@@ -130,6 +130,8 @@ export interface ViewActions extends LeftActions, AskedActions {
   openAssistant(): void;
   /** The assistant, set to start an agent: in the project of `folder` and as `agent` when they are given. */
   newSession(folder?: string, agent?: string): void;
+  /** Another agent is to go on with what this session was at: what it is told stands in the assistant's box first. */
+  handOver(sessionId: string): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
@@ -855,7 +857,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const nowSlot = h("div", { class: "detail-now", hidden: true });
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const gaugeSlot = h("div", { class: "detail-gauges" });
-  const result = buildResultCard(duration);
+  const result = buildResultCard(duration, (s) => actions.handOver(s.id), (id) => actions.showSession(id));
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });

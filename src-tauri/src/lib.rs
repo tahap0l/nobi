@@ -2554,6 +2554,7 @@ pub fn run() {
             snap::turn_now,
             snap::turn_restore,
             snap::turn_forget,
+            snap::tree_bring,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2918,8 +2919,11 @@ mod tests {
             "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
-            "turn_begins" | "turn_ends" | "turn_now" | "turn_restore" | "turn_forget" | "tree_clashes"
-            | "checks_of" | "check_add" | "check_remove" | "checks_wait" | "check_run" | "check_stop" => ISLAND,
+            // What another agent is told goes through it as well.
+            "given_masked" => ISLAND_AND_TALK,
+            "turn_begins" | "turn_ends" | "turn_now" | "turn_restore" | "turn_forget" | "tree_bring"
+            | "tree_clashes" | "checks_of" | "check_add" | "check_remove" | "checks_wait" | "check_run"
+            | "check_stop" => ISLAND,
             "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"
@@ -3027,8 +3031,8 @@ mod tests {
             "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
             | "open_site" | "open_search" => TALK,
             // What the user gives the mascot, and what money is worth.
-            "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
-            | "given_forget" | "rates" => TALK,
+            "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_forget"
+            | "rates" => TALK,
             "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
             // The ring says that it stands, and can do nothing else.
             "ring_ready" => &["ring"],

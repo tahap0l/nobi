@@ -9,6 +9,7 @@ import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
+import { atHome } from "../core/launcher";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { sameLeft } from "../core/left";
@@ -42,6 +43,8 @@ import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
+import { startable } from "../ui/launcher";
+import { handOver } from "../ui/result-card";
 import { hearNudges } from "./nudges";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
@@ -580,6 +583,7 @@ export class Island {
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
       newSession: (folder, agent) => this.newSession(folder, agent),
+      handOver: (id) => void this.handOver(id),
       assistantMood: (m) => {
         this.moodOverride = m;
         this.dirty = true;
@@ -774,6 +778,17 @@ export class Island {
   /** The assistant, set to start an agent: in the project of `folder` and as `agent` when they are given. */
   newSession(folder?: string, agent?: string) {
     this.assistant?.startSession(folder, agent);
+    this.openAssistant();
+  }
+
+  /** Another agent goes on with a session's work, in its folder: the user reads and changes what it is told, and starts it. */
+  private async handOver(id: string) {
+    const s = State.session(id);
+    if (!s) return;
+    const text = handOver(s);
+    const held = await IslandBridge.givenMasked(text);
+    const root = s.result?.turned?.root || s.cwd;
+    this.assistant?.startSession(atHome(root), startable(s.agent)?.id, { text: (held?.text ?? text).replace(/\{\{key-\d+\}\}/g, "\u2022\u2022\u2022"), at: root });
     this.openAssistant();
   }
 

@@ -25,7 +25,7 @@ beforeEach(() => {
   asked = [];
   says = {
     turnBegins: true, turnEnds: turned(), turnNow: { same: true, files: 0, print: "A" }, turnRestore: { done: [], left: [] }, turnForget: null,
-    treeClashes: { others: [], more: 0, why: null }, checksOf: { checks: [], offers: ["npm test"] }, checkAdd: null, checkRemove: null, checksWait: null, checkRun: [], checkStop: null,
+    treeClashes: { others: [], more: 0, why: null }, treeBring: null, checksOf: { checks: [], offers: ["npm test"] }, checkAdd: null, checkRemove: null, checksWait: null, checkRun: [], checkStop: null,
   };
   for (const name of Object.keys(says)) {
     IslandBridge[name] = async (...args) => {
@@ -239,10 +239,53 @@ test("another work tree that stands against this one is named, with the files", 
   assert.deepEqual([texts(card.el, "res-note-text"), texts(card.el, "review-file")], [["Clashes with fix-login"], ["a.ts +1"]]);
 });
 
+test("agents with the same task stand side by side, and what one doesn't tell is left open", async () => {
+  const { began } = await import("../src/island/races.ts");
+  const home = "/src/shop";
+  const at = (tree) => `${home}/.nobi/worktrees/${tree}`;
+  began({ at: 1, home, prompt: "add a cart", runs: [{ agent: "claude", name: "Claude Code", tree: "a" }, { agent: "codex", name: "Codex", tree: "b" }, { agent: "gemini", name: "Gemini CLI", tree: "c" }] });
+  const one = State.touch("one", at("a"), "shop");
+  const two = State.touch("two", at("b"), "shop");
+  two.agent = "Codex";
+  says.turnEnds = turned({ root: at("a"), files: [file("package.json", { diff: '@@\n+    "left-pad": "^1.0.0",' }), file("src/a.ts")] });
+  await begin(one);
+  callOver(one, ran("npm test", { counts: { passed: 14, failed: 0, skipped: 0 } }));
+  await end(one);
+  one.result.costFrom = 1;
+  one.usage = { model: "x", context: 1, costUsd: 1.25, at: 1 };
+  await begin(two);
+  const went = [];
+  const card = buildResultCard((ms) => `${ms > 1e6 ? "long" : "short"}`, () => {}, (id) => went.push(id));
+  card.sync(one);
+  const rows = () => card.el.byClass("race-row").map((row) => row.textContent);
+  assert.deepEqual(texts(card.el, "race-verdict"), ["Partly verified", "At work", "Not begun yet"]);
+  assert.match(rows()[0], /^Claude CodePartly verified2 files\+6\u22122Check: \u2013Its own tests: 14 passed1 package · short · \u2248 \$0\.25$/);
+  // The other one is done, and says less.
+  says.turnEnds = turned({ root: at("b") });
+  two.proof.untold = true;
+  await end(two);
+  card.sync(one);
+  assert.match(rows()[1], /^CodexThe agent says it's done1 file\+3\u22121Check: \u2013Its own tests: \u2013short$/);
+  fire(card.el.byClass("race-row")[1], "click");
+  assert.deepEqual(went, ["two"]);
+  assert.equal(rows().some((row) => /best|winner/i.test(row)), false);
+
+  // Its work comes into the project, and goes out of it again.
+  const brings = () => [...card.el.byClass("res-fold")].find((b) => /project/.test(b.textContent));
+  assert.equal(brings().textContent, "Bring into the project");
+  says.treeBring = { done: ["src/a.ts"], left: ["package.json"] };
+  fire(brings(), "click");
+  await settle();
+  card.sync(one);
+  assert.deepEqual(asked.filter(([name]) => name === "treeBring").at(-1), ["treeBring", at("a"), false]);
+  assert.match(texts(card.el, "res-refused")[0], /One file is in the project now.*package\.json/);
+  assert.equal(brings().textContent, "Take out of the project");
+});
+
 test("the click guard listens only while a check's button is there", () => {
   const s = State.touch("one", "/w", "w");
   s.over = true;
-  const card = { goal: "", agent: "", model: "", ms: 1, proof: s.proof, turned: turned(), now: null, checks: { checks: [check], offers: [] }, ran: [], running: null, costFrom: null, given: new Set(), clashes: null, wary: false };
+  const card = { goal: "", agent: "", model: "", ms: 1, proof: s.proof, turned: turned(), now: null, checks: { checks: [check], offers: [] }, ran: [], running: null, costFrom: null, given: new Set(), brought: false, clashes: null, wary: false };
   const told = () => asked.filter(([name]) => name === "checksWait").map(([, on]) => on);
   [State.mode, State.view, State.detailId] = ["expanded", "session", "one"];
   checksWait();

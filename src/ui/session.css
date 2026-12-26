@@ -471,6 +471,24 @@ button.left-port:focus-visible { outline: 2px solid var(--blue); outline-offset:
   .steps-fold > svg { transition: none; }
 }
 
+/* The same task, as other agents have done it: a line each. */
+.res-race:empty { display: none; }
+.res-race { margin-top: 10px; }
+.race-row { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 5px 8px; border: 0; border-radius: var(--r-small); background: transparent; color: var(--text); font-size: var(--t-small); line-height: 18px; text-align: left; }
+.race-row:not(:disabled):hover { background: var(--raised); }
+.race-row:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.race-row.is-own { background: rgba(var(--ink), 0.05); }
+.race-head, .race-more { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; }
+.race-head strong { color: var(--strong); font-weight: var(--w-bold); }
+.race-more { color: var(--muted); }
+.race-more > span, .race-verdict { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.race-verdict { color: var(--muted); }
+.race-verdict.is-verified, .race-proof.is-good { color: var(--green-ink); }
+.race-verdict.is-partly { color: var(--blue-ink); }
+.race-verdict.is-failed, .race-proof.is-bad { color: var(--red-ink); }
+.race-verdict.is-stale { color: var(--amber-ink); }
+.res-refused.is-fine { color: var(--green-ink); }
+
 /* What came of a turn (result-card.ts): the badge first, what it rests on under it, then the files with their way back. */
 .detail-result { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-card); background: var(--sunk); }
 .res-head { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; }
@@ -520,6 +538,8 @@ button.left-port:focus-visible { outline: 2px solid var(--blue); outline-offset:
 .change-row.is-given .change-add, .change-row.is-given .change-del { opacity: 0.45; }
 .res-all, .res-fold { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px; border: 0; border-radius: var(--r-small); background: transparent; color: var(--muted); font-size: var(--t-small); }
 .res-fold { margin-left: -6px; }
+.res-foot { display: flex; align-items: center; }
+.res-fold.res-onward { margin: 0 -6px 0 0; }
 .res-all { margin-right: -6px; }
 .res-all:hover, .res-fold:hover { color: var(--text); background: var(--raised); }
 .res-all.is-sure { background: rgba(var(--critical-rgb), 0.14); color: var(--red-ink); }

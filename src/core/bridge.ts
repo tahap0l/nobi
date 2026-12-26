@@ -1463,6 +1463,8 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** A text without what looks like a key or a password in it; null when there is none (given.rs). */
+  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
   // ── What came of a turn (snap.rs, checks.rs, clash.rs) ──
   /** The folder is taken as it is, for a turn that begins. False: there is nothing to take. */
   turnBegins: (session: string, cwd: string) => call<boolean>("turn_begins", { session, cwd }),
@@ -1472,6 +1474,8 @@ export const IslandBridge = {
   /** Files as they were before the turn, or, with `again`, as it left them; never over what was written since. */
   turnRestore: (session: string, files: string[], again: boolean) => call<Given>("turn_restore", { session, files, again }),
   turnForget: (session: string) => call<void>("turn_forget", { session }),
+  /** What a worktree has of its own, into the project's own folder; `back`: out of it again. Null: there is no such worktree. */
+  treeBring: (cwd: string, back: boolean) => call<Given>("tree_bring", { cwd, back }),
   treeClashes: (cwd: string) => call<Clashes>("tree_clashes", { cwd }),
   checksOf: (cwd: string) => call<Checks>("checks_of", { cwd }),
   /** Rejects with a word for why not: "line", "shell", "program", "project", "many". */

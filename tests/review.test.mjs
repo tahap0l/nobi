@@ -60,6 +60,13 @@ test("what runs on every push, a key in the code, and what isn't done", () => {
   assert.deepEqual(told(change("/w/a.ts", `@@\n${"-gone\n".repeat(130).trimEnd()}\n+one`)), [["removed", 129]]);
 });
 
+test("a data model or an API's definition is named, by the file it stands in", () => {
+  for (const file of ["db/migrations/0042_add_cart.sql", "app/db/migrate/2026_add.rb", "proto/cart.proto", "openapi.yaml", "api/swagger-v2.json", "prisma/schema.prisma", "src/schema.graphql"]) {
+    assert.deepEqual(told(change(`/w/${file}`, "@@\n+x")), [["schema", 1]], file);
+  }
+  for (const file of ["src/schema.ts", "docs/migrations.md", "src/sql.ts", "openapi/readme.md"]) assert.deepEqual(told(change(`/w/${file}`, "@@\n+x")), [], file);
+});
+
 test("the worst comes first, and a line taken back counts for nothing", () => {
   const c = change("/w/a.test.ts", '@@\n-  it("adds up", () => {\n+  // TODO: again\n+  // eslint-disable-next-line\n+const k = "ghp_' + "a".repeat(36) + '";');
   assert.deepEqual(told(c).map(([kind]) => kind), ["secret", "testsGone", "checksOff", "unfinished"]);

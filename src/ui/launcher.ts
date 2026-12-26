@@ -9,6 +9,7 @@ import {
   comesAlong, idleTrees, readHabits, showsHere, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
 } from "../core/launcher";
 import { State } from "../core/state";
+import { began as raceBegan } from "../island/races";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon, refocus, rovingKeys } from "./dom";
@@ -36,8 +37,8 @@ export interface Launcher {
   open(on: boolean): void;
   /** Draws what has changed; the first time all of it. */
   sync(): void;
-  /** Set to this project, and to this agent. */
-  aim(folder?: string, agent?: string): void;
+  /** Set to this project, and to this agent; `at`: to anybody but this agent, in exactly that folder, a worktree or the project's own. */
+  aim(folder?: string, agent?: string, at?: string): void;
   button(): { text: string; title: string; ready: boolean };
   hasFiles(): boolean;
   /**
@@ -94,6 +95,10 @@ let folder: string | null = null;
 let where: Where | null = null;
 /** The changes in no commit come along this once. */
 let changesToo = false;
+/** So do the files with settings, that git doesn't have. */
+let settingsToo = false;
+/** Several get the same task, each a worktree of its own: these; null while one is chosen. */
+let several: Set<string> | null = null;
 /** What a worktree would begin with, by folder; null where there can be none. */
 const places = new Map<string, LaunchPlace | null>();
 let files: LaunchFile[] = [];
@@ -195,13 +200,22 @@ export function buildLauncher(host: LaunchHost): Launcher {
   };
 
   function chooseAgent(id: string) {
-    agentId = id;
+    if (several) {
+      if (!several.delete(id)) several.add(id);
+    } else agentId = id;
+    paint();
+  }
+
+  /** The same task to more than one: only where each can have a worktree. */
+  function chooseSeveral() {
+    several = several ? null : new Set([agent().id, ...agents.filter((a) => a.id !== agent().id).slice(0, 1).map((a) => a.id)]);
+    if (several) [where, given] = [null, false];
     paint();
   }
 
   function chooseFolder(to: string) {
     settled();
-    if (to !== folder) [folder, where, changesToo, unfolded] = [to, null, false, false];
+    if (to !== folder) [folder, where, changesToo, settingsToo, unfolded] = [to, null, false, false, false];
     void askPlace(to);
     paint();
   }
@@ -257,8 +271,22 @@ export function buildLauncher(host: LaunchHost): Launcher {
     const chosen = agent().id;
     // One needs no choosing: the button says who it is.
     agentRow.hidden = agents.length < 2;
-    refocus(who, agents.map((a, i) =>
-      chip({ key: a.id, text: a.name, on: a.id === chosen, digit: i < 9 ? String(i + 1) : undefined, press: () => chooseAgent(a.id) })));
+    if (several) agents.length < 2 || !place() ? several = null : several.forEach((id) => agents.some((a) => a.id === id) || several!.delete(id));
+    who.setAttribute("role", several ? "group" : "radiogroup");
+    const all = agents.map((a, i) => {
+      const is = several ? several.has(a.id) : a.id === chosen;
+      const el = chip({ key: a.id, text: a.name, on: is, digit: i < 9 ? String(i + 1) : undefined, press: () => chooseAgent(a.id) });
+      if (several) {
+        el.setAttribute("role", "checkbox");
+        el.setAttribute("tabindex", "0");
+      }
+      return el;
+    });
+    const more = place() ? h("button", {
+      type: "button", class: `asst-chip asst-with${several ? " on" : ""}`, "aria-pressed": String(!!several), "data-key": "several", title: t("race.severalTitle"),
+      onclick: () => { chooseSeveral(); host.focus(); },
+    }, icon(several ? CHECK_ICON : PLUS_ICON, 11), h("span", { text: t("race.several") })) : null;
+    refocus(who, [...all, ...(more ? [more] : [])]);
   }
 
   function paintNobody() {
@@ -296,6 +324,11 @@ export function buildLauncher(host: LaunchHost): Launcher {
   function paintPlace() {
     const at = place();
     placeRow.hidden = !at;
+    if (at && several) {
+      refocus(place_, [chip({ key: "new", text: t("race.trees", { n: several.size }), title: t("as.newTreeTitle", { from: at.from }), on: true, press: () => {} })]);
+      paintAlong(at);
+      return treeLine.show(null);
+    }
     if (!at) return void (given || treeLine.show(null));
     const chosen = now(at);
     const trees = idleTrees(at.left, State.sessions);
@@ -332,12 +365,19 @@ export function buildLauncher(host: LaunchHost): Launcher {
     const chips: HTMLElement[] = [];
     if (at?.settings.length) {
       const its = habits.get(at.home);
-      const is = comesAlong(at.settings, its);
+      const always = comesAlong(at.settings, its);
+      const is = settingsToo || always;
       const [first] = at.settings;
-      const text = at.settings.length > 1 ? `${first} +${at.settings.length - 1}` : first;
+      const names = at.settings.length > 1 ? `${first} +${at.settings.length - 1}` : first;
+      const text = is ? `${names} · ${t(always ? "as.always" : "as.once")}` : names;
+      // The first press is for this once, the second for the project, the third for neither.
       chips.push(toggle("settings", text, t("as.alongSettings", { files: at.settings.join("\n") }), is, () => {
-        habits = withHabit(habits, at.home, { along: is ? [] : at.settings });
-        store(KEYS.habits, JSON.stringify([...habits]));
+        if (!is) settingsToo = true;
+        else {
+          settingsToo = false;
+          habits = withHabit(habits, at.home, { along: always ? [] : at.settings });
+          store(KEYS.habits, JSON.stringify([...habits]));
+        }
         paint();
       }));
     }
@@ -359,7 +399,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     }
     const at = place();
     const trees = at ? idleTrees(at.left, State.sessions) : [];
-    const key = JSON.stringify([getLang(), nobody, agents, agent().id, list, folder, at, now(at), changesToo, unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
+    const key = JSON.stringify([getLang(), nobody, agents, agent().id, list, folder, at, now(at), changesToo, settingsToo, several && [...several], unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
     if (key === shown) return;
     shown = key;
     paintNobody();
@@ -439,17 +479,54 @@ export function buildLauncher(host: LaunchHost): Launcher {
 
   // ── It starts ──────────────────────────────────────────────────────────────
 
+  /** The same task to each of them, in a worktree of its own from the same commit. One that doesn't start doesn't keep the others. */
+  async function startSeveral(text: string, its: LaunchAgent[], in_: string): Promise<{ ok: boolean | null; stays: boolean }> {
+    busy = true;
+    host.changed();
+    host.say(t("as.starting"));
+    const runs: { agent: string; name: string; tree: string }[] = [];
+    let why = "";
+    const at = places.get(in_)!;
+    const along = { settings: settingsToo || comesAlong(at.settings, habits.get(at.home)), changes: changesToo };
+    // One after the other: each opens a terminal, and git makes one worktree at a time.
+    for (const one of its) {
+      try {
+        const began = await IslandBridge.launchSession({ folder: in_, prompt: text, agent: one.id, tree: true, along });
+        if (began?.tree) runs.push({ agent: one.id, name: one.name, tree: began.tree });
+      } catch (err) {
+        why = `${one.name}: ${(err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim() || t("as.failed")}`;
+      }
+    }
+    if (runs.length > 1) raceBegan({ at: Date.now(), home: at.home, prompt: text, runs });
+    busy = false;
+    if (runs.length) {
+      folders = rememberFolder(folders, in_);
+      store(KEYS.folders, JSON.stringify(folders));
+      [where, changesToo, settingsToo, several] = [null, false, false, null];
+      First.note("next");
+      void askPlace(in_);
+      paint();
+    }
+    const name = folderLabels([in_]).get(in_) ?? in_;
+    if (why) host.say(why, "error");
+    else host.say(t("as.started", { agent: runs.map((run) => run.name).join(", "), place: name }), "ok");
+    host.changed();
+    return { ok: runs.length > 0 && !why, stays: !!why };
+  }
+
   async function start(text: string): Promise<{ ok: boolean | null; stays: boolean }> {
     const nothing = { ok: false, stays: true };
     if (nobody) {
       await look();
       return { ok: null, stays: true };
     }
+    if (several?.size === 1) [agentId, several] = [[...several][0], null];
     if (!folder) {
       await pickFolder();
       return { ok: null, stays: true };
     }
     const [its, in_] = [agent(), folder];
+    if (several && several.size > 1 && place()) return startSeveral(text, agents.filter((a) => several!.has(a.id)), in_);
     busy = true;
     host.changed();
     // A terminal is quick, and the files of a large project aren't.
@@ -459,7 +536,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       const at = places.get(in_) ?? null;
       const to = now(at);
       const tree = to === "new";
-      const along = { settings: tree && comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined), changes: tree && changesToo };
+      const along = { settings: tree && (settingsToo || comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined)), changes: tree && changesToo };
       const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: text, agent: its.id, tree, along });
       folders = rememberFolder(folders, in_);
       store(KEYS.folders, JSON.stringify(folders));
@@ -467,7 +544,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       settled();
       // Whoever has just come knows how it goes on now.
       First.note("next");
-      [where, changesToo] = [null, false];
+      [where, changesToo, settingsToo] = [null, false, false];
       const name = folderLabels([in_]).get(in_) ?? in_;
       const own = began?.tree ?? (typeof to === "object" ? at?.left.find((it) => it.path === to.path)?.name : undefined);
       const said = t("as.started", { agent: its.name, place: own ? `${name} · ${own}` : name });
@@ -508,15 +585,19 @@ export function buildLauncher(host: LaunchHost): Launcher {
       if (folder) void askPlace(folder);
     },
     sync: paint,
-    aim(to, id) {
-      if (id && agents.some((a) => a.id === id)) agentId = id;
+    aim(to, id, at) {
+      if (at) agentId = agents.find((a) => a.id !== id)?.id ?? agentId;
+      else if (id && agents.some((a) => a.id === id)) agentId = id;
       if (to && plausibleFolder(to)) chooseFolder(to);
-      else paint();
+      // For this once: where agents work in the project otherwise stays as it was chosen.
+      if (at) where = at === folder ? "here" : { path: at };
+      paint();
     },
     button() {
       if (nobody) return { text: t("as.look"), title: t("as.look"), ready: !busy };
       const { name } = agent();
       const title = folder ? t("as.startIn", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder }) : t("as.otherFolderTitle");
+      if (several) return { text: t("as.start"), title: agents.filter((a) => several!.has(a.id)).map((a) => a.name).join(", "), ready: !busy && several.size > 0 };
       return { text: agents.length > 1 ? t("as.start") : t("as.startWho", { agent: name }), title, ready: !busy };
     },
     hasFiles: () => files.length > 0,

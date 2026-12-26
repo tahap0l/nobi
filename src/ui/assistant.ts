@@ -194,7 +194,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   focus(): void;
   setTarget(id: string): void;
   /** Set to start an agent, in the project of `folder` and as `agent` when they are given. */
-  startSession(folder?: string, agent?: string): void;
+  /** `on`: another agent goes on with the work of this one, in exactly that folder; what it is told stands in the box. */
+  startSession(folder?: string, agent?: string, on?: { text: string; at: string }): void;
   /** Set to that already. */
   starts(): boolean;
 } {
@@ -793,9 +794,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       paintSend();
       paintHints();
     },
-    startSession(folder?: string, agent?: string) {
-      launcher.aim(folder, agent);
+    startSession(folder?: string, agent?: string, on?: { text: string; at: string }) {
+      launcher.aim(folder, agent, on?.at);
       chooseTarget(START);
+      if (on) setInput(on.text);
     },
     starts,
   };

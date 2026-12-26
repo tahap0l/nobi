@@ -23,6 +23,7 @@ import { pretendWeather } from "./demo-weather";
 import { Shelf, type Tile } from "./core/shelf";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
+import { began as raceBegan } from "./island/races";
 import { askScene, saidScene } from "./demo-said";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
@@ -420,10 +421,19 @@ function resultOf(verdict: string, params: URLSearchParams) {
     checks: { checks: has ? [{ id: "1", line: "npm test", env: "e", moved: false }] : [], offers: ["npm run lint", "npm run build", ...(has ? [] : ["npm test"])] },
     ran: verdict === "failed" ? [bad] : has && verdict !== "waiting" ? [ran()] : [],
     running: verdict === "waiting" ? { id: "1", line: "npm test", at: Date.now() - 41_000 } : null,
-    costFrom: 0.1, given: new Set(params.has("given") ? ["old/panel.ts"] : []),
+    costFrom: 0.1, given: new Set(params.has("given") ? ["old/panel.ts"] : []), brought: false,
     clashes: params.has("clash") ? { others: [{ root: `${P.app}-fix`, branch: "fix-login", base: "a1b2c3d", files: ["src/settings/tabs.ts", "src/ui/list.ts"], both: [], changed: 4 }], more: 0, why: null } : null,
     wary: false,
   };
+  // `&race`: two others have the same task, one of them still at work.
+  if (params.has("race")) {
+    const at = (tree: string) => `${P.app}\\.nobi\\worktrees\\${tree}`;
+    raceBegan({ at: Date.now(), home: P.app, prompt: s.prompt, runs: [{ agent: "claude", name: "Claude Code", tree: "tabs" }, { agent: "codex", name: "Codex", tree: "tabs-2" }, { agent: "gemini", name: "Gemini CLI", tree: "tabs-3" }] });
+    s.cwd = s.result.turned!.root = at("tabs");
+    const other = State.touch("race-2", at("tabs-2"), "nobi");
+    Object.assign(other, { agent: "Codex", over: true, prompt: s.prompt, result: { ...s.result, agent: "Codex", costFrom: null, ms: 390_000, turned: { ...s.result.turned!, root: at("tabs-2"), files: s.result.turned!.files.slice(0, 3) }, ran: [bad], checks: { checks: [{ id: "1", line: "npm test", env: "e", moved: false }], offers: [] } } });
+    State.touch("race-3", at("tabs-3"), "nobi").agent = "Gemini";
+  }
   window.setTimeout(() => {
     if (params.has("choose")) document.querySelector<HTMLElement>(".res-run")?.click();
     if (params.has("open")) [...document.querySelectorAll<HTMLElement>(".res-fold")].pop()?.click();

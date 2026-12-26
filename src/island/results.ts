@@ -3,7 +3,7 @@
 // was found still holds. What it all means is result.ts's to say.
 
 import { Bridge, IslandBridge, type Anchor } from "../core/bridge";
-import { newProof, noteCall, type Counts, type Ran, type TurnResult } from "../core/result";
+import { newProof, noteCall, type Counts, type Given, type Ran, type TurnResult } from "../core/result";
 import { State, type Session } from "../core/state";
 
 /** Between two looks at a page that is open; where a look takes long, so many times that. */
@@ -58,7 +58,7 @@ export function callOver(s: Session, { tool, input, failed, counts, changed }: O
 export function turnEnds(s: Session): void {
   const result: TurnResult = {
     goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: s.prompt ? Math.max(0, Date.now() - s.turn.at) : null,
-    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), clashes: null, wary: s.traps.length > 0,
+    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), brought: false, clashes: null, wary: s.traps.length > 0,
   };
   s.result = result;
   void IslandBridge.turnEnds(s.id).then((turned) => {
@@ -184,6 +184,16 @@ export async function removeCheck(s: Session, id: string): Promise<void> {
   r.checks = (await IslandBridge.checkRemove(r.turned.root, id)) ?? r.checks;
   r.ran = r.ran.filter((ran) => ran.check !== id);
   State.notify();
+}
+
+/** What the session's worktree has of its own, into the project, or out of it again. Resolves with what to say of it; null: nothing came of it. */
+export async function bring(s: Session): Promise<Given | null> {
+  const r = s.result;
+  if (!r?.turned?.root) return null;
+  const given = await IslandBridge.treeBring(r.turned.root, r.brought);
+  if (given?.done.length) r.brought = !r.brought;
+  State.notify();
+  return given;
 }
 
 /** Files as they were before the turn, or, with `again`, as it left them. Resolves with those that stay as they are. */

@@ -148,6 +148,8 @@ export interface TurnResult {
   costFrom: number | null;
   /** Files that were put back as they had been before it. */
   given: Set<string>;
+  /** The worktree's files are in the project's own folder now. */
+  brought: boolean;
   /** The project's other work trees; null until somebody has looked. */
   clashes: Clashes | null;
   /** The session has read orders meant for its agent. */

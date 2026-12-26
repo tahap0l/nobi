@@ -3,8 +3,13 @@
 
 import { IslandBridge, type Anchor } from "../core/bridge";
 import { foldersOf, isFresh, isOwnFresh, ownOf, verdictOf, type Counts, type Ran, type TurnFile, type TurnResult, type Verdict } from "../core/result";
-import type { Session } from "../core/state";
-import { addCheck, giveBack, hasResult, lookAtOnce, lookAtResult, removeCheck, runChecks, stopChecks } from "../island/results";
+import { handText } from "../core/handoff";
+import { leftOf } from "../core/left";
+import { entriesOf, treeAt, type Entry } from "../core/race";
+import { SCHEMA_FILE, turnNotes } from "../core/review";
+import { State, type Session } from "../core/state";
+import { raceAt } from "../island/races";
+import { addCheck, bring, giveBack, hasResult, lookAtOnce, lookAtResult, removeCheck, runChecks, stopChecks } from "../island/results";
 import { fmtNum } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
@@ -77,6 +82,21 @@ export function reasonOf(r: TurnResult, agent: string): string {
 
 const lastPart = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
+/** What another agent is told, if it goes on with this. */
+export function handOver(s: Session): string {
+  const r = s.result;
+  const own = agentName(s);
+  const verdict = r ? verdictOf(r) : "said";
+  return handText({
+    agent: own, prompt: s.prompt, answer: s.traps.length ? null : s.answer?.text ?? null, result: r,
+    tests: r && (verdict === "verified" || verdict === "partly" || verdict === "failed" || verdict === "stale") ? reasonOf(r, own) : r && verdict === "untested" ? t("res.v.untested") : "",
+    running: leftOf(s).map((left) => left.command),
+  }, {
+    began: (agent) => t("hand.began", { agent }), files: (n) => t("hand.files", { n }), more: (n) => t("hand.more", { n }),
+    created: t("ch.new"), gone: t("ch.gone"), tests: t("hand.tests"), running: t("hand.running"), said: (agent) => t("hand.said", { agent }),
+  });
+}
+
 export interface ResultCard {
   el: HTMLElement;
   /** Draws what came of the session's last turn; false when there is nothing to show. */
@@ -84,8 +104,8 @@ export interface ResultCard {
   tick(): void;
 }
 
-/** `clock`: how long something has been going on, in the page's words. */
-export function buildResultCard(clock: (ms: number) => string): ResultCard {
+/** `clock`: how long something has been going on, in the page's words. `goOn`: another agent is to go on with the session's work. `show`: that session's page. */
+export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session) => void = () => {}, show: (id: string) => void = () => {}): ResultCard {
   const badgeText = h("span");
   const badgeMark = h("span", { class: "res-mark", "aria-hidden": "true" });
   const badge = h("span", { class: "res-badge" }, badgeMark, badgeText);
@@ -107,10 +127,24 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
 
   const detailsBtn = h("button", { class: "res-fold", type: "button", "aria-expanded": "false" }, icon(CHEVRON, 11), h("span", { text: t("res.details") }));
   const details = h("dl", { class: "res-details", hidden: true });
+  const others = h("div", { class: "res-race" });
+  const brings = h("button", { class: "res-fold", type: "button", hidden: true });
+  brings.addEventListener("click", () => {
+    const s = session;
+    if (!s) return;
+    void bring(s).then((given) => {
+      if (session !== s) return;
+      const n = given?.done.length ?? 0;
+      word = [n ? `said ${t(s.result?.brought ? "tree.brought" : "tree.gone", { n })}` : "", given?.left.length ? `left ${given.left.map(lastPart).join(", ")}` : ""].filter(Boolean).join("\n") || null;
+      again();
+    });
+  });
+  const onward = h("button", { class: "res-fold res-onward", type: "button" }, h("span", { text: t("hand.go") }), icon(CHEVRON, 11));
+  onward.addEventListener("click", () => session && goOn(session));
 
   const el = h("section", { class: "detail-result", hidden: true, "aria-label": t("res.title") },
     h("div", { class: "res-head", role: "status" }, badge, h("span", { class: "grow" }), run),
-    why, refused, output, chooser, notes, list, detailsBtn, details);
+    why, refused, output, chooser, notes, list, others, h("div", { class: "res-foot" }, detailsBtn, h("span", { class: "grow" }), brings, onward), details);
 
   let session: Session | null = null;
   let shown: TurnResult | null = null;
@@ -255,6 +289,11 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
       const [first, ...more] = other.files.map(lastPart);
       note(FORK, t("res.clash", { tree: other.branch || lastPart(other.root.replaceAll("\\", "/")) }), more.length ? `${first} +${more.length}` : first, other.files.join("\n"));
     }
+    for (const other of r.clashes?.others ?? []) {
+      // Lines that go together may still not mean the same.
+      const same = other.both.filter((file) => SCHEMA_FILE.test(file));
+      if (same.length) note(FORK, t("res.bothSchema", { tree: other.branch || lastPart(other.root.replaceAll("\\", "/")) }), lastPart(same[0]), same.join("\n"));
+    }
     const { turned } = r;
     if (turned!.shared) note(FORK, t("res.shared"));
     if (r.proof.start === "late" && turned!.print) note(MARKS.stale, t("res.late"));
@@ -290,6 +329,31 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
     );
   };
 
+  /** Whoever else has the same task: a line each, in the order they were asked, and no word on who is better. */
+  let raced = "";
+  const paintRace = (s: Session, r: TurnResult) => {
+    const race = raceAt(r.turned!.root);
+    const all = race ? entriesOf(race, State.sessions, (one) => turnNotes(one.turned!)) : [];
+    const next = JSON.stringify([s.id, all]);
+    if (next === raced) return;
+    raced = next;
+    const proof = (label: string, it: Entry["own"]) => h("span", { class: `race-proof${it ? (it.passed ? " is-good" : " is-bad") : ""}`, text: `${label}: ${it ? (it.counts ? countsText(it.counts) : t(it.passed ? "res.o.passed" : "res.o.failed")) : "\u2013"}` });
+    refocus(others, all.length ? [
+      h("div", { class: "detail-sub", text: t("race.title") }),
+      ...all.map((it) => {
+        const own = it.id === s.id;
+        const more = [
+          it.packages ? t("race.packages", { n: it.packages }) : "", it.notes ? t("race.notes", { n: it.notes }) : "",
+          it.ms === null ? "" : clock(it.ms), it.cost === null ? "" : `\u2248 $${fmtNum(it.cost, 2)}`,
+        ].filter(Boolean).join(" · ");
+        return h("button", { class: `race-row${own ? " is-own" : ""}`, type: "button", disabled: !it.id || own, "data-key": it.tree, title: it.folders.join("\n"), "aria-current": own ? "true" : undefined, onclick: () => it.id && show(it.id) },
+          h("span", { class: "race-head" }, h("strong", { text: it.agent }), h("span", { class: `race-verdict is-${it.verdict ?? "none"}`, text: it.verdict ? t(`res.v.${it.verdict}`) : t(it.id ? "race.works" : "race.waits") }), h("span", { class: "grow" }),
+            it.files ? h("span", { text: t("turn.files", { n: it.files }) }) : null, it.added ? h("span", { class: "change-add", text: `+${it.added}` }) : null, it.removed ? h("span", { class: "change-del", text: `\u2212${it.removed}` }) : null),
+          it.verdict ? h("span", { class: "race-more" }, proof(t("race.check"), it.checked), proof(t("race.own"), it.own), h("span", { class: "grow" }), more ? h("span", { text: more }) : null) : null);
+      }),
+    ] : []);
+  };
+
   function sync(s: Session): boolean {
     if (session !== s || shown !== s.result) {
       if (session !== s) details.hidden = true;
@@ -302,7 +366,8 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
     el.hidden = !is;
     if (!is) return false;
     lookAtResult(s);
-    const next = JSON.stringify([r.turned, r.now, r.checks, r.ran, r.running, [...r.given], r.clashes, r.proof, s.usage?.costUsd, all, choosing, word, says, [...open], details.hidden, performance.now() < sureUntil]);
+    const next = JSON.stringify([r.turned, r.now, r.checks, r.ran, r.running, [...r.given], r.brought, r.clashes, r.proof, s.usage?.costUsd, all, choosing, word, says, [...open], details.hidden, performance.now() < sureUntil]);
+    paintRace(s, r);
     if (next === key) return true;
     key = next;
 
@@ -323,9 +388,11 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
     run.title = has ? r.checks!.checks.map((check) => check.line).join("\n") : "";
     refused.hidden = !word;
     if (word) {
-      const left = /^left (.+)$/s.exec(word)?.[1];
       const known = ["line", "shell", "program", "project", "many", "orders", "terminal_only"].includes(word);
-      refused.textContent = left ? t("res.left", { name: left }) : t(`res.w.${known ? word : "press"}` as "res.w.press");
+      refused.textContent = /^(?:left|said) /.test(word)
+        ? word.split("\n").map((line) => (line.startsWith("left ") ? t("res.left", { name: line.slice(5) }) : line.slice(5))).join(" ")
+        : t(`res.w.${known ? word : "press"}` as "res.w.press");
+      refused.classList.toggle("is-fine", word.startsWith("said ") && !word.includes("\nleft "));
     }
     const failed = r.ran.filter((ran) => ran.said && ran.outcome !== "passed").pop();
     why.classList.toggle("has-output", !!failed);
@@ -340,6 +407,12 @@ export function buildResultCard(clock: (ms: number) => string): ResultCard {
     paintNotes(r);
     paintFiles(s, r);
     paintDetails(s, r);
+    // Only from a worktree there is somewhere to bring it.
+    brings.hidden = !treeAt(r.turned!.root) || !r.turned!.print;
+    if (!brings.hidden) {
+      brings.textContent = t(r.brought ? "tree.back" : "tree.bring");
+      brings.title = t("tree.bringTitle");
+    }
     return true;
   }
 

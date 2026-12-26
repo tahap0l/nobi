@@ -557,6 +557,47 @@ impl Turns {
         Now { same: Some(false), files, print }
     }
 
+    /// Brings what a linked work tree has of its own into the project's own folder, or, with `back`, takes it out again:
+    /// file by file, and only where that folder has a file as it was where the two parted. Nothing is committed, and no
+    /// branch knows of it. None when `cwd` is in no linked work tree.
+    fn bring(&self, cwd: &Path, back: bool, store: &Path) -> Option<Given> {
+        let tree = Tree::around(cwd)?;
+        let home = Tree::around(&tree.main()?).filter(|home| home.root != tree.root)?;
+        let (made, objects, theirs) = self.tree_of(&tree, store)?;
+        let place = Place::of(&home, store);
+        let kept = self.place(&place.root);
+        let _kept = held(&kept);
+        std::fs::create_dir_all(&place.objects).ok()?;
+        let git = Git::at(&place.root).ok()?.within(PATIENCE);
+        let git = git.aside(&place.index, &place.objects, &[&theirs, &objects]);
+        let parted = git.say(&["merge-base", &tree.head()?, &home.head()?]).ok()?;
+        let raw = git.list(&["diff-tree", "-r", "--no-renames", "-z", "--raw", &parted, &made]).ok()?;
+        let changed: Vec<(bool, String)> = raw
+            .chunks_exact(2)
+            .map(|pair| {
+                ([0, 1].iter().all(|n| pair[0].split(' ').nth(*n).is_some_and(is_file_or_none)), pair[1].clone())
+            })
+            .collect();
+        let names: Vec<String> = changed.iter().map(|(_, name)| name.clone()).collect();
+        let filtered = filtered(&git, &names).ok()?;
+        let (from, to) = if back { (&made, &parted) } else { (&parted, &made) };
+        let mut given = Given::default();
+        for (plain, name) in changed {
+            let can = plain && !filtered.contains(&name);
+            // One that is there already as it should be is done as well.
+            let done = can
+                && (put(&git, &place.root, &name, from, to).is_some()
+                    || put(&git, &place.root, &name, to, to).is_some());
+            if done { &mut given.done } else { &mut given.left }.push(name);
+        }
+        crate::log::line(format!(
+            "snap: {} files brought over, {} left as they are",
+            given.done.len(),
+            given.left.len()
+        ));
+        Some(given)
+    }
+
     fn changed_by(&self, session: &str) -> (Vec<String>, Vec<String>) {
         let changed: Vec<String> = held(&self.turns)
             .get(session)
@@ -602,9 +643,11 @@ impl Turns {
         };
         let kept = self.place(&place.root);
         let _kept = held(&kept);
-        let (from, to) = if again { (&start, &end) } else { (&end, &start) };
+        let (from, to) = if again { (&start.tree, &end.tree) } else { (&end.tree, &start.tree) };
+        let git = place.git(PATIENCE).ok();
         for name in names {
-            let done = told.contains(name) && put(&place, name, from, to).is_some();
+            let is = |git: &Git| put(git, &place.root, name, from, to).is_some();
+            let done = told.contains(name) && git.as_ref().is_some_and(is);
             if done { &mut given.done } else { &mut given.left }.push(name.clone());
         }
         crate::log::line(format!("snap: {} files put back, {} left as they are", given.done.len(), given.left.len()));
@@ -612,19 +655,19 @@ impl Turns {
     }
 }
 
-/// Writes the file `name` as `to` has it, if it is as `from` has it. None when it isn't, or can't be written.
-fn put(place: &Place, name: &str, from: &Snap, to: &Snap) -> Option<()> {
-    let git = place.git(PATIENCE).ok()?;
-    let entry = |snap: &Snap| -> Option<Option<(String, String)>> {
-        let line = git.list(&["--literal-pathspecs", "ls-tree", "-z", &snap.tree, "--", name]).ok()?;
+/// Writes the file `name` below `at` as the tree `to` has it, if it is as `from` has it. None when it isn't, or can't be
+/// written.
+fn put(git: &Git, at: &Path, name: &str, from: &str, to: &str) -> Option<()> {
+    let entry = |tree: &str| -> Option<Option<(String, String)>> {
+        let line = git.list(&["--literal-pathspecs", "ls-tree", "-z", tree, "--", name]).ok()?;
         let Some(line) = line.first() else { return Some(None) };
         let mut parts = line.split('\t').next()?.split(' ');
         let (mode, _, object) = (parts.next()?, parts.next()?, parts.next()?);
         Some(Some((mode.to_string(), object.to_string())))
     };
     let (was, will) = (entry(from)?, entry(to)?);
-    let path = place.root.join(name);
-    let root = std::fs::canonicalize(&place.root).ok()?;
+    let path = at.join(name);
+    let root = std::fs::canonicalize(at).ok()?;
     let there = std::fs::symlink_metadata(&path);
     match (&was, &there) {
         (None, Err(why)) if why.kind() == std::io::ErrorKind::NotFound => {}
@@ -640,6 +683,9 @@ fn put(place: &Place, name: &str, from: &Snap, to: &Snap) -> Option<()> {
             }
         }
         _ => return None,
+    }
+    if was == will {
+        return Some(());
     }
     let Some((mode, object)) = will else { return std::fs::remove_file(&path).ok() };
     if !is_file_or_none(&mode) {
@@ -745,6 +791,13 @@ pub async fn turn_now(session: String) -> Now {
 #[tauri::command]
 pub async fn turn_restore(session: String, files: Vec<String>, again: bool) -> Given {
     aside(move || TURNS.give(&session, &files, again)).await
+}
+
+/// Brings what a work tree of an agent's has of its own into the project's own folder, or takes it out again. None where
+/// there is no such work tree.
+#[tauri::command]
+pub async fn tree_bring(cwd: String, back: bool) -> Option<Given> {
+    aside(move || TURNS.bring(Path::new(&cwd), back, &store())).await
 }
 
 /// The session is over.
@@ -989,6 +1042,46 @@ pub mod tests {
         assert_eq!(changed, ["new/package.json", "package.json", "web/package.json"]);
         assert_eq!(scripts, ["new/package.json", "web/package.json"]);
         assert_eq!(turns.changed_by("nobody"), (vec![], vec![]));
+    }
+
+    #[test]
+    fn what_a_work_tree_has_of_its_own_comes_into_the_project_and_goes_again() {
+        let Some((repo, store, turns)) = setup("bring") else { return };
+        for name in ["a.txt", "b.txt", "both.txt", "gone.txt"] {
+            repo.write(name, "one\n", 100);
+        }
+        repo.commit();
+        repo.git(&["worktree", "add", "-q", "-b", "side", "../snap-bring-side"]).unwrap();
+        let side = Repo(repo.0.parent().unwrap().join("snap-bring-side"));
+        // Half of it is committed there, half isn't; the project goes on meanwhile.
+        side.write("a.txt", "side\n", 0);
+        side.write("both.txt", "side\n", 0);
+        side.commit();
+        side.write("new/c.txt", "side\n", 0);
+        std::fs::remove_file(side.at("gone.txt")).unwrap();
+        repo.write("both.txt", "the user's\n", 0);
+        repo.write("own.txt", "the user's\n", 0);
+        let refs = repo.git(&["for-each-ref"]).unwrap();
+
+        assert_eq!(turns.bring(&repo.0, false, &store.0), None, "the project's own folder has nowhere to bring it");
+        let given = turns.bring(&side.at("new"), false, &store.0).unwrap();
+        assert_eq!(
+            (given.done, given.left),
+            (vec!["a.txt".into(), "gone.txt".into(), "new/c.txt".into()], vec!["both.txt".to_string()])
+        );
+        assert_eq!((repo.text("a.txt"), repo.text("new/c.txt")), (Some("side\n".into()), Some("side\n".into())));
+        assert_eq!(repo.text("both.txt").as_deref(), Some("the user's\n"), "never over what somebody wrote there");
+        assert!(!repo.at("gone.txt").exists());
+        assert_eq!(repo.git(&["for-each-ref"]).unwrap(), refs, "nothing is committed");
+        assert_eq!(
+            repo.git(&["status", "--porcelain"]).unwrap(),
+            " M a.txt\n M both.txt\n D gone.txt\n?? new/\n?? own.txt\n"
+        );
+        assert_eq!(turns.bring(&side.0, false, &store.0).unwrap().done.len(), 3, "once more changes nothing");
+
+        let back = turns.bring(&side.0, true, &store.0).unwrap();
+        assert_eq!((back.done.len(), back.left), (3, vec!["both.txt".to_string()]));
+        assert_eq!(repo.git(&["status", "--porcelain"]).unwrap(), " M both.txt\n?? own.txt\n");
     }
 
     #[test]

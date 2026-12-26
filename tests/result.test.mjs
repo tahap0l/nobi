@@ -15,7 +15,7 @@ const saw = (...calls) => {
   return proof;
 };
 const result = (over = {}) => ({
-  goal: "g", agent: "", model: "", ms: 1, proof: saw(), turned: turned(), now: null, checks: { checks: [], offers: [] }, ran: [], running: null, costFrom: null, given: new Set(), clashes: null, wary: false, ...over,
+  goal: "g", agent: "", model: "", ms: 1, proof: saw(), turned: turned(), now: null, checks: { checks: [], offers: [] }, ran: [], running: null, costFrom: null, given: new Set(), brought: false, clashes: null, wary: false, ...over,
 });
 const passed = { command: "npm test", counts: { passed: 14, failed: 0, skipped: 2 } };
 

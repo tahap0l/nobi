@@ -22,6 +22,8 @@ export type ReviewKind =
   | "ci"
   /** Packages the project didn't have. */
   | "package"
+  /** What a database or others who call it go by. */
+  | "schema"
   /** Code that says itself that it isn't done. */
   | "unfinished"
   /** Much more is gone than has come. */
@@ -36,7 +38,7 @@ export interface ReviewNote {
 }
 
 /** The order they are told in: what does harm first. */
-const ORDER: ReviewKind[] = ["secret", "testsGone", "testsOff", "checksOff", "package", "ci", "removed", "unfinished"];
+const ORDER: ReviewKind[] = ["secret", "testsGone", "testsOff", "checksOff", "package", "schema", "ci", "removed", "unfinished"];
 /** This many lines gone, and the file is worth a look for that alone. */
 const MANY_GONE = 120;
 
@@ -66,6 +68,9 @@ const SECRET =
 /** Workflows, pipelines and the hooks of a commit. */
 const CI_FILE =
   /(?:^|\/)(?:\.github\/(?:workflows|actions)\/|\.circleci\/|\.gitlab-ci\.yml$|\.travis\.yml$|Jenkinsfile$|azure-pipelines[\w.-]*\.ya?ml$|bitbucket-pipelines\.yml$|\.husky\/|\.pre-commit-config\.yaml$|lefthook\.ya?ml$|\.buildkite\/|\.drone\.yml$)/;
+
+/** Tables, messages and calls that others go by: two who change them side by side may each be right, and not together. */
+export const SCHEMA_FILE = /(?:^|\/)(?:migrations?|alembic\/versions|db\/migrate)\/[^/]+$|\.(?:sql|proto|graphqls?|prisma|avsc|thrift)$|(?:^|\/)(?:openapi|swagger)[\w.-]*\.(?:ya?ml|json)$|(?:^|\/)schema\.(?:rb|json|graphql)$/i;
 
 /** Where a project says what it needs, and how a line there names a package. */
 const MANIFESTS: [RegExp, RegExp][] = [
@@ -207,6 +212,7 @@ function look(changes: FileChange[], older: Older): ReviewNote[] {
     const fresh = [...new Set(packagesIn(file, added))].filter((name) => !before.has(name));
     note("package", fresh.length, fresh);
     if (CI_FILE.test(file)) note("ci", 1);
+    if (SCHEMA_FILE.test(file)) note("schema", 1);
     if (removed.length - added.length >= MANY_GONE) note("removed", removed.length - added.length);
     note("unfinished", count(UNFINISHED));
   }
