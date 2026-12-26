@@ -10,7 +10,7 @@ const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 const { State } = await import("../src/core/state.ts");
 const { verdictOf } = await import("../src/core/result.ts");
 const { setLang } = await import("../src/i18n/core.ts");
-const { callOver, checksWait, lookAgain, turnBegins, turnEnds } = await import("../src/island/results.ts");
+const { callOver, checksWait, giveBack, lookAgain, turnBegins, turnEnds } = await import("../src/island/results.ts");
 const { buildResultCard, countsText } = await import("../src/ui/result-card.ts");
 
 await setLang("en");
@@ -226,6 +226,41 @@ test("a file goes back and comes again, and one that was written since stays", a
   card.sync(s);
   assert.deepEqual(asked.filter(([name]) => name === "turnRestore").at(-1), ["turnRestore", "one", ["a.ts", "b.ts"], false]);
   assert.match(texts(card.el, "res-refused")[0], /b\.ts/);
+});
+
+test("one part of a file goes back by itself, and the whole file still can", async () => {
+  const s = State.touch("one", "/w", "w");
+  const diff = "@@ -1,2 +1,2 @@\n-a\n+b\n c\n@@ -9 +9 @@ f\n-d\n+e";
+  says.turnEnds = turned({ files: [file("src/a.ts", { diff }), file("src/one.ts"), file("src/cut.ts", { diff, cut: true }), file("src/born.ts", { diff, created: true })] });
+  const asked = [];
+  let is = true;
+  IslandBridge.turnRestorePart = async (...all) => (asked.push(all), is);
+  await begin(s);
+  await end(s);
+  const card = buildResultCard(String);
+  card.sync(s);
+  const open = (name) => (fire(card.el.byClass("change-row").find((row) => row.textContent.startsWith(name)), "click"), card.sync(s));
+  for (const name of ["src/a.ts", "src/one.ts", "src/cut.ts", "src/born.ts"]) open(name);
+  const parts = () => card.el.byClass("res-part");
+  assert.equal(parts().length, 2, "only of a file with more than one, all of which is seen");
+  const press = async (n) => {
+    fire(parts()[n].byClass("change-open")[0], "click");
+    await settle();
+    card.sync(s);
+  };
+  await press(1);
+  assert.deepEqual(asked, [["one", "src/a.ts", 1, false]]);
+  assert.deepEqual(parts().map((part) => part.classList.contains("is-given")), [false, true]);
+  await press(1);
+  assert.deepEqual([asked.at(-1), [...s.result.parts]], [["one", "src/a.ts", 1, true], []], "and comes again");
+  is = false;
+  await press(0);
+  assert.equal(s.result.parts.size, 0, "somebody has written to it since");
+  is = true;
+  await press(0);
+  says.turnRestore = { done: ["src/a.ts"], left: [] };
+  await giveBack(s, ["src/a.ts"], false);
+  assert.deepEqual([s.result.parts.size, s.result.given.has("src/a.ts")], [0, true]);
 });
 
 test("another work tree that stands against this one is named, with the files", async () => {

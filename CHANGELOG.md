@@ -17,8 +17,8 @@ calls off or can't mean.
   partly verified, failed, not tested, out of date, or only the agent's word.
   - The files are those that really are others now, whatever wrote them: an edit, a patch, a script. Nobi has git look at
     the folder as the turn begins and as it ends, beside the repository; no index, branch or file in it is touched.
-  - Each file goes back to what it was before the turn with a press, and comes again with another, never over anything
-    that was written since.
+  - Each file goes back to what it was before the turn with a press, and comes again with another; so does one part of a
+    file's change by itself. Never over anything that was written since.
   - **Your own check.** Choose the command that tests the project once (`npm test`, `cargo test`, …) and run it with a
     press. A result holds for the content it ran on: when a file is changed it is out of date, and when the change is
     taken back it holds again. The agent's own test run stands beside it and never counts as yours.

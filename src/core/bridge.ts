@@ -1488,6 +1488,8 @@ export const IslandBridge = {
   turnNow: (session: string) => call<Now>("turn_now", { session }),
   /** Files as they were before the turn, or, with `again`, as it left them; never over what was written since. */
   turnRestore: (session: string, files: string[], again: boolean) => call<Given>("turn_restore", { session, files, again }),
+  /** The same for one part of a file's change, the `part`th its diff shows. False: the file is another since. */
+  turnRestorePart: (session: string, file: string, part: number, again: boolean) => call<boolean>("turn_restore_part", { session, file, part, again }),
   turnForget: (session: string) => call<void>("turn_forget", { session }),
   /** What a worktree has of its own, into the project's own folder; `back`: out of it again. Null: there is no such worktree. */
   treeBring: (cwd: string, back: boolean) => call<Given>("tree_bring", { cwd, back }),

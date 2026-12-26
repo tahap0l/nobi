@@ -59,7 +59,7 @@ export function callOver(s: Session, { tool, input, failed, counts, changed }: O
 export function turnEnds(s: Session): void {
   const result: TurnResult = {
     goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: s.prompt ? Math.max(0, Date.now() - s.turn.at) : null,
-    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), brought: false, clashes: null, wary: s.traps.length > 0, outside: [],
+    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), parts: new Map(), brought: false, clashes: null, wary: s.traps.length > 0, outside: [],
   };
   s.result = result;
   void IslandBridge.turnEnds(s.id).then((turned) => {
@@ -204,10 +204,26 @@ export async function giveBack(s: Session, files: string[], again: boolean): Pro
   if (!r || !files.length) return [];
   const { done, left } = (await IslandBridge.turnRestore(s.id, files, again)) ?? { done: [], left: files };
   for (const file of done) {
+    // Whole one way or the other: none of its parts is by itself any more.
+    r.parts.delete(file);
     if (again) r.given.delete(file);
     else r.given.add(file);
   }
   State.notify();
   void lookAgain(s);
   return left;
+}
+
+/** One part of a file's change goes back, or comes again. False: the file is another since. */
+export async function givePartBack(s: Session, file: string, part: number, again: boolean): Promise<boolean> {
+  const r = s.result;
+  if (!r || !(await IslandBridge.turnRestorePart(s.id, file, part, again))) return false;
+  const parts = new Set(r.parts.get(file));
+  if (again) parts.delete(part);
+  else parts.add(part);
+  if (parts.size) r.parts.set(file, parts);
+  else r.parts.delete(file);
+  State.notify();
+  void lookAgain(s);
+  return true;
 }

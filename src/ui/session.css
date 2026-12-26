@@ -412,6 +412,11 @@ button.left-port:focus-visible { outline: 2px solid var(--blue); outline-offset:
   white-space: pre;
   user-select: text;
 }
+.res-parts { display: grid; gap: 4px; }
+.res-part { position: relative; }
+.res-part .diff { margin: 0; padding-right: 34px; }
+.res-part > .change-open { position: absolute; top: 5px; right: 5px; }
+.res-part.is-given .diff { opacity: 0.5; text-decoration: line-through; text-decoration-color: var(--line); }
 .diff .d-add { color: var(--green-ink); }
 .diff .d-del { color: var(--red-ink); }
 .diff .d-hunk { color: var(--blue-ink); }

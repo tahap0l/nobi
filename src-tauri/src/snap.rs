@@ -10,7 +10,8 @@
 //! git ignores isn't in it, and a large file only by its size and time. All of it lies in the data folder, for as long
 //! as Nobi runs; with "Keep what agents delete" switched off nothing is taken at all.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -345,6 +346,81 @@ fn put_diffs(files: &mut [File], patch: &str) {
     }
 }
 
+// ── A part of a file ──────────────────────────────────────────────────────────
+
+/// One stretch of a file's change: these lines of what was there before, and what the turn made of them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Part {
+    was: Range<usize>,
+    now: Range<usize>,
+}
+
+/// A diff without its lines: enough to know its parts by.
+fn heads(diff: &str) -> String {
+    diff.lines().filter(|line| line.starts_with("@@ ")).map(|line| format!("{line}\n")).collect()
+}
+
+/// The parts of a diff, by the heads its reader sees: `@@ -12,3 +12,5 @@`.
+fn parts_in(diff: &str) -> Vec<Part> {
+    let lines = |said: &str| -> Option<Range<usize>> {
+        let (from, long) = said.get(1..)?.split_once(',').unwrap_or((said.get(1..)?, "1"));
+        let (from, long): (usize, usize) = (from.parse().ok()?, long.parse().ok()?);
+        // Of no lines it names the one before them.
+        let from = if long == 0 { from } else { from.checked_sub(1)? };
+        Some(from..from + long)
+    };
+    let part = |head: &str| {
+        let mut words = head.split(' ').skip(1);
+        Some(Part { was: lines(words.next()?)?, now: lines(words.next()?)? })
+    };
+    diff.lines().filter(|line| line.starts_with("@@ ")).filter_map(part).collect()
+}
+
+/// What a file is with some parts of its change taken back: `now` with the lines `was` had there.
+fn without(was: &[u8], now: &[u8], parts: &[Part], gone: &BTreeSet<usize>) -> Option<Vec<u8>> {
+    let lines =
+        |text: &'_ [u8]| -> Vec<Vec<u8>> { text.split_inclusive(|c| *c == b'\n').map(<[u8]>::to_vec).collect() };
+    let (was, now) = (lines(was), lines(now));
+    let (mut out, mut at) = (Vec::with_capacity(now.len()), 0);
+    for part in gone.iter().map(|n| parts.get(*n)) {
+        let part = part?;
+        out.extend_from_slice(now.get(at..part.now.start)?);
+        out.extend_from_slice(was.get(part.was.clone())?);
+        at = part.now.end;
+    }
+    out.extend_from_slice(now.get(at..)?);
+    Some(out.concat())
+}
+
+/// A file in a tree: its mode, and what it holds.
+type Entry = Option<(String, String)>;
+
+fn entry(git: &Git, tree: &str, name: &str) -> Option<Entry> {
+    let line = git.list(&["--literal-pathspecs", "ls-tree", "-z", tree, "--", name]).ok()?;
+    let Some(line) = line.first() else { return Some(None) };
+    let mut parts = line.split('\t').next()?.split(' ');
+    let (mode, _, object) = (parts.next()?, parts.next()?, parts.next()?);
+    Some(Some((mode.to_string(), object.to_string())))
+}
+
+/// The file as the turn left it, without these parts of its change; kept beside the rest of what Nobi has of the folder.
+fn parted(git: &Git, place: &Place, file: &File, (start, end): (&str, &str), gone: &BTreeSet<usize>) -> Option<Entry> {
+    let (was, now) = (entry(git, start, &file.file)?, entry(git, end, &file.file)??);
+    if gone.is_empty() {
+        return Some(Some(now));
+    }
+    let (mode, _) = was.clone()?;
+    let bytes = |object: &str| git.bytes(&["cat-file", "blob", object]).ok();
+    let text = without(&bytes(&was?.1)?, &bytes(&now.1)?, &parts_in(&file.diff), gone)?;
+    let beside = place.objects.join(format!("part-{}", now_ms()));
+    std::fs::write(&beside, text).ok()?;
+    // As it is, whatever the repository has files go through.
+    let object = git.say(&["hash-object", "-w", "--no-filters", "--", &beside.to_string_lossy()]);
+    let _ = std::fs::remove_file(&beside);
+    let mode = if now.0 == mode { mode } else { now.0 };
+    Some(Some((mode, object.ok()?)))
+}
+
 // ── The turns ─────────────────────────────────────────────────────────────────
 
 /// A session's turn.
@@ -358,6 +434,8 @@ struct Turn {
     end: Option<Snap>,
     /// What was told of it: only these can be put back.
     files: Vec<File>,
+    /// Of a file that went back in parts: which of them (`parts_in`).
+    parts: HashMap<String, BTreeSet<usize>>,
 }
 
 /// What Nobi has of one work tree. Whoever takes it or looks into it holds this: two at once would write one index.
@@ -465,8 +543,15 @@ impl Turns {
                     turns.remove(&oldest);
                 }
             }
-            let turn =
-                Turn { place: place.clone(), began: now_ms(), start: None, over: None, end: None, files: Vec::new() };
+            let turn = Turn {
+                place: place.clone(),
+                began: now_ms(),
+                start: None,
+                over: None,
+                end: None,
+                files: Vec::new(),
+                parts: HashMap::new(),
+            };
             turns.insert(session.to_string(), turn);
         }
         let kept = self.place(&place.root);
@@ -531,7 +616,7 @@ impl Turns {
         if let Some(turn) = turns.get_mut(session).filter(|turn| turn.began == began) {
             turn.over = Some(now);
             turn.end = end.ok();
-            turn.files = turned.files.iter().map(|file| File { diff: String::new(), ..file.clone() }).collect();
+            turn.files = turned.files.iter().map(|file| File { diff: heads(&file.diff), ..file.clone() }).collect();
         }
         turned
     }
@@ -634,9 +719,12 @@ impl Turns {
     /// was written since: a file must be as the other of the two has it.
     fn give(&self, session: &str, names: &[String], again: bool) -> Given {
         let mut given = Given::default();
-        let told: HashSet<String> = held(&self.turns)
+        let told: HashMap<String, (File, BTreeSet<usize>)> = held(&self.turns)
             .get(session)
-            .map(|turn| turn.files.iter().filter(|file| file.back).map(|file| file.file.clone()).collect())
+            .map(|turn| {
+                let of = |file: &File| turn.parts.get(&file.file).cloned().unwrap_or_default();
+                turn.files.iter().filter(|it| it.back).map(|it| (it.file.clone(), (it.clone(), of(it)))).collect()
+            })
             .unwrap_or_default();
         let Some((place, Some(start), end)) = self.over(session) else {
             return Given { left: names.to_vec(), ..given };
@@ -646,26 +734,62 @@ impl Turns {
         let (from, to) = if again { (&start.tree, &end.tree) } else { (&end.tree, &start.tree) };
         let git = place.git(PATIENCE).ok();
         for name in names {
-            let is = |git: &Git| put(git, &place.root, name, from, to).is_some();
-            let done = told.contains(name) && git.as_ref().is_some_and(is);
+            let is = |git: &Git, (file, gone): &(File, BTreeSet<usize>)| {
+                if gone.is_empty() {
+                    return put(git, &place.root, name, from, to);
+                }
+                // A part of it went back before.
+                let was = parted(git, &place, file, (&start.tree, &end.tree), gone)?;
+                put_entry(git, &place.root, name, was, entry(git, to, name)?)
+            };
+            let done = told.get(name).zip(git.as_ref()).is_some_and(|(file, git)| is(git, file).is_some());
+            if done {
+                if let Some(turn) = held(&self.turns).get_mut(session) {
+                    turn.parts.remove(name);
+                }
+            }
             if done { &mut given.done } else { &mut given.left }.push(name.clone());
         }
         crate::log::line(format!("snap: {} files put back, {} left as they are", given.done.len(), given.left.len()));
         given
+    }
+
+    /// The same for one part of a file's change, the `n`th of those its diff shows. False when the file isn't as Nobi
+    /// knows it: somebody has written to it since.
+    fn give_part(&self, session: &str, name: &str, n: usize, again: bool) -> bool {
+        let told = held(&self.turns).get(session).and_then(|turn| {
+            let file = turn.files.iter().find(|file| file.file == name && file.back && !file.cut && !file.binary)?;
+            Some((file.clone(), turn.parts.get(name).cloned().unwrap_or_default()))
+        });
+        let (Some((file, gone)), Some((place, Some(start), end))) = (told, self.over(session)) else { return false };
+        let mut then = gone.clone();
+        let is_new = if again { then.remove(&n) } else { n < parts_in(&file.diff).len() && then.insert(n) };
+        if !is_new || file.created || file.gone {
+            return false;
+        }
+        let kept = self.place(&place.root);
+        let _kept = held(&kept);
+        let trees = (start.tree.as_str(), end.tree.as_str());
+        let done = place.git(PATIENCE).ok().and_then(|git| {
+            let (was, will) = (parted(&git, &place, &file, trees, &gone)?, parted(&git, &place, &file, trees, &then)?);
+            put_entry(&git, &place.root, name, was, will)
+        });
+        if done.is_some() {
+            if let Some(turn) = held(&self.turns).get_mut(session) {
+                turn.parts.insert(name.into(), then);
+            }
+        }
+        done.is_some()
     }
 }
 
 /// Writes the file `name` below `at` as the tree `to` has it, if it is as `from` has it. None when it isn't, or can't be
 /// written.
 fn put(git: &Git, at: &Path, name: &str, from: &str, to: &str) -> Option<()> {
-    let entry = |tree: &str| -> Option<Option<(String, String)>> {
-        let line = git.list(&["--literal-pathspecs", "ls-tree", "-z", tree, "--", name]).ok()?;
-        let Some(line) = line.first() else { return Some(None) };
-        let mut parts = line.split('\t').next()?.split(' ');
-        let (mode, _, object) = (parts.next()?, parts.next()?, parts.next()?);
-        Some(Some((mode.to_string(), object.to_string())))
-    };
-    let (was, will) = (entry(from)?, entry(to)?);
+    put_entry(git, at, name, entry(git, from, name)?, entry(git, to, name)?)
+}
+
+fn put_entry(git: &Git, at: &Path, name: &str, was: Entry, will: Entry) -> Option<()> {
     let path = at.join(name);
     let root = std::fs::canonicalize(at).ok()?;
     let there = std::fs::symlink_metadata(&path);
@@ -798,6 +922,12 @@ pub async fn turn_restore(session: String, files: Vec<String>, again: bool) -> G
 #[tauri::command]
 pub async fn tree_bring(cwd: String, back: bool) -> Option<Given> {
     aside(move || TURNS.bring(Path::new(&cwd), back, &store())).await
+}
+
+/// One part of a file's change goes back, or comes again (`again`). False: the file is another since.
+#[tauri::command]
+pub async fn turn_restore_part(session: String, file: String, part: usize, again: bool) -> bool {
+    aside(move || TURNS.give_part(&session, &file, part, again)).await
 }
 
 /// The session is over.
@@ -1005,6 +1135,57 @@ pub mod tests {
     }
 
     #[cfg(unix)]
+    #[test]
+    fn one_part_of_a_change_goes_back_and_the_others_stay() {
+        let lines = |of: &dyn Fn(u32) -> String| (1..=60).map(|n| of(n) + "\n").collect::<String>();
+        let was = lines(&|n| format!("line {n}"));
+        // Four stretches: lines are changed, some are added, some are gone, and the last has no end of line any more.
+        let now = lines(&|n| match n {
+            5 => "LINE 5".into(),
+            30 => "line 30\nnew a\nnew b".into(),
+            50 => "x".into(),
+            _ => format!("line {n}"),
+        });
+        let now = now.replace("line 51\n", "").trim_end().to_string();
+        let Some((repo, store, turns)) = setup("parts") else { return };
+        repo.write("a.txt", &was, 100);
+        repo.write("b.txt", "1\n", 100);
+        repo.commit();
+        turns.begins("s", &repo.0, &store.0);
+        repo.write("a.txt", &now, 0);
+        repo.write("b.txt", "2\n", 0);
+        repo.write("born.txt", "new\n", 0);
+        let turned = turns.ends("s");
+        let a = turned.files.iter().find(|file| file.file == "a.txt").unwrap();
+        assert_eq!(parts_in(&a.diff).len(), 4, "{}", a.diff);
+        let text = || repo.text("a.txt").unwrap();
+        // The second alone, then the first as well, then the second comes again.
+        assert!(turns.give_part("s", "a.txt", 1, false));
+        assert_eq!(text(), now.replace("new a\nnew b\n", ""));
+        assert!(!turns.give_part("s", "a.txt", 1, false), "it is back already");
+        assert!(turns.give_part("s", "a.txt", 0, false));
+        assert_eq!(text(), now.replace("new a\nnew b\n", "").replace("LINE 5\n", "line 5\n"));
+        assert!(turns.give_part("s", "a.txt", 1, true));
+        assert_eq!(text(), now.replace("LINE 5\n", "line 5\n"));
+        // From there the whole file goes back, and comes again whole.
+        assert_eq!(turns.give("s", &["a.txt".into()], false).done, ["a.txt"]);
+        assert_eq!(text(), was);
+        assert_eq!(turns.give("s", &["a.txt".into()], true).done, ["a.txt"]);
+        assert_eq!(text(), now);
+        // All its parts are what there was, to the last end of line.
+        assert!((0..4).all(|n| turns.give_part("s", "a.txt", n, false)));
+        assert_eq!(text(), was);
+        assert_eq!(turns.give("s", &["a.txt".into()], true).done, ["a.txt"]);
+        // Never over what somebody has written since, nor what there is no such part of.
+        repo.write("a.txt", &(now.clone() + "\nmine\n"), 0);
+        assert!(!turns.give_part("s", "a.txt", 0, false));
+        assert_eq!(text(), now.clone() + "\nmine\n");
+        for (name, n) in [("b.txt", 1), ("born.txt", 0), ("../x", 0), ("nothing.txt", 0)] {
+            assert!(!turns.give_part("s", name, n, false), "{name}");
+        }
+        assert!(all_in(&store.0).iter().all(|(path, _)| !path.to_string_lossy().contains("part-")));
+    }
+
     #[test]
     fn nothing_is_written_through_a_link_and_a_link_is_not_put_back() {
         let Some((repo, store, turns)) = setup("links") else { return };

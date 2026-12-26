@@ -9,7 +9,7 @@ import { entriesOf, treeAt, type Entry } from "../core/race";
 import { SCHEMA_FILE, turnNotes } from "../core/review";
 import { State, type Session } from "../core/state";
 import { raceAt } from "../island/races";
-import { addCheck, bring, giveBack, hasResult, lookAtOnce, lookAtResult, removeCheck, runChecks, stopChecks } from "../island/results";
+import { addCheck, bring, giveBack, givePartBack, hasResult, lookAtOnce, lookAtResult, removeCheck, runChecks, stopChecks } from "../island/results";
 import { fmtNum } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
@@ -260,7 +260,19 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
       : h("span", { class: "change-open", "aria-hidden": "true" });
     const slash = r.turned!.root.includes("\\") ? "\\" : "/";
     const show = button(t("ch.openFile"), OUT, "open", () => void IslandBridge.openChangedFile(`${r.turned!.root}${slash}${file.file.replaceAll("/", slash)}`));
-    return [h("div", { class: "change-line" }, row, back, show), ...(isOpen && (file.diff || file.cut) ? [diffView(file)] : [])];
+    return [h("div", { class: "change-line" }, row, back, show), ...(isOpen && (file.diff || file.cut) ? [partsOf(s, r, file) ?? diffView(file)] : [])];
+  };
+  /** Its diff, each part with a way back of its own; null where the file goes back as a whole or not at all. */
+  const partsOf = (s: Session, r: TurnResult, file: TurnFile): HTMLElement | null => {
+    const parts = file.diff.split(/^(?=@@ )/m);
+    if (parts.length < 2 || !file.back || file.cut || file.created || file.gone || r.given.has(file.file)) return null;
+    return h("div", { class: "res-parts" }, ...parts.map((diff, n) => {
+      const given = !!r.parts.get(file.file)?.has(n);
+      const label = t(given ? "res.partAgain" : "res.partBack");
+      const back = h("button", { class: "change-open", type: "button", title: label, "aria-label": `${label}: ${lastPart(file.file)} ${n + 1}/${parts.length}`, "data-key": `part ${n} ${file.file}` }, icon(given ? AGAIN : UNDO, 13));
+      back.addEventListener("click", () => void givePartBack(s, file.file, n, given).then((done) => tellLeft(done ? [] : [file.file])));
+      return h("div", { class: `res-part${given ? " is-given" : ""}` }, diffView({ diff: diff.replace(/\n$/, ""), cut: false }), back);
+    }));
   };
   const tellLeft = (left: string[]) => {
     word = left.length ? `left ${left.map(lastPart).join(", ")}` : null;
@@ -384,7 +396,7 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
     el.hidden = !is;
     if (!is) return false;
     lookAtResult(s);
-    const next = JSON.stringify([r.turned, r.now, r.checks, r.ran, r.running, [...r.given], r.brought, r.clashes, r.proof, s.usage?.costUsd, all, choosing, word, says, [...open], details.hidden, performance.now() < sureUntil]);
+    const next = JSON.stringify([r.turned, r.now, r.checks, r.ran, r.running, [...r.given], [...r.parts].map(([file, parts]) => [file, ...parts]), r.brought, r.clashes, r.proof, s.usage?.costUsd, all, choosing, word, says, [...open], details.hidden, performance.now() < sureUntil]);
     paintRace(s, r);
     if (next === key) return true;
     key = next;

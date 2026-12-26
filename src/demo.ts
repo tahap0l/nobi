@@ -415,7 +415,7 @@ function resultOf(verdict: string, params: URLSearchParams) {
     proof: { start: "taken", runs: verdict === "partly" ? [own] : [], commands: 9, failed: 1, untold: verdict === "said" },
     turned: {
       root: P.app, more: 0, print: "a1b2c3d4", why: null, shared: false, large: 0, missed: 0,
-      files: [file("src/settings/tabs.ts", 120, 31), file("src/settings/tabs.test.ts", 50, 0, { created: true }), file("src/ui/list.ts", 8, 6), file("old/panel.ts", 0, 44, { gone: true }), file("package.json", 1, 0), file("docs/settings.md", 12, 2)],
+      files: [file("src/settings/tabs.ts", 120, 31, params.has("part") ? { diff: "@@ -12,3 +12,3 @@\n export const TABS = [\n-  \"general\",\n+  \"general\", \"agents\",\n ];\n@@ -48,4 +48,5 @@ function show(tab) {\n   const page = pages.get(tab);\n-  root.append(page);\n+  root.replaceChildren(page);\n+  remember(tab);\n }" } : {}), file("src/settings/tabs.test.ts", 50, 0, { created: true }), file("src/ui/list.ts", 8, 6), file("old/panel.ts", 0, 44, { gone: true }), file("package.json", 1, 0), file("docs/settings.md", 12, 2)],
     },
     now: verdict === "stale" ? { same: false, files: 2, print: "ffff" } : null,
     checks: { checks: has ? [{ id: "1", line: "npm test", env: "e", moved: false }] : [], offers: ["npm run lint", "npm run build", ...(has ? [] : ["npm test"])] },
@@ -423,7 +423,7 @@ function resultOf(verdict: string, params: URLSearchParams) {
     running: verdict === "waiting" ? { id: "1", line: "npm test", at: Date.now() - 41_000 } : null,
     costFrom: 0.1, given: new Set(params.has("given") ? ["old/panel.ts"] : []), brought: false,
     clashes: params.has("clash") ? { others: [{ root: `${P.app}-fix`, branch: "fix-login", base: "a1b2c3d", files: ["src/settings/tabs.ts", "src/ui/list.ts"], both: [], changed: 4 }], more: 0, why: null } : null,
-    wary: false, outside: params.has("bounds") ? ["src/pay/card.ts", ".github/workflows/ci.yml"] : [],
+    wary: false, parts: new Map(params.has("part") ? [["src/settings/tabs.ts", new Set([0])]] : []), outside: params.has("bounds") ? ["src/pay/card.ts", ".github/workflows/ci.yml"] : [],
   };
   // `&race`: two others have the same task, one of them still at work.
   if (params.has("race")) {
