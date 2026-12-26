@@ -81,6 +81,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Registry",
   "Win32_System_RemoteDesktop",
   "Win32_System_Shutdown",
+  "Win32_System_SystemServices",
   "Win32_System_SystemInformation",
   "Win32_Storage_FileSystem",
   "Win32_System_Threading",
@@ -94,6 +95,8 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# The one `windows` stands on: what `#[implement]` writes names it (shelf/win.rs).
+windows-core = "0.62"
 # Already in the tree through Tauri: hears of a page whose process ended (revive.rs).
 webview2-com = "0.39"
 keyring = { version = "3.6", default-features = false, features = ["windows-native"] }

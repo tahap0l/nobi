@@ -7,6 +7,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.6.8] - 2026-12-26
+
+4.6.7 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.
+
+### Fixed
+
+- **Windows: a file that is dragged off the shelf no longer keeps everything waiting.** The open island stood in the
+  way until the file was let go of, and a request that came meanwhile showed only then. `Esc` calls such a drag off
+  whichever program has the keyboard; it could be ignored, and the file landed where the mouse was.
+- **Ubuntu in a virtual machine: the open island folds once the mouse has left it, and so does a menu go.** After an
+  update of Ubuntu nobody says any more that such a mouse has left, and both stayed.
+- **macOS: a program on the shelf goes by its name.** It was called “Calculator.a…”, with its ending broken in two.
+
 ## [4.6.7] - 2026-12-26
 
 4.6.6 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.
@@ -661,7 +674,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.7...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.8...HEAD
+[4.6.8]: https://github.com/tahap0l/nobi/compare/v4.6.7...v4.6.8
 [4.6.7]: https://github.com/tahap0l/nobi/compare/v4.6.6...v4.6.7
 [4.6.6]: https://github.com/tahap0l/nobi/compare/v4.6.5...v4.6.6
 [4.6.5]: https://github.com/tahap0l/nobi/compare/v4.6.4...v4.6.5

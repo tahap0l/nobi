@@ -68,6 +68,11 @@ const DISPLAY_CHECK: Duration = Duration::from_millis(500);
 /// long its edge there takes to answer.
 const DISPLAY_CHECK_PARKED: Duration = Duration::from_millis(1200);
 
+/// So long the pointer is still on the island before it is held to have left it, where the X server is the last to
+/// hear of that (`x11::Conn::loses_pointer`), and where the page is told that it is then.
+const LOST: Duration = Duration::from_secs(4);
+const AWAY: (f64, f64) = (-9999.0, -9999.0);
+
 #[derive(Serialize, Clone)]
 pub struct CursorPayload {
     pub x: f64,
@@ -1179,6 +1184,8 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
             let mut moved_at = Instant::now();
             // What the page was last told, and when.
             let mut told = (last, Instant::now());
+            // Asked once each time it has come to rest.
+            let mut lost: Option<bool> = None;
             // Refreshed with the display check below rather than on every tick.
             let mut scale_of_main = if PIXEL_POINTER { 1.0 } else { main_scale(&app) };
             while gate.nap(wait, seen) {
@@ -1211,8 +1218,14 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 if moved {
                     last = (x, y);
                     moved_at = Instant::now();
+                    lost = None;
                 }
                 let rested = moved_at.elapsed();
+                #[cfg(target_os = "linux")]
+                let is_lost = || x11.as_ref().is_some_and(crate::x11::Conn::loses_pointer);
+                #[cfg(not(target_os = "linux"))]
+                let is_lost = || false;
+                let says = if rested >= LOST && *lost.get_or_insert_with(is_lost) { AWAY } else { last };
                 wait = next_tick(r, x, y, rested);
 
                 // Click-through: the window only takes the mouse over the island
@@ -1231,14 +1244,14 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                     }
                     crossed
                 };
-                if !moved && !reshaped && !crossed && told.0 == last {
+                if !moved && !reshaped && !crossed && told.0 == says {
                     continue;
                 }
 
                 // Where it came to rest is told with one of the next ticks.
-                if told.0 != last && (crossed || told.1.elapsed() >= TELL) {
-                    told = (last, Instant::now());
-                    let _ = win.emit("cursor", CursorPayload { x: last.0, y: last.1 });
+                if told.0 != says && (crossed || told.1.elapsed() >= TELL) {
+                    told = (says, Instant::now());
+                    let _ = win.emit("cursor", CursorPayload { x: says.0, y: says.1 });
                 }
             }
         }
