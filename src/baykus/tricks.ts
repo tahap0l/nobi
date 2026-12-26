@@ -102,6 +102,28 @@ export function hump(t: number, a: number, b: number, c: number, d: number): num
   return x * x * (3 - 2 * x);
 }
 
+const ACORN_NUT = shape([0, 5.6, 1], [3.4, 2.4], [3.6, -1.4], [0, -2.4], [-3.6, -1.4], [-3.4, 2.4]);
+const ACORN_CUP = shape([-4.2, -1], [-3.6, -3.6], [0, -5], [3.6, -3.6], [4.2, -1], [0, -0.2]);
+
+/** An acorn: its nut, its cup and its stalk; `size` 1 is as large as a squirrel's hand. */
+export function acorn(s: Stage, x: number, y: number, size = 1, turn = 0): void {
+  const { ctx } = s;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.scale(size, size);
+  s.fill(ACORN_NUT, s.down2("acorn/nut", -2, 6, "#D9A050", "#A8692A"));
+  s.fill(ACORN_CUP, "#6E4526");
+  s.fade(s.d1, () => {
+    s.dot(-1.4, 1, 0.9, 1.7, "#F4D49A", 0.2);
+    s.strokes("#6E4526", 1.1, (c) => {
+      c.moveTo(0, -5);
+      c.lineTo(0.8, -6.8);
+    });
+  });
+  ctx.restore();
+}
+
 /** What swings on after `at`, `hz` times a second, and has died away after `life` seconds. */
 function swings(t: number, at: number, hz: number, life: number): number {
   const u = t - at;
@@ -1582,6 +1604,46 @@ const top: Trick = {
   },
 };
 
+// ── The squirrel's: three acorns ────────────────────────────────────────────
+
+/** Three acorns go round in the air over its hands; then one after the other they are in its cheeks, and it stands there with all three. */
+const acorns: Trick = {
+  name: "acorns",
+  dur: 5.2,
+  look(to, sec) {
+    const juggles = hump(sec, 0.3, 0.6, 2.9, 3.4);
+    to("gazeY", 0.7 * juggles);
+    to("gazeX", 0.5 * Math.sin(sec * 7) * juggles);
+    to("wingL", 0.34 * juggles + 0.1 * Math.sin(sec * 14) * juggles);
+    to("wingR", 0.34 * juggles - 0.1 * Math.sin(sec * 14) * juggles);
+    to("eye", 1 + 0.06 * juggles);
+    to("happy", hump(sec, 4.2, 4.35, 4.8, 5.1));
+    to("blush", 0.6 * hump(sec, 3.6, 4, 4.8, 5.1));
+  },
+  move(m, sec) {
+    // One into its mouth, and another, and the third: its cheeks grow by each. Then all of it goes down.
+    m.own = (hump(sec, 2.86, 2.96, 9, 9) + hump(sec, 3.16, 3.26, 9, 9) + hump(sec, 3.46, 3.56, 9, 9)) / 3 * (1 - hump(sec, 4.5, 4.7, 9, 9));
+    m.mouth = 0.6 * (hump(sec, 2.78, 2.86, 2.9, 2.98) + hump(sec, 3.08, 3.16, 3.2, 3.28) + hump(sec, 3.38, 3.46, 3.5, 3.58));
+    m.tall = 0.02 * hump(sec, 0.3, 0.6, 2.9, 3.4);
+  },
+  beats: [[2.94, (k) => k.squash(1)], [3.24, (k) => k.squash(1)], [3.54, (k) => k.squash(1.4)], [4.6, (k) => (k.squash(2), k.blink())]],
+  front(s, sec, w) {
+    s.fade(w, () => {
+      for (let i = 0; i < 3; i++) {
+        // Its turn to be caught.
+        const caught = 2.8 + 0.3 * i;
+        if (sec < 0.25 || sec > caught + 0.14) continue;
+        const u = ((sec * 0.9 + i / 3) % 1 + 1) % 1;
+        // Round a lying eight over its hands.
+        let [x, y] = [19 * Math.sin(u * TAU), 34 - 16 * Math.abs(Math.cos(u * TAU))];
+        const into = seg(sec, caught - 0.2, caught + 0.1);
+        [x, y] = [lerp(x, 0, into), lerp(y, 6 + s.headDy, into)];
+        s.fade(Math.min(1, (sec - 0.25) / 0.2) * (1 - seg(sec, caught + 0.04, caught + 0.14)), () => acorn(s, x + s.aside, y, 1 - 0.3 * into, u * 9));
+      }
+    });
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1611,4 +1673,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   stork: balance,
   goldfish: leap,
   tortoise: top,
+  squirrel: acorns,
 };

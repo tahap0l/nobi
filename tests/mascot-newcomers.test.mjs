@@ -67,6 +67,7 @@ const DOES = {
   stork: [["oneleg", "clatter", "twig"], "balance"],
   goldfish: [["glass", "circle", "bubbles"], "leap"],
   tortoise: [["tuck", "crane", "shimmy"], "top"],
+  squirrel: [["stash", "nibble", "flicks"], "acorns"],
 };
 
 test("each of them does what its words are written for, by those names", () => {
@@ -289,4 +290,28 @@ test("the tortoise goes inside in a fright and lies on the ground, comes out by 
   };
   assert.equal(lit(22), true, "no candle at night");
   assert.equal(lit(14), false, "a candle by day");
+});
+
+test("the squirrel is still for long and then does two or three small things one upon the other, where the others take their time between any two", () => {
+  /** The seconds between the end of one small thing and the start of the next, over five minutes. */
+  const rests = (theme) => {
+    const { engine, step } = mascot(theme, { seed: 5 });
+    const gaps = [];
+    let [was, ended] = [null, null];
+    let t = 0;
+    step(300, () => {
+      t += 1 / 60;
+      const { doing } = engine;
+      if (doing === was) return;
+      if (doing === null) ended = t;
+      else if (ended !== null) gaps.push(t - ended);
+      was = doing;
+    });
+    return gaps;
+  };
+  const [quick, calm] = [rests("squirrel"), rests("owl")];
+  const share = (gaps, below) => gaps.filter((gap) => gap < below).length / gaps.length;
+  assert.ok(share(quick, 1.2) > 0.4, `it takes its time: ${share(quick, 1.2)}`);
+  assert.ok(Math.max(...quick) > 8, `it is never still for long: ${Math.max(...quick)}`);
+  assert.ok(share(calm, 1.2) < 0.2, `an owl in a hurry: ${share(calm, 1.2)}`);
 });

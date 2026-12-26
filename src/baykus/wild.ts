@@ -1,8 +1,8 @@
-// Those of the woods, the roofs, the gardens and the old tales who came last: the stag, the stork and the tortoise (see cast.ts).
+// Those of the woods, the roofs, the gardens and the old tales who came last: the stag, the stork, the tortoise and the squirrel (see cast.ts).
 
 import { clamp, lerp } from "../core/anim";
 import type { Character, Palette } from "./cast";
-import { arm, COMMON, ear, feathers, mouth, onCrown, paws, scaled } from "./parts";
+import { arm, COMMON, ear, feathers, mouth, onCrown, paws, scaled, whiskers } from "./parts";
 import { NECK_Y, Outline, shape, sym, type Stage } from "./stage";
 
 const TAU = Math.PI * 2;
@@ -977,6 +977,173 @@ export const tortoise: Character = {
     s.strokes(accent, Math.max(3, 1.5 * s.px), (c) => {
       c.moveTo(-45.6, SHELL_RIM - 1.6);
       c.lineTo(32.6, SHELL_RIM - 1.6);
+    });
+  },
+};
+
+// ── The squirrel ────────────────────────────────────────────────────────────
+// A red squirrel: a tail as large as the rest of it, standing in an S over its back with a pale edge, tufted ears,
+// and its hands held before it. It is still, then does three things at once, and is still again. Its tail is a
+// second face: a hook when it wonders, bristling when it is alarmed, a blanket when it sleeps. What it carries it
+// carries in its cheeks.
+
+const SQUIRREL_HEAD = new Outline(sym([0, -38], [10, -37.6], [21, -33], [28.6, -23], [29.8, -11], [25, 0.6], [15.6, 8], [6, 10.6], [0, 11]));
+const SQUIRREL_BODY = new Outline(sym([0, -8], [10.6, -6.6], [18.6, 4], [22.8, 19], [22.4, 36], [15.8, 48], [7, 50.6], [0, 51]));
+const SQUIRREL_EAR = shape([-6.6, 6], [-8, -4], [-3.6, -17, 1], [3, -13], [7.4, -3], [6.6, 6]);
+const SQUIRREL_EAR_IN = shape([-3.6, 4], [-4.6, -3], [-2.4, -11, 1], [2, -7.6], [4, -1], [3.4, 4]);
+/** The cream of its chin and cheeks, and of its breast and belly. */
+const SQUIRREL_MASK = sym([0, -6], [4.6, -4], [10.6, -1], [18.6, 1], [21.4, 5.6], [15, 9.8], [6, 11], [0, 11.2]);
+const SQUIRREL_SNOUT = sym([0, -3], [5, -2.4], [8.4, 1.4], [7, 5.6], [3.2, 8], [0, 8.4]);
+const SQUIRREL_BIB = sym([0, -3], [9.6, -1], [13.6, 9], [14.6, 22], [11, 36], [5, 44.6], [0, 46]);
+
+/** How full its cheeks are (`Moves.own`). */
+const cheeks = (s: Stage): number => clamp(s.own, 0, 1);
+
+/**
+ * Its tail, from where it grows up over its back: an S, its tip curled the more the less it knows what to think,
+ * all of it thicker when it is alarmed. `wide`: how thick; `out`: how far to the side the whole of it is drawn, for
+ * the pale edge it has on its far side.
+ */
+function squirrelTail(s: Stage, wide: number, out: number): void {
+  const wonders = clamp(Math.max(s.question, 0.8 * s.thinking, 0.6 * s.error), 0, 1);
+  const bristles = 1 + 0.22 * clamp(Math.max(s.danger, s.scare, s.puff), 0, 1);
+  // It comes after the body, and its tip after the rest of it.
+  const swing = 0.5 * s.wag + (s.still ? 0 : 0.5 * s.quiver);
+  const tired = clamp((0.36 - s.vigor) / 0.26, 0, 1);
+  s.taper(22 + out, 44, 100, -Math.PI / 2 + 1.2 + 0.3 * swing + 0.16 * tired, wide * bristles, 0.76 * wide * bristles, (u) =>
+    (u < 0.46 ? -4.1 + 0.5 * tired : 2.3 + 2.6 * wonders) + 2 * swing * u,
+  );
+}
+
+export const squirrel: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#C4562A", headBottom: "#E0783C", bodyTop: "#BC5026", bodyBottom: "#DA7238",
+    belly: "#FFF1DC", bellyMark: "#EAD2B2", wing: "#B84C24", wingTip: "#D86E36", wingEdge: "#F4A268",
+    shadow: "#4A1420", line: "#2E140C", lid: "#C45C2E", irisRim: "#1E0E08", iris: "#7A4418", pupil: "#0E0704",
+    beak: "#2E140C", beakDark: "#1E0E08", nose: "#6A2E26", mouth: "#4A1A18", feet: "#7A3520", crease: "#4E2014",
+    mark: "#8E3416", light: "#FFF4E2", inner: "#F2B79A",
+  },
+  head: SQUIRREL_HEAD,
+  body: SQUIRREL_BODY,
+  eye: { x: 12.6, y: -13.6, r: 8.5, tall: 1.06, tilt: 0.06 },
+  shoulder: { x: 16.4, y: 7 },
+  bust: [36, -62, 12],
+  signs: { bang: [52, -56], z: [50, -58], dots: [51, -60], drop: [34, -32], voice: [50, -14], badge: -58 },
+  wears: { flower: { x: 27, y: -34 } },
+  neckwear(s, _C, accent, y) {
+    if (accent === null) return;
+    // In the session's colour: a band at its neck.
+    s.strokes(accent, Math.max(4.2, 1.9 * s.px), (c) => {
+      c.moveTo(-13.6, y - 1.6);
+      c.quadraticCurveTo(0, y + 3.4, 13.6, y - 1.6);
+    });
+  },
+  limbsInFront: true,
+  hasTail: true,
+  gait: { stride: 0.36, hold: 0.46, up: 7.4, bob: 5.6, leaps: true },
+  // Still, then three things at once, then still again; and a flick of its tail for whatever stirs beside it.
+  bursts: true,
+  heeds: "flicks",
+  tail(s, C) {
+    const { ctx } = s;
+    // Asleep it has it over itself: what stands behind it goes, and comes again when it wakes.
+    const stands = 1 - smooth(s.asleep);
+    if (stands < 0.02) return;
+    s.fade(stands, () => {
+      squirrelTail(s, 22, 3.4);
+      ctx.fillStyle = C.light;
+      ctx.fill();
+      squirrelTail(s, 21, 0);
+      ctx.fillStyle = s.grad("squirrel/tail", (c) => {
+        const g = c.createLinearGradient(10, 44, 34, -40);
+        g.addColorStop(0, C.wing);
+        g.addColorStop(0.5, C.headBottom);
+        g.addColorStop(1, "#F0975A");
+        return g;
+      });
+      ctx.fill();
+      s.solid("squirrel/tail", 26, 0, 40, C.shadow, 0.5, 0.25);
+      // Long loose hair, lit from behind at its edge.
+      s.fade(s.d1 * s.d2 * 0.7, () =>
+        s.strokes(C.wingEdge, 0.9, (c) => {
+          const { spine } = s;
+          for (let i = 3; i < 16; i += 2) {
+            const [x, y] = [spine[2 * i], spine[2 * i + 1]];
+            const [dx, dy] = [spine[2 * i + 2] - x, spine[2 * i + 3] - y];
+            c.moveTo(x - 0.5 * dy, y + 0.5 * dx);
+            c.lineTo(x - 0.5 * dy + 0.5 * dx + 0.26 * dy, y + 0.5 * dx + 0.5 * dy - 0.26 * dx);
+          }
+        }),
+      );
+    });
+  },
+  torso(s, C) {
+    s.fill(SQUIRREL_BIB, s.down2("squirrel/bib", -2, 46, C.belly, C.bellyMark));
+    s.model("bib", 0, 20, 20, C.shadow, 0.3, 0);
+    paws(s, C, 10.4, 1.16);
+  },
+  limb(s, C, raise) {
+    // Its hands are before its breast when there is nothing for them to do.
+    const rests = (1 - Math.min(1, 2 * raise)) * (1 - s.pointing);
+    s.ctx.rotate(-0.4 * rests);
+    s.ctx.scale(0.84, 0.8);
+    arm(s, C);
+  },
+  behind(s, C, head) {
+    for (const side of [-1, 1]) {
+      const long = 1 + 0.12 * s.up - 0.16 * s.down;
+      ear(s, head, side, 0.6, 5, 0.14 - 0.2 * s.up + 0.8 * s.down, scaled(SQUIRREL_EAR, long), s.down2("squirrel/ear", -17, 6, C.mark, C.headTop), scaled(SQUIRREL_EAR_IN, long), C.inner, () =>
+        // The tufts that stand on them.
+        s.strokes(C.mark, 1.5, (c) => {
+          for (const [dx, far] of [[-2.6, 8], [-0.4, 10.4], [2, 8.4]] as const) {
+            c.moveTo(-3.2 + 0.3 * dx, -15.6 * long);
+            c.quadraticCurveTo(-3.6 + dx, (-15.6 - 0.6 * far) * long, -3.2 + 1.5 * dx, (-15.6 - far) * long);
+          }
+        }),
+      );
+    }
+  },
+  face(s, C) {
+    s.mark(SQUIRREL_MASK, C.light);
+    // A pale ring round each eye; and its cheeks, as full as what it has in them.
+    const full = cheeks(s);
+    for (const side of [-1, 1]) {
+      const f = s.facing(side * 12.6);
+      if (f <= 0.1) continue;
+      s.fade(s.d1 * 0.8, () => s.dot(s.at(side * 12.6), -13.8 + s.py, 11.4 * f, 12, s.grad("squirrel/ring", (c) => {
+        const g = c.createRadialGradient(0, 0, 7.4, 0, 0, 12);
+        g.addColorStop(0, `${C.light}d0`);
+        g.addColorStop(1, `${C.light}00`);
+        return g;
+      })));
+      if (full > 0.02) s.dot(s.at(side * 14.4), 4 + s.py, (5 + 6.4 * full) * f, 4.6 + 4.4 * full, C.light);
+    }
+  },
+  out: 9,
+  muzzle(s, C) {
+    s.fade(s.d1 * 0.14, () => s.dot(0, 3.4, 9.6, 6.6, C.shadow));
+    s.fill(SQUIRREL_SNOUT, C.light);
+    s.model("snout", 0, 1, 9, C.shadow, 0.45, 0.5);
+    mouth(s, C, 5.4, 3.4);
+    s.dot(0, -1, 2.7, 1.9, C.nose);
+    s.fade(s.d1 * 0.7, () => s.dot(-0.9, -1.7, 0.9, 0.5, "#FFFFFF", -0.3));
+  },
+  front(s, C) {
+    whiskers(s, C.line, 9.4, 3.4, 11);
+  },
+  rim(s, C) {
+    // Asleep: its tail round it like a blanket, from behind its back across its breast.
+    const over = smooth(s.asleep);
+    if (over < 0.02) return;
+    const { ctx } = s;
+    s.fade(over, () => {
+      for (const [wide, out, fill] of [[21, 2.6, C.light], [19, 0, s.down2("squirrel/blanket", 8, 50, "#EE9456", C.wing)]] as const) {
+        s.taper(27 + out, 47 - out, 74, -Math.PI / 2 + 0.3, wide, 0.7 * wide, (u) => -2.2 - 2.6 * u);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      s.solid("squirrel/blanket", 0, 26, 34, C.shadow, 0.45, 0.2);
     });
   },
 };

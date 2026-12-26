@@ -15,7 +15,7 @@ import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
 import { goldfish, paperboat, tea } from "./wares";
-import { stag, stork, tortoise } from "./wild";
+import { squirrel, stag, stork, tortoise } from "./wild";
 
 export interface Palette {
   headTop: string;
@@ -157,6 +157,8 @@ export interface Character {
   within?(s: Stage, part: "head" | "limb"): void;
   /** Where it has hold of an umbrella, where that is not at the end of a limb that hangs from its shoulder. */
   grip?(s: Stage): readonly [x: number, y: number];
+  /** It is still for long, then does two or three small things one upon the other, and is still again. */
+  bursts?: boolean;
   /** How far it leans by itself just now (rad), for one that is never quite in balance: no further than a breath is seen. */
   sways?(s: Stage): number;
   /** The radius its face goes round on when it turns, where that is not half its width: a flat thing is wider than its face goes. */
@@ -235,5 +237,5 @@ export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
-  tea, stag, paperboat, stork, goldfish, tortoise,
+  tea, stag, paperboat, stork, goldfish, tortoise, squirrel,
 };

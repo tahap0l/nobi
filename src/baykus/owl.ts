@@ -827,6 +827,8 @@ export class OwlEngine {
   private flinched = 9;
   /** When it last did what only its kind does about something beside it (`Character.heeds`), in its own seconds. */
   private heeded = -60;
+  /** So many more small things come at once before it is still again, for one that does them in bursts (`Character.bursts`). */
+  private atOnce = 0;
   /**
    * What is liquid in it (`Character.sloshes`) stays behind as it sets off, runs up its side as it stops, and swings
    * to rest; where its body was to the side a moment ago, for that.
@@ -2279,11 +2281,25 @@ export class OwlEngine {
       this.twitch(r < 0.34 ? "glance" : r < 0.56 ? "tilt" : r < 0.78 ? "ear" : r < 0.88 && this.who.hasTail ? "tail" : "settle", side);
       return;
     }
-    this.nextIdle = clamp(SMALL_REST * this.rests, SMALL_GAP[0], SMALL_GAP[1]) * (0.7 + 0.9 * this.rndIdle()) * drowsy(hour) * slow;
+    this.nextIdle = clamp(SMALL_REST * this.rests, SMALL_GAP[0], SMALL_GAP[1]) * (0.7 + 0.9 * this.rndIdle()) * drowsy(hour) * slow * this.rhythm();
     const name = this.whims.pick(this.choices, hour, this.temper === null ? undefined : { sleepy: 1 + 2.5 * tired, lively: sore ? 0.2 : 0.5 + 0.9 * this.vigor });
     const small = this.small.find((it) => it.name === name);
     if (small) this.begin(small, false);
     else if (name !== null) this.twitch(name, this.rndIdle() < 0.5 ? -1 : 1);
+  }
+
+  /**
+   * How many times as long as the others it rests before its next small thing: one that does them in bursts
+   * (`Character.bursts`) hardly at all between two or three of them, and then for long.
+   */
+  private rhythm(): number {
+    if (!this.who.bursts || !this.alive) return 1;
+    if (this.atOnce > 0) {
+      this.atOnce--;
+      return 0.14;
+    }
+    this.atOnce = 1 + Math.floor(2 * this.rndIdle());
+    return 2.2;
   }
 
   /** One of the tiny things, to that side. */

@@ -179,6 +179,11 @@ function clack(at: number, hz = 620, amp = 1): Syllable[] {
   ];
 }
 
+/** A squirrel's chatter: one short, hard "chk", high in the nose. */
+function chk(at: number, hz = 2300, amp = 1): Syllable {
+  return { at, len: 0.05, hz: [hz, hz * 0.72], amp, round: 1.6, breath: 0.7, hiss: [hz * 2.2, hz * 1.2], rise: 0.002, fall: 0.034 };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -707,6 +712,14 @@ const VOICES: Record<MascotTheme, Voice> = {
     alarm: [...again(5, 0.105, rustle(0, 0.085, 0.9, 4400), 1.07, 1.03), gust(0.5, 0.26, 6000, 2200, 0.5)],
     sad: [gust(0, 0.46, 3000, 900, 0.5, { growl: [19, 0.5] }), bubble(0.4, 330, 0.75, 0.2)],
     poke: [rustle(0, 0.055, 1, 5800), bubble(0.05, 740, 0.5, 0.07)],
+  },
+  squirrel: {
+    // It chatters: in short bursts, and up at the end when it asks; alarmed it scolds, fast and long.
+    ask: [chk(0, 2100, 0.7), chk(0.07, 2300, 0.8), { at: 0.17, len: 0.16, hz: [1900, 2500, 3100], round: 2.2, breath: 0.3, rise: 0.01, fall: 0.07 }],
+    done: [chk(0, 2200, 0.7), chk(0.065, 2200, 0.8), chk(0.13, 2500, 0.9), { at: 0.23, len: 0.2, hz: [2400, 3300, 2900], round: 2.4, breath: 0.25, rise: 0.012, fall: 0.09 }],
+    alarm: [...again(9, 0.062, chk(0, 2700, 0.8), 1.012, 1.02), { at: 0.6, len: 0.14, hz: [3300, 2300], round: 1.5, breath: 0.6, growl: [70, 0.5], rise: 0.004, fall: 0.07 }],
+    sad: [{ at: 0, len: 0.34, hz: [2500, 2100, 1700], round: 2.3, breath: 0.35, waver: [9, 0.3], rise: 0.03, fall: 0.16 }, chk(0.4, 1700, 0.5)],
+    poke: [chk(0, 2600, 1), chk(0.06, 3000, 0.7)],
   },
   stag: {
     // A young stag's bleat, low and a little through the nose; alarmed, it snorts and barks.
