@@ -61,6 +61,12 @@ const tr = {
   // A time that there is none of: the line stays, and its words are marked to be typed anew.
   "k.do.noTime": "“{time}” diye bir saat yok. Saat kaçta?",
   "k.do.noDay": "“{day}” diye bir gün yok. Hangi gün?",
+  // What a line takes off the agenda or the timers: where several match, and where nothing does.
+  "k.drop.which": "Hangisini sileyim?",
+  "k.drop.whichTimer": "Hangi sayacı durdurayım?",
+  "k.drop.noNote": "Böyle bir not yok.",
+  "k.drop.none": "Böyle bir not ya da sayaç yok.",
+  "k.drop.noTimer": "Böyle bir sayaç yok.",
 
   // What came of it.
   "k.timer.full": "Bu kadar sayaç yeter: önce birini durdur.",
@@ -292,6 +298,11 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.do.search": "Search the web",
   "k.do.noTime": "There is no “{time}”. What time?",
   "k.do.noDay": "There is no “{day}”. Which day?",
+  "k.drop.which": "Which one shall I delete?",
+  "k.drop.whichTimer": "Which timer shall I stop?",
+  "k.drop.noNote": "There is no such note.",
+  "k.drop.none": "There is no such note or timer.",
+  "k.drop.noTimer": "There is no such timer.",
 
   "k.timer.full": "That's enough timers: stop one first.",
   "k.timer.stopped": "Timer stopped.",

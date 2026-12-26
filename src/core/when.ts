@@ -281,7 +281,7 @@ function reader(lang: Lang): Reader {
   const before = (words: string) =>
     `(?:${longest(of(words)).map((x) => (/[\p{L}\p{N}]$/u.test(x) && spaced ? `${esc(x)}\\s+` : `${esc(x)}\\s*`)).join("|")})`;
   /** Cases a name takes on at its end, where the language has them. */
-  const ending = { ko: "(?:에는|에|은|까지|마다)?", tr: "(?:'?(?:y?[ae]|[dt][ae]n\\s+once|[dt][ae]n?|y?[iu]|n?[iu]n|ki|l[iu]k))?(?:\\s+gunu?)?", ru: "[аыуеию]?", uk: "[аиуеії]?", pl: "[aeoiy]?", en: "s?", fr: "s?", es: "s?" }[lang as string] ?? "";
+  const ending = { ko: "(?:에는|에|은|까지|마다)?", tr: "(?:'?(?:y?[ae]|[dt][ae]n\\s+once|[dt][ae]n?|y?[iu]|n?[iu]n|ki|l[iu]k))?(?:\\s+gun(?:u|ku)?)?", ru: "[аыуеию]?", uk: "[аиуеії]?", pl: "[aeoiy]?", en: "s?", fr: "s?", es: "s?" }[lang as string] ?? "";
   /** A weekday in the forms a sentence bends it into: "в среду", "по средам", "щопонеділка", "w piątki". */
   const form = (name: string): string => {
     const n = esc(name);
@@ -391,6 +391,8 @@ function reader(lang: Lang): Reader {
   /** "Sekizde", "8'den sonra", "8'e kadar", "8 gibi", and "8 de" for "8'de": Turkish says behind an hour that it is one. */
   /** "3'teki", "yarınki", "3'tekini": the one at that time, in whatever case it stands. */
   const ki = "(?:l[ae]r)?(?:n?[iu]|n?[dt][ae]n?|[yn]?[ae])?";
+  // "Sabah|ki toplantı", "bu akşam|ki yemek": the one of that part of the day.
+  const its = lang === "tr" ? `(?:k[iu]${ki})?` : "";
   const tail = `(?:'?(?:[dt][ae]n\\s+(?:sonra|once|itibaren)|[dt][ae]ki${ki}|[dt][ae]n?|y?[ae]\\s+dogru|y?[ae])|\\s+(?:gibi|civari|civarinda|sularinda|[dt][ae]))${right}`;
   /** The minutes' own word may follow where that of the hour stands: "в 8 часов 30 *минут*", "8 giờ 30 *phút*". */
   const minute = any([...units].filter(([x, to]) => to === "minute" && x.length > 2).map(([x]) => x));
@@ -467,7 +469,7 @@ function reader(lang: Lang): Reader {
       times: re(`${oneOf}(?:(?:${andToo}${/^(tr|ja|ko|zh-Han[st])$/.test(lang) ? `|\\s*(?=${aPart}\\s*\\d)` : ""})${oneOf})+(?![\\d:/-]|\\.\\d)|${aPart}(?:(?:${andToo}${lang === "tr" ? "|\\s+" : ""})${aPart})+${right}${lang === "tr" ? "(?!\\s+yeme)" : ""}`),
       clock: re(`${hourOne}|(?<only>${aPart})`),
       // "24.12 prezenty", "05.01 врач", "24-12 cadeaus": these languages write their dates so, with or without a last dot.
-      dayMonth: re(DAY_DOTS.test(lang) ? `(\\d{1,2})\\.(\\d{2})(?![\\d.:])${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?)(?!\\p{L})(?:\\s+gunu)?)?" : ""}` : `(\\d{1,2})${/^(nl|id)$/.test(lang) ? "[.-]" : "\\."}(\\d{2})(?![\\d.:-])`),
+      dayMonth: re(DAY_DOTS.test(lang) ? `(\\d{1,2})\\.(\\d{2})(?![\\d.:])${lang === "tr" ? `(?:'?(?:y?[ae]|[dt][ae]ki${ki}|[dt][ae]n?)(?!\\p{L})(?:\\s+gunu)?)?` : ""}` : `(\\d{1,2})${/^(nl|id)$/.test(lang) ? "[.-]" : "\\."}(\\d{2})(?![\\d.:-])`),
       // 每周一次 is once a week, and no Monday.
       everyDay: re(`(?:${before(w.every)}${lang === "uk" ? "|що" : ""})${extra.dayWord ? `(?:${before(extra.dayWord)})?` : ""}${anyDay}${dayEnd}${lang.startsWith("zh") ? "(?!次)" : ""}`),
       otherDay: re(`(?:${longest(second.filter((x) => x.includes("#")).map(f)).map((x) => esc(x).replace(/#/g, anyDay)).join("|") || "(?!)"})${dayEnd}${ofMonth}`),
@@ -492,7 +494,7 @@ function reader(lang: Lang): Reader {
       ),
       // Where nothing parts the words, the week comes first: 周五下午 is no "下" week.
       nextDay: re(`(?:${nextWeek}${small}${day}${dayEnd}${dense(lang) ? "" : `|${day}${small}${nextWeek}${right}`})`),
-      dayPart: re(`(${any(dayParts.keys())})${lang === "ko" ? "(?:에)?" : ""}${right}`),
+      dayPart: re(`(${any(dayParts.keys())})${lang === "ko" ? "(?:에)?" : its}${right}`),
       behind: re(`^\\s?(${any(behind.keys())})${right}`),
       alone: re(`(${any(alone.keys())})${lang.startsWith("zh") ? "(?![好茶饭飯])" : ""}${right}`),
       afterDay: re(`(?:${day}|${any(near.keys())})\\s?$`),
@@ -515,10 +517,10 @@ function reader(lang: Lang): Reader {
       shortDay: re(`(${any([...shortDays.keys()].filter((name) => name.length > 2 || /^(ru|uk)$/.test(lang)))})\\.?${right}`),
       // "三月五日", "十二月三十一号".
       date: syllables(lang) ? /(\d{1,2}|[一二三四五六七八九十]{1,2})\s*[月월]\s*(\d{1,2}|[一二三四五六七八九十]{1,3})\s*[日일号號]/gu : re(
-        `(?:(\\d{1,2})(?:\\.|er|º|ª|-?(?:st|nd|rd|th))?\\s*(?:de\\s+|of\\s+)?(${any(months.keys())})|(${any(monthsFirst)})\\s+(\\d{1,2})(?!:\\d)(?:st|nd|rd|th)?)\\.?${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?))?(?:\\s+gunu)?" : ""}(?:,?\\s*(?:de\\s+)?(\\d{4}))?${right}`,
+        `(?:(\\d{1,2})(?:\\.|er|º|ª|-?(?:st|nd|rd|th))?\\s*(?:de\\s+|of\\s+)?(${any(months.keys())})|(${any(monthsFirst)})\\s+(\\d{1,2})(?!:\\d)(?:st|nd|rd|th)?)\\.?${lang === "tr" ? `(?:'?(?:y?[ae]|[dt][ae]ki${ki}|[dt][ae]n?))?(?:\\s+gunu)?` : ""}(?:,?\\s*(?:de\\s+)?(\\d{4}))?${right}`,
       ),
-      tonight: re(word(w.tonight)),
-      part: re(`(?:${(Object.keys(PARTS) as Part[]).map((p) => `(${any(of(w[p]))})`).join("|")})${lang === "ko" ? "(?:에는|에|까지|부터)?" : ""}${right}`),
+      tonight: re(`${any(of(w.tonight))}${its}${right}`),
+      part: re(`(?:${(Object.keys(PARTS) as Part[]).map((p) => `(${any(of(w[p]))})`).join("|")})${lang === "ko" ? "(?:에는|에|까지|부터)?" : its}${right}`),
       // The number of an hour, and what says that it is one.
       oclock: re(`${lang.startsWith("zh") ? `(?:差(?<lack>一刻|(?:\\d{1,2}|${HAN}{1,2})分)[钟鐘]?\\s*)?` : ""}(?<h>\\d{1,2}|${dense(lang) ? `${HAN}{1,3}` : hourWord})(?:[:.](?<m>\\d{2}))?\\s*${clockWord}(?![間간])(?:\\s*(?<m2>\\d{2})(?:\\s*[分분]|\\s*${minute}${right})?(?!\\d)|\\s*${half}|${lang === "ko" ? "\\s*" : ""}(?:${minutes})(?:\\s*${minute}${right})?)?${lang.startsWith("zh") ? `(?:差(?<lacks>一刻|(?:\\d{1,2}|${HAN}{1,2})分)[钟鐘]?)?` : lang === "ja" ? "(?<less>前(?=[にのでは、\\s]|$))?" : lang === "ko" ? "(?:\\s*(?<less>전))?" : ""}${lang === "ko" ? "(?:쯤|경)?(?:에|까지|부터)?" : ""}${right}`),
       clockWord: re(lang === "tr" ? `^${tail}` : `^\\s*(?:${clockWord}${lang === "es" ? "|horas?|hs|hrs" : ""})${right}`),
@@ -622,15 +624,18 @@ export function lengthsIn(line: string, lang: Lang): { from: number; to: number;
   return every(r.re.length, fold(line, lang), r).map((m) => ({ from: m.index, to: m.index + m[0].length, ms: lengthIn(m, r) }));
 }
 
-/** `line` without the length in it, which is no time by itself: "Timer für 5 Minuten abbrechen" says "Timer abbrechen". */
-export function withoutLength(line: string, lang: Lang): string {
+/** The length in `line` that is no time by itself, and the line without it: "Timer für 5 Minuten abbrechen" says "Timer abbrechen" of five minutes. */
+export function lengthAmong(line: string, lang: Lang): { ms: number; rest: string } | null {
   const r = reader(lang);
   const folded = fold(line, lang);
   const m = every(r.re.bare, folded, r)[0];
-  if (!m) return line;
+  if (!m) return null;
   const lead = r.spaced && lang !== "ko" ? /(?:^|\s)(\p{L}{1,3}\s+)$/u.exec(folded.slice(0, m.index)) : null;
-  return besides(line, folded, [[m.index - (lead?.[1].length ?? 0), m.index + m[0].length]], [r.loose, r.trail]);
+  return { ms: lengthIn(m, r), rest: besides(line, folded, [[m.index - (lead?.[1].length ?? 0), m.index + m[0].length]], [r.loose, r.trail]) };
 }
+
+/** `line` without the length in it. */
+export const withoutLength = (line: string, lang: Lang): string => lengthAmong(line, lang)?.rest ?? line;
 
 /** A line in which one time stands where it named more, as long as it was: from where to where they stood. */
 interface Plain {

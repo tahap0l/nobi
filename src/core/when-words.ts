@@ -47,7 +47,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     and: "and|&", until: "to|until|till",
   },
   tr: {
-    at: "saat|@", oclock: "'?[dt][ae]|'?y?[ae]|'?[dt][ae] ", from: "sonra|sonraya|içinde|sonrasına", one: "bir", half: "yarım", every: "her",
+    at: "saat|@", oclock: "'?[dt][ae]|'?y?[ae]|'?[dt][ae] ", from: "sonra|sonraya|sonraki|sonrakini|içinde|sonrasına", one: "bir", half: "yarım", every: "her",
     daily: "her gün|günlük|günde bir kez|günde bir kere|günde bir defa", weekly: "her hafta|haftalık|haftada bir kez|haftada bir kere|haftada bir defa", monthly: "her ay|aylık|ayda bir kez|ayda bir kere|ayda bir defa", yearly: "her yıl|her sene|yıllık|yılda bir kez|yılda bir kere|yılda bir defa", workdays: "hafta içi her gün|hafta içi|iş günleri|her iş günü|pazartesiden cumaya",
     morning: "sabahleyin|sabaha|sabah", noon: "öğleyin|öğlene|öğlen|öğle", afternoon: "öğleden sonra|ikindi", evening: "akşamleyin|akşama|akşam", night: "geceleyin|geceye|gece",
     tonight: "bu akşam|bu gece", loose: "için|gelecek|önümüzdeki|bu|itibaren",

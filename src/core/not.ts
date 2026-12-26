@@ -79,15 +79,28 @@ function rules(lang: Lang, marked: boolean): NotRules {
   return made;
 }
 
-/** Where one of the things may end that begins at `at`: "sayacı", "geri sayımı", "アラーム|を". */
-const thingsAt = (line: string[], at: number, { things, bends, most }: NotRules): number[] =>
-  things.flatMap((thing) => {
-    const to = at + thing.length;
-    if (to > line.length || thing.some((word, i) => (i < thing.length - 1 ? line[at + i] !== word : !line[at + i].startsWith(word)))) return [];
-    const hangs = line[to - 1].slice(thing[thing.length - 1].length);
-    if (hangs) return bends?.test(hangs) ? [to] : [];
-    return !most["#"] && line[to] && bends?.test(line[to]) ? [to, to + 1] : [to];
-  });
+/** Where `thing` may end if it begins at `at`: "sayacı", "geri sayımı", "アラーム|を". */
+function endsOf(thing: Phrase, line: string[], at: number, { bends, most }: NotRules): number[] {
+  const to = at + thing.length;
+  if (to > line.length || thing.some((word, i) => (i < thing.length - 1 ? line[at + i] !== word : !line[at + i].startsWith(word)))) return [];
+  const hangs = line[to - 1].slice(thing[thing.length - 1].length);
+  if (hangs) return bends?.test(hangs) ? [to] : [];
+  return !most["#"] && line[to] && bends?.test(line[to]) ? [to, to + 1] : [to];
+}
+
+/** Where one of the things may end that begins at `at`. */
+const thingsAt = (line: string[], at: number, r: NotRules): number[] => r.things.flatMap((thing) => endsOf(thing, line, at, r));
+
+/** The first of the things between `from` and `to`: where it stands, and which of the table it is. */
+function thingIn(line: string[], from: number, to: number, r: NotRules): { at: number; to: number; nth: number } | null {
+  for (let at = from; at < to; at++) {
+    for (let nth = 0; nth < r.things.length; nth++) {
+      const ends = endsOf(r.things[nth], line, at, r);
+      if (ends.length) return { at, to: ends[ends.length - 1], nth };
+    }
+  }
+  return null;
+}
 
 /** Where `phrase` ends if it stands at `at`, and -1 if it doesn't. */
 function endOf(phrase: Phrase, line: string[], at: number, r: NotRules): number {
@@ -112,7 +125,7 @@ function endOf(phrase: Phrase, line: string[], at: number, r: NotRules): number 
 export function saysNot(line: string, without: () => string, wants: (line: string) => boolean, lang: Lang): boolean {
   const { but, ends } = NOT_WORDS[lang];
   const me = NOT_ME[lang];
-  const marked = lang === "vi" && line.toLowerCase() !== fold(line, lang);
+  const marked = isMarked(line, lang);
   const r = rules(lang, marked);
   const whole = r.words(line);
   const signs = whole.join("");
@@ -138,6 +151,52 @@ export function saysNot(line: string, without: () => string, wants: (line: strin
   const isOff = both.some((words) => stands(r.off, words)) && !stands(r.forget, whole);
   return (isSet || isOff || toMe || isNot(r.alone, both[1].filter((word) => !BESIDE.test(word)), true)) && !isWish();
 }
+
+/** One of the things, as the table has it, and what a line says besides it and the words that take it off. */
+export interface Thing {
+  thing: string;
+  besides: string;
+}
+
+const isMarked = (line: string, lang: Lang) => lang === "vi" && line.toLowerCase() !== fold(line, lang);
+
+/**
+ * The thing `line` says to take off: "timer" for "cancel my 5 minute timers", "sayaç" for "çay sayacını durdur". Null where it
+ * says no such thing, or not to forget one. `without` gives the line without its time, as for `saysNot`.
+ */
+export function takenOff(line: string, without: () => string, lang: Lang): Thing | null {
+  const r = rules(lang, isMarked(line, lang));
+  const whole = r.words(line);
+  const signs = whole.join("");
+  if (!r.hints.some((hint) => (r.most["#"] ? whole.includes(hint) : signs.includes(hint)))) return null;
+  if (whole.some((_, at) => r.forget.some((x) => endOf(x, whole, at, r) >= 0))) return null;
+  for (const words of [r.words(without()), whole]) {
+    for (let at = 0; at < words.length; at++) {
+      // The one that says most: "# iptal et" before "# iptal".
+      const [phrase, to] = r.off.reduce<[Phrase | null, number]>((most, x) => {
+        const end = endOf(x, words, at, r);
+        return end > most[1] || (end === most[1] && most[0] && x.length > most[0].length) ? [x, end] : most;
+      }, [null, -1]);
+      const thing = phrase && thingIn(words, at, to, r);
+      if (!phrase || !thing) continue;
+      const said = new Set(phrase.filter((word) => !SIGN.test(word)));
+      return { thing: NOT_WORDS[lang].things.split("|")[thing.nth], besides: left(words, (i) => (i >= thing.at && i < thing.to) || (i >= at && i < to && said.has(words[i])), r) };
+    }
+  }
+  return null;
+}
+
+/** The first of the things in `text`, which says nothing of what is done with it: "reminder" in "the dentist reminder". */
+export function thingAmong(text: string, lang: Lang): Thing | null {
+  const r = rules(lang, isMarked(text, lang));
+  const words = r.words(text);
+  const thing = thingIn(words, 0, words.length, r);
+  return thing && { thing: NOT_WORDS[lang].things.split("|")[thing.nth], besides: left(words, (i) => i >= thing.at && i < thing.to, r) };
+}
+
+/** The words that are left without those that `gone` names, with a space where some went: what stood apart stays apart. */
+const left = (words: string[], gone: (i: number) => boolean, r: NotRules): string =>
+  words.map((word, i) => (gone(i) ? " " : word)).join(r.most["#"] ? " " : "").replace(/\s+/g, " ").trim();
 
 const forgets = new Map<Lang, { ends: RegExp; around: RegExp | null }>();
 

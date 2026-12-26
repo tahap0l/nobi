@@ -40,6 +40,7 @@ import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
+import { dropOf, type Drop } from "./drop";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
@@ -509,6 +510,14 @@ function wishesIn(text: string): Row[] {
     // A time that there is none of is typed anew where it stands: the line stays as it is.
     press: () => (wish.do === "when" ? marks(wish.said) : go(wish)),
   }));
+  // "Cancel the 3 o'clock meeting": what the line takes off comes first where it can mean nothing else, or was found by
+  // its time; found by its words alone, it is the second way. Not beside a sum, a deed or anything else that is certain.
+  const [first] = wishes;
+  const drop = !first || first.do === "ask" || first.do === "note" || first.do === "timer" || first.do === "search" ? dropOf(text, new Date()) : null;
+  if (drop) {
+    all.splice(drop.first ? 0 : Math.min(1, all.length), 0, { icon: drop.icon, text: drop.text, press: () => takeOff(drop) });
+    all.length = Math.min(all.length, OFFERS);
+  }
   if (!unknown) return all;
   const asks: Row = { icon: ICONS.go, text: k("k.do.mean", { name: unknown }), press: () => { box.value = ""; means(unknown); } };
   // Everybody has a program for the mail; "open the jar" is rather a question.
@@ -571,6 +580,14 @@ function go(wish: Wish): void {
   box.value = "";
   typed();
   void does(wish, text);
+}
+
+/** What the line takes off is shown, each with its button: nothing goes before that is pressed. */
+function takeOff(drop: Drop, asked = box.value.trim()): void {
+  box.value = "";
+  typed();
+  turn(asked).append(drop.view());
+  toEnd();
 }
 
 /** These words of the line are marked: what is typed next takes their place, and the rest stays. */
@@ -912,7 +929,9 @@ function demo(asks: URLSearchParams): void {
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: framed ? window.innerHeight : Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
-  if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
+  const drop = wish ? dropOf(wish, new Date()) : null;
+  if (wish && drop?.first) takeOff(drop, wish);
+  else if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
   if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
   const [given, looks, below] = ["give", "look", "under"].map((name) => asks.get(name));

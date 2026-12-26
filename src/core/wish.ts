@@ -9,6 +9,7 @@
 import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { countedBack } from "./before";
+import { cancelOf, type Cancel } from "./cancel";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { ME_WORDS } from "./me-words";
 import { neverIn } from "./never";
@@ -296,7 +297,24 @@ function forbids(line: string, now: Date, lang: Lang): boolean {
   if (/^[^:：]{1,20}[:：]/.test(plain) && wants(plain)) return false;
   let rest: string | undefined;
   const without = () => (rest ??= readWhen(plain, now, lang)?.text ?? withoutLength(plain, lang));
-  return saysNot(plain, without, wants, lang);
+  // "Yarın saat 3'teki toplantıyı iptal et" takes a meeting off, and is no reminder to do so at three.
+  return saysNot(plain, without, wants, lang) || !!cancelOf(plain, now, lang, wants)?.sure;
+}
+
+/**
+ * What `raw` says to take off the agenda or the timers (cancel.ts), by the words of its language or the English ones; null
+ * where it says no such thing. It is looked up in what there is by whoever shows it, and comes before these ways then:
+ * what is `sure` whatever is found, the rest only where something is.
+ */
+export function cancelIn(raw: string, now: Date, lang: Lang): Cancel | null {
+  const line = lineOf(raw);
+  if (!line || line.length > LONGEST) return null;
+  const plain = unasked(line);
+  const by = (tongue: Lang) => {
+    const { parts } = shapesOf(tongue);
+    return cancelOf(plain, now, tongue, (text) => !!inside(text, parts.remind, tongue) || !!inside(text, parts.note, tongue));
+  };
+  return by(lang) ?? (lang === "en" ? null : by("en"));
 }
 
 /** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
