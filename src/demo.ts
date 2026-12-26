@@ -731,6 +731,7 @@ function mascotLineup() {
     goldfish: { emote: "surprised" },
     tortoise: { mood: "idle" },
     squirrel: { mood: "working", activity: "run" },
+    phoenix: { mood: "finished" },
   };
   lineup(
     // Three rows, however many they are.

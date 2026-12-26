@@ -509,7 +509,92 @@ const flicks: Trick = {
   beats: [[0.1, (k) => k.squash(-1.2)], [1.5, (k) => (k.squash(1), k.blink())]],
 };
 
-export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork" | "goldfish" | "tortoise" | "squirrel"> = {
+// ── The phoenix ─────────────────────────────────────────────────────────────
+
+/** It brightens, slowly, as far as it can, holds that for a breath, and settles again. */
+const glow: Trick = {
+  name: "glow",
+  dur: 3.2,
+  small: true,
+  look(to, sec) {
+    const up = hump(sec, 0.3, 1.2, 1.9, 2.8);
+    to("tuft", 0.7 * up);
+    to("wingL", 0.16 * up);
+    to("wingR", 0.16 * up);
+    to("open", 1 - 0.8 * hump(sec, 1.3, 1.6, 2, 2.3));
+    to("happy", hump(sec, 2.7, 2.9, 3.05, 3.2));
+  },
+  move(m, sec) {
+    m.own = there(sec, 0.3, 1.3, 1.9, 2.9, 0.06, 0.04);
+    m.lift = 2.6 * hump(sec, 0.3, 1.3, 1.9, 2.9);
+    m.tall = 0.02 * hump(sec, 0.3, 1.2, 1.9, 2.8);
+  },
+};
+
+/** It draws a plume through its bill; one comes away, drifts down still glowing, lies there for a while and goes out. */
+const plume: Trick = {
+  name: "plume",
+  dur: 3.9,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    to("gazeX", 0.8 * hump(sec, 0.2, 0.5, 0.9, 1.1) + 0.5 * hump(sec, 1.2, 1.5, 2.6, 2.9));
+    to("gazeY", -0.5 * hump(sec, 0.2, 0.5, 0.9, 1.1) - 0.8 * hump(sec, 1.5, 2.1, 2.9, 3.3));
+    to("slant", -0.12 * hump(sec, 2.9, 3.1, 3.5, 3.8));
+  },
+  move(m, sec) {
+    m.turn = 0.5 * there(sec, 0.15, 0.5, 0.9, 1.2);
+    m.roll = 0.14 * hump(sec, 0.3, 0.5, 0.9, 1.1);
+    m.wag = 0.3 * hump(sec, 0.4, 0.6, 0.8, 1) + 0.1 * settle(sec, 1.1, 2.4, 0.6);
+  },
+  beats: [[0.92, (k) => (k.ruffle(4), k.tail(3))], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    if (sec < 0.92) return;
+    const fall = Math.min(1, (sec - 0.92) / 1.5);
+    const dim = Math.max(0, (sec - 2.7) / 1);
+    const { ctx } = s;
+    s.fade(w * (1 - dim), () => {
+      ctx.save();
+      ctx.translate(30 + 7 * Math.sin(fall * 6.4), 12 + 35 * fall);
+      ctx.rotate(0.5 + 1.1 * Math.sin(fall * 5) * (1 - fall) + 1.2 * fall);
+      s.fade(0.4 * (1 - dim), () => s.dot(0, 0, 9, 4.6, "#FF9A3A"));
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.quadraticCurveTo(0, -4.6, 8, 0);
+      ctx.quadraticCurveTo(0, 3.4, -8, 0);
+      ctx.fillStyle = dim > 0.5 ? "#B8734A" : "#FFB23A";
+      ctx.fill();
+      s.strokes("#FFE9A8", 0.8, (c) => {
+        c.moveTo(-7, 0);
+        c.lineTo(7, 0);
+      });
+      ctx.restore();
+    });
+  },
+};
+
+/** It burns low, as if it had had enough; looks at what is left of itself; and catches again all at once. */
+const smoulder: Trick = {
+  name: "smoulder",
+  dur: 3.6,
+  small: true,
+  suits: "sleepy",
+  look(to, sec) {
+    const low = hump(sec, 0.3, 1.1, 2.2, 2.4);
+    to("open", 1 - 0.4 * low);
+    to("nod", 2.4 * low);
+    to("tuft", -0.6 * low + 0.8 * hump(sec, 2.3, 2.45, 2.9, 3.3));
+    to("gazeY", -0.5 * hump(sec, 1.3, 1.6, 2.1, 2.3));
+    to("eye", 1 + 0.12 * hump(sec, 2.3, 2.45, 2.8, 3.1));
+  },
+  move(m, sec) {
+    m.own = -0.9 * hump(sec, 0.3, 1.2, 2.26, 2.36) + 0.8 * hump(sec, 2.3, 2.42, 2.7, 3.4);
+    m.tall = -0.03 * hump(sec, 0.3, 1.2, 2.26, 2.36) + 0.03 * hump(sec, 2.3, 2.42, 2.7, 3.3);
+  },
+  beats: [[2.32, (k) => (k.squash(-2), k.ruffle(5))], [3.2, (k) => k.blink()]],
+};
+
+export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork" | "goldfish" | "tortoise" | "squirrel" | "phoenix"> = {
   tea: [stir, swirl, clink],
   stag: [halt, prick, flag],
   paperboat: [skim, ripple, crease],
@@ -517,5 +602,6 @@ export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "sta
   goldfish: [glass, circle, bubbles],
   tortoise: [tuck, crane, shimmy],
   squirrel: [stash, nibble, flicks],
+  phoenix: [glow, plume, smoulder],
 };
 

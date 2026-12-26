@@ -1644,6 +1644,31 @@ const acorns: Trick = {
   },
 };
 
+// ── The phoenix's: down to the egg, and up again ────────────────────────────
+
+/** It burns right down to an egg of ash, lies there for a breath, and comes out of it in other colours; then in its own again, brighter than before. */
+const rebirth: Trick = {
+  name: "rebirth",
+  dur: 5.6,
+  look(to, sec) {
+    to("open", 1 - 0.95 * hump(sec, 0.3, 0.9, 2.3, 2.6));
+    to("tuft", 0.9 * hump(sec, 2.5, 2.7, 4.4, 5));
+    to("wingL", 0.5 * hump(sec, 2.5, 2.8, 3.6, 4.4));
+    to("wingR", 0.5 * hump(sec, 2.5, 2.8, 3.6, 4.4));
+    to("eye", 1 + 0.1 * hump(sec, 2.5, 2.7, 3.2, 3.6));
+    to("happy", hump(sec, 4.7, 4.9, 5.3, 5.55));
+    to("blush", 0.6 * hump(sec, 4.4, 4.8, 5.3, 5.55));
+  },
+  move(m, sec) {
+    // Dimmer and dimmer, and in; a breath; out, and bright; other colours, and its own.
+    m.other = hump(sec, 0.5, 1.3, 2.3, 2.7) - hump(sec, 2.9, 3.3, 3.9, 4.5);
+    m.own = -0.8 * hump(sec, 0.2, 1, 1.4, 1.6) + hump(sec, 2.4, 2.7, 4.6, 5.4);
+    m.lift = 5 * hump(sec, 2.5, 2.9, 3.9, 4.6);
+    m.tall = -0.04 * hump(sec, 0.5, 1.3, 2.3, 2.5) + 0.03 * hump(sec, 2.5, 2.8, 3.9, 4.6);
+  },
+  beats: [[1.34, (k) => k.squash(1.6)], [2.5, (k) => (k.squash(-3), k.ruffle(6))], [4.7, (k) => k.blink()]],
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1674,4 +1699,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   goldfish: leap,
   tortoise: top,
   squirrel: acorns,
+  phoenix: rebirth,
 };

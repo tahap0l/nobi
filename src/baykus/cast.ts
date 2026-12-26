@@ -15,7 +15,7 @@ import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
 import { goldfish, paperboat, tea } from "./wares";
-import { squirrel, stag, stork, tortoise } from "./wild";
+import { phoenix, squirrel, stag, stork, tortoise } from "./wild";
 
 export interface Palette {
   headTop: string;
@@ -237,5 +237,5 @@ export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
-  tea, stag, paperboat, stork, goldfish, tortoise, squirrel,
+  tea, stag, paperboat, stork, goldfish, tortoise, squirrel, phoenix,
 };

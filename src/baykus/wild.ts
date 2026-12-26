@@ -1,8 +1,8 @@
-// Those of the woods, the roofs, the gardens and the old tales who came last: the stag, the stork, the tortoise and the squirrel (see cast.ts).
+// Those of the woods, the roofs, the gardens and the old tales who came last: the stag, the stork, the tortoise, the squirrel and the phoenix (see cast.ts).
 
 import { clamp, lerp } from "../core/anim";
 import type { Character, Palette } from "./cast";
-import { arm, COMMON, ear, feathers, mouth, onCrown, paws, scaled, whiskers } from "./parts";
+import { arm, beak, COMMON, ear, feathers, mouth, onCrown, paws, scaled, talons, whiskers, wing } from "./parts";
 import { NECK_Y, Outline, shape, sym, type Stage } from "./stage";
 
 const TAU = Math.PI * 2;
@@ -1173,5 +1173,285 @@ export const squirrel: Character = {
       }
       s.solid("squirrel/blanket", 0, 26, 34, C.shadow, 0.45, 0.2);
     });
+  },
+};
+
+// ── The phoenix ─────────────────────────────────────────────────────────────
+// The Zümrüdüanka of the old tales, small: a body like a drop, a crest of three plumes swept back, three long tail
+// plumes that curl to one side like ribbons, and emerald eyes. It is made of light, not of flame: it glows from
+// within, brightest at its edges, as bright as it is fresh. It does not stand, it settles on its own warmth. Its
+// sleep is burning down: an egg of ash with one seam of ember in it, out of which it comes brighter than it went in.
+
+const PHOENIX_HEAD = new Outline(sym([0, -38], [10, -37], [20, -32], [26, -22], [26.6, -11], [21, -1], [12, 5.6], [5, 8], [0, 8.4]));
+const PHOENIX_BODY = new Outline(sym([0, -6], [9, -5], [17, 3], [21.6, 16], [20, 31], [13, 42], [5, 46.6], [0, 47]));
+const PHOENIX_BEAK = sym([0, -3.6], [3.8, -2.8], [4.6, 0.6], [1.8, 4.8], [0, 6.6]);
+const PHOENIX_BREAST = sym([0, 2], [8, 4], [12, 14], [10.6, 28], [5, 38], [0, 40]);
+const PHOENIX_EGG = sym([0, -15], [12, -13.4], [22.6, -3], [29, 14], [28, 32], [19, 45], [8, 49.4], [0, 50]);
+const [EMBER, FLAME, GOLD_LIGHT, ASH] = ["#B3122A", "#F26A1C", "#FFD45A", "#8C8A92"] as const;
+
+/** How bright it is, 0 dull coals to about 1.4: as fresh as it is, lower after something went wrong, more under a hand, in a joy, and as it comes out of its egg. */
+function bright(s: Stage): number {
+  const fresh = 0.3 + 0.7 * smooth((s.vigor - 0.12) / 0.7);
+  const wakes = Math.sin(Math.PI * clamp(s.asleep, 0, 1));
+  return clamp(fresh * (1 - 0.5 * s.error) + 0.3 * s.pet + 0.35 * s.joy + 0.3 * s.happy + 0.5 * wakes + 0.55 * s.own + 0.3 * s.scare, 0.12, 1.4);
+}
+
+/** How much of an egg it is, 0..1: asleep, or burnt down by a trick (`Moves.other` above nought). */
+const burnt = (s: Stage): number => (s.alone ? 0 : clamp(Math.max(smooth(s.asleep), s.other), 0, 1));
+/** Its tips in other colours for a breath (`Moves.other` below nought). */
+const strange = (s: Stage): number => clamp(-s.other, 0, 1);
+
+/** One long plume: a ribbon from x, y that sets out one way and curls; its light runs along its edge. */
+function ribbon(s: Stage, x: number, y: number, long: number, way: number, wide: number, curl: number, id: string, eyed = false): void {
+  const { ctx } = s;
+  const lit = bright(s);
+  const wave = (u: number): number => curl * (0.4 + 1.5 * u) + 1.4 * s.lag * u + 0.9 * s.wag * u;
+  s.taper(x, y, long, way, wide, 0.5 * wide, wave);
+  ctx.fillStyle = s.grad(`phoenix/ribbon/${id}`, (c) => {
+    const g = c.createLinearGradient(x, y, x + long * 0.8 * Math.cos(way + curl), y + long * 0.8 * Math.sin(way + curl));
+    g.addColorStop(0, EMBER);
+    g.addColorStop(0.5, FLAME);
+    g.addColorStop(1, "#FFB23A");
+    return g;
+  });
+  ctx.fill();
+  // Other colours at its tip, for a breath.
+  const odd = strange(s);
+  if (odd > 0.02) s.fade(0.85 * odd, () => {
+    ctx.fillStyle = s.grad(`phoenix/odd/${id}`, (c) => {
+      const g = c.createLinearGradient(x, y, x + long * 0.8 * Math.cos(way + curl), y + long * 0.8 * Math.sin(way + curl));
+      g.addColorStop(0.2, "#1FB8A000");
+      g.addColorStop(1, "#3BE0C8ff");
+      return g;
+    });
+    ctx.fill();
+  });
+  // Dull when it is worn out.
+  if (lit < 0.95) s.fade(0.5 * (1 - lit), () => {
+    ctx.fillStyle = "#2A0810";
+    ctx.fill();
+  });
+  s.fade(Math.min(1, 0.25 + 0.75 * lit) * (0.5 + 0.5 * s.d1), () => {
+    s.taper(x, y, long - 2, way, 0.3 * wide, 0.8, wave);
+    ctx.fillStyle = GOLD_LIGHT;
+    ctx.fill();
+  });
+  if (!eyed || long < 12) return;
+  // At its end a drop of gold with an emerald in it, as the tales have it.
+  const { spine } = s;
+  const [ex, ey] = [spine[32], spine[33]];
+  const turn = Math.atan2(ey - spine[29], ex - spine[28]);
+  const big = Math.min(1, long / 30);
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(turn);
+  s.dot(1, 0, 0.74 * wide * big, 0.52 * wide * big, FLAME);
+  s.dot(1.4, 0, 0.52 * wide * big, 0.34 * wide * big, GOLD_LIGHT);
+  s.fade(0.35 + 0.65 * Math.min(1, lit), () => s.dot(2, 0, 0.24 * wide * big, 0.18 * wide * big, strange(s) > 0.3 ? "#FF5A8A" : "#17B89A"));
+  if (lit < 0.95) s.fade(0.4 * (1 - lit), () => s.dot(1, 0, 0.74 * wide * big, 0.52 * wide * big, "#2A0810"));
+  ctx.restore();
+}
+
+export const phoenix: Character = {
+  colors: {
+    ...COMMON,
+    irisAmber: "#FFE9A8",
+    headTop: "#D22A22", headBottom: "#F5781E", bodyTop: "#C01E26", bodyBottom: "#EE6A1C",
+    belly: "#FFC84A", bellyMark: "#F59A2A", wing: "#B81428", wingTip: "#F0641C", wingEdge: GOLD_LIGHT,
+    shadow: "#5A0618", line: "#3A0A10", lid: "#D8401E", irisRim: "#2A0A0E", iris: "#17B89A", pupil: "#04201C",
+    beak: "#FFD45A", beakDark: "#C9861A", nose: "#C9861A", mouth: "#5A1208", feet: "#E9A63A", crease: "#B0701A",
+    claw: "#8A4A10", mark: EMBER, light: GOLD_LIGHT, inner: "#FF9A3A",
+  },
+  head: PHOENIX_HEAD,
+  body: PHOENIX_BODY,
+  eye: { x: 11, y: -14.4, r: 7.9, tall: 1.05, tilt: 0.12 },
+  shoulder: { x: 17.6, y: 6 },
+  bust: [36, -60, 10],
+  signs: { bang: [44, -50], question: [-44, -46], z: [34, -52], dots: [38, -56], drop: [36, -30], voice: [40, -16], badge: -62 },
+  wears: { hat: { y: -35.6, size: 0.78 }, flower: { x: 24, y: -33 } },
+  fluff: 0.6,
+  hasTail: true,
+  light: 1.5,
+  // Something stirs beside it: it brightens.
+  heeds: "glow",
+  // It settles on its own warmth: down a little as it breathes out, up again as it breathes in.
+  floats: (s) => (4.4 + 1.8 * s.breath) * (1 - burnt(s)) * (1 - 0.6 * clamp((0.36 - s.vigor) / 0.26, 0, 1)),
+  under(s) {
+    // The warm light it lies in: wider and stronger the brighter it is. Not where it has been lifted from.
+    const lit = bright(s) * (1 - s.aloft) * (1 - 0.7 * burnt(s));
+    if (lit < 0.03 || s.d1 <= 0.01) return;
+    const { ctx } = s;
+    s.fade(Math.min(1, 0.55 * lit) * s.d1, () => {
+      ctx.save();
+      ctx.translate(s.aside, 49);
+      ctx.scale(1, 0.2);
+      s.dot(0, 0, 44, 44, s.grad("phoenix/pool", (c) => {
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, 44);
+        g.addColorStop(0, "#FFC060e0");
+        g.addColorStop(0.5, "#FF8A2A70");
+        g.addColorStop(1, "#FF6A1A00");
+        return g;
+      }));
+      ctx.restore();
+    });
+  },
+  tail(s) {
+    // Three long plumes that curl to its right, one over the other; burnt down, there is none of them.
+    const out = 1 - burnt(s);
+    if (out < 0.04) return;
+    // The light it stands in when it is at its brightest.
+    const halo = clamp(bright(s) - 0.9, 0, 0.5) * out * s.d1;
+    if (halo > 0.02) s.fade(1.2 * halo, () => s.dot(0, 6, 58, 58, s.grad("phoenix/halo", (c) => {
+      const g = c.createRadialGradient(0, 6, 14, 0, 6, 58);
+      g.addColorStop(0, "#FFD45Ac0");
+      g.addColorStop(0.5, "#FF9A3A50");
+      g.addColorStop(1, "#FF7A1A00");
+      return g;
+    })));
+    const sway = s.still ? 0 : 0.05 * s.breath;
+    ribbon(s, 8, 36, 62 * out, -0.1 + sway, 11, -1.7, "a", true);
+    ribbon(s, 9, 39, 50 * out, 0.2 + sway, 10.4, -1.3, "b", true);
+    ribbon(s, 7, 41, 38 * out, 0.56 + sway, 9.6, -0.9, "c", true);
+  },
+  torso(s, C) {
+    const { ctx } = s;
+    const lit = bright(s);
+    s.fill(PHOENIX_BREAST, s.down2("phoenix/breast", 2, 40, C.belly, C.bellyMark));
+    s.fade(s.d1 * s.d2 * 0.7, () => feathers(s, "#FFE9A8", [[12, 2, 7], [19, 3, 6.4], [26, 2, 7]]));
+    // It glows from within; and where a hand has been it is warm for a while.
+    s.fade(0.5 * lit * s.d1, () => s.dot(0, 22, 15, 19, s.grad("phoenix/core", (c) => {
+      const g = c.createRadialGradient(0, 22, 0, 0, 22, 19);
+      g.addColorStop(0, "#FFF3C0ff");
+      g.addColorStop(1, "#FFD45A00");
+      return g;
+    })));
+    if (lit < 0.95) s.fade(0.45 * (1 - lit), () => {
+      PHOENIX_BODY.path(ctx);
+      ctx.fillStyle = "#2A0810";
+      ctx.fill();
+    });
+    if (s.pet > 0.02) s.fade(0.6 * s.pet * s.d1, () => {
+      ctx.save();
+      ctx.translate(14 * s.petAt, 14);
+      s.dot(0, 0, 13, 13, s.grad("phoenix/warm", (c) => {
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, 13);
+        g.addColorStop(0, "#FFF6D0e0");
+        g.addColorStop(1, "#FFD45A00");
+        return g;
+      }));
+      ctx.restore();
+    });
+    // The edge of it is where it is brightest.
+    s.fade(Math.min(1, 0.2 + 0.7 * lit), () => {
+      PHOENIX_BODY.path(ctx);
+      ctx.strokeStyle = GOLD_LIGHT;
+      ctx.lineWidth = Math.max(1.3, 0.45 * s.px);
+      ctx.stroke();
+    });
+    s.fade(1 - burnt(s), () => talons(s, C, 7, false));
+  },
+  limb(s, C) {
+    // Burnt down, it has them in.
+    const out = 1 - burnt(s);
+    if (out < 0.03) return;
+    s.fade(out, () => wing(s, C));
+    const lit = bright(s);
+    if (lit < 0.95) s.fade(0.4 * (1 - lit) * out, () => s.dot(-3, 14, 9.6, 17, "#2A0810"));
+  },
+  behind(s, C, head) {
+    const { ctx } = s;
+    const egg = burnt(s);
+    // Burnt down, its head is drawn in and down.
+    if (egg > 0.01) {
+      ctx.translate(0, 24 * egg);
+      ctx.scale(1 - 0.22 * egg, 1 - 0.22 * egg);
+    }
+    // Its crest: three plumes swept back, which come after its head.
+    const up = 1 + 0.14 * s.up - 0.2 * s.down;
+    for (const [phi, long, way, curl, id] of [[-0.16, 25, -1.9, 1.5, "d"], [0.1, 30, -1.66, 1.7, "e"], [0.36, 24, -1.34, 1.8, "f"]] as const) {
+      onCrown(s, head, 1, phi, 4, () => ribbon(s, 0, 0, long * up * (1 - egg), way + 0.5 * s.twitch(1) + 0.4 * s.quiver, 6.4, curl, id));
+    }
+    void C;
+  },
+  skin(s, C) {
+    const { ctx } = s;
+    const lit = bright(s);
+    ctx.fillStyle = s.down2("phoenix/head", -38, 8.4, C.headTop, C.headBottom);
+    ctx.fill();
+    s.solid("phoenix/head", 0, -15, 34, C.shadow, 0.7, 0.8);
+    if (lit < 0.95) s.fade(0.45 * (1 - lit), () => {
+      PHOENIX_HEAD.path(ctx);
+      ctx.fillStyle = "#2A0810";
+      ctx.fill();
+    });
+    PHOENIX_HEAD.path(ctx);
+  },
+  face(s, C) {
+    // Gold round its eyes and down its cheeks: the light comes through there.
+    const lit = bright(s);
+    s.fade(Math.min(1, 0.35 + 0.6 * lit), () => {
+      for (const side of [-1, 1]) {
+        const f = s.facing(side * 11);
+        if (f > 0.1) s.dot(s.at(side * 11), -12 + s.py, 11.6 * f, 12.6, s.grad("phoenix/cheek", (c) => {
+          const g = c.createRadialGradient(0, 0, 6, 0, 0, 12.6);
+          g.addColorStop(0, `${C.belly}e8`);
+          g.addColorStop(1, `${C.belly}00`);
+          return g;
+        }));
+      }
+    });
+  },
+  out: 6,
+  muzzle(s, C) {
+    s.ctx.translate(0, -1.6);
+    beak(s, C, PHOENIX_BEAK);
+  },
+  cap(s, _C, head) {
+    const { ctx } = s;
+    s.fade(Math.min(1, 0.2 + 0.7 * bright(s)), () => {
+      head.path(ctx);
+      ctx.strokeStyle = GOLD_LIGHT;
+      ctx.lineWidth = Math.max(1.3, 0.45 * s.px);
+      ctx.stroke();
+    });
+  },
+  rim(s, _C, accent) {
+    // Burnt down: an egg of ash, with one seam of ember in it. As it wakes the seam opens, and it is brighter than it went in.
+    const egg = burnt(s);
+    const { ctx } = s;
+    if (egg > 0.02) {
+      s.fade(smooth(egg * 1.25), () => {
+        s.fill(PHOENIX_EGG, s.grad("phoenix/egg", (c) => {
+          const g = c.createRadialGradient(-8, 6, 2, 0, 18, 40);
+          g.addColorStop(0, "#C9C6CC");
+          g.addColorStop(0.6, ASH);
+          g.addColorStop(1, "#56525E");
+          return g;
+        }));
+        s.fade(0.6 + 0.4 * s.d1, () => {
+          s.path(PHOENIX_EGG);
+          ctx.strokeStyle = "#3E3A46";
+          ctx.lineWidth = Math.max(1, 0.4 * s.px);
+          ctx.stroke();
+        });
+        // The seam: it breathes.
+        const warm = 0.75 + 0.25 * s.breath;
+        const seam = (c: CanvasRenderingContext2D) => {
+          c.moveTo(-17, 4);
+          c.quadraticCurveTo(-9, 12, -3, 9);
+          c.quadraticCurveTo(4, 5, 9, 15);
+          c.quadraticCurveTo(13, 24, 20, 23);
+        };
+        s.fade(0.45 * warm, () => s.strokes("#FF7A1A", 5.4, seam));
+        s.fade(warm, () => s.strokes("#FFD45A", 1.7, seam));
+      });
+    }
+    if (accent !== null) {
+      // In the session's colour: a ring at its neck, or round its egg.
+      s.strokes(accent, Math.max(4, 1.9 * s.px), (c) => {
+        c.moveTo(-13 - 13 * egg, 9 + 26 * egg);
+        c.quadraticCurveTo(0, 14 + 30 * egg, 13 + 13 * egg, 9 + 26 * egg);
+      });
+    }
   },
 };
