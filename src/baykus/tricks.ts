@@ -1,11 +1,14 @@
 // What a mascot does of its own accord when nothing is going on: it stretches,
 // sneezes, watches a firefly, or does the one thing only its kind does (the wolf
-// has a moon to howl at, the panda has bamboo).
+// has a moon to howl at, the panda has bamboo). Between these numbers it is never
+// quite still either: the small things everybody does are in fidgets.ts, and the
+// three each kind has of its own in quirks.ts.
 //
 // A trick only says where things are `sec` seconds into it. The engine (owl.ts)
-// decides when one is played, eases it in and out by a weight, and drops it the
-// moment something happens. Lengths are owl units: the feet stand at 48, the top
-// of the head is near −44, and up to 62 to either side is drawn.
+// decides when one is played (whims.ts says which), eases it in and out by a
+// weight, and drops it the moment something happens. Lengths are owl units: the
+// feet stand at 48, the top of the head is near −44, and up to 62 to either side
+// is drawn.
 
 import { clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
@@ -46,6 +49,11 @@ export interface Moves {
   /** From foot to foot on the spot, 0–1, and which beat of the music it is on: a step to each. */
   steps: number;
   beat: number;
+  /** Each eye on its own: so far apart from where it looks, −1–1 (the chameleon's turrets). */
+  apart: number;
+  /** A colour of its own comes over one that changes colour, 0–1; `hue` says which of them (`HUES` in owl.ts). */
+  flush: number;
+  hue: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -55,11 +63,27 @@ export interface Kicks {
   jolt(v: number): void;
   blink(): void;
   hop(height: number, seconds: number): void;
+  /** An ear, a tuft or a crest twitches on that side (−1 left, 1 right), and the tail flicks. */
+  flick(side: number, v: number): void;
+  tail(v: number): void;
 }
 
+/** When a small thing suits best: late and early, or in the middle of the day. */
+export type Suits = "sleepy" | "lively";
+
 export interface Trick {
+  /** What it is called, for whoever asks what it is doing (`OwlEngine.doing`). */
+  name: string;
   /** Seconds it takes. */
   dur: number;
+  /**
+   * A small thing between the numbers: a scratch, a look round, a shifted weight. It is no number of
+   * its own (`OwlEngine.playing`), and comes far more often.
+   */
+  small?: true;
+  /** It may as well be done the other way round, to the left what is to the right: the engine tosses for it. */
+  sided?: true;
+  suits?: Suits;
   look?(to: (part: Look, value: number) => void, sec: number): void;
   move?(m: Moves, sec: number): void;
   /** Moments: how far in, and what happens. */
@@ -76,7 +100,7 @@ export function hump(t: number, a: number, b: number, c: number, d: number): num
 }
 
 /** A soft round light. */
-function shine(s: Stage, id: string, x: number, y: number, r: number, color: string): void {
+export function shine(s: Stage, id: string, x: number, y: number, r: number, color: string): void {
   const { ctx } = s;
   ctx.save();
   ctx.translate(x, y);
@@ -93,7 +117,7 @@ function shine(s: Stage, id: string, x: number, y: number, r: number, color: str
 }
 
 /** Puffs of dust or breath that spread from a point: `age` seconds after they left it. */
-function puffs(s: Stage, x: number, y: number, age: number, life: number, color: string, aim: number, spread: number): void {
+export function puffs(s: Stage, x: number, y: number, age: number, life: number, color: string, aim: number, spread: number): void {
   if (age <= 0 || age >= life) return;
   const u = age / life;
   s.fade(0.7 * (1 - u) * s.d1, () => {
@@ -107,7 +131,7 @@ function puffs(s: Stage, x: number, y: number, age: number, life: number, color:
 }
 
 /** A star of four points. */
-function glint(s: Stage, x: number, y: number, r: number, color: string): void {
+export function glint(s: Stage, x: number, y: number, r: number, color: string): void {
   const { ctx } = s;
   ctx.beginPath();
   ctx.moveTo(x, y - r);
@@ -132,7 +156,9 @@ export function note(s: Stage, x: number, y: number, size: number, color: string
 // ── For everyone ────────────────────────────────────────────────────────────
 
 const stretch: Trick = {
+  name: "stretch",
   dur: 2.9,
+  suits: "sleepy",
   look(to, sec) {
     const w = hump(sec, 0.15, 0.95, 1.7, 2.3);
     to("open", lerp(1, 0.02, hump(sec, 0.3, 0.8, 1.9, 2.3)));
@@ -153,6 +179,7 @@ const stretch: Trick = {
 
 const SNEEZE = 1.15;
 const sneeze: Trick = {
+  name: "sneeze",
   dur: 2.7,
   look(to, sec) {
     const up = hump(sec, 0.1, 0.95, SNEEZE - 0.04, SNEEZE + 0.02);
@@ -193,6 +220,7 @@ function fly(sec: number): [x: number, y: number] {
 }
 
 const firefly: Trick = {
+  name: "firefly",
   dur: 5.9,
   look(to, sec) {
     const [x, y] = fly(sec);
@@ -224,6 +252,7 @@ const firefly: Trick = {
 
 /** An owl can look behind itself without moving its feet. */
 const swivel: Trick = {
+  name: "swivel",
   dur: 4,
   look(to, sec) {
     to("open", lerp(1, 0.86, hump(sec, 0.1, 0.5, 3.4, 3.8)));
@@ -242,6 +271,7 @@ const swivel: Trick = {
 
 /** A moon comes up, and there is only one thing to do. */
 const howl: Trick = {
+  name: "howl",
   dur: 4.4,
   look(to, sec) {
     const w = hump(sec, 0.9, 1.5, 3.3, 3.8);
@@ -287,6 +317,7 @@ const howl: Trick = {
 
 /** The hawk hangs in the air and looks for something small below. */
 const hover: Trick = {
+  name: "hover",
   dur: 3.8,
   look(to, sec) {
     const w = hump(sec, 0.4, 0.8, 2.6, 3);
@@ -307,6 +338,7 @@ const hover: Trick = {
 
 /** Three bubbles, eight arms: not a fair contest. */
 const juggle: Trick = {
+  name: "juggle",
   dur: 4.8,
   look(to, sec) {
     const w = hump(sec, 0.2, 0.7, 4.1, 4.6);
@@ -351,6 +383,7 @@ const juggle: Trick = {
 
 /** A good shake settles the mane; the roar after it is for show. */
 const shake: Trick = {
+  name: "shake",
   dur: 3.4,
   look(to, sec) {
     const w = hump(sec, 0.1, 0.3, 1.1, 1.4);
@@ -387,6 +420,7 @@ const shake: Trick = {
 
 /** A small song, for nobody in particular. */
 const sing: Trick = {
+  name: "sing",
   dur: 4.4,
   look(to, sec) {
     const w = hump(sec, 0.2, 0.6, 3.8, 4.3);
@@ -417,6 +451,7 @@ const sing: Trick = {
 
 /** The eagle opens its wings and lets the sun have a look at them. */
 const sun: Trick = {
+  name: "sun",
   dur: 3.9,
   look(to, sec) {
     const w = hump(sec, 0.3, 1, 2.8, 3.5);
@@ -458,6 +493,7 @@ const sun: Trick = {
 
 /** Something moved under the snow. */
 const pounce: Trick = {
+  name: "pounce",
   dur: 3.2,
   look(to, sec) {
     const wait = hump(sec, 0.1, 0.4, 1.25, 1.35);
@@ -483,6 +519,7 @@ const BONE = shape([-13, -2.4], [13, -2.4], [15, -6.4], [20, -5.4], [20.4, -1], 
 
 /** The best bone. */
 const bone: Trick = {
+  name: "bone",
   dur: 4.6,
   look(to, sec) {
     const w = hump(sec, 0.3, 0.6, 3.9, 4.4);
@@ -520,6 +557,7 @@ const bone: Trick = {
 
 /** Wool rolls by. Nobody could leave it alone. */
 const yarn: Trick = {
+  name: "yarn",
   dur: 4.6,
   look(to, sec) {
     const x = yarnAt(sec);
@@ -571,6 +609,7 @@ function yarnAt(sec: number): number {
 
 /** Bamboo: breakfast, lunch and most of the afternoon. */
 const bamboo: Trick = {
+  name: "bamboo",
   dur: 5.2,
   look(to, sec) {
     const w = hump(sec, 0.3, 0.6, 4.4, 5);
@@ -624,6 +663,7 @@ const FISH = shape([-8, 0], [-3.4, -4.4], [4, -3.4], [8, 0, 1], [4, 3.4], [-3.4,
 
 /** The sea sends lunch. */
 const fish: Trick = {
+  name: "fish",
   dur: 3.6,
   look(to, sec) {
     const [x, y] = fishAt(sec);
@@ -680,6 +720,7 @@ function fishAt(sec: number): [x: number, y: number] {
 
 /** Small dragons practise. */
 const smoke: Trick = {
+  name: "smoke",
   dur: 4.3,
   look(to, sec) {
     const puffed = hump(sec, 0.1, 0.7, 0.85, 0.95);
@@ -716,6 +757,7 @@ const smoke: Trick = {
 
 /** Every so often a lens wants a wipe. It has a cloth for that. */
 const polish: Trick = {
+  name: "polish",
   dur: 4.8,
   look(to, sec) {
     const at = hump(sec, 0.5, 1, 3, 3.4);
@@ -757,6 +799,7 @@ const polish: Trick = {
 
 /** It fades away until only its edge is left, and its eyes; then it is back, and rather pleased with itself. */
 const vanish: Trick = {
+  name: "vanish",
   dur: 5.6,
   look(to, sec) {
     const sly = hump(sec, 0.1, 0.4, 0.9, 1.2);
@@ -785,6 +828,7 @@ const vanish: Trick = {
 const DOWN_AGAIN = 5.5;
 /** With so little weight one can let go of the ground for a moment, turn right over, and come down where one was. */
 const adrift: Trick = {
+  name: "adrift",
   dur: 6.6,
   look(to, sec) {
     const up = hump(sec, 0.6, 1.4, 4.6, DOWN_AGAIN);
@@ -820,6 +864,7 @@ const adrift: Trick = {
 const DRIP = 1.75;
 /** One drop gets away from it. It looks at that, looks elsewhere, and goes pink. */
 const drip: Trick = {
+  name: "drip",
   dur: 6,
   look(to, sec) {
     const held = hump(sec, 0.3, 0.8, 1.2, 1.35);
@@ -886,6 +931,7 @@ const drip: Trick = {
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
+  name: "tongue",
   dur: 3.7,
   look(to, sec) {
     const [x, y] = gnat(sec);
@@ -972,6 +1018,7 @@ const MOTH_WING = shape([0, -0.6], [2.6, -4.6], [7.4, -6], [8.6, -2.4], [6, 0.8]
 
 /** A tired moth: the lantern turns itself down, so that it can sit there without burning its wings. */
 const moth: Trick = {
+  name: "moth",
   dur: 6.3,
   look(to, sec) {
     const [x, y] = mothAt(sec);
@@ -1058,6 +1105,7 @@ function swingAt(sec: number): number {
 
 /** Somebody hangs the bead up where it belongs, and it makes the most of it. */
 const swing: Trick = {
+  name: "swing",
   dur: 5.2,
   look(to, sec) {
     const w = hump(sec, 0.9, 1.3, 3.9, 4.3);
@@ -1104,7 +1152,7 @@ const PLOP = 0.72;
 const GULP = 2.72;
 
 /** A drop of water, its middle at x, y, `r` wide. */
-function drop(s: Stage, x: number, y: number, r: number): void {
+export function drop(s: Stage, x: number, y: number, r: number): void {
   const { ctx } = s;
   ctx.beginPath();
   ctx.moveTo(x, y - r * 1.9);
@@ -1118,6 +1166,7 @@ function drop(s: Stage, x: number, y: number, r: number): void {
 
 /** It has waited a long time for this: a drop on the head, one down the throat, and it blooms. */
 const drink: Trick = {
+  name: "drink",
   dur: 5.4,
   look(to, sec) {
     const waits = hump(sec, 1.15, 1.6, GULP - 0.12, GULP);
@@ -1171,6 +1220,7 @@ const PUSH = 2.5;
 
 /** The cap comes down over its eyes. Once it has found the brim, the light comes back, and a cloud of spores with it. */
 const slip: Trick = {
+  name: "slip",
   dur: 4.9,
   look(to, sec) {
     const dark = hump(sec, SLIP, SLIP + 0.12, PUSH - 0.05, PUSH + 0.05);

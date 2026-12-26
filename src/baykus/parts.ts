@@ -38,7 +38,8 @@ export function onCrown(
   const x = s.a * sn;
   ctx.save();
   ctx.translate(x, head.topAt(x) + sink);
-  if (sn < 0) ctx.scale(-1, 1);
+  // What stands in the middle keeps its side while the head only trembles to rest: a spring comes to nought from both sides.
+  if (sn < -1e-4) ctx.scale(-1, 1);
   draw(0.6 + 0.4 * Math.abs(Math.cos(p)));
   ctx.restore();
 }

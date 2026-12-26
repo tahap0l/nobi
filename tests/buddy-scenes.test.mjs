@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { COMES, GOES, behind, ducking, glancing, rising, tuckFor } = await import("../src/buddy/scenes.ts");
+const { COMES, GOES, HURRIES, behind, ducking, ducksFrom, glancing, hurriesFrom, hurrying, peeking, peeks, peering, rising, tuckFor } = await import("../src/buddy/scenes.ts");
 const { covers, outlineOf, rectsOf } = await import("../src/buddy/outline.ts");
 
 const steps = (length) => Array.from({ length: 200 }, (_, i) => (i / 199) * length);
@@ -33,6 +33,54 @@ test("it goes out of sight without a jump", () => {
     const now = ducking(t);
     assert.ok(Math.abs(now - last) < 0.09, `${t}: from ${last} to ${now}`);
     last = now;
+  }
+});
+
+test("for a look about it ducks under its window's edge, is away for a moment, and comes as it always comes", () => {
+  for (const away of [0.3, 0.7, 1.2]) {
+    const whole = peeks(away);
+    assert.ok(Math.abs(peeking(0, away)) < 1e-9 && Math.abs(peeking(whole, away)) < 1e-9, "from its place, and back to it");
+    let [last, hidden, looks] = [0, 0, new Set()];
+    // Frame by frame, at half the pace of a display.
+    for (let t = 0; t <= whole; t += 1 / 120) {
+      const now = peeking(t, away);
+      assert.ok(now <= 1 && now > -0.1, `${t}: ${now}`);
+      assert.ok(Math.abs(now - last) < 0.09, `${away}, ${t}: from ${last} to ${now}`);
+      if (now === 1) hidden += 1 / 120;
+      const look = peering(t, away);
+      if (Math.abs(look) > 0.05) assert.ok(now > 0.4 && now < 0.6, `${t}: it looks about with its eyes over the edge`);
+      looks.add(Math.sign(Math.round(look)));
+      last = now;
+    }
+    assert.ok(Math.abs(hidden - away) < 0.05, `out of sight for ${hidden} of ${away}`);
+    assert.deepEqual([...looks].sort(), [-1, 0, 1], "to both sides");
+    assert.ok(whole < away + 2, "and not for long");
+  }
+});
+
+test("called from under the edge it comes up at once from where it is, and doesn't stop to look", () => {
+  assert.ok(Math.abs(hurrying(HURRIES)) < 1e-9 && hurrying(0) === 1);
+  assert.ok(HURRIES < 0.8, `${HURRIES} s`);
+  let last = 1;
+  for (const t of steps(HURRIES)) {
+    const now = hurrying(t);
+    assert.ok(Math.abs(now - last) < 0.06, `${t}: from ${last} to ${now}`);
+    if (now > 0) assert.ok(now <= last + 1e-9, `${t}: it stops on its way up`);
+    last = now;
+  }
+  // At any moment of a peek.
+  const away = 0.8;
+  for (const t of steps(peeks(away))) {
+    const down = peeking(t, away);
+    const from = hurriesFrom(down);
+    assert.ok(Math.abs(hurrying(from) - Math.max(down, -0.08)) < 0.004, `${t}: it is ${down} down, and goes on at ${hurrying(from)}`);
+    assert.ok(from >= 0 && from <= HURRIES);
+    const left = HURRIES - from;
+    assert.ok(left <= HURRIES + 1e-9 && (down < 0.5 ? left < 0.5 : true), `${t}: ${left} s from ${down}`);
+  }
+  // And to go for good from there is no jump either.
+  for (const down of [-0.05, 0, 0.2, 0.5, 0.8, 1]) {
+    assert.ok(Math.abs(ducking(ducksFrom(down)) - down) < 0.004, `${down}: it goes on at ${ducking(ducksFrom(down))}`);
   }
 });
 

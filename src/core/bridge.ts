@@ -932,12 +932,16 @@ export const Bridge = {
   windowParts: (parts: [number, number, number, number][] | null) => call<void>("window_parts", { parts, wide: window.innerWidth }),
   /** The pointer is where the page draws nothing. */
   windowBeside: () => call<void>("window_beside"),
-  /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
-  buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
+  /**
+   * The desktop mascot feels like moving, and `how` (at a walk without it). Rust picks where to, moves its window, and
+   * says what to draw meanwhile: `pace` times as fast as at a walk. "peek" and "wake" go nowhere: it only asks whether
+   * this is a moment to duck under its window's edge, or to wake from a nap by itself. Null: it stays.
+   */
+  buddyStroll: (how?: string) => call<{ side: number; ms: number; flies: boolean; pace: number }>("buddy_stroll", { how }),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
-  /** Where the mouse is from its face, in its own widths (right and up are +), and whether somebody types. */
-  buddyCursor: () => call<[number, number, boolean]>("buddy_cursor"),
+  /** Where the mouse is from its face, in its own widths (right and up are +), whether somebody types, and whether its user wants quiet. */
+  buddyCursor: () => call<[number, number, boolean, boolean]>("buddy_cursor"),
   /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. `less`: the system asks for less movement (motion.ts). */
   buddyMenu: (less: boolean) => call<void>("buddy_menu", { less }),
   /** It has drawn itself out of sight: its window may go (presence.rs). */

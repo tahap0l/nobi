@@ -2,7 +2,8 @@
 //! lets it have the whole screen, a flight to another spot and back.
 //!
 //! The page decides when (`src/buddy/main.ts`: only while it is idle, awake and
-//! left alone) and draws the steps; where to is decided here, because the
+//! left alone), says how it would like to go (at a walk, at a run, in hops, on
+//! tiptoe: `GAITS`) and draws the steps; where to is decided here, because the
 //! window's place belongs to Rust. A stroll never becomes the mascot's place:
 //! that is where the user left it (`buddy_pos`), and it goes back there. A hand
 //! on the mascot ends it at once.
@@ -30,6 +31,16 @@ const STEP: Duration = Duration::from_millis(16);
 const ON_FOOT: Duration = Duration::from_millis(33);
 /// Steps on foot: this many widths of the mascot a second.
 const WALK: f64 = 0.62;
+/// How the page may ask it to go on foot, and how many times as fast as at a walk that is. The page draws the steps
+/// that fit (`WAYS` in src/baykus/owl.ts has the same numbers: a foot on the ground must not slide).
+pub const GAITS: [(&str, f64); 4] = [("walk", 1.0), ("run", 1.7), ("hop", 1.15), ("sneak", 0.55)];
+/// A run shorter than this many widths is no run, and on tiptoe it goes no further than that many.
+const RUN_FROM: f64 = 0.9;
+const SNEAK_TO: f64 = 1.4;
+/// What the page asks when it goes nowhere, and only wants to hear whether this is a moment for it: to duck under the
+/// edge of its window and look out again, or to wake from a nap that nothing has ended.
+const PEEK: &str = "peek";
+const WAKE: &str = "wake";
 /// In the air: this many a second, and never longer than so many seconds.
 const FLY: f64 = 3.2;
 const FLIGHT: (f64, f64) = (1.1, 3.4);
@@ -60,6 +71,8 @@ pub struct Stroll {
     pub ms: u64,
     /// Wings instead of feet.
     pub flies: bool,
+    /// On foot: how many times as fast as at a walk it goes (`GAITS`); 0: it stays where it is.
+    pub pace: f64,
 }
 
 /// Whether it is on its way somewhere.
@@ -82,6 +95,13 @@ struct Way {
     flies: bool,
     /// The window it is going to sit on.
     on: Option<u64>,
+    /// On foot: how many times as fast as at a walk.
+    pace: f64,
+}
+
+/// How many times as fast as at a walk the page would like it to go; a word nobody knows is a walk.
+fn pace_of(how: Option<&str>) -> f64 {
+    GAITS.iter().find(|(name, _)| Some(*name) == how).map_or(1.0, |(_, pace)| *pace)
 }
 
 /// A place on a window, the top-left of its own there, and which window that is.
@@ -91,8 +111,9 @@ type Seat = (Pair, u64);
 /// when it may go `far`, now and then through the air to the foot of the screen
 /// or onto a window (`seats`: a place on each, and which one it is), and back
 /// home. `chance` are two numbers in 0..1. None when there is no room.
-/// `size`: as wide as its window, and as tall as it stands in it.
-fn way(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], far: bool, chance: Pair) -> Option<Way> {
+/// `size`: as wide as its window, and as tall as it stands in it. `pace`: how
+/// many times as fast as at a walk it would like to go on foot.
+fn way(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], far: bool, chance: Pair, pace: f64) -> Option<Way> {
     let (w, tall) = size;
     let (left, right) = (room.0, room.0 + room.2 - w);
     if right <= left {
@@ -116,7 +137,7 @@ fn way(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], far: bool, 
         let distance = (to.0 - at.0).hypot(to.1 - at.1);
         if distance >= 1.2 * w {
             let seconds = (distance / (FLY * w)).clamp(FLIGHT.0, FLIGHT.1);
-            return Some(Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true, on });
+            return Some(Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true, on, pace: 1.0 });
         }
     }
     // Round where it lives; while it is away on the floor of a wide screen, round where it is.
@@ -128,11 +149,15 @@ fn way(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], far: bool, 
     let goes_left = chance.0 < to_low / (to_low + to_high).max(1.0);
     let span = if goes_left { to_low } else { to_high };
     let distance = span * (0.45 + 0.55 * chance.1);
+    // On tiptoe it takes its time: not all the way.
+    let distance = if pace < 1.0 { distance.min(SNEAK_TO * w) } else { distance };
     if distance < 0.35 * w {
         return None;
     }
+    // A few steps are walked, however much it would like to run.
+    let pace = if distance < RUN_FROM * w { pace.min(1.0) } else { pace };
     let to = (at.0 + if goes_left { -distance } else { distance }, at.1);
-    Some(Way { from: at, to, ms: (distance / (WALK * w) * 1000.0) as u64, flies: false, on: None })
+    Some(Way { from: at, to, ms: (distance / (WALK * pace * w) * 1000.0) as u64, flies: false, on: None, pace })
 }
 
 /// The part of `room` to walk in while Nobi's own `window` is there: beside it, where the
@@ -214,10 +239,11 @@ fn is_shooed(at: (f64, f64), size: (f64, f64)) -> bool {
     all.iter().any(|(day, place)| *day == today() && same_place(*place, at, size))
 }
 
-/// The mascot feels like moving. Answers with what to draw, or nothing when it
-/// is to stay (switched off, hidden, no room, somebody types).
+/// The mascot feels like moving, and `how` (`GAITS`; without: at a walk). Answers with what to draw, or nothing when
+/// it is to stay (switched off, hidden, no room, somebody types). To `PEEK` or to `WAKE` it goes nowhere: the answer
+/// only says that nothing speaks against it.
 #[tauri::command]
-pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
+pub fn buddy_stroll(app: AppHandle, how: Option<String>) -> Option<Stroll> {
     let s = crate::current(&app);
     // A film, a presentation, a call or a quiet hour: nothing hops about in it.
     // Behind the edge it stays where it hides.
@@ -238,6 +264,11 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     if mouse(&app).is_some_and(crate::hands::type_now) {
         return None;
     }
+    if let Some(what) = how.as_deref().filter(|how| [PEEK, WAKE].contains(how)) {
+        // On a window it would duck down into that.
+        let may = what == WAKE || !perch::is_seated();
+        return may.then_some(Stroll { side: 0, ms: 0, flies: false, pace: 0.0 });
+    }
     if perch::is_seated() {
         // Where a hand has put it, it stays; from a visit of its own it goes home.
         if !perch::visits() {
@@ -248,7 +279,8 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     }
     let seats = if far { seats(&app, size) } else { Vec::new() };
     let tall = (size.0, body.tall);
-    let go = |_| way(at, home, tall, room, &seats, far, dice()).filter(|way| !is_shooed(way.to, size));
+    let pace = pace_of(how.as_deref());
+    let go = |_| way(at, home, tall, room, &seats, far, dice(), pace).filter(|way| !is_shooed(way.to, size));
     let way = (0..6).find_map(go)?;
     stand::fit(&app);
     carry(win, way, move |there| {
@@ -487,7 +519,7 @@ pub fn errand(
     }
     stand::fit(app);
     let ms = ms.unwrap_or_else(|| in_the_air(distance, size.0));
-    carry(win, Way { from: at, to, ms, flies: true, on: None }, then)
+    carry(win, Way { from: at, to, ms, flies: true, on: None, pace: 1.0 }, then)
 }
 
 /// And back from it: to its window, if it has one, or to where it lives.
@@ -512,7 +544,7 @@ fn on_foot(at: Pair, to: Pair, wide: f64) -> Option<Way> {
     let distance = (to.0 - at.0).abs();
     let is_near = (0.05 * wide..0.5 * wide).contains(&distance) && (to.1 - at.1).abs() < 2.0;
     let ms = (distance / (WALK * wide) * 1000.0) as u64;
-    is_near.then_some(Way { from: at, to, ms, flies: false, on: None })
+    is_near.then_some(Way { from: at, to, ms, flies: false, on: None, pace: 1.0 })
 }
 
 /// How long it flies over `distance`, `wide` as it is.
@@ -574,7 +606,8 @@ fn carry(win: WebviewWindow, way: Way, then: impl FnOnce(bool) + Send + 'static)
     let step = if way.flies { STEP } else { ON_FOOT };
     let pace = (Duration::from_millis(way.ms), step);
     let sets_out = travel(win, pace, move |t| Some(along(&way, t)), move |t| then(t >= 1.0));
-    sets_out.then_some(Stroll { side: if way.to.0 < way.from.0 { -1 } else { 1 }, ms: way.ms, flies: way.flies })
+    let side = if way.to.0 < way.from.0 { -1 } else { 1 };
+    sets_out.then_some(Stroll { side, ms: way.ms, flies: way.flies, pace: way.pace })
 }
 
 /// Carries it from one to the next of the places where its `feet` are, all of them in `length`. `then` hears where
@@ -611,7 +644,7 @@ pub fn fly(app: &AppHandle, at: (f64, f64), to: (f64, f64), wide: f64, still: bo
     let win = buddy::window(app)?;
     stand::fit(app);
     let handle = app.clone();
-    carry(win, Way { from: at, to, ms: in_the_air(distance, wide), flies: true, on: None }, move |there| {
+    carry(win, Way { from: at, to, ms: in_the_air(distance, wide), flies: true, on: None, pace: 1.0 }, move |there| {
         if there {
             buddy::go_home(&handle);
         }
@@ -660,15 +693,23 @@ pub fn mouse(app: &AppHandle) -> Option<(f64, f64)> {
 }
 
 /// Where the mouse is from the mascot's face, in its own widths: right and up
-/// are positive. And whether somebody types (`hands.rs`). Asked a few times a second while it is
-/// awake, so that its eyes can follow and it knows when to be still; nothing is kept. None where
-/// the system does not say.
+/// are positive. Whether somebody types (`hands.rs`), and whether its user wants quiet (`is_quiet`).
+/// Asked a few times a second while it is awake, so that its eyes can follow and it knows when to be
+/// still; nothing is kept. None where the system does not say.
 #[tauri::command]
-pub fn buddy_cursor(app: AppHandle) -> Option<(f64, f64, bool)> {
+pub fn buddy_cursor(app: AppHandle) -> Option<(f64, f64, bool, bool)> {
     let (at, size) = stand::mascot()?;
     let mouse = mouse(&app)?;
     let (x, y) = face_to(mouse, at, size)?;
-    Some((x, y, crate::hands::type_now(mouse)))
+    Some((x, y, crate::hands::type_now(mouse), is_quiet(&app)))
+}
+
+/// A quiet hour, not to disturb, or a call as it was found last: what costs nothing to know. It keeps to
+/// what it does in its place then. (A film is looked for when it wants to go somewhere: `buddy_stroll`.)
+fn is_quiet(app: &AppHandle) -> bool {
+    let shared = app.state::<crate::Shared>();
+    let s = shared.settings.lock().unwrap_or_else(PoisonError::into_inner);
+    crate::quiet::asked_for(&s).is_some() || (s.quiet_call && crate::call::was_on())
 }
 
 /// So far down in its window its face is, in that one's heights.
@@ -701,7 +742,7 @@ mod tests {
             for far in [false, true] {
                 let mut at = home;
                 for chance in grid() {
-                    let Some(w) = way(at, home, SIZE, ROOM, &SEATS, far, chance) else { continue };
+                    let Some(w) = way(at, home, SIZE, ROOM, &SEATS, far, chance, 1.0) else { continue };
                     assert!(w.to.0 >= 0.0 && w.to.0 <= 1920.0 - 124.0, "{w:?}");
                     assert!(w.to.1 >= 0.0 && w.to.1 <= 1040.0 - 156.0, "{w:?}");
                     assert!(w.ms >= 300 && w.ms < 12_000, "{w:?}");
@@ -716,7 +757,7 @@ mod tests {
         let home = (900.0, 500.0);
         let mut at = home;
         for chance in grid() {
-            let Some(w) = way(at, home, SIZE, ROOM, &SEATS, false, chance) else { continue };
+            let Some(w) = way(at, home, SIZE, ROOM, &SEATS, false, chance, 1.0) else { continue };
             assert!(!w.flies);
             assert_eq!(w.to.1, home.1);
             assert!((w.to.0 - home.0).abs() <= 1.3 * SIZE.0 + 0.5, "{w:?}");
@@ -727,7 +768,7 @@ mod tests {
     #[test]
     fn at_a_wall_it_turns_round() {
         for chance in grid() {
-            if let Some(w) = way((0.0, 500.0), (0.0, 500.0), SIZE, ROOM, &[], false, chance) {
+            if let Some(w) = way((0.0, 500.0), (0.0, 500.0), SIZE, ROOM, &[], false, chance, 1.0) {
                 assert!(w.to.0 > 0.0);
             }
         }
@@ -736,9 +777,9 @@ mod tests {
     #[test]
     fn what_flies_away_comes_home() {
         let home = (1700.0, 20.0);
-        let away = way(home, home, SIZE, ROOM, &[], true, (0.1, 0.2)).expect("it goes");
+        let away = way(home, home, SIZE, ROOM, &[], true, (0.1, 0.2), 1.0).expect("it goes");
         assert!(away.flies && away.to.1 == 1040.0 - 156.0, "{away:?}");
-        let back = way(away.to, home, SIZE, ROOM, &SEATS, true, (0.1, 0.4)).expect("it comes back");
+        let back = way(away.to, home, SIZE, ROOM, &SEATS, true, (0.1, 0.4), 1.0).expect("it comes back");
         assert!(back.flies && back.to == home, "{back:?}");
     }
 
@@ -746,7 +787,7 @@ mod tests {
     fn some_flights_end_on_a_window_and_the_next_one_goes_home() {
         let home = (1700.0, 884.0);
         let flights =
-            || grid().filter_map(|chance| way(home, home, SIZE, ROOM, &SEATS, true, chance)).filter(|w| w.flies);
+            || grid().filter_map(|chance| way(home, home, SIZE, ROOM, &SEATS, true, chance, 1.0)).filter(|w| w.flies);
         let on = |id: Option<u64>| flights().filter(|w| w.on == id).count();
         assert!(on(Some(7)) > 20 && on(Some(8)) > 20 && on(None) > 60, "{} {} {}", on(Some(7)), on(Some(8)), on(None));
         for w in flights() {
@@ -755,7 +796,7 @@ mod tests {
             assert!(w.on.is_some() || w.to.1 == 1040.0 - 156.0, "or along the bottom: {w:?}");
         }
         assert!(grid().all(|chance| {
-            let way = way(SEATS[0].0, home, SIZE, ROOM, &SEATS, true, chance);
+            let way = way(SEATS[0].0, home, SIZE, ROOM, &SEATS, true, chance, 1.0);
             way.is_none_or(|w| w.on.is_none() && (!w.flies || w.to == home))
         }));
     }
@@ -767,7 +808,7 @@ mod tests {
         let right = beside(room, window, (1260.0, 700.0), SIZE);
         assert_eq!(right, (1220.0, 0.0, 220.0, 860.0));
         for chance in grid() {
-            let Some(w) = way((1260.0, 700.0), (1260.0, 700.0), SIZE, right, &[], true, chance) else { continue };
+            let Some(w) = way((1260.0, 700.0), (1260.0, 700.0), SIZE, right, &[], true, chance, 1.0) else { continue };
             assert!(w.to.0 >= 1220.0, "{w:?}");
         }
         assert_eq!(beside(room, window, (20.0, 700.0), SIZE), (0.0, 0.0, 220.0, 860.0));
@@ -851,14 +892,47 @@ mod tests {
     }
 
     #[test]
+    fn it_runs_hops_and_tiptoes_to_the_places_it_walks_to() {
+        let home = (900.0, 500.0);
+        for (name, pace) in GAITS {
+            assert_eq!(pace_of(Some(name)), pace);
+            let mut at = home;
+            for chance in grid() {
+                let (Some(walk), Some(w)) = (
+                    way(at, home, SIZE, ROOM, &[], false, chance, 1.0),
+                    way(at, home, SIZE, ROOM, &[], false, chance, pace),
+                ) else {
+                    continue;
+                };
+                assert!(!w.flies && w.to.1 == home.1 && (w.to.0 - home.0).abs() <= 1.3 * SIZE.0 + 0.5, "{name}: {w:?}");
+                assert_eq!(w.to.0 < at.0, walk.to.0 < at.0, "{name}: the same way");
+                let distance = (w.to.0 - at.0).abs();
+                assert!(distance <= (walk.to.0 - at.0).abs() + 1e-9, "{name}: no further than at a walk");
+                // As fast as its steps are drawn for: no foot slides.
+                let fast = distance / SIZE.0 / (w.ms as f64 / 1000.0);
+                assert!((fast - WALK * w.pace).abs() < 0.01 * w.pace, "{name}: {fast} widths a second at a pace of {}", w.pace);
+                assert!(w.pace == pace || (w.pace == 1.0 && pace > 1.0 && distance < RUN_FROM * SIZE.0), "{name}: {w:?}");
+                assert!(w.ms >= 300 && w.ms < 12_000, "{name}: {w:?}");
+                at = w.to;
+            }
+        }
+        assert!((0..400).all(|i| {
+            let chance = (f64::from(i % 20) / 20.0, f64::from(i / 20) / 20.0);
+            way(home, home, SIZE, ROOM, &[], true, chance, 0.55).is_none_or(|w| w.flies || (w.to.0 - home.0).abs() <= SNEAK_TO * SIZE.0 + 1e-9)
+        }));
+        assert_eq!((pace_of(None), pace_of(Some("gallop")), pace_of(Some(PEEK))), (1.0, 1.0, 1.0), "what nobody knows is a walk");
+        assert!(GAITS.iter().all(|(name, _)| ![PEEK, WAKE].contains(name)), "a word for going nowhere is no gait");
+    }
+
+    #[test]
     fn no_room_no_stroll() {
-        assert_eq!(way((0.0, 0.0), (0.0, 0.0), SIZE, (0.0, 0.0, 100.0, 100.0), &[], true, (0.5, 0.5)), None);
+        assert_eq!(way((0.0, 0.0), (0.0, 0.0), SIZE, (0.0, 0.0, 100.0, 100.0), &[], true, (0.5, 0.5), 1.0), None);
     }
 
     #[test]
     fn the_way_starts_and_ends_where_it_should_and_never_jumps() {
         for flies in [false, true] {
-            let w = Way { from: (100.0, 800.0), to: (700.0, 880.0), ms: 2000, flies, on: None };
+            let w = Way { from: (100.0, 800.0), to: (700.0, 880.0), ms: 2000, flies, on: None, pace: 1.0 };
             assert_eq!(along(&w, 0.0), w.from);
             let end = along(&w, 1.0);
             assert!((end.0 - w.to.0).abs() < 1e-6 && (end.1 - w.to.1).abs() < 1e-6);
