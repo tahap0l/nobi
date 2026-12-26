@@ -92,6 +92,8 @@ const IN_PLACE_OF_RUST = `(() => {
     kept: () => notes.map((note) => note.id).join(),
     runs: () => running.map((timer) => Math.round(timer.length / 60000) + " " + timer.text).join(),
     offers: () => [...document.querySelectorAll(".offer .what")].map((el) => el.innerText),
+    /** What the mascot has said itself, turn by turn. */
+    said: () => [...document.querySelectorAll(".turn.small .answers, .turn.small .answer")].map((el) => el.innerText),
     marked: () => {
       const box = document.querySelector("textarea");
       return box.value.slice(box.selectionStart, box.selectionEnd);
@@ -558,13 +560,13 @@ const TRIALS = [
       await p.do(`type(${JSON.stringify(line)})`);
       await p.do("enter()");
       await sleep(1_300);
-      const now = await p.do("document.querySelectorAll('.turn.small .answer').length");
+      const now = (await p.do("said()")).length;
       wants(now > answers, `it says nothing to “${line}”`);
       answers = now;
     }
     wants((await p.do("asked.length")) === 0, "it went to whoever answers", JSON.stringify(await p.do("asked")));
     wants((await p.do("kept()")) === "", "a note came of it");
-    wants((await p.do("document.body.innerText")).includes("emergency number"), "somebody in danger isn't told whom to call");
+    wants((await p.do("said()")).join(" ").includes("emergency number"), "somebody in danger isn't told whom to call");
   }],
   ["work on a file is for whoever answers, and no note", async (p, wants) => {
     await p.do("type('add installation steps to the README')");
