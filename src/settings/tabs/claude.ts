@@ -6,7 +6,8 @@ import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { agentCard, type AgentFace } from "../agent-card";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
-import { cache, claudeDiffers, loadHookStatus } from "../data";
+import { cache, checked as cameTo, claudeDiffers, loadHookStatus } from "../data";
+import { approvalGaps, claudeWorks } from "../health";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, devParam, refreshBadges, rerender, rerenderSoon } from "../nav";
@@ -50,7 +51,9 @@ async function checkHealth(): Promise<HealthReport | null> {
   await flush();
   const report = await api.hooksHealth();
   await loadHookStatus();
+  cameTo("claude", report);
   refreshBadges();
+  rerenderSoon("genel");
   return report;
 }
 
@@ -163,32 +166,8 @@ function healthRunningView(): HTMLElement {
   );
 }
 
-/** Which of the two events approvals depend on are switched off in the settings. */
-function approvalGaps(): { permission: boolean; preTool: boolean } {
-  const ev = new Set(settings().hookEvents);
-  return { permission: !ev.has("PermissionRequest"), preTool: !ev.has("PreToolUse") };
-}
-
-/**
- * Whether a health report is all good — what the checklist's head says, and
- * when the setup says nothing: the hooks, the relay, the round trip, the
- * click guard, and both routes approvals take (PermissionRequest and
- * PreToolUse selected).
- */
-function healthPasses(r: HealthReport): boolean {
-  const gaps = approvalGaps();
-  return (
-    r.relayExists &&
-    r.installed &&
-    !r.eventsMissing.length &&
-    !r.stale &&
-    r.roundtripMs != null &&
-    r.inputGuard &&
-    !gaps.permission &&
-    !gaps.preTool &&
-    !r.error
-  );
-}
+/** Whether a health report is all good: what the checklist's head says, and when the setup says nothing. */
+const healthPasses = (r: HealthReport): boolean => claudeWorks(r, settings().hookEvents);
 
 /** The ✓/✗ checklist for a health report; `error` is Rust's own text, shown as is. */
 export function healthView(r: HealthReport): HTMLElement {
@@ -207,7 +186,7 @@ export function healthView(r: HealthReport): HTMLElement {
   const ok = (b: boolean) => (b ? "ok" : "bad");
   // Approvals reach the island through PermissionRequest; questions, plans and
   // every approval in the Claude desktop app come through PreToolUse.
-  const gaps = approvalGaps();
+  const gaps = approvalGaps(settings().hookEvents);
   const routes = !gaps.permission && !gaps.preTool;
   const pass = healthPasses(r);
   return h(
@@ -387,6 +366,7 @@ export function claudeFace(): AgentFace {
     change: (install) => void openPreview(install),
     test: () => void runHealth(),
     reread: () => void refresh(),
+    get: () => void api.openLocation("get-claude"),
     show: () => void api.openLocation("claude"),
     rows: there ? [questionsRow(), limitsRow(), hs?.modOff ? pluginOff() : null, gitBashNote(hs)] : [gitBashNote(hs)],
     details: [...(there ? [] : [questionsRow(), limitsRow()]), eventPicker()],

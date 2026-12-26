@@ -1,53 +1,214 @@
-//! The system's dialog to choose a file or a folder, asked for by something of Nobi's that floats: the island or the
-//! mascot's bubble. Those lie above every other window and belong to none, so the dialog has nothing to hang on, and has
-//! to be kept from under them.
+//! The system's dialog to choose a file or a folder. The island and the mascot's bubble lie above every other window and
+//! belong to none, so a dialog of theirs has nothing to hang on, and has to be kept from under them; one of the settings
+//! window's belongs to that.
 
 use std::path::PathBuf;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, WebviewWindow};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum What {
     Folder,
     File,
     Files,
+    /// Where a file is to go.
+    Save,
+}
+
+/// What the files are called, and how their names end.
+pub type Kind = (&'static str, &'static [&'static str]);
+
+/// What a dialog is to ask.
+pub struct Ask {
+    pub title: &'static str,
+    pub what: What,
+    /// It begins in this folder.
+    pub start: Option<PathBuf>,
+    /// The name a file to be saved has until the user gives it another.
+    pub name: Option<String>,
+    /// Files of this kind alone.
+    pub kind: Option<Kind>,
+    /// The window it belongs to; none for what floats.
+    pub over: Option<WebviewWindow>,
+}
+
+impl Ask {
+    pub fn new(title: &'static str, what: What) -> Self {
+        Ask { title, what, start: None, name: None, kind: None, over: None }
+    }
+
+    /// The one file or folder the user chooses; none if they think better of it.
+    pub async fn one(self, app: &AppHandle) -> Option<PathBuf> {
+        self.all(app).await.into_iter().next()
+    }
+
+    /// The dialog stands open for as long as they like, and no thread waits for that: a small computer has one or two
+    /// for everything, what the agents ask among it.
+    pub async fn all(self, app: &AppHandle) -> Vec<PathBuf> {
+        let (tell, told) = tokio::sync::oneshot::channel();
+        open(app, self, Box::new(move |chosen| drop(tell.send(chosen))));
+        told.await.unwrap_or_default()
+    }
 }
 
 /// What the user chooses; nothing if they think better of it. It begins in `start`.
 pub async fn choose(app: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>) -> Vec<PathBuf> {
-    let (tell, told) = tokio::sync::oneshot::channel();
-    ask(app, title, what, start, Box::new(move |chosen| drop(tell.send(chosen))));
-    told.await.unwrap_or_default()
+    Ask { start, ..Ask::new(title, what) }.all(app).await
 }
 
 /// Hears what was chosen.
 type Tell = Box<dyn FnOnce(Vec<PathBuf>) + Send>;
 
-/// The plugin's dialog, on its own.
-#[cfg(not(target_os = "macos"))]
-fn ask(app: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>, tell: Tell) {
+/// The plugin's dialog.
+#[cfg(not(target_os = "linux"))]
+fn plugins(app: &AppHandle, ask: Ask, tell: Tell) {
     use tauri_plugin_dialog::{DialogExt, FilePath};
-    let mut dialog = app.dialog().file().set_title(title);
-    if let Some(start) = start {
+    let mut dialog = app.dialog().file().set_title(ask.title);
+    if let Some(start) = ask.start {
         dialog = dialog.set_directory(start);
     }
-    #[cfg(windows)]
-    aside::keep_clear(app);
+    if let Some(name) = ask.name {
+        dialog = dialog.set_file_name(name);
+    }
+    if let Some((called, ends)) = ask.kind {
+        dialog = dialog.add_filter(called, ends);
+    }
+    if let Some(over) = &ask.over {
+        dialog = dialog.set_parent(over);
+    }
     let paths = |files: Vec<FilePath>| files.into_iter().filter_map(|file| file.into_path().ok()).collect();
-    match what {
+    match ask.what {
         What::Folder => dialog.pick_folder(move |one| tell(paths(one.into_iter().collect()))),
         What::File => dialog.pick_file(move |one| tell(paths(one.into_iter().collect()))),
         What::Files => dialog.pick_files(move |all| tell(paths(all.unwrap_or_default()))),
+        What::Save => dialog.save_file(move |one| tell(paths(one.into_iter().collect()))),
     }
+}
+
+#[cfg(windows)]
+fn open(app: &AppHandle, ask: Ask, tell: Tell) {
+    if ask.over.is_none() {
+        aside::keep_clear(app);
+    }
+    plugins(app, ask, tell);
 }
 
 /// macOS: the plugin hangs its dialog on some window, and with none named that is the island's: a sheet across a window
 /// nobody sees, with a grey field all around it. So it is asked for here, as a window of its own.
 #[cfg(target_os = "macos")]
-fn ask(_: &AppHandle, title: &'static str, what: What, start: Option<PathBuf>, tell: Tell) {
+fn open(app: &AppHandle, ask: Ask, tell: Tell) {
+    if ask.over.is_some() {
+        return plugins(app, ask, tell);
+    }
     // As the plugin does it, and not by `busy::on_main`, which is in the middle of a turn of tao's own loop: the system
     // may take a second to make the dialog, and more turns of that until it is there.
-    dispatch2::DispatchQueue::main().exec_async(move || native::open(title, what, start, tell));
+    dispatch2::DispatchQueue::main().exec_async(move || native::open(&ask, tell));
+}
+
+/// Linux: GTK's dialog is asked for here. The plugin lets a thread of its own turn GTK's loop from then on, for good,
+/// beside the one all windows live on, and takes the size GTK gives the dialog: 822 points high, whatever the screen.
+#[cfg(target_os = "linux")]
+fn open(app: &AppHandle, ask: Ask, tell: Tell) {
+    let asked = crate::busy::on_main(app, "picker::open", move || gtk3::open(ask, tell));
+    if let Err(err) = asked {
+        crate::log::line(format!("no dialog: {err}"));
+    }
+}
+
+/// The size of a dialog that would be `size` large, on a screen with so much room: with its title bar and a little air
+/// it is all there. Never below what it needs at the least; where that is more than there is, less than all of it shows.
+#[cfg(any(target_os = "linux", test))]
+fn fitting(size: (i32, i32), least: (i32, i32), room: (i32, i32)) -> (i32, i32) {
+    /// Room left beside it, and above and below it, where a title bar has its place too.
+    const AIR: (i32, i32) = (32, 72);
+    let fit = |size: i32, least: i32, room: i32, air: i32| size.min(room - air).max(least.min(size));
+    (fit(size.0, least.0, room.0, AIR.0), fit(size.1, least.1, room.1, AIR.1))
+}
+
+#[cfg(target_os = "linux")]
+mod gtk3 {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use gtk::prelude::*;
+    use gtk::{gdk, glib};
+
+    use super::{Ask, Tell, What};
+
+    pub fn open(ask: Ask, tell: Tell) {
+        let action = match ask.what {
+            What::Folder => gtk::FileChooserAction::SelectFolder,
+            What::File | What::Files => gtk::FileChooserAction::Open,
+            What::Save => gtk::FileChooserAction::Save,
+        };
+        let over = ask.over.as_ref().and_then(|over| over.gtk_window().ok());
+        let dialog = gtk::FileChooserNative::new(Some(ask.title), over.as_ref(), action, None, None);
+        dialog.set_select_multiple(ask.what == What::Files);
+        dialog.set_do_overwrite_confirmation(true);
+        if let Some(start) = &ask.start {
+            dialog.set_current_folder(start);
+        }
+        if let Some(name) = &ask.name {
+            dialog.set_current_name(name);
+        }
+        if let Some((called, ends)) = ask.kind {
+            let filter = gtk::FileFilter::new();
+            filter.set_name(Some(called));
+            ends.iter().for_each(|end| filter.add_pattern(&format!("*.{end}")));
+            dialog.add_filter(filter);
+        }
+        // It lives until it is answered: it has itself until then.
+        let (it, tell) = (Rc::new(RefCell::new(None)), RefCell::new(Some(tell)));
+        let own = it.clone();
+        dialog.connect_response(move |dialog, answer| {
+            let chosen = if answer == gtk::ResponseType::Accept { dialog.filenames() } else { Vec::new() };
+            dialog.hide();
+            if let Some(tell) = tell.borrow_mut().take() {
+                tell(chosen);
+            }
+            // Not in the middle of its own signal.
+            let it = own.borrow_mut().take();
+            glib::idle_add_local_once(move || drop::<Option<gtk::FileChooserNative>>(it));
+        });
+        let there = windows();
+        dialog.show();
+        it.replace(Some(dialog));
+        // Where the desktop shows one of its own (a portal), there is none.
+        for window in windows().into_iter().filter(|window| !there.contains(window)) {
+            fit(&window);
+            // The island and the mascot's bubble lie above every other window.
+            window.set_keep_above(over.is_none());
+        }
+    }
+
+    /// GTK's own dialogs that are on the screen.
+    fn windows() -> Vec<gtk::Window> {
+        let all = gtk::Window::list_toplevels().into_iter().filter_map(|one| one.downcast::<gtk::Window>().ok());
+        all.filter(|window| window.is::<gtk::FileChooserDialog>() && window.is_visible()).collect()
+    }
+
+    /// GTK has just given it a size, by its letters or as the last one was left, on whatever screen that was. Nothing
+    /// of it is drawn yet.
+    fn fit(window: &gtk::Window) {
+        let Some(room) = room(window) else { return };
+        let (least, _) = window.preferred_size();
+        let size = window.size();
+        let to = super::fitting(size, (least.width, least.height), (room.width(), room.height()));
+        if to != size {
+            window.resize(to.0, to.1);
+        }
+    }
+
+    /// What a panel leaves of the screen it comes up on: its parent's, or the one the mouse is on.
+    fn room(window: &gtk::Window) -> Option<gdk::Rectangle> {
+        let display = gtk::prelude::WidgetExt::display(window);
+        let parents = window.transient_for().and_then(|parent| display.monitor_at_window(&parent.window()?));
+        let monitor = parents.or_else(|| {
+            let (_, x, y) = display.default_seat()?.pointer()?.position();
+            display.monitor_at_point(x, y)
+        });
+        monitor.or_else(|| display.primary_monitor()).map(|monitor| monitor.workarea())
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -56,34 +217,49 @@ mod native {
     use std::path::PathBuf;
 
     use block2::RcBlock;
+    use objc2::rc::Retained;
     use objc2::MainThreadMarker;
     use objc2_app_kit::{
         NSApplication, NSApplicationActivationOptions, NSModalPanelWindowLevel, NSModalResponse, NSModalResponseOK,
-        NSOpenPanel, NSRunningApplication, NSWorkspace,
+        NSOpenPanel, NSRunningApplication, NSSavePanel, NSWorkspace,
     };
-    use objc2_foundation::{NSString, NSURL};
+    use objc2_foundation::{NSArray, NSString, NSURL};
 
-    use super::{Tell, What};
+    use super::{Ask, Tell, What};
 
-    pub fn open(title: &str, what: What, start: Option<PathBuf>, tell: Tell) {
+    pub fn open(ask: &Ask, tell: Tell) {
         let Some(main) = MainThreadMarker::new() else { return };
-        let (app, panel) = (NSApplication::sharedApplication(main), NSOpenPanel::openPanel(main));
-        panel.setCanChooseDirectories(what == What::Folder);
-        panel.setCanChooseFiles(what != What::Folder);
-        panel.setAllowsMultipleSelection(what == What::Files);
-        panel.setMessage(Some(&NSString::from_str(title)));
-        if let Some(start) = start {
+        let app = NSApplication::sharedApplication(main);
+        let opens = (ask.what != What::Save).then(|| NSOpenPanel::openPanel(main));
+        if let Some(panel) = &opens {
+            panel.setCanChooseDirectories(ask.what == What::Folder);
+            panel.setCanChooseFiles(ask.what != What::Folder);
+            panel.setAllowsMultipleSelection(ask.what == What::Files);
+        }
+        // One that opens is one that saves, and more.
+        let panel = opens.clone().map_or_else(|| NSSavePanel::savePanel(main), Retained::into_super);
+        panel.setMessage(Some(&NSString::from_str(ask.title)));
+        if let Some(start) = &ask.start {
             let start = NSString::from_str(&start.to_string_lossy());
             panel.setDirectoryURL(Some(&NSURL::fileURLWithPath_isDirectory(&start, true)));
+        }
+        if let Some(name) = &ask.name {
+            panel.setNameFieldStringValue(&NSString::from_str(name));
+        }
+        if let Some((_, ends)) = ask.kind {
+            let ends: Vec<_> = ends.iter().map(|end| NSString::from_str(end)).collect();
+            #[allow(deprecated)] // What came for it wants the kinds of files by the system's own names.
+            panel.setAllowedFileTypes(Some(&NSArray::from_retained_slice(&ends)));
         }
         // Nobi is no active app: a click on what floats leaves the one the user works in alone. This dialog takes the
         // keyboard, though, and that one gets it back.
         let (keys, me) = (app.keyWindow(), NSRunningApplication::currentApplication());
         let before = NSWorkspace::sharedWorkspace().frontmostApplication().filter(|one| *one != me);
         let (of, tell) = (panel.clone(), Cell::new(Some(tell)));
+        let urls = move || opens.as_ref().map_or_else(|| of.URL().into_iter().collect(), |panel| panel.URLs().to_vec());
         let done = RcBlock::new(move |answer: NSModalResponse| {
             let Some(tell) = tell.take() else { return };
-            let chosen = if answer == NSModalResponseOK { of.URLs().to_vec() } else { Vec::new() };
+            let chosen = if answer == NSModalResponseOK { urls() } else { Vec::new() };
             tell(chosen.iter().filter_map(|url| Some(PathBuf::from(url.path()?.to_string()))).collect());
             if let Some(before) = &before {
                 before.activateWithOptions(NSApplicationActivationOptions::empty());
@@ -209,7 +385,7 @@ mod aside {
 
 #[cfg(test)]
 mod tests {
-    use super::clear_of;
+    use super::{clear_of, fitting};
 
     const SCREEN: crate::desk::Rect = (0.0, 0.0, 1920.0, 1032.0);
 
@@ -233,5 +409,27 @@ mod tests {
         let (x, y) = clear_of(&[island, bubble], (490.0, 236.0, 600.0, 400.0), SCREEN).unwrap();
         assert!(y >= 420.0 && x + 600.0 <= 1200.0, "{x}, {y}");
         assert_eq!(clear_of(&[], (490.0, 236.0, 940.0, 560.0), SCREEN), Some((490.0, 236.0)));
+    }
+
+    /// GTK's folder chooser wants 1096 by 822 and needs 590 by 326, whatever the screen.
+    #[test]
+    fn a_dialog_is_no_larger_than_the_screen() {
+        let (wants, least) = ((1096, 822), (590, 326));
+        let room = |w, h| fitting(wants, least, (w, h));
+        // As it wants to be, where there is room.
+        assert_eq!(room(1920, 1048), wants);
+        assert_eq!(room(2560, 1408), wants);
+        // Under a panel of 32 on small screens, and on larger ones seen from closer: 1366x768 at 125 %, 1280x720 at 150 %.
+        assert_eq!(room(1366, 736), (1096, 664));
+        assert_eq!(room(1280, 688), (1096, 616));
+        assert_eq!(room(1093, 582), (1061, 510));
+        assert_eq!(room(853, 448), (821, 376));
+        for (w, h) in [(1366, 736), (1280, 688), (1280, 768), (1093, 582), (853, 448), (960, 508), (640, 398)] {
+            let (a, b) = room(w, h);
+            assert!(a <= w && b <= h - 37, "{w}x{h}: {a}x{b}, and its title bar");
+        }
+        // Never less than it can be drawn in, and one that is small already stays so.
+        assert_eq!(room(500, 300), least);
+        assert_eq!(fitting((400, 200), least, (1366, 736)), (400, 200));
     }
 }

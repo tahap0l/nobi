@@ -217,9 +217,28 @@ impl Pending {
     }
 }
 
+/// The pings that came in last. The setup tries every agent it connects, several at a time: with a place for one only,
+/// each wiped out the one before, and a way that works was called broken.
+#[derive(Default)]
+pub struct Pings(Mutex<std::collections::VecDeque<String>>);
+
+impl Pings {
+    const MOST: usize = 32;
+
+    fn came(&self, nonce: String) {
+        let mut all = self.0.lock().unwrap();
+        all.truncate(Self::MOST - 1);
+        all.push_front(nonce);
+    }
+
+    pub fn has(&self, nonce: &str) -> bool {
+        self.0.lock().unwrap().iter().any(|one| one == nonce)
+    }
+}
+
 #[derive(Default)]
 pub struct Health {
-    pub ping: Mutex<Option<String>>,
+    pub pings: Pings,
     /// The last event of every agent, by the first word of its name.
     pub heard: Mutex<HashMap<String, AgentActivity>>,
     /// Why nothing can come in, once that is more than a moment's trouble.
@@ -527,7 +546,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     let mut event = str_of(&payload, "hook_event_name").to_string();
     if event == PING_EVENT {
         let nonce = str_of(&payload, "nonce").to_string();
-        *app.state::<Health>().ping.lock().unwrap() = Some(nonce);
+        app.state::<Health>().pings.came(nonce);
         pipe.close().await;
         return;
     }
@@ -2796,6 +2815,18 @@ mod tests {
             { "question": "Which framework?", "header": "Framework", "options": [{ "label": "React" }, { "label": "Vue" }] },
             { "question": "Tests?", "header": "Tests", "options": [{ "label": "Yes" }, { "label": "No" }], "multiSelect": true },
         ] })
+    }
+
+    #[test]
+    fn one_ping_does_not_wipe_out_another() {
+        let pings = Pings::default();
+        assert!(!pings.has("a"));
+        pings.came("a".into());
+        pings.came("b".into());
+        assert!(pings.has("a") && pings.has("b"), "both ways were tried at once");
+        (0..100).for_each(|n| pings.came(n.to_string()));
+        assert!(!pings.has("a") && pings.has("99"));
+        assert_eq!(pings.0.lock().unwrap().len(), Pings::MOST);
     }
 
     #[test]

@@ -16,7 +16,7 @@
 
 mod claude;
 pub mod files;
-mod who;
+pub mod who;
 
 use std::path::{Path, PathBuf};
 
@@ -580,15 +580,27 @@ pub struct Offered {
     name: &'static str,
 }
 
-/// The agents on this computer that can be started from the island. Never none: where none is found, Claude Code may be
-/// where only the user's own shell looks.
+/// The agents on this computer that can be started from the island. None where none is found: Nobi doesn't offer what
+/// may not be there.
 #[tauri::command(async)]
 pub fn launch_agents() -> Vec<Offered> {
-    let mut here = who::here();
-    if here.is_empty() {
-        here.extend(who::by_id("claude"));
-    }
-    here.into_iter().map(|agent| Offered { id: agent.id, name: agent.name() }).collect()
+    who::here().into_iter().map(|agent| Offered { id: agent.id, name: agent.name() }).collect()
+}
+
+/// "Look again": the same, once the user's own shell was asked as well. One may be where nobody else looks.
+#[tauri::command(async)]
+pub fn launch_look() -> Vec<Offered> {
+    let names: Vec<_> = who::AGENTS.iter().map(|agent| agent.program).collect();
+    crate::found::ask_the_shell(&names);
+    let here = launch_agents();
+    crate::log::line(format!("launch: looked again, {} found", here.len()));
+    here
+}
+
+/// Opens the page on which an agent's maker says how it is installed.
+#[tauri::command(async)]
+pub fn launch_get(agent: String) -> bool {
+    who::page(&agent).is_some_and(crate::sys::open_url)
 }
 
 /// What came of it.

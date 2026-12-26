@@ -343,7 +343,7 @@ pub struct Display {
 }
 
 /// The display a window at `at` is on: the one it covers most of.
-fn under(at: (f64, f64), size: (f64, f64), displays: &[Display]) -> Option<&Display> {
+pub fn under(at: (f64, f64), size: (f64, f64), displays: &[Display]) -> Option<&Display> {
     let covers = |a: &Area| {
         let w = (at.0 + size.0).min(a.x + a.w) - at.0.max(a.x);
         let h = (at.1 + size.1).min(a.y + a.h) - at.1.max(a.y);

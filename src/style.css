@@ -2807,6 +2807,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .asst-row > svg { flex: none; width: 24px; height: 32px; margin-left: 4px; padding: 0 5px; color: var(--muted); }
 .asst-choices { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
 .asst-row .asst-chip > span { display: block; max-width: 176px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asst-none { flex: 1 0 100%; padding: 0 4px; color: var(--text-2); font-size: var(--t-body); line-height: 32px; }
 /* What git doesn't have comes along only when it is lit. */
 .asst-along { display: flex; flex: none; flex-wrap: wrap; gap: 2px; }
 .asst-with { display: inline-flex; align-items: center; gap: var(--s-1); padding: 0 10px 0 8px; color: var(--muted); font-size: var(--t-small); }

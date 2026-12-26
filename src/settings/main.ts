@@ -15,7 +15,7 @@ import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import "../ui/marks";
 import { api, initApi, type SettingsWarning } from "./api";
-import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
+import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, tryTheWay, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
 import { drillWaits } from "./drill";
 import { loadCalendars } from "./calendars";
@@ -306,6 +306,12 @@ function paintBadges() {
     const warn = watchesNobody() || agentsNeedAttention();
     ab.className = `nav-badge${warn ? " warn" : ""}`;
     ab.title = warn ? t("shell.hookWarn") : "";
+  }
+  const sb = navButtons.get("kisayollar")?.badge;
+  if (sb) {
+    const taken = cache.shortcuts?.find((it) => it.accel && !it.ok);
+    sb.className = `nav-badge${taken ? " warn" : ""}`;
+    sb.title = taken ? `${t(`hk.${taken.action}`)}: ${taken.error ?? t("hk.failed")}` : "";
   }
 }
 
@@ -914,6 +920,9 @@ async function agentsRead() {
   await loadAgentStatuses();
   paintBadges();
   if (JSON.stringify(cache.agentStatus) !== was) rerenderSoon("genel");
+  if (!(await tryTheWay())) return;
+  paintBadges();
+  rerenderSoon("genel");
 }
 
 /** Whether the agents reach Nobi, as Rust says it. */
@@ -930,6 +939,7 @@ function reachIs(now: OutOfReach | null) {
 function hotkeysAre(now: HotkeyStatus[] | null) {
   if (same(cache.shortcuts, now)) return;
   cache.shortcuts = now;
+  paintBadges();
   rerenderSoon("kisayollar");
   wizardNews();
 }

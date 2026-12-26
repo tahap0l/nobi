@@ -1611,7 +1611,6 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
   .head-sub { display: none; }
 }
 
-/* Short windows (down to the 520 px minimum): a tighter sidebar. */
 /* Not laid out yet (main.ts `unfold`): it holds about the room it will need. */
 .card.later { content-visibility: hidden; contain-intrinsic-size: auto 300px; }
 
@@ -1627,6 +1626,14 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
 @media (max-height: 600px) and (max-width: 920px) {
   .brand { display: none; }
   .nav-badge.count { top: 1px; right: 1px; font-size: var(--t-meta); }
+}
+/* 1366x768 at 200 %, 1280x720 at 175 %: the setup is its agents, and the button. */
+@media (max-height: 380px) {
+  .wz-overlay { padding: 8px; }
+  .wz-mascot, .wz-tagline { display: none; }
+  .wz-body { padding: 16px 24px 12px; }
+  .wz-foot { padding: 2px 24px 12px; }
+  .wz-close.btn { top: 10px; right: 10px; }
 }
 
 /* ── Contrast themes ──────────────────────────────────────────────────────

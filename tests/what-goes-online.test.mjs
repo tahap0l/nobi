@@ -28,6 +28,8 @@ const OPENED = {
   "code.claude.com": "mind/makers.rs: how Claude Code is installed",
   "developers.openai.com": "mind/makers.rs: how Codex is installed",
   "ollama.com": "mind/makers.rs: the download of Ollama",
+  // launch/who.rs `page`: how an agent is installed, on "Install" where none is found.
+  "geminicli.com": "launch/who.rs: how Gemini CLI is installed",
   "vimeo.com": "cinema.rs: a video's own page",
   "www.twitch.tv": "cinema.rs: a video's own page",
 };

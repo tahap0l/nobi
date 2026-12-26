@@ -155,6 +155,10 @@ const tr = {
   "as.starting": "Terminal açılıyor…",
   "as.started": "{agent} başlıyor: {place}",
   "as.notConnected": "Burada görünmesi için bağla.",
+  "as.nobody": "Bu bilgisayarda ajan bulunamadı.",
+  "as.get": "{agent} kur",
+  "as.look": "Tekrar ara",
+  "as.looking": "Aranıyor…",
 
   // Nobi'nin bir ajan için açtığı worktree
   "wt.remove": "Worktree'yi kaldır",
@@ -1220,6 +1224,10 @@ const en: { [K in keyof typeof tr]: string } = {
   "as.starting": "Opening a terminal…",
   "as.started": "{agent} is starting in {place}",
   "as.notConnected": "Connect it to see it here.",
+  "as.nobody": "No agent was found on this computer.",
+  "as.get": "Install {agent}",
+  "as.look": "Look again",
+  "as.looking": "Looking…",
 
   // A worktree that Nobi made for an agent
   "wt.remove": "Remove worktree",

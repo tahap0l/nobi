@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 await import("./fake-window.mjs");
 const { State } = await import("../src/core/state.ts");
 const { DEFAULT_SETTINGS } = await import("../src/core/settings-model.ts");
+const { newsFor } = await import("../src/core/news.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 const { buildViews } = await import("../src/ui/views.ts");
 const { cache, shortcut } = await import("../src/settings/data.ts");
@@ -61,6 +62,19 @@ test("the key that denies stands beside its button, and in words where a button 
   const [{ risk }] = State.approvals;
   risk.level = risk.engineLevel = "high";
   assert.deepEqual([where("appr-beside"), where("appr-foot")], [[], ["Ctrl+Alt+D denies"]]);
+});
+
+test("what is new names the key for an agent only where it is Nobi's", () => {
+  const news = buildViews(new Proxy({}, { get: () => () => {} })).views.get("news");
+  const text = () => (news.sync(), news.el.textContent);
+  State.news = newsFor("4.6.5", "4.6.4");
+  State.settings = { ...State.settings, hotkeys: { ...KEYS, launch: "Ctrl+Alt+J" } };
+  const launch = (ok) => [...statuses().filter((it) => it.action !== "launch"), { action: "launch", accel: "Ctrl+Alt+J", ok, heard: ok, error: ok ? null : TAKEN }];
+  State.hotkeys = launch(true);
+  assert.match(text(), /Ctrl\+Alt\+J, say what to do, Enter/);
+  State.hotkeys = launch(false);
+  assert.doesNotMatch(text(), /Ctrl\+Alt\+J/);
+  assert.match(text(), /Start an agent, say what to do/, "the way that is left");
 });
 
 test("the pages name a shortcut as long as its press reaches Nobi", () => {

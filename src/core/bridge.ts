@@ -1443,8 +1443,12 @@ export const IslandBridge = {
   shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
-  /** The agents on this computer that can be started from here. */
+  /** The agents on this computer that can be started from here; none where none was found. */
   launchAgents: () => call<LaunchAgent[]>("launch_agents"),
+  /** The same, once the user's own shell was asked as well. */
+  launchLook: () => call<LaunchAgent[]>("launch_look"),
+  /** Opens its maker's page on how it is installed. */
+  launchGet: (agent: string) => call<boolean>("launch_get", { agent }),
   /** What a worktree of the project in `folder` would begin with; null where there can be none. */
   launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /**

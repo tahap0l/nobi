@@ -98,21 +98,27 @@ let changesToo = false;
 const places = new Map<string, LaunchPlace | null>();
 let files: LaunchFile[] = [];
 
+/** They were looked for since the start, and none was found: nobody is offered who may not be there. */
+let nobody = false;
+/** Whom most people begin with, where there is nobody yet. */
+const FIRST: readonly LaunchAgent[] = [CLAUDE, { id: "codex", name: "Codex" }, { id: "gemini", name: "Gemini CLI" }];
+
 const agent = () => agents.find((a) => a.id === agentId) ?? agents[0] ?? CLAUDE;
 const place = () => (folder ? places.get(folder) ?? null : null);
 
-/** Asks which agents are here. */
-async function refreshAgents(): Promise<void> {
-  const here = await IslandBridge.launchAgents();
-  if (!here?.length) return;
+/** Asks which agents are here. `closely`: the user's own shell as well, which may know another place. */
+async function refreshAgents(closely = false): Promise<void> {
+  const here = await (closely ? IslandBridge.launchLook() : IslandBridge.launchAgents());
+  if (!here) return;
   agents = here;
+  nobody = !here.length;
   store(KEYS.agents, JSON.stringify(here));
 }
 void refreshAgents();
 
 /** The agent a session of this name would be started as from here ("" is Claude Code); undefined when it can't be. */
 export const startable = (name: string): LaunchAgent | undefined =>
-  (agents.length ? agents : [CLAUDE]).find((a) => (name ? a.name === name : a.id === CLAUDE.id));
+  (agents.length || nobody ? agents : [CLAUDE]).find((a) => (name ? a.name === name : a.id === CLAUDE.id));
 
 let listens = false;
 /** Whoever shows them now. */
@@ -140,6 +146,9 @@ export function buildLauncher(host: LaunchHost): Launcher {
   const [who, project, place_] = [choices(t("as.agent")), choices(t("as.folder")), choices(t("as.where"))];
   const alongRow = h("div", { class: "asst-along", role: "group", "aria-label": t("as.along") });
   const agentRow = h("div", { class: "asst-row", "data-row": "agents" }, icon(AGENT_ICON, 14), who);
+  /** Where there is nobody to start: how to come by one. */
+  const get = h("div", { class: "asst-choices" });
+  const nobodyRow = h("div", { class: "asst-row", hidden: true }, icon(AGENT_ICON, 14), get);
   const folderRow = h("div", { class: "asst-row", "data-row": "folders" }, icon(FOLDER_ICON, 14), project);
   const placeRow = h("div", { class: "asst-row", "data-row": "folders", hidden: true }, icon(TREE_ICON, 14), place_, alongRow);
   /** One was given back here: what became of it stands until something else is chosen. */
@@ -155,7 +164,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     if (folder) void askPlace(folder);
     paint();
   });
-  const rows: HTMLElement = h("div", { class: "asst-rows" }, agentRow, folderRow, placeRow, treeLine.el);
+  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, agentRow, folderRow, placeRow, treeLine.el);
   const settled = () => {
     if (given) treeLine.show(null);
     given = false;
@@ -252,6 +261,28 @@ export function buildLauncher(host: LaunchHost): Launcher {
       chip({ key: a.id, text: a.name, on: a.id === chosen, digit: i < 9 ? String(i + 1) : undefined, press: () => chooseAgent(a.id) })));
   }
 
+  function paintNobody() {
+    nobodyRow.hidden = !nobody;
+    folderRow.hidden = nobody;
+    if (!nobody) return void get.replaceChildren();
+    refocus(get, [
+      h("span", { class: "asst-none", text: t("as.nobody") }),
+      ...FIRST.map(({ id, name }) =>
+        h("button", { type: "button", class: "asst-chip", "data-key": id, onclick: () => void IslandBridge.launchGet(id) }, h("span", { text: t("as.get", { agent: name }) }))),
+    ]);
+  }
+
+  /** "Look again": somebody has installed one meanwhile, or it is where only their own shell looks. */
+  async function look(): Promise<void> {
+    busy = true;
+    host.changed();
+    host.say(t("as.looking"));
+    await refreshAgents(true).finally(() => (busy = false));
+    host.say("");
+    paint();
+    host.changed();
+  }
+
   function paintFolders(list: string[]) {
     const labels = folderLabels(list);
     // Folders are absolute paths, so no folder's key is "other".
@@ -328,12 +359,14 @@ export function buildLauncher(host: LaunchHost): Launcher {
     }
     const at = place();
     const trees = at ? idleTrees(at.left, State.sessions) : [];
-    const key = JSON.stringify([getLang(), agents, agent().id, list, folder, at, now(at), changesToo, unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
+    const key = JSON.stringify([getLang(), nobody, agents, agent().id, list, folder, at, now(at), changesToo, unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
     if (key === shown) return;
     shown = key;
+    paintNobody();
     paintAgents();
     paintFolders(list);
     paintPlace();
+    if (nobody) placeRow.hidden = true;
     host.changed();
   }
 
@@ -408,6 +441,10 @@ export function buildLauncher(host: LaunchHost): Launcher {
 
   async function start(text: string): Promise<{ ok: boolean | null; stays: boolean }> {
     const nothing = { ok: false, stays: true };
+    if (nobody) {
+      await look();
+      return { ok: null, stays: true };
+    }
     if (!folder) {
       await pickFolder();
       return { ok: null, stays: true };
@@ -477,6 +514,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       else paint();
     },
     button() {
+      if (nobody) return { text: t("as.look"), title: t("as.look"), ready: !busy };
       const { name } = agent();
       const title = folder ? t("as.startIn", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder }) : t("as.otherFolderTitle");
       return { text: agents.length > 1 ? t("as.start") : t("as.startWho", { agent: name }), title, ready: !busy };

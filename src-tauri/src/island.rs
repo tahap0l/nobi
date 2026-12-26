@@ -1170,6 +1170,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 last_displays = now;
                 if !first {
                     crate::buddy::displays_changed(&app);
+                    crate::settings_stay_in_sight(&app);
                 }
             }
         };

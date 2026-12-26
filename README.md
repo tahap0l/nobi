@@ -127,14 +127,15 @@ and how risky a request is, on the island or [on your desktop](docs/using.md#the
 ## Uninstall
 
 > [!WARNING]
-> Nobi's hooks live in the agents' own settings files. Take them out before the app goes: once the program
-> they call is deleted, Claude Code reports a hook error on every step, and Cursor blocks every shell and MCP command.
+> Nobi's hooks live in the agents' own settings files. Take them out before you delete Nobi's data: once the small
+> program they call is gone from there, Claude Code reports a hook error on every step, and Cursor blocks every shell
+> and MCP command. With the app alone gone, that program keeps still, and Cursor asks you before each command.
 
 | System | What to do |
 | --- | --- |
 | **Windows** | **Settings → Apps → Installed apps → Nobi → Uninstall**. The uninstaller takes the hooks out too. |
 | **macOS** | Run `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` in Terminal, quit Nobi from the menu bar and move it from Applications to the Bin. |
-| **Linux** | Run `nobi --remove-hooks` (the AppImage takes the same option), quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage. |
+| **Linux** | Quit Nobi from the tray, then `sudo apt remove nobi`, which takes your hooks out too. Before you delete an AppImage, run it once with `--remove-hooks`. |
 
 Only Nobi's hooks go; the rest of each agent's settings stays as it is. Nobi's own settings, your notes and the
 history stay on your computer; the guide says [where they are](docs/install.md#10-where-things-live) and how to

@@ -2320,5 +2320,8 @@
   "Trip plan": "Rencana perjalanan",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Rencanakan perjalanan [jumlah] hari ke [kota]. Anggaranku [anggaran] dan aku suka [minat]. Bagi setiap hari menjadi pagi, siang, dan malam.",
   "Gift ideas": "Ide hadiah",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Beri aku 5 ide hadiah untuk [siapa] dengan anggaran [anggaran]. Tentang orangnya: [minat]. Jelaskan dalam satu kalimat kenapa masing-masing cocok."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Beri aku 5 ide hadiah untuk [siapa] dengan anggaran [anggaran]. Tentang orangnya: [minat]. Jelaskan dalam satu kalimat kenapa masing-masing cocok.",
+  "No agent was found on this computer.": "Tidak ada agen yang ditemukan di komputer ini.",
+  "Install {agent}": "Pasang {agent}",
+  "The connection test with {agent} didn't pass.": "Uji koneksi dengan {agent} tidak lolos."
 }

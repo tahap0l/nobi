@@ -7,6 +7,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Settings say “All is well” only once somebody looked.** The whole way from an agent to the island is tried as the
+  first page opens, and a check that failed is heard there and in the side menu, wherever it was run. Several agents
+  tried at the same moment no longer spoil each other's check, which called a connection broken that works.
+- **No agent is offered that isn't there.** On a computer without one the launcher said “Start Claude Code”. Now it says
+  that none was found, opens the maker's page on how Claude Code, Codex or Gemini CLI is installed, and looks again, in
+  the user's own shell as well. The setup has the same button where there was nothing yet to connect.
+- **Linux: the dialog that chooses a file or a folder fits on the screen.** It came 822 points high whatever there was
+  room for, so on 1366x768 its buttons were below the edge. It no longer leaves a thread of its own behind either, and
+  isn't covered by the island.
+- **The settings window fits on small screens, and on large ones seen from close** (1366x768 at 125 %, 1280x720 at
+  150 %), and comes back into sight when the display it was on has been unplugged.
+- **A shortcut that another program has isn't named in the news any more**, and the side menu marks Shortcuts as long as
+  there is one.
+- **Ubuntu, Debian: `sudo apt remove nobi` takes your hooks out with the package**, as the uninstaller on Windows does.
+
 ## [4.6.8] - 2026-12-26
 
 4.6.7 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.

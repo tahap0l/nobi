@@ -2452,5 +2452,8 @@
   "Trip plan": "Plan de viaje",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Planea un viaje de [número] días a [ciudad]. Mi presupuesto es de [presupuesto] y me gusta [intereses]. Divide cada día en mañana, tarde y noche.",
   "Gift ideas": "Ideas para regalar",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Dame 5 ideas de regalo para [quién] con un presupuesto de [presupuesto]. Sobre esa persona: [intereses]. Di en una frase por qué encaja cada una."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Dame 5 ideas de regalo para [quién] con un presupuesto de [presupuesto]. Sobre esa persona: [intereses]. Di en una frase por qué encaja cada una.",
+  "No agent was found on this computer.": "No se ha encontrado ningún agente en este ordenador.",
+  "Install {agent}": "Instalar {agent}",
+  "The connection test with {agent} didn't pass.": "La prueba de conexión con {agent} no se ha superado."
 }

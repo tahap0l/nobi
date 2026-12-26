@@ -130,6 +130,17 @@ pub fn by_program(program: &str) -> Option<&'static Agent> {
     AGENTS.iter().find(|agent| agent.program == program)
 }
 
+/// Where its maker says how it is installed, for those most people begin with.
+pub fn page(id: &str) -> Option<&'static str> {
+    use crate::mind::{makers, Who};
+    match id {
+        "claude" => makers::page(Who::Claude),
+        "codex" => makers::page(Who::Codex),
+        "gemini" => Some("https://geminicli.com/docs/get-started/installation/"),
+        _ => None,
+    }
+}
+
 /// Those on this computer. Claude Code counts by its own folder, too: it may be where only the user's shell finds it.
 pub fn here() -> Vec<&'static Agent> {
     let here = |agent: &&Agent| {

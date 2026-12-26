@@ -32,9 +32,11 @@ const settled = (ms = 0) => new Promise((done) => setTimeout(done, ms));
 let did = [];
 let connected = [];
 let ping = 12;
+/** Those on this computer. */
+let here = ["claude", "codex"];
 const status = (name) => ({
   installed: connected.includes(name), hookReady: true, stale: false, mentionsUs: connected.includes(name), events: connected.includes(name) ? [...settings().hookEvents] : [],
-  settingsPath: `/home/dev/.${name}/settings.json`, hookPath: "/x/nobi-hook", found: name === "claude" || name === "codex",
+  settingsPath: `/home/dev/.${name}/settings.json`, hookPath: "/x/nobi-hook", found: here.includes(name),
 });
 /** The page of the setup, as it is now. */
 const page = () => [...document.body.descendants()].filter((e) => e.className === "wz").pop();
@@ -43,7 +45,7 @@ const words = () => page().textContent;
 
 beforeEach(() => {
   wizardLeft();
-  [did, connected, ping] = [[], [], 12];
+  [did, connected, ping, here] = [[], [], 12, ["claude", "codex"]];
   setLang("en");
   initSettings({ ...DEFAULT_SETTINGS });
   setNav({ rerender: () => did.push("redraw"), changed: wizardNews, leave: () => did.push("close"), go: ({ tab }) => did.push(tab), current: () => "genel", badges() {}, focusPage() {} });
@@ -58,6 +60,7 @@ beforeEach(() => {
     welcoming: async (on) => void did.push(on ? "mascot waits" : "mascot comes"),
     showIsland: async () => void did.push("island"),
     saveSettings: async (s) => s,
+    openLocation: async (what) => (did.push(what), true),
   });
   did = [];
 });
@@ -125,4 +128,21 @@ test("Escape folds the mascots first, then leaves; so does the window's own butt
   did = [];
   wizardLeft();
   assert.deepEqual([wizardOpen(), did], [false, ["mascot comes"]]);
+});
+
+test("an agent that isn't on this computer is there to be installed, not to be connected", async () => {
+  here = [];
+  openWizard(true);
+  await settled(60);
+  assert.match(words(), /Claude CodeNot found hereInstall/);
+  assert.doesNotMatch(words(), /Connect…|Connected/);
+  did = [];
+  fire(at("setup:claude:get"), "click");
+  assert.deepEqual(did, ["get-claude"], "its maker's page, in the browser");
+  // It is there now, and they come back.
+  here = ["claude"];
+  claudeFace().reread();
+  await settled(60);
+  assert.match(words(), /Claude CodeConnect…/);
+  assert.doesNotMatch(words(), /Not found here/);
 });

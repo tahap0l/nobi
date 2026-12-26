@@ -1,0 +1,25 @@
+#!/bin/sh
+# Before the package goes. Nobi's hooks stand in the settings of the user's own agents, in their home folder: whoever removes
+# the package (sudo, or the desktop's password window) has them taken out by Nobi itself, as themselves and never as root. It
+# is what the uninstaller on Windows does. An update takes nothing out.
+set -e
+
+if [ "$1" = remove ]; then
+    who=${SUDO_USER:-}
+    if [ -z "$who" ] && [ -n "${PKEXEC_UID:-}" ]; then
+        who=$(id -nu "$PKEXEC_UID" 2>/dev/null) || who=
+    fi
+    home=
+    if [ -n "$who" ] && [ "$who" != root ]; then
+        home=$(getent passwd "$who" | cut -d: -f6) || home=
+    fi
+    if [ -n "$home" ] && [ -d "$home" ] && [ -x /usr/bin/nobi ]; then
+        # Whatever comes of it, the package can be removed: a hook that is left behind runs Nobi's relay in the user's
+        # own data folder, which says nothing once Nobi is gone.
+        runuser -u "$who" -- env -i HOME="$home" USER="$who" PATH=/usr/bin:/bin LANG="${LANG:-C.UTF-8}" \
+            timeout -k 5 30 /usr/bin/nobi --remove-hooks >/dev/null 2>&1 ||
+            echo "nobi: not every agent's settings could be cleaned; $home/.local/share/nobi/nobi.log says which."
+    fi
+fi
+
+exit 0

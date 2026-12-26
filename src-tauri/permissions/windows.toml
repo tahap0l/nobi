@@ -53,6 +53,8 @@ commands.allow = [
   "open_folder",
   "open_changed_file",
   "launch_agents",
+  "launch_look",
+  "launch_get",
   "launch_place",
   "launch_session",
   "launch_pick_folder",

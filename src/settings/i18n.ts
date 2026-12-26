@@ -262,6 +262,7 @@ const M = {
   "now.agentOld": ["{agent} bağlantısının yenilenmesi gerekiyor.", "The connection to {agent} needs renewing."],
   "now.agentsOldOne": ["Bir ajanın bağlantısının yenilenmesi gerekiyor.", "One agent's connection needs renewing."],
   "now.agentsOldOther": ["{n} ajanın bağlantısının yenilenmesi gerekiyor.", "{n} agents' connections need renewing."],
+  "now.checkFailed": ["{agent} ile yapılan bağlantı testi geçmedi.", "The connection test with {agent} didn't pass."],
   "now.tileOne": ["{n} bağlı", "{n} connected"],
   "now.tileOther": ["{n} bağlı", "{n} connected"],
   "says.title": ["Kendiliğinden söyledikleri", "What it says by itself"],

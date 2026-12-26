@@ -19,8 +19,13 @@ export function pretendLaunch(params: URLSearchParams, web: string): void {
     path: `${web}\\.nobi\\worktrees\\${name}`, name, branch: `nobi/${name}`, agent, at: Date.now() - hours * HOUR, leaves: params.has("leaves"),
   });
   let left = [tree(L("sepet-testleri", "cart-tests"), "codex", 3), tree(L("odeme-formu", "checkout-form"), "gemini", 26), tree("readme", "opencode", 50)];
-  // `&agents=1`: only Claude Code is installed. `&plain`: the folder is no repository.
+  // `&agents=1`: only Claude Code is installed; `&agents=0`: nobody, and Claude Code once it is looked for again. `&plain`: the
+  // folder is no repository.
   IslandBridge.launchAgents = async () => AGENTS.slice(0, Number(params.get("agents") ?? AGENTS.length));
+  IslandBridge.launchLook = async () => {
+    await new Promise((done) => window.setTimeout(done, 600));
+    return AGENTS.slice(0, 1);
+  };
   IslandBridge.launchPlace = async (folder): Promise<LaunchPlace | null> =>
     params.has("plain") ? null : { home: folder, from: "main", changes: folder === web ? 3 : 0, settings: [".env"], left: folder === web ? left : [] };
   // `&files`: a picture and a file go along.

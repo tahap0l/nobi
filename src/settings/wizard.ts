@@ -11,7 +11,7 @@ import { h } from "../ui/dom";
 import { mascotName } from "../ui/labels";
 import { isConnected, setupRow, type AgentFace } from "./agent-card";
 import { api } from "./api";
-import { cache, loadHookStatus, outOfReach } from "./data";
+import { loadHookStatus, outOfReach } from "./data";
 import { t } from "./i18n";
 import { appIcon, icon } from "./icons";
 import { languagePicker } from "./lang";
@@ -73,8 +73,14 @@ export function openWizard(alone = false) {
   void api.welcoming(true);
   paint();
   focusOn("wz:title");
-  if (!cache.hookStatusLoaded) void loadHookStatus().then(() => paint());
-  void readAgents().then(() => paint());
+  void lookAround();
+  window.addEventListener("focus", lookAround);
+}
+
+/** Which agents are here, and connected: asked as it opens, and when the user comes back, as from installing one. */
+async function lookAround() {
+  await Promise.all([loadHookStatus(), readAgents()]);
+  if (w.overlay) paint();
 }
 
 /** The window is on the screen again, with the setup still open in it. */
@@ -99,6 +105,7 @@ function close(done = false) {
   if (!overlay) return;
   update((x) => (x.onboarded = true));
   void api.welcoming(false);
+  window.removeEventListener("focus", lookAround);
   w.pop?.();
   w.unlisten?.();
   w.mascot?.destroy();

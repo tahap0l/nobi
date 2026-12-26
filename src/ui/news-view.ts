@@ -58,9 +58,9 @@ function picture(line: NewsLine): HTMLElement {
   return h("div", { class: `news-pic pic-${scene}`, "aria-hidden": "true" }, ...Array.from({ length: parts }, () => h("b")), h("i"));
 }
 
-/** The words to a line. The key that opens the island for an agent is the user's own, if they have one for it. */
+/** The words to a line. The key that opens the island for an agent is the user's own, if they have one for it that reaches Nobi. */
 function words(line: NewsLine): string {
-  const keys = accelText(State.settings.hotkeys.launch, true);
+  const keys = accelText(State.shortcut("launch"), true);
   return t(line.text === "news.startText" && !keys ? "news.startOpen" : line.text, { keys, was: accelText("Ctrl+Alt+V", true) });
 }
 
@@ -120,12 +120,14 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     actions.back();
   });
   let told: readonly NewsLine[] | null = null;
+  let named = "";
   const sync = () => {
     // The renewing takes the place of the last row, so the card stays as tall as the island can be.
     el.classList.toggle("asks", State.hooksOld);
     over.sync();
-    if (told === State.news) return;
-    told = State.news;
+    const key = State.shortcut("launch");
+    if (told === State.news && named === key) return;
+    [told, named] = [State.news, key];
     // The newcomers above, or a picture over each line: never both.
     const meets = meetsNewcomers(told);
     heads.hidden = !meets;

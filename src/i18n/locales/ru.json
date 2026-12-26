@@ -2836,5 +2836,8 @@
   "Trip plan": "План поездки",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Составь план поездки на [число] дней в [город]. Мой бюджет — [бюджет], мне нравится [интересы]. Раздели каждый день на утро, день и вечер.",
   "Gift ideas": "Идеи подарков",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Предложи 5 идей подарка для [кому] с бюджетом [бюджет]. О человеке: [интересы]. Одним предложением скажи, почему подходит каждый."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Предложи 5 идей подарка для [кому] с бюджетом [бюджет]. О человеке: [интересы]. Одним предложением скажи, почему подходит каждый.",
+  "No agent was found on this computer.": "На этом компьютере не найдено ни одного агента.",
+  "Install {agent}": "Установить {agent}",
+  "The connection test with {agent} didn't pass.": "Проверка связи с {agent} не пройдена."
 }

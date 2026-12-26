@@ -10,7 +10,8 @@ import { h } from "../../ui/dom";
 import { agentCard, agentRow, lineOf, nowhere, type AgentFace, type Answered } from "../agent-card";
 import { AGENT_PROVIDERS, lostInMove, toolName } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
-import { cache, outOfReach } from "../data";
+import { cache, checked, outOfReach } from "../data";
+import { wholeWay } from "../health";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
@@ -62,6 +63,9 @@ function agents(): ProviderState[] {
   return [...known, ...own];
 }
 const stateOf = (provider: AgentProvider) => agents().find((a) => a.provider === provider)!;
+
+/** Those whose makers' pages Rust knows (`page` in src-tauri/src/launch/who.rs), Claude Code aside. */
+const HAS_A_PAGE: readonly AgentProvider[] = ["codex", "gemini"];
 
 /** What is left to do, or good to know, once an agent is connected; the guide has the rest. */
 const NOTE: Partial<Record<AgentProvider, MsgKey>> = { codex: "agents.codexTrust", copilot: "agents.copilotNote" };
@@ -172,12 +176,12 @@ async function checkHealth(state: ProviderState) {
     state.healthFailed = !state.health;
   } finally {
     state.testing = false;
+    checked(state.provider, state.health);
+    refreshBadges();
+    rerenderSoon("genel");
     rerender("ajanlar");
   }
 }
-
-/** The whole way to the island is open. */
-const works = (r: HealthReport) => r.roundtripMs != null && r.installed && !r.stale && !r.eventsMissing.length;
 
 /** The health check as a ✓/✗ list, like Claude Code's. */
 function healthView(state: ProviderState): HTMLElement | null {
@@ -197,7 +201,7 @@ function healthView(state: ProviderState): HTMLElement | null {
   const activity = r.lastEvent;
   const agent = providerTitle(state.provider);
   const at = activity ? dateFormat({ hour: "2-digit", minute: "2-digit" }).format(activity.at) : "";
-  const pass = works(r) && (!codex || !!activity);
+  const pass = wholeWay(r) && (!codex || !!activity);
   return h(
     "div",
     { class: `health ${pass ? "pass" : "fail"}` },
@@ -257,6 +261,7 @@ function faceOf(state: ProviderState): AgentFace {
     change: (install) => void openPreview(state, install),
     test: () => void checkHealth(state),
     reread: () => void refresh(state).then(() => rerender("ajanlar")),
+    get: HAS_A_PAGE.includes(provider) ? () => void api.openLocation(`get-${provider}`) : undefined,
     details: [
       status?.events.length ? h("p", { class: "agent-events mono", text: status.events.join(" · ") }) : null,
       note ? h("p", { class: "agent-note", text: t(note) }) : null,
@@ -264,7 +269,7 @@ function faceOf(state: ProviderState): AgentFace {
     news: [messageView(state), healthView(state)],
     // Codex runs nothing of Nobi's before the user has said yes to it there.
     left: [state.message && (!state.message.ok || provider === "codex") ? messageView(state) : null],
-    failed: state.healthFailed || (state.health && !works(state.health)) ? healthView(state) : null,
+    failed: state.healthFailed || (state.health && !wholeWay(state.health)) ? healthView(state) : null,
   };
 }
 

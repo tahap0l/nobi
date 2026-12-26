@@ -97,6 +97,7 @@ mod redact;
 mod rescale;
 mod revive;
 mod risk;
+mod room;
 mod rules;
 mod said;
 mod selfstart;
@@ -148,6 +149,7 @@ use hooks::{HookPreview, HookStatus};
 use hotkeys::HotkeyStatus;
 use i18n::{is_tr, pick, say};
 use island::{PollGate, ScreenInfo};
+use picker::{Ask, What};
 use pipe::{Health, Pending};
 use rules::SessionGrants;
 use settings::Settings;
@@ -1128,6 +1130,10 @@ fn open_location(what: String) -> bool {
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
     }
+    // "get-codex": how an agent is installed.
+    if let Some(page) = what.strip_prefix("get-").and_then(launch::who::page) {
+        return sys::open_url(page);
+    }
     let who = what.strip_prefix("mind-").and_then(mind::Who::named);
     if let Some(page) = agenda::calendars::help_page(&what).or_else(|| who.and_then(mind::makers::page)) {
         return sys::open_url(page);
@@ -1331,7 +1337,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             }
             let deadline = started + Duration::from_secs(3);
             while Instant::now() < deadline {
-                let arrived = app.state::<Health>().ping.lock().unwrap().as_deref() == Some(nonce.as_str());
+                let arrived = app.state::<Health>().pings.has(&nonce);
                 if arrived {
                     report.roundtrip_ms = Some(started.elapsed().as_millis() as u64);
                     break;
@@ -1397,12 +1403,9 @@ fn agent_hooks_apply(
 #[tauri::command]
 async fn agent_file_pick(app: AppHandle) -> Option<String> {
     let title = pick("Choose the tool's settings file", "Aracın ayar dosyasını seç");
-    let mut dialog =
-        app.dialog().file().set_title(title).set_directory(sys::home()).add_filter("JSON", &["json", "jsonc"]);
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    Some(chosen(|then| dialog.pick_file(then)).await?.to_string_lossy().into_owned())
+    let kind = Some(("JSON", &["json", "jsonc"][..]));
+    let ask = Ask { start: Some(sys::home()), kind, over: settings_window(&app), ..Ask::new(title, What::File) };
+    Some(ask.one(&app).await?.to_string_lossy().into_owned())
 }
 
 // ── Permission requests ───────────────────────────────────────────────────────
@@ -1612,13 +1615,9 @@ fn island_recap(log: State<'_, audit::Log>, day_starts: Vec<f64>, tz_offset_min:
 #[tauri::command]
 async fn island_recap_save(app: AppHandle, week: String, png: String) -> Result<Option<String>, String> {
     let (name, bytes) = audit::recap_image(&week, &png)?;
-    let dialog = app
-        .dialog()
-        .file()
-        .set_title(pick("Save the weekly recap", "Haftalık özeti kaydet"))
-        .set_file_name(name)
-        .add_filter("PNG", &["png"]);
-    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
+    let title = pick("Save the weekly recap", "Haftalık özeti kaydet");
+    let ask = Ask { name: Some(name), kind: Some(("PNG", &["png"])), ..Ask::new(title, What::Save) };
+    let Some(path) = ask.one(&app).await else { return Ok(None) };
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
@@ -1637,16 +1636,9 @@ fn audit_clear(app: AppHandle, log: State<audit::Log>) -> Result<(), String> {
     Ok(())
 }
 
-/// What the user chooses in a file dialog. It stands open for as long as they like, and no thread waits for that: a
-/// small computer has one or two for everything, what the agents ask among it.
-pub(crate) fn chosen(
-    ask: impl FnOnce(Box<dyn FnOnce(Option<tauri_plugin_dialog::FilePath>) + Send>),
-) -> impl std::future::Future<Output = Option<std::path::PathBuf>> {
-    let (tell, told) = tokio::sync::oneshot::channel();
-    ask(Box::new(move |path| {
-        let _ = tell.send(path);
-    }));
-    async move { told.await.ok().flatten()?.into_path().ok() }
+/// The settings window's dialog for a JSON file.
+fn json_file(app: &AppHandle, title: &'static str, what: What) -> Ask {
+    Ask { kind: Some(("JSON", &["json"])), over: settings_window(app), ..Ask::new(title, what) }
 }
 
 fn settings_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
@@ -1682,12 +1674,10 @@ async fn audit_export(
         audit::local_stamp(audit::now_ms(), tz_offset_min).replace([' ', ':'], "-"),
         if json { "json" } else { "csv" }
     );
-    let mut dialog = app.dialog().file().set_title(pick("Export history", "Geçmişi dışa aktar")).set_file_name(&name);
-    dialog = if json { dialog.add_filter("JSON", &["json"]) } else { dialog.add_filter("CSV", &["csv"]) };
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
+    let kind: picker::Kind = if json { ("JSON", &["json"]) } else { ("CSV", &["csv"]) };
+    let title = pick("Export history", "Geçmişi dışa aktar");
+    let ask = Ask { name: Some(name), kind: Some(kind), over: settings_window(&app), ..Ask::new(title, What::Save) };
+    let Some(path) = ask.one(&app).await else { return Ok(None) };
     let sep = audit::separator(separator.as_deref());
     audit::write_export(&path, &entries, if json { "json" } else { "csv" }, tz_offset_min, sep)
         .map_err(|e| e.to_string())?;
@@ -1697,30 +1687,21 @@ async fn audit_export(
 /// A folder picker for rule and project paths.
 #[tauri::command]
 async fn pick_folder(app: AppHandle, start: Option<String>) -> Option<String> {
-    let mut dialog = app.dialog().file().set_title(pick("Choose a folder", "Klasör seç"));
-    if let Some(dir) = start.filter(|d| std::path::Path::new(d).is_dir()) {
-        dialog = dialog.set_directory(dir);
-    }
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    chosen(|then| dialog.pick_folder(then)).await.map(|p| p.to_string_lossy().to_string())
+    let start = start.map(std::path::PathBuf::from).filter(|dir| dir.is_dir());
+    let title = pick("Choose a folder", "Klasör seç");
+    let ask = Ask { start, over: settings_window(&app), ..Ask::new(title, What::Folder) };
+    ask.one(&app).await.map(|p| p.to_string_lossy().to_string())
 }
 
 // ── Settings file ─────────────────────────────────────────────────────────────
 
 #[tauri::command]
 async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
-    let mut dialog = app
-        .dialog()
-        .file()
-        .set_title(pick("Export settings", "Ayarları dışa aktar"))
-        .set_file_name(pick("nobi-settings.json", "nobi-ayarlar.json"))
-        .add_filter("JSON", &["json"]);
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
+    let ask = Ask {
+        name: Some(pick("nobi-settings.json", "nobi-ayarlar.json").into()),
+        ..json_file(&app, pick("Export settings", "Ayarları dışa aktar"), What::Save)
+    };
+    let Some(path) = ask.one(&app).await else { return Ok(None) };
     // Marked as Nobi's, so an import can tell it from other JSON.
     let body = settings::export_json(&current(&app))?;
     // As private as the settings file it copies (0600 on Unix when new).
@@ -1739,12 +1720,8 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
 /// (`settings::looser`), and nothing is changed until the user has said how.
 #[tauri::command]
 async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
-    let mut dialog =
-        app.dialog().file().set_title(pick("Import settings", "Ayarları içe aktar")).add_filter("JSON", &["json"]);
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    let Some(path) = chosen(|then| dialog.pick_file(then)).await else { return Ok(None) };
+    let ask = json_file(&app, pick("Import settings", "Ayarları içe aktar"), What::File);
+    let Some(path) = ask.one(&app).await else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
     let imported = settings::parse_import(&bytes, &current(&app))?;
     let (looser, _) = settings::looser(&current(&app), &imported);
@@ -1811,16 +1788,11 @@ fn settings_back(app: AppHandle) -> Result<Replaced, String> {
 /// hand to a colleague. Resolves to the path, or `None` when cancelled.
 #[tauri::command]
 async fn rules_export(app: AppHandle) -> Result<Option<String>, String> {
-    let mut dialog = app
-        .dialog()
-        .file()
-        .set_title(pick("Export rules", "Kuralları dışa aktar"))
-        .set_file_name(pick("nobi-rules.json", "nobi-kurallar.json"))
-        .add_filter("JSON", &["json"]);
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    let Some(path) = chosen(|then| dialog.save_file(then)).await else { return Ok(None) };
+    let ask = Ask {
+        name: Some(pick("nobi-rules.json", "nobi-kurallar.json").into()),
+        ..json_file(&app, pick("Export rules", "Kuralları dışa aktar"), What::Save)
+    };
+    let Some(path) = ask.one(&app).await else { return Ok(None) };
     let body = settings::export_rules_json(&current(&app).rules)?;
     settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
@@ -1832,12 +1804,8 @@ async fn rules_export(app: AppHandle) -> Result<Option<String>, String> {
 /// cancelled.
 #[tauri::command]
 async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRule>>, String> {
-    let mut dialog =
-        app.dialog().file().set_title(pick("Import rules", "Kuralları içe aktar")).add_filter("JSON", &["json"]);
-    if let Some(win) = settings_window(&app) {
-        dialog = dialog.set_parent(&win);
-    }
-    let Some(path) = chosen(|then| dialog.pick_file(then)).await else { return Ok(None) };
+    let ask = json_file(&app, pick("Import rules", "Kuralları içe aktar"), What::File);
+    let Some(path) = ask.one(&app).await else { return Ok(None) };
     // A rule set is small; anything larger is not one.
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > 2 * 1024 * 1024 {
         return Err(settings::NOT_RULES.into());
@@ -2004,6 +1972,9 @@ fn settings_tone(app: AppHandle, tone: Option<String>) {
     }
 }
 
+/// Where there is less room it comes smaller (`room::settle`).
+const SETTINGS: room::Wants = room::Wants { size: (1000.0, 740.0), least: (760.0, 520.0) };
+
 /// The settings window is created hidden once somebody wants it or may soon, and only
 /// ever shown and hidden afterwards. What keeps it from coming up blank on Windows
 /// is asking for the island's exact browser arguments (`BROWSER_ARGS`), whenever it
@@ -2013,8 +1984,8 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
     let win = WebviewWindowBuilder::new(app, "settings", page_url(app, "settings.html", tab.as_deref()))
         .additional_browser_args(BROWSER_ARGS)
         .title(pick("Nobi — Settings", "Nobi — Ayarlar"))
-        .inner_size(1000.0, 740.0)
-        .min_inner_size(760.0, 520.0)
+        .inner_size(SETTINGS.size.0, SETTINGS.size.1)
+        .min_inner_size(SETTINGS.least.0, SETTINGS.least.1)
         .resizable(true)
         .visible(false)
         // Made while the island is open: on Windows a web view takes the keyboard for itself as it is made, seen or not.
@@ -2191,6 +2162,7 @@ fn bring_up(app: &AppHandle, tab: Option<&str>) {
     }
     let _ = app.emit_to(island::WINDOW_LABEL, "settings-focused", ());
     let _ = win.unminimize();
+    room::settle(&win, &SETTINGS);
     let _ = win.show();
     let _ = win.set_focus();
     #[cfg(target_os = "linux")]
@@ -2212,6 +2184,13 @@ fn settings_visible(app: AppHandle) -> bool {
 #[tauri::command]
 fn open_settings_window(app: AppHandle, tab: Option<String>) {
     show_settings_window(&app, tab.as_deref());
+}
+
+/// The displays are others than before: the settings are on one of them, all of them.
+pub fn settings_stay_in_sight(app: &AppHandle) {
+    if let Some(win) = settings_window(app).filter(|win| win.is_visible().unwrap_or(false)) {
+        room::settle(&win, &SETTINGS);
+    }
 }
 
 /// The settings page's own close button.
@@ -2397,6 +2376,8 @@ pub fn run() {
             open_folder,
             open_changed_file,
             launch::launch_agents,
+            launch::launch_look,
+            launch::launch_get,
             launch::launch_session,
             launch::launch_pick_folder,
             launch::files::launch_files,
@@ -2937,6 +2918,8 @@ mod tests {
             | "open_folder"
             | "open_changed_file"
             | "launch_agents"
+            | "launch_look"
+            | "launch_get"
             | "launch_place"
             | "launch_session"
             | "launch_pick_folder"
