@@ -5,7 +5,7 @@
 // of a second to make, and a line is read anew at every key.
 
 import type { Lang } from "../i18n/core";
-import { NOT_WORDS } from "./not-words";
+import { NOT_ME, NOT_WORDS } from "./not-words";
 import { dense, fold } from "./when";
 
 /** Its words; "#" for one of the things, "…" for a few words or none, "^" for the beginning of the line and "$" for its end. */
@@ -111,13 +111,20 @@ function endOf(phrase: Phrase, line: string[], at: number, r: NotRules): number 
  */
 export function saysNot(line: string, without: () => string, wants: (line: string) => boolean, lang: Lang): boolean {
   const { but, ends } = NOT_WORDS[lang];
-  const r = rules(lang, lang === "vi" && line.toLowerCase() !== fold(line, lang));
+  const me = NOT_ME[lang];
+  const marked = lang === "vi" && line.toLowerCase() !== fold(line, lang);
+  const r = rules(lang, marked);
   const whole = r.words(line);
   const signs = whole.join("");
-  if (!r.hints.some((hint) => (r.most["#"] ? whole.includes(hint) : signs.includes(hint))) || but?.test(line)) return false;
+  if (but?.test(line)) return false;
+  const hinted = r.hints.some((hint) => (r.most["#"] ? whole.includes(hint) : signs.includes(hint)));
+  if (!hinted && !me) return false;
   const rest = without();
-  const both = [whole, r.words(rest)];
   const stands = (phrases: Phrase[], words: string[]) => words.some((_, at) => phrases.some((x) => endOf(x, words, at, r) >= 0));
+  // "Don't call me in 10 minutes" is said to whoever reads it, and no reminder for oneself. "Don't let me forget the keys" asks for one.
+  const toMe = !!me && me.test(marked ? rest.toLowerCase().normalize("NFC") : fold(rest, lang)) && !stands(r.forget, whole);
+  if (!hinted) return toMe && !(wants(line) || wants(rest));
+  const both = [whole, r.words(rest)];
   /** Whether one of `verbs` is not to be done; `only`: and nothing else is said. */
   const isNot = (verbs: Phrase[], words: string[], only = false) =>
     words.some((_, at) => !(only && at) && (r.dont?.map((x) => endOf(x, words, at, r)) ?? [at]).some((from) => from >= 0 && verbs.some((x) => {
@@ -129,7 +136,7 @@ export function saysNot(line: string, without: () => string, wants: (line: strin
   if (both.some((words) => stands(r.nothing, words) || isNot(r.tell, words)) || ends?.[1].test(fold(rest, lang))) return !r.dont || !isWish();
   const isSet = both.some((words) => isNot(r.set, words) && words.some((_, at) => thingsAt(words, at, r).length > 0));
   const isOff = both.some((words) => stands(r.off, words)) && !stands(r.forget, whole);
-  return (isSet || isOff || isNot(r.alone, both[1].filter((word) => !BESIDE.test(word)), true)) && !isWish();
+  return (isSet || isOff || toMe || isNot(r.alone, both[1].filter((word) => !BESIDE.test(word)), true)) && !isWish();
 }
 
 const forgets = new Map<Lang, { ends: RegExp; around: RegExp | null }>();

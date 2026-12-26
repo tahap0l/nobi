@@ -57,7 +57,7 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "computer": return { icon: ICONS[wish.what], text: k(`k.do.${wish.what}`) };
     case "level": return offerControl(wish);
     case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
-    case "own": return { icon: ICONS.go, text: wish.said };
+    case "own": return { icon: ICONS.go, text: wish.ms ? k("k.do.quietFor", { time: spanName(wish.ms) }) : wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "watch": return { icon: ICONS.watch, text: k("k.do.watch") };
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
@@ -256,9 +256,9 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
 
 /**
  * What the mascot is told to do itself. `says`: what there is to say about it. `leaves`: it goes somewhere, or
- * something else opens. That is done once the bubble is out of the way.
+ * something else opens. That is done once the bubble is out of the way. `ms`: quiet for so long.
  */
-export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } {
+export function ownDeed(what: Own, ms = 0): { says?: HTMLElement; leaves?: () => void } {
   switch (what) {
     case "come":
       void Bridge.buddyDo("come");
@@ -268,9 +268,9 @@ export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } 
       void Bridge.buddyDo(what);
       return {};
     case "quiet":
-      // For an hour: nobody wonders tomorrow why it is so still.
-      void Bridge.setDnd(true, "60");
-      return { says: say(k("k.own.quiet"), "answer dim") };
+      // For an hour, where nobody says how long: nobody wonders tomorrow why it is so still.
+      void Bridge.setDnd(true, String(ms ? Math.max(1, Math.round(ms / 60_000)) : 60));
+      return { says: say(ms ? k("k.own.quietFor", { time: spanName(ms) }) : k("k.own.quiet"), "answer dim") };
     case "sound":
       void Bridge.setDnd(false);
       return { says: say(t("fl.dndOff"), "answer dim") };

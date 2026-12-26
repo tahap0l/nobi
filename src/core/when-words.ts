@@ -54,7 +54,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     and: "ve|ile|&", until: "ile",
   },
   de: {
-    at: "um|gegen|ab|@", oclock: "uhr|h", from: "in|nach", one: "einer|einem|eine|ein", half: "einer halben|einer halbe|halben|halbe", every: "jeden|jede|jedes|alle",
+    at: "um|gegen|ab|@", oclock: "uhr|h", from: "in|nach", one: "einer|einem|eine|ein", half: "einer halben|einer halbe|eine halbe|halben|halbe", every: "jeden|jede|jedes|alle",
     daily: "täglich|jeden Tag|einmal am Tag|einmal pro Tag", weekly: "wöchentlich|jede Woche|einmal die Woche|einmal pro Woche|einmal in der Woche", monthly: "monatlich|jeden Monats|jeden Monat|einmal im Monat|einmal pro Monat", yearly: "jährlich|jedes Jahr|einmal im Jahr|einmal pro Jahr", workdays: "werktags|an Werktagen|unter der Woche|jeden Werktag|von Montag bis Freitag|Montag bis Freitag|Mo-Fr",
     morning: "am Morgen|morgens|früh|vormittags|am Vormittag", noon: "mittags|am Mittag|mittag", afternoon: "nachmittags|am Nachmittag|nachmittag", evening: "abends|am Abend|abend", night: "nachts|in der Nacht",
     tonight: "heute Abend|heute Nacht", loose: "am|den|der|bis|von|vom|nächsten|nächste|kommenden|kommende|diesen",
@@ -82,7 +82,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     and: "dan|&", until: "sampai|hingga|sd",
   },
   it: {
-    at: "alle ore|alle|all'|verso le|ore|@", oclock: "in punto|h", from: "tra|fra|dopo", one: "un'|una|un", half: "mezz'|mezza|mezzo", every: "ogni|tutti i|tutte le",
+    at: "alle ore|alle|all'|verso le|ore|@", oclock: "in punto|h", from: "tra|fra|dopo", one: "un'|una|un", half: "una mezz'|una mezza|mezz'|mezza|mezzo", every: "ogni|tutti i|tutte le",
     daily: "ogni giorno|tutti i giorni|quotidianamente|una volta al giorno", weekly: "ogni settimana|tutte le settimane|una volta alla settimana|una volta a settimana", monthly: "ogni mese|tutti i mesi|una volta al mese", yearly: "ogni anno|tutti gli anni|una volta all'anno", workdays: "nei giorni feriali|giorni feriali|dal lunedì al venerdì|da lunedì a venerdì|lun-ven",
     morning: "di mattina|del mattino|mattina|stamattina", noon: "a mezzogiorno|mezzogiorno", afternoon: "di pomeriggio|del pomeriggio|pomeriggio", evening: "di sera|sera", night: "di notte|notte",
     tonight: "stasera|stanotte", loose: "il|la|per|del|dal|dalle|entro|prossimo|prossima|questo|questa",

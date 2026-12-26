@@ -118,6 +118,8 @@ const tr = {
   // The computer's own controls.
   "k.do.louder": "Sesi yükselt",
   "k.do.quieter": "Sesi kıs",
+  "k.do.quietFor": "Rahatsız etme: {time}",
+  "k.own.quietFor": "{time} sessizim",
   "k.do.awake": "Bilgisayar {time} uyanık kalsın",
   "k.sound.is": "Ses: {level}",
   "k.sound.off": "Ses kapalı.",
@@ -344,6 +346,8 @@ const en: { [K in keyof typeof tr]: string } = {
 
   "k.do.louder": "Louder",
   "k.do.quieter": "Quieter",
+  "k.do.quietFor": "Do not disturb: {time}",
+  "k.own.quietFor": "Quiet for {time}",
   "k.do.awake": "Keep awake for {time}",
   "k.sound.is": "Sound: {level}",
   "k.sound.off": "The sound is off.",

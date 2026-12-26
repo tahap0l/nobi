@@ -594,7 +594,7 @@ async function does(wish: Wish, asked: string): Promise<void> {
     await gift.ready;
     return ask(wish.text, { about });
   }
-  if (wish.do === "own") return own(wish.what, asked);
+  if (wish.do === "own") return own(wish.what, asked, wish.ms);
   const el = turn(asked);
   const wait = dots();
   const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
@@ -606,8 +606,8 @@ async function does(wish: Wish, asked: string): Promise<void> {
 }
 
 /** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
-function own(what: Own, asked: string): void {
-  const { says, leaves } = ownDeed(what);
+function own(what: Own, asked: string, ms = 0): void {
+  const { says, leaves } = ownDeed(what, ms);
   if (leaves) return aside(leaves);
   const el = turn(asked);
   if (says) el.append(says);

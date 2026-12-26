@@ -18,7 +18,7 @@ import { rather } from "./rather";
 import { workOut, type Worked } from "./sum";
 import { CODE_WORKS, TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
-import { dense, fold, lengthOf, readWhen, wakes, withoutLength, type When } from "./when";
+import { dense, fold, lengthOf, lengthsIn, readWhen, wakes, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
@@ -53,8 +53,8 @@ export type Wish =
   | { do: "deed"; deed: Deed; ms?: number }
   /** To so many percent. */
   | { do: "level"; of: "volume" | "brightness"; to: number }
-  /** One of its own commands; `said` is how it is said, to show it. */
-  | { do: "own"; what: Own; said: string }
+  /** One of its own commands; `said` is how it is said, to show it. `ms`: quiet for so long. */
+  | { do: "own"; what: Own; said: string; ms?: number }
   | { do: "look"; text: string }
   /** A video that plays in Nobi's own window, and its page. */
   | { do: "watch"; video: Video; url: string }
@@ -78,6 +78,8 @@ const BESIDES = 4;
 const NAME = 3;
 /** The computer is kept awake for a day at most (`LONGEST` in src-tauri/src/awake.rs): no more is offered. */
 const AWAKE = 24 * 3_600_000;
+/** And it is quiet for a day at most, and a minute at least (`until` in src-tauri/src/presence.rs). */
+const QUIET = [60_000, 24 * 3_600_000] as const;
 /** What rings at an hour. */
 const RINGS = /alarm|wecker|wekker|budzik|despertador|sveglia|reveil|будильник|bao thuc|アラーム|알람|闹钟|鬧鐘/;
 
@@ -88,7 +90,7 @@ interface Shape {
 interface Shapes {
   whole: Map<string, keyof WishWords>;
   own: Map<string, { what: Own; said: string }>;
-  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "name" | "maybe" | "birthday", Shape[]>;
+  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "quiet" | "name" | "maybe" | "birthday", Shape[]>;
   weather: string[];
   /** What may stand beside a word for the weather or the day. */
   beside: string[];
@@ -126,7 +128,7 @@ function shapesOf(lang: Lang): Shapes {
     whole, own,
     parts: {
       open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note"),
-      volume: parts("volume"), brightness: parts("brightness"), name: parts("name"), maybe: parts("maybe"), birthday: parts("birthday"),
+      volume: parts("volume"), brightness: parts("brightness"), quiet: parts("quiet"), name: parts("name"), maybe: parts("maybe"), birthday: parts("birthday"),
     },
     weather: all("weather"),
     // The longest first: "会不会" before "会".
@@ -173,8 +175,8 @@ function intoWork(lang: Lang): RegExp | null {
   return new RegExp(`^(?!${ours}${end})(?:.*[^\\p{L}\\p{N}])?${any(into, "\\s+")}${between}${any(works)}(?:s|ku|mu|nya)?${end}`, "u");
 }
 
-/** What stands in the place of "…", as it was typed; null when the line isn't of that shape. */
-function inside(line: string, all: Shape[], lang: Lang): string | null {
+/** What stands in the place of "…", as it was typed; null when the line isn't of that shape. `ok`: only what passes counts, where several shapes fit. */
+function inside(line: string, all: Shape[], lang: Lang, ok: (said: string) => boolean = () => true): string | null {
   // "Rappelle moi" is typed for "rappelle-moi".
   const folded = fold(line, lang).replace(/-/g, " ");
   const loose = dense(lang) || lang === "ko";
@@ -187,7 +189,7 @@ function inside(line: string, all: Shape[], lang: Lang): string | null {
     if (a && !loose && /[\p{L}\p{N}]$/u.test(a) && /^[\p{L}\p{N}]/u.test(middle)) continue;
     if (b && !loose && /^[\p{L}\p{N}]/u.test(b) && /[\p{L}\p{N}]$/u.test(middle)) continue;
     const said = middle.replace(/^[\s:：,，]+|[\s,，]+$/gu, "");
-    if (said) return said;
+    if (said && ok(said)) return said;
   }
   return null;
 }
@@ -262,12 +264,16 @@ const lineOf = (raw: string) => raw.replace(/\s+/g, " ").trim().replace(SIGNS, "
 const said = (raw: string, line: string, now: Date, lang: Lang) =>
   careful(byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")), raw, line, now, lang);
 
-/** `found`, but for a line that says not to: that is asked first, and nothing of it is done by itself. And "don't forget milk" is about milk. */
+/**
+ * `found`, but for a line that says not to: that is asked about, and the timer or the note it forbids is not offered
+ * beside it, as nobody may be there to ask. And "don't forget milk" is about milk.
+ */
 function careful<T extends Wish[] | null>(found: T, raw: string, line: string, now: Date, lang: Lang): T | Wish[] {
   if (!found?.length) return found;
   const all = found.map((w): Wish => (w.do === "timer" || w.do === "note" ? { ...w, text: isAbout(w.text, lang) } : w));
-  const first = all[0].do;
-  return (first === "timer" || first === "note") && (forbids(line, now, lang) || (lang !== "en" && forbids(line, now, "en"))) ? [{ do: "ask", text: raw.trim() }, ...all] : all;
+  // Also where it stands behind a question already: "schreib mir morgen um 9 nicht".
+  const makes = all.some((w) => w.do === "timer" || w.do === "note") && (all[0].do === "timer" || all[0].do === "note" || all[0].do === "ask");
+  return makes && (forbids(line, now, lang) || (lang !== "en" && forbids(line, now, "en"))) ? [{ do: "ask", text: raw.trim() }] : all;
 }
 
 /** `text` without "don't forget", and without what only joined the two: "don't forget *to* call", "n'oublie pas *d'*appeler". */
@@ -405,6 +411,9 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   }
   const command = own.get(folded);
   if (command) return [{ do: "own", ...command }];
+  // "Be quiet for an hour", "beni 10 dakika rahatsız etme": so long, and no reminder of it.
+  const hush = inside(plain, parts.quiet, lang, (said) => !!howLong(said, now, lang));
+  if (hush) return [{ do: "own", what: "quiet", said: plain, ms: Math.min(Math.max(howLong(hush, now, lang)!, QUIET[0]), QUIET[1]) }];
   const me = aboutMe(plain, line, now, lang);
   if (me) return me === "asked" ? [ask] : me.doubt ? [ask, me.wish] : [me.wish];
   const computer = aboutComputer(plain, folded, lang);
@@ -489,6 +498,14 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
     return doubt ? [ask, { do: "open", name: open }] : [{ do: "open", name: open }];
   }
   return null;
+}
+
+/** How long `text` says, if it says that and nothing else: "10 minutes", "an hour", "in 10 minutes", "10 dakika sonra". */
+function howLong(text: string, now: Date, lang: Lang): number | null {
+  const [length] = lengthsIn(text, lang);
+  if (length && !length.from && length.to === text.length && length.ms > 0) return length.ms;
+  const when = readWhen(text, now, lang);
+  return when && !when.text ? when.from : null;
 }
 
 /** Names have three words at most, and letters. */
